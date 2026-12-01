@@ -16,6 +16,7 @@ if(isMainThread){
   const outPath=path.join(root,'tools/catalog.json');
   const cat=fs.existsSync(outPath)?JSON.parse(fs.readFileSync(outPath,'utf8')):{};
   const used=new Set();
+  {const E0=loadEngine();for(const t of [5,6,7,8,9,10,11])if(cat[t]?.apply)cat[t].apply=cat[t].apply.filter(p=>{const b=[...p.b].map(Number),m=E0.decodeNotes(b,p.d);return !E0.trace(b,-1,[2,3],m).done&&E0.trace(b,-1,[2,3,t],m).done&&E0.movesFor(b,m,t).length>0})}
   {const E0=loadEngine();for(const k of ['drill','ex','none'])if(cat[1]?.[k])cat[1][k]=cat[1][k].filter(p=>{const b=[...p.b].map(Number),c=E0.candidates(b)[p.i];return [1,2,3,4,5,6,7,8,9].some(d=>!(c&E0.bit(d))&&[E0.row(p.i),9+E0.col(p.i),18+E0.box(p.i)].filter(u=>E0.units[u].some(j=>j!==p.i&&b[j]===d)).length===1)})}
   for(const t of TECHS){cat[t]??={};for(const k in NEED){cat[t][k]??=[];cat[t][k].forEach(p=>used.add(p.g))}}
   const missing=()=>TECHS.flatMap(t=>Object.keys(NEED).map(k=>[t,k,NEED[k]-cat[t][k].length])).filter(x=>x[2]>0);
@@ -70,6 +71,8 @@ if(isMainThread){
     return {b,full};
   }
   const singlesLeft=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
+  // Apply rule: singles alone get stuck, and singles plus this one technique finish the position.
+  const cracks=(b,m,t)=>!trace(b,-1,[2,3],m).done&&trace(b,-1,[2,3,t],m).done;
   function requires(b,m,t){
     const tools=toolsUpTo(t);
     return trace(b,-1,tools,m).done&&!trace(b,-1,tools.filter(x=>x!==t),m).done;
@@ -105,7 +108,7 @@ if(isMainThread){
       const pos=()=>({b:str(b),d:encodeNotes(b,m)});
       if(e>=26&&e<=56){
         // Scanning: one unit + digit, decided by placed digits alone.
-        if(e>=32&&e<=52){
+        if(e>=32&&e<=52&&(need(0,'drill')||need(0,'ex')||need(0,'none')||need(1,'drill')||need(1,'ex')||need(1,'none'))){
           const cand=candidates(b);
           const options=[];
           for(let u=0;u<27;u++)for(let n=1;n<=9;n++){
@@ -139,9 +142,9 @@ if(isMainThread){
         // Pattern techniques: the pattern is the easiest move available and the only one of its kind.
         if(![2,3].includes(fam)){
           for(const t of [5,6,7,8,9,10,11])if(t===fam&&movesFor(b,m,t).length===1)add(t,'drill',pos()),add(t,'ex',pos());
-          for(const t of [5,6,7,8,9,10,11])if(!movesFor(b,m,t).length)add(t,'none',pos());
+          for(const t of [5,6,7,8,9,10,11])if(need(t,'none')&&!movesFor(b,m,t).length)add(t,'none',pos());
           // Putting it together: exactly one technique gives a move.
-          const live=logicOrder.filter(t=>movesFor(b,m,t).length);
+          const live=need(12,'drill')||need(12,'ex')?logicOrder.filter(t=>movesFor(b,m,t).length):[];
           if(live.length===1&&movesFor(b,m,live[0]).length===1)add(12,'drill',{...pos(),a:live[0]}),add(12,'ex',{...pos(),a:live[0]});
         }else add(12,'none',pos());
         // Apply: shrink the board around this pattern so that the technique stays required.
@@ -158,12 +161,12 @@ if(isMainThread){
       }
       // Apply: late positions where a pattern is required right now (no singles, pattern present, and the rest
       // can't be finished without it). Positions slightly too big get a few extra digits filled in.
-      if(e>=10&&e<=30&&singlesLeft(b,m)===0){
+      if(e>=10&&e<=34&&singlesLeft(b,m)===0){
         for(const t of [5,6,7,8,9,10,11]){
-          if(!need(t,'apply')||!movesFor(b,m,t).length||!requires(b,m,t))continue;
+          if(!need(t,'apply')||!movesFor(b,m,t).length||!cracks(b,m,t))continue;
           if(e<=20){add(t,'apply',{b:str(b),d:encodeNotes(b,m)});continue}
           const mv=movesFor(b,m,t)[0],keep=new Set([...mv.key,...mv.cut.map(([i])=>i)]);
-          let r=null;for(let k=0;k<4&&!r;k++)r=shrink(b,m,full,keep,(b2,m2)=>requires(b2,m2,t));
+          let r=null;for(let k=0;k<4&&!r;k++)r=shrink(b,m,full,keep,(b2,m2)=>movesFor(b2,m2,t).length>0&&cracks(b2,m2,t));
           if(r)add(t,'apply',{b:str(r.b),d:encodeNotes(r.b,r.m)});
         }
         if(need(12,'apply')&&e<=20){const tr=trace(b,-1,logicOrder,m);if(tr.done&&tr.steps.some(x=>![2,3].includes(x.t)))add(12,'apply',{b:str(b),d:encodeNotes(b,m)})}

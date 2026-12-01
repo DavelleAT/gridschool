@@ -46,10 +46,15 @@ for(let t=0;t<13;t++){
       if(t===0&&!trace(b,-1,[0]).done)fail(where,'not solvable by scanning alone');
       if(t===1){const n=units[18+p.x].filter(i=>!b[i]).length;if(n<3||n>5)fail(where,'box has '+n+' empty squares')}
       if(t===4&&!trace(b,-1,[2,3],m).done)fail(where,'not solvable with singles');
-      if([2,3,5,6,7,8,9,10,11].includes(t)){
-        const tools=toolsUpTo(t);
-        if(!trace(b,-1,tools,m).done)fail(where,'cannot be finished with the techniques taught so far');
-        if(trace(b,-1,tools.filter(x=>x!==t),m).done)fail(where,'does not actually require '+names[t]);
+      if([2,3].includes(t)){
+        if(!trace(b,-1,[2,3],m).done)fail(where,'cannot be finished with singles');
+        if(trace(b,-1,[t===2?3:2],m).done)fail(where,'does not actually require '+names[t]);
+      }
+      // Apply rule for patterns: singles alone get stuck, singles plus this technique finish the position.
+      if(t>=5&&t<=11){
+        if(trace(b,-1,[2,3],m).done)fail(where,'singles alone solve it, so '+names[t]+' is not needed');
+        if(!trace(b,-1,[2,3,t],m).done)fail(where,'cannot be finished with singles plus '+names[t]);
+        if(!movesFor(b,m,t).length&&!trace(b,-1,[2,3],m).steps.length)fail(where,'no '+names[t]+' available');
       }
       if(t===12){const tr=trace(b,-1,logicOrder,m);if(!tr.done||!tr.steps.some(s=>![2,3].includes(s.t)))fail(where,'does not need anything beyond singles')}
       return;
