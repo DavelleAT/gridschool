@@ -201,7 +201,7 @@ for(const [tag,w,h] of sizes){
         const before=info.id;
         const st=await answer(info,{wrong:true});
         ok(`drill ${l} ${info.kind}: wrong answer marked wrong`,st==='wrong','state='+st);
-        ok(`drill ${l}: wrong answer shows what was missed`,await q(()=>document.querySelector('#app .notice.try')?.innerText.length>20&&document.querySelectorAll('#app .cell.bad,#app .cell.miss,#app .note-wrong,#app .note-hit,#app .cell.answer,#app .correct-choice').length>0));
+        ok(`drill ${l}: wrong answer shows what was missed`,await q(()=>document.querySelector('#app .notice.try')?.innerText.length>20&&document.querySelectorAll('#app .cell.bad,#app .cell.miss,#app .note-wrong,#app .note-hit,#app .note-missing,#app .cell.answer,#app .correct-choice').length>0));
         await click('#app [data-a="retry"]');
         const again=await taskInfo();
         ok(`drill ${l}: "Try a similar one" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);

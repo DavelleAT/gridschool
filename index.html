@@ -195,6 +195,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 
 /* ---------- Rebuild additions (training UI) ---------- */
+.nav button{min-height:40px}
 .button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .button.ghost:hover{background:var(--wash);filter:none}
 .cell.entered{color:var(--accent)}
@@ -202,6 +203,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .cell.picked{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent);z-index:1}
 .cell.miss{outline:2px dashed var(--accent);outline-offset:-4px;z-index:2}
 .cell.bad.miss{outline-color:var(--cut)}
+.cell.picked.bad{background:var(--cutbg);color:var(--cut);box-shadow:inset 0 0 0 2px var(--cut)}
 .cell[aria-disabled="true"]{cursor:default}
 .cell:not([aria-disabled="true"]):hover{filter:brightness(.97)}
 .cell.answer.placed{animation:pop .3s ease-out}
@@ -210,7 +212,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .notes span.note-missing{outline:1px dashed var(--accent);color:var(--accent);font-weight:800}
 .notes span.note-focus{color:var(--ink);font-weight:800}
 .scan-overlay rect{fill:none;stroke:var(--accent);stroke-width:.05;opacity:.7}
-.scan-overlay line{stroke:var(--heavy);stroke-width:.045;stroke-dasharray:.12 .08;opacity:.75;stroke-linecap:round}
+.scan-overlay line{stroke:var(--heavy);stroke-width:.03;stroke-dasharray:.1 .09;opacity:.5;stroke-linecap:round}
 .legend .picked{background:var(--soft);border:2px solid var(--accent)}
 .legend .missed{background:transparent;border:1.5px dashed var(--accent)}
 .legend .marked{background:var(--cutbg);border-color:var(--cut)}
@@ -1543,7 +1545,7 @@ function applyHtml(){
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':'';
  const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong><p>'+(s.mistakes?numWord(s.mistakes)+' wrong '+plural(s.mistakes,'digit')+' along the way. ':'No wrong digits. ')+'You used '+T[t].name.toLowerCase()+' in a real position. Next, the mastery check.</p></div>':'';
  const actions=s.done?btn('Take the mastery check →','stage:mastery')+btn('Try another position','apply-next','secondary'):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
- return '<div class="studio practice" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+empty+' empty '+plural(empty,'square')+'</div><h2 class="task-title">Solve this position</h2><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div><p class="fine">You can take the mastery check any time. Apply is practice, not a gate.</p></section></div>';
+ return '<div class="studio practice" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><h2 class="task-title">Solve this position</h2><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div><p class="fine">You can take the mastery check any time. Apply is practice, not a gate.</p></section></div>';
 }
 function reviewHtml(){
  if(session&&page==='review')return '<div class="lesson-head"><button class="link" data-a="review">← Review</button></div><h1 class="page-title skill-title compact">'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</h1>'+(session.task?taskScreen(session.task):summaryHtml());
