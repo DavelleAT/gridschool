@@ -1,0 +1,300 @@
+// End-to-end checks with Playwright, at desktop (1280px) and phone (390px) sizes.
+//   node tests/e2e.mjs            (all checks)
+//   node tests/e2e.mjs --quick    (desktop only)
+// Covers: every lesson x stage opens cleanly; every Learn step of every lesson can be completed;
+// every drill type of every technique can be answered (right and wrong, with "similar question");
+// full Learn -> Drill -> Apply -> Mastery paths for Scanning, Naked pairs and X-Wing; review,
+// free play hints, and recovery from stale saved progress. Fails on any console error.
+import {chromium} from 'playwright';
+import path from 'node:path';
+import fs from 'node:fs';
+import {root} from '../tools/engine.mjs';
+
+const url='file://'+path.join(root,'index.html');
+const shots=path.join(root,'tests/screenshots');
+fs.mkdirSync(shots,{recursive:true});
+const quick=process.argv.includes('--quick');
+const sizes=quick?[['desktop',1280,900]]:[['desktop',1280,900],['phone',390,844]];
+const results=[];let failed=0;
+const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
+
+const browser=await chromium.launch();
+for(const [tag,w,h] of sizes){
+  console.log('\n== '+tag+' ('+w+'px)');
+  const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag==='phone'});
+  const page=await ctx.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  const fresh=async()=>{await page.goto(url);await page.evaluate(()=>localStorage.clear());await page.goto(url)};
+  const noErrors=(name)=>{ok(name+': no console errors',!errors.length,errors.join(' | '));errors.length=0};
+  const q=(js,arg)=>page.evaluate(js,arg);
+  const click=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.click()};
+  const cell=i=>click('#app .board [data-cell="'+i+'"]');
+  const pad=n=>click('#app [data-a="pad:'+n+'"]');
+
+  // Reads what the correct answer to the current task is (the test knows the answer, the UI doesn't show it).
+  const taskInfo=()=>q(()=>{
+    const t=__sg.task();if(!t)return null;const x=t.x;
+    const live=x.m?logicOrder.filter(k=>movesFor(x.b,x.m,k).length):[];
+    return {kind:t.kind,t:x.t,mode:t.mode,state:t.state,id:x.id,none:x.kind==='none'||!x.move,key:x.move?.key??[],put:x.move?.put??null,cut:x.move?.cut??[],
+      notes:x.notes??[],right:t.opts?t.opts.all.findIndex(o=>o.right):-1,cells:t.cells??[],cellNotes:(t.cells??[]).map(i=>values(candidates(x.b)[i])),
+      live,fixedCell:t.cell,example:t.example};
+  });
+  async function answer(info,{wrong=false}={}){
+    const {kind,t}=info;
+    if(kind==='find'){
+      if(wrong){const empty=await q(i=>{const x=__sg.task().x;return cells.find(c=>!x.b[c]&&!x.move.key.includes(c))});await cell(empty)}
+      else for(const i of info.key)await cell(i);
+    }
+    if(kind==='spot'){
+      const has=!info.none;
+      const say=wrong?!has:has;
+      await click('#app [data-a="yes:'+(say?1:0)+'"]');
+      if(say&&has&&![1,4,12].includes(t))for(const i of (info.put&&[0,2,3].includes(t)?[info.put[0]]:info.key))await cell(i);
+    }
+    if(kind==='place'){
+      const [i,n]=info.put;
+      if(!(info.mode==='learn'&&t!==12))await cell(i);
+      await pad(wrong?(await q(([i,n])=>{const x=__sg.task().x;return [1,2,3,4,5,6,7,8,9].find(d=>d!==n&&!x.b[i])},[i,n])):n);
+    }
+    if(kind==='notes'){
+      const want=wrong?info.notes.slice(1):info.notes;
+      for(const d of want)await pad(d);
+    }
+    if(kind==='notesMulti'){
+      for(let k=0;k<info.cells.length;k++){await cell(info.cells[k]);for(const d of info.cellNotes[k])await pad(d)}
+    }
+    if(kind==='cut'){
+      const list=wrong?info.cut.slice(0,Math.max(1,info.cut.length-1)):info.cut;
+      if(wrong&&info.cut.length===1){
+        // erase something that must stay: a note in a pattern square, or any other note
+        const keep=await q(()=>{const x=__sg.task().x;const ids=x.move.cut.map(c=>c.join(':'));for(const i of cells)for(const d of values(x.m[i]||0))if(!x.b[i]&&!ids.includes(i+':'+d))return [i,d]});
+        await cell(keep[0]);await pad(keep[1]);
+      }else for(const [i,d] of list){await cell(i);await pad(d)}
+    }
+    if(kind==='explain'){
+      const n=await q(()=>__sg.task().opts.all.length);
+      await click('#app [data-a="choice:'+(wrong?(info.right+1)%n:info.right)+'"]');
+    }
+    if(kind==='order'){
+      const pick=wrong?logicOrderFallback(info.live):info.live[0];
+      await click('#app [data-a="pick:'+pick+'"]');
+    }
+    await click('#app [data-a="check"]');
+    return q(()=>__sg.task()?.state??(__sg.solve?.multi?.state));
+  }
+  const logicOrderFallback=live=>[2,3,7,8,5,6,9,10,11].find(k=>!live.includes(k));
+
+  async function solveApply(lessonId){
+    for(let guard=0;guard<80;guard++){
+      const st=await q(()=>{const s=__sg.solve;if(!s||s.multi||s.empty)return null;if(s.done)return {done:true};
+        const stale=staleNotes();if(stale.length)return {stale:stale.map(j=>[j,s.stale.n])};
+        const mv=solveNextMove();return {mv:mv&&{put:mv.put,cut:mv.cut}}});
+      if(!st)return false;
+      if(st.done)return true;
+      if(st.stale){await click('#app [data-a="solve-mode:erase"]');for(const [i,n] of st.stale){await cell(i);await pad(n)}continue}
+      if(!st.mv)return false;
+      if(st.mv.put){if(lessonId!==0)await click('#app [data-a="solve-mode:place"]');await cell(st.mv.put[0]);await pad(st.mv.put[1])}
+      else{await click('#app [data-a="solve-mode:erase"]');for(const [i,n] of st.mv.cut){await cell(i);await pad(n)}}
+    }
+    return false;
+  }
+  async function runSession(name,count,opts={}){
+    let right=0;
+    for(let k=0;k<count;k++){
+      const info=await taskInfo();
+      if(!info){ok(name+' task '+(k+1)+' exists',false);return right}
+      const state=await answer(info,opts);
+      if(state==='right')right++;else ok(name+' '+info.kind+' #'+(k+1)+' accepted the right answer',false,'state='+state+' id='+info.id);
+      await click('#app [data-a="next"]');
+    }
+    return right;
+  }
+
+  await fresh();
+  // ---------- Home ----------
+  ok('home: dashboard shows Continue and review',await q(()=>/Continue/.test(document.body.innerText)&&/review/i.test(document.body.innerText)));
+  ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
+  ok('home: 13 skills, all "Not started"',await q(()=>[...document.querySelectorAll('.skill-status')].filter(e=>e.textContent==='Not started').length===13));
+  ok('home: nothing locked',await q(()=>!document.querySelector('#app button:disabled')&&!/lock/i.test(document.body.innerText)));
+  await page.screenshot({path:`${shots}/${tag}-home.png`,fullPage:true});
+  noErrors('home');
+
+  // ---------- "Explain it" options for every board ----------
+  const exIssues=await q(()=>{
+    const out=[];
+    for(let t=0;t<13;t++)for(const kind of ['drill','ex'])pool(t,kind).forEach((p,k)=>{
+      const x=position(t,p,kind);if(!x.move||t===1&&!x.missing.length)return;
+      const o=explainSet(x);const right=o.all.find(a=>a.right),wrong=o.all.filter(a=>!a.right);
+      const where=t+'/'+kind+'#'+k;
+      if(o.all.length!==4)out.push(where+': '+o.all.length+' options');
+      if(o.all.some(a=>/\bR\d+C\d+\b/.test(a.text))||/\bR\d+C\d+\b/.test(o.q))out.push(where+': coordinates in text');
+      const avg=wrong.reduce((a,w)=>a+w.text.length,0)/wrong.length;
+      if(right.text.length>avg*1.7||right.text.length<avg*0.55)out.push(where+': right answer length stands out ('+right.text.length+' vs '+Math.round(avg)+')');
+      if(wrong.some(w=>!w.why))out.push(where+': a wrong option has no correction');
+    });
+    return out;
+  });
+  ok('explain options: 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
+
+  // ---------- Every lesson x stage opens ----------
+  for(let l=0;l<13;l++)for(const st of ['learn','drill','apply','mastery']){
+    await click('header [data-a="home"]');
+    await click('#app [data-a="lesson:'+l+'"]');
+    await click('#app [data-a="stage:'+st+'"]');
+    const r=await q(()=>({cells:document.querySelectorAll('#app .board .cell').length,coords:/\bR\d+C\d+\b/.test(document.body.innerText),raw:/has only one available position|parallel lines must each place/.test(document.body.innerText),legendOk:[...document.querySelectorAll('#app .legend span')].length<=8}));
+    ok(`lesson ${l} ${st}: board shown`,r.cells===81,'cells='+r.cells);
+    ok(`lesson ${l} ${st}: no coordinates or engine text`,!r.coords&&!r.raw);
+  }
+  noErrors('all lessons and stages');
+
+  // ---------- Every Learn step of every lesson ----------
+  for(let l=0;l<13;l++){
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:learn"]');
+    await q(()=>{__sg.progress().lessons[__sg.lesson].step=0});await click('#app [data-a="stage:learn"]');
+    ok(`learn ${l}: intro explains with a solved example`,await q(()=>/How it works/i.test(document.body.innerText)&&!!document.querySelector('#app .board .key, #app .board .ghost-cell')));
+    if(l===5)await page.screenshot({path:`${shots}/${tag}-lesson-intro.png`,fullPage:true});
+    await click('#app [data-a="learn-next"]');
+    let steps=0;
+    for(;steps<12;steps++){
+      const info=await taskInfo();
+      if(!info)break;
+      // first step: try a wrong answer and make sure the correction is specific and highlighted
+      if(steps===0&&!['explain','order'].includes(info.kind)){
+        await answer(info,{wrong:true});
+        const fb=await q(()=>({st:__sg.task().state,text:document.querySelector('#app .notice.try')?.innerText||'',marks:document.querySelectorAll('#app .cell.bad,#app .cell.miss,#app .note-wrong,#app .note-hit,#app .cell.key').length}));
+        ok(`learn ${l}: wrong answer gets a gentle correction`,fb.st==='open'&&fb.text.length>20,JSON.stringify(fb));
+        if(l===0&&tag==='phone')await page.screenshot({path:`${shots}/${tag}-lesson-correction.png`,fullPage:false});
+        // reset the input by rebuilding the step
+        await q(()=>buildLearnTask());await q(()=>render());
+      }
+      const st=await answer(await taskInfo());
+      ok(`learn ${l} step ${steps+1} (${info.kind}): right answer accepted`,st==='right','state='+st);
+      if(l===5&&steps===1)await page.screenshot({path:`${shots}/${tag}-lesson-step.png`,fullPage:true});
+      const last=await q(()=>!!document.querySelector('#app [data-a="stage:drill"].button'));
+      if(last)break;
+      await click('#app [data-a="learn-next"]');
+    }
+    ok(`learn ${l}: reached the end and offers drills`,await q(()=>!!document.querySelector('#app .button[data-a="stage:drill"]')));
+  }
+  // hints in a learn step go through four tiers without getting stuck
+  await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');await click('#app [data-a="stage:learn"]');
+  await q(()=>{__sg.progress().lessons[9].step=1;buildLearnTask();render()});
+  for(let k=0;k<4;k++)await click('#app [data-a="hint"]');
+  ok('learn hints: four tiers end by showing the move',await q(()=>__sg.task().state==='shown'&&/Here’s how it works/.test(document.body.innerText)));
+  noErrors('learn steps');
+
+  // ---------- Every drill type of every technique (desktop: also wrong answers + similar question) ----------
+  for(let l=0;l<13;l++){
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:drill"]');
+    const kinds=new Set();
+    for(let k=0;k<6;k++){
+      const info=await taskInfo();kinds.add(info.kind+(info.kind==='spot'?(info.none?'-':'+'):''));
+      if(info.kind==='explain'){
+        const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing').length,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
+        ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0,JSON.stringify(v));
+        ok(`drill ${l} explain: four options`,v.n===4,'n='+v.n);
+        if(l===0)await page.screenshot({path:`${shots}/${tag}-drill-explain.png`,fullPage:true});
+      }
+      if(k===0&&tag==='desktop'){
+        const before=info.id;
+        const st=await answer(info,{wrong:true});
+        ok(`drill ${l} ${info.kind}: wrong answer marked wrong`,st==='wrong','state='+st);
+        ok(`drill ${l}: wrong answer shows what was missed`,await q(()=>document.querySelector('#app .notice.try')?.innerText.length>20&&document.querySelectorAll('#app .cell.bad,#app .cell.miss,#app .note-wrong,#app .note-hit,#app .cell.answer,#app .correct-choice').length>0));
+        await click('#app [data-a="retry"]');
+        const again=await taskInfo();
+        ok(`drill ${l}: "Try a similar one" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);
+        const st2=await answer(again);ok(`drill ${l} ${again.kind} (similar): right answer accepted`,st2==='right');
+        await click('#app [data-a="next"]');continue;
+      }
+      const st=await answer(info);
+      ok(`drill ${l} ${info.kind}${info.kind==='spot'?(info.none?' (no move)':' (move)'):''}: right answer accepted`,st==='right','state='+st+' '+info.id);
+      if(l===5&&k===1)await page.screenshot({path:`${shots}/${tag}-drill-cut.png`,fullPage:true});
+      await click('#app [data-a="next"]');
+    }
+    ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=4);
+    ok(`drill ${l}: summary shown`,await q(()=>/Drills complete/.test(document.body.innerText)));
+  }
+  noErrors('drills');
+
+  // ---------- Full learning path: Scanning, Naked pairs, X-Wing ----------
+  if(tag==='desktop'||true)for(const l of [0,5,9]){
+    await fresh();
+    await click('#app [data-a="lesson:'+l+'"]');
+    await click('#app [data-a="learn-next"]');
+    for(let s=0;s<12;s++){const info=await taskInfo();if(!info)break;await answer(info);if(await q(()=>!!document.querySelector('#app .button[data-a="stage:drill"]')))break;await click('#app [data-a="learn-next"]')}
+    await click('#app .button[data-a="stage:drill"]');
+    const r=await runSession('path '+l+' drill',6);
+    ok(`path ${l}: drills 6/6`,r===6,'right='+r);
+    await click('#app .button[data-a="stage:apply"]');
+    const solved=await solveApply(l);
+    ok(`path ${l}: Apply position solved`,solved);
+    if(l===5)await page.screenshot({path:`${shots}/${tag}-apply-done.png`,fullPage:true});
+    await click('#app .button[data-a="stage:mastery"]');
+    const m=await runSession('path '+l+' mastery',10);
+    ok(`path ${l}: mastery 10/10`,m===10,'right='+m);
+    ok(`path ${l}: marked Mastered`,await q(l=>__sg.progress().lessons[l].mastered,l));
+    await click('header [data-a="home"]');
+    ok(`path ${l}: skill map says Mastered`,await q(l=>document.querySelectorAll('.skill-status')[l].textContent==='Mastered',l));
+  }
+  // mastery check is open without doing Apply first
+  await fresh();await click('#app [data-a="lesson:11"]');await click('#app [data-a="stage:mastery"]');
+  ok('mastery is open without Apply',await q(()=>__sg.task()?.mode==='mastery'));
+  noErrors('learning paths');
+
+  // ---------- Apply for every technique can be solved ----------
+  for(let l=0;l<13;l++){
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:apply"]');
+    const e=await q(()=>__sg.solve?.empty?0:__sg.solve?.multi?__sg.solve.multi.cells.length:__sg.solve.b.filter(n=>!n).length);
+    if(l===1){const st=await answer(await taskInfo());ok('apply 1: notes accepted',st==='right');continue}
+    ok(`apply ${l}: short position (${e} empty)`,e>=10&&e<=20);
+    ok(`apply ${l}: solvable with the taught technique`,await solveApply(l));
+  }
+  noErrors('apply');
+
+  // ---------- Review ----------
+  await click('header [data-a="review"]');
+  ok('review: big technique buttons, no dropdown',await q(()=>document.querySelectorAll('#app .tech-tile').length===13&&!document.querySelector('#app select')));
+  ok('review: mixed review available from the start',await q(()=>{const b=document.querySelector('#app [data-a^="review-"]');return b&&!b.disabled}));
+  await page.screenshot({path:`${shots}/${tag}-review.png`,fullPage:true});
+  await click('#app [data-a^="review-"]');
+  const rv=await runSession('review',8);
+  ok('review: mixed set of 8 completed',rv===8,'right='+rv);
+  await click('header [data-a="review"]');await click('#app [data-a="weak:6"]');
+  ok('review: one-skill drill opens',(await taskInfo())?.t===6);
+  noErrors('review');
+
+  // ---------- Free play: hints never get stuck ----------
+  await click('header [data-a="play"]');
+  let stuck=false;
+  for(let k=0;k<60;k++){
+    await click('#app [data-a="hint"]');
+    const msg=await q(()=>document.querySelector('#app .notice')?.innerText||'');
+    if(/stuck|can’t find|doesn’t add up|hidden a possibility/i.test(msg)){stuck=msg;break}
+    if(await q(()=>!!__sg&&/Puzzle complete/.test(document.body.innerText)))break;
+  }
+  ok('free play: coach hints run without getting stuck',!stuck,stuck);
+  // a wrong digit is pointed out instead of a dead end
+  await click('#app [data-a="new-game"]');
+  const wrongCell=await q(()=>{const g=game;const i=cells.find(c=>!g.data.b[c]);const d=[1,2,3,4,5,6,7,8,9].find(n=>n!==g.solution[i]&&!(peers[i].some(j=>g.data.b[j]===n)));return [i,d]});
+  await cell(wrongCell[0]);await pad(wrongCell[1]);await click('#app [data-a="hint"]');
+  ok('free play: wrong digit is pointed out by the coach',await q(()=>/isn’t right/.test(document.body.innerText)&&!!document.querySelector('#app .cell.bad')));
+  noErrors('free play');
+
+  // ---------- Stale or broken saved progress ----------
+  for(const junk of ['{"stats":[{"attempts":[]}],"days":[]}','not json','{"v":1,"lessons":"oops","theme":"dark"}',JSON.stringify({stats:Array(13).fill({attempts:[{ok:true,time:1}],mastered:true,stage:'apply',step:9})})]){
+    await page.evaluate(j=>{localStorage.clear();localStorage.setItem('stillgrid-training-v1',j);localStorage.setItem('stillgrid-training',j)},junk);
+    await page.goto(url);
+    const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
+    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===13&&r.v===3,JSON.stringify(r));
+    await click('#app [data-a="lesson:3"]');
+    ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
+  }
+  noErrors('storage migration');
+  await ctx.close();
+}
+await browser.close();
+console.log(results.filter(r=>r.includes('FAIL')).join('\n'));
+console.log('\n'+(results.length-failed)+' passed, '+failed+' failed');
+process.exit(failed?1:0);

@@ -1,0 +1,109 @@
+// Verifies every lesson / drill / "no move" / Apply board embedded in index.html with the app's own engine.
+//   node tests/verify-drills.mjs
+import fs from 'node:fs';
+import {loadEngine,htmlPath} from '../tools/engine.mjs';
+
+const E=loadEngine();
+const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,toolsUpTo,decodeNotes,row,col,box}=E;
+const html=fs.readFileSync(htmlPath,'utf8');
+const catalog=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
+const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs & triples','Hidden pairs & triples','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together'];
+
+const failures=[];
+const fail=(where,msg)=>failures.push(where+': '+msg);
+const read=s=>Array.from(s,Number);
+const empties=b=>b.filter(x=>!x).length;
+const singles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
+const grids=new Map();
+const boardsSeen=new Map();
+
+for(let t=0;t<13;t++){
+  const C=catalog[t];
+  if(!C){fail(names[t],'missing from catalog');continue}
+  if(C.drill.length<12)fail(names[t],'only '+C.drill.length+' drill boards (need 12+)');
+  if(C.none.length<4)fail(names[t],'only '+C.none.length+' "no move" boards (need 4+)');
+  if(C.ex.length<3)fail(names[t],'only '+C.ex.length+' lesson examples (need 3)');
+  if(C.apply.length<1)fail(names[t],'no Apply position');
+  for(const kind of ['ex','drill','none','apply'])C[kind].forEach((p,k)=>{
+    const where=names[t]+' '+kind+' #'+k;
+    const b=read(p.b);
+    // one solution, and every board's grid appears exactly once in the whole catalog
+    const sols=solutions(b,2);
+    if(sols.length!==1){fail(where,sols.length+' solutions');return}
+    const g=sols[0].join('');
+    if(grids.has(g))fail(where,'reuses the puzzle of '+grids.get(g));else grids.set(g,where);
+    if(boardsSeen.has(p.b))fail(where,'same board as '+boardsSeen.get(p.b));else boardsSeen.set(p.b,where);
+    const e=empties(b);
+    if(kind==='apply'){if(t!==1&&(e<10||e>20))fail(where,e+' empty squares (Apply needs 10-20)')}
+    else if(e<25)fail(where,'near-solved: only '+e+' empty squares');
+    const m=t<=1?candidates(b):decodeNotes(b,p.d);
+    if(m.some((x,i)=>!b[i]&&(x&~candidates(b)[i])))fail(where,'notes contain a digit that is already blocked');
+    if(m.some((x,i)=>!b[i]&&!x))fail(where,'an empty square has no notes');
+    // notes never remove the real answer
+    if(m.some((x,i)=>!b[i]&&!(x&bit(sols[0][i]))))fail(where,'notes have erased the correct digit');
+
+    if(kind==='apply'){
+      if(t===0&&!trace(b,-1,[0]).done)fail(where,'not solvable by scanning alone');
+      if(t===1){const n=units[18+p.x].filter(i=>!b[i]).length;if(n<3||n>5)fail(where,'box has '+n+' empty squares')}
+      if(t===4&&!trace(b,-1,[2,3],m).done)fail(where,'not solvable with singles');
+      if([2,3,5,6,7,8,9,10,11].includes(t)){
+        const tools=toolsUpTo(t);
+        if(!trace(b,-1,tools,m).done)fail(where,'cannot be finished with the techniques taught so far');
+        if(trace(b,-1,tools.filter(x=>x!==t),m).done)fail(where,'does not actually require '+names[t]);
+      }
+      if(t===12){const tr=trace(b,-1,logicOrder,m);if(!tr.done||!tr.steps.some(s=>![2,3].includes(s.t)))fail(where,'does not need anything beyond singles')}
+      return;
+    }
+    const positive=kind!=='none';
+    if(t===0){
+      const u=units[p.u],open=u.filter(i=>!b[i]&&candidates(b)[i]&bit(p.n));
+      if(u.some(i=>b[i]===p.n))fail(where,'the digit is already in the unit');
+      if(u.filter(i=>!b[i]).length<4)fail(where,'unit has fewer than 4 empty squares');
+      if(positive&&open.length!==1)fail(where,'expected exactly one open square, found '+open.length);
+      if(!positive&&open.length<2)fail(where,'"no move" board actually has a single open square');
+    }
+    if(t===1){
+      const c=values(candidates(b)[p.i]);
+      if(b[p.i])fail(where,'target square is filled');
+      if(c.length<2||c.length>4)fail(where,'target has '+c.length+' candidates');
+      if(kind==='drill'){
+        const uniq=[1,2,3,4,5,6,7,8,9].filter(d=>!c.includes(d)&&[row(p.i),9+col(p.i),18+box(p.i)].filter(u=>units[u].some(j=>j!==p.i&&b[j]===d)).length===1);
+        if(!uniq.length)fail(where,'no digit is ruled out by exactly one area (needed for "Explain it")');
+      }
+    }
+    if(t===2){
+      const n=movesFor(b,m,2).length;
+      if(positive&&n!==1)fail(where,n+' naked singles (need exactly 1)');
+      if(!positive&&n)fail(where,'"no move" board has a naked single');
+    }
+    if(t===3){
+      const ns=movesFor(b,m,2).length,hs=movesFor(b,m,3).length;
+      if(positive&&(ns||hs!==1))fail(where,'expected 0 naked + 1 hidden single, found '+ns+' + '+hs);
+      if(!positive&&(ns||hs))fail(where,'"no move" board has a single');
+    }
+    if(t===4){
+      const n=p.n,i=p.i;
+      if(b[i]||!(candidates(b)[i]&bit(n))||sols[0][i]!==n)fail(where,'placed digit is not correct');
+      const stale=peers[i].filter(j=>m[j]&bit(n));
+      if(positive&&stale.length<3)fail(where,'only '+stale.length+' notes to erase');
+      if(!positive&&!stale.length)fail(where,'none board has nothing to clean even before cleaning');
+    }
+    if(t>=5&&t<=11){
+      const n=movesFor(b,m,t).length;
+      if(positive&&n!==1)fail(where,n+' '+names[t]+' patterns (need exactly 1)');
+      if(positive&&singles(b,m))fail(where,'singles are still available, so the technique is not needed yet');
+      if(!positive&&n)fail(where,'"no move" board has a '+names[t]+' move');
+      if(positive){const mv=movesFor(b,m,t)[0];if(mv.cut.some(([i,d])=>sols[0][i]===d))fail(where,'move erases a correct digit (engine bug)')}
+    }
+    if(t===12){
+      if(positive){
+        const live=logicOrder.filter(k=>movesFor(b,m,k).length);
+        if(live.length!==1||live[0]!==p.a)fail(where,'expected only technique '+p.a+', live: '+live.join(','));
+        else if(movesFor(b,m,p.a).length!==1)fail(where,'answer technique has more than one move');
+      }else if(!singles(b,m))fail(where,'"no move" board should still have a single');
+    }
+  });
+}
+const total=Object.values(catalog).reduce((a,C)=>a+C.ex.length+C.drill.length+C.none.length+C.apply.length,0);
+if(failures.length){console.log('FAILED ('+failures.length+'):\n - '+failures.join('\n - '));process.exit(1)}
+console.log('All '+total+' boards verified: unique solutions, distinct puzzles, intended move present and unique, "no move" boards have no move, Apply positions require their technique.');
