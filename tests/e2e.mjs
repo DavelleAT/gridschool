@@ -153,7 +153,8 @@ for(const [tag,w,h] of sizes){
   for(let l=0;l<13;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:learn"]');
     await q(()=>{__sg.progress().lessons[__sg.lesson].step=0});await click('#app [data-a="stage:learn"]');
-    ok(`learn ${l}: intro explains with a solved example`,await q(()=>/How it works/i.test(document.body.innerText)&&!!document.querySelector('#app .board .key, #app .board .ghost-cell')));
+    ok(`learn ${l}: intro has a walkthrough`,await q(()=>/How it works/i.test(document.body.innerText)&&!!document.querySelector('#app .tut-player .board')));
+    ok(`learn ${l}: walkthrough reaches the move`,await q(()=>{clearTimeout(tutTimer);tut.k=tut.frames.length-1;tut.playing=false;render();return !!document.querySelector('#app .tut-player .key,#app .tut-player .ghost-cell,#app .tut-player .note-gone,#app .tut-player .placed')}));
     if(l===5)await page.screenshot({path:`${shots}/${tag}-lesson-intro.png`,fullPage:true});
     await click('#app [data-a="learn-next"]');
     let steps=0;
