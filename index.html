@@ -950,7 +950,7 @@ function pickPosition(t,k,used,seed){
 }
 
 /* ---------------- prompts ---------------- */
-const spotName={5:'a naked pair or triple',6:'a hidden pair or triple',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing'};
+const spotName={2:'a naked single',3:'a hidden single',5:'a naked pair or triple',6:'a hidden pair or triple',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing'};
 function promptFor(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,learn=mode==='learn';
  const n=f?.digit,k=x.move?.key.length;
