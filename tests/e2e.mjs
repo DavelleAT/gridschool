@@ -162,7 +162,17 @@ for(const [tag,w,h] of sizes){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:learn"]');
     await q(()=>{__sg.progress().lessons[__sg.lesson].step=0});await click('#app [data-a="stage:learn"]');
     ok(`learn ${l}: intro has a walkthrough`,await q(()=>/How it works/i.test(document.body.innerText)&&!!document.querySelector('#app .tut-player .board')));
-    ok(`learn ${l}: walkthrough reaches the move`,await q(()=>{clearTimeout(tutTimer);tut.k=tut.frames.length-1;tut.playing=false;render();return !!document.querySelector('#app .tut-player .key,#app .tut-player .ghost-cell,#app .tut-player .note-gone,#app .tut-player .placed')}));
+    ok(`learn ${l}: walkthrough reaches the move`,await q(()=>{clearTimeout(tutTimer);tut.k=tut.frames.length-1;tut.playing=false;render();return !!document.querySelector('#app .tut-player .key,#app .tut-player .ghost-cell,#app .tut-player .note-gone,#app .tut-player .placed,#app .tut-player .note-hit,#app .tut-player [class*="role-"]')}));
+    // pattern lessons end on the same pattern, board turned 90°: the pattern squares move with it
+    if([5,6,7,8,9,10,11,13,14,15].includes(l))ok(`learn ${l}: last step turns the board and keeps the pattern`,await q(()=>{
+      const f=tut.frames.length-1;if(!tut.frames[f].rot)return false;
+      const before=(tut.k=f-1,render(),[...document.querySelectorAll('#app .tut-player .cell.key,#app .tut-player .cell[class*="role-"]')].map(c=>+c.dataset.cell));
+      tut.k=f;render();
+      const after=[...document.querySelectorAll('#app .tut-player .cell.key,#app .tut-player .cell[class*="role-"]')].map(c=>+c.dataset.cell);
+      const turned=before.map(i=>(i%9)*9+(8-Math.floor(i/9))).sort((a,b)=>a-b);
+      return before.length>0&&JSON.stringify(turned)===JSON.stringify(after.sort((a,b)=>a-b))&&/turned on its side/.test(document.querySelector('#app .tut-caption').innerText);
+    }));
+    ok(`learn ${l}: walkthrough fits in 7 steps`,await q(()=>tut.frames.length<=7));
     if(l===5)await page.screenshot({path:`${shots}/${tag}-lesson-intro.png`,fullPage:true});
     await click('#app [data-a="learn-next"]');
     let steps=0;

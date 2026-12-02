@@ -100,6 +100,7 @@ for(let t=0;t<names.length;t++){
       if(positive&&singles(b,m))fail(where,'singles are still available, so the technique is not needed yet');
       if(!positive&&n)fail(where,'"no move" board has a '+names[t]+' move');
       if(positive){const mv=movesFor(b,m,t)[0];if(mv.cut.some(([i,d])=>sols[0][i]===d))fail(where,'move erases a correct digit (engine bug)')}
+      if(positive&&t!==6&&t!==5&&new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size>1)fail(where,'the move erases more than one digit (two patterns on the same squares), so the explanation would only cover one')
     }
     if(t===13){
       const u=units[p.u],open=u.filter(i=>!b[i]&&m[i]&bit(p.n));
