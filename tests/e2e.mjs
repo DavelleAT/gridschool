@@ -149,7 +149,7 @@ for(const [tag,w,h] of sizes){
     await click('header [data-a="home"]');
     await click('#app [data-a="lesson:'+l+'"]');
     if(st==='mastery')await q(()=>action('stage:mastery'));else await click('#app .trail [data-a="stage:'+st+'"]');
-    if(st==='mastery')ok(`lesson ${l}: three stage tabs, mastery round shown under Drill`,await q(()=>[...document.querySelectorAll('#app .trail button')].map(b=>b.textContent).join(',')===(l===13?'Learn,Drill':'Learn,Drill,Apply')&&document.querySelector('#app .trail .active')?.textContent==='Drill'));
+    if(st==='mastery')ok(`lesson ${l}: three stage tabs, mastery round shown under Drill`,await q(l=>[...document.querySelectorAll('#app .trail button')].map(b=>b.textContent).join(',')===(l===13?'Learn,Drill':'Learn,Drill,Apply')&&document.querySelector('#app .trail .active')?.textContent==='Drill',l));
     const r=await q(()=>({cells:document.querySelectorAll('#app .board .cell').length,coords:/\bR\d+C\d+\b/.test(document.body.innerText),raw:/has only one available position|parallel lines must each place/.test(document.body.innerText),legendOk:[...document.querySelectorAll('#app .legend span')].length<=8}));
     ok(`lesson ${l} ${st}: board shown`,r.cells===81,'cells='+r.cells);
     ok(`lesson ${l} ${st}: no coordinates or engine text`,!r.coords&&!r.raw);
@@ -202,8 +202,8 @@ for(const [tag,w,h] of sizes){
     for(let k=0;k<6;k++){
       const info=await taskInfo();kinds.add(info.kind+(info.kind==='spot'?(info.none?'-':'+'):''));
       if(info.kind==='explain'){
-        const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing').length,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
-        ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0,JSON.stringify(v));
+        const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
+        ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0||v.link,JSON.stringify(v));
         ok(`drill ${l} explain: four options`,v.n===4,'n='+v.n);
         if(l===0)await page.screenshot({path:`${shots}/${tag}-drill-explain.png`,fullPage:true});
       }

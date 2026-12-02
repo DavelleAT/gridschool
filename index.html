@@ -1007,8 +1007,8 @@ function explainSet(x){
  if(t===13){
   const U=unitName(x.unit),[a,c]=move.key,both=size(m[a])===2&&size(m[c])===2;
   q='Why is this a strong link?';
-  right='The '+n+' has exactly two possible squares in '+U+', so if it isn’t in one, it’s in the other.';
-  W('Both squares have just two notes.','Count the notes: '+list(values(m[a]))+' in one, '+list(values(m[c]))+' in the other. A strong link is about where the '+n+' can go, not how many notes a square has.',{},!both);
+  right='The '+n+' has no other place to go in '+U+'.';
+  W('Both squares have exactly two notes each.','Count the notes: '+list(values(m[a]))+' in one, '+list(values(m[c]))+' in the other. A strong link is about where the '+n+' can go, not how many notes a square has.',{},!both);
   W('Both squares will end up as '+n+'.','They share '+U+', so only one of them can be '+n+'. The link tells you it’s one or the other.',{});
   W('The '+n+' is already placed in one of them.','Neither square is filled yet. You know the '+n+' is in one of them, not which one.',{});
   W('No other square on the board can be '+n+'.','Other squares can still be '+n+'. The link only counts the notes inside '+U+'.',{});
