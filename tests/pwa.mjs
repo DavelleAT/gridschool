@@ -63,7 +63,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('a bad code shows a friendly error',(await page.locator('.backup-msg').innerText()).includes('didn’t work'));
   await page.fill('#restore-input',code.slice(0,40)+'\n'+code.slice(40));await page.click('[data-a="restore"]');
   await page.waitForSelector('.backup-confirm');
-  ok('restore asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 15'));
+  ok('restore asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 16'));
   await page.click('[data-a="restore-yes"]');
   await page.waitForSelector('.backup-msg:not(.bad)');
   ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
@@ -95,7 +95,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     ok('service worker is active',await q(()=>!!navigator.serviceWorker.controller));
     await ctx.setOffline(true);
     await page.reload();
-    ok('works offline: home renders 15 skills',(await page.locator('.skill').count())===15);
+    ok('works offline: home renders 16 skills',(await page.locator('.skill').count())===16);
     await page.click('[data-a="lesson:3"]');
     ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
     await ctx.setOffline(false);
