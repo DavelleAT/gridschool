@@ -513,6 +513,96 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .dash-review h2{font-size:clamp(26px,3vw,36px)}
 @media(max-width:620px){.dash-continue{position:relative;display:block}.continue-art{position:absolute;top:14px;right:10px;width:96px;height:84px}.continue-art .continue-icon{left:14px;top:12px;width:62px;height:62px;border-radius:16px;box-shadow:3px 3px 0 var(--ink)}.continue-icon svg{width:34px;height:34px}.blob{width:28px;height:28px;font-size:14px;border-radius:9px;border-width:2px;box-shadow:2px 2px 0 var(--ink)}.blob.b2{width:24px;height:24px;font-size:12px}.blob.b3{display:none}.dash-continue h2,.continue-tag{padding-right:96px}.continue-tag{font-size:15px;margin-bottom:14px}}
 .dash-continue{cursor:pointer;transition:transform .15s var(--pop),box-shadow .15s}.dash-continue:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+
+/* ===== look round: header card, skill map levels, board ===== */
+.top{background:none;padding:14px 38px 0}
+.top::after{content:none}
+.top .wrap{position:relative;max-width:1140px;padding:0 12px 0 16px;min-height:66px;background:var(--paper);border:2.5px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);overflow:hidden}
+.top .wrap::after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--c0) 0 16.6%,var(--c1) 0 33.3%,var(--c2) 0 50%,var(--c3) 0 66.6%,var(--c4) 0 83.3%,var(--c5) 0)}
+.brand{font-size:23px;letter-spacing:-.04em}
+.logo{width:38px;height:38px;padding:5px;gap:2px;border:2.5px solid var(--ink);border-radius:11px;background:var(--paper);box-shadow:2px 2px 0 var(--ink)}
+.logo i{background:var(--grid)}
+.nav{gap:2px;padding:3px;border:2.5px solid var(--ink);border-radius:999px;background:var(--bg)}
+.nav button{min-height:36px;padding:6px 18px;color:var(--muted);border:2px solid transparent}
+.nav button:hover{background:none;color:var(--ink)}
+.nav .current,.nav .current:hover{background:var(--key);color:#2a2140;border:2px solid var(--ink);box-shadow:none}
+.theme{border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
+.main{padding-top:34px}
+@media(max-width:780px){.top{padding:10px 22px 0}}
+@media(max-width:620px){.top{padding:10px 12px 0}.top .wrap{min-height:58px;padding:0 8px 0 10px;border-radius:16px}.brand{font-size:19px;gap:8px}.logo{width:32px;height:32px;padding:4px;border-radius:9px}.nav button{padding:5px 12px;font-size:14px;min-height:34px}.theme{width:40px;height:40px}}
+
+.skill-group{--lv:var(--c3);position:relative;padding:16px;border:2.5px solid var(--ink);border-radius:22px;background:color-mix(in srgb,var(--lv) 20%,var(--paper))}
+.skill-group.lv-1{--lv:var(--c4)}.skill-group.lv-2{--lv:var(--c5)}.skill-group.lv-3{--lv:var(--c0)}
+.skill-group+.skill-group{margin-top:34px}
+.skill-group+.skill-group::before{content:'';position:absolute;left:42px;top:-36px;height:34px;border-left:3px dashed var(--ink)}
+.group-title{align-items:center;gap:12px;margin:0 0 14px;flex-wrap:nowrap}
+.lv-num{flex:none;display:grid;place-items:center;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:13px;background:var(--lv);color:#2a2140;font-size:22px;box-shadow:3px 3px 0 var(--ink);rotate:-6deg}
+.group-title .lv-name{display:flex;flex-direction:column;font-size:22px;line-height:1.1;color:var(--ink);letter-spacing:-.01em}
+.group-title .lv-name small{font-size:14px;font-weight:600;color:var(--muted);margin-top:3px;letter-spacing:0}
+.lv-count{margin-left:auto;font-style:normal;font-size:13px;font-weight:800;padding:4px 11px;border:2px solid var(--ink);border-radius:999px;background:var(--paper)}
+.skill{position:relative;box-shadow:3px 3px 0 var(--ink)}
+.skill:hover{box-shadow:5px 5px 0 var(--ink)}
+.skill .skill-icon{background:color-mix(in srgb,var(--lv) 45%,var(--paper))}
+.skill.learning{background:var(--paper);outline:3px solid var(--lv);outline-offset:3px}
+.skill-next{position:absolute;top:-12px;right:14px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border:2px solid var(--ink);border-radius:999px;background:var(--key);color:#2a2140;rotate:3deg}
+.skill-status.status-new{font-size:0;width:22px;height:22px;padding:0;border:2.5px dashed color-mix(in srgb,var(--ink) 35%,transparent);background:none}
+.skill-status.status-learning{background:var(--key);color:#2a2140}
+.skill-status.status-mastered::before{content:'✓ '}
+[data-theme=dark] .skill-group{background:color-mix(in srgb,var(--lv) 14%,var(--bg))}
+@media(max-width:620px){.skill-group{padding:12px;border-radius:18px}.skill-group+.skill-group::before{left:32px}.lv-num{width:38px;height:38px;font-size:19px}.group-title .lv-name{font-size:19px}.group-title .lv-name small{font-size:13px}}
+
+.board{--boxTint:color-mix(in srgb,var(--c1) 10%,var(--paper))}
+.cell:where(.bx){background:var(--boxTint)}
+.cell.peer{background:color-mix(in srgb,var(--c4) 16%,var(--paper))}
+.cell.match{background:color-mix(in srgb,var(--c5) 32%,var(--paper))}
+.cell.selected{background:color-mix(in srgb,var(--key) 55%,var(--paper));box-shadow:inset 0 0 0 3px var(--ink)}
+.cell.entered{color:var(--accent);font-weight:800}
+
+/* ===== palette round: sticker colours everywhere, warm paper ===== */
+:root{--paper:#fffaf1;--grid:#eadfd0;--wash:color-mix(in srgb,var(--c4) 12%,var(--paper));--soft:color-mix(in srgb,var(--c5) 22%,var(--paper))}
+/* titles: solid sticker blocks, no gradients */
+.page-title,.skill-title,.map-title{background:none;color:var(--ink);-webkit-text-fill-color:currentColor}
+.page-title>span,.map-title>span{display:inline;background:var(--lv,var(--c2));color:#2a2140;padding:0 .22em .04em;border:3px solid var(--ink);border-radius:.28em;box-shadow:4px 4px 0 var(--ink);-webkit-box-decoration-break:clone;box-decoration-break:clone;line-height:1.5}
+.page-title{display:block;rotate:-1deg;transform-origin:left}
+.map-title{--lv:var(--c2);rotate:-1.5deg}
+.section-head{margin-bottom:24px}
+/* cards: warm paper, tinted sticker surfaces */
+.dash-continue,[data-theme=dark] .dash-continue{background:color-mix(in srgb,var(--hue) 30%,var(--paper))}
+.continue-icon{background:var(--hue)}
+.dash-review{background:color-mix(in srgb,var(--c4) 22%,var(--paper))}
+.main:has(.skill-title[style*="--lv"]) .intro-card{background:color-mix(in srgb,var(--c2) 14%,var(--paper))}
+.play-coach{background:var(--c4)}
+.play-coach p{color:#2a2140}
+.play-coach .eyebrow{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+.play-coach .button:not(.secondary){background:var(--c2);color:#2a2140}
+.eyebrow{background:var(--ink);color:var(--paper)}
+/* board: box tint is light blue from the palette */
+.board{--boxTint:color-mix(in srgb,var(--c4) 15%,#fff)}
+.cell.peer{background:color-mix(in srgb,var(--c2) 24%,var(--paper))}
+.cell.match{background:color-mix(in srgb,var(--c5) 30%,var(--paper))}
+@media(max-width:620px){.page-title>span,.map-title>span{border-width:2.5px;box-shadow:3px 3px 0 var(--ink)}}
+
+/* solid pops: one solid card per screen */
+.lv-pop .task-card,.dash-continue,[data-theme=dark] .dash-continue{background:var(--lv,var(--hue))!important}
+.dash-continue{--lv:var(--hue)}
+.lv-pop .task-card p,.lv-pop .task-card .prompt,.lv-pop .task-card h2,.lv-pop .task-card .intro-more summary,.dash-continue h2,.dash-continue .continue-tag{color:#2a2140}
+.lv-pop .task-card .eyebrow,.dash-continue .eyebrow{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+.lv-pop .task-card .button:not(.secondary),.dash-continue .button:not(.secondary),.play-coach .button:not(.secondary){background:var(--c2);color:#2a2140}
+.dash-continue .continue-icon{background:var(--paper)}
+.continue-tag{opacity:1}
+
+/* drill answer card: one solid card whose colour follows the feedback */
+.practice-response:has(.notice){--fb:var(--c2);background:var(--fb)!important}
+.practice-response:has(.notice.try){--fb:var(--c1)}
+.practice-response:has(.notice.shown){--fb:var(--c2)}
+.practice-response:has(.notice.good){--fb:var(--c3)}
+.practice-response .notice{background:none!important;border:0!important;padding:0!important;margin:0 0 4px!important;box-shadow:none!important;border-radius:0}
+.practice-response .notice+.notice{margin-top:12px!important}
+.practice-response:has(.notice) p,.practice-response:has(.notice) strong{color:#2a2140}
+.practice-response:has(.notice) .choice{background:var(--paper)}
+.practice-response:has(.notice) .button:not(.secondary){background:var(--paper);color:var(--ink)}
+.practice-response:has(.notice) .button.secondary{background:transparent;box-shadow:none}
+.practice-response:has(.notice) .button.secondary:hover{background:color-mix(in srgb,var(--paper) 35%,transparent)}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -789,6 +879,7 @@ const ICON=[
 ];
 const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
 // Skill map sections, easiest first. Lesson ids index T.
+const lvColor=t=>'var(--c'+[3,4,5,0][Math.max(0,GROUPS.findIndex(g=>g[2].includes(t)))]+')';
 const GROUPS=[['Basics','Fill the easy squares',[0,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[13,14,15,9,10,11]],['Final step','Everything on one board',[12]]];
 // The order lessons are taken in, as shown on the skill map. Next skill and Continue follow it.
 const ORDER=GROUPS.flatMap(g=>g[2]);
@@ -1812,6 +1903,7 @@ function boardHtml(v,o={}){
  const out=[];
  for(const i of cells){
   const n=v.b[i],cls=['cell'];
+  if((Math.floor(i/27)*3+Math.floor(i%9/3))%2)cls.push('bx');
   if(n&&v.given[i])cls.push('given');else if(n)cls.push('entered');
   if(v.peers?.has(i))cls.push('peer');
   if(v.same?.has(i))cls.push('match');
@@ -2000,7 +2092,7 @@ function continueCard(t){
  const L=progress.lessons[t];
  const started=L.seen||L.step>0||L.attempts.length||L.stage!=='learn';
  const label=L.mastered?'Practise again':started?'Jump back in':'Let’s go';
- return '<section class="panel dash-card dash-continue" data-a="lesson:'+t+'" style="--hue:var(--c'+(t%6)+')"><div class="continue-text"><div class="eyebrow">Continue</div><h2>'+T[t].name+'</h2>'+
+ return '<section class="panel dash-card dash-continue" data-a="lesson:'+t+'" style="--hue:'+lvColor(t)+'"><div class="continue-text"><div class="eyebrow">Continue</div><h2>'+T[t].name+'</h2>'+
   '<p class="continue-tag">'+T[t].tag+'</p>'+btn(label,'lesson:'+t)+'</div><div class="continue-art" aria-hidden="true"><span class="continue-icon">'+iconSvg(t)+'</span><b class="blob b1">'+(t%9+1)+'</b><b class="blob b2">'+((t+4)%9+1)+'</b><b class="blob b3">'+((t+7)%9+1)+'</b></div></section>';
 }
 function homeHtml(){
@@ -2011,8 +2103,8 @@ function homeHtml(){
   continueCard(r.t)+
   (all.length?'<section class="panel dash-card dash-review"><div class="eyebrow">Today’s review</div><h2>'+(due?cap(numWord(due))+' '+plural(due,'skill')+' to review':'All caught up')+'</h2><p>'+(due?REVIEW_LEN+' quick questions on the skills that need another look.':REVIEW_LEN+' mixed questions from skills you’ve practised keep them fresh.')+'</p>'+btn(due?'Start review':'Practise a mix',due?'review-due':'review-mix','secondary')+'</section>':'')+
  '</div>'+
- '<section class="section"><div class="section-head"><h2>Skill map</h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span>'+(streak()?'<span class="stat-chip">'+streak()+' day streak</span>':'')+'</div></div><div class="skill-groups">'+
- GROUPS.map(([name,blurb,ks])=>'<div class="skill-group"><h3 class="group-title">'+name+' <span>'+blurb+'</span></h3><div class="skills skill-grid">'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" style="--hue:var(--c'+(k%6)+')" data-a="lesson:'+k+'"><span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>').join('')+
+ '<section class="section"><div class="section-head"><h2 class="map-title"><span>Skill map</span></h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span>'+(streak()?'<span class="stat-chip">'+streak()+' day streak</span>':'')+'</div></div><div class="skill-groups">'+
+ GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;return '<div class="skill-group lv-'+g+'"><h3 class="group-title"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i></h3><div class="skills skill-grid">'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" data-a="lesson:'+k+'">'+(k===r.t?'<em class="skill-next">Up next</em>':'')+'<span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>'}).join('')+
 '</div></section>'+footHtml();
 }
 function prereqHtml(t){
@@ -2023,7 +2115,7 @@ function prereqHtml(t){
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
  const compact=L.stage!=='learn'||progress.lessons[t].step>0;
- const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'">'+T[t].name+'</h1>'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':'')+'<div class="trail" role="tablist" aria-label="Lesson stages">'+stageTabs.filter(s=>s!=='apply'||hasApply(t)).map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
+ const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':'')+'<div class="trail" role="tablist" aria-label="Lesson stages">'+stageTabs.filter(s=>s!=='apply'||hasApply(t)).map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
  let body='';
  if(L.stage==='learn')body=learn.task?taskScreen(learn.task):introHtml(t);
  if(L.stage==='drill'||L.stage==='mastery')body=shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
@@ -2221,9 +2313,9 @@ function applyHtml(){
  return '<div class="studio practice" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
 }
 function reviewHtml(){
- if(session&&page==='review')return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact">'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
+ if(session&&page==='review')return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+(session.mode==='review'?'var(--c4)':lvColor(session.t))+'"><span>'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</span></h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
  const due=dueCount();
- return '<h1 class="page-title skill-title">Review</h1><div class="dash-top"><section class="panel dash-card"><div class="eyebrow">Mixed review</div><h2>'+(due?due+' '+plural(due,'drill')+' due':'Nothing due today')+'</h2><p>'+(due?'A mix of the skills that need another look.':'Mix questions from every skill to keep them fresh.')+'</p>'+btn(due?'Start review':'Start a mixed set',due?'review-due':'review-mix')+'</section></div><section class="section"><div class="section-head"><h2>Practice one skill</h2></div><div class="tech-grid review-grid">'+T.map((x,k)=>{const a=accuracy(k,10);return '<button class="tech-tile" data-a="weak:'+k+'"><strong>'+x.name+'</strong><span>'+status(k)+(a===null?'':' · '+a+'% recent')+'</span></button>'}).join('')+'</div></section>';
+ return '<h1 class="page-title skill-title" style="--lv:var(--c4)"><span>Review</span></h1><div class="dash-top"><section class="panel dash-card"><div class="eyebrow">Mixed review</div><h2>'+(due?due+' '+plural(due,'drill')+' due':'Nothing due today')+'</h2><p>'+(due?'A mix of the skills that need another look.':'Mix questions from every skill to keep them fresh.')+'</p>'+btn(due?'Start review':'Start a mixed set',due?'review-due':'review-mix')+'</section></div><section class="section"><div class="section-head"><h2>Practice one skill</h2></div><div class="tech-grid review-grid">'+T.map((x,k)=>{const a=accuracy(k,10);return '<button class="tech-tile" data-a="weak:'+k+'"><strong>'+x.name+'</strong><span>'+status(k)+(a===null?'':' · '+a+'% recent')+'</span></button>'}).join('')+'</div></section>';
 }
 
 /* ============================================================
@@ -2336,7 +2428,7 @@ function playHtml(){
  const hintsText=['Hint: which technique?','Where should I look?','Show the logic','Make the move'];
  const seg=(label,items)=>'<div class="seg" role="radiogroup" aria-label="'+label+'">'+items.map(([a,name,on])=>'<button role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'" data-a="'+a+'">'+name+'</button>').join('')+'</div>';
  const why=coached&&!finished&&g.data.reasons?.[g.selected];
- return '<div class="play-head"><h1 class="page-title skill-title compact">Play</h1><div class="actions">'+'<button class="toggle play-opts-btn'+(playOpts?' on':'')+'" data-a="play-opts" aria-pressed="'+playOpts+'" aria-expanded="'+playOpts+'">Options</button>'+btn('New puzzle','new-game',finished?'':'secondary')+'</div></div>'+
+ return '<div class="play-head"><h1 class="page-title skill-title compact" style="--lv:var(--c0)"><span>Play</span></h1><div class="actions">'+'<button class="toggle play-opts-btn'+(playOpts?' on':'')+'" data-a="play-opts" aria-pressed="'+playOpts+'" aria-expanded="'+playOpts+'">Options</button>'+btn('New puzzle','new-game',finished?'':'secondary')+'</div></div>'+
  '<div class="play-settings">'+seg('Mode',[['mode:coach','With a coach',playMode==='coach'],['mode:free','On my own',playMode==='free']])+seg('Difficulty',lexicon.map((n,i)=>['level:'+i,n,i===level]))+'</div>'+
  (playOpts?'<div class="play-options" role="group" aria-label="Options"><button class="toggle'+(g.auto?' on':'')+'" data-a="auto" aria-pressed="'+g.auto+'">Auto-notes</button><button class="toggle'+(g.check?' on':'')+'" data-a="mistakes" aria-pressed="'+g.check+'">Show mistakes</button>'+btn('Redo','redo','secondary',!g.redo.length)+'</div>':'')+
  (finished?'<section class="panel play-done">'+recap+'</section>':'')+
@@ -2488,6 +2580,8 @@ function render(){
  if(page==='welcome')html=welcomeHtml();
  if(page==='backup')html=backupHtml();
  morph(appEl,html);
+ const lv=page==='lesson'?lvColor(lesson):page==='review'&&session?(session.mode==='review'?'var(--c4)':lvColor(session.t)):'';
+ appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
  if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
 }

@@ -117,7 +117,7 @@ for(const [tag,w,h] of sizes){
   await fresh();
   // ---------- Home ----------
   ok('home: new player sees Continue, and no review card or streak yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&/Let’s go/.test(document.querySelector('#app .dash-continue').innerText)&&!document.querySelector('#app .dash-review')&&!/day streak/.test(document.body.innerText)));
-  ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.firstChild.textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
+  ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
   ok('home: 16 skills, all "Not started"',await q(()=>[...document.querySelectorAll('.skill-status')].filter(e=>e.textContent==='Not started').length===16));
