@@ -7,7 +7,7 @@ const E=loadEngine();
 const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,toolsUpTo,decodeNotes,row,col,box,strongLinks}=E;
 const html=fs.readFileSync(htmlPath,'utf8');
 const catalog=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
-const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs & triples','Hidden pairs & triples','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper'];
+const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs & triples','Hidden pairs & triples','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite'];
 
 const failures=[];
 const fail=(where,msg)=>failures.push(where+': '+msg);
@@ -52,7 +52,7 @@ for(let t=0;t<names.length;t++){
         if(trace(b,-1,[t===2?3:2],m).done)fail(where,'does not actually require '+names[t]);
       }
       // Apply rule for patterns: singles alone get stuck, singles plus this technique finish the position.
-      if(t>=5&&t<=11||t===14){
+      if(t>=5&&t<=11||t>=14){
         if(trace(b,-1,[2,3],m).done)fail(where,'singles alone solve it, so '+names[t]+' is not needed');
         if(!trace(b,-1,[2,3,t],m).done)fail(where,'cannot be finished with singles plus '+names[t]);
         if(!movesFor(b,m,t).length&&!trace(b,-1,[2,3],m).steps.length)fail(where,'no '+names[t]+' available');
@@ -94,7 +94,7 @@ for(let t=0;t<names.length;t++){
       if(positive&&stale.length<3)fail(where,'only '+stale.length+' notes to erase');
       if(!positive&&!stale.length)fail(where,'none board has nothing to clean even before cleaning');
     }
-    if(t>=5&&t<=11||t===14){
+    if(t>=5&&t<=11||t>=14){
       const n=movesFor(b,m,t).length;
       if(positive&&n!==1)fail(where,n+' '+names[t]+' patterns (need exactly 1)');
       if(positive&&singles(b,m))fail(where,'singles are still available, so the technique is not needed yet');
