@@ -9,7 +9,7 @@ import os from 'node:os';
 import {loadEngine,root,htmlPath} from './engine.mjs';
 
 const NEED={ex:3,drill:14,none:6,apply:2};
-const TECHS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13];
+const TECHS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
 // Strong links (13) is a concept lesson with no move, so it has no Apply puzzle.
 const need_=(t,k)=>t===13&&k==='apply'?0:NEED[k];
 
@@ -18,7 +18,7 @@ if(isMainThread){
   const outPath=path.join(root,'tools/catalog.json');
   const cat=fs.existsSync(outPath)?JSON.parse(fs.readFileSync(outPath,'utf8')):{};
   const used=new Set();
-  {const E0=loadEngine();for(const t of [5,6,7,8,9,10,11])if(cat[t]?.apply)cat[t].apply=cat[t].apply.filter(p=>{const b=[...p.b].map(Number),m=E0.decodeNotes(b,p.d);return !E0.trace(b,-1,[2,3],m).done&&E0.trace(b,-1,[2,3,t],m).done&&E0.movesFor(b,m,t).length>0})}
+  {const E0=loadEngine();for(const t of [5,6,7,8,9,10,11,14])if(cat[t]?.apply)cat[t].apply=cat[t].apply.filter(p=>{const b=[...p.b].map(Number),m=E0.decodeNotes(b,p.d);return !E0.trace(b,-1,[2,3],m).done&&E0.trace(b,-1,[2,3,t],m).done&&E0.movesFor(b,m,t).length>0})}
   {const E0=loadEngine();for(const k of ['drill','ex','none'])if(cat[1]?.[k])cat[1][k]=cat[1][k].filter(p=>{const b=[...p.b].map(Number),c=E0.candidates(b)[p.i];return [1,2,3,4,5,6,7,8,9].some(d=>!(c&E0.bit(d))&&[E0.row(p.i),9+E0.col(p.i),18+E0.box(p.i)].filter(u=>E0.units[u].some(j=>j!==p.i&&b[j]===d)).length===1)})}
   for(const t of TECHS){cat[t]??={};for(const k in NEED){cat[t][k]??=[];cat[t][k].forEach(p=>used.add(p.g))}}
   const missing=()=>TECHS.flatMap(t=>Object.keys(NEED).map(k=>[t,k,need_(t,k)-cat[t][k].length])).filter(x=>x[2]>0);
@@ -42,7 +42,7 @@ if(isMainThread){
       // give this puzzle to the slot that is hardest to fill and still needs boards
       const open=uses.filter(u=>cat[u.t][u.k].length<need_(u.t,u.k));
       if(!open.length)return;
-      const scarcity=u=>({10:0,11:1,9:2,6:3,12:4,5:5,8:6,7:7}[u.t]??9)*10+({apply:0,ex:1,drill:2,none:3}[u.k]);
+      const scarcity=u=>({14:0,10:0,11:1,9:2,6:3,12:4,5:5,8:6,7:7}[u.t]??9)*10+({apply:0,ex:1,drill:2,none:3}[u.k]);
       open.sort((a,b)=>scarcity(a)-scarcity(b));
       const u=open[0];
       cat[u.t][u.k].push({...u.pos,g:grid});used.add(grid);
@@ -157,8 +157,8 @@ if(isMainThread){
         }
         // Pattern techniques: the pattern is the easiest move available and the only one of its kind.
         if(![2,3].includes(fam)){
-          for(const t of [5,6,7,8,9,10,11])if(t===fam&&movesFor(b,m,t).length===1)add(t,'drill',pos()),add(t,'ex',pos());
-          for(const t of [5,6,7,8,9,10,11])if(need(t,'none')&&!movesFor(b,m,t).length)add(t,'none',pos());
+          for(const t of [5,6,7,8,9,10,11,14])if(t===fam&&movesFor(b,m,t).length===1)add(t,'drill',pos()),add(t,'ex',pos());
+          for(const t of [5,6,7,8,9,10,11,14])if(need(t,'none')&&!movesFor(b,m,t).length)add(t,'none',pos());
           // Putting it together: exactly one technique gives a move.
           const live=need(12,'drill')||need(12,'ex')?logicOrder.filter(t=>movesFor(b,m,t).length):[];
           if(live.length===1&&movesFor(b,m,live[0]).length===1)add(12,'drill',{...pos(),a:live[0]}),add(12,'ex',{...pos(),a:live[0]});
@@ -178,7 +178,7 @@ if(isMainThread){
       // Apply: late positions where a pattern is required right now (no singles, pattern present, and the rest
       // can't be finished without it). Positions slightly too big get a few extra digits filled in.
       if(e>=10&&e<=34&&singlesLeft(b,m)===0){
-        for(const t of [5,6,7,8,9,10,11]){
+        for(const t of [5,6,7,8,9,10,11,14]){
           if(!need(t,'apply')||!movesFor(b,m,t).length||!cracks(b,m,t))continue;
           if(e<=20){add(t,'apply',{b:str(b),d:encodeNotes(b,m)});continue}
           const mv=movesFor(b,m,t)[0],keep=new Set([...mv.key,...mv.cut.map(([i])=>i)]);
