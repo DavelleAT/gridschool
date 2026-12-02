@@ -407,6 +407,11 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .home-foot{margin-top:34px;padding-top:16px;border-top:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--muted);font-size:14px}
 .install-btn{border:2.5px solid var(--ink);border-radius:999px;background:var(--key);color:#2a2140;font-weight:800;padding:5px 12px;box-shadow:2px 2px 0 var(--ink)}
 @media(max-width:780px){.backup-grid{grid-template-columns:1fr}.welcome-card{padding:26px 18px}.welcome-card h1{font-size:34px}.welcome-steps{grid-template-columns:1fr}.welcome-steps li{flex-direction:row;align-items:center;gap:10px;text-align:left;padding:10px 12px}.welcome-steps li::before{margin:0}.backup-title{font-size:30px}}
+.tut-nav{width:44px;height:44px;flex:none;display:grid;place-items:center;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
+.tut-nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tut-nav:disabled{opacity:.35;box-shadow:none}
+.tut-controls .tut-dots{flex:1;justify-content:center}
+.tut-screen{touch-action:pan-y}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -615,6 +620,8 @@ const T=[
   intro:['Real puzzles don’t tell you which technique you need. A good routine keeps you moving.','First look for singles, naked and hidden. Whenever you place a digit, tidy the notes around it. When no singles are left, try pointing and box/line, then naked and hidden pairs, then X-Wings, Swordfish and XY-Wings.','The moment any technique erases a note, go back to singles. That one erased note often unlocks a placement.'],
   tip:'Easy checks first, every time. Hard patterns are only worth hunting when the easy ones are gone.'}
 ];
+// Hand-written "where to look" tips, shown as the first hint.
+const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box that have exactly the same two notes, like 4 7 and 4 7.', 'Pick a row, column or box and count where each digit can go. Two digits that both appear in only the same two squares form a hidden pair.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', 'Pick a digit. Look for rows where it has exactly two notes. Then look for a second row with the same two columns.', 'Pick a digit. Look for three rows where it has only two or three notes, all inside the same three columns.', 'Look for squares with exactly two notes. Pick one as the middle and check the squares it can see for two others that share its digits plus one new digit.', 'Start with singles: scan for a square with one note, or a digit with one home. Only when none are left, look for pairs, then pointing, then the bigger patterns.'];
 const N=T.length;
 const familyName={2:'Naked single',3:'Hidden single',5:'Naked pair or triple',6:'Hidden pair or triple',7:'Pointing',8:'Box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing'};
 
@@ -1124,7 +1131,7 @@ function whyNotCell(x,i){
  if(t===3){
   if(!(m[i]&bit(n)))return {text:'That square can’t be '+n+'; it has no '+n+' note.',marks:{bad:[i]}};
   const others=unitsOfCell(i).map(u=>units[u].filter(j=>j!==i&&m[j]&bit(n)));
-  return {text:'Every row, column and box through that square has another '+n+' note, so the '+n+' isn’t forced there.',marks:{bad:[i],miss:others.flat().slice(0,3)}};
+  return {text:'That square isn’t a hidden single: each digit it could be still has another home in its row, column or box. Look for a digit with only one possible square in an area.',marks:{bad:[i]}};
  }
  if(t===5){
   const D=f.group;
@@ -1133,14 +1140,12 @@ function whyNotCell(x,i){
   if(extra.length)return {text:'That square can also be '+list(extra,'or')+', so it doesn’t fit with the others. A naked group only holds its own digits.',marks:{bad:[i]}};
   return {text:'That square isn’t in the same row, column or box as the rest of the group.',marks:{bad:[i]}};
  }
- if(t===6)return {text:'That square isn’t one of the only homes for '+list(f.group)+'.',marks:{bad:[i]}};
+ if(t===6)return {text:'That square isn’t part of a hidden group. Look for two or three digits that can only go in the same few squares of one row, column or box.',marks:{bad:[i]}};
  if(t===7||t===8){
-  if(!(m[i]&bit(n)))return {text:'That square can’t be '+n+'.',marks:{bad:[i]}};
-  return {text:t===7?'That '+n+' isn’t inside the box you’re working in.':'That '+n+' isn’t on the line you’re working along.',marks:{bad:[i]}};
+  return {text:t===7?'That square isn’t part of a pointing group. Look for a box where every note for one digit sits in a single row or column.':'That square isn’t part of a box/line group. Look for a row or column where every note for one digit sits inside one box.',marks:{bad:[i]}};
  }
  if(t===9||t===10){
-  if(!(m[i]&bit(n)))return {text:'That square can’t be '+n+'.',marks:{bad:[i]}};
-  return {text:'That '+n+' isn’t one of the corners: its '+f.shape.baseKind+' has other '+n+'s outside the pattern.',marks:{bad:[i]}};
+  return {text:'That square isn’t one of the corners. Look for a digit with only '+(t===9?'two':'two or three')+' notes in each of '+(t===9?'two':'three')+' rows (or columns), all lining up.',marks:{bad:[i]}};
  }
  if(t===11)return {text:'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third digit.',marks:{bad:[i]}};
  return {text:'That square isn’t part of this move.',marks:{bad:[i]}};
@@ -1158,6 +1163,16 @@ function whyKeepNote(x,i,d){
  if(t===11)why=!need?'the wings force a '+f.digit+', not a '+d:move.key.includes(i)?'that square is part of the wing itself':'that square doesn’t see both wings';
  return {text:'Keep the '+d+' in the red-outlined square: '+why+'.',marks:{badNotes:[id]}};
 }
+function revealTask(task){
+ const x=task.x,mv=x.move;
+ task.state='shown';
+ const marks={};
+ if(mv){marks.miss=mv.put&&[0,2,3].includes(x.t)?[mv.put[0]]:mv.key;if(mv.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'))}
+ if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
+ const right=task.opts?.all.find(o=>o.right)?.text;
+ const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'The answer: '+right:task.kind==='notes'?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
+ task.fb={ok:false,title:'Here’s the answer',text,marks};
+}
 function checkTask(task){
  const {kind,x}=task,t=x.t,mv=x.move,f=x.facts;
  let ok=false,fb={marks:{}};
@@ -1165,9 +1180,8 @@ function checkTask(task){
   const extra=[...task.sel].filter(i=>!mv.key.includes(i)),missed=mv.key.filter(i=>!task.sel.has(i));
   ok=!extra.length&&!missed.length;
   if(!ok){
-   if(extra.length){const w=whyNotCell(x,extra[0]);fb.text=w.text;fb.marks=w.marks;extra.slice(1).forEach(i=>fb.marks.bad.push(i))}
+   if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
    else{fb.text=missed.length===1&&mv.key.length===1?'Not quite. Keep looking.':'You’re on the right track, but the pattern has '+numWord(mv.key.length)+' squares. You’ve found '+numWord(mv.key.length-missed.length)+'.';fb.marks={}}
-   if(task.mode!=='learn'||task.tries>=1)fb.marks.miss=missed;
   }
  }
  if(kind==='spot'){
@@ -1215,8 +1229,7 @@ function checkTask(task){
   ok=!extra.length&&!missed.length;
   if(!ok){
    if(extra.length){const [i,d]=extra[0].split(':').map(Number);const w=whyKeepNote(x,i,d);fb.text=w.text;fb.marks={badNotes:extra}}
-   else fb.text=missed.length===1?'One more note needs to go.':'There are '+numWord(missed.length)+' more notes to erase.';
-   if(missed.length&&(task.mode!=='learn'||task.tries>=1)){fb.marks.missNotes=missed;fb.text+=' The notes still to erase are marked in red.'}
+   else fb.text=(missed.length===1?'One more note needs to go. ':'There are '+numWord(missed.length)+' more notes to erase. ')+(t===4?'Check every square in the row, column and box of the new '+x.digit+'.':'Check every square the pattern reaches, not just the nearest ones.');
   }
  }
  if(kind==='explain'){
@@ -1228,7 +1241,7 @@ function checkTask(task){
   const ans=x.answer;
   const live=logicOrder.filter(k=>movesFor(x.b,x.m,k).length);
   ok=live.includes(task.pick);
-  if(!ok)fb.text='A '+familyName[task.pick].toLowerCase()+' doesn’t give a move here.'+(task.mode!=='learn'||task.tries>=1?' This board needs a '+techLabel(x.move)+'.':' Try again.');
+  if(!ok)fb.text='A '+familyName[task.pick].toLowerCase()+' doesn’t give a move here. Try another.';
  }
  if(ok)fb={text:kind==='explain'||kind==='order'||kind==='find'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
@@ -1259,8 +1272,8 @@ function noMoveMarks(x){return x.t===0?{miss:x.open}:{}}
    ============================================================ */
 function hintText(task){
  const x=task.x,f=x.facts,h=task.hint;
+ if(h===1)return (x.move&&x.t===12?'Look for a '+techLabel(x.move)+'. ':'')+LOOK[x.t];
  if(!f)return '';
- if(h===1)return 'Look for a '+techLabel(x.move)+'.';
  if(h===2)return 'Look in '+list(f.focus.map(unitName))+' (outlined).';
  if(h>=3)return f.why;
  return '';
@@ -1280,6 +1293,7 @@ function makeDrillTask(t,kind,s){
  if(t===1&&k==='explain'&&!x.missing.length){for(let a=0;a<pool(t,'drill').length&&!x.missing.length;a++){({p,idx}=pickPosition(t,'drill',s.used,s.seed+a));x=position(t,p,'drill')}}
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
+ if(s.mode==='drill'&&s.i<2&&progress.lessons[t].attempts.length<6&&!['spot','explain'].includes(task.kind))task.hint=1;
  return task;
 }
 function buildDrillTask(t,kind,pk,idx,mode){
@@ -1298,16 +1312,17 @@ const viewing=task=>!!session&&session.view!=null&&session.hist[session.view]===
 const setArr=v=>[...v];
 function serTask(task){
  if(!task)return null;
- return {src:task.src,qi:task.qi,retry:!!task.retry,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
+ return {src:task.src,qi:task.qi,retry:!!task.retry,counted:!!task.counted,hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
   notesBy:task.notesBy?Object.fromEntries(Object.entries(task.notesBy).map(([k,v])=>[k,setArr(v)])):null};
 }
 function unserTask(o,mode){
  const {t,kind,pk,idx}=o.src;
  if(!pool(t,pk)[idx])throw new Error('stale');
  const task=buildDrillTask(t,kind,pk,idx,mode);
- Object.assign(task,{qi:o.qi,retry:o.retry,tries:o.tries||0,sel:new Set(o.sel),cell:o.cell,digit:o.digit,notes:new Set(o.notes),cuts:new Set(o.cuts),choice:o.choice,yes:o.yes,pick:o.pick});
+ Object.assign(task,{qi:o.qi,retry:o.retry,counted:!!o.counted,hint:o.hint||0,tries:o.tries||0,sel:new Set(o.sel),cell:o.cell,digit:o.digit,notes:new Set(o.notes),cuts:new Set(o.cuts),choice:o.choice,yes:o.yes,pick:o.pick});
  if(o.notesBy)task.notesBy=Object.fromEntries(Object.entries(o.notesBy).map(([k,v])=>[k,new Set(v)]));
  if(o.state==='right'||o.state==='wrong'){checkTask(task);task.state=o.state}
+ if(o.state==='shown')revealTask(task);
  return task;
 }
 function persistDrill(){
@@ -1572,9 +1587,12 @@ function stepLabel(task){
 function taskActions(task){
  const learnMode=task.mode==='learn',open=task.state==='open';
  const out=[];
- if(open){
-  out.push(btn('Check','check'));
-  if(learnMode)out.push(btn(task.hint===0?'Hint':task.hint<3?'More help':'Show me','hint','secondary'));
+ if(open&&!viewing(task)){
+  out.push(btn(task.tries?'Check again':'Check','check'));
+  const hints=learnMode||session?.mode!=='mastery';
+  if(hints&&task.hint<3)out.push(btn(task.hint===0?'Hint':'More help','hint','secondary'));
+  if(task.tries||task.hint>=3)out.push(btn('Show me the answer','reveal','secondary'));
+  if(!learnMode&&task.tries&&!task.retry&&session.mode!=='mastery')out.push(btn('Try a similar one','retry','ghost'));
  }else if(learnMode){
   const L=progress.lessons[learn.t],last=L.step>=learn.steps.length-1;
   out.push(last?btn('Start drills','stage:drill'):btn('Next','learn-next'));
@@ -1583,9 +1601,9 @@ function taskActions(task){
   out.push(btn(!last?'Next':s.task?'Back to current question':'Back to results','drill-fwd'));
   out.push(btn('Previous','drill-back','secondary',s.view===0));
  }else{
-  const wrong=task.state==='wrong';
-  if(wrong&&!task.retry&&session.mode!=='mastery')out.push(btn('Try a similar one','retry'));
-  out.push(btn(session.i+1>=session.plan.length?'See results':'Next question','next',wrong&&!task.retry&&session.mode!=='mastery'?'secondary':''));
+  const missed=task.state!=='right'||task.tries>0;
+  if(missed&&!task.retry&&session.mode!=='mastery')out.push(btn('Try a similar one','retry'));
+  out.push(btn(session.i+1>=session.plan.length?'See results':'Next question','next',missed&&!task.retry&&session.mode!=='mastery'?'secondary':''));
  }
  if(learnMode&&progress.lessons[learn.t].step>0)out.push(btn('Back','learn-back','ghost'));
  if(!learnMode&&!viewing(task)&&session?.hist.length)out.push(btn('Previous question','drill-back','ghost'));
@@ -1594,9 +1612,9 @@ function taskActions(task){
 function feedbackHtml(task){
  const fb=task.fb;
  let h='';
- if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><strong>Hint '+task.hint+' of 4</strong><p>'+escapeHtml(hintText(task))+'</p></div>';
+ if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><strong>'+(task.hint===1?'Where to look':'Hint '+task.hint+' of 3')+'</strong><p>'+escapeHtml(hintText(task))+'</p></div>';
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p></div>';
- if(fb)h+='<div class="notice '+(fb.ok?'good':'try')+'" role="status"><strong>'+(task.state==='shown'?'Here’s how it works':fb.title)+'</strong>'+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+''+'</div>';
+ if(fb)h+='<div class="notice '+(fb.ok?'good':'try')+'" role="status"><strong>'+fb.title+'</strong>'+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+''+'</div>';
  return h;
 }
 function taskScreen(task){
@@ -1717,6 +1735,7 @@ function tutTick(){
   if(tut.k<tut.frames.length-1){tut.k++;render();tutTick()}else{tut.playing=false;render()}
  },tutDuration(tut.t,tut.frames[tut.k],tut.k));
 }
+const chev=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg>';
 function introHtml(t){
  if(!tut||tut.t!==t)setTimeout(()=>{tutStart(t);render()},0);
  const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
@@ -1726,7 +1745,7 @@ function introHtml(t){
  v.keyLabel=t===0?'Blocking digits':'The pattern';
  const done=T0.k===T0.frames.length-1;
  const dots=T0.frames.map((_,k)=>'<button class="tut-dot'+(k===T0.k?' on':k<T0.k?' past':'')+'" data-a="tut-go:'+k+'" aria-label="Step '+(k+1)+'"></button>').join('');
- const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,T0.frames[T0.k],T0.k)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>'+escapeHtml(T0.frames[T0.k].cap)+'</div><div class="tut-controls"><button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+(T0.playing?'Pause':'Play')+'">'+(T0.playing?'❚❚':done?'↺':'▶')+'</button><div class="tut-dots">'+dots+'</div></div></div>';
+ const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,T0.frames[T0.k],T0.k)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>'+escapeHtml(T0.frames[T0.k].cap)+'</div><div class="tut-controls"><button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+(T0.playing?'Pause':'Play')+'">'+(T0.playing?'❚❚':done?'↺':'▶')+'</button><button class="tut-nav" data-a="tut-step:-1" aria-label="Previous step"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'</button><div class="tut-dots">'+dots+'</div><button class="tut-nav" data-a="tut-step:1" aria-label="Next step"'+(done?' disabled':'')+'>'+chev(1)+'</button></div></div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div><section class="panel lesson task-card intro-card"><div class="eyebrow">How it works</div><h2 class="task-title">'+T[t].tag+'</h2><p>'+T[t].intro[0]+'</p><details class="intro-more"><summary>Read the whole explanation</summary>'+T[t].intro.slice(1).map(p=>'<p>'+p+'</p>').join('')+'</details><p class="tip"><strong>Tip.</strong> '+T[t].tip+'</p><div class="actions">'+btn('Try it yourself','learn-next')+'</div></section></div>';
 }
 function summaryHtml(){
@@ -2025,7 +2044,7 @@ function readyToCheck(task){
  return true;
 }
 function check(task){
- if(task.state!=='open')return;
+ if(task.state!=='open'||viewing(task))return;
  if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':['explain','spot','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
  task.issue='';
  const ok=checkTask(task);
@@ -2033,10 +2052,15 @@ function check(task){
   if(ok){task.state='right';markPractice()}else task.tries++;
   return;
  }
- task.state=ok?'right':'wrong';
- progress.lessons[task.t].attempts.push({ok,time:Date.now()});
- if(progress.lessons[task.t].attempts.length>60)progress.lessons[task.t].attempts.shift();
- if(ok&&!task.retry)session.correct++;
+ const yesNo=task.kind==='spot';
+ if(!task.counted){
+  task.counted=true;
+  progress.lessons[task.t].attempts.push({ok,time:Date.now()});
+  if(progress.lessons[task.t].attempts.length>60)progress.lessons[task.t].attempts.shift();
+  if(ok&&!task.retry)session.correct++;
+ }
+ // yes/no questions only have one other answer, so a wrong one is explained right away
+ if(ok)task.state='right';else if(yesNo)task.state='wrong';else task.tries++;
  markPractice();persistDrill();save();
 }
 function action(code){
@@ -2044,6 +2068,7 @@ function action(code){
  if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay')tut.k=0;tut.playing=true;tutTick();return render()}
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
  if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);return render()}
+ if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);return render()}
  if(id==='welcome-start'){progress.welcomed=true;save();openLesson(0);return render()}
  if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
@@ -2092,10 +2117,12 @@ function action(code){
  if(id==='apply-next'){progress.lessons[lesson].applyIdx=(progress.lessons[lesson].applyIdx??0)+1;save();startApply(lesson);return render()}
  const task=currentTask();
  if(task){
+  if(viewing(task))return;
+  if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();return render()}
   if(id==='check'){check(task);return render()}
   if(id==='hint'){
    task.hint++;task.fb=null;
-   if(task.hint>=4){task.state='shown';task.fb={ok:false,title:'Here’s how it works',text:task.x.facts?.why??''}}
+   if(task.hint>=4)revealTask(task);
    return render();
   }
   if(id==='retry'){sessionNext(true);render();bringTaskIntoView();return}
@@ -2132,7 +2159,7 @@ function clickCell(i){
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi){solve.sel=i;solve.placed=-1;return render()}
  const task=currentTask();
  if(task){
-  if(task.state!=='open')return;
+  if(task.state!=='open'||viewing(task))return;
   const v=boardView(task);if(v.clickable&&!v.clickable.has(i))return;
   task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;
   const k=task.kind;
@@ -2147,6 +2174,12 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(a&&!a.disabled){action(a.dataset.a);return}
  const c=e.target.closest('[data-cell]');if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
 });
+let swipe=null;
+document.addEventListener('touchstart',e=>{swipe=e.target.closest('.tut-screen')&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+document.addEventListener('touchend',e=>{
+ if(!swipe||!tut)return;const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;swipe=null;
+ if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)action('tut-step:'+(dx<0?1:-1));
+},{passive:true});
 document.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;

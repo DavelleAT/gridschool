@@ -182,8 +182,10 @@ for(const [tag,w,h] of sizes){
   // hints in a learn step go through four tiers without getting stuck
   await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');await click('#app [data-a="stage:learn"]');
   await q(()=>{__sg.progress().lessons[9].step=1;buildLearnTask();render()});
-  for(let k=0;k<4;k++)await click('#app [data-a="hint"]');
-  ok('learn hints: four tiers end by showing the move',await q(()=>__sg.task().state==='shown'&&/Here’s how it works/.test(document.body.innerText)));
+  for(let k=0;k<3;k++)await click('#app [data-a="hint"]');
+  ok('learn hints: three tiers, then the hint button makes way for Show me',await q(()=>!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="reveal"]')));
+  await click('#app [data-a="reveal"]');
+  ok('learn hints: Show me the answer shows the move',await q(()=>__sg.task().state==='shown'&&/Here’s the answer/.test(document.body.innerText)));
   noErrors('learn steps');
 
   // ---------- Every drill type of every technique (desktop: also wrong answers + similar question) ----------
@@ -201,8 +203,10 @@ for(const [tag,w,h] of sizes){
       if(k===0&&tag==='desktop'){
         const before=info.id;
         const st=await answer(info,{wrong:true});
-        ok(`drill ${l} ${info.kind}: wrong answer marked wrong`,st==='wrong','state='+st);
-        ok(`drill ${l}: wrong answer shows what was missed`,await q(()=>document.querySelector('#app .notice.try')?.innerText.length>20&&document.querySelectorAll('#app .cell.bad,#app .cell.miss,#app .note-wrong,#app .note-hit,#app .note-missing,#app .cell.answer,#app .correct-choice').length>0));
+        const tries=await q(()=>__sg.task().tries);
+        ok(`drill ${l} ${info.kind}: wrong answer is not accepted`,info.kind==='spot'?st==='wrong':st==='open'&&tries===1,'state='+st);
+        if(info.kind!=='spot')ok(`drill ${l} ${info.kind}: wrong answer does not give the answer away`,await q(()=>!document.querySelector('#app .cell.miss,#app .note-miss')));
+        ok(`drill ${l}: wrong answer gets a specific hint`,await q(k=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||document.querySelectorAll('#app .cell.bad').length>0),info.kind));
         await click('#app [data-a="retry"]');
         const again=await taskInfo();
         ok(`drill ${l}: "Try a similar one" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);
@@ -219,6 +223,27 @@ for(const [tag,w,h] of sizes){
   }
   noErrors('drills');
 
+  // ---------- Drill hints: where to look, a wrong pick names the red square, the answer only on request ----------
+  {
+    await fresh();
+    await click('#app [data-a="lesson:7"]');await click('#app [data-a="stage:drill"]');
+    let info=await taskInfo();
+    ok('drill hints: first question of a first round opens with "Where to look"',info.kind==='spot'||info.kind==='explain'||await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')));
+    for(let k=0;k<6&&info.kind!=='find';k++){await answer(info);await click('#app [data-a="next"]');info=await taskInfo()}
+    if(info.kind==='find'){
+      await answer(info,{wrong:true});
+      const fb=await q(()=>document.querySelector('#app .notice.try')?.innerText||'');
+      ok('drill hints: wrong pick names the red square',/red/.test(fb),fb);
+      ok('drill hints: wrong pick is marked red and the answer stays hidden',await q(()=>!!document.querySelector('#app .cell.bad')&&!document.querySelector('#app .cell.miss')));
+      await click('#app [data-a="hint"]');
+      ok('drill hints: Hint shows where to look',await q(()=>!!document.querySelector('#app .hint-note')));
+      await click('#app [data-a="reveal"]');
+      ok('drill hints: Show me the answer reveals the squares',await q(()=>__sg.task().state==='shown'&&!!document.querySelector('#app .cell.miss')));
+      await click('#app [data-a="next"]');
+      ok('drill hints: can move on after revealing',await q(()=>__sg.task()?.state==='open'));
+    }else ok('drill hints: found a find question',false);
+    noErrors('drill hints');
+  }
   // ---------- Drills resume where you left off, and you can look back at answered questions ----------
   {
     await fresh();
