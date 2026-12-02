@@ -412,6 +412,22 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-nav:disabled{opacity:.35;box-shadow:none}
 .tut-controls .tut-dots{flex:1;justify-content:center}
 .tut-screen{touch-action:pan-y}
+.skill-group+.skill-group{margin-top:22px}
+.group-title{font-size:20px;margin:0 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.group-title span{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
+.play-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.play-settings{display:flex;flex-wrap:wrap;gap:10px 16px;margin:6px 0 16px}
+.seg{display:inline-flex;border:2.5px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--paper);box-shadow:3px 3px 0 var(--ink)}
+.seg button{border:0;background:none;padding:8px 14px;min-height:44px;font-weight:800;color:var(--muted)}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button.on{background:var(--accent);color:var(--accentText)}
+.play-options{margin-top:10px}
+.play-options summary{cursor:pointer;font-weight:800;color:var(--muted);padding:8px 0;min-height:44px;display:flex;align-items:center}
+.play-options summary::-webkit-details-marker{display:none}.play-options summary::before{content:'+';display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border:2px solid currentColor;border-radius:50%;font-size:16px;line-height:1}.play-options[open] summary::before{content:'−'}
+.play-options .actions{margin-top:4px}
+.play-done{margin-bottom:16px}.play-done .notice{margin:0}
+.play-coach p{margin:8px 0 12px}
+@media(max-width:620px){.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}.play-settings{gap:10px}}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -623,6 +639,8 @@ const T=[
 // Hand-written "where to look" tips, shown as the first hint.
 const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box that have exactly the same two notes, like 4 7 and 4 7.', 'Pick a row, column or box and count where each digit can go. Two digits that both appear in only the same two squares form a hidden pair.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', 'Pick a digit. Look for rows where it has exactly two notes. Then look for a second row with the same two columns.', 'Pick a digit. Look for three rows where it has only two or three notes, all inside the same three columns.', 'Look for squares with exactly two notes. Pick one as the middle and check the squares it can see for two others that share its digits plus one new digit.', 'Start with singles: scan for a square with one note, or a digit with one home. Only when none are left, look for pairs, then pointing, then the bigger patterns.'];
 const N=T.length;
+// Skill map sections, easiest first. Lesson ids index T.
+const GROUPS=[['Basics','Fill the easy squares',[0,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[9,10,11]],['Final step','Everything on one board',[12]]];
 const familyName={2:'Naked single',3:'Hidden single',5:'Naked pair or triple',6:'Hidden pair or triple',7:'Pointing',8:'Box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing'};
 
 /* ============================================================
@@ -905,7 +923,7 @@ function explainSet(x){
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
 const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=3;
-const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,seen:false});
+const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,seen:false,recent:[]});
 const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false});
 function sanitize(raw){
  const p=freshProgress();
@@ -919,6 +937,7 @@ function sanitize(raw){
   if(['learn','drill','apply','mastery'].includes(s.stage))L.stage=s.stage;
   if(Number.isInteger(s.step)&&raw.v===VERSION)L.step=Math.max(0,s.step);
   if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
+  if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').slice(-10);
   L.mastered=!!s.mastered;L.applied=!!s.applied;L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
  });
  if(raw.last&&Number.isInteger(raw.last.t)&&raw.last.t>=0&&raw.last.t<N)p.last={t:raw.last.t};
@@ -1293,6 +1312,7 @@ function makeDrillTask(t,kind,s){
  if(t===1&&k==='explain'&&!x.missing.length){for(let a=0;a<pool(t,'drill').length&&!x.missing.length;a++){({p,idx}=pickPosition(t,'drill',s.used,s.seed+a));x=position(t,p,'drill')}}
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
+ const L=progress.lessons[t],seen=t+pk+idx;L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
  if(s.mode==='drill'&&s.i<2&&progress.lessons[t].attempts.length<6&&!['spot','explain'].includes(task.kind))task.hint=1;
  return task;
 }
@@ -1351,7 +1371,9 @@ function startSession(t,mode,techs=null){
   const list_=techs?.length?techs:T.map((_,k)=>k);
   plan=Array.from({length:8},(_,i)=>{const tt=list_[i%list_.length];const d=drillPlan(tt);return [tt,d[(seed+i*5)%d.length]]});
  }else plan=drillPlan(t).map(k=>[t,k]);
- session={t,mode,plan,i:0,correct:0,retries:0,seed,used:new Set(),results:[],hist:[],view:null};
+ // start from the boards seen in recent rounds so a new round (or the mastery check) shows fresh ones
+ const recent=(mode==='review'?progress.lessons:[progress.lessons[t]]).flatMap(L=>L.recent||[]);
+ session={t,mode,plan,i:0,correct:0,retries:0,seed,used:new Set(recent),results:[],hist:[],view:null};
  session.task=makeDrillTask(...plan[0],session);
  if(keepsDrill(session)){liveDrills[drillKey(t,mode)]=session;persistDrill()}
 }
@@ -1466,7 +1488,7 @@ function solveHint(){
   if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;markPractice();save()}
   return;
  }
- s.msg={tone:'',text:s.hint===1?'Look for a '+techLabel(mv)+'.':s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
+ s.msg={tone:'',text:s.hint===1?'Look for a '+techLabel(mv)+'.':s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
 }
 
 /* ============================================================
@@ -1641,7 +1663,7 @@ const sun='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r
 const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',mastery:'Mastery check'};
 function headerHtml(){
  const cur=page==='lesson'?'home':page;
- return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['review','Review'],['play','Solve']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+(installEvt?'<button class="install-btn" data-a="install">Install</button>':'')+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
+ return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['review','Review'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+(installEvt?'<button class="install-btn" data-a="install">Install</button>':'')+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
 }
 function resumeInfo(){
  const t=progress.last?.t??Math.max(0,progress.lessons.findIndex(L=>!L.mastered));
@@ -1658,9 +1680,9 @@ function homeHtml(){
   '<section class="panel dash-card dash-continue"><div class="eyebrow">Continue</div><h2>'+T[r.t].name+'</h2><p>'+r.where+'</p>'+btn('Continue','lesson:'+r.t)+'</section>'+
   '<section class="panel dash-card dash-review"><div class="eyebrow">Today’s review</div><h2>'+(due?due+' review '+plural(due,'drill')+' due':'Nothing due')+'</h2><p>'+(due?'Short drills on the skills that need another look.':'You’re caught up. A quick mixed set still helps it stick.')+'</p>'+btn(due?'Start review':'Practice a mix',due?'review-due':'review-mix','secondary')+'</section>'+
  '</div>'+
- '<section class="section"><div class="section-head"><h2>Skill map</h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span><span class="stat-chip">'+streak()+' day streak</span>'+(all.length?'<span class="stat-chip">'+acc+' accuracy</span>':'')+'</div></div><div class="skills skill-grid">'+
- T.map((x,k)=>{const st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" style="--hue:var(--c'+(k%6)+')" data-a="lesson:'+k+'"><span class="index">'+String(k+1).padStart(2,'0')+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+
- '</div></section>'+footHtml();
+ '<section class="section"><div class="section-head"><h2>Skill map</h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span><span class="stat-chip">'+streak()+' day streak</span>'+(all.length?'<span class="stat-chip">'+acc+' accuracy</span>':'')+'</div></div><div class="skill-groups">'+
+ GROUPS.map(([name,blurb,ks])=>'<div class="skill-group"><h3 class="group-title">'+name+' <span>'+blurb+'</span></h3><div class="skills skill-grid">'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" style="--hue:var(--c'+(k%6)+')" data-a="lesson:'+k+'"><span class="index" aria-hidden="true">'+(st==='Mastered'?'✓':'')+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>').join('')+
+'</div></section>'+footHtml();
 }
 function prereqHtml(t){
  const pre=T[t].builds.filter(k=>!progress.lessons[k].mastered);
@@ -1894,16 +1916,20 @@ function playHtml(){
  v.keyLabel='The pattern';
  const counts=log.reduce((c,t)=>(c[t]=(c[t]||0)+1,c),{});
  const hintCounts=hints.reduce((c,{t,tier})=>(c[t]=Math.max(c[t]||0,tier),c),{});
- const recap=finished?'<div class="notice good celebrate" role="status"><strong>Puzzle complete</strong><p>'+Math.max(1,Math.round((finished-g.started)/60000))+' min · '+g.data.mistakes+' wrong '+plural(g.data.mistakes,'digit')+'</p>'+(coached?'<p><strong>Techniques you used:</strong> '+(Object.keys(counts).map(t=>T[t].name+' × '+counts[t]).join(', ')||'—')+'</p><p><strong>Coach help:</strong> '+(Object.keys(hintCounts).map(t=>T[t].name).join(', ')||'none, solved on your own')+'</p>':'')+'</div>':'';
+ const recap=finished?'<div class="notice good celebrate" role="status"><strong>Puzzle complete!</strong><p>'+Math.max(1,Math.round((finished-g.started)/60000))+' min · '+g.data.mistakes+' wrong '+plural(g.data.mistakes,'digit')+'</p>'+(coached?'<p><strong>Techniques you used:</strong> '+(Object.keys(counts).map(t=>T[t].name+' × '+counts[t]).join(', ')||'—')+'</p><p><strong>Coach help:</strong> '+(Object.keys(hintCounts).map(t=>T[t].name).join(', ')||'none, solved on your own')+'</p>':'')+'</div>':'';
  const hintsText=['Hint: which technique?','Where should I look?','Show the logic','Make the move'];
- return '<h1 class="page-title skill-title compact">Solve</h1><div class="trail solve-trail"><button class="'+(playMode==='coach'?'active':'')+'" data-a="mode:coach">With a coach</button><button class="'+(playMode==='free'?'active':'')+'" data-a="mode:free">On my own</button></div><div class="trail solve-trail level-trail" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,i)=>'<button role="radio" aria-checked="'+(i===level)+'" class="'+(i===level?'active':'')+'" data-a="level:'+i+'">'+n+'</button>').join('')+'<button data-a="new-game">New puzzle</button></div>'+
+ const seg=(label,items)=>'<div class="seg" role="radiogroup" aria-label="'+label+'">'+items.map(([a,name,on])=>'<button role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'" data-a="'+a+'">'+name+'</button>').join('')+'</div>';
+ const why=coached&&!finished&&g.data.reasons?.[g.selected];
+ return '<div class="play-head"><h1 class="page-title skill-title compact">Play</h1>'+btn('New puzzle','new-game',finished?'':'secondary')+'</div>'+
+ '<div class="play-settings">'+seg('Mode',[['mode:coach','With a coach',playMode==='coach'],['mode:free','On my own',playMode==='free']])+seg('Difficulty',lexicon.map((n,i)=>['level:'+i,n,i===level]))+'</div>'+
+ (finished?'<section class="panel play-done">'+recap+'</section>':'')+
  '<div class="studio" data-key="game-'+g.key+'"><div class="board-wrap">'+boardHtml(v,{legend:coached})+padHtml({on:g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':''})+
- '<div class="actions tools"><button class="toggle'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-pressed="'+g.noteMode+'">Notes '+(g.noteMode?'on':'off')+'</button>'+btn('Erase','erase','secondary',!!finished)+btn('Undo','undo','secondary',!g.undo.length)+btn('Redo','redo','secondary',!g.redo.length)+'</div></div>'+
- '<section class="panel lesson"><div class="eyebrow">'+(coached?'Coached solve':'Free play')+'</div><h2>'+(finished?'Solve recap':lexicon[level]+' puzzle')+'</h2><p>Tap a square, then a digit. Turn on Notes to pencil in candidates'+(coached?', and ask the coach when you’re stuck.':'.')+'</p>'+
- (coached?'<div class="actions">'+btn(hintsText[g.hint],'hint','',!!finished)+btn('Why?','why','secondary',!(g.data.reasons?.[g.selected]))+'</div>':'')+
- (g.message?'<div class="notice" role="status"><p>'+escapeHtml(g.message)+'</p></div>':'')+recap+
- '<div class="actions"><button class="toggle'+(g.auto?' on':'')+'" data-a="auto" aria-pressed="'+g.auto+'">Auto-notes</button><button class="toggle'+(g.check?' on':'')+'" data-a="mistakes" aria-pressed="'+g.check+'">Show mistakes</button></div>'+
- (finished?'<div class="actions">'+btn('New puzzle','new-game')+'</div>':'')+'</section></div>';
+ '<div class="actions tools"><button class="toggle'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-pressed="'+g.noteMode+'">Notes</button>'+btn('Erase','erase','secondary',!!finished)+btn('Undo','undo','secondary',!g.undo.length)+'</div>'+
+ '<details class="play-options"><summary>Options</summary><div class="actions"><button class="toggle'+(g.auto?' on':'')+'" data-a="auto" aria-pressed="'+g.auto+'">Auto-notes</button><button class="toggle'+(g.check?' on':'')+'" data-a="mistakes" aria-pressed="'+g.check+'">Show mistakes</button>'+btn('Redo','redo','secondary',!g.redo.length)+'</div></details></div>'+
+ (coached&&!finished?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div><p>Tap a square, then a digit. Stuck? Ask for a hint.</p><div class="actions">'+btn(hintsText[g.hint],'hint')+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+
+  (g.message?'<div class="notice" role="status"><p>'+escapeHtml(g.message)+'</p></div>':'')+'</section>':
+  !finished&&g.message?'<section class="panel lesson"><div class="notice" role="status"><p>'+escapeHtml(g.message)+'</p></div></section>':'')+
+ '</div>';
 }
 
 /* ============================================================
