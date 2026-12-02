@@ -428,6 +428,8 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-done{margin-bottom:16px}.play-done .notice{margin:0}
 .play-coach p{margin:8px 0 12px}
 @media(max-width:620px){.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}.play-settings{gap:10px}}
+.mastered-chip{display:inline-block;margin:0 0 10px;padding:4px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--answer);color:var(--answerInk);font-weight:800;font-size:14px}
+.dash-top:has(>.dash-card:only-child){grid-template-columns:1fr}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -923,7 +925,7 @@ function explainSet(x){
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
 const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=3;
-const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,seen:false,recent:[]});
+const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]});
 const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false});
 function sanitize(raw){
  const p=freshProgress();
@@ -938,7 +940,7 @@ function sanitize(raw){
   if(Number.isInteger(s.step)&&raw.v===VERSION)L.step=Math.max(0,s.step);
   if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
   if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').slice(-10);
-  L.mastered=!!s.mastered;L.applied=!!s.applied;L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
+  L.mastered=!!s.mastered;L.applied=!!s.applied;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
  });
  if(raw.last&&Number.isInteger(raw.last.t)&&raw.last.t>=0&&raw.last.t<N)p.last={t:raw.last.t};
  else if(Number.isInteger(raw.lastLesson)&&raw.lastLesson<N)p.last={t:raw.lastLesson};
@@ -969,8 +971,8 @@ function isDue(t){
  return Date.now()-last.time>=reviewInterval(t)*86400000||!last.ok||a.slice(-4).filter(x=>!x.ok).length>=2;
 }
 const dueTechs=()=>T.map((_,k)=>k).filter(isDue);
-const DRILLS_PER_DUE=3;
-const dueCount=()=>dueTechs().length*DRILLS_PER_DUE;
+const REVIEW_LEN=8;
+const dueCount=()=>dueTechs().length;
 
 /* ============================================================
    Tasks: one interactive question on one board.
@@ -1363,13 +1365,16 @@ function resumeDrill(t,mode){
   return liveDrills[key]=s;
  }catch{delete progress.sessions[key];return null}
 }
+const MASTERY_PASS=5;
+const hasApply=t=>pool(t,'apply').length>0;
+function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&(L.applied||!hasApply(t))){L.mastered=true;return true}return false}
 function startSession(t,mode,techs=null){
  const seed=(Date.now()%100000)+t*977;
  let plan;
- if(mode==='mastery'){const d=drillPlan(t);plan=[...d,d[0],d[2],d[1],d[4]].map(k=>[t,k])}
+ if(mode==='mastery')plan=drillPlan(t).map(k=>[t,k]);
  else if(mode==='review'){
   const list_=techs?.length?techs:T.map((_,k)=>k);
-  plan=Array.from({length:8},(_,i)=>{const tt=list_[i%list_.length];const d=drillPlan(tt);return [tt,d[(seed+i*5)%d.length]]});
+  plan=Array.from({length:REVIEW_LEN},(_,i)=>{const tt=list_[i%list_.length];const d=drillPlan(tt);return [tt,d[(seed+i*5)%d.length]]});
  }else plan=drillPlan(t).map(k=>[t,k]);
  // start from the boards seen in recent rounds so a new round (or the mastery check) shows fresh ones
  const recent=(mode==='review'?progress.lessons:[progress.lessons[t]]).flatMap(L=>L.recent||[]);
@@ -1385,7 +1390,7 @@ function sessionNext(retry=false){
  if(s.i<s.plan.length)s.task=makeDrillTask(...s.plan[s.i],s);
  else{
   s.task=null;
-  if(s.mode==='mastery'&&s.correct>=8){progress.lessons[s.t].mastered=true;save()}
+  if(s.mode==='mastery'&&s.correct>=MASTERY_PASS){progress.lessons[s.t].passed=true;checkMastered(s.t);save()}
  }
  persistDrill();
 }
@@ -1461,7 +1466,7 @@ function solvePlace(i,d){
  else s.stale={i,n:d};
  s.placed=i;s.hint=0;s.shown=null;
  s.msg=null;
- if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;markPractice();save()}
+ if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;checkMastered(s.t);markPractice();save()}
 }
 function solveErase(i,d){
  const s=solve;
@@ -1485,7 +1490,7 @@ function solveHint(){
   for(const [i,n] of mv.cut)s.m[i]&=~bit(n);
   s.msg={tone:'',text:'Done: '+f.why,marks:{answer:mv.put?[mv.put[0]]:[]}};
   s.hint=0;s.shown=null;
-  if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;markPractice();save()}
+  if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;checkMastered(s.t);markPractice();save()}
   return;
  }
  s.msg={tone:'',text:s.hint===1?'Look for a '+techLabel(mv)+'.':s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
@@ -1660,10 +1665,11 @@ function taskScreen(task){
    ============================================================ */
 const moon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5 8.6 8.6 0 1 0 20.5 14.4Z"/></svg>';
 const sun='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2"/></svg>';
-const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',mastery:'Mastery check'};
+const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',mastery:'Mastery round'};
+const stageTabs=['learn','drill','apply'];
 function headerHtml(){
  const cur=page==='lesson'?'home':page;
- return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['review','Review'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+(installEvt?'<button class="install-btn" data-a="install">Install</button>':'')+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
+ return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+(installEvt?'<button class="install-btn" data-a="install">Install</button>':'')+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
 }
 function resumeInfo(){
  const t=progress.last?.t??Math.max(0,progress.lessons.findIndex(L=>!L.mastered));
@@ -1674,13 +1680,12 @@ function resumeInfo(){
 function homeHtml(){
  const r=resumeInfo(),due=dueCount(),mastered=progress.lessons.filter(L=>L.mastered).length;
  const all=progress.lessons.flatMap(L=>L.attempts);
- const acc=all.length?Math.round(100*all.filter(a=>a.ok).length/all.length)+'%':'—';
  const statusCls={'Not started':'status-new','Learning':'status-learning','Mastered':'status-mastered'};
  return '<div class="dash-top">'+
   '<section class="panel dash-card dash-continue"><div class="eyebrow">Continue</div><h2>'+T[r.t].name+'</h2><p>'+r.where+'</p>'+btn('Continue','lesson:'+r.t)+'</section>'+
-  '<section class="panel dash-card dash-review"><div class="eyebrow">Today’s review</div><h2>'+(due?due+' review '+plural(due,'drill')+' due':'Nothing due')+'</h2><p>'+(due?'Short drills on the skills that need another look.':'You’re caught up. A quick mixed set still helps it stick.')+'</p>'+btn(due?'Start review':'Practice a mix',due?'review-due':'review-mix','secondary')+'</section>'+
+  (all.length?'<section class="panel dash-card dash-review"><div class="eyebrow">Today’s review</div><h2>'+(due?cap(numWord(due))+' '+plural(due,'skill')+' to review':'All caught up')+'</h2><p>'+(due?REVIEW_LEN+' quick questions on the skills that need another look.':REVIEW_LEN+' mixed questions from skills you’ve practised keep them fresh.')+'</p>'+btn(due?'Start review':'Practise a mix',due?'review-due':'review-mix','secondary')+'</section>':'')+
  '</div>'+
- '<section class="section"><div class="section-head"><h2>Skill map</h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span><span class="stat-chip">'+streak()+' day streak</span>'+(all.length?'<span class="stat-chip">'+acc+' accuracy</span>':'')+'</div></div><div class="skill-groups">'+
+ '<section class="section"><div class="section-head"><h2>Skill map</h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span>'+(streak()?'<span class="stat-chip">'+streak()+' day streak</span>':'')+'</div></div><div class="skill-groups">'+
  GROUPS.map(([name,blurb,ks])=>'<div class="skill-group"><h3 class="group-title">'+name+' <span>'+blurb+'</span></h3><div class="skills skill-grid">'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" style="--hue:var(--c'+(k%6)+')" data-a="lesson:'+k+'"><span class="index" aria-hidden="true">'+(st==='Mastered'?'✓':'')+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>').join('')+
 '</div></section>'+footHtml();
 }
@@ -1692,7 +1697,7 @@ function prereqHtml(t){
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
  const compact=L.stage!=='learn'||progress.lessons[t].step>0;
- const head='<div class="lesson-head"><button class="link" data-a="home">Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'">'+T[t].name+'</h1><div class="trail" role="tablist" aria-label="Lesson stages">'+Object.keys(stageNames).map(s=>'<button role="tab" class="'+(s===L.stage?'active':'')+'" aria-selected="'+(s===L.stage)+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>').join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
+ const head='<div class="lesson-head"><button class="link" data-a="home">Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'">'+T[t].name+'</h1>'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':'')+'<div class="trail" role="tablist" aria-label="Lesson stages">'+stageTabs.map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
  let body='';
  if(L.stage==='learn')body=learn.task?taskScreen(learn.task):introHtml(t);
  if(L.stage==='drill'||L.stage==='mastery')body=shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
@@ -1768,25 +1773,39 @@ function introHtml(t){
  const done=T0.k===T0.frames.length-1;
  const dots=T0.frames.map((_,k)=>'<button class="tut-dot'+(k===T0.k?' on':k<T0.k?' past':'')+'" data-a="tut-go:'+k+'" aria-label="Step '+(k+1)+'"></button>').join('');
  const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,T0.frames[T0.k],T0.k)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>'+escapeHtml(T0.frames[T0.k].cap)+'</div><div class="tut-controls"><button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+(T0.playing?'Pause':'Play')+'">'+(T0.playing?'❚❚':done?'↺':'▶')+'</button><button class="tut-nav" data-a="tut-step:-1" aria-label="Previous step"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'</button><div class="tut-dots">'+dots+'</div><button class="tut-nav" data-a="tut-step:1" aria-label="Next step"'+(done?' disabled':'')+'>'+chev(1)+'</button></div></div>';
- return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div><section class="panel lesson task-card intro-card"><div class="eyebrow">How it works</div><h2 class="task-title">'+T[t].tag+'</h2><p>'+T[t].intro[0]+'</p><details class="intro-more"><summary>Read the whole explanation</summary>'+T[t].intro.slice(1).map(p=>'<p>'+p+'</p>').join('')+'</details><p class="tip"><strong>Tip.</strong> '+T[t].tip+'</p><div class="actions">'+btn('Try it yourself','learn-next')+'</div></section></div>';
+ return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div><section class="panel lesson task-card intro-card"><div class="eyebrow">How it works</div><h2 class="task-title">'+T[t].tag+'</h2><p>'+T[t].intro[0]+'</p><details class="intro-more"><summary>Read more</summary>'+T[t].intro.slice(1).map(p=>'<p>'+p+'</p>').join('')+'<p class="tip"><strong>Tip.</strong> '+T[t].tip+'</p></details><div class="actions">'+btn('Try it yourself','learn-next')+'</div></section></div>';
 }
 function summaryHtml(){
  const s=session;
  if(!s)return '';
- const mastery=s.mode==='mastery',passed=s.correct>=8,total=s.plan.length;
- const title=mastery?(passed?'Technique mastered':'Not quite yet'):s.mode==='review'?'Review complete':'Drills complete';
- const msg=mastery?(passed?'Great work. This skill now shows as Mastered on your skill map, and it will come back in review from time to time.':'You need 8 out of 10 on the first try. Have another look at the examples, run a drill or two, and try again whenever you like.'):'Your answers are saved, and anything you missed will come back in review.';
- const next=s.mode==='review'?btn('Back to review','review'):mastery?(passed?btn('Back to skill map','home')+btn('Next skill','lesson:'+Math.min(N-1,s.t+1),'secondary'):btn('Try the mastery check again','stage:mastery')+btn('Practice drills','stage:drill','secondary')):btn('Try the Apply position','stage:apply')+btn('Take the mastery check','stage:mastery','secondary')+btn('Drill again','stage:drill','ghost');
+ const mastery=s.mode==='mastery',total=s.plan.length,L=progress.lessons[s.t],passed=s.correct>=MASTERY_PASS;
+ const nextSkill=btn('Next skill','lesson:'+Math.min(N-1,s.t+1));
+ let title,msg,next;
+ if(s.mode==='review'){title='Review complete';msg='Anything you missed will come back in a later review.';next=btn('Back to skill map','home')}
+ else if(mastery&&passed){
+  title=L.mastered?'Skill mastered':'Mastery round passed';
+  msg=L.mastered?'Great work. It now shows as Mastered on your skill map and will come back in review now and then.':'One step left: solve the Apply puzzle to master '+T[s.t].name.toLowerCase()+'.';
+  next=L.mastered?nextSkill+btn('Back to skill map','home','secondary'):btn('Try the Apply puzzle','stage:apply');
+ }else if(mastery){
+  title='Not quite yet';msg='You need '+MASTERY_PASS+' of '+total+' right first time. Practise a round with hints, then try again.';
+  next=btn('Practise a round','stage:drill')+btn('Try the mastery round again','stage:mastery','secondary');
+ }else{
+  title='Drill complete';msg='Your answers are saved, and anything you missed will come back in review.';
+  next=!L.applied&&hasApply(s.t)?btn('Try the Apply puzzle','stage:apply')+(L.passed?'':btn('Take the mastery round','stage:mastery','secondary'))
+   :!L.passed?btn('Take the mastery round','stage:mastery')+btn('Practise another round','stage:drill','secondary')
+   :nextSkill+btn('Practise another round','stage:drill','secondary');
+ }
  const back=s.hist?.length?btn('Look back at your answers','drill-view','ghost'):'';
- return '<section class="panel lesson summary-card'+(passed&&mastery?' celebrate':'')+'"><div class="eyebrow">'+s.correct+' of '+total+' right on the first try</div><h2>'+title+'</h2><p>'+msg+'</p><div class="actions">'+next+back+'</div></section>';
+ return '<section class="panel lesson summary-card'+(passed&&mastery?' celebrate':'')+'"><div class="eyebrow">'+s.correct+' of '+total+' right first time</div><h2>'+title+'</h2><p>'+msg+'</p><div class="actions">'+next+back+'</div></section>';
 }
+const applyNext=t=>progress.lessons[t].mastered?btn('Next skill','lesson:'+Math.min(N-1,t+1)):progress.lessons[t].passed?btn('Back to skill map','home'):btn('Take the mastery round','stage:mastery');
 function applyHtml(){
  const s=solve,t=lesson;
- if(s.empty)return '<section class="panel lesson summary-card"><h2>No Apply position yet</h2><p>Go straight to the mastery check.</p><div class="actions">'+btn('Mastery check','stage:mastery')+'</div></section>';
+ if(s.empty)return '<section class="panel lesson summary-card"><h2>No Apply position yet</h2><p>Go straight to the mastery round.</p><div class="actions">'+btn('Take the mastery round','stage:mastery')+'</div></section>';
  if(s.multi){
   const task=s.multi;
   const v=boardView(task);v.keyLabel='Squares to fill in';
-  return '<div class="studio practice" data-key="apply-'+t+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+btn('Take the mastery check','stage:mastery')+'</div>')+'</section></div>';
+  return '<div class="studio practice" data-key="apply-'+t+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+applyNext(t)+'</div>')+'</section></div>';
  }
  const v=blankView(s.b,t===0?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
@@ -1800,12 +1819,12 @@ function applyHtml(){
  const toolsBar=t===0?'':'<div class="mode-switch" role="radiogroup" aria-label="Input mode"><button role="radio" aria-checked="'+!erase+'" class="toggle'+(!erase?' on':'')+'" data-a="solve-mode:place">Place a digit</button><button role="radio" aria-checked="'+erase+'" class="toggle'+(erase?' on':'')+'" data-a="solve-mode:erase">Erase a note</button></div>';
  const intro=t===0?'Fill in every empty square using scanning. Tap a square, then a digit.':t===4?'Solve it with singles, but your notes won’t tidy themselves: after each digit you place, erase the notes it rules out before you place the next one.':t===2?'Solve this position using naked singles: find a square with one note left, place it, repeat.':t===3?'Solve this position using hidden singles: find a digit with only one home in a row, column or box.':t===12?'Solve this position. Singles first; when they run out, find the pattern that unlocks the next one.':'Solve this position. At some point singles run out and you’ll need '+spotName[t]+'. Erase the notes it rules out, then carry on.';
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':'';
- const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong><p>'+(s.mistakes?numWord(s.mistakes)+' wrong '+plural(s.mistakes,'digit')+' along the way. ':'No wrong digits. ')+'You used '+T[t].name.toLowerCase()+' in a real position. Next, the mastery check.</p></div>':'';
- const actions=s.done?btn('Take the mastery check','stage:mastery')+btn('Try another position','apply-next','secondary'):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
+ const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong><p>'+(s.mistakes?numWord(s.mistakes)+' wrong '+plural(s.mistakes,'digit')+' along the way. ':'No wrong digits. ')+'You used '+T[t].name.toLowerCase()+' in a real puzzle.'+(progress.lessons[t].mastered?' Skill mastered!':progress.lessons[t].passed?'':' Last step: the mastery round.')+'</p></div>':'';
+ const actions=s.done?applyNext(t)+btn('Try another puzzle','apply-next','secondary'):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
  return '<div class="studio practice" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
 }
 function reviewHtml(){
- if(session&&page==='review')return '<div class="lesson-head"><button class="link" data-a="review">Review</button></div><h1 class="page-title skill-title compact">'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
+ if(session&&page==='review')return '<div class="lesson-head"><button class="link" data-a="home">Skill map</button></div><h1 class="page-title skill-title compact">'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
  const due=dueCount();
  return '<h1 class="page-title skill-title">Review</h1><div class="dash-top"><section class="panel dash-card"><div class="eyebrow">Mixed review</div><h2>'+(due?due+' '+plural(due,'drill')+' due':'Nothing due today')+'</h2><p>'+(due?'A mix of the skills that need another look.':'Mix questions from every skill to keep them fresh.')+'</p>'+btn(due?'Start review':'Start a mixed set',due?'review-due':'review-mix')+'</section></div><section class="section"><div class="section-head"><h2>Practice one skill</h2></div><div class="tech-grid review-grid">'+T.map((x,k)=>{const a=accuracy(k,10);return '<button class="tech-tile" data-a="weak:'+k+'"><strong>'+x.name+'</strong><span>'+status(k)+(a===null?'':' · '+a+'% recent')+'</span></button>'}).join('')+'</div></section>';
 }
@@ -2021,6 +2040,7 @@ function footHtml(){
 }
 
 function render(){
+ if(page==='review'&&!session)page='home';
  document.documentElement.dataset.theme=progress.theme;
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
@@ -2056,7 +2076,7 @@ function enterStage(s){
  if(s==='apply')startApply(lesson);
  save();
 }
-function openLesson(k){lesson=k;page='lesson';progress.last={t:k};progress.lessons[k].seen=true;session=null;enterStage(progress.lessons[k].stage)}
+function openLesson(k){if(progress.lessons[k].mastered&&progress.lessons[k].stage==='mastery')progress.lessons[k].stage='learn';lesson=k;page='lesson';progress.last={t:k};progress.lessons[k].seen=true;session=null;enterStage(progress.lessons[k].stage)}
 function readyToCheck(task){
  const k=task.kind;
  if(k==='find')return task.sel.size>0;
@@ -2075,7 +2095,7 @@ function check(task){
  task.issue='';
  const ok=checkTask(task);
  if(task.mode==='learn'||task.mode==='apply'){
-  if(ok){task.state='right';markPractice()}else task.tries++;
+  if(ok){task.state='right';if(task.mode==='apply'){progress.lessons[task.x.t].applied=true;checkMastered(task.x.t);save()}markPractice()}else task.tries++;
   return;
  }
  const yesNo=task.kind==='spot';
@@ -2119,7 +2139,7 @@ function action(code){
  if(id==='drill-view'&&session?.hist?.length){session.view=0;render();bringTaskIntoView();return}
  if(id==='theme'){progress.theme=progress.theme==='dark'?'light':'dark';save();return render()}
  if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
- if(id==='review'){page='review';session=null;return render()}
+ if(id==='review'){page='home';session=null;return render()}
  if(id==='play'){page='play';session=null;startGame();return render()}
  if(id==='lesson'){openLesson(num);return render()}
  if(id==='stage'){if(page!=='lesson')openLesson(session?.t??lesson);session=null;enterStage(param);return render()}
