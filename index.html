@@ -616,6 +616,19 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .legend .cblue{background:color-mix(in srgb,var(--c4) 60%,var(--paper))}.legend .corange{background:color-mix(in srgb,var(--c1) 60%,var(--paper))}
 .legend .chainline{background:var(--ink);height:3px!important;border:0!important}
 .scan-overlay line.link-chain{stroke:var(--ink)}.scan-overlay circle.link-chain{stroke:var(--ink)}
+
+/* skill map: levels fold open and shut */
+.lv-toggle{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.lv-toggle:active:not(:disabled){transform:none}
+.lv-chev{flex:none;width:34px;height:34px;padding:5px;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:2px 2px 0 var(--ink);fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--pop)}
+.skill-group.folded .lv-chev{transform:rotate(-90deg)}
+.lv-toggle:hover .lv-chev{background:var(--lv)}
+.skill-group.folded .group-title{margin-bottom:0}
+.lv-count{margin-left:auto}
+.skill-grid[hidden]{display:none}
+
+/* phone Play: mode and difficulty live under Options, so the board and coach fit on one screen */
+@media(max-width:620px){.play-settings.opts-closed{display:none}.play-head{margin-bottom:10px}.main:has(.play-head){padding-top:16px}.play-head .page-title{margin:0}.play-coach{padding:12px 16px 14px}.play-coach p{margin:6px 0 10px;font-size:14px}.play-coach .eyebrow{font-size:10px}}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -1316,7 +1329,7 @@ const IDS=T.map(x=>x.id),tIndex=id=>IDS.indexOf(id);
 const boardKey=(t,k,i)=>IDS[t]+':'+k+':'+i;
 const oldBoardKey=x=>{const m=/^(\d+)([a-z]+)(\d+)$/.exec(x);return m&&V3_ORDER[m[1]]?V3_ORDER[m[1]]+':'+m[2]+':'+m[3]:x};
 const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]});
-const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false});
+const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[]});
 // v3 drill sessions: key 'drill:9:drill' and lesson positions inside become ids.
 function migrateSessions(o){
  const out={},task=x=>{if(!x)return x;const {t,...src}=x.src;return {...x,src:{...src,id:V3_ORDER[t]}}};
@@ -1333,6 +1346,7 @@ function sanitize(raw){
  if(!raw||typeof raw!=='object')return p;
  const byId=raw.v>=4&&raw.lessons&&typeof raw.lessons==='object'&&!Array.isArray(raw.lessons);
  if(raw.theme==='dark')p.theme='dark';
+ if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
  if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-400);
  const src={};
  if(byId){for(const id of IDS)if(Object.hasOwn(raw.lessons,id))src[id]=raw.lessons[id]}
@@ -2171,7 +2185,7 @@ function homeHtml(){
   (all.length?'<section class="panel dash-card dash-review"><div class="eyebrow">Today’s review</div><h2>'+(due?cap(numWord(due))+' '+plural(due,'skill')+' to review':'All caught up')+'</h2><p>'+(due?REVIEW_LEN+' quick questions on the skills that need another look.':REVIEW_LEN+' mixed questions from skills you’ve practised keep them fresh.')+'</p>'+btn(due?'Start review':'Practise a mix',due?'review-due':'review-mix','secondary')+'</section>':'')+
  '</div>'+
  '<section class="section"><div class="section-head"><h2 class="map-title"><span>Skill map</span></h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span>'+(streak()?'<span class="stat-chip">'+streak()+' day streak</span>':'')+'</div></div><div class="skill-groups">'+
- GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;return '<div class="skill-group lv-'+g+'"><h3 class="group-title"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i></h3><div class="skills skill-grid">'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" data-a="lesson:'+k+'">'+(k===r.t?'<em class="skill-next">Up next</em>':'')+'<span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>'}).join('')+
+ GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" data-a="lesson:'+k+'">'+(k===r.t&&st==='Not started'?'<em class="skill-next">Up next</em>':'')+'<span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>'}).join('')+
 '</div></section>'+footHtml();
 }
 function prereqHtml(t){
@@ -2509,7 +2523,7 @@ function playHtml(){
  const seg=(label,items)=>'<div class="seg" role="radiogroup" aria-label="'+label+'">'+items.map(([a,name,on])=>'<button role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'" data-a="'+a+'">'+name+'</button>').join('')+'</div>';
  const why=coached&&!finished&&g.data.reasons?.[g.selected];
  return '<div class="play-head"><h1 class="page-title skill-title compact" style="--lv:var(--c0)"><span>Play</span></h1><div class="actions">'+'<button class="toggle play-opts-btn'+(playOpts?' on':'')+'" data-a="play-opts" aria-pressed="'+playOpts+'" aria-expanded="'+playOpts+'">Options</button>'+btn('New puzzle','new-game',finished?'':'secondary')+'</div></div>'+
- '<div class="play-settings">'+seg('Mode',[['mode:coach','With a coach',playMode==='coach'],['mode:free','On my own',playMode==='free']])+seg('Difficulty',lexicon.map((n,i)=>['level:'+i,n,i===level]))+'</div>'+
+ '<div class="play-settings'+(playOpts?'':' opts-closed')+'">'+seg('Mode',[['mode:coach','With a coach',playMode==='coach'],['mode:free','On my own',playMode==='free']])+seg('Difficulty',lexicon.map((n,i)=>['level:'+i,n,i===level]))+'</div>'+
  (playOpts?'<div class="play-options" role="group" aria-label="Options"><button class="toggle'+(g.auto?' on':'')+'" data-a="auto" aria-pressed="'+g.auto+'">Auto-notes</button><button class="toggle'+(g.check?' on':'')+'" data-a="mistakes" aria-pressed="'+g.check+'">Show mistakes</button>'+btn('Redo','redo','secondary',!g.redo.length)+'</div>':'')+
  (finished?'<section class="panel play-done">'+recap+'</section>':'')+
  '<div class="studio" data-key="game-'+g.key+'"><div class="board-wrap">'+boardHtml(v,{legend:coached})+padHtml({on:g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':''})+
@@ -2755,6 +2769,7 @@ function action(code){
  if(id==='drill-back'&&session?.hist?.length){session.view=session.view==null?session.hist.length-1:Math.max(0,session.view-1);render();bringTaskIntoView();return}
  if(id==='drill-fwd'&&session?.view!=null){session.view++;if(session.view>=session.hist.length)session.view=null;render();bringTaskIntoView();return}
  if(id==='drill-view'&&session?.hist?.length){session.view=0;render();bringTaskIntoView();return}
+ if(id==='fold'&&GROUPS[num]){const g=GROUPS[num][0];progress.folded=progress.folded.includes(g)?progress.folded.filter(x=>x!==g):[...progress.folded,g];save();return render()}
  if(id==='theme'){progress.theme=progress.theme==='dark'?'light':'dark';save();return render()}
  if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
  if(id==='review'){page='home';session=null;return render()}
