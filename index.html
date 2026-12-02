@@ -648,43 +648,43 @@ function seededShuffle(a,seed){a=[...a];let s=seed||1;for(let i=a.length-1;i>0;i
    Curriculum. Hand-written explanations, prerequisites (suggestions only).
    ============================================================ */
 const T=[
- {name:'Scanning',tag:'Find where a digit must go',builds:[],
+ {id:'scan',name:'Scanning',tag:'Find where a digit must go',builds:[],
   intro:['Pick one digit, say 4, and one row, column or box that still needs it.','Every 4 already on the board blocks its own row, column and box. Go through the empty squares in your area and cross off any square that can “see” a 4.','If only one square is left standing, the 4 has to go there. That’s it. No notes, no guessing.'],
   tip:'Work one digit at a time. Digits that already appear a lot on the board are the easiest to scan.'},
- {name:'Pencil marks',tag:'Write down what each square could be',builds:[0],
+ {id:'notes',name:'Pencil marks',tag:'Write down what each square could be',builds:[0],
   intro:['When scanning dries up, you start keeping notes: small digits in a square that list what it could still be.','For one empty square, go through 1 to 9. Look along its row, down its column and around its box. If the digit is already placed in any of those, it’s out. Everything left is a note.','Only placed digits rule things out. Other people’s notes never do.'],
   tip:'Accurate notes are the foundation for every later technique. One missing note can hide a move for the rest of the puzzle.'},
- {name:'Naked singles',tag:'A square with one note left',builds:[1],
+ {id:'nakedsingle',name:'Naked singles',tag:'A square with one note left',builds:[1],
   intro:['Once your notes are right, look for a square that has just one note.','That means its row, column and box already use the other eight digits. The one that’s left is the only thing that fits, so you can write it in.','It’s called “naked” because the single is out in the open, sitting alone in its square.'],
   tip:'After every placement, glance at the neighbours. Erasing one note often leaves a new naked single right next door.'},
- {name:'Hidden singles',tag:'A digit with one home left',builds:[1],
+ {id:'hiddensingle',name:'Hidden singles',tag:'A digit with one home left',builds:[1],
   intro:['Now flip the question around. Instead of asking “what can this square be?”, ask “where can this digit go?”','Pick a row, column or box and one digit. If that digit appears in the notes of only one square there, that square gets it, even if the square has other notes too.','The single is “hidden” because it’s tucked in among other notes.'],
   tip:'Boxes are the easiest place to spot hidden singles. Run through each digit and count its notes in the box.'},
- {name:'Elimination',tag:'Tidy notes after each placement',builds:[1],
+ {id:'elim',name:'Elimination',tag:'Tidy notes after each placement',builds:[1],
   intro:['Every time you place a digit, your notes go a little out of date.','A new 6 means no other square in its row, its column or its box can be 6 any more. So erase the 6 notes from those squares, and only the 6s. Other notes stay.','Skipping this step is the most common reason people run out of moves: the notes say a move isn’t there when it really is.'],
   tip:'Make it a habit: place, then sweep the row, the column and the box for that digit.'},
- {name:'Naked pairs & triples',tag:'Squares that share a small set of digits',builds:[2,4],
+ {id:'nakedsubset',name:'Naked pairs & triples',tag:'Squares that share a small set of digits',builds:[2,4],
   intro:['Find two squares in the same row, column or box that both have exactly the same two notes, say 3 and 8.','One of them will be 3 and the other 8. We don’t know which way round yet, but those two digits are now spoken for. No other square in that row, column or box can be 3 or 8, so erase them there.','A triple is the same idea with three squares and three digits. Each square doesn’t need all three notes. They just can’t use anything outside the three.'],
   tip:'Count digits, not squares: if N squares in one area only ever hold N digits between them, those digits are used up.'},
- {name:'Hidden pairs & triples',tag:'Digits that only fit in a few squares',builds:[5],
+ {id:'hiddensubset',name:'Hidden pairs & triples',tag:'Digits that only fit in a few squares',builds:[5],
   intro:['This is the mirror image of a naked pair. Pick a row, column or box and look at where each digit can go.','If two digits, say 2 and 7, can only go in the same two squares, those squares must be 2 and 7. Any other notes in those two squares can be erased.','A hidden triple is three digits locked into three squares. Before you erase, the pattern is hard to see, which is why it’s called hidden.'],
   tip:'Start from digits that have very few notes in the area. Two digits with exactly two notes each, in the same squares, is the classic hidden pair.'},
- {name:'Pointing pairs & triples',tag:'When a box’s digit lines up',builds:[3],
+ {id:'pointing',name:'Pointing pairs & triples',tag:'When a box’s digit lines up',builds:[3],
   intro:['Look inside one box at a single digit. Suppose every square in the box that could be 5 sits in the same row.','The box needs a 5 somewhere, so that 5 will land in that row. And once it does, the rest of the row can’t have another 5.','So erase the 5 notes from that row outside the box. The box is “pointing” along the line.'],
   tip:'You only erase outside the box, along the line. Squares inside the box keep their notes.'},
- {name:'Box/line reduction',tag:'When a line’s digit stays in one box',builds:[7],
+ {id:'boxline',name:'Box/line reduction',tag:'When a line’s digit stays in one box',builds:[7],
   intro:['This is pointing in reverse. Pick a row or column and one digit, say 3.','If every square on that line that could be 3 is inside the same box, then the line’s 3 will end up in that box.','That box can only hold one 3, so erase 3 from the box’s other squares, the ones that aren’t on the line.'],
   tip:'Pointing starts in a box and erases along a line. Box/line starts in a line and erases inside the box.'},
- {name:'X-Wing',tag:'Two rows, two columns, one digit',builds:[7],
+ {id:'xwing',name:'X-Wing',tag:'Two rows, two columns, one digit',builds:[7],
   intro:['Pick one digit. Find two rows where that digit has exactly two possible squares, and those squares sit in the same two columns. The four squares make the corners of a rectangle.','Each row needs the digit once, and the two rows can’t both use the same column. So the digit goes on two opposite corners, one in each column.','Either way, both columns get their copy from the rectangle. Erase the digit from every other square in those two columns. It also works with columns and rows swapped.'],
   tip:'Look for a digit that has exactly two notes in a row. Then hunt for another row with the same two columns.'},
- {name:'Swordfish',tag:'Three rows, three columns, one digit',builds:[9],
+ {id:'swordfish',name:'Swordfish',tag:'Three rows, three columns, one digit',builds:[9],
   intro:['A Swordfish is a bigger X-Wing. Pick one digit and find three rows where that digit’s possible squares all fall inside the same three columns.','Each of the three rows needs the digit, and no two can share a column. So between them they use up all three columns.','That means the rest of those three columns can’t have the digit. Each row can have two or three of the possible squares; what matters is that the columns add up to three.'],
   tip:'Swordfish are rare. Check for them only after pairs, pointing and X-Wings come up empty.'},
- {name:'XY-Wing',tag:'Follow both choices of a two-note square',builds:[5],
+ {id:'xywing',name:'XY-Wing',tag:'Follow both choices of a two-note square',builds:[5],
   intro:['Find a square with exactly two notes, say 3 and 6. Call it the pivot.','Now find two squares it can see, called wings. One wing has 3 and 9, the other has 6 and 9. They share a digit (9) that the pivot doesn’t have.','If the pivot is 3, the first wing must be 9. If the pivot is 6, the second wing must be 9. Either way, one wing is 9. So any square that can see both wings can’t be 9.'],
   tip:'Start from two-note squares. Each one could be a pivot; look for two neighbours that complete the triangle.'},
- {name:'Putting it together',tag:'Choose what to look for next',builds:[],
+ {id:'together',name:'Putting it together',tag:'Choose what to look for next',builds:[],
   intro:['Real puzzles don’t tell you which technique you need. A good routine keeps you moving.','First look for singles, naked and hidden. Whenever you place a digit, tidy the notes around it. When no singles are left, try pointing and box/line, then naked and hidden pairs, then X-Wings, Swordfish and XY-Wings.','The moment any technique erases a note, go back to singles. That one erased note often unlocks a placement.'],
   tip:'Easy checks first, every time. Hard patterns are only worth hunting when the easy ones are gone.'}
 ];
@@ -990,29 +990,55 @@ function explainSet(x){
    Progress, versioned storage, safe migration
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
-const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=3;
+const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=4;
+// Lessons are saved by technique id (v4+), so adding a technique anywhere in T leaves everyone's progress in place.
+// Saves before v4 listed lessons by position, in this order. Never edit this list: it is how old saves are read.
+const V3_ORDER=['scan','notes','nakedsingle','hiddensingle','elim','nakedsubset','hiddensubset','pointing','boxline','xwing','swordfish','xywing','together'];
+const IDS=T.map(x=>x.id),tIndex=id=>IDS.indexOf(id);
+// A board key names one board of one lesson's pool: 'xwing:drill:4'. Before v4 it was '9drill4'.
+const boardKey=(t,k,i)=>IDS[t]+':'+k+':'+i;
+const oldBoardKey=x=>{const m=/^(\d+)([a-z]+)(\d+)$/.exec(x);return m&&V3_ORDER[m[1]]?V3_ORDER[m[1]]+':'+m[2]+':'+m[3]:x};
 const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]});
 const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false});
+// v3 drill sessions: key 'drill:9:drill' and lesson positions inside become ids.
+function migrateSessions(o){
+ const out={},task=x=>{if(!x)return x;const {t,...src}=x.src;return {...x,src:{...src,id:V3_ORDER[t]}}};
+ for(const [k,v] of Object.entries(o)){
+  const m=/^drill:(\d+):(\w+)$/.exec(k);
+  if(!m){out[k]=v;continue}
+  try{if(V3_ORDER[m[1]])out['drill:'+V3_ORDER[m[1]]+':'+m[2]]={...v,plan:v.plan.map(([t,kind])=>[V3_ORDER[t],kind]),used:v.used.map(oldBoardKey),hist:v.hist.map(task),cur:task(v.cur)}}catch{}
+ }
+ return out;
+}
+// In memory, progress.lessons is an array lined up with T. On disk and in backup codes it is an object keyed by id.
 function sanitize(raw){
  const p=freshProgress();
  if(!raw||typeof raw!=='object')return p;
+ const byId=raw.v>=4&&raw.lessons&&typeof raw.lessons==='object'&&!Array.isArray(raw.lessons);
  if(raw.theme==='dark')p.theme='dark';
  if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-400);
- const src=Array.isArray(raw.lessons)?raw.lessons:Array.isArray(raw.stats)?raw.stats:[];
- src.slice(0,N).forEach((s,k)=>{
+ const src={};
+ if(byId){for(const id of IDS)if(Object.hasOwn(raw.lessons,id))src[id]=raw.lessons[id]}
+ else (Array.isArray(raw.lessons)?raw.lessons:Array.isArray(raw.stats)?raw.stats:[]).forEach((s,k)=>{if(V3_ORDER[k])src[V3_ORDER[k]]=s});
+ T.forEach((x,k)=>{
+  const s=src[x.id];
   if(!s||typeof s!=='object')return;
   const L=p.lessons[k];
   if(['learn','drill','apply','mastery'].includes(s.stage))L.stage=s.stage;
-  if(Number.isInteger(s.step)&&raw.v===VERSION)L.step=Math.max(0,s.step);
+  if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
   if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
-  if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').slice(-10);
+  if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-10);
+  if(Number.isInteger(s.applyIdx)&&s.applyIdx>=0)L.applyIdx=s.applyIdx;
   L.mastered=!!s.mastered;L.applied=!!s.applied;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
  });
- if(raw.last&&Number.isInteger(raw.last.t)&&raw.last.t>=0&&raw.last.t<N)p.last={t:raw.last.t};
- else if(Number.isInteger(raw.lastLesson)&&raw.lastLesson<N)p.last={t:raw.lastLesson};
- if(raw.v===VERSION&&raw.sessions&&typeof raw.sessions==='object')p.sessions=raw.sessions;
+ const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
+ if(last>=0)p.last={t:last};
+ if(raw.sessions&&typeof raw.sessions==='object'&&!Array.isArray(raw.sessions)){if(raw.v>=4)p.sessions=raw.sessions;else if(raw.v===3)p.sessions=migrateSessions(raw.sessions)}
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
+}
+function toStored(p){
+ return {...p,v:VERSION,lessons:Object.fromEntries(IDS.map((id,k)=>[id,p.lessons[k]])),last:p.last?{id:IDS[p.last.t]}:null};
 }
 function loadProgress(){
  let raw=null;
@@ -1020,11 +1046,11 @@ function loadProgress(){
  if(!raw){try{raw=JSON.parse(localStorage.getItem(OLD_STORE)||'null')}catch{raw=null}}
  let p;
  try{p=sanitize(raw)}catch{p=freshProgress()}
- try{localStorage.setItem(STORE,JSON.stringify(p));localStorage.removeItem(OLD_STORE)}catch{}
+ try{localStorage.setItem(STORE,JSON.stringify(toStored(p)));localStorage.removeItem(OLD_STORE)}catch{}
  return p;
 }
 let progress=loadProgress();
-function save(){try{localStorage.setItem(STORE,JSON.stringify(progress))}catch{}}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(toStored(progress)))}catch{}}
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
 function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
 function streak(){const d=new Date();if(!progress.days.includes(dayKey(d)))d.setDate(d.getDate()-1);let c=0;while(progress.days.includes(dayKey(d))){c++;d.setDate(d.getDate()-1)}return c}
@@ -1071,8 +1097,8 @@ function pickPosition(t,k,used,seed){
  const P=pool(t,k);
  // the last drill board is the worked example on the lesson's intro, so drills skip it
  const order=seededShuffle(P.map((_,i)=>i).filter(i=>k!=='drill'||i<P.length-1),seed);
- const idx=order.find(i=>!used.has(t+k+i))??order[0];
- used.add(t+k+idx);
+ const idx=order.find(i=>!used.has(boardKey(t,k,i)))??order[0];
+ used.add(boardKey(t,k,idx));
  return {p:P[idx],idx};
 }
 
@@ -1381,7 +1407,7 @@ function makeDrillTask(t,kind,s){
  if(t===1&&k==='explain'&&!x.missing.length){for(let a=0;a<pool(t,'drill').length&&!x.missing.length;a++){({p,idx}=pickPosition(t,'drill',s.used,s.seed+a));x=position(t,p,'drill')}}
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
- const L=progress.lessons[t],seen=t+pk+idx;L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
+ const L=progress.lessons[t],seen=boardKey(t,pk,idx);L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
  if(s.mode==='drill'&&s.i<2&&progress.lessons[t].attempts.length<6&&!['spot','explain'].includes(task.kind))task.hint=1;
  return task;
 }
@@ -1393,7 +1419,7 @@ function buildDrillTask(t,kind,pk,idx,mode){
 /* Drill and mastery sessions are kept per lesson and saved, so leaving and coming back resumes
    the same question. Answered questions go into s.hist; s.view (null = the live question) steps
    back through them. Finished sessions are not resumed: going back to the stage starts a new round. */
-const drillKey=(t,mode)=>'drill:'+t+':'+mode;
+const drillKey=(t,mode)=>'drill:'+IDS[t]+':'+mode;
 const liveDrills={};
 const keepsDrill=s=>s&&(s.mode==='drill'||s.mode==='mastery');
 const shownTask=s=>s?(s.view!=null?s.hist[s.view]:s.task):null;
@@ -1401,12 +1427,13 @@ const viewing=task=>!!session&&session.view!=null&&session.hist[session.view]===
 const setArr=v=>[...v];
 function serTask(task){
  if(!task)return null;
- return {src:task.src,qi:task.qi,retry:!!task.retry,counted:!!task.counted,hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
+ const {t,...src}=task.src;
+ return {src:{...src,id:IDS[t]},qi:task.qi,retry:!!task.retry,counted:!!task.counted,hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
   notesBy:task.notesBy?Object.fromEntries(Object.entries(task.notesBy).map(([k,v])=>[k,setArr(v)])):null};
 }
 function unserTask(o,mode){
- const {t,kind,pk,idx}=o.src;
- if(!pool(t,pk)[idx])throw new Error('stale');
+ const {id,kind,pk,idx}=o.src,t=tIndex(id);
+ if(t<0||!pool(t,pk)?.[idx])throw new Error('stale');
  const task=buildDrillTask(t,kind,pk,idx,mode);
  Object.assign(task,{qi:o.qi,retry:o.retry,counted:!!o.counted,hint:o.hint||0,tries:o.tries||0,sel:new Set(o.sel),cell:o.cell,digit:o.digit,notes:new Set(o.notes),cuts:new Set(o.cuts),choice:o.choice,yes:o.yes,pick:o.pick});
  if(o.notesBy)task.notesBy=Object.fromEntries(Object.entries(o.notesBy).map(([k,v])=>[k,new Set(v)]));
@@ -1418,7 +1445,7 @@ function persistDrill(){
  const s=session;if(!keepsDrill(s))return;
  const key=drillKey(s.t,s.mode);
  if(!s.task){delete progress.sessions[key];delete liveDrills[key]}
- else progress.sessions[key]={plan:s.plan,i:s.i,correct:s.correct,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task)};
+ else progress.sessions[key]={plan:s.plan.map(([t,k])=>[IDS[t],k]),i:s.i,correct:s.correct,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task)};
  save();
 }
 function resumeDrill(t,mode){
@@ -1427,7 +1454,7 @@ function resumeDrill(t,mode){
  const o=progress.sessions[key];
  if(!o?.cur)return null;
  try{
-  const s={t,mode,plan:o.plan,i:o.i,correct:o.correct,retries:o.retries,seed:o.seed,used:new Set(o.used),results:[],view:null};
+  const s={t,mode,plan:o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,k]}),i:o.i,correct:o.correct,retries:o.retries,seed:o.seed,used:new Set(o.used),results:[],view:null};
   s.hist=o.hist.map(h=>unserTask(h,mode));s.task=unserTask(o.cur,mode);
   return liveDrills[key]=s;
  }catch{delete progress.sessions[key];return null}
@@ -2072,7 +2099,7 @@ const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(.
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
 async function makeBackupCode(){
- const {v,theme,lessons,days,last,welcomed}=progress;
+ const {v,theme,lessons,days,last,welcomed}=toStored(progress);
  const u8=new TextEncoder().encode(JSON.stringify({v,theme,lessons,days,last,welcomed}));
  try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
  return 'GS0.'+b64(u8);
@@ -2083,7 +2110,7 @@ async function readBackupCode(code){
  let u8=unb64(m[2]);
  if(m[1]==='1')u8=await pipe(u8,DecompressionStream);
  const raw=JSON.parse(new TextDecoder().decode(u8));
- if(!raw||!Array.isArray(raw.lessons))throw new Error('shape');
+ if(!raw||!raw.lessons||typeof raw.lessons!=='object')throw new Error('shape');
  return sanitize(raw);
 }
 const backup={code:'',msg:'',bad:false,pending:null};

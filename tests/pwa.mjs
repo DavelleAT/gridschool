@@ -5,6 +5,7 @@ import {chromium} from 'playwright';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import {root} from '../tools/engine.mjs';
 
 const types={'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -67,9 +68,22 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.waitForSelector('.backup-msg:not(.bad)');
   ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
   await page.reload();
-  ok('restored progress survives reload',await q(()=>__sg.page==='home'&&JSON.parse(localStorage.getItem('stillgrid-training')).lessons.filter(L=>L.mastered).length===3));
+  ok('restored progress survives reload',await q(()=>__sg.page==='home'&&Object.values(JSON.parse(localStorage.getItem('stillgrid-training')).lessons).filter(L=>L.mastered).length===3));
 
   if(tag==='phone'){
+    // A real v3 save (lessons by position) from before ids: progress lands on the right lessons and the open drill resumes.
+    const fx=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/v3-save.json'),'utf8'));
+    await q(j=>{localStorage.clear();localStorage.setItem('stillgrid-training',j)},JSON.stringify(fx.save));await page.reload();
+    ok('v3 save: the same 3 skills are mastered',await q(()=>{const P=__sg.progress().lessons;return P[0].mastered&&P[1].mastered&&P[2].mastered&&P.filter(L=>L.mastered).length===3&&P[7].passed&&P[4].step===2}));
+    ok('v3 save: stored again keyed by id',await q(()=>{const s=JSON.parse(localStorage.getItem('stillgrid-training'));return s.v===4&&s.lessons.scan.mastered&&s.lessons.pointing.passed&&s.last.id==='xwing'&&!!s.sessions['drill:xwing:drill']}));
+    await page.click('.dash-continue[data-a="lesson:9"]');
+    ok('v3 save: X-Wing drill resumes on the same question',await q(src=>__sg.page==='lesson'&&__sg.lesson===9&&__sg.session?.mode==='drill'&&JSON.stringify(__sg.session.task.src)===JSON.stringify(src),fx.openQuestion));
+    // Old backup codes (v3 JSON, both formats)
+    const old={v:3,theme:fx.save.theme,lessons:fx.save.lessons,days:fx.save.days,last:fx.save.last,welcomed:true},raw=Buffer.from(JSON.stringify(old));
+    const b64u=b=>b.toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    for(const c of ['GS0.'+b64u(raw),'GS1.'+b64u(zlib.deflateRawSync(raw))]){
+      ok('v3 backup code '+c.slice(0,3)+' restores onto the right lessons',await q(async c=>{const p=await __sg.readBackupCode(c);return p.lessons[0].mastered&&p.lessons[2].mastered&&!p.lessons[3].mastered&&p.lessons[7].passed&&p.lessons[9].stage==='drill'&&p.last.t===9},c));
+    }
     const man=await (await page.request.get(url+'manifest.webmanifest')).json();
     ok('manifest is valid with name and icons',man.short_name==='Gridschool'&&man.icons.length===3&&man.display==='standalone');
     for(const ic of [...man.icons.map(i=>i.src),'icons/apple-touch-icon.png','icons/favicon-32.png']){

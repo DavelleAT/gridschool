@@ -1,0 +1,70 @@
+// Saved progress is keyed by technique id: old v3 saves and backup codes migrate onto the right lessons,
+// and inserting a lesson in the middle of the list moves nobody's progress.
+//   node tests/progress-ids.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {root,htmlPath} from '../tools/engine.mjs';
+
+const html=fs.readFileSync(htmlPath,'utf8');
+const fixture=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/v3-save.json'),'utf8'));
+const v3=fixture.save;
+let failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));if(!c)failed++};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+// The catalog of lessons (T) and the storage code, run on their own. `insert` adds a lesson before `before`.
+function loadStorage(insert=null){
+  let tSrc=html.slice(html.indexOf('const T=['),html.indexOf('\n];',html.indexOf('const T=['))+3);
+  if(insert){const at=tSrc.indexOf(" {id:'"+insert.before+"'");if(at<0)throw new Error('no '+insert.before);tSrc=tSrc.slice(0,at)+' '+insert.src+',\n'+tSrc.slice(at)}
+  const store=html.slice(html.indexOf('const STORE='),html.indexOf('function save(){'));
+  const mem={};
+  const ctx={localStorage:{getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]}}};
+  vm.createContext(ctx);
+  vm.runInContext(tSrc+'\nconst N=T.length;\n'+store+'\nthis.S={T,IDS,sanitize,toStored,VERSION,mem:'+'null};',ctx);
+  ctx.S.mem=mem;return ctx.S;
+}
+const A=loadStorage();
+const byName=(S,p,name)=>p.lessons[S.T.findIndex(x=>x.name===name)];
+
+console.log('== ids');
+ok('every technique has a unique id',A.IDS.every(Boolean)&&new Set(A.IDS).size===A.IDS.length,A.IDS.join());
+ok('VERSION is 4',A.VERSION===4);
+
+console.log('== v3 save (real, from commit ebcc2ce)');
+const p=A.sanitize(v3);
+ok('mastered lessons stay on Scanning, Pencil marks, Naked singles',['Scanning','Pencil marks','Naked singles'].every(n=>byName(A,p,n).mastered)&&p.lessons.filter(L=>L.mastered).length===3);
+ok('Pointing keeps passed + Apply stage + its attempt',(L=>L.passed&&!L.mastered&&L.stage==='apply'&&L.attempts.length===1&&!L.attempts[0].ok)(byName(A,p,'Pointing pairs & triples')));
+ok('Elimination keeps its Learn step',byName(A,p,'Elimination').step===2);
+ok('X-Wing keeps its Drill stage',byName(A,p,'X-Wing').stage==='drill');
+ok('recent boards become id keys',eq(byName(A,p,'X-Wing').recent,['xwing:drill:7']));
+ok('last lesson is X-Wing',A.T[p.last.t].id==='xwing');
+ok('days kept',eq(p.days,v3.days));
+const sess=p.sessions['drill:xwing:drill'];
+ok('drill session key moves to the id',!!sess&&!p.sessions['drill:9:drill']);
+ok('drill session question points at X-Wing by id',sess?.cur?.src?.id==='xwing'&&!('t' in sess.cur.src)&&sess.cur.src.idx===fixture.openQuestion.idx);
+ok('drill session plan + used boards use ids',sess?.plan.every(([id])=>id==='xwing')&&sess.used.every(u=>u.startsWith('xwing:drill:')));
+
+console.log('== stored v4 shape');
+const st=A.toStored(p);
+ok('lessons stored as an object keyed by id',!Array.isArray(st.lessons)&&eq(Object.keys(st.lessons),A.IDS));
+ok('last stored by id',eq(st.last,{id:'xwing'}));
+const round=A.sanitize(JSON.parse(JSON.stringify(st)));
+ok('v4 save round-trips unchanged',eq(round,p));
+
+console.log('== inserting a lesson in the middle');
+const dummy={before:'nakedsubset',src:"{id:'dummy',name:'Dummy',tag:'A made-up lesson',builds:[],intro:[],tip:''}"};
+const B=loadStorage(dummy);
+ok('dummy lesson sits at position 5',B.T[5].id==='dummy'&&B.T.length===A.T.length+1);
+for(const [label,src] of [['v4 save',st],['v3 save',v3]]){
+  const q=B.sanitize(JSON.parse(JSON.stringify(src)));
+  ok(label+': every lesson keeps its own progress',A.IDS.every((id,k)=>eq(q.lessons[B.IDS.indexOf(id)],p.lessons[k])));
+  ok(label+': the dummy lesson starts fresh',eq(q.lessons[5],{stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]}));
+  ok(label+': last lesson is still X-Wing',B.T[q.last.t].id==='xwing');
+}
+
+console.log('== unknown and junk data');
+const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});
+ok('unknown ids are ignored',extra.lessons.filter(L=>L.mastered).length===1&&extra.lessons[0].mastered&&extra.last===null);
+ok('garbage still gives a fresh save',eq(A.sanitize({v:4,lessons:'x',sessions:[1]}).lessons,A.sanitize(null).lessons));
+
+console.log(failed?'\n'+failed+' FAILED':'\nAll progress-id checks passed');process.exit(failed?1:0);
