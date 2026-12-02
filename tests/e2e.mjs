@@ -33,6 +33,8 @@ for(const [tag,w,h] of sizes){
   const cell=i=>click('#app .board [data-cell="'+i+'"]');
   const pad=n=>click('#app [data-a="pad:'+n+'"]');
 
+  // Step through Hint / Another hint until "Show me the answer" is offered, then reveal.
+  const revealAnswer=async()=>{for(let k=0;k<4&&!(await page.locator('#app [data-a="reveal"]').count());k++)await click('#app [data-a="hint"]');await click('#app [data-a="reveal"]')};
   // Reads what the correct answer to the current task is (the test knows the answer, the UI doesn't show it).
   const taskInfo=()=>q(()=>{
     const t=__sg.task();if(!t)return null;const x=t.x;
@@ -210,6 +212,7 @@ for(const [tag,w,h] of sizes){
         ok(`drill ${l} ${info.kind}: wrong answer is not accepted`,info.kind==='spot'?st==='wrong':st==='open'&&tries===1,'state='+st);
         if(info.kind!=='spot')ok(`drill ${l} ${info.kind}: wrong answer does not give the answer away`,await q(()=>!document.querySelector('#app .cell.miss,#app .note-miss')));
         ok(`drill ${l}: wrong answer gets a specific hint`,await q(k=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||document.querySelectorAll('#app .cell.bad').length>0),info.kind));
+        if(!(await page.locator('#app [data-a="retry"]').count())){ok(`drill ${l} ${info.kind}: wrong answer offers one help button, not the answer`,await q(()=>!document.querySelector('#app [data-a="retry"]')&&document.querySelectorAll('#app .practice-response .button').length<=2));await revealAnswer()}
         await click('#app [data-a="retry"]');
         const again=await taskInfo();
         ok(`drill ${l}: "Try a similar one" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);
@@ -240,7 +243,8 @@ for(const [tag,w,h] of sizes){
       ok('drill hints: wrong pick is marked red and the answer stays hidden',await q(()=>!!document.querySelector('#app .cell.bad')&&!document.querySelector('#app .cell.miss')));
       await click('#app [data-a="hint"]');
       ok('drill hints: Hint shows where to look',await q(()=>!!document.querySelector('#app .hint-note')));
-      await click('#app [data-a="reveal"]');
+      await revealAnswer();
+      ok('drill hints: the revealed answer is not shown as an error',await q(()=>!!document.querySelector('#app .notice.shown')&&!document.querySelector('#app .notice.try')));
       ok('drill hints: Show me the answer reveals the squares',await q(()=>__sg.task().state==='shown'&&!!document.querySelector('#app .cell.miss')));
       await click('#app [data-a="next"]');
       ok('drill hints: can move on after revealing',await q(()=>__sg.task()?.state==='open'));

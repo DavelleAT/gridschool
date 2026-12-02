@@ -430,6 +430,18 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 @media(max-width:620px){.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}.play-settings{gap:10px}}
 .mastered-chip{display:inline-block;margin:0 0 10px;padding:4px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--answer);color:var(--answerInk);font-weight:800;font-size:14px}
 .dash-top:has(>.dash-card:only-child){grid-template-columns:1fr}
+
+/* round 3: phone sizes, legends, answer box */
+.notice.shown{background:var(--wash);border-color:var(--accent)}
+.legend .ruled{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--c0) 30%,var(--paper)) 0 3px,var(--paper) 3px 6px)}
+.tut-dot{width:18px;height:18px}
+.main:has(.practice) .trail button,.trail button{min-height:44px}
+@media(max-width:620px){
+ .notes{font-size:clamp(9px,2.9vw,12px);font-weight:700}
+ .pad{gap:3px}.pad button{box-shadow:2px 2px 0 var(--ink);min-height:50px;font-size:21px}
+ .theme{width:44px;height:44px}
+ .prereq-note .text-button{padding:10px 0}
+}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -581,7 +593,11 @@ const library={"puzzles":{"0":"2718345698460290019500614006870901530123870060000
    No R3C5-style labels anywhere in user-facing text.
    ============================================================ */
 const boxNames=['top-left','top-middle','top-right','middle-left','center','middle-right','bottom-left','bottom-middle','bottom-right'];
-const unitName=u=>u<9?'row '+(u+1):u<18?'column '+(u-8):'the '+boxNames[u-18]+' box';
+const ORD=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
+// Rows count from the top and columns from the left; the edges get names ("the top row", "the left column").
+const rowName=r=>r===0?'the top row':r===8?'the bottom row':'the '+ORD[r]+' row';
+const colName=c=>c===0?'the left column':c===8?'the right column':'the '+ORD[c]+' column';
+const unitName=u=>u<9?rowName(u):u<18?colName(u-9):'the '+boxNames[u-18]+' box';
 const unitKind=u=>u<9?'row':u<18?'column':'box';
 const cellName=i=>'row '+(row(i)+1)+', column '+(col(i)+1);
 const list=(a,join='and')=>a.length<2?String(a[0]??''):a.slice(0,-1).join(', ')+' '+join+' '+a.at(-1);
@@ -709,7 +725,7 @@ function fishShape(move){
  const r=try_(row,col);if(r)return {...r,baseKind:'row',crossKind:'column',baseU:r.bases.map(x=>x),crossU:r.crosses.map(x=>9+x)};
  const c=try_(col,row);return {...c,baseKind:'column',crossKind:'row',baseU:c.bases.map(x=>9+x),crossU:c.crosses.map(x=>x)};
 }
-const lineList=(kind,ids)=>kind+'s '+list(ids.map(x=>x+1));
+const lineList=(kind,ids)=>'the '+list(ids.map(x=>ORD[x]))+' '+kind+'s';
 function facts(move,b,m,x={}){
  const {t,key,put,cut}=move;
  const f={t,title:T[t]?.name??'',focus:[],why:'',short:'',digit:0,group:[]};
@@ -1541,9 +1557,9 @@ function boardHtml(v,o={}){
  }
  if(v.outline.length)used.add('outline');
  const svg=overlay(v);
- const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:'Proposed digit',red:'Notes to erase',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note'};
+ const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:'Answer',red:'Notes to erase',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note'};
  const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',marked:'marked',badNote:'mistaken',missing:'missed'};
- const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','outline','picked','answer','ghost','red','marked','bad','badNote','miss','missing'])].filter(k=>used.has(k)).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
+ const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','outline','picked','answer','ghost','red','marked','bad','badNote','miss','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
  return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
 }
 function overlay(v){
@@ -1589,15 +1605,15 @@ function inputHtml(task){
  if(state!=='open')return '';
  if(kind==='place'){
   const ready=task.cell>=0;
-  return '<div class="pad-label">'+(ready?'Choose the digit for '+cellName(task.cell):'Tap a square first')+'</div>'+padHtml({on:new Set(task.digit?[task.digit]:[]),allowed:ready?null:new Set()});
+  return '<div class="pad-label">'+(ready?'Choose the digit for the selected square':'Tap a square first')+'</div>'+padHtml({on:new Set(task.digit?[task.digit]:[]),allowed:ready?null:new Set()});
  }
  if(kind==='notes')return '<div class="pad-label">Notes for the gold square</div>'+padHtml({on:task.notes,label:'Notes'});
- if(kind==='notesMulti')return '<div class="pad-label">Notes for '+cellName(task.cell)+'</div>'+padHtml({on:task.notesBy[task.cell],label:'Notes'});
+ if(kind==='notesMulti')return '<div class="pad-label">Notes for the selected square</div>'+padHtml({on:task.notesBy[task.cell],label:'Notes'});
  if(kind==='cut'){
   const i=task.cell,ns=i>=0?values(x.m[i]):[];
   if(i<0||!ns.length)return '<div class="erase-sheet erase-empty">Tap a square that has notes.</div>';
   const on=new Set(ns.filter(d=>task.cuts.has(i+':'+d)));
-  return '<div class="erase-sheet" role="group" aria-label="Erase notes"><div class="erase-head"><strong>Erase from '+cellName(i)+'</strong><span>'+task.cuts.size+' marked in total</span></div>'+padHtml({digits:ns,on,cls:'erase-pad',label:'Notes in this square'})+'</div>';
+  return '<div class="erase-sheet" role="group" aria-label="Erase notes"><div class="erase-head"><strong>Erase from the selected square</strong><span>'+task.cuts.size+' marked in total</span></div>'+padHtml({digits:ns,on,cls:'erase-pad',label:'Notes in this square'})+'</div>';
  }
  return '';
 }
@@ -1617,9 +1633,8 @@ function taskActions(task){
  if(open&&!viewing(task)){
   out.push(btn(task.tries?'Check again':'Check','check'));
   const hints=learnMode||session?.mode!=='mastery';
-  if(hints&&task.hint<3)out.push(btn(task.hint===0?'Hint':'More help','hint','secondary'));
-  if(task.tries||task.hint>=3)out.push(btn('Show me the answer','reveal','secondary'));
-  if(!learnMode&&task.tries&&!task.retry&&session.mode!=='mastery')out.push(btn('Try a similar one','retry','ghost'));
+  if(hints)out.push(task.hint<3?btn(task.hint===0?'Hint':'Another hint','hint','secondary'):btn('Show me the answer','reveal','secondary'));
+  else if(task.tries)out.push(btn('Show me the answer','reveal','secondary'));
  }else if(learnMode){
   const L=progress.lessons[learn.t],last=L.step>=learn.steps.length-1;
   out.push(last?btn('Start drills','stage:drill'):btn('Next','learn-next'));
@@ -1641,7 +1656,7 @@ function feedbackHtml(task){
  let h='';
  if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><strong>'+(task.hint===1?'Where to look':'Hint '+task.hint+' of 3')+'</strong><p>'+escapeHtml(hintText(task))+'</p></div>';
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p></div>';
- if(fb)h+='<div class="notice '+(fb.ok?'good':'try')+'" role="status"><strong>'+fb.title+'</strong>'+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+''+'</div>';
+ if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status"><strong>'+fb.title+'</strong>'+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+''+'</div>';
  return h;
 }
 function taskScreen(task){
@@ -1649,13 +1664,14 @@ function taskScreen(task){
  const t=task.x.t;
  v.keyLabel=t===0?'Blocking digits':t===1||t===4?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
  if(task.kind==='place'&&task.mode==='learn')v.missLabel='This square';
+ if(task.state==='shown')v.missLabel='The answer';
  if(t===11&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
  const choiceKind=['explain','spot','order'].includes(task.kind);
  const key='task-'+hash(task.x.id+task.kind+(task.retry?'r':''));
  const boardCol='<div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div>';
  const head='<div class="eyebrow">'+stepLabel(task)+'</div>';
  if(choiceKind){
-  return '<div class="studio practice practice-choice" data-key="'+key+'">'+boardCol+'<section class="panel lesson task-card" id="task-card">'+head+'<h2 class="task-title'+(task.kind==='explain'?' explain-question':'')+'">'+(task.kind==='explain'?p.title:escapeHtml(p.text))+'</h2>'+choicesHtml(task)+feedbackHtml(task)+taskActions(task)+'</section></div>';
+  return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<h2 class="task-title'+(task.kind==='explain'?' explain-question':'')+'">'+(task.kind==='explain'?p.title:escapeHtml(p.text))+'</h2></section>'+boardCol+'<section class="panel lesson practice-response">'+choicesHtml(task)+feedbackHtml(task)+taskActions(task)+'</section></div>';
  }
  return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<p class="prompt">'+escapeHtml(p.text)+'</p></section>'+boardCol+'<section class="panel lesson practice-response">'+feedbackHtml(task)+taskActions(task)+'</section></div>';
 }
@@ -1674,7 +1690,8 @@ function headerHtml(){
 function resumeInfo(){
  const t=progress.last?.t??Math.max(0,progress.lessons.findIndex(L=>!L.mastered));
  const L=progress.lessons[t];
- const where=L.stage==='learn'?'Learn, step '+(Math.min(L.step,lessonSteps(t).length-1)+1)+' of '+lessonSteps(t).length:stageNames[L.stage];
+ const st=lessonSteps(t)[Math.min(L.step,lessonSteps(t).length-1)];
+ const where=L.stage==='learn'?(st.type==='intro'?'Learn: the walkthrough':'Learn: example '+(st.example+1)+' of 3'):stageNames[L.stage];
  return {t,where};
 }
 function homeHtml(){
@@ -1801,7 +1818,7 @@ function summaryHtml(){
 const applyNext=t=>progress.lessons[t].mastered?btn('Next skill','lesson:'+Math.min(N-1,t+1)):progress.lessons[t].passed?btn('Back to skill map','home'):btn('Take the mastery round','stage:mastery');
 function applyHtml(){
  const s=solve,t=lesson;
- if(s.empty)return '<section class="panel lesson summary-card"><h2>No Apply position yet</h2><p>Go straight to the mastery round.</p><div class="actions">'+btn('Take the mastery round','stage:mastery')+'</div></section>';
+ if(s.empty)return '<section class="panel lesson summary-card"><h2>No Apply puzzle yet</h2><p>Go straight to the mastery round.</p><div class="actions">'+btn('Take the mastery round','stage:mastery')+'</div></section>';
  if(s.multi){
   const task=s.multi;
   const v=boardView(task);v.keyLabel='Squares to fill in';
@@ -1817,7 +1834,7 @@ function applyHtml(){
  const erase=s.mode==='erase'&&t!==0;
  const allowed=s.sel>=0&&!s.b[s.sel]?new Set(erase?values(s.m[s.sel]):digits):new Set();
  const toolsBar=t===0?'':'<div class="mode-switch" role="radiogroup" aria-label="Input mode"><button role="radio" aria-checked="'+!erase+'" class="toggle'+(!erase?' on':'')+'" data-a="solve-mode:place">Place a digit</button><button role="radio" aria-checked="'+erase+'" class="toggle'+(erase?' on':'')+'" data-a="solve-mode:erase">Erase a note</button></div>';
- const intro=t===0?'Fill in every empty square using scanning. Tap a square, then a digit.':t===4?'Solve it with singles, but your notes won’t tidy themselves: after each digit you place, erase the notes it rules out before you place the next one.':t===2?'Solve this position using naked singles: find a square with one note left, place it, repeat.':t===3?'Solve this position using hidden singles: find a digit with only one home in a row, column or box.':t===12?'Solve this position. Singles first; when they run out, find the pattern that unlocks the next one.':'Solve this position. At some point singles run out and you’ll need '+spotName[t]+'. Erase the notes it rules out, then carry on.';
+ const intro=t===0?'Fill in every empty square using scanning. Tap a square, then a digit.':t===4?'Solve it with singles, but your notes won’t tidy themselves: after each digit you place, erase the notes it rules out before you place the next one.':t===2?'Solve this puzzle using naked singles: find a square with one note left, place it, repeat.':t===3?'Solve this puzzle using hidden singles: find a digit with only one home in a row, column or box.':t===12?'Solve this puzzle. Singles first; when they run out, find the pattern that unlocks the next one.':'Solve this puzzle. At some point singles run out and you’ll need '+spotName[t]+'. Erase the notes it rules out, then carry on.';
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':'';
  const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong><p>'+(s.mistakes?numWord(s.mistakes)+' wrong '+plural(s.mistakes,'digit')+' along the way. ':'No wrong digits. ')+'You used '+T[t].name.toLowerCase()+' in a real puzzle.'+(progress.lessons[t].mastered?' Skill mastered!':progress.lessons[t].passed?'':' Last step: the mastery round.')+'</p></div>':'';
  const actions=s.done?applyNext(t)+btn('Try another puzzle','apply-next','secondary'):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
@@ -2028,7 +2045,7 @@ function backupHtml(){
    :'<div class="actions">'+btn('Restore','restore')+'</div>')+
   (B.msg?'<p class="backup-msg'+(B.bad?' bad':'')+'" role="status">'+B.msg+'</p>':'')+
  '</section></div>'+
- '<div class="actions backup-back">'+btn('Back to lessons','home','secondary')+'</div>';
+ '<div class="actions backup-back">'+btn('Back to skill map','home','secondary')+'</div>';
 }
 function openBackup(){
  page='backup';Object.assign(backup,{code:'',msg:'',bad:false,pending:null,copied:false});
@@ -2053,6 +2070,13 @@ function render(){
  if(page==='backup')html=backupHtml();
  morph(appEl,html);
  if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
+}
+function showFeedback(){
+ requestAnimationFrame(()=>{
+  const el=[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
+  const r=el.getBoundingClientRect();
+  if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ });
 }
 function bringTaskIntoView(){
  const el=document.querySelector('.studio');
@@ -2156,7 +2180,7 @@ function action(code){
   const s=solve;
   if(id==='pad'){if(s.sel<0)return;if(s.mode==='erase'&&s.t!==0)solveErase(s.sel,num);else solvePlace(s.sel,num);return render()}
   if(id==='solve-mode'){s.mode=param;return render()}
-  if(id==='solve-hint'){solveHint();return render()}
+  if(id==='solve-hint'){solveHint();render();showFeedback();return}
   if(id==='apply-reset'){startApply(lesson);return render()}
   if(id==='apply-next'){progress.lessons[lesson].applyIdx=(progress.lessons[lesson].applyIdx??0)+1;save();startApply(lesson);return render()}
  }
@@ -2164,12 +2188,12 @@ function action(code){
  const task=currentTask();
  if(task){
   if(viewing(task))return;
-  if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();return render()}
-  if(id==='check'){check(task);return render()}
+  if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();render();showFeedback();return}
+  if(id==='check'){check(task);render();showFeedback();return}
   if(id==='hint'){
    task.hint++;task.fb=null;
    if(task.hint>=4)revealTask(task);
-   return render();
+   render();showFeedback();return;
   }
   if(id==='retry'){sessionNext(true);render();bringTaskIntoView();return}
   if(id==='next'){sessionNext();render();bringTaskIntoView();return}
@@ -2193,7 +2217,7 @@ function action(code){
  if(id==='new-game'){edition++;startGame()}
  if(id==='pad')enter(num);
  if(id==='erase')enter(0);
- if(id==='hint')giveHint();
+ if(id==='hint'){giveHint();persistGame();render();showFeedback();return}
  if(id==='why')g.message=g.data.reasons?.[g.selected]?.text||'Select a digit you placed to see the logic behind it.';
  if(id==='note-mode')g.noteMode=!g.noteMode;
  if(id==='mistakes')g.check=!g.check;
