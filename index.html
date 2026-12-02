@@ -1218,6 +1218,7 @@ function promptFor(task){
  if(kind==='cut'){
   if(t===4)return {title:'Tidy the notes',text:learn?'A '+x.digit+' was just placed (gold). Tap each square with an out-of-date '+x.digit+' note, then erase it.':'Erase every note the new '+x.digit+' (gold) rules out. Tap a square, then the note.'};
   if(t===12)return {title:'Make the move',text:'The pattern is gold. Tap a square, then tap the notes it rules out.'};
+  if(t===14&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: floor in orange, roof in purple. Erase every note it rules out: tap a square, then its notes.'};
   return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is gold. Erase every note it rules out: tap a square, then its notes.'};
  }
  // find
@@ -1365,8 +1366,7 @@ function whyNotCell(x,i){
   return {text:'That square isn’t one of the corners. Look for a digit with only '+(t===9?'two':'two or three')+' notes in each of '+(t===9?'two':'three')+' rows (or columns), all lining up.',marks:{bad:[i]}};
  }
  if(t===14){
-  if(!(m[i]&bit(n)))return {text:'That square has no '+n+' note, so it can’t be part of a Skyscraper on '+n+'.',marks:{bad:[i]}};
-  return {text:'That square isn’t part of the Skyscraper. Each of its two '+f.sky.baseKind+'s has exactly two '+n+' notes, and one end of each lines up.',marks:{bad:[i]}};
+  return {text:'That square isn’t part of the Skyscraper. Look for a digit with exactly two notes in each of two rows (or columns), where one end of each lines up and the other doesn’t.',marks:{bad:[i]}};
  }
  if(t===11)return {text:'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third digit.',marks:{bad:[i]}};
  return {text:'That square isn’t part of this move.',marks:{bad:[i]}};
