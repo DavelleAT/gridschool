@@ -722,7 +722,7 @@ const ICON=[
  '<path d="M3 12c3.5-5 10-6 14 0-4 6-10.5 5-14 0z"/><path d="M17 12l4-3.5v7z"/><circle cx="7.5" cy="11" r=".9" fill="currentColor"/>',
  '<path d="M12 13v7M12 13L6 5M12 13l6-8"/><circle cx="12" cy="20" r="1.8" fill="currentColor"/><circle cx="6" cy="5" r="1.8" fill="currentColor"/><circle cx="18" cy="5" r="1.8" fill="currentColor"/>',
  '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/>',
- '<rect x="2.5" y="8.5" width="7" height="7" rx="1.6"/><rect x="14.5" y="8.5" width="7" height="7" rx="1.6"/><path d="M9.5 12h5"/><circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>'
+ '<path d="M8.2 15.8l7.6-7.6"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="6" r="3" fill="currentColor"/>'
 ];
 const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
 // Skill map sections, easiest first. Lesson ids index T.
@@ -1176,7 +1176,7 @@ function promptFor(task){
  const ex=learn?e:3;
  if(t===0)return {title:'Find it',text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? The '+n+'s doing the blocking are gold, and the squares they rule out are shaded. Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};
  if(t===2)return {title:'Find it',text:'Tap the square that has only one note.'};
- if(t===13)return {title:'Find it',text:ex===0?'The '+n+' notes are circled. Tap the two squares in '+unitName(x.unit)+' that could be '+n+'.':'Tap the two squares that form a strong link for '+n+' in '+unitName(x.unit)+'.'};
+ if(t===13)return {title:'Find it',text:ex===0?'The '+n+' notes in '+unitName(x.unit)+' are circled. Tap the two squares that could be '+n+'.':'Tap the two squares that form a strong link for '+n+' in '+unitName(x.unit)+'.'};
  if(t===3)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', where can '+n+' go? Tap the only square with a '+n+' note.':ex===1?'Somewhere on this board, '+n+' has only one home in a row, column or box. Tap that square.':'Find the hidden single: a digit with just one home in a row, column or box. Tap its square.'};
  if(t===5)return {title:'Find it',text:ex===0?'Look in '+unitName(f.unit)+'. Tap the '+numWord(k)+' squares that only hold '+list(f.group)+' between them.':ex===1?'Find '+numWord(k)+' squares in one row, column or box that share just '+numWord(k)+' digits. Tap them.':'Find the naked pair or triple and tap its squares.'};
  if(t===6)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', '+list(f.group)+' can only go in '+numWord(k)+' squares. Tap them.':ex===1?'In '+unitName(f.unit)+', find '+numWord(k)+' digits that only fit in '+numWord(k)+' squares. Tap those squares.':'Find the hidden pair or triple and tap its squares.'};
@@ -1212,7 +1212,7 @@ function boardView(task){
  if(t===3&&kind==='find'&&ex===0)v.outline.push(f.unit);
  if(t===13){
   v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
-  if(kind==='find'&&ex===0||kind==='explain'||done)v.hiNotes=new Set(cells.filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
+  if(kind==='find'&&ex===0||kind==='explain'||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
   if(done&&mv)v.chains=[[...mv.key,x.digit]];
   if(done&&kind==='spot'&&!mv)x.open.forEach(i=>v.miss.add(i));
  }
@@ -1895,7 +1895,7 @@ function tutFrames(t,x){
  if(t===13){
   const n=x.digit,U=unitName(x.unit),[a,c]=mv.key,ids=cells.filter(i=>!x.b[i]&&x.m[i]&bit(n)).map(i=>i+':'+n);
   F.push({spot:true,cap:'Here’s a real puzzle with its notes. Pick one digit: '+n+'. Its notes are circled.',fx:v=>{v.hiNotes=new Set(ids)}});
-  F.push({spot:true,cap:'Now pick one area: '+U+' (outlined).',fx:v=>{v.outline=[x.unit]}});
+  F.push({spot:true,cap:'Now pick one area: '+U+' (outlined).',fx:v=>{v.outline=[x.unit];v.hiNotes=new Set([...v.hiNotes].filter(id=>units[x.unit].includes(+id.split(':')[0])))}});
   F.push({spot:true,cap:'Count the '+n+' notes in '+U+'. There are just two. These are the two ends (gold).',fx:v=>{v.key.add(a);v.key.add(c)}});
   F.push({cap:'Join the two ends with a line. That line is a strong link.',fx:v=>{v.chains=[[a,c,n]]}});
   F.push({cap:'If the '+n+' isn’t in this square…',fx:v=>{v.red.add(a+':'+n)}});
