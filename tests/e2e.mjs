@@ -219,6 +219,34 @@ for(const [tag,w,h] of sizes){
   }
   noErrors('drills');
 
+  // ---------- Drills resume where you left off, and you can look back at answered questions ----------
+  {
+    await fresh();
+    const label=()=>q(()=>document.querySelector('#app .eyebrow')?.textContent||'');
+    await click('#app [data-a="lesson:6"]');await click('#app [data-a="stage:drill"]');
+    for(let k=0;k<2;k++){await answer(await taskInfo());await click('#app [data-a="next"]')}
+    const cur=(await taskInfo()).id;
+    ok('drill resume: on question 3',/3 of 6/.test(await label()),await label());
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:6"]');
+    ok('drill resume: leaving and coming back keeps the same question',(await taskInfo()).id===cur&&/3 of 6/.test(await label()),await label());
+    await click('#app [data-a="drill-back"]');
+    ok('drill look back: Previous shows question 2 as answered',/2 of 6 · Looking back/.test(await label())&&(await taskInfo()).state==='right',await label());
+    await click('#app [data-a="drill-back"]');
+    ok('drill look back: question 1, Previous disabled',/1 of 6/.test(await label())&&await q(()=>document.querySelector('#app [data-a="drill-back"]').disabled));
+    await click('#app [data-a="drill-fwd"]');await click('#app [data-a="drill-fwd"]');
+    ok('drill look back: Next returns to the live question',(await taskInfo()).id===cur&&!/Looking back/.test(await label()));
+    await page.reload();await click('#app [data-a="lesson:6"]');
+    ok('drill resume: survives a page reload',(await taskInfo()).id===cur&&/3 of 6/.test(await label()),await label());
+    for(let k=0;k<4;k++){await answer(await taskInfo());await click('#app [data-a="next"]')}
+    ok('drill resume: finishing shows the summary',await q(()=>/Drills complete/.test(document.body.innerText)));
+    await click('#app [data-a="drill-view"]');
+    ok('drill look back: from the summary',/1 of 6 · Looking back/.test(await label()));
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:6"]');
+    ok('drill resume: a finished drill starts a new round next time',/1 of 6/.test(await label())&&!/Looking back/.test(await label())&&(await taskInfo()).state==='open',await label());
+    ok('no arrows in button labels',await q(()=>![...document.querySelectorAll('button')].some(b=>/[→←]/.test(b.innerText))));
+    noErrors('drill resume');
+  }
+
   // ---------- Full learning path: Scanning, Naked pairs, X-Wing ----------
   if(tag==='desktop'||true)for(const l of [0,5,9]){
     await fresh();
