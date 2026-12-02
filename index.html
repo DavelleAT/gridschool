@@ -442,6 +442,23 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .theme{width:44px;height:44px}
  .prereq-note .text-button{padding:10px 0}
 }
+
+/* round 4: icons, back button, options, spacing */
+.skill .skill-icon{flex:none;width:44px;height:44px;display:grid;place-items:center;border:2.5px solid var(--ink);border-radius:12px;background:color-mix(in srgb,var(--hue) 22%,var(--paper));color:var(--ink)}
+.skill .skill-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.back-btn{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:6px 14px 6px 8px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);font-weight:800;color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.back-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.lesson-head{margin-bottom:6px}
+.skill-title,.skill-title.compact{font-size:clamp(30px,3.6vw,44px);margin:8px 0 12px;line-height:1.1}
+.page-title{margin:4px 0 16px}
+.mastered-chip{margin:-4px 0 12px}
+.studio .board-wrap{margin-inline:0}
+.play-options{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 16px;padding:12px;border:2.5px dashed var(--ink);border-radius:14px;background:var(--paper)}
+.play-head .actions{gap:8px}
+@media(max-width:780px){.studio .board-wrap{margin-inline:auto}}
+@media(min-width:781px){.studio{grid-template-columns:minmax(0,525px) minmax(0,520px);gap:clamp(24px,3vw,40px);justify-content:start}}
+.play-opts-btn{min-height:44px;padding:8px 16px;box-shadow:3px 3px 0 var(--ink)}
+@media(min-width:781px){.play-head,.play-options{max-width:1085px}}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -657,6 +674,22 @@ const T=[
 // Hand-written "where to look" tips, shown as the first hint.
 const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box that have exactly the same two notes, like 4 7 and 4 7.', 'Pick a row, column or box and count where each digit can go. Two digits that both appear in only the same two squares form a hidden pair.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', 'Pick a digit. Look for rows where it has exactly two notes. Then look for a second row with the same two columns.', 'Pick a digit. Look for three rows where it has only two or three notes, all inside the same three columns.', 'Look for squares with exactly two notes. Pick one as the middle and check the squares it can see for two others that share its digits plus one new digit.', 'Start with singles: scan for a square with one note, or a digit with one home. Only when none are left, look for pairs, then pointing, then the bigger patterns.'];
 const N=T.length;
+// One line icon per skill (24px grid, drawn with the ink colour).
+const ICON=[
+ '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
+ '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>',
+ '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>',
+ '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+ '<path d="M5 15.5l8-8 5 5-6.5 6.5H8z"/><path d="M10 10.5l5 5"/><path d="M12 19h8"/>',
+ '<rect x="3.5" y="6" width="17" height="12" rx="3"/><circle cx="9" cy="12" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/>',
+ '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
+ '<rect x="3" y="4" width="9" height="9" rx="2"/><path d="M7.5 8.5H21"/><circle cx="7.5" cy="8.5" r="1.3" fill="currentColor"/>',
+ '<path d="M2.5 12h19"/><rect x="8" y="6" width="8" height="12" rx="2"/>',
+ '<path d="M6 6l12 12M18 6L6 18"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="5" cy="19" r="1.6" fill="currentColor"/><circle cx="19" cy="19" r="1.6" fill="currentColor"/>',
+ '<path d="M3 12c3.5-5 10-6 14 0-4 6-10.5 5-14 0z"/><path d="M17 12l4-3.5v7z"/><circle cx="7.5" cy="11" r=".9" fill="currentColor"/>',
+ '<path d="M12 13v7M12 13L6 5M12 13l6-8"/><circle cx="12" cy="20" r="1.8" fill="currentColor"/><circle cx="6" cy="5" r="1.8" fill="currentColor"/><circle cx="18" cy="5" r="1.8" fill="currentColor"/>',
+ '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/>'];
+const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
 // Skill map sections, easiest first. Lesson ids index T.
 const GROUPS=[['Basics','Fill the easy squares',[0,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[9,10,11]],['Final step','Everything on one board',[12]]];
 const familyName={2:'Naked single',3:'Hidden single',5:'Naked pair or triple',6:'Hidden pair or triple',7:'Pointing',8:'Box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing'};
@@ -1319,6 +1352,7 @@ function hintText(task){
 /* ============================================================
    Sessions: Learn, Drill, Mastery, Review, Apply
    ============================================================ */
+let playOpts=false;
 let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
 const drillPlan=t=>t===0?['find','explain','spot+','find','spot-','explain']:t===1?['notes','explain','spot+','notes','spot-','explain']:t===2||t===3?['place','explain','spot+','place','spot-','explain']:t===4?['cut','explain','spot+','cut','spot-','explain']:t===12?['order','explain','spot+','order','spot-','explain']:['find','cut','explain','spot+','find','spot-'];
 function makeDrillTask(t,kind,s){
@@ -1685,7 +1719,7 @@ const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',mastery:'Mastery rou
 const stageTabs=['learn','drill','apply'];
 function headerHtml(){
  const cur=page==='lesson'?'home':page;
- return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+(installEvt?'<button class="install-btn" data-a="install">Install</button>':'')+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
+ return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
 }
 function resumeInfo(){
  const t=progress.last?.t??Math.max(0,progress.lessons.findIndex(L=>!L.mastered));
@@ -1703,7 +1737,7 @@ function homeHtml(){
   (all.length?'<section class="panel dash-card dash-review"><div class="eyebrow">Today’s review</div><h2>'+(due?cap(numWord(due))+' '+plural(due,'skill')+' to review':'All caught up')+'</h2><p>'+(due?REVIEW_LEN+' quick questions on the skills that need another look.':REVIEW_LEN+' mixed questions from skills you’ve practised keep them fresh.')+'</p>'+btn(due?'Start review':'Practise a mix',due?'review-due':'review-mix','secondary')+'</section>':'')+
  '</div>'+
  '<section class="section"><div class="section-head"><h2>Skill map</h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span>'+(streak()?'<span class="stat-chip">'+streak()+' day streak</span>':'')+'</div></div><div class="skill-groups">'+
- GROUPS.map(([name,blurb,ks])=>'<div class="skill-group"><h3 class="group-title">'+name+' <span>'+blurb+'</span></h3><div class="skills skill-grid">'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" style="--hue:var(--c'+(k%6)+')" data-a="lesson:'+k+'"><span class="index" aria-hidden="true">'+(st==='Mastered'?'✓':'')+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>').join('')+
+ GROUPS.map(([name,blurb,ks])=>'<div class="skill-group"><h3 class="group-title">'+name+' <span>'+blurb+'</span></h3><div class="skills skill-grid">'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" style="--hue:var(--c'+(k%6)+')" data-a="lesson:'+k+'"><span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+'</div></div>').join('')+
 '</div></section>'+footHtml();
 }
 function prereqHtml(t){
@@ -1714,7 +1748,7 @@ function prereqHtml(t){
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
  const compact=L.stage!=='learn'||progress.lessons[t].step>0;
- const head='<div class="lesson-head"><button class="link" data-a="home">Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'">'+T[t].name+'</h1>'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':'')+'<div class="trail" role="tablist" aria-label="Lesson stages">'+stageTabs.map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
+ const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'">'+T[t].name+'</h1>'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':'')+'<div class="trail" role="tablist" aria-label="Lesson stages">'+stageTabs.map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
  let body='';
  if(L.stage==='learn')body=learn.task?taskScreen(learn.task):introHtml(t);
  if(L.stage==='drill'||L.stage==='mastery')body=shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
@@ -1841,7 +1875,7 @@ function applyHtml(){
  return '<div class="studio practice" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
 }
 function reviewHtml(){
- if(session&&page==='review')return '<div class="lesson-head"><button class="link" data-a="home">Skill map</button></div><h1 class="page-title skill-title compact">'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
+ if(session&&page==='review')return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact">'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
  const due=dueCount();
  return '<h1 class="page-title skill-title">Review</h1><div class="dash-top"><section class="panel dash-card"><div class="eyebrow">Mixed review</div><h2>'+(due?due+' '+plural(due,'drill')+' due':'Nothing due today')+'</h2><p>'+(due?'A mix of the skills that need another look.':'Mix questions from every skill to keep them fresh.')+'</p>'+btn(due?'Start review':'Start a mixed set',due?'review-due':'review-mix')+'</section></div><section class="section"><div class="section-head"><h2>Practice one skill</h2></div><div class="tech-grid review-grid">'+T.map((x,k)=>{const a=accuracy(k,10);return '<button class="tech-tile" data-a="weak:'+k+'"><strong>'+x.name+'</strong><span>'+status(k)+(a===null?'':' · '+a+'% recent')+'</span></button>'}).join('')+'</div></section>';
 }
@@ -1956,12 +1990,13 @@ function playHtml(){
  const hintsText=['Hint: which technique?','Where should I look?','Show the logic','Make the move'];
  const seg=(label,items)=>'<div class="seg" role="radiogroup" aria-label="'+label+'">'+items.map(([a,name,on])=>'<button role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'" data-a="'+a+'">'+name+'</button>').join('')+'</div>';
  const why=coached&&!finished&&g.data.reasons?.[g.selected];
- return '<div class="play-head"><h1 class="page-title skill-title compact">Play</h1>'+btn('New puzzle','new-game',finished?'':'secondary')+'</div>'+
+ return '<div class="play-head"><h1 class="page-title skill-title compact">Play</h1><div class="actions">'+'<button class="toggle play-opts-btn'+(playOpts?' on':'')+'" data-a="play-opts" aria-pressed="'+playOpts+'" aria-expanded="'+playOpts+'">Options</button>'+btn('New puzzle','new-game',finished?'':'secondary')+'</div></div>'+
  '<div class="play-settings">'+seg('Mode',[['mode:coach','With a coach',playMode==='coach'],['mode:free','On my own',playMode==='free']])+seg('Difficulty',lexicon.map((n,i)=>['level:'+i,n,i===level]))+'</div>'+
+ (playOpts?'<div class="play-options" role="group" aria-label="Options"><button class="toggle'+(g.auto?' on':'')+'" data-a="auto" aria-pressed="'+g.auto+'">Auto-notes</button><button class="toggle'+(g.check?' on':'')+'" data-a="mistakes" aria-pressed="'+g.check+'">Show mistakes</button>'+btn('Redo','redo','secondary',!g.redo.length)+'</div>':'')+
  (finished?'<section class="panel play-done">'+recap+'</section>':'')+
  '<div class="studio" data-key="game-'+g.key+'"><div class="board-wrap">'+boardHtml(v,{legend:coached})+padHtml({on:g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':''})+
  '<div class="actions tools"><button class="toggle'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-pressed="'+g.noteMode+'">Notes</button>'+btn('Erase','erase','secondary',!!finished)+btn('Undo','undo','secondary',!g.undo.length)+'</div>'+
- '<details class="play-options"><summary>Options</summary><div class="actions"><button class="toggle'+(g.auto?' on':'')+'" data-a="auto" aria-pressed="'+g.auto+'">Auto-notes</button><button class="toggle'+(g.check?' on':'')+'" data-a="mistakes" aria-pressed="'+g.check+'">Show mistakes</button>'+btn('Redo','redo','secondary',!g.redo.length)+'</div></details></div>'+
+ '</div>'+
  (coached&&!finished?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div><p>Tap a square, then a digit. Stuck? Ask for a hint.</p><div class="actions">'+btn(hintsText[g.hint],'hint')+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+
   (g.message?'<div class="notice" role="status"><p>'+escapeHtml(g.message)+'</p></div>':'')+'</section>':
   !finished&&g.message?'<section class="panel lesson"><div class="notice" role="status"><p>'+escapeHtml(g.message)+'</p></div></section>':'')+
@@ -2053,7 +2088,8 @@ function openBackup(){
 }
 function footHtml(){
  const tip=isIOS&&!standalone()?'<span>Install it: tap Share, then <strong>Add to Home Screen</strong>.</span>':'';
- return '<footer class="home-foot"><span>Progress is saved on this device only.</span><button class="link-inline" data-a="backup">Back up or move progress</button>'+tip+'</footer>';
+ const inst=installEvt?'<button class="link-inline" data-a="install">Install the app</button>':'';
+ return '<footer class="home-foot"><span>Progress is saved on this device only.</span><button class="link-inline" data-a="backup">Back up or move progress</button>'+inst+tip+'</footer>';
 }
 
 function render(){
@@ -2218,6 +2254,7 @@ function action(code){
  if(id==='pad')enter(num);
  if(id==='erase')enter(0);
  if(id==='hint'){giveHint();persistGame();render();showFeedback();return}
+ if(id==='play-opts'){playOpts=!playOpts;return render()}
  if(id==='why')g.message=g.data.reasons?.[g.selected]?.text||'Select a digit you placed to see the logic behind it.';
  if(id==='note-mode')g.noteMode=!g.noteMode;
  if(id==='mistakes')g.check=!g.check;
