@@ -393,17 +393,46 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 @keyframes slidein{from{transform:translateY(8px);opacity:0}}
 @keyframes march{to{stroke-dashoffset:-.74}}
 /* Welcome, backup, install */
-.welcome-card{max-width:620px;margin:8px auto 0;text-align:center;padding:34px 30px;animation:drop .5s var(--pop) both}
-.welcome-logo{width:72px;height:72px;margin:0 auto 14px;gap:4px;padding:6px;border:3px solid var(--ink);border-radius:16px;box-shadow:var(--shadow);background:var(--paper);display:grid;grid-template-columns:repeat(3,1fr);animation:boing 1.2s var(--pop) .3s both}
-.welcome-card h1{font-size:44px;line-height:1.05;margin:0 0 10px}
-.welcome-lede{font-size:18px;margin:0 auto 22px;max-width:30em}
-.welcome-steps{list-style:none;padding:0;margin:0 0 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:ws}
-.welcome-steps li{counter-increment:ws;border:2.5px solid var(--ink);border-radius:16px;padding:14px 10px 12px;background:color-mix(in srgb,var(--hue) 22%,var(--paper));box-shadow:3px 3px 0 var(--ink);display:flex;flex-direction:column;gap:2px;animation:slidein .5s var(--pop) both}
-.welcome-steps li:nth-child(2){animation-delay:.12s}.welcome-steps li:nth-child(3){animation-delay:.24s}
-.welcome-steps li::before{content:counter(ws);width:28px;height:28px;margin:0 auto 4px;border-radius:50%;background:var(--hue);border:2px solid var(--ink);display:grid;place-items:center;font-weight:800;color:#2a2140}
-.welcome-steps strong{font-size:17px}.welcome-steps span{font-size:13px;color:var(--muted)}
-.welcome-small{color:var(--muted);font-size:14px;margin:12px 0 0}
-.welcome-actions{justify-content:center;margin-top:18px}
+.welcome-card{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;min-height:calc(100vh - 190px)}
+.welcome-text>*{animation:slidein .6s var(--pop) both}.welcome-text>*:nth-child(2){animation-delay:.1s}.welcome-text>*:nth-child(3){animation-delay:.2s}.welcome-text>*:nth-child(4){animation-delay:.3s}
+.welcome-title{font-size:clamp(40px,6vw,72px);line-height:1.18;margin:0 0 14px;color:var(--ink)}
+.welcome-title b{display:inline-block;background:var(--h);color:#2a2140;border:3px solid var(--ink);border-radius:14px;padding:0 .14em .04em;box-shadow:4px 4px 0 var(--ink);rotate:var(--r);animation:boing .6s var(--pop) both}
+.welcome-title b:nth-of-type(2){animation-delay:.15s}.welcome-title b:nth-of-type(3){animation-delay:.3s}
+.welcome-lede{font-size:clamp(17px,1.6vw,21px);color:var(--muted);max-width:26em;margin:0}
+.welcome-small{color:var(--muted);font-size:14px;margin:14px 0 0}
+.welcome-actions{margin-top:22px}
+.welcome-stage{position:relative;max-width:520px;width:100%;justify-self:center;animation:drop .7s var(--pop) .2s both}
+.welcome-chip{position:absolute;top:-18px;left:22px;z-index:3;background:var(--accent);color:var(--accentText,#fff);font-weight:800;border:2.5px solid var(--ink);border-radius:999px;padding:6px 14px;box-shadow:3px 3px 0 var(--ink)}
+.welcome-chip.in{animation:boing .5s var(--pop)}
+.welcome-board{position:relative;display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;background:var(--paper);box-shadow:6px 6px 0 var(--ink);overflow:hidden}
+.welcome-board>div{position:relative;display:grid;place-items:center;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);font-weight:800;font-size:clamp(14px,2.2vw,24px);transition:background .35s}
+.welcome-board>div:nth-child(9n+3),.welcome-board>div:nth-child(9n+6){border-right:2px solid var(--ink)}
+.welcome-board>div:nth-child(n+19):nth-child(-n+27),.welcome-board>div:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--ink)}
+.welcome-notes{width:92%;height:92%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);font-size:clamp(6px,.8vw,10px);font-weight:700;color:var(--muted);line-height:1}
+.welcome-notes span{display:grid;place-items:center;border-radius:50%}
+.welcome-board>div.key{background:var(--key);animation:boing .5s var(--pop)}
+.welcome-notes span.hit{background:var(--cut);color:#fff;animation:wiggle .5s ease-in-out 2}
+.welcome-notes span.gone{animation:poof .5s ease-in forwards}
+.welcome-board>div.win{background:var(--answer);color:var(--answerInk)}
+.welcome-board>div.win span{animation:drop .5s var(--pop) both}
+.welcome-area{position:absolute;border:3px dashed var(--accent);border-radius:8px;pointer-events:none}
+.welcome-sticker{position:absolute;width:56px;height:56px;display:grid;place-items:center;font-weight:800;font-size:28px;color:#2a2140;border:2.5px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);animation:welcome-bob 4s ease-in-out infinite;z-index:2}
+.welcome-sticker.s1{background:var(--c0);right:-22px;top:18%;rotate:10deg}
+.welcome-sticker.s2{background:var(--c3);left:-26px;bottom:20%;animation-delay:-1.3s}
+.welcome-sticker.s3{background:var(--c4);left:-22px;top:12%;animation-delay:-2.6s;rotate:6deg}
+.welcome-sticker.s4{background:var(--c5);right:16%;top:-30px;rotate:-8deg;animation-delay:-.7s;width:46px;height:46px;font-size:22px}
+.welcome-sticker.s5{background:var(--c2);right:-26px;bottom:6%;animation-delay:-3.3s;width:46px;height:46px;font-size:22px}
+@keyframes welcome-bob{50%{translate:0 -10px}}
+.welcome-picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:30px}
+.welcome-picks button{border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);font-weight:800;font-size:13px;padding:5px 12px;box-shadow:2px 2px 0 var(--ink);transition:background .3s,transform .2s}
+.welcome-picks button:hover{transform:translateY(-2px)}
+.welcome-picks button.on{background:var(--key)}
+.top{position:relative;border-bottom:0}
+.top::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:6px;z-index:1;background:linear-gradient(90deg,var(--c0) 0 16.6%,var(--c1) 0 33.3%,var(--c2) 0 50%,var(--c3) 0 66.6%,var(--c4) 0 83.3%,var(--c5) 0)}
+.top .logo i{animation:boing .6s var(--pop) both}
+.top .logo i:nth-child(2){animation-delay:.05s}.top .logo i:nth-child(3){animation-delay:.1s}.top .logo i:nth-child(4){animation-delay:.15s}.top .logo i:nth-child(5){animation-delay:.2s}.top .logo i:nth-child(6){animation-delay:.25s}.top .logo i:nth-child(7){animation-delay:.3s}.top .logo i:nth-child(8){animation-delay:.35s}.top .logo i:nth-child(9){animation-delay:.4s}
+.brand:hover .logo{animation:wiggle .5s}
+.nav .current{border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .link-inline{background:none;border:0;padding:0;color:var(--accent);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .backup-title{font-size:40px;margin:0 0 18px}
 .backup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -414,7 +443,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .backup-confirm{margin-top:0}.backup-back{margin-top:22px}
 .home-foot{margin-top:34px;padding-top:16px;border-top:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--muted);font-size:14px}
 .install-btn{border:2.5px solid var(--ink);border-radius:999px;background:var(--key);color:#2a2140;font-weight:800;padding:5px 12px;box-shadow:2px 2px 0 var(--ink)}
-@media(max-width:780px){.backup-grid{grid-template-columns:1fr}.welcome-card{padding:26px 18px}.welcome-card h1{font-size:34px}.welcome-steps{grid-template-columns:1fr}.welcome-steps li{flex-direction:row;align-items:center;gap:10px;text-align:left;padding:10px 12px}.welcome-steps li::before{margin:0}.backup-title{font-size:30px}}
+@media(max-width:780px){.backup-grid{grid-template-columns:1fr}.welcome-card{grid-template-columns:1fr;gap:34px;min-height:0}.welcome-stage{order:-1;max-width:360px}.welcome-sticker{width:42px;height:42px;font-size:20px}.welcome-sticker.s1{right:-8px}.welcome-sticker.s2{left:-10px}.welcome-sticker.s3{left:-10px}.welcome-sticker.s5{right:-10px;bottom:30%}.welcome-sticker.s4{top:-16px;right:22%}.backup-title{font-size:30px}}
 .tut-nav{width:44px;height:44px;flex:none;display:grid;place-items:center;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
 .tut-nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .tut-nav:disabled{opacity:.35;box-shadow:none}
@@ -2345,19 +2374,56 @@ let lastRoute='';
 /* ============================================================
    Welcome (first visit), backup / restore, install
    ============================================================ */
-const logoHtml=(cls='')=>'<span class="logo'+(cls?' '+cls:'')+'" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>';
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installEvt=null;
+const WELCOME_SCENES=[[3,'Hidden single'],[7,'Pointing pair'],[9,'X-Wing'],[14,'Skyscraper']];
 function welcomeHtml(){
- return '<section class="panel welcome-card">'+logoHtml('welcome-logo')+
-  '<h1 class="page-title">Welcome to Gridschool</h1>'+
-  '<p class="welcome-lede">Sudoku lessons for every technique, from the basics up to X-Wings.</p>'+
-  '<ol class="welcome-steps">'+[['Learn','Watch how it works'],['Drill','Practise on short questions'],['Apply','Use it in a real puzzle']].map(([a,b],k)=>'<li style="--hue:var(--c'+[0,4,3][k]+')"><strong>'+a+'</strong><span>'+b+'</span></li>').join('')+'</ol>'+
-  '<p class="welcome-small">No account needed. Your progress stays on this device.</p>'+
-  '<div class="actions welcome-actions">'+btn('Start the first lesson','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
-  '<p class="welcome-small">Moving from another device? <button class="link-inline" data-a="backup">Restore your progress</button></p>'+
+ const st=(h,r,w)=>'<b style="--h:var(--c'+h+');--r:'+r+'deg">'+w+'</b>';
+ return '<section class="welcome-card">'+
+  '<div class="welcome-text">'+
+   '<h1 class="welcome-title">Learn the '+st(0,-3,'tricks')+' that '+st(3,2,'solve')+' any '+st(4,-2,'sudoku.')+'</h1>'+
+   '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first pencil mark to X-Wings.</p>'+
+   '<div class="actions welcome-actions">'+btn('Start the first lesson','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
+   '<p class="welcome-small">No account needed. Your progress stays on this device. Moving from another device? <button class="link-inline" data-a="backup">Restore your progress</button></p>'+
+  '</div>'+
+  '<div class="welcome-stage" aria-hidden="true">'+
+   '<div class="welcome-chip"></div><div class="welcome-board">'+'<div></div>'.repeat(81)+'</div>'+
+   [1,5,9,3,7].map((n,k)=>'<div class="welcome-sticker s'+(k+1)+'">'+n+'</div>').join('')+
+   '<div class="welcome-picks">'+WELCOME_SCENES.map(([,name],k)=>'<button data-k="'+k+'" tabindex="-1">'+name+'</button>').join('')+'</div>'+
+  '</div>'+
  '</section>';
+}
+// The welcome board plays real drill boards on a loop: the area is outlined, the key squares light up, then the move happens.
+let welcomeRun=0;
+function welcomeDemo(){
+ const board=appEl.querySelector('.welcome-board');if(!board)return;
+ const run=++welcomeRun,live=()=>run===welcomeRun&&board.isConnected;
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const scenes=WELCOME_SCENES.map(([t,name])=>{const P=pool(t,'drill'),x=position(t,P[P.length-1],'drill');return {name,b:x.b,m:x.m||candidates(x.b),move:x.move,focus:x.facts.focus||[]}});
+ const chip=appEl.querySelector('.welcome-chip'),picks=appEl.querySelector('.welcome-picks');
+ const note=(i,d)=>board.querySelector('[data-n="'+i+':'+d+'"]');
+ let loopId=0;
+ async function play(s,me){
+  const ok=()=>live()&&me===loopId,wait=ms=>new Promise(r=>setTimeout(r,ok()?ms:0));
+  const cs=board.children;board.querySelectorAll('.welcome-area').forEach(a=>a.remove());
+  for(let i=0;i<81;i++){cs[i].className='';cs[i].innerHTML=s.b[i]||'<div class="welcome-notes">'+[1,2,3,4,5,6,7,8,9].map(d=>'<span data-n="'+i+':'+d+'">'+(s.m[i]&bit(d)?d:'')+'</span>').join('')+'</div>'}
+  chip.textContent=s.name;chip.classList.remove('in');void chip.offsetWidth;chip.classList.add('in');
+  await wait(still?0:700);if(!ok())return;
+  for(const u of s.focus){const r=units[u].map(row),c=units[u].map(col),x=Math.min(...c),y=Math.min(...r),a=document.createElement('span');a.className='welcome-area';Object.assign(a.style,{left:x/9*100+'%',top:y/9*100+'%',width:(Math.max(...c)-x+1)/9*100+'%',height:(Math.max(...r)-y+1)/9*100+'%'});board.appendChild(a)}
+  await wait(still?0:900);
+  for(const i of s.move.key){if(!ok())return;cs[i].classList.add('key');await wait(still?0:180)}
+  if(still)return;await wait(800);if(!ok())return;
+  if(s.move.put){const [i,n]=s.move.put;cs[i].className='win';cs[i].innerHTML='<span>'+n+'</span>'}
+  else{s.move.cut.forEach(([i,d])=>note(i,d)?.classList.add('hit'));await wait(1300);if(!ok())return;s.move.cut.forEach(([i,d])=>{const n=note(i,d);if(n){n.classList.remove('hit');n.classList.add('gone')}})}
+  await wait(1800);
+ }
+ async function loop(k){
+  const me=++loopId;
+  for(;live()&&me===loopId;k=(k+1)%scenes.length){[...picks.children].forEach((b,j)=>b.classList.toggle('on',j===k));await play(scenes[k],me);if(still)return}
+ }
+ picks.onclick=e=>{const b=e.target.closest('button');if(b)loop(+b.dataset.k)};
+ loop(0);
 }
 // Backup code: the progress (minus unfinished drill sessions) as compressed JSON, base64url, with a version prefix.
 const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(...u8.subarray(k,k+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -2422,6 +2488,7 @@ function render(){
  if(page==='welcome')html=welcomeHtml();
  if(page==='backup')html=backupHtml();
  morph(appEl,html);
+ if(page==='welcome')welcomeDemo();
  if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
 }
 function showFeedback(){

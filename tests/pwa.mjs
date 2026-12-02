@@ -33,7 +33,8 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('header says Gridschool',(await page.locator('.brand').innerText()).includes('Gridschool'));
   await page.waitForTimeout(1600);
   await page.screenshot({path:path.join(shots,'welcome-'+tag+'.png'),fullPage:true});
-  ok('welcome steps all visible',await q(()=>[...document.querySelectorAll('.welcome-steps li')].every(li=>getComputedStyle(li).opacity==='1'&&li.getBoundingClientRect().height>30)));
+  ok('welcome title stickers visible',await q(()=>{const b=[...document.querySelectorAll('.welcome-title b')];return b.length===3&&b.every(x=>getComputedStyle(x).opacity==='1'&&x.getBoundingClientRect().height>30)}));
+  ok('welcome board plays a real scene',await q(()=>document.querySelectorAll('.welcome-board>div').length===81&&!!document.querySelector('.welcome-chip').textContent&&[...document.querySelectorAll('.welcome-board>div')].some(c=>/^[1-9]$/.test(c.textContent))));
   await page.click('[data-a="welcome-start"]');
   ok('Start lesson 1 opens Scanning',await q(()=>__sg.page==='lesson'&&__sg.lesson===0));
   await page.reload();
