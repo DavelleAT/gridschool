@@ -7,7 +7,7 @@ const E=loadEngine();
 const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,toolsUpTo,decodeNotes,row,col,box,strongLinks}=E;
 const html=fs.readFileSync(htmlPath,'utf8');
 const catalog=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
-const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs & triples','Hidden pairs & triples','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite'];
+const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs & triples','Hidden pairs & triples','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Colouring'];
 
 const failures=[];
 const fail=(where,msg)=>failures.push(where+': '+msg);
@@ -17,6 +17,7 @@ const singles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
 const grids=new Map();
 const boardsSeen=new Map();
 
+{const C=catalog[16];if(C&&!C.ex.some(p=>{const b=read(p.b),m=decodeNotes(b,p.d),mv=movesFor(b,m,16)[0];return mv&&mv.cut.every(([i])=>mv.key.includes(i))}))fail('Simple Colouring','no lesson example shows the same-colour rule')}
 for(let t=0;t<names.length;t++){
   const C=catalog[t];
   if(!C){fail(names[t],'missing from catalog');continue}
@@ -102,6 +103,10 @@ for(let t=0;t<names.length;t++){
       if(positive){const mv=movesFor(b,m,t)[0];if(mv.cut.some(([i,d])=>sols[0][i]===d))fail(where,'move erases a correct digit (engine bug)')}
       if(positive&&t!==6&&t!==5&&new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size>1)fail(where,'the move erases more than one digit (two patterns on the same squares), so the explanation would only cover one')
     }
+    // Simple Colouring: short chains (8 squares at most) and one rule per board, so the walkthrough stays readable.
+    if(t===16&&positive){const mv=movesFor(b,m,16)[0],inC=mv.cut.filter(([i])=>mv.key.includes(i)).length;
+      if(mv.key.length>8)fail(where,'chain has '+mv.key.length+' squares (8 at most)');
+      if(inC&&inC!==mv.cut.length)fail(where,'board uses both colouring rules at once')}
     if(t===13){
       const u=units[p.u],open=u.filter(i=>!b[i]&&m[i]&bit(p.n));
       if(u.some(i=>b[i]===p.n))fail(where,'the digit is already in the area');
