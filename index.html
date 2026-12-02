@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f5ee">
-<title>Stillgrid · Sudoku training</title>
+<meta name="theme-color" content="#fff6e9">
+<meta name="description" content="Learn sudoku one technique at a time, with animated walkthroughs, quick drills and real puzzles. Free, no account.">
+<title>Gridschool · Learn sudoku techniques</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gridschool">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- Embedded typeface license
 Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
 
@@ -376,6 +384,29 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 @keyframes fadein{from{opacity:.2}}
 @keyframes slidein{from{transform:translateY(8px);opacity:0}}
 @keyframes march{to{stroke-dashoffset:-.74}}
+/* Welcome, backup, install */
+.welcome-card{max-width:620px;margin:8px auto 0;text-align:center;padding:34px 30px;animation:drop .5s var(--pop) both}
+.welcome-logo{width:72px;height:72px;margin:0 auto 14px;gap:4px;padding:6px;border:3px solid var(--ink);border-radius:16px;box-shadow:var(--shadow);background:var(--paper);display:grid;grid-template-columns:repeat(3,1fr);animation:boing 1.2s var(--pop) .3s both}
+.welcome-card h1{font-size:44px;line-height:1.05;margin:0 0 10px}
+.welcome-lede{font-size:18px;margin:0 auto 22px;max-width:30em}
+.welcome-steps{list-style:none;padding:0;margin:0 0 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:ws}
+.welcome-steps li{counter-increment:ws;border:2.5px solid var(--ink);border-radius:16px;padding:14px 10px 12px;background:color-mix(in srgb,var(--hue) 22%,var(--paper));box-shadow:3px 3px 0 var(--ink);display:flex;flex-direction:column;gap:2px;animation:slidein .5s var(--pop) both}
+.welcome-steps li:nth-child(2){animation-delay:.12s}.welcome-steps li:nth-child(3){animation-delay:.24s}
+.welcome-steps li::before{content:counter(ws);width:28px;height:28px;margin:0 auto 4px;border-radius:50%;background:var(--hue);border:2px solid var(--ink);display:grid;place-items:center;font-weight:800;color:#2a2140}
+.welcome-steps strong{font-size:17px}.welcome-steps span{font-size:13px;color:var(--muted)}
+.welcome-small{color:var(--muted);font-size:14px;margin:12px 0 0}
+.welcome-actions{justify-content:center;margin-top:18px}
+.link-inline{background:none;border:0;padding:0;color:var(--accent);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.backup-title{font-size:40px;margin:0 0 18px}
+.backup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.backup-card h2{margin:10px 0 4px;font-size:24px}.backup-card p{margin:0 0 12px}
+.backup-code{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px;border:2.5px solid var(--ink);border-radius:12px;background:var(--wash);color:var(--ink);resize:vertical;word-break:break-all;margin-bottom:12px}
+.backup-note{color:var(--muted);font-size:14px;margin:12px 0 0!important}
+.backup-msg{margin:12px 0 0!important;font-weight:800;color:var(--answerInk)}.backup-msg.bad{color:var(--cut)}
+.backup-confirm{margin-top:0}.backup-back{margin-top:22px}
+.home-foot{margin-top:34px;padding-top:16px;border-top:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--muted);font-size:14px}
+.install-btn{border:2.5px solid var(--ink);border-radius:999px;background:var(--key);color:#2a2140;font-weight:800;padding:5px 12px;box-shadow:2px 2px 0 var(--ink)}
+@media(max-width:780px){.backup-grid{grid-template-columns:1fr}.welcome-card{padding:26px 18px}.welcome-card h1{font-size:34px}.welcome-steps{grid-template-columns:1fr}.welcome-steps li{flex-direction:row;align-items:center;gap:10px;text-align:left;padding:10px 12px}.welcome-steps li::before{margin:0}.backup-title{font-size:30px}}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -865,9 +896,10 @@ function explainSet(x){
 /* ============================================================
    Progress, versioned storage, safe migration
    ============================================================ */
+// Storage keys keep the app's first name so nobody loses progress after the rename.
 const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=3;
 const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,seen:false});
-const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{}});
+const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false});
 function sanitize(raw){
  const p=freshProgress();
  if(!raw||typeof raw!=='object')return p;
@@ -885,6 +917,7 @@ function sanitize(raw){
  if(raw.last&&Number.isInteger(raw.last.t)&&raw.last.t>=0&&raw.last.t<N)p.last={t:raw.last.t};
  else if(Number.isInteger(raw.lastLesson)&&raw.lastLesson<N)p.last={t:raw.lastLesson};
  if(raw.v===VERSION&&raw.sessions&&typeof raw.sessions==='object')p.sessions=raw.sessions;
+ p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
 }
 function loadProgress(){
@@ -1536,7 +1569,7 @@ const sun='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r
 const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',mastery:'Mastery check'};
 function headerHtml(){
  const cur=page==='lesson'?'home':page;
- return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Stillgrid</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['review','Review'],['play','Solve']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav><button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
+ return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['review','Review'],['play','Solve']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+(installEvt?'<button class="install-btn" data-a="install">Install</button>':'')+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
 }
 function resumeInfo(){
  const t=progress.last?.t??Math.max(0,progress.lessons.findIndex(L=>!L.mastered));
@@ -1555,7 +1588,7 @@ function homeHtml(){
  '</div>'+
  '<section class="section"><div class="section-head"><h2>Skill map</h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span><span class="stat-chip">'+streak()+' day streak</span>'+(all.length?'<span class="stat-chip">'+acc+' accuracy</span>':'')+'</div></div><div class="skills skill-grid">'+
  T.map((x,k)=>{const st=status(k);return '<button class="skill'+(k===r.t?' learning':'')+'" style="--hue:var(--c'+(k%6)+')" data-a="lesson:'+k+'"><span class="index">'+String(k+1).padStart(2,'0')+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span><span class="skill-status '+statusCls[st]+'">'+st+'</span></button>'}).join('')+
- '</div></section>';
+ '</div></section>'+footHtml();
 }
 function prereqHtml(t){
  const pre=T[t].builds.filter(k=>!progress.lessons[k].mastered);
@@ -1822,6 +1855,72 @@ function syncChildren(a,b){
 function morph(el,html){if(el._html===html)return;el._html=html;const tpl=document.createElement('template');tpl.innerHTML=html;syncChildren(el,tpl.content)}
 const appEl=document.querySelector('#app'),headerEl=document.querySelector('#header');
 let lastRoute='';
+/* ============================================================
+   Welcome (first visit), backup / restore, install
+   ============================================================ */
+const logoHtml=(cls='')=>'<span class="logo'+(cls?' '+cls:'')+'" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>';
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let installEvt=null;
+function welcomeHtml(){
+ return '<section class="panel welcome-card">'+logoHtml('welcome-logo')+
+  '<h1 class="page-title">Welcome to Gridschool</h1>'+
+  '<p class="welcome-lede">Learn sudoku the way strong solvers think: one technique at a time.</p>'+
+  '<ol class="welcome-steps">'+[['Watch','a short animated walkthrough'],['Drill','quick questions on fresh boards'],['Apply','use it on a real puzzle']].map(([a,b],k)=>'<li style="--hue:var(--c'+[0,4,3][k]+')"><strong>'+a+'</strong><span>'+b+'</span></li>').join('')+'</ol>'+
+  '<p class="welcome-small">13 techniques, from your first scan to X-Wings. Free, no account, no ads. Your progress is saved on this device.</p>'+
+  '<div class="actions welcome-actions">'+btn('Start lesson 1 →','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
+  '<p class="welcome-small">Moving from another device? <button class="link-inline" data-a="backup">Restore your progress</button></p>'+
+ '</section>';
+}
+// Backup code: the progress (minus unfinished drill sessions) as compressed JSON, base64url, with a version prefix.
+const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(...u8.subarray(k,k+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
+async function makeBackupCode(){
+ const {v,theme,lessons,days,last,welcomed}=progress;
+ const u8=new TextEncoder().encode(JSON.stringify({v,theme,lessons,days,last,welcomed}));
+ try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
+ return 'GS0.'+b64(u8);
+}
+async function readBackupCode(code){
+ const m=String(code).replace(/\s+/g,'').match(/^GS([01])\.([A-Za-z0-9_-]+)$/);
+ if(!m)throw new Error('format');
+ let u8=unb64(m[2]);
+ if(m[1]==='1')u8=await pipe(u8,DecompressionStream);
+ const raw=JSON.parse(new TextDecoder().decode(u8));
+ if(!raw||!Array.isArray(raw.lessons))throw new Error('shape');
+ return sanitize(raw);
+}
+const backup={code:'',msg:'',bad:false,pending:null};
+const masteredIn=p=>p.lessons.filter(L=>L.mastered).length;
+function backupHtml(){
+ const B=backup,pend=B.pending;
+ return '<h1 class="page-title backup-title">Back up or move your progress</h1>'+
+ '<div class="backup-grid">'+
+ '<section class="panel backup-card"><div class="eyebrow">Back up</div><h2>Your backup code</h2>'+
+  '<p>Progress lives in this browser only. Keep this code somewhere safe (a note, or an email to yourself), or paste it into Gridschool on another device.</p>'+
+  '<textarea class="backup-code" readonly rows="4" aria-label="Your backup code">'+(B.code||'Making your code…')+'</textarea>'+
+  '<div class="actions">'+btn(B.copied?'Copied ✓':'Copy code','backup-copy','',!B.code)+(navigator.share?btn('Share…','backup-share','secondary',!B.code):'')+'</div>'+
+  '<p class="backup-note">'+masteredIn(progress)+' / '+N+' mastered · '+streak()+' day streak</p>'+
+ '</section>'+
+ '<section class="panel backup-card"><div class="eyebrow">Restore</div><h2>Paste a code</h2>'+
+  '<p>This replaces the progress on this device with the progress in the code.</p>'+
+  '<textarea id="restore-input" class="backup-code" rows="4" placeholder="GS1.…" aria-label="Backup code to restore" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>'+
+  (pend?'<div class="notice backup-confirm" role="alert"><p><strong>Replace this device’s progress?</strong> This device: '+masteredIn(progress)+' / '+N+' mastered. Backup: '+masteredIn(pend)+' / '+N+' mastered.</p><div class="actions">'+btn('Yes, replace','restore-yes')+btn('Cancel','restore-no','secondary')+'</div></div>'
+   :'<div class="actions">'+btn('Restore','restore')+'</div>')+
+  (B.msg?'<p class="backup-msg'+(B.bad?' bad':'')+'" role="status">'+B.msg+'</p>':'')+
+ '</section></div>'+
+ '<div class="actions backup-back">'+btn('← Back to lessons','home','secondary')+'</div>';
+}
+function openBackup(){
+ page='backup';Object.assign(backup,{code:'',msg:'',bad:false,pending:null,copied:false});
+ makeBackupCode().then(c=>{backup.code=c;if(page==='backup')render()});
+}
+function footHtml(){
+ const tip=isIOS&&!standalone()?'<span>Install it: tap Share, then <strong>Add to Home Screen</strong>.</span>':'';
+ return '<footer class="home-foot"><span>Progress is saved on this device only.</span><button class="link-inline" data-a="backup">Back up or move progress</button>'+tip+'</footer>';
+}
+
 function render(){
  document.documentElement.dataset.theme=progress.theme;
  morph(headerEl,headerHtml());
@@ -1831,6 +1930,8 @@ function render(){
  if(page==='lesson')html=lessonHtml();
  if(page==='review')html=reviewHtml();
  if(page==='play')html=playHtml();
+ if(page==='welcome')html=welcomeHtml();
+ if(page==='backup')html=backupHtml();
  morph(appEl,html);
  if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
 }
@@ -1889,8 +1990,27 @@ function action(code){
  if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay')tut.k=0;tut.playing=true;tutTick();return render()}
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
  if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);return render()}
+ if(id==='welcome-start'){progress.welcomed=true;save();openLesson(0);return render()}
+ if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
+ if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
+ if(id==='backup'){progress.welcomed=true;save();openBackup();return render()}
+ if(id==='backup-copy'){navigator.clipboard?.writeText(backup.code).then(()=>{backup.copied=true;render()},()=>{appEl.querySelector('.backup-code')?.select()});return}
+ if(id==='backup-share'){navigator.share({title:'Gridschool backup',text:backup.code}).catch(()=>{});return}
+ if(id==='restore'){
+  const v=document.querySelector('#restore-input')?.value||'';
+  if(!v.trim()){backup.msg='Paste a backup code first.';backup.bad=true;return render()}
+  readBackupCode(v).then(p=>{backup.pending=p;backup.msg='';backup.bad=false;render()},()=>{backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
+  return;
+ }
+ if(id==='restore-no'){backup.pending=null;return render()}
+ if(id==='restore-yes'&&backup.pending){
+  progress=backup.pending;progress.welcomed=true;save();
+  const box=document.querySelector('#restore-input');if(box)box.value='';
+  backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(progress)+' / '+N+' mastered.';
+  makeBackupCode().then(c=>{backup.code=c;render()});return render();
+ }
  if(id==='theme'){progress.theme=progress.theme==='dark'?'light':'dark';save();return render()}
- if(id==='home'){page='home';session=null;return render()}
+ if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
  if(id==='review'){page='review';session=null;return render()}
  if(id==='play'){page='play';session=null;startGame();return render()}
  if(id==='lesson'){openLesson(num);return render()}
@@ -1988,7 +2108,11 @@ document.addEventListener('keydown',e=>{
  }
 });
 // Test hook: read-only view of the current state for the automated checks.
-window.__sg={get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
+window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
+if(!progress.welcomed)page='welcome';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
+addEventListener('appinstalled',()=>{installEvt=null;render()});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 render();
 
 </script>

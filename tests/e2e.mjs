@@ -26,7 +26,7 @@ for(const [tag,w,h] of sizes){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-  const fresh=async()=>{await page.goto(url);await page.evaluate(()=>localStorage.clear());await page.goto(url)};
+  const fresh=async()=>{await page.goto(url);await page.evaluate(()=>localStorage.clear());await page.goto(url);await page.click('[data-a="welcome-skip"]')};
   const noErrors=(name)=>{ok(name+': no console errors',!errors.length,errors.join(' | '));errors.length=0};
   const q=(js,arg)=>page.evaluate(js,arg);
   const click=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.click()};
@@ -287,6 +287,7 @@ for(const [tag,w,h] of sizes){
   for(const junk of ['{"stats":[{"attempts":[]}],"days":[]}','not json','{"v":1,"lessons":"oops","theme":"dark"}',JSON.stringify({stats:Array(13).fill({attempts:[{ok:true,time:1}],mastered:true,stage:'apply',step:9})})]){
     await page.evaluate(j=>{localStorage.clear();localStorage.setItem('stillgrid-training-v1',j);localStorage.setItem('stillgrid-training',j)},junk);
     await page.goto(url);
+    if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
     const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
     ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===13&&r.v===3,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');

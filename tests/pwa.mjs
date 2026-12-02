@@ -1,0 +1,93 @@
+// Checks the "ready for other players" features over real HTTP (service workers need it):
+// welcome screen, backup + restore round trip, manifest + icons, offline play, install metadata.
+//   node tests/pwa.mjs
+import {chromium} from 'playwright';
+import http from 'node:http';
+import path from 'node:path';
+import fs from 'node:fs';
+import {root} from '../tools/engine.mjs';
+
+const types={'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{
+  let f=decodeURIComponent(new URL(req.url,'http://x').pathname);if(f.endsWith('/'))f+='index.html';
+  const file=path.join(root,path.normalize(f));
+  if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);return res.end()}
+  res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://localhost:'+server.address().port+'/';
+const shots=path.join(root,'tests/screenshots');fs.mkdirSync(shots,{recursive:true});
+let failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));if(!c)failed++};
+
+const browser=await chromium.launch();
+for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,900]]){
+  console.log('\n== '+tag);
+  const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag!=='desktop',permissions:['clipboard-read','clipboard-write']});
+  const page=await ctx.newPage();const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  const q=(f,a)=>page.evaluate(f,a);
+
+  await page.goto(url);
+  ok('fresh visit shows the welcome screen',await page.locator('.welcome-card').isVisible());
+  ok('header says Gridschool',(await page.locator('.brand').innerText()).includes('Gridschool'));
+  await page.waitForTimeout(1600);
+  await page.screenshot({path:path.join(shots,'welcome-'+tag+'.png'),fullPage:true});
+  ok('welcome steps all visible',await q(()=>[...document.querySelectorAll('.welcome-steps li')].every(li=>getComputedStyle(li).opacity==='1'&&li.getBoundingClientRect().height>30)));
+  await page.click('[data-a="welcome-start"]');
+  ok('Start lesson 1 opens Scanning',await q(()=>__sg.page==='lesson'&&__sg.lesson===0));
+  await page.reload();
+  ok('welcome does not come back after reload',!(await page.locator('.welcome-card').count()));
+
+  // home footer -> backup
+  await page.click('.brand');
+  ok('home footer links to backup',await page.locator('.home-foot [data-a="backup"]').isVisible());
+  await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});localStorage.setItem('stillgrid-training',JSON.stringify(p))});
+  await page.reload();
+  await page.click('.home-foot [data-a="backup"]');
+  await page.waitForFunction(()=>__sg.backup.code.startsWith('GS'));
+  const code=await q(()=>__sg.backup.code);
+  ok('backup code is made (compressed)',code.startsWith('GS1.'),code.slice(0,8));
+  ok('backup code is short enough to paste',code.length<4000,String(code.length));
+  await page.click('[data-a="backup-copy"]');
+  await page.waitForTimeout(200);
+  ok('copy button copies the code',(await q(()=>navigator.clipboard.readText()))===code);
+  await page.screenshot({path:path.join(shots,'backup-'+tag+'.png'),fullPage:true});
+
+  // restore on a "new device"
+  await q(()=>localStorage.clear());await page.reload();
+  ok('cleared device shows welcome again',await page.locator('.welcome-card').isVisible());
+  await page.click('.welcome-card [data-a="backup"]');
+  await page.fill('#restore-input','not a code');await page.click('[data-a="restore"]');
+  await page.waitForSelector('.backup-msg.bad');
+  ok('a bad code shows a friendly error',(await page.locator('.backup-msg').innerText()).includes('didn’t work'));
+  await page.fill('#restore-input',code.slice(0,40)+'\n'+code.slice(40));await page.click('[data-a="restore"]');
+  await page.waitForSelector('.backup-confirm');
+  ok('restore asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 13'));
+  await page.click('[data-a="restore-yes"]');
+  await page.waitForSelector('.backup-msg:not(.bad)');
+  ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
+  await page.reload();
+  ok('restored progress survives reload',await q(()=>__sg.page==='home'&&JSON.parse(localStorage.getItem('stillgrid-training')).lessons.filter(L=>L.mastered).length===3));
+
+  if(tag==='phone'){
+    const man=await (await page.request.get(url+'manifest.webmanifest')).json();
+    ok('manifest is valid with name and icons',man.short_name==='Gridschool'&&man.icons.length===3&&man.display==='standalone');
+    for(const ic of [...man.icons.map(i=>i.src),'icons/apple-touch-icon.png','icons/favicon-32.png']){
+      const r=await page.request.get(url+ic);ok('icon loads: '+ic,r.ok()&&r.headers()['content-type']==='image/png');
+    }
+    ok('apple touch icon + title tags',await q(()=>!!document.querySelector('link[rel=apple-touch-icon]')&&document.querySelector('meta[name=apple-mobile-web-app-title]').content==='Gridschool'));
+    await page.waitForFunction(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready.then(()=>true),null,{timeout:10000});
+    await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
+    ok('service worker is active',await q(()=>!!navigator.serviceWorker.controller));
+    await ctx.setOffline(true);
+    await page.reload();
+    ok('works offline: home renders 13 skills',(await page.locator('.skill').count())===13);
+    await page.click('[data-a="lesson:3"]');
+    ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
+    await ctx.setOffline(false);
+  }
+  ok('no console errors',!errors.length,errors.join(' | '));
+  await ctx.close();
+}
+await browser.close();server.close();
+console.log(failed?'\n'+failed+' FAILED':'\nAll PWA checks passed');process.exit(failed?1:0);
