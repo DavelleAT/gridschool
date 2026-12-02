@@ -9,7 +9,9 @@ import os from 'node:os';
 import {loadEngine,root,htmlPath} from './engine.mjs';
 
 const NEED={ex:3,drill:14,none:6,apply:2};
-const TECHS=[0,1,2,3,4,5,6,7,8,9,10,11,12];
+const TECHS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13];
+// Strong links (13) is a concept lesson with no move, so it has no Apply puzzle.
+const need_=(t,k)=>t===13&&k==='apply'?0:NEED[k];
 
 if(isMainThread){
   const minutes=Number(process.argv[2]||12);
@@ -19,7 +21,7 @@ if(isMainThread){
   {const E0=loadEngine();for(const t of [5,6,7,8,9,10,11])if(cat[t]?.apply)cat[t].apply=cat[t].apply.filter(p=>{const b=[...p.b].map(Number),m=E0.decodeNotes(b,p.d);return !E0.trace(b,-1,[2,3],m).done&&E0.trace(b,-1,[2,3,t],m).done&&E0.movesFor(b,m,t).length>0})}
   {const E0=loadEngine();for(const k of ['drill','ex','none'])if(cat[1]?.[k])cat[1][k]=cat[1][k].filter(p=>{const b=[...p.b].map(Number),c=E0.candidates(b)[p.i];return [1,2,3,4,5,6,7,8,9].some(d=>!(c&E0.bit(d))&&[E0.row(p.i),9+E0.col(p.i),18+E0.box(p.i)].filter(u=>E0.units[u].some(j=>j!==p.i&&b[j]===d)).length===1)})}
   for(const t of TECHS){cat[t]??={};for(const k in NEED){cat[t][k]??=[];cat[t][k].forEach(p=>used.add(p.g))}}
-  const missing=()=>TECHS.flatMap(t=>Object.keys(NEED).map(k=>[t,k,NEED[k]-cat[t][k].length])).filter(x=>x[2]>0);
+  const missing=()=>TECHS.flatMap(t=>Object.keys(NEED).map(k=>[t,k,need_(t,k)-cat[t][k].length])).filter(x=>x[2]>0);
   const report=()=>console.log(new Date().toISOString().slice(11,19),'missing:',missing().map(([t,k,n])=>t+'.'+k+'×'+n).join(' ')||'none');
   report();
   const workers=[];let seen=0;
@@ -38,7 +40,7 @@ if(isMainThread){
       seen++;
       if(used.has(grid))return;
       // give this puzzle to the slot that is hardest to fill and still needs boards
-      const open=uses.filter(u=>cat[u.t][u.k].length<NEED[u.k]);
+      const open=uses.filter(u=>cat[u.t][u.k].length<need_(u.t,u.k));
       if(!open.length)return;
       const scarcity=u=>({10:0,11:1,9:2,6:3,12:4,5:5,8:6,7:7}[u.t]??9)*10+({apply:0,ex:1,drill:2,none:3}[u.k]);
       open.sort((a,b)=>scarcity(a)-scarcity(b));
@@ -138,6 +140,20 @@ if(isMainThread){
           const kinds=new Set(stale.map(j=>row(j)===row(i)?'r':col(j)===col(i)?'c':'b'));
           if(stale.length>=3&&kinds.size>=2){add(4,'drill',{...pos(),i,n});add(4,'ex',{...pos(),i,n})}
           if(stale.length>=1)add(4,'none',{...pos(),i,n});
+        }
+        // Strong links: one digit in one area (4+ empty squares) with exactly two notes; "no" boards have 3 or 4.
+        if(need(13,'drill')||need(13,'ex')||need(13,'none')){
+          const yes=[],no=[];
+          for(let u=0;u<27;u++)for(let n=1;n<=9;n++){
+            if(units[u].some(i=>b[i]===n)||units[u].filter(i=>!b[i]).length<4)continue;
+            const open=units[u].filter(i=>!b[i]&&m[i]&bit(n));
+            if(open.length===2)yes.push({u,n});
+            if(open.length>=3&&open.length<=4)no.push({u,n});
+          }
+          // mix rows, columns and boxes
+          const kind=Math.floor(rand()*3),byKind=a=>{const k=a.filter(o=>Math.floor(o.u/9)===kind);return k.length?k:a};
+          if(yes.length){const o=pick(byKind(yes));add(13,'drill',{...pos(),u:o.u,n:o.n});add(13,'ex',{...pos(),u:o.u,n:o.n})}
+          if(no.length){const o=pick(byKind(no));add(13,'none',{...pos(),u:o.u,n:o.n})}
         }
         // Pattern techniques: the pattern is the easiest move available and the only one of its kind.
         if(![2,3].includes(fam)){

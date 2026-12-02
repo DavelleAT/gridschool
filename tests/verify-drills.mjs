@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import {loadEngine,htmlPath} from '../tools/engine.mjs';
 
 const E=loadEngine();
-const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,toolsUpTo,decodeNotes,row,col,box}=E;
+const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,toolsUpTo,decodeNotes,row,col,box,strongLinks}=E;
 const html=fs.readFileSync(htmlPath,'utf8');
 const catalog=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
-const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs & triples','Hidden pairs & triples','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together'];
+const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs & triples','Hidden pairs & triples','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links'];
 
 const failures=[];
 const fail=(where,msg)=>failures.push(where+': '+msg);
@@ -17,13 +17,14 @@ const singles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
 const grids=new Map();
 const boardsSeen=new Map();
 
-for(let t=0;t<13;t++){
+for(let t=0;t<names.length;t++){
   const C=catalog[t];
   if(!C){fail(names[t],'missing from catalog');continue}
   if(C.drill.length<12)fail(names[t],'only '+C.drill.length+' drill boards (need 12+)');
   if(C.none.length<4)fail(names[t],'only '+C.none.length+' "no move" boards (need 4+)');
   if(C.ex.length<3)fail(names[t],'only '+C.ex.length+' lesson examples (need 3)');
-  if(C.apply.length<1)fail(names[t],'no Apply position');
+  // Strong links is a concept lesson: no move, so no Apply puzzle
+  if(t===13?C.apply.length:C.apply.length<1)fail(names[t],t===13?'should have no Apply position':'no Apply position');
   for(const kind of ['ex','drill','none','apply'])C[kind].forEach((p,k)=>{
     const where=names[t]+' '+kind+' #'+k;
     const b=read(p.b);
@@ -99,6 +100,15 @@ for(let t=0;t<13;t++){
       if(positive&&singles(b,m))fail(where,'singles are still available, so the technique is not needed yet');
       if(!positive&&n)fail(where,'"no move" board has a '+names[t]+' move');
       if(positive){const mv=movesFor(b,m,t)[0];if(mv.cut.some(([i,d])=>sols[0][i]===d))fail(where,'move erases a correct digit (engine bug)')}
+    }
+    if(t===13){
+      const u=units[p.u],open=u.filter(i=>!b[i]&&m[i]&bit(p.n));
+      if(u.some(i=>b[i]===p.n))fail(where,'the digit is already in the area');
+      if(u.filter(i=>!b[i]).length<4)fail(where,'area has fewer than 4 empty squares');
+      const link=strongLinks(b,m,p.n).some(L=>L.u===p.u);
+      if(positive&&(open.length!==2||!link))fail(where,'expected a strong link (2 notes), found '+open.length+' notes');
+      if(!positive&&(open.length<3||open.length>4||link))fail(where,'"no" board should have 3 or 4 notes, found '+open.length);
+      if(open.length&&!open.some(i=>sols[0][i]===p.n))fail(where,'none of the notes is the real '+p.n);
     }
     if(t===12){
       if(positive){
