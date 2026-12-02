@@ -1202,9 +1202,12 @@ const dueCount=()=>dueTechs().length;
    kinds: find, cut, place, notes, notesMulti, explain, spot, order, intro
    ============================================================ */
 const lessonKinds=t=>t===0||t===13?['find']:t===1?['notes']:t===2||t===3?['find','place']:t===4?['cut']:t===12?['order','act']:['find','cut'];
+const GALLERY_LESSONS=[9,10];
 function lessonSteps(t){
  const s=[{type:'intro'}];
  for(let e=0;e<3;e++)for(const k of lessonKinds(t))s.push({type:'task',example:e,kind:k});
+ // "Spot it" gallery: drill boards turned or flipped, just tap the pattern
+ if(GALLERY_LESSONS.includes(t))for(let g=0;g<2;g++)s.push({type:'task',example:3+g,gallery:g,kind:'find'});
  return s;
 }
 function newTask(kind,x,mode,extra={}){
@@ -1267,6 +1270,7 @@ function promptFor(task){
  }
  // find
  const ex=learn?e:3;
+ if(task.gallery!=null)return {title:'Spot it',text:'Find the '+techLabel(x.move)+' and tap its squares.'};
  if(t===0)return {title:'Find it',text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? The '+n+'s doing the blocking are gold, and the squares they rule out are shaded. Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};
  if(t===2)return {title:'Find it',text:'Tap the square that has only one note.'};
  if(t===13)return {title:'Find it',text:ex===0?'The '+n+' notes in '+unitName(x.unit)+' are circled. Tap the two squares that could be '+n+'.':'Tap the two squares that form a strong link for '+n+' in '+unitName(x.unit)+'.'};
@@ -1318,6 +1322,7 @@ function boardView(task){
  if(t===7&&kind==='find'&&ex===0)v.outline.push(f.box);
  if(t===8&&kind==='find'&&ex===0)v.outline.push(f.line);
  if([9,10].includes(t)&&kind==='find'&&ex===0)v.outline.push(...f.shape.baseU);
+ if([9,10].includes(t)&&f){v.keyLabel='Corners';v.redLabel='Erase zone';v.outlineLabel='Base '+f.shape.baseKind+'s'}
  if(t===11&&kind==='find'&&ex===0)v.miss.add(f.pivot);
  if(t===15&&kind==='find'&&ex===0){const k=f.kite;v.outline.push(k.rowU,k.colU);v.hiNotes=new Set([k.rowU,k.colU].flatMap(u=>units[u]).filter(i=>!x.b[i]&&x.m[i]&bit(f.digit)).map(i=>i+':'+f.digit))}
  if(t===14&&kind==='find'&&ex===0){v.outline.push(...f.sky.baseU);v.hiNotes=new Set(f.sky.baseU.flatMap(u=>units[u]).filter(i=>!x.b[i]&&x.m[i]&bit(f.digit)).map(i=>i+':'+f.digit))}
@@ -1516,6 +1521,7 @@ function checkTask(task){
  }
  if(ok)fb={text:kind==='explain'||kind==='order'||kind==='find'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
+ if(ok&&task.gallery!=null)fb.text='';
  if(ok&&kind==='notesMulti')fb.text='All the notes are right. That’s the groundwork for every other technique.';
  if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?'a '+techLabel(x.move)+' is the only thing that works here.':'that gives a move.')+' '+f.why;
  task.fb={ok,title:ok?pickPraise(task):pickNudge(task),...fb};
@@ -1656,11 +1662,11 @@ function startLearn(t){
 function buildLearnTask(){
  const L=progress.lessons[learn.t],st=learn.steps[L.step];
  if(st.type==='intro'){learn.task=null;return}
- const t=learn.t,p=pool(t,'ex')[st.example];
+ const t=learn.t,p=st.gallery!=null?symPos(pool(t,'drill')[st.gallery],st.gallery):pool(t,'ex')[st.example];
  // examples keep one position across their steps
  const x=learn.cache?.[st.example]??position(t,p,'ex');
  learn.cache??={};learn.cache[st.example]=x;
- learn.task=newTask(st.kind,x,'learn',{example:st.example});
+ learn.task=newTask(st.kind,x,'learn',{example:st.example,gallery:st.gallery});
 }
 function startApply(t){
  if(!pool(t,'apply').length){solve={t,empty:true};return}
@@ -1752,6 +1758,39 @@ function solveHint(){
 /* ============================================================
    Board rendering. The legend lists only what is actually on the board.
    ============================================================ */
+/* ---------- Board symmetries: turning or flipping a sudoku gives another valid one ---------- */
+// sym 0: turn 90° clockwise, sym 1: mirror left-right
+const symCell=(i,sym)=>{const r=row(i),c=col(i);return sym===0?c*9+(8-r):r*9+(8-c)};
+const symUnit=(u,sym)=>{const cs=units[u].map(i=>symCell(i,sym));return units.findIndex(U=>cs.every(i=>U.includes(i)))};
+const symId=(id,sym)=>{const [i,d]=id.split(':');return symCell(+i,sym)+':'+d};
+// A catalog position, turned or flipped (board, notes, and any unit or cell it names).
+function symPos(p,sym){
+ const b=Array(81);for(let i=0;i<81;i++)b[symCell(i,sym)]=p.b[i];
+ const q={...p,b:b.join('')};
+ if(p.d)q.d=p.d.map(([i,mask])=>[symCell(i,sym),mask]);
+ if(p.u!=null)q.u=symUnit(p.u,sym);
+ if(p.i!=null)q.i=symCell(p.i,sym);
+ if(p.x!=null)q.x=symUnit(18+p.x,sym)-18;
+ return q;
+}
+// A board view, turned 90°: every cell, note, area, line and role moves with the board.
+function turnView(v){
+ const C=i=>symCell(i,0),S=set=>new Set([...set].map(C)),N=set=>new Set([...set].map(id=>symId(id,0)));
+ const perm=a=>{const o=Array(81);a.forEach((x,i)=>o[C(i)]=x);return o};
+ Object.assign(v,{b:perm(v.b),m:perm(v.m),given:perm(v.given)});
+ for(const k of ['key','answer','picked','ruled','bad','miss','shade'])if(v[k])v[k]=S(v[k]);
+ for(const k of ['red','marked','badNotes','hiNotes','gone','missingNotes'])if(v[k])v[k]=N(v[k]);
+ v.outline=v.outline.map(u=>symUnit(u,0));
+ v.links=v.links.map(([a,b])=>[C(a),C(b)]);
+ if(v.chains)v.chains=v.chains.map(([a,b,...r])=>[C(a),C(b),...r]);
+ if(v.roles)v.roles=new Map([...v.roles].map(([i,r])=>[C(i),r]));
+ if(v.ghost)v.ghost=[C(v.ghost[0]),v.ghost[1]];
+ for(const k of ['pop','placed','active'])if(v[k]>=0)v[k]=C(v[k]);
+ return v;
+}
+// The last walkthrough step: the same pattern on the board turned on its side (notes shown before erasing).
+const ROTATE_LESSONS=[0,5,6,7,8,9,10,11,13,14,15];
+const rotFrame=()=>({rot:true,cap:'Same pattern, turned on its side. Rows become columns, and it works just the same.',fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1;v.ghostKeep=v.ghost}});
 function blankView(b,m){return {b,m,given:b,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()}}
 function boardHtml(v,o={}){
  const used=new Set();
@@ -1799,6 +1838,7 @@ function boardHtml(v,o={}){
  const svg=overlay(v);
  const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:'Answer',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note'};
  const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',marked:'marked',badNote:'mistaken',missing:'missed'};
+ if(v.redLabel)labels.red=v.redLabel;
  const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','outline','picked','answer','ghost','red','marked','bad','badNote','miss','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
  return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
 }
@@ -1867,6 +1907,7 @@ function stepLabel(task){
  if(task.mode==='learn'){
   const L=progress.lessons[learn.t],steps=learn.steps,st=steps[L.step];
   const per=lessonKinds(learn.t).length;
+  if(st.gallery!=null)return 'Spot it · '+(st.gallery+1)+' of 2';
   return 'Example '+(st.example+1)+' of 3'+(per>1?' · Step '+(lessonKinds(learn.t).indexOf(st.kind)+1)+' of '+per:'');
  }
  const s=session;
@@ -1908,7 +1949,7 @@ function feedbackHtml(task){
 function taskScreen(task){
  const v=boardView(task),p=promptFor(task);
  const t=task.x.t;
- v.keyLabel=t===0?'Blocking digits':t===1||t===4?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
+ v.keyLabel??=t===0?'Blocking digits':t===1||t===4?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
  if(task.kind==='place'&&task.mode==='learn')v.missLabel='This square';
  if(task.state==='shown')v.missLabel='The answer';
  if(t===11&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
@@ -1937,7 +1978,7 @@ function resumeInfo(){
  const t=progress.last?.t??ORDER.find(k=>!progress.lessons[k].mastered)??0;
  const L=progress.lessons[t];
  const st=lessonSteps(t)[Math.min(L.step,lessonSteps(t).length-1)];
- const where=L.stage==='learn'?(st.type==='intro'?'Learn: the walkthrough':'Learn: example '+(st.example+1)+' of 3'):stageNames[L.stage];
+ const where=L.stage==='learn'?(st.type==='intro'?'Learn: the walkthrough':st.gallery!=null?'Learn: spot it':'Learn: example '+(st.example+1)+' of 3'):stageNames[L.stage];
  return {t,where};
 }
 // Home "Continue" card: the skill's icon, where you are in Learn / Drill / Apply, and a button that says what's next.
@@ -1999,6 +2040,16 @@ function tutFrames(t,x){
   F.push({cap:'Its row, column and box can’t have another '+n+'…',fx:v=>{v.outline=unitsOfCell(x.cell)}});
   F.push({cap:'…so these '+n+' notes are out of date.',fx:v=>{mv.cut.forEach(c=>v.red.add(c.join(':')))}});
   F.push({cap:'Poof! Notes tidied. Other digits stay put.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
+  return F;
+ }
+ if(t===9||t===10){
+  const sh=f.shape,n=f.digit,B=lineList(sh.baseKind,sh.bases),Cr=lineList(sh.crossKind,sh.crosses),K=numWord(sh.bases.length);
+  F.push({spot:true,cap:'Pick one digit: '+n+'. In '+B+' (outlined), it has just '+(t===9?'two':'two or three')+' places each. These are the base '+sh.baseKind+'s.',fx:v=>{v.outline=[...sh.baseU];v.hiNotes=new Set(mv.key.map(i=>i+':'+n))}});
+  F.push({spot:true,cap:'Those squares are the corners (gold). They all sit in just '+K+' '+sh.crossKind+'s: '+Cr+'.',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
+  F.push({cap:'Each base '+sh.baseKind+' needs a '+n+' in one of its corners, and no two can share a '+sh.crossKind+'. So the '+n+'s fill '+Cr+', one each.',fx:v=>{v.outline=[...sh.baseU,...sh.crossU]}});
+  F.push({cap:'Everything else in '+Cr+' is the erase zone (red): none of it can be '+n+'.',fx:v=>{v.outline=[...sh.crossU];mv.cut.forEach(c=>v.red.add(c.join(':')))}});
+  F.push({cap:'Poof! '+mv.cut.length+' '+plural(mv.cut.length,'note')+' erased.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
+  F.push(rotFrame());
   return F;
  }
  if(t===15){
@@ -2073,6 +2124,7 @@ function introHtml(t){
  const x=T0.x;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===0)v.m=emptyNotes();
  for(let k=0;k<=T0.k;k++)T0.frames[k]?.fx(v);
+ if(T0.frames[T0.k]?.rot)turnView(v);
  v.keyLabel=t===0?'Blocking digits':t===13?'The two ends':'The pattern';
  const done=T0.k===T0.frames.length-1;
  const dots=T0.frames.map((_,k)=>'<button class="tut-dot'+(k===T0.k?' on':k<T0.k?' past':'')+'" data-a="tut-go:'+k+'" aria-label="Step '+(k+1)+'"></button>').join('');
