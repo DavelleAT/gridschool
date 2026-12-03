@@ -21,6 +21,7 @@ const settingsLayer=document.body.appendChild(Object.assign(document.createEleme
 // A switch for one setting. The Play setup view shows some of these too, so they stay in sync.
 const prefRow=(k,name,note='',off=false)=>'<button class="settings-row" role="switch" aria-checked="'+progress.prefs[k]+'" data-a="pref:'+k+'"'+(off?' disabled':'')+'><span class="settings-row-text"><b>'+name+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="settings-switch" aria-hidden="true"></span></button>';
 const settingsChev='<svg class="settings-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>';
+const feedbackOut='<svg class="settings-chev feedback-out" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v2.75c0 .7-.55 1.25-1.25 1.25h-7c-.7 0-1.25-.55-1.25-1.25v-7c0-.7.55-1.25 1.25-1.25H6.5"/></svg>';
 function settingsMainHtml(){
  const P=progress.prefs,row=prefRow;
  const themes=[['light','Light'],['dark','Dark'],['auto','Match device']];
@@ -31,7 +32,9 @@ function settingsMainHtml(){
   '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>'<button role="radio" aria-checked="'+(progress.theme===k)+'" data-a="set-theme:'+k+'">'+name+'</button>').join('')+'</div></div>'+
   '<div class="settings-group"><h3>In Play</h3><div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+(navigator.vibrate?row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes):'')+
    row('auto','Auto-notes','Pencil in every possible digit for you.')+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
-  '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>';
+  '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>'+
+  // Send feedback: its own group at the bottom, with an arrow out of a box (it opens the form in a new tab)
+  '<div class="settings-group feedback-group"><div class="settings-rows"><a class="settings-row feedback-row" href="'+feedbackHref()+'" '+feedbackNewTab+'><span class="settings-row-text"><b>Send feedback</b><small>Tell us what confused you.</small><span class="sr"> (opens in a new tab)</span></span>'+feedbackOut+'</a></div></div>';
 }
 // The paste box with Restore (it asks before replacing anything), and how it went.
 function restoreHtml(main=false){

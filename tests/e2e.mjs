@@ -96,6 +96,17 @@ for(const [tag,w,h] of sizes){
   }
   // a solved board reads clean: no selection, row/column/box, matching-digit or coach tints
   const tintsOn=sel=>q(sel=>[...document.querySelectorAll(sel+' .cell')].filter(c=>c.matches('.selected,.sel-ring,.peer,.match,.key,.answer,.bad,.miss')).length+document.querySelectorAll(sel+' .scan-overlay rect,'+sel+' .note-stale,'+sel+' .note-hit').length,sel);
+  // Send feedback: a link to the Google Form in a new tab, pre-filled with where you are and nothing else
+  // (no progress, scores, times, mistakes or backup codes)
+  const FORM='https://docs.google.com/forms/d/e/1FAIpQLScVneF-C8BpZHcnEYGkV7kSb5VNGIO1JN8nLvPHqJM3uJ0p-g/viewform';
+  const feedbackLink=async(name,sel,place)=>{
+    const a=await q(sel=>{const a=document.querySelector(sel);return a&&{href:a.href,target:a.target,rel:a.rel,text:a.innerText.trim(),shown:a.checkVisibility()}},sel);
+    if(!ok(name+': has a Send feedback link',!!a&&a.shown&&/^Send feedback/.test(a.text),JSON.stringify(a)))return;
+    const u=new URL(a.href),keys=[...u.searchParams.keys()];
+    ok(name+': the link opens the form in a new tab, pre-filled with '+place,u.origin+u.pathname===FORM&&a.target==='_blank'&&/noopener/.test(a.rel)&&u.searchParams.get('usp')==='pp_url'&&u.searchParams.get('entry.682176688')===place,a.href);
+    const stored=await q(()=>localStorage.getItem('stillgrid-training')||'');
+    ok(name+': the link carries only the place, no progress',keys.join()==='usp,entry.682176688'&&!u.hash&&!/\d/.test(place)&&!/GS[01]\./.test(a.href)&&!a.href.includes(stored.slice(0,20)),a.href);
+  };
   const logicOrderFallback=live=>[2,3,7,8,5,6,9,14,15,16,10,11,17].find(k=>!live.includes(k));
 
   // Solves the open Apply puzzle through the app's own handlers (tap a square, tap a digit), erasing
@@ -549,6 +560,7 @@ for(const [tag,w,h] of sizes){
     ok(`path ${l}: drills 6/6`,r===6,'right='+r);
     ok(`path ${l}: a clean round counts toward mastery (passed), Practice ticked, Next: Use it first`,await q(l=>{const L=__sg.progress().lessons[l],c=document.querySelector('#app .summary-card');return L.passed&&!L.mastered&&/Clean round!/.test(c.innerText)&&/It counts toward mastering/.test(c.innerText)&&c.querySelector('.button').dataset.a==='stage:apply'&&c.querySelector('.button').innerText==='Next: Use it'},l)&&await ticks()==='110');
     if(l===9&&tag==='phone')await page.screenshot({path:`${shots}/${tag}-round-clean.png`,fullPage:true});
+    if(l===9)await feedbackLink(`path ${l}: the round end card`,'#app .summary-card .feedback-link','X-Wing: Practice');
     await click('#app .summary-card .button[data-a="stage:apply"]');
     const solved=await solveApply(l);
     // skills with 5 Use it puzzles need 3 solved as well as a clean round; the basics need 1. Use it ticks only once
@@ -568,6 +580,7 @@ for(const [tag,w,h] of sizes){
       for(let k=0;k<2;k++){await click('#app .use-solved [data-a="apply-next"]');ok(`path ${l}: Use it puzzle ${k+2} solved`,await solveApply());if(k===0)ok(`path ${l}: 2 of 3 is not mastered yet, Use it says 2 of 3`,await q(l=>!__sg.progress().lessons[l].mastered,l)&&/2 of 3$/.test(await useStep()))}
     }
     ok(`path ${l}: mastered, and the done card is short: Skill mastered, Next skill first`,await q(l=>__sg.progress().lessons[l].mastered&&document.querySelector('#app .use-solved-sub')?.innerText.trim()==='Skill mastered.'&&document.querySelector('#app .use-solved .button')?.dataset.a?.startsWith('lesson:'),l));
+    await feedbackLink(`path ${l}: the Use it done card`,'#app .use-solved .feedback-link',(await q(l=>T[l].name,l))+': Use it (solved)');
     if(need===3)ok(`path ${l}: mastered, the card counts every puzzle (3 / 5 solved)`,await q(()=>/3 \/ 5\s*solved/.test(document.querySelector('#app .use-solved').innerText)));
     ok(`path ${l}: every path step ticked, and no Mastered chip under the title`,await ticks()==='111'&&await q(()=>!/Mastered/.test(document.querySelector('#app .lesson-top').innerText)&&!document.querySelector('#app .mastered-mark')));
     await click('header [data-a="home"]');
@@ -742,6 +755,8 @@ for(const [tag,w,h] of sizes){
       android:/Android/.test(t),bottom:r&&Math.round(r.bottom),top:r&&Math.round(r.top),right:r&&Math.round(r.right),hb:Math.round(h.bottom),hr:Math.round(h.right),H:innerHeight,focus:document.activeElement?.classList.contains('settings-close')}});
   ok('settings: the header gear opens the sheet, with Light chosen and every setting listed',sheet.open&&sheet.light&&sheet.has&&sheet.android&&sheet.focus,JSON.stringify(sheet));
   ok('settings: the Play settings are one group, In Play',sheet.groups==='Appearance,In Play,Progress',sheet.groups);
+  await feedbackLink('settings','.settings-sheet a.feedback-row','Play: Easy');
+  ok('settings: Send feedback is its own group, last in the sheet',await q(()=>{const g=[...document.querySelectorAll('.settings-sheet .settings-group')].at(-1);return g.querySelectorAll('.settings-row').length===1&&!!g.querySelector('a.feedback-row .feedback-out')&&!g.querySelector('.settings-chev:not(.feedback-out)')}));
   if(tag==='desktop')ok('settings on desktop: a popover under the header, at its right edge',sheet.top>sheet.hb&&Math.abs(sheet.right-sheet.hr)<=2&&sheet.bottom<=sheet.H,JSON.stringify(sheet));
   else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
   // Tab and Shift+Tab stay inside the sheet
@@ -887,6 +902,7 @@ for(const [tag,w,h] of sizes){
     want:playUses(game.given).map(([n,,c])=>n+' ×'+c),fixed:getComputedStyle(f).position}});
   ok('finish card: Solved!, time, wrong digits and hints, and the techniques used as chips',fin.shown&&/Solved!/.test(fin.text)&&/time/.test(fin.text)&&/wrong digit/.test(fin.text)&&/hint/.test(fin.text)&&fin.stats===3&&fin.chips.length>0&&fin.chips.every(c=>/ ×\d+$/.test(c))&&JSON.stringify(fin.chips)===JSON.stringify(fin.want)&&/New Easy puzzle/.test(fin.text),JSON.stringify(fin));
   ok('finish: the solved board keeps no selection or coach tints',await q(()=>game.selected===-1)&&await tintsOn('#app .play-board')===0,String(await tintsOn('#app .play-board')));
+  await feedbackLink('finish card','#app .play-finish .feedback-link','Play: Easy (solved)');
   ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('#app .play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('#app .play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
   ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
