@@ -215,8 +215,6 @@ function check(task){
   task.counted=true;
   progress.lessons[task.t].attempts.push({ok,time:Date.now()});
   if(progress.lessons[task.t].attempts.length>60)progress.lessons[task.t].attempts.shift();
-  // a hinted answer isn't right first time
-  if(ok&&!task.retry&&!task.hint)session.correct++;
  }
  // yes/no questions only have one other answer, so a wrong one is explained right away
  if(ok)task.state='right';else if(yesNo)task.state='wrong';else task.tries++;
@@ -350,7 +348,7 @@ document.addEventListener('keydown',e=>{
   if(s.t!==0&&k.toLowerCase()==='n'){action('solve-mode:'+(s.mode==='erase'?'place':'erase'));return}
   if(s.t!==0&&(k==='Backspace'||k==='Delete')){e.preventDefault();if(s.mode!=='erase')action('solve-mode:erase');return}
   const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
-  if(d&&!e.target.matches('[role="radio"],[role="tab"]')){e.preventDefault();s.sel=((s.sel<0?0:s.sel)+d+81)%81;s.placed=-1;render();appEl.querySelector('[data-cell="'+s.sel+'"]')?.focus({preventScroll:true})}
+  if(d&&!e.target.matches('[role="radio"]')){e.preventDefault();s.sel=((s.sel<0?0:s.sel)+d+81)%81;s.placed=-1;render();appEl.querySelector('[data-cell="'+s.sel+'"]')?.focus({preventScroll:true})}
   return;
  }
  if(page==='play'&&game){

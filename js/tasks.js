@@ -97,7 +97,7 @@ function promptFor(task){
 function boardView(task){
  const {kind,x,mode,state}=task,t=x.t,f=x.facts,mv=x.move,learn=mode==='learn';
  const done=state!=='open';
- const v={b:[...x.b],m:x.m?[...x.m]:emptyNotes(),given:x.b,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()};
+ const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.given=x.b;
  const ex=learn?task.example:3;
  // scaffolding
  if(t===0&&(kind==='find'||kind==='spot'||kind==='explain'))v.outline.push(x.unit);
@@ -111,7 +111,7 @@ function boardView(task){
    if(kind==='notes')v.m[x.cell]=maskOf(done?x.notes:[...task.notes]);
    else if(kind==='spot'){v.m[x.cell]=maskOf(x.shownNotes)}
    else v.m[x.cell]=maskOf(x.notes);
-   if(learn&&ex===0||kind==='explain'&&false)unitsOfCell(x.cell).forEach(u=>units[u].forEach(i=>i!==x.cell&&v.shade.add(i)));
+   if(learn&&ex===0)unitsOfCell(x.cell).forEach(u=>units[u].forEach(i=>i!==x.cell&&v.shade.add(i)));
   }
  }
  if(t===3&&kind==='find'&&ex===0)v.outline.push(f.unit);
@@ -143,14 +143,13 @@ function boardView(task){
   else if(mv?.put){v.ghost=mv.put;}
   else if(t===1){v.ghostMissing=[x.cell,task.opts&&x.askDigit]}
   else if(mv)mv.cut.forEach(c=>v.red.add(c.join(':')));
-  if(t===2||t===3){/* only the ghost */}
  }
  // user input
  if(['find','spot'].includes(kind))task.sel.forEach(i=>v.picked.add(i));
  if(kind==='cut'){task.cuts.forEach(id=>v.marked.add(id));v.active=task.cell}
  if(kind==='place'){
   v.active=task.cell;
-  if(task.cell>=0&&task.digit&&!done){v.b[task.cell]=task.digit;v.m[task.cell]=0;v.typed=task.cell}
+  if(task.cell>=0&&task.digit&&!done){v.b[task.cell]=task.digit;v.m[task.cell]=0}
   if(learn&&t!==12&&!done)v.miss.add(mv.put[0]);
  }
  if(kind==='notes')v.active=x.cell;
@@ -162,7 +161,7 @@ function boardView(task){
  if(done&&mv){
   if(kind==='find'||kind==='spot'&&x.kind!=='none'){if(mv.put&&[0,2,3].includes(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===0&&mv.put)v.ghost=mv.put}
   if(kind==='cut'){mv.cut.forEach(c=>v.red.add(c.join(':')));v.marked.clear()}
-  if(kind==='place'){v.b[mv.put[0]]=mv.put[1];v.m[mv.put[0]]=0;v.answer.add(mv.put[0]);v.placed=state==='right'?mv.put[0]:-1;v.typed=-1}
+  if(kind==='place'){v.b[mv.put[0]]=mv.put[1];v.m[mv.put[0]]=0;v.answer.add(mv.put[0]);v.placed=state==='right'?mv.put[0]:-1}
   if(kind==='explain'&&mv.put){v.ghost=null;v.b[mv.put[0]]=mv.put[1];v.answer.add(mv.put[0])}
   if(kind==='order'){mv.key.forEach(i=>v.key.add(i));mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.answer.add(mv.put[0])}
  }
@@ -184,8 +183,7 @@ function boardView(task){
   if(M.links)v.links=[...v.links,...M.links];
  }
  // clickable cells
- const editable=state==='open'||mode==='learn'&&state==='open';
- if(!editable)v.clickable=new Set();
+ if(state!=='open')v.clickable=new Set();
  else if(kind==='find'||kind==='spot'&&!(t===1||t===4||t===12||t===13))v.clickable=new Set(cells.filter(i=>!x.b[i]||t===4));
  else if(kind==='cut')v.clickable=new Set(cells.filter(i=>!v.b[i]&&v.m[i]));
  else if(kind==='place'&&!(learn&&t!==12))v.clickable=new Set(cells.filter(i=>!x.b[i]));
@@ -284,7 +282,7 @@ function whyNotCell(x,i,sel=null){
  if(t===0){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined area.',marks:{bad:[i]}};
   const bl=peers[i].filter(j=>b[j]===n);
-  if(bl.length){const k=bl[0];const kind=row(k)===row(i)?'row':col(k)===col(i)?'column':'box';return {text:'That square can’t be '+n+': there’s already '+aN(n)+' in its '+kind+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
+  if(bl.length){const k=bl[0];const kind=sharedKind(k,i);return {text:'That square can’t be '+n+': there’s already '+aN(n)+' in its '+kind+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
  }
  if(t===13){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined area.',marks:{bad:[i]}};
@@ -416,7 +414,6 @@ function checkTask(task){
   if(!ok){fb.text=o.why;fb.marks=o.marks||{}}
  }
  if(kind==='order'){
-  const ans=x.answer;
   const live=logicOrder.filter(k=>movesFor(x.b,x.m,k).length);
   ok=live.includes(task.pick);
   if(!ok)fb.text='“'+familyName[task.pick]+'” doesn’t give a move here. Try another.';
@@ -443,8 +440,6 @@ function noMoveText(x){
  if(t===12)return 'There’s still a single here (green). Always take singles first; save patterns for when they run out.';
  return 'No '+idleName[t]+' here lets you erase a note.';
 }
-// For spot answers with no move, outline the open squares so the explanation points at something.
-function noMoveMarks(x){return x.t===0||x.t===13?{miss:x.open}:{}}
 
 /* ============================================================
    Tiered hints for learn steps and Apply
@@ -466,7 +461,6 @@ function hintText(task){
 /* ============================================================
    Sessions: warm-up, Practise (drill) rounds, Review, Apply (Use it)
    ============================================================ */
-let playOpts=false;
 let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
 const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','find','spot-','explain']:t===1?['notes','explain','spot+','notes','spot-','explain']:t===2||t===3?['place','explain','spot+','place','spot-','explain']:t===4?['cut','explain','spot+','cut','spot-','explain']:t===12?['order','explain','spot+','order','spot-','explain']:['find','cut','explain','spot+','find','spot-'];
 // A round's questions in a shuffled order. Each "is there one?" question is a yes or a no at random,
@@ -518,7 +512,7 @@ function persistDrill(){
  const s=session;if(!keepsDrill(s))return;
  const key=drillKey(s.t,s.mode);
  if(!s.task){delete progress.sessions[key];delete liveDrills[key]}
- else progress.sessions[key]={plan:s.plan.map(([t,k])=>[IDS[t],k]),i:s.i,correct:s.correct,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task)};
+ else progress.sessions[key]={plan:s.plan.map(([t,k])=>[IDS[t],k]),i:s.i,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task)};
  save();
 }
 function resumeDrill(t,mode){
@@ -527,7 +521,7 @@ function resumeDrill(t,mode){
  const o=progress.sessions[key];
  if(!o?.cur)return null;
  try{
-  const s={t,mode,plan:o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,k]}),i:o.i,correct:o.correct,retries:o.retries,seed:o.seed,used:new Set(o.used),results:[],view:null};
+  const s={t,mode,plan:o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,k]}),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
   s.hist=o.hist.map(h=>unserTask(h,mode));s.task=unserTask(o.cur,mode);
   return liveDrills[key]=s;
  }catch{delete progress.sessions[key];return null}
@@ -574,7 +568,7 @@ function startSession(t,mode,techs=null){
  }else plan=drillPlan(t,seed).map(k=>[t,k]);
  // start from the boards seen in recent rounds so a new round shows fresh ones
  const recent=(mode==='review'?progress.lessons:[progress.lessons[t]]).flatMap(L=>L.recent||[]);
- session={t,mode,plan,i:0,correct:0,retries:0,seed,used:new Set(recent),results:[],hist:[],view:null};
+ session={t,mode,plan,i:0,retries:0,seed,used:new Set(recent),hist:[],view:null};
  session.task=makeDrillTask(...plan[0],session);
  if(keepsDrill(session)){liveDrills[drillKey(t,mode)]=session;persistDrill()}
 }
@@ -686,7 +680,7 @@ function staleSources(ids){
 // "Some notes are out of date": names the newest digit that left notes behind and outlines every old note.
 function staleNudge(ids){
  const s=solve,p=staleSources(ids)[0],n=s.b[p];
- const kind=j=>row(j)===row(p)?'row':col(j)===col(p)?'column':'box';
+ const kind=j=>sharedKind(j,p);
  const mine=ids.map(id=>id.split(':').map(Number)).filter(([j,d])=>d===n&&peers[p].includes(j));
  const where=['row','column','box'].filter(k=>mine.some(([j])=>kind(j)===k));
  const more=ids.length>mine.length;
@@ -802,7 +796,7 @@ function solveHint(){
    tidied.forEach(j=>s.m[j]&=~bit(n));
   }
   for(const [i,n] of mv.cut)s.m[i]&=~bit(n);
-  const kind=j=>row(j)===row(mv.put[0])?'row':col(j)===col(mv.put[0])?'column':'box';
+  const kind=j=>sharedKind(j,mv.put[0]);
   const where=['row','column','box'].filter(k=>tidied.some(j=>kind(j)===k));
   s.msg={tone:'',text:'Done: '+f.why+(tidied.length?' The '+mv.put[1]+' notes in its '+list(where)+' are erased too.':''),marks:{answer:mv.put?[mv.put[0]]:[]}};
   s.hint=0;s.shown=null;

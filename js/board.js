@@ -4,18 +4,18 @@
    Board rendering. The legend lists only what is actually on the board.
    ============================================================ */
 /* ---------- Board symmetries: turning or flipping a sudoku gives another valid one ---------- */
-// sym 0: turn 90° clockwise
-const symCell=(i,sym)=>{const r=row(i),c=col(i);return c*9+(8-r)};
-const symUnit=(u,sym)=>{const cs=units[u].map(i=>symCell(i,sym));return units.findIndex(U=>cs.every(i=>U.includes(i)))};
-const symId=(id,sym)=>{const [i,d]=id.split(':');return symCell(+i,sym)+':'+d};
+// a square, area or note id after turning the board 90° clockwise
+const symCell=i=>col(i)*9+(8-row(i));
+const symUnit=u=>{const cs=units[u].map(i=>symCell(i));return units.findIndex(U=>cs.every(i=>U.includes(i)))};
+const symId=id=>{const [i,d]=id.split(':');return symCell(+i)+':'+d};
 // A board view, turned 90°: every cell, note, area, line and role moves with the board.
 function turnView(v){
- const C=i=>symCell(i,0),S=set=>new Set([...set].map(C)),N=set=>new Set([...set].map(id=>symId(id,0)));
+ const C=symCell,S=set=>new Set([...set].map(i=>C(i))),N=set=>new Set([...set].map(id=>symId(id)));
  const perm=a=>{const o=Array(81);a.forEach((x,i)=>o[C(i)]=x);return o};
  Object.assign(v,{b:perm(v.b),m:perm(v.m),given:perm(v.given)});
  for(const k of ['key','answer','picked','ruled','bad','miss','shade','focus'])if(v[k])v[k]=S(v[k]);
  for(const k of ['red','marked','badNotes','hiNotes','gone','missingNotes'])if(v[k])v[k]=N(v[k]);
- v.outline=v.outline.map(u=>symUnit(u,0));
+ v.outline=v.outline.map(u=>symUnit(u));
  v.links=v.links.map(([a,b])=>[C(a),C(b)]);
  if(v.chains)v.chains=v.chains.map(([a,b,...r])=>[C(a),C(b),...r]);
  if(v.roles)v.roles=new Map([...v.roles].map(([i,r])=>[C(i),r]));
@@ -27,6 +27,12 @@ function turnView(v){
 // The last walkthrough step: the same pattern on the board turned on its side (notes shown before erasing).
 const rotFrame=()=>({rot:true,cap:'Same pattern, turned on its side. Rows become columns, and it works just the same.',fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
 function blankView(b,m){return {b,m,given:b,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()}}
+// The coach's marks (Use it and Play): the squares, notes and areas it points at.
+function markView(v,M){
+ M=M||{};
+ for(const k of ['bad','miss','key','answer','red','badNotes'])(M[k]||[]).forEach(x=>v[k].add(x));
+ v.outline=M.outline||[];
+}
 // The squares a walkthrough step is about: outlined areas, marked squares, circled or red notes, link ends.
 function focusCells(v){
  const f=new Set([...v.key,...v.answer,...v.ruled,...v.shade,...(v.focus||[])]);

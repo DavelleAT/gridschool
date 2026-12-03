@@ -183,7 +183,7 @@ function playHtml(){
   if(g.selected>=0&&!finished){if(P.peers)v.peers=new Set(peers[g.selected]);if(b[g.selected]&&P.match)v.same=new Set(cells.filter(i=>b[i]===b[g.selected]))}
   const bad=b.flatMap((n,i)=>n&&!g.given[i]&&(g.check?n!==g.solution[i]:peers[i].some(j=>b[j]===n))?[i]:[]);
   bad.forEach(i=>v.bad.add(i));
-  const M=g.marks||{};(M.bad||[]).forEach(i=>v.bad.add(i));(M.key||[]).forEach(i=>v.key.add(i));(M.red||[]).forEach(id=>v.red.add(id));(M.answer||[]).forEach(i=>v.answer.add(i));v.outline=M.outline||[];
+  markView(v,g.marks);
  }
  v.keyLabel='The pattern';
  const full=new Set(digits.filter(d=>b.filter(n=>n===d).length===9));

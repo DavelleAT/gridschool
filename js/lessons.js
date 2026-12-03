@@ -11,6 +11,8 @@ const rowName=r=>r===0?'the top row':r===8?'the bottom row':'the '+ORD[r]+' row'
 const colName=c=>c===0?'the left column':c===8?'the right column':'the '+ORD[c]+' column';
 const unitName=u=>u<9?rowName(u):u<18?colName(u-9):'the '+boxNames[u-18]+' box';
 const unitKind=u=>u<9?'row':u<18?'column':'box';
+// What two squares share: their row, else their column, else their box.
+const sharedKind=(a,b)=>row(a)===row(b)?'row':col(a)===col(b)?'column':'box';
 const cellName=i=>'row '+(row(i)+1)+', column '+(col(i)+1);
 const list=(a,join='and')=>a.length<2?String(a[0]??''):a.slice(0,-1).join(', ')+' '+join+' '+a.at(-1);
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
@@ -26,62 +28,44 @@ const hash=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charC
 function seededShuffle(a,seed){a=[...a];let s=seed||1;for(let i=a.length-1;i>0;i--){s=Math.imul(s^s>>>15,2246822507)+i>>>0;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 
 /* ============================================================
-   Curriculum. Hand-written explanations, prerequisites (suggestions only).
+   Curriculum: names, tags, prerequisites (suggestions only) and the tip each walkthrough shows.
    ============================================================ */
 const T=[
  {id:'scan',name:'Scanning',tag:'Find where a digit must go',builds:[],
-  intro:['Pick one digit, say 4, and one row, column or box that still needs it.','Every 4 already on the board blocks its own row, column and box. Go through the empty squares in your area and cross off any square that can “see” a 4.','If only one square is left standing, the 4 has to go there. That’s it. No notes, no guessing.'],
   tip:'Work one digit at a time. Digits that already appear a lot on the board are the easiest to scan.'},
  {id:'notes',name:'Pencil marks',tag:'Write down what each square could be',builds:[0],
-  intro:['When scanning dries up, you start keeping notes: small digits in a square that list what it could still be.','For one empty square, go through 1 to 9. Look along its row, down its column and around its box. If the digit is already placed in any of those, it’s out. Everything left is a note.','Only placed digits rule things out. Other people’s notes never do.'],
   tip:'Every later technique needs accurate notes. One missing note can hide a move for the rest of the puzzle.'},
  {id:'nakedsingle',name:'Naked singles',tag:'A square with one note left',builds:[1],
-  intro:['Once your notes are right, look for a square that has just one note.','That means its row, column and box already use the other eight digits. The one that’s left is the only thing that fits, so you can write it in.','It’s called “naked” because the single is out in the open, sitting alone in its square.'],
   tip:'After each placement, glance at the neighbours. Erasing one note often leaves a new naked single next door.'},
  {id:'hiddensingle',name:'Hidden singles',tag:'A digit with one home left',builds:[1],
-  intro:['Now flip the question around. Instead of asking “what can this square be?”, ask “where can this digit go?”','Pick a row, column or box and one digit. If that digit appears in the notes of only one square there, that square gets it, even if the square has other notes too.','The single is “hidden” because it’s tucked in among other notes.'],
   tip:'Boxes are the easiest place to spot hidden singles. Run through each digit and count its notes in the box.'},
  {id:'elim',name:'Elimination',tag:'Tidy notes after each placement',builds:[1],
-  intro:['Every time you place a digit, your notes go a little out of date.','A new 6 means no other square in its row, its column or its box can be 6 any more. So erase the 6 notes from those squares, and only the 6s. Other notes stay.','Skipping this step is the most common reason people run out of moves: the notes say a move isn’t there when it really is.'],
   tip:'Make it a habit: place, then sweep the row, the column and the box for that digit.'},
  {id:'nakedsubset',name:'Naked pairs, triples & quads',tag:'Squares that share a small set of digits',builds:[2,4],
-  intro:['Find two squares in the same row, column or box that both have exactly the same two notes, say 3 and 8.','One of them will be 3 and the other 8. We don’t know which way round yet, but those two digits are now spoken for. No other square in that row, column or box can be 3 or 8, so erase them there.','A triple is the same idea with three squares and three digits. Each square doesn’t need all three notes. They just can’t use anything outside the three.','A quad is four squares sharing four digits. Quads are rare, so check for them after pairs and triples.'],
   tip:'Count digits, not squares: if N squares in one area only ever hold N digits between them, those digits are used up.'},
  {id:'hiddensubset',name:'Hidden pairs, triples & quads',tag:'Digits that only fit in a few squares',builds:[5],
-  intro:['This is the mirror image of a naked pair. Pick a row, column or box and look at where each digit can go.','If two digits, say 2 and 7, can only go in the same two squares, those squares must be 2 and 7. Any other notes in those two squares can be erased.','A hidden triple is three digits locked into three squares. Before you erase, the pattern is hard to see, which is why it’s called hidden.','A hidden quad is four digits locked into four squares. Quads are rare, so check for them after pairs and triples.'],
   tip:'Start from digits with few notes in the area. Two digits with exactly two notes each, in the same two squares, make a hidden pair.'},
  {id:'pointing',name:'Pointing pairs & triples',tag:'When a box’s digit lines up',builds:[3],
-  intro:['Look inside one box at a single digit. Suppose every square in the box that could be 5 sits in the same row.','The box needs a 5 somewhere, so that 5 will land in that row. And once it does, the rest of the row can’t have another 5.','So erase the 5 notes from that row outside the box. The box is “pointing” along the line.'],
   tip:'You only erase outside the box, along the line. Squares inside the box keep their notes.'},
  {id:'boxline',name:'Box/line reduction',tag:'When a line’s digit stays in one box',builds:[7],
-  intro:['This is pointing in reverse. Pick a row or column and one digit, say 3.','If every square on that line that could be 3 is inside the same box, then the line’s 3 will end up in that box.','That box can only hold one 3, so erase 3 from the box’s other squares, the ones that aren’t on the line.'],
   tip:'Pointing starts in a box and erases along a line. Box/line starts in a line and erases inside the box.'},
  {id:'xwing',name:'X-Wing',tag:'Two rows, two columns, one digit',builds:[7],
-  intro:['Pick one digit. Find two rows where that digit has exactly two possible squares, and those squares sit in the same two columns. The four squares make the corners of a rectangle.','Each row needs the digit once, and the two rows can’t both use the same column. So the digit goes on two opposite corners, one in each column.','Either way, both columns get their copy from the rectangle. Erase the digit from every other square in those two columns. It also works with columns and rows swapped.'],
   tip:'Look for a digit with exactly two notes in a row (or column). Then find another row (or column) where its two notes line up with the first two.'},
  {id:'swordfish',name:'Swordfish',tag:'Three rows, three columns, one digit',builds:[9],
-  intro:['A Swordfish is a bigger X-Wing. Pick one digit and find three rows where that digit’s possible squares all fall inside the same three columns.','Each of the three rows needs the digit, and no two can share a column. So between them they use up all three columns.','That means the rest of those three columns can’t have the digit. Each row can have two or three of the possible squares; what matters is that the columns add up to three.'],
   tip:'Swordfish are rare. Check for them only after pairs, pointing and X-Wings come up empty.'},
  {id:'xywing',name:'XY-Wing',tag:'Follow both choices of a two-note square',builds:[5],
-  intro:['Find a square with exactly two notes, say 3 and 6. Call it the pivot.','Now find two squares it can see, called wings. One wing has 3 and 9, the other has 6 and 9. They share a digit (9) that the pivot doesn’t have.','If the pivot is 3, the first wing must be 9. If the pivot is 6, the second wing must be 9. Either way, one wing is 9. So any square that can see both wings can’t be 9.'],
   tip:'Start from two-note squares. Each one could be a pivot; look for two neighbours that complete the triangle.'},
  {id:'together',name:'Putting it together',tag:'Choose what to look for next',builds:[],
-  intro:['Puzzles don’t tell you which technique you need. A good routine keeps you moving.','First look for singles, naked and hidden. Whenever you place a digit, tidy the notes around it. When no singles are left, try pointing and box/line, then naked and hidden pairs, then X-Wings, Swordfish and XY-Wings.','The moment any technique erases a note, go back to singles. That one erased note often unlocks a placement.'],
   tip:'Easy checks first, every time. Hard patterns are only worth hunting when the easy ones are gone.'},
  {id:'strong',name:'Strong links',tag:'A digit with exactly two places',builds:[1,7],
-  intro:['Pick one digit and one row, column or box. Count that digit’s notes there. If there are exactly two, you have a strong link.','A strong link means the digit has to go in one of those two squares. If it isn’t in one, it must be in the other.','A strong link doesn’t place or erase anything on its own. The next techniques join two or more links together to make a move, so learning to spot them pays off later.'],
   tip:'Look at one digit at a time. Rows, columns and boxes with just two of its notes soon jump out.'},
  {id:'skyscraper',name:'Skyscraper',tag:'Two links with a shared floor',builds:[13,9],
-  intro:['Pick one digit. Find two rows where it has exactly two notes each, so each row is a strong link. If one end of each row sits in the same column, that’s the floor. The other two ends are the roof.','Only one of the two floor squares can hold the digit, since they share a column. So in at least one row the digit sits on the roof.','That means one of the two roof squares is always the digit. Any square that sees both roof squares can’t be it, so erase it there. It works the same way with two columns.'],
   tip:'Start from a digit with lots of two-note rows (or columns). Look for two that line up at one end only.'},
  {id:'kite',name:'Two-String Kite',tag:'A row and a column tied in one box',builds:[14],
-  intro:['Pick one digit. Find a row and a column where it has exactly two notes each. Each one is a strong link, a string.','If one end of the row and one end of the column sit in the same box, in different squares, that box is the knot. Only one of those two squares can hold the digit.','So at least one of the two free ends is the digit. Any square that sees both free ends can’t be it, so erase it there.'],
   tip:'Like a Skyscraper, but with one row and one column instead of two parallel lines. Look for the knot box first.'},
  {id:'colouring',name:'Simple Colouring',tag:'Two colours along a chain of links',builds:[13,15],
-  intro:['Pick one digit. Start at a square with a strong link and colour it blue. The other end of the link gets orange.','Keep following strong links from each coloured square, switching colour every time, until the chain stops. One colour is all the digit, the other has none.','Two rules. If two squares of one colour share a row, column or box, that colour is false: erase the digit from all of them. And any other square that sees both colours can’t be the digit.'],
   tip:'Pick a digit with lots of strong links. Colour as far as the links go, then look for a square that sees both colours.'},
  {id:'xyzwing',name:'XYZ-Wing',tag:'An XY-Wing with a three-note pivot',builds:[11],
-  intro:['It’s an XY-Wing with one change: the pivot has three notes, say 3, 6 and 9. It sees two wings with two notes each. One wing has 3 and 9, the other 6 and 9.','All three squares share the 9. If the pivot is 3, the first wing is 9. If it’s 6, the second wing is 9. If it’s 9, the pivot itself is 9.','So the 9 is always in the pivot or a wing. A square that sees all three can’t be 9. There are only ever one or two of those, right next to the pivot.'],
   tip:'Start from a three-note square. Find two two-note squares it sees, each using two of its digits, with one in common.'}
 ];
 // Hand-written "where to look" tips, shown as the first hint.

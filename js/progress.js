@@ -41,6 +41,12 @@ function migrateSessions(o){
  }
  return out;
 }
+// A Spot practice board answered before a reload (saved so it shows answered again), if it is board n: cleaned up.
+function spotAnswer(a,n){
+ if(!(a&&typeof a==='object'&&a.n===n&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel)))return null;
+ const nat=v=>Number.isInteger(v)&&v>=0?v:0;
+ return {n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0};
+}
 // In memory, progress.lessons is an array lined up with T. On disk and in backup codes it is an object keyed by id.
 function sanitize(raw){
  const p=freshProgress();
@@ -68,7 +74,7 @@ function sanitize(raw){
    // the last board shown, and where (Extra practice or Keep sharp), so the other one doesn't show it again
    const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv))L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv};
    // the board on screen, if it was answered before a reload (shown answered again, not answered twice)
-   const a=q.ans;if(a&&typeof a==='object'&&a.n===L.spot.n&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel))L.spot.ans={n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0}}
+   const a=spotAnswer(q.ans,L.spot.n);if(a)L.spot.ans=a}
   if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
   // saves from before the lesson path (v3, v4): step 0 was the walkthrough and steps 1 and on its examples, three
   // of each. Past step 0 means the walkthrough was seen, so Learn is done; the warm-up (shorter now) starts again.
@@ -92,9 +98,8 @@ function sanitize(raw){
  if(K&&typeof K==='object'&&!Array.isArray(K)){
   const nat=v=>Number.isInteger(v)&&v>=0?v:0;
   p.keep={n:nat(K.n),id:IDS.includes(K.id)?K.id:'',sn:Number.isInteger(K.sn)?K.sn:-1,streak:Math.min(nat(K.streak),9999)};
-  const a=K.ans;
-  if(p.keep.id&&a&&typeof a==='object'&&a.n===p.keep.sn&&a.id===p.keep.id&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel))
-   p.keep.ans={id:a.id,n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0};
+  const a=p.keep.id&&K.ans?.id===p.keep.id?spotAnswer(K.ans,p.keep.sn):null;
+  if(a)p.keep.ans={id:K.ans.id,...a};
  }
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;

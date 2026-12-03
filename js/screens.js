@@ -72,7 +72,7 @@ function feedbackHtml(task){
  let h='';
  if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><strong>'+(task.hint===1?'Where to look':'Hint '+task.hint+' of 3')+'</strong><p>'+escapeHtml(hintText(task))+'</p></div>';
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p></div>';
- if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+''+'</div>';
+ if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+'</div>';
  return h;
 }
 function taskScreen(task){
@@ -183,7 +183,7 @@ function introHtml(t){
  const playLabel=T0.playing?'Pause':done?'Play again from the start':'Play on its own';
  const playIcon=T0.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   :done?'<svg class="tut-replay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5 3.5v4.2h4.2"/></svg>'
-  :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+  :PI.play;
  const play='<button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+playLabel+'" title="'+playLabel+'">'+playIcon+'</button>';
  const back='<button class="tut-nav tut-back" data-a="tut-step:-1"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'<span>Back</span></button>';
  const next=done?'<button class="tut-nav tut-next" data-a="stage:drill"><span>Next: Practise</span>'+chev(1)+'</button>':'<button class="tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
@@ -249,7 +249,7 @@ function applyHtml(){
  // while the coach points at a gold (or green) square, the selection's tints step aside so that colour stands out
  if(M.key?.length||M.answer?.length)v.quietSel=true;
  else if(s.sel>=0){v.peers=new Set(peers[s.sel]);if(s.b[s.sel])v.same=new Set(cells.filter(i=>s.b[i]===s.b[s.sel]))}
- (M.bad||[]).forEach(i=>v.bad.add(i));(M.miss||[]).forEach(i=>v.miss.add(i));(M.key||[]).forEach(i=>v.key.add(i));(M.answer||[]).forEach(i=>v.answer.add(i));(M.red||[]).forEach(id=>v.red.add(id));(M.badNotes||[]).forEach(id=>v.badNotes.add(id));v.outline=M.outline||[];
+ markView(v,M);
  v.stale=new Set(M.stale||[]);
  v.keyLabel=M.keyLabel||'The pattern';v.missLabel='Needs tidying';
  const empty=s.b.filter(n=>!n).length;
