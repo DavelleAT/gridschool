@@ -629,6 +629,35 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 
 /* phone Play: mode and difficulty live under Options, so the board and coach fit on one screen */
 @media(max-width:620px){.play-settings.opts-closed{display:none}.play-head{margin-bottom:10px}.main:has(.play-head){padding-top:16px}.play-head .page-title{margin:0}.play-coach{padding:12px 16px 14px}.play-coach p{margin:6px 0 10px;font-size:14px}.play-coach .eyebrow{font-size:10px}}
+
+/* walkthrough player: starts paused, Back and Next lead, Play runs it on its own */
+.tut-controls{display:flex;align-items:center;gap:10px}
+.tut-nav{width:auto;height:auto;min-height:48px;padding:0 18px 0 12px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border-radius:999px;font-weight:800;font-size:16px;line-height:1}
+.tut-nav svg{width:18px;flex:none}
+.tut-next{flex:1;padding:0 12px 0 20px;background:var(--c2);color:#2a2140;box-shadow:3px 3px 0 var(--ink)}
+.tut-next:hover{filter:brightness(1.04)}
+.tut-play{width:48px;height:48px;display:grid;place-items:center;padding:0;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.tut-play svg{width:18px;fill:currentColor}
+.tut-player>.tut-dots{justify-content:center;gap:6px;margin-top:-2px}
+.tut-dot{width:14px;height:14px}.tut-dot.on{transform:scale(1.3)}
+/* walkthrough focus: squares outside the step fade back to a soft paper wash */
+:root{--dimBg:color-mix(in srgb,var(--ink) 6%,var(--bg));--dimInk:color-mix(in srgb,var(--ink) 30%,var(--bg))}
+[data-theme=dark]{--dimBg:color-mix(in srgb,#000 40%,var(--paper));--dimInk:color-mix(in srgb,var(--ink) 30%,var(--paper))}
+.board.dim .cell.dimmed{background:var(--dimBg);color:var(--dimInk);transition:background .3s,color .3s}
+.board.dim .cell.dimmed .notes{color:var(--dimInk)}
+/* caption: the step count sits in the flow, so 12/13 never runs into the text */
+.tut-caption{display:flex;align-items:flex-start;gap:10px;padding:14px 18px 14px 14px}
+.tut-step{position:static;flex:none;margin-top:2px;line-height:1.4}
+.tut-text{min-width:0}
+/* colour chips in walkthrough captions, matching the board */
+.tut-chip{display:inline-block;width:.78em;height:.78em;margin:0 .28em 0 .06em;border:2px solid currentColor;border-radius:4px;vertical-align:-.04em}
+.chip-gold,.chip-knot,.chip-pivot{background:var(--key)}
+.chip-red{background:var(--cut);border-radius:50%}
+.chip-bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}
+.chip-cblue{background:color-mix(in srgb,var(--c4) 60%,var(--paper))}
+.chip-corange,.chip-floor{background:color-mix(in srgb,var(--c1) 60%,var(--paper))}
+.chip-roof,.chip-end{background:color-mix(in srgb,var(--c5) 50%,var(--paper))}
+.chip-wall,.chip-string{width:1.05em;height:.32em;border:0;border-radius:3px;background:var(--c4);vertical-align:.2em}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -2071,7 +2100,7 @@ function turnView(v){
  const C=i=>symCell(i,0),S=set=>new Set([...set].map(C)),N=set=>new Set([...set].map(id=>symId(id,0)));
  const perm=a=>{const o=Array(81);a.forEach((x,i)=>o[C(i)]=x);return o};
  Object.assign(v,{b:perm(v.b),m:perm(v.m),given:perm(v.given)});
- for(const k of ['key','answer','picked','ruled','bad','miss','shade'])if(v[k])v[k]=S(v[k]);
+ for(const k of ['key','answer','picked','ruled','bad','miss','shade','focus'])if(v[k])v[k]=S(v[k]);
  for(const k of ['red','marked','badNotes','hiNotes','gone','missingNotes'])if(v[k])v[k]=N(v[k]);
  v.outline=v.outline.map(u=>symUnit(u,0));
  v.links=v.links.map(([a,b])=>[C(a),C(b)]);
@@ -2085,11 +2114,26 @@ function turnView(v){
 // The last walkthrough step: the same pattern on the board turned on its side (notes shown before erasing).
 const rotFrame=()=>({rot:true,cap:'Same pattern, turned on its side. Rows become columns, and it works just the same.',fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
 function blankView(b,m){return {b,m,given:b,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()}}
+// The squares a walkthrough step is about: outlined areas, marked squares, circled or red notes, link ends.
+function focusCells(v){
+ const f=new Set([...v.key,...v.answer,...v.ruled,...v.shade,...(v.focus||[])]);
+ v.outline.forEach(u=>units[u]?.forEach(i=>f.add(i)));
+ v.roles?.forEach((_,i)=>f.add(i));
+ for(const k of ['hiNotes','red','gone'])v[k]?.forEach(id=>f.add(+id.split(':')[0]));
+ if(v.ghost)f.add(v.ghost[0]);
+ v.ghosts?.forEach(([i])=>f.add(i));
+ [...v.links,...(v.chains||[])].forEach(([a,b])=>{f.add(a);f.add(b)});
+ if(v.pop>=0)f.add(v.pop);
+ return f;
+}
 function boardHtml(v,o={}){
  const used=new Set();
  const out=[];
+ // v.dim fades every square outside the step's focus; v.only shows just that digit's notes
+ const focus=v.dim?focusCells(v):null,dim=!!focus?.size;
  for(const i of cells){
   const n=v.b[i],cls=['cell'];
+  if(dim&&!focus.has(i))cls.push('dimmed');
   if((Math.floor(i/27)*3+Math.floor(i%9/3))%2)cls.push('bx');
   if(n&&v.given[i])cls.push('given');else if(n)cls.push('entered');
   if(v.peers?.has(i))cls.push('peer');
@@ -2106,7 +2150,7 @@ function boardHtml(v,o={}){
   if(v.placed===i||v.pop===i)cls.push('placed');
   const ghost=v.ghost&&v.ghost[0]===i?v.ghost[1]:v.ghosts?.find(g=>g[0]===i)?.[1]??0;
   if(ghost){cls.push('ghost-cell');used.add('ghost')}
-  const notes=values(v.m[i]||0);
+  const notes=values(v.m[i]||0).filter(d=>!v.only||d===v.only);
   let inner='';
   if(ghost)inner='<span class="ghost-digit">'+ghost+'</span>';
   else if(n)inner=String(n);
@@ -2135,7 +2179,7 @@ function boardHtml(v,o={}){
  const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed'};
  if(v.redLabel)labels.red=v.redLabel;
  const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','red','marked','bad','badNote','miss','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
- return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
+ return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
 }
 function overlay(v){
  if(!v.outline.length&&!v.links.length&&!v.chains?.length)return '';
@@ -2312,14 +2356,24 @@ function lessonHtml(){
 }
 let tut=null,tutTimer=null;
 const sentences=s=>s.match(/[^.!?]+[.!?]+/g)?.map(x=>x.trim())??[s];
+// A walkthrough is a list of frames {cap, fx(v), spot?, rot?, short?, conn?, dim?}. Each fx adds to the
+// board view of the frames before it. Every frame fades the squares outside its focus (dim:false turns
+// that off). {gold}-style tokens in a caption become colour chips.
 function tutFrames(t,x){
  const mv=x.move,f=x.facts,F=[];
+ // single-digit patterns start on a board that shows just that digit's notes, then bring the rest back
+ const digitOnly=n=>F.push({cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});
+ const notesBack=()=>F.push({cap:'All the notes are back. The pattern hasn’t moved.',fx:v=>{v.only=0}});
+ // closing frames: the rule in one sentence (with the erased notes back in red), then how it relates to an earlier skill
+ const inShort=cap=>F.push({short:true,cap:'In short: '+cap,fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
+ const connects=(cap,fx=()=>{})=>F.push({conn:true,cap,fx});
  if(t===0){
   const ev=x.evidence,n=x.digit;
   F.push({cap:'Mission: find a home for the '+n+' in '+unitName(x.unit)+'.',fx:v=>{v.outline=[x.unit]}});
   ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk);F.push({cap:k===0?'See this '+n+'? It blocks '+(ls.length===1?'a square':'squares')+' in its line and box.':k===ev.blockers.length-1?'One more '+n+', one more square crossed off…':'Here’s another '+n+'. More squares ruled out!',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
-  F.push({spot:true,cap:'Only one square is left standing. The '+n+' goes right here!',fx:v=>{v.ghost=mv.put;v.pop=mv.put[0]}});
-  if(F.length<7)F.push(rotFrame());
+  F.push({spot:true,cap:'Only one square is left standing.',fx:v=>{v.answer.add(mv.put[0])}});
+  F.push({cap:'The '+n+' goes right here!',fx:v=>{v.ghost=mv.put;v.pop=mv.put[0]}});
+  if(F.length<8)F.push(rotFrame());
   return F;
  }
  if(t===1){
@@ -2329,12 +2383,27 @@ function tutFrames(t,x){
   F.push({cap:'What’s left are the notes: '+list(x.notes)+'.',fx:v=>{v.pop=i}});
   return F;
  }
+ if(t===3){
+  // like Scanning, but on a board with notes: the placed digits that rule squares out, then the one square left
+  const n=f.digit,u=f.unit,U=unitName(u),i0=mv.put[0],ev=scanEvidence(x.b,u,n);
+  const rest=units[u].filter(i=>!x.b[i]&&i!==i0&&!ev.blocked.includes(i));
+  F.push({cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});
+  F.push({spot:true,cap:'Where can the '+n+' go in '+U+' (outlined)?',fx:v=>{v.outline=[u]}});
+  ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk),one=ls.length===1;F.push({cap:k===0?'See this '+n+'? It rules out '+(one?'a square':'squares')+' in '+U+'.':k===ev.blockers.length-1?'One more '+n+', one more '+(one?'square':'set of squares')+' ruled out.':'Here’s another '+n+'. More squares ruled out.',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
+  if(rest.length)F.push({cap:(rest.length===1?'This square has':'These squares have')+' no '+n+' note left. '+(rest.length===1?'It was':'They were')+' erased earlier.',fx:v=>{rest.forEach(i=>v.ruled.add(i))}});
+  F.push({spot:true,cap:'Only one square in '+U+' still has '+aN(n)+' note.',fx:v=>{v.answer.add(i0);v.hiNotes=new Set([i0+':'+n])}});
+  F.push({cap:'All the notes are back. This square has other notes too.',fx:v=>{v.only=0}});
+  F.push({cap:'That doesn’t matter. Nowhere else in '+U+' can take the '+n+'.',fx:v=>{}});
+  F.push({cap:'So the '+n+' goes here!',fx:v=>{v.hiNotes=null;v.ghost=mv.put;v.pop=i0}});
+  return F;
+ }
  if(t===4){
   const n=x.digit;
   F.push({cap:cap(aN(n))+' was just placed here.',fx:v=>{v.key.add(x.cell);v.pop=x.cell}});
   F.push({cap:'Its row, column and box can’t have another '+n+'…',fx:v=>{v.outline=unitsOfCell(x.cell)}});
   F.push({cap:'…so these '+n+' notes are out of date.',fx:v=>{mv.cut.forEach(c=>v.red.add(c.join(':')))}});
-  F.push({cap:'Poof! Notes tidied. Other digits stay put.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
+  F.push({cap:'Poof! Notes tidied.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
+  F.push({cap:'Only the '+n+' notes go. Other digits stay put.',fx:v=>{}});
   return F;
  }
  const eraseZone=(cap,fx=()=>{})=>F.push({cap,fx:v=>{fx(v);mv.cut.forEach(c=>v.red.add(c.join(':')))}});
@@ -2346,90 +2415,155 @@ function tutFrames(t,x){
    F.push({spot:true,cap:'These '+K+' squares only hold '+list(D)+' between them. That’s the group (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
    F.push({cap:cap(K)+' squares, '+K+' digits: the group will use up '+list(D)+' between them.',fx:v=>{}});
    eraseZone('So every other '+list(D,'or')+' note in '+(f.focus.length>1?'those areas':U)+' is the erase zone (red).');
+   poof();
+   inShort('if {gold}'+K+' squares in an area hold just '+K+' digits, {red}erase those digits from the rest of the area.');
+   connects('A naked single is the same idea at its smallest: one square, one digit.');
   }else{
    F.push({spot:true,cap:'In '+U+', '+list(D)+' can only go in these '+K+' squares. That’s the group (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i));v.hiNotes=new Set(mv.key.flatMap(i=>D.map(d=>i+':'+d)))}});
    F.push({cap:'The group has to hold '+list(D)+', so there’s no room for anything else in it.',fx:v=>{}});
    eraseZone('Its other notes are the erase zone (red).');
+   poof();
+   inShort('if '+K+' digits fit only in {gold}'+K+' squares of an area, {red}erase every other note from those squares.');
+   connects('With its extra notes gone, the group holds just '+list(D)+'. Now it’s a naked '+groupWord(k)+' too.',v=>{v.gone=new Set([...v.red]);v.red.clear()});
   }
-  poof();F.push(rotFrame());return F;
+  F.push(rotFrame());return F;
  }
  if(t===7||t===8){
   const n=f.digit,Bx=unitName(f.box),Ln=unitName(f.line),start=t===7?f.box:f.line;
+  digitOnly(n);
   F.push({spot:true,cap:t===7?'Look at the '+n+' notes in '+Bx+' (outlined).':'Look at the '+n+' notes on '+Ln+' (outlined).',fx:v=>{v.outline=[start];v.hiNotes=new Set(units[start].filter(i=>x.m[i]&bit(n)).map(i=>i+':'+n))}});
-  F.push({spot:true,cap:t===7?'They all sit on one line: '+Ln+'. These are the pointing squares (gold).':'They all sit inside one box: '+Bx+'. These are the key squares (gold).',fx:v=>{v.outline=[f.box,f.line];mv.key.forEach(i=>v.key.add(i))}});
+  F.push({spot:true,cap:t===7?'They all sit on one line: '+Ln+'.':'They all sit inside one box: '+Bx+'.',fx:v=>{v.outline=[f.box,f.line]}});
+  F.push({spot:true,cap:t===7?'These are the pointing squares (gold).':'These are the key squares (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
+  notesBack();
   F.push({cap:t===7?'The box needs '+aN(n)+', and it has to land on '+Ln+'.':cap(Ln)+' needs '+aN(n)+', and it has to land inside '+Bx+'.',fx:v=>{}});
   eraseZone(t===7?'So the rest of '+Ln+', outside the box, is the erase zone (red).':'So the rest of '+Bx+', off the line, is the erase zone (red).');
-  poof();F.push(rotFrame());return F;
+  poof();
+  if(t===7)inShort('if a digit’s {gold}notes in a box all sit on one line, {red}erase it from the rest of that line.');
+  else{
+   inShort('if a digit’s {gold}notes on a line all sit in one box, {red}erase it from the rest of that box.');
+   connects('It’s pointing in reverse: pointing goes from a box to a line, this goes from a line to a box.');
+  }
+  F.push(rotFrame());return F;
  }
  if(t===11){
   const [px,py,z]=f.xyz,[w1,w2]=f.wings,P=f.pivot;
   F.push({spot:true,cap:'This square has two notes, '+px+' and '+py+'. It’s the pivot (gold).',fx:v=>{v.roles=new Map([[P,'pivot']])}});
-  F.push({spot:true,cap:'It sees two wings (blue). One has '+px+' and '+z+', the other '+py+' and '+z+'.',fx:v=>{v.roles.set(w1,'bwing');v.roles.set(w2,'bwing')}});
-  F.push({cap:'If the pivot is '+px+', the first wing is '+z+'. If it’s '+py+', the second wing is '+z+'. One wing is '+z+' either way.',fx:v=>{}});
-  eraseZone('Any square that sees both wings is the erase zone (red): it can’t be '+z+'.');
-  poof();F.push(rotFrame());return F;
+  F.push({spot:true,cap:'It sees two wings (blue). One has '+px+' and '+z+', the other '+py+' and '+z+'.',fx:v=>{v.roles.set(w1,'bwing');v.roles.set(w2,'bwing');v.outline=[...f.focus]}});
+  F.push({cap:'If the pivot is '+px+', the wing with '+px+' and '+z+' can’t be '+px+' too. So it’s '+z+'.',fx:v=>{v.ghosts=[[P,px],[w1,z]]}});
+  F.push({cap:'If the pivot is '+py+', the other wing can’t be '+py+'. So it’s '+z+'.',fx:v=>{v.ghosts=[[P,py],[w2,z]]}});
+  F.push({cap:'Either way, one of the wings is '+z+'. We just don’t know which.',fx:v=>{v.ghosts=null;v.hiNotes=new Set([w1,w2].map(i=>i+':'+z))}});
+  eraseZone('Any square that sees both wings is the erase zone (red). It can’t be '+z+'.',v=>{v.hiNotes=null});
+  poof();
+  inShort('a {gold}two-note pivot sees two {bwing}wings that share a digit, so {red}squares that see both wings lose it.');
+  F.push(rotFrame());return F;
  }
  if(t===17){
   const [px,py,z]=f.xyz,[w1,w2]=f.wings,P=f.pivot,all=[P,w1,w2];
   F.push({spot:true,cap:'This square has three notes: '+px+', '+py+' and '+z+'. It’s the pivot (gold).',fx:v=>{v.roles=new Map([[P,'pivot']])}});
-  F.push({spot:true,cap:'It sees two squares with two notes each (blue). One has '+px+' and '+z+', the other '+py+' and '+z+'. These are the wings.',fx:v=>{v.roles.set(w1,'bwing');v.roles.set(w2,'bwing')}});
+  F.push({spot:true,cap:'It sees two squares with two notes each (blue). One has '+px+' and '+z+', the other '+py+' and '+z+'. These are the wings.',fx:v=>{v.roles.set(w1,'bwing');v.roles.set(w2,'bwing');v.outline=[...f.focus]}});
   F.push({spot:true,cap:'All three share one digit: '+z+' (circled). Now try each thing the pivot could be.',fx:v=>{v.hiNotes=new Set(all.map(i=>i+':'+z))}});
   F.push({cap:'If the pivot is '+px+', the wing with '+px+' and '+z+' can’t be '+px+' too. So it’s '+z+'.',fx:v=>{v.hiNotes=new Set();v.ghosts=[[P,px],[w1,z]]}});
   F.push({cap:'If the pivot is '+py+', the other wing can’t be '+py+'. So it’s '+z+'.',fx:v=>{v.ghosts=[[P,py],[w2,z]]}});
   F.push({cap:'And if the pivot is '+z+', the '+z+' is right there in the pivot.',fx:v=>{v.ghosts=[[P,z]]}});
   F.push({cap:'Every way round, one of the three squares is '+z+'. We just don’t know which one.',fx:v=>{v.ghosts=null;v.hiNotes=new Set(all.map(i=>i+':'+z))}});
-  F.push({cap:'This is where it differs from an XY-Wing. The '+z+' might be in the pivot, so a square has to see the pivot too, not just the two wings.',fx:v=>{v.outline=[...f.focus]}});
-  eraseZone('So only squares that see the pivot and both wings are the erase zone (red). They can’t be '+z+'.');
-  poof();F.push(rotFrame());return F;
+  connects('Here’s the difference from an XY-Wing: the '+z+' might be in the pivot.');
+  F.push({cap:'So a square has to see the pivot too, not just the two wings.',fx:v=>{v.outline=[...f.focus]}});
+  eraseZone('Only squares that see all three are the erase zone (red). They can’t be '+z+'.');
+  poof();
+  inShort('a {gold}three-note pivot and two {bwing}wings share a digit, so {red}squares that see all three lose it.');
+  F.push(rotFrame());return F;
  }
  if(t===9||t===10){
-  const sh=f.shape,n=f.digit,B=lineList(sh.baseKind,sh.bases),Cr=lineList(sh.crossKind,sh.crosses),K=numWord(sh.bases.length);
-  F.push({spot:true,cap:'Pick one digit: '+n+'. In '+B+' (outlined), it has just '+(t===9?'two':'two or three')+' places each. These are the base '+sh.baseKind+'s.',fx:v=>{v.outline=[...sh.baseU];v.hiNotes=new Set(mv.key.map(i=>i+':'+n))}});
-  F.push({spot:true,cap:'Those squares are the corners (gold). They all sit in just '+K+' '+sh.crossKind+'s: '+Cr+'.',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
-  F.push({cap:'Each base '+sh.baseKind+' needs '+aN(n)+' in one of its corners, and no two can share a '+sh.crossKind+'. So the '+n+'s fill '+Cr+', one each.',fx:v=>{v.outline=[...sh.baseU,...sh.crossU]}});
+  const sh=f.shape,n=f.digit,B=lineList(sh.baseKind,sh.bases),Cr=lineList(sh.crossKind,sh.crosses),K=numWord(sh.bases.length),bk=sh.baseKind,ck=sh.crossKind;
+  const baseOf=i=>bk==='row'?row(i):col(i);
+  digitOnly(n);
+  F.push({spot:true,cap:'In '+B+' (outlined), the '+n+' has just '+(t===9?'two':'two or three')+' places each. These are the base '+bk+'s.',fx:v=>{v.outline=[...sh.baseU];v.hiNotes=new Set(mv.key.map(i=>i+':'+n))}});
+  F.push({spot:true,cap:t===9?'Those four squares are the corners (gold).':'Those squares are the pattern (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
+  F.push({spot:true,cap:'They all sit in just '+K+' '+ck+'s: '+Cr+'.',fx:v=>{v.outline=[...sh.baseU,...sh.crossU]}});
+  notesBack();
+  F.push({cap:'Each base '+bk+' needs '+aN(n)+' in one of '+(t===9?'its corners':'these squares')+'.',fx:v=>{}});
+  F.push({cap:'No two of them can share a '+ck+'. So the '+n+'s fill '+Cr+', one each.',fx:v=>{}});
   eraseZone('Everything else in '+Cr+' is the erase zone (red): none of it can be '+n+'.',v=>{v.outline=[...sh.crossU]});
-  poof();F.push(rotFrame());
+  poof();
+  if(t===9){
+   inShort('if a digit has just two places in each of two '+bk+'s, and those {gold}corners share two '+ck+'s, {red}erase it from the rest of those '+ck+'s.');
+   connects('Each base '+bk+' is a strong link, so an X-Wing is two strong links side by side.',v=>{v.chains=sh.bases.map(b=>mv.key.filter(i=>baseOf(i)===b)).filter(p=>p.length===2).map(([a,c])=>[a,c,n,'chain'])});
+  }else{
+   inShort('if a digit’s {gold}places in three '+bk+'s all fall in three '+ck+'s, {red}erase it from the rest of those '+ck+'s.');
+   connects('A Swordfish is an X-Wing grown by one: three '+bk+'s and three '+ck+'s instead of two.');
+  }
+  F.push(rotFrame());
   return F;
  }
  if(t===15){
   const k=f.kite,n=f.digit,R=unitName(k.rowU),C=unitName(k.colU),K=unitName(k.knotBox);
-  F.push({spot:true,cap:'Pick one digit: '+n+'. In '+R+' and in '+C+' (outlined), it has just two places each.',fx:v=>{v.outline=[k.rowU,k.colU];v.hiNotes=new Set(k.strings.flat().map(i=>i+':'+n))}});
+  digitOnly(n);
+  F.push({spot:true,cap:'In '+R+' and in '+C+' (outlined), the '+n+' has just two places each.',fx:v=>{v.outline=[k.rowU,k.colU];v.hiNotes=new Set(k.strings.flat().map(i=>i+':'+n))}});
   F.push({cap:'Each one is a strong link. These are the two strings (blue).',fx:v=>{v.chains=k.strings.map(([a,b])=>[a,b,n,'string'])}});
-  F.push({spot:true,cap:'One end of each sits in '+K+'. That’s the knot (gold). The other two are the free ends (purple).',fx:v=>{v.outline=[k.rowU,k.colU,k.knotBox];v.roles=new Map([...k.knot.map(i=>[i,'knot']),...k.ends.map(i=>[i,'end'])])}});
-  F.push({cap:'The knot squares share a box, so only one of them can be '+n+'. On the other string, the '+n+' must go to the free end.',fx:v=>{}});
-  eraseZone('So one free end is always '+n+'. Any square that sees both is the erase zone (red).',v=>{v.outline=[k.rowU,k.colU]});
-  poof();F.push(rotFrame());return F;
+  F.push({spot:true,cap:'One end of each sits in '+K+'. That’s the knot (gold).',fx:v=>{v.outline=[k.rowU,k.colU,k.knotBox];v.roles=new Map(k.knot.map(i=>[i,'knot']))}});
+  F.push({spot:true,cap:'The other two are the free ends (purple).',fx:v=>{k.ends.forEach(i=>v.roles.set(i,'end'))}});
+  notesBack();
+  F.push({cap:'The knot squares share a box, so only one of them can be '+n+'.',fx:v=>{}});
+  F.push({cap:'On the other string, the '+n+' must go to the free end.',fx:v=>{}});
+  F.push({cap:'So one free end is always '+n+'.',fx:v=>{v.outline=[k.rowU,k.colU]}});
+  eraseZone('Any square that sees both free ends is the erase zone (red).');
+  poof();
+  inShort('two {string}strings tied in a {knot}knot put the digit on a {end}free end, so {red}squares that see both free ends lose it.');
+  connects('It’s a Skyscraper with a box for a floor: one string runs along a row, the other down a column.');
+  F.push(rotFrame());return F;
  }
  if(t===16){
   const c=f.colour,n=f.digit,role=i=>'c'+colourName(c.side.get(i));
-  F.push({spot:true,cap:'Pick one digit: '+n+'. These '+numWord(c.cells.length)+' squares are joined by strong links on '+n+' (circled).',fx:v=>{v.hiNotes=new Set(c.cells.map(i=>i+':'+n))}});
+  digitOnly(n);
+  F.push({spot:true,cap:'These '+numWord(c.cells.length)+' squares are joined by strong links on '+n+' (circled).',fx:v=>{v.hiNotes=new Set(c.cells.map(i=>i+':'+n))}});
   F.push({spot:true,cap:'Start anywhere. Colour this square blue.',fx:v=>{v.roles=new Map([[c.start,role(c.start)]]);v.chains=[]}});
   c.tree.forEach(([a,b,u],k)=>F.push({spot:true,cap:k===0?'A strong link in '+unitName(u)+' joins it to the next square. One of them is '+n+' and the other isn’t, so it gets the other colour: orange.':'Next link, in '+unitName(u)+': '+colourName(c.side.get(b))+'.',fx:v=>{v.roles.set(b,role(b));v.chains=[...v.chains,[a,b,n,'chain']]}}));
-  F.push({cap:'Every square is coloured. One colour is all '+n+'s, the other has none. We just don’t know which yet.',fx:v=>{v.chains=[...v.chains,...c.extra.map(([a,b])=>[a,b,n,'chain'])]}});
+  F.push({cap:'Every square is coloured.',fx:v=>{v.chains=[...v.chains,...c.extra.map(([a,b])=>[a,b,n,'chain'])]}});
+  F.push({cap:'One colour is all '+n+'s, the other has none. We just don’t know which yet.',fx:v=>{}});
+  notesBack();
   if(c.rule==='wrap'){
    const C=colourName(c.clash.side),O=colourName(1-c.clash.side);
-   F.push({spot:true,cap:'Two '+C+' squares share '+unitName(c.clash.u)+' (outlined). They can’t both be '+n+', so '+C+' is the false colour.',fx:v=>{v.outline=[c.clash.u]}});
+   F.push({spot:true,cap:'Two '+C+' squares share '+unitName(c.clash.u)+' (outlined).',fx:v=>{v.outline=[c.clash.u]}});
+   F.push({cap:'They can’t both be '+n+', so '+C+' is the false colour.',fx:v=>{}});
    eraseZone('So every '+C+' square loses its '+n+' (red). Every '+O+' square is '+aN(n)+'.');
-  }else eraseZone('These squares see a blue square and an orange square. Whichever colour is '+n+', they can’t be '+n+' (red).');
-  poof();F.push(rotFrame());return F;
+   poof();
+   inShort('colour the chain {cblue}blue and {corange}orange, and if two squares of one colour share an area, {red}that whole colour loses the digit.');
+  }else{
+   eraseZone('These squares see a blue square and an orange square. Whichever colour is '+n+', they can’t be '+n+' (red).');
+   poof();
+   inShort('colour the chain {cblue}blue and {corange}orange, and {red}any square that sees both colours loses the digit.');
+  }
+  F.push(rotFrame());return F;
  }
  if(t===14){
   const sk=f.sky,n=f.digit,B=lineList(sk.baseKind,sk.bases),Fl=unitName(sk.floorU);
-  F.push({spot:true,cap:'Pick one digit: '+n+'. In '+B+' (outlined), it has just two places each.',fx:v=>{v.outline=[...sk.baseU];v.hiNotes=new Set(sk.ends.flat().map(i=>i+':'+n))}});
+  digitOnly(n);
+  F.push({spot:true,cap:'In '+B+' (outlined), the '+n+' has just two places each.',fx:v=>{v.outline=[...sk.baseU];v.hiNotes=new Set(sk.ends.flat().map(i=>i+':'+n))}});
   F.push({cap:'Each '+sk.baseKind+' is a strong link. These are the walls (blue).',fx:v=>{v.chains=sk.ends.map(([a,b])=>[a,b,n,'wall'])}});
-  F.push({spot:true,cap:'Two ends line up in '+Fl+': that’s the floor (orange). The other two don’t: that’s the roof (purple).',fx:v=>{v.roles=new Map([...sk.floor.map(i=>[i,'floor']),...sk.roof.map(i=>[i,'roof'])])}});
-  F.push({cap:'The floor squares share '+Fl+', so only one of them can be '+n+'. In the other '+sk.baseKind+', the '+n+' must go up to the roof.',fx:v=>{v.outline=[...sk.baseU,sk.floorU]}});
-  eraseZone('So one roof square is always '+n+'. Any square that sees both is the erase zone (red).',v=>{v.outline=[...sk.baseU]});
-  poof();F.push(rotFrame());return F;
+  F.push({spot:true,cap:'Two ends line up in '+Fl+'. That’s the floor (orange).',fx:v=>{v.roles=new Map(sk.floor.map(i=>[i,'floor']))}});
+  F.push({spot:true,cap:'The other two ends don’t line up. That’s the roof (purple).',fx:v=>{sk.roof.forEach(i=>v.roles.set(i,'roof'))}});
+  notesBack();
+  F.push({cap:'The floor squares share '+Fl+', so only one of them can be '+n+'.',fx:v=>{v.outline=[...sk.baseU,sk.floorU]}});
+  F.push({cap:'Where the floor isn’t '+n+', that wall’s '+n+' goes up to the roof.',fx:v=>{}});
+  F.push({cap:'So one roof square is always '+n+'.',fx:v=>{v.outline=[...sk.baseU]}});
+  eraseZone('Any square that sees both roof squares is the erase zone (red).');
+  poof();
+  inShort('two {wall}walls on a shared {floor}floor put the digit in a {roof}roof square, so {red}squares that see both roof squares lose it.');
+  connects('If the roof squares lined up too, this would be an X-Wing.');
+  F.push(rotFrame());return F;
  }
  if(t===13){
   const n=x.digit,U=unitName(x.unit),[a,c]=mv.key,ids=cells.filter(i=>!x.b[i]&&x.m[i]&bit(n)).map(i=>i+':'+n);
-  F.push({spot:true,cap:'Here’s a real puzzle with its notes. Pick one digit: '+n+'. Its notes are circled.',fx:v=>{v.hiNotes=new Set(ids)}});
+  F.push({spot:true,cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n;v.hiNotes=new Set(ids)}});
   F.push({spot:true,cap:'Now pick one area: '+U+' (outlined).',fx:v=>{v.outline=[x.unit];v.hiNotes=new Set([...v.hiNotes].filter(id=>units[x.unit].includes(+id.split(':')[0])))}});
-  F.push({spot:true,cap:'Count the '+n+' notes in '+U+'. There are just two. These are the two ends (gold).',fx:v=>{v.key.add(a);v.key.add(c)}});
+  F.push({spot:true,cap:'Count the '+n+' notes in '+U+'. There are just two.',fx:v=>{}});
+  F.push({spot:true,cap:'These two squares are the ends (gold).',fx:v=>{v.key.add(a);v.key.add(c)}});
+  notesBack();
   F.push({cap:'Join the two ends with a line. That line is a strong link.',fx:v=>{v.chains=[[a,c,n]]}});
   F.push({cap:'If the '+n+' isn’t in one end, it has to be in the other. '+cap(U)+' needs '+aN(n)+' somewhere.',fx:v=>{v.red.add(a+':'+n);v.ghost=[c,n]}});
-  F.push({cap:'It works the other way round too, so one of the two ends is always '+n+'. On its own a link doesn’t place anything; the next techniques join links together to make moves.',fx:v=>{v.red.clear();v.ghost=null}});
+  F.push({cap:'It works the other way round too, so one of the two ends is always '+n+'.',fx:v=>{v.red.clear();v.ghost=null}});
+  F.push({cap:'On its own a link doesn’t place anything. The next techniques join links together to make moves.',fx:v=>{}});
+  inShort('when a digit has just {gold}two places in an area, one of them is always that digit.');
   F.push(rotFrame());return F;
  }
  const ss=sentences(f.why);
@@ -2446,8 +2580,8 @@ function tutFrames(t,x){
 function tutStart(t){
  const p=pool(t,'drill')[pool(t,'drill').length-1];
  const x=position(t,p,'drill');
- tut={t,x,frames:tutFrames(t,x),k:0,playing:true};
- tutTick();
+ // starts paused on step 1: Next steps through, Play runs it on its own
+ tut={t,x,frames:tutFrames(t,x),k:0,playing:false};
 }
 // How long a frame stays up: at least 10 seconds, more for long captions, frames that ask you
 // to spot something on the board, and the harder techniques.
@@ -2464,6 +2598,8 @@ function tutTick(){
   if(tut.k<tut.frames.length-1){tut.k++;render();tutTick()}else{tut.playing=false;render()}
  },tutDuration(tut.t,tut.frames[tut.k],tut.k));
 }
+// {gold}, {red}, {bwing}… in a caption become small colour chips that match the board
+const capHtml=c=>escapeHtml(c).replace(/\{(\w+)\}/g,(_,k)=>'<i class="tut-chip chip-'+k+'" aria-hidden="true"></i>');
 const chev=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg>';
 function introHtml(t){
  if(!tut||tut.t!==t)setTimeout(()=>{tutStart(t);render()},0);
@@ -2471,11 +2607,16 @@ function introHtml(t){
  const x=T0.x;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===0)v.m=emptyNotes();
  for(let k=0;k<=T0.k;k++)T0.frames[k]?.fx(v);
- if(T0.frames[T0.k]?.rot)turnView(v);
+ const fr=T0.frames[T0.k];
+ if(fr?.rot)turnView(v);
+ v.dim=fr?.dim??true;
  v.keyLabel=t===0?'Blocking digits':t===13?'The two ends':'The pattern';
  const done=T0.k===T0.frames.length-1;
  const dots=T0.frames.map((_,k)=>'<button class="tut-dot'+(k===T0.k?' on':k<T0.k?' past':'')+'" data-a="tut-go:'+k+'" aria-label="Step '+(k+1)+'"></button>').join('');
- const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,T0.frames[T0.k],T0.k)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>'+escapeHtml(T0.frames[T0.k].cap)+'</div><div class="tut-controls"><button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+(T0.playing?'Pause':'Play')+'">'+(T0.playing?'❚❚':done?'↺':'▶')+'</button><button class="tut-nav" data-a="tut-step:-1" aria-label="Previous step"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'</button><div class="tut-dots">'+dots+'</div><button class="tut-nav" data-a="tut-step:1" aria-label="Next step"'+(done?' disabled':'')+'>'+chev(1)+'</button></div></div>';
+ const play='<button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+(T0.playing?'Pause':done?'Play again from the start':'Play on its own')+'" title="'+(T0.playing?'Pause':'Play on its own')+'">'+(T0.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>')+'</button>';
+ const back='<button class="tut-nav tut-back" data-a="tut-step:-1"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'<span>Back</span></button>';
+ const next=done?'<button class="tut-nav tut-next" data-a="learn-next"><span>Try it yourself</span>'+chev(1)+'</button>':'<button class="tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
+ const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption'+(fr?.short?' tut-short':'')+'" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,fr,T0.k)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span><span class="tut-text">'+capHtml(fr.cap)+'</span></div><div class="tut-controls">'+back+next+play+'</div><div class="tut-dots" role="group" aria-label="Steps">'+dots+'</div></div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div><section class="panel lesson task-card intro-card"><div class="eyebrow">How it works</div><h2 class="task-title">'+T[t].tag+'</h2><p>'+T[t].intro[0]+'</p><details class="intro-more"><summary>Read more</summary>'+T[t].intro.slice(1).map(p=>'<p>'+p+'</p>').join('')+'<p class="tip"><strong>Tip.</strong> '+T[t].tip+'</p></details><div class="actions">'+btn('Try it yourself','learn-next')+'</div></section></div>';
 }
 function summaryHtml(){
