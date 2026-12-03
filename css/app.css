@@ -772,7 +772,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tsec.tsec-on{border-color:var(--ink);background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .tsec.tsec-done{color:var(--ink)}
 /* the Tip step: a yellow sticker on the caption in place of the step number */
-.tut-caption.tut-tip{overflow:visible;padding-left:18px;padding-top:18px}
+.tut-caption.tut-tip{overflow:visible;padding-left:18px}
 .tut-step.tut-tipmark{position:absolute;margin:0;top:-13px;left:auto;right:16px;background:var(--c2);color:#2a2140;border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);rotate:4deg;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;z-index:2}
 [data-theme=dark] .tut-step.tut-tipmark{border-color:#2a2140;box-shadow:2px 2px 0 #000}
 @media(min-width:900px){

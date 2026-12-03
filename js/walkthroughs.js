@@ -37,7 +37,7 @@ function tutFrames(t,x){return addSections(t,linkAsides(tutFrames0(t,x)))}
 const TUT_SECS={what:['What it is','What'],why:['Why it works','Why'],careful:['Careful','Careful'],tip:['Tip','Tip'],short:['In short','In short']};
 function addSections(t,F){
  let at=F.findIndex(f=>f.short);if(at<0)at=F.length;
- const G=T[t].tip?[...F.slice(0,at),{tip:true,dim:false,cap:T[t].tip,fx:v=>{if(v._save)putView(v,v._save)}},...F.slice(at)]:F;
+ const G=T[t].tip?[...F.slice(0,at),{tip:true,cap:T[t].tip,fx:v=>{if(v._save)putView(v,v._save)}},...F.slice(at)]:F;
  let sec='what';
  return G.map((f,k)=>{
   if(f.tip)sec='tip';
