@@ -57,6 +57,10 @@ Written 2026-12-02 after two passes over sudoku.coach. First I went through the 
 
 ### Round 4: spot practice (new mode)
 14. A stream of boards per skill, every tap checked. Level 1 is late-game with only the digit's notes, level 2 has all notes, level 3 is earlier in the game. It moves up after a few right in a row.
+   - Agreed 2026-12-03: a "Spot practice" tab after Learn/Drill/Apply. Boards come from the existing ones made new-looking by relabelling digits, swapping rows/columns within bands/stacks, turning and flipping. About 1 in 4 has no pattern.
+   - A board counts only if right first time with no hint. A wrong answer or Skip resets the streak, never the level.
+   - After 3 in a row it moves up on its own, with a small card and a "Stay on this level" link.
+   - Doesn't count toward mastery; the best level shows on the lesson page.
 
 ### Not now
 A campaign tree with locked chapters, boss puzzles, endless mode, stars, variants, candidate helpers (auto-fill notes).
