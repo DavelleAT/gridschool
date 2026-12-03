@@ -4,7 +4,7 @@
    Progress, versioned storage, safe migration
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
-const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=6;
+const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=7;
 // Lessons are saved by technique id (v4+), so adding a technique anywhere in T leaves everyone's progress in place.
 // Saves before v4 listed lessons by position, in this order. Never edit this list: it is how old saves are read.
 const V3_ORDER=['scan','notes','nakedsingle','hiddensingle','elim','nakedsubset','hiddensubset','pointing','boxline','xwing','swordfish','xywing','together'];
@@ -22,8 +22,8 @@ const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:fal
 // How many boards showed the "If there is, tap its squares and Check. If not, tap No." line, per place (Spot
 // practice, Keep sharp, Practise rounds): it shows on the first HOW_BOARDS only.
 const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
-// theme: 'auto' follows the device (light or dark), or 'light' / 'dark'
-const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow()});
+// theme: 'light' (the default), 'dark', or 'auto' to follow the device
+const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow()});
 function sanitizePlay(q){
  const p=freshPlay();if(!q||typeof q!=='object')return p;
  if([0,1,2,3].includes(q.level))p.level=q.level;
@@ -55,8 +55,12 @@ function sanitize(raw){
  const p=freshProgress();
  if(!raw||typeof raw!=='object')return p;
  const byId=raw.v>=4&&raw.lessons&&typeof raw.lessons==='object'&&!Array.isArray(raw.lessons);
- // Saves from before the settings sheet only knew light (the default) and dark: their light becomes "match device"
- if(raw.theme==='dark'||raw.theme==='light'&&raw.prefs)p.theme=raw.theme;
+ // Light is the default from v7. Before that "match device" was the default nobody chose, so an 'auto' from an
+ // older save becomes light; light and dark stay as they are. Two saves were called v6: the Play side's already had
+ // light as the default (its 'auto' was chosen), the Learn side's didn't. The Learn side's is the one with the
+ // tap-and-Check counts (how) or a Spot board's logged mark, so those fields, not the number, decide.
+ const learnV6=raw.v===6&&(raw.how&&typeof raw.how==='object'||!!raw.lessons&&typeof raw.lessons==='object'&&Object.values(raw.lessons).some(s=>s&&Number.isInteger(s.spot?.logged)));
+ if(raw.theme==='dark'||raw.theme==='light'||raw.theme==='auto'&&(raw.v>=7||raw.v===6&&!learnV6))p.theme=raw.theme;
  if(raw.prefs&&typeof raw.prefs==='object')for(const k in p.prefs)if(typeof raw.prefs[k]==='boolean')p.prefs[k]=raw.prefs[k];
  p.play=sanitizePlay(raw.play);
  if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
@@ -76,7 +80,7 @@ function sanitize(raw){
   if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
    // the last board shown, and where (Spot practice or Keep sharp), so the other one doesn't show it again
    const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv))L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv};
-   // the last board whose first answer went into attempts (v6+), so a board is only counted once
+   // the last board whose first answer went into attempts (Learn side's v6, and v7+), so a board is only counted once
    if(Number.isInteger(q.logged))L.spot.logged=q.logged;
    // the board on screen, if it was answered before a reload (shown answered again, not answered twice)
    const a=spotAnswer(q.ans,L.spot.n);if(a)L.spot.ans=a}
@@ -106,7 +110,8 @@ function sanitize(raw){
   const a=p.keep.id&&K.ans?.id===p.keep.id?spotAnswer(K.ans,p.keep.sn):null;
   if(a)p.keep.ans={id:K.ans.id,...a};
  }
- // the tap-and-Check line: saves before v6 (and backup codes) don't count it, so boards already played count toward it
+ // the tap-and-Check line: a save without the counts (before v6, the Play side's v6, and backup codes) counts the
+ // boards already played toward it; a save with them keeps them
  const H=raw.how,cap=v=>Number.isInteger(v)&&v>=0?Math.min(v,HOW_BOARDS):0;
  if(H&&typeof H==='object'&&!Array.isArray(H))for(const k in p.how)p.how[k]=cap(H[k]);
  else{

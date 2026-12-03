@@ -5,7 +5,8 @@
 // Covers: every lesson x stage opens cleanly (path strip, no sideways scroll); every walkthrough (sections,
 // Tip step) and every warm-up step of every lesson; every drill type of every technique (right and wrong,
 // with "similar question"); full Learn -> Practise -> Use it paths, mastery through a clean round; Keep sharp;
-// Spot practice; Play (settings, pad, hints, finish card, the puzzle library), and recovery from stale
+// Spot practice; Play (the setup view, settings, pad, hints, finish card, the puzzle library), the light
+// default, and recovery from stale
 // saved progress. Fails on any console error.
 import {chromium} from 'playwright';
 import path from 'node:path';
@@ -653,19 +654,45 @@ for(const [tag,w,h] of sizes){
     noErrors('keep sharp due');
   }
 
-  // ---------- Play: the bar, settings, the pad, hints, the finish card, the puzzle library ----------
+  // ---------- Play: the setup view, the bar, settings, the pad, hints, the finish card, the puzzle library ----------
   await click('header [data-a="play"]');
+  // nothing open: the Play tab shows the setup view, and no puzzle or clock starts until Start
+  const setup=await q(()=>{const s=document.querySelector('#app .play-setup'),t=s?.innerText||'';return {shown:!!s,game:game===null,board:!!document.querySelector('#app .board'),clock:!!document.querySelector('#app .play-timer,#app .play-pause'),
+    has:['How','With a coach','On my own','Difficulty','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs X-Wing, Swordfish, Skyscraper, Kite or Colouring','Expert','Needs XY-Wing or XYZ-Wing','In Play','Show timer','Show mistakes','Auto-notes','Start Easy puzzle'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
+    tabs:document.querySelector('header [data-a="play"]').classList.contains('current'),sessions:Object.keys(__sg.progress().sessions).filter(k=>k.startsWith('play:')).length}});
+  ok('play tab, nothing open: the setup view (how, the four difficulties with what each needs, In Play, Start), no board and no clock',setup.shown&&setup.game&&!setup.board&&!setup.clock&&setup.has&&setup.tabs&&setup.sessions===0,JSON.stringify(setup));
+  const fitsAt=async(W,H)=>{await page.setViewportSize({width:W,height:H});await page.waitForTimeout(400);const r=await q(()=>({doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,H:innerHeight,W:innerWidth,go:Math.round(document.querySelector('#app .play-setup .play-primary').getBoundingClientRect().bottom)}));await page.setViewportSize({width:w,height:h});return r};
+  {const f=tag==='desktop'?await fitsAt(1280,800):await fitsAt(390,844);ok('setup view: fits '+(tag==='desktop'?'1280x800':'390x844')+' without scrolling, Start on screen',f.doc<=f.H&&f.w<=f.W&&f.go<=f.H,JSON.stringify(f))}
+  // its In Play switches are the Settings ones, kept in sync both ways
+  await click('#app .play-setup [data-a="pref:auto"]');
+  await click('header [data-a="settings"]');
+  ok('setup view: an In Play switch is the same setting as in Settings',await q(()=>__sg.progress().prefs.auto===true&&document.querySelector('.settings-sheet [data-a="pref:auto"]').getAttribute('aria-checked')==='true'));
+  await click('.settings-sheet [data-a="pref:auto"]');await click('.settings-sheet [data-a="settings-close"]');
+  ok('setup view: and back, from Settings',await q(()=>__sg.progress().prefs.auto===false&&document.querySelector('#app .play-setup [data-a="pref:auto"]').getAttribute('aria-checked')==='false'));
+  // choices made here don't start anything; Start does, with the clock from zero
+  await click('#app .play-setup [data-a="play-pick:2"]');await click('#app .play-setup [data-a="play-mode:free"]');
+  ok('setup view: picking a difficulty and a mode changes the Start button only',await q(()=>/Start Hard puzzle/.test(document.querySelector('#app .play-setup .play-primary').innerText)&&game===null&&__sg.progress().play.level===0&&__sg.progress().play.mode==='coach'));
+  await page.waitForTimeout(1200);
+  ok('setup view: no puzzle is saved before Start',await q(()=>game===null&&!Object.keys(__sg.progress().sessions).some(k=>k.startsWith('play:'))));
+  await click('#app .play-setup [data-a="play-pick:0"]');await click('#app .play-setup [data-a="play-mode:coach"]');
+  await click('#app .play-setup [data-a="play-start"]');
+  ok('setup view: Start opens the Easy puzzle with a coach, clock running from 0:00',await q(()=>!!game&&game.L===0&&game.mode==='coach'&&!game.paused&&game.elapsed<1500&&!document.querySelector('#app .play-setup')&&!!document.querySelector('#app .play-timer')));
+  await page.waitForTimeout(1300);
+  ok('setup view: the clock runs once started',await q(()=>game.elapsed>=900));
   ok('play: the bar has the difficulty chip, what it needs and the timer, and no old title or Options',await q(()=>/Easy/.test(document.querySelector('#app .play-level')?.innerText||'')&&document.querySelector('#app .play-needs')?.innerText==='Singles only'&&!!document.querySelector('#app .play-timer')&&!document.querySelector('#app .play-head,#app .play-settings,#app [data-a="play-opts"],#app h1.page-title')));
-  ok('play: the theme matches the device by default',await q(()=>__sg.progress().theme==='auto'&&document.documentElement.dataset.theme===(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')));
+  ok('play: one way to a new puzzle, the difficulty chip (no New puzzle button)',await q(()=>!document.querySelector('#app .play-bar .play-new')&&![...document.querySelectorAll('#app .play-bar button')].some(b=>/New puzzle/.test(b.innerText))&&document.querySelector('#app .play-level').getAttribute('data-a')==='play-sheet'));
+  ok('play: light by default',await q(()=>__sg.progress().theme==='light'&&document.documentElement.dataset.theme==='light'));
   // one settings sheet, from the gear in the header (no theme button there any more)
   ok('header: a gear for settings, no dark mode toggle',await q(()=>!!document.querySelector('header .settings-btn[data-a="settings"]')&&!document.querySelector('header [data-a="theme"]')));
   await click('header [data-a="settings"]');
   await page.waitForTimeout(450);
   const sheet=await q(()=>{const s=document.querySelector('.settings-sheet'),r=s?.getBoundingClientRect(),h=document.querySelector('header .wrap').getBoundingClientRect(),t=s?.innerText||'';
-    return {open:!!s,auto:document.querySelector('.settings-sheet [data-a="set-theme:auto"]')?.getAttribute('aria-checked')==='true',
+    return {open:!!s,light:document.querySelector('.settings-sheet [data-a="set-theme:light"]')?.getAttribute('aria-checked')==='true',
+      groups:[...s.querySelectorAll('h3')].map(e=>e.textContent).join(),
       has:['Appearance','Light','Dark','Match device','Show timer','Show mistakes','Haptics','Auto-notes','Highlight matching digits','Highlight row, column and box','Back up or move progress'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
       android:/Android/.test(t),bottom:r&&Math.round(r.bottom),top:r&&Math.round(r.top),right:r&&Math.round(r.right),hb:Math.round(h.bottom),hr:Math.round(h.right),H:innerHeight,focus:document.activeElement?.classList.contains('settings-close')}});
-  ok('settings: the header gear opens the sheet, with Match device chosen and every setting listed',sheet.open&&sheet.auto&&sheet.has&&sheet.android&&sheet.focus,JSON.stringify(sheet));
+  ok('settings: the header gear opens the sheet, with Light chosen and every setting listed',sheet.open&&sheet.light&&sheet.has&&sheet.android&&sheet.focus,JSON.stringify(sheet));
+  ok('settings: the Play settings are one group, In Play',sheet.groups==='Appearance,In Play,Progress',sheet.groups);
   if(tag==='desktop')ok('settings on desktop: a popover under the header, at its right edge',sheet.top>sheet.hb&&Math.abs(sheet.right-sheet.hr)<=2&&sheet.bottom<=sheet.H,JSON.stringify(sheet));
   else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
   // Tab and Shift+Tab stay inside the sheet
@@ -674,7 +701,7 @@ for(const [tag,w,h] of sizes){
   ok('settings: no Haptics row where the device can’t buzz',await q(()=>{const v=Navigator.prototype.vibrate;delete Navigator.prototype.vibrate;settingsLayer._html=null;renderSettings();const gone=!/Haptics/.test(document.querySelector('.settings-sheet').innerText);Navigator.prototype.vibrate=v;settingsLayer._html=null;renderSettings();return gone&&/Haptics/.test(document.querySelector('.settings-sheet').innerText)}));
   await click('.settings-sheet [data-a="set-theme:dark"]');
   ok('settings: Dark turns the app dark and is saved',await q(()=>document.documentElement.dataset.theme==='dark'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='dark'));
-  await click('.settings-sheet [data-a="set-theme:auto"]');
+  await click('.settings-sheet [data-a="set-theme:light"]');
   await click('.settings-sheet [data-a="pref:timer"]');
   ok('settings: Show timer off hides the timer',await q(()=>!document.querySelector('#app .play-timer')&&__sg.progress().prefs.timer===false));
   await page.keyboard.press('Escape');
@@ -683,6 +710,16 @@ for(const [tag,w,h] of sizes){
   ok('settings: the hidden timer stays hidden after a reload',await q(()=>!document.querySelector('#app .play-timer')&&__sg.progress().prefs.timer===false));
   await click('header [data-a="settings"]');await click('.settings-sheet [data-a="pref:timer"]');await click('.settings-sheet [data-a="settings-close"]');
   ok('settings: the timer comes back',await q(()=>!!document.querySelector('#app .play-timer')));
+  // an open puzzle: the Play tab opens it paused, and its clock waits for Resume
+  const tp=await q(()=>({paused:game.paused,cover:!!document.querySelector('#app .play-paused')?.checkVisibility(),t:game.elapsed,chip:!!document.querySelector('#app .play-level:enabled')}));
+  await page.waitForTimeout(1300);
+  ok('play tab, a puzzle open: it opens paused, the clock waits, and the difficulty chip still offers a new puzzle',tp.paused&&tp.cover&&tp.chip&&await q(t=>game.paused&&game.elapsed===t,tp.t),JSON.stringify(tp));
+  await click('#app .play-paused [data-a="play-resume"].button');
+  await page.waitForTimeout(1300);
+  ok('play tab: Resume starts the clock',await q(t=>!game.paused&&game.elapsed>t,tp.t));
+  await click('header [data-a="home"]');await click('header [data-a="play"]');
+  ok('play tab: leaving and coming back pauses it again',await q(()=>game.paused&&!!document.querySelector('#app .play-paused')));
+  await click('#app .play-paused [data-a="play-resume"].button');
   // number pad: a 3x3 column right of the board on desktop (top-aligned, tools above the keys), a row below it on phones
   const padGeo=await q(()=>{const r=s=>document.querySelector('#app '+s).getBoundingClientRect();const b=r('.board-frame'),p=r('.pad'),t=r('.tools'),k=[...document.querySelectorAll('#app .pad button')].map(e=>e.getBoundingClientRect());
     return {right:p.left>=b.right&&p.top>=b.top&&p.bottom<=b.bottom,below:p.top>=b.bottom,topAligned:Math.abs(t.top-b.top)<=1&&t.bottom<=p.top,rows:new Set(k.map(e=>Math.round(e.top))).size,minKey:Math.min(...k.map(e=>Math.min(e.width,e.height))),
@@ -695,8 +732,8 @@ for(const [tag,w,h] of sizes){
     ok('play at 1280x800: everything fits without scrolling',await q(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth),await q(()=>document.documentElement.scrollHeight+'x'+document.documentElement.scrollWidth));
     await page.setViewportSize({width:w,height:h});
     // Notes, Erase, Undo and Redo: two by two, each wide enough for its icon and word with room to spare
-    const tl=await q(()=>[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect(),kids=[...e.children].map(c=>c.getBoundingClientRect());const l=Math.min(...kids.map(k=>k.left)),rr=Math.max(...kids.map(k=>k.right));return {w:Math.round(r.width),side:Math.round(Math.min(l-r.left,r.right-rr))}}));
-    ok('play on desktop: the tool buttons breathe (two by two, at least 14px either side of icon and word)',tl.length===4&&tl.every(t=>t.w>=90&&t.side>=14),JSON.stringify(tl));
+    const tl=await q(()=>[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect(),kids=[...e.children].map(c=>c.getBoundingClientRect()).filter(k=>k.width);const l=Math.min(...kids.map(k=>k.left)),rr=Math.max(...kids.map(k=>k.right));return {w:Math.round(r.width),side:Math.round(Math.min(l-r.left,r.right-rr))}}));
+    ok('play on desktop: the tool buttons breathe (two by two, at least 12px either side of icon or key and word)',tl.length===4&&tl.every(t=>t.w>=90&&t.side>=12),JSON.stringify(tl));
   }else{
     ok('play on phone: no sideways scrolling',await q(()=>document.documentElement.scrollWidth<=innerWidth));
     // the coach strip has a fixed place: nothing below the board moves, whatever the coach says
@@ -731,18 +768,20 @@ for(const [tag,w,h] of sizes){
   let stuck=false;
   for(let k=0;k<60;k++){
     await click('#app [data-a="hint"]:visible');
-    const msg=await q(()=>[...document.querySelectorAll('#app .play-coach .notice,#app .play-strip')].filter(e=>e.offsetParent).map(e=>e.innerText).join(' '));
+    const msg=await q(()=>[...document.querySelectorAll('#app .play-coach .play-coach-msg,#app .play-strip')].filter(e=>e.offsetParent).map(e=>e.innerText).join(' '));
     if(/stuck|can’t find|doesn’t add up|hidden a possibility/i.test(msg)){stuck=msg;break}
     if(await q(()=>!!game.data.finished))break;
   }
   ok('free play: coach hints run without getting stuck',!stuck,stuck);
+  if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card above the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
+    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().bottom<=b.getBoundingClientRect().top)}));
   if(tag==='phone')ok('play on phone: coach messages show in the strip above the pad',await q(()=>{const s=document.querySelector('#app .play-strip'),p=document.querySelector('#app .play-board .pad');return !!s&&s.offsetParent&&s.getBoundingClientRect().bottom<=p.getBoundingClientRect().top}));
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
   const lvSheet=await q(()=>({open:!!document.querySelector('.play-sheet[role="dialog"]'),text:document.querySelector('.play-sheet')?.innerText||''}));
   ok('new puzzle sheet: mode and the four difficulties with what each needs',lvSheet.open&&['With a coach','On my own','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs X-Wing, Swordfish, Skyscraper, Kite or Colouring','Expert','Needs XY-Wing or XYZ-Wing'].every(x=>lvSheet.text.includes(x)),lvSheet.text);
   await click('.play-sheet [data-a="play-pick:1"]');
-  ok('new puzzle sheet: picking another difficulty says the Easy puzzle is saved',await q(()=>/Start Medium puzzle/.test(document.querySelector('.play-sheet .play-primary')?.innerText)&&/Your Easy puzzle is saved\./.test(document.querySelector('.play-sheet').innerText)&&!/replaces/.test(document.querySelector('.play-sheet').innerText)));
+  ok('new puzzle sheet: picking another difficulty says Start Medium puzzle, with no small print',await q(()=>/Start Medium puzzle/.test(document.querySelector('.play-sheet .play-primary')?.innerText)&&!document.querySelector('.play-sheet .play-note')&&!/saved|replaces/.test(document.querySelector('.play-sheet').innerText)));
   ok('new puzzle sheet: Tab and Shift+Tab stay inside the sheet',await trap('.play-sheet'));
   // the timer stops while the sheet is open
   const t0=await q(()=>game.elapsed);await page.waitForTimeout(2300);
@@ -751,10 +790,15 @@ for(const [tag,w,h] of sizes){
   await click('.play-sheet [data-a="play-mode:free"]');await click('.play-sheet [data-a="play-close"]');
   ok('new puzzle sheet: a mode picked but not started leaves the open puzzle coached',await q(()=>game.mode==='coach'&&__sg.progress().play.mode==='coach'&&[...document.querySelectorAll('#app [data-a="hint"]')].some(e=>e.offsetParent)));
   await click('#app .play-level');
-  ok('new puzzle sheet: the open puzzle’s difficulty says starting replaces it',await q(()=>/This replaces your open Easy puzzle\./.test(document.querySelector('.play-sheet').innerText)&&!/is saved/.test(document.querySelector('.play-sheet').innerText)&&document.querySelector('.play-sheet [data-a="play-mode:coach"]').getAttribute('aria-checked')==='true'));
+  ok('new puzzle sheet: the open puzzle’s difficulty: the button says Replace my Easy puzzle',await q(()=>document.querySelector('.play-sheet .play-primary')?.innerText.trim()==='Replace my Easy puzzle'&&!document.querySelector('.play-sheet .play-note')&&document.querySelector('.play-sheet [data-a="play-mode:coach"]').getAttribute('aria-checked')==='true'));
   const easy0=await q(()=>game.key);
   await click('.play-sheet [data-a="play-start"]');
   ok('new puzzle: the next Easy puzzle, a new board',await q(k=>!document.querySelector('.play-sheet')&&game.key!==k&&game.L===0&&game.s===1&&game.data.b.every((n,i)=>n===game.given[i]),easy0));
+  // the coach's marks win over the selection: no row, column or box tint while they show
+  const quiet=await q(()=>{const i=cells.find(c=>!game.data.b[c]);clickCell(i);const before=document.querySelectorAll('#app .play-board .cell.peer').length;action('hint');action('hint');
+    const r={before,after:document.querySelectorAll('#app .play-board .cell.peer').length,ring:!!document.querySelector('#app .play-board [data-cell="'+i+'"].sel-ring'),marks:document.querySelectorAll('#app .play-board .cell.key,#app .play-board .scan-overlay rect').length+(game.marks.outline?.length||0)};
+    action('undo');game.hint=0;game.shown=null;game.message='';game.marks={};render();return r});
+  ok('hints: while the coach’s marks show, the selection’s row, column and box tints step aside',quiet.before>0&&quiet.after===0&&quiet.ring&&quiet.marks>0,JSON.stringify(quiet));
   // a wrong digit with Show mistakes on: red and a little shake, then the coach points it out
   const wrongCell=await q(()=>{const g=game,m=candidates(g.data.b);const i=cells.find(c=>!g.data.b[c]&&values(m[c]).length>1);return [i,values(m[i]).find(n=>n!==g.solution[i])]});
   await cell(wrongCell[0]);await pad(wrongCell[1]);
@@ -771,7 +815,8 @@ for(const [tag,w,h] of sizes){
     for(const th of ['light','dark']){document.documentElement.dataset.theme=th;const cs=getComputedStyle(k),a=lum(cs.color),b=lum(cs.backgroundColor);out[th]=+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2)}render();return out},full.d);
   ok('pad: a finished digit is at least 3:1 against its key in light and dark',ratio.light>=3&&ratio.dark>=3,JSON.stringify(ratio));
   // press and hold a digit: a note, without switching to Notes
-  ok('pad: the press and hold tip shows on the first puzzle'+(tag==='desktop'?' (phones only; desktop shows the keys)':' (in the strip)'),await q(t=>{game.selected=-1;game.message='';render();return t==='desktop'?!document.querySelector('#app .play-strip-tip')?.offsetParent&&!!document.querySelector('#app .play-tip-desk')?.offsetParent:!!document.querySelector('#app .play-strip-tip')?.offsetParent},tag));
+  ok('pad: the press and hold tip shows on the first puzzle'+(tag==='desktop'?' (phones only; desktop shows N and ⌫ on Notes and Erase, and no Keys line)':' (in the strip)'),await q(t=>{game.selected=-1;game.message='';render();const caps=['note-mode','erase'].map(a=>document.querySelector('#app [data-a="'+a+'"] .play-kbd')).map(k=>k?.offsetParent?k.textContent:'').join();
+    return !document.querySelector('#app .play-tip,#app .play-tip-desk')&&!/Keys:/.test(document.querySelector('#app .play-board').innerText)&&(t==='desktop'?!document.querySelector('#app .play-strip-tip')?.offsetParent&&caps==='N,⌫':!!document.querySelector('#app .play-strip-tip')?.offsetParent&&caps===',')},tag));
   const hold=await q(()=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).some(d=>!(g.data.notes[c]&bit(d))&&g.data.b.filter(x=>x===d).length<9));const d=values(candidates(g.data.b)[i]).find(d=>!(g.data.notes[i]&bit(d))&&g.data.b.filter(x=>x===d).length<9);return [i,d]});
   await cell(hold[0]);
   await page.locator('#app [data-a="pad:'+hold[1]+'"]').hover();await page.mouse.down();await page.waitForTimeout(600);await page.mouse.up();
@@ -786,7 +831,8 @@ for(const [tag,w,h] of sizes){
   await cell(last);await pad(await q(i=>game.solution[i],last));
   const fin=await q(()=>{const f=document.querySelector('#app .play-finish');return {shown:!!f&&f.checkVisibility(),text:f?.innerText||'',chips:[...document.querySelectorAll('#app .play-techs li')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),stats:document.querySelectorAll('#app .play-stat').length,
     want:playUses(game.given).map(([n,,c])=>n+' ×'+c),fixed:getComputedStyle(f).position}});
-  ok('finish card: Solved!, time, wrong digits and hints, and the techniques used as chips',fin.shown&&/Solved!/.test(fin.text)&&/time/.test(fin.text)&&/wrong digit/.test(fin.text)&&/hint/.test(fin.text)&&fin.stats===3&&fin.chips.length>0&&fin.chips.every(c=>/ ×\d+$/.test(c))&&JSON.stringify(fin.chips)===JSON.stringify(fin.want)&&/New Easy puzzle/.test(fin.text)&&/Change difficulty/.test(fin.text),JSON.stringify(fin));
+  ok('finish card: Solved!, time, wrong digits and hints, and the techniques used as chips',fin.shown&&/Solved!/.test(fin.text)&&/time/.test(fin.text)&&/wrong digit/.test(fin.text)&&/hint/.test(fin.text)&&fin.stats===3&&fin.chips.length>0&&fin.chips.every(c=>/ ×\d+$/.test(c))&&JSON.stringify(fin.chips)===JSON.stringify(fin.want)&&/New Easy puzzle/.test(fin.text),JSON.stringify(fin));
+  ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('#app .play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('#app .play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
   ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
   if(tag==='phone'){
@@ -795,17 +841,23 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="play-show-done"]');
   }
   // On my own: no hints anywhere, and the finish card shows only time and wrong digits
-  await click('#app .play-finish [data-a="play-sheet"]');
+  if(tag==='phone')await click('#app .play-finish-x');
+  await click('#app .play-level');
   await click('.play-sheet [data-a="play-mode:free"]');
   await click('.play-sheet [data-a="play-start"]');
   ok('on my own: no Hint button and no coach',await q(()=>![...document.querySelectorAll('#app [data-a="hint"]')].some(e=>e.offsetParent)&&!document.querySelector('#app .play-coach')));
   ok('on my own: the game keeps its mode',await q(()=>game.mode==='free'&&__sg.progress().sessions[game.key].mode==='free'));
+  if(tag==='desktop'){
+    const mid=await q(()=>{const b=document.querySelector('#app .play-board .board-frame').getBoundingClientRect(),p=document.querySelector('#app .play-board .pad').getBoundingClientRect(),bar=document.querySelector('#app .play-bar').getBoundingClientRect(),W=document.documentElement.clientWidth;
+      return {left:Math.round(b.left),right:Math.round(W-p.right),barLeft:Math.round(bar.left),barRight:Math.round(W-bar.right)}});
+    ok('on my own on desktop: the board and pad sit in the middle, the bar lined up with them',Math.abs(mid.left-mid.right)<=4&&Math.abs(mid.barLeft-mid.left)<=2&&Math.abs(mid.barRight-mid.right)<=2,JSON.stringify(mid));
+  }
   // picking With a coach in the sheet mid-game changes nothing until a new puzzle starts
   await click('#app .play-level');await click('.play-sheet [data-a="play-mode:coach"]');await click('.play-sheet [data-a="play-close"]');
   last=await solveAll();await cell(last);await pad(await q(i=>game.solution[i],last));
   ok('on my own: the finish card shows only the time and wrong digits (no hints, no techniques), and says on your own',await q(()=>{const f=document.querySelector('#app .play-finish');return !!f&&game.mode==='free'&&document.querySelectorAll('#app .play-stat').length===2&&!/hint/i.test(f.innerText)&&/on your own/.test(f.innerText)&&!document.querySelector('#app .play-techs')&&!/Techniques/i.test(f.innerText)}));
-  await click('#app .play-finish [data-a="play-sheet"]');await click('.play-sheet [data-a="play-close"]');
   if(tag==='phone')await click('#app .play-finish-x');
+  await click('#app .play-level');await click('.play-sheet [data-a="play-close"]');
   // every difficulty: a new puzzle is the next one not played yet, shuffled, and its solve needs that difficulty's hardest technique
   const LEVEL_OF={2:0,3:0,5:1,6:1,7:1,8:1,9:2,10:2,14:2,15:2,16:2,11:3,17:3};
   for(const L of [1,2,3,0]){
@@ -820,13 +872,14 @@ for(const [tag,w,h] of sizes){
   const hardKey=await q(()=>`play:2:${__sg.progress().play.cur[2]}`);
   await click('#app .play-level');await click('.play-sheet [data-a="play-pick:2"]');
   ok('new puzzle sheet: an unfinished Hard puzzle can be continued',await q(()=>/Continue Hard puzzle/.test(document.querySelector('.play-sheet .play-primary')?.innerText||'')&&!!document.querySelector('.play-sheet [data-a="play-start"]')));
-  ok('new puzzle sheet: starting a new Hard puzzle says it replaces the open one',await q(()=>{const t=document.querySelector('.play-sheet .play-note')?.innerText||'';return t==='This replaces your open Hard puzzle.'}));
+  ok('new puzzle sheet: the way to a new Hard puzzle says Replace my Hard puzzle',await q(()=>document.querySelector('.play-sheet [data-a="play-start"]')?.innerText.trim()==='Replace my Hard puzzle'&&!document.querySelector('.play-sheet .play-note')));
   await click('.play-sheet [data-a="play-go"]');
   ok('continue: the same Hard puzzle comes back',await q(k=>game.key===k,hardKey));
   await cell(await q(()=>cells.find(i=>!game.data.b[i])));await pad(await q(()=>game.solution[cells.find(i=>!game.data.b[i])]));
   const before=await q(()=>({key:game.key,b:game.data.b.join('')}));
   await page.reload();await click('header [data-a="play"]');
   ok('reload: the open puzzle and its digits are still there',await q(x=>game.key===x.key&&game.data.b.join('')===x.b&&game.L===2,before));
+  await click('#app .play-paused [data-a="play-resume"].button');
   // pause: tap the clock. The board is covered and its digits hidden, the pad and tools are off, the clock stops.
   const spot=()=>q(()=>{const r=s=>{const x=document.querySelector('#app '+s).getBoundingClientRect();return [Math.round(x.top+scrollY),Math.round(x.left),Math.round(x.width),Math.round(x.height)].join()};return {board:r('.board-frame'),pad:r('.play-board .pad'),tools:r('.play-tools'),bar:r('.play-bar')}});
   const run=await spot();
@@ -1116,11 +1169,31 @@ for(const [tag,w,h] of sizes){
     await page.goto(url);
     if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
     const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
-    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===18&&r.v===6,JSON.stringify(r));
+    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===18&&r.v===7,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');
     ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
   }
   noErrors('storage migration');
+
+  // ---------- Light by default, even on a dark device; old Match device saves become Light ----------
+  {
+    const dk=await browser.newContext({viewport:{width:w,height:h},colorScheme:'dark'}),dp=await dk.newPage();
+    // the first paint: what the page shows before any script has run
+    await dp.route('**/*.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:''}));
+    await dp.goto(url);
+    const first=await dp.evaluate(()=>({theme:document.documentElement.dataset.theme||'',bg:getComputedStyle(document.body).backgroundColor}));
+    await dp.unroute('**/*.js');
+    await dp.goto(url);
+    const fresh1=await dp.evaluate(()=>({theme:document.documentElement.dataset.theme,saved:__sg.progress().theme,bg:getComputedStyle(document.body).backgroundColor}));
+    ok('light default: on a dark device the first paint is light, and so is the app',first.theme!=='dark'&&first.bg===fresh1.bg&&fresh1.theme==='light'&&fresh1.saved==='light',JSON.stringify([first,fresh1]));
+    await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'auto',welcomed:true,lessons:{}}))});await dp.goto(url);
+    ok('light default: a v5 save on Match device opens light and is saved as light',await dp.evaluate(()=>document.documentElement.dataset.theme==='light'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='light'));
+    await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'dark',welcomed:true,lessons:{}}))});await dp.goto(url);
+    ok('light default: a saved Dark stays dark',await dp.evaluate(()=>document.documentElement.dataset.theme==='dark'));
+    await dp.evaluate(()=>{const p=__sg.progress();p.theme='auto';save()});await dp.goto(url);
+    ok('light default: Match device chosen now follows the device',await dp.evaluate(()=>__sg.progress().theme==='auto'&&document.documentElement.dataset.theme==='dark'));
+    await dk.close();
+  }
 
   // ---------- A laptop screen (1280x800): the lesson fits without scrolling ----------
   if(tag==='desktop'){

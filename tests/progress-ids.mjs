@@ -29,7 +29,7 @@ const byName=(S,p,name)=>p.lessons[S.T.findIndex(x=>x.name===name)];
 
 console.log('== ids');
 ok('every technique has a unique id',A.IDS.every(Boolean)&&new Set(A.IDS).size===A.IDS.length,A.IDS.join());
-ok('VERSION is 6',A.VERSION===6);
+ok('VERSION is 7',A.VERSION===7);
 
 console.log('== v3 save (real, from commit ebcc2ce)');
 const p=A.sanitize(v3);
@@ -87,10 +87,14 @@ ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lesson
 
 console.log('== settings and Play');
 const fresh=A.sanitize(null);
-ok('a fresh save matches the device (theme auto) with the default settings',fresh.theme==='auto'&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
+ok('a fresh save is light (v7) with the default settings',fresh.theme==='light'&&fresh.v===7&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
 ok('an old save with dark keeps dark',A.sanitize({v:4,theme:'dark',lessons:{}}).theme==='dark');
-ok('an old save with light (the old default) becomes match device',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='auto'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'auto'));
+ok('an old save with light keeps light',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='light'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'light'));
 ok('a save from the settings sheet keeps light',A.sanitize({v:4,theme:'light',prefs:{},lessons:{}}).theme==='light');
+ok('a v5 save on match device (the old default) becomes light',A.sanitize({v:5,theme:'auto',prefs:{},lessons:{}}).theme==='light');
+ok('a Play-side v6 save keeps match device and dark',A.sanitize({v:6,theme:'auto',lessons:{}}).theme==='auto'&&A.sanitize({v:6,theme:'dark',lessons:{}}).theme==='dark'&&A.sanitize({v:5,theme:'dark',lessons:{}}).theme==='dark');
+ok('a save with no theme, or a junk one, is light',A.sanitize({v:5,lessons:{}}).theme==='light'&&A.sanitize({v:6,theme:'pink',lessons:{}}).theme==='light');
+ok('match device round-trips through a save',A.sanitize(JSON.parse(JSON.stringify(A.toStored({...fresh,theme:'auto'})))).theme==='auto');
 const st2=A.sanitize({v:4,theme:'light',prefs:{timer:false,haptics:false,auto:true,match:'yes',junk:true},play:{level:3,mode:'free',n:[4,2,'x',-1],cur:[3,2,0,0],tip:true},lessons:{}});
 ok('settings are kept, junk ones fall back to the default',eq(st2.prefs,{timer:false,mistakes:true,haptics:false,auto:true,match:true,peers:true})&&!('junk' in st2.prefs));
 ok('Play keeps its difficulty, mode, puzzle counts and open puzzles; junk falls back',eq(st2.play,{level:3,mode:'free',n:[4,2,0,0],cur:[3,-1,-1,-1],tip:true}));
@@ -105,20 +109,43 @@ const bothElim=both.lessons[A.IDS.indexOf('elim')];
 ok('the lesson path migration runs: Learn done, warm-up from step 1, mastery round opens Practise',bothElim.learned&&bothElim.step===1&&bothElim.stage==='drill');
 ok('the settings migration runs: light kept (it came from Settings), timer off, Play kept',both.theme==='light'&&both.prefs.timer===false&&both.play.level===2&&both.play.cur[2]===1);
 ok('old games and mastery rounds dropped, the Practise round kept',eq(Object.keys(both.sessions),['drill:elim:drill']));
-// a v5 save from the live lesson page (no settings yet): light becomes match device, Keep sharp kept
+// a v5 save from the live lesson page (no settings yet): light kept, Keep sharp kept
 const live=A.sanitize({v:5,theme:'light',keep:{n:4,id:'xwing',sn:2,streak:3},lessons:{elim:{stage:'drill',step:2,learned:true,warm:true}}});
-ok('a v5 lesson-page save: light becomes match device, Keep sharp and the warm-up step kept',live.theme==='auto'&&eq(live.keep,{n:4,id:'xwing',sn:2,streak:3})&&live.lessons[A.IDS.indexOf('elim')].step===2&&eq(live.play,fresh.play));
+ok('a v5 lesson-page save: light kept, Keep sharp and the warm-up step kept',live.theme==='light'&&eq(live.keep,{n:4,id:'xwing',sn:2,streak:3})&&live.lessons[A.IDS.indexOf('elim')].step===2&&eq(live.play,fresh.play));
 ok('a merged save round-trips',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(both)))),both)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(live)))),live));
 
-console.log('== v6: the tap-and-Check line, Spot answers in the attempts');
+console.log('== Learn-side v6: the tap-and-Check line, Spot answers in the attempts');
 ok('a fresh save has shown the line on no boards yet',eq(fresh.how,{spot:0,keep:0,drill:0}));
 const old5=A.sanitize({v:5,keep:{n:7,id:'xwing',sn:2,streak:0},lessons:{xwing:{spot:{level:1,n:1}},pointing:{spot:{level:1,n:1},attempts:[{ok:true,time:1}]}}});
 ok('a v5 save counts boards already played toward it (capped at 3)',eq(old5.how,{spot:2,keep:3,drill:1}));
 ok('the v3 save migrates too (four attempts already)',eq(p.how,{spot:0,keep:0,drill:3}));
 const h6=A.sanitize({v:6,how:{spot:2,keep:'x',drill:99},lessons:{xwing:{spot:{level:1,n:4,logged:3}}}});
-ok('a v6 save keeps its counts; junk falls back, big ones cap at 3',eq(h6.how,{spot:2,keep:0,drill:3}));
+ok('a Learn-side v6 save keeps its counts; junk falls back, big ones cap at 3',eq(h6.how,{spot:2,keep:0,drill:3}));
 ok('the last board logged in the attempts is kept and round-trips',h6.lessons[A.IDS.indexOf('xwing')].spot.logged===3&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(h6)))),h6));
-ok('the old v3 fixture still loads and round-trips at v6',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(p)))),p)&&A.toStored(p).v===6);
+ok('the old v3 fixture still loads and round-trips at v7',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(p)))),p)&&A.toStored(p).v===7);
+
+console.log('== v7: both v6 migrations, whichever v6 a save came from');
+const xw=A.IDS.indexOf('xwing'),rt=q=>A.sanitize(JSON.parse(JSON.stringify(A.toStored(q))));
+// a Learn-side v6 save: match device was still the default, the tap-and-Check counts are there
+const learn6=A.sanitize({v:6,theme:'auto',how:{spot:1,keep:0,drill:2},keep:{n:5,id:'xwing',sn:3,streak:1},lessons:{xwing:{spot:{level:2,n:3,logged:3}}}});
+ok('a Learn-side v6 save on match device (the old default) becomes light',learn6.theme==='light');
+ok('a Learn-side v6 save keeps its counts and logged mark',eq(learn6.how,{spot:1,keep:0,drill:2})&&learn6.lessons[xw].spot.logged===3);
+ok('a Learn-side v6 save told only by a logged mark still becomes light',A.sanitize({v:6,theme:'auto',lessons:{xwing:{spot:{level:1,n:2,logged:1}}}}).theme==='light');
+ok('a Learn-side v6 save keeps light and dark',A.sanitize({v:6,theme:'dark',how:{spot:0,keep:0,drill:0},lessons:{}}).theme==='dark'&&A.sanitize({v:6,theme:'light',how:{},lessons:{}}).theme==='light');
+// a Play-side v6 save: light the default (its match device was chosen), no tap-and-Check counts yet
+const play6=A.sanitize({v:6,theme:'auto',keep:{n:2,id:'xwing',sn:1,streak:0},play:{level:1,mode:'free',n:[0,3,0,0],cur:[-1,2,-1,-1]},lessons:{xwing:{spot:{level:1,n:4}},pointing:{attempts:[{ok:true,time:1},{ok:false,time:2}]}}});
+ok('a Play-side v6 save keeps match device',play6.theme==='auto');
+ok('a Play-side v6 save counts boards already played toward the tap-and-Check line',eq(play6.how,{spot:3,keep:2,drill:2}));
+ok('a Play-side v6 save has no logged mark and keeps its Play state',!('logged' in play6.lessons[xw].spot)&&play6.play.level===1&&play6.play.mode==='free'&&play6.play.cur[1]===2);
+ok('a Play-side v6 save with dark keeps dark',A.sanitize({v:6,theme:'dark',lessons:{}}).theme==='dark');
+// v7: what the save says is what you get
+ok('a v7 save keeps match device, light and dark',['auto','light','dark'].every(t=>A.sanitize({v:7,theme:t,how:{spot:0,keep:0,drill:0},lessons:{}}).theme===t));
+ok('a v7 save with no counts (a backup code) counts boards already played; match device kept',(q=>q.theme==='auto'&&eq(q.how,{spot:1,keep:0,drill:0}))(A.sanitize({v:7,theme:'auto',lessons:{xwing:{spot:{level:1,n:1}}}})));
+// both migrations run once: loading the result again changes nothing
+const v5auto=A.sanitize({v:5,theme:'auto',keep:{n:1,id:'xwing',sn:0,streak:0},lessons:{xwing:{spot:{level:1,n:2}}}});
+ok('a v5 save on match device: light and counts, then stable',v5auto.theme==='light'&&eq(v5auto.how,{spot:2,keep:1,drill:0})&&eq(rt(v5auto),v5auto));
+ok('both migrations are idempotent for every kind of save',[p,learn6,play6,v5auto,h6,old5,live,both].every(q=>eq(rt(q),q)&&eq(rt(rt(q)),q)&&A.toStored(q).v===7));
+ok('a migrated save played on: counts and match device survive the reload',(()=>{const q=rt(play6);q.how.spot=3;q.how.keep=3;q.theme='auto';const r=rt(q);return r.theme==='auto'&&eq(r.how,{spot:3,keep:3,drill:2})})());
 
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});
