@@ -414,7 +414,7 @@ for(const [tag,w,h] of sizes){
       for(const kind of new Set(kinds)){
         if(kind==='explain'&&t===1&&!x.missing.length)continue;
         const task=newTask(kind,x,'drill');
-        if(kind==='spot'&&maxHint(task)!==1)out.push(t+'/'+pk+'#'+k+': spot offers more than "Where to look"');
+        if(kind==='spot'&&maxHint(task)!==(x.move&&spotTaps(t)?2:1))out.push(t+'/'+pk+'#'+k+': spot hints should be Where to look, plus the outlined area on a Find board');
         for(let h=1;h<=maxHint(task);h++){task.hint=h;if(!hintText(task).trim())out.push(t+'/'+pk+'#'+k+' '+kind+': hint '+h+' is blank')}
         if(kind==='spot'){task.hint=1;const look=GROUP_LOOK[t]&&x.move&&findInstances(x).length<2?GROUP_LOOK[t](x.move.key.length):LOOK[t];if(hintText(task)!==look)out.push(t+'/'+pk+'#'+k+': spot hint depends on more than the skill (and a group’s size)')}
         if(kind==='order'){task.hint=1;const lab=techLabel(x.move);if(lab&&hintText(task).toLowerCase().includes(lab.toLowerCase()))out.push(t+'/'+pk+'#'+k+': order hint names the answer')}
@@ -425,7 +425,7 @@ for(const [tag,w,h] of sizes){
       for(let h=1;h<=maxHint(task);h++){task.hint=h;if(!hintText(task).trim())out.push('apply notes: hint '+h+' is blank')}}
     return out;
   });
-  ok('hints: never blank, spot questions stop at "Where to look", order hints don’t name the technique',!hintIssues.length,hintIssues.slice(0,6).join('; '));
+  ok('hints: never blank, Find questions stop at the outlined area (yes-or-no at "Where to look"), order hints don’t name the technique',!hintIssues.length,hintIssues.slice(0,6).join('; '));
   ok('order questions start without a hint',await q(()=>{
     const saved=progress.lessons[12].attempts;progress.lessons[12].attempts=[];
     try{for(let i=0;i<2;i++){const task=makeDrillTask(12,'order',{used:new Set(),seed:5+i,i,retries:0,mode:'drill'});if(task.hint)return false}return true}
@@ -477,7 +477,9 @@ for(const [tag,w,h] of sizes){
     const key=await q(k=>{const x=position(7,pool(7,'drill')[k],'drill');session.task=buildDrillTask(7,'spot+','drill',k,'drill');render();return idleShapes(x)[0]},idleBoards[7]);
     ok('idle pattern Find: the question is a plain "Find the pointing pair/triple", with Check and no No',await q(()=>/^Find the pointing (pair|triple)$/.test(document.querySelector('#app .task-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!!document.querySelector('#app [data-a="check"]')));
     await click('#app [data-a="hint"]');
-    ok('idle pattern Find: the only hint is "Where to look"',await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')&&!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="reveal"]')));
+    ok('idle pattern Find: the first hint is "Where to look", then Another hint',await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')&&/Another hint/.test(document.querySelector('#app [data-a="hint"]')?.innerText||'')));
+    await click('#app [data-a="hint"]');
+    ok('idle pattern Find: the second hint outlines where to look, then Show me',await q(()=>__sg.task().hint===2&&/outlined/.test(document.querySelector('#app .hint-note')?.innerText||'')&&!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="reveal"]')));
     for(const i of key)await cell(i);await click('#app [data-a="check"]');
     const r=await q(()=>({fb:document.querySelector('#app .notice.try')?.innerText||'',st:__sg.task().state,tries:__sg.task().tries,bad:document.querySelectorAll('#app .cell.bad').length}));
     ok('idle pattern Find: tapping the look-alike says it erases nothing, and you can look again',/do make an? .*, but it doesn’t erase anything here\. Find one that does\./.test(r.fb)&&r.st==='open'&&r.tries===1&&r.bad>0,JSON.stringify(r));

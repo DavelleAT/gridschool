@@ -154,7 +154,7 @@ function spotHtml(){
  let resp;
  if(!done){
   const out=[btn(task.tries?'Check again':'Check','check'),
-   task.hint<maxHint(task)?btn('Hint','hint','secondary'):btn('Show me','reveal','secondary')];
+   task.hint<maxHint(task)?btn(task.hint?'Another hint':'Hint','hint','secondary'):btn('Show me','reveal','secondary')];
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions spot-actions">'+out.join('')+'</div></section>';
  }else{
   const note=R.up&&R.mixed?'<p class="spot-note">'+T[t].name+': up to level '+R.up+'</p>'
