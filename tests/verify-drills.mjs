@@ -9,6 +9,8 @@ const html=fs.readFileSync(htmlPath,'utf8');
 const catalog=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
 const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Colouring','XYZ-Wing'];
 
+// skills whose Apply puzzle is a full mixed solve
+const PATTERN=[7,8,5,6,9,14,15,16,10,11,17];
 const failures=[];
 const fail=(where,msg)=>failures.push(where+': '+msg);
 const read=s=>Array.from(s,Number);
@@ -41,7 +43,7 @@ for(let t=0;t<names.length;t++){
     if(grids.has(g))fail(where,'reuses the puzzle of '+grids.get(g));else grids.set(g,where);
     if(boardsSeen.has(p.b))fail(where,'same board as '+boardsSeen.get(p.b));else boardsSeen.set(p.b,where);
     const e=empties(b);
-    if(kind==='apply'){if(t!==1&&(e<10||e>20))fail(where,e+' empty squares (Apply needs 10-20)')}
+    if(kind==='apply'){if(PATTERN.includes(t)?e<35||e>55:t!==1&&(e<10||e>20))fail(where,e+' empty squares (Apply needs '+(PATTERN.includes(t)?'35-55':'10-20')+')')}
     else if(e<25)fail(where,'near-solved: only '+e+' empty squares');
     const m=t<=1?candidates(b):decodeNotes(b,p.d);
     if(m.some((x,i)=>!b[i]&&(x&~candidates(b)[i])))fail(where,'notes contain a digit that is already blocked');
@@ -57,11 +59,19 @@ for(let t=0;t<names.length;t++){
         if(!trace(b,-1,[2,3],m).done)fail(where,'cannot be finished with singles');
         if(trace(b,-1,[t===2?3:2],m).done)fail(where,'does not actually require '+names[t]);
       }
-      // Apply rule for patterns: singles alone get stuck, singles plus this technique finish the position.
-      if(t>=5&&t<=11||t>=14){
-        if(trace(b,-1,[2,3],m).done)fail(where,'singles alone solve it, so '+names[t]+' is not needed');
-        if(!trace(b,-1,[2,3,t],m).done)fail(where,'cannot be finished with singles plus '+names[t]);
-        if(!movesFor(b,m,t).length&&!trace(b,-1,[2,3],m).steps.length)fail(where,'no '+names[t]+' available');
+      // Apply rule for patterns: a real solve from plain notes. The skills up to this one finish it, it can't be
+      // done without this one, this one is used at least twice (different patterns), and above pointing /
+      // box-line at least one other non-single technique is used too.
+      if(PATTERN.includes(t)){
+        if(p.d.length)fail(where,'starts with edited notes (should be plain notes from the givens)');
+        const tools=toolsUpTo(t),tr=trace(b,-1,tools,m);
+        if(!tr.done)fail(where,'cannot be finished with the skills up to '+names[t]);
+        else{
+          if(trace(b,-1,tools.filter(x=>x!==t),m).done)fail(where,'can be finished without '+names[t]);
+          const uses=new Set(tr.steps.filter(x=>x.t===t).map(x=>JSON.stringify(x.key))).size;
+          if(uses<2)fail(where,names[t]+' is used '+uses+' time(s) (need 2+)');
+          if(![7,8].includes(t)&&!tr.steps.some(x=>![2,3,t].includes(x.t)))fail(where,'no other technique besides singles and '+names[t]);
+        }
       }
       if(t===12){const tr=trace(b,-1,logicOrder,m);if(!tr.done||!tr.steps.some(s=>![2,3].includes(s.t)))fail(where,'does not need anything beyond singles')}
       return;
