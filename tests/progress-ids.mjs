@@ -29,7 +29,7 @@ const byName=(S,p,name)=>p.lessons[S.T.findIndex(x=>x.name===name)];
 
 console.log('== ids');
 ok('every technique has a unique id',A.IDS.every(Boolean)&&new Set(A.IDS).size===A.IDS.length,A.IDS.join());
-ok('VERSION is 5',A.VERSION===5);
+ok('VERSION is 6',A.VERSION===6);
 
 console.log('== v3 save (real, from commit ebcc2ce)');
 const p=A.sanitize(v3);
@@ -109,6 +109,16 @@ ok('old games and mastery rounds dropped, the Practise round kept',eq(Object.key
 const live=A.sanitize({v:5,theme:'light',keep:{n:4,id:'xwing',sn:2,streak:3},lessons:{elim:{stage:'drill',step:2,learned:true,warm:true}}});
 ok('a v5 lesson-page save: light becomes match device, Keep sharp and the warm-up step kept',live.theme==='auto'&&eq(live.keep,{n:4,id:'xwing',sn:2,streak:3})&&live.lessons[A.IDS.indexOf('elim')].step===2&&eq(live.play,fresh.play));
 ok('a merged save round-trips',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(both)))),both)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(live)))),live));
+
+console.log('== v6: the tap-and-Check line, Spot answers in the attempts');
+ok('a fresh save has shown the line on no boards yet',eq(fresh.how,{spot:0,keep:0,drill:0}));
+const old5=A.sanitize({v:5,keep:{n:7,id:'xwing',sn:2,streak:0},lessons:{xwing:{spot:{level:1,n:1}},pointing:{spot:{level:1,n:1},attempts:[{ok:true,time:1}]}}});
+ok('a v5 save counts boards already played toward it (capped at 3)',eq(old5.how,{spot:2,keep:3,drill:1}));
+ok('the v3 save migrates too (four attempts already)',eq(p.how,{spot:0,keep:0,drill:3}));
+const h6=A.sanitize({v:6,how:{spot:2,keep:'x',drill:99},lessons:{xwing:{spot:{level:1,n:4,logged:3}}}});
+ok('a v6 save keeps its counts; junk falls back, big ones cap at 3',eq(h6.how,{spot:2,keep:0,drill:3}));
+ok('the last board logged in the attempts is kept and round-trips',h6.lessons[A.IDS.indexOf('xwing')].spot.logged===3&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(h6)))),h6));
+ok('the old v3 fixture still loads and round-trips at v6',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(p)))),p)&&A.toStored(p).v===6);
 
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});
