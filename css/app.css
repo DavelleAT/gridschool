@@ -808,7 +808,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-tools .play-tool:disabled{box-shadow:none;opacity:.45}
 .play-tools .toggle.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .play-tools .play-hint-tool{background:var(--c2);color:#2a2140}
-@media(hover:none){.play-tools .button.secondary:hover{background:var(--paper)}}
+@media(hover:none){.play-tools .button.secondary:hover{background:var(--paper)}.play-tools .button:hover:not(:active){transform:none;box-shadow:3px 3px 0 var(--ink)}}
 .play-tip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.35;text-align:center}
 .play-tip kbd{font:inherit;font-weight:800;color:var(--ink);padding:0 5px;border:1.5px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:5px;background:var(--paper)}
 .play-tip-desk{display:none}
@@ -824,7 +824,8 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 @media(prefers-reduced-motion:reduce){.play-board .cell.play-shake{animation:none}}
 .play-coach{margin:0}
 .play-coach .actions{margin-top:4px}
-.play-said{margin:0}
+.play-said{margin:0;padding:16px 20px}
+.play-said .notice{margin:0;padding:0;border:0;background:none}
 /* sheets: bottom sheets on phones; on desktop the New puzzle sheet is a dialog and Settings a popover */
 .play-scrim,.settings-scrim{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--ink) 30%,transparent);animation:play-fade .2s}
 [data-theme=dark] :is(.play-scrim,.settings-scrim){background:rgba(0,0,0,.55)}
@@ -905,7 +906,8 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .play-board .pad button{min-height:52px;padding:0;font-size:22px}
  .play-board>.board-frame{margin-bottom:14px}
  .play-board>.legend{margin:-4px 0 12px}
- .studio.play-studio{gap:0}
+ .studio.play-studio{display:block}
+ .play-bar,.play-board{width:min(100%,525px);margin-inline:auto}
 }
 @media(max-width:620px){.main:has(.play-bar){padding-top:14px}.play-bar{margin-bottom:12px}}
 @media(min-width:900px){
