@@ -1,13 +1,14 @@
-// Spot practice: a stream of boards for one skill (Extra practice) or for every finished skill (Keep sharp).
+// Spot practice: a stream of boards for one skill (Spot practice) or for every finished skill (Keep sharp).
 'use strict';
 /* ============================================================
    Spot practice: an endless stream of boards for one skill (the stream lives in the engine: spotBoard).
    Each board asks "Is there one?": tap its squares and Check, or tap No. Three right in a row, first time
-   and with no hint, moves you up a level. A wrong answer, Skip or "Show me" starts the streak again; the
-   level never goes down. Saved per skill in progress.lessons[t].spot; it doesn't count toward mastery.
+   and with no hint, moves you up a level. A wrong answer or "Show me" starts the streak again; the level never
+   goes down. Saved per skill in progress.lessons[t].spot; it doesn't count toward mastery, but each board's
+   first answer goes into the skill's attempts, which say when it's due (progress.js: isDue).
    Keep sharp deals boards from every finished skill with Spot practice, each at that skill's level, and moves
-   on through that skill's own stream, so per-skill levels and streaks go on as usual. It shows one shared
-   streak, and keeps its own place in progress.keep.
+   on through that skill's own stream, so per-skill levels and streaks go on as usual. Due skills come up three
+   times as often. It shows one shared streak, keeps its own place in progress.keep, and never ends.
    ============================================================ */
 const SPOT_UP=3;
 let spotRun=null;
@@ -23,7 +24,7 @@ const spotUpText=(t,lv)=>lv===3?'Next boards are from earlier in the game, with 
  :'Next boards are from mid-game, with more notes.';
 // What a skill's pattern is called in a question, and how many squares to tap.
 const spotWhat=t=>t===16?'a Simple Colouring chain':spotName[t];
-const spotTap=t=>t===2||t===3?'tap its square':[9,14,15].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':'tap its squares';
+const spotTap=t=>t===2||t===3?'tap its square':t===13?'tap its two squares':[9,14,15].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':'tap its squares';
 const spotTheName=t=>t===16?'the Simple Colouring chain':spotName[t].replace(/^an? /,'the ');
 // "Where to look" on a level-1 board that shows one digit's notes: name the digit instead of "pick a digit".
 const LOOK_ONE={3:d=>'Pick a box (or row, or column) and count its '+d+' notes. If there is just one, that is your hidden single.',
@@ -39,21 +40,23 @@ const keepOf=()=>progress.keep??=freshKeep();
 const keepSkills=()=>ORDER.filter(t=>hasSpot(t)&&lessonFinished(t));
 // Keep sharp opens once there's a mix: two or more finished skills.
 const keepOpen=()=>keepSkills().length>=2;
-// The skill for Keep sharp board number n: a seeded pick from the list, never the same skill twice in a row.
+// The skill for Keep sharp board number n: a seeded pick from the list (so a reload deals the same), where a due
+// skill counts three times, never the same skill twice in a row.
 function keepDeal(n,prev){
- const ks=keepSkills();if(!ks.length)return -1;
- let k=hash('keep'+n)%ks.length;
- if(ks.length>1&&ks[k]===prev)k=(k+1)%ks.length;
+ const all=keepSkills();if(!all.length)return -1;
+ const ks=all.length>1?all.filter(t=>t!==prev):all,w=ks.map(t=>isDue(t)?3:1);
+ let r=hash('keep'+n)%w.reduce((a,b)=>a+b,0),k=0;
+ while(r>=w[k])r-=w[k++];
  return ks[k];
 }
 function startKeep(){
  const K=keepOf(),ks=keepSkills(),t=tIndex(K.id);
- // the board on screen stays until Next, unless its skill's stream moved on (Extra practice in between)
+ // the board on screen stays until Next, unless its skill’s stream moved on (Spot practice in between)
  if(!(t>=0&&ks.includes(t)&&K.sn===spotOf(t).n)){const nt=keepDeal(K.n,t);if(nt<0){spotRun=null;return}K.id=IDS[nt];K.sn=spotOf(nt).n;delete K.ans;save()}
  startSpot(tIndex(K.id),true);
 }
-// Extra practice and Keep sharp share a skill's stream. A board last shown by the other one is skipped, so Keep
-// sharp doesn't open on the board you just saw in Extra practice (or the other way round).
+// Spot practice and Keep sharp share a skill's stream. A board last shown by the other one is skipped, so Keep
+// sharp doesn't open on the board you just saw in Spot practice (or the other way round).
 function spotFresh(t,mixed){
  const S=spotOf(t),by=mixed?'keep':'spot',sn=S.seen;
  if(sn&&sn.n===S.n&&sn.by!==by){S.prev=spotBoard(catalog,t,sn.lv,S.n,S.prev).src;S.n++;delete S.ans}
@@ -68,7 +71,8 @@ function startSpot(t,mixed=false){
  const m=B.only&&t!==3?B.m.map(v=>v&bit(B.only)):B.m;
  const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,m)},B.none?'none':'drill');
  const task=newTask('spot',x,'spot');task.t=t;task.only=B.only;
- spotRun={t,board:B,task,lv,up:0,broke:false,mixed};
+ // the first few boards in each place say how to answer
+ spotRun={t,board:B,task,lv,up:0,broke:false,mixed,how:progress.how[mixed?'keep':'spot']<HOW_BOARDS};
  S.seen={n:S.n,by:mixed?'keep':'spot',lv};
  if(A){
   task.yes=A.yes;task.sel=new Set(A.sel);
@@ -78,15 +82,22 @@ function startSpot(t,mixed=false){
  }
 }
 function spotNext(){
- const R=spotRun,S=spotOf(R.t);S.prev=R.board.src;S.n++;
+ const R=spotRun,S=spotOf(R.t),H=R.mixed?'keep':'spot';S.prev=R.board.src;S.n++;
+ if(R.how)progress.how[H]=Math.min(HOW_BOARDS,progress.how[H]+1);
  if(R.mixed){const K=keepOf();K.n++;delete K.ans;const nt=keepDeal(K.n,R.t);K.id=IDS[nt<0?R.t:nt];K.sn=spotOf(tIndex(K.id)).n;startSpot(tIndex(K.id),true)}
  else{delete S.ans;startSpot(R.t)}
  save();
 }
 // Score a finished (or wrong) try: only right first time with no hint counts; a miss starts the streak again.
-// A finished board is saved as answered (S.ans) until Next.
+// A finished board is saved as answered (S.ans) until Next. The board's first answer goes into the skill's attempts
+// (right means right first time, no hint), so Keep sharp knows when the skill is due.
 function spotScore(task,ok){
  const R=spotRun,S=spotOf(R.t),K=R.mixed?keepOf():null;
+ if(S.logged!==S.n){
+  S.logged=S.n;
+  const A=progress.lessons[R.t].attempts;A.push({ok:!!ok&&task.state==='right'&&!task.hint&&!task.tries&&S.spent!==S.n,time:Date.now()});
+  if(A.length>60)A.shift();
+ }
  if(!ok){if(K?K.streak:S.streak)R.broke=true;S.streak=0;if(K)K.streak=0;S.spent=S.n}
  else if(task.state==='right'){
   task.counted=!task.hint&&!task.tries&&S.spent!==S.n;
@@ -124,7 +135,8 @@ function spotCheck(task){
 function spotDots(on,fresh=-1){return '<div class="spot-dots" aria-hidden="true">'+Array.from({length:SPOT_UP},(_,k)=>'<span class="spot-dot'+(k<on?' spot-dot-on':'')+(k===fresh?' spot-dot-new':'')+'"></span>').join('')+'</div>'}
 function spotStreakHtml(){
  const R=spotRun,S=spotOf(R.t),task=R.task;
- if(R.mixed){const n=keepOf().streak;return '<div class="spot-streak keep-streak"><b class="keep-count'+(task.counted?' keep-count-new':'')+'">'+n+'</b><p>'+(n===1?'right in a row':'in a row')+'</p></div>'}
+ // Keep sharp: a sticker on the card's corner, once there's a streak (it takes no room, so nothing moves when it shows)
+ if(R.mixed){const n=keepOf().streak;return n?'<div class="keep-streak'+(task.counted?' keep-streak-new':'')+'" role="status"><b>'+n+'</b> in a row</div>':''}
  let on=Math.min(S.streak,SPOT_UP),fresh=task.counted?on-1:-1,text;
  if(R.up){on=SPOT_UP;fresh=SPOT_UP-1;text=SPOT_UP+' in a row!'}
  else if(S.level>=3)text=!S.streak?'Top level. Keep spotting.':S.streak===1?'Top level. 1 right so far.':'Top level. '+S.streak+' right in a row.';
@@ -141,13 +153,14 @@ function spotHtml(){
  if(done&&mv){mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.ghost=mv.put}
  if(task.state==='shown')v.missLabel='The answer';
  const q=t===2||t===3?'Is there '+spotWhat(t)+'?':'Is there '+spotWhat(t)+' that erases a note?';
- const only=B.only?'Only the '+B.only+' notes are showing. ':'';
+ const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?'If there is, '+spotTap(t)+' and Check. If not, tap No.':'';
  // the prompt stays after you answer, so the card (and the board under it on a phone) doesn't move
- const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Level '+lv+' · '+spotLevelName(t,lv))+'</div><h2 class="task-title">'+q+'</h2><p class="prompt">'+only+'If there is, '+spotTap(t)+' and Check. If not, tap No.</p>'+spotStreakHtml()+'</section>';
+ const line=only||how?'<p class="prompt">'+[only,how].filter(Boolean).join(' ')+'</p>':'';
+ const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Level '+lv+' · '+spotLevelName(t,lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
  let resp;
  if(!done){
   const out=[btn(task.tries?'Check again':'Check','check'),btn('No','spot-no','secondary'),
-   task.hint<maxHint(task)?btn('Hint','hint','secondary'):btn('Show me','reveal','secondary'),btn('Skip this board','spot-skip','ghost')];
+   task.hint<maxHint(task)?btn('Hint','hint','secondary'):btn('Show me','reveal','secondary')];
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions spot-actions">'+out.join('')+'</div></section>';
  }else{
   const note=R.up&&R.mixed?'<p class="spot-note">'+T[t].name+': up to level '+R.up+'</p>'
@@ -168,13 +181,7 @@ function spotAction(id){
  if(id==='spot-stay'&&R.up&&!R.mixed){S.level=R.up-1;R.up=0;if(A)A.up=0;save();return true}
  if(task.state!=='open')return false;
  if(id==='hint'){S.spent=S.n;save();return false}
- if(id==='spot-skip'){if(S.streak)S.streak=0;if(R.mixed)keepOf().streak=0;S.spent=S.n;spotNext();return true}
  if(id==='spot-no'){task.yes=0;task.sel.clear();task.fb=null;spotCheck(task);return true}
  if(id==='reveal'){revealTask(task);spotScore(task,false);return true}
  return false;
-}
-function reviewHtml(){
- if(session&&page==='review')return '<div class="lesson-top"><div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+(session.mode==='review'?'var(--c4)':lvColor(session.t))+'"><span>'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</span></h1></div>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
- const due=dueCount();
- return '<h1 class="page-title skill-title" style="--lv:var(--c4)"><span>Review</span></h1><div class="dash-top"><section class="panel dash-card"><div class="eyebrow">Mixed review</div><h2>'+(due?due+' '+plural(due,'drill')+' due':'Nothing due today')+'</h2><p>'+(due?'A mix of the skills that need another look.':'Mix questions from every skill to keep them fresh.')+'</p>'+btn(due?'Start review':'Start a mixed set',due?'review-due':'review-mix')+'</section></div><section class="section"><div class="section-head"><h2>Practice one skill</h2></div><div class="tech-grid review-grid">'+T.map((x,k)=>{const a=accuracy(k,10);return '<button class="tech-tile" data-a="weak:'+k+'"><strong>'+x.name+'</strong><span>'+status(k)+(a===null?'':' · '+a+'% recent')+'</span></button>'}).join('')+'</div></section>';
 }

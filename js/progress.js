@@ -1,10 +1,10 @@
-// Progress: versioned storage, migration of old saves, practice days and review timing.
+// Progress: versioned storage, migration of old saves, practice days and when a skill is due in Keep sharp.
 'use strict';
 /* ============================================================
    Progress, versioned storage, safe migration
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
-const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=5;
+const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=6;
 // Lessons are saved by technique id (v4+), so adding a technique anywhere in T leaves everyone's progress in place.
 // Saves before v4 listed lessons by position, in this order. Never edit this list: it is how old saves are read.
 const V3_ORDER=['scan','notes','nakedsingle','hiddensingle','elim','nakedsubset','hiddensubset','pointing','boxline','xwing','swordfish','xywing','together'];
@@ -19,8 +19,11 @@ const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
 // press-and-hold tip has done its job.
 const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true});
 const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
+// How many boards showed the "If there is, tap its squares and Check. If not, tap No." line, per place (Spot
+// practice, Keep sharp, Practise rounds): it shows on the first HOW_BOARDS only.
+const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
 // theme: 'auto' follows the device (light or dark), or 'light' / 'dark'
-const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep()});
+const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow()});
 function sanitizePlay(q){
  const p=freshPlay();if(!q||typeof q!=='object')return p;
  if([0,1,2,3].includes(q.level))p.level=q.level;
@@ -71,8 +74,10 @@ function sanitize(raw){
   for(const k of ['learned','drilled','warm'])if(s[k])L[k]=true;
   // Spot practice: level (1-3), best level reached, streak, and where the board stream is
   if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
-   // the last board shown, and where (Extra practice or Keep sharp), so the other one doesn't show it again
+   // the last board shown, and where (Spot practice or Keep sharp), so the other one doesn't show it again
    const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv))L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv};
+   // the last board whose first answer went into attempts (v6+), so a board is only counted once
+   if(Number.isInteger(q.logged))L.spot.logged=q.logged;
    // the board on screen, if it was answered before a reload (shown answered again, not answered twice)
    const a=spotAnswer(q.ans,L.spot.n);if(a)L.spot.ans=a}
   if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
@@ -100,6 +105,14 @@ function sanitize(raw){
   p.keep={n:nat(K.n),id:IDS.includes(K.id)?K.id:'',sn:Number.isInteger(K.sn)?K.sn:-1,streak:Math.min(nat(K.streak),9999)};
   const a=p.keep.id&&K.ans?.id===p.keep.id?spotAnswer(K.ans,p.keep.sn):null;
   if(a)p.keep.ans={id:K.ans.id,...a};
+ }
+ // the tap-and-Check line: saves before v6 (and backup codes) don't count it, so boards already played count toward it
+ const H=raw.how,cap=v=>Number.isInteger(v)&&v>=0?Math.min(v,HOW_BOARDS):0;
+ if(H&&typeof H==='object'&&!Array.isArray(H))for(const k in p.how)p.how[k]=cap(H[k]);
+ else{
+  p.how.spot=cap(p.lessons.reduce((a,L)=>a+(L.spot?.n||0),0));
+  p.how.keep=cap(p.keep.n);
+  p.how.drill=cap(p.lessons.reduce((a,L)=>a+L.attempts.length,0));
  }
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
@@ -129,6 +142,6 @@ function isDue(t){
  if(!last)return false;
  return Date.now()-last.time>=reviewInterval(t)*86400000||!last.ok||a.slice(-4).filter(x=>!x.ok).length>=2;
 }
-const dueTechs=()=>T.map((_,k)=>k).filter(isDue);
-const REVIEW_LEN=8;
+// Due skills come up three times as often in Keep sharp. Its answers (and Spot practice's) feed the attempts.
+const dueTechs=()=>keepSkills().filter(isDue);
 const dueCount=()=>dueTechs().length;

@@ -127,21 +127,19 @@ function footHtml(){
 }
 
 function render(){
- if(page==='review'&&!session)page='home';
  document.documentElement.dataset.theme=themeNow();
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
  let html='';
  if(page==='home')html=homeHtml();
  if(page==='lesson')html=lessonHtml();
- if(page==='review')html=reviewHtml();
  if(page==='play')html=playHtml();
  if(page==='welcome')html=welcomeHtml();
  if(page==='backup')html=backupHtml();
  if(page==='keep')html=keepHtml();
  morph(appEl,html);
  renderSettings();playAfterRender();
- const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':page==='review'&&session?(session.mode==='review'?'var(--c4)':lvColor(session.t)):'';
+ const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
  if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
@@ -167,7 +165,6 @@ function bringTaskIntoView(){
 function currentTask(){
  if(page==='lesson'){const st=progress.lessons[lesson].stage;if(st==='drill')return !warmDone(lesson)&&learn?.task?learn.task:shownTask(session);if(st==='apply')return solve?.multi??null;if(st==='spot')return spotRun?.task??null}
  if(page==='keep')return spotRun?.task??null;
- if(page==='review')return shownTask(session);
  return null;
 }
 function enterStage(s){
@@ -186,7 +183,11 @@ function enterStage(s){
  }
  save();
 }
-function openLesson(k){lesson=k;page='lesson';progress.last={t:k};progress.lessons[k].seen=true;session=null;enterStage(progress.lessons[k].stage)}
+// A lesson opens where you left it; a mastered skill opens on its Spot practice (the path opens everything else).
+function openLesson(k,st){
+ const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k};L.seen=true;session=null;
+ enterStage(st??(L.mastered&&hasSpot(k)?'spot':L.stage));
+}
 function openKeep(){page='keep';session=null;startKeep();save()}
 function readyToCheck(task){
  const k=task.kind;
@@ -196,21 +197,27 @@ function readyToCheck(task){
  if(k==='notes')return task.notes.size>0;
  if(k==='notesMulti')return task.cells.some(i=>task.notesBy[i].size);
  if(k==='explain')return task.choice!==null;
- if(k==='spot')return task.yes!==null;
+ if(k==='spot')return spotTaps(task.x.t)?task.yes===0||task.sel.size>0:task.yes!==null;
  if(k==='order')return task.pick!==null;
  return true;
 }
 function check(task){
  if(task.state!=='open'||viewing(task))return;
  if(task.mode==='spot'){spotCheck(task);return}
- if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':['explain','spot','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
+ if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?'Tap its squares first, or tap No.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
  task.issue='';
- const ok=checkTask(task);
+ // "Is there one?" answered with squares on a board that has one: checked like a find question, so a wrong square
+ // gets its reason and another try (as in Spot practice). Saying No, or tapping squares when there's none, is final.
+ const tapped=task.kind==='spot'&&spotTaps(task.x.t)&&task.yes!==0;
+ if(tapped)task.yes=1;
+ const retry=tapped&&task.x.kind!=='none'&&!!task.x.move;
+ let ok;
+ if(retry){const f={...task,kind:'find'};ok=checkTask(f);task.fb=f.fb}else ok=checkTask(task);
  if(task.mode==='learn'||task.mode==='apply'){
   if(ok){task.state='right';if(task.mode==='apply')markApplied(task.x.t,task.x.p);else markPractice()}else task.tries++;
   return;
  }
- const yesNo=task.kind==='spot';
+ const yesNo=task.kind==='spot'&&!retry;
  if(!task.counted){
   task.counted=true;
   progress.lessons[task.t].attempts.push({ok,time:Date.now()});
@@ -251,16 +258,10 @@ function action(code){
  if(id==='drill-view'&&session?.hist?.length){session.view=0;render();bringTaskIntoView();return}
  if(id==='fold'&&GROUPS[num]){const g=GROUPS[num][0];progress.folded=progress.folded.includes(g)?progress.folded.filter(x=>x!==g):[...progress.folded,g];save();return render()}
  if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
- if(id==='review'){page='home';session=null;return render()}
  if(id==='play'){page='play';session=null;startGame();return render()}
  if(id==='lesson'){openLesson(num);return render()}
  if(id==='keep'){openKeep();return render()}
- if(id==='stage'){if(page!=='lesson')openLesson(session?.t??lesson);session=null;enterStage(param);return render()}
- if(id==='review-due'||id==='review-mix'){
-  page='review';const due=dueTechs(),seen=T.map((_,k)=>k).filter(k=>progress.lessons[k].attempts.length);
-  startSession(0,'review',id==='review-due'&&due.length?due:seen.length?seen:null);window.scrollTo(0,0);return render();
- }
- if(id==='weak'){page='review';startSession(num,'drill');window.scrollTo(0,0);return render()}
+ if(id==='stage'){if(page!=='lesson')openLesson(lesson,param);else{session=null;enterStage(param)}return render()}
  if((id==='learn-next'||id==='learn-back')&&learn){
   const L=progress.lessons[lesson];L.step=Math.max(1,Math.min(learn.steps.length-1,L.step+(id==='learn-next'?1:-1)));
   buildLearnTask();save();render();bringTaskIntoView();return;
@@ -274,12 +275,14 @@ function action(code){
   if(id==='solve-hint'){solveHint();render();showFeedback();return}
   if(id==='apply-reset'){startApply(lesson,true);return render()}
  }
- if(spotAction(id)){render();if(id==='spot-next'||id==='spot-skip')bringTaskIntoView();else showFeedback();return}
+ if(spotAction(id)){render();if(id==='spot-next')bringTaskIntoView();else showFeedback();return}
  const task=currentTask();
  if(task){
   if(viewing(task))return;
   if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();render();showFeedback();return}
   if(id==='check'){check(task);render();showFeedback();return}
+  // a Practise round's "Is there one?": No (or Yes, for a plain yes-or-no question) answers straight away
+  if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&task.state==='open'){task.yes=id==='spot-yes'?1:0;if(!task.yes)task.sel.clear();task.fb=null;check(task);render();showFeedback();return}
   if(id==='hint'){
    task.hint++;task.fb=null;
    if(task.hint>maxHint(task))revealTask(task);
@@ -291,7 +294,6 @@ function action(code){
   if(task.state!=='open')return;
   task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;
   if(id==='choice')task.choice=num;
-  if(id==='yes'){task.yes=num;if(num===0)task.sel.clear()}
   if(id==='pick')task.pick=num;
   if(id==='pad'){
    if(task.kind==='place'&&task.cell>=0)task.digit=num;

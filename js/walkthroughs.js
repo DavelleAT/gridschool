@@ -346,7 +346,7 @@ function tutDuration(t,fr,k){
  if(t>=9&&t<=11||t>=14)ms*=1.15;
  return Math.min(16000,Math.round(ms));
 }
-// Reaching the last step finishes Learn: its step on the lesson path gets a tick.
+// Reaching the last step finishes Watch: its step on the lesson path gets a tick.
 function tutSeen(){if(tut&&tut.k===tut.frames.length-1){const L=progress.lessons[tut.t];if(!L.learned){L.learned=true;save()}}}
 function tutTick(){
  clearTimeout(tutTimer);

@@ -1,4 +1,4 @@
-// Tasks (one question on one board), checking answers, hints, sessions (warm-up, Practise rounds, Review) and the Apply coach.
+// Tasks (one question on one board), checking answers, hints, sessions (warm-up, Practise rounds) and the Apply coach.
 'use strict';
 /* ============================================================
    Tasks: one interactive question on one board.
@@ -40,19 +40,23 @@ function pickPosition(t,k,used,seed){
 
 /* ---------------- prompts ---------------- */
 const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Colouring move',2:'a naked single',3:'a hidden single',5:'a naked pair, triple or quad',6:'a hidden pair, triple or quad',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing',17:'an XYZ-Wing'};
+// "Is there one?" questions you answer by tapping its squares and Check (or No), as in Spot practice. The rest
+// (do the notes need fixing, does the new digit leave notes to erase, do you need more than singles) are a plain Yes or No.
+const spotTaps=t=>![1,4,12].includes(t);
 function promptFor(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,learn=mode==='learn';
  const n=f?.digit,k=x.move?.key.length;
  if(kind==='explain')return {title:task.opts.q,text:''};
  if(kind==='spot'){
-  if(t===0)return {title:'Spot it',text:'Can '+x.digit+' go in only one square of '+unitName(x.unit)+'? If yes, tap that square.'};
+  const how='If there is, '+spotTap(t)+' and Check. If not, tap No.';
+  if(t===0)return {title:'Spot it',text:'Can '+x.digit+' go in only one square of '+unitName(x.unit)+'?',how:'If it can, tap that square and Check. If not, tap No.'};
   if(t===1)return {title:'Spot it',text:'Do the gold square’s notes need fixing?'};
-  if(t===2)return {title:'Spot it',text:'Is there a naked single on this board? If yes, tap its square.'};
-  if(t===3)return {title:'Spot it',text:'Is there a hidden single on this board? If yes, tap its square.'};
+  if(t===2)return {title:'Spot it',text:'Is there a naked single on this board?',how};
+  if(t===3)return {title:'Spot it',text:'Is there a hidden single on this board?',how};
   if(t===4)return {title:'Spot it',text:'Does the new '+x.digit+' (gold) leave any notes to erase?'};
   if(t===12)return {title:'Spot it',text:'Do you need anything beyond singles to make progress here?'};
-  if(t===13)return {title:'Spot it',text:'Is there a strong link for '+x.digit+' in '+unitName(x.unit)+'?'};
-  return {title:'Spot it',text:'Is there '+(t===16?'a Simple Colouring chain':spotName[t])+' that lets you erase a note? If yes, tap its squares.'};
+  if(t===13)return {title:'Spot it',text:'Is there a strong link for '+x.digit+' in '+unitName(x.unit)+'?',how};
+  return {title:'Spot it',text:'Is there '+spotWhat(t)+' that erases a note?',how};
  }
  if(kind==='order')return {title:'What’s next?',text:learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'};
  if(kind==='notes')return {title:'Write the notes',text:learn&&e===0?'Tap every digit the gold square could still be. Its row, column and box are shaded to help.':'Tap every digit the gold square could still be.'};
@@ -184,7 +188,7 @@ function boardView(task){
  }
  // clickable cells
  if(state!=='open')v.clickable=new Set();
- else if(kind==='find'||kind==='spot'&&!(t===1||t===4||t===12||t===13))v.clickable=new Set(cells.filter(i=>!x.b[i]||t===4));
+ else if(kind==='find'||kind==='spot'&&spotTaps(t))v.clickable=new Set(cells.filter(i=>!x.b[i]||t===4));
  else if(kind==='cut')v.clickable=new Set(cells.filter(i=>!v.b[i]&&v.m[i]));
  else if(kind==='place'&&!(learn&&t!==12))v.clickable=new Set(cells.filter(i=>!x.b[i]));
  else if(kind==='notesMulti')v.clickable=new Set(task.cells);
@@ -358,7 +362,7 @@ function checkTask(task){
  if(kind==='spot'){
   const has=x.kind!=='none'&&!!mv;
   const said=task.yes===1;
-  const needCells=has&&![1,4,12,13].includes(t);
+  const needCells=has&&spotTaps(t);
   if(said!==has){
    ok=false;
    const idle=!has&&said&&task.sel.size?idleShapes(x).find(k=>sameSet(task.sel,k)):null;
@@ -459,7 +463,7 @@ function hintText(task){
 }
 
 /* ============================================================
-   Sessions: warm-up, Practise (drill) rounds, Review, Apply (Use it)
+   Sessions: warm-up, Practise (drill) rounds, Apply (Use it)
    ============================================================ */
 let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
 const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','find','spot-','explain']:t===1?['notes','explain','spot+','notes','spot-','explain']:t===2||t===3?['place','explain','spot+','place','spot-','explain']:t===4?['cut','explain','spot+','cut','spot-','explain']:t===12?['order','explain','spot+','order','spot-','explain']:['find','cut','explain','spot+','find','spot-'];
@@ -475,6 +479,8 @@ function makeDrillTask(t,kind,s){
  if(t===1&&k==='explain'&&!x.missing.length){for(let a=0;a<pool(t,'drill').length&&!x.missing.length;a++){({p,idx}=pickPosition(t,'drill',s.used,s.seed+a));x=position(t,p,'drill')}}
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
+ // the first few "Is there one?" questions say how to answer
+ if(task.kind==='spot'&&spotTaps(t))task.how=progress.how.drill<HOW_BOARDS;
  const L=progress.lessons[t],seen=boardKey(t,pk,idx);L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
  return task;
 }
@@ -504,6 +510,7 @@ function unserTask(o,mode){
  const task=buildDrillTask(t,kind,pk,idx,mode);
  Object.assign(task,{qi:o.qi,retry:o.retry,counted:!!o.counted,hint:o.hint||0,tries:o.tries||0,sel:new Set(o.sel),cell:o.cell,digit:o.digit,notes:new Set(o.notes),cuts:new Set(o.cuts),choice:o.choice,yes:o.yes,pick:o.pick});
  if(o.notesBy)task.notesBy=Object.fromEntries(Object.entries(o.notesBy).map(([k,v])=>[k,new Set(v)]));
+ if(task.kind==='spot'&&spotTaps(t))task.how=progress.how.drill<HOW_BOARDS;
  if(o.state==='right'||o.state==='wrong'){checkTask(task);task.state=o.state}
  if(o.state==='shown')revealTask(task);
  return task;
@@ -542,13 +549,16 @@ function applySolved(t){
 const applyMet=t=>!hasApply(t)||applySolved(t)>=applyNeed(t);
 const applyIsSolved=(t,p)=>(progress.lessons[t].applyDone||[]).includes(applyKey(p));
 function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&applyMet(t)){L.mastered=true;return true}return false}
-/* The lesson path: Learn (the walkthrough seen to the end), Practise (a round finished), Use it (a puzzle solved).
+/* The lesson path: Watch (the walkthrough seen to the end), Practise (a round finished), Use it (a puzzle solved).
    A clean Practise round (MASTERY_PASS of 6 right first time, no hint, nothing shown) sets passed, as the old
    mastery round did; mastered still needs passed and the Use it puzzles. Saves from before the path count a
-   passed or mastered skill as having done Learn and Practise. */
+   passed or mastered skill as having done Watch and Practise. The path's ticks mean what mastery needs (pathDone). */
 const learnDone=t=>{const L=progress.lessons[t];return !!(L.learned||L.passed||L.mastered)};
 const drillDone=t=>{const L=progress.lessons[t];return !!(L.drilled||L.passed||L.mastered)};
 const useDone=t=>!hasApply(t)||applySolved(t)>0;
+// The ticks on the lesson path: Watch seen, a clean Practise round, every Use it puzzle mastery needs. So every
+// step ticked is the same as mastered.
+const pathDone=(t,st)=>{const L=progress.lessons[t];return st==='learn'?learnDone(t):st==='drill'?!!(L.passed||L.mastered):applyMet(t)};
 const lessonFinished=t=>progress.lessons[t].mastered||learnDone(t)&&drillDone(t)&&useDone(t);
 // The warm-up (the guided examples, hints on) opens Practise until it's been done once
 // (a round already under way, from before the warm-up, counts as done).
@@ -559,21 +569,18 @@ const firstTime=(s,hinted=false)=>s.hist.filter(task=>!task.retry&&task.state===
 const cleanRound=s=>firstTime(s)>=MASTERY_PASS&&!s.hist.some(task=>task.hint>0||task.state==='shown');
 // Clean but for a hint: enough right first time if hinted answers counted, and nothing shown.
 const hintOnly=s=>!cleanRound(s)&&firstTime(s,true)>=MASTERY_PASS&&!s.hist.some(task=>task.state==='shown')&&s.hist.some(task=>task.hint>0);
-function startSession(t,mode,techs=null){
+function startSession(t,mode){
  const seed=(Date.now()%100000)+t*977;
- let plan;
- if(mode==='review'){
-  const list_=techs?.length?techs:T.map((_,k)=>k);
-  plan=Array.from({length:REVIEW_LEN},(_,i)=>{const tt=list_[i%list_.length];const d=drillPlan(tt,seed+i);return [tt,d[(seed+i*5)%d.length]]});
- }else plan=drillPlan(t,seed).map(k=>[t,k]);
+ const plan=drillPlan(t,seed).map(k=>[t,k]);
  // start from the boards seen in recent rounds so a new round shows fresh ones
- const recent=(mode==='review'?progress.lessons:[progress.lessons[t]]).flatMap(L=>L.recent||[]);
+ const recent=progress.lessons[t].recent||[];
  session={t,mode,plan,i:0,retries:0,seed,used:new Set(recent),hist:[],view:null};
  session.task=makeDrillTask(...plan[0],session);
  if(keepsDrill(session)){liveDrills[drillKey(t,mode)]=session;persistDrill()}
 }
 function sessionNext(retry=false){
  const s=session;
+ if(s.task.how)progress.how.drill=Math.min(HOW_BOARDS,progress.how.drill+1);
  s.hist.push(s.task);s.view=null;
  if(retry){s.retries++;const [t,k]=s.plan[s.i];s.task=makeDrillTask(t,k,s);s.task.retry=true;persistDrill();return}
  s.i++;s.retries=0;
@@ -639,7 +646,7 @@ function startApply(t,fresh=false){
  if(fresh&&progress.sessions[key]){delete progress.sessions[key];save()}
  const m=t===0?emptyNotes():decodeNotes(b,p.d);
  const sol=solutions(b,1)[0];
- solve={t,idx,p,key,b,m,given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,shown:null,mistakes:0,done:false,placed:-1,order:[],nudged:new Set()};
+ solve={t,idx,p,key,b,m,given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,hints:0,shown:null,mistakes:0,done:false,placed:-1,order:[],nudged:new Set()};
  // carry on where you left this puzzle; anything that doesn't fit the puzzle is dropped
  const o=progress.sessions[key];
  if(o)try{
@@ -648,13 +655,13 @@ function startApply(t,fresh=false){
   const nm=t===0?emptyNotes():decodeNotes(nb,(Array.isArray(o.m)?o.m:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<81&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<512));
   if(t!==0&&nm.some((x,i)=>!nb[i]&&!(x&bit(sol[i]))))throw 0;
   for(const i of cells)if(nb[i])nm[i]=0;
-  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i])});
+  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i])});
  }catch{delete progress.sessions[key];save()}
 }
 function persistApply(){
  const s=solve;if(!s?.key)return;
  if(s.done)delete progress.sessions[s.key];
- else progress.sessions[s.key]={b:s.b.join(''),m:s.t===0?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes};
+ else progress.sessions[s.key]={b:s.b.join(''),m:s.t===0?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints};
  save();
 }
 
@@ -772,6 +779,7 @@ function staleBlock(ids){
 function solveHint(){
  const s=solve;
  if(s.done)return;
+ s.hints++;
  const mv=s.shown??solveNextMove();
  if(!mv){s.msg={tone:'try',text:'Something on the board doesn’t add up. Check your last few digits.',marks:{}};return}
  const f=facts(mv,s.b,solveNotesClean(),{unit:mv.t===0?units.findIndex((u,k)=>u.includes(mv.put[0])&&mv.key.length):-1});
