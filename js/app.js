@@ -307,7 +307,7 @@ function clickCell(i){
   if(k==='place')task.cell=i;
   return render();
  }
- if(page==='play'&&game){game.selected=i;game.placed=-1;render()}
+ if(page==='play'&&game&&!game.paused){game.selected=i;game.placed=-1;render()}
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(a&&!a.disabled){action(a.dataset.a);return}
@@ -324,6 +324,8 @@ document.addEventListener('keydown',e=>{
  const k=e.key;
  // an open sheet (settings, new puzzle) takes the keys: Escape closes it
  if(settingsUi.open||playUi.sheet){if(k==='Escape'){if(settingsUi.open)action('settings-close');else{playCloseSheet();render()}}return}
+ // a paused game: Escape resumes, and the board takes no keys
+ if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
  if(e.target.matches('[role="radio"]')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
   const g=[...e.target.parentElement.querySelectorAll('[role="radio"]:not([disabled])')];
   const nx=g[(g.indexOf(e.target)+(['ArrowDown','ArrowRight'].includes(k)?1:-1)+g.length)%g.length];

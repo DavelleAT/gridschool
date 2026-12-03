@@ -30,7 +30,7 @@ function settingsHtml(){
  '<section class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title"'+at+'><div class="settings-grab" aria-hidden="true"></div>'+
   '<div class="settings-head"><h2 id="settings-title">Settings</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
   '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>'<button role="radio" aria-checked="'+(progress.theme===k)+'" data-a="set-theme:'+k+'">'+name+'</button>').join('')+'</div></div>'+
-  '<div class="settings-group"><h3>On the board</h3><div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes)+'</div></div>'+
+  '<div class="settings-group"><h3>On the board</h3><div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+(navigator.vibrate?row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes):'')+'</div></div>'+
   '<div class="settings-group"><h3>Helpers</h3><div class="settings-rows">'+row('auto','Auto-notes','Pencil in every possible digit for you.')+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
   '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span><svg class="settings-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></button></div></div>'+
  '</section>';
@@ -50,3 +50,15 @@ function renderSettings(){
  if(settingsUi.focus){settingsUi.focus=false;(settingsUi.open?settingsLayer.querySelector('.settings-close'):document.querySelector('header .settings-btn'))?.focus({preventScroll:true})}
 }
 addEventListener('resize',()=>{if(settingsUi.open)renderSettings()});
+// An open sheet (Settings, or one of Play's) keeps Tab and Shift+Tab inside it.
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Tab')return;
+ const box=settingsUi.open?settingsLayer.querySelector('.settings-sheet'):typeof playUi!=='undefined'&&playUi.sheet?document.querySelector('#app .play-sheet'):null;
+ if(!box)return;
+ const f=[...box.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);
+ if(!f.length)return;
+ const first=f[0],last=f.at(-1),at=document.activeElement;
+ if(!box.contains(at)){e.preventDefault();(e.shiftKey?last:first).focus();return}
+ if(e.shiftKey&&at===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&at===last){e.preventDefault();first.focus()}
+});

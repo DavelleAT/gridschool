@@ -62,6 +62,21 @@ LEVELS.forEach((level,L)=>(data[level]||[]).forEach((q,s)=>{
   if(!r.done||r.hardest!==q.hardest)fail(level+' #'+s,'shuffled as Play deals it, the hardest technique is '+r.hardest+', not '+q.hardest);
 }));
 if(failures.length===dealtBefore)console.log('first round as dealt: hardest technique unchanged');
+// Each difficulty's "Needs" line (PLAY_LEVELS in js/play.js) names every technique of that difficulty that any of
+// its puzzles uses, so the line is true for every puzzle (groups by size: pairs, triples, quads).
+const playSrc=fs.readFileSync(path.join(root,'js/play.js'),'utf8');
+const NEEDS=new Function('return '+playSrc.match(/const PLAY_LEVELS=(\[.*?\]);/)[1])().map(x=>x.needs);
+const NAME={2:'Singles',3:'Singles',7:'pointing',8:'box/line',9:'X-Wing',10:'Swordfish',14:'Skyscraper',15:'Kite',16:'Colouring',11:'XY-Wing',17:'XYZ-Wing'};
+const needsBefore=failures.length;
+LEVELS.forEach((level,L)=>(data[level]||[]).forEach((q,s)=>{
+  const tr=E.trace([...q.p].map(Number),-1,E.logicOrder);
+  for(const st of tr.steps){
+    if(LEVEL_OF[st.t]!==level)continue;
+    const name=st.t===5||st.t===6?['pairs','triples','quads'][st.key.length-2]:NAME[st.t];
+    if(!name||!new RegExp('(^|[ ,])'+name.replace(/[/-]/g,'\\$&')+'([ ,]|$)','i').test(NEEDS[L])){fail(level+' #'+s,'uses '+(name||'technique '+st.t)+', but the line says "'+NEEDS[L]+'"');break}
+  }
+}));
+if(failures.length===needsBefore)console.log('"Needs" lines: each names every technique its puzzles use');
 if(!process.argv[2]&&!fs.readFileSync(dataPath,'utf8').split('\n').includes(playLine(data)))fail('js/data.js','Play library is out of date (run node tools/inject-play.mjs)');
 if(failures.length){console.log(failures.length+' failure(s):\n'+failures.join('\n'));process.exit(1)}
 console.log('all Play puzzles verified');
