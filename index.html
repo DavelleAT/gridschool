@@ -644,14 +644,15 @@ function* choose(a,k,start=0,sofar=[]){
  if(!k){yield sofar;return}
  for(let i=start;i<=a.length-k;i++)yield* choose(a,k-1,i+1,[...sofar,a[i]]);
 }
-function find(b,m,t){
+// keepIdle: also return patterns that erase nothing. Off by default, so solving and tests are unchanged.
+function find(b,m,t,keepIdle=false){
  const moves=[], seen=new Set();
  const has=(i,n)=>Boolean(m[i]&bit(n));
  const add=(key,reason,put=null,cut=[])=>{
   key=[...new Set(key)].sort((a,b)=>a-b);
   cut=cut.filter(([i,n])=>has(i,n)).sort(([a,x],[b,y])=>a-b||x-y);
   const id=JSON.stringify([key,put,cut]);
-  if((put||cut.length)&&!seen.has(id)){seen.add(id);moves.push({t,key,reason,put,cut})}
+  if((put||cut.length||keepIdle)&&!seen.has(id)){seen.add(id);moves.push({t,key,reason,put,cut})}
  };
  if(t===0||t===3){
   for(const u of units)for(const n of digits){
@@ -859,6 +860,8 @@ const unitKind=u=>u<9?'row':u<18?'column':'box';
 const cellName=i=>'row '+(row(i)+1)+', column '+(col(i)+1);
 const list=(a,join='and')=>a.length<2?String(a[0]??''):a.slice(0,-1).join(', ')+' '+join+' '+a.at(-1);
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+// 'a' or 'an' before a digit or a technique name: an 8, an X-Wing, an XY-Wing, an elimination
+const aN=x=>(/^(8|11|18|[aeiou]|x-|xy)/i.test(String(x))?'an ':'a ')+x;
 const groupWord=k=>['','','pair','triple','quad'][k]??'group';
 const numWord=n=>['zero','one','two','three','four','five','six','seven','eight','nine'][n]??String(n);
 const rowOf=i=>row(i),colOf=i=>9+col(i),boxOf=i=>18+box(i);
@@ -928,7 +931,7 @@ const T=[
   tip:'Start from three-note squares. Look for two two-note squares it sees, each made of two of its digits, with one digit in common.'}
 ];
 // Hand-written "where to look" tips, shown as the first hint.
-const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box that have exactly the same two notes, like 4 7 and 4 7. Quads are rare: check for them after triples.', 'Pick a row, column or box and count where each digit can go. Two digits that both appear in only the same two squares form a hidden pair. Quads are rare: check for them after triples.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', 'Pick a digit. Look for rows where it has exactly two notes. Then look for a second row with the same two columns.', 'Pick a digit. Look for three rows where it has only two or three notes, all inside the same three columns.', 'Look for squares with exactly two notes. Pick one as the middle and check the squares it can see for two others that share its digits plus one new digit.', 'Start with singles: scan for a square with one note, or a digit with one home. Only when none are left, look for pairs, then pointing, then the bigger patterns.', 'Look only at the digit’s notes inside the outlined area. Count them: a strong link has exactly two.', 'Pick one digit and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.', 'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.', 'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, colour them in two colours, then look for a square that sees both.', 'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.'];
+const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box that have exactly the same two notes, like 4 7 and 4 7. Quads are rare: check for them after triples.', 'Pick a row, column or box and count where each digit can go. Two digits that both appear in only the same two squares form a hidden pair. Quads are rare: check for them after triples.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', 'Pick a digit. Look for rows where it has exactly two notes. Then look for a second row with the same two columns.', 'Pick a digit. Look for three rows where it has only two or three notes, all inside the same three columns.', 'Look for squares with exactly two notes. Pick one as the middle and check the squares it can see for two others that share its digits plus one new digit.', 'Start with singles: scan for a square with one note, or a digit with one home. Only when none are left, look for pointing, then pairs, then the bigger patterns.', 'Look only at the digit’s notes inside the outlined area. Count them: a strong link has exactly two.', 'Pick one digit and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.', 'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.', 'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, colour them in two colours, then look for a square that sees both.', 'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.'];
 const N=T.length;
 // One line icon per skill (24px grid, drawn with the ink colour).
 const ICON=[
@@ -1087,7 +1090,7 @@ function facts(move,b,m,x={}){
  if(t===0){
   const u=x.unit>=0?x.unit:units.findIndex(u=>units[u]?.includes(put[0]));
   f.title='Scanning';f.focus=[u];
-  f.why='Every other empty square in '+unitName(u)+' already sees a '+n+' in its own row, column or box. That leaves just this one square for the '+n+'.';
+  f.why='Every other empty square in '+unitName(u)+' already sees '+aN(n)+' in its own row, column or box. That leaves just this one square for the '+n+'.';
  }
  if(t===13){
   const U=unitName(x.unit),n=f.digit=x.digit;
@@ -1108,11 +1111,11 @@ function facts(move,b,m,x={}){
   const us=unitsOfCell(i).filter(u=>units[u].filter(j=>m[j]&bit(n)).length===1);
   const u=us.find(u=>u>=18)??us[0];
   f.title='Hidden single';f.focus=[u];f.unit=u;
-  f.why=cap(unitName(u))+' needs a '+n+', and this is the only square in it with a '+n+' note. It has other notes too, but nowhere else can take the '+n+'.';
+  f.why=cap(unitName(u))+' needs '+aN(n)+', and this is the only square in it with '+aN(n)+' note. It has other notes too, but nowhere else can take the '+n+'.';
  }
  if(t===4){
   f.title='Elimination';f.focus=unitsOfCell(key[0]);
-  f.why='A '+n+' now sits here, so no other square in its row, column or box can be '+n+'. Those '+n+' notes are out of date. Other digits stay.';
+  f.why=cap(aN(n))+' now sits here, so no other square in its row, column or box can be '+n+'. Those '+n+' notes are out of date. Other digits stay.';
  }
  if(t===5){
   const D=values(key.reduce((a,i)=>a|m[i],0)),k=key.length;
@@ -1142,7 +1145,7 @@ function facts(move,b,m,x={}){
   const s=fishShape(move);
   f.title=t===9?'X-Wing':'Swordfish';f.focus=s.baseU;f.shape=s;
   const B=lineList(s.baseKind,s.bases),C=lineList(s.crossKind,s.crosses);
-  f.why='In '+B+', the '+n+'s can only go in '+C+'. Each of those '+s.baseKind+'s needs a '+n+', and no two can share a '+s.crossKind+', so together they fill '+C+' with one '+n+' each. No other square in '+C+' can be '+n+'.';
+  f.why='In '+B+', the '+n+'s can only go in '+C+'. Each of those '+s.baseKind+'s needs '+aN(n)+', and no two can share a '+s.crossKind+', so together they fill '+C+' with one '+n+' each. No other square in '+C+' can be '+n+'.';
  }
  if(t===15){
   const k=kiteShape(move,m,n);
@@ -1174,7 +1177,7 @@ function facts(move,b,m,x={}){
   const wings=key.filter(i=>i!==pivot);
   const [px,py]=values(m[pivot]);
   const w1=wings.find(w=>m[w]&bit(px)),w2=wings.find(w=>w!==w1);
-  f.title='XY-Wing';f.focus=[boxOf(pivot)];f.pivot=pivot;f.wings=[w1,w2];
+  f.title='XY-Wing';f.focus=[...new Set([boxOf(pivot),...wings.map(w=>commonUnits([pivot,w]).sort((a,b)=>b-a)[0])])];f.pivot=pivot;f.wings=[w1,w2];
   f.why='The pivot can only be '+px+' or '+py+'. If it’s '+px+', the wing with '+px+' and '+n+' must be '+n+'. If it’s '+py+', the other wing must be '+n+'. One wing is '+n+' either way, so any square that sees both wings can’t be '+n+'.';
   f.xyz=[px,py,n];
  }
@@ -1201,30 +1204,30 @@ function explainSet(x){
   const u=x.unit,U=unitName(u),i=move.put[0];
   const blank=units[u].filter(j=>!b[j]&&j!==i);
   q='Why must '+n+' go here?';
-  right=['Every other empty square in '+U+' already sees a '+n+' in its row, column or box.','Each other empty square in '+U+' is blocked by a '+n+' in its row, column or box, so only this one is left.'];
+  right=['Every other empty square in '+U+' already sees '+aN(n)+' in its row, column or box.','Each other empty square in '+U+' is blocked by '+aN(n)+' in its row, column or box, so only this one is left.'];
   W(cap(U)+' has only one empty square left, so the '+n+' has to go there.','Count again: '+U+' has '+(blank.length+1)+' empty squares. The others aren’t filled, they’re blocked by '+n+'s nearby (shaded).',{ruled:blank});
   const lineKind=u<9?'column':'row',lineOf=u<9?col:row;
   const notByLine=blank.filter(j=>!b.some((v,k)=>v===n&&lineOf(k)===lineOf(j)));
-  W('Every other empty square in '+U+' has a '+n+' somewhere in its '+lineKind+'.','Not all of them. The outlined '+plural(notByLine.length,'square')+' '+(notByLine.length===1?'is':'are')+' blocked by a '+n+' in '+(notByLine.length===1?'its':'their')+' box or '+(u<9?'row':'column')+' instead. You have to check all three directions.',{miss:notByLine},notByLine.length>0&&u<18);
+  W('Every other empty square in '+U+' has '+aN(n)+' somewhere in its '+lineKind+'.','Not all of them. The outlined '+plural(notByLine.length,'square')+' '+(notByLine.length===1?'is':'are')+' blocked by '+aN(n)+' in '+(notByLine.length===1?'its':'their')+' box instead. You have to check all three directions.',{miss:notByLine},notByLine.length>0&&u<18);
   const boxFree=blank.filter(j=>!units[boxOf(j)].some(k=>b[k]===n));
-  W('This is the only empty square in '+U+' with no '+n+' anywhere in its box.','Another square here has no '+n+' in its box either (outlined). It’s ruled out by its row or column. A square needs all three directions clear.',{miss:boxFree},boxFree.length>0&&u<18);
+  W('This is the only empty square in '+U+' with no '+n+' anywhere in its box.','Another square here has no '+n+' in its box either (outlined). It’s ruled out by its '+(u<9?'column':'row')+'. A square needs all three directions clear.',{miss:boxFree},boxFree.length>0&&u<18);
   const boxNotByBox=blank.filter(j=>!units[boxOf(j)].some(k=>b[k]===n));
   if(u>=18){
    const notByRow=blank.filter(j=>!units[rowOf(j)].some(k=>b[k]===n));
-   W('Every other empty square in '+U+' has a '+n+' somewhere in its row.','Not all of them. The outlined '+plural(notByRow.length,'square')+' '+(notByRow.length===1?'is':'are')+' blocked by a '+n+' in '+(notByRow.length===1?'its':'their')+' column instead. Check rows and columns both.',{miss:notByRow},notByRow.length>0);
-  }else W('Every other empty square in '+U+' has a '+n+' somewhere in its box.','Not all of them. The outlined '+plural(boxNotByBox.length,'square')+' '+(boxNotByBox.length===1?'is':'are')+' blocked by a '+n+' in '+(boxNotByBox.length===1?'its':'their')+' '+(u<9?'column':'row')+' instead. Check all three directions.',{miss:boxNotByBox},boxNotByBox.length>0);
+   W('Every other empty square in '+U+' has '+aN(n)+' somewhere in its row.','Not all of them. The outlined '+plural(notByRow.length,'square')+' '+(notByRow.length===1?'is':'are')+' blocked by '+aN(n)+' in '+(notByRow.length===1?'its':'their')+' column instead. Check rows and columns both.',{miss:notByRow},notByRow.length>0);
+  }else W('Every other empty square in '+U+' has '+aN(n)+' somewhere in its box.','Not all of them. The outlined '+plural(boxNotByBox.length,'square')+' '+(boxNotByBox.length===1?'is':'are')+' blocked by '+aN(n)+' in '+(boxNotByBox.length===1?'its':'their')+' '+(u<9?'column':'row')+' instead. Check all three directions.',{miss:boxNotByBox},boxNotByBox.length>0);
   const firstBlank=units[u].find(j=>!b[j]);
-  W(cap(U)+' still needs a '+n+', and this is the first empty square in it.','Order doesn’t matter. This square wins because every other empty square in '+U+' is blocked.',{},firstBlank!==i);
-  W('The '+n+'s around '+U+' all point at this square, so this is where it goes.','A '+n+' never points at a square; it blocks squares. This square wins because it’s the only one in '+U+' that no '+n+' blocks.',{});
+  W(cap(U)+' still needs '+aN(n)+', and this is the first empty square in it.','Order doesn’t matter. This square wins because every other empty square in '+U+' is blocked.',{},firstBlank!==i);
+  W('The '+n+'s around '+U+' all point at this square, so this is where it goes.',cap(aN(n))+' never points at a square; it blocks squares. This square wins because it’s the only one in '+U+' that no '+n+' blocks.',{});
  }
  if(t===1){
   const i=x.cell,d=x.missing[hash(x.id)%x.missing.length];
   const kind=unitKind(blockersOf(b,i,d)[0]);
   x.askDigit=d;
   q='Why isn’t '+d+' one of this square’s notes?';
-  right='There’s already a '+d+' in this square’s '+kind+'.';
+  right='There’s already '+aN(d)+' in this square’s '+kind+'.';
   const blocker=units[blockersOf(b,i,d)[0]].find(j=>b[j]===d);
-  for(const k of ['row','column','box'])if(k!==kind)W('There’s already a '+d+' in this square’s '+k+'.','Check the '+k+' again: no '+d+' there. The '+d+' that blocks it is in the '+kind+' (highlighted).',{key:[blocker]});
+  for(const k of ['row','column','box'])if(k!==kind)W('There’s already '+aN(d)+' in this square’s '+k+'.','Check the '+k+' again: no '+d+' there. The '+d+' that blocks it is in the '+kind+' (highlighted).',{key:[blocker]});
   W('A square next to it already has '+d+' as one of its notes.','Notes never block anything, they’re only possibilities. Only a placed '+d+' rules a note out, like the highlighted one.',{key:[blocker]});
  }
  if(t===2){
@@ -1234,7 +1237,7 @@ function explainSet(x){
   const rowMissing=digits.filter(d=>!units[rowOf(i)].some(j=>b[j]===d));
   W(n+' is the only digit missing from this square’s row.','The row alone is still missing '+list(rowMissing)+'. It’s the row, column and box together that leave only '+n+'.',{outline:[rowOf(i)]},rowMissing.length>1);
   const others=units[boxOf(i)].filter(j=>j!==i&&m[j]&bit(n));
-  W('No other square in its box has a '+n+' note, so the '+n+' goes here.','Other squares in the box could still be '+n+' (outlined). The real reason is that this square has nothing else left.',{miss:others},others.length>0);
+  W('No other square in its box has '+aN(n)+' note, so the '+n+' goes here.','Other squares in the box could still be '+n+' (outlined). The real reason is that this square has nothing else left.',{miss:others},others.length>0);
   W('Squares around it have '+n+' as a note, so the '+n+' must be nearby.','Notes in other squares don’t place anything. This square has nothing left but '+n+', and that’s what makes it certain.',{});
   const colMissing=digits.filter(d=>!units[colOf(i)].some(j=>b[j]===d));
   W(n+' is the only digit missing from this square’s column.','The column alone is still missing '+list(colMissing)+'. It’s the row, column and box together that leave only '+n+'.',{outline:[colOf(i)]},colMissing.length>1);
@@ -1243,7 +1246,7 @@ function explainSet(x){
  if(t===3){
   const i=move.put[0],u=f.unit,U=unitName(u),ns=values(m[i]);
   q='Why must '+n+' go here?';
-  right=[cap(U)+' needs a '+n+', and this is the only square in it that can take one.','In '+U+', no other square has a '+n+' note, so the '+n+' has just this one home.'];
+  right=[cap(U)+' needs '+aN(n)+', and this is the only square in it that can take one.','In '+U+', no other square has '+aN(n)+' note, so the '+n+' has just this one home.'];
   W('This square has only one note left, so '+n+' is all that fits.','Look again: this square still has '+list(ns)+'. The '+n+' is forced by '+U+', not by the square.',{},ns.length>1);
   W(cap(U)+' is missing only one digit, and that digit is '+n+'.',cap(U)+' has '+units[u].filter(j=>!b[j]).length+' empty squares. '+n+' isn’t the only digit missing, it’s the only digit with one home.',{outline:[u]},units[u].filter(j=>!b[j]).length>1);
   W('Its row, column and box already contain every digit except '+n+'.','That would make it a naked single, but this square still has '+list(ns)+' as notes. The '+n+' is forced because '+U+' has nowhere else for it.',{outline:[u]},ns.length>1);
@@ -1256,7 +1259,7 @@ function explainSet(x){
   q='Why can the marked '+n+'s be erased?';
   right=['Each one shares a row, column or box with the '+n+' that was just placed.','They can all see the new '+n+', and no row, column or box can hold two '+n+'s.'];
   W('Every note in a square next to a new digit has to be cleared.','Only the '+n+' notes go. A new '+n+' says nothing about the other digits.',{});
-  W('A '+n+' appears once on the whole board, so every other '+n+' note goes.','There are nine '+n+'s on a finished board, one per row, column and box. Only the '+n+' notes that can see this one go.',{});
+  W(cap(aN(n))+' appears once on the whole board, so every other '+n+' note goes.','There are nine '+n+'s on a finished board, one per row, column and box. Only the '+n+' notes that can see this one go.',{});
   W('They’re out of date only where a square shares both a line and a box.','Sharing any one of the three (row, column or box) is enough.',{});
   W('Only the '+n+' notes in the same box as the new '+n+' need to go.','Its row and column count too. Any square that shares a row, column or box with it loses its '+n+'.',{});
  }
@@ -1288,7 +1291,7 @@ function explainSet(x){
   q='Why can the marked '+n+'s be erased?';
   if(t===7){right=pointRight;W(claimRight,'Check '+L+' (outlined): it has '+n+'s outside the box too. The pattern starts from the box: its '+n+'s all line up.',{outline:[f.line]},!onLineAll)}
   else{right=claimRight;W(pointRight,'Check '+B+' (outlined): it has '+n+'s off the line too. The pattern starts from the line: its '+n+'s all sit in one box.',{outline:[f.box]},!inBoxAll)}
-  W('The gold squares share a '+n+', so any square that sees one of them loses its '+n+'.','Seeing one gold square isn’t enough. The '+n+' could be in the other one.',{});
+  W('The gold squares share '+aN(n)+', so any square that sees one of them loses its '+n+'.','Seeing one gold square isn’t enough. The '+n+' could be in the other one.',{});
   W(cap(t===7?B:L)+' already has its '+n+', so the marked squares can’t be '+n+'.','Nothing is placed yet. We know where the '+n+' will land, not which square, and that’s enough.',{});
   W('The '+n+'s are close together, so the one in the middle is the answer.','We don’t know which gold square gets the '+n+'. We only know it’s one of them, and that rules out the marked squares.',{});
  }
@@ -1306,7 +1309,7 @@ function explainSet(x){
   const K=unitName(f.kite.knotBox);
   q='Why can the marked '+n+'s be erased?';
   right=['One free end must be '+n+', and these squares see both free ends.','The knot box holds at most one '+n+', so a free end is '+n+'. These squares see both free ends.'];
-  W('Both knot squares must be '+n+', so the box is full of '+n+'s.','The knot squares share '+K+', so at most one of them is '+n+'. That’s what pushes a '+n+' out to a free end.',{});
+  W('Both knot squares must be '+n+', so the box is full of '+n+'s.','The knot squares share '+K+', so at most one of them is '+n+'. That’s what pushes '+aN(n)+' out to a free end.',{});
   W('Every square in the kite is '+n+', so everything near it loses '+n+'.','Each string holds one '+n+', and the knot box only one. It’s the free ends that matter here.',{});
   W('Both free ends are '+n+', so everything near them loses '+n+'.','Only one free end needs to be '+n+'. You don’t know which, so only squares that see both are safe to clear.',{});
   W('The square where the kite’s row and column cross always loses its '+n+'.','The crossing itself isn’t what matters. The erase squares are the ones that see both free ends.',{},!mv_crossing(move,f));
@@ -1314,7 +1317,7 @@ function explainSet(x){
  if(t===16){
   const c=f.colour;
   q='Why can the marked '+n+'s be erased?';
-  const both='Each strong link has '+(n===8?'an ':'a ')+n+' at both ends.',bothWhy='A strong link means exactly one end is '+n+'. That’s why the colours swap at every link.';
+  const both='Each strong link has '+aN(n)+' at both ends.',bothWhy='A strong link means exactly one end is '+n+'. That’s why the colours swap at every link.';
   if(c.rule==='wrap'){
    const C=colourName(c.clash.side),O=colourName(1-c.clash.side),U=unitName(c.clash.u);
    right=['Two '+C+' squares share '+U+'. An area can’t hold two '+n+'s, so '+C+' isn’t '+n+'.',cap(C)+' appears twice in '+U+', so '+C+' is the false colour and loses its '+n+'s.'];
@@ -1331,8 +1334,8 @@ function explainSet(x){
  if(t===14){
   const sk=f.sky,F=unitName(sk.floorU);
   q='Why can the marked '+n+'s be erased?';
-  right=['One roof square must be '+n+', and these squares see both of them.','A '+n+' has to sit on the roof, and these squares see both roof squares.'];
-  W('One floor square must be '+n+', and these squares see both of them.','It’s the other way round. The floor squares share '+F+', so at most one is '+n+'; that pushes a '+n+' onto the roof.',{});
+  right=['One roof square must be '+n+', and these squares see both of them.',cap(aN(n))+' has to sit on the roof, and these squares see both roof squares.'];
+  W('One floor square must be '+n+', and these squares see both of them.','It’s the other way round. The floor squares share '+F+', so at most one is '+n+'; that pushes '+aN(n)+' onto the roof.',{});
   W('The roof squares are both '+n+', so everything near them loses '+n+'.','Only one roof square needs to be '+n+'. You don’t know which, so only squares that see both are safe to clear.',{});
   W('Each '+sk.baseKind+' has two '+n+'s, so all four squares are '+n+'.','Each '+sk.baseKind+' holds just one '+n+', so only two of the four squares are '+n+'.',{});
   W('The four squares make a rectangle, so it works like an X-Wing.','It isn’t a rectangle: the roof squares don’t line up. That’s what makes it a Skyscraper and not an X-Wing.',{});
@@ -1366,7 +1369,7 @@ function explainSet(x){
  }
  if(t===12){
   const lab=techLabel(move);
-  q='Why look for a '+lab+' here?';
+  q='Why look for '+aN(lab)+' here?';
   right=['No singles are left, and this pattern gives a safe erase that may open one up.','Singles have run out, so it’s time for a pattern that can erase something.'];
   W('Hard patterns erase the most notes, so it’s best to check them first.','Easy checks first: singles are quicker to spot. A pattern like this is only worth hunting once they’re gone.',{});
   W('A square with two notes is a coin flip, so try one and see what happens.','Guessing can lead you down a long wrong path. A pattern proves what can be erased.',{});
@@ -1514,7 +1517,7 @@ function promptFor(task){
   if(t===4)return {title:'Spot it',text:'Does the new '+x.digit+' (gold) leave any notes to erase?'};
   if(t===12)return {title:'Spot it',text:'Do you need anything beyond singles to make progress here?'};
   if(t===13)return {title:'Spot it',text:'Is there a strong link for '+x.digit+' in '+unitName(x.unit)+'?'};
-  return {title:'Spot it',text:'Is there '+spotName[t]+' on this board? If yes, tap its squares.'};
+  return {title:'Spot it',text:'Is there '+(t===16?'a Simple Colouring chain':spotName[t])+' that lets you erase a note? If yes, tap its squares.'};
  }
  if(kind==='order')return {title:'What’s next?',text:learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'};
  if(kind==='notes')return {title:'Write the notes',text:learn&&e===0?'Tap every digit the gold square could still be. Its row, column and box are shaded to help.':'Tap every digit the gold square could still be.'};
@@ -1525,7 +1528,7 @@ function promptFor(task){
   return {title:'Place it',text:t===2?'Find the naked single: tap its square, then choose the digit.':'Find the hidden single: tap its square, then choose the digit.'};
  }
  if(kind==='cut'){
-  if(t===4)return {title:'Tidy the notes',text:learn?'A '+x.digit+' was just placed (gold). Tap each square with an out-of-date '+x.digit+' note, then erase it.':'Erase every note the new '+x.digit+' (gold) rules out. Tap a square, then the note.'};
+  if(t===4)return {title:'Tidy the notes',text:learn?cap(aN(x.digit))+' was just placed (gold). Tap each square with an out-of-date '+x.digit+' note, then erase it.':'Erase every note the new '+x.digit+' (gold) rules out. Tap a square, then the note.'};
   if(t===12)return {title:'Make the move',text:'The pattern is gold. Tap a square, then tap the notes it rules out.'};
   if(t===16&&learn)return {title:'Erase the notes',text:'Now erase what this chain rules out. Tap a square, then tap the notes to erase.'};
  if(t===16&&!learn)return {title:'Erase the notes',text:'The chain on '+x.facts.digit+' is coloured blue and orange. Erase every note it rules out: tap a square, then its notes.'};
@@ -1540,18 +1543,18 @@ function promptFor(task){
  if(t===0)return {title:'Find it',text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? The '+n+'s doing the blocking are gold, and the squares they rule out are shaded. Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};
  if(t===2)return {title:'Find it',text:'Tap the square that has only one note.'};
  if(t===13)return {title:'Find it',text:ex===0?'The '+n+' notes in '+unitName(x.unit)+' are circled. Tap the two squares that could be '+n+'.':'Tap the two squares that form a strong link for '+n+' in '+unitName(x.unit)+'.'};
- if(t===3)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', where can '+n+' go? Tap the only square with a '+n+' note.':ex===1?'Somewhere on this board, '+n+' has only one home in a row, column or box. Tap that square.':'Find the hidden single: a digit with just one home in a row, column or box. Tap its square.'};
- if(t===5)return {title:'Find it',text:ex===0?'Look in '+unitName(f.unit)+'. Tap the '+numWord(k)+' squares that only hold '+list(f.group)+' between them.':ex===1?'Find '+numWord(k)+' squares in one row, column or box that share just '+numWord(k)+' digits. Tap them.':learn&&k===4?'This one is a quad: four squares in one row, column or box that share just four digits. Find them and tap them.':'Find the naked pair, triple or quad and tap its squares.'};
- if(t===6)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', '+list(f.group)+' can only go in '+numWord(k)+' squares. Tap them.':ex===1?'In '+unitName(f.unit)+', find '+numWord(k)+' digits that only fit in '+numWord(k)+' squares. Tap those squares.':learn&&k===4?'This one is a quad: four digits that only fit in four squares of one row, column or box. Find those squares and tap them.':'Find the hidden pair, triple or quad and tap its squares.'};
- if(t===7)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.box)+'. Tap every square in that box that could be '+n+'.':ex===1?'Find a box where all the '+n+' notes line up in one row or column. Tap them.':'Find a pointing pair or triple and tap its squares.'};
- if(t===8)return {title:'Find it',text:ex===0?'Look along '+unitName(f.line)+'. Tap every square on it that could be '+n+'.':ex===1?'Find a row or column where all the '+n+' notes sit inside one box. Tap them.':'Find a box/line reduction and tap its squares.'};
- if(t===9)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.shape.baseKind,f.shape.bases)+'. Tap the four squares where they can go.':ex===1?'Find an X-Wing on the '+n+'s. Tap its four corners.':'Find the X-Wing and tap its four corners.'};
- if(t===10)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.shape.baseKind,f.shape.bases)+'. Tap every square where they can go.':ex===1?'Find a Swordfish on the '+n+'s. Tap all of its squares.':'Find the Swordfish and tap all of its squares.'};
- if(t===16)return {title:'Find it',text:ex===0?'The '+n+'s with a strong link are circled. Tap every square in the chain they make.':ex===1?'Pick a digit and follow its strong links from square to square. Tap every square in the chain.':'Find the Simple Colouring chain and tap all of its squares.'};
- if(t===15)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.kite.rowU)+' and '+unitName(f.kite.colU)+'. Tap the four squares where they can go.':ex===1?'Find a Two-String Kite on the '+n+'s: a row and a column with two notes each, tied in one box. Tap its four squares.':'Find the Two-String Kite and tap its four squares.'};
- if(t===14)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.sky.baseKind,f.sky.bases)+'. Tap the four squares where they can go.':ex===1?'Find a Skyscraper on the '+n+'s: two '+f.sky.baseKind+'s with two notes each and a shared floor. Tap its four squares.':'Find the Skyscraper and tap its four squares.'};
- if(t===17)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and its two wings.':ex===1?'Find a pivot with three notes and two wings it sees with two notes each, all sharing one digit. Tap all three.':'Find the XYZ-Wing and tap its three squares.'};
- if(t===11)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and its two wings.':ex===1?'Find a two-note pivot and two wings that share a digit. Tap all three.':'Find the XY-Wing and tap its three squares.'};
+ if(t===3)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', where can '+n+' go? Tap the only square with '+aN(n)+' note.':ex===1?'Somewhere on this board, '+n+' has only one home in a row, column or box. Tap that square.':'Find the hidden single: a digit with just one home in a row, column or box. Tap its square.'};
+ if(t===5)return {title:'Find it',text:ex===0?'Look in '+unitName(f.unit)+'. Tap the '+numWord(k)+' squares that only hold '+list(f.group)+' between them.':ex===1?'Find '+numWord(k)+' squares in one row, column or box that share just '+numWord(k)+' digits and let you erase a note. Tap them.':learn&&k===4?'This one is a quad: four squares in one row, column or box that share just four digits. Find the one that lets you erase a note and tap its squares.':'Find the naked pair, triple or quad that lets you erase a note, and tap its squares.'};
+ if(t===6)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', '+list(f.group)+' can only go in '+numWord(k)+' squares. Tap them.':ex===1?'In '+unitName(f.unit)+', find '+numWord(k)+' digits that only fit in '+numWord(k)+' squares, where those squares have other notes to erase. Tap them.':learn&&k===4?'This one is a quad: four digits that only fit in four squares of one row, column or box. Find the one that lets you erase a note and tap its squares.':'Find the hidden pair, triple or quad that lets you erase a note, and tap its squares.'};
+ if(t===7)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.box)+'. Tap every square in that box that could be '+n+'.':ex===1?'Find a box where all the '+n+' notes line up in one row or column, and that line has another '+n+' note outside the box to erase. Tap them.':'Find the pointing pair or triple that lets you erase a note, and tap its squares.'};
+ if(t===8)return {title:'Find it',text:ex===0?'Look along '+unitName(f.line)+'. Tap every square on it that could be '+n+'.':ex===1?'Find a row or column where all the '+n+' notes sit inside one box, and that box has another '+n+' note to erase. Tap them.':'Find the box/line reduction that lets you erase a note, and tap its squares.'};
+ if(t===9)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.shape.baseKind,f.shape.bases)+'. Tap the four squares where they can go.':ex===1?'Find the X-Wing on the '+n+'s that lets you erase a note. Tap its four corners.':'Find the X-Wing that lets you erase a note and tap its four corners.'};
+ if(t===10)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.shape.baseKind,f.shape.bases)+'. Tap every square where they can go.':ex===1?'Find the Swordfish on the '+n+'s that lets you erase a note. Tap all of its squares.':'Find the Swordfish that lets you erase a note and tap all of its squares.'};
+ if(t===16)return {title:'Find it',text:ex===0?'The '+n+'s in the chain are circled. Tap every square in the chain.':ex===1?'Follow the strong links on the '+n+'s from square to square. Find the chain that lets you erase a note and tap every square in it.':'Find the chain on the '+n+'s that lets you erase a note, and tap all of its squares.'};
+ if(t===15)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.kite.rowU)+' and '+unitName(f.kite.colU)+'. Tap the four squares where they can go.':ex===1?'Find the Two-String Kite on the '+n+'s that lets you erase a note: a row and a column with two notes each, tied in one box. Tap its four squares.':'Find the Two-String Kite that lets you erase a note and tap its four squares.'};
+ if(t===14)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.sky.baseKind,f.sky.bases)+'. Tap the four squares where they can go.':ex===1?'Find the Skyscraper on the '+n+'s that lets you erase a note: two '+f.sky.baseKind+'s with two notes each and a shared floor. Tap its four squares.':'Find the Skyscraper that lets you erase a note and tap its four squares.'};
+ if(t===17)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and the two wings that let you erase a note.':ex===1?'Find a pivot with three notes and two wings it sees with two notes each, all sharing one digit, that let you erase a note. Tap all three.':'Find the XYZ-Wing that lets you erase a note and tap its three squares.'};
+ if(t===11)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and the two wings that let you erase a note.':ex===1?'Find a two-note pivot and two wings that share a digit and let you erase a note. Tap all three.':'Find the XY-Wing that lets you erase a note and tap its three squares.'};
  return {title:'Find it',text:'Tap every square in the pattern.'};
 }
 
@@ -1590,7 +1593,7 @@ function boardView(task){
  if(t===7&&kind==='find'&&ex===0)v.outline.push(f.box);
  if(t===8&&kind==='find'&&ex===0)v.outline.push(f.line);
  if([9,10].includes(t)&&kind==='find'&&ex===0)v.outline.push(...f.shape.baseU);
- if([9,10].includes(t)&&f){v.keyLabel='Corners';v.outlineLabel='Base '+f.shape.baseKind+'s'}
+ if([9,10].includes(t)&&f){v.keyLabel=t===9?'Corners':'Pattern squares';v.outlineLabel='Base '+f.shape.baseKind+'s'}
  // named roles in the legend
  if(f&&[5,6,7,8,9,10,11,14,15,16,17].includes(t)){v.redLabel='Erase zone';v.keyLabel??=({5:'The group',6:'The group',7:'Pointing squares',8:'Key squares',11:'Pivot and wings',17:'Pivot and wings'})[t]}
  if((t===11||t===17)&&kind==='find'&&ex===0)v.miss.add(f.pivot);
@@ -1660,12 +1663,26 @@ function boardView(task){
    Checking answers. Every wrong answer gets a specific, highlighted reason.
    ============================================================ */
 const sameSet=(set,arr)=>set.size===arr.length&&arr.every(v=>set.has(v));
-function whyNotCell(x,i){
+// Pattern names without an article, for "no X here" and "those squares make a X".
+const idleName={5:'naked pair, triple or quad',6:'hidden pair, triple or quad',7:'pointing pair or triple',8:'box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Colouring chain',17:'XYZ-Wing'};
+const shapeName=(t,k)=>t===5?'naked '+groupWord(k):t===6?'hidden '+groupWord(k):t===7?'pointing '+(k===2?'pair':'triple'):t===8?'box/line group':idleName[t];
+// Real pattern shapes on this board that erase nothing: the learner can tap one of these and be right about the shape.
+function idleShapes(x){
+ if(!idleName[x.t]||!x.m)return [];
+ if(x._idle)return x._idle;
+ const real=new Set(find(x.b,x.m,x.t).map(mv=>mv.key.join(',')));
+ const out=new Map();
+ for(const mv of find(x.b,x.m,x.t,true))if(!mv.put&&!mv.cut.length&&!real.has(mv.key.join(',')))out.set(mv.key.join(','),mv.key);
+ return x._idle=[...out.values()];
+}
+const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here. Find one that does.';
+function whyNotCell(x,i,sel=null){
  const {t,b,m,move,facts:f}=x,n=f?.digit;
+ if(sel){const idle=idleShapes(x).find(k=>k.includes(i)&&k.every(j=>sel.has(j)));if(idle)return {text:idleText(t,idle,false),marks:{bad:[i]}}}
  if(t===0){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined area.',marks:{bad:[i]}};
   const bl=peers[i].filter(j=>b[j]===n);
-  if(bl.length){const k=bl[0];const kind=row(k)===row(i)?'row':col(k)===col(i)?'column':'box';return {text:'That square can’t be '+n+': there’s already a '+n+' in its '+kind+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
+  if(bl.length){const k=bl[0];const kind=row(k)===row(i)?'row':col(k)===col(i)?'column':'box';return {text:'That square can’t be '+n+': there’s already '+aN(n)+' in its '+kind+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
  }
  if(t===13){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined area.',marks:{bad:[i]}};
@@ -1673,8 +1690,6 @@ function whyNotCell(x,i){
  }
  if(t===2)return {text:'That square has '+numWord(size(m[i]))+' notes ('+list(values(m[i]))+'). Look for one with a single note.',marks:{bad:[i]}};
  if(t===3){
-  if(!(m[i]&bit(n)))return {text:'That square can’t be '+n+'; it has no '+n+' note.',marks:{bad:[i]}};
-  const others=unitsOfCell(i).map(u=>units[u].filter(j=>j!==i&&m[j]&bit(n)));
   return {text:'That square isn’t a hidden single: each digit it could be still has another home in its row, column or box. Look for a digit with only one possible square in an area.',marks:{bad:[i]}};
  }
  if(t===5){
@@ -1689,7 +1704,7 @@ function whyNotCell(x,i){
   return {text:t===7?'That square isn’t part of a pointing group. Look for a box where every note for one digit sits in a single row or column.':'That square isn’t part of a box/line group. Look for a row or column where every note for one digit sits inside one box.',marks:{bad:[i]}};
  }
  if(t===9||t===10){
-  return {text:'That square isn’t one of the corners. Look for a digit with only '+(t===9?'two':'two or three')+' notes in each of '+(t===9?'two':'three')+' rows (or columns), all lining up.',marks:{bad:[i]}};
+  return {text:'That square isn’t one of the '+(t===9?'corners':'pattern squares')+'. Look for a digit with only '+(t===9?'two':'two or three')+' notes in each of '+(t===9?'two':'three')+' rows (or columns), all lining up.',marks:{bad:[i]}};
  }
  if(t===16)return {text:'That square isn’t in the chain. Start from a square whose '+x.facts.digit+' has a strong link, and keep following links until they run out.',marks:{bad:[i]}};
  if(t===15)return {text:'That square isn’t part of the kite. Look for a digit with exactly two notes in a row and two in a column, where one end of each sits in the same box.',marks:{bad:[i]}};
@@ -1709,12 +1724,12 @@ function whyKeepNote(x,i,d){
  if(t===6)why=move.key.includes(i)?d+' is one of the digits the group needs':'the erasing happens inside the gold squares only';
  if(t===7)why=box(i)===box(first)?'that square is inside the box, where the '+d+' might still go':!need?'the pattern is about '+f.digit+'s':'that square is off the line';
  if(t===8)why=box(i)!==box(first)?'that square is outside the box':!need?'the pattern is about '+f.digit+'s':'that square is on the line, where the '+d+' might still go';
- if(t===9||t===10)why=move.key.includes(i)?'that square is one of the corners, where the '+d+' might still go':!need?'the pattern is about '+f.digit+'s':'that square isn’t on one of the '+f.shape.crossKind+'s the pattern covers';
+ if(t===9||t===10)why=move.key.includes(i)?'that square is one of the '+(t===9?'corners':'pattern squares')+', where the '+d+' might still go':!need?'the pattern is about '+f.digit+'s':'that square isn’t on one of the '+f.shape.crossKind+'s the pattern covers';
  if(t===16){const c=f.colour;why=!need?'the pattern is about '+f.digit+'s':move.key.includes(i)?(c.rule==='wrap'?'that square is '+colourName(c.side.get(i))+', and '+colourName(c.side.get(i))+' is the colour that’s '+f.digit:'that square is part of the chain itself'):'that square doesn’t see both colours'}
  if(t===15)why=move.key.includes(i)?'that square is part of the kite itself':!need?'the pattern is about '+f.digit+'s':'that square doesn’t see both free ends';
  if(t===14)why=move.key.includes(i)?'that square is part of the Skyscraper itself':!need?'the pattern is about '+f.digit+'s':'that square doesn’t see both roof squares';
  if(t===17){const P=f.pivot;why=!need?'the pattern only rules out '+f.digit+'s':move.key.includes(i)?'that square is part of the wing itself':!peers[i].includes(P)?'that square doesn’t see the pivot, and the '+d+' might be there':'that square doesn’t see both wings'}
- if(t===11)why=!need?'the wings force a '+f.digit+', not a '+d:move.key.includes(i)?'that square is part of the wing itself':'that square doesn’t see both wings';
+ if(t===11)why=!need?'the wings force '+aN(f.digit)+', not '+aN(d):move.key.includes(i)?'that square is part of the wing itself':'that square doesn’t see both wings';
  return {text:'Keep the '+d+' in the red-outlined square: '+why+'.',marks:{badNotes:[id]}};
 }
 function revealTask(task){
@@ -1733,8 +1748,10 @@ function checkTask(task){
  if(kind==='find'){
   const extra=[...task.sel].filter(i=>!mv.key.includes(i)),missed=mv.key.filter(i=>!task.sel.has(i));
   ok=!extra.length&&!missed.length;
-  if(!ok){
-   if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
+  const idle=ok?null:idleShapes(x).find(k=>sameSet(task.sel,k));
+  if(idle){fb.text=idleText(t,idle,true);fb.marks={bad:[...task.sel]}}
+  else if(!ok){
+   if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
    else{fb.text=missed.length===1&&mv.key.length===1?'Not quite. Keep looking.':'You’re on the right track, but the pattern has '+numWord(mv.key.length)+' squares. You’ve found '+numWord(mv.key.length-missed.length)+'.';fb.marks={}}
   }
  }
@@ -1744,11 +1761,13 @@ function checkTask(task){
   const needCells=has&&![1,4,12,13].includes(t);
   if(said!==has){
    ok=false;
-   fb.text=has?(t===1?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===12?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
+   const idle=!has&&said&&task.sel.size?idleShapes(x).find(k=>sameSet(task.sel,k)):null;
+   fb.text=idle?idleText(t,idle,true).replace(/ Find one that does\.$/,' ')+noMoveText(x):has?(t===1?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===12?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
   }else if(needCells){
    const target=mv.put&&[0,2,3].includes(t)?[mv.put[0]]:mv.key;
    ok=sameSet(task.sel,target);
-   if(!ok){fb.text=task.sel.size?'Right, there is one, but those aren’t the right squares. The green ones are. '+f.why:'Right, there is one. Tap its squares too next time. '+f.why;}
+   const idle=ok?null:idleShapes(x).find(k=>sameSet(task.sel,k));
+   if(!ok){fb.text=idle?'Right, there is one. Your squares do make '+aN(shapeName(t,idle.length))+', but it doesn’t erase anything. The green ones do. '+f.why:task.sel.size?'Right, there is one, but those aren’t the right squares. The green ones are. '+f.why:'Right, there is one. Tap its squares too next time. '+f.why;}
   }else ok=true;
   if(ok)fb.text=has?(f?.why??''):noMoveText(x);
  }
@@ -1757,7 +1776,7 @@ function checkTask(task){
   if(task.cell!==i){ok=false;const w=whyNotCell(x,task.cell);fb.text=w.text;fb.marks=w.marks}
   else if(task.digit!==n){
    ok=false;const bl=blockersOf(x.b,i,task.digit);
-   fb.text=bl.length?task.digit+' can’t go there: there’s already a '+task.digit+' in its '+unitKind(bl[0])+' (gold).':task.digit+' is possible there, but it isn’t forced. Which digit has no other choice?';
+   fb.text=bl.length?task.digit+' can’t go there: there’s already '+aN(task.digit)+' in its '+unitKind(bl[0])+' (gold).':task.digit+' is possible there, but it isn’t forced. Which digit has no other choice?';
    if(bl.length)fb.marks={key:[units[bl[0]].find(j=>x.b[j]===task.digit)]};
   }else ok=true;
  }
@@ -1766,7 +1785,7 @@ function checkTask(task){
   ok=!extra.length&&!missed.length;
   if(!ok){
    const parts=[],key=[];
-   for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: there’s already a '+d+' in its '+unitKind(u)+' (gold).')}
+   for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: there’s already '+aN(d)+' in its '+unitKind(u)+' (gold).')}
    if(missed.length)parts.push(list(missed)+' '+(missed.length===1?'is':'are')+' missing (dashed). Nothing in the row, column or box blocks '+(missed.length===1?'it':'them')+'.');
    fb.text=parts.join(' ');fb.marks={key,missingNotes:missed.map(d=>x.cell+':'+d)};
   }
@@ -1795,12 +1814,12 @@ function checkTask(task){
   const ans=x.answer;
   const live=logicOrder.filter(k=>movesFor(x.b,x.m,k).length);
   ok=live.includes(task.pick);
-  if(!ok)fb.text='A '+familyName[task.pick].toLowerCase()+' doesn’t give a move here. Try another.';
+  if(!ok)fb.text='“'+familyName[task.pick]+'” doesn’t give a move here. Try another.';
  }
  if(ok)fb={text:kind==='explain'||kind==='order'||kind==='find'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
  if(ok&&kind==='notesMulti')fb.text='All the notes are right. That’s the groundwork for every other technique.';
- if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?'a '+techLabel(x.move)+' is the only thing that works here.':'that gives a move.')+' '+f.why;
+ if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?aN(techLabel(x.move))+' is the only thing that works here.':'that gives a move.')+' '+f.why;
  task.fb={ok,title:ok?pickPraise(task):pickNudge(task),...fb};
  return ok;
 }
@@ -1814,10 +1833,10 @@ function noMoveText(x){
  if(t===1)return 'These notes are right: they list exactly the digits not already in the square’s row, column or box.';
  if(t===2)return 'Every empty square still has at least two notes, so there’s no naked single here.';
  if(t===3)return 'Every digit still has at least two homes in each row, column and box, so there’s no hidden single here.';
- if(t===4)return 'The notes are already tidy: no square that sees the new '+x.digit+' still has a '+x.digit+' note.';
+ if(t===4)return 'The notes are already tidy: no square that sees the new '+x.digit+' still has '+aN(x.digit)+' note.';
  if(t===13)return 'No: '+x.digit+' has '+numWord(x.open.length)+' possible squares in '+unitName(x.unit)+' (its notes are circled). A strong link needs exactly two.';
  if(t===12)return 'There’s still a single here (green). Always take singles first; save patterns for when they run out.';
- return {5:'No group of two, three or four squares in one area shares just that many digits with something to erase.',6:'No two, three or four digits are confined to the same few squares in an area.',7:'No box has a digit whose notes all line up with something to erase outside the box.',8:'No row or column has a digit whose notes all sit in one box with something to erase.',9:'No digit has two rows (or columns) whose notes line up in the same two places with something to erase.',10:'No digit has three rows (or columns) whose notes fit in the same three lines with something to erase.',11:'No two-note pivot has wings that force the same digit onto a square that sees both.',14:'No digit has two rows (or columns) with two notes each that share a floor and have something to erase.',15:'No digit has a row and a column with two notes each, tied in one box, with something to erase.',17:'No three-note pivot has two wings that put the same digit next to a square that sees all three.',16:'No digit has a chain of strong links where two squares of one colour share an area, or a square sees both colours.'}[t];
+ return 'No '+idleName[t]+' here lets you erase a note.';
 }
 // For spot answers with no move, outline the open squares so the explanation points at something.
 function noMoveMarks(x){return x.t===0||x.t===13?{miss:x.open}:{}}
@@ -1825,9 +1844,13 @@ function noMoveMarks(x){return x.t===0||x.t===13?{miss:x.open}:{}}
 /* ============================================================
    Tiered hints for learn steps and Apply
    ============================================================ */
+// Spot questions stop at "Where to look": a later hint would show whether there is a move.
+// Tasks with no move to point at (writing notes in Apply) stop there too, so no hint is ever blank.
+const maxHint=task=>task.kind==='spot'||!task.x.facts?1:3;
 function hintText(task){
  const x=task.x,f=x.facts,h=task.hint;
- if(h===1)return (x.move&&x.t===12?'Look for a '+techLabel(x.move)+'. ':'')+LOOK[x.t];
+ // naming the technique is fine once the question is how to use it, never when it asks which one
+ if(h===1)return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+LOOK[x.t];
  if(!f)return '';
  if(h===2)return x.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).';
  if(h>=3)return f.why;
@@ -1853,7 +1876,7 @@ function makeDrillTask(t,kind,s){
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
  const L=progress.lessons[t],seen=boardKey(t,pk,idx);L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
- if(s.mode==='drill'&&s.i<2&&progress.lessons[t].attempts.length<6&&!['spot','explain'].includes(task.kind))task.hint=1;
+ if(s.mode==='drill'&&s.i<2&&progress.lessons[t].attempts.length<6&&!['spot','explain','order'].includes(task.kind))task.hint=1;
  return task;
 }
 function buildDrillTask(t,kind,pk,idx,mode){
@@ -1992,12 +2015,12 @@ function solvePlace(i,d){
  if(d!==s.sol[i]){
   s.mistakes++;
   const bl=blockersOf(s.b,i,d);
-  s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already a '+d+' in its '+unitKind(bl[0])+'.':s.t!==0&&!(solveNotesClean()[i]&bit(d))?d+' isn’t one of this square’s notes, so it can’t go there.':d+' looks possible there, but it isn’t forced, and it turns out to be wrong. Only place digits you can prove.',marks:{bad:[i]}};
+  s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':s.t!==0&&!(solveNotesClean()[i]&bit(d))?d+' isn’t one of this square’s notes, so it can’t go there.':d+' looks possible there, but it isn’t forced, and it turns out to be wrong. Only place digits you can prove.',marks:{bad:[i]}};
   return;
  }
  if(!justified(i,d)){
   const mv=solveNextMove();
-  s.msg={tone:'try',text:'That is the right digit, but you can’t prove it yet. '+(mv&&!mv.put?'Something needs erasing first. Try looking for a '+techLabel(mv)+'.':'Look for a square or digit with only one option.'),marks:{}};
+  s.msg={tone:'try',text:'That is the right digit, but you can’t prove it yet. '+(mv&&!mv.put?'Something needs erasing first. Try looking for '+aN(techLabel(mv))+'.':'Look for a square or digit with only one option.'),marks:{}};
   return;
  }
  s.b[i]=d;s.m[i]=0;
@@ -2032,7 +2055,7 @@ function solveHint(){
   if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;checkMastered(s.t);markPractice();save()}
   return;
  }
- s.msg={tone:'',text:s.hint===1?'Look for a '+techLabel(mv)+'.':s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
+ s.msg={tone:'',text:s.hint===1?'Look for '+aN(techLabel(mv))+'.':s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
 }
 
 /* ============================================================
@@ -2191,7 +2214,7 @@ function taskActions(task){
  if(open&&!viewing(task)){
   out.push(btn(task.tries?'Check again':'Check','check'));
   const hints=learnMode||session?.mode!=='mastery';
-  if(hints)out.push(task.hint<3?btn(task.hint===0?'Hint':'Another hint','hint','secondary'):btn('Show me the answer','reveal','secondary'));
+  if(hints)out.push(task.hint<maxHint(task)?btn(task.hint===0?'Hint':'Another hint','hint','secondary'):btn('Show me the answer','reveal','secondary'));
   else if(task.tries)out.push(btn('Show me the answer','reveal','secondary'));
  }else if(learnMode){
   const L=progress.lessons[learn.t],last=L.step>=learn.steps.length-1;
@@ -2308,7 +2331,7 @@ function tutFrames(t,x){
  }
  if(t===4){
   const n=x.digit;
-  F.push({cap:'A '+n+' was just placed here.',fx:v=>{v.key.add(x.cell);v.pop=x.cell}});
+  F.push({cap:cap(aN(n))+' was just placed here.',fx:v=>{v.key.add(x.cell);v.pop=x.cell}});
   F.push({cap:'Its row, column and box can’t have another '+n+'…',fx:v=>{v.outline=unitsOfCell(x.cell)}});
   F.push({cap:'…so these '+n+' notes are out of date.',fx:v=>{mv.cut.forEach(c=>v.red.add(c.join(':')))}});
   F.push({cap:'Poof! Notes tidied. Other digits stay put.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
@@ -2334,7 +2357,7 @@ function tutFrames(t,x){
   const n=f.digit,Bx=unitName(f.box),Ln=unitName(f.line),start=t===7?f.box:f.line;
   F.push({spot:true,cap:t===7?'Look at the '+n+' notes in '+Bx+' (outlined).':'Look at the '+n+' notes on '+Ln+' (outlined).',fx:v=>{v.outline=[start];v.hiNotes=new Set(units[start].filter(i=>x.m[i]&bit(n)).map(i=>i+':'+n))}});
   F.push({spot:true,cap:t===7?'They all sit on one line: '+Ln+'. These are the pointing squares (gold).':'They all sit inside one box: '+Bx+'. These are the key squares (gold).',fx:v=>{v.outline=[f.box,f.line];mv.key.forEach(i=>v.key.add(i))}});
-  F.push({cap:t===7?'The box needs a '+n+', and it has to land on '+Ln+'.':cap(Ln)+' needs a '+n+', and it has to land inside '+Bx+'.',fx:v=>{}});
+  F.push({cap:t===7?'The box needs '+aN(n)+', and it has to land on '+Ln+'.':cap(Ln)+' needs '+aN(n)+', and it has to land inside '+Bx+'.',fx:v=>{}});
   eraseZone(t===7?'So the rest of '+Ln+', outside the box, is the erase zone (red).':'So the rest of '+Bx+', off the line, is the erase zone (red).');
   poof();F.push(rotFrame());return F;
  }
@@ -2363,7 +2386,7 @@ function tutFrames(t,x){
   const sh=f.shape,n=f.digit,B=lineList(sh.baseKind,sh.bases),Cr=lineList(sh.crossKind,sh.crosses),K=numWord(sh.bases.length);
   F.push({spot:true,cap:'Pick one digit: '+n+'. In '+B+' (outlined), it has just '+(t===9?'two':'two or three')+' places each. These are the base '+sh.baseKind+'s.',fx:v=>{v.outline=[...sh.baseU];v.hiNotes=new Set(mv.key.map(i=>i+':'+n))}});
   F.push({spot:true,cap:'Those squares are the corners (gold). They all sit in just '+K+' '+sh.crossKind+'s: '+Cr+'.',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
-  F.push({cap:'Each base '+sh.baseKind+' needs a '+n+' in one of its corners, and no two can share a '+sh.crossKind+'. So the '+n+'s fill '+Cr+', one each.',fx:v=>{v.outline=[...sh.baseU,...sh.crossU]}});
+  F.push({cap:'Each base '+sh.baseKind+' needs '+aN(n)+' in one of its corners, and no two can share a '+sh.crossKind+'. So the '+n+'s fill '+Cr+', one each.',fx:v=>{v.outline=[...sh.baseU,...sh.crossU]}});
   eraseZone('Everything else in '+Cr+' is the erase zone (red): none of it can be '+n+'.',v=>{v.outline=[...sh.crossU]});
   poof();F.push(rotFrame());
   return F;
@@ -2386,7 +2409,7 @@ function tutFrames(t,x){
   if(c.rule==='wrap'){
    const C=colourName(c.clash.side),O=colourName(1-c.clash.side);
    F.push({spot:true,cap:'Two '+C+' squares share '+unitName(c.clash.u)+' (outlined). They can’t both be '+n+', so '+C+' is the false colour.',fx:v=>{v.outline=[c.clash.u]}});
-   eraseZone('So every '+C+' square loses its '+n+' (red). Every '+O+' square is a '+n+'.');
+   eraseZone('So every '+C+' square loses its '+n+' (red). Every '+O+' square is '+aN(n)+'.');
   }else eraseZone('These squares see a blue square and an orange square. Whichever colour is '+n+', they can’t be '+n+' (red).');
   poof();F.push(rotFrame());return F;
  }
@@ -2405,7 +2428,7 @@ function tutFrames(t,x){
   F.push({spot:true,cap:'Now pick one area: '+U+' (outlined).',fx:v=>{v.outline=[x.unit];v.hiNotes=new Set([...v.hiNotes].filter(id=>units[x.unit].includes(+id.split(':')[0])))}});
   F.push({spot:true,cap:'Count the '+n+' notes in '+U+'. There are just two. These are the two ends (gold).',fx:v=>{v.key.add(a);v.key.add(c)}});
   F.push({cap:'Join the two ends with a line. That line is a strong link.',fx:v=>{v.chains=[[a,c,n]]}});
-  F.push({cap:'If the '+n+' isn’t in one end, it has to be in the other. '+cap(U)+' needs a '+n+' somewhere.',fx:v=>{v.red.add(a+':'+n);v.ghost=[c,n]}});
+  F.push({cap:'If the '+n+' isn’t in one end, it has to be in the other. '+cap(U)+' needs '+aN(n)+' somewhere.',fx:v=>{v.red.add(a+':'+n);v.ghost=[c,n]}});
   F.push({cap:'It works the other way round too, so one of the two ends is always '+n+'. On its own a link doesn’t place anything; the next techniques join links together to make moves.',fx:v=>{v.red.clear();v.ghost=null}});
   F.push(rotFrame());return F;
  }
@@ -2551,7 +2574,7 @@ function rationale(g,i,n){
   if(place)return {t:place.t,text:[...steps,facts(place,b,m).why].join(' ')};
   const cut=logicOrder.slice(2).map(t=>movesFor(b,m,t)[0]).find(Boolean);
   if(!cut)break;
-  steps.push('First, a '+techLabel(cut)+': '+facts(cut,b,m).why);apply(b,m,cut);
+  steps.push('First, '+aN(techLabel(cut))+': '+facts(cut,b,m).why);apply(b,m,cut);
  }
  return null;
 }
@@ -2599,7 +2622,7 @@ function giveHint(){
   g.message=f.why;return;
  }
  g.hint++;g.data.hints.push({t:mv.t,tier:g.hint});
- g.message=g.hint===1?'Look for a '+techLabel(mv)+'.':g.hint===2?(mv.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).'):f.why;
+ g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).'):f.why;
  g.marks=g.hint===2?{outline:f.focus}:g.hint===3?{key:mv.key,red:mv.cut.map(c=>c.join(':')),answer:mv.put?[mv.put[0]]:[],outline:f.focus}:{};
  persistGame();
 }
@@ -2898,7 +2921,7 @@ function action(code){
   if(id==='check'){check(task);render();showFeedback();return}
   if(id==='hint'){
    task.hint++;task.fb=null;
-   if(task.hint>=4)revealTask(task);
+   if(task.hint>maxHint(task))revealTask(task);
    render();showFeedback();return;
   }
   if(id==='retry'){sessionNext(true);render();bringTaskIntoView();return}

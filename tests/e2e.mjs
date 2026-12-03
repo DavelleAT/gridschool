@@ -231,7 +231,10 @@ for(const [tag,w,h] of sizes){
         const st=await answer(info,{wrong:true});
         const tries=await q(()=>__sg.task().tries);
         ok(`drill ${l} ${info.kind}: wrong answer is not accepted`,info.kind==='spot'?st==='wrong':st==='open'&&tries===1,'state='+st);
-        if(info.kind!=='spot')ok(`drill ${l} ${info.kind}: wrong answer does not give the answer away`,await q(()=>!document.querySelector('#app .cell.miss,#app .note-miss')));
+        if(info.kind!=='spot')ok(`drill ${l} ${info.kind}: wrong answer does not give the answer away`,await q(()=>{
+          // an explain correction may point at other squares ("Look here"), never at the answer square
+          const task=__sg.task(),x=task.x,ans=new Set(x.move?.put&&[0,2,3].includes(x.t)?[x.move.put[0]]:x.move?.key||[]);
+          return !document.querySelector('#app .note-miss')&&![...document.querySelectorAll('#app .cell.miss')].some(c=>task.kind!=='explain'||ans.has(+c.dataset.cell))}));
         ok(`drill ${l}: wrong answer gets a specific hint`,await q(k=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||document.querySelectorAll('#app .cell.bad').length>0),info.kind));
         if(!(await page.locator('#app [data-a="retry"]').count())){ok(`drill ${l} ${info.kind}: wrong answer offers one help button, not the answer`,await q(()=>!document.querySelector('#app [data-a="retry"]')&&document.querySelectorAll('#app .practice-response .button').length<=2));await revealAnswer()}
         await click('#app [data-a="retry"]');
@@ -264,12 +267,92 @@ for(const [tag,w,h] of sizes){
       if(v.ghost||!v.m[x.move.put[0]]||!v.hiNotes?.has(x.move.put.join(':')))return false}
     return true}));
 
+  // ---------- Hints are never blank and never give away a yes/no or the technique ----------
+  const hintIssues=await q(()=>{
+    const out=[];
+    for(let t=0;t<T.length;t++)for(const pk of ['drill','none','ex'])pool(t,pk).forEach((p,k)=>{
+      const x=position(t,p,pk);
+      const kinds=['spot',...(x.move?drillPlanBase(t).filter(c=>!c.startsWith('spot')):[])];
+      for(const kind of new Set(kinds)){
+        if(kind==='explain'&&t===1&&!x.missing.length)continue;
+        const task=newTask(kind,x,'drill');
+        if(kind==='spot'&&maxHint(task)!==1)out.push(t+'/'+pk+'#'+k+': spot offers more than "Where to look"');
+        for(let h=1;h<=maxHint(task);h++){task.hint=h;if(!hintText(task).trim())out.push(t+'/'+pk+'#'+k+' '+kind+': hint '+h+' is blank')}
+        if(kind==='spot'){task.hint=1;if(hintText(task)!==LOOK[t])out.push(t+'/'+pk+'#'+k+': spot hint depends on the board')}
+        if(kind==='order'){task.hint=1;const lab=techLabel(x.move);if(lab&&hintText(task).toLowerCase().includes(lab.toLowerCase()))out.push(t+'/'+pk+'#'+k+': order hint names the answer')}
+      }
+    });
+    // writing notes in Apply has no move to point at
+    for(const p of pool(1,'apply')){const b=readBoard(p.b);const task=newTask('notesMulti',{t:1,p,kind:'apply',b,m:emptyNotes(),cells:units[18+p.x].filter(i=>!b[i]),id:'x'},'apply');
+      for(let h=1;h<=maxHint(task);h++){task.hint=h;if(!hintText(task).trim())out.push('apply notes: hint '+h+' is blank')}}
+    return out;
+  });
+  ok('hints: never blank, spot questions stop at "Where to look", order hints don’t name the technique',!hintIssues.length,hintIssues.slice(0,6).join('; '));
+  ok('order questions start without a hint',await q(()=>{
+    const saved=progress.lessons[12].attempts;progress.lessons[12].attempts=[];
+    try{for(let i=0;i<2;i++){const task=makeDrillTask(12,'order',{used:new Set(),seed:5+i,i,retries:0,mode:'drill'});if(task.hint)return false}return true}
+    finally{progress.lessons[12].attempts=saved}
+  }));
+  // ---------- "a 8" / "a X-Wing" style slips anywhere in prompts, options, feedback and hints ----------
+  const articleIssues=await q(()=>{
+    const out=[],bad=/\ba (8|11|18)\b|\ba (X-|XY|XYZ)|\ba (elimination|eight)\b|\ban [0-79]\b|\ban (naked|hidden|pointing|box|Swordfish|Skyscraper|Two-String|Simple|strong)/;
+    const look=(where,s)=>{if(s&&bad.test(s))out.push(where+': '+s.match(bad)[0]+' in “'+s.slice(0,80)+'”')};
+    LOOK.forEach((s,t)=>look('LOOK '+t,s));
+    for(let t=0;t<T.length;t++)for(const pk of ['drill','none','ex'])pool(t,pk).forEach((p,k)=>{
+      const x=position(t,p,pk),where=t+'/'+pk+'#'+k;
+      const kinds=['spot',...(x.move?drillPlanBase(t).filter(c=>!c.startsWith('spot')):[])];
+      for(const kind of new Set(kinds))for(const e of [0,1,2]){
+        if(kind==='explain'&&t===1&&!x.missing.length)continue;
+        const task=newTask(kind,x,pk==='ex'?'learn':'drill',{example:e});
+        const pr=promptFor(task);look(where+' prompt',pr.title+' '+pr.text);
+        for(let h=1;h<=maxHint(task);h++){task.hint=h;look(where+' hint',hintText(task))}
+        if(task.opts)for(const o of task.opts.all)look(where+' option',o.text+' '+(o.why||''));
+      }
+      look(where+' why',x.facts?.why);
+      if(!x.move||pk==='none')look(where+' none',noMoveText(x));
+      if(x.move&&x.m)for(const i of cells.filter(i=>!x.b[i]).slice(0,12))look(where+' wrong square',whyNotCell(x,i).text);
+      if(x.move?.cut?.length)for(const i of cells.filter(i=>x.m?.[i]).slice(0,6))for(const d of values(x.m[i]))look(where+' keep',whyKeepNote(x,i,d).text);
+    });
+    return out;
+  });
+  ok('text: “a”/“an” right before digits and technique names',!articleIssues.length,articleIssues.slice(0,6).join('; '));
+  // ---------- Patterns that erase nothing: the pick is a real shape, so say so ----------
+  const idleBoards=await q(()=>{
+    const r={};
+    for(const t of [7,9]){const k=pool(t,'drill').findIndex((p,j)=>j<pool(t,'drill').length-1&&idleShapes(position(t,p,'drill')).length);r[t]=k}
+    r.spot=pool(7,'none').findIndex(p=>idleShapes(position(7,p,'none')).length);
+    return r;
+  });
+  for(const t of [7,9]){
+    const k=idleBoards[t];
+    if(!ok(`idle pattern ${t}: a drill board has a shape that erases nothing`,k>=0))continue;
+    await fresh();await click('#app [data-a="lesson:'+t+'"]');await click('#app [data-a="stage:drill"]');
+    const key=await q(([t,k])=>{const x=position(t,pool(t,'drill')[k],'drill');session.task=buildDrillTask(t,'find','drill',k,'drill');render();return idleShapes(x)[0]},[t,k]);
+    for(const i of key)await cell(i);
+    await click('#app [data-a="check"]');
+    const fb=await q(()=>document.querySelector('#app .notice.try')?.innerText||'');
+    ok(`idle pattern ${t}: tapping it says it doesn’t erase anything`,/do make an? .*, but it doesn’t erase anything here\. Find one that does\./.test(fb),fb);
+    ok(`idle pattern ${t}: the find prompt asks for one that erases a note`,await q(()=>/lets you erase a note/.test(document.querySelector('#app .task-card')?.innerText||'')));
+    ok(`idle pattern ${t}: the right squares stay hidden`,await q(()=>!document.querySelector('#app .cell.miss')&&!document.querySelector('#app .cell.answer')));
+  }
+  if(ok('idle pattern spot: a pointing "no" board has a shape that erases nothing',idleBoards.spot>=0)){
+    await fresh();await click('#app [data-a="lesson:7"]');await click('#app [data-a="stage:drill"]');
+    const key=await q(k=>{const x=position(7,pool(7,'none')[k],'none');session.task=buildDrillTask(7,'spot-','none',k,'drill');render();return idleShapes(x)[0]},idleBoards.spot);
+    ok('idle pattern spot: the question asks for one that erases a note',await q(()=>/Is there a pointing pair or triple that lets you erase a note\?/.test(document.querySelector('#app .task-card')?.innerText||'')));
+    await click('#app [data-a="hint"]');
+    ok('idle pattern spot: the only hint is "Where to look"',await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')&&!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="reveal"]')));
+    await click('#app [data-a="yes:1"]');for(const i of key)await cell(i);await click('#app [data-a="check"]');
+    const fb=await q(()=>document.querySelector('#app .notice.try')?.innerText||'');
+    ok('idle pattern spot: saying yes to it explains it erases nothing',/doesn’t erase anything here\. No pointing pair or triple here lets you erase a note\./.test(fb),fb);
+  }
+  noErrors('hints, articles and idle patterns');
+
   // ---------- Drill hints: where to look, a wrong pick names the red square, the answer only on request ----------
   {
     await fresh();
     await click('#app [data-a="lesson:7"]');await click('#app [data-a="stage:drill"]');
     let info=await taskInfo();
-    ok('drill hints: first question of a first round opens with "Where to look"',info.kind==='spot'||info.kind==='explain'||await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')));
+    ok('drill hints: first question of a first round opens with "Where to look"',['spot','explain','order'].includes(info.kind)||await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')));
     for(let k=0;k<6&&info.kind!=='find';k++){await answer(info);await click('#app [data-a="next"]');info=await taskInfo()}
     if(info.kind==='find'){
       await answer(info,{wrong:true});
