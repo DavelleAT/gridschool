@@ -972,6 +972,106 @@ for(const [tag,w,h] of sizes){
   ok('old saves: a game with hints is coached, one without takes the mode in use',await legacy(true,'free')==='coach'&&await legacy(false,'free')==='free');
   noErrors('free play');
 
+  // ---------- Corner and center marks: the two lessons, and Play's Note style ----------
+  ok('marks lessons: Pointing builds on Corner marks, Naked pairs on Center marks, both marks lessons on Scanning',await q(()=>T[7].builds.includes(18)&&T[5].builds.includes(19)&&T[18].builds.join()==='0'&&T[19].builds.join()==='0'&&T[1].builds.join()==='0'));
+  ok('marks lessons: the Pointing and Naked pairs walkthroughs each say where you’ve seen it',await q(()=>{const c=t=>{const x=position(t,pool(t,'drill').at(-1),'drill');return tutFrames(t,x).filter(f=>f.conn).map(f=>f.cap).join(' ')};return /You’ve seen this with corner marks/.test(c(7))&&/You’ve seen this with center marks/.test(c(5))}));
+  await click('header [data-a="home"]');await click('#app [data-a="lesson:7"]');
+  ok('marks lessons: Pointing’s Builds on line links Corner marks',await q(()=>!!document.querySelector('#app .lesson-quiet [data-a="lesson:18"]')&&/Builds on .*Corner marks/.test(document.querySelector('#app .lesson-quiet').innerText)));
+  for(const [l,shape] of [[18,'.marks-corner'],[19,'.marks-center']]){
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('learn');await tutReady(l);
+    const w=await q(([l,shape])=>{const seen={write:false,cut:false,ghost:false,careful:false,preview:false,rows:true};
+      for(let k=0;k<tut.frames.length;k++){tut.k=k;render();const P=document.querySelector('#app .tut-player'),f=tut.frames[k];
+        if(P.querySelector(shape+' .marks-new'))seen.write=true;
+        if(P.querySelector('.marks-cut'))seen.cut=true;
+        if(P.querySelector('.ghost-cell')&&f.sec==='why')seen.ghost=true;
+        if(f.alike&&/^Careful:/.test(f.cap))seen.careful=true;
+        if(f.conn&&/builds on this/.test(f.cap))seen.preview=true;
+        if(/\bR\d|C\d\b|row \d|column \d/.test(f.cap))seen.rows=false}
+      tut.k=0;render();return seen},[l,shape]);
+    ok(`learn ${l}: the walkthrough writes the marks (purple), rules one out (red), places the last one, has a Careful step and a preview of the next skill; rows and columns in words`,Object.values(w).every(Boolean),JSON.stringify(w));
+  }
+  // every question type, right and wrong: a wrong answer names the red square or the blocker and never the answer
+  const marksQ=async(t,kind)=>{await q(([t,kind])=>{progress.lessons[t].warm=true;action('home');action('lesson:'+t);action('stage:drill');session.task=buildDrillTask(t,kind,'drill',2,'drill');session.task.qi=session.i;render()},[t,kind]);return taskInfo()};
+  {let I=await marksQ(18,'find');
+   const out=await q(()=>{const x=__sg.task().x;return units[x.unit].find(i=>!x.b[i]&&!x.move.key.includes(i))});
+   if(out!=null){await cell(out);await click('#app [data-a="check"]');
+    ok('corner Find, wrong square: names the red square and the gold digit that blocks it, and no answer squares',await q(()=>{const t=document.querySelector('#app .feedback')?.innerText||document.body.innerText;return /The red square can’t be \d: the .+ already has an? \d \(gold\)/.test(t)&&!!document.querySelector('#app .cell.bad')&&!document.querySelector('#app .cell.miss,#app .cell.answer')&&__sg.task().state==='open'}));
+    await cell(out)}
+   for(const i of I.key)await cell(i);await click('#app [data-a="check"]');
+   ok('corner Find, right: the spots get corner marks',await q(()=>__sg.task().state==='right'&&__sg.task().x.move.key.every(i=>document.querySelector('#app .board [data-cell="'+i+'"] .marks-corner .marks-new'))));}
+  {let I=await marksQ(18,'place');
+   const cut=await q(()=>__sg.task().x.cutAt[0]);
+   await cell(cut);await pad(I.put[1]);await click('#app [data-a="check"]');
+   ok('corner place, the ruled-out mark: names the red square and the new digit (gold)',await q(()=>/The red square can’t be \d now: the new \d \(gold\) shares its (row|column)/.test(document.body.innerText)&&!!document.querySelector('#app .cell.bad')&&!document.querySelector('#app .cell.miss,#app .cell.answer')));
+   await cell(I.put[0]);await pad(I.put[1]);await click('#app [data-a="check"]');
+   ok('corner place, right: the digit goes in and the ruled-out mark is red',await q(()=>__sg.task().state==='right'&&!!document.querySelector('#app .marks-cut')));}
+  {let I=await marksQ(19,'notes');
+   const bad=await q(()=>{const x=__sg.task().x;return [1,2,3,4,5,6,7,8,9].find(d=>!x.notes.includes(d))});
+   for(const d of [...I.notes.slice(1),bad])await pad(d);await click('#app [data-a="check"]');
+   const fb=await q(n=>{const t=document.body.innerText;return {blocker:/\d is out: the .+ already has an? \d \(gold\)/.test(t),more:/One more digit fits/.test(t),named:new RegExp('\\b'+n+'\\b(?! \\(gold\\))').test(document.querySelector('#app .notice,#app .feedback')?.innerText.replace(/^[^\n]*\n/,'')||''),ring:!!document.querySelector('#app .marks-bad')}},I.notes[0]);
+   ok('center marks, a wrong digit and a missing one: the wrong one names its blocker, the missing one is only counted',fb.blocker&&fb.more&&fb.ring,JSON.stringify(fb));
+   await pad(bad);await pad(I.notes[0]);await click('#app [data-a="check"]');
+   ok('center marks, right: the marks show in the middle of the square',await q(()=>__sg.task().state==='right'&&document.querySelectorAll('#app .board [data-cell="'+__sg.task().x.cell+'"] .marks-center b').length===__sg.task().x.notes.length));}
+  {let I=await marksQ(19,'place');
+   const gone=await q(()=>__sg.task().x.land[0][1]);
+   await cell(I.put[0]);await pad(gone);await click('#app [data-a="check"]');
+   ok('center place, the ruled-out digit: says what rules it out, not the answer',await q(n=>/\d is out now: .+ has an? \d \(gold\)/.test(document.body.innerText)&&__sg.task().state==='open'&&!document.querySelector('#app .cell.answer'),I.put[1]));
+   await pad(I.put[1]);await click('#app [data-a="check"]');
+   ok('center place, right',await q(()=>__sg.task().state==='right'));}
+  ok('marks questions: two or three wordings each, no "Is there" questions, rows and columns in words',await q(()=>{for(const [t,ks] of [[18,['find','place']],[19,['notes','place']]])for(const k of ks){const seen=new Set();
+    for(const p of pool(t,'drill')){const x=position(t,p,'drill'),tx=promptFor(newTask(k,x,'drill')).text;if(/Is there|\bR\d|row \d|column \d/.test(tx))return false;seen.add(tx.replace(/\d|the [\w-]+ (box|row|column)/g,'#').slice(0,24))}
+    if(seen.size<2)return false}return true}));
+  ok('marks lessons: no Use it puzzles and no Spot practice; mastered by a clean Practice round',await q(()=>[18,19].every(t=>!hasApply(t)&&!hasSpot(t)&&!SPOT_SKILLS.includes(t))));
+
+  // Play: Note style
+  const reloadPlay=async()=>{await page.reload();await click('header [data-a="play"]');await q(()=>{game.paused=false;render()})};
+  await click('header [data-a="play"]');
+  await q(()=>{if(!game){playUi.pick=0;startGame(true)}game.paused=false;game.selected=-1;render()});
+  const toolsBox=()=>q(()=>{const r=document.querySelector('#app .play-tools').getBoundingClientRect(),p=document.querySelector('#app .play-board .pad').getBoundingClientRect();return {h:Math.round(r.height),pad:Math.round(p.top)}});
+  const before=await toolsBox();
+  await click('header [data-a="settings"]');
+  ok('settings: Note style, Full notes by default',await q(()=>document.querySelector('.settings-sheet .marks-seg [data-a="set-marks:full"]')?.getAttribute('aria-checked')==='true'&&!__sg.progress().prefs.marks));
+  await click('.settings-sheet [data-a="set-marks:marks"]');
+  ok('settings: Corner & center turns Auto-notes off, with a line saying why',await q(()=>{const r=document.querySelector('.settings-sheet [data-a="pref:auto"]');return __sg.progress().prefs.marks&&r.disabled&&/Works with full notes/.test(r.innerText)}));
+  await click('.settings-sheet [data-a="settings-close"]');
+  const after=await toolsBox();
+  ok('play, marks style: Corner and Center split the Notes slot, same size, so the pad doesn’t move',await q(()=>!document.querySelector('#app [data-a="note-mode"]')&&document.querySelectorAll('#app .marks-split .marks-half').length===2)&&after.h===before.h&&after.pad===before.pad,JSON.stringify([before,after]));
+  ok('play, marks style: each half has a small icon and its label fits',await q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&(b.querySelector('svg')||b.querySelector('kbd'))})));
+  const P2=await q(()=>{const b=game.data.b,c=candidates(b),i=cells.find(i=>!b[i]&&values(c[i]).length>=2);const n=game.solution[i];const j=peers[i].find(j=>!b[j]&&c[j]&bit(n));return {i,j,n,o:values(c[i]).find(d=>d!==n)}});
+  await cell(P2.j);await click('#app [data-a="mark-mode:corner"]');await pad(P2.n);
+  await click('#app [data-a="mark-mode:center"]');await cell(P2.i);await pad(P2.n);await pad(P2.o);
+  ok('play: corner and center marks go in and show on the board',await q(P=>(game.data.corner[P.j]&bit(P.n))&&(game.data.center[P.i]===(bit(P.n)|bit(P.o)))&&!!document.querySelector('#app .board [data-cell="'+P.j+'"] .marks-corner')&&document.querySelectorAll('#app .board [data-cell="'+P.i+'"] .marks-center b').length===2,P2));
+  await click('#app [data-a="mark-mode:center"]');
+  ok('play: tapping the half that’s on turns it off',await q(()=>game.markMode===null&&!document.querySelector('#app .marks-half.on')));
+  await page.keyboard.press('c');ok('play: C is corner marks',await q(()=>game.markMode==='corner'));
+  await page.keyboard.press('n');ok('play: N is center marks',await q(()=>game.markMode==='center'));
+  await page.keyboard.press('n');
+  await q(()=>{const k=document.head.appendChild(document.createElement('style'));k.textContent='.play-kbd{display:inline-grid!important}'});
+  ok('play: the keys show as caps on the halves',await q(()=>[...document.querySelectorAll('#app .marks-half kbd')].map(k=>k.textContent).join()==='C,N'));
+  await reloadPlay();
+  ok('play: a reload keeps the marks',await q(P=>(game.data.corner[P.j]&bit(P.n))&&game.data.center[P.i]===(bit(P.n)|bit(P.o)),P2));
+  await cell(P2.i);await pad(P2.n);
+  ok('play: placing a digit clears its square’s marks and takes that digit out of the marks around it',await q(P=>game.data.b[P.i]===P.n&&!game.data.center[P.i]&&!(game.data.corner[P.j]&bit(P.n)),P2));
+  await click('#app [data-a="undo"]');
+  ok('play: Undo brings the marks back',await q(P=>!game.data.b[P.i]&&game.data.center[P.i]===(bit(P.n)|bit(P.o))&&(game.data.corner[P.j]&bit(P.n)),P2));
+  await click('#app [data-a="erase"]');
+  ok('play: Erase clears the square’s marks',await q(P=>!game.data.center[P.i]&&!game.data.corner[P.i],P2));
+  await click('#app [data-a="undo"]');
+  await q(P=>{game.selected=P.j;game.markMode=null;game.lastMark='center';playHoldDigit(P.o)},P2);
+  ok('play: press and hold a digit adds a mark of the kind used last (center)',await q(P=>(game.data.center[P.j]&bit(P.o))&&!game.data.b[P.j]&&game.markMode===null,P2));
+  ok('play: with no step to show, the coach doesn’t talk about your notes',await q(()=>{const a=window.available;window.available=()=>[];game.shown=null;game.hint=0;giveHint();window.available=a;const m=game.message;game.message='';render();return m&&!/notes/i.test(m)}));
+  // switching back keeps both sets of marks; the board shows full notes again
+  await q(()=>action('set-marks:full'));
+  ok('play, back to Full notes: Notes is back, the marks are kept but not shown',await q(P=>!!document.querySelector('#app [data-a="note-mode"]')&&!document.querySelector('#app .marks')&&game.data.center[P.i]===(bit(P.n)|bit(P.o)),P2));
+  await q(()=>action('set-marks:marks'));
+  ok('play, Corner & center again: the same marks are back on the board',await q(P=>document.querySelectorAll('#app .board [data-cell="'+P.i+'"] .marks-center b').length===2,P2));
+  // a game saved before marks existed opens with none
+  await q(()=>{const raw=JSON.parse(localStorage.getItem('stillgrid-training')),s=raw.sessions[game.key];delete s.data.corner;delete s.data.center;s.undo.forEach(u=>{delete u.corner;delete u.center});localStorage.setItem('stillgrid-training',JSON.stringify(raw))});
+  await reloadPlay();
+  ok('play: an old save without marks loads, with empty marks, and Undo still works',await q(()=>game.data.corner.length===81&&game.data.corner.every(x=>x===0)&&game.data.center.every(x=>x===0)&&game.undo.every(u=>Array.isArray(u.corner))));
+  await click('header [data-a="settings"]');await click('.settings-sheet [data-a="set-marks:full"]');await click('.settings-sheet [data-a="settings-close"]');
+  noErrors('corner and center marks');
+
   // ---------- Apply: notes you tidy yourself, the out-of-date nudge, switching puzzles, hints ----------
   await fresh();
   const openApply=async l=>{await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('apply')};
