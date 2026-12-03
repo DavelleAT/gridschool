@@ -86,7 +86,7 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="check"]');
     return q(()=>__sg.task()?.state??(__sg.solve?.multi?.state));
   }
-  const logicOrderFallback=live=>[2,3,7,8,5,6,9,14,15,10,11].find(k=>!live.includes(k));
+  const logicOrderFallback=live=>[2,3,7,8,5,6,9,14,15,16,10,11,17].find(k=>!live.includes(k));
 
   async function solveApply(lessonId){
     for(let guard=0;guard<80;guard++){
@@ -120,8 +120,8 @@ for(const [tag,w,h] of sizes){
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
-  ok('home: 17 skills, all "Not started"',await q(()=>[...document.querySelectorAll('.skill-status')].filter(e=>e.textContent==='Not started').length===17));
-  ok('home: Advanced is Strong links, Skyscraper, Kite, Colouring, X-Wing, Swordfish, XY-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:16,lesson:9,lesson:10,lesson:11'));
+  ok('home: 18 skills, all "Not started"',await q(()=>[...document.querySelectorAll('.skill-status')].filter(e=>e.textContent==='Not started').length===18));
+  ok('home: Advanced is Strong links, Skyscraper, Kite, Colouring, X-Wing, Swordfish, XY-Wing, XYZ-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:16,lesson:9,lesson:10,lesson:11,lesson:17'));
   ok('home: Strong links comes first in Advanced',await q(()=>document.querySelectorAll('.skill-group')[2].querySelector('.skill')?.innerText.includes('Strong links')));
   await click('#app [data-a="fold:1"]');
   ok('home: tapping a level folds it',await q(()=>{const g=document.querySelectorAll('.skill-group')[1];return g.classList.contains('folded')&&g.querySelector('.skill-grid').hidden&&g.querySelector('.lv-toggle').getAttribute('aria-expanded')==='false'}));
@@ -151,7 +151,7 @@ for(const [tag,w,h] of sizes){
   ok('explain options: 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
 
   // ---------- Every lesson x stage opens ----------
-  for(let l=0;l<17;l++)for(const st of ['learn','drill','apply','mastery']){
+  for(let l=0;l<18;l++)for(const st of ['learn','drill','apply','mastery']){
     if(l===13&&st==='apply'){ok('lesson 13: no Apply tab (concept lesson)',await q(()=>!document.querySelector('#app .trail [data-a="stage:apply"]')));continue}
     await click('header [data-a="home"]');
     await click('#app [data-a="lesson:'+l+'"]');
@@ -164,13 +164,13 @@ for(const [tag,w,h] of sizes){
   noErrors('all lessons and stages');
 
   // ---------- Every Learn step of every lesson ----------
-  for(let l=0;l<17;l++){
+  for(let l=0;l<18;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:learn"]');
     await q(()=>{__sg.progress().lessons[__sg.lesson].step=0});await click('#app [data-a="stage:learn"]');
     ok(`learn ${l}: intro has a walkthrough`,await q(()=>/How it works/i.test(document.body.innerText)&&!!document.querySelector('#app .tut-player .board')));
     ok(`learn ${l}: walkthrough reaches the move`,await q(()=>{clearTimeout(tutTimer);tut.k=tut.frames.length-1;tut.playing=false;render();return !!document.querySelector('#app .tut-player .key,#app .tut-player .ghost-cell,#app .tut-player .note-gone,#app .tut-player .placed,#app .tut-player .note-hit,#app .tut-player [class*="role-"]')}));
     // pattern lessons end on the same pattern, board turned 90°: the pattern squares move with it
-    if([5,6,7,8,9,10,11,13,14,15,16].includes(l))ok(`learn ${l}: last step turns the board and keeps the pattern`,await q(()=>{
+    if([5,6,7,8,9,10,11,13,14,15,16,17].includes(l))ok(`learn ${l}: last step turns the board and keeps the pattern`,await q(()=>{
       const f=tut.frames.length-1;if(!tut.frames[f].rot)return false;
       const before=(tut.k=f-1,render(),[...document.querySelectorAll('#app .tut-player .cell.key,#app .tut-player .cell[class*="role-"]')].map(c=>+c.dataset.cell));
       tut.k=f;render();
@@ -179,6 +179,8 @@ for(const [tag,w,h] of sizes){
       return before.length>0&&JSON.stringify(turned)===JSON.stringify(after.sort((a,b)=>a-b))&&/turned on its side/.test(document.querySelector('#app .tut-caption').innerText);
     }));
     ok(`learn ${l}: every walkthrough step has a caption`,await q(()=>tut.frames.every(f=>f.cap&&f.cap.length>10)));
+    if(l===17)ok('learn 17: walkthrough tries the pivot as x, y and z, each ending in z',await q(()=>{const [px,py,z]=tut.x.facts.xyz;const c=tut.frames.map(f=>f.cap);return c.some(t=>t.startsWith('If the pivot is '+px)&&t.endsWith(z+'.'))&&c.some(t=>t.startsWith('If the pivot is '+py)&&t.endsWith(z+'.'))&&c.some(t=>t.includes('if the pivot is '+z))}));
+    if(l===11||l===17)ok(`learn ${l}: pivot is gold and the wings are blue`,await q(()=>{tut.k=1;render();return document.querySelectorAll('#app .tut-player .cell.role-pivot').length===1&&document.querySelectorAll('#app .tut-player .cell.role-bwing').length===2}));
     if(l===5)await page.screenshot({path:`${shots}/${tag}-lesson-intro.png`,fullPage:true});
     await click('#app [data-a="learn-next"]');
     let steps=0;
@@ -213,7 +215,7 @@ for(const [tag,w,h] of sizes){
   noErrors('learn steps');
 
   // ---------- Every drill type of every technique (desktop: also wrong answers + similar question) ----------
-  for(let l=0;l<17;l++){
+  for(let l=0;l<18;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:drill"]');
     const kinds=new Set();
     for(let k=0;k<6;k++){
@@ -299,7 +301,7 @@ for(const [tag,w,h] of sizes){
   }
 
   // ---------- Full learning path: Scanning, Naked pairs, X-Wing ----------
-  if(tag==='desktop'||true)for(const l of [0,5,6,9,14,15,16]){
+  if(tag==='desktop'||true)for(const l of [0,5,6,9,14,15,16,17]){
     await fresh();
     await click('#app [data-a="lesson:'+l+'"]');
     await click('#app [data-a="learn-next"]');
@@ -354,7 +356,7 @@ for(const [tag,w,h] of sizes){
   noErrors('learning paths');
 
   // ---------- Apply for every technique can be solved ----------
-  for(let l=0;l<17;l++){if(l===13)continue; // Strong links (13) has no Apply puzzle
+  for(let l=0;l<18;l++){if(l===13)continue; // Strong links (13) has no Apply puzzle
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:apply"]');
     const e=await q(()=>__sg.solve?.empty?0:__sg.solve?.multi?__sg.solve.multi.cells.length:__sg.solve.b.filter(n=>!n).length);
     if(l===1){const st=await answer(await taskInfo());ok('apply 1: notes accepted',st==='right');continue}
@@ -404,7 +406,7 @@ for(const [tag,w,h] of sizes){
     await page.goto(url);
     if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
     const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
-    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===17&&r.v===4,JSON.stringify(r));
+    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===18&&r.v===4,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');
     ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
   }

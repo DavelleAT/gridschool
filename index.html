@@ -196,7 +196,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .cell.role-floor{background:color-mix(in srgb,var(--c1) 45%,var(--paper))}
 .cell.role-roof{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}
 .scan-overlay line.link-wall,.scan-overlay line.link-string{stroke:var(--c4)}.scan-overlay circle.link-wall,.scan-overlay circle.link-string{stroke:var(--c4)}
-.cell.role-knot,.cell.role-pivot{background:var(--key)}.cell.role-bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.legend .bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.cell.role-end,.cell.role-wing{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}
+.cell.role-knot,.cell.role-pivot{background:var(--key)}.cell.role-bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.legend .bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.cell.role-end{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}
 .legend .floor{background:color-mix(in srgb,var(--c1) 45%,var(--paper))}.legend .roof{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}.legend .wall{background:var(--c4);height:3px!important;border:none!important;border-radius:2px}
 .scan-overlay rect{fill:none;stroke:var(--accent);stroke-width:.05;opacity:.7}
 .scan-overlay line{stroke:var(--heavy);stroke-width:.03;stroke-dasharray:.1 .09;opacity:.5;stroke-linecap:round}
@@ -1517,6 +1517,7 @@ function promptFor(task){
   if(t===16&&learn)return {title:'Erase the notes',text:'Now erase what this chain rules out. Tap a square, then tap the notes to erase.'};
  if(t===16&&!learn)return {title:'Erase the notes',text:'The chain on '+x.facts.digit+' is coloured blue and orange. Erase every note it rules out: tap a square, then its notes.'};
  if(t===15&&!learn)return {title:'Erase the notes',text:'The kite is marked: the knot in gold, the free ends in purple. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===11&&!learn)return {title:'Erase the notes',text:'The XY-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
   if(t===17&&!learn)return {title:'Erase the notes',text:'The XYZ-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
   if(t===14&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: floor in orange, roof in purple. Erase every note it rules out: tap a square, then its notes.'};
   return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is gold. Erase every note it rules out: tap a square, then its notes.'};
@@ -1616,7 +1617,7 @@ function boardView(task){
  if(done&&kind==='spot'&&x.kind==='none'&&t===12&&x.single){v.answer.add(x.single.put[0])}
  // Skyscraper: once the pattern is on the board, colour its floor, walls and roof
  if(t===16&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
- if(t===17&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if((t===11||t===17)&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  if(t===15&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){kiteRoles(v,f.kite,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  if(t===14&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){skyRoles(v,f.sky,f.digit);f.sky.floor.concat(f.sky.roof).forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  // feedback marks
@@ -2090,10 +2091,10 @@ function boardHtml(v,o={}){
  if(v.chains?.some(c=>c[3]==='string'))used.add('string');
  if(v.chains?.some(c=>c[3]==='chain'))used.add('chain');
  const svg=overlay(v);
- const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:'Answer',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',wing:'Wings',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note'};
- const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',wing:'roof',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed'};
+ const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:'Answer',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note'};
+ const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed'};
  if(v.redLabel)labels.red=v.redLabel;
- const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','wing','bwing','outline','picked','answer','ghost','red','marked','bad','badNote','miss','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
+ const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','red','marked','bad','badNote','miss','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
  return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
 }
 function overlay(v){
@@ -2322,8 +2323,8 @@ function tutFrames(t,x){
  }
  if(t===11){
   const [px,py,z]=f.xyz,[w1,w2]=f.wings,P=f.pivot;
-  F.push({spot:true,cap:'This square has two notes, '+px+' and '+py+'. It’s the pivot (gold).',fx:v=>{v.key.add(P)}});
-  F.push({spot:true,cap:'It sees two wings (purple). One has '+px+' and '+z+', the other '+py+' and '+z+'.',fx:v=>{v.roles=new Map([[w1,'wing'],[w2,'wing']])}});
+  F.push({spot:true,cap:'This square has two notes, '+px+' and '+py+'. It’s the pivot (gold).',fx:v=>{v.roles=new Map([[P,'pivot']])}});
+  F.push({spot:true,cap:'It sees two wings (blue). One has '+px+' and '+z+', the other '+py+' and '+z+'.',fx:v=>{v.roles.set(w1,'bwing');v.roles.set(w2,'bwing')}});
   F.push({cap:'If the pivot is '+px+', the first wing is '+z+'. If it’s '+py+', the second wing is '+z+'. One wing is '+z+' either way.',fx:v=>{}});
   eraseZone('Any square that sees both wings is the erase zone (red): it can’t be '+z+'.');
   poof();F.push(rotFrame());return F;
