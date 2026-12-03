@@ -29,7 +29,7 @@ const byName=(S,p,name)=>p.lessons[S.T.findIndex(x=>x.name===name)];
 
 console.log('== ids');
 ok('every technique has a unique id',A.IDS.every(Boolean)&&new Set(A.IDS).size===A.IDS.length,A.IDS.join());
-ok('VERSION is 5',A.VERSION===5);
+ok('VERSION is 6',A.VERSION===6);
 
 console.log('== v3 save (real, from commit ebcc2ce)');
 const p=A.sanitize(v3);
@@ -87,10 +87,14 @@ ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lesson
 
 console.log('== settings and Play');
 const fresh=A.sanitize(null);
-ok('a fresh save matches the device (theme auto) with the default settings',fresh.theme==='auto'&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
+ok('a fresh save is light (v6) with the default settings',fresh.theme==='light'&&fresh.v===6&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
 ok('an old save with dark keeps dark',A.sanitize({v:4,theme:'dark',lessons:{}}).theme==='dark');
-ok('an old save with light (the old default) becomes match device',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='auto'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'auto'));
+ok('an old save with light keeps light',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='light'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'light'));
 ok('a save from the settings sheet keeps light',A.sanitize({v:4,theme:'light',prefs:{},lessons:{}}).theme==='light');
+ok('a v5 save on match device (the old default) becomes light',A.sanitize({v:5,theme:'auto',prefs:{},lessons:{}}).theme==='light');
+ok('a v6 save keeps match device and dark',A.sanitize({v:6,theme:'auto',lessons:{}}).theme==='auto'&&A.sanitize({v:6,theme:'dark',lessons:{}}).theme==='dark'&&A.sanitize({v:5,theme:'dark',lessons:{}}).theme==='dark');
+ok('a save with no theme, or a junk one, is light',A.sanitize({v:5,lessons:{}}).theme==='light'&&A.sanitize({v:6,theme:'pink',lessons:{}}).theme==='light');
+ok('match device round-trips through a save',A.sanitize(JSON.parse(JSON.stringify(A.toStored({...fresh,theme:'auto'})))).theme==='auto');
 const st2=A.sanitize({v:4,theme:'light',prefs:{timer:false,haptics:false,auto:true,match:'yes',junk:true},play:{level:3,mode:'free',n:[4,2,'x',-1],cur:[3,2,0,0],tip:true},lessons:{}});
 ok('settings are kept, junk ones fall back to the default',eq(st2.prefs,{timer:false,mistakes:true,haptics:false,auto:true,match:true,peers:true})&&!('junk' in st2.prefs));
 ok('Play keeps its difficulty, mode, puzzle counts and open puzzles; junk falls back',eq(st2.play,{level:3,mode:'free',n:[4,2,0,0],cur:[3,-1,-1,-1],tip:true}));
@@ -105,9 +109,9 @@ const bothElim=both.lessons[A.IDS.indexOf('elim')];
 ok('the lesson path migration runs: Learn done, warm-up from step 1, mastery round opens Practise',bothElim.learned&&bothElim.step===1&&bothElim.stage==='drill');
 ok('the settings migration runs: light kept (it came from Settings), timer off, Play kept',both.theme==='light'&&both.prefs.timer===false&&both.play.level===2&&both.play.cur[2]===1);
 ok('old games and mastery rounds dropped, the Practise round kept',eq(Object.keys(both.sessions),['drill:elim:drill']));
-// a v5 save from the live lesson page (no settings yet): light becomes match device, Keep sharp kept
+// a v5 save from the live lesson page (no settings yet): light kept, Keep sharp kept
 const live=A.sanitize({v:5,theme:'light',keep:{n:4,id:'xwing',sn:2,streak:3},lessons:{elim:{stage:'drill',step:2,learned:true,warm:true}}});
-ok('a v5 lesson-page save: light becomes match device, Keep sharp and the warm-up step kept',live.theme==='auto'&&eq(live.keep,{n:4,id:'xwing',sn:2,streak:3})&&live.lessons[A.IDS.indexOf('elim')].step===2&&eq(live.play,fresh.play));
+ok('a v5 lesson-page save: light kept, Keep sharp and the warm-up step kept',live.theme==='light'&&eq(live.keep,{n:4,id:'xwing',sn:2,streak:3})&&live.lessons[A.IDS.indexOf('elim')].step===2&&eq(live.play,fresh.play));
 ok('a merged save round-trips',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(both)))),both)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(live)))),live));
 
 console.log('== unknown and junk data');

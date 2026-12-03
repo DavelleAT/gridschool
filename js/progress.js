@@ -4,7 +4,7 @@
    Progress, versioned storage, safe migration
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
-const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=5;
+const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=6;
 // Lessons are saved by technique id (v4+), so adding a technique anywhere in T leaves everyone's progress in place.
 // Saves before v4 listed lessons by position, in this order. Never edit this list: it is how old saves are read.
 const V3_ORDER=['scan','notes','nakedsingle','hiddensingle','elim','nakedsubset','hiddensubset','pointing','boxline','xwing','swordfish','xywing','together'];
@@ -19,8 +19,8 @@ const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
 // press-and-hold tip has done its job.
 const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true});
 const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
-// theme: 'auto' follows the device (light or dark), or 'light' / 'dark'
-const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep()});
+// theme: 'light' (the default), 'dark', or 'auto' to follow the device
+const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep()});
 function sanitizePlay(q){
  const p=freshPlay();if(!q||typeof q!=='object')return p;
  if([0,1,2,3].includes(q.level))p.level=q.level;
@@ -52,8 +52,9 @@ function sanitize(raw){
  const p=freshProgress();
  if(!raw||typeof raw!=='object')return p;
  const byId=raw.v>=4&&raw.lessons&&typeof raw.lessons==='object'&&!Array.isArray(raw.lessons);
- // Saves from before the settings sheet only knew light (the default) and dark: their light becomes "match device"
- if(raw.theme==='dark'||raw.theme==='light'&&raw.prefs)p.theme=raw.theme;
+ // Light is the default from v6. Before that "match device" was the default nobody chose, so a v5 or older
+ // 'auto' becomes light; light and dark stay as they are.
+ if(raw.theme==='dark'||raw.theme==='light'||raw.theme==='auto'&&raw.v>=6)p.theme=raw.theme;
  if(raw.prefs&&typeof raw.prefs==='object')for(const k in p.prefs)if(typeof raw.prefs[k]==='boolean')p.prefs[k]=raw.prefs[k];
  p.play=sanitizePlay(raw.play);
  if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
