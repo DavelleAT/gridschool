@@ -488,6 +488,7 @@ for(const [tag,w,h] of sizes){
   await click('#app .button[data-a="stage:mastery"]');
   await runSession('xy mastery',6);
   ok('mastery round passed before Apply: not mastered yet, Apply is next',await q(()=>{const L=__sg.progress().lessons[11];return L.passed&&!L.mastered&&/Mastery round passed/.test(document.body.innerText)&&document.querySelector('#app .summary-card .button')?.dataset.a==='stage:apply'}));
+  ok('mastery round passed with no Apply solved: "solve three Apply puzzles", no "more", no "zero"',await q(()=>{const t=document.querySelector('#app .summary-card')?.innerText||'';return /One step left: solve three Apply puzzles to master/.test(t)&&!/more|zero|You’ve solved/.test(t)}),await q(()=>document.querySelector('#app .summary-card')?.innerText));
   await click('#app .button[data-a="stage:apply"]');
   for(let k=0;k<3;k++){ok('xy: Apply puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3',await q(()=>!__sg.progress().lessons[11].mastered));await click('#app .practice-response [data-a="apply-next"]')}}
   ok('solving 3 Apply puzzles after passing masters the skill',await q(()=>__sg.progress().lessons[11].mastered&&__sg.progress().lessons[11].applyDone.length===3));
@@ -587,8 +588,16 @@ for(const [tag,w,h] of sizes){
   // from Elimination on: Hint first says which notes are out of date and outlines them, without erasing anything
   const staleBefore=await q(()=>staleNotes().length);
   await click('#app [data-a="solve-hint"]');
-  ok('apply 9: Hint points out out-of-date notes first and outlines them',await q(n=>/^Some notes are out of date\. The gold \d is placed, so the outlined \d+s? in its (row|column|box)/.test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&document.querySelectorAll('#app .board .note-stale').length===n&&staleNotes().length===n&&/Out of date/.test(document.querySelector('#app .legend')?.innerText||''),staleBefore),String(staleBefore));
-  ok('apply 9: no "tidy for me" button',await q(()=>![...document.querySelectorAll('#app button')].some(b=>/tidy/i.test(b.innerText))));
+  // either the general nudge (every old note outlined), or, when the next hint needs some of them gone, just those
+  const first=await q(()=>({text:document.querySelector('#app .practice-response .notice')?.innerText||'',shown:document.querySelectorAll('#app .board .note-stale').length,marked:__sg.solve.msg?.marks?.stale?.length??0,stale:staleNotes().length,legend:document.querySelector('#app .legend')?.innerText||''}));
+  const blocked=/next step needs them gone/.test(first.text);
+  ok('apply 9: Hint points out out-of-date notes first and outlines them',first.stale===staleBefore&&/Out of date/.test(first.legend)&&(blocked?/^Some notes are out of date, and the next step needs them gone\. The gold [\ds, and]+ (is|are) placed, so the outlined [\d, and]+ notes? can go\.$/.test(first.text)&&first.shown===first.marked&&first.marked>0:/^Some notes are out of date\. The gold \d is placed, so the outlined \d+s? in its (row|column|box)/.test(first.text)&&first.shown===staleBefore),JSON.stringify(first));
+  ok('apply 9: no "tidy for me" button',await q(()=>![...document.querySelectorAll('#app button')].some(b=>/tidy|for me/i.test(b.innerText))));
+  if(blocked){
+    await click('#app [data-a="solve-hint"]');
+    ok('apply 9: asking again before erasing them says the same, and erases nothing',await q(([t,n])=>(document.querySelector('#app .practice-response .notice')?.innerText||'')===t&&staleNotes().length===n&&__sg.solve.hint===0,[first.text,staleBefore]));
+    await q(()=>{action('solve-mode:erase');for(const id of __sg.solve.msg.marks.stale){const [i,n]=id.split(':').map(Number);clickCell(i);action('pad:'+n)}action('solve-mode:place')});
+  }
   await click('#app [data-a="solve-hint"]');
   ok('apply 9: asking again carries on with the hint',await q(()=>/^(Look for|Singles have run out)/.test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&__sg.solve.hint===1));
   // placing a digit that only looked possible because of an old note: caught, explained, notes outlined
@@ -616,10 +625,72 @@ for(const [tag,w,h] of sizes){
     await openApply(l);
     const r=await hintSolve();
     ok(`apply ${l}: Hint and Make the move finish a whole puzzle`,r.done&&await q(l=>(__sg.progress().lessons[l].applyDone||[]).includes(applyKey(__sg.solve.p)),l));
-    ok(`apply ${l}: hints name the skills the puzzle needs, this one and others`,r.said.some(m=>/^Singles have run out\. Look for an? (X-Wing|Simple Colouring chain)\.$/.test(m))&&r.said.some(m=>/^Singles have run out\. Look for an? (pointing|naked|hidden|box\/line|X-Wing|Skyscraper).*(from an earlier lesson|its own lesson later on)\.$/.test(m))&&r.said.some(m=>/^Some notes are out of date/.test(m)),r.said.filter(m=>/Singles/.test(m)).join(' | '));
+    ok(`apply ${l}: hints name the skills the puzzle needs, this one and others`,r.said.some(m=>/^Singles have run out\. Look for an? (X-Wing|Simple Colouring chain)\.$/.test(m))&&r.said.some(m=>/^Singles have run out\. Look for an? (pointing|naked|hidden|box\/line|X-Wing|Skyscraper).*(from an earlier lesson|its own lesson later on)\.$/.test(m)),r.said.filter(m=>/Singles/.test(m)).join(' | '));
+    ok(`apply ${l}: Make the move erases the notes its digit makes out of date, so the coach never asks about them`,!r.said.some(m=>/out of date/.test(m))&&r.said.some(m=>/^Done: .* The \d notes in its (row|column|box)( and (column|box)|, column and box)? are erased too\.$/.test(m)),r.said.filter(m=>/out of date|erased too/.test(m)).slice(0,3).join(' | '));
     ok(`apply ${l}: solving one shows the first dot green and Apply: 1 of 3 solved`,await q(()=>document.querySelectorAll('#app .apply-dot.solved').length===1&&/Apply: 1 of 3 solved/.test(document.querySelector('#app .to-master')?.innerText||'')));
   }
   ok('apply hints: no coordinates or arrows',await q(()=>!/\bR\d+C\d+\b|[→←]/.test(document.body.innerText)));
+  // Hints describe the board you see: with singles placed and old notes left in, a hint never says "only one note"
+  // (or "the only square with a 1 note") while the square or area shows more. Notes it relies on are pointed out first.
+  await openApply(11);await click('#app [data-a="apply-reset"]');
+  await q(()=>{for(let k=0;k<14;k++){const mv=solveNextMove();if(mv.put){action('solve-mode:place');clickCell(mv.put[0]);action('pad:'+mv.put[1])}else{action('solve-mode:erase');for(const [i,n] of mv.cut){clickCell(i);action('pad:'+n)}action('solve-mode:place')}}});
+  const claims=await q(()=>{
+    const bad=[];let blocks=0,steps=0,shot=null;
+    for(let g=0;g<600&&!__sg.solve.done;g++){
+      document.querySelector('#app [data-a="solve-hint"]').click();
+      const s=__sg.solve,m=s.msg?.text||'',mv=s.shown;
+      if(/next step needs them gone/.test(m)){
+        blocks++;
+        if(!s.msg.marks.stale.length||!s.msg.marks.stale.every(id=>staleNotes().includes(id)))bad.push('outlined a note that is not out of date');
+        if(document.querySelectorAll('#app .board .note-stale').length!==s.msg.marks.stale.length)bad.push('outline count');
+        // a player erases them, though not straight away every time, to check the hint waits
+        if(g%3===0){action('solve-mode:erase');for(const id of s.msg.marks.stale){const [i,n]=id.split(':').map(Number);clickCell(i);action('pad:'+n)}action('solve-mode:place')}
+        continue;
+      }
+      if(!mv||s.hint!==3)continue;
+      steps++;
+      if(mv.t===2&&size(s.m[mv.put[0]])!==1)bad.push(m+' | square shows '+values(s.m[mv.put[0]]).join(''));
+      if(mv.t===3){const u=s.msg.marks.outline[0],n=mv.put[1];if(units[u].filter(j=>!s.b[j]&&s.m[j]&bit(n)).length!==1)bad.push(m+' | area shows more '+n+'s')}
+      if(/only one note/.test(m)&&size(s.m[mv.put?.[0]]??0)!==1)bad.push(m);
+    }
+    return {bad,blocks,steps,done:__sg.solve.done};
+  });
+  ok('apply 11 with old notes left in: hints never claim fewer notes than the board shows, and point out the old ones first',!claims.bad.length&&claims.blocks>0&&claims.steps>3,JSON.stringify(claims).slice(0,400));
+  // Apply keyboard: arrows move, N swaps Place and Erase, Backspace goes to Erase
+  await openApply(9);
+  const kb0=await q(()=>cells.find(j=>!__sg.solve.b[j]&&col(j)<8&&row(j)<8));await cell(kb0);
+  await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowDown');
+  const kb1=await q(()=>({sel:__sg.solve.sel,mode:__sg.solve.mode}));
+  await page.keyboard.press('n');const kb2=await q(()=>__sg.solve.mode);
+  await page.keyboard.press('n');const kb3=await q(()=>__sg.solve.mode);
+  await page.keyboard.press('Backspace');const kb4=await q(()=>__sg.solve.mode);
+  ok('apply keyboard: arrows move the selection, N swaps Place and Erase, Backspace picks Erase',kb1.sel===(kb0+10)%81&&kb1.mode==='place'&&kb2==='erase'&&kb3==='place'&&kb4==='erase',JSON.stringify([kb0,kb1,kb2,kb3,kb4]));
+  await q(()=>action('solve-mode:place'));
+  // Apply layout: no sideways scroll; on a 1280x800 laptop the board and pad (and drill boards) fit on screen
+  const applyGeo=()=>q(()=>{
+    const r=s=>document.querySelector(s)?.getBoundingClientRect(),y=scrollY;
+    const e=r('#app .practice-brief .eyebrow'),brief=r('#app .practice-brief'),tm=r('#app .to-master'),tr=r('#app .lesson-trail');
+    const dots=[...document.querySelectorAll('#app .apply-dot')].map(d=>d.getBoundingClientRect());
+    return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,board:r('#app .board-frame').bottom+y,pad:(r('#app .board-wrap>.pad')?.bottom??0)+y,
+      pill:Math.round(e.height),dotsIn:dots.length>0&&dots.every(d=>d.right<=brief.right-8&&d.left>=brief.left+8),chipsBeside:!!tm&&Math.abs(tm.top+tm.height/2-(tr.top+tr.height/2))<4};
+  });
+  if(tag==='desktop'){
+    for(const [w,h] of [[900,800],[1280,800],[1440,900]]){
+      await page.setViewportSize({width:w,height:h});await openApply(9);
+      const g=await applyGeo();
+      ok(`apply at ${w}x${h}: no sideways scroll, the pill on one line, dots inside the card, To master beside the tabs`,g.docW<=g.W&&g.pill<36&&g.dotsIn&&g.chipsBeside,JSON.stringify(g));
+      if(h===800&&w===1280){
+        ok('apply at 1280x800: board and pad fit on screen',g.board<=g.H&&g.pad<=g.H,JSON.stringify(g));
+        await click('#app .trail [data-a="stage:drill"]');
+        const d=await q(()=>({b:document.querySelector('#app .board-frame').getBoundingClientRect().bottom+scrollY,H:innerHeight,docW:document.documentElement.scrollWidth}));
+        ok('drill at 1280x800: board fits on screen, no sideways scroll',d.b<=d.H&&d.docW<=1280,JSON.stringify(d));
+      }
+    }
+    await page.setViewportSize({width:w,height:h});
+  }else{
+    await openApply(9);const g=await applyGeo();
+    ok(`apply at ${w}px: no sideways scroll, the pill on one line, dots inside the card`,g.docW<=g.W&&g.pill<36&&g.dotsIn,JSON.stringify(g));
+  }
   noErrors('apply notes and hints');
 
   // ---------- Spot questions: a right "No" outlines the nearest look-alike ----------
@@ -628,10 +699,22 @@ for(const [tag,w,h] of sizes){
     const size=await q(l=>{const s=__sg.session;for(let k=0;k<pool(l,'none').length;k++){const t=buildDrillTask(l,'spot-','none',k,s.mode);if(!!nearMiss(t.x)===(l!==11)){t.qi=s.task.qi;s.task=t;render();return nearMiss(t.x)?.length??0}}return -1},l);
     await click('#app [data-a="yes:0"]');await click('#app [data-a="check"]');
     const r=await q(()=>({state:__sg.task().state,text:document.querySelector('#app .practice-response')?.innerText||'',near:document.querySelectorAll('#app .board .cell.near-miss').length,legend:document.querySelector('#app .legend')?.innerText||''}));
-    if(name)ok(`spot ${l}: a right No outlines a near miss and says why it doesn’t count`,r.state==='right'&&size>0&&r.near===size&&r.text.includes('Close: the outlined squares make '+(name==='X-Wing'?'an ':'a ')+name+', but it doesn’t erase anything.')&&/Near miss/.test(r.legend),JSON.stringify(r).slice(0,300));
+    const d=await q(()=>idleDigit(__sg.task().x,nearMiss(__sg.task().x)));
+    const say=l===7?new RegExp('Close: the outlined squares make a pointing pair on '+d+', but the rest of that (row|column) has no '+d+'s to erase\\.'):new RegExp('Close: the outlined squares make an X-Wing on '+d+', but those (rows|columns) have no other '+d+'s to erase\\.');
+    if(name)ok(`spot ${l}: a right No outlines a near miss, names its digit and says why it doesn’t count`,r.state==='right'&&size>0&&d>0&&r.near===size&&say.test(r.text)&&/Near miss/.test(r.legend),JSON.stringify(r).slice(0,300));
     else ok(`spot ${l}: a right No with no look-alike on the board outlines nothing`,r.state==='right'&&size===0&&r.near===0&&!/Close:/.test(r.text),JSON.stringify(r).slice(0,300));
     if(l===7)await page.screenshot({path:`${shots}/${tag}-spot-near-miss.png`,fullPage:true});
   }
+  const nearBad=await q(()=>{
+    const bad=[];
+    for(const t of [5,6,7,8,9,10,11,14,15,16,17])for(let k=0;k<pool(t,'none').length;k++){
+      const x=position(t,pool(t,'none')[k],'none'),nm=nearMiss(x);if(!nm)continue;
+      const d=idleDigit(x,nm),text=nearMissText(x,nm);
+      if([7,8,9,10,14,15,16].includes(t)?!(d&&nm.every(i=>x.m[i]&bit(d))&&text.includes(' on '+d+', but ')&&/to erase\.$/.test(text)):!/, but it doesn’t erase anything\.$/.test(text))bad.push(t+': '+text);
+    }
+    return bad;
+  });
+  ok('near misses on one digit name it, and the digit is a note in every outlined square; other shapes keep the plain wording',!nearBad.length,nearBad.slice(0,3).join(' | '));
   noErrors('spot near miss');
 
   // ---------- Saves from before Apply had 5 puzzles ----------
