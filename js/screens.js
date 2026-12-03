@@ -1,7 +1,7 @@
 // Screens: task screen, header, home (skill map, Keep sharp), lesson page (path, walkthrough, round end, Use it).
 'use strict';
 /* ============================================================
-   Task screen (warm-up, Practise rounds)
+   Task screen (warm-up, Practice rounds)
    ============================================================ */
 function choicesHtml(task){
  const locked=task.state!=='open';
@@ -40,7 +40,7 @@ function inputHtml(task){
 function stepLabel(task){
  if(task.mode==='learn'){const L=progress.lessons[learn.t];return 'Warm-up · '+L.step+' of '+(learn.steps.length-1)}
  const s=session;
- return 'Practise · '+((task.qi??s.i)+1)+' of '+s.plan.length+(task.retry?' · Similar question':'')+(viewing(task)?' · Looking back':'');
+ return 'Practice · '+((task.qi??s.i)+1)+' of '+s.plan.length+(task.retry?' · Similar question':'')+(viewing(task)?' · Looking back':'');
 }
 function taskActions(task){
  const learnMode=task.mode==='learn',open=task.state==='open';
@@ -108,7 +108,7 @@ function resumeInfo(){return {t:progress.last?.t??ORDER.find(k=>!progress.lesson
 function continueCard(t){
  const L=progress.lessons[t];
  const started=L.seen||L.step>0||L.attempts.length||L.stage!=='learn';
- const label=L.mastered?'Practise again':started?'Jump back in':'Let’s go';
+ const label=L.mastered?'Practice again':started?'Jump back in':'Let’s go';
  return '<section class="panel dash-card dash-continue" data-a="lesson:'+t+'" style="--hue:'+lvColor(t)+'"><div class="continue-text"><h2>'+T[t].name+'</h2>'+
   '<p class="continue-tag">'+T[t].tag+'</p>'+btn(label,'lesson:'+t)+'</div><span class="continue-icon" aria-hidden="true">'+iconSvg(t)+'</span></section>';
 }
@@ -141,12 +141,12 @@ function quietHtml(t){
  if(!pre.length)return '';
  return '<p class="lesson-quiet"><span>Builds on '+pre.map(k=>'<button class="text-button" data-a="lesson:'+k+'">'+T[k].name+'</button>').join(' and ')+'</span></p>';
 }
-// The lesson path: 1 Watch, 2 Practise, 3 Use it. The current step is filled and each one opens. A step gets its tick
+// The lesson path: 1 Watch, 2 Practice, 3 Use it. The current step is filled and each one opens. A step gets its tick
 // once it has done what mastery needs (pathDone), so every step ticked means mastered; on the way, Use it counts its
 // puzzles ("1 of 3").
 function pathHtml(t){
  const cur=progress.lessons[t].stage,solved=applySolved(t);
- const steps=[['learn','Watch'],['drill','Practise'],...(hasApply(t)?[['apply','Use it']]:[])];
+ const steps=[['learn','Watch'],['drill','Practice'],...(hasApply(t)?[['apply','Use it']]:[])];
  const at=steps.findIndex(x=>x[0]===cur);
  return '<ol class="path-strip" aria-label="Lesson path">'+steps.map(([st,name],n)=>{const on=st===cur,done=pathDone(t,st);
   const count=st==='apply'&&!done&&solved?'<span class="path-count">'+solved+' of '+applyNeed(t)+'</span>':'';
@@ -178,7 +178,7 @@ function introHtml(t){
  v.dim=fr?.dim??true;
  v.keyLabel=t===0?'Blocking digits':t===13?'The two ends':'The pattern';
  const done=T0.k===T0.frames.length-1;
- // the steps, grouped in labelled sections: tap one to go to its first step
+ // the steps, grouped in labeled sections: tap one to go to its first step
  const secs=T0.frames[0].sec?tutSections(T0.frames):[];
  const bar='<div class="tsec-bar" role="group" aria-label="Sections">'+secs.map(g=>{const on=g.ks.includes(T0.k),done=g.ks[g.ks.length-1]<T0.k,[long,short]=TUT_SECS[g.sec];
   return '<button class="tsec tsec-'+g.sec+(on?' tsec-on':done?' tsec-done':'')+'" data-a="tut-go:'+g.ks[0]+'"'+(on?' aria-current="step"':'')+' aria-label="'+long+', '+g.ks.length+' '+plural(g.ks.length,'step')+'"><span class="tsec-name" aria-hidden="true"><span class="tsec-label-long">'+long+'</span><span class="tsec-label-short">'+short+'</span></span></button>'}).join('')+'</div>';
@@ -188,7 +188,7 @@ function introHtml(t){
   :PI.play;
  const play='<button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+playLabel+'" title="'+playLabel+'">'+playIcon+'</button>';
  const back='<button class="tut-nav tut-back" data-a="tut-step:-1"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'<span>Back</span></button>';
- const next=done?'<button class="tut-nav tut-next" data-a="stage:drill"><span>Next: Practise</span>'+chev(1)+'</button>':'<button class="tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
+ const next=done?'<button class="tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span>'+chev(1)+'</button>':'<button class="tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
  const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,fr,T0.k)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+(fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>')+'<span class="tut-text">'+capHtml(fr.cap)+'</span></div><div class="tut-controls">'+back+next+play+'</div>'+bar+'</div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div></div>';
 }
@@ -201,13 +201,13 @@ function summaryHtml(){
  let title,msg='',next;
  if(s.clean){title='Clean round!';msg=L.mastered?(s.wasMastered?'':'Skill mastered.'):'It counts toward mastering '+skillRef(s.t)+'.'}
  else{title='Round done';if(!L.passed&&!L.mastered)msg=hintOnly(s)?'You used a hint, so this one doesn’t count. Try a round without.':'Get '+MASTERY_PASS+' of '+total+' right first time, no hints, to count it toward mastery.'}
- next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Practise another round','stage:drill','secondary')
-  :L.mastered?nextSkill()+btn('Practise another round','stage:drill','secondary')
-  :btn('Practise another round','stage:drill');
+ next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Practice another round','stage:drill','secondary')
+  :L.mastered?nextSkill()+btn('Practice another round','stage:drill','secondary')
+  :btn('Practice another round','stage:drill');
  const back=s.hist?.length?btn('Look back at your answers','drill-view','ghost'):'';
  return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions">'+next+back+'</div></section>';
 }
-// A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Colouring" keep their capitals.
+// A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
 // Buttons once a Use it puzzle is solved: whatever is left to master the skill comes first, then Spot practice.
 function applyNext(t){
@@ -216,7 +216,7 @@ function applyNext(t){
  const extra=hasSpot(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
  if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary')+extra;
  if(!applyMet(t))return another('')+extra;
- return btn('Practise a round','stage:drill')+another('secondary')+extra;
+ return btn('Practice a round','stage:drill')+another('secondary')+extra;
 }
 // Previous and next, and a dot per puzzle that turns green once it's solved (the open one is ringed).
 function applyNavHtml(t){
@@ -242,7 +242,7 @@ function useSolvedHtml(t,s){
  // until the skill is mastered the count is out of what mastery needs, as on the path ("1 of 3") and in "two more"
  const L=progress.lessons[t],need=applyNeed(t),done=applySolved(t),left=need-done;
  const count=L.mastered?done+' / '+pool(t,'apply').length:Math.min(done,need)+' / '+need;
- const sub=L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practise round.';
+ const sub=L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practice round.';
  const stat=(v,label)=>'<div class="use-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<section class="panel lesson use-solved" role="status"><span class="use-sticker s1"></span><span class="use-sticker s2"></span><span class="use-sticker s3"></span>'+
   '<h2 class="use-solved-title">Solved!</h2>'+(sub?'<p class="use-solved-sub">'+sub+'</p>':'')+
@@ -251,7 +251,7 @@ function useSolvedHtml(t,s){
 }
 function applyHtml(){
  const s=solve,t=lesson;
- if(s.empty)return '<section class="panel lesson summary-card"><h2>No puzzle here yet</h2><div class="actions">'+btn('Practise a round','stage:drill')+'</div></section>';
+ if(s.empty)return '<section class="panel lesson summary-card"><h2>No puzzle here yet</h2><div class="actions">'+btn('Practice a round','stage:drill')+'</div></section>';
  if(s.multi){
   const task=s.multi,open=task.state==='open';
   const v=boardView(task);v.keyLabel='Squares to fill in';
@@ -260,7 +260,7 @@ function applyHtml(){
  const v=blankView(s.b,t===0?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
  const M=s.msg?.marks||{};
- // while the coach points at a gold (or green) square, the selection's tints step aside so that colour stands out
+ // while the coach points at a gold (or green) square, the selection's tints step aside so that color stands out
  if(M.key?.length||M.answer?.length)v.quietSel=true;
  else if(s.sel>=0){v.peers=new Set(peers[s.sel]);if(s.b[s.sel])v.same=new Set(cells.filter(i=>s.b[i]===s.b[s.sel]))}
  markView(v,M);

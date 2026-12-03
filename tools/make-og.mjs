@@ -9,7 +9,7 @@ import {iconSvg} from './make-icons.mjs';
 const css=fs.readFileSync(path.join(root,'css/app.css'),'utf8');
 const font=css.match(/@font-face\{[^}]*\}/)[0];
 
-// A corner of a board: the top-left box plus a sliver of its neighbours, showing a hidden single.
+// A corner of a board: the top-left box plus a sliver of its neighbors, showing a hidden single.
 // The yellow 5s rule out a row and a column of the box, so the 5 can only go in one square.
 const B=[
  ['2','7','1',''],

@@ -3,7 +3,7 @@
 // coach can always give a hint. A puzzle's difficulty is the hardest technique its solve needs:
 //   easy    singles only (2, 3)                                   36-42 givens
 //   medium  Pointing, Box/line, Naked or Hidden groups (7 8 5 6)  28-34 givens
-//   hard    X-Wing, Skyscraper, Kite, Colouring, Swordfish        24-30 givens
+//   hard    X-Wing, Skyscraper, Kite, Coloring, Swordfish        24-30 givens
 //   expert  XY-Wing, XYZ-Wing (11 17)                             22-28 givens
 // Each difficulty has a quota per hardest technique so no one technique dominates. Medium and up prefer
 // puzzles that use their hardest technique more than once; Expert also prefers ones using more of the
@@ -151,7 +151,7 @@ if(isMain){
   };
   let count=0;
   const cand=(b,r)=>({p:b.join(''),givens:b.filter(x=>x).length,uses:r.uses,hardest:r.hardest,level:r.level,hardSteps:r.hardSteps,others:r.others});
-  // Add solution digits (random squares) towards a random givens count in the level's range while the
+  // Add solution digits (random squares) toward a random givens count in the level's range while the
   // puzzle keeps the same hardest technique, as many uses of it (up to 2) and, for Expert, as many
   // other pattern skills (up to 3).
   function fillTo(b,full,r){
@@ -170,7 +170,7 @@ if(isMain){
   }
   // When the hardest technique is used only once (or an Expert solve uses few other pattern skills), nudge
   // the puzzle (one given added or taken away at a time, keeping one solution) while the hardest
-  // technique stays the same, towards two uses of it and, for Expert, three other pattern skills.
+  // technique stays the same, toward two uses of it and, for Expert, three other pattern skills.
   const fitness=(r,t)=>!r.done||r.hardest!==t?-1:Math.min(2,r.uses[t])*10+(r.level==='expert'?Math.min(3,r.others):0);
   function climb(b,full,r,steps=CLIMB){
     const t=r.hardest,top=r.level==='expert'?23:20;

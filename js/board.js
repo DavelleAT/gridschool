@@ -54,7 +54,7 @@ function boardHtml(v,o={}){
  for(const i of cells){
   const n=v.b[i],cls=['cell'];
   if(dim&&!focus.has(i))cls.push('dimmed');
-  // walkthrough boards (which dim) drop the box tint and row/column highlights, so only the step's colours show
+  // walkthrough boards (which dim) drop the box tint and row/column highlights, so only the step's colors show
   if(!v.dim&&(Math.floor(i/27)*3+Math.floor(i%9/3))%2)cls.push('bx');
   if(n&&v.given[i])cls.push('given');else if(n)cls.push('entered');
   if(!v.dim&&v.peers?.has(i))cls.push('peer');
@@ -126,6 +126,6 @@ function overlay(v){
  }).join('');
  return '<svg class="scan-overlay" viewBox="0 0 9 9" aria-hidden="true">'+rects+lines+chains+'</svg>';
 }
-// o.full: digits with all nine placed, shown greyed out and switched off
+// o.full: digits with all nine placed, shown grayed out and switched off
 const padHtml=(o={})=>'<div class="pad'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="'+(o.label||'Number pad')+'">'+(o.digits||digits).map(n=>'<button data-a="pad:'+n+'" class="'+(o.on?.has(n)?'on':'')+(o.full?.has(n)?' pad-full':'')+'" aria-pressed="'+!!o.on?.has(n)+'"'+(o.allowed&&!o.allowed.has(n)||o.full?.has(n)?' disabled':'')+(o.full?.has(n)?' aria-label="'+n+', all nine placed"':'')+'>'+n+'</button>').join('')+'</div>';
 const btn=(label,action,kind='',disabled=false)=>'<button class="button'+(kind?' '+kind:'')+'" data-a="'+action+'"'+(disabled?' disabled':'')+'>'+label+'</button>';

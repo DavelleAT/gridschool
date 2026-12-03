@@ -496,7 +496,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .cell.selected{background:color-mix(in srgb,var(--key) 55%,var(--paper));box-shadow:inset 0 0 0 3px var(--ink)}
 .cell.entered{color:var(--accent);font-weight:800}
 
-/* ===== palette round: sticker colours everywhere, warm paper ===== */
+/* ===== palette round: sticker colors everywhere, warm paper ===== */
 :root{--paper:#fffaf1;--grid:#eadfd0;--wash:color-mix(in srgb,var(--c4) 12%,var(--paper));--soft:color-mix(in srgb,var(--c5) 22%,var(--paper))}
 [data-theme=dark]{--paper:#2a2444;--grid:#40385f;--wash:#322b52;--soft:#3a3260}
 [data-theme=dark] .board{--boxTint:color-mix(in srgb,var(--c4) 14%,var(--paper))}
@@ -529,7 +529,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .dash-continue .continue-icon{background:var(--paper)}
 .continue-tag{opacity:1}
 
-/* drill answer card: one solid card whose colour follows the feedback */
+/* drill answer card: one solid card whose color follows the feedback */
 .practice-response:has(.notice){--fb:var(--c2);background:var(--fb)!important}
 .practice-response:has(.notice.try){--fb:var(--c1)}
 .practice-response:has(.notice.shown){--fb:var(--c2)}
@@ -546,7 +546,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .practice-response:has(.notice) .button.secondary{color:#2a2140;border-color:#2a2140}
 [data-theme=dark] .cell.peer{background:color-mix(in srgb,#fff 9%,var(--paper))}
 
-/* Simple Colouring: two chain colours and dark link lines */
+/* Simple Coloring: two chain colors and dark link lines */
 .cell.role-cblue{background:color-mix(in srgb,var(--c4) 60%,var(--paper))}
 .cell.role-corange{background:color-mix(in srgb,var(--c1) 60%,var(--paper))}
 .legend .cblue{background:color-mix(in srgb,var(--c4) 60%,var(--paper))}.legend .corange{background:color-mix(in srgb,var(--c1) 60%,var(--paper))}
@@ -580,7 +580,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-caption{display:flex;align-items:flex-start;gap:10px;padding:14px 18px 14px 14px}
 .tut-step{position:static;flex:none;margin-top:2px;line-height:1.4}
 .tut-text{min-width:0}
-/* colour chips in walkthrough captions, matching the board */
+/* color chips in walkthrough captions, matching the board */
 .tut-chip{display:inline-block;width:.78em;height:.78em;margin:0 .28em 0 .06em;border:2px solid currentColor;border-radius:4px;vertical-align:-.04em}
 .chip-gold,.chip-knot{background:var(--key)}
 .chip-red{background:var(--cut);border-radius:50%}
@@ -678,7 +678,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .spot-up h2{font-size:24px}
  .spot-badge{width:52px;height:52px;font-size:26px}
 }
-/* ---------- Lesson page: a quiet line under the title, then the path (1 Learn, 2 Practise, 3 Use it) ---------- */
+/* ---------- Lesson page: a quiet line under the title, then the path (1 Learn, 2 Practice, 3 Use it) ---------- */
 .lesson-quiet{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:-4px 0 0;font-size:13px;color:var(--muted)}
 .lesson-quiet .text-button{color:var(--ink);font-weight:700;text-decoration-style:dotted;text-decoration-thickness:2px;padding:12px 0;margin:-12px 0}
 .path-strip{display:flex;align-items:center;margin:14px 0 24px;padding:0;list-style:none}

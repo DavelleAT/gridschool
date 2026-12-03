@@ -20,7 +20,7 @@ const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
 const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true});
 const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
 // How many boards showed the "If there is, tap its squares and Check. If not, tap No." line, per place (Spot
-// practice, Keep sharp, Practise rounds): it shows on the first HOW_BOARDS only.
+// practice, Keep sharp, Practice rounds): it shows on the first HOW_BOARDS only.
 const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
 // theme: 'light' (the default), 'dark', or 'auto' to follow the device
 const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow()});
@@ -72,9 +72,9 @@ function sanitize(raw){
   const s=src[x.id];
   if(!s||typeof s!=='object')return;
   const L=p.lessons[k];
-  // the mastery round is gone: a clean Practise round counts instead, so a save on it opens Practise
+  // the mastery round is gone: a clean Practice round counts instead, so a save on it opens Practice
   if(['learn','drill','apply','spot'].includes(s.stage))L.stage=s.stage;else if(s.stage==='mastery')L.stage='drill';
-  // the lesson path: walkthrough seen to the end, a Practise round finished, the warm-up done (kept only once set)
+  // the lesson path: walkthrough seen to the end, a Practice round finished, the warm-up done (kept only once set)
   for(const k of ['learned','drilled','warm'])if(s[k])L[k]=true;
   // Spot practice: level (1-3), best level reached, streak, and where the board stream is
   if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
@@ -99,7 +99,7 @@ function sanitize(raw){
  if(last>=0)p.last={t:last};
  if(raw.sessions&&typeof raw.sessions==='object'&&!Array.isArray(raw.sessions)){if(raw.v>=4)p.sessions=raw.sessions;else if(raw.v===3)p.sessions=migrateSessions(raw.sessions)}
  // games from the old free play library (keys like 'coach:0:1'): that library is gone, so they can't be resumed;
- // mastery rounds are gone too (a clean Practise round counts instead)
+ // mastery rounds are gone too (a clean Practice round counts instead)
  for(const k of Object.keys(p.sessions))if(/^(coach|free):\d+:\d+$/.test(k)||/^drill:.*:mastery$/.test(k))delete p.sessions[k];
  // Keep sharp: where the mixed Spot practice is (its board count, the skill and stream position of the board on
  // screen, the shared streak, and that board's answer if it was answered before a reload)
@@ -112,8 +112,8 @@ function sanitize(raw){
  }
  // the tap-and-Check line: a save with the counts keeps them. One without (before v6, the Play side's v6, older
  // backup codes) counts the Spot practice and Keep sharp boards already played, which were answered that way
- // already. Practise rounds weren't (their "Is there" questions were Yes and No before v6), and attempts hold
- // Spot and Keep sharp answers too, so Practise starts at 0 and its first rounds say how.
+ // already. Practice rounds weren't (their "Is there" questions were Yes and No before v6), and attempts hold
+ // Spot and Keep sharp answers too, so Practice starts at 0 and its first rounds say how.
  const H=raw.how,cap=v=>Number.isInteger(v)&&v>=0?Math.min(v,HOW_BOARDS):0;
  if(H&&typeof H==='object'&&!Array.isArray(H))for(const k in p.how)p.how[k]=cap(H[k]);
  else{

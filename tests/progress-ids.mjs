@@ -106,9 +106,9 @@ console.log('== both migrations on one save');
 // a v4 save from the Play branch (settings, Play, an old-style Learn step, an old game and a mastery round)
 const both=A.sanitize({v:4,theme:'light',prefs:{timer:false},play:{level:2,n:[0,0,3,0],cur:[-1,-1,1,-1]},lessons:{elim:{stage:'mastery',step:3,seen:true}},sessions:{'coach:0:1':{},'drill:elim:mastery':{},'drill:elim:drill':{}}});
 const bothElim=both.lessons[A.IDS.indexOf('elim')];
-ok('the lesson path migration runs: Learn done, warm-up from step 1, mastery round opens Practise',bothElim.learned&&bothElim.step===1&&bothElim.stage==='drill');
+ok('the lesson path migration runs: Learn done, warm-up from step 1, mastery round opens Practice',bothElim.learned&&bothElim.step===1&&bothElim.stage==='drill');
 ok('the settings migration runs: light kept (it came from Settings), timer off, Play kept',both.theme==='light'&&both.prefs.timer===false&&both.play.level===2&&both.play.cur[2]===1);
-ok('old games and mastery rounds dropped, the Practise round kept',eq(Object.keys(both.sessions),['drill:elim:drill']));
+ok('old games and mastery rounds dropped, the Practice round kept',eq(Object.keys(both.sessions),['drill:elim:drill']));
 // a v5 save from the live lesson page (no settings yet): light kept, Keep sharp kept
 const live=A.sanitize({v:5,theme:'light',keep:{n:4,id:'xwing',sn:2,streak:3},lessons:{elim:{stage:'drill',step:2,learned:true,warm:true}}});
 ok('a v5 lesson-page save: light kept, Keep sharp and the warm-up step kept',live.theme==='light'&&eq(live.keep,{n:4,id:'xwing',sn:2,streak:3})&&live.lessons[A.IDS.indexOf('elim')].step===2&&eq(live.play,fresh.play));
@@ -118,11 +118,11 @@ console.log('== Learn-side v6: the tap-and-Check line, Spot answers in the attem
 const xw0=A.IDS.indexOf('xwing');
 ok('a fresh save has shown the line on no boards yet',eq(fresh.how,{spot:0,keep:0,drill:0}));
 const old5=A.sanitize({v:5,keep:{n:7,id:'xwing',sn:2,streak:0},lessons:{xwing:{spot:{level:1,n:1}},pointing:{spot:{level:1,n:1},attempts:[{ok:true,time:1}]}}});
-ok('a v5 save counts Spot and Keep sharp boards already played toward it (capped at 3); Practise starts at 0',eq(old5.how,{spot:2,keep:3,drill:0}));
+ok('a v5 save counts Spot and Keep sharp boards already played toward it (capped at 3); Practice starts at 0',eq(old5.how,{spot:2,keep:3,drill:0}));
 const many5=A.sanitize({v:5,lessons:{xwing:{attempts:[1,2,3,4,5].map(time=>({ok:true,time}))},pointing:{attempts:[{ok:false,time:9}]}}});
-ok('a v5 save with plenty of attempts still shows the Practise how-to line (drill 0)',many5.how.drill===0&&many5.lessons[xw0].attempts.length===5);
-ok('a v3 or v4 save with attempts starts Practise at 0 too',A.sanitize({v:4,lessons:{xwing:{attempts:[{ok:true,time:1},{ok:true,time:2},{ok:true,time:3}]}}}).how.drill===0);
-ok('the v3 save migrates too (four attempts already, Practise still at 0)',eq(p.how,{spot:0,keep:0,drill:0}));
+ok('a v5 save with plenty of attempts still shows the Practice how-to line (drill 0)',many5.how.drill===0&&many5.lessons[xw0].attempts.length===5);
+ok('a v3 or v4 save with attempts starts Practice at 0 too',A.sanitize({v:4,lessons:{xwing:{attempts:[{ok:true,time:1},{ok:true,time:2},{ok:true,time:3}]}}}).how.drill===0);
+ok('the v3 save migrates too (four attempts already, Practice still at 0)',eq(p.how,{spot:0,keep:0,drill:0}));
 const h6=A.sanitize({v:6,how:{spot:2,keep:'x',drill:99},lessons:{xwing:{spot:{level:1,n:4,logged:3}}}});
 ok('a Learn-side v6 save keeps its counts; junk falls back, big ones cap at 3',eq(h6.how,{spot:2,keep:0,drill:3}));
 ok('the last board logged in the attempts is kept and round-trips',h6.lessons[A.IDS.indexOf('xwing')].spot.logged===3&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(h6)))),h6));
@@ -139,7 +139,7 @@ ok('a Learn-side v6 save keeps light and dark',A.sanitize({v:6,theme:'dark',how:
 // a Play-side v6 save: light the default (its match device was chosen), no tap-and-Check counts yet
 const play6=A.sanitize({v:6,theme:'auto',keep:{n:2,id:'xwing',sn:1,streak:0},play:{level:1,mode:'free',n:[0,3,0,0],cur:[-1,2,-1,-1]},lessons:{xwing:{spot:{level:1,n:4}},pointing:{attempts:[{ok:true,time:1},{ok:false,time:2}]}}});
 ok('a Play-side v6 save keeps match device',play6.theme==='auto');
-ok('a Play-side v6 save counts Spot and Keep sharp boards toward the tap-and-Check line, Practise from 0',eq(play6.how,{spot:3,keep:2,drill:0}));
+ok('a Play-side v6 save counts Spot and Keep sharp boards toward the tap-and-Check line, Practice from 0',eq(play6.how,{spot:3,keep:2,drill:0}));
 ok('a Play-side v6 save has no logged mark and keeps its Play state',!('logged' in play6.lessons[xw].spot)&&play6.play.level===1&&play6.play.mode==='free'&&play6.play.cur[1]===2);
 ok('a Play-side v6 save with dark keeps dark',A.sanitize({v:6,theme:'dark',lessons:{}}).theme==='dark');
 // v7: what the save says is what you get

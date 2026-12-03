@@ -30,7 +30,7 @@ if(isMainThread){
     for(const w of workers)w.terminate();
     fs.writeFileSync(outPath,JSON.stringify(cat));
     report();
-    console.log('puzzles analysed:',seen);
+    console.log('puzzles analyzed:',seen);
     process.exit(0);
   };
   const n=Math.max(1,os.cpus().length-1);
@@ -72,7 +72,7 @@ if(isMainThread){
     for(const c of shuffle(cells)){const v=b[c];b[c]=0;if(solutions(b,2).length!==1)b[c]=v}
     return {b,full};
   }
-  // Simple Colouring boards for lessons and drills: a chain of 8 squares at most, and only one of the two rules.
+  // Simple Coloring boards for lessons and drills: a chain of 8 squares at most, and only one of the two rules.
   const colouringOk=mv=>{const inC=mv.cut.filter(([i])=>mv.key.includes(i)).length;return mv.key.length<=8&&(inC===0||inC===mv.cut.length)};
   const singlesLeft=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
   // Apply rule: singles alone get stuck, and singles plus this one technique finish the position.
@@ -135,7 +135,7 @@ if(isMainThread){
         if(!ns.length&&hs.length===1)add(3,'drill',pos()),add(3,'ex',pos());
         if(!ns.length&&hs.length)add(2,'none',pos());
         if(!ns.length&&!hs.length)add(3,'none',pos());
-        // Elimination: the chosen placement, with neighbours' notes not yet updated.
+        // Elimination: the chosen placement, with neighbors' notes not yet updated.
         if(chosen.put){
           const [i,n]=chosen.put;
           const stale=peers[i].filter(j=>m[j]&bit(n));

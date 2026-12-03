@@ -6,7 +6,7 @@ import {loadEngine,readCatalog} from '../tools/engine.mjs';
 const E=loadEngine();
 const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,applyTools,decodeNotes,row,col,box,strongLinks}=E;
 const catalog=readCatalog();
-const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Colouring','XYZ-Wing'];
+const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing'];
 
 // skills whose Apply puzzle is a full mixed solve
 const PATTERN=[7,8,5,6,9,14,15,16,10,11,17];
@@ -18,7 +18,7 @@ const singles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
 const grids=new Map();
 const boardsSeen=new Map();
 
-{const C=catalog[16];if(C&&!C.ex.some(p=>{const b=read(p.b),m=decodeNotes(b,p.d),mv=movesFor(b,m,16)[0];return mv&&mv.cut.every(([i])=>mv.key.includes(i))}))fail('Simple Colouring','no lesson example shows the same-colour rule')}
+{const C=catalog[16];if(C&&!C.ex.some(p=>{const b=read(p.b),m=decodeNotes(b,p.d),mv=movesFor(b,m,16)[0];return mv&&mv.cut.every(([i])=>mv.key.includes(i))}))fail('Simple Coloring','no lesson example shows the same-color rule')}
 // Quads: each group lesson ends its examples with a quad and has 3+ quad drill boards.
 for(const t of [5,6]){const C=catalog[t];if(!C)continue;const sz=p=>{const b=read(p.b);return movesFor(b,decodeNotes(b,p.d),t)[0]?.key.length};
   if(sz(C.ex[C.ex.length-1])!==4)fail(names[t],'the last lesson example is not a quad');
@@ -117,10 +117,10 @@ for(let t=0;t<names.length;t++){
       if(positive){const mv=movesFor(b,m,t)[0];if(mv.cut.some(([i,d])=>sols[0][i]===d))fail(where,'move erases a correct digit (engine bug)')}
       if(positive&&t!==6&&t!==5&&new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size>1)fail(where,'the move erases more than one digit (two patterns on the same squares), so the explanation would only cover one')
     }
-    // Simple Colouring: short chains (8 squares at most) and one rule per board, so the walkthrough stays readable.
+    // Simple Coloring: short chains (8 squares at most) and one rule per board, so the walkthrough stays readable.
     if(t===16&&positive){const mv=movesFor(b,m,16)[0],inC=mv.cut.filter(([i])=>mv.key.includes(i)).length;
       if(mv.key.length>8)fail(where,'chain has '+mv.key.length+' squares (8 at most)');
-      if(inC&&inC!==mv.cut.length)fail(where,'board uses both colouring rules at once')}
+      if(inC&&inC!==mv.cut.length)fail(where,'board uses both coloring rules at once')}
     if(t===13){
       const u=units[p.u],open=u.filter(i=>!b[i]&&m[i]&bit(p.n));
       if(u.some(i=>b[i]===p.n))fail(where,'the digit is already in the area');

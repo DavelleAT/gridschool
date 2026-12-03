@@ -4,7 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import {root} from './engine.mjs';
 
-// 3x3 sticker grid: ink outline, hard shadow, coloured squares like the header logo.
+// 3x3 sticker grid: ink outline, hard shadow, colored squares like the header logo.
 export function iconSvg({pad=0.16,bg='#6b4cf6'}={}){
   const S=512,inner=S*(1-2*pad),x0=S*pad,y0=S*pad,cell=inner/3,ink='#2a2140';
   const fill=['#ff6b6b','#fff','#ffd43b','#fff','#b197fc','#fff','#51cf66','#fff','#4dabf7'];

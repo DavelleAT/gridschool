@@ -4,7 +4,7 @@ let tut=null,tutTimer=null;
 const sentences=s=>s.match(/[^.!?]+[.!?]+/g)?.map(x=>x.trim())??[s];
 // A walkthrough is a list of frames {cap, fx(v), spot?, rot?, short?, conn?, dim?}. Each fx adds to the
 // board view of the frames before it. Every frame fades the squares outside its focus (dim:false turns
-// that off). {gold}-style tokens in a caption become colour chips.
+// that off). {gold}-style tokens in a caption become color chips.
 // Why frames ("Either… or…", "If this square were…") and look-alikes are asides: each starts from the board
 // as it was before them, and the next ordinary step puts that board back.
 const snapView=v=>{const o={};for(const k in v){if(k==='_save')continue;const x=v[k];o[k]=x instanceof Set?new Set(x):x instanceof Map?new Map(x):Array.isArray(x)?x.map(y=>Array.isArray(y)?[...y]:y):x}return o};
@@ -29,7 +29,7 @@ function fishWays(key,base,cross,bases){
  go(0,new Set(),[]);return out;
 }
 function tutFrames(t,x){return addSections(t,linkAsides(tutFrames0(t,x)))}
-/* Sections, for the labelled step groups under a walkthrough. The lesson's tip becomes its own step, just
+/* Sections, for the labeled step groups under a walkthrough. The lesson's tip becomes its own step, just
    before "In short" (or last when there is none). Then each step gets a section by one rule for every lesson:
    What it is from the start; Why it works from the first either/or aside or the "notes are back" step;
    Careful for the look-alike; Tip; In short for the In short step and everything after it.
@@ -243,31 +243,31 @@ function tutFrames0(t,x){
   const c=f.colour,n=f.digit,role=i=>'c'+colourName(c.side.get(i));
   digitOnly(n);
   F.push({spot:true,cap:'These '+numWord(c.cells.length)+' squares are joined by strong links on '+n+' (circled).',fx:v=>{v.hiNotes=new Set(c.cells.map(i=>i+':'+n))}});
-  F.push({spot:true,cap:'Start anywhere. Colour this square blue.',fx:v=>{v.roles=new Map([[c.start,role(c.start)]]);v.chains=[]}});
-  c.tree.forEach(([a,b,u],k)=>F.push({spot:true,cap:k===0?'A strong link in '+unitName(u)+' joins it to the next square. One of them is '+n+' and the other isn’t, so it gets the other colour: orange.':'Next link, in '+unitName(u)+': '+colourName(c.side.get(b))+'.',fx:v=>{v.roles.set(b,role(b));v.chains=[...v.chains,[a,b,n,'chain']]}}));
-  F.push({cap:'Every square is coloured.',fx:v=>{v.chains=[...v.chains,...c.extra.map(([a,b])=>[a,b,n,'chain'])]}});
+  F.push({spot:true,cap:'Start anywhere. Color this square blue.',fx:v=>{v.roles=new Map([[c.start,role(c.start)]]);v.chains=[]}});
+  c.tree.forEach(([a,b,u],k)=>F.push({spot:true,cap:k===0?'A strong link in '+unitName(u)+' joins it to the next square. One of them is '+n+' and the other isn’t, so it gets the other color: orange.':'Next link, in '+unitName(u)+': '+colourName(c.side.get(b))+'.',fx:v=>{v.roles.set(b,role(b));v.chains=[...v.chains,[a,b,n,'chain']]}}));
+  F.push({cap:'Every square is colored.',fx:v=>{v.chains=[...v.chains,...c.extra.map(([a,b])=>[a,b,n,'chain'])]}});
   whyFrame('Either every blue square is '+n+'…',v=>{v.ghosts=c.sides[0].map(i=>[i,n]);v.ghostKeep=true});
   whyFrame('…or every orange square is.',v=>{v.ghosts=c.sides[1].map(i=>[i,n]);v.ghostKeep=true});
-  F.push({cap:'One colour is all '+n+'s, the other has none. We just don’t know which yet.',fx:v=>{}});
+  F.push({cap:'One color is all '+n+'s, the other has none. We just don’t know which yet.',fx:v=>{}});
   notesBack();
   if(c.rule==='wrap'){
    const C=colourName(c.clash.side),O=colourName(1-c.clash.side);
    F.push({spot:true,cap:'Two '+C+' squares share '+unitName(c.clash.u)+' (outlined).',fx:v=>{v.outline=[c.clash.u]}});
-   F.push({cap:'They can’t both be '+n+', so '+C+' is the false colour.',fx:v=>{}});
+   F.push({cap:'They can’t both be '+n+', so '+C+' is the false color.',fx:v=>{}});
    ifFrame('If this square were '+n+', every '+C+' square would be '+n+', and two of them share '+unitName(c.clash.u)+'.',mv.cut[0][0],n,v=>{v.ghosts=c.sides[c.clash.side].map(i=>[i,n]);v.outline=[c.clash.u]});
    eraseZone('So every '+C+' square loses its '+n+' (red). Every '+O+' square is '+aN(n)+'.');
    poof();
-   F.push({cap:'The other rule: a square that sees both colours can’t be '+n+'.',fx:v=>{}});
+   F.push({cap:'The other rule: a square that sees both colors can’t be '+n+'.',fx:v=>{}});
    lookAlike();
-   inShort('colour the chain {cblue}blue and {corange}orange, and if two squares of one colour share an area, {red}that whole colour loses the digit.');
+   inShort('color the chain {cblue}blue and {corange}orange, and if two squares of one color share an area, {red}that whole color loses the digit.');
   }else{
    const one=new Set(mv.cut.map(([i])=>i)).size===1,e=mv.cut[0][0],see=s=>c.sides[s].find(i=>peers[e].includes(i));
-   ifFrame('If this square were '+n+', the blue square and the orange square it sees couldn’t be '+n+'. But one colour has to be all '+n+'s.',e,n,v=>{[see(0),see(1)].forEach(i=>v.red.add(i+':'+n))});
-   eraseZone((one?'This square sees':'These squares see')+' a blue square and an orange square. Whichever colour is '+n+', '+(one?'it':'they')+' can’t be '+n+' (red).');
+   ifFrame('If this square were '+n+', the blue square and the orange square it sees couldn’t be '+n+'. But one color has to be all '+n+'s.',e,n,v=>{[see(0),see(1)].forEach(i=>v.red.add(i+':'+n))});
+   eraseZone((one?'This square sees':'These squares see')+' a blue square and an orange square. Whichever color is '+n+', '+(one?'it':'they')+' can’t be '+n+' (red).');
    poof();
-   F.push({cap:'The other rule: if one colour has two squares in the same row, column or box, it’s false. All its squares lose the '+n+'.',fx:v=>{}});
+   F.push({cap:'The other rule: if one color has two squares in the same row, column or box, it’s false. All its squares lose the '+n+'.',fx:v=>{}});
    lookAlike();
-   inShort('colour the chain {cblue}blue and {corange}orange, and {red}any square that sees both colours loses the digit.');
+   inShort('color the chain {cblue}blue and {corange}orange, and {red}any square that sees both colors loses the digit.');
   }
   F.push(rotFrame());return F;
  }
@@ -356,7 +356,7 @@ function tutTick(){
   if(tut.k<tut.frames.length-1){tut.k++;tutSeen();render();tutTick()}else{tut.playing=false;render()}
  },tutDuration(tut.t,tut.frames[tut.k],tut.k));
 }
-// {gold}, {red}, {bwing}… in a caption become small colour chips that match the board
+// {gold}, {red}, {bwing}… in a caption become small color chips that match the board
 // (each chip is glued to the word after it, so a line never ends on a lone chip)
 const capHtml=c=>escapeHtml(c).replace(/\{(\w+)\}([^\s{]*)/g,(_,k,w)=>'<span class="tut-nw"><i class="tut-chip chip-'+k+'" aria-hidden="true"></i>'+w+'</span>');
 const chev=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg>';

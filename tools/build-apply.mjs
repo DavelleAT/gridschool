@@ -41,7 +41,7 @@ if(isMainThread){
   const outPath=path.join(root,'tools/catalog.json');
   const cat=JSON.parse(fs.readFileSync(outPath,'utf8'));
   const pool=fs.existsSync(poolPath)?JSON.parse(fs.readFileSync(poolPath,'utf8')):{};
-  const names={7:'Pointing',8:'Box/line',5:'Naked groups',6:'Hidden groups',9:'X-Wing',14:'Skyscraper',15:'Kite',16:'Colouring',10:'Swordfish',11:'XY-Wing',17:'XYZ-Wing'};
+  const names={7:'Pointing',8:'Box/line',5:'Naked groups',6:'Hidden groups',9:'X-Wing',14:'Skyscraper',15:'Kite',16:'Coloring',10:'Swordfish',11:'XY-Wing',17:'XYZ-Wing'};
   const good=p=>p.kept||p.uses>=2&&p.uses<=3;
   const empties=s=>[...s].filter(c=>c==='0').length;
   // keep the catalog's Apply boards that meet the rule; their grids stay in use

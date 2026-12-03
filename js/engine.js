@@ -95,14 +95,14 @@ function find(b,m,t,keepIdle=false){
    add([...R,...C],'Two-String Kite on '+n+': one of the free ends must be '+n+'.',null,peers[ra].filter(i=>peers[cb].includes(i)&&![ka,kb].includes(i)).map(i=>[i,n]));
   }
  }
- // Simple Colouring: for one digit, join its strong links into a chain and colour the squares in two alternating
- // colours. One colour is the digit, the other isn't. Two squares of one colour in the same area: that colour is
- // false. A square outside the chain that sees both colours can't be the digit. Chains of 4+ squares only.
+ // Simple Coloring: for one digit, join its strong links into a chain and color the squares in two alternating
+ // colors. One color is the digit, the other isn't. Two squares of one color in the same area: that color is
+ // false. A square outside the chain that sees both colors can't be the digit. Chains of 4+ squares only.
  if(t===16)for(const n of digits)for(const ch of colourChains(b,m,n)){
   const [A,B]=ch.sides;
   for(const side of [A,B])if(side.some((i,k)=>side.slice(k+1).some(j=>peers[i].includes(j))))
-   add(ch.cells,'Simple Colouring on '+n+': two squares of one colour share an area, so that colour can’t be '+n+'.',null,side.map(i=>[i,n]));
-  add(ch.cells,'Simple Colouring on '+n+': these squares see both colours, so they can’t be '+n+'.',null,cells.filter(i=>!ch.cells.includes(i)&&has(i,n)&&A.some(a=>peers[i].includes(a))&&B.some(c=>peers[i].includes(c))).map(i=>[i,n]));
+   add(ch.cells,'Simple Coloring on '+n+': two squares of one color share an area, so that color can’t be '+n+'.',null,side.map(i=>[i,n]));
+  add(ch.cells,'Simple Coloring on '+n+': these squares see both colors, so they can’t be '+n+'.',null,cells.filter(i=>!ch.cells.includes(i)&&has(i,n)&&A.some(a=>peers[i].includes(a))&&B.some(c=>peers[i].includes(c))).map(i=>[i,n]));
  }
  if(t===11)for(const pivot of cells.filter(i=>size(m[i])===2)){
   const wings=peers[pivot].filter(i=>size(m[i])===2&&size(m[i]&m[pivot])===1);
@@ -166,8 +166,8 @@ function strongLinks(b,m,n=0){
  }
  return out;
 }
-// Chains for Simple Colouring: each group of squares joined by strong links on digit n, coloured in two
-// alternating sides. links lists [a,b,unit] in the order the colouring reaches them (for the walkthrough).
+// Chains for Simple Coloring: each group of squares joined by strong links on digit n, colored in two
+// alternating sides. links lists [a,b,unit] in the order the coloring reaches them (for the walkthrough).
 function colourChains(b,m,n){
  const L=strongLinks(b,m,n),adj=new Map();
  for(const {u,cells:[a,c]} of L){for(const [x,y] of [[a,c],[c,a]]){if(!adj.has(x))adj.set(x,[]);adj.get(x).push([y,u])}}
@@ -213,7 +213,7 @@ function solutions(start,limit=2,shuffle=a=>a){
  return out;
 }
 /* ---------- Spot practice: an endless stream of boards made from the catalog's own ones ----------
-   A board is a catalog (or mid-Apply) position made new-looking by sudoku symmetries: relabelled digits,
+   A board is a catalog (or mid-Apply) position made new-looking by sudoku symmetries: relabeled digits,
    rows swapped within their band, bands swapped, columns within their stack, stacks swapped, and maybe a
    transpose. The same change goes to the givens, the notes and the move, so the logic is untouched. */
 // Skills with spot practice: naked and hidden singles plus every pattern skill (the solving techniques).

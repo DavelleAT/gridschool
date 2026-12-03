@@ -66,7 +66,7 @@ if(failures.length===dealtBefore)console.log('first round as dealt: hardest tech
 // its puzzles uses, so the line is true for every puzzle (groups by size: pairs, triples, quads).
 const playSrc=fs.readFileSync(path.join(root,'js/play.js'),'utf8');
 const NEEDS=new Function('return '+playSrc.match(/const PLAY_LEVELS=(\[.*?\]);/)[1])().map(x=>x.needs);
-const NAME={2:'Singles',3:'Singles',7:'pointing',8:'box/line',9:'X-Wing',10:'Swordfish',14:'Skyscraper',15:'Kite',16:'Colouring',11:'XY-Wing',17:'XYZ-Wing'};
+const NAME={2:'Singles',3:'Singles',7:'pointing',8:'box/line',9:'X-Wing',10:'Swordfish',14:'Skyscraper',15:'Kite',16:'Coloring',11:'XY-Wing',17:'XYZ-Wing'};
 const needsBefore=failures.length;
 LEVELS.forEach((level,L)=>(data[level]||[]).forEach((q,s)=>{
   const tr=E.trace([...q.p].map(Number),-1,E.logicOrder);

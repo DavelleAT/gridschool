@@ -155,7 +155,7 @@ function currentTask(){
 function enterStage(s){
  const L=progress.lessons[lesson];L.stage=s;
  if(s==='learn'){learn=null;tutSeen()}
- // Practise opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
+ // Practice opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
  if(s==='drill'){
   if(!warmDone(lesson)){L.step=Math.max(1,L.step);startLearn(lesson)}
   else{learn=null;session=resumeDrill(lesson,s);if(!session)startSession(lesson,s)}
@@ -268,7 +268,7 @@ function action(code){
   if(viewing(task))return;
   if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();render();showFeedback();return}
   if(id==='check'){check(task);render();showFeedback();return}
-  // a Practise round's "Is there one?": No (or Yes, for a plain yes-or-no question) answers straight away
+  // a Practice round's "Is there one?": No (or Yes, for a plain yes-or-no question) answers straight away
   if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&task.state==='open'){task.yes=id==='spot-yes'?1:0;if(!task.yes)task.sel.clear();task.fb=null;check(task);render();showFeedback();return}
   if(id==='hint'){
    task.hint++;task.fb=null;

@@ -7,7 +7,7 @@ import {loadEngine,readCatalog} from '../tools/engine.mjs';
 const E=loadEngine();
 const {cells,units,row,col,box,bit,values,candidates,solutions,movesFor,decodeNotes,SPOT_SKILLS,spotOneDigit,symmetry,symBoard,symMove,spotLevel,spotBoard,spotEmpty}=E;
 const cat=readCatalog();
-const names={2:'Naked singles',3:'Hidden singles',5:'Naked groups',6:'Hidden groups',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Colouring',17:'XYZ-Wing'};
+const names={2:'Naked singles',3:'Hidden singles',5:'Naked groups',6:'Hidden groups',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Coloring',17:'XYZ-Wing'};
 const PER=Number(process.argv[2])||100;
 const failures=[];let checked=0;
 const fail=(where,msg)=>{if(failures.length<60)failures.push(where+': '+msg);else failures.length++};
@@ -20,7 +20,7 @@ let kinds={flip:0,bandSwap:0,rowSwap:0,stackSwap:0,colSwap:0};
 for(let seed=1;seed<=400;seed++){
   const S=symmetry(seed);
   if(new Set(S.cell).size!==81)fail('symmetry '+seed,'squares are not a one-to-one map');
-  if(new Set(S.digit.slice(1)).size!==9||S.digit.slice(1).some(d=>d<1||d>9))fail('symmetry '+seed,'digits are not a relabelling');
+  if(new Set(S.digit.slice(1)).size!==9||S.digit.slice(1).some(d=>d<1||d>9))fail('symmetry '+seed,'digits are not a relabeling');
   // squares sharing a row, column or box still share one afterwards (so peers stay peers)
   for(let i=0;i<81;i+=7)for(let j=0;j<81;j+=5){const was=row(i)===row(j)||col(i)===col(j)||box(i)===box(j),a=S.cell[i],b=S.cell[j],now=row(a)===row(b)||col(a)===col(b)||box(a)===box(b);if(was!==now){fail('symmetry '+seed,'squares '+i+' and '+j+' stop (or start) seeing each other');break}}
   if(S.flip)kinds.flip++;

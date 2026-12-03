@@ -1,11 +1,11 @@
-// Tasks (one question on one board), checking answers, hints, sessions (warm-up, Practise rounds) and the Apply coach.
+// Tasks (one question on one board), checking answers, hints, sessions (warm-up, Practice rounds) and the Apply coach.
 'use strict';
 /* ============================================================
    Tasks: one interactive question on one board.
    kinds: find, cut, place, notes, notesMulti, explain, spot, order
    ============================================================ */
 const lessonKinds=t=>t===0||t===13?['find']:t===1?['notes']:t===2||t===3?['find','place']:t===4?['cut']:t===12?['order','act']:['find','cut'];
-// Step 0 is the walkthrough; the rest is the Practise warm-up: two guided examples, three for naked and hidden
+// Step 0 is the walkthrough; the rest is the Practice warm-up: two guided examples, three for naked and hidden
 // groups (a pair, a triple and a quad).
 function lessonSteps(t){
  const s=[{type:'intro'}];
@@ -39,7 +39,7 @@ function pickPosition(t,k,used,seed){
 }
 
 /* ---------------- prompts ---------------- */
-const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Colouring move',2:'a naked single',3:'a hidden single',5:'a naked pair, triple or quad',6:'a hidden pair, triple or quad',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing',17:'an XYZ-Wing'};
+const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Coloring move',2:'a naked single',3:'a hidden single',5:'a naked pair, triple or quad',6:'a hidden pair, triple or quad',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing',17:'an XYZ-Wing'};
 // "Is there one?" questions you answer by tapping its squares and Check (or No), as in Spot practice. The rest
 // (do the notes need fixing, does the new digit leave notes to erase, do you need more than singles) are a plain Yes or No.
 const spotTaps=t=>![1,4,12].includes(t);
@@ -70,7 +70,7 @@ function promptFor(task){
   if(t===4)return {title:'Tidy the notes',text:learn?cap(aN(x.digit))+' was just placed (gold). Tap each square with an out-of-date '+x.digit+' note, then erase it.':'Erase every note the new '+x.digit+' (gold) rules out. Tap a square, then the note.'};
   if(t===12)return {title:'Make the move',text:'The pattern is gold. Tap a square, then tap the notes it rules out.'};
   if(t===16&&learn)return {title:'Erase the notes',text:'Now erase what this chain rules out. Tap a square, then tap the notes to erase.'};
- if(t===16&&!learn)return {title:'Erase the notes',text:'The chain on '+x.facts.digit+' is coloured blue and orange. Erase every note it rules out: tap a square, then its notes.'};
+ if(t===16&&!learn)return {title:'Erase the notes',text:'The chain on '+x.facts.digit+' is colored blue and orange. Erase every note it rules out: tap a square, then its notes.'};
  if(t===15&&!learn)return {title:'Erase the notes',text:'The kite is marked: the knot in gold, the free ends in purple. Erase every note it rules out: tap a square, then its notes.'};
   if(t===11&&!learn)return {title:'Erase the notes',text:'The XY-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
   if(t===17&&!learn)return {title:'Erase the notes',text:'The XYZ-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
@@ -170,7 +170,7 @@ function boardView(task){
   if(kind==='order'){mv.key.forEach(i=>v.key.add(i));mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.answer.add(mv.put[0])}
  }
  if(done&&kind==='spot'&&x.kind==='none'&&t===12&&x.single){v.answer.add(x.single.put[0])}
- // Skyscraper: once the pattern is on the board, colour its floor, walls and roof
+ // Skyscraper: once the pattern is on the board, color its floor, walls and roof
  if(t===16&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
  if((t===11||t===17)&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  if(t===15&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){kiteRoles(v,f.kite,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
@@ -202,7 +202,7 @@ function boardView(task){
    ============================================================ */
 const sameSet=(set,arr)=>set.size===arr.length&&arr.every(v=>set.has(v));
 // Pattern names without an article, for "no X here" and "those squares make a X".
-const idleName={5:'naked pair, triple or quad',6:'hidden pair, triple or quad',7:'pointing pair or triple',8:'box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Colouring chain',17:'XYZ-Wing'};
+const idleName={5:'naked pair, triple or quad',6:'hidden pair, triple or quad',7:'pointing pair or triple',8:'box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Coloring chain',17:'XYZ-Wing'};
 const shapeName=(t,k)=>t===5?'naked '+groupWord(k):t===6?'hidden '+groupWord(k):t===7?'pointing '+(k===2?'pair':'triple'):t===8?'box/line reduction':idleName[t];
 // Real pattern shapes on this board that erase nothing: the learner can tap one of these and be right about the shape.
 function idleShapes(x){
@@ -257,7 +257,7 @@ function alikeParts(x,k){
  if(t===15){const kt=kiteShape({key:k},m,d);return seeing(on+' too','both its free ends',seeAll(kt.ends),d,[kt.rowU,kt.colU])}
  if(t===16){const ch=colourChains(x.b,m,d).find(c=>c.cells.length===k.length&&c.cells.every(i=>k.includes(i)));if(!ch)return null;
   const sh=cells.filter(i=>!x.b[i]&&!k.includes(i)&&ch.sides.every(s=>s.some(c=>peers[c].includes(i))));
-  return seeing(on+' too','both of its colours',sh,d,[])}
+  return seeing(on+' too','both of its colors',sh,d,[])}
  return null;
 }
 // The digit a single-digit look-alike is made of (0 for shapes made of several digits).
@@ -276,7 +276,7 @@ function nearMissText(x,key){
   :t===9||t===10?'those '+fishShape({key,cut:[]}).crossKind+'s have no other '+d+'s to erase'
   :t===14?'no other square that sees both roof squares has '+aN(d)+' to erase'
   :t===15?'no other square that sees both free ends has '+aN(d)+' to erase'
-  :'nothing outside the chain that sees both colours has '+aN(d)+' to erase';
+  :'nothing outside the chain that sees both colors has '+aN(d)+' to erase';
  return 'Close: the outlined squares make '+name+' on '+d+', but '+why+'.';
 }
 const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
@@ -329,7 +329,7 @@ function whyKeepNote(x,i,d){
  if(t===7)why=box(i)===box(first)?'that square is inside the box, where the '+d+' might still go':!need?'the pattern is about '+f.digit+'s':'that square is off the line';
  if(t===8)why=box(i)!==box(first)?'that square is outside the box':!need?'the pattern is about '+f.digit+'s':'that square is on the line, where the '+d+' might still go';
  if(t===9||t===10)why=move.key.includes(i)?'that square is one of the '+(t===9?'corners':'pattern squares')+', where the '+d+' might still go':!need?'the pattern is about '+f.digit+'s':'that square isn’t on one of the '+f.shape.crossKind+'s the pattern covers';
- if(t===16){const c=f.colour;why=!need?'the pattern is about '+f.digit+'s':move.key.includes(i)?(c.rule==='wrap'?'that square is '+colourName(c.side.get(i))+', and '+colourName(c.side.get(i))+' is the colour that’s '+f.digit:'that square is part of the chain itself'):'that square doesn’t see both colours'}
+ if(t===16){const c=f.colour;why=!need?'the pattern is about '+f.digit+'s':move.key.includes(i)?(c.rule==='wrap'?'that square is '+colourName(c.side.get(i))+', and '+colourName(c.side.get(i))+' is the color that’s '+f.digit:'that square is part of the chain itself'):'that square doesn’t see both colors'}
  if(t===15)why=move.key.includes(i)?'that square is part of the kite itself':!need?'the pattern is about '+f.digit+'s':'that square doesn’t see both free ends';
  if(t===14)why=move.key.includes(i)?'that square is part of the Skyscraper itself':!need?'the pattern is about '+f.digit+'s':'that square doesn’t see both roof squares';
  if(t===17){const P=f.pivot;why=!need?'the pattern only rules out '+f.digit+'s':move.key.includes(i)?'that square is part of the wing itself':!peers[i].includes(P)?'that square doesn’t see the pivot, and the '+d+' might be there':'that square doesn’t see both wings'}
@@ -463,7 +463,7 @@ function hintText(task){
 }
 
 /* ============================================================
-   Sessions: warm-up, Practise (drill) rounds, Apply (Use it)
+   Sessions: warm-up, Practice (drill) rounds, Apply (Use it)
    ============================================================ */
 let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
 const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','find','spot-','explain']:t===1?['notes','explain','spot+','notes','spot-','explain']:t===2||t===3?['place','explain','spot+','place','spot-','explain']:t===4?['cut','explain','spot+','cut','spot-','explain']:t===12?['order','explain','spot+','order','spot-','explain']:['find','cut','explain','spot+','find','spot-'];
@@ -489,7 +489,7 @@ function buildDrillTask(t,kind,pk,idx,mode){
  task.t=t;task.src={t,kind,pk,idx};
  return task;
 }
-/* Practise rounds are kept per lesson and saved, so leaving and coming back resumes
+/* Practice rounds are kept per lesson and saved, so leaving and coming back resumes
    the same question. Answered questions go into s.hist; s.view (null = the live question) steps
    back through them. Finished sessions are not resumed: going back to the stage starts a new round. */
 const drillKey=(t,mode)=>'drill:'+IDS[t]+':'+mode;
@@ -535,7 +535,7 @@ function resumeDrill(t,mode){
 }
 const MASTERY_PASS=5;
 const hasApply=t=>pool(t,'apply').length>0;
-/* Apply puzzles count towards mastery. Skills with a full set of real puzzles (5) need 3 solved; the basics and
+/* Apply puzzles count toward mastery. Skills with a full set of real puzzles (5) need 3 solved; the basics and
    Putting it together keep their 2 short ones and need 1. Solved puzzles are remembered by their board, so a
    changed catalog never credits a puzzle you didn't solve. Saves from before this kept one 'applied' flag: the
    short puzzles didn't change, so for those skills it still counts as one solve. */
@@ -549,18 +549,18 @@ function applySolved(t){
 const applyMet=t=>!hasApply(t)||applySolved(t)>=applyNeed(t);
 const applyIsSolved=(t,p)=>(progress.lessons[t].applyDone||[]).includes(applyKey(p));
 function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&applyMet(t)){L.mastered=true;return true}return false}
-/* The lesson path: Watch (the walkthrough seen to the end), Practise (a round finished), Use it (a puzzle solved).
-   A clean Practise round (MASTERY_PASS of 6 right first time, no hint, nothing shown) sets passed, as the old
+/* The lesson path: Watch (the walkthrough seen to the end), Practice (a round finished), Use it (a puzzle solved).
+   A clean Practice round (MASTERY_PASS of 6 right first time, no hint, nothing shown) sets passed, as the old
    mastery round did; mastered still needs passed and the Use it puzzles. Saves from before the path count a
-   passed or mastered skill as having done Watch and Practise. The path's ticks mean what mastery needs (pathDone). */
+   passed or mastered skill as having done Watch and Practice. The path's ticks mean what mastery needs (pathDone). */
 const learnDone=t=>{const L=progress.lessons[t];return !!(L.learned||L.passed||L.mastered)};
 const drillDone=t=>{const L=progress.lessons[t];return !!(L.drilled||L.passed||L.mastered)};
 const useDone=t=>!hasApply(t)||applySolved(t)>0;
-// The ticks on the lesson path: Watch seen, a clean Practise round, every Use it puzzle mastery needs. So every
+// The ticks on the lesson path: Watch seen, a clean Practice round, every Use it puzzle mastery needs. So every
 // step ticked is the same as mastered.
 const pathDone=(t,st)=>{const L=progress.lessons[t];return st==='learn'?learnDone(t):st==='drill'?!!(L.passed||L.mastered):applyMet(t)};
 const lessonFinished=t=>progress.lessons[t].mastered||learnDone(t)&&drillDone(t)&&useDone(t);
-// The warm-up (the guided examples, hints on) opens Practise until it's been done once
+// The warm-up (the guided examples, hints on) opens Practice until it's been done once
 // (a round already under way, from before the warm-up, counts as done).
 const warmDone=t=>{const L=progress.lessons[t];return !!(L.warm||L.drilled||L.passed||L.mastered||L.attempts.length||progress.sessions[drillKey(t,'drill')])};
 // Right first time: a question's first Check was right, with no hint (similar questions don't count). Read from the
@@ -748,7 +748,7 @@ function solveErase(i,d){
  s.m[i]&=~bit(d);s.msg=null;s.hint=0;s.shown=null;
  persistApply();
 }
-const solveName=mv=>mv.t===16?'Simple Colouring chain':techLabel(mv);
+const solveName=mv=>mv.t===16?'Simple Coloring chain':techLabel(mv);
 // The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need
 // skills taught by then, so "later on" is only a safety net.
 function solveLook(mv){

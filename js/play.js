@@ -10,9 +10,9 @@
    ============================================================ */
 const lexicon=['Easy','Medium','Hard','Expert'];
 const PLAY_KEYS=['easy','medium','hard','expert'];
-// What each difficulty needs, and its sticker colour
+// What each difficulty needs, and its sticker color
 // (tests/verify-play.mjs checks each line names every technique of its level that its puzzles use)
-const PLAY_LEVELS=[{c:'var(--c3)',needs:'Singles only'},{c:'var(--c4)',needs:'Needs pointing, box/line, pairs, triples or quads'},{c:'var(--c1)',needs:'Needs X-Wing, Swordfish, Skyscraper, Kite or Colouring'},{c:'var(--c0)',needs:'Needs XY-Wing or XYZ-Wing'}];
+const PLAY_LEVELS=[{c:'var(--c3)',needs:'Singles only'},{c:'var(--c4)',needs:'Needs pointing, box/line, pairs, triples or quads'},{c:'var(--c1)',needs:'Needs X-Wing, Swordfish, Skyscraper, Kite or Coloring'},{c:'var(--c0)',needs:'Needs XY-Wing or XYZ-Wing'}];
 const PLAY_HINTS=['Hint: which technique?','Where should I look?','Show the logic','Make the move'];
 const PLAY_HINTS_SHORT=['Hint','Where?','Show me','Do it'];
 const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null};
@@ -65,7 +65,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 function playUses(given){
  const tr=trace(given);if(!tr.done)return null;
  const name=mv=>mv.t===5||mv.t===6?(mv.t===5?'Naked ':'Hidden ')+(['pair','triple','quad'][mv.key.length-2]||'group')
-  :{2:'Naked single',3:'Hidden single',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Kite',16:'Colouring',17:'XYZ-Wing'}[mv.t]||T[mv.t].name;
+  :{2:'Naked single',3:'Hidden single',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Kite',16:'Coloring',17:'XYZ-Wing'}[mv.t]||T[mv.t].name;
  const out=new Map();
  for(const mv of tr.steps){const k=name(mv),e=out.get(k)||[k,mv.t,0];e[2]++;out.set(k,e)}
  return [...out.values()].sort((a,b)=>techRank[b[1]]-techRank[a[1]]||b[2]-a[2]);
