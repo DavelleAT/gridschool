@@ -100,6 +100,22 @@ function taskScreen(task){
 /* ============================================================
    Pages
    ============================================================ */
+// Send feedback: a link to the Google Form, opened in a new tab. It fills in only where you are (Play: Medium,
+// X-Wing: Use it, Skill map). Nothing else goes with it: no progress, scores, times or backup codes.
+const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLScVneF-C8BpZHcnEYGkV7kSb5VNGIO1JN8nLvPHqJM3uJ0p-g/viewform';
+const feedbackUrl=place=>FEEDBACK_FORM+'?usp=pp_url&entry.682176688='+encodeURIComponent(place);
+function feedbackPlace(){
+ if(page==='play')return 'Play: '+(game?lexicon[game.L]+(game.data.finished?' (solved)':''):'New puzzle');
+ if(page==='lesson'){const st=progress.lessons[lesson].stage;return T[lesson].name+': '+({learn:'Watch',drill:'Practice',apply:'Use it',spot:'Spot practice'}[st]||st)+(st==='apply'&&solve?.done?' (solved)':'')}
+ if(page==='keep')return 'Keep sharp';
+ if(page==='welcome')return 'Welcome';
+ return 'Skill map';
+}
+// for an href: the form's address for where you are now, with its & written for HTML
+const feedbackHref=()=>feedbackUrl(feedbackPlace()).replace(/&/g,'&amp;');
+const feedbackNewTab='target="_blank" rel="noopener"';
+// the quiet line under a finish card's buttons
+const feedbackLinkHtml=()=>'<p class="feedback-line"><a class="feedback-link" href="'+feedbackHref()+'" '+feedbackNewTab+'>Send feedback<span class="sr"> (opens in a new tab)</span></a></p>';
 function headerHtml(){
  const cur=page==='lesson'||page==='keep'?'home':page;
  return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+settingsBtnHtml();
@@ -207,7 +223,7 @@ function summaryHtml(){
   :L.mastered?nextSkill()+btn('Practice another round','stage:drill','secondary')
   :btn('Practice another round','stage:drill');
  const back=s.hist?.length?btn('Look back at your answers','drill-view','ghost'):'';
- return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions">'+next+back+'</div></section>';
+ return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions">'+next+back+'</div>'+feedbackLinkHtml()+'</section>';
 }
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
@@ -249,7 +265,7 @@ function useSolvedHtml(t,s){
  return '<section class="panel lesson use-solved" role="status"><span class="use-sticker s1"></span><span class="use-sticker s2"></span><span class="use-sticker s3"></span>'+
   '<h2 class="use-solved-title">Solved!</h2>'+(sub?'<p class="use-solved-sub">'+sub+'</p>':'')+
   '<div class="use-stats">'+stat(s.mistakes,'wrong '+plural(s.mistakes,'digit'))+stat(s.hints,plural(s.hints,'hint'))+stat(count,'solved')+'</div>'+
-  '<div class="actions">'+applyNext(t)+'</div></section>';
+  '<div class="actions">'+applyNext(t)+'</div>'+feedbackLinkHtml()+'</section>';
 }
 function applyHtml(){
  const s=solve,t=lesson;

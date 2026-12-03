@@ -548,9 +548,10 @@ function noMoveText(x){
 /* ============================================================
    Tiered hints for learn steps and Apply
    ============================================================ */
-// Spot and Find questions stop at "Where to look", so finding the pattern stays yours to do (Show me comes next).
-// Tasks with no move to point at (writing notes in Apply) stop there too, so no hint is ever blank.
-const maxHint=task=>task.kind==='spot'||!task.x.facts?1:3;
+// Find questions (every board has the pattern) get "Where to look", then the area outlined; Show me comes next, so
+// finding the squares stays yours to do. Yes-or-no spot questions, and tasks with no move to point at (writing notes
+// in Apply), stop at "Where to look", so no hint is ever blank or gives the answer away.
+const maxHint=task=>!task.x.facts?1:task.kind==='spot'?(task.x.move&&spotTaps(task.x.t)?2:1):3;
 // "Where to look" for naked and hidden groups goes by the group's size (pair, triple, quad), as the question does.
 // A Find question with several groups on the board asks for any of them, so its hint covers them all (LOOK).
 const GROUP_LOOK={

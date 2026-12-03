@@ -207,7 +207,7 @@ function playFinishHtml(g){
   '<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+lexicon[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
   '<div class="play-stats'+(coached?'':' two')+'">'+stat(playTime(g.elapsed),'time')+stat(mistakes,'wrong '+plural(mistakes,'digit'))+(coached?stat(hints,plural(hints,'hint')):'')+'</div>'+
   (uses.length?'<h3>Techniques used</h3><ul class="play-techs">'+uses.map(([name,t,n])=>'<li style="--tc:'+tc(t)+'">'+name+' <span>×'+n+'</span></li>').join('')+'</ul>':'')+
-  '<div class="actions">'+btn('New '+lexicon[g.L]+' puzzle','play-new','play-primary')+'</div></section></div>';
+  '<div class="actions">'+btn('New '+lexicon[g.L]+' puzzle','play-new','play-primary')+'</div>'+feedbackLinkHtml()+'</section></div>';
 }
 function playHtml(){
  if(!game)return playSetupHtml();
