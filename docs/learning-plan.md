@@ -52,6 +52,9 @@ Written 2026-12-02 after two passes over sudoku.coach. First I went through the 
    - No "tidy for me" switch.
 13. A correct "No" on a spot question outlines the nearest near-miss and says why it fails.
 
+### Desktop number pad (user picked option A, 2026-12-02)
+15. On desktop (900px and wider) the 1–9 pad moves beside the board: a 3x3 pad between the board and the coach card, with Place/Erase (Notes/Erase/Undo in Play) on top. Applies to Play, Apply and drill place/erase steps. Phone layout unchanged. Keyboard 1–9 keeps working.
+
 ### Round 4: spot practice (new mode)
 14. A stream of boards per skill, every tap checked. Level 1 is late-game with only the digit's notes, level 2 has all notes, level 3 is earlier in the game. It moves up after a few right in a row.
 

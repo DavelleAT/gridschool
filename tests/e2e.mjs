@@ -343,7 +343,7 @@ for(const [tag,w,h] of sizes){
     ok('idle pattern spot: the only hint is "Where to look"',await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')&&!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="reveal"]')));
     await click('#app [data-a="yes:1"]');for(const i of key)await cell(i);await click('#app [data-a="check"]');
     const fb=await q(()=>document.querySelector('#app .notice.try')?.innerText||'');
-    ok('idle pattern spot: saying yes to it explains it erases nothing',/doesn’t erase anything here\. No pointing pair or triple here lets you erase a note\./.test(fb),fb);
+    ok('idle pattern spot: saying yes to it explains it erases nothing',/doesn’t erase anything here, and no other one does either\./.test(fb),fb);
   }
   noErrors('hints, articles and idle patterns');
 

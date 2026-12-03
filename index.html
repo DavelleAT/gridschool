@@ -1546,14 +1546,14 @@ function promptFor(task){
  if(t===3)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', where can '+n+' go? Tap the only square with '+aN(n)+' note.':ex===1?'Somewhere on this board, '+n+' has only one home in a row, column or box. Tap that square.':'Find the hidden single: a digit with just one home in a row, column or box. Tap its square.'};
  if(t===5)return {title:'Find it',text:ex===0?'Look in '+unitName(f.unit)+'. Tap the '+numWord(k)+' squares that only hold '+list(f.group)+' between them.':ex===1?'Find '+numWord(k)+' squares in one row, column or box that share just '+numWord(k)+' digits and let you erase a note. Tap them.':learn&&k===4?'This one is a quad: four squares in one row, column or box that share just four digits. Find the one that lets you erase a note and tap its squares.':'Find the naked pair, triple or quad that lets you erase a note, and tap its squares.'};
  if(t===6)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', '+list(f.group)+' can only go in '+numWord(k)+' squares. Tap them.':ex===1?'In '+unitName(f.unit)+', find '+numWord(k)+' digits that only fit in '+numWord(k)+' squares, where those squares have other notes to erase. Tap them.':learn&&k===4?'This one is a quad: four digits that only fit in four squares of one row, column or box. Find the one that lets you erase a note and tap its squares.':'Find the hidden pair, triple or quad that lets you erase a note, and tap its squares.'};
- if(t===7)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.box)+'. Tap every square in that box that could be '+n+'.':ex===1?'Find a box where all the '+n+' notes line up in one row or column, and that line has another '+n+' note outside the box to erase. Tap them.':'Find the pointing pair or triple that lets you erase a note, and tap its squares.'};
- if(t===8)return {title:'Find it',text:ex===0?'Look along '+unitName(f.line)+'. Tap every square on it that could be '+n+'.':ex===1?'Find a row or column where all the '+n+' notes sit inside one box, and that box has another '+n+' note to erase. Tap them.':'Find the box/line reduction that lets you erase a note, and tap its squares.'};
+ if(t===7)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.box)+'. Tap every square in that box that could be '+n+'.':ex===1?'Find a box whose '+n+' notes all sit on one line, with a '+n+' to erase further along it. Tap them.':'Find the pointing pair or triple that lets you erase a note, and tap its squares.'};
+ if(t===8)return {title:'Find it',text:ex===0?'Look along '+unitName(f.line)+'. Tap every square on it that could be '+n+'.':ex===1?'Find a line whose '+n+' notes all sit in one box, with a '+n+' to erase elsewhere in that box. Tap them.':'Find the box/line reduction that lets you erase a note, and tap its squares.'};
  if(t===9)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.shape.baseKind,f.shape.bases)+'. Tap the four squares where they can go.':ex===1?'Find the X-Wing on the '+n+'s that lets you erase a note. Tap its four corners.':'Find the X-Wing that lets you erase a note and tap its four corners.'};
  if(t===10)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.shape.baseKind,f.shape.bases)+'. Tap every square where they can go.':ex===1?'Find the Swordfish on the '+n+'s that lets you erase a note. Tap all of its squares.':'Find the Swordfish that lets you erase a note and tap all of its squares.'};
  if(t===16)return {title:'Find it',text:ex===0?'The '+n+'s in the chain are circled. Tap every square in the chain.':ex===1?'Follow the strong links on the '+n+'s from square to square. Find the chain that lets you erase a note and tap every square in it.':'Find the chain on the '+n+'s that lets you erase a note, and tap all of its squares.'};
- if(t===15)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.kite.rowU)+' and '+unitName(f.kite.colU)+'. Tap the four squares where they can go.':ex===1?'Find the Two-String Kite on the '+n+'s that lets you erase a note: a row and a column with two notes each, tied in one box. Tap its four squares.':'Find the Two-String Kite that lets you erase a note and tap its four squares.'};
+ if(t===15)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.kite.rowU)+' and '+unitName(f.kite.colU)+'. Tap the four squares where they can go.':ex===1?'Find a kite on the '+n+'s that erases a note: a row and a column with two each, tied in one box. Tap its four squares.':'Find the Two-String Kite that lets you erase a note and tap its four squares.'};
  if(t===14)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.sky.baseKind,f.sky.bases)+'. Tap the four squares where they can go.':ex===1?'Find the Skyscraper on the '+n+'s that lets you erase a note: two '+f.sky.baseKind+'s with two notes each and a shared floor. Tap its four squares.':'Find the Skyscraper that lets you erase a note and tap its four squares.'};
- if(t===17)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and the two wings that let you erase a note.':ex===1?'Find a pivot with three notes and two wings it sees with two notes each, all sharing one digit, that let you erase a note. Tap all three.':'Find the XYZ-Wing that lets you erase a note and tap its three squares.'};
+ if(t===17)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and the two wings that let you erase a note.':ex===1?'Find a three-note pivot and two two-note wings sharing one digit that let you erase a note. Tap all three.':'Find the XYZ-Wing that lets you erase a note and tap its three squares.'};
  if(t===11)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and the two wings that let you erase a note.':ex===1?'Find a two-note pivot and two wings that share a digit and let you erase a note. Tap all three.':'Find the XY-Wing that lets you erase a note and tap its three squares.'};
  return {title:'Find it',text:'Tap every square in the pattern.'};
 }
@@ -1665,7 +1665,7 @@ function boardView(task){
 const sameSet=(set,arr)=>set.size===arr.length&&arr.every(v=>set.has(v));
 // Pattern names without an article, for "no X here" and "those squares make a X".
 const idleName={5:'naked pair, triple or quad',6:'hidden pair, triple or quad',7:'pointing pair or triple',8:'box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Colouring chain',17:'XYZ-Wing'};
-const shapeName=(t,k)=>t===5?'naked '+groupWord(k):t===6?'hidden '+groupWord(k):t===7?'pointing '+(k===2?'pair':'triple'):t===8?'box/line group':idleName[t];
+const shapeName=(t,k)=>t===5?'naked '+groupWord(k):t===6?'hidden '+groupWord(k):t===7?'pointing '+(k===2?'pair':'triple'):t===8?'box/line reduction':idleName[t];
 // Real pattern shapes on this board that erase nothing: the learner can tap one of these and be right about the shape.
 function idleShapes(x){
  if(!idleName[x.t]||!x.m)return [];
@@ -1675,7 +1675,7 @@ function idleShapes(x){
  for(const mv of find(x.b,x.m,x.t,true))if(!mv.put&&!mv.cut.length&&!real.has(mv.key.join(',')))out.set(mv.key.join(','),mv.key);
  return x._idle=[...out.values()];
 }
-const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here. Find one that does.';
+const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
 function whyNotCell(x,i,sel=null){
  const {t,b,m,move,facts:f}=x,n=f?.digit;
  if(sel){const idle=idleShapes(x).find(k=>k.includes(i)&&k.every(j=>sel.has(j)));if(idle)return {text:idleText(t,idle,false),marks:{bad:[i]}}}
@@ -1748,7 +1748,7 @@ function checkTask(task){
  if(kind==='find'){
   const extra=[...task.sel].filter(i=>!mv.key.includes(i)),missed=mv.key.filter(i=>!task.sel.has(i));
   ok=!extra.length&&!missed.length;
-  const idle=ok?null:idleShapes(x).find(k=>sameSet(task.sel,k));
+  const idle=ok||!extra.length?null:idleShapes(x).find(k=>sameSet(task.sel,k));
   if(idle){fb.text=idleText(t,idle,true);fb.marks={bad:[...task.sel]}}
   else if(!ok){
    if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
@@ -1762,7 +1762,7 @@ function checkTask(task){
   if(said!==has){
    ok=false;
    const idle=!has&&said&&task.sel.size?idleShapes(x).find(k=>sameSet(task.sel,k)):null;
-   fb.text=idle?idleText(t,idle,true).replace(/ Find one that does\.$/,' ')+noMoveText(x):has?(t===1?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===12?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
+   fb.text=idle?idleText(t,idle,true).replace(/ here\. Find one that does\.$/,' here, and no other one does either.'):has?(t===1?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===12?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
   }else if(needCells){
    const target=mv.put&&[0,2,3].includes(t)?[mv.put[0]]:mv.key;
    ok=sameSet(task.sel,target);
