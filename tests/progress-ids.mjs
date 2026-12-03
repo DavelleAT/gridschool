@@ -71,6 +71,13 @@ ok('solved boards round-trip through a v4 save',eq(A.sanitize(JSON.parse(JSON.st
 const sv=A.sanitize({v:4,lessons:{},sessions:{'apply:xwing:k1':{b:'1'.repeat(81),m:[],order:[],mistakes:2}}});
 ok('unfinished Apply puzzles are kept in sessions by skill id and board',!!sv.sessions['apply:xwing:k1']);
 
+console.log('== Spot practice, per skill');
+const sp=A.sanitize({v:4,lessons:{xwing:{stage:'spot',spot:{level:2,best:3,streak:2,n:14,prev:'drill:3',spent:13}},swordfish:{spot:{level:7,best:'x',streak:-3,n:1.5,prev:9}},pointing:{spot:'junk'}}});
+const spX=sp.lessons[A.IDS.indexOf('xwing')],spS=sp.lessons[A.IDS.indexOf('swordfish')];
+ok('level, best, streak and stream position are kept, and the Spot practice stage',spX.stage==='spot'&&eq(spX.spot,{level:2,best:3,streak:2,n:14,prev:'drill:3',spent:13}));
+ok('junk spot values fall back to level 1 and a fresh streak',eq(spS.spot,{level:1,best:1,streak:0,n:0,prev:'',spent:-1})&&!('spot' in sp.lessons[A.IDS.indexOf('pointing')]));
+ok('spot progress round-trips through a v4 save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(sp)))).lessons[A.IDS.indexOf('xwing')].spot,spX.spot));
+
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});
 ok('unknown ids are ignored',extra.lessons.filter(L=>L.mastered).length===1&&extra.lessons[0].mastered&&extra.last===null);

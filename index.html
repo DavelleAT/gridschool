@@ -3260,7 +3260,10 @@ function spotWarm(t){
 }
 function startSpot(t){
  const S=spotOf(t),B=spotBoard(catalog,t,S.level,S.n,S.prev);
- const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,B.m)},B.none?'none':'drill');
+ // level 1 on one-digit skills: the board only has that digit's notes, so feedback and near misses match what's shown
+ // (hidden singles keep every note: a lone note would read as a naked single to the engine; the view hides the rest)
+ const m=B.only&&t!==3?B.m.map(v=>v&bit(B.only)):B.m;
+ const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,m)},B.none?'none':'drill');
  const task=newTask('spot',x,'spot');task.t=t;
  spotRun={t,board:B,task,up:0,broke:false};
  if(S.level===2)spotWarm(t);
@@ -3293,7 +3296,7 @@ function spotCheck(task){
  if(ok){
   const mv=x.move;
   task.fb.title='Yes!';
-  task.fb.text=!has?'Right, there isn’t one.'+(task.fb.near?' '+nearMissText(x,task.fb.near):'')
+  task.fb.text=!has?'Right, there isn’t one.'+(task.fb.marks?.near?' '+nearMissText(x,task.fb.marks.near):'')
    :mv.put?'That square has to be '+mv.put[1]+'.':'That’s '+spotTheName(x.t)+'. The notes it erases are in red.';
  }
  spotScore(task,ok);

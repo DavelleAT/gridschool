@@ -43,7 +43,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   // home footer -> backup
   await page.click('.brand');
   ok('home footer links to backup',await page.locator('.home-foot [data-a="backup"]').isVisible());
-  await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});localStorage.setItem('stillgrid-training',JSON.stringify(p))});
+  await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});p.lessons[9].spot={level:2,best:3,streak:1,n:6,prev:'drill:2',spent:5};localStorage.setItem('stillgrid-training',JSON.stringify(p))});
   await page.reload();
   await page.click('.home-foot [data-a="backup"]');
   await page.waitForFunction(()=>__sg.backup.code.startsWith('GS'));
@@ -68,6 +68,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.click('[data-a="restore-yes"]');
   await page.waitForSelector('.backup-msg:not(.bad)');
   ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
+  ok('restore brings back Spot practice levels',await q(()=>{const s=__sg.progress().lessons[9].spot;return s?.level===2&&s.best===3&&s.streak===1}));
   await page.reload();
   ok('restored progress survives reload',await q(()=>__sg.page==='home'&&Object.values(JSON.parse(localStorage.getItem('stillgrid-training')).lessons).filter(L=>L.mastered).length===3));
 
