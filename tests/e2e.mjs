@@ -355,6 +355,16 @@ for(const [tag,w,h] of sizes){
     for(let t=0;t<T.length;t++){if(!spotTaps(t))continue;
       for(let i=0;i<20;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>k==='spot+').length!==1||p.includes('spot-')||p.includes('spot'))return false}}
     return true}));
+  ok('drill rounds: no round has more than two Find questions (find or Find it), every skill, many seeds',await q(()=>{
+    for(let t=0;t<T.length;t++)for(let i=0;i<60;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>findLike(t,k)).length>MAX_FINDS)return false}
+    return true}));
+  ok('group hints: "Where to look" names the same size as the question (pair, triple, quad)',await q(()=>{
+    for(const t of [5,6])for(const pk of ['drill','ex'])for(const p of pool(t,pk)){const x=position(t,p,pk);if(!x.move)continue;
+      const k=x.move.key.length;
+      for(const kind of ['spot','find','cut','explain']){const task=newTask(kind,x,'drill');task.hint=1;const h=hintText(task);
+        const any=(kind==='spot'||kind==='find')&&findInstances(x).length>1;
+        if(any?h!==LOOK[t]:!h.includes(numWord(k)+' squares')||k!==2&&/\btwo (squares|digits)\b/.test(h))return false}}
+    return true}));
   ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
     for(const t of [0,2,3,4,5,6,9,11,14,15,17]){const seen=new Set();
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
@@ -395,7 +405,7 @@ for(const [tag,w,h] of sizes){
         const task=newTask(kind,x,'drill');
         if(kind==='spot'&&maxHint(task)!==1)out.push(t+'/'+pk+'#'+k+': spot offers more than "Where to look"');
         for(let h=1;h<=maxHint(task);h++){task.hint=h;if(!hintText(task).trim())out.push(t+'/'+pk+'#'+k+' '+kind+': hint '+h+' is blank')}
-        if(kind==='spot'){task.hint=1;if(hintText(task)!==LOOK[t])out.push(t+'/'+pk+'#'+k+': spot hint depends on the board')}
+        if(kind==='spot'){task.hint=1;const look=GROUP_LOOK[t]&&x.move&&findInstances(x).length<2?GROUP_LOOK[t](x.move.key.length):LOOK[t];if(hintText(task)!==look)out.push(t+'/'+pk+'#'+k+': spot hint depends on more than the skill (and a group’s size)')}
         if(kind==='order'){task.hint=1;const lab=techLabel(x.move);if(lab&&hintText(task).toLowerCase().includes(lab.toLowerCase()))out.push(t+'/'+pk+'#'+k+': order hint names the answer')}
       }
     });
@@ -481,7 +491,7 @@ for(const [tag,w,h] of sizes){
       ok('drill hints: the revealed answer is not shown as an error',await q(()=>!!document.querySelector('#app .notice.shown')&&!document.querySelector('#app .notice.try')));
       ok('drill hints: Show me the answer reveals the squares',await q(()=>__sg.task().state==='shown'&&!!document.querySelector('#app .cell.miss')));
       await click('#app [data-a="next"]');
-      ok('drill hints: can move on after revealing',await q(()=>__sg.task()?.state==='open'));
+      ok('drill hints: can move on after revealing (the next question, or the round’s end when it was the last)',await q(()=>__sg.task()?.state==='open'||!!document.querySelector('#app .summary-card')));
     }else ok('drill hints: found a find question',false);
     noErrors('drill hints');
   }
@@ -1231,7 +1241,7 @@ for(const [tag,w,h] of sizes){
     await page.evaluate(([base,s])=>{localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({...base,sessions:{'drill:xwing:drill':s}}))},[base,{plan,i:1,retries:0,seed:5,used:['xwing:drill:0','xwing:none:0'],hist:[tk('find','drill',0,0,{state:'right'})],cur:tk('spot-','none',0,1)}]);
     await page.goto(url);await click('#app [data-a="lesson:9"]');
     const a=await q(()=>{const s=__sg.session;return {i:s.i,hist:s.hist.length,kind:s.task.kind,plan:s.plan.map(p=>p[1]).join(),none:s.task.src.pk,no:!!document.querySelector('#app [data-a="spot-no"]')}});
-    ok('old round: a "none" question on screen gives way to a new question in its slot; the rest of the round goes on',a.i===1&&a.hist===1&&a.kind==='explain'&&a.plan==='find,explain,cut,explain,spot+,find'&&a.none==='drill'&&!a.no,JSON.stringify(a));
+    ok('old round: a "none" question on screen gives way to a new question in its slot; the rest of the round goes on, a third Find question erasing notes instead',a.i===1&&a.hist===1&&a.kind==='explain'&&a.plan==='find,explain,cut,explain,spot+,cut'&&a.none==='drill'&&!a.no,JSON.stringify(a));
     await page.evaluate(([base,s])=>{localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({...base,sessions:{'drill:xwing:drill':s}}))},[base,{plan,i:2,retries:0,seed:5,used:[],hist:[tk('find','drill',0,0,{state:'right'}),tk('spot-','none',0,1,{state:'right',yes:0})],cur:tk('cut','drill',1,2)}]);
     await page.goto(url);await click('#app [data-a="lesson:9"]');
     const b=await q(()=>{const s=__sg.session;return {i:s.i,hist:s.hist.length,plan:s.plan.map(p=>p[1]),kind:s.task.kind}});

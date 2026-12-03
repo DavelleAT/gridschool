@@ -1081,7 +1081,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 [data-theme=dark] .play-lv[aria-checked=true]{background:var(--raise);border-color:var(--c2)}
 [data-theme=dark] .play-lv[aria-checked=true] .play-lv-check{background:var(--c2)}
 [data-theme=dark] .play-lv[aria-checked=true] .play-lv-check::before{border-color:var(--onSticker)}
-[data-theme=dark] .play-techs li{background:var(--raise);box-shadow:inset 5px 0 0 var(--tc)}
+[data-theme=dark] .play-techs li{background:color-mix(in srgb,var(--tc) 22%,var(--raise));border-color:color-mix(in srgb,var(--tc) 55%,var(--edge))}
 [data-theme=dark] .notice{background:var(--raise)}
 [data-theme=dark] :is(.notice.good,.notice.hint-note,.notice.shown){background:var(--raise);color:var(--ink)}
 [data-theme=dark] .notice.good p{color:var(--ink)}

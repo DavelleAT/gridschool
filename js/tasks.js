@@ -442,11 +442,21 @@ function noMoveText(x){
 // Spot and Find questions stop at "Where to look", so finding the pattern stays yours to do (Show me comes next).
 // Tasks with no move to point at (writing notes in Apply) stop there too, so no hint is ever blank.
 const maxHint=task=>task.kind==='spot'||!task.x.facts?1:3;
+// "Where to look" for naked and hidden groups goes by the group's size (pair, triple, quad), as the question does.
+// A Find question with several groups on the board asks for any of them, so its hint covers them all (LOOK).
+const GROUP_LOOK={
+ 5:k=>k===2?'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7.'
+  :'Look for '+numWord(k)+' squares in the same row, column or box that hold only '+numWord(k)+' digits between them, like '+(k===3?'4 7, 7 9 and 4 7 9':'1 4, 4 7, 7 9 and 1 9')+'. Not every square needs all '+numWord(k)+'.',
+ 6:k=>'Pick a row, column or box and count where each digit can go. Look for '+numWord(k)+' digits that only fit in the same '+numWord(k)+' squares'+(k===2?'.':'. Each digit doesn’t have to be in all '+numWord(k)+'.')};
+function lookText(task){
+ const x=task.x,t=x.t,finding=task.kind==='find'||task.kind==='spot';
+ return GROUP_LOOK[t]&&x.move&&!(finding&&findInstances(x).length>1)?GROUP_LOOK[t](x.move.key.length):LOOK[t];
+}
 function hintText(task){
  const x=task.x,f=x.facts,h=task.hint;
  // naming the technique is fine once the question is how to use it, never when it asks which one
  if(h===1&&task.only&&LOOK_ONE[x.t])return LOOK_ONE[x.t](task.only);
- if(h===1)return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+LOOK[x.t];
+ if(h===1)return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  if(!f)return '';
  if(h===2)return x.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).';
  if(h>=3)return f.why;
@@ -460,7 +470,17 @@ let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
 // A round's six questions. 'spot+' is a Find question (always on a board with the pattern); the slot a "none"
 // question took ("Is there one?" with nothing there) is a why question now. The plain yes-or-no questions ('spot')
 // are a yes ('spot+') or a no ('spot-') at random, so neither the order nor the answers can be learned by heart.
-const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','find','explain','explain']:t===1?['notes','explain','spot','notes','spot','explain']:t===2||t===3?['place','explain','spot+','place','explain','explain']:t===4?['cut','explain','spot','cut','spot','explain']:t===12?['order','explain','spot','order','spot','explain']:['find','cut','explain','spot+','find','explain'];
+// A Find question asks what a 'find' one does, so a round has at most two of them (MAX_FINDS): the rest are why
+// questions, and erasing notes where the skill has it.
+const MAX_FINDS=2;
+const findLike=(t,k)=>k==='find'||spotTaps(t)&&k.startsWith('spot');
+const findSwap=t=>lessonKinds(t).includes('cut')?'cut':'explain';
+const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','explain','explain','explain']:t===1?['notes','explain','spot','notes','spot','explain']:t===2||t===3?['place','explain','spot+','place','explain','explain']:t===4?['cut','explain','spot','cut','spot','explain']:t===12?['order','explain','spot','order','spot','explain']:['find','cut','explain','spot+','cut','explain'];
+// A saved round from before MAX_FINDS: Find questions past the cap that are still to come take findSwap instead.
+function capFinds(plan,from){
+ let n=0;
+ return plan.map(([t,k],j)=>findLike(t,k)&&++n>MAX_FINDS&&j>from?[t,findSwap(t)]:[t,k]);
+}
 const drillPlan=(t,seed)=>{const yes=hash('yes'+seed+':'+t)%3;let s=0;return seededShuffle(drillPlanBase(t).map(k=>k==='spot'?(s++<yes?'spot+':'spot-'):k),hash(seed+':plan'+t))};
 function makeDrillTask(t,kind,s){
  const neg=kind==='spot-',pk=neg?'none':'drill';
@@ -524,7 +544,7 @@ function resumeDrill(t,mode){
   // on screen gives way to a new question (the next board); a round that already answered one starts again
   const old=h=>!!h&&spotTaps(tIndex(h.src.id))&&h.src.kind.startsWith('spot')&&(h.src.pk==='none'||h.yes===0);
   if(o.hist.some(old))throw new Error('stale');
-  const s={t,mode,plan:o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,spotTaps(tt)&&k==='spot-'?'explain':k]}),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
+  const s={t,mode,plan:capFinds(o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,spotTaps(tt)&&k==='spot-'?'explain':k]}),o.i),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
   s.hist=o.hist.map(h=>unserTask(h,mode));s.task=old(o.cur)?makeDrillTask(...s.plan[s.i],s):unserTask(o.cur,mode);
   return liveDrills[key]=s;
  }catch{delete progress.sessions[key];return null}
