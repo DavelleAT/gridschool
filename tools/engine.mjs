@@ -5,7 +5,7 @@ import vm from 'node:vm';
 export const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 export const htmlPath=path.join(root,'index.html');
 export const enginePath=path.join(root,'js/engine.js');
-// js/data.js holds the catalog (between the CATALOG markers) and the free play library
+// js/data.js holds the catalog (between the CATALOG markers) and the Play library
 export const dataPath=path.join(root,'js/data.js');
 export const readCatalog=()=>JSON.parse(fs.readFileSync(dataPath,'utf8').match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
 export function loadEngine(extra=''){
