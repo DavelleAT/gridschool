@@ -120,9 +120,15 @@ for(const [tag,w,h] of sizes){
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
-  ok('home: 16 skills, all "Not started"',await q(()=>[...document.querySelectorAll('.skill-status')].filter(e=>e.textContent==='Not started').length===16));
-  ok('home: Advanced is Strong links, Skyscraper, Kite, X-Wing, Swordfish, XY-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:9,lesson:10,lesson:11'));
+  ok('home: 17 skills, all "Not started"',await q(()=>[...document.querySelectorAll('.skill-status')].filter(e=>e.textContent==='Not started').length===17));
+  ok('home: Advanced is Strong links, Skyscraper, Kite, Colouring, X-Wing, Swordfish, XY-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:16,lesson:9,lesson:10,lesson:11'));
   ok('home: Strong links comes first in Advanced',await q(()=>document.querySelectorAll('.skill-group')[2].querySelector('.skill')?.innerText.includes('Strong links')));
+  await click('#app [data-a="fold:1"]');
+  ok('home: tapping a level folds it',await q(()=>{const g=document.querySelectorAll('.skill-group')[1];return g.classList.contains('folded')&&g.querySelector('.skill-grid').hidden&&g.querySelector('.lv-toggle').getAttribute('aria-expanded')==='false'}));
+  await page.reload();
+  ok('home: a folded level stays folded after reload',await q(()=>document.querySelectorAll('.skill-group')[1].classList.contains('folded')));
+  await click('#app [data-a="fold:1"]');
+  ok('home: tapping again opens it',await q(()=>!document.querySelectorAll('.skill-group')[1].classList.contains('folded')&&!document.querySelectorAll('.skill-group')[1].querySelector('.skill-grid').hidden));
   ok('home: nothing locked',await q(()=>!document.querySelector('#app button:disabled')&&!/lock/i.test(document.body.innerText)));
   await page.screenshot({path:`${shots}/${tag}-home.png`,fullPage:true});
   noErrors('home');
@@ -145,7 +151,7 @@ for(const [tag,w,h] of sizes){
   ok('explain options: 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
 
   // ---------- Every lesson x stage opens ----------
-  for(let l=0;l<16;l++)for(const st of ['learn','drill','apply','mastery']){
+  for(let l=0;l<17;l++)for(const st of ['learn','drill','apply','mastery']){
     if(l===13&&st==='apply'){ok('lesson 13: no Apply tab (concept lesson)',await q(()=>!document.querySelector('#app .trail [data-a="stage:apply"]')));continue}
     await click('header [data-a="home"]');
     await click('#app [data-a="lesson:'+l+'"]');
@@ -158,13 +164,13 @@ for(const [tag,w,h] of sizes){
   noErrors('all lessons and stages');
 
   // ---------- Every Learn step of every lesson ----------
-  for(let l=0;l<16;l++){
+  for(let l=0;l<17;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:learn"]');
     await q(()=>{__sg.progress().lessons[__sg.lesson].step=0});await click('#app [data-a="stage:learn"]');
     ok(`learn ${l}: intro has a walkthrough`,await q(()=>/How it works/i.test(document.body.innerText)&&!!document.querySelector('#app .tut-player .board')));
     ok(`learn ${l}: walkthrough reaches the move`,await q(()=>{clearTimeout(tutTimer);tut.k=tut.frames.length-1;tut.playing=false;render();return !!document.querySelector('#app .tut-player .key,#app .tut-player .ghost-cell,#app .tut-player .note-gone,#app .tut-player .placed,#app .tut-player .note-hit,#app .tut-player [class*="role-"]')}));
     // pattern lessons end on the same pattern, board turned 90°: the pattern squares move with it
-    if([5,6,7,8,9,10,11,13,14,15].includes(l))ok(`learn ${l}: last step turns the board and keeps the pattern`,await q(()=>{
+    if([5,6,7,8,9,10,11,13,14,15,16].includes(l))ok(`learn ${l}: last step turns the board and keeps the pattern`,await q(()=>{
       const f=tut.frames.length-1;if(!tut.frames[f].rot)return false;
       const before=(tut.k=f-1,render(),[...document.querySelectorAll('#app .tut-player .cell.key,#app .tut-player .cell[class*="role-"]')].map(c=>+c.dataset.cell));
       tut.k=f;render();
@@ -207,7 +213,7 @@ for(const [tag,w,h] of sizes){
   noErrors('learn steps');
 
   // ---------- Every drill type of every technique (desktop: also wrong answers + similar question) ----------
-  for(let l=0;l<16;l++){
+  for(let l=0;l<17;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:drill"]');
     const kinds=new Set();
     for(let k=0;k<6;k++){
@@ -293,7 +299,7 @@ for(const [tag,w,h] of sizes){
   }
 
   // ---------- Full learning path: Scanning, Naked pairs, X-Wing ----------
-  if(tag==='desktop'||true)for(const l of [0,5,9,14,15]){
+  if(tag==='desktop'||true)for(const l of [0,5,9,14,15,16]){
     await fresh();
     await click('#app [data-a="lesson:'+l+'"]');
     await click('#app [data-a="learn-next"]');
@@ -336,7 +342,7 @@ for(const [tag,w,h] of sizes){
   noErrors('learning paths');
 
   // ---------- Apply for every technique can be solved ----------
-  for(let l=0;l<16;l++){if(l===13)continue; // Strong links (13) has no Apply puzzle
+  for(let l=0;l<17;l++){if(l===13)continue; // Strong links (13) has no Apply puzzle
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:apply"]');
     const e=await q(()=>__sg.solve?.empty?0:__sg.solve?.multi?__sg.solve.multi.cells.length:__sg.solve.b.filter(n=>!n).length);
     if(l===1){const st=await answer(await taskInfo());ok('apply 1: notes accepted',st==='right');continue}
@@ -358,6 +364,13 @@ for(const [tag,w,h] of sizes){
 
   // ---------- Free play: hints never get stuck ----------
   await click('header [data-a="play"]');
+  if(tag==='phone'){
+    ok('play on phone: mode and difficulty wait under Options',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display==='none'));
+    ok('play on phone: the hint button fits on screen without scrolling',await q(()=>document.querySelector('.play-coach [data-a="hint"]').getBoundingClientRect().bottom<=innerHeight));
+    await click('#app [data-a="play-opts"]');
+    ok('play on phone: Options shows mode and difficulty',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display!=='none'));
+    await click('#app [data-a="play-opts"]');
+  }else ok('play on desktop: mode and difficulty always shown',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display!=='none'));
   let stuck=false;
   for(let k=0;k<60;k++){
     await click('#app [data-a="hint"]');
@@ -379,7 +392,7 @@ for(const [tag,w,h] of sizes){
     await page.goto(url);
     if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
     const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
-    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===16&&r.v===4,JSON.stringify(r));
+    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===17&&r.v===4,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');
     ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
   }
