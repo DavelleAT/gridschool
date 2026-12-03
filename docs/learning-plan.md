@@ -1,0 +1,64 @@
+# Gridschool: making it a better learning tool
+
+Written 2026-12-02 after two passes over sudoku.coach. First I went through the campaign map, the Hidden Single lesson, Practice and the Skyscraper write-up. Then an independent reviewer read about 20 Learn write-ups, stepped through the X-Wing and Y-Wing lessons, played a campaign puzzle and the hint ladder, and compared all of it with Gridschool. We take how they teach, not their lessons, wording or look.
+
+## What makes their teaching work
+- **Every pattern lesson shows why it works, on the board.** "It'll be like this… or like this" (two outcomes drawn as big digits), then "suppose the erased note were true: this row is left with no home for the digit".
+- **Focus.** Everything outside the area under discussion is greyed. Early steps strip the board to one digit.
+- **It teaches how to search,** not only what the pattern is. Y-Wing fades solved squares, then squares with more than two notes, and scans what's left. It also shows a "false alarm": a valid pattern that erases nothing.
+- **Counter-examples:** "this looks like it, but isn't", and "allowed / not allowed".
+- **Links between skills:** XYZ-Wing as "Y-Wing minus one restriction", a Swordfish shrinking into an X-Wing, a hidden pair turning into a naked pair.
+- **The same outline every time:** what you need first, a one-line definition, how it works, why it works, "In short" (with colour chips that match the board), turned around, examples.
+- **Lots of real solving:** 9 puzzles, then a boss puzzle, then endless, per skill.
+
+## What we already do better (keep)
+- Checked, interactive steps: you tap the pattern and erase the notes, and every tap is checked. Their lessons are read-only and their practice is self-graded.
+- Wrong-tap feedback that explains the mistake. Theirs just turns a wrong digit red.
+- Plain wording. Theirs needs chain jargon ("AIC", "bi-local") before Skyscraper.
+- Spaced review and a mastery measure. Skills are open to everyone, not locked.
+
+## Plan
+
+### Round 1: bugs, live as soon as tests pass
+1. Find and "Is there one?" prompts say the pattern must erase a note. A tapped pattern that erases nothing gets "That's a pointing pair, but it erases nothing here." Check "no move" boards for such patterns and reword their answers to match.
+2. Hints:
+   - Never blank: hint 2 currently shows an empty "Hint 2 of 3" on "No" boards, which gives the answer away.
+   - No automatic hint on "What's next?" questions, because it names the answer.
+3. Small slips:
+   - the Hidden singles wrong-tap message names the digit
+   - Simple Colouring finds don't say which digit to follow
+   - "a 8" / "a X-Wing" (a vs an)
+   - "pairs, then pointing" in the wrong order
+   - Swordfish squares called "corners"
+   - the XY-Wing hint outlines only the pivot's box
+
+### Round 2: walkthroughs that teach (branch, screenshots before going live)
+4. Walkthroughs start paused; you press Next. Autoplay stays available.
+5. Dim the board outside each step's focus. The first frame shows only the chosen digit's notes.
+6. **Why frames** for every pattern skill: two (or three) "if it's this… or this…" frames with pencilled digits, then "if this note were true, this area breaks".
+7. **How to find it** frames: fade what can't be part of the pattern, then scan. Add one "erases nothing, doesn't count" frame.
+8. One "looks like it, isn't" frame per pattern skill.
+9. Closing frames: one-sentence "In short" with colour chips, then "how this relates to <the skill it builds on>".
+10. Hidden singles walkthrough shows the blocking digits, as Scanning does.
+11. Split long captions; one idea per step. No step cap.
+
+### Round 3: Apply that feels like a real solve
+12. From Pointing onward, an Apply puzzle needs the new skill **several times** (2–3 separate uses, not one move then a chain of singles) **and earlier skills** along the way. Singles alone still get stuck. Puzzles start earlier in the solve (more empty squares). Scanning to Elimination keep singles-only puzzles. Up to 5 per skill. Mastered = mastery round plus 3 Apply puzzles solved.
+   - User report (2026-12-02): today, one use of the technique turns the rest into a chain of singles, because the notes are given and tidy themselves.
+12a. **Notes in Apply** (agreed with the user):
+   - Notes are filled in at the start.
+   - From Elimination onward, you tidy notes yourself after each placement: nothing tidies itself.
+   - A gentle nudge instead of a lock. If you go to place a digit that an out-of-date note made look possible, or you ask for a hint while notes are out of date, the coach says so and outlines those notes. It never tidies them for you.
+   - No "tidy for me" switch.
+13. A correct "No" on a spot question outlines the nearest near-miss and says why it fails.
+
+### Round 4: spot practice (new mode)
+14. A stream of boards per skill, every tap checked. Level 1 is late-game with only the digit's notes, level 2 has all notes, level 3 is earlier in the game. It moves up after a few right in a row.
+
+### Not now
+A campaign tree with locked chapters, boss puzzles, endless mode, stars, variants, candidate helpers (auto-fill notes).
+
+## How the work runs
+- **Bug fixes (Round 1)** go live after the full `npm test` passes; check the live site each time.
+- **Visible changes (Rounds 2–4)** go on a separate branch, with phone and desktop screenshots for review before going live.
+- **One builder agent edits `index.html` at a time,** and an independent reviewer agent checks each round. Each round is its own commit.
