@@ -732,8 +732,19 @@ for(const [tag,w,h] of sizes){
     const g0=await q(()=>{const r=s=>document.querySelector(s)?.getBoundingClientRect();const tabs=[...document.querySelectorAll('#app .trail button')].map(b=>b.getBoundingClientRect());return {docW:document.documentElement.scrollWidth,W:innerWidth,oneRow:tabs.every(t=>Math.abs(t.top-tabs[0].top)<2),tall:tabs.every(t=>t.height>=44),pill:document.querySelector('#app .practice-brief .eyebrow')?.innerText,mode:__sg.task()?.mode,cells:document.querySelectorAll('#app .board .cell').length,targets:[...document.querySelectorAll('#app .practice-response .button')].every(b=>b.getBoundingClientRect().height>=44)}});
     ok('spot: a board with the level pill, tabs on one row, no sideways scroll, 44px buttons',g0.mode==='spot'&&g0.cells===81&&/^LEVEL 1 · ONE DIGIT’S NOTES$/i.test(g0.pill)&&g0.oneRow&&g0.tall&&g0.docW<=g0.W&&g0.targets,JSON.stringify(g0));
     // three right in a row moves up a level, with the level-up card
-    let i;for(let k=0;k<3;k++){i=await spotRight();if(k<2){ok('spot: right answer '+(k+1)+' counts',i.state==='right'&&i.spot.streak===k+1&&i.spot.level===1,JSON.stringify(i.spot));await click('#app [data-a="spot-next"]')}}
+    // the board and the question card stay put when you answer (the prompt stays)
+    const spotGeo=()=>q(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {board:r('#app .board-frame').top+scrollY,brief:r('#app .practice-brief').height}});
+    const geoA=await spotGeo();
+    let i;for(let k=0;k<3;k++){i=await spotRight();if(k===0){const geoB=await spotGeo();ok('spot: answering doesn’t move the board or resize the question card',Math.abs(geoA.board-geoB.board)<=2&&Math.abs(geoA.brief-geoB.brief)<=2,JSON.stringify([geoA,geoB]))}if(k<2){ok('spot: right answer '+(k+1)+' counts',i.state==='right'&&i.spot.streak===k+1&&i.spot.level===1,JSON.stringify(i.spot));await click('#app [data-a="spot-next"]')}}
     ok('spot: three right in a row moves up to level 2 and shows the level-up card',i.spot.level===2&&i.spot.best===2&&i.spot.streak===0&&await q(()=>/Level up!/.test(document.querySelector('#app .spot-up')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-stay"]')),JSON.stringify(i.spot));
+    ok('spot: the level-up card comes after the answer, which says what the outlines are',await q(()=>{const a=document.querySelector('#app .spot-answer');return /^Right!/.test(a?.querySelector('.practice-response')?.innerText||'')&&a.lastElementChild.classList.contains('spot-up')&&/every digit’s notes/.test(a.lastElementChild.innerText)}));
+    // the chips and tabs sit in the same place on every tab, and the best level shows after the tabs
+    const tabTops=[];for(const st of ['learn','drill','apply','spot']){await click('#app .trail [data-a="stage:'+st+'"]');tabTops.push(await q(()=>Math.round(document.querySelector('#app .trail').getBoundingClientRect().top+scrollY)))}
+    ok('spot: the stage tabs don’t move between Learn, Drill, Apply and Spot practice',new Set(tabTops).size===1,tabTops.join(','));
+    ok('spot: the best level is a badge after the tabs, not in the To master row',await q(()=>{const b=document.querySelector('#app .stage-tabs .spot-best');return b&&!b.closest('.to-master')&&/Best\s*Level 2/i.test(b.innerText)&&getComputedStyle(b).visibility==='visible'}));
+    // reload while the level-up card shows: the answered board and the card come back, so nothing counts twice
+    await page.reload();await click('#app [data-a="lesson:9"]');
+    ok('spot: reload on the level-up card shows the answered board and the card again',await q(()=>__sg.task().state==='right'&&!!document.querySelector('#app .spot-up')&&/^LEVEL 1/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText)&&__sg.progress().lessons[9].spot.level===2));
     await click('#app [data-a="spot-stay"]');
     ok('spot: "Stay on level 1" keeps you on level 1 (best stays 2)',await q(()=>{const s=__sg.progress().lessons[9].spot;return s.level===1&&s.best===2&&!document.querySelector('#app .spot-up')}));
     await q(()=>{__sg.progress().lessons[9].spot.level=2});
@@ -747,7 +758,7 @@ for(const [tag,w,h] of sizes){
     // a wrong answer resets the streak, never the level
     i=await spotRight();await click('#app [data-a="spot-next"]');
     i=await spotWrong();
-    ok('spot: a wrong answer resets the streak, keeps the level, explains it',i.state==='wrong'&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i.spot));
+    ok('spot: a wrong answer resets the streak, keeps the level, explains it',i.state==='wrong'&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/^Not quite\./.test(document.querySelector('#app .practice-response')?.innerText||'')&&/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i.spot));
     await click('#app [data-a="spot-next"]');
     // a hint makes the board not count (and doesn't reset the streak)
     i=await spotRight();await click('#app [data-a="spot-next"]');
@@ -758,14 +769,17 @@ for(const [tag,w,h] of sizes){
     // a "no pattern" board answered No
     const none=await q(()=>{for(let k=0;k<40;k++){if(!__sg.task().x.move)return true;action('spot-next')}return false});
     i=await spotRight();
-    ok('spot: a "no pattern" board answered No is right',none&&i.none&&i.state==='right'&&await q(()=>/there isn’t one/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
+    ok('spot: a "no pattern" board answered No is right',none&&i.none&&i.state==='right'&&await q(()=>/^Right!/.test(document.querySelector('#app .practice-response')?.innerText||'')&&/There isn’t one/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
     // saved across reload
     const before=await q(()=>({...__sg.progress().lessons[9].spot}));
     await page.reload();await click('#app [data-a="lesson:9"]');
     const after=await q(()=>({stage:__sg.progress().lessons[9].stage,spot:__sg.progress().lessons[9].spot,mode:__sg.task()?.mode,pill:document.querySelector('#app .practice-brief .eyebrow')?.innerText}));
     ok('spot: level and streak saved across reload; the lesson opens on Spot practice',after.mode==='spot'&&after.stage==='spot'&&after.spot.level===before.level&&after.spot.streak===before.streak&&after.spot.best===2&&/^LEVEL 2/i.test(after.pill),JSON.stringify([before,after]));
+    ok('spot: a board answered before a reload comes back answered, with Next board',await q(()=>__sg.task().state==='right'&&/^Right!/.test(document.querySelector('#app .practice-response')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-next"]')&&!document.querySelector('#app [data-a="spot-no"]')));
+    await click('#app [data-a="spot-next"]');i=await spotRight();
+    ok('spot: the board after it counts as usual',i.state==='right'&&i.spot.ans.counted&&(i.spot.streak===before.streak+1||i.spot.level===before.level+1),JSON.stringify([before,i.spot]));
     await click('#app .trail [data-a="stage:drill"]');
-    ok('spot: the best level shows on the lesson page',await q(()=>document.querySelector('#app .spot-best')?.innerText==='Spot practice: level 2'));
+    ok('spot: the best level shows on the lesson page',await q(()=>new RegExp('Best\\s*Level '+__sg.progress().lessons[9].spot.best,'i').test(document.querySelector('#app .spot-best')?.innerText||'')&&__sg.progress().lessons[9].spot.best>=2));
     ok('spot: practice doesn’t count toward mastery',await q(()=>{const L=__sg.progress().lessons[9];return !L.passed&&!L.mastered&&L.attempts.length===0}));
     if(tag==='desktop'){
       await page.setViewportSize({width:1280,height:800});await click('#app .trail [data-a="stage:spot"]');
@@ -773,8 +787,15 @@ for(const [tag,w,h] of sizes){
       ok('spot at 1280x800: board left, card right, all on screen, no sideways scroll',d.side&&d.board<=d.H&&d.brief<=d.H&&d.resp<=d.H&&d.docW<=1280,JSON.stringify(d));
       await page.setViewportSize({width:w,height:h});
     }
+    // level-up copy says what changes for each skill
+    const copy=await q(()=>SPOT_SKILLS.map(t=>[t,spotOneDigit(t),spotUpText(t,2),spotUpText(t,3),spotLevelName(t,2)]));
+    ok('spot: level-up copy fits each skill (one-digit skills get every digit’s notes, the others more of the game)',copy.every(([t,one,two,three,name])=>(one?/every digit’s notes/.test(two)&&name==='all notes':!/every digit|all the notes/.test(two)&&/mid-game/.test(two)&&name==='mid-game')&&/earlier in the game/.test(three)),JSON.stringify(copy));
+    ok('spot: top level streak text',await q(()=>{const S=__sg.progress().lessons[__sg.lesson].spot,keep={...S},up=spotRun.up;spotRun.up=0;S.level=3;S.streak=1;const a=spotStreakHtml();S.streak=0;const b=spotStreakHtml();Object.assign(S,keep);spotRun.up=up;return /Top level\. 1 right so far\./.test(a)&&/Top level\. Keep spotting\./.test(b)}));
     // hidden singles and an XY-Wing board open and answer cleanly too
     for(const l of [3,11,16]){await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app .trail [data-a="stage:spot"]');i=await spotRight();ok(`spot ${l}: answered right`,i.state==='right'&&i.spot.streak===1,JSON.stringify(i))}
+    // a level-1 board with one digit's notes: Where to look names that digit
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:7"]');await click('#app .trail [data-a="stage:spot"]');await click('#app [data-a="hint"]');
+    ok('spot: level-1 Where to look names the digit that is showing',await q(()=>{const d=__sg.task().only,h=document.querySelector('#app .hint-note')?.innerText||'';return d>0&&h.includes('the '+d+' notes')&&!/Pick a digit/.test(h)}));
   }
   noErrors('spot practice');
 

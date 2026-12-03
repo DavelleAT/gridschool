@@ -78,6 +78,11 @@ ok('level, best, streak and stream position are kept, and the Spot practice stag
 ok('junk spot values fall back to level 1 and a fresh streak',eq(spS.spot,{level:1,best:1,streak:0,n:0,prev:'',spent:-1})&&!('spot' in sp.lessons[A.IDS.indexOf('pointing')]));
 ok('spot progress round-trips through a v4 save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(sp)))).lessons[A.IDS.indexOf('xwing')].spot,spX.spot));
 
+const ans={n:14,lv:1,yes:1,sel:[3,40],st:'right',hint:0,tries:0,counted:true,broke:false,up:2};
+const sa=A.sanitize({v:4,lessons:{xwing:{spot:{level:2,best:2,streak:0,n:14,prev:'',spent:14,ans}},swordfish:{spot:{level:1,n:3,ans:{...ans,n:2}}},kite:{spot:{n:5,ans:{n:5,lv:9,st:'right',sel:[]}}}}});
+ok('an answered board is kept with its answer, and round-trips through a save',eq(sa.lessons[A.IDS.indexOf('xwing')].spot.ans,ans)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(sa)))).lessons[A.IDS.indexOf('xwing')].spot.ans,ans));
+ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lessons[A.IDS.indexOf('swordfish')].spot)&&!('ans' in sa.lessons[A.IDS.indexOf('kite')].spot));
+
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});
 ok('unknown ids are ignored',extra.lessons.filter(L=>L.mastered).length===1&&extra.lessons[0].mastered&&extra.last===null);
