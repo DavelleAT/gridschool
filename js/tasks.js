@@ -557,8 +557,9 @@ const learnDone=t=>{const L=progress.lessons[t];return !!(L.learned||L.passed||L
 const drillDone=t=>{const L=progress.lessons[t];return !!(L.drilled||L.passed||L.mastered)};
 const useDone=t=>!hasApply(t)||applySolved(t)>0;
 const lessonFinished=t=>progress.lessons[t].mastered||learnDone(t)&&drillDone(t)&&useDone(t);
-// The warm-up (the guided examples, hints on) opens Practise until it's been done once.
-const warmDone=t=>{const L=progress.lessons[t];return !!(L.warm||L.drilled||L.passed||L.mastered||L.attempts.length)};
+// The warm-up (the guided examples, hints on) opens Practise until it's been done once
+// (a round already under way, from before the warm-up, counts as done).
+const warmDone=t=>{const L=progress.lessons[t];return !!(L.warm||L.drilled||L.passed||L.mastered||L.attempts.length||progress.sessions[drillKey(t,'drill')])};
 const cleanRound=s=>s.correct>=MASTERY_PASS&&!s.hist.some(task=>task.hint>0||task.state==='shown');
 function startSession(t,mode,techs=null){
  const seed=(Date.now()%100000)+t*977;
