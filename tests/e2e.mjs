@@ -187,6 +187,23 @@ for(const [tag,w,h] of sizes){
     ok(`learn ${l}: every walkthrough step has a caption`,await q(()=>tut.frames.every(f=>f.cap&&f.cap.length>10)));
     if(l===17)ok('learn 17: walkthrough tries the pivot as x, y and z, each ending in z',await q(()=>{const [px,py,z]=tut.x.facts.xyz;const c=tut.frames.map(f=>f.cap);return c.some(t=>t.startsWith('If the pivot is '+px)&&t.endsWith(z+'.'))&&c.some(t=>t.startsWith('If the pivot is '+py)&&t.endsWith(z+'.'))&&c.some(t=>t.includes('if the pivot is '+z))}));
     if(l===11||l===17)ok(`learn ${l}: pivot is gold and the wings are blue`,await q(()=>{tut.k=1;render();return document.querySelectorAll('#app .tut-player .cell.role-pivot').length===1&&document.querySelectorAll('#app .tut-player .cell.role-bwing').length===2}));
+    // every step: no box tint or row/column highlight on the dimmed board, chips glued to their word,
+    // captions at most four lines, singular wording when one square loses a note, play button label matches its tooltip
+    ok(`learn ${l}: walkthrough steps read cleanly`,await q(()=>{const bad=[];
+      for(let k=0;k<tut.frames.length;k++){tut.k=k;render();const P=document.querySelector('#app .tut-player'),txt=P.querySelector('.tut-text');
+        if(P.querySelector('.cell.bx,.cell.peer,.cell.match'))bad.push(k+': tint');
+        if([...txt.querySelectorAll('.tut-chip')].some(c=>!c.parentElement.matches('.tut-nw')||!c.nextSibling))bad.push(k+': loose chip');
+        if(Math.round(txt.getBoundingClientRect().height/parseFloat(getComputedStyle(txt).lineHeight))>4)bad.push(k+': long');
+        if(/\bcenter\b/i.test(txt.innerText))bad.push(k+': center');
+        const hit=new Set([...P.querySelectorAll('.note-hit')].map(n=>n.closest('.cell').dataset.cell));
+        if(hit.size===1&&/\b(These squares|these \d notes|Its other notes)\b/.test(txt.innerText))bad.push(k+': plural for one');
+        const b=P.querySelector('.tut-play');if(b.title!==b.getAttribute('aria-label'))bad.push(k+': play label');
+        if(k===tut.frames.length-1&&!b.querySelector('.tut-replay-icon'))bad.push(k+': replay icon');}
+      tut.k=0;render();return bad.length?bad.join(', '):true}).then(r=>r===true||(console.log('    '+r),false)));
+    // captions keep room for three lines, so Back/Next stay put between short and three-line captions
+    ok(`learn ${l}: walkthrough controls don't jump between short captions`,await q(()=>{const tops=new Set();for(let k=0;k<tut.frames.length;k++){tut.k=k;render();const txt=document.querySelector('#app .tut-text');if(txt.getBoundingClientRect().height/parseFloat(getComputedStyle(txt).lineHeight)<3.5)tops.add(Math.round(document.querySelector('#app .tut-controls').getBoundingClientRect().top-document.querySelector('#app .tut-caption').getBoundingClientRect().top))}tut.k=0;render();return tops.size===1}));
+    if(l===2)ok('learn 2: the row, column and box step keeps all three in focus',await q(()=>{const k=tut.frames.findIndex(f=>/row, column and box/.test(f.cap));tut.k=k;render();const i=tut.x.move.put[0];const dimmed=unitsOfCell(i).flatMap(u=>units[u]).filter(j=>document.querySelector('#app .tut-player [data-cell="'+j+'"]').classList.contains('dimmed'));tut.k=0;render();return k>0&&!dimmed.length}));
+    if(l===12)ok('learn 12: the pivot and wings named in a step are marked gold and blue',await q(()=>{let seen=0;for(let k=0;k<tut.frames.length;k++){tut.k=k;render();const c=tut.frames[k].cap;if(/pivot/.test(c)){seen++;if(document.querySelectorAll('#app .tut-player .cell.role-pivot').length!==1)return false}if(/wing/.test(c)&&document.querySelectorAll('#app .tut-player .cell.role-bwing').length!==2)return false}tut.k=0;render();return seen>0}));
     if(l===5)await page.screenshot({path:`${shots}/${tag}-lesson-intro.png`,fullPage:true});
     await click('#app [data-a="learn-next"]');
     let steps=0;
@@ -219,6 +236,21 @@ for(const [tag,w,h] of sizes){
   await click('#app [data-a="reveal"]');
   ok('learn hints: Show me the answer shows the move',await q(()=>__sg.task().state==='shown'&&/Here’s the answer/.test(document.body.innerText)));
   noErrors('learn steps');
+
+  // ---------- Opening a walkthrough on a laptop screen: board, caption and Next all fit without scrolling ----------
+  if(tag==='desktop'){
+    for(const [vw,vh] of [[1280,800],[1440,900]]){
+      await page.setViewportSize({width:vw,height:vh});
+      for(const l of [2,9,15]){
+        await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:learn"]');
+        await q(()=>{__sg.progress().lessons[__sg.lesson].step=0});await click('#app [data-a="stage:learn"]');await page.waitForTimeout(100);
+        await q(()=>scrollTo(0,0));
+        const m=await q(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {board:r('#app .tut-screen .board'),cap:r('#app .tut-caption'),next:r('#app .tut-next'),h:innerHeight}});
+        ok(`walkthrough ${l} at ${vw}x${vh}: board, caption and Next on screen when it opens`,m.board.bottom<=m.h&&m.cap.bottom<=m.h&&m.next.bottom<=m.h&&m.board.height>=380,JSON.stringify(m));
+      }
+    }
+    await page.setViewportSize({width:w,height:h});
+  }
 
   // ---------- Every drill type of every technique (desktop: also wrong answers + similar question) ----------
   for(let l=0;l<18;l++){
