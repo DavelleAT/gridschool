@@ -120,5 +120,6 @@ function overlay(v){
  }).join('');
  return '<svg class="scan-overlay" viewBox="0 0 9 9" aria-hidden="true">'+rects+lines+chains+'</svg>';
 }
-const padHtml=(o={})=>'<div class="pad'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="'+(o.label||'Number pad')+'">'+(o.digits||digits).map(n=>'<button data-a="pad:'+n+'" class="'+(o.on?.has(n)?'on':'')+'" aria-pressed="'+!!o.on?.has(n)+'"'+(o.allowed&&!o.allowed.has(n)?' disabled':'')+'>'+n+'</button>').join('')+'</div>';
+// o.full: digits with all nine placed, shown greyed out and switched off
+const padHtml=(o={})=>'<div class="pad'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="'+(o.label||'Number pad')+'">'+(o.digits||digits).map(n=>'<button data-a="pad:'+n+'" class="'+(o.on?.has(n)?'on':'')+(o.full?.has(n)?' pad-full':'')+'" aria-pressed="'+!!o.on?.has(n)+'"'+(o.allowed&&!o.allowed.has(n)||o.full?.has(n)?' disabled':'')+(o.full?.has(n)?' aria-label="'+n+', all nine placed"':'')+'>'+n+'</button>').join('')+'</div>';
 const btn=(label,action,kind='',disabled=false)=>'<button class="button'+(kind?' '+kind:'')+'" data-a="'+action+'"'+(disabled?' disabled':'')+'>'+label+'</button>';

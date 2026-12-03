@@ -13,7 +13,23 @@ const IDS=T.map(x=>x.id),tIndex=id=>IDS.indexOf(id);
 const boardKey=(t,k,i)=>IDS[t]+':'+k+':'+i;
 const oldBoardKey=x=>{const m=/^(\d+)([a-z]+)(\d+)$/.exec(x);return m&&V3_ORDER[m[1]]?V3_ORDER[m[1]]+':'+m[2]+':'+m[3]:x};
 const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]});
-const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[]});
+// Settings (one set for the whole app) and Play: the difficulty and mode, how many puzzles each difficulty has
+// started (n, so a new puzzle is the next one not played yet), which of them is open (cur) and whether the
+// press-and-hold tip has done its job.
+const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true});
+const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
+// theme: 'auto' follows the device (light or dark), or 'light' / 'dark'
+const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[]});
+function sanitizePlay(q){
+ const p=freshPlay();if(!q||typeof q!=='object')return p;
+ if([0,1,2,3].includes(q.level))p.level=q.level;
+ if(q.mode==='free')p.mode='free';
+ const nat=v=>Number.isInteger(v)&&v>=0?Math.min(v,1e6):0;
+ if(Array.isArray(q.n))p.n=p.n.map((_,l)=>nat(q.n[l]));
+ if(Array.isArray(q.cur))p.cur=p.cur.map((_,l)=>Number.isInteger(q.cur[l])&&q.cur[l]>=0&&q.cur[l]<p.n[l]?q.cur[l]:-1);
+ p.tip=q.tip===true;
+ return p;
+}
 // v3 drill sessions: key 'drill:9:drill' and lesson positions inside become ids.
 function migrateSessions(o){
  const out={},task=x=>{if(!x)return x;const {t,...src}=x.src;return {...x,src:{...src,id:V3_ORDER[t]}}};
@@ -29,7 +45,10 @@ function sanitize(raw){
  const p=freshProgress();
  if(!raw||typeof raw!=='object')return p;
  const byId=raw.v>=4&&raw.lessons&&typeof raw.lessons==='object'&&!Array.isArray(raw.lessons);
- if(raw.theme==='dark')p.theme='dark';
+ // Saves from before the settings sheet only knew light (the default) and dark: their light becomes "match device"
+ if(raw.theme==='dark'||raw.theme==='light'&&raw.prefs)p.theme=raw.theme;
+ if(raw.prefs&&typeof raw.prefs==='object')for(const k in p.prefs)if(typeof raw.prefs[k]==='boolean')p.prefs[k]=raw.prefs[k];
+ p.play=sanitizePlay(raw.play);
  if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
  if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-400);
  const src={};
@@ -55,6 +74,8 @@ function sanitize(raw){
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
  if(last>=0)p.last={t:last};
  if(raw.sessions&&typeof raw.sessions==='object'&&!Array.isArray(raw.sessions)){if(raw.v>=4)p.sessions=raw.sessions;else if(raw.v===3)p.sessions=migrateSessions(raw.sessions)}
+ // games from the old free play library (keys like 'coach:0:1'): that library is gone, so they can't be resumed
+ for(const k of Object.keys(p.sessions))if(/^(coach|free):\d+:\d+$/.test(k))delete p.sessions[k];
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
 }

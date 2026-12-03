@@ -16,7 +16,7 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {loadEngine,root,htmlPath} from './engine.mjs';
+import {loadEngine,root,dataPath} from './engine.mjs';
 
 export const LEVELS=['easy','medium','hard','expert'];
 export const RANGE={easy:[36,42],medium:[28,34],hard:[24,30],expert:[22,28]};
@@ -44,15 +44,16 @@ export function grade(E,b){
   return {done:true,hardest,level:LEVEL_OF[hardest],uses,hardSteps,others,grid:tr.b.join('')};
 }
 
-// Solution grids already used by the catalog (lessons, drills, Apply) and the app's puzzle library.
+// Solution grids already used by the catalog (lessons, drills, Apply), and by the old free play library
+// if js/data.js still has one (the Play library itself is these puzzles, so it isn't counted).
 export function usedGrids(E){
-  const html=fs.readFileSync(htmlPath,'utf8'),used=new Set();
+  const html=fs.readFileSync(dataPath,'utf8'),used=new Set();
   const cat=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
-  const add=c=>{for(const t in c)for(const k in c[t])for(const p of c[t][k])if(p.g)used.add(p.g)};
+  const add=c=>{for(const t in c)for(const k in c[t])if(Array.isArray(c[t][k]))for(const p of c[t][k])if(p.g)used.add(p.g)};
   add(cat);
   const catPath=path.join(root,'tools/catalog.json');
   if(fs.existsSync(catPath))add(JSON.parse(fs.readFileSync(catPath,'utf8')));
-  const lib=JSON.parse(html.match(/const library=(\{[\s\S]*?\});\n/)[1]);
+  const old=html.match(/const library=(\{[\s\S]*?\});\n/),lib=old?JSON.parse(old[1]):{puzzles:{}};
   for(const s of Object.values(lib.puzzles)){const sol=E.solutions([...s].map(Number),1)[0];if(sol)used.add(sol.join(''))}
   return used;
 }

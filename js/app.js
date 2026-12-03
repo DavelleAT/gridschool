@@ -76,13 +76,13 @@ function welcomeDemo(){
  picks.onclick=e=>{const b=e.target.closest('button');if(b)loop(+b.dataset.k)};
  loop(0);
 }
-// Backup code: the progress (minus unfinished drill sessions) as compressed JSON, base64url, with a version prefix.
+// Backup code: the progress and settings (minus unfinished games and drill sessions) as compressed JSON, base64url, with a version prefix.
 const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(...u8.subarray(k,k+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
 async function makeBackupCode(){
- const {v,theme,lessons,days,last,welcomed}=toStored(progress);
- const u8=new TextEncoder().encode(JSON.stringify({v,theme,lessons,days,last,welcomed}));
+ const {v,theme,prefs,play,lessons,days,last,welcomed}=toStored(progress);
+ const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed}));
  try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
  return 'GS0.'+b64(u8);
 }
@@ -123,12 +123,12 @@ function openBackup(){
 function footHtml(){
  const tip=isIOS&&!standalone()?'<span>Install it: tap Share, then <strong>Add to Home Screen</strong>.</span>':'';
  const inst=installEvt?'<button class="link-inline" data-a="install">Install the app</button>':'';
- return '<footer class="home-foot"><span>Progress is saved on this device only.</span><button class="link-inline" data-a="backup">Back up or move progress</button>'+inst+tip+'</footer>';
+ return '<footer class="home-foot"><span>Progress is saved on this device only. Back it up from Settings.</span>'+inst+tip+'</footer>';
 }
 
 function render(){
  if(page==='review'&&!session)page='home';
- document.documentElement.dataset.theme=progress.theme;
+ document.documentElement.dataset.theme=themeNow();
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
  let html='';
@@ -139,6 +139,7 @@ function render(){
  if(page==='welcome')html=welcomeHtml();
  if(page==='backup')html=backupHtml();
  morph(appEl,html);
+ renderSettings();playAfterRender();
  const lv=page==='lesson'?lvColor(lesson):page==='review'&&session?(session.mode==='review'?'var(--c4)':lvColor(session.t)):'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
@@ -215,6 +216,7 @@ function check(task){
 }
 function action(code){
  const [id,param]=code.split(':'),num=Number(param);
+ if(settingsAction(id,param))return render();
  if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay')tut.k=0;tut.playing=true;tutTick();return render()}
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
  if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);return render()}
@@ -242,7 +244,6 @@ function action(code){
  if(id==='drill-fwd'&&session?.view!=null){session.view++;if(session.view>=session.hist.length)session.view=null;render();bringTaskIntoView();return}
  if(id==='drill-view'&&session?.hist?.length){session.view=0;render();bringTaskIntoView();return}
  if(id==='fold'&&GROUPS[num]){const g=GROUPS[num][0];progress.folded=progress.folded.includes(g)?progress.folded.filter(x=>x!==g):[...progress.folded,g];save();return render()}
- if(id==='theme'){progress.theme=progress.theme==='dark'?'light':'dark';save();return render()}
  if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
  if(id==='review'){page='home';session=null;return render()}
  if(id==='play'){page='play';session=null;startGame();return render()}
@@ -291,21 +292,7 @@ function action(code){
   }
   return render();
  }
- if(page!=='play'||!game)return;
- const g=game;
- if(id==='mode'){playMode=param;edition=0;startGame()}
- if(id==='level'){level=num;edition=0;startGame()}
- if(id==='new-game'){edition++;startGame()}
- if(id==='pad')enter(num);
- if(id==='erase')enter(0);
- if(id==='hint'){giveHint();persistGame();render();showFeedback();return}
- if(id==='play-opts'){playOpts=!playOpts;return render()}
- if(id==='why')g.message=g.data.reasons?.[g.selected]?.text||'Select a digit you placed to see the logic behind it.';
- if(id==='note-mode')g.noteMode=!g.noteMode;
- if(id==='mistakes')g.check=!g.check;
- if(id==='auto')g.auto=!g.auto;
- if(id==='undo'||id==='redo'){const from=g[id],to=id==='undo'?g.redo:g.undo;if(from.length){to.push(clone(g.data));g.data=from.pop();g.hint=0;g.shown=null;g.message='';g.marks={};g.placed=-1}}
- persistGame();render();
+ if(page==='play'&&game)playAction(id,param,num);
 }
 function clickCell(i){
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi){solve.sel=i;solve.placed=-1;return render()}
@@ -335,6 +322,8 @@ document.addEventListener('touchend',e=>{
 document.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
+ // an open sheet (settings, new puzzle) takes the keys: Escape closes it
+ if(settingsUi.open||playUi.sheet){if(k==='Escape'){if(settingsUi.open)action('settings-close');else{playCloseSheet();render()}}return}
  if(e.target.matches('[role="radio"]')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
   const g=[...e.target.parentElement.querySelectorAll('[role="radio"]:not([disabled])')];
   const nx=g[(g.indexOf(e.target)+(['ArrowDown','ArrowRight'].includes(k)?1:-1)+g.length)%g.length];

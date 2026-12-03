@@ -102,13 +102,11 @@ function taskScreen(task){
 /* ============================================================
    Pages
    ============================================================ */
-const moon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5 8.6 8.6 0 1 0 20.5 14.4Z"/></svg>';
-const sun='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2"/></svg>';
 const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',spot:'Spot practice',mastery:'Mastery round'};
 const stageTabs=['learn','drill','apply','spot'];
 function headerHtml(){
  const cur=page==='lesson'?'home':page;
- return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
+ return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+settingsBtnHtml();
 }
 function resumeInfo(){
  const t=progress.last?.t??ORDER.find(k=>!progress.lessons[k].mastered)??0;

@@ -4,11 +4,13 @@
 //  - the hardest technique and the per-technique step counts match what is stored, and the hardest
 //    technique belongs to the puzzle's level;
 //  - 40 per level, ordered easier first, no solution grid shared with another Play puzzle, the catalog
-//    or the app's puzzle library.
+//    or the app's puzzle library;
+//  - js/data.js carries exactly this library (tools/inject-play.mjs).
 //   node tests/verify-play.mjs [file]
 import fs from 'node:fs';
 import path from 'node:path';
-import {loadEngine,root} from '../tools/engine.mjs';
+import {loadEngine,root,dataPath} from '../tools/engine.mjs';
+import {playLine} from '../tools/inject-play.mjs';
 import {LEVELS,RANGE,LEVEL_OF,PER_LEVEL,grade,usedGrids,easierFirst} from '../tools/build-play.mjs';
 
 const E=loadEngine();
@@ -50,5 +52,6 @@ for(const level of LEVELS){
   console.log(level.padEnd(7),list.length,'puzzles, givens',Math.min(...list.map(q=>q.givens))+'-'+Math.max(...list.map(q=>q.givens)),'hardest',JSON.stringify(by),level==='easy'?'':'hardest used 2+ times: '+twice);
 }
 
+if(!process.argv[2]&&!fs.readFileSync(dataPath,'utf8').split('\n').includes(playLine(data)))fail('js/data.js','Play library is out of date (run node tools/inject-play.mjs)');
 if(failures.length){console.log(failures.length+' failure(s):\n'+failures.join('\n'));process.exit(1)}
 console.log('all Play puzzles verified');
