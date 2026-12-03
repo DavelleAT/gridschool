@@ -748,6 +748,37 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .intro .tut-player>.tut-dots{grid-area:dots;justify-content:flex-start;margin:0;padding-left:4px}
  .intro .intro-card{grid-area:card;margin-top:10px}
 }
+/* ---------- Spot practice ---------- */
+.spot-streak{display:flex;align-items:center;gap:12px;margin-top:14px}
+.spot-dots{display:flex;gap:8px;flex-shrink:0}
+.spot-dot{width:18px;height:18px;border-radius:50%;border:2.5px solid #2a2140;background:color-mix(in srgb,#fff 70%,transparent)}
+.spot-dot.spot-dot-on{background:var(--c3)}
+.spot-dot.spot-dot-new{animation:boing .5s var(--pop)}
+.lv-pop .task-card .spot-streak p{margin:0;font-size:15px;font-weight:700;line-height:1.3}
+.spot-practice .practice-response{align-self:start}
+.spot-card .task-title{font-size:clamp(24px,2.6vw,30px);line-height:1.15}
+.spot-actions{flex-wrap:wrap}
+.spot-actions .button{min-height:48px}
+.practice-response .spot-note{margin-top:8px;font-weight:700}
+.practice-response.spot-up{background:var(--c2)!important}
+.spot-up-head{display:flex;align-items:center;gap:16px}
+.spot-badge{display:grid;place-items:center;flex-shrink:0;width:60px;height:60px;border:2.5px solid #2a2140;border-radius:16px;background:#fff;color:#2a2140;box-shadow:3px 3px 0 #2a2140;font-weight:800;font-size:30px;line-height:1;text-align:center;rotate:-6deg;animation:boing .6s var(--pop)}
+.spot-badge small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.spot-up h2{font-size:28px;line-height:1.1;color:#2a2140;margin:0 0 4px}
+.spot-up p{margin:0;color:#2a2140;font-size:15px}
+.spot-up .actions{align-items:center;margin-top:16px}
+.spot-up .button{background:#fff;color:#2a2140;border-color:#2a2140;box-shadow:4px 4px 0 #2a2140}
+.spot-stay{min-height:44px;padding:0 6px;background:none;border:0;color:#2a2140;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.spot-best{display:inline-block;margin:-4px 0 12px;padding:3px 11px;border:2px solid var(--ink);border-radius:999px;background:color-mix(in srgb,var(--c5) 35%,var(--paper));color:var(--ink);font-weight:800;font-size:13px;line-height:1.4}
+@media(max-width:620px){
+ .spot-streak{margin-top:10px;gap:10px}
+ .spot-dot{width:16px;height:16px}
+ .lv-pop .task-card .spot-streak p{font-size:14px}
+ .spot-up h2{font-size:24px}
+ .spot-badge{width:52px;height:52px;font-size:26px}
+ .spot-best{font-size:12px;padding:2px 9px}
+}
+@media(min-width:900px){.stage-row>.spot-best{order:1;margin:0}}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -1650,7 +1681,9 @@ function sanitize(raw){
   const s=src[x.id];
   if(!s||typeof s!=='object')return;
   const L=p.lessons[k];
-  if(['learn','drill','apply','mastery'].includes(s.stage))L.stage=s.stage;
+  if(['learn','drill','apply','mastery','spot'].includes(s.stage))L.stage=s.stage;
+  // Spot practice: level (1-3), best level reached, streak, and where the board stream is
+  if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1}}
   if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
   if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
   if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-10);
@@ -2683,7 +2716,7 @@ function feedbackHtml(task){
  let h='';
  if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><strong>'+(task.hint===1?'Where to look':'Hint '+task.hint+' of 3')+'</strong><p>'+escapeHtml(hintText(task))+'</p></div>';
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p></div>';
- if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status"><strong>'+fb.title+'</strong>'+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+''+'</div>';
+ if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+''+'</div>';
  return h;
 }
 function taskScreen(task){
@@ -2710,8 +2743,8 @@ function taskScreen(task){
    ============================================================ */
 const moon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4A8.6 8.6 0 0 1 9.6 3.5 8.6 8.6 0 1 0 20.5 14.4Z"/></svg>';
 const sun='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2"/></svg>';
-const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',mastery:'Mastery round'};
-const stageTabs=['learn','drill','apply'];
+const stageNames={learn:'Learn',drill:'Drill',apply:'Apply',spot:'Spot practice',mastery:'Mastery round'};
+const stageTabs=['learn','drill','apply','spot'];
 function headerHtml(){
  const cur=page==='lesson'?'home':page;
  return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+'<button class="theme" data-a="theme" aria-label="Toggle dark mode" title="Toggle dark mode">'+(progress.theme==='dark'?sun:moon)+'</button>';
@@ -2751,11 +2784,12 @@ function prereqHtml(t){
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
  const compact=L.stage!=='learn'||progress.lessons[t].step>0;
- const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+'<div class="stage-row">'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':L.stage!=='learn'?toMasterHtml(t):'')+'<div class="trail lesson-trail" role="tablist" aria-label="Lesson stages">'+stageTabs.filter(s=>s!=='apply'||hasApply(t)).map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div></div>'+(L.stage==='learn'?prereqHtml(t):'');
+ const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+'<div class="stage-row">'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':L.stage!=='learn'?toMasterHtml(t):'')+spotChip(t)+'<div class="trail lesson-trail" role="tablist" aria-label="Lesson stages">'+stageTabs.filter(s=>(s!=='apply'||hasApply(t))&&(s!=='spot'||hasSpot(t))).map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div></div>'+(L.stage==='learn'?prereqHtml(t):'');
  let body='';
  if(L.stage==='learn')body=learn.task?taskScreen(learn.task):introHtml(t);
  if(L.stage==='drill'||L.stage==='mastery')body=shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
  if(L.stage==='apply')body=applyHtml();
+ if(L.stage==='spot')body=spotHtml();
  return head+body;
 }
 let tut=null,tutTimer=null;
@@ -3199,6 +3233,121 @@ function applyHtml(){
  const actions=s.done?applyNext(t):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
  return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+applyIntro(t)+'</p>'+tidy+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
 }
+/* ============================================================
+   Spot practice: an endless stream of boards for one skill (the stream lives in the engine: spotBoard).
+   Each board asks "Is there one?": tap its squares and Check, or tap No. Three right in a row, first time
+   and with no hint, moves you up a level. A wrong answer, Skip or "Show me" starts the streak again; the
+   level never goes down. Saved per skill in progress.lessons[t].spot; it doesn't count toward mastery.
+   ============================================================ */
+const SPOT_UP=3;
+let spotRun=null;
+const hasSpot=t=>SPOT_SKILLS.includes(t);
+const freshSpot=()=>({level:1,best:1,streak:0,n:0,prev:'',spent:-1});
+const spotOf=t=>progress.lessons[t].spot??=freshSpot();
+const spotLevelName=(t,lv)=>lv===1?(spotOneDigit(t)?'one digit’s notes':'late in the game'):lv===2?'all notes':'earlier in the game';
+// What a skill's pattern is called in a question, and how many squares to tap.
+const spotWhat=t=>t===16?'a Simple Colouring chain':spotName[t];
+const spotTap=t=>t===2||t===3?'tap its square':[9,14,15].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':'tap its squares';
+const spotTheName=t=>t===16?'the Simple Colouring chain':spotName[t].replace(/^an? /,'the ');
+// Level 3 traces the skill's Apply solves; do it a few steps at a time in the background so it's ready in time.
+const spotWarming=new Set();
+function spotWarm(t){
+ const S=spotSources(catalog,t);
+ if(!S.gen||spotWarming.has(t))return;
+ spotWarming.add(t);
+ const tick=()=>{const end=performance.now()+12;while(S.gen&&performance.now()<end)S.gen.next();if(S.gen)setTimeout(tick,40);else spotWarming.delete(t)};
+ setTimeout(tick,400);
+}
+function startSpot(t){
+ const S=spotOf(t),B=spotBoard(catalog,t,S.level,S.n,S.prev);
+ const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,B.m)},B.none?'none':'drill');
+ const task=newTask('spot',x,'spot');task.t=t;
+ spotRun={t,board:B,task,up:0,broke:false};
+ if(S.level===2)spotWarm(t);
+}
+function spotNext(){const S=spotOf(spotRun.t);S.prev=spotRun.board.src;S.n++;startSpot(spotRun.t);save()}
+// Score a finished (or wrong) try: only right first time with no hint counts; a miss starts the streak again.
+function spotScore(task,ok){
+ const R=spotRun,S=spotOf(R.t);
+ if(!ok){if(S.streak)R.broke=true;S.streak=0;S.spent=S.n}
+ else if(task.state==='right'){
+  task.counted=!task.hint&&!task.tries&&S.spent!==S.n;
+  if(task.counted){
+   S.streak++;
+   if(S.streak>=SPOT_UP&&S.level<3){S.level++;S.best=Math.max(S.best,S.level);S.streak=0;R.up=S.level}
+  }
+  S.spent=S.n;
+ }
+ markPractice();save();
+}
+function spotCheck(task){
+ const x=task.x,has=!!x.move,said=task.yes===0?0:1;
+ if(said&&!task.sel.size){task.issue='Tap its squares first, or tap No.';return}
+ task.issue='';
+ let ok;
+ if(said&&has){
+  // tapping squares on a board that has one: checked like a find question, so a wrong square gets its reason
+  const f={...task,kind:'find'};ok=checkTask(f);task.fb=f.fb;
+  if(ok)task.state='right';else task.tries++;
+ }else{ok=checkTask(task);task.state=ok?'right':'wrong';if(!ok)task.fb.title=''}
+ if(ok){
+  const mv=x.move;
+  task.fb.title='Yes!';
+  task.fb.text=!has?'Right, there isn’t one.'+(task.fb.near?' '+nearMissText(x,task.fb.near):'')
+   :mv.put?'That square has to be '+mv.put[1]+'.':'That’s '+spotTheName(x.t)+'. The notes it erases are in red.';
+ }
+ spotScore(task,ok);
+}
+function spotDots(on,fresh=-1){return '<div class="spot-dots" aria-hidden="true">'+Array.from({length:SPOT_UP},(_,k)=>'<span class="spot-dot'+(k<on?' spot-dot-on':'')+(k===fresh?' spot-dot-new':'')+'"></span>').join('')+'</div>'}
+function spotStreakHtml(){
+ const R=spotRun,S=spotOf(R.t),task=R.task;
+ let on=Math.min(S.streak,SPOT_UP),fresh=task.counted?on-1:-1,text;
+ if(R.up){on=SPOT_UP;fresh=SPOT_UP-1;text=SPOT_UP+' in a row!'}
+ else if(S.level>=3)text=S.streak?S.streak+' in a row. You’re on the top level.':'You’re on the top level. Keep spotting.';
+ else{const left=SPOT_UP-S.streak;text=!S.streak?'Get '+SPOT_UP+' right in a row to level up.':(S.streak===1?'1 right. ':S.streak+' in a row. ')+left+' more to level up.'}
+ return '<div class="spot-streak">'+(S.level>=3&&!R.up?'':spotDots(on,fresh))+'<p>'+text+'</p></div>';
+}
+function spotHtml(){
+ const R=spotRun,t=R.t,S=spotOf(t),task=R.task,x=task.x,B=R.board,mv=x.move,done=task.state!=='open';
+ const v=boardView(task);
+ if(B.only)v.only=B.only;
+ v.keyLabel??='Key squares';
+ if(done&&mv){mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.ghost=mv.put}
+ if(task.state==='shown')v.missLabel='The answer';
+ const lv=R.up?R.up-1:S.level;
+ const q=t===2||t===3?'Is there '+spotWhat(t)+'?':'Is there '+spotWhat(t)+' that erases a note?';
+ const only=B.only?'Only the '+B.only+' notes are showing. ':'';
+ const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">Level '+lv+' · '+spotLevelName(t,lv)+'</div><h2 class="task-title">'+q+'</h2>'+(done?'':'<p class="prompt">'+only+'If there is, '+spotTap(t)+' and Check. If not, tap No.</p>')+spotStreakHtml()+'</section>';
+ let resp;
+ if(R.up){
+  resp='<section class="panel lesson practice-response spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>Three right in a row. '+(R.up===2?'Next boards show all the notes.':'Next boards are earlier in the game, with more notes to look through.')+'</p></div></div><div class="actions">'+btn('Next board','spot-next')+'<button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>';
+ }else if(!done){
+  const out=[btn(task.tries?'Check again':'Check','check'),btn('No','spot-no','secondary'),
+   task.hint<maxHint(task)?btn('Hint','hint','secondary'):btn('Show me','reveal','secondary'),btn('Skip this board','spot-skip','ghost')];
+  resp='<section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions spot-actions">'+out.join('')+'</div></section>';
+ }else{
+  const note=R.broke?'<p class="spot-note">Your streak starts again. You stay on level '+S.level+'.</p>'
+   :task.state==='right'&&!task.counted?'<p class="spot-note">'+(task.hint?'Boards with a hint don’t count toward your streak.':'Only right first time counts toward your streak.')+'</p>':'';
+  resp='<section class="panel lesson practice-response">'+feedbackHtml(task).replace(/<\/div>$/,note+'</div>')+'<div class="actions">'+btn('Next board','spot-next')+'</div></section>';
+ }
+ return '<div class="studio practice spot-practice" data-key="spot-'+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+'</div>'+resp+'</div>';
+}
+// The best level reached, beside To master (not on Spot practice itself, where the card shows the level)
+function spotChip(t){const s=progress.lessons[t].spot;return hasSpot(t)&&s&&progress.lessons[t].stage!=='spot'?'<span class="spot-best">Spot practice: level '+s.best+'</span>':''}
+// Spot practice buttons. Returns true when it handled the action.
+function spotAction(id){
+ const R=spotRun;
+ if(!R||page!=='lesson'||progress.lessons[lesson].stage!=='spot')return false;
+ const task=R.task,S=spotOf(R.t);
+ if(id==='spot-next'){spotNext();return true}
+ if(id==='spot-stay'&&R.up){S.level=R.up-1;R.up=0;save();return true}
+ if(task.state!=='open')return false;
+ if(id==='hint'){S.spent=S.n;save();return false}
+ if(id==='spot-skip'){if(S.streak)S.streak=0;S.spent=S.n;spotNext();return true}
+ if(id==='spot-no'){task.yes=0;task.sel.clear();task.fb=null;spotCheck(task);return true}
+ if(id==='reveal'){revealTask(task);spotScore(task,false);return true}
+ return false;
+}
 function reviewHtml(){
  if(session&&page==='review')return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+(session.mode==='review'?'var(--c4)':lvColor(session.t))+'"><span>'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</span></h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
  const due=dueCount();
@@ -3490,7 +3639,7 @@ function bringTaskIntoView(){
    Actions
    ============================================================ */
 function currentTask(){
- if(page==='lesson'){const st=progress.lessons[lesson].stage;if(st==='learn')return learn?.task??null;if(st==='drill'||st==='mastery')return shownTask(session);if(st==='apply')return solve?.multi??null}
+ if(page==='lesson'){const st=progress.lessons[lesson].stage;if(st==='learn')return learn?.task??null;if(st==='drill'||st==='mastery')return shownTask(session);if(st==='apply')return solve?.multi??null;if(st==='spot')return spotRun?.task??null}
  if(page==='review')return shownTask(session);
  return null;
 }
@@ -3498,6 +3647,7 @@ function enterStage(s){
  const L=progress.lessons[lesson];L.stage=s;
  if(s==='learn')startLearn(lesson);
  if(s==='drill'||s==='mastery'){session=resumeDrill(lesson,s);if(!session)startSession(lesson,s)}
+ if(s==='spot'){if(hasSpot(lesson))startSpot(lesson);else{L.stage='learn';startLearn(lesson)}}
  if(s==='apply'){
   // coming back to Apply after solving the open puzzle: go on to the next one you haven't solved
   const ps=pool(lesson,'apply');
@@ -3520,6 +3670,7 @@ function readyToCheck(task){
 }
 function check(task){
  if(task.state!=='open'||viewing(task))return;
+ if(task.mode==='spot'){spotCheck(task);return}
  if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':['explain','spot','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
  task.issue='';
  const ok=checkTask(task);
@@ -3590,6 +3741,7 @@ function action(code){
   if(id==='solve-hint'){solveHint();render();showFeedback();return}
   if(id==='apply-reset'){startApply(lesson,true);return render()}
  }
+ if(spotAction(id)){render();if(id==='spot-next'||id==='spot-skip')bringTaskIntoView();else showFeedback();return}
  const task=currentTask();
  if(task){
   if(viewing(task))return;
