@@ -13,7 +13,8 @@ const IDS=T.map(x=>x.id),tIndex=id=>IDS.indexOf(id);
 const boardKey=(t,k,i)=>IDS[t]+':'+k+':'+i;
 const oldBoardKey=x=>{const m=/^(\d+)([a-z]+)(\d+)$/.exec(x);return m&&V3_ORDER[m[1]]?V3_ORDER[m[1]]+':'+m[2]+':'+m[3]:x};
 const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]});
-const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[]});
+const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
+const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep()});
 // v3 drill sessions: key 'drill:9:drill' and lesson positions inside become ids.
 function migrateSessions(o){
  const out={},task=x=>{if(!x)return x;const {t,...src}=x.src;return {...x,src:{...src,id:V3_ORDER[t]}}};
@@ -39,7 +40,10 @@ function sanitize(raw){
   const s=src[x.id];
   if(!s||typeof s!=='object')return;
   const L=p.lessons[k];
-  if(['learn','drill','apply','mastery','spot'].includes(s.stage))L.stage=s.stage;
+  // the mastery round is gone: a clean Practise round counts instead, so a save on it opens Practise
+  if(['learn','drill','apply','spot'].includes(s.stage))L.stage=s.stage;else if(s.stage==='mastery')L.stage='drill';
+  // the lesson path: walkthrough seen to the end, a Practise round finished, the warm-up done (kept only once set)
+  for(const k of ['learned','drilled','warm'])if(s[k])L[k]=true;
   // Spot practice: level (1-3), best level reached, streak, and where the board stream is
   if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
    // the board on screen, if it was answered before a reload (shown answered again, not answered twice)
@@ -55,6 +59,17 @@ function sanitize(raw){
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
  if(last>=0)p.last={t:last};
  if(raw.sessions&&typeof raw.sessions==='object'&&!Array.isArray(raw.sessions)){if(raw.v>=4)p.sessions=raw.sessions;else if(raw.v===3)p.sessions=migrateSessions(raw.sessions)}
+ for(const k of Object.keys(p.sessions))if(/^drill:.*:mastery$/.test(k))delete p.sessions[k];
+ // Keep sharp: where the mixed Spot practice is (its board count, the skill and stream position of the board on
+ // screen, the shared streak, and that board's answer if it was answered before a reload)
+ const K=raw.keep;
+ if(K&&typeof K==='object'&&!Array.isArray(K)){
+  const nat=v=>Number.isInteger(v)&&v>=0?v:0;
+  p.keep={n:nat(K.n),id:IDS.includes(K.id)?K.id:'',sn:Number.isInteger(K.sn)?K.sn:-1,streak:Math.min(nat(K.streak),9999)};
+  const a=K.ans;
+  if(p.keep.id&&a&&typeof a==='object'&&a.n===p.keep.sn&&a.id===p.keep.id&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel))
+   p.keep.ans={id:a.id,n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0};
+ }
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
 }

@@ -28,7 +28,30 @@ function fishWays(key,base,cross,bases){
  const out=[],go=(j,used,acc)=>{if(out.length>40)return;if(j===bases.length){out.push(acc);return}for(const i of key)if(base(i)===bases[j]&&!used.has(cross(i)))go(j+1,new Set([...used,cross(i)]),[...acc,i])};
  go(0,new Set(),[]);return out;
 }
-function tutFrames(t,x){return linkAsides(tutFrames0(t,x))}
+function tutFrames(t,x){return addSections(t,linkAsides(tutFrames0(t,x)))}
+/* Sections, for the labelled step groups under a walkthrough. The lesson's tip becomes its own step, just
+   before "In short" (or last when there is none). Then each step gets a section by one rule for every lesson:
+   What it is from the start; Why it works from the first either/or aside or the "notes are back" step;
+   Careful for the look-alike; Tip; In short for the In short step and everything after it.
+   A lesson without one of these just doesn't show it. */
+const TUT_SECS={what:['What it is','What'],why:['Why it works','Why'],careful:['Careful','Careful'],tip:['Tip','Tip'],short:['In short','In short']};
+function addSections(t,F){
+ let at=F.findIndex(f=>f.short);if(at<0)at=F.length;
+ const G=T[t].tip?[...F.slice(0,at),{tip:true,dim:false,cap:T[t].tip,fx:v=>{if(v._save)putView(v,v._save)}},...F.slice(at)]:F;
+ let sec='what';
+ return G.map((f,k)=>{
+  if(f.tip)sec='tip';
+  else if(f.short)sec='short';
+  else if(f.alike)sec='careful';
+  else if(sec==='what'&&k>0&&(f.why||f.back))sec='why';
+  return {...f,sec};
+ });
+}
+function tutSections(F){
+ const out=[];
+ F.forEach((f,k)=>{const g=out[out.length-1];if(g&&g.sec===f.sec)g.ks.push(k);else out.push({sec:f.sec,ks:[k]})});
+ return out;
+}
 function tutFrames0(t,x){
  const mv=x.move,f=x.facts,F=[];
  // "It's this… or this…" with the possibilities pencilled in, and "If this square were…" showing what breaks
@@ -40,7 +63,7 @@ function tutFrames0(t,x){
   F.push({aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(id=>{const [i,d]=id.split(':').map(Number);v.m[i]&=~bit(d)});v.gone=new Set();v.key=new Set();v.roles=null;v.chains=[];v.ghosts=null;v.red=new Set();v.near=new Set(k);v.outline=a.units;v.shade=new Set(a.shade);v.only=a.only;v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase'}})};
  // single-digit patterns start on a board that shows just that digit's notes, then bring the rest back
  const digitOnly=n=>F.push({cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});
- const notesBack=()=>F.push({cap:'All the notes are back. The pattern hasn’t moved.',fx:v=>{v.only=0}});
+ const notesBack=()=>F.push({back:true,cap:'All the notes are back. The pattern hasn’t moved.',fx:v=>{v.only=0}});
  // closing frames: the rule in one sentence (with the erased notes back in red), then how it relates to an earlier skill
  const inShort=cap=>F.push({short:true,cap:'In short: '+cap,fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
  const connects=(cap,fx=()=>{})=>F.push({conn:true,cap,fx});
@@ -58,6 +81,7 @@ function tutFrames0(t,x){
   F.push({cap:'What could this square be? Start with all nine digits.',fx:v=>{v.key.add(i);v.m[i]=511}});
   ['row','column','box'].forEach((w,k)=>F.push({cap:'Check its '+w+': every digit already there is out.',fx:v=>{units[us[k]].forEach(j=>j!==i&&v.shade.add(j));const gone=digits.filter(d=>units[us[k]].some(j=>x.b[j]===d));v.m[i]&=~maskOf(gone)}}));
   F.push({cap:'What’s left are the notes: '+list(x.notes)+'.',fx:v=>{v.pop=i}});
+  F.push({cap:'Only placed digits rule a digit out. Notes in other squares never do.',fx:v=>{}});
   return F;
  }
  if(t===3){
@@ -69,7 +93,7 @@ function tutFrames0(t,x){
   ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk),one=ls.length===1;F.push({cap:k===0?'See this '+n+'? It rules out '+(one?'a square':'squares')+' in '+U+'.':k===ev.blockers.length-1?'One more '+n+', one more '+(one?'square':'set of squares')+' ruled out.':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out.',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
   if(rest.length)F.push({cap:(rest.length===1?'This square has':'These squares have')+' no '+n+' note left. '+(rest.length===1?'It was':'They were')+' erased earlier.',fx:v=>{rest.forEach(i=>v.ruled.add(i))}});
   F.push({spot:true,cap:'Only one square in '+U+' still has '+aN(n)+' note.',fx:v=>{v.answer.add(i0);v.hiNotes=new Set([i0+':'+n])}});
-  F.push({cap:'All the notes are back. This square has other notes too.',fx:v=>{v.only=0}});
+  F.push({back:true,cap:'All the notes are back. This square has other notes too.',fx:v=>{v.only=0}});
   F.push({cap:'That doesn’t matter. Nowhere else in '+U+' can take the '+n+'.',fx:v=>{}});
   F.push({cap:'So the '+n+' goes here!',fx:v=>{v.hiNotes=null;v.ghost=mv.put;v.pop=i0}});
   return F;
@@ -96,6 +120,7 @@ function tutFrames0(t,x){
    ifFrame('If this square were '+d+', none of the group could be '+d+'. Then '+K+' squares would have only '+numWord(k-1)+' '+plural(k-1,'digit')+' between them: one too few.',e,d,v=>{v.outline=[gu];mv.key.filter(i=>x.m[i]&bit(d)).forEach(i=>v.red.add(i+':'+d))});
    eraseZone('So every other '+list(D,'or')+' note in '+(f.focus.length>1?'those areas':U)+' is the erase zone (red).');
    poof();
+   F.push({cap:'Same with three squares and three digits (a triple), or four (a quad). A square needn’t hold them all.',fx:v=>{}});
    lookAlike();
    inShort('if {gold}'+K+' squares in an area hold just '+K+' digits, {red}erase those digits from the rest of the area.');
    connects('A naked single is the same idea at its smallest: one square, one digit.');
@@ -107,6 +132,7 @@ function tutFrames0(t,x){
    ifFrame(k===2?'If this square were '+d+', the '+D[0]+' and the '+D[1]+' would both need the one group square left. One would have nowhere to go.':'If this square were '+d+', the '+list(D)+' would have just '+numWord(k-1)+' group squares left. One would have nowhere to go.',e,d,v=>{v.outline=[f.unit];v.hiNotes=new Set(mv.key.filter(i=>i!==e).flatMap(i=>D.filter(z=>x.m[i]&bit(z)).map(z=>i+':'+z)))});
    eraseZone(mv.cut.length===1?'Its other note is the erase zone (red).':'Its other notes are the erase zone (red).');
    poof();
+   F.push({cap:'Same with three digits in three squares (a triple), or four (a quad).',fx:v=>{}});
    lookAlike();
    inShort('if '+K+' digits fit only in {gold}'+K+' squares of an area, {red}erase every other note from those squares.');
    connects('With its extra notes gone, the group holds just '+list(D)+'. Now it’s a naked '+groupWord(k)+' too.',v=>{v.gone=new Set([...v.red]);v.red.clear()});
@@ -231,6 +257,7 @@ function tutFrames0(t,x){
    ifFrame('If this square were '+n+', every '+C+' square would be '+n+', and two of them share '+unitName(c.clash.u)+'.',mv.cut[0][0],n,v=>{v.ghosts=c.sides[c.clash.side].map(i=>[i,n]);v.outline=[c.clash.u]});
    eraseZone('So every '+C+' square loses its '+n+' (red). Every '+O+' square is '+aN(n)+'.');
    poof();
+   F.push({cap:'The other rule: a square that sees both colours can’t be '+n+'.',fx:v=>{}});
    lookAlike();
    inShort('colour the chain {cblue}blue and {corange}orange, and if two squares of one colour share an area, {red}that whole colour loses the digit.');
   }else{
@@ -238,6 +265,7 @@ function tutFrames0(t,x){
    ifFrame('If this square were '+n+', the blue square and the orange square it sees couldn’t be '+n+'. But one colour has to be all '+n+'s.',e,n,v=>{[see(0),see(1)].forEach(i=>v.red.add(i+':'+n))});
    eraseZone((one?'This square sees':'These squares see')+' a blue square and an orange square. Whichever colour is '+n+', '+(one?'it':'they')+' can’t be '+n+' (red).');
    poof();
+   F.push({cap:'The other rule: if one colour has two squares in the same row, column or box, it’s false. All its squares lose the '+n+'.',fx:v=>{}});
    lookAlike();
    inShort('colour the chain {cblue}blue and {corange}orange, and {red}any square that sees both colours loses the digit.');
   }
@@ -282,6 +310,7 @@ function tutFrames0(t,x){
  }
  const ss=sentences(f.why);
  F.push({cap:'Here’s a puzzle, halfway solved.',fx:v=>{}});
+ if(t===12)F.push({cap:'No singles are left. So try the patterns in turn: pointing and box/line, then pairs, then the bigger ones.',fx:v=>{}});
  F.push({spot:true,cap:'Look closely at '+list(f.focus.map(unitName))+'.',fx:v=>{v.outline=[...f.focus]}});
  if(f.pivot>=0&&f.xyz){
   // a wing in a real puzzle: one idea per step, with the pivot gold and the wings blue as in the XY-Wing walkthrough
@@ -300,6 +329,7 @@ function tutFrames0(t,x){
  if(mv.put)F.push({cap:'So the '+mv.put[1]+' goes here!',fx:v=>{v.ghost=mv.put;v.pop=mv.put[0]}});
  else{
   F.push({cap:'Poof! '+mv.cut.length+' '+plural(mv.cut.length,'note')+' erased. The board just got simpler.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
+  if(t===12)F.push({cap:'Now go back to singles. One erased note often opens up a placement.',fx:v=>{}});
  }
  return F;
 }
@@ -316,12 +346,14 @@ function tutDuration(t,fr,k){
  if(t>=9&&t<=11||t>=14)ms*=1.15;
  return Math.min(16000,Math.round(ms));
 }
+// Reaching the last step finishes Learn: its step on the lesson path gets a tick.
+function tutSeen(){if(tut&&tut.k===tut.frames.length-1){const L=progress.lessons[tut.t];if(!L.learned){L.learned=true;save()}}}
 function tutTick(){
  clearTimeout(tutTimer);
  if(!tut?.playing)return;
  tutTimer=setTimeout(()=>{
-  if(!(page==='lesson'&&lesson===tut.t&&learn&&!learn.task)){tut.playing=false;return}
-  if(tut.k<tut.frames.length-1){tut.k++;render();tutTick()}else{tut.playing=false;render()}
+  if(!(page==='lesson'&&lesson===tut.t&&progress.lessons[lesson].stage==='learn')){tut.playing=false;return}
+  if(tut.k<tut.frames.length-1){tut.k++;tutSeen();render();tutTick()}else{tut.playing=false;render()}
  },tutDuration(tut.t,tut.frames[tut.k],tut.k));
 }
 // {gold}, {red}, {bwing}… in a caption become small colour chips that match the board

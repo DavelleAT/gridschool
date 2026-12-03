@@ -120,7 +120,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-width:620px){
  .main:has(.practice){padding-top:14px}
  .skill-title{margin:4px 0 10px}
- .main:has(.practice) .lesson-trail{margin:8px 0 12px}
  .main:has(.practice)>.link{padding:4px 8px}
  .practice .pad button{min-height:46px}
  .practice{grid-template-areas:"brief" "board" "response";gap:9px;grid-template-rows:auto auto auto}
@@ -154,7 +153,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-width:360px){
  .top .wrap{gap:6px}
  .nav button{padding-inline:4px}
- .main:has(.practice) .lesson-trail button{font-size:13px;padding-inline:8px}
 }
 
 /* ---------- Rebuild additions (training UI) ---------- */
@@ -230,7 +228,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .mode-switch .toggle{flex:1;min-height:44px}
 .skill-title.compact{font-size:clamp(30px,3.4vw,40px);margin:6px 0 8px}
 .lesson-head{display:flex;align-items:center;gap:8px}
-.prereq-note{font-size:14px;margin:-12px 0 18px;color:var(--muted)}
 .skill-text{min-width:0}
 .skill-status{margin-left:auto;flex-shrink:0;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
 .status-new{color:var(--muted);background:var(--bg)}
@@ -258,7 +255,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  .main:has(.practice) .skill-title{font-size:28px;margin:2px 0 6px}
  .main:has(.practice) .trail{margin:6px 0 10px}
  .main:has(.practice) .trail button{min-height:36px;font-size:13px;padding-inline:9px}
- .main:has(.practice) .prereq-note{margin:-4px 0 10px;font-size:13px}
  .task-card .task-title{font-size:24px;margin:5px 0 6px}
  .task-card .explain-question{font-size:25px}
  .task-card .prompt{font-size:15px}
@@ -341,9 +337,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-step{position:absolute;left:12px;top:14px;background:var(--key);color:var(--ink);border-radius:999px;font-size:12px;padding:2px 7px;font-weight:800}
 .tut-controls{display:flex;align-items:center;gap:14px}
 .tut-play{width:52px;height:52px;border-radius:50%;border:2.5px solid var(--ink);background:var(--c0);color:#fff;font-size:18px;font-weight:800;box-shadow:3px 3px 0 var(--ink);flex-shrink:0}
-.tut-dots{display:flex;gap:7px;flex-wrap:wrap}
-.tut-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);padding:0;transition:transform .2s var(--pop)}
-.tut-dot.past{background:var(--c5)}.tut-dot.on{background:var(--c2);transform:scale(1.4)}
 
 .tut-caption{overflow:hidden}
 .tut-timer{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--key);transform-origin:left;animation:tut-run var(--dur) linear forwards}
@@ -352,15 +345,11 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .map-stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .stat-chip{font-size:12px;font-weight:800;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--paper)}
 .skill-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.intro-card .task-title{margin-top:12px}
-.intro-more{margin-top:10px}
-.intro-more summary{cursor:pointer;font-weight:800;color:var(--accent);padding:6px 0}
-.intro-more p{margin-top:8px}
 .task-card .prompt{font-size:18px;line-height:1.45;margin-top:10px}
 .practice-brief .prompt{margin-top:10px}
 @media(max-width:780px){.skill-grid{grid-template-columns:1fr}.section-head{flex-direction:column;align-items:flex-start}.map-stats{justify-content:flex-start}}
 .practice.intro{grid-template-areas:"board card";grid-template-rows:auto}
-.intro .practice-board{grid-area:board}.intro .intro-card{grid-area:card}
+.intro .practice-board{grid-area:board}
 @media(max-width:620px){.task-card .prompt{font-size:16px}.practice.intro{grid-template-areas:"board" "card"}}
 
 .practice-response:has(>.actions:first-child),.practice-response:empty{border:0!important;box-shadow:none;background:none;padding:0}
@@ -431,7 +420,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-nav{width:44px;height:44px;flex:none;display:grid;place-items:center;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
 .tut-nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .tut-nav:disabled{opacity:.35;box-shadow:none}
-.tut-controls .tut-dots{flex:1;justify-content:center}
 .tut-screen{touch-action:pan-y}
 .skill-group+.skill-group{margin-top:22px}
 .group-title{font-size:20px;margin:0 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -449,19 +437,16 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-done{margin-bottom:16px}.play-done .notice{margin:0}
 .play-coach p{margin:8px 0 12px}
 @media(max-width:620px){.seg{width:100%}.seg button{flex:1;padding:8px 6px;font-size:14px}.play-settings{gap:10px}}
-.mastered-chip{display:inline-block;margin:0 0 10px;padding:4px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--answer);color:var(--answerInk);font-weight:800;font-size:14px}
 .dash-top:has(>.dash-card:only-child){grid-template-columns:1fr}
 
 /* round 3: phone sizes, legends, answer box */
 .notice.shown{background:var(--wash);border-color:var(--accent)}
 .legend .ruled{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--c0) 30%,var(--paper)) 0 3px,var(--paper) 3px 6px)}
-.tut-dot{width:18px;height:18px}
 .main:has(.practice) .trail button,.trail button{min-height:44px}
 @media(max-width:620px){
  .notes{font-size:clamp(9px,2.9vw,12px);font-weight:700}
  .pad{gap:3px}.pad button{box-shadow:2px 2px 0 var(--ink);min-height:50px;font-size:21px}
  .theme{width:44px;height:44px}
- .prereq-note .text-button{padding:10px 0}
 }
 
 /* round 4: icons, back button, options, spacing */
@@ -472,12 +457,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .lesson-head{margin-bottom:6px}
 .page-title.skill-title,.skill-title.compact{font-size:clamp(30px,3.6vw,44px);margin:8px 0 12px;line-height:1.1}
 .page-title{margin:4px 0 16px}
-.mastered-chip{margin:-4px 0 12px}
-.to-master{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:-4px 0 12px}
-.tm-label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.tm-chip{padding:3px 11px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font-weight:800;font-size:13px;line-height:1.4}
-.tm-chip.tm-done{background:var(--answer);color:var(--answerInk)}
-@media(max-width:620px){.to-master{gap:6px}.tm-label{font-size:11px;letter-spacing:.06em}.tm-chip{font-size:12px;padding:2px 9px}.practice-brief .apply-tidy{font-size:14px;margin-top:6px}.apply-nav{margin-top:12px}}
+@media(max-width:620px){.practice-brief .apply-tidy{font-size:14px;margin-top:6px}.apply-nav{margin-top:12px}}
 /* Apply: notes you tidy yourself, and moving between puzzles */
 .practice-brief .apply-tidy{margin-top:8px;font-size:15px;line-height:1.45;color:var(--ink)}
 .apply-nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin-top:14px;container-type:inline-size}
@@ -504,7 +484,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 /* pencilled-in digits (walkthrough "Either… or…" steps): accent ink, light weight, dashed card, so they never pass for givens */
 .cell.ghost-pencil .ghost-digit{color:var(--accent);font-weight:500;background:var(--paper);border:1.5px dashed var(--accent);border-radius:5px;width:76%;height:76%;display:grid;place-items:center;font-size:1.1em}
 .cell.ghost-pencil.ghost-whatif .ghost-digit{color:var(--cut);border-color:var(--cut);background:transparent}
-.tut-player .tut-dots.tut-dots-many{gap:4px}.tut-player .tut-dots-many .tut-dot{width:10px;height:10px;border-width:1.5px}
 .legend .near{border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--c5) 30%,var(--paper))}
 .studio .board-wrap{margin-inline:0}
 .play-options{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 16px;padding:12px;border:2.5px dashed var(--ink);border-radius:14px;background:var(--paper)}
@@ -589,7 +568,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .dash-continue,[data-theme=dark] .dash-continue{background:color-mix(in srgb,var(--hue) 30%,var(--paper))}
 .continue-icon{background:var(--hue)}
 .dash-review{background:color-mix(in srgb,var(--c4) 22%,var(--paper))}
-.main:has(.skill-title[style*="--lv"]) .intro-card{background:color-mix(in srgb,var(--c2) 14%,var(--paper))}
 .play-coach{background:var(--c4)}
 .play-coach p{color:#2a2140}
 .play-coach .eyebrow{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
@@ -604,7 +582,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 /* solid pops: one solid card per screen */
 .lv-pop .task-card,.dash-continue,[data-theme=dark] .dash-continue{background:var(--lv,var(--hue))!important}
 .dash-continue{--lv:var(--hue)}
-.lv-pop .task-card p,.lv-pop .task-card .prompt,.lv-pop .task-card h2,.lv-pop .task-card .intro-more summary,.dash-continue h2,.dash-continue .continue-tag{color:#2a2140}
+.lv-pop .task-card p,.lv-pop .task-card .prompt,.lv-pop .task-card h2,.dash-continue h2,.dash-continue .continue-tag{color:#2a2140}
 .lv-pop .task-card .eyebrow,.dash-continue .eyebrow{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
 .lv-pop .task-card .button:not(.secondary),.dash-continue .button:not(.secondary),.play-coach .button:not(.secondary){background:var(--c2);color:#2a2140}
 .dash-continue .continue-icon{background:var(--paper)}
@@ -655,8 +633,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-next:hover{filter:brightness(1.04)}
 .tut-play{width:48px;height:48px;display:grid;place-items:center;padding:0;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .tut-play svg{width:18px;fill:currentColor}
-.tut-player>.tut-dots{justify-content:center;gap:6px;margin-top:-2px}
-.tut-dot{width:14px;height:14px}.tut-dot.on{transform:scale(1.3)}
 /* walkthrough focus: squares outside the step fade back to a soft paper wash */
 :root{--dimBg:color-mix(in srgb,var(--ink) 6%,var(--bg));--dimInk:color-mix(in srgb,var(--ink) 30%,var(--bg))}
 [data-theme=dark]{--dimBg:color-mix(in srgb,#000 62%,var(--paper));--dimInk:color-mix(in srgb,var(--ink) 28%,var(--paper))}
@@ -708,10 +684,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .studio.practice:not(.intro) .board-frame{container-type:inline-size}
  .studio.practice:not(.intro) .board .cell{font-size:min(28px,5.34cqi)}
  .studio.practice:not(.intro) .board .notes{font-size:min(12px,2.29cqi)}
- /* the To master chips sit on the same row as Learn, Drill and Apply */
- .stage-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:16px 0 25px}
- .stage-row .stage-tabs>.trail{margin:0}
- .stage-row>:is(.to-master,.mastered-chip){order:1;margin:0}
  .practice-brief .eyebrow{white-space:nowrap}
 }
 /* walkthrough captions: room for three lines, so Back and Next stay put between steps; chips stay with their word */
@@ -719,18 +691,16 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-text{text-wrap:pretty}
 .tut-nw{white-space:nowrap}
 .tut-play svg.tut-replay-icon{width:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-/* desktop walkthrough: the board is sized to the window and the caption, Back/Next and dots sit beside it,
-   above the How it works card, so the whole step is on screen without scrolling */
+/* desktop walkthrough: the board is sized to the window and the caption, Back/Next and sections sit beside it,
+   so the whole step is on screen without scrolling */
 @media(min-width:900px){
- .practice.intro{--tut-board:clamp(380px,100vh - 360px,525px);grid-template-columns:var(--tut-board) minmax(0,520px);grid-template-areas:"board cap" "board ctrl" "board dots" "board card" "board .";grid-template-rows:auto auto auto auto 1fr;row-gap:14px}
+ .practice.intro{--tut-board:clamp(380px,100vh - 360px,525px);grid-template-columns:var(--tut-board) minmax(0,520px);grid-template-areas:"board cap" "board ctrl" "board dots" "board .";grid-template-rows:auto auto auto 1fr;row-gap:14px}
  .practice.intro>.board-wrap,.practice.intro .tut-player{display:contents}
  .intro .tut-screen{grid-area:board;align-self:start;container-type:inline-size}
  .intro .tut-screen .board .cell{font-size:min(28px,5.34cqi)}
  .intro .tut-screen .board .notes{font-size:min(12px,2.29cqi)}
  .intro .tut-caption{grid-area:cap}
  .intro .tut-controls{grid-area:ctrl}
- .intro .tut-player>.tut-dots{grid-area:dots;justify-content:flex-start;margin:0;padding-left:4px}
- .intro .intro-card{grid-area:card;margin-top:10px}
 }
 /* ---------- Spot practice ---------- */
 .spot-streak{display:flex;align-items:center;gap:12px;margin-top:14px}
@@ -754,10 +724,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .spot-stay{min-height:44px;padding:0 6px;background:none;border:0;color:#2a2140;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .spot-answer{grid-area:response;display:grid;gap:14px;align-self:start;min-width:0}
 .spot-up{background:var(--c2)!important}
-/* best Spot practice level: a small sticker after the stage tabs, on every tab (hidden but still there before level 2) */
-.stage-tabs{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
-.spot-best{display:inline-grid;justify-items:center;padding:3px 8px 4px;border:2px solid #2a2140;border-radius:9px;background:var(--c2);color:#2a2140;box-shadow:2px 2px 0 #2a2140;transform:rotate(-4deg);font-weight:800;font-size:12px;line-height:1.1;white-space:nowrap}
-.spot-best small{font-size:9px;letter-spacing:.1em;text-transform:uppercase}
 .spot-answer>*{grid-area:auto}
 @media(min-width:781px){.studio.spot-practice{row-gap:12px}}
 /* with a level up, the answer and the level-up card stay compact so both fit beside the board */
@@ -768,7 +734,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .spot-answer:has(.spot-up) .notice>*{display:inline;margin:0 4px 0 0}
 .spot-answer:has(.spot-up){gap:10px}
 @media(min-width:900px){.spot-card{padding:20px 26px}}
-.spot-best-none{visibility:hidden}
 @media(max-width:620px){
  .spot-streak{margin-top:10px;gap:10px}
  .spot-dot{width:16px;height:16px}
@@ -776,3 +741,82 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .spot-up h2{font-size:24px}
  .spot-badge{width:52px;height:52px;font-size:26px}
 }
+/* ---------- Lesson page: a quiet line under the title, then the path (1 Learn, 2 Practise, 3 Use it) ---------- */
+.lesson-quiet{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:-4px 0 0;font-size:13px;color:var(--muted)}
+.lesson-quiet .text-button{color:var(--ink);font-weight:700;text-decoration-style:dotted;text-decoration-thickness:2px;padding:12px 0;margin:-12px 0}
+.mastered-mark{display:inline-flex;align-items:center;gap:4px;padding:1px 9px 1px 5px;border:2px solid var(--ink);border-radius:999px;background:var(--c3);color:#2a2140;font-weight:800;font-size:12px}
+.mastered-mark svg{width:13px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.path-strip{display:flex;align-items:center;margin:14px 0 24px;padding:0;list-style:none}
+.path-strip li{display:flex;align-items:center}
+.path-strip li+li::before{content:'';width:28px;height:0;border-top:2.5px solid color-mix(in srgb,var(--ink) 30%,transparent);margin:0 6px 0 2px;border-radius:2px}
+.path-strip li.path-reached::before{border-top-color:var(--ink)}
+.path-step{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 0;border:0;background:none;color:var(--muted);font-weight:700;font-size:15px;line-height:1;white-space:nowrap}
+.path-step:hover{color:var(--ink)}
+.path-num{width:26px;height:26px;flex:none;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:50%;background:var(--paper);font-size:13px;font-weight:800;color:var(--muted)}
+.path-num svg{width:14px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.path-step.path-done{color:var(--ink)}
+.path-step.path-done .path-num{background:var(--c3);border-color:var(--ink);color:#2a2140}
+.path-step.path-on{color:var(--ink);font-weight:800}
+.path-step.path-on .path-num{background:var(--accent);border-color:var(--ink);color:var(--accentText);box-shadow:2px 2px 0 var(--ink)}
+.path-step.path-on.path-done .path-num{background:var(--c3);color:#2a2140}
+/* walkthrough sections: one tappable group per section, its steps as dots */
+.tsec-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:stretch}
+.tsec{min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;padding:5px 10px 6px;border:2.5px solid transparent;border-radius:14px;background:none;color:var(--muted);text-align:left}
+.tsec:hover{color:var(--ink)}
+.tsec-name{font-size:12px;font-weight:800;line-height:1;white-space:nowrap}
+.tsec-short{display:none}
+.tsec-dots{display:flex;gap:4px}
+.tsec-dots i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor;background:none}
+.tsec-dots i.past{background:var(--c5);border-color:var(--ink)}
+.tsec-dots i.on{background:var(--c2);border-color:var(--ink);transform:scale(1.25)}
+.tsec.tsec-on{border-color:var(--ink);background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.tsec.tsec-done{color:var(--ink)}
+/* the Tip step: a yellow sticker on the caption in place of the step number */
+.tut-caption.tut-tip{overflow:visible;padding-left:18px;padding-top:18px}
+.tut-step.tut-tipmark{position:absolute;margin:0;top:-13px;left:auto;right:16px;background:var(--c2);color:#2a2140;border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);rotate:4deg;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;z-index:2}
+[data-theme=dark] .tut-step.tut-tipmark{border-color:#2a2140;box-shadow:2px 2px 0 #000}
+@media(min-width:900px){
+ .intro .tut-player>.tsec-bar{grid-area:dots;justify-content:flex-start;margin:2px 0 0}
+}
+@media(max-width:620px){
+ .lesson-quiet{margin-top:-2px}
+ .path-strip{margin:10px 0 16px}
+ .path-strip li+li::before{width:18px;margin:0 6px 0 0}
+ .path-step{gap:7px}
+ .tsec-bar{gap:3px}
+ .tsec{padding:5px 7px 6px}
+ .tsec-long{display:none}.tsec-short{display:inline}
+ .tsec-dots{gap:3px}
+ .tsec-dots i{width:8px;height:8px}
+}
+/* skill map: a mastered skill gets a small green tick on its icon */
+.skill .skill-icon{position:relative}
+.skill-tick{position:absolute;left:-11px;top:-11px;width:24px;height:24px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:50%;background:var(--c3);color:#2a2140;rotate:-8deg;pointer-events:none}
+.skill-tick svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+/* Keep sharp: one card beside the Continue card; its own icon, a dart in a target */
+.dash-keep{display:flex;align-items:center;gap:16px;background:color-mix(in srgb,var(--c1) 26%,var(--paper));cursor:pointer;transition:transform .15s var(--pop),box-shadow .15s}
+.dash-keep:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.dash-keep .keep-text{flex:1;min-width:0}
+.dash-keep h2{font-size:clamp(24px,2.6vw,30px);margin:0 0 4px}
+.dash-keep p{margin:0;color:var(--ink);font-size:15px;line-height:1.35}
+.dash-keep .button{margin:0;flex:none}
+.keep-icon{flex:none;width:58px;height:58px;display:grid;place-items:center;border:2.5px solid var(--ink);border-radius:16px;background:var(--c1);color:#2a2140;box-shadow:3px 3px 0 var(--ink);rotate:-5deg}
+.keep-icon svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:781px){
+ .dash-top:has(.dash-keep){grid-template-rows:auto auto;align-items:stretch}
+ .dash-top:has(.dash-keep)>.dash-continue{grid-row:span 2}
+ .dash-top:has(.dash-keep)>.dash-review{grid-column:2}
+}
+@media(max-width:620px){
+ .dash-keep{gap:12px;flex-wrap:wrap}
+ .keep-icon{width:48px;height:48px;border-radius:13px}
+ .keep-icon svg{width:28px;height:28px}
+ .dash-keep .button{width:100%}
+}
+/* Keep sharp: the shared streak, a count sticker */
+.keep-streak{gap:10px}
+.keep-count{min-width:36px;height:36px;padding:0 8px;display:grid;place-items:center;border:2.5px solid #2a2140;border-radius:11px;background:#fff;color:#2a2140;font-weight:800;font-size:19px;line-height:1;box-shadow:2px 2px 0 #2a2140;rotate:-4deg}
+.keep-count-new{animation:boing .5s var(--pop)}
+/* Use it, solved: Extra practice as a quiet link after the buttons */
+.extra-link{min-height:44px;padding:0 4px}
+.practice-response:has(.notice) .extra-link{color:#2a2140}

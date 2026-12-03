@@ -81,8 +81,8 @@ const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(.
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
 async function makeBackupCode(){
- const {v,theme,lessons,days,last,welcomed}=toStored(progress);
- const u8=new TextEncoder().encode(JSON.stringify({v,theme,lessons,days,last,welcomed}));
+ const {v,theme,lessons,days,last,welcomed,keep}=toStored(progress);
+ const u8=new TextEncoder().encode(JSON.stringify({v,theme,lessons,days,last,welcomed,keep}));
  try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
  return 'GS0.'+b64(u8);
 }
@@ -138,8 +138,9 @@ function render(){
  if(page==='play')html=playHtml();
  if(page==='welcome')html=welcomeHtml();
  if(page==='backup')html=backupHtml();
+ if(page==='keep')html=keepHtml();
  morph(appEl,html);
- const lv=page==='lesson'?lvColor(lesson):page==='review'&&session?(session.mode==='review'?'var(--c4)':lvColor(session.t)):'';
+ const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':page==='review'&&session?(session.mode==='review'?'var(--c4)':lvColor(session.t)):'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
  if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
@@ -163,14 +164,19 @@ function bringTaskIntoView(){
    Actions
    ============================================================ */
 function currentTask(){
- if(page==='lesson'){const st=progress.lessons[lesson].stage;if(st==='learn')return learn?.task??null;if(st==='drill'||st==='mastery')return shownTask(session);if(st==='apply')return solve?.multi??null;if(st==='spot')return spotRun?.task??null}
+ if(page==='lesson'){const st=progress.lessons[lesson].stage;if(st==='drill')return !warmDone(lesson)&&learn?.task?learn.task:shownTask(session);if(st==='apply')return solve?.multi??null;if(st==='spot')return spotRun?.task??null}
+ if(page==='keep')return spotRun?.task??null;
  if(page==='review')return shownTask(session);
  return null;
 }
 function enterStage(s){
  const L=progress.lessons[lesson];L.stage=s;
- if(s==='learn')startLearn(lesson);
- if(s==='drill'||s==='mastery'){session=resumeDrill(lesson,s);if(!session)startSession(lesson,s)}
+ if(s==='learn'){learn=null;tutSeen()}
+ // Practise opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
+ if(s==='drill'){
+  if(!warmDone(lesson)){L.step=Math.max(1,L.step);startLearn(lesson)}
+  else{learn=null;session=resumeDrill(lesson,s);if(!session)startSession(lesson,s)}
+ }
  if(s==='spot'){if(hasSpot(lesson))startSpot(lesson);else{L.stage='learn';startLearn(lesson)}}
  if(s==='apply'){
   // coming back to Apply after solving the open puzzle: go on to the next one you haven't solved
@@ -179,7 +185,8 @@ function enterStage(s){
  }
  save();
 }
-function openLesson(k){if(progress.lessons[k].mastered&&progress.lessons[k].stage==='mastery')progress.lessons[k].stage='learn';lesson=k;page='lesson';progress.last={t:k};progress.lessons[k].seen=true;session=null;enterStage(progress.lessons[k].stage)}
+function openLesson(k){lesson=k;page='lesson';progress.last={t:k};progress.lessons[k].seen=true;session=null;enterStage(progress.lessons[k].stage)}
+function openKeep(){page='keep';session=null;startKeep();save()}
 function readyToCheck(task){
  const k=task.kind;
  if(k==='find')return task.sel.size>0;
@@ -217,8 +224,8 @@ function action(code){
  const [id,param]=code.split(':'),num=Number(param);
  if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay')tut.k=0;tut.playing=true;tutTick();return render()}
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
- if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);return render()}
- if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);return render()}
+ if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutSeen();return render()}
+ if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutSeen();return render()}
  if(id==='welcome-start'){progress.welcomed=true;save();openLesson(0);return render()}
  if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
@@ -247,16 +254,18 @@ function action(code){
  if(id==='review'){page='home';session=null;return render()}
  if(id==='play'){page='play';session=null;startGame();return render()}
  if(id==='lesson'){openLesson(num);return render()}
+ if(id==='keep'){openKeep();return render()}
  if(id==='stage'){if(page!=='lesson')openLesson(session?.t??lesson);session=null;enterStage(param);return render()}
  if(id==='review-due'||id==='review-mix'){
   page='review';const due=dueTechs(),seen=T.map((_,k)=>k).filter(k=>progress.lessons[k].attempts.length);
   startSession(0,'review',id==='review-due'&&due.length?due:seen.length?seen:null);window.scrollTo(0,0);return render();
  }
  if(id==='weak'){page='review';startSession(num,'drill');window.scrollTo(0,0);return render()}
- if(id==='learn-next'||id==='learn-back'){
-  const L=progress.lessons[lesson];L.step=Math.max(0,Math.min(learn.steps.length-1,L.step+(id==='learn-next'?1:-1)));
+ if((id==='learn-next'||id==='learn-back')&&learn){
+  const L=progress.lessons[lesson];L.step=Math.max(1,Math.min(learn.steps.length-1,L.step+(id==='learn-next'?1:-1)));
   buildLearnTask();save();render();bringTaskIntoView();return;
  }
+ if(id==='warm-done'&&page==='lesson'){progress.lessons[lesson].warm=true;session=null;enterStage('drill');render();bringTaskIntoView();return}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&(id==='apply-go'||id==='apply-next')){applyGo(lesson,id==='apply-next'?'unsolved':num);render();bringTaskIntoView();return}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty){
   const s=solve;
@@ -274,6 +283,7 @@ function action(code){
   if(id==='hint'){
    task.hint++;task.fb=null;
    if(task.hint>maxHint(task))revealTask(task);
+   if(task.mode==='drill')persistDrill();
    render();showFeedback();return;
   }
   if(id==='retry'){sessionNext(true);render();bringTaskIntoView();return}
