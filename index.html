@@ -2306,10 +2306,10 @@ function tutFrames(t,x){
  }
  if(t===16){
   const c=f.colour,n=f.digit,role=i=>'c'+colourName(c.side.get(i));
-  const all=[...c.tree,...c.extra].map(([a,b])=>[a,b,n,'chain']),first=c.tree.filter(([a])=>a===c.start).map(l=>l[1]);
-  F.push({spot:true,cap:'Pick one digit: '+n+'. These '+numWord(c.cells.length)+' squares are joined by strong links on '+n+' (lines).',fx:v=>{v.hiNotes=new Set(c.cells.map(i=>i+':'+n));v.chains=all}});
-  F.push({spot:true,cap:'Colour one square blue. A strong link has exactly one '+n+', so the square at the other end of each link gets the other colour: orange.',fx:v=>{v.chains=all;v.roles=new Map([c.start,...first].map(i=>[i,role(i)]))}});
-  F.push({cap:'Keep following the links, swapping colours each time. Now one colour is all '+n+'s and the other has none. We just don’t know which yet.',fx:v=>{v.chains=all;v.roles=new Map(c.cells.map(i=>[i,role(i)]))}});
+  F.push({spot:true,cap:'Pick one digit: '+n+'. These '+numWord(c.cells.length)+' squares are joined by strong links on '+n+' (circled).',fx:v=>{v.hiNotes=new Set(c.cells.map(i=>i+':'+n))}});
+  F.push({spot:true,cap:'Start anywhere. Colour this square blue.',fx:v=>{v.roles=new Map([[c.start,role(c.start)]]);v.chains=[]}});
+  c.tree.forEach(([a,b,u],k)=>F.push({spot:true,cap:k===0?'A strong link in '+unitName(u)+' joins it to the next square. One of them is '+n+' and the other isn’t, so it gets the other colour: orange.':'Next link, in '+unitName(u)+': '+colourName(c.side.get(b))+'.',fx:v=>{v.roles.set(b,role(b));v.chains=[...v.chains,[a,b,n,'chain']]}}));
+  F.push({cap:'Every square is coloured. One colour is all '+n+'s, the other has none. We just don’t know which yet.',fx:v=>{v.chains=[...v.chains,...c.extra.map(([a,b])=>[a,b,n,'chain'])]}});
   if(c.rule==='wrap'){
    const C=colourName(c.clash.side),O=colourName(1-c.clash.side);
    F.push({spot:true,cap:'Two '+C+' squares share '+unitName(c.clash.u)+' (outlined). They can’t both be '+n+', so '+C+' is the false colour.',fx:v=>{v.outline=[c.clash.u]}});

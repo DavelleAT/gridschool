@@ -178,7 +178,7 @@ for(const [tag,w,h] of sizes){
       const turned=before.map(i=>(i%9)*9+(8-Math.floor(i/9))).sort((a,b)=>a-b);
       return before.length>0&&JSON.stringify(turned)===JSON.stringify(after.sort((a,b)=>a-b))&&/turned on its side/.test(document.querySelector('#app .tut-caption').innerText);
     }));
-    ok(`learn ${l}: walkthrough fits in 7 steps`,await q(()=>tut.frames.length<=7));
+    ok(`learn ${l}: every walkthrough step has a caption`,await q(()=>tut.frames.every(f=>f.cap&&f.cap.length>10)));
     if(l===5)await page.screenshot({path:`${shots}/${tag}-lesson-intro.png`,fullPage:true});
     await click('#app [data-a="learn-next"]');
     let steps=0;
