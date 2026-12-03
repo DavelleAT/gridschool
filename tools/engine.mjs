@@ -8,6 +8,6 @@ export function loadEngine(extra=''){
   const html=fs.readFileSync(htmlPath,'utf8');
   const src=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
   const ctx={};vm.createContext(ctx);
-  vm.runInContext(src+'\n'+extra+'\n;this.E={digits,cells,row,col,box,rows,cols,boxes,units,peers,bit,values,size,candidates,find,apply,trace,solutions,logicOrder,choose,movesFor,techRank,toolsUpTo,decodeNotes,encodeNotes,strongLinks,colourChains};',ctx);
+  vm.runInContext(src+'\n'+extra+'\n;this.E={digits,cells,row,col,box,rows,cols,boxes,units,peers,bit,values,size,candidates,find,apply,trace,solutions,logicOrder,choose,movesFor,techRank,toolsUpTo,applyTools,GROUPS,ORDER,decodeNotes,encodeNotes,strongLinks,colourChains};',ctx);
   return ctx.E;
 }

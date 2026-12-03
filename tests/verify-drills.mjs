@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {loadEngine,htmlPath} from '../tools/engine.mjs';
 
 const E=loadEngine();
-const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,toolsUpTo,decodeNotes,row,col,box,strongLinks}=E;
+const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,applyTools,decodeNotes,row,col,box,strongLinks}=E;
 const html=fs.readFileSync(htmlPath,'utf8');
 const catalog=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
 const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Colouring','XYZ-Wing'];
@@ -59,18 +59,18 @@ for(let t=0;t<names.length;t++){
         if(!trace(b,-1,[2,3],m).done)fail(where,'cannot be finished with singles');
         if(trace(b,-1,[t===2?3:2],m).done)fail(where,'does not actually require '+names[t]);
       }
-      // Apply rule for patterns: a real solve from plain notes. The skills up to this one finish it, it can't be
-      // done without this one, this one is used at least twice (different patterns), and above pointing /
-      // box-line at least one other non-single technique is used too.
+      // Apply rule for patterns: a real solve from plain notes. The skills taught up to this one (skill map order)
+      // finish it, it can't be done without this one, this one is used at least twice (different patterns), and
+      // except for Naked groups, Pointing and Box/line at least one other non-single technique is used too.
       if(PATTERN.includes(t)){
         if(p.d.length)fail(where,'starts with edited notes (should be plain notes from the givens)');
-        const tools=toolsUpTo(t),tr=trace(b,-1,tools,m);
-        if(!tr.done)fail(where,'cannot be finished with the skills up to '+names[t]);
+        const tools=applyTools(t),tr=trace(b,-1,tools,m);
+        if(!tr.done)fail(where,'cannot be finished with the skills taught up to '+names[t]);
         else{
           if(trace(b,-1,tools.filter(x=>x!==t),m).done)fail(where,'can be finished without '+names[t]);
           const uses=new Set(tr.steps.filter(x=>x.t===t).map(x=>JSON.stringify(x.key))).size;
           if(uses<2)fail(where,names[t]+' is used '+uses+' time(s) (need 2+)');
-          if(![7,8].includes(t)&&!tr.steps.some(x=>![2,3,t].includes(x.t)))fail(where,'no other technique besides singles and '+names[t]);
+          if(![5,7,8].includes(t)&&!tr.steps.some(x=>![2,3,t].includes(x.t)))fail(where,'no other technique besides singles and '+names[t]);
         }
       }
       if(t===12){const tr=trace(b,-1,logicOrder,m);if(!tr.done||!tr.steps.some(s=>![2,3].includes(s.t)))fail(where,'does not need anything beyond singles')}
