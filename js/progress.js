@@ -17,7 +17,7 @@ const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
 // Settings (one set for the whole app) and Play: the difficulty and mode, how many puzzles each difficulty has
 // started (n, so a new puzzle is the next one not played yet), which of them is open (cur) and whether the
 // press-and-hold tip has done its job.
-const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true});
+const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false});
 const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
 // How many boards showed the "Tap its squares, then Check." line, per place (Spot practice, Keep sharp, Practice
 // rounds): it shows on the first HOW_BOARDS only.

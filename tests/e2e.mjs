@@ -65,7 +65,7 @@ for(const [tag,w,h] of sizes){
     }
     if(kind==='place'){
       const [i,n]=info.put;
-      if(!(info.mode==='learn'&&t!==12))await cell(i);
+      if(!(info.mode==='learn'&&t!==12&&t!==18))await cell(i);
       await pad(wrong?(await q(([i,n])=>{const x=__sg.task().x;return [1,2,3,4,5,6,7,8,9].find(d=>d!==n&&!x.b[i])},[i,n])):n);
     }
     if(kind==='notes'){
@@ -140,8 +140,9 @@ for(const [tag,w,h] of sizes){
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
-  ok('home: 18 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===18&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
+  ok('home: 20 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===20&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
   ok('home: Advanced is Strong links, Skyscraper, Kite, Coloring, X-Wing, Swordfish, XY-Wing, XYZ-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:16,lesson:9,lesson:10,lesson:11,lesson:17'));
+  ok('home: Basics is Scanning, Corner marks, Center marks, Pencil marks, Naked singles, Hidden singles, Elimination',await q(()=>[...document.querySelectorAll('.skill-group')[0].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:0,lesson:18,lesson:19,lesson:1,lesson:2,lesson:3,lesson:4'));
   ok('home: Strong links comes first in Advanced',await q(()=>document.querySelectorAll('.skill-group')[2].querySelector('.skill')?.innerText.includes('Strong links')));
   await click('#app [data-a="fold:1"]');
   ok('home: tapping a level folds it',await q(()=>{const g=document.querySelectorAll('.skill-group')[1];return g.classList.contains('folded')&&g.querySelector('.skill-grid').hidden&&g.querySelector('.lv-toggle').getAttribute('aria-expanded')==='false'}));
@@ -171,14 +172,14 @@ for(const [tag,w,h] of sizes){
   ok('explain options: 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
 
   // ---------- Every lesson x stage opens ----------
-  for(let l=0;l<18;l++)for(const st of ['learn','drill','apply','spot']){
+  for(let l=0;l<20;l++)for(const st of ['learn','drill','apply','spot']){
     // Spot practice: naked and hidden singles and the pattern skills only
-    if(st==='spot'&&[0,1,4,12,13].includes(l)){ok(`lesson ${l}: no Spot practice`,await q(l=>!hasSpot(l),l));continue}
+    if(st==='spot'&&[0,1,4,12,13,18,19].includes(l)){ok(`lesson ${l}: no Spot practice`,await q(l=>!hasSpot(l),l));continue}
     await click('header [data-a="home"]');
     await click('#app [data-a="lesson:'+l+'"]');
-    if(l===13&&st==='apply'){ok('lesson 13: no Use it step (concept lesson)',await q(()=>!document.querySelector('#app .path-strip [data-a="stage:apply"]')));continue}
+    if([13,18,19].includes(l)&&st==='apply'){ok(`lesson ${l}: no Use it step (concept lesson)`,await q(()=>!document.querySelector('#app .path-strip [data-a="stage:apply"]')));continue}
     if(st==='spot')await q(()=>action('stage:spot'));else await pathStep(st);
-    if(st==='learn')ok(`lesson ${l}: a path strip with ${l===13?2:3} numbered steps, no stage tabs, no To master chips, no Best level badge`,await q(l=>{const b=[...document.querySelectorAll('#app .path-strip .path-step')];return b.map(x=>x.innerText.replace(/\s+/g,' ').trim()).join(',')===(l===13?'1 Watch,2 Practice':'1 Watch,2 Practice,3 Use it')&&b[0].classList.contains('path-on')&&!document.querySelector('#app .trail,#app .stage-tabs,#app .to-master,#app .spot-best')},l));
+    if(st==='learn')ok(`lesson ${l}: a path strip with ${[13,18,19].includes(l)?2:3} numbered steps, no stage tabs, no To master chips, no Best level badge`,await q(l=>{const b=[...document.querySelectorAll('#app .path-strip .path-step')];return b.map(x=>x.innerText.replace(/\s+/g,' ').trim()).join(',')===([13,18,19].includes(l)?'1 Watch,2 Practice':'1 Watch,2 Practice,3 Use it')&&b[0].classList.contains('path-on')&&!document.querySelector('#app .trail,#app .stage-tabs,#app .to-master,#app .spot-best')},l));
     const r=await q(()=>({cells:document.querySelectorAll('#app .board .cell').length,coords:/\bR\d+C\d+\b/.test(document.body.innerText),raw:/has only one available position|parallel lines must each place/.test(document.body.innerText),docW:document.documentElement.scrollWidth,W:innerWidth}));
     ok(`lesson ${l} ${st}: board shown`,r.cells===81,'cells='+r.cells);
     ok(`lesson ${l} ${st}: no coordinates or engine text`,!r.coords&&!r.raw);
@@ -188,7 +189,7 @@ for(const [tag,w,h] of sizes){
   noErrors('all lessons and stages');
 
   // ---------- Every Learn step of every lesson ----------
-  for(let l=0;l<18;l++){
+  for(let l=0;l<20;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('learn');await tutReady(l);
     ok(`learn ${l}: the walkthrough, with no How it works card`,await q(()=>!/How it works|Read more|Try it yourself/i.test(document.body.innerText)&&!!document.querySelector('#app .tut-player .board')&&!document.querySelector('#app .intro-card')));
     ok(`learn ${l}: walkthrough starts paused on step 1 with a Next button`,await q(()=>!!tut&&tut.k===0&&!tut.playing&&!!document.querySelector('#app .tut-controls .tut-next[data-a="tut-step:1"]')&&document.querySelector('#app .tut-controls .tut-back')?.disabled&&!!document.querySelector('#app .tut-controls .tut-play')));
@@ -307,14 +308,14 @@ for(const [tag,w,h] of sizes){
 
   // ---------- Every drill type of every technique (desktop: also wrong answers + similar question) ----------
   await skipWarm();
-  for(let l=0;l<18;l++){
+  for(let l=0;l<20;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('drill');
     const kinds=new Set();
     for(let k=0;k<6;k++){
       const info=await taskInfo();kinds.add(info.kind+(info.kind==='spot'?(info.none?'-':'+'):''));
       if(info.kind==='spot'&&![1,4,12].includes(l))ok(`drill ${l}: the Find question has its pattern, says Find, and has no No button`,!info.none&&await q(()=>/^Find /.test(document.querySelector('#app .spot-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!document.querySelector('#app [data-a="spot-yes"]')&&!/tap No|If there is/.test(document.querySelector('#app .studio')?.innerText||'')));
       if(info.kind==='explain'){
-        const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing,#app .note-focus').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
+        const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing,#app .note-focus,#app .marks-new').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
         ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0||v.link,JSON.stringify(v));
         ok(`drill ${l} explain: four options`,v.n===4,'n='+v.n);
         if(l===0)await page.screenshot({path:`${shots}/${tag}-drill-explain.png`,fullPage:true});
@@ -352,7 +353,7 @@ for(const [tag,w,h] of sizes){
     return new Set(plans).size>10&&new Set(yes).size===3&&plans.every(p=>p.split(',').length===6);
   }));
   ok('drill rounds: every round of a Find skill has six questions, one Find question with its pattern, no "none" question',await q(()=>{
-    for(let t=0;t<T.length;t++){if(!spotTaps(t))continue;
+    for(let t=0;t<T.length;t++){if(!spotTaps(t)||!drillPlanBase(t).includes('spot'))continue; // (Corner and Center marks have no Find it question)
       for(let i=0;i<20;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>k==='spot+').length!==1||p.includes('spot-')||p.includes('spot'))return false}}
     return true}));
   ok('drill rounds: no round has more than two Find questions (find or Find it), every skill, many seeds',await q(()=>{
@@ -655,7 +656,7 @@ for(const [tag,w,h] of sizes){
   }
 
   // ---------- Apply for every technique can be solved ----------
-  for(let l=0;l<18;l++){if(l===13)continue; // Strong links (13) has no Apply puzzle
+  for(let l=0;l<20;l++){if([13,18,19].includes(l))continue; // Strong links, Corner and Center marks (13, 18, 19) have no Apply puzzle
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:apply"]');
     const e=await q(()=>__sg.solve?.empty?0:__sg.solve?.multi?__sg.solve.multi.cells.length:__sg.solve.b.filter(n=>!n).length);
     if(l===1){const st=await answer(await taskInfo());ok('apply 1: notes accepted',st==='right');continue}
@@ -1256,7 +1257,7 @@ for(const [tag,w,h] of sizes){
     await page.goto(url);
     if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
     const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
-    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===18&&r.v===7,JSON.stringify(r));
+    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===20&&r.v===7,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');
     ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
   }

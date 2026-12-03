@@ -25,8 +25,19 @@ const PI={
  redo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-5 5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>',
  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
- bulb:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M8.5 14.5A6.5 6.5 0 1 1 15.5 14.5c-.8.7-1 1.4-1 2.5h-5c0-1.1-.2-1.8-1-2.5z"/></svg>'
+ bulb:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M8.5 14.5A6.5 6.5 0 1 1 15.5 14.5c-.8.7-1 1.4-1 2.5h-5c0-1.1-.2-1.8-1-2.5z"/></svg>',
+ // the Corner marks and Center marks lesson icons, small
+ corner:'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[18]+'</svg>',
+ center:'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[19]+'</svg>'
 };
+// Note style (Settings): full notes, or corner and center marks. Both kinds of marks are saved with the game
+// (data.corner, data.center: a mask per square, like notes) and kept when the style changes; the board shows the
+// style's own. In marks style game.markMode is null (digits), 'corner' or 'center'; game.lastMark is the kind a
+// press and hold adds.
+const MARKS_KEYS={corner:'C',center:'N'};
+const playMarks=()=>progress.prefs.marks;
+// a save from before marks: empty marks (and the same for each undo step)
+const withMarks=d=>{if(d&&!Array.isArray(d.corner))d.corner=emptyNotes();if(d&&!Array.isArray(d.center))d.center=emptyNotes();return d};
 // the difficulty sticker: four bars, as many filled as the level
 const playTag=L=>'<span class="play-tag" style="--lvc:'+PLAY_LEVELS[L].c+'"><svg viewBox="0 0 20 20" aria-hidden="true">'+[0,1,2,3].map(k=>'<rect x="'+(1.5+k*4.6)+'" y="'+(14-k*3.6)+'" width="3" height="'+(4.5+k*3.6)+'" rx="1" fill="'+(k<=L?'#2a2140':'none')+'" stroke="#2a2140" stroke-width="1.4"/>').join('')+'</svg></span>';
 const playTime=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+x};
@@ -48,16 +59,19 @@ function startGame(fresh=false){
  const q=progress.sessions[key];
  const ok=q&&Array.isArray(q.data?.b)&&q.data.b.length===81&&given.every((n,i)=>!n||q.data.b[i]===n)&&Array.isArray(q.data.notes);
  game={key,L,s,hardest,given,solution:solutions(given,1)[0],selected:-1,hint:0,shown:null,message:'',marks:{},placed:-1,
-  data:{b:[...given],notes:emptyNotes(),removed:emptyNotes(),mistakes:0,log:[],hints:[],last:null,reasons:{}},undo:[],redo:[],noteMode:false,elapsed:0,uses:null,mode:P.mode,paused:false};
+  data:{b:[...given],notes:emptyNotes(),corner:emptyNotes(),center:emptyNotes(),removed:emptyNotes(),mistakes:0,log:[],hints:[],last:null,reasons:{}},undo:[],redo:[],noteMode:false,markMode:null,lastMark:'center',elapsed:0,uses:null,mode:P.mode,paused:false};
  // a game saved before modes were kept per game: coached if it used a hint, otherwise the mode it was being played in
  if(ok)Object.assign(game,{data:q.data,undo:Array.isArray(q.undo)?q.undo:[],redo:Array.isArray(q.redo)?q.redo:[],noteMode:!!q.noteMode,elapsed:Number(q.elapsed)||0,uses:Array.isArray(q.uses)?q.uses:null,
-  mode:['coach','free'].includes(q.mode)?q.mode:q.data.hints?.length?'coach':P.mode,paused:q.paused===true&&!q.data.finished});
+  mode:['coach','free'].includes(q.mode)?q.mode:q.data.hints?.length?'coach':P.mode,paused:q.paused===true&&!q.data.finished,
+  markMode:['corner','center'].includes(q.markMode)?q.markMode:null,lastMark:q.lastMark==='corner'?'corner':'center'});
+ if(ok){withMarks(game.data);game.undo.forEach(withMarks);game.redo.forEach(withMarks)}
  // auto-notes and show mistakes are settings now, for every game
- Object.defineProperties(game,{auto:{get:()=>progress.prefs.auto},check:{get:()=>progress.prefs.mistakes}});
+ // (auto-notes works with full notes only)
+ Object.defineProperties(game,{auto:{get:()=>progress.prefs.auto&&!progress.prefs.marks},check:{get:()=>progress.prefs.mistakes}});
  if(!ok)persistGame();
  playUi.doneHidden=false;
 }
-function persistGame(){const {key,data,undo,redo,noteMode,elapsed,uses,mode,paused}=game;progress.sessions[key]={data,undo:undo.slice(-40),redo:redo.slice(-40),noteMode,elapsed,uses,mode,paused};save()}
+function persistGame(){const {key,data,undo,redo,noteMode,markMode,lastMark,elapsed,uses,mode,paused}=game;progress.sessions[key]={data,undo:undo.slice(-40),redo:redo.slice(-40),noteMode,markMode,lastMark,elapsed,uses,mode,paused};save()}
 // The coach can explain a digit you placed, as long as it's the right one
 const playWhy=g=>g.mode==='coach'&&!g.data.finished&&!g.paused&&g.data.b[g.selected]===g.solution[g.selected]&&!g.given[g.selected]?g.data.reasons?.[g.selected]:null;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -97,8 +111,15 @@ const playBuzz=ms=>{if(progress.prefs.haptics&&navigator.vibrate&&navigator.user
 function enter(n){
  const g=game,i=g.selected;
  if(i<0||g.given[i]||g.data.finished||g.paused)return;
- const b=g.data.b;
- if(n&&g.noteMode){
+ const b=g.data.b,marks=playMarks();
+ // a corner or center mark: on or off, in an empty square
+ if(n&&marks&&g.markMode){
+  if(b[i])return;
+  const k=g.markMode;
+  editGame(s=>{s[k][i]^=bit(n)});
+  return;
+ }
+ if(n&&g.noteMode&&!marks){
   if(b[i])return;
   const present=Boolean((g.auto?logicalNotes(g):g.data.notes)[i]&bit(n));
   if(g.auto){
@@ -109,13 +130,15 @@ function enter(n){
   editGame(s=>{if(present)s.notes[i]&=~bit(n);else s.notes[i]|=bit(n)});
   return;
  }
- if(b[i]===n||!n&&!b[i]&&!g.data.notes[i])return;
+ // Erase on an empty square clears what the board shows there: notes, or (in marks style) its corner and center marks
+ if(b[i]===n||!n&&!b[i]&&!(marks?g.data.corner[i]||g.data.center[i]:g.data.notes[i]))return;
  const prior=b[i];let why=null;
  if(n){b[i]=0;why=rationale(g,i,n);b[i]=prior}
  editGame(s=>{
   if(prior){s.removed.fill(0)}
   s.b[i]=n;s.notes[i]=0;
-  if(n){for(const j of peers[i])s.notes[j]&=~bit(n);if(why)s.log.push(why.t);if(n!==g.solution[i])s.mistakes++}
+  if(n||marks){s.corner[i]=0;s.center[i]=0}
+  if(n){for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}if(why)s.log.push(why.t);if(n!==g.solution[i])s.mistakes++}
   s.last=n?{cell:i,text:why?.text||'This one wasn’t forced by any technique from the position before it. It may still be right, but you couldn’t have proved it yet.'}:null;
   if(n)s.reasons[i]=s.last;else delete s.reasons[i];
  });
@@ -128,11 +151,11 @@ function giveHint(){
  const wrong=wrongEntries(g);
  if(wrong.length){g.message=(wrong.length===1?'One of your digits isn’t right':numWord(wrong.length)+' of your digits aren’t right')+' (red). Fix '+(wrong.length===1?'it':'them')+' and the coach can help again.';g.message=cap(g.message);g.marks={bad:wrong};return}
  g.shown??=available(g)[0];
- if(!g.shown){g.message='Your notes have hidden a possibility. Turn on auto-notes in Settings to let the coach see the full picture.';return}
+ if(!g.shown){g.message=playMarks()?'The coach can’t find a step it can explain from here.':'Your notes have hidden a possibility. Turn on auto-notes in Settings to let the coach see the full picture.';return}
  const mv=g.shown,f=facts(mv,g.data.b,logicalNotes(g));
  if(g.hint===3){
   editGame(s=>{
-   if(mv.put){const [i,n]=mv.put;s.b[i]=n;s.notes[i]=0;for(const j of peers[i])s.notes[j]&=~bit(n);g.selected=i;s.reasons[i]={cell:i,text:f.why}}
+   if(mv.put){const [i,n]=mv.put;s.b[i]=n;s.notes[i]=s.corner[i]=s.center[i]=0;for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}g.selected=i;s.reasons[i]={cell:i,text:f.why}}
    for(const [i,n] of mv.cut){s.removed[i]|=bit(n);s.notes[i]&=~bit(n)}
    s.log.push(mv.t);s.hints.push({t:mv.t,tier:4});
   });
@@ -162,7 +185,7 @@ const playLevelSheet=()=>'<div class="play-scrim" data-a="play-close"></div><sec
  '<div class="play-sheet-head"><h2 id="play-sheet-title">New puzzle</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div>'+playModeHtml()+playLevelsHtml()+playGoHtml()+'</section>';
 // No puzzle open: set up first (how, difficulty and the In Play settings), then Start. Nothing runs until then.
 const playSetupHtml=()=>'<section class="play-setup" aria-labelledby="play-setup-title"><h1 class="play-setup-title" id="play-setup-title">New puzzle</h1>'+playModeHtml()+playLevelsHtml()+
- '<div class="play-group play-prefs"><h3>In Play</h3><div class="settings-rows">'+prefRow('timer','Show timer')+prefRow('mistakes','Show mistakes')+prefRow('auto','Auto-notes')+'</div></div>'+playGoHtml()+'</section>';
+ '<div class="play-group play-prefs"><h3>In Play</h3><div class="settings-rows">'+prefRow('timer','Show timer')+prefRow('mistakes','Show mistakes')+autoRow(false)+'</div></div>'+playGoHtml()+'</section>';
 // The Play tab: the open puzzle of the last difficulty, paused, or the setup view when there isn't one.
 // The game still in memory is that puzzle as last played (its clock included), so it's kept, not read back.
 function playEnter(){
@@ -189,9 +212,11 @@ function playFinishHtml(g){
 function playHtml(){
  if(!game)return playSetupHtml();
  const g=game,{b,notes,finished}=g.data,P=progress.prefs,coached=g.mode==='coach',L=g.L,paused=g.paused&&!finished;
- const shownNotes=g.auto||g.hint>=3?logicalNotes(g):notes;
+ const marks=playMarks(),shownNotes=g.auto||g.hint>=3?logicalNotes(g):marks?emptyNotes():notes;
  // paused: the digits and notes are hidden, so the clock can't be beaten
  const v=paused?blankView(Array(81).fill(0),Array(81).fill(0)):blankView(b,shownNotes.map((x,i)=>b[i]?0:x));
+ if(marks&&!paused){v.corner=g.data.corner.map((x,i)=>b[i]?0:x);v.center=g.data.center.map((x,i)=>b[i]?0:x)}
+ const markOn=marks&&g.markMode,padOn=!paused&&g.selected>=0&&!b[g.selected]?markOn?new Set(values(g.data[g.markMode][g.selected])):!marks&&g.noteMode?new Set(values(shownNotes[g.selected])):null:null;
  if(!paused){
   v.given=g.given;v.active=finished?-1:g.selected;v.placed=g.placed;
   // while the coach's marks show, the selection's tints step aside so the pattern stands out. Solved: no tints at all.
@@ -214,10 +239,10 @@ function playHtml(){
  const strip=finished?'<div class="play-strip play-strip-done"><p><b>Solved!</b> '+playTime(g.elapsed)+'</p><button class="link-inline" data-a="play-show-done">See results</button></div>'
   :msg?'<div class="play-strip play-strip-msg" role="status"><p class="play-strip-text">'+escapeHtml(msg)+'</p><button class="link-inline play-strip-more" data-a="play-coach" hidden>More</button></div>'
   :why?'<div class="play-strip play-strip-why"><button class="link-inline" data-a="why">Why is this digit here?</button></div>'
-  :'<div class="play-strip play-strip-idle"><p'+(paused||progress.play.tip?'':' class="play-strip-tip"')+'>'+(paused?'The clock is stopped.':!progress.play.tip?'Tip: press and hold a digit to add it as a note.':coached?'Tap a square, then a digit. Stuck? Tap Hint.':'Tap a square, then a digit.')+'</p></div>';
+  :'<div class="play-strip play-strip-idle"><p'+(paused||progress.play.tip?'':' class="play-strip-tip"')+'>'+(paused?'The clock is stopped.':!progress.play.tip?'Tip: press and hold a digit to add it as '+(marks?'a '+g.lastMark+' mark':'a note')+'.':coached?'Tap a square, then a digit. Stuck? Tap Hint.':'Tap a square, then a digit.')+'</p></div>';
  const off=finished||paused;
  const tools='<div class="actions tools play-tools'+(coached?' coached':'')+'">'+
-  '<button class="toggle play-tool'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-label="Notes" aria-keyshortcuts="N" aria-pressed="'+g.noteMode+'"'+(off?' disabled':'')+'>'+PI.pencil+'<span>Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>'+
+  (marks?marksSplitHtml(g,off):'<button class="toggle play-tool'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-label="Notes" aria-keyshortcuts="N" aria-pressed="'+g.noteMode+'"'+(off?' disabled':'')+'>'+PI.pencil+'<span>Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>')+
   '<button class="button secondary play-tool" data-a="erase" aria-label="Erase" aria-keyshortcuts="Backspace"'+(off?' disabled':'')+'>'+PI.erase+'<span>Erase</span><kbd class="play-kbd" aria-hidden="true">⌫</kbd></button>'+
   '<button class="button secondary play-tool" data-a="undo"'+(g.undo.length&&!off?'':' disabled')+'>'+PI.undo+'<span>Undo</span></button>'+
   '<button class="button secondary play-tool play-redo" data-a="redo" aria-label="Redo" title="Redo"'+(g.redo.length&&!off?'':' disabled')+'>'+PI.redo+'<span class="play-redo-label">Redo</span></button>'+
@@ -238,9 +263,13 @@ function playHtml(){
   '<p class="play-needs">'+PLAY_LEVELS[L].needs+'</p>'+
   '<div class="play-right">'+clock+'</div></div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+strip+
-  padHtml({on:!paused&&g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':'',full,allowed:paused?new Set():null})+tools+said+'</div>'+side+'</div>'+
+  padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'note-mode':'',full,allowed:paused?new Set():null})+tools+said+'</div>'+side+'</div>'+
   (playUi.sheet==='level'?playLevelSheet():playUi.sheet==='coach'&&msg?playCoachSheet(msg,legend):'');
 }
+// In marks style the Notes slot holds two halves, Corner over Center, in the same space. Tapping the one that's on
+// turns it off (back to digits).
+const marksSplitHtml=(g,off)=>'<div class="marks-split" role="group" aria-label="Marks">'+[['corner','Corner'],['center','Center']].map(([k,name])=>
+ '<button class="marks-half'+(g.markMode===k?' on':'')+'" data-a="mark-mode:'+k+'" aria-label="'+name+' marks" aria-keyshortcuts="'+MARKS_KEYS[k]+'" aria-pressed="'+(g.markMode===k)+'"'+(off?' disabled':'')+'>'+PI[k]+'<span>'+name+'</span><kbd class="play-kbd" aria-hidden="true">'+MARKS_KEYS[k]+'</kbd></button>').join('')+'</div>';
 // After a render: the shake on a wrong digit, "More" on a coach message that doesn't fit, and focus into a
 // sheet when it opens (back to what opened it when it closes).
 function playAfterRender(){
@@ -278,13 +307,14 @@ function playAction(id,param,num){
   persistGame();return render();
  }
  // paused or solved: the board can't be changed (and Undo can't un-solve it)
- if((g.paused||g.data.finished)&&['pad','erase','hint','why','note-mode','undo','redo'].includes(id))return;
+ if((g.paused||g.data.finished)&&['pad','erase','hint','why','note-mode','mark-mode','undo','redo'].includes(id))return;
  if(id==='pad')enter(num);
  if(id==='erase')enter(0);
  if(id==='hint'){if(g.mode!=='coach')return;giveHint();persistGame();render();showFeedback();return}
  if(id==='why')g.message=playWhy(g)?.text||'Select a digit you placed to see the logic behind it.';
  if(id==='note-mode')g.noteMode=!g.noteMode;
- if(id==='undo'||id==='redo'){const from=g[id],to=id==='undo'?g.redo:g.undo;if(from.length){to.push(clone(g.data));g.data=from.pop();g.hint=0;g.shown=null;g.message='';g.marks={};g.placed=-1}}
+ if(id==='mark-mode'&&['corner','center'].includes(param)){g.markMode=g.markMode===param?null:param;if(g.markMode)g.lastMark=param}
+ if(id==='undo'||id==='redo'){const from=g[id],to=id==='undo'?g.redo:g.undo;if(from.length){to.push(clone(g.data));g.data=withMarks(from.pop());g.hint=0;g.shown=null;g.message='';g.marks={};g.placed=-1}}
  persistGame();render();
 }
 
@@ -292,7 +322,9 @@ function playAction(id,param,num){
 let playHold=null;
 function playHoldDigit(n){
  const g=game;if(!g||g.selected<0||g.data.finished||g.paused)return;
- g.noteMode=!g.noteMode;enter(n);g.noteMode=!g.noteMode;
+ // marks style: a mark of the kind used last (from digits), or a digit (from a mark mode)
+ if(playMarks()){const m=g.markMode;g.markMode=m?null:g.lastMark;enter(n);g.markMode=m}
+ else{g.noteMode=!g.noteMode;enter(n);g.noteMode=!g.noteMode}
  if(!progress.play.tip){progress.play.tip=true;save()}
  playBuzz(15);persistGame();render();
  const k=document.querySelector('#app .play-board [data-a="pad:'+n+'"]');

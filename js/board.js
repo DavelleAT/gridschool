@@ -8,13 +8,30 @@
 const symCell=i=>col(i)*9+(8-row(i));
 const symUnit=u=>{const cs=units[u].map(i=>symCell(i));return units.findIndex(U=>cs.every(i=>U.includes(i)))};
 const symId=id=>{const [i,d]=id.split(':');return symCell(+i)+':'+d};
+// Corner and center marks (the notation before full notes): v.corner and v.center hold a mask per square, like v.m.
+// Ids 'square:digit' in v.markNew (just written: accent), v.markCut (ruled out: red), v.markBad (wrong: red ring) and
+// v.markMissing (left out: a dashed gap) pick a mark out.
+const MARK_SETS=['markNew','markCut','markBad','markMissing'];
+// Corner marks fill the corners first, then the top and bottom middles (then the sides and middle, rarely needed).
+const CORNER_SLOTS=['tl','tr','bl','br','tm','bm','ml','mr','mm'];
+function marksHtml(v,i,used){
+ const cm=v.corner?.[i]||0,ce=v.center?.[i]||0;
+ const miss=[...(v.markMissing||[])].filter(id=>+id.split(':')[0]===i).map(id=>+id.split(':')[1]);
+ if(!cm&&!ce&&!miss.length)return '';
+ const cls=d=>{const id=i+':'+d,c=[];if(v.markNew?.has(id))c.push('marks-new');if(v.markCut?.has(id)){c.push('marks-cut');used.add('markCut')}if(v.markBad?.has(id)){c.push('marks-bad');used.add('markBad')}return c.length?' class="'+c.join(' ')+'"':''};
+ const corner=values(cm).map((d,k)=>'<span class="marks-corner marks-'+CORNER_SLOTS[k]+'"><b'+cls(d)+'>'+d+'</b></span>').join('');
+ const mid=[...values(ce),...miss].sort((a,b)=>a-b);
+ const center=mid.length?'<span class="marks-center'+(mid.length>=4?' marks-many':'')+'">'+mid.map(d=>miss.includes(d)&&!(ce&bit(d))?(used.add('markMissing'),'<b class="marks-missing">?</b>'):'<b'+cls(d)+'>'+d+'</b>').join('')+'</span>':'';
+ return '<span class="marks">'+corner+center+'</span>';
+}
 // A board view, turned 90°: every cell, note, area, line and role moves with the board.
 function turnView(v){
  const C=symCell,S=set=>new Set([...set].map(i=>C(i))),N=set=>new Set([...set].map(id=>symId(id)));
  const perm=a=>{const o=Array(81);a.forEach((x,i)=>o[C(i)]=x);return o};
  Object.assign(v,{b:perm(v.b),m:perm(v.m),given:perm(v.given)});
- for(const k of ['key','answer','picked','ruled','bad','miss','shade','focus'])if(v[k])v[k]=S(v[k]);
- for(const k of ['red','marked','badNotes','hiNotes','gone','missingNotes'])if(v[k])v[k]=N(v[k]);
+ for(const k of ['corner','center'])if(v[k])v[k]=perm(v[k]);
+ for(const k of ['key','answer','picked','ruled','bad','miss','shade','focus','near'])if(v[k])v[k]=S(v[k]);
+ for(const k of ['red','marked','badNotes','hiNotes','gone','missingNotes',...MARK_SETS])if(v[k])v[k]=N(v[k]);
  v.outline=v.outline.map(u=>symUnit(u));
  v.links=v.links.map(([a,b])=>[C(a),C(b)]);
  if(v.chains)v.chains=v.chains.map(([a,b,...r])=>[C(a),C(b),...r]);
@@ -26,7 +43,7 @@ function turnView(v){
 }
 // The last walkthrough step: the same pattern on the board turned on its side (notes shown before erasing).
 const rotFrame=()=>({rot:true,cap:'Same pattern, turned on its side. Rows become columns, and it works just the same.',fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
-function blankView(b,m){return {b,m,given:b,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()}}
+function blankView(b,m){return {b,m,given:b,corner:null,center:null,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()}}
 // The coach's marks (Use it and Play): the squares, notes and areas it points at.
 function markView(v,M){
  M=M||{};
@@ -38,7 +55,8 @@ function focusCells(v){
  const f=new Set([...v.key,...v.answer,...v.ruled,...v.shade,...(v.focus||[])]);
  v.outline.forEach(u=>units[u]?.forEach(i=>f.add(i)));
  v.roles?.forEach((_,i)=>f.add(i));
- for(const k of ['hiNotes','red','gone'])v[k]?.forEach(id=>f.add(+id.split(':')[0]));
+ for(const k of ['hiNotes','red','gone',...MARK_SETS])v[k]?.forEach(id=>f.add(+id.split(':')[0]));
+ for(const k of ['corner','center'])v[k]?.forEach((x,i)=>{if(x)f.add(i)});
  if(v.ghost)f.add(v.ghost[0]);
  v.ghosts?.forEach(([i])=>f.add(i));
  v.near?.forEach(i=>f.add(i));
@@ -74,9 +92,10 @@ function boardHtml(v,o={}){
   if(ghost&&v.pencil&&!v.whatIf?.has(i)){cls.push('ghost-keep','ghost-pencil');used.add('ghost')}
   else if(ghost&&v.ghostKeep&&!v.whatIf?.has(i))cls.push('ghost-keep');else if(ghost){if(v.pencil)cls.push('ghost-pencil');cls.push('ghost-cell');if(v.whatIf?.has(i)){cls.push('ghost-whatif');used.add('whatif')}else used.add('ghost')}
   const notes=values(v.m[i]||0).filter(d=>!v.only||d===v.only);
-  let inner='';
+  let inner='',marks='';
   if(ghost)inner='<span class="ghost-digit">'+ghost+'</span>';
   else if(n)inner=String(n);
+  else if(!notes.length&&(marks=marksHtml(v,i,used)))inner=marks;
   else if(notes.length||v.ghostMissing?.[0]===i||[...(v.missingNotes||[])].some(id=>id.startsWith(i+':')))inner='<span class="notes">'+digits.map(d=>{
    const id=i+':'+d,c=[];
    if(v.red.has(id)){c.push('note-hit');used.add('red')}
@@ -91,7 +110,8 @@ function boardHtml(v,o={}){
    return '<span class="'+c.join(' ')+'">'+(notes.includes(d)||forgot?d:missing?'?':'')+'</span>';
   }).join('')+'</span>';
   const click=v.clickable===null||v.clickable.has(i);
-  const label=cellName(i)+(ghost?', proposed '+ghost:n?', '+n:notes.length?', notes '+notes.join(' '):', empty');
+  const cm=values(v.corner?.[i]||0),ce=values(v.center?.[i]||0);
+  const label=cellName(i)+(ghost?', proposed '+ghost:n?', '+n:notes.length?', notes '+notes.join(' '):marks?(cm.length?', corner marks '+cm.join(' '):'')+(ce.length?', center marks '+ce.join(' '):''):', empty');
   out.push('<button class="'+cls.join(' ')+'" data-cell="'+i+'" aria-label="'+label+'"'+(click?'':' tabindex="-1" aria-disabled="true"')+'>'+inner+'</button>');
  }
  if(v.outline.length)used.add('outline');
@@ -99,10 +119,10 @@ function boardHtml(v,o={}){
  if(v.chains?.some(c=>c[3]==='string'))used.add('string');
  if(v.chains?.some(c=>c[3]==='chain'))used.add('chain');
  const svg=overlay(v);
- const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:v.ghostLabel||'Answer',whatif:'What if',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note',stale:'Out of date',near:'Near miss'};
- const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',whatif:'whatif',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',near:'near'};
+ const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:v.ghostLabel||'Answer',whatif:'What if',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note',stale:'Out of date',near:'Near miss',markCut:'Mark ruled out',markBad:'Wrong mark',markMissing:'Missing mark'};
+ const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',whatif:'whatif',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',near:'near',markCut:'rose',markBad:'mistaken',markMissing:'missed'};
  if(v.redLabel)labels.red=v.redLabel;
- const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','whatif','red','marked','stale','bad','badNote','miss','near','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
+ const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','whatif','red','markCut','marked','stale','bad','badNote','markBad','miss','near','missing','markMissing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
  return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
 }
 function overlay(v){

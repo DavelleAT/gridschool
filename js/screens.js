@@ -27,7 +27,7 @@ function inputHtml(task){
   const ready=task.cell>=0;
   return '<div class="pad-label">'+(ready?'Choose the digit for the selected square':'Tap a square first')+'</div>'+padHtml({on:new Set(task.digit?[task.digit]:[]),allowed:ready?null:new Set()});
  }
- if(kind==='notes')return '<div class="pad-label">Notes for the gold square</div>'+padHtml({on:task.notes,label:'Notes'});
+ if(kind==='notes')return x.t===19?'<div class="pad-label">Center marks for the gold square</div>'+padHtml({on:task.notes,label:'Center marks'}):'<div class="pad-label">Notes for the gold square</div>'+padHtml({on:task.notes,label:'Notes'});
  if(kind==='notesMulti')return '<div class="pad-label">Notes for the selected square</div>'+padHtml({on:task.notesBy[task.cell],label:'Notes'});
  if(kind==='cut'){
   const i=task.cell,ns=i>=0?values(x.m[i]):[];
@@ -140,7 +140,7 @@ function homeHtml(){
 function quietHtml(t){
  const pre=T[t].builds.filter(k=>!progress.lessons[k].mastered);
  if(!pre.length)return '';
- return '<p class="lesson-quiet"><span>Builds on '+pre.map(k=>'<button class="text-button" data-a="lesson:'+k+'">'+T[k].name+'</button>').join(' and ')+'</span></p>';
+ return '<p class="lesson-quiet"><span>Builds on '+list(pre.map(k=>'<button class="text-button" data-a="lesson:'+k+'">'+T[k].name+'</button>'))+'</span></p>';
 }
 // The lesson path: 1 Watch, 2 Practice, 3 Use it. The current step is filled and each one opens. A step gets its tick
 // once it has done what mastery needs (pathDone), so every step ticked means mastered; on the way, Use it counts its
@@ -173,11 +173,12 @@ function introHtml(t){
  const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===0)v.m=emptyNotes();
+ if(t===18||t===19)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
  for(let k=0;k<=T0.k;k++)T0.frames[k]?.fx(v);
  const fr=T0.frames[T0.k];
  if(fr?.rot)turnView(v);
  v.dim=fr?.dim??true;
- v.keyLabel=t===0?'Blocking digits':t===13?'The two ends':'The pattern';
+ v.keyLabel=t===0?'Blocking digits':t===13?'The two ends':t===18?'Blocking digits':t===19?'This square':'The pattern';
  const done=T0.k===T0.frames.length-1;
  // the steps, grouped in labeled sections: tap one to go to its first step
  const secs=T0.frames[0].sec?tutSections(T0.frames):[];

@@ -20,6 +20,10 @@ const settingsBtnHtml=()=>'<button class="theme settings-btn" data-a="settings" 
 const settingsLayer=document.body.appendChild(Object.assign(document.createElement('div'),{id:'settings-layer'}));
 // A switch for one setting. The Play setup view shows some of these too, so they stay in sync.
 const prefRow=(k,name,note='',off=false)=>'<button class="settings-row" role="switch" aria-checked="'+progress.prefs[k]+'" data-a="pref:'+k+'"'+(off?' disabled':'')+'><span class="settings-row-text"><b>'+name+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="settings-switch" aria-hidden="true"></span></button>';
+// Auto-notes fills in full notes, so it's off (and says why) while Play uses corner and center marks
+const autoRow=(note=true)=>progress.prefs.marks?prefRow('auto','Auto-notes','Works with full notes.',true):prefRow('auto','Auto-notes',note?'Pencil in every possible digit for you.':'');
+// Note style: full notes (the default) or corner and center marks, like Appearance
+const marksStyleHtml=()=>'<div class="marks-style"><span class="marks-style-name" id="marks-style-name">Note style</span><div class="settings-seg marks-seg" role="radiogroup" aria-labelledby="marks-style-name">'+[['full','Full notes'],['marks','Corner & center']].map(([k,name])=>'<button role="radio" aria-checked="'+(progress.prefs.marks===(k==='marks'))+'" data-a="set-marks:'+k+'">'+name+'</button>').join('')+'</div></div>';
 const settingsChev='<svg class="settings-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>';
 function settingsMainHtml(){
  const P=progress.prefs,row=prefRow;
@@ -29,8 +33,8 @@ function settingsMainHtml(){
   :isIOS&&!standalone()?'<div class="settings-row settings-row-tip"><span class="settings-row-text"><b>Install the app</b><small>Tap Share, then Add to Home Screen.</small></span></div>':'';
  return '<div class="settings-head"><h2 id="settings-title">Settings</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
   '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>'<button role="radio" aria-checked="'+(progress.theme===k)+'" data-a="set-theme:'+k+'">'+name+'</button>').join('')+'</div></div>'+
-  '<div class="settings-group"><h3>In Play</h3><div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+(navigator.vibrate?row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes):'')+
-   row('auto','Auto-notes','Pencil in every possible digit for you.')+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
+  '<div class="settings-group"><h3>In Play</h3>'+marksStyleHtml()+'<div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+(navigator.vibrate?row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes):'')+
+   autoRow()+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
   '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>';
 }
 // The paste box with Restore (it asks before replacing anything), and how it went.
@@ -82,6 +86,7 @@ function settingsAction(id,param){
  }
  if(id==='settings-main'){settingsUi.view='main';settingsUi.focus=true;return true}
  if(id==='set-theme'&&['auto','light','dark'].includes(param)){progress.theme=param;save();return true}
+ if(id==='set-marks'&&['full','marks'].includes(param)){progress.prefs.marks=param==='marks';save();return true}
  if(id==='pref'&&param in progress.prefs){progress.prefs[param]=!progress.prefs[param];save();return true}
  return false;
 }

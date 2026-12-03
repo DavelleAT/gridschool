@@ -4,7 +4,7 @@
    Tasks: one interactive question on one board.
    kinds: find, cut, place, notes, notesMulti, explain, spot, order
    ============================================================ */
-const lessonKinds=t=>t===0||t===13?['find']:t===1?['notes']:t===2||t===3?['find','place']:t===4?['cut']:t===12?['order','act']:['find','cut'];
+const lessonKinds=t=>t===18?['find','place']:t===19?['notes','place']:t===0||t===13?['find']:t===1?['notes']:t===2||t===3?['find','place']:t===4?['cut']:t===12?['order','act']:['find','cut'];
 // Step 0 is the walkthrough; the rest is the Practice warm-up: two guided examples, three for naked and hidden
 // groups (a pair, a triple and a quad).
 function lessonSteps(t){
@@ -15,7 +15,8 @@ function lessonSteps(t){
 function newTask(kind,x,mode,extra={}){
  const task={kind,x,mode,sel:new Set(),cell:-1,digit:0,notes:new Set(),cuts:new Set(),choice:null,yes:null,pick:null,state:'open',fb:null,hint:0,tries:0,example:0,...extra};
  if(kind==='act')task.kind=x.move.put?'place':'cut';
- if(task.kind==='place'&&mode==='learn'&&x.t!==12)task.cell=x.move.put[0];
+ // a guided place step has its square picked; Corner marks asks for the square, Center marks always has it
+ if(task.kind==='place'&&(mode==='learn'&&x.t!==12&&x.t!==18||x.t===19))task.cell=x.move.put[0];
  if(task.kind==='notes')task.cell=x.cell;
  if(kind==='explain')task.opts=explainSet(x);
  if(task.kind==='spot'&&x.t===1){
@@ -45,7 +46,7 @@ const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Coloring m
 // than singles) are a plain Yes or No.
 const spotTaps=t=>![1,4,12].includes(t);
 // Every instance of the pattern a Find question takes. Scanning and strong links ask about one area: just its move.
-const findInstances=x=>x._inst??=[0,13].includes(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
+const findInstances=x=>x._inst??=[0,13,18,19].includes(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
 const findTarget=(t,mv)=>mv.put&&[0,2,3].includes(t)?[mv.put[0]]:mv.key;
 // What a Find question calls the pattern: groups by their size (a hidden triple), the rest by name. With several
 // on the board, groups go by the family name, as any of them will do.
@@ -61,6 +62,8 @@ function findLine(x){
  const t=x.t;
  if(t===0)return 'Find where '+x.digit+' goes in '+unitName(x.unit);
  if(t===13)return 'Find the strong link for '+x.digit+' in '+unitName(x.unit);
+ if(t===18)return 'Find every spot for the '+x.digit+' in '+unitName(x.unit);
+ if(t===19)return 'Find the square that can only be '+list(x.notes,'or');
  return 'Find '+(findInstances(x).length>1?aN(findName(x)):'the '+findName(x));
 }
 // An answer that taps another instance than the board's own: that one becomes the move, so the feedback and the
@@ -73,6 +76,7 @@ function promptFor(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,learn=mode==='learn';
  const n=f?.digit,k=x.move?.key.length;
  if(kind==='explain')return {title:task.opts.q,text:''};
+ if((t===18||t===19)&&kind!=='spot')return marksPrompt(task);
  if(kind==='spot'){
   if(t===1)return {title:'Spot it',text:'Do the gold square’s notes need fixing?'};
   if(t===4)return {title:'Spot it',text:'Does the new '+x.digit+' (gold) leave any notes to erase?'};
@@ -118,8 +122,75 @@ function promptFor(task){
  return {title:'Find it',text:'Tap every square in the pattern.'};
 }
 
+// Corner and center marks: two or three right ways to ask each question, picked per board.
+function marksPrompt(task){
+ const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,n=f.digit,learn=mode==='learn',r=hash(x.id+kind)%3;
+ if(t===18){
+  const U=unitName(x.unit),N=cap(aN(n));
+  if(kind==='find')return {title:'Mark it',text:learn&&e===0?'Where can the '+n+' go in '+U+'? The '+n+'s doing the blocking are gold. Tap every square left, then Check.'
+   :['Mark where the '+n+' can go in '+U+'. Tap each spot, then Check.','Where can the '+n+' still go in '+U+'? Tap every spot, then Check.','Tap the squares in '+U+' that can still take '+aN(n)+', then Check.'][r]};
+  return {title:'Place it',text:['The '+n+'s in '+U+' have corner marks. '+N+' just landed in '+unitName(f.line)+' (gold). Place the other '+n+': tap its square, then '+n+'.',
+   'The gold '+n+' just landed and rules out a corner mark. Where does the '+n+' in '+U+' go now? Tap its square, then '+n+'.',
+   N+' just landed (gold), and one corner mark is left standing. Place the '+n+' there: tap its square, then '+n+'.'][learn?0:r]};
+ }
+ if(kind==='notes')return {title:'Center marks',text:learn&&e===0?'Which digits can go in the gold square? Tap them all, then Check. Its row, column and box are shaded to help.'
+  :['Which digits can go in the gold square? Tap them all, then Check.','Write the center marks for the gold square: tap every digit it can still be.','What can the gold square still be? Tap every digit that fits, then Check.'][r]};
+ const L=x.land,i=x.cell,came=L.length===1?cap(aN(L[0][1]))+' just landed in its '+sharedKind(L[0][0],i)+' (gold).':cap(aN(L[0][1]))+' and '+aN(L[1][1])+' just landed (gold).';
+ return {title:'Place it',text:came+' '+['Which digit goes in the square with center marks now?','What’s left for the square with center marks? Tap it on the pad.','Place the last digit in the square with center marks.'][learn?0:r]};
+}
 /* ---------------- what the board shows for a task ---------------- */
+// Corner and center marks lessons: the board shows marks (v.corner, v.center), never notes.
+function marksView(task){
+ const {kind,x,mode,state}=task,t=x.t,f=x.facts,mv=x.move,learn=mode==='learn',done=state!=='open',ex=learn?task.example:3,place=kind==='place';
+ const v=blankView([...x.b],emptyNotes());v.given=x.b;
+ Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markBad:new Set()});
+ if(t===18){
+  const n=x.digit;
+  v.outline.push(x.unit);v.outlineLabel='The box';v.keyLabel='Blocking digits';
+  if(kind==='find'&&(ex===0||done)||kind==='explain'){const ev=x.evidence;ev.blockers.forEach(i=>v.key.add(i));ev.blocked.forEach(i=>v.ruled.add(i));v.links=[...ev.links]}
+  if(kind==='explain'||place)mv.key.forEach(i=>{v.corner[i]|=bit(n);if(kind==='explain')v.markNew.add(i+':'+n)});
+  if(kind==='find'||kind==='spot'){task.sel.forEach(i=>v.picked.add(i));if(done&&mv){mv.key.forEach(i=>{v.answer.add(i);v.corner[i]|=bit(n);v.markNew.add(i+':'+n)});v.picked.clear()}}
+  if(place){
+   const [[i]]=x.land;v.b[i]=n;v.given=[...x.b];v.given[i]=n;v.key.add(i);v.keyLabel='Just landed';v.active=done?-1:task.cell;
+   if(task.cell>=0&&task.digit&&!done){v.b[task.cell]=task.digit;v.corner[task.cell]=0}
+   if(done&&mv){const r=mv.put[0];x.cutAt.forEach(c=>v.markCut.add(c+':'+n));v.b[r]=n;v.corner[r]=0;v.answer.add(r);v.placed=state==='right'?r:-1}
+  }
+ }
+ if(t===19){
+  const i=x.cell;
+  v.key.add(i);v.keyLabel='This square';v.center[i]=maskOf(x.notes);
+  if(kind==='explain')x.notes.forEach(d=>v.markNew.add(i+':'+d));
+  if(kind==='notes'){
+   if(learn&&ex===0)unitsOfCell(i).forEach(u=>units[u].forEach(j=>j!==i&&v.shade.add(j)));
+   v.center[i]=maskOf(done?x.notes:[...task.notes]);
+   if(done)x.notes.forEach(d=>v.markNew.add(i+':'+d));
+   v.active=done?-1:i;
+  }
+  if(place){
+   v.key.delete(i);v.given=[...x.b];x.land.forEach(([j,d])=>{v.b[j]=v.given[j]=d;v.key.add(j)});v.keyLabel='Just landed';
+   if(learn&&!done)v.miss.add(i);
+   v.active=done?-1:i;
+   if(task.digit&&!done){v.b[i]=task.digit;v.center[i]=0}
+   if(done&&mv){v.b[i]=mv.put[1];v.center[i]=0;v.answer.add(i);v.placed=state==='right'?i:-1}
+  }
+ }
+ // hints, then the feedback's marks
+ if(task.hint>=2&&f)v.outline.push(...f.focus,...(place&&f.line!=null?[f.line]:[]));
+ if(task.hint>=3&&mv&&kind!=='notes')(place&&t===18?x.cutAt:mv.key).forEach(i=>v.miss.add(i));
+ const M=task.fb?.marks;
+ if(M){
+  (M.bad||[]).forEach(i=>v.bad.add(i));(M.miss||[]).forEach(i=>v.miss.add(i));(M.key||[]).forEach(i=>v.key.add(i));
+  (M.outline||[]).forEach(u=>v.outline.push(u));(M.ruled||[]).forEach(i=>v.ruled.add(i));(M.markBad||[]).forEach(id=>v.markBad.add(id));
+  if(M.links)v.links=[...v.links,...M.links];
+  // a wrong square shows red, not as the selection
+  if(M.bad?.includes(v.active))v.active=-1;
+ }
+ // what can be tapped: any empty square for Find and the corner Place, the marked square for the center Place
+ v.clickable=done?new Set():kind==='find'||kind==='spot'?new Set(cells.filter(i=>!x.b[i])):place?new Set(t===19?[x.cell]:cells.filter(i=>!v.b[i]||i===task.cell)):new Set();
+ return v;
+}
 function boardView(task){
+ if(task.x.t===18||task.x.t===19)return marksView(task);
  const {kind,x,mode,state}=task,t=x.t,f=x.facts,mv=x.move,learn=mode==='learn';
  const done=state!=='open';
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.given=x.b;
@@ -293,6 +364,11 @@ function whyNotCell(x,i,sel=null){
   const bl=peers[i].filter(j=>b[j]===n);
   if(bl.length){const k=bl[0];const kind=sharedKind(k,i);return {text:'That square can’t be '+n+': there’s already '+aN(n)+' in its '+kind+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
  }
+ if(t===18){
+  if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined box.',marks:{bad:[i]}};
+  const k=peers[i].find(j=>b[j]===n);
+  if(k>=0)return {text:'That square can’t be '+n+': '+unitName(sharedKind(k,i)==='row'?rowOf(i):sharedKind(k,i)==='column'?colOf(i):boxOf(i))+' already has '+aN(n)+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}};
+ }
  if(t===13){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined area.',marks:{bad:[i]}};
   if(!(m[i]&bit(n)))return {text:'That square has no '+n+' note, so the '+n+' can’t go there.',marks:{bad:[i]}};
@@ -345,10 +421,10 @@ function revealTask(task){
  const x=task.x,mv=x.move;
  task.state='shown';
  const marks={};
- if(mv){marks.miss=mv.put&&[0,2,3].includes(x.t)?[mv.put[0]]:mv.key;if(mv.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'))}
+ if(mv){marks.miss=mv.put&&([0,2,3].includes(x.t)||[18,19].includes(x.t)&&task.kind==='place')?[mv.put[0]]:mv.key;if(mv.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'))}
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
- const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='notes'?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
+ const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==19?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
 function checkTask(task){
@@ -364,6 +440,7 @@ function checkTask(task){
   if(idle){fb.text=idleText(t,idle,true);fb.marks={bad:[...task.sel]}}
   else if(!ok){
    if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
+   else if(t===18){fb.text=(missed.length===1?'One more square in '+unitName(x.unit)+' can still take ':cap(numWord(missed.length))+' more squares in '+unitName(x.unit)+' can still take ')+aN(f.digit)+'. Look again at the squares you left out.';fb.marks={}}
    else{fb.text=missed.length===1&&mv.key.length===1?'Not quite. Keep looking.':'You’re on the right track, but the pattern has '+numWord(mv.key.length)+' squares. You’ve found '+numWord(mv.key.length-missed.length)+'.';fb.marks={}}
   }
  }
@@ -373,7 +450,8 @@ function checkTask(task){
   ok=(task.yes===1)===has;
   fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===1?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===12?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
  }
- if(kind==='place'){
+ if(kind==='place'&&(t===18||t===19)){const r=marksCheck(task);ok=r.ok;fb=r.fb}
+ else if(kind==='place'){
   const [i,n]=mv.put;
   if(task.cell!==i){ok=false;const w=whyNotCell(x,task.cell);fb.text=w.text;fb.marks=w.marks}
   else if(task.digit!==n){
@@ -382,7 +460,18 @@ function checkTask(task){
    if(bl.length)fb.marks={key:[units[bl[0]].find(j=>x.b[j]===task.digit)]};
   }else ok=true;
  }
- if(kind==='notes'){
+ if(kind==='notes'&&t===19){
+  // a wrong mark says what rules it out; a missing one is only counted, never named
+  const extra=[...task.notes].filter(d=>!x.notes.includes(d)),missed=x.notes.filter(d=>!task.notes.has(d));
+  ok=!extra.length&&!missed.length;
+  if(!ok){
+   const parts=[],key=[];
+   for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: '+unitName(u)+' already has '+aN(d)+' (gold).')}
+   if(missed.length)parts.push((missed.length===1?'One more digit fits':cap(numWord(missed.length))+' more digits fit')+'. Check its row, column and box again.');
+   fb.text=parts.join(' ');fb.marks={key,markBad:extra.map(d=>x.cell+':'+d)};
+  }
+ }
+ else if(kind==='notes'){
   const extra=[...task.notes].filter(d=>!x.notes.includes(d)),missed=x.notes.filter(d=>!task.notes.has(d));
   ok=!extra.length&&!missed.length;
   if(!ok){
@@ -419,10 +508,30 @@ function checkTask(task){
  }
  if(ok)fb={text:finding||kind==='explain'||kind==='order'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
+ if(ok&&kind==='place'&&f?.whyPlace)fb.text=f.whyPlace;
  if(ok&&kind==='notesMulti')fb.text='All the notes are right. That’s the groundwork for every other technique.';
  if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?aN(techLabel(x.move))+' is the only thing that works here.':'that gives a move.')+' '+f.why;
  task.fb={ok,title:ok?pickPraise(task):pickNudge(task),...fb};
  return ok;
+}
+// Placing the digit a landing leaves (Corner and Center marks). The digit is named in the corner question, so a wrong
+// one is only a nudge; a wrong square says what rules it out. In the center question the square is given.
+function marksCheck(task){
+ const {x}=task,t=x.t,[r,n]=x.move.put;
+ if(t===18){
+  if(task.digit!==n)return {ok:false,fb:{text:'This question is about the '+n+'. Tap its square, then '+n+'.',marks:{}}};
+  if(task.cell===r)return {ok:true,fb:{marks:{}}};
+  const i=task.cell,[[j]]=x.land;
+  if(x.cutAt.includes(i))return {ok:false,fb:{text:'The red square can’t be '+n+' now: the new '+n+' (gold) shares its '+sharedKind(j,i)+'.',marks:{bad:[i],key:[j],links:[[j,i]]}}};
+  const w=whyNotCell(x,i);
+  return {ok:false,fb:{text:w.text.replace(/^That square/,'The red square'),marks:w.marks}};
+ }
+ const d=task.digit,i=x.cell;
+ if(d===n)return {ok:true,fb:{marks:{}}};
+ const L=x.land.find(l=>l[1]===d);
+ if(L){const u=sharedKind(L[0],i)==='row'?rowOf(i):sharedKind(L[0],i)==='column'?colOf(i):boxOf(i);return {ok:false,fb:{text:d+' is out now: '+unitName(u)+' has '+aN(d)+' (gold).',marks:{key:[L[0]],outline:[u]}}}}
+ const u=blockersOf(x.b,i,d)[0];
+ return {ok:false,fb:{text:d+' can’t go there: '+unitName(u)+' already has '+aN(d)+' (gold).',marks:{key:[units[u].find(j=>x.b[j]===d)]}}};
 }
 const praise=['Yes, exactly.','That’s it.','Nice work.','Spot on.','Right.'];
 const nudges=['Not quite.','Close, but not yet.','Let’s look again.'];
@@ -456,6 +565,11 @@ function hintText(task){
  const x=task.x,f=x.facts,h=task.hint;
  // naming the technique is fine once the question is how to use it, never when it asks which one
  if(h===1&&task.only&&LOOK_ONE[x.t])return LOOK_ONE[x.t](task.only);
+ if(task.kind==='place'&&(x.t===18||x.t===19)){
+  if(h===1)return x.t===18?'Look at the new '+x.digit+' (gold). Which corner mark can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
+  if(h===2)return 'Look in '+list([...f.focus,...(f.line!=null?[f.line]:[])].map(unitName))+' (outlined).';
+  return f.whyPlace;
+ }
  if(h===1)return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  if(!f)return '';
  if(h===2)return x.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).';
@@ -475,7 +589,7 @@ let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
 const MAX_FINDS=2;
 const findLike=(t,k)=>k==='find'||spotTaps(t)&&k.startsWith('spot');
 const findSwap=t=>lessonKinds(t).includes('cut')?'cut':'explain';
-const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','explain','explain','explain']:t===1?['notes','explain','spot','notes','spot','explain']:t===2||t===3?['place','explain','spot+','place','explain','explain']:t===4?['cut','explain','spot','cut','spot','explain']:t===12?['order','explain','spot','order','spot','explain']:['find','cut','explain','spot+','cut','explain'];
+const drillPlanBase=t=>t===18?['find','place','explain','find','place','explain']:t===19?['notes','place','explain','notes','place','explain']:t===0||t===13?['find','explain','spot+','explain','explain','explain']:t===1?['notes','explain','spot','notes','spot','explain']:t===2||t===3?['place','explain','spot+','place','explain','explain']:t===4?['cut','explain','spot','cut','spot','explain']:t===12?['order','explain','spot','order','spot','explain']:['find','cut','explain','spot+','cut','explain'];
 // A saved round from before MAX_FINDS: Find questions past the cap that are still to come take findSwap instead.
 function capFinds(plan,from){
  let n=0;
