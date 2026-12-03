@@ -1046,14 +1046,14 @@ for(const [tag,w,h] of sizes){
   await click('header [data-a="play"]');
   await q(()=>{if(!game){playUi.pick=0;startGame(true)}game.paused=false;game.selected=-1;render()});
   const toolsBox=()=>q(()=>{const r=document.querySelector('#app .play-tools').getBoundingClientRect(),p=document.querySelector('#app .play-board .pad').getBoundingClientRect();return {h:Math.round(r.height),pad:Math.round(p.top)}});
-  const before=await toolsBox();
+  const toolsBefore=await toolsBox();
   await click('header [data-a="settings"]');
   ok('settings: Note style, Full notes by default',await q(()=>document.querySelector('.settings-sheet .marks-seg [data-a="set-marks:full"]')?.getAttribute('aria-checked')==='true'&&!__sg.progress().prefs.marks));
   await click('.settings-sheet [data-a="set-marks:marks"]');
   ok('settings: Corner & center turns Auto-notes off, with a line saying why',await q(()=>{const r=document.querySelector('.settings-sheet [data-a="pref:auto"]');return __sg.progress().prefs.marks&&r.disabled&&/Works with full notes/.test(r.innerText)}));
   await click('.settings-sheet [data-a="settings-close"]');
-  const after=await toolsBox();
-  ok('play, marks style: Corner and Center split the Notes slot, same size, so the pad doesn’t move',await q(()=>!document.querySelector('#app [data-a="note-mode"]')&&document.querySelectorAll('#app .marks-split .marks-half').length===2)&&after.h===before.h&&after.pad===before.pad,JSON.stringify([before,after]));
+  const toolsAfter=await toolsBox();
+  ok('play, marks style: Corner and Center split the Notes slot, same size, so the pad doesn’t move',await q(()=>!document.querySelector('#app [data-a="note-mode"]')&&document.querySelectorAll('#app .marks-split .marks-half').length===2)&&toolsAfter.h===toolsBefore.h&&toolsAfter.pad===toolsBefore.pad,JSON.stringify([toolsBefore,toolsAfter]));
   ok('play, marks style: each half has a small icon and its label fits',await q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&(b.querySelector('svg')||b.querySelector('kbd'))})));
   const P2=await q(()=>{const b=game.data.b,c=candidates(b),i=cells.find(i=>!b[i]&&values(c[i]).length>=2);const n=game.solution[i];const j=peers[i].find(j=>!b[j]&&c[j]&bit(n));return {i,j,n,o:values(c[i]).find(d=>d!==n)}});
   await cell(P2.j);await click('#app [data-a="mark-mode:corner"]');await pad(P2.n);
@@ -1084,7 +1084,8 @@ for(const [tag,w,h] of sizes){
   await q(()=>action('set-marks:marks'));
   ok('play, Corner & center again: the same marks are back on the board',await q(P=>document.querySelectorAll('#app .board [data-cell="'+P.i+'"] .marks-center b').length===2,P2));
   // a game saved before marks existed opens with none
-  await q(()=>{const raw=JSON.parse(localStorage.getItem('stillgrid-training')),s=raw.sessions[game.key];delete s.data.corner;delete s.data.center;s.undo.forEach(u=>{delete u.corner;delete u.center});localStorage.setItem('stillgrid-training',JSON.stringify(raw))});
+  // (saved from the game in memory, as the page saves it again on the way out)
+  await q(()=>{for(const d of [game.data,...game.undo,...game.redo]){delete d.corner;delete d.center}persistGame()});
   await reloadPlay();
   ok('play: an old save without marks loads, with empty marks, and Undo still works',await q(()=>game.data.corner.length===81&&game.data.corner.every(x=>x===0)&&game.data.center.every(x=>x===0)&&game.undo.every(u=>Array.isArray(u.corner))));
   await click('header [data-a="settings"]');await click('.settings-sheet [data-a="set-marks:full"]');await click('.settings-sheet [data-a="settings-close"]');

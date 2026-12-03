@@ -131,7 +131,7 @@ function enter(n){
   return;
  }
  // Erase on an empty square clears what the board shows there: notes, or (in marks style) its corner and center marks
- if(b[i]===n||!n&&!b[i]&&!(marks?g.data.corner[i]||g.data.center[i]:g.data.notes[i]))return;
+ if(n&&b[i]===n||!n&&!b[i]&&!(marks?g.data.corner[i]||g.data.center[i]:g.data.notes[i]))return;
  const prior=b[i];let why=null;
  if(n){b[i]=0;why=rationale(g,i,n);b[i]=prior}
  editGame(s=>{
