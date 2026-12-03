@@ -70,4 +70,4 @@ A campaign tree with locked chapters, boss puzzles, endless mode, stars, variant
 ## How the work runs
 - **Bug fixes (Round 1)** go live after the full `npm test` passes; check the live site each time.
 - **Visible changes (Rounds 2–4)** go on a separate branch, with phone and desktop screenshots for review before going live.
-- **One builder agent edits `index.html` at a time,** and an independent reviewer agent checks each round. Each round is its own commit.
+- **One builder agent edits the app (`index.html`, `css/`, `js/`) at a time,** and an independent reviewer agent checks each round. Each round is its own commit.

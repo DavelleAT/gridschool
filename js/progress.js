@@ -1,0 +1,88 @@
+// Progress: versioned storage, migration of old saves, practice days and review timing.
+'use strict';
+/* ============================================================
+   Progress, versioned storage, safe migration
+   ============================================================ */
+// Storage keys keep the app's first name so nobody loses progress after the rename.
+const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=4;
+// Lessons are saved by technique id (v4+), so adding a technique anywhere in T leaves everyone's progress in place.
+// Saves before v4 listed lessons by position, in this order. Never edit this list: it is how old saves are read.
+const V3_ORDER=['scan','notes','nakedsingle','hiddensingle','elim','nakedsubset','hiddensubset','pointing','boxline','xwing','swordfish','xywing','together'];
+const IDS=T.map(x=>x.id),tIndex=id=>IDS.indexOf(id);
+// A board key names one board of one lesson's pool: 'xwing:drill:4'. Before v4 it was '9drill4'.
+const boardKey=(t,k,i)=>IDS[t]+':'+k+':'+i;
+const oldBoardKey=x=>{const m=/^(\d+)([a-z]+)(\d+)$/.exec(x);return m&&V3_ORDER[m[1]]?V3_ORDER[m[1]]+':'+m[2]+':'+m[3]:x};
+const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]});
+const freshProgress=()=>({v:VERSION,theme:'light',lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[]});
+// v3 drill sessions: key 'drill:9:drill' and lesson positions inside become ids.
+function migrateSessions(o){
+ const out={},task=x=>{if(!x)return x;const {t,...src}=x.src;return {...x,src:{...src,id:V3_ORDER[t]}}};
+ for(const [k,v] of Object.entries(o)){
+  const m=/^drill:(\d+):(\w+)$/.exec(k);
+  if(!m){out[k]=v;continue}
+  try{if(V3_ORDER[m[1]])out['drill:'+V3_ORDER[m[1]]+':'+m[2]]={...v,plan:v.plan.map(([t,kind])=>[V3_ORDER[t],kind]),used:v.used.map(oldBoardKey),hist:v.hist.map(task),cur:task(v.cur)}}catch{}
+ }
+ return out;
+}
+// In memory, progress.lessons is an array lined up with T. On disk and in backup codes it is an object keyed by id.
+function sanitize(raw){
+ const p=freshProgress();
+ if(!raw||typeof raw!=='object')return p;
+ const byId=raw.v>=4&&raw.lessons&&typeof raw.lessons==='object'&&!Array.isArray(raw.lessons);
+ if(raw.theme==='dark')p.theme='dark';
+ if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
+ if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-400);
+ const src={};
+ if(byId){for(const id of IDS)if(Object.hasOwn(raw.lessons,id))src[id]=raw.lessons[id]}
+ else (Array.isArray(raw.lessons)?raw.lessons:Array.isArray(raw.stats)?raw.stats:[]).forEach((s,k)=>{if(V3_ORDER[k])src[V3_ORDER[k]]=s});
+ T.forEach((x,k)=>{
+  const s=src[x.id];
+  if(!s||typeof s!=='object')return;
+  const L=p.lessons[k];
+  if(['learn','drill','apply','mastery','spot'].includes(s.stage))L.stage=s.stage;
+  // Spot practice: level (1-3), best level reached, streak, and where the board stream is
+  if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
+   // the board on screen, if it was answered before a reload (shown answered again, not answered twice)
+   const a=q.ans;if(a&&typeof a==='object'&&a.n===L.spot.n&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel))L.spot.ans={n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0}}
+  if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
+  if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
+  if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-10);
+  if(Number.isInteger(s.applyIdx)&&s.applyIdx>=0)L.applyIdx=s.applyIdx;
+  // Apply puzzles solved, one entry per board (see applyKey)
+  if(Array.isArray(s.applyDone)){const d=[...new Set(s.applyDone.filter(x=>typeof x==='string'&&x.length<16))].slice(-30);if(d.length)L.applyDone=d}
+  L.mastered=!!s.mastered;L.applied=!!s.applied;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
+ });
+ const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
+ if(last>=0)p.last={t:last};
+ if(raw.sessions&&typeof raw.sessions==='object'&&!Array.isArray(raw.sessions)){if(raw.v>=4)p.sessions=raw.sessions;else if(raw.v===3)p.sessions=migrateSessions(raw.sessions)}
+ p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
+ return p;
+}
+function toStored(p){
+ return {...p,v:VERSION,lessons:Object.fromEntries(IDS.map((id,k)=>[id,p.lessons[k]])),last:p.last?{id:IDS[p.last.t]}:null};
+}
+function loadProgress(){
+ let raw=null;
+ try{raw=JSON.parse(localStorage.getItem(STORE)||'null')}catch{raw=null}
+ if(!raw){try{raw=JSON.parse(localStorage.getItem(OLD_STORE)||'null')}catch{raw=null}}
+ let p;
+ try{p=sanitize(raw)}catch{p=freshProgress()}
+ try{localStorage.setItem(STORE,JSON.stringify(toStored(p)));localStorage.removeItem(OLD_STORE)}catch{}
+ return p;
+}
+let progress=loadProgress();
+function save(){try{localStorage.setItem(STORE,JSON.stringify(toStored(progress)))}catch{}}
+const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
+function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
+function streak(){const d=new Date();if(!progress.days.includes(dayKey(d)))d.setDate(d.getDate()-1);let c=0;while(progress.days.includes(dayKey(d))){c++;d.setDate(d.getDate()-1)}return c}
+function accuracy(t,n=Infinity){const a=progress.lessons[t].attempts.slice(-n);return a.length?Math.round(100*a.filter(x=>x.ok).length/a.length):null}
+function status(t){const L=progress.lessons[t];return L.mastered?'Mastered':L.seen||L.step||L.attempts.length?'Learning':'Not started'}
+function reviewInterval(t){const L=progress.lessons[t],r=accuracy(t,10)??0;return L.mastered&&r>=80?7:r>=70?3:1}
+function isDue(t){
+ const a=progress.lessons[t].attempts,last=a.at(-1);
+ if(!last)return false;
+ return Date.now()-last.time>=reviewInterval(t)*86400000||!last.ok||a.slice(-4).filter(x=>!x.ok).length>=2;
+}
+const dueTechs=()=>T.map((_,k)=>k).filter(isDue);
+const REVIEW_LEN=8;
+const dueCount=()=>dueTechs().length;

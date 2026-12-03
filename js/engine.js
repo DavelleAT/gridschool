@@ -1,0 +1,328 @@
+// Solving engine: board helpers, techniques (find), solver, skill order (GROUPS/ORDER), spot practice board stream.
+// No DOM: tools/engine.mjs loads this file in Node for the build tools and tests.
+const digits=[1,2,3,4,5,6,7,8,9], cells=Array.from({length:81},(_,i)=>i);
+const row=i=>Math.floor(i/9), col=i=>i%9, box=i=>Math.floor(row(i)/3)*3+Math.floor(col(i)/3);
+const rows=digits.map(n=>cells.filter(i=>row(i)===n-1)), cols=digits.map(n=>cells.filter(i=>col(i)===n-1)), boxes=digits.map(n=>cells.filter(i=>box(i)===n-1));
+const units=[...rows,...cols,...boxes], peers=cells.map(i=>cells.filter(j=>j!==i&&(row(i)===row(j)||col(i)===col(j)||box(i)===box(j))));
+const bit=n=>1<<(n-1), values=mask=>digits.filter(n=>mask&bit(n)), size=mask=>values(mask).length;
+const label=i=>'R'+(row(i)+1)+'C'+(col(i)+1);
+const candidates=b=>b.map((n,i)=>n?0:peers[i].reduce((m,j)=>b[j]?m&~bit(b[j]):m,511));
+function* choose(a,k,start=0,sofar=[]){
+ if(!k){yield sofar;return}
+ for(let i=start;i<=a.length-k;i++)yield* choose(a,k-1,i+1,[...sofar,a[i]]);
+}
+// keepIdle: also return patterns that erase nothing. Off by default, so solving and tests are unchanged.
+function find(b,m,t,keepIdle=false){
+ const moves=[], seen=new Set();
+ const has=(i,n)=>Boolean(m[i]&bit(n));
+ const add=(key,reason,put=null,cut=[])=>{
+  key=[...new Set(key)].sort((a,b)=>a-b);
+  cut=cut.filter(([i,n])=>has(i,n)).sort(([a,x],[b,y])=>a-b||x-y);
+  const id=JSON.stringify([key,put,cut]);
+  if((put||cut.length||keepIdle)&&!seen.has(id)){seen.add(id);moves.push({t,key,reason,put,cut})}
+ };
+ if(t===0||t===3){
+  for(const u of units)for(const n of digits){
+   const at=u.filter(i=>has(i,n));
+   if(at.length!==1)continue;
+   const i=at[0];
+   if(t===3&&size(m[i])<2)continue;
+   const blockers=peers[i].filter(j=>b[j]===n);
+   const evidence=t===0?u.filter(j=>j!==i).flatMap(j=>b[j]? [j]:peers[j].filter(k=>b[k]===n)):[...u.filter(j=>j!==i&&!b[j]),...blockers];
+   if(t===0&&u.some(j=>!b[j]&&j!==i&&!peers[j].some(k=>b[k]===n)))continue;
+   add([i],n+' has only one available position in the '+(u===rows[row(i)]?'row':u===cols[col(i)]?'column':'box')+' containing '+label(i)+'.',[i,n]);
+   const latest=moves.at(-1);
+   if(latest?.put[0]===i&&latest.put[1]===n&&!latest.scope){
+    latest.evidence=[...new Set(evidence)];
+    latest.scope=[...u];
+    if(t===0){
+     const blocked=u.filter(j=>j!==i&&!b[j]);
+     latest.reason+=blocked.length?' '+blocked.map(j=>label(j)+' already sees a '+n+' at '+label(peers[j].find(k=>b[k]===n))).join('. ')+'.':' Every other square in that unit is filled.';
+    }
+   }
+  }
+ }
+ if(t===2)for(const i of cells)if(size(m[i])===1){const [n]=values(m[i]);add([i],label(i)+' has just one remaining candidate, '+n+'.',[i,n])}
+ if(t===5||t===6)for(const u of units)for(const k of [2,3,4]){
+  const empty=u.filter(i=>m[i]);
+  if(empty.length<=k)continue;
+  if(t===5)for(const group of choose(empty.filter(i=>size(m[i])>=2&&size(m[i])<=k),k)){
+   const ns=values(group.reduce((a,i)=>a|m[i],0));
+   if(ns.length===k)add(group,'These '+k+' cells must use '+ns.join(', ')+'. Those digits can be erased from other cells in their shared unit.',null,empty.filter(i=>!group.includes(i)).flatMap(i=>ns.map(n=>[i,n])));
+  }
+  if(t===6)for(const ns of choose(digits,k)){
+   const group=empty.filter(i=>ns.some(n=>has(i,n)));
+   if(group.length===k&&ns.every(n=>group.filter(i=>has(i,n)).length>=2))add(group,'Within this unit, '+ns.join(', ')+' appear only in these '+k+' cells. Erase every other candidate from those cells.',null,group.flatMap(i=>values(m[i]).filter(n=>!ns.includes(n)).map(n=>[i,n])));
+  }
+ }
+ if(t===7||t===8)for(const [axis,lines] of [[row,rows],[col,cols]])for(const n of digits){
+  if(t===7)for(const u of boxes){
+   const at=u.filter(i=>has(i,n));
+   if(at.length>=2&&at.every(i=>axis(i)===axis(at[0])))add(at,'Every '+n+' in this box lies on one line. That line cannot contain another '+n+' outside the box.',null,lines[axis(at[0])].filter(i=>box(i)!==box(at[0])).map(i=>[i,n]));
+  }
+  if(t===8)for(const u of lines){
+   const at=u.filter(i=>has(i,n));
+   if(at.length>=2&&at.every(i=>box(i)===box(at[0])))add(at,'Every '+n+' on this line lies in one box. Erase '+n+' from the other cells of that box.',null,boxes[box(at[0])].filter(i=>axis(i)!==axis(at[0])).map(i=>[i,n]));
+  }
+ }
+ if(t===9||t===10)for(const [lines,cross,coord] of [[rows,cols,col],[cols,rows,row]])for(const n of digits){
+  const k=t===9?2:3;
+  const options=lines.map(u=>u.filter(i=>has(i,n))).filter(a=>a.length>=2&&a.length<=k);
+  for(const group of choose(options,k)){
+   const at=group.flat(), covering=[...new Set(at.map(coord))];
+   if(covering.length!==k)continue;
+   const bases=at.map(i=>lines===rows?row(i):col(i));
+   add(at,'These '+k+' parallel lines must each place a '+n+' across the same '+k+' crossing lines. Erase '+n+' from the other cells on those crossing lines.',null,covering.flatMap(j=>cross[j]).filter(i=>!bases.includes(lines===rows?row(i):col(i))).map(i=>[i,n]));
+  }
+ }
+ // Skyscraper: two parallel lines where n has exactly two notes each. One end of each shares a crossing line
+ // (the floor); the other two ends (the roof) don't. Only one floor square can be n, so a roof square is n,
+ // and any square that sees both roof squares can't be n. Both ends lining up would be an X-Wing instead.
+ if(t===14)for(const [lines,coord] of [[rows,col],[cols,row]])for(const n of digits){
+  const pairs=lines.map(u=>u.filter(i=>has(i,n))).filter(a=>a.length===2);
+  for(const [p,q] of choose(pairs,2))for(const [fa,ra] of [[p[0],p[1]],[p[1],p[0]]])for(const [fb,rb] of [[q[0],q[1]],[q[1],q[0]]]){
+   if(coord(fa)!==coord(fb)||coord(ra)===coord(rb))continue;
+   add([...p,...q],'Skyscraper on '+n+': one of the roof cells must be '+n+'.',null,peers[ra].filter(i=>peers[rb].includes(i)&&![fa,fb].includes(i)).map(i=>[i,n]));
+  }
+ }
+ // Two-String Kite: a row and a column where n has exactly two notes each. One end of each sits in the same box
+ // (the knot), in different squares. Only one knot square can be n, so a free end is n, and any square that
+ // sees both free ends can't be n.
+ if(t===15)for(const n of digits){
+  const two=us=>us.map(u=>u.filter(i=>has(i,n))).filter(a=>a.length===2);
+  for(const R of two(rows))for(const C of two(cols))for(const [ka,ra] of [[R[0],R[1]],[R[1],R[0]]])for(const [kb,cb] of [[C[0],C[1]],[C[1],C[0]]]){
+   if(R.some(i=>C.includes(i))||box(ka)!==box(kb)||box(ra)===box(ka)||box(cb)===box(kb))continue;
+   add([...R,...C],'Two-String Kite on '+n+': one of the free ends must be '+n+'.',null,peers[ra].filter(i=>peers[cb].includes(i)&&![ka,kb].includes(i)).map(i=>[i,n]));
+  }
+ }
+ // Simple Colouring: for one digit, join its strong links into a chain and colour the squares in two alternating
+ // colours. One colour is the digit, the other isn't. Two squares of one colour in the same area: that colour is
+ // false. A square outside the chain that sees both colours can't be the digit. Chains of 4+ squares only.
+ if(t===16)for(const n of digits)for(const ch of colourChains(b,m,n)){
+  const [A,B]=ch.sides;
+  for(const side of [A,B])if(side.some((i,k)=>side.slice(k+1).some(j=>peers[i].includes(j))))
+   add(ch.cells,'Simple Colouring on '+n+': two squares of one colour share an area, so that colour can’t be '+n+'.',null,side.map(i=>[i,n]));
+  add(ch.cells,'Simple Colouring on '+n+': these squares see both colours, so they can’t be '+n+'.',null,cells.filter(i=>!ch.cells.includes(i)&&has(i,n)&&A.some(a=>peers[i].includes(a))&&B.some(c=>peers[i].includes(c))).map(i=>[i,n]));
+ }
+ if(t===11)for(const pivot of cells.filter(i=>size(m[i])===2)){
+  const wings=peers[pivot].filter(i=>size(m[i])===2&&size(m[i]&m[pivot])===1);
+  for(const [a,b] of choose(wings,2)){
+   const shared=m[a]&m[b];
+   if((m[a]&m[pivot])===(m[b]&m[pivot])||size(shared)!==1||shared&m[pivot])continue;
+   const [n]=values(shared);
+   add([pivot,a,b],'The pivot at '+label(pivot)+' sees both wings. Either pivot value forces '+n+' into one wing, so any cell seeing both wings can erase '+n+'.',null,peers[a].filter(i=>peers[b].includes(i)).map(i=>[i,n]));
+  }
+ }
+ // XYZ-Wing: a pivot with three notes (x, y, z) and two wings it sees, one with x and z, one with y and z.
+ // Whatever the pivot is, z lands in the pivot or a wing, so a square that sees all three can't be z.
+ // All three in one area would be a naked triple, so that shape is left to the triple.
+ if(t===17)for(const pivot of cells.filter(i=>size(m[i])===3)){
+  const wings=peers[pivot].filter(i=>size(m[i])===2&&!(m[i]&~m[pivot]));
+  for(const [a,c] of choose(wings,2)){
+   if(m[a]===m[c]||(m[a]|m[c])!==m[pivot])continue;
+   if(units.some(u=>u.includes(pivot)&&u.includes(a)&&u.includes(c)))continue;
+   const [z]=values(m[a]&m[c]);
+   add([pivot,a,c],'XYZ-Wing on '+z+': the pivot at '+label(pivot)+' or one of its wings must be '+z+'.',null,peers[pivot].filter(i=>peers[a].includes(i)&&peers[c].includes(i)).map(i=>[i,z]));
+  }
+ }
+ return moves;
+}
+const logicOrder=[2,3,7,8,5,6,9,14,15,16,10,11,17];
+function apply(b,m,move){
+ if(move.put){
+  const [i,n]=move.put;b[i]=n;m[i]=0;
+  for(const j of peers[i])m[j]&=~bit(n);
+ }
+ for(const [i,n] of move.cut)m[i]&=~bit(n);
+}
+function trace(start,ban=-1,order=logicOrder,initial=null){
+ const b=[...start],m=initial?[...initial]:candidates(b),steps=[];
+ while(b.includes(0)){
+  let move;
+  for(const t of order){if(t===ban)continue;move=find(b,m,t)[0];if(move)break}
+  if(!move)break;
+  steps.push(move);apply(b,m,move);
+ }
+ return {b,m,steps,done:!b.includes(0)};
+}
+// Merge engine moves that describe the same pattern (same cells, same placement) into one teaching move.
+function movesFor(b,m,t){
+ const map=new Map();
+ for(const mv of find(b,m,t)){
+  const k=JSON.stringify([mv.key,mv.put]),e=map.get(k);
+  if(e){for(const c of mv.cut)if(!e.cut.some(x=>x[0]===c[0]&&x[1]===c[1]))e.cut.push(c);e.cut.sort((a,b)=>a[0]-b[0]||a[1]-b[1])}
+  else map.set(k,{...mv,cut:[...mv.cut]});
+ }
+ return [...map.values()];
+}
+// Strong links: a digit with exactly two notes in a row, column or box. One of the two squares must be that digit.
+// Returns [{u,n,cells:[a,b]}] for one digit, or for every digit when n is left out.
+function strongLinks(b,m,n=0){
+ const out=[];
+ for(const d of n?[n]:digits)for(let u=0;u<27;u++){
+  if(units[u].some(i=>b[i]===d))continue;
+  const cs=units[u].filter(i=>!b[i]&&m[i]&bit(d));
+  if(cs.length===2)out.push({u,n:d,cells:cs});
+ }
+ return out;
+}
+// Chains for Simple Colouring: each group of squares joined by strong links on digit n, coloured in two
+// alternating sides. links lists [a,b,unit] in the order the colouring reaches them (for the walkthrough).
+function colourChains(b,m,n){
+ const L=strongLinks(b,m,n),adj=new Map();
+ for(const {u,cells:[a,c]} of L){for(const [x,y] of [[a,c],[c,a]]){if(!adj.has(x))adj.set(x,[]);adj.get(x).push([y,u])}}
+ const seen=new Map(),out=[];
+ for(const start of [...adj.keys()].sort((x,y)=>x-y)){
+  if(seen.has(start))continue;
+  const side=new Map([[start,0]]),links=[],q=[start],done=new Set();let odd=false;
+  while(q.length){const x=q.shift();for(const [y,u] of adj.get(x)){const id=Math.min(x,y)+'-'+Math.max(x,y);if(!done.has(id)){done.add(id);links.push([x,y,u])}
+   if(!side.has(y)){side.set(y,1-side.get(x));q.push(y)}else if(side.get(y)===side.get(x))odd=true}}
+  side.forEach((v,k)=>seen.set(k,v));
+  const cs=[...side.keys()];
+  if(odd||cs.length<4)continue;
+  out.push({n,cells:cs,side,links,sides:[cs.filter(i=>!side.get(i)),cs.filter(i=>side.get(i))]});
+ }
+ return out;
+}
+// Difficulty rank of each technique id; used to decide which tools a position may assume.
+const techRank={0:1,2:1,3:1,7:2,8:2,5:3,6:4,9:5,14:5.5,15:5.6,16:5.8,10:6,11:7,17:7.5};
+const toolsUpTo=t=>logicOrder.filter(x=>techRank[x]<=techRank[t]);
+// Skill map sections, easiest first. Lesson ids index T.
+const GROUPS=[['Basics','Fill the easy squares',[0,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[13,14,15,16,9,10,11,17]],['Final step','Everything on one board',[12]]];
+// The order lessons are taken in, as shown on the skill map. Next skill and Continue follow it.
+const ORDER=GROUPS.flatMap(g=>g[2]);
+// Skills an Apply puzzle may use: the solving techniques taught at or before t on the skill map.
+const applyTools=t=>logicOrder.filter(x=>ORDER.indexOf(x)<=ORDER.indexOf(t));
+// Notes are stored as differences from the plain candidates of the board.
+const decodeNotes=(b,d=[])=>{const m=candidates(b);for(const [i,mask] of d)m[i]=mask;return m};
+const encodeNotes=(b,m)=>{const c=candidates(b);return cells.filter(i=>!b[i]&&m[i]!==c[i]).map(i=>[i,m[i]])};
+// This search is used exclusively to verify puzzle uniqueness and score optional mistakes.
+function solutions(start,limit=2,shuffle=a=>a){
+ const b=[...start],out=[];
+ function visit(){
+  let best=-1, choices=[];
+  for(let i=0;i<81;i++)if(!b[i]){
+   let mask=511;for(const j of peers[i])if(b[j])mask&=~bit(b[j]);
+   const ns=values(mask);if(!ns.length)return;
+   if(best<0||ns.length<choices.length){best=i;choices=ns;if(ns.length===1)break}
+  }
+  if(best<0){out.push([...b]);return}
+  for(const n of shuffle(choices)){b[best]=n;visit();b[best]=0;if(out.length>=limit)return}
+ }
+ if(!b.some((n,i)=>n&&peers[i].some(j=>b[j]===n)))visit();
+ return out;
+}
+/* ---------- Spot practice: an endless stream of boards made from the catalog's own ones ----------
+   A board is a catalog (or mid-Apply) position made new-looking by sudoku symmetries: relabelled digits,
+   rows swapped within their band, bands swapped, columns within their stack, stacks swapped, and maybe a
+   transpose. The same change goes to the givens, the notes and the move, so the logic is untouched. */
+// Skills with spot practice: naked and hidden singles plus every pattern skill (the solving techniques).
+const SPOT_SKILLS=logicOrder;
+// Skills whose pattern is about one digit: level 1 shows only that digit's notes.
+const spotOneDigit=t=>[3,7,8,9,10,14,15,16].includes(t);
+function spotRand(seed){let s=(seed>>>0)||1;return n=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s%n}}
+const spotSeed=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(x>>>0),16777619)>>>0,2166136261);
+function symmetry(seed){
+ const r=spotRand(seed),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=r(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+ // where each row (or column) goes: its band moves as a whole, and it can move within the band
+ const lines=()=>{const band=shuf([0,1,2]),inBand=[0,1,2].map(()=>shuf([0,1,2]));return digits.map((_,k)=>3*band[Math.floor(k/3)]+inBand[Math.floor(k/3)][k%3])};
+ const R=lines(),C=lines(),flip=r(2)===1,D=[0,...shuf(digits)];
+ return {rows:R,cols:C,flip,digit:D,cell:cells.map(i=>flip?C[col(i)]*9+R[row(i)]:R[row(i)]*9+C[col(i)])};
+}
+const symMask=(S,mask)=>values(mask).reduce((a,n)=>a|bit(S.digit[n]),0);
+function symBoard(S,b,m){
+ const b2=Array(81).fill(0),m2=Array(81).fill(0);
+ for(const i of cells){const j=S.cell[i];b2[j]=b[i]?S.digit[b[i]]:0;m2[j]=symMask(S,m[i]||0)}
+ return {b:b2,m:m2};
+}
+const symMove=(S,mv)=>mv&&{...mv,key:mv.key.map(i=>S.cell[i]),put:mv.put?[S.cell[mv.put[0]],S.digit[mv.put[1]]]:null,cut:mv.cut.map(([i,n])=>[S.cell[i],S.digit[n]])};
+const spotEmpty=b=>b.filter(x=>!x).length;
+const spotSingles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
+// The one digit a level-1 board shows: the pattern's digit, or on a "no pattern" board a digit that comes close.
+function spotDigitOf(t,b,m,mv){
+ if(mv)return mv.put?mv.put[1]:mv.cut[0][1];
+ const only=d=>m.map(x=>x&bit(d));
+ const close=digits.filter(d=>t===3?units.some(u=>!u.some(i=>b[i]===d)&&u.filter(i=>m[i]&bit(d)).length===2):find(b,only(d),t,true).length);
+ return close.length?close:digits.filter(d=>m.some(x=>x&bit(d)));
+}
+// Is this position a fair spot-practice board for skill t? A pattern board has exactly one move of the skill and
+// it erases one digit (as the drill boards do); before level 3 it also needs no single first. A "no pattern"
+// board has no move of the skill (for hidden singles, no single of either kind).
+function spotFair(t,b,m,none,early=false){
+ const mv=movesFor(b,m,t);
+ if(none)return !mv.length&&(t!==3||!movesFor(b,m,2).length);
+ if(mv.length!==1)return false;
+ if(t===2)return true;
+ if(t===3)return !movesFor(b,m,2).length;
+ if(!early&&spotSingles(b,m))return false;
+ return t===5||t===6||new Set(mv[0].cut.map(c=>c[1])).size===1;
+}
+// Moving a board through time. Fill squares f with their answer (later in the game: the digit leaves the notes of
+// the squares it sees), or blank solved squares z (earlier in the game: they get plain notes back, and their digit
+// returns to the notes of the empty squares they see, where it is still possible). The squares are stored one
+// character each (SPOT_SQ) in the catalog's spot lists, made offline by tools/build-spot-boards.mjs.
+const SPOT_SQ='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#%&()+,-.:;=>?@^_~';
+function spotShift(b0,m0,g,f=[],z=[]){
+ const b=[...b0],m=[...m0];
+ for(const i of f){b[i]=g[i];m[i]=0}
+ for(const i of f)for(const j of peers[i])if(!b[j])m[j]&=~bit(g[i]);
+ for(const i of z)b[i]=0;
+ const cand=candidates(b);
+ for(const i of z)m[i]=cand[i];
+ for(const i of z)for(const j of peers[i])if(!b[j]&&!z.includes(j))m[j]|=cand[j]&bit(b0[i]);
+ return {b,m};
+}
+// The source positions for each level of one skill.
+//   Level 1, skills about one digit (spotOneDigit): the later half of the drill and lesson boards (fewest empty
+//   squares), shown with one digit's notes, and the four "no pattern" boards with the fewest. Other skills show
+//   every note at every level, so their level 1 is the same boards fast-forwarded: squares filled in as a game
+//   goes on, with the move kept and no single left (catalog spot[1]), about 10 fewer empty squares.
+//   Level 2: every drill and lesson board, all notes.
+//   Level 3: earlier in the game, about 8 more empty squares than level 2 (catalog spot[3]): the drill, lesson and
+//   "no pattern" boards rewound (solved squares blanked, their notes back), topped up with other skills' boards
+//   rewound and Apply puzzles played forward, where this skill has exactly one move (or none). Singles may still
+//   be on a level-3 board (not for the singles skills): the question is only about this skill.
+//   spot entries are [board, squares]: board is "kind:k" (this skill's) or "skill/kind:k"; squares one character
+//   each (SPOT_SQ), filled for level 1 and Apply boards, blanked otherwise. tools/build-spot-boards.mjs makes them.
+const spotCache=new Map();
+function spotSources(cat,t){
+ if(spotCache.has(t))return spotCache.get(t);
+ const C=cat[t],read=s=>Array.from(s,Number);
+ const mk=(key,b,m,none)=>({key,b,m,none,e:spotEmpty(b),move:none?null:movesFor(b,m,t)[0]});
+ const pos=[...C.drill.map((p,k)=>['drill:'+k,p]),...C.ex.map((p,k)=>['ex:'+k,p])].map(([key,p])=>{const b=read(p.b);return mk(key,b,decodeNotes(b,p.d),false)});
+ const none=C.none.map((p,k)=>{const b=read(p.b);return mk('none:'+k,b,decodeNotes(b,p.d),true)});
+ const byE=(L,dir=1)=>[...L].sort((a,b)=>dir*(a.e-b.e)||(a.key<b.key?-1:1)),half=Math.ceil(pos.length/2);
+ const moved=lv=>{
+  const out={pos:[],none:[]};
+  for(const [key,sq] of C.spot?.[lv]??[]){
+   const [u,k]=key.includes('/')?key.split('/'):[t,key],[kind,n]=k.split(':'),p=cat[u][kind][n],b0=read(p.b),m0=decodeNotes(b0,p.d);
+   const list=Array.from(sq,c=>SPOT_SQ.indexOf(c)),fwd=lv===1||kind==='apply';
+   const {b,m}=fwd?spotShift(b0,m0,solutions(b0,1)[0],list,[]):spotShift(b0,m0,null,[],list);
+   const x=mk((lv===1?'late:':'early:')+key,b,m,!movesFor(b,m,t).length);
+   out[x.none?'none':'pos'].push(x);
+  }
+  return out;
+ };
+ // never fewer than 6 boards (and 4 without a pattern) to pick from
+ const fill=(L,from,n)=>{for(const x of from)if(L.length<n&&!L.includes(x))L.push(x);return L};
+ const late=spotOneDigit(t)?{pos:[],none:[]}:moved(1),early=moved(3);
+ const out={
+  1:spotOneDigit(t)?{pos:byE(pos).slice(0,half),none:byE(none).slice(0,4)}:{pos:fill(late.pos,byE(pos),6),none:fill(late.none,byE(none),4)},
+  2:{pos,none},
+  3:{pos:fill(early.pos,byE(pos,-1),6),none:fill(early.none,byE(none,-1),4)}
+ };
+ spotCache.set(t,out);
+ return out;
+}
+function spotLevel(cat,t,level){return spotSources(cat,t)[level]}
+// Board n of skill t's stream at a level. Reproducible: the same (t, level, n, avoid) gives the same board.
+// avoid is the source of the board before, so the same source never comes twice in a row.
+function spotBoard(cat,t,level,n,avoid=''){
+ const r=spotRand(spotSeed(t+1,level,n+1,7)),L=spotLevel(cat,t,level);
+ const none=r(4)===0,P=none?L.none:L.pos;
+ let k=r(P.length);if(P[k].key===avoid&&P.length>1)k=(k+1+r(P.length-1))%P.length;
+ const s=P[k],S=symmetry(spotSeed(t+1,level,n+1,13)),{b,m}=symBoard(S,s.b,s.m);
+ let only=0;
+ if(level===1&&spotOneDigit(t)){const d=spotDigitOf(t,s.b,s.m,s.move);only=S.digit[Array.isArray(d)?d[r(d.length)]:d]}
+ return {t,level,n,src:s.key,none,b,m,move:symMove(S,s.move),only,sym:S,from:s};
+}

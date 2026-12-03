@@ -1,0 +1,124 @@
+// Board rendering: turned views for walkthroughs, the board markup, overlays, number pad and buttons.
+'use strict';
+/* ============================================================
+   Board rendering. The legend lists only what is actually on the board.
+   ============================================================ */
+/* ---------- Board symmetries: turning or flipping a sudoku gives another valid one ---------- */
+// sym 0: turn 90° clockwise
+const symCell=(i,sym)=>{const r=row(i),c=col(i);return c*9+(8-r)};
+const symUnit=(u,sym)=>{const cs=units[u].map(i=>symCell(i,sym));return units.findIndex(U=>cs.every(i=>U.includes(i)))};
+const symId=(id,sym)=>{const [i,d]=id.split(':');return symCell(+i,sym)+':'+d};
+// A board view, turned 90°: every cell, note, area, line and role moves with the board.
+function turnView(v){
+ const C=i=>symCell(i,0),S=set=>new Set([...set].map(C)),N=set=>new Set([...set].map(id=>symId(id,0)));
+ const perm=a=>{const o=Array(81);a.forEach((x,i)=>o[C(i)]=x);return o};
+ Object.assign(v,{b:perm(v.b),m:perm(v.m),given:perm(v.given)});
+ for(const k of ['key','answer','picked','ruled','bad','miss','shade','focus'])if(v[k])v[k]=S(v[k]);
+ for(const k of ['red','marked','badNotes','hiNotes','gone','missingNotes'])if(v[k])v[k]=N(v[k]);
+ v.outline=v.outline.map(u=>symUnit(u,0));
+ v.links=v.links.map(([a,b])=>[C(a),C(b)]);
+ if(v.chains)v.chains=v.chains.map(([a,b,...r])=>[C(a),C(b),...r]);
+ if(v.roles)v.roles=new Map([...v.roles].map(([i,r])=>[C(i),r]));
+ if(v.ghost)v.ghost=[C(v.ghost[0]),v.ghost[1]];
+ if(v.ghosts)v.ghosts=v.ghosts.map(([i,n])=>[C(i),n]);
+ for(const k of ['pop','placed','active'])if(v[k]>=0)v[k]=C(v[k]);
+ return v;
+}
+// The last walkthrough step: the same pattern on the board turned on its side (notes shown before erasing).
+const rotFrame=()=>({rot:true,cap:'Same pattern, turned on its side. Rows become columns, and it works just the same.',fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
+function blankView(b,m){return {b,m,given:b,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()}}
+// The squares a walkthrough step is about: outlined areas, marked squares, circled or red notes, link ends.
+function focusCells(v){
+ const f=new Set([...v.key,...v.answer,...v.ruled,...v.shade,...(v.focus||[])]);
+ v.outline.forEach(u=>units[u]?.forEach(i=>f.add(i)));
+ v.roles?.forEach((_,i)=>f.add(i));
+ for(const k of ['hiNotes','red','gone'])v[k]?.forEach(id=>f.add(+id.split(':')[0]));
+ if(v.ghost)f.add(v.ghost[0]);
+ v.ghosts?.forEach(([i])=>f.add(i));
+ v.near?.forEach(i=>f.add(i));
+ [...v.links,...(v.chains||[])].forEach(([a,b])=>{f.add(a);f.add(b)});
+ if(v.pop>=0)f.add(v.pop);
+ return f;
+}
+function boardHtml(v,o={}){
+ const used=new Set();
+ const out=[];
+ // v.dim fades every square outside the step's focus; v.only shows just that digit's notes
+ const focus=v.dim?focusCells(v):null,dim=!!focus?.size;
+ for(const i of cells){
+  const n=v.b[i],cls=['cell'];
+  if(dim&&!focus.has(i))cls.push('dimmed');
+  // walkthrough boards (which dim) drop the box tint and row/column highlights, so only the step's colours show
+  if(!v.dim&&(Math.floor(i/27)*3+Math.floor(i%9/3))%2)cls.push('bx');
+  if(n&&v.given[i])cls.push('given');else if(n)cls.push('entered');
+  if(!v.dim&&v.peers?.has(i))cls.push('peer');
+  if(!v.dim&&v.same?.has(i))cls.push('match');
+  if(v.shade.has(i)){cls.push('shade');used.add('shade')}
+  if(v.ruled.has(i)){cls.push('scan-blocked');used.add('ruled')}
+  if(v.key.has(i)){cls.push('key');used.add('key')}
+  const role=v.roles?.get(i);if(role){cls.push('role-'+role);used.add(role)}
+  if(v.answer.has(i)){cls.push('answer');used.add('answer')}
+  if(v.picked.has(i)){cls.push('picked');used.add('picked')}
+  if(v.bad.has(i)){cls.push('bad');used.add('bad')}
+  if(v.miss.has(i)){cls.push('miss');used.add('miss')}
+  if(v.near?.has(i)){cls.push('near-miss');used.add('near')}
+  if(v.active===i)cls.push(v.quietSel?'sel-ring':'selected');
+  if(v.placed===i||v.pop===i)cls.push('placed');
+  const ghost=v.ghost&&v.ghost[0]===i?v.ghost[1]:v.ghosts?.find(g=>g[0]===i)?.[1]??0;
+  if(ghost&&v.pencil&&!v.whatIf?.has(i)){cls.push('ghost-keep','ghost-pencil');used.add('ghost')}
+  else if(ghost&&v.ghostKeep&&!v.whatIf?.has(i))cls.push('ghost-keep');else if(ghost){if(v.pencil)cls.push('ghost-pencil');cls.push('ghost-cell');if(v.whatIf?.has(i)){cls.push('ghost-whatif');used.add('whatif')}else used.add('ghost')}
+  const notes=values(v.m[i]||0).filter(d=>!v.only||d===v.only);
+  let inner='';
+  if(ghost)inner='<span class="ghost-digit">'+ghost+'</span>';
+  else if(n)inner=String(n);
+  else if(notes.length||v.ghostMissing?.[0]===i||[...(v.missingNotes||[])].some(id=>id.startsWith(i+':')))inner='<span class="notes">'+digits.map(d=>{
+   const id=i+':'+d,c=[];
+   if(v.red.has(id)){c.push('note-hit');used.add('red')}
+   if(v.marked.has(id)){c.push('note-marked');used.add('marked')}
+   if(v.badNotes.has(id)){c.push('note-wrong');used.add('badNote')}
+   if(v.hiNotes?.has(id))c.push('note-focus');
+   if(v.stale?.has(id)){c.push('note-stale');used.add('stale')}
+   if(v.gone?.has(id))c.push('note-gone');
+   const missing=v.ghostMissing?.[0]===i&&v.ghostMissing[1]===d;
+   const forgot=v.missingNotes?.has(id);
+   if(missing||forgot){c.push('note-missing');used.add('missing')}
+   return '<span class="'+c.join(' ')+'">'+(notes.includes(d)||forgot?d:missing?'?':'')+'</span>';
+  }).join('')+'</span>';
+  const click=v.clickable===null||v.clickable.has(i);
+  const label=cellName(i)+(ghost?', proposed '+ghost:n?', '+n:notes.length?', notes '+notes.join(' '):', empty');
+  out.push('<button class="'+cls.join(' ')+'" data-cell="'+i+'" aria-label="'+label+'"'+(click?'':' tabindex="-1" aria-disabled="true"')+'>'+inner+'</button>');
+ }
+ if(v.outline.length)used.add('outline');
+ if(v.chains?.some(c=>c[3]==='wall'))used.add('wall');
+ if(v.chains?.some(c=>c[3]==='string'))used.add('string');
+ if(v.chains?.some(c=>c[3]==='chain'))used.add('chain');
+ const svg=overlay(v);
+ const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:v.ghostLabel||'Answer',whatif:'What if',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note',stale:'Out of date',near:'Near miss'};
+ const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',whatif:'whatif',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',near:'near'};
+ if(v.redLabel)labels.red=v.redLabel;
+ const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','whatif','red','marked','stale','bad','badNote','miss','near','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
+ return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
+}
+function overlay(v){
+ if(!v.outline.length&&!v.links.length&&!v.chains?.length)return '';
+ const rects=[...new Set(v.outline)].filter(u=>u>=0&&units[u]).map(u=>{
+  const cs=units[u],x=Math.min(...cs.map(col)),y=Math.min(...cs.map(row));
+  const w=Math.max(...cs.map(col))-x+1,h=Math.max(...cs.map(row))-y+1;
+  return '<rect x="'+(x+.06)+'" y="'+(y+.06)+'" width="'+(w-.12)+'" height="'+(h-.12)+'" rx=".1"/>';
+ }).join('');
+ const lines=v.links.map(([a,b])=>{
+  const dx=col(b)-col(a),dy=row(b)-row(a),len=Math.hypot(dx,dy)||1;
+  const ox=.3*dx/len,oy=.3*dy/len;
+  return '<line x1="'+(col(a)+.5+ox)+'" y1="'+(row(a)+.5+oy)+'" x2="'+(col(b)+.5-ox)+'" y2="'+(row(b)+.5-oy)+'"/>';
+ }).join('');
+ // strong links: a line from one note of the digit to the other, with a ring round each note
+ const notePt=(i,d)=>[col(i)+.04+.92*((d-1)%3+.5)/3,row(i)+.04+.92*(Math.floor((d-1)/3)+.5)/3];
+ const ghostAt=i=>v.ghost?.[0]===i||!!v.ghosts?.some(g=>g[0]===i);
+ const chains=(v.chains||[]).map(([a,b,d,c4])=>{
+  const ga=ghostAt(a),gb=ghostAt(b),[x1,y1]=ga?[col(a)+.5,row(a)+.5]:notePt(a,d),[x2,y2]=gb?[col(b)+.5,row(b)+.5]:notePt(b,d),len=Math.hypot(x2-x1,y2-y1)||1,r=.15,ra=ga?.42:r,rb=gb?.42:r,ux=(x2-x1)/len,uy=(y2-y1)/len,cl=c4?' link-'+c4:'';
+  return '<line class="link-line'+cl+'" x1="'+(x1+ra*ux)+'" y1="'+(y1+ra*uy)+'" x2="'+(x2-rb*ux)+'" y2="'+(y2-rb*uy)+'"/>'+(ga?'':'<circle class="link-end'+cl+'" cx="'+x1+'" cy="'+y1+'" r="'+r+'"/>')+(gb?'':'<circle class="link-end'+cl+'" cx="'+x2+'" cy="'+y2+'" r="'+r+'"/>');
+ }).join('');
+ return '<svg class="scan-overlay" viewBox="0 0 9 9" aria-hidden="true">'+rects+lines+chains+'</svg>';
+}
+const padHtml=(o={})=>'<div class="pad'+(o.cls?' '+o.cls:'')+'" role="group" aria-label="'+(o.label||'Number pad')+'">'+(o.digits||digits).map(n=>'<button data-a="pad:'+n+'" class="'+(o.on?.has(n)?'on':'')+'" aria-pressed="'+!!o.on?.has(n)+'"'+(o.allowed&&!o.allowed.has(n)?' disabled':'')+'>'+n+'</button>').join('')+'</div>';
+const btn=(label,action,kind='',disabled=false)=>'<button class="button'+(kind?' '+kind:'')+'" data-a="'+action+'"'+(disabled?' disabled':'')+'>'+label+'</button>';

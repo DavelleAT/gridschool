@@ -2,12 +2,11 @@
 // For a large sample per skill and level, checks every board the app would show.
 //   node tests/spot-stream.mjs
 import fs from 'node:fs';
-import {loadEngine,htmlPath} from '../tools/engine.mjs';
+import {loadEngine,readCatalog} from '../tools/engine.mjs';
 
 const E=loadEngine();
 const {cells,units,row,col,box,bit,values,candidates,solutions,movesFor,decodeNotes,SPOT_SKILLS,spotOneDigit,symmetry,symBoard,symMove,spotLevel,spotBoard,spotEmpty}=E;
-const html=fs.readFileSync(htmlPath,'utf8');
-const cat=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
+const cat=readCatalog();
 const names={2:'Naked singles',3:'Hidden singles',5:'Naked groups',6:'Hidden groups',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Colouring',17:'XYZ-Wing'};
 const PER=Number(process.argv[2])||100;
 const failures=[];let checked=0;

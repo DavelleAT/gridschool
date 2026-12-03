@@ -4,9 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import {root,htmlPath} from '../tools/engine.mjs';
+import {root} from '../tools/engine.mjs';
 
-const html=fs.readFileSync(htmlPath,'utf8');
+// the curriculum (T) is in js/lessons.js, the storage code in js/progress.js
+const html=['js/lessons.js','js/progress.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
 const fixture=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/v3-save.json'),'utf8'));
 const v3=fixture.save;
 let failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));if(!c)failed++};

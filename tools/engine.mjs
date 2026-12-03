@@ -1,12 +1,15 @@
-// Loads the solving engine straight out of index.html so tools and tests use the exact code the app runs.
+// Loads the solving engine from js/engine.js (the same file the app loads) so tools and tests use the exact code the app runs.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 export const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 export const htmlPath=path.join(root,'index.html');
+export const enginePath=path.join(root,'js/engine.js');
+// js/data.js holds the catalog (between the CATALOG markers) and the free play library
+export const dataPath=path.join(root,'js/data.js');
+export const readCatalog=()=>JSON.parse(fs.readFileSync(dataPath,'utf8').match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
 export function loadEngine(extra=''){
-  const html=fs.readFileSync(htmlPath,'utf8');
-  const src=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
+  const src=fs.readFileSync(enginePath,'utf8');
   const ctx={};vm.createContext(ctx);
   vm.runInContext(src+'\n'+extra+'\n;this.E={digits,cells,row,col,box,rows,cols,boxes,units,peers,bit,values,size,candidates,find,apply,trace,solutions,logicOrder,choose,movesFor,techRank,toolsUpTo,applyTools,GROUPS,ORDER,decodeNotes,encodeNotes,strongLinks,colourChains,SPOT_SKILLS,spotOneDigit,symmetry,symBoard,symMove,symMask,spotSources,spotLevel,spotBoard,spotFair,spotEmpty,spotShift,SPOT_SQ,spotSingles};',ctx);
   return ctx.E;

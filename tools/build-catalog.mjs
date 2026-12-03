@@ -1,12 +1,12 @@
 // Generates every lesson, drill, "no move" and Apply board from freshly generated puzzles,
 // using only the app's own engine. Each slot gets its own puzzle (no solution grid is shared
-// anywhere in the catalog). Output: tools/catalog.json, then injected into index.html.
+// anywhere in the catalog). Output: tools/catalog.json, then injected into js/data.js.
 //   node tools/build-catalog.mjs [minutes]   (default 12)
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {loadEngine,root,htmlPath} from './engine.mjs';
+import {loadEngine,root} from './engine.mjs';
 
 const NEED={ex:3,drill:14,none:6,apply:2};
 const TECHS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17];

@@ -1,12 +1,11 @@
-// Verifies every lesson / drill / "no move" / Apply board embedded in index.html with the app's own engine.
+// Verifies every lesson / drill / "no move" / Apply board in js/data.js with the app's own engine.
 //   node tests/verify-drills.mjs
 import fs from 'node:fs';
-import {loadEngine,htmlPath} from '../tools/engine.mjs';
+import {loadEngine,readCatalog} from '../tools/engine.mjs';
 
 const E=loadEngine();
 const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,applyTools,decodeNotes,row,col,box,strongLinks}=E;
-const html=fs.readFileSync(htmlPath,'utf8');
-const catalog=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
+const catalog=readCatalog();
 const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Colouring','XYZ-Wing'];
 
 // skills whose Apply puzzle is a full mixed solve

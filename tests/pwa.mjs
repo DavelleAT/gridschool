@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import {root} from '../tools/engine.mjs';
 
-const types={'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   let f=decodeURIComponent(new URL(req.url,'http://x').pathname);if(f.endsWith('/'))f+='index.html';
   const file=path.join(root,path.normalize(f));
@@ -100,6 +100,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     ok('works offline: home renders 18 skills',(await page.locator('.skill').count())===18);
     await page.click('[data-a="lesson:3"]');
     ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
+    ok('works offline: the stylesheet loads',await q(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson Hyperlegible Next')));
     await ctx.setOffline(false);
   }
   ok('no console errors',!errors.length,errors.join(' | '));

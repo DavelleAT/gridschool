@@ -1,4 +1,4 @@
-// Spot practice boards that move the catalog's drill boards through time (spotShift in index.html).
+// Spot practice boards that move the catalog's drill boards through time (spotShift in js/engine.js).
 //   Level 3, every skill: "rewind" each drill, lesson and "no pattern" board. Blank solved squares (one, or two
 //   at once when one alone won't do), in a seeded random order, keeping a step only if the board still has one
 //   solution, every blank square has at least two notes, and the skill's move is still the same single move (same
@@ -15,13 +15,12 @@ import path from 'node:path';
 import os from 'node:os';
 import {execFileSync,spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {loadEngine,root,htmlPath} from './engine.mjs';
+import {loadEngine,root,readCatalog} from './engine.mjs';
 
 const E=loadEngine();
 const {cells,movesFor,solutions,decodeNotes,SPOT_SKILLS,spotOneDigit,spotFair,spotShift,spotSingles,SPOT_SQ,values}=E;
 const REWIND=58,FORWARD=22,TRIES=4,PAIRS=160;
-const html=fs.readFileSync(htmlPath,'utf8');
-const cat=JSON.parse(html.match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
+const cat=readCatalog();
 const read=s=>Array.from(s,Number);
 // the same pattern: same squares and the same placement (it may erase a few more or fewer notes)
 const same=(a,b)=>JSON.stringify([a.key,a.put])===JSON.stringify([b.key,b.put])&&(!!a.put||a.cut.length>0);
