@@ -1,5 +1,6 @@
 // Checks the "ready for other players" features over real HTTP (service workers need it):
-// welcome screen, backup + restore round trip, manifest + icons, offline play, install metadata.
+// welcome screen, backup + restore round trip (a view in the Settings sheet), manifest + icons, offline play,
+// install metadata.
 //   node tests/pwa.mjs
 import {chromium} from 'playwright';
 import http from 'node:http';
@@ -34,6 +35,8 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.waitForTimeout(1600);
   await page.screenshot({path:path.join(shots,'welcome-'+tag+'.png'),fullPage:true});
   ok('welcome title stickers visible',await q(()=>{const b=[...document.querySelectorAll('.welcome-title b')];return b.length===3&&b.every(x=>getComputedStyle(x).opacity==='1'&&x.getBoundingClientRect().height>30)}));
+  ok('welcome: just a Restore your progress link, no small print',await q(()=>!document.querySelector('.welcome-small')&&document.querySelector('.welcome-restore')?.innerText.trim()==='Restore your progress'&&!/No account needed|stays on this device/.test(document.querySelector('.welcome-card').innerText)));
+  if(tag==='phone')ok('welcome on phone: the stickers sit off the board',await q(()=>{const b=document.querySelector('.welcome-board').getBoundingClientRect();return [...document.querySelectorAll('.welcome-sticker')].every(e=>{const r=e.getBoundingClientRect();return r.right<=b.left+1||r.left>=b.right-1||r.bottom<=b.top+1||r.top>=b.bottom-1})}));
   ok('welcome board plays a real scene',await q(()=>document.querySelectorAll('.welcome-board>div').length===81&&!!document.querySelector('.welcome-chip').textContent&&[...document.querySelectorAll('.welcome-board>div')].some(c=>/^[1-9]$/.test(c.textContent))));
   await page.click('[data-a="welcome-start"]');
   ok('Start lesson 1 opens Scanning',await q(()=>__sg.page==='lesson'&&__sg.lesson===0));
@@ -42,14 +45,16 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
 
   // Settings (the gear in the header) -> backup
   await page.click('.brand');
+  ok('skill map: no footer, and no "saved on this device" small print',await q(()=>!document.querySelector('.home-foot')&&!/saved on this device/i.test(document.querySelector('#app').innerText)));
   await page.click('header [data-a="settings"]');
-  ok('settings sheet links to backup',await page.locator('.settings-sheet [data-a="backup"]').isVisible());
+  ok('settings sheet links to backup, and says once that progress is saved on this device',await page.locator('.settings-sheet [data-a="backup"]').isVisible()&&/saved on this device only/.test(await page.locator('.settings-sheet [data-a="backup"]').innerText()));
   await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});p.lessons[9].spot={level:2,best:3,streak:1,n:6,prev:'drill:2',spent:5};p.theme='dark';p.prefs.timer=false;p.play.n[2]=5;localStorage.setItem('stillgrid-training',JSON.stringify(toStored(p)))});
   await page.reload();
   await page.click('header [data-a="settings"]');
   await page.click('.settings-sheet [data-a="backup"]');
-  ok('backup opens with the settings sheet closed',await q(()=>__sg.page==='backup'&&!document.querySelector('.settings-sheet')));
   await page.waitForFunction(()=>__sg.backup.code.startsWith('GS'));
+  ok('backup is a second view in the Settings sheet: the code with Copy, a paste box with Restore, nothing else',await q(()=>{const s=document.querySelector('.settings-sheet');if(!s)return false;const t=s.innerText;
+    return __sg.page==='home'&&s.querySelector('.backup-code[readonly]')?.value.startsWith('GS')&&!!s.querySelector('[data-a="backup-copy"]')&&!!s.querySelector('#restore-input')&&!!s.querySelector('[data-a="restore"]')&&!s.querySelector('.eyebrow')&&!/mastered ·|day streak|Back to skill map/.test(t)&&!/Appearance/i.test(t)}));
   const code=await q(()=>__sg.backup.code);
   ok('backup code is made (compressed)',code.startsWith('GS1.'),code.slice(0,8));
   ok('backup code is short enough to paste',code.length<4000,String(code.length));
@@ -57,11 +62,15 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.waitForTimeout(200);
   ok('copy button copies the code',(await q(()=>navigator.clipboard.readText()))===code);
   await page.screenshot({path:path.join(shots,'backup-'+tag+'.png'),fullPage:true});
+  await page.click('.settings-sheet [data-a="settings-main"]');
+  ok('backup: Back goes to the settings list',await q(()=>/Appearance/i.test(document.querySelector('.settings-sheet')?.innerText||'')&&!document.querySelector('.settings-sheet .backup-code')));
+  await page.click('.settings-sheet [data-a="settings-close"]');
 
   // restore on a "new device"
   await q(()=>localStorage.clear());await page.reload();
   ok('cleared device shows welcome again',await page.locator('.welcome-card').isVisible());
   await page.click('.welcome-card [data-a="backup"]');
+  ok('welcome: Restore your progress opens the backup view in Settings, over the welcome screen',await q(()=>__sg.page==='welcome'&&!!document.querySelector('.settings-sheet #restore-input')));
   await page.fill('#restore-input','not a code');await page.click('[data-a="restore"]');
   await page.waitForSelector('.backup-msg.bad');
   ok('a bad code shows a friendly error',(await page.locator('.backup-msg').innerText()).includes('didn’t work'));
@@ -70,6 +79,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('restore asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 18'));
   await page.click('[data-a="restore-yes"]');
   await page.waitForSelector('.backup-msg:not(.bad)');
+  ok('restore from the welcome screen: the skill map underneath, Restored in the sheet',await q(()=>__sg.page==='home'&&/Restored/.test(document.querySelector('.settings-sheet .backup-msg')?.innerText||'')));
   ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
   ok('restore brings back settings (dark theme, timer hidden) and Play progress',await q(()=>{const p=__sg.progress();return p.theme==='dark'&&p.prefs.timer===false&&p.prefs.match===true&&p.play.n[2]===5&&document.documentElement.dataset.theme==='dark'}));
   ok('restore brings back Spot practice levels',await q(()=>{const s=__sg.progress().lessons[9].spot;return s?.level===2&&s.best===3&&s.streak===1}));
@@ -81,7 +91,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     const fx=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/v3-save.json'),'utf8'));
     await q(j=>{localStorage.clear();localStorage.setItem('stillgrid-training',j)},JSON.stringify(fx.save));await page.reload();
     ok('v3 save: the same 3 skills are mastered',await q(()=>{const P=__sg.progress().lessons;return P[0].mastered&&P[1].mastered&&P[2].mastered&&P.filter(L=>L.mastered).length===3&&P[7].passed&&P[4].step===1&&P[4].learned}));
-    ok('v3 save: stored again keyed by id',await q(()=>{const s=JSON.parse(localStorage.getItem('stillgrid-training'));return s.v===5&&s.lessons.scan.mastered&&s.lessons.pointing.passed&&s.last.id==='xwing'&&!!s.sessions['drill:xwing:drill']}));
+    ok('v3 save: stored again keyed by id',await q(()=>{const s=JSON.parse(localStorage.getItem('stillgrid-training'));return s.v===6&&s.lessons.scan.mastered&&s.lessons.pointing.passed&&s.last.id==='xwing'&&!!s.sessions['drill:xwing:drill']}));
     await page.click('.dash-continue[data-a="lesson:9"]');
     ok('v3 save: X-Wing drill resumes on the same question',await q(src=>__sg.page==='lesson'&&__sg.lesson===9&&__sg.session?.mode==='drill'&&JSON.stringify(__sg.session.task.src)===JSON.stringify(src),fx.openQuestion));
     // Old backup codes (v3 JSON, both formats)
@@ -90,6 +100,10 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     for(const c of ['GS0.'+b64u(raw),'GS1.'+b64u(zlib.deflateRawSync(raw))]){
       ok('v3 backup code '+c.slice(0,3)+' restores onto the right lessons',await q(async c=>{const p=await __sg.readBackupCode(c);return p.lessons[0].mastered&&p.lessons[2].mastered&&!p.lessons[3].mastered&&p.lessons[7].passed&&p.lessons[9].stage==='drill'&&p.last.t===9},c));
     }
+    // on an iPhone, Settings says how to install
+    {const ic=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'}),ip=await ic.newPage();
+     await ip.goto(url);await ip.click('[data-a="welcome-skip"]');await ip.click('header [data-a="settings"]');
+     ok('iPhone: the install tip is in Settings',/Add to Home Screen/.test(await ip.locator('.settings-sheet').innerText()));await ic.close()}
     const man=await (await page.request.get(url+'manifest.webmanifest')).json();
     ok('manifest is valid with name and icons',man.short_name==='Gridschool'&&man.icons.length===3&&man.display==='standalone');
     for(const ic of [...man.icons.map(i=>i.src),'icons/apple-touch-icon.png','icons/favicon-32.png']){

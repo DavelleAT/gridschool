@@ -1,10 +1,10 @@
 // Settings: one sheet for the whole app, opened from the gear in the header. A bottom sheet on phones,
-// a popover under the gear on desktop. Appearance, what Play shows and does, and backup.
-// Saved in progress (theme, prefs), so backup codes carry them.
+// a popover under the gear on desktop. Appearance, what Play shows and does, and backup (a second view
+// in the sheet). Saved in progress (theme, prefs), so backup codes carry them.
 'use strict';
-const settingsUi={open:false,focus:false};
+const settingsUi={open:false,focus:false,view:'main'};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
-// The theme on screen: "match device" follows the device, live.
+// The theme on screen: light unless chosen otherwise; "match device" follows the device, live.
 const themeNow=()=>progress.theme==='auto'?(darkQuery.matches?'dark':'light'):progress.theme==='dark'?'dark':'light';
 darkQuery.addEventListener('change',()=>{if(progress.theme==='auto')render()});
 // A cog: eight square teeth round a ring, with a hole in the middle.
@@ -18,27 +18,55 @@ const gearIcon=(()=>{
 })();
 const settingsBtnHtml=()=>'<button class="theme settings-btn" data-a="settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-expanded="'+settingsUi.open+'">'+gearIcon+'</button>';
 const settingsLayer=document.body.appendChild(Object.assign(document.createElement('div'),{id:'settings-layer'}));
+// A switch for one setting. The Play setup view shows some of these too, so they stay in sync.
+const prefRow=(k,name,note='',off=false)=>'<button class="settings-row" role="switch" aria-checked="'+progress.prefs[k]+'" data-a="pref:'+k+'"'+(off?' disabled':'')+'><span class="settings-row-text"><b>'+name+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="settings-switch" aria-hidden="true"></span></button>';
+const settingsChev='<svg class="settings-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>';
+function settingsMainHtml(){
+ const P=progress.prefs,row=prefRow;
+ const themes=[['light','Light'],['dark','Dark'],['auto','Match device']];
+ // installing: the browser's own prompt where there is one (Android), or how to on an iPhone
+ const install=installEvt?'<button class="settings-row" data-a="install"><span class="settings-row-text"><b>Install the app</b></span>'+settingsChev+'</button>'
+  :isIOS&&!standalone()?'<div class="settings-row settings-row-tip"><span class="settings-row-text"><b>Install the app</b><small>Tap Share, then Add to Home Screen.</small></span></div>':'';
+ return '<div class="settings-head"><h2 id="settings-title">Settings</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
+  '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>'<button role="radio" aria-checked="'+(progress.theme===k)+'" data-a="set-theme:'+k+'">'+name+'</button>').join('')+'</div></div>'+
+  '<div class="settings-group"><h3>In Play</h3><div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+(navigator.vibrate?row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes):'')+
+   row('auto','Auto-notes','Pencil in every possible digit for you.')+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
+  '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>';
+}
+// Backup: the code with Copy, and a paste box with Restore (it asks before replacing anything).
+function settingsBackupHtml(){
+ const B=backup,pend=B.pending;
+ return '<div class="settings-head"><button class="settings-close settings-back" data-a="settings-main" aria-label="Back to settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button><h2 id="settings-title">Back up or move</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
+  '<div class="settings-group"><h3>Your code</h3><p class="backup-lede">Keep it in a note, or paste it on another device.</p>'+
+   '<textarea class="backup-code" readonly rows="3" aria-label="Your backup code">'+(B.code||'Making your code…')+'</textarea>'+
+   '<div class="backup-actions">'+btn(B.copied?'Copied ✓':'Copy code','backup-copy','',!B.code)+(navigator.share?btn('Share…','backup-share','secondary',!B.code):'')+'</div></div>'+
+  '<div class="settings-group"><h3>Restore</h3>'+
+   '<textarea id="restore-input" class="backup-code" rows="3" placeholder="Paste a backup code" aria-label="Backup code to restore" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>'+
+   (pend?'<div class="backup-confirm" role="alert"><p><b>Replace this device’s progress?</b> This device: '+masteredIn(progress)+' / '+N+' mastered. Backup: '+masteredIn(pend)+' / '+N+' mastered.</p><div class="backup-actions">'+btn('Yes, replace','restore-yes')+btn('Cancel','restore-no','secondary')+'</div></div>'
+    :'<div class="backup-actions">'+btn('Restore','restore','secondary')+'</div>')+
+   (B.msg?'<p class="backup-msg'+(B.bad?' bad':'')+'" role="status">'+B.msg+'</p>':'')+'</div>';
+}
 function settingsHtml(){
  if(!settingsUi.open)return '';
- const P=progress.prefs;
- const row=(k,name,note='',off=false)=>'<button class="settings-row" role="switch" aria-checked="'+P[k]+'" data-a="pref:'+k+'"'+(off?' disabled':'')+'><span class="settings-row-text"><b>'+name+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="settings-switch" aria-hidden="true"></span></button>';
- const themes=[['light','Light'],['dark','Dark'],['auto','Match device']];
  // desktop: a popover under the gear (its place is worked out from the gear on screen)
  const g=document.querySelector('header .settings-btn')?.getBoundingClientRect(),bar=document.querySelector('header .wrap')?.getBoundingClientRect();
  const at=g&&bar?' style="--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px"':'';
  return '<div class="settings-scrim" data-a="settings-close"></div>'+
- '<section class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title"'+at+'><div class="settings-grab" aria-hidden="true"></div>'+
-  '<div class="settings-head"><h2 id="settings-title">Settings</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
-  '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>'<button role="radio" aria-checked="'+(progress.theme===k)+'" data-a="set-theme:'+k+'">'+name+'</button>').join('')+'</div></div>'+
-  '<div class="settings-group"><h3>On the board</h3><div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+(navigator.vibrate?row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes):'')+'</div></div>'+
-  '<div class="settings-group"><h3>Helpers</h3><div class="settings-rows">'+row('auto','Auto-notes','Pencil in every possible digit for you.')+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
-  '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span><svg class="settings-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></button></div></div>'+
+ '<section class="settings-sheet'+(settingsUi.view==='backup'?' settings-backup':'')+'" role="dialog" aria-modal="true" aria-labelledby="settings-title"'+at+'><div class="settings-grab" aria-hidden="true"></div>'+
+  (settingsUi.view==='backup'?settingsBackupHtml():settingsMainHtml())+
  '</section>';
 }
 function settingsAction(id,param){
- if(id==='settings'){settingsUi.open=!settingsUi.open;settingsUi.focus=true;return true}
- if(id==='settings-close'){if(!settingsUi.open)return false;settingsUi.open=false;settingsUi.focus=true;return true}
- if(id==='backup'&&settingsUi.open){settingsUi.open=false;return false}
+ if(id==='settings'){settingsUi.open=!settingsUi.open;settingsUi.view='main';settingsUi.focus=true;return true}
+ if(id==='settings-close'){if(!settingsUi.open)return false;settingsUi.open=false;settingsUi.view='main';settingsUi.focus=true;return true}
+ // backup opens in the sheet (from Settings, or the welcome screen's restore link), with a fresh code
+ if(id==='backup'){
+  Object.assign(backup,{code:'',msg:'',bad:false,pending:null,copied:false});
+  settingsUi.open=true;settingsUi.view='backup';settingsUi.focus=true;
+  makeBackupCode().then(c=>{backup.code=c;if(settingsUi.view==='backup')render()});
+  return true;
+ }
+ if(id==='settings-main'){settingsUi.view='main';settingsUi.focus=true;return true}
  if(id==='set-theme'&&['auto','light','dark'].includes(param)){progress.theme=param;save();return true}
  if(id==='pref'&&param in progress.prefs){progress.prefs[param]=!progress.prefs[param];save();return true}
  return false;

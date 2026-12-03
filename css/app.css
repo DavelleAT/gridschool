@@ -354,7 +354,8 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .welcome-title b{display:inline-block;background:var(--h);color:#2a2140;border:3px solid var(--ink);border-radius:14px;padding:0 .14em .04em;box-shadow:4px 4px 0 var(--ink);rotate:var(--r);animation:boing .6s var(--pop) both}
 .welcome-title b:nth-of-type(2){animation-delay:.15s}.welcome-title b:nth-of-type(3){animation-delay:.3s}
 .welcome-lede{font-size:clamp(17px,1.6vw,21px);color:var(--muted);max-width:26em;margin:0}
-.welcome-small{color:var(--muted);font-size:14px;margin:14px 0 0}
+.welcome-restore{margin:18px 0 0}
+.welcome-restore .link-inline{min-height:44px;font-size:15px}
 .welcome-actions{margin-top:22px}
 .welcome-stage{position:relative;max-width:520px;width:100%;justify-self:center;animation:drop .7s var(--pop) .2s both}
 .welcome-chip{position:absolute;top:-18px;left:22px;z-index:3;background:var(--accent);color:var(--accentText,#fff);font-weight:800;border:2.5px solid var(--ink);border-radius:999px;padding:6px 14px;box-shadow:3px 3px 0 var(--ink)}
@@ -389,15 +390,16 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .brand:hover .logo{animation:wiggle .5s}
 .nav .current{border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .link-inline{background:none;border:0;padding:0;color:var(--accent);font-weight:800;text-decoration:underline;text-underline-offset:3px}
-.backup-title{font-size:40px;margin:0 0 18px}
-.backup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.backup-card h2{margin:10px 0 4px;font-size:24px}.backup-card p{margin:0 0 12px}
-.backup-code{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px;border:2.5px solid var(--ink);border-radius:12px;background:var(--wash);color:var(--ink);resize:vertical;word-break:break-all;margin-bottom:12px}
-.backup-note{color:var(--muted);font-size:14px;margin:12px 0 0!important}
-.backup-msg{margin:12px 0 0!important;font-weight:800;color:var(--answerInk)}.backup-msg.bad{color:var(--cut)}
-.backup-confirm{margin-top:0}.backup-back{margin-top:22px}
-.home-foot{margin-top:34px;padding-top:16px;border-top:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--muted);font-size:14px}
-@media(max-width:780px){.backup-grid{grid-template-columns:1fr}.welcome-card{grid-template-columns:1fr;gap:0;min-height:0}.welcome-text{display:contents}.welcome-title{order:1;font-size:34px;margin:0 0 26px}.welcome-stage{order:2;max-width:250px;margin:4px auto 0}.welcome-lede{order:3;font-size:16px;margin-top:22px}.welcome-actions{order:4;margin-top:16px}.welcome-small{order:5}.welcome-board{border-radius:12px;box-shadow:4px 4px 0 var(--ink)}.welcome-board>div{font-size:13px}.welcome-notes{font-size:5px}.welcome-chip{font-size:12px;padding:3px 10px;top:-14px;left:12px}.welcome-picks{flex-wrap:nowrap;gap:5px;margin:16px -60px 0;justify-content:center}.welcome-picks button{font-size:11px;padding:3px 8px;white-space:nowrap}.welcome-sticker{width:34px;height:34px;font-size:17px;border-radius:10px}.welcome-sticker.s1{right:-22px}.welcome-sticker.s2{left:-24px}.welcome-sticker.s3{left:-20px}.welcome-sticker.s5{width:34px;height:34px;font-size:17px;right:-24px;bottom:22%}.welcome-sticker.s4{width:30px;height:30px;font-size:15px;top:-14px;right:14%}.backup-title{font-size:30px}}
+.backup-lede{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.4}
+.backup-code{display:block;width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px 12px;border:2.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);resize:none;word-break:break-all;margin:0}
+.backup-code::placeholder{color:var(--muted);font-family:'Atkinson Hyperlegible Next',sans-serif;font-size:14px}
+.backup-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.backup-actions .button{min-height:46px;margin:0}
+.backup-confirm{margin-top:12px;padding:12px 14px;border:2.5px solid var(--ink);border-radius:14px;background:color-mix(in srgb,var(--c1) 28%,var(--paper))}
+.backup-confirm p{margin:0;font-size:14px;line-height:1.45}.backup-confirm b{display:block}
+.backup-confirm .backup-actions{margin-top:10px}
+.backup-msg{margin:12px 0 0;font-weight:800;color:var(--answerInk)}.backup-msg.bad{color:var(--cut)}
+@media(max-width:780px){.welcome-card{grid-template-columns:1fr;gap:0;min-height:0}.welcome-text{display:contents}.welcome-title{order:1;font-size:34px;margin:0 0 26px}.welcome-stage{order:2;max-width:250px;margin:4px auto 0}.welcome-lede{order:3;font-size:16px;margin-top:22px}.welcome-actions{order:4;margin-top:16px}.welcome-restore{order:5;margin-top:6px}.welcome-board{border-radius:12px;box-shadow:4px 4px 0 var(--ink)}.welcome-board>div{font-size:13px}.welcome-notes{font-size:5px}.welcome-chip{font-size:12px;padding:3px 10px;top:-14px;left:12px}.welcome-picks{flex-wrap:nowrap;gap:5px;margin:16px -60px 0;justify-content:center}.welcome-picks button{font-size:11px;padding:3px 8px;white-space:nowrap}.welcome-sticker{width:34px;height:34px;font-size:17px;border-radius:10px}.welcome-sticker.s1{right:-50px;top:14%}.welcome-sticker.s2{left:-50px;bottom:16%}.welcome-sticker.s3{left:-48px;top:12%}.welcome-sticker.s5{width:34px;height:34px;font-size:17px;right:-50px;bottom:12%}.welcome-sticker.s4{width:30px;height:30px;font-size:15px;top:auto;bottom:46%;right:auto;left:-46px}}
 .tut-nav{width:44px;height:44px;flex:none;display:grid;place-items:center;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
 .tut-nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .tut-nav:disabled{opacity:.35;box-shadow:none}
@@ -405,7 +407,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .skill-group+.skill-group{margin-top:22px}
 .group-title{font-size:20px;margin:0 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .group-title span{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
-.play-coach p{margin:8px 0 12px}
 .dash-top:has(>.dash-card:only-child){grid-template-columns:1fr}
 
 /* round 3: phone sizes, legends, answer box */
@@ -830,7 +831,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-pause.on svg path{fill:currentColor}
 .play-pause-solo{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper)}
 .play-pause-solo svg{width:18px;height:18px;stroke-width:2.6}
-.play-new{min-height:48px;padding:0 18px;box-shadow:3px 3px 0 var(--ink)}
 /* pad: a digit with all nine placed goes quiet (dashed, flat), no counts */
 .pad button.pad-full,.pad button.pad-full:disabled{opacity:1;background:var(--dimBg);color:var(--padDoneInk);border-color:color-mix(in srgb,var(--ink) 30%,var(--bg));border-style:dashed;box-shadow:none;transform:none}
 :root{--padDoneInk:color-mix(in srgb,var(--ink) 58%,var(--bg))}
@@ -849,9 +849,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-tools .toggle.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .play-tools .play-hint-tool{background:var(--c2);color:#2a2140}
 @media(hover:none){.play-tools .button.secondary:hover{background:var(--paper)}.play-tools .button:hover:not(:active){transform:none;box-shadow:3px 3px 0 var(--ink)}}
-.play-tip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.35;text-align:center}
-.play-tip kbd{font:inherit;font-weight:800;color:var(--ink);padding:0 5px;border:1.5px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:5px;background:var(--paper)}
-.play-tip-desk{display:none}
+.play-kbd{display:none}
 /* the coach on phones: a strip of fixed height between the board and the pad (two lines at most; "More"
    opens a longer message in a sheet), so the pad never moves */
 .play-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;height:62px;margin:0 0 10px;padding:0 6px 0 14px;border:2.5px solid var(--ink);border-radius:14px;background:color-mix(in srgb,var(--c4) 26%,var(--paper));font-size:14px;line-height:1.4;overflow:hidden}
@@ -875,9 +873,9 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 @keyframes play-shake{10%,90%{translate:-1px 0}20%,80%{translate:2px 0}30%,50%,70%{translate:-3px 0}40%,60%{translate:3px 0}}
 @media(prefers-reduced-motion:reduce){.play-board .cell.play-shake{animation:none}}
 .play-coach{margin:0}
-.play-coach .actions{margin-top:4px}
-.play-said{margin:0;padding:16px 20px}
-.play-said .notice{margin:0;padding:0;border:0;background:none}
+.play-coach .play-coach-msg{margin:14px 0 0;font-size:17px;line-height:1.5;animation:play-fade .25s}
+.play-coach .actions{margin-top:16px}
+.play-said{display:none}
 /* sheets: bottom sheets on phones; on desktop the New puzzle sheet is a dialog and Settings a popover */
 .play-scrim,.settings-scrim{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--ink) 30%,transparent);animation:play-fade .2s}
 [data-theme=dark] :is(.play-scrim,.settings-scrim){background:rgba(0,0,0,.55)}
@@ -909,7 +907,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-sheet-foot{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:18px}
 .button.play-primary{width:100%;min-height:52px;margin:0;font-size:17px;background:var(--key);color:#2a2140}
 .play-fresh{min-height:44px}
-.play-note{margin:0;text-align:center;color:var(--muted);font-size:13px}
 /* settings rows: a label (and a line about it) with a switch */
 .settings-rows{border:2.5px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg)}
 .settings-row{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:9px 14px;border:0;border-radius:0;background:none;text-align:left}
@@ -953,7 +950,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-finish .actions .button{width:100%;min-height:50px;margin:0}
 @media(max-width:899px){
  .play-needs{order:3;flex-basis:100%;margin-top:-2px;font-size:13.5px}
- .play-new,.play-coach,.play-said{display:none}
+ .play-coach{display:none}
  .play-board .pad{gap:5px}
  .play-board .pad button{min-height:52px;padding:0;font-size:22px}
  /* the board gives way on shorter screens, so the strip, pad and tools stay on screen */
@@ -979,7 +976,6 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 }
 @media(min-width:900px){
  .play-strip,.play-hint-tool,.play-finish-scrim,.play-finish-x{display:none!important}
- .play-tip-desk{display:flex}
  .play-tools,.play-tools.coached{grid-template-columns:1fr 1fr}
  .play-tools .play-tool{flex-direction:row;gap:7px;min-height:48px;padding:4px 12px;font-size:15px}
  .play-tools .play-redo{padding:4px 12px}
@@ -988,7 +984,12 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  /* Notes, Erase, Undo, Redo: two by two, each with room for its word */
  .numpad-side>.board-wrap>.play-tools{grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
  .numpad-side>.board-wrap>.play-tools>.toggle{grid-column:auto}
- .numpad-side>.board-wrap>.play-tip{grid-column:2;grid-row:3;margin:14px 0 0;align-self:start;justify-content:flex-start;text-align:left}
+ /* Notes and Erase show their key as a small cap, in place of the icon */
+ .play-tools .play-tool:has(.play-kbd)>svg{display:none}
+ .play-tools .play-kbd{order:-1;display:inline-grid;place-items:center;flex-shrink:0;min-width:21px;height:21px;padding:0 4px;border:1.5px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:6px;box-shadow:0 1.5px 0 color-mix(in srgb,currentColor 45%,transparent);font:800 11px/1 'Atkinson Hyperlegible Next',sans-serif}
+ .numpad-side>.board-wrap>.play-said{display:block;grid-column:2;grid-row:3;align-self:start;margin:16px 0 0;padding:12px 14px;border:2.5px solid var(--ink);border-radius:14px;background:color-mix(in srgb,var(--c4) 26%,var(--paper));font-size:14px;line-height:1.45;animation:play-fade .25s}
+ .studio.play-studio.play-solo{grid-template-columns:minmax(0,calc(525px + var(--numpad-gap) + var(--numpad-w)));justify-content:center}
+ .play-bar.play-solo{max-width:calc(525px + 24px + clamp(176px,24vw - 95px,212px));margin-inline:auto}
  .play-finish-layer,.play-finish-closed{display:block;align-self:start}
  .play-finish{position:relative;left:auto;top:auto;translate:none;width:auto;max-height:none;z-index:1;padding:28px 22px 22px}
  .play-sheet{left:50%;top:50%;bottom:auto;right:auto;width:460px;max-height:calc(100dvh - 32px);translate:-50% -50%;border:3px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--ink);padding:20px 24px 24px;animation:play-pop .3s var(--pop)}
@@ -999,3 +1000,36 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .settings-group{margin-top:12px}
  .settings-row{min-height:50px;padding:7px 14px}
 }
+
+/* ---------- Play setup: no puzzle open, so choose first. One screen, no scrolling ---------- */
+.play-setup{display:grid;grid-template-areas:"title" "how" "levels" "prefs" "go";max-width:560px;margin:0 auto;padding:18px 20px 20px;background:var(--paper);border:2.5px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--ink);animation:slidein .3s var(--pop)}
+.play-setup-title{grid-area:title;margin:0;font-family:inherit;font-size:24px;font-weight:900;line-height:1.2}
+.play-setup .play-how{grid-area:how}.play-setup .play-difficulty{grid-area:levels}.play-setup .play-prefs{grid-area:prefs}.play-setup .play-sheet-foot{grid-area:go;margin-top:18px}
+.play-setup .play-group{margin-top:14px}
+.play-setup .play-levels{gap:8px}
+.play-setup .play-lv{min-height:58px;padding:8px 14px}
+.play-setup .settings-row{min-height:48px;padding:6px 14px}
+@media(max-width:620px){
+ .main:has(.play-setup){padding-top:16px;padding-bottom:20px}
+ .play-setup{padding:14px 14px 16px;border-radius:20px;box-shadow:4px 4px 0 var(--ink)}
+ .play-setup-title{font-size:21px}
+ .play-setup .play-group{margin-top:10px}
+ .play-setup .play-lv{gap:12px;min-height:56px;padding:7px 12px}
+ .play-setup .play-lv-text small{font-size:13px}
+ .play-setup .settings-row{min-height:46px}
+ .play-setup .play-sheet-foot{margin-top:14px}
+}
+@media(min-width:900px){
+ .play-setup{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"title title" "levels how" "levels prefs" "levels go";column-gap:28px;max-width:900px;padding:24px 28px 28px}
+ .play-setup .play-sheet-foot{align-self:end}
+ /* the difficulty cards fill the column, so both sides end together */
+ .play-setup .play-difficulty{display:flex;flex-direction:column}
+ .play-setup .play-levels{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+}
+
+/* ---------- Settings: the backup view and the install tip ---------- */
+.settings-head .settings-back{margin-right:-4px}
+.settings-back svg{width:18px;height:18px;stroke-width:2.6}
+.settings-head:has(.settings-back) h2{flex:1}
+.settings-backup .settings-group h3{margin-bottom:8px}
+.settings-row-tip{cursor:default}

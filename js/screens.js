@@ -134,7 +134,7 @@ function homeHtml(){
  '</div>'+
  '<section class="section"><div class="section-head"><h2 class="map-title"><span>Skill map</span></h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span>'+(streak()?'<span class="stat-chip">'+streak()+' day streak</span>':'')+'</div></div><div class="skill-groups">'+
  GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=status(k),m=st==='Mastered';return '<button class="skill'+(k===r.t?' learning':'')+(m?' skill-mastered':'')+'" data-a="lesson:'+k+'">'+(k===r.t&&st==='Not started'?'<em class="skill-next">Up next</em>':'')+'<span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span>'+statusHtml(st)+'</button>'}).join('')+'</div></div>'}).join('')+
-'</div></section>'+footHtml();
+'</div></section>';
 }
 // Under the title, one quiet line: Mastered, and the skills it builds on that aren't mastered yet.
 function quietHtml(t){

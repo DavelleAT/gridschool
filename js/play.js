@@ -5,6 +5,8 @@
    graded by the hardest technique the solve needs. A new puzzle is the next one not played yet at that
    difficulty (easier first, then round again), shuffled by sudoku symmetries so a repeat looks new.
    Each difficulty keeps its own puzzle open: progress.play.cur, saved in progress.sessions['play:L:s'].
+   The Play tab opens that puzzle paused, or (none open) the setup view, so the clock only runs once you press
+   Start or Resume. game is null while the setup view shows.
    ============================================================ */
 const lexicon=['Easy','Medium','Hard','Expert'];
 const PLAY_KEYS=['easy','medium','hard','expert'];
@@ -146,16 +148,26 @@ function giveHint(){
 const playHintCount=g=>g.data.hints.filter(h=>h.tier===1).length;
 
 /* ---------- Screens: the bar, the board with its pad, the coach, the sheets and the finish card ---------- */
-function playLevelSheet(){
- const P=progress.play,g=game,pick=playUi.pick,name=lexicon[pick];
- const resume=pick!==g.L&&playOpen(pick),open=!g.data.finished;
- // what starting does to the puzzles left open: only one puzzle per difficulty is kept
- const note=resume||pick===g.L&&open?'This replaces your open '+name+' puzzle.':open?'Your '+lexicon[g.L]+' puzzle is saved.':'';
- return '<div class="play-scrim" data-a="play-close"></div><section class="play-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
-  '<div class="play-sheet-head"><h2 id="play-sheet-title">New puzzle</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div>'+
-  '<div class="play-group"><h3>How</h3><div class="play-seg" role="radiogroup" aria-label="Mode">'+[['coach','With a coach','Hints when you’re stuck'],['free','On my own','No hints']].map(([k,a,b])=>'<button role="radio" aria-checked="'+(playUi.mode===k)+'" data-a="play-mode:'+k+'">'+a+'<small>'+b+'</small></button>').join('')+'</div></div>'+
-  '<div class="play-group"><h3>Difficulty</h3><div class="play-levels" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,k)=>'<button class="play-lv" role="radio" aria-checked="'+(k===pick)+'" data-a="play-pick:'+k+'" style="--lvc:'+PLAY_LEVELS[k].c+'">'+playTag(k)+'<span class="play-lv-text"><b>'+n+'</b><small>'+PLAY_LEVELS[k].needs+'</small></span><span class="play-lv-check" aria-hidden="true"></span></button>').join('')+'</div></div>'+
-  '<div class="play-sheet-foot">'+(resume?btn('Continue '+name+' puzzle','play-go','play-primary')+'<button class="link-inline play-fresh" data-a="play-start">Start a new '+name+' puzzle</button>':btn('Start '+name+' puzzle','play-start','play-primary'))+(note?'<p class="play-note">'+note+'</p>':'')+'</div></section>';
+// The choices a new puzzle takes: how (with a coach or on my own) and the difficulty. Shared by the setup view
+// and the New puzzle sheet.
+const playModeHtml=()=>'<div class="play-group play-how"><h3>How</h3><div class="play-seg" role="radiogroup" aria-label="Mode">'+[['coach','With a coach','Hints when you’re stuck'],['free','On my own','No hints']].map(([k,a,b])=>'<button role="radio" aria-checked="'+(playUi.mode===k)+'" data-a="play-mode:'+k+'">'+a+'<small>'+b+'</small></button>').join('')+'</div></div>';
+const playLevelsHtml=()=>'<div class="play-group play-difficulty"><h3>Difficulty</h3><div class="play-levels" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,k)=>'<button class="play-lv" role="radio" aria-checked="'+(k===playUi.pick)+'" data-a="play-pick:'+k+'" style="--lvc:'+PLAY_LEVELS[k].c+'">'+playTag(k)+'<span class="play-lv-text"><b>'+n+'</b><small>'+PLAY_LEVELS[k].needs+'</small></span><span class="play-lv-check" aria-hidden="true"></span></button>').join('')+'</div></div>';
+// The big button says what starting does: only one puzzle per difficulty is kept, so a new one replaces the open one.
+function playGoHtml(){
+ const pick=playUi.pick,name=lexicon[pick],open=playOpen(pick);
+ return '<div class="play-sheet-foot">'+(open&&game?.L!==pick?btn('Continue '+name+' puzzle','play-go','play-primary')+'<button class="link-inline play-fresh" data-a="play-start">Replace my '+name+' puzzle</button>'
+  :btn((open?'Replace my ':'Start ')+name+' puzzle','play-start','play-primary'))+'</div>';
+}
+const playLevelSheet=()=>'<div class="play-scrim" data-a="play-close"></div><section class="play-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
+ '<div class="play-sheet-head"><h2 id="play-sheet-title">New puzzle</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div>'+playModeHtml()+playLevelsHtml()+playGoHtml()+'</section>';
+// No puzzle open: set up first (how, difficulty and the In Play settings), then Start. Nothing runs until then.
+const playSetupHtml=()=>'<section class="play-setup" aria-labelledby="play-setup-title"><h1 class="play-setup-title" id="play-setup-title">New puzzle</h1>'+playModeHtml()+playLevelsHtml()+
+ '<div class="play-group play-prefs"><h3>In Play</h3><div class="settings-rows">'+prefRow('timer','Show timer')+prefRow('mistakes','Show mistakes')+prefRow('auto','Auto-notes')+'</div></div>'+playGoHtml()+'</section>';
+// The Play tab: the open puzzle of the last difficulty, paused, or the setup view when there isn't one.
+function playEnter(){
+ const P=progress.play;playUi.sheet=null;
+ if(playOpen(P.level)){startGame();if(!game.paused){game.paused=true;persistGame()}}
+ else{game=null;playUi.pick=P.level;playUi.mode=P.mode}
 }
 // Phones: the whole of a coach message that doesn't fit in the strip, with the board key
 const playCoachSheet=(msg,legend)=>'<div class="play-scrim" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
@@ -171,16 +183,20 @@ function playFinishHtml(g){
   '<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+lexicon[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
   '<div class="play-stats'+(coached?'':' two')+'">'+stat(playTime(g.elapsed),'time')+stat(mistakes,'wrong '+plural(mistakes,'digit'))+(coached?stat(hints,plural(hints,'hint')):'')+'</div>'+
   (uses.length?'<h3>Techniques used</h3><ul class="play-techs">'+uses.map(([name,t,n])=>'<li style="--tc:'+tc(t)+'">'+name+' <span>×'+n+'</span></li>').join('')+'</ul>':'')+
-  '<div class="actions">'+btn('New '+lexicon[g.L]+' puzzle','play-new','play-primary')+btn('Change difficulty','play-sheet','secondary')+'</div></section></div>';
+  '<div class="actions">'+btn('New '+lexicon[g.L]+' puzzle','play-new','play-primary')+'</div></section></div>';
 }
 function playHtml(){
+ if(!game)return playSetupHtml();
  const g=game,{b,notes,finished}=g.data,P=progress.prefs,coached=g.mode==='coach',L=g.L,paused=g.paused&&!finished;
  const shownNotes=g.auto||g.hint>=3?logicalNotes(g):notes;
  // paused: the digits and notes are hidden, so the clock can't be beaten
  const v=paused?blankView(Array(81).fill(0),Array(81).fill(0)):blankView(b,shownNotes.map((x,i)=>b[i]?0:x));
  if(!paused){
   v.given=g.given;v.active=finished?-1:g.selected;v.placed=g.placed;
-  if(g.selected>=0&&!finished){if(P.peers)v.peers=new Set(peers[g.selected]);if(b[g.selected]&&P.match)v.same=new Set(cells.filter(i=>b[i]===b[g.selected]))}
+  // while the coach's marks show, the selection's tints step aside so the pattern stands out
+  const M=g.marks;
+  if(M.key?.length||M.answer?.length||M.outline?.length)v.quietSel=true;
+  else if(g.selected>=0&&!finished){if(P.peers)v.peers=new Set(peers[g.selected]);if(b[g.selected]&&P.match)v.same=new Set(cells.filter(i=>b[i]===b[g.selected]))}
   const bad=b.flatMap((n,i)=>n&&!g.given[i]&&(g.check?n!==g.solution[i]:peers[i].some(j=>b[j]===n))?[i]:[]);
   bad.forEach(i=>v.bad.add(i));
   markView(v,g.marks);
@@ -200,29 +216,28 @@ function playHtml(){
   :'<div class="play-strip play-strip-idle"><p'+(paused||progress.play.tip?'':' class="play-strip-tip"')+'>'+(paused?'The clock is stopped.':!progress.play.tip?'Tip: press and hold a digit to add it as a note.':coached?'Tap a square, then a digit. Stuck? Tap Hint.':'Tap a square, then a digit.')+'</p></div>';
  const off=finished||paused;
  const tools='<div class="actions tools play-tools'+(coached?' coached':'')+'">'+
-  '<button class="toggle play-tool'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-pressed="'+g.noteMode+'"'+(off?' disabled':'')+'>'+PI.pencil+'<span>Notes</span></button>'+
-  '<button class="button secondary play-tool" data-a="erase"'+(off?' disabled':'')+'>'+PI.erase+'<span>Erase</span></button>'+
+  '<button class="toggle play-tool'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-label="Notes" aria-keyshortcuts="N" aria-pressed="'+g.noteMode+'"'+(off?' disabled':'')+'>'+PI.pencil+'<span>Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>'+
+  '<button class="button secondary play-tool" data-a="erase" aria-label="Erase" aria-keyshortcuts="Backspace"'+(off?' disabled':'')+'>'+PI.erase+'<span>Erase</span><kbd class="play-kbd" aria-hidden="true">⌫</kbd></button>'+
   '<button class="button secondary play-tool" data-a="undo"'+(g.undo.length&&!off?'':' disabled')+'>'+PI.undo+'<span>Undo</span></button>'+
   '<button class="button secondary play-tool play-redo" data-a="redo" aria-label="Redo" title="Redo"'+(g.redo.length&&!off?'':' disabled')+'>'+PI.redo+'<span class="play-redo-label">Redo</span></button>'+
   (coached?'<button class="button play-tool play-hint-tool" data-a="hint" aria-label="'+PLAY_HINTS[g.hint]+'"'+(off?' disabled':'')+'>'+PI.bulb+'<span>'+PLAY_HINTS_SHORT[g.hint]+'</span></button>':'')+
  '</div>';
- // the press and hold tip shows in the strip on phones, until it's been used; desktop shows the keys
- const tips='<p class="play-tip play-tip-desk">Keys: <kbd>N</kbd> notes · <kbd>⌫</kbd> erase</p>';
+ // laptops: the coach talks straight on its card, with the hint button under it. On my own there's no card
+ // (the board and pad sit in the middle), so a message goes under the pad.
  const side=finished?playFinishHtml(g)
-  :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div><p>Tap a square, then a digit. Stuck? Ask for a hint.</p><div class="actions">'+btn(PLAY_HINTS[g.hint],'hint','',paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+
-   (msg?'<div class="notice" role="status"><p>'+escapeHtml(msg)+'</p></div>':'')+'</section>'
-  :msg?'<section class="panel lesson play-said"><div class="notice" role="status"><p>'+escapeHtml(msg)+'</p></div></section>':'';
+  :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'<div class="actions">'+btn(PLAY_HINTS[g.hint],'hint','',paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div></section>':'';
+ const said=!coached&&msg?'<p class="play-said" role="status">'+escapeHtml(msg)+'</p>':'';
+ const solo=!coached&&!finished?' play-solo':'';
  // the clock: tap it to pause. With the timer hidden, a small pause button takes its place.
  const t='<span class="play-timer-t">'+playTime(g.elapsed)+'</span>';
  const clock=finished?(P.timer?'<span class="play-timer" role="timer" aria-label="Time">'+PI.clock+t+'</span>':'')
   :'<button class="'+(P.timer?'play-timer ':'play-pause-solo ')+'play-pause'+(paused?' on':'')+'" data-a="play-pause" aria-label="'+(paused?'Resume':'Pause')+'" title="'+(paused?'Resume':'Pause')+'">'+(paused?PI.play:PI.pause)+(P.timer?t:'')+'</button>';
- return '<h1 class="play-sr">Play</h1><div class="play-bar">'+
+ return '<h1 class="play-sr">Play</h1><div class="play-bar'+solo+'">'+
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+lexicon[L]+'. Change">'+playTag(L)+lexicon[L]+PI.chev+'</button>'+
   '<p class="play-needs">'+PLAY_LEVELS[L].needs+'</p>'+
-  '<div class="play-right">'+clock+
-  '<button class="button secondary play-new" data-a="play-sheet" aria-haspopup="dialog">New puzzle</button></div></div>'+
-  '<div class="studio numpad-side play-studio'+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+strip+
-  padHtml({on:!paused&&g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':'',full,allowed:paused?new Set():null})+tools+tips+'</div>'+side+'</div>'+
+  '<div class="play-right">'+clock+'</div></div>'+
+  '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+strip+
+  padHtml({on:!paused&&g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':'',full,allowed:paused?new Set():null})+tools+said+'</div>'+side+'</div>'+
   (playUi.sheet==='level'?playLevelSheet():playUi.sheet==='coach'&&msg?playCoachSheet(msg,legend):'');
 }
 // After a render: the shake on a wrong digit, "More" on a coach message that doesn't fit, and focus into a
@@ -240,17 +255,19 @@ function playAfterRender(){
 function playCloseSheet(){if(!playUi.sheet)return false;playUi.focus=playUi.sheet==='coach'?'#app .play-strip-more':'#app .play-level';playUi.sheet=null;return true}
 function playAction(id,param,num){
  const g=game,P=progress.play;
- if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#app .play-sheet .play-close';return render()}
- if(id==='play-coach'){if(g.message){playUi.sheet='coach';playUi.focus='#app .play-sheet .play-close'}return render()}
- if(id==='play-close'){playCloseSheet();return render()}
+ // the setup view and the New puzzle sheet
  if(id==='play-pick'&&lexicon[num]){playUi.pick=num;return render()}
- // the mode is for the next new puzzle; the open one keeps its own
+ // the mode is for the next new puzzle; an open one keeps its own
  if(id==='play-mode'&&['coach','free'].includes(param)){playUi.mode=param;return render()}
  if(id==='play-start'||id==='play-go'||id==='play-new'){
   if(id!=='play-new')P.level=playUi.pick;
   if(id==='play-start')P.mode=playUi.mode;
   playUi.sheet=null;startGame(id!=='play-go');window.scrollTo(0,0);return render();
  }
+ if(!g)return;
+ if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#app .play-sheet .play-close';return render()}
+ if(id==='play-coach'){if(g.message){playUi.sheet='coach';playUi.focus='#app .play-sheet .play-close'}return render()}
+ if(id==='play-close'){playCloseSheet();return render()}
  if(id==='play-hide-done'){playUi.doneHidden=true;return render()}
  if(id==='play-show-done'){playUi.doneHidden=false;return render()}
  if(id==='play-pause'||id==='play-resume'){

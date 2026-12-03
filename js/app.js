@@ -1,4 +1,4 @@
-// DOM updates (morph), welcome, backup / restore, install, render, actions and start-up. Loaded last.
+// DOM updates (morph), welcome, backup codes, install, render, actions and start-up. Loaded last.
 'use strict';
 /* ============================================================
    DOM updates: morph the new markup into the page so unchanged nodes stay put
@@ -36,7 +36,7 @@ function welcomeHtml(){
    '<h1 class="welcome-title">Learn the '+st(0,-3,'tricks')+' that '+st(3,2,'solve')+' any '+st(4,-2,'sudoku.')+'</h1>'+
    '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first pencil mark to X-Wings.</p>'+
    '<div class="actions welcome-actions">'+btn('Start the first lesson','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
-   '<p class="welcome-small">No account needed. Your progress stays on this device. Moving from another device? <button class="link-inline" data-a="backup">Restore your progress</button></p>'+
+   '<p class="welcome-restore"><button class="link-inline" data-a="backup">Restore your progress</button></p>'+
   '</div>'+
   '<div class="welcome-stage" aria-hidden="true">'+
    '<div class="welcome-chip"></div><div class="welcome-board">'+'<div></div>'.repeat(81)+'</div>'+
@@ -97,35 +97,6 @@ async function readBackupCode(code){
 }
 const backup={code:'',msg:'',bad:false,pending:null};
 const masteredIn=p=>p.lessons.filter(L=>L.mastered).length;
-function backupHtml(){
- const B=backup,pend=B.pending;
- return '<h1 class="page-title backup-title">Back up or move your progress</h1>'+
- '<div class="backup-grid">'+
- '<section class="panel backup-card"><div class="eyebrow">Back up</div><h2>Your backup code</h2>'+
-  '<p>Your progress is only saved in this browser. Copy this code into a note or an email to keep it safe, or paste it into Gridschool on another device.</p>'+
-  '<textarea class="backup-code" readonly rows="4" aria-label="Your backup code">'+(B.code||'Making your code…')+'</textarea>'+
-  '<div class="actions">'+btn(B.copied?'Copied ✓':'Copy code','backup-copy','',!B.code)+(navigator.share?btn('Share…','backup-share','secondary',!B.code):'')+'</div>'+
-  '<p class="backup-note">'+masteredIn(progress)+' / '+N+' mastered · '+streak()+' day streak</p>'+
- '</section>'+
- '<section class="panel backup-card"><div class="eyebrow">Restore</div><h2>Paste a code</h2>'+
-  '<p>This replaces the progress on this device with the progress in the code.</p>'+
-  '<textarea id="restore-input" class="backup-code" rows="4" placeholder="GS1.…" aria-label="Backup code to restore" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>'+
-  (pend?'<div class="notice backup-confirm" role="alert"><p><strong>Replace this device’s progress?</strong> This device: '+masteredIn(progress)+' / '+N+' mastered. Backup: '+masteredIn(pend)+' / '+N+' mastered.</p><div class="actions">'+btn('Yes, replace','restore-yes')+btn('Cancel','restore-no','secondary')+'</div></div>'
-   :'<div class="actions">'+btn('Restore','restore')+'</div>')+
-  (B.msg?'<p class="backup-msg'+(B.bad?' bad':'')+'" role="status">'+B.msg+'</p>':'')+
- '</section></div>'+
- '<div class="actions backup-back">'+btn('Back to skill map','home','secondary')+'</div>';
-}
-function openBackup(){
- page='backup';Object.assign(backup,{code:'',msg:'',bad:false,pending:null,copied:false});
- makeBackupCode().then(c=>{backup.code=c;if(page==='backup')render()});
-}
-function footHtml(){
- const tip=isIOS&&!standalone()?'<span>Install it: tap Share, then <strong>Add to Home Screen</strong>.</span>':'';
- const inst=installEvt?'<button class="link-inline" data-a="install">Install the app</button>':'';
- return '<footer class="home-foot"><span>Progress is saved on this device only. Back it up from Settings.</span>'+inst+tip+'</footer>';
-}
-
 function render(){
  if(page==='review'&&!session)page='home';
  document.documentElement.dataset.theme=themeNow();
@@ -137,7 +108,6 @@ function render(){
  if(page==='review')html=reviewHtml();
  if(page==='play')html=playHtml();
  if(page==='welcome')html=welcomeHtml();
- if(page==='backup')html=backupHtml();
  if(page==='keep')html=keepHtml();
  morph(appEl,html);
  renderSettings();playAfterRender();
@@ -230,8 +200,7 @@ function action(code){
  if(id==='welcome-start'){progress.welcomed=true;save();openLesson(0);return render()}
  if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
- if(id==='backup'){progress.welcomed=true;save();openBackup();return render()}
- if(id==='backup-copy'){navigator.clipboard?.writeText(backup.code).then(()=>{backup.copied=true;render()},()=>{appEl.querySelector('.backup-code')?.select()});return}
+ if(id==='backup-copy'){navigator.clipboard?.writeText(backup.code).then(()=>{backup.copied=true;render()},()=>{document.querySelector('.settings-sheet .backup-code')?.select()});return}
  if(id==='backup-share'){navigator.share({title:'Gridschool backup',text:backup.code}).catch(()=>{});return}
  if(id==='restore'){
   const v=document.querySelector('#restore-input')?.value||'';
@@ -242,6 +211,8 @@ function action(code){
  if(id==='restore-no'){backup.pending=null;return render()}
  if(id==='restore-yes'&&backup.pending){
   progress=backup.pending;progress.welcomed=true;save();
+  // what was on screen belongs to the old progress: Play starts again from the restored games, anything else goes to the skill map
+  if(page==='play')playEnter();else{page='home';session=null}
   const box=document.querySelector('#restore-input');if(box)box.value='';
   backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(progress)+' / '+N+' mastered.';
   makeBackupCode().then(c=>{backup.code=c;render()});return render();
@@ -252,7 +223,8 @@ function action(code){
  if(id==='fold'&&GROUPS[num]){const g=GROUPS[num][0];progress.folded=progress.folded.includes(g)?progress.folded.filter(x=>x!==g):[...progress.folded,g];save();return render()}
  if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
  if(id==='review'){page='home';session=null;return render()}
- if(id==='play'){page='play';session=null;startGame();return render()}
+ // the Play tab never starts the clock: an open puzzle opens paused, otherwise the setup view
+ if(id==='play'){if(page!=='play'){page='play';session=null;playEnter()}return render()}
  if(id==='lesson'){openLesson(num);return render()}
  if(id==='keep'){openKeep();return render()}
  if(id==='stage'){if(page!=='lesson')openLesson(session?.t??lesson);session=null;enterStage(param);return render()}
@@ -301,7 +273,7 @@ function action(code){
   }
   return render();
  }
- if(page==='play'&&game)playAction(id,param,num);
+ if(page==='play')playAction(id,param,num);
 }
 function clickCell(i){
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi){solve.sel=i;solve.placed=-1;return render()}
