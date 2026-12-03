@@ -2,7 +2,7 @@
 'use strict';
 /* ============================================================
    Tasks: one interactive question on one board.
-   kinds: find, cut, place, notes, notesMulti, explain, spot, order, intro
+   kinds: find, cut, place, notes, notesMulti, explain, spot, order
    ============================================================ */
 const lessonKinds=t=>t===0||t===13?['find']:t===1?['notes']:t===2||t===3?['find','place']:t===4?['cut']:t===12?['order','act']:['find','cut'];
 // Step 0 is the walkthrough; the rest is the Practise warm-up: two guided examples, three for naked and hidden
@@ -43,7 +43,6 @@ const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Colouring 
 function promptFor(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,learn=mode==='learn';
  const n=f?.digit,k=x.move?.key.length;
- if(kind==='intro')return {title:'How it works',text:''};
  if(kind==='explain')return {title:task.opts.q,text:''};
  if(kind==='spot'){
   if(t===0)return {title:'Spot it',text:'Can '+x.digit+' go in only one square of '+unitName(x.unit)+'? If yes, tap that square.'};
@@ -342,7 +341,7 @@ function revealTask(task){
  if(mv){marks.miss=mv.put&&[0,2,3].includes(x.t)?[mv.put[0]]:mv.key;if(mv.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'))}
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
- const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'The answer: '+right:task.kind==='notes'?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
+ const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='notes'?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
 function checkTask(task){
@@ -560,7 +559,12 @@ const lessonFinished=t=>progress.lessons[t].mastered||learnDone(t)&&drillDone(t)
 // The warm-up (the guided examples, hints on) opens Practise until it's been done once
 // (a round already under way, from before the warm-up, counts as done).
 const warmDone=t=>{const L=progress.lessons[t];return !!(L.warm||L.drilled||L.passed||L.mastered||L.attempts.length||progress.sessions[drillKey(t,'drill')])};
-const cleanRound=s=>s.correct>=MASTERY_PASS&&!s.hist.some(task=>task.hint>0||task.state==='shown');
+// Right first time: a question's first Check was right, with no hint (similar questions don't count). Read from the
+// answers, so a round saved before hints stopped counting shows the same tally.
+const firstTime=(s,hinted=false)=>s.hist.filter(task=>!task.retry&&task.state==='right'&&!task.tries&&(hinted||!task.hint)).length;
+const cleanRound=s=>firstTime(s)>=MASTERY_PASS&&!s.hist.some(task=>task.hint>0||task.state==='shown');
+// Clean but for a hint: enough right first time if hinted answers counted, and nothing shown.
+const hintOnly=s=>!cleanRound(s)&&firstTime(s,true)>=MASTERY_PASS&&!s.hist.some(task=>task.state==='shown')&&s.hist.some(task=>task.hint>0);
 function startSession(t,mode,techs=null){
  const seed=(Date.now()%100000)+t*977;
  let plan;

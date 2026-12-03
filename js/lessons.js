@@ -58,7 +58,7 @@ const T=[
   tip:'Pointing starts in a box and erases along a line. Box/line starts in a line and erases inside the box.'},
  {id:'xwing',name:'X-Wing',tag:'Two rows, two columns, one digit',builds:[7],
   intro:['Pick one digit. Find two rows where that digit has exactly two possible squares, and those squares sit in the same two columns. The four squares make the corners of a rectangle.','Each row needs the digit once, and the two rows can’t both use the same column. So the digit goes on two opposite corners, one in each column.','Either way, both columns get their copy from the rectangle. Erase the digit from every other square in those two columns. It also works with columns and rows swapped.'],
-  tip:'Look for a digit that has exactly two notes in a row. Then hunt for another row with the same two columns.'},
+  tip:'Look for a digit with exactly two notes in a row (or column). Then find another row (or column) where its two notes line up with the first two.'},
  {id:'swordfish',name:'Swordfish',tag:'Three rows, three columns, one digit',builds:[9],
   intro:['A Swordfish is a bigger X-Wing. Pick one digit and find three rows where that digit’s possible squares all fall inside the same three columns.','Each of the three rows needs the digit, and no two can share a column. So between them they use up all three columns.','That means the rest of those three columns can’t have the digit. Each row can have two or three of the possible squares; what matters is that the columns add up to three.'],
   tip:'Swordfish are rare. Check for them only after pairs, pointing and X-Wings come up empty.'},

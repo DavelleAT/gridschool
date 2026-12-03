@@ -214,7 +214,8 @@ function check(task){
   task.counted=true;
   progress.lessons[task.t].attempts.push({ok,time:Date.now()});
   if(progress.lessons[task.t].attempts.length>60)progress.lessons[task.t].attempts.shift();
-  if(ok&&!task.retry)session.correct++;
+  // a hinted answer isn't right first time
+  if(ok&&!task.retry&&!task.hint)session.correct++;
  }
  // yes/no questions only have one other answer, so a wrong one is explained right away
  if(ok)task.state='right';else if(yesNo)task.state='wrong';else task.tries++;

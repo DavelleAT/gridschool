@@ -37,6 +37,8 @@ const LOOK_ONE={3:d=>'Pick a box (or row, or column) and count its '+d+' notes. 
 const keepOf=()=>progress.keep??=freshKeep();
 // Skills Keep sharp deals from: finished (path done or mastered) and with Spot practice, in lesson order.
 const keepSkills=()=>ORDER.filter(t=>hasSpot(t)&&lessonFinished(t));
+// Keep sharp opens once there's a mix: two or more finished skills.
+const keepOpen=()=>keepSkills().length>=2;
 // The skill for Keep sharp board number n: a seeded pick from the list, never the same skill twice in a row.
 function keepDeal(n,prev){
  const ks=keepSkills();if(!ks.length)return -1;
@@ -50,7 +52,15 @@ function startKeep(){
  if(!(t>=0&&ks.includes(t)&&K.sn===spotOf(t).n)){const nt=keepDeal(K.n,t);if(nt<0){spotRun=null;return}K.id=IDS[nt];K.sn=spotOf(nt).n;delete K.ans;save()}
  startSpot(tIndex(K.id),true);
 }
+// Extra practice and Keep sharp share a skill's stream. A board last shown by the other one is skipped, so Keep
+// sharp doesn't open on the board you just saw in Extra practice (or the other way round).
+function spotFresh(t,mixed){
+ const S=spotOf(t),by=mixed?'keep':'spot',sn=S.seen;
+ if(sn&&sn.n===S.n&&sn.by!==by){S.prev=spotBoard(catalog,t,sn.lv,S.n,S.prev).src;S.n++;delete S.ans}
+}
 function startSpot(t,mixed=false){
+ spotFresh(t,mixed);
+ if(mixed)keepOf().sn=spotOf(t).n;
  // a board answered before a reload comes back answered (on the level it was on), so it can't be answered twice
  const S=spotOf(t),K=mixed?keepOf():null,A=mixed?(K.ans?.id===IDS[t]&&K.ans.n===S.n?K.ans:null):S.ans?.n===S.n?S.ans:null,lv=A?A.lv:S.level,B=spotBoard(catalog,t,lv,S.n,S.prev);
  // level 1 on one-digit skills: the board only has that digit's notes, so feedback and near misses match what's shown
@@ -59,6 +69,7 @@ function startSpot(t,mixed=false){
  const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,m)},B.none?'none':'drill');
  const task=newTask('spot',x,'spot');task.t=t;task.only=B.only;
  spotRun={t,board:B,task,lv,up:0,broke:false,mixed};
+ S.seen={n:S.n,by:mixed?'keep':'spot',lv};
  if(A){
   task.yes=A.yes;task.sel=new Set(A.sel);
   if(A.st==='shown')revealTask(task);else spotJudge(task);
@@ -139,11 +150,12 @@ function spotHtml(){
    task.hint<maxHint(task)?btn('Hint','hint','secondary'):btn('Show me','reveal','secondary'),btn('Skip this board','spot-skip','ghost')];
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions spot-actions">'+out.join('')+'</div></section>';
  }else{
-  const note=R.broke?'<p class="spot-note">Your streak starts again.'+(R.mixed?'':' You stay on level '+S.level+'.')+'</p>'
+  const note=R.up&&R.mixed?'<p class="spot-note">'+T[t].name+': up to level '+R.up+'</p>'
+   :R.broke?'<p class="spot-note">Your streak starts again.'+(R.mixed?'':' You stay on level '+S.level+'.')+'</p>'
    :task.state==='right'&&!task.counted?'<p class="spot-note">'+(task.hint?'Boards with a hint don’t count toward your streak.':'Only right first time counts toward your streak.')+'</p>':'';
   // a level up adds its own card under the answer, with Next board and Stay
-  const up=R.up?'<section class="panel lesson spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>'+(R.mixed?T[t].name+'. ':'')+spotUpText(t,R.up)+'</p></div></div><div class="actions">'+btn('Next board','spot-next')+'<button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>':'';
-  resp='<section class="panel lesson practice-response">'+feedbackHtml(task).replace(/<\/div>$/,note+'</div>')+(R.up?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up;
+  const up=R.up&&!R.mixed?'<section class="panel lesson spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>'+spotUpText(t,R.up)+'</p></div></div><div class="actions">'+btn('Next board','spot-next')+'<button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>':'';
+  resp='<section class="panel lesson practice-response">'+feedbackHtml(task).replace(/<\/div>$/,note+'</div>')+(up?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up;
  }
  return '<div class="studio practice spot-practice" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+'</div><div class="spot-answer">'+resp+'</div></div>';
 }
@@ -153,7 +165,7 @@ function spotAction(id){
  if(!R||!(page==='keep'&&R.mixed||page==='lesson'&&!R.mixed&&progress.lessons[lesson].stage==='spot'))return false;
  const task=R.task,S=spotOf(R.t),A=R.mixed?keepOf().ans:S.ans;
  if(id==='spot-next'){spotNext();return true}
- if(id==='spot-stay'&&R.up){S.level=R.up-1;R.up=0;if(A)A.up=0;save();return true}
+ if(id==='spot-stay'&&R.up&&!R.mixed){S.level=R.up-1;R.up=0;if(A)A.up=0;save();return true}
  if(task.state!=='open')return false;
  if(id==='hint'){S.spent=S.n;save();return false}
  if(id==='spot-skip'){if(S.streak)S.streak=0;if(R.mixed)keepOf().streak=0;S.spent=S.n;spotNext();return true}
@@ -162,7 +174,7 @@ function spotAction(id){
  return false;
 }
 function reviewHtml(){
- if(session&&page==='review')return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+(session.mode==='review'?'var(--c4)':lvColor(session.t))+'"><span>'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</span></h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
+ if(session&&page==='review')return '<div class="lesson-top"><div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+(session.mode==='review'?'var(--c4)':lvColor(session.t))+'"><span>'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</span></h1></div>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
  const due=dueCount();
  return '<h1 class="page-title skill-title" style="--lv:var(--c4)"><span>Review</span></h1><div class="dash-top"><section class="panel dash-card"><div class="eyebrow">Mixed review</div><h2>'+(due?due+' '+plural(due,'drill')+' due':'Nothing due today')+'</h2><p>'+(due?'A mix of the skills that need another look.':'Mix questions from every skill to keep them fresh.')+'</p>'+btn(due?'Start review':'Start a mixed set',due?'review-due':'review-mix')+'</section></div><section class="section"><div class="section-head"><h2>Practice one skill</h2></div><div class="tech-grid review-grid">'+T.map((x,k)=>{const a=accuracy(k,10);return '<button class="tech-tile" data-a="weak:'+k+'"><strong>'+x.name+'</strong><span>'+status(k)+(a===null?'':' · '+a+'% recent')+'</span></button>'}).join('')+'</div></section>';
 }

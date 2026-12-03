@@ -113,24 +113,29 @@ function continueCard(t){
   '<p class="continue-tag">'+T[t].tag+'</p>'+btn(label,'lesson:'+t)+'</div><div class="continue-art" aria-hidden="true"><span class="continue-icon">'+iconSvg(t)+'</span><b class="blob b1">'+(t%9+1)+'</b><b class="blob b2">'+((t+4)%9+1)+'</b><b class="blob b3">'+((t+7)%9+1)+'</b></div></section>';
 }
 // Keep sharp: one card for mixed Spot practice from every finished skill. Its icon is a dart in a target
-// (no skill uses it). Shown once a skill with Spot practice is finished.
+// (no skill uses it). Shown once two or more skills with Spot practice are finished.
 const keepIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="13.5" r="7.5"/><circle cx="10.5" cy="13.5" r="3"/><path d="M10.5 13.5L20 4"/><path d="M16.5 3.5v4h4"/></svg>';
 function keepCard(){
- const ks=keepSkills();if(!ks.length)return '';
+ if(!keepOpen())return '';const ks=keepSkills();
  const started=keepOf().n>0||!!keepOf().id;
- return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from '+(ks.length===1?T[ks[0]].name:numWord(ks.length)+' skills you’ve finished')+'.</p></div>'+btn(started?'Carry on':'Start','keep','secondary')+'</section>';
+ return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from '+numWord(ks.length)+' skills you’ve finished.</p></div>'+btn(started?'Carry on':'Start','keep','secondary')+'</section>';
 }
 const tickSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// One status per skill tile, in a slot of steady width on the right: a dashed circle (not started), the Learning
+// pill, or a green circle with a tick (mastered).
+function statusHtml(st){
+ const cls={'Not started':'status-new','Learning':'status-learning','Mastered':'status-mastered'}[st];
+ return '<span class="skill-slot"><span class="skill-status '+cls+'" role="img" aria-label="'+st+'">'+(st==='Learning'?'<span aria-hidden="true">Learning</span>':st==='Mastered'?tickSvg:'')+'</span></span>';
+}
 function homeHtml(){
  const r=resumeInfo(),due=dueCount(),mastered=progress.lessons.filter(L=>L.mastered).length;
  const all=progress.lessons.flatMap(L=>L.attempts);
- const statusCls={'Not started':'status-new','Learning':'status-learning','Mastered':'status-mastered'};
  return '<div class="dash-top">'+
   continueCard(r.t)+keepCard()+
   (all.length?'<section class="panel dash-card dash-review"><div class="eyebrow">Today’s review</div><h2>'+(due?cap(numWord(due))+' '+plural(due,'skill')+' to review':'All caught up')+'</h2><p>'+(due?REVIEW_LEN+' quick questions on the skills that need another look.':REVIEW_LEN+' mixed questions from skills you’ve practised keep them fresh.')+'</p>'+btn(due?'Start review':'Practise a mix',due?'review-due':'review-mix','secondary')+'</section>':'')+
  '</div>'+
  '<section class="section"><div class="section-head"><h2 class="map-title"><span>Skill map</span></h2><div class="map-stats"><span class="stat-chip">'+mastered+' / '+N+' mastered</span>'+(streak()?'<span class="stat-chip">'+streak()+' day streak</span>':'')+'</div></div><div class="skill-groups">'+
- GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=status(k),m=st==='Mastered';return '<button class="skill'+(k===r.t?' learning':'')+(m?' skill-mastered':'')+'" data-a="lesson:'+k+'"'+(m?' aria-label="'+x.name+', mastered"':'')+'>'+(k===r.t&&st==='Not started'?'<em class="skill-next">Up next</em>':'')+'<span class="skill-icon">'+iconSvg(k)+(m?'<i class="skill-tick" aria-hidden="true">'+tickSvg+'</i>':'')+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span>'+(m?'':'<span class="skill-status '+statusCls[st]+'">'+st+'</span>')+'</button>'}).join('')+'</div></div>'}).join('')+
+ GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=status(k),m=st==='Mastered';return '<button class="skill'+(k===r.t?' learning':'')+(m?' skill-mastered':'')+'" data-a="lesson:'+k+'">'+(k===r.t&&st==='Not started'?'<em class="skill-next">Up next</em>':'')+'<span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span>'+statusHtml(st)+'</button>'}).join('')+'</div></div>'}).join('')+
 '</div></section>'+footHtml();
 }
 // Under the title, one quiet line: Mastered, and the skills it builds on that aren't mastered yet.
@@ -149,7 +154,8 @@ function pathHtml(t){
 }
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
- const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t);
+ // on a laptop the back button, title, path and quiet line share one row, so the lesson fits the screen
+ const head='<div class="lesson-top"><div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+'</div>';
  let body='';
  if(L.stage==='learn')body=introHtml(t);
  if(L.stage==='drill')body=!warmDone(t)&&learn?.task?taskScreen(learn.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
@@ -159,7 +165,7 @@ function lessonHtml(){
 }
 // Keep sharp: mixed Spot practice from the skill map.
 function keepHtml(){
- return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:var(--c1)"><span>Keep sharp</span></h1>'+spotHtml();
+ return '<div class="lesson-top"><div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:var(--c1)"><span>Keep sharp</span></h1></div>'+spotHtml();
 }
 function introHtml(t){
  if(!tut||tut.t!==t)setTimeout(()=>{tutStart(t);render()},0);
@@ -175,7 +181,7 @@ function introHtml(t){
  // the steps, grouped in labelled sections: tap one to go to its first step
  const secs=T0.frames[0].sec?tutSections(T0.frames):[];
  const bar='<div class="tsec-bar" role="group" aria-label="Sections">'+secs.map(g=>{const on=g.ks.includes(T0.k),done=g.ks[g.ks.length-1]<T0.k,[long,short]=TUT_SECS[g.sec];
-  return '<button class="tsec tsec-'+g.sec+(on?' tsec-on':done?' tsec-done':'')+'" data-a="tut-go:'+g.ks[0]+'"'+(on?' aria-current="step"':'')+' aria-label="'+long+', '+g.ks.length+' '+plural(g.ks.length,'step')+'"><span class="tsec-name" aria-hidden="true"><span class="tsec-long">'+long+'</span><span class="tsec-short">'+short+'</span></span><span class="tsec-dots" aria-hidden="true">'+g.ks.map(j=>'<i class="'+(j===T0.k?'on':j<T0.k?'past':'')+'"></i>').join('')+'</span></button>'}).join('')+'</div>';
+  return '<button class="tsec tsec-'+g.sec+(on?' tsec-on':done?' tsec-done':'')+'" data-a="tut-go:'+g.ks[0]+'"'+(on?' aria-current="step"':'')+' aria-label="'+long+', '+g.ks.length+' '+plural(g.ks.length,'step')+'"><span class="tsec-name" aria-hidden="true"><span class="tsec-label-long">'+long+'</span><span class="tsec-label-short">'+short+'</span></span><span class="tsec-dots" aria-hidden="true">'+g.ks.map(j=>'<i class="'+(j===T0.k?'on':j<T0.k?'past':'')+'"></i>').join('')+'</span></button>'}).join('')+'</div>';
  const playLabel=T0.playing?'Pause':done?'Play again from the start':'Play on its own';
  const playIcon=T0.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   :done?'<svg class="tut-replay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5 3.5v4.2h4.2"/></svg>'
@@ -196,13 +202,13 @@ function summaryHtml(){
  if(s.mode==='review'){title='Review complete';msg='Anything you missed will come back in a later review.';next=btn('Back to skill map','home')}
  else{
   if(s.clean){title='Clean round!';msg=L.mastered?(s.wasMastered?'':'Skill mastered.'):'It counts toward mastering '+skillRef(s.t)+'.'}
-  else{title='Round done';if(!L.passed&&!L.mastered)msg='Get '+MASTERY_PASS+' of '+total+' right first time, no hints, to count it toward mastery.'}
+  else{title='Round done';if(!L.passed&&!L.mastered)msg=hintOnly(s)?'You used a hint, so this one doesn’t count. Try a round without.':'Get '+MASTERY_PASS+' of '+total+' right first time, no hints, to count it toward mastery.'}
   next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Practise another round','stage:drill','secondary')
    :L.mastered?nextSkill()+btn('Practise another round','stage:drill','secondary')
    :btn('Practise another round','stage:drill');
  }
  const back=s.hist?.length?btn('Look back at your answers','drill-view','ghost'):'';
- return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+s.correct+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions">'+next+back+'</div></section>';
+ return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions">'+next+back+'</div></section>';
 }
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Colouring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
@@ -237,7 +243,7 @@ function applyHtml(){
  if(s.multi){
   const task=s.multi;
   const v=boardView(task);v.keyLabel='Squares to fill in';
-  return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Use it · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p>'+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+applyNext(t)+'</div>')+'</section></div>';
+  return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Use it · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p>'+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+(task.state==='open'?inputHtml(task):'<div class="pad-label">Notes for the selected square</div>'+padHtml({allowed:new Set(),label:'Notes'}))+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+applyNext(t)+'</div>')+'</section></div>';
  }
  const v=blankView(s.b,t===0?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
@@ -251,12 +257,13 @@ function applyHtml(){
  const empty=s.b.filter(n=>!n).length;
  const erase=s.mode==='erase'&&t!==0;
  const allowed=s.sel>=0&&!s.b[s.sel]?new Set(erase?values(s.m[s.sel]):digits):new Set();
- const toolsBar=t===0?'':'<div class="mode-switch" role="radiogroup" aria-label="Input mode"><button role="radio" aria-checked="'+!erase+'" class="toggle'+(!erase?' on':'')+'" data-a="solve-mode:place">Place a digit</button><button role="radio" aria-checked="'+erase+'" class="toggle'+(erase?' on':'')+'" data-a="solve-mode:erase">Erase a note</button></div>';
+ const off=s.done?' disabled':'';
+ const toolsBar=t===0?'':'<div class="mode-switch" role="radiogroup" aria-label="Input mode"><button role="radio" aria-checked="'+!erase+'" class="toggle'+(!erase?' on':'')+'" data-a="solve-mode:place"'+off+'>Place a digit</button><button role="radio" aria-checked="'+erase+'" class="toggle'+(erase?' on':'')+'" data-a="solve-mode:erase"'+off+'>Erase a note</button></div>';
  const tidy=selfTidy(t)&&t!==4?'<p class="apply-tidy">Notes don’t tidy themselves: when you place a digit, erase the notes it rules out.</p>':'';
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':'';
  const L=progress.lessons[t],left=applyNeed(t)-applySolved(t);
  const status=L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practise round.';
  const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong>'+(status?'<p>'+status+'</p>':'')+'</div>':'';
  const actions=s.done?applyNext(t):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Use it · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+applyIntro(t)+'</p>'+tidy+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Use it · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+applyIntro(t)+'</p>'+tidy+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''})+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
 }
