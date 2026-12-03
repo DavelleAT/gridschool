@@ -6,7 +6,9 @@ import {loadEngine,readCatalog} from '../tools/engine.mjs';
 const E=loadEngine();
 const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,applyTools,decodeNotes,row,col,box,strongLinks}=E;
 const catalog=readCatalog();
-const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing'];
+const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing','Corner marks','Center marks'];
+// concept lessons with no move of their own: no Apply puzzle. The two notation lessons have no "no move" boards either.
+const concept=t=>[13,18,19].includes(t),notation=t=>t===18||t===19;
 
 // skills whose Apply puzzle is a full mixed solve
 const PATTERN=[7,8,5,6,9,14,15,16,10,11,17];
@@ -28,10 +30,10 @@ for(let t=0;t<names.length;t++){
   const C=catalog[t];
   if(!C){fail(names[t],'missing from catalog');continue}
   if(C.drill.length<12)fail(names[t],'only '+C.drill.length+' drill boards (need 12+)');
-  if(C.none.length<4)fail(names[t],'only '+C.none.length+' "no move" boards (need 4+)');
+  if(notation(t)?C.none.length:C.none.length<4)fail(names[t],notation(t)?'should have no "no move" boards':'only '+C.none.length+' "no move" boards (need 4+)');
   if(C.ex.length<3)fail(names[t],'only '+C.ex.length+' lesson examples (need 3)');
-  // Strong links is a concept lesson: no move, so no Apply puzzle
-  if(t===13?C.apply.length:C.apply.length<1)fail(names[t],t===13?'should have no Apply position':'no Apply position');
+  // Strong links, Corner marks and Center marks are concept lessons: no move, so no Apply puzzle
+  if(concept(t)?C.apply.length:C.apply.length<1)fail(names[t],concept(t)?'should have no Apply position':'no Apply position');
   for(const kind of ['ex','drill','none','apply'])C[kind].forEach((p,k)=>{
     const where=names[t]+' '+kind+' #'+k;
     const b=read(p.b);
@@ -44,7 +46,7 @@ for(let t=0;t<names.length;t++){
     const e=empties(b);
     if(kind==='apply'){if(PATTERN.includes(t)?e<35||e>55:t!==1&&(e<10||e>20))fail(where,e+' empty squares (Apply needs '+(PATTERN.includes(t)?'35-55':'10-20')+')')}
     else if(e<25)fail(where,'near-solved: only '+e+' empty squares');
-    const m=t<=1?candidates(b):decodeNotes(b,p.d);
+    const m=t<=1||notation(t)?candidates(b):decodeNotes(b,p.d);
     if(m.some((x,i)=>!b[i]&&(x&~candidates(b)[i])))fail(where,'notes contain a digit that is already blocked');
     if(m.some((x,i)=>!b[i]&&!x))fail(where,'an empty square has no notes');
     // notes never remove the real answer
@@ -109,7 +111,7 @@ for(let t=0;t<names.length;t++){
       if(positive&&stale.length<3)fail(where,'only '+stale.length+' notes to erase');
       if(!positive&&!stale.length)fail(where,'none board has nothing to clean even before cleaning');
     }
-    if(t>=5&&t<=11||t>=14){
+    if(t>=5&&t<=11||t>=14&&t<=17){
       const n=movesFor(b,m,t).length;
       if(positive&&n!==1)fail(where,n+' '+names[t]+' patterns (need exactly 1)');
       if(positive&&singles(b,m))fail(where,'singles are still available, so the technique is not needed yet');
@@ -129,6 +131,38 @@ for(let t=0;t<names.length;t++){
       if(positive&&(open.length!==2||!link))fail(where,'expected a strong link (2 notes), found '+open.length+' notes');
       if(!positive&&(open.length<3||open.length>4||link))fail(where,'"no" board should have 3 or 4 notes, found '+open.length);
       if(open.length&&!open.some(i=>sols[0][i]===p.n))fail(where,'none of the notes is the real '+p.n);
+    }
+    // Corner marks: in box u the digit n has two or three spots, and they really are the only ones: every other empty
+    // square in the box sees a placed n. Once n lands on square i (outside the box, n in the solution), one spot is
+    // left, and it is the box's n.
+    if(t===18){
+      const u=units[p.u],n=p.n,cand=candidates(b),open=u.filter(i=>!b[i]&&cand[i]&bit(n));
+      if(p.u<18||p.u>26)fail(where,'not a box');
+      if(u.some(i=>b[i]===n))fail(where,'the digit is already in the box');
+      if(open.length<2||open.length>3)fail(where,open.length+' spots (need 2 or 3)');
+      if(u.some(i=>!b[i]&&!open.includes(i)&&!peers[i].some(j=>b[j]===n)))fail(where,'a square left out of the marks can still take the digit');
+      if(open.some(i=>peers[i].some(j=>b[j]===n)))fail(where,'a marked square already sees the digit');
+      if(u.filter(i=>!b[i]).length<open.length+2)fail(where,'too few empty squares in the box to scan');
+      if(b[p.i]||box(p.i)===p.u-18||sols[0][p.i]!==n)fail(where,'the landing square is not an empty square outside the box whose answer is the digit');
+      const left=open.filter(i=>!peers[p.i].includes(i));
+      if(left.length!==1||sols[0][left[0]]!==n)fail(where,'after the landing '+left.length+' spots are left (need exactly 1, the answer)');
+      if(kind==='drill'&&k===C.drill.length-1&&!(open.length===2&&(row(open[0])===row(open[1])||col(open[0])===col(open[1]))))fail(where,'the walkthrough board needs its two spots in one row or column');
+    }
+    // Center marks: square i can only be two or three digits, and the marks are every one of them: each digit left
+    // out is already in its row, column or box, and none of the marks is. The landing squares see i, hold their digit
+    // in the solution, and leave just i's answer.
+    if(t===19){
+      const i=p.i,ns=values(candidates(b)[i]);
+      if(b[i])fail(where,'the square is filled');
+      if(ns.length<2||ns.length>3)fail(where,ns.length+' digits left (need 2 or 3)');
+      for(let d=1;d<=9;d++){const seen=peers[i].some(j=>b[j]===d);if(seen===ns.includes(d))fail(where,d+(seen?' is a mark but already in the row, column or box':' is left out of the marks but nothing blocks it'))}
+      if(!ns.includes(sols[0][i]))fail(where,'the answer is not one of the marks');
+      const J=p.j||[];
+      if(J.length!==ns.length-1||new Set(J.map(x=>x[1])).size!==J.length)fail(where,'needs one landing per digit that isn’t the answer');
+      for(const [j,d] of J)if(b[j]||!peers[i].includes(j)||sols[0][j]!==d||!ns.includes(d)||d===sols[0][i])fail(where,'landing '+j+':'+d+' is not an empty square that sees it and holds a mark that isn’t the answer');
+      const left=ns.filter(d=>!J.some(x=>x[1]===d));
+      if(left.length!==1||left[0]!==sols[0][i])fail(where,'after the landings '+left.join(',')+' left (need just the answer)');
+      if(kind==='drill'&&k===C.drill.length-1&&!(ns.length===2&&peers[i].some(j=>!b[j]&&candidates(b)[j]===candidates(b)[i])))fail(where,'the walkthrough board needs a partner square with the same two digits');
     }
     if(t===12){
       if(positive){
