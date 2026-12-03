@@ -1,0 +1,54 @@
+// Re-verifies every puzzle in tools/play-puzzles.json with the app's own engine:
+//  - 81 digits, givens count right and in its level's range;
+//  - exactly one solution, and the full solve (every technique, plain notes) finishes it with that solution;
+//  - the hardest technique and the per-technique step counts match what is stored, and the hardest
+//    technique belongs to the puzzle's level;
+//  - 40 per level, ordered easier first, no solution grid shared with another Play puzzle, the catalog
+//    or the app's puzzle library.
+//   node tests/verify-play.mjs [file]
+import fs from 'node:fs';
+import path from 'node:path';
+import {loadEngine,root} from '../tools/engine.mjs';
+import {LEVELS,RANGE,LEVEL_OF,PER_LEVEL,grade,usedGrids,easierFirst} from '../tools/build-play.mjs';
+
+const E=loadEngine();
+const file=process.argv[2]||path.join(root,'tools/play-puzzles.json');
+const data=JSON.parse(fs.readFileSync(file,'utf8'));
+const failures=[];
+const fail=(where,msg)=>failures.push(where+': '+msg);
+const elsewhere=usedGrids(E);
+const grids=new Map();
+
+for(const level of LEVELS){
+  const list=data[level];
+  if(!Array.isArray(list)){fail(level,'missing');continue}
+  if(list.length!==PER_LEVEL)fail(level,list.length+' puzzles (need '+PER_LEVEL+')');
+  const graded=[];
+  list.forEach((q,k)=>{
+    const where=level+' #'+k;
+    if(typeof q.p!=='string'||!/^[0-9]{81}$/.test(q.p)){fail(where,'not 81 digits');return}
+    const b=[...q.p].map(Number),givens=b.filter(x=>x).length;
+    if(givens!==q.givens)fail(where,'givens '+q.givens+' stored, '+givens+' on the board');
+    const [lo,hi]=RANGE[level];
+    if(givens<lo||givens>hi)fail(where,givens+' givens, outside '+lo+'-'+hi);
+    const sols=E.solutions(b,2);
+    if(sols.length!==1){fail(where,sols.length+' solutions');return}
+    const g=sols[0].join('');
+    if(grids.has(g))fail(where,'same solution grid as '+grids.get(g));else grids.set(g,where);
+    if(elsewhere.has(g))fail(where,'solution grid already used in the catalog or puzzle library');
+    const r=grade(E,b);
+    if(!r.done){fail(where,'the full solve gets stuck');return}
+    if(r.grid!==g)fail(where,'the solve ends on a different grid');
+    if(r.hardest!==q.hardest)fail(where,'hardest is '+r.hardest+', stored '+q.hardest);
+    if(LEVEL_OF[r.hardest]!==level)fail(where,'hardest technique '+r.hardest+' belongs to '+LEVEL_OF[r.hardest]);
+    if(JSON.stringify(Object.entries(r.uses).sort())!==JSON.stringify(Object.entries(q.uses).map(([t,n])=>[t,n]).sort()))fail(where,'uses '+JSON.stringify(r.uses)+', stored '+JSON.stringify(q.uses));
+    graded.push({hardSteps:r.hardSteps,givens});
+  });
+  for(let k=1;k<graded.length;k++)if(easierFirst(graded[k-1],graded[k])>0){fail(level,'not ordered easier first at #'+k);break}
+  const by={};for(const q of list)by[q.hardest]=(by[q.hardest]||0)+1;
+  const twice=list.filter(q=>q.uses[q.hardest]>=2).length;
+  console.log(level.padEnd(7),list.length,'puzzles, givens',Math.min(...list.map(q=>q.givens))+'-'+Math.max(...list.map(q=>q.givens)),'hardest',JSON.stringify(by),level==='easy'?'':'hardest used 2+ times: '+twice);
+}
+
+if(failures.length){console.log(failures.length+' failure(s):\n'+failures.join('\n'));process.exit(1)}
+console.log('all Play puzzles verified');
