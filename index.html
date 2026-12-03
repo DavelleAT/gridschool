@@ -489,6 +489,28 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .skill-title,.skill-title.compact{font-size:clamp(30px,3.6vw,44px);margin:8px 0 12px;line-height:1.1}
 .page-title{margin:4px 0 16px}
 .mastered-chip{margin:-4px 0 12px}
+.to-master{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:-4px 0 12px}
+.tm-label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tm-chip{padding:3px 11px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font-weight:800;font-size:13px;line-height:1.4}
+.tm-chip.tm-done{background:var(--answer);color:var(--answerInk)}
+.nobr{white-space:nowrap}
+@media(max-width:620px){.to-master{gap:6px}.tm-label{font-size:11px;letter-spacing:.06em}.tm-chip{font-size:12px;padding:2px 9px}.practice-brief .apply-tidy{font-size:14px;margin-top:6px}.apply-nav{margin-top:12px}}
+/* Apply: notes you tidy yourself, and moving between puzzles */
+.practice-brief .apply-tidy{margin-top:8px;font-size:15px;line-height:1.45;color:var(--ink)}
+.apply-nav{display:flex;align-items:center;gap:8px;margin-top:14px}
+.apply-step{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:2px solid var(--ink);border-radius:50%;background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink);transition:transform .15s var(--pop),box-shadow .15s}
+.apply-step:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+.apply-step:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.apply-step svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.apply-count{font-weight:800;font-size:15px;color:#2a2140;white-space:nowrap}
+.apply-dots{display:flex;gap:6px;margin-left:auto;padding-left:4px}
+.apply-dot{width:12px;height:12px;border:2px solid #2a2140;border-radius:50%;background:color-mix(in srgb,#fff 75%,transparent)}
+.apply-dot.solved{background:var(--c3)}
+.apply-dot.current{outline:2px solid #2a2140;outline-offset:2px}
+.notes span.note-stale{color:var(--ink);font-weight:800;border-radius:50%;box-shadow:inset 0 0 0 2px var(--c1);background:color-mix(in srgb,var(--c1) 22%,var(--paper))}
+.legend .stale{border-radius:50%;border:2px solid var(--c1);background:color-mix(in srgb,var(--c1) 22%,var(--paper))}
+.cell.near-miss{outline:2.5px dashed var(--accent);outline-offset:-4px;z-index:2;background:color-mix(in srgb,var(--c5) 30%,var(--paper))}
+.legend .near{border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--c5) 30%,var(--paper))}
 .studio .board-wrap{margin-inline:0}
 .play-options{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 16px;padding:12px;border:2.5px dashed var(--ink);border-radius:14px;background:var(--paper)}
 .play-head .actions{gap:8px}
@@ -1502,6 +1524,8 @@ function sanitize(raw){
   if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
   if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-10);
   if(Number.isInteger(s.applyIdx)&&s.applyIdx>=0)L.applyIdx=s.applyIdx;
+  // Apply puzzles solved, one entry per board (see applyKey)
+  if(Array.isArray(s.applyDone)){const d=[...new Set(s.applyDone.filter(x=>typeof x==='string'&&x.length<16))].slice(-30);if(d.length)L.applyDone=d}
   L.mastered=!!s.mastered;L.applied=!!s.applied;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
  });
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
@@ -1717,6 +1741,7 @@ function boardView(task){
   (M.bad||[]).forEach(i=>v.bad.add(i));(M.miss||[]).forEach(i=>v.miss.add(i));(M.key||[]).forEach(i=>v.key.add(i));
   (M.badNotes||[]).forEach(id=>v.badNotes.add(id));(M.missNotes||[]).forEach(id=>v.red.add(id));
   (M.outline||[]).forEach(u=>v.outline.push(u));(M.ruled||[]).forEach(i=>v.ruled.add(i));
+  if(M.near)v.near=new Set(M.near);
   v.missingNotes=new Set(M.missingNotes||[]);
   if(M.links)v.links=[...v.links,...M.links];
  }
@@ -1747,6 +1772,11 @@ function idleShapes(x){
  const out=new Map();
  for(const mv of find(x.b,x.m,x.t,true))if(!mv.put&&!mv.cut.length&&!real.has(mv.key.join(',')))out.set(mv.key.join(','),mv.key);
  return x._idle=[...out.values()];
+}
+// The look-alike to show after a right "No": the most compact shape, so it's easy to see on the board.
+function nearMiss(x){
+ const span=k=>(Math.max(...k.map(row))-Math.min(...k.map(row))+1)*(Math.max(...k.map(col))-Math.min(...k.map(col))+1);
+ return [...idleShapes(x)].sort((a,b)=>a.length-b.length||span(a)-span(b))[0]??null;
 }
 const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
 function whyNotCell(x,i,sel=null){
@@ -1843,6 +1873,9 @@ function checkTask(task){
    if(!ok){fb.text=idle?'Right, there is one. Your squares do make '+aN(shapeName(t,idle.length))+', but it doesn’t erase anything. The green ones do. '+f.why:task.sel.size?'Right, there is one, but those aren’t the right squares. The green ones are. '+f.why:'Right, there is one. Tap its squares too next time. '+f.why;}
   }else ok=true;
   if(ok)fb.text=has?(f?.why??''):noMoveText(x);
+  // a right "No": outline the closest look-alike, if there is one, and say why it doesn't count
+  const near=ok&&!has?nearMiss(x):null;
+  if(near){fb.text+=' Close: the outlined squares make '+aN(shapeName(t,near.length))+', but it doesn’t erase anything.';fb.near=near}
  }
  if(kind==='place'){
   const [i,n]=mv.put;
@@ -1889,7 +1922,7 @@ function checkTask(task){
   ok=live.includes(task.pick);
   if(!ok)fb.text='“'+familyName[task.pick]+'” doesn’t give a move here. Try another.';
  }
- if(ok)fb={text:kind==='explain'||kind==='order'||kind==='find'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
+ if(ok)fb={text:kind==='explain'||kind==='order'||kind==='find'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:fb.near?{near:fb.near}:{}};
  if(ok&&kind==='notes')fb.text=f.why;
  if(ok&&kind==='notesMulti')fb.text='All the notes are right. That’s the groundwork for every other technique.';
  if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?aN(techLabel(x.move))+' is the only thing that works here.':'that gives a move.')+' '+f.why;
@@ -2002,7 +2035,20 @@ function resumeDrill(t,mode){
 }
 const MASTERY_PASS=5;
 const hasApply=t=>pool(t,'apply').length>0;
-function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&(L.applied||!hasApply(t))){L.mastered=true;return true}return false}
+/* Apply puzzles count towards mastery. Skills with a full set of real puzzles (5) need 3 solved; the basics and
+   Putting it together keep their 2 short ones and need 1. Solved puzzles are remembered by their board, so a
+   changed catalog never credits a puzzle you didn't solve. Saves from before this kept one 'applied' flag: the
+   short puzzles didn't change, so for those skills it still counts as one solve. */
+const applyKey=p=>hash(p.b).toString(36);
+const applyNeed=t=>pool(t,'apply').length>=5?3:1;
+function applySolved(t){
+ const L=progress.lessons[t],done=new Set(L.applyDone||[]);
+ const n=pool(t,'apply').filter(p=>done.has(applyKey(p))).length;
+ return applyNeed(t)===1&&L.applied?Math.max(n,1):n;
+}
+const applyMet=t=>!hasApply(t)||applySolved(t)>=applyNeed(t);
+const applyIsSolved=(t,p)=>(progress.lessons[t].applyDone||[]).includes(applyKey(p));
+function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&applyMet(t)){L.mastered=true;return true}return false}
 function startSession(t,mode,techs=null){
  const seed=(Date.now()%100000)+t*977;
  let plan;
@@ -2044,30 +2090,86 @@ function buildLearnTask(){
  learn.cache??={};learn.cache[st.example]=x;
  learn.task=newTask(st.kind,x,'learn',{example:st.example});
 }
-function startApply(t){
- if(!pool(t,'apply').length){solve={t,empty:true};return}
- const p=pool(t,'apply')[(progress.lessons[t].applyIdx??0)%pool(t,'apply').length];
+// Which Apply puzzle is open, and moving between them. An unfinished puzzle is saved in progress.sessions under
+// 'apply:<skill id>:<board key>', so switching puzzles or leaving the page keeps your place in each one.
+const applyIndex=t=>{const n=pool(t,'apply').length;return n?((progress.lessons[t].applyIdx??0)%n+n)%n:0};
+const applySessionKey=(t,p)=>'apply:'+IDS[t]+':'+applyKey(p);
+// From Elimination on, notes never tidy themselves: a new digit leaves its row, column and box for you to erase.
+const selfTidy=t=>ORDER.indexOf(t)>=ORDER.indexOf(4);
+// step: +1 / -1, or 'unsolved' for the next puzzle you haven't solved yet
+function applyGo(t,step){
+ const ps=pool(t,'apply'),n=ps.length;if(!n)return;
+ let k=applyIndex(t);
+ if(step==='unsolved')k=[...Array(n).keys()].map(j=>(k+1+j)%n).find(j=>!applyIsSolved(t,ps[j]))??(k+1)%n;
+ else k=(k+step+n)%n;
+ progress.lessons[t].applyIdx=k;save();startApply(t);
+}
+function markApplied(t,p){
+ const L=progress.lessons[t];
+ L.applied=true;L.applyDone=[...new Set([...(L.applyDone||[]),applyKey(p)])].slice(-30);
+ checkMastered(t);markPractice();save();
+}
+function startApply(t,fresh=false){
+ const ps=pool(t,'apply');
+ if(!ps.length){solve={t,empty:true};return}
+ const idx=applyIndex(t),p=ps[idx];
  const b=readBoard(p.b);
  if(t===1){
   const cellsInBox=units[18+p.x].filter(i=>!b[i]);
   const x={t,p,kind:'apply',b,m:emptyNotes(),cells:cellsInBox,id:p.b+'|apply'};
-  solve={t,multi:newTask('notesMulti',x,'apply')};
+  solve={t,idx,p,multi:newTask('notesMulti',x,'apply')};
   return;
  }
+ const key=applySessionKey(t,p);
+ if(fresh&&progress.sessions[key]){delete progress.sessions[key];save()}
  const m=t===0?emptyNotes():decodeNotes(b,p.d);
  const sol=solutions(b,1)[0];
- solve={t,b,m,start:[...b],given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,shown:null,mistakes:0,done:false,stale:null,placed:-1,used:new Set(),cuts:0};
+ solve={t,idx,p,key,b,m,given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,shown:null,mistakes:0,done:false,placed:-1,order:[],nudged:new Set()};
+ // carry on where you left this puzzle; anything that doesn't fit the puzzle is dropped
+ const o=progress.sessions[key];
+ if(o)try{
+  const nb=readBoard(String(o.b));
+  if(nb.length!==81||nb.some((n,i)=>!(n>=0&&n<=9)||b[i]&&n!==b[i]||n&&n!==sol[i]))throw 0;
+  const nm=t===0?emptyNotes():decodeNotes(nb,(Array.isArray(o.m)?o.m:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<81&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<512));
+  if(t!==0&&nm.some((x,i)=>!nb[i]&&!(x&bit(sol[i]))))throw 0;
+  for(const i of cells)if(nb[i])nm[i]=0;
+  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i])});
+ }catch{delete progress.sessions[key];save()}
+}
+function persistApply(){
+ const s=solve;if(!s?.key)return;
+ if(s.done)delete progress.sessions[s.key];
+ else progress.sessions[s.key]={b:s.b.join(''),m:s.t===0?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes};
+ save();
 }
 
 /* ============================================================
-   Apply: a short position where the technique is actually needed
+   Apply: a real puzzle where the technique is needed, with the skills before it
    ============================================================ */
-const solveTools=t=>t===0?[0,2]:t===4||t===2||t===3?[2,3]:t===12?logicOrder:[2,3,t];
+// The coach looks for moves with the skills up to this one, so it can find every move the puzzle needs.
+const solveTools=t=>t===0?[0,2]:t===4||t===2||t===3?[2,3]:t===12?logicOrder:toolsUpTo(t);
 function solveNotesClean(){return solve.t===0?candidates(solve.b):solve.m.map((x,i)=>solve.b[i]?0:x&candidates(solve.b)[i])}
+// Out-of-date notes: a note for a digit already placed in the square's row, column or box. As 'square:digit'.
 function staleNotes(){
- if(solve.t!==4||!solve.stale)return [];
- const {i,n}=solve.stale;
- return peers[i].filter(j=>solve.m[j]&bit(n));
+ const s=solve;
+ if(!s||s.t===0||!selfTidy(s.t))return [];
+ const c=candidates(s.b);
+ return cells.flatMap(j=>s.b[j]?[]:values(s.m[j]&~c[j]).map(n=>j+':'+n));
+}
+// The placed digits that left those notes behind, newest first.
+function staleSources(ids){
+ const s=solve,src=new Set();
+ for(const id of ids){const [j,n]=id.split(':').map(Number);for(const i of peers[j])if(s.b[i]===n)src.add(i)}
+ return [...src].sort((a,b)=>s.order.lastIndexOf(b)-s.order.lastIndexOf(a)||a-b);
+}
+// "Some notes are out of date": names the newest digit that left notes behind and outlines every old note.
+function staleNudge(ids){
+ const s=solve,p=staleSources(ids)[0],n=s.b[p];
+ const kind=j=>row(j)===row(p)?'row':col(j)===col(p)?'column':'box';
+ const mine=ids.map(id=>id.split(':').map(Number)).filter(([j,d])=>d===n&&peers[p].includes(j));
+ const where=['row','column','box'].filter(k=>mine.some(([j])=>kind(j)===k));
+ const more=ids.length>mine.length;
+ return {tone:'',text:'Some notes are out of date. The gold '+n+' is placed, so the outlined '+n+(mine.length===1?'':'s')+' in its '+list(where)+' can go.'+(more?' Other old notes are outlined too.':''),marks:{key:[p],stale:ids,keyLabel:'Placed digit'}};
 }
 function solveNextMove(){
  const m=solveNotesClean();
@@ -2079,41 +2181,66 @@ function justified(i,d){
  const ks=solve.t===0?[0,2]:[2,3];
  return ks.some(k=>movesFor(solve.b,m,k).some(mv=>mv.put&&mv.put[0]===i&&mv.put[1]===d));
 }
+// Write a digit in. Before Elimination the notes it rules out go by themselves; from Elimination on they stay for you to erase.
+function solvePut(i,d){
+ const s=solve;
+ s.b[i]=d;s.m[i]=0;s.order.push(i);
+ if(!selfTidy(s.t))for(const j of peers[i])s.m[j]&=~bit(d);
+ s.placed=i;
+}
+function solveFinish(){
+ const s=solve;
+ if(!s.b.includes(0)){s.done=true;markApplied(s.t,s.p)}
+ persistApply();
+}
 function solvePlace(i,d){
  const s=solve;
  if(s.done||s.given[i]||s.b[i])return;
  s.placed=-1;
- const stale=staleNotes();
- if(stale.length){s.msg={tone:'try',text:'First tidy up: the new '+s.stale.n+' still has '+numWord(stale.length)+' out-of-date '+s.stale.n+' '+plural(stale.length,'note')+' around it (outlined). Switch to “Erase notes” and clear them.',marks:{miss:stale}};return}
  if(d!==s.sol[i]){
   s.mistakes++;
   const bl=blockersOf(s.b,i,d);
-  s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':s.t!==0&&!(solveNotesClean()[i]&bit(d))?d+' isn’t one of this square’s notes, so it can’t go there.':d+' looks possible there, but it isn’t forced, and it turns out to be wrong. Only place digits you can prove.',marks:{bad:[i]}};
+  // a digit that only looked possible because its note was never erased
+  if(bl.length&&selfTidy(s.t)&&s.m[i]&bit(d)){
+   const gold=units[bl[0]].find(j=>j!==i&&s.b[j]===d);
+   s.msg={tone:'try',text:d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+' (gold), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',marks:{bad:[i],key:[gold],stale:staleNotes(),keyLabel:'Already placed'}};
+  }
+  else s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':s.t!==0&&!(solveNotesClean()[i]&bit(d))?d+' isn’t one of this square’s notes, so it can’t go there.':d+' looks possible there, but it isn’t forced, and it turns out to be wrong. Only place digits you can prove.',marks:{bad:[i]}};
+  persistApply();
   return;
  }
  if(!justified(i,d)){
   const mv=solveNextMove();
-  s.msg={tone:'try',text:'That is the right digit, but you can’t prove it yet. '+(mv&&!mv.put?'Something needs erasing first. Try looking for '+aN(techLabel(mv))+'.':'Look for a square or digit with only one option.'),marks:{}};
+  s.msg={tone:'try',text:'That is the right digit, but you can’t prove it yet. '+(mv&&!mv.put?'Something needs erasing first. Try looking for '+aN(solveName(mv))+'.':'Look for a square or digit with only one option.'),marks:{}};
   return;
  }
- s.b[i]=d;s.m[i]=0;
- if(s.t!==4)for(const j of peers[i])s.m[j]&=~bit(d);
- else s.stale={i,n:d};
- s.placed=i;s.hint=0;s.shown=null;
- s.msg=null;
- if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;checkMastered(s.t);markPractice();save()}
+ solvePut(i,d);
+ s.hint=0;s.shown=null;s.msg=null;
+ solveFinish();
 }
 function solveErase(i,d){
  const s=solve;
  if(s.done||s.b[i]||!(s.m[i]&bit(d)))return;
  if(d===s.sol[i]){s.msg={tone:'try',text:'Keep that '+d+': nothing rules it out yet.',marks:{badNotes:[i+':'+d]}};return}
- s.m[i]&=~bit(d);s.cuts++;s.msg=null;s.hint=0;s.shown=null;
+ s.m[i]&=~bit(d);s.msg=null;s.hint=0;s.shown=null;
+ persistApply();
+}
+const solveName=mv=>mv.t===16?'Simple Colouring chain':techLabel(mv);
+// The first hint names the skill needed right now. It may be an earlier one than this lesson's, or one with a lesson of its own later on.
+function solveLook(mv){
+ const s=solve,name=aN(solveName(mv));
+ if([0,2,3].includes(mv.t))return 'Look for '+name+'.';
+ if(mv.t===s.t||s.t===12)return 'Singles have run out. Look for '+name+'.';
+ return 'Singles have run out. Look for '+name+(ORDER.indexOf(mv.t)<ORDER.indexOf(s.t)?', from an earlier lesson.':'. It has its own lesson later on.');
 }
 function solveHint(){
  const s=solve;
  if(s.done)return;
- const stale=staleNotes();
- if(stale.length){s.msg={tone:'',text:'Tidy the notes around the '+s.stale.n+' you just placed. They’re outlined.',marks:{miss:stale}};return}
+ // out-of-date notes come first, once for each new digit that left some behind, and never in the middle of a hint
+ if(s.hint===0){
+  const stale=staleNotes(),src=staleSources(stale);
+  if(src.some(i=>!s.nudged.has(i))){src.forEach(i=>s.nudged.add(i));s.msg=staleNudge(stale);return}
+ }
  const mv=s.shown??solveNextMove();
  if(!mv){s.msg={tone:'try',text:'Something on the board doesn’t add up. Check your last few digits.',marks:{}};return}
  s.shown=mv;
@@ -2121,14 +2248,14 @@ function solveHint(){
  if(mv.t===0){const u=unitsOfCell(mv.put[0]).find(u=>units[u].filter(j=>!s.b[j]&&candidates(s.b)[j]&bit(mv.put[1])).length===1);f.focus=[u];f.why=facts(mv,s.b,null,{unit:u}).why}
  s.hint=Math.min(4,s.hint+1);
  if(s.hint===4){
-  if(mv.put){s.b[mv.put[0]]=mv.put[1];s.m[mv.put[0]]=0;if(s.t!==4)for(const j of peers[mv.put[0]])s.m[j]&=~bit(mv.put[1]);else s.stale={i:mv.put[0],n:mv.put[1]};s.placed=mv.put[0]}
+  if(mv.put)solvePut(mv.put[0],mv.put[1]);
   for(const [i,n] of mv.cut)s.m[i]&=~bit(n);
   s.msg={tone:'',text:'Done: '+f.why,marks:{answer:mv.put?[mv.put[0]]:[]}};
   s.hint=0;s.shown=null;
-  if(!s.b.includes(0)){s.done=true;progress.lessons[s.t].applied=true;checkMastered(s.t);markPractice();save()}
+  solveFinish();
   return;
  }
- s.msg={tone:'',text:s.hint===1?'Look for '+aN(techLabel(mv))+'.':s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
+ s.msg={tone:'',text:s.hint===1?solveLook(mv):s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
 }
 
 /* ============================================================
@@ -2191,6 +2318,7 @@ function boardHtml(v,o={}){
   if(v.picked.has(i)){cls.push('picked');used.add('picked')}
   if(v.bad.has(i)){cls.push('bad');used.add('bad')}
   if(v.miss.has(i)){cls.push('miss');used.add('miss')}
+  if(v.near?.has(i)){cls.push('near-miss');used.add('near')}
   if(v.active===i)cls.push('selected');
   if(v.placed===i||v.pop===i)cls.push('placed');
   const ghost=v.ghost&&v.ghost[0]===i?v.ghost[1]:v.ghosts?.find(g=>g[0]===i)?.[1]??0;
@@ -2205,6 +2333,7 @@ function boardHtml(v,o={}){
    if(v.marked.has(id)){c.push('note-marked');used.add('marked')}
    if(v.badNotes.has(id)){c.push('note-wrong');used.add('badNote')}
    if(v.hiNotes?.has(id))c.push('note-focus');
+   if(v.stale?.has(id)){c.push('note-stale');used.add('stale')}
    if(v.gone?.has(id))c.push('note-gone');
    const missing=v.ghostMissing?.[0]===i&&v.ghostMissing[1]===d;
    const forgot=v.missingNotes?.has(id);
@@ -2220,10 +2349,10 @@ function boardHtml(v,o={}){
  if(v.chains?.some(c=>c[3]==='string'))used.add('string');
  if(v.chains?.some(c=>c[3]==='chain'))used.add('chain');
  const svg=overlay(v);
- const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:'Answer',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note'};
- const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed'};
+ const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:'Answer',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note',stale:'Out of date',near:'Near miss'};
+ const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',near:'near'};
  if(v.redLabel)labels.red=v.redLabel;
- const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','red','marked','bad','badNote','miss','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
+ const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','red','marked','stale','bad','badNote','miss','near','missing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
  return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
 }
 function overlay(v){
@@ -2394,7 +2523,7 @@ function prereqHtml(t){
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
  const compact=L.stage!=='learn'||progress.lessons[t].step>0;
- const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':'')+'<div class="trail" role="tablist" aria-label="Lesson stages">'+stageTabs.filter(s=>s!=='apply'||hasApply(t)).map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
+ const head='<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title'+(compact?' compact':'')+'" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+(L.mastered?'<span class="mastered-chip">Mastered ✓</span>':L.stage!=='learn'?toMasterHtml(t):'')+'<div class="trail" role="tablist" aria-label="Lesson stages">'+stageTabs.filter(s=>s!=='apply'||hasApply(t)).map(s=>{const on=s===L.stage||s==='drill'&&L.stage==='mastery';return '<button role="tab" class="'+(on?'active':'')+'" aria-selected="'+on+'" data-a="stage:'+s+'">'+stageNames[s]+'</button>'}).join('')+'</div>'+(L.stage==='learn'?prereqHtml(t):'');
  let body='';
  if(L.stage==='learn')body=learn.task?taskScreen(learn.task):introHtml(t);
  if(L.stage==='drill'||L.stage==='mastery')body=shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
@@ -2684,6 +2813,7 @@ function introHtml(t){
  const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption'+(fr?.short?' tut-short':'')+'" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,fr,T0.k)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span><span class="tut-text">'+capHtml(fr.cap)+'</span></div><div class="tut-controls">'+back+next+play+'</div><div class="tut-dots" role="group" aria-label="Steps">'+dots+'</div></div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div><section class="panel lesson task-card intro-card"><div class="eyebrow">How it works</div><h2 class="task-title">'+T[t].tag+'</h2><p>'+T[t].intro[0]+'</p><details class="intro-more"><summary>Read more</summary>'+T[t].intro.slice(1).map(p=>'<p>'+p+'</p>').join('')+'<p class="tip"><strong>Tip.</strong> '+T[t].tip+'</p></details><div class="actions">'+btn('Try it yourself','learn-next')+'</div></section></div>';
 }
+const applyGoLabel=t=>applyNeed(t)===1?'Try the Apply puzzle':applySolved(t)?'Back to the Apply puzzles':'Try the Apply puzzles';
 function summaryHtml(){
  const s=session;
  if(!s)return '';
@@ -2693,44 +2823,89 @@ function summaryHtml(){
  if(s.mode==='review'){title='Review complete';msg='Anything you missed will come back in a later review.';next=btn('Back to skill map','home')}
  else if(mastery&&passed){
   title=L.mastered?'Skill mastered':'Mastery round passed';
-  msg=L.mastered?'Great work. It now shows as Mastered on your skill map and will come back in review now and then.':'One step left: solve the Apply puzzle to master '+T[s.t].name.toLowerCase()+'.';
-  next=L.mastered?nextSkill+btn('Back to skill map','home','secondary'):btn('Try the Apply puzzle','stage:apply');
+  const left=applyNeed(s.t)-applySolved(s.t);
+  msg=L.mastered?'Great work. It now shows as Mastered on your skill map and will come back in review now and then.':applyNeed(s.t)===1?'One step left: solve the Apply puzzle to master '+skillRef(s.t)+'.':'One step left: solve '+numWord(left)+' more Apply '+plural(left,'puzzle')+' to master '+skillRef(s.t)+'. You’ve solved '+numWord(applySolved(s.t))+' of '+numWord(applyNeed(s.t))+'.';
+  next=L.mastered?nextSkill+btn('Back to skill map','home','secondary'):btn(applyGoLabel(s.t),'stage:apply');
  }else if(mastery){
   title='Not quite yet';msg='You need '+MASTERY_PASS+' of '+total+' right first time. Practise a round with hints, then try again.';
   next=btn('Practise a round','stage:drill')+btn('Try the mastery round again','stage:mastery','secondary');
  }else{
   title='Drill complete';msg='Your answers are saved, and anything you missed will come back in review.';
-  next=!L.applied&&hasApply(s.t)?btn('Try the Apply puzzle','stage:apply')+(L.passed?'':btn('Take the mastery round','stage:mastery','secondary'))
+  next=!applyMet(s.t)?btn(applyGoLabel(s.t),'stage:apply')+(L.passed?'':btn('Take the mastery round','stage:mastery','secondary'))
    :!L.passed?btn('Take the mastery round','stage:mastery')+btn('Practise another round','stage:drill','secondary')
    :nextSkill+btn('Practise another round','stage:drill','secondary');
  }
  const back=s.hist?.length?btn('Look back at your answers','drill-view','ghost'):'';
  return '<section class="panel lesson summary-card'+(passed&&mastery?' celebrate':'')+'"><div class="eyebrow">'+s.correct+' of '+total+' right first time</div><h2>'+title+'</h2><p>'+msg+'</p><div class="actions">'+next+back+'</div></section>';
 }
-const applyNext=t=>progress.lessons[t].mastered?btn('Next skill','lesson:'+nextLesson(t)):progress.lessons[t].passed?btn('Back to skill map','home'):btn('Take the mastery round','stage:mastery');
+// A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Colouring" keep their capitals.
+const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
+const applyPlural={5:'naked groups',6:'hidden groups',7:'pointing pairs',8:'box/line reductions',9:'X-Wings',10:'Swordfish',11:'XY-Wings',14:'Skyscrapers',15:'Two-String Kites',16:'Simple Colouring chains',17:'XYZ-Wings'};
+// What's left to master a skill: the mastery round, and Apply puzzles solved.
+function toMasterHtml(t){
+ const L=progress.lessons[t];
+ if(L.mastered||!hasApply(t))return '';
+ const n=Math.min(applySolved(t),applyNeed(t)),met=applyMet(t);
+ const chip=(on,text)=>'<span class="tm-chip'+(on?' tm-done':'')+'">'+text+(on?' ✓':'')+'</span>';
+ return '<div class="to-master"><span class="tm-label">To master</span>'+chip(L.passed,'Mastery round')+chip(met,'Apply: '+n+' of '+applyNeed(t)+' solved')+'</div>';
+}
+// Buttons once an Apply puzzle is solved: whatever is left to master the skill comes first.
+function applyNext(t){
+ const L=progress.lessons[t],more=pool(t,'apply').length>1;
+ const another=kind=>more?btn('Next puzzle','apply-next',kind):'';
+ if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary');
+ if(!applyMet(t))return another('')+(L.passed?'':btn('Take the mastery round','stage:mastery','secondary'));
+ return btn('Take the mastery round','stage:mastery')+another('secondary');
+}
+// "Puzzle 2 of 5" with previous and next, and a dot per puzzle that turns green once it's solved.
+function applyNavHtml(t){
+ const ps=pool(t,'apply'),n=ps.length,k=applyIndex(t);
+ if(n<2)return '';
+ const dots=ps.map((p,j)=>'<i class="apply-dot'+(applyIsSolved(t,p)?' solved':'')+(j===k?' current':'')+'"></i>').join('');
+ const solved=ps.filter(p=>applyIsSolved(t,p)).length;
+ return '<div class="apply-nav"><button class="apply-step" data-a="apply-go:-1" aria-label="Previous puzzle">'+chev(-1)+'</button><span class="apply-count">Puzzle '+(k+1)+' of '+n+'</span><button class="apply-step" data-a="apply-go:1" aria-label="Next puzzle">'+chev(1)+'</button><span class="apply-dots" role="img" aria-label="'+solved+' of '+n+' solved">'+dots+'</span></div>';
+}
+// Skills a pattern puzzle needs besides singles and its own skill, from a solve with the skills up to it.
+function applyOthers(t,p){
+ if(!p._others){const b=readBoard(p.b);p._others=[...new Set(trace(b,-1,toolsUpTo(t),decodeNotes(b,p.d)).steps.map(mv=>mv.t).filter(k=>![2,3,t].includes(k)))]}
+ return p._others;
+}
+function applyIntro(t,p){
+ if(t===0)return 'Fill in every empty square using scanning. Tap a square, then a digit.';
+ if(t===2)return 'Solve this puzzle using naked singles: find a square with one note left, place it, repeat.';
+ if(t===3)return 'Solve this puzzle using hidden singles: find a digit with only one home in a row, column or box.';
+ if(t===4)return 'Solve it with singles. Your notes won’t tidy themselves: after each digit you place, erase the notes it rules out.';
+ if(t===12)return 'Solve this puzzle. Singles first; when they run out, find the pattern that unlocks the next one.';
+ const known=applyOthers(t,p).every(k=>ORDER.indexOf(k)<ORDER.indexOf(t));
+ return 'A real puzzle: you’ll need <span class="nobr">'+spotName[t]+'</span> more than once, along with '+(known?'skills you already know.':'a few other skills. A hint names each one.');
+}
 function applyHtml(){
  const s=solve,t=lesson;
  if(s.empty)return '<section class="panel lesson summary-card"><h2>No Apply puzzle yet</h2><p>Go straight to the mastery round.</p><div class="actions">'+btn('Take the mastery round','stage:mastery')+'</div></section>';
  if(s.multi){
   const task=s.multi;
   const v=boardView(task);v.keyLabel='Squares to fill in';
-  return '<div class="studio practice numpad-side" data-key="apply-'+t+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+applyNext(t)+'</div>')+'</section></div>';
+  return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p>'+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+applyNext(t)+'</div>')+'</section></div>';
  }
  const v=blankView(s.b,t===0?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
  if(s.sel>=0){v.peers=new Set(peers[s.sel]);if(s.b[s.sel])v.same=new Set(cells.filter(i=>s.b[i]===s.b[s.sel]))}
  const M=s.msg?.marks||{};
  (M.bad||[]).forEach(i=>v.bad.add(i));(M.miss||[]).forEach(i=>v.miss.add(i));(M.key||[]).forEach(i=>v.key.add(i));(M.answer||[]).forEach(i=>v.answer.add(i));(M.red||[]).forEach(id=>v.red.add(id));(M.badNotes||[]).forEach(id=>v.badNotes.add(id));v.outline=M.outline||[];
- v.keyLabel='The pattern';v.missLabel='Needs tidying';
+ v.stale=new Set(M.stale||[]);
+ v.keyLabel=M.keyLabel||'The pattern';v.missLabel='Needs tidying';
  const empty=s.b.filter(n=>!n).length;
  const erase=s.mode==='erase'&&t!==0;
  const allowed=s.sel>=0&&!s.b[s.sel]?new Set(erase?values(s.m[s.sel]):digits):new Set();
  const toolsBar=t===0?'':'<div class="mode-switch" role="radiogroup" aria-label="Input mode"><button role="radio" aria-checked="'+!erase+'" class="toggle'+(!erase?' on':'')+'" data-a="solve-mode:place">Place a digit</button><button role="radio" aria-checked="'+erase+'" class="toggle'+(erase?' on':'')+'" data-a="solve-mode:erase">Erase a note</button></div>';
- const intro=t===0?'Fill in every empty square using scanning. Tap a square, then a digit.':t===4?'Solve it with singles, but your notes won’t tidy themselves: after each digit you place, erase the notes it rules out before you place the next one.':t===2?'Solve this puzzle using naked singles: find a square with one note left, place it, repeat.':t===3?'Solve this puzzle using hidden singles: find a digit with only one home in a row, column or box.':t===12?'Solve this puzzle. Singles first; when they run out, find the pattern that unlocks the next one.':'Solve this puzzle. At some point singles run out and you’ll need '+spotName[t]+'. Erase the notes it rules out, then carry on.';
+ const tidy=selfTidy(t)&&t!==4?'<p class="apply-tidy">Notes don’t tidy themselves: when you place a digit, erase the notes it rules out.</p>':'';
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':'';
- const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong><p>'+(s.mistakes?numWord(s.mistakes)+' wrong '+plural(s.mistakes,'digit')+' along the way. ':'No wrong digits. ')+'You used '+T[t].name.toLowerCase()+' in a real puzzle.'+(progress.lessons[t].mastered?' Skill mastered!':progress.lessons[t].passed?'':' Last step: the mastery round.')+'</p></div>':'';
- const actions=s.done?applyNext(t)+btn('Try another puzzle','apply-next','secondary'):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
+ const L=progress.lessons[t];
+ const used=t===12?'You put your skills together in a real puzzle.':'You used '+(applyPlural[t]??skillRef(t).replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase()))+' in a real puzzle.';
+ const left=L.mastered?' Skill mastered!':!applyMet(t)?' Apply: '+applySolved(t)+' of '+applyNeed(t)+' solved.':L.passed?'':' Last step: the mastery round.';
+ const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong><p>'+(s.mistakes?cap(numWord(s.mistakes))+' wrong '+plural(s.mistakes,'digit')+' along the way. ':'No wrong digits. ')+used+left+'</p></div>':'';
+ const actions=s.done?applyNext(t):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+applyIntro(t,s.p)+'</p>'+tidy+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
 }
 function reviewHtml(){
  if(session&&page==='review')return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+(session.mode==='review'?'var(--c4)':lvColor(session.t))+'"><span>'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</span></h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
@@ -3031,7 +3206,11 @@ function enterStage(s){
  const L=progress.lessons[lesson];L.stage=s;
  if(s==='learn')startLearn(lesson);
  if(s==='drill'||s==='mastery'){session=resumeDrill(lesson,s);if(!session)startSession(lesson,s)}
- if(s==='apply')startApply(lesson);
+ if(s==='apply'){
+  // coming back to Apply after solving the open puzzle: go on to the next one you haven't solved
+  const ps=pool(lesson,'apply');
+  if(ps.length>1&&applyIsSolved(lesson,ps[applyIndex(lesson)])&&ps.some(p=>!applyIsSolved(lesson,p)))applyGo(lesson,'unsolved');else startApply(lesson);
+ }
  save();
 }
 function openLesson(k){if(progress.lessons[k].mastered&&progress.lessons[k].stage==='mastery')progress.lessons[k].stage='learn';lesson=k;page='lesson';progress.last={t:k};progress.lessons[k].seen=true;session=null;enterStage(progress.lessons[k].stage)}
@@ -3053,7 +3232,7 @@ function check(task){
  task.issue='';
  const ok=checkTask(task);
  if(task.mode==='learn'||task.mode==='apply'){
-  if(ok){task.state='right';if(task.mode==='apply'){progress.lessons[task.x.t].applied=true;checkMastered(task.x.t);save()}markPractice()}else task.tries++;
+  if(ok){task.state='right';if(task.mode==='apply')markApplied(task.x.t,task.x.p);else markPractice()}else task.tries++;
   return;
  }
  const yesNo=task.kind==='spot';
@@ -3111,15 +3290,14 @@ function action(code){
   const L=progress.lessons[lesson];L.step=Math.max(0,Math.min(learn.steps.length-1,L.step+(id==='learn-next'?1:-1)));
   buildLearnTask();save();render();bringTaskIntoView();return;
  }
+ if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&(id==='apply-go'||id==='apply-next')){applyGo(lesson,id==='apply-next'?'unsolved':num);render();bringTaskIntoView();return}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty){
   const s=solve;
   if(id==='pad'){if(s.sel<0)return;if(s.mode==='erase'&&s.t!==0)solveErase(s.sel,num);else solvePlace(s.sel,num);return render()}
   if(id==='solve-mode'){s.mode=param;return render()}
   if(id==='solve-hint'){solveHint();render();showFeedback();return}
-  if(id==='apply-reset'){startApply(lesson);return render()}
-  if(id==='apply-next'){progress.lessons[lesson].applyIdx=(progress.lessons[lesson].applyIdx??0)+1;save();startApply(lesson);return render()}
+  if(id==='apply-reset'){startApply(lesson,true);return render()}
  }
- if(id==='apply-next'){progress.lessons[lesson].applyIdx=(progress.lessons[lesson].applyIdx??0)+1;save();startApply(lesson);return render()}
  const task=currentTask();
  if(task){
   if(viewing(task))return;

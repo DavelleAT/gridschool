@@ -62,6 +62,15 @@ for(const [label,src] of [['v4 save',st],['v3 save',v3]]){
   ok(label+': last lesson is still X-Wing',B.T[q.last.t].id==='xwing');
 }
 
+console.log('== Apply puzzles solved, one per board');
+const ap=A.sanitize({v:4,lessons:{xwing:{applied:true,applyDone:['k1','k2','k1',7,null,'x'.repeat(40)],applyIdx:3},scan:{applied:true}}});
+const apX=ap.lessons[A.IDS.indexOf('xwing')],apS=ap.lessons[A.IDS.indexOf('scan')];
+ok('solved boards are kept, without repeats or junk',eq(apX.applyDone,['k1','k2'])&&apX.applyIdx===3&&apX.applied);
+ok('an old save with just "applied" keeps it and gets no board list',apS.applied&&!('applyDone' in apS));
+ok('solved boards round-trip through a v4 save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(ap)))).lessons[A.IDS.indexOf('xwing')].applyDone,['k1','k2']));
+const sv=A.sanitize({v:4,lessons:{},sessions:{'apply:xwing:k1':{b:'1'.repeat(81),m:[],order:[],mistakes:2}}});
+ok('unfinished Apply puzzles are kept in sessions by skill id and board',!!sv.sessions['apply:xwing:k1']);
+
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});
 ok('unknown ids are ignored',extra.lessons.filter(L=>L.mastered).length===1&&extra.lessons[0].mastered&&extra.last===null);

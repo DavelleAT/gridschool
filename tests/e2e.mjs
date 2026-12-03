@@ -88,20 +88,25 @@ for(const [tag,w,h] of sizes){
   }
   const logicOrderFallback=live=>[2,3,7,8,5,6,9,14,15,16,10,11,17].find(k=>!live.includes(k));
 
-  async function solveApply(lessonId){
-    for(let guard=0;guard<80;guard++){
-      const st=await q(()=>{const s=__sg.solve;if(!s||s.multi||s.empty)return null;if(s.done)return {done:true};
-        const stale=staleNotes();if(stale.length)return {stale:stale.map(j=>[j,s.stale.n])};
-        const mv=solveNextMove();return {mv:mv&&{put:mv.put,cut:mv.cut}}});
-      if(!st)return false;
-      if(st.done)return true;
-      if(st.stale){await click('#app [data-a="solve-mode:erase"]');for(const [i,n] of st.stale){await cell(i);await pad(n)}continue}
-      if(!st.mv)return false;
-      if(st.mv.put){if(lessonId!==0)await click('#app [data-a="solve-mode:place"]');await cell(st.mv.put[0]);await pad(st.mv.put[1])}
-      else{await click('#app [data-a="solve-mode:erase"]');for(const [i,n] of st.mv.cut){await cell(i);await pad(n)}}
+  // Solves the open Apply puzzle through the app's own handlers (tap a square, tap a digit), erasing
+  // out-of-date notes first, as a careful player would. In the page, so 50-square puzzles stay quick.
+  const solveApply=()=>q(()=>{
+    for(let g=0;g<3000;g++){
+      const s=__sg.solve;if(!s||s.multi||s.empty)return false;if(s.done)return true;
+      const stale=staleNotes();
+      if(stale.length){action('solve-mode:erase');for(const id of stale){const [i,n]=id.split(':').map(Number);clickCell(i);action('pad:'+n)}continue}
+      const mv=solveNextMove();if(!mv)return false;
+      if(mv.put){if(s.t!==0)action('solve-mode:place');clickCell(mv.put[0]);action('pad:'+mv.put[1])}
+      else{action('solve-mode:erase');for(const [i,n] of mv.cut){clickCell(i);action('pad:'+n)}}
     }
     return false;
-  }
+  });
+  // Solves the open Apply puzzle with nothing but the Hint button (Hint, Where?, Show the logic, Make the move).
+  const hintSolve=()=>q(()=>{
+    const said=[];
+    for(let g=0;g<3000&&!__sg.solve.done;g++){document.querySelector('#app [data-a="solve-hint"]').click();const m=__sg.solve.msg?.text||'';if(!said.includes(m))said.push(m)}
+    return {done:__sg.solve.done,said};
+  });
   async function runSession(name,count,opts={}){
     let right=0;
     for(let k=0;k<count;k++){
@@ -460,10 +465,19 @@ for(const [tag,w,h] of sizes){
     const solved=await solveApply(l);
     ok(`path ${l}: Apply position solved`,solved);
     if(l===5)await page.screenshot({path:`${shots}/${tag}-apply-done.png`,fullPage:true});
+    // skills with 5 real puzzles need 3 solved as well as the mastery round; the basics need 1
+    const need=await q(l=>applyNeed(l),l);
+    if(need===3)ok(`path ${l}: one puzzle solved shows Apply: 1 of 3 solved`,await q(()=>/Apply: 1 of 3 solved/.test(document.querySelector('#app .to-master')?.innerText||'')&&/Apply: 1 of 3 solved/.test(document.querySelector('#app .practice-response')?.innerText||'')&&document.querySelector('#app .practice-response .button')?.dataset.a==='apply-next'));
     await click('#app .button[data-a="stage:mastery"]');
     const m=await runSession('path '+l+' mastery',6);
     ok(`path ${l}: mastery round 6/6`,m===6,'right='+m);
-    ok(`path ${l}: results offer Next skill first`,await q(()=>document.querySelector('#app .summary-card .button')?.dataset.a?.startsWith('lesson:')));
+    if(need===3){
+      ok(`path ${l}: mastery round alone doesn't master it; two more puzzles to go`,await q(l=>!__sg.progress().lessons[l].mastered&&__sg.progress().lessons[l].passed&&/solve two more Apply puzzles/.test(document.querySelector('#app .summary-card')?.innerText||'')&&document.querySelector('#app .summary-card .button')?.dataset.a==='stage:apply'&&/Mastery round ✓/.test(document.querySelector('#app .to-master')?.innerText||''),l));
+      await click('#app .summary-card .button[data-a="stage:apply"]');
+      ok(`path ${l}: Apply opens on a puzzle not solved yet`,await q(l=>!applyIsSolved(l,__sg.solve.p),l));
+      for(let k=0;k<2;k++){ok(`path ${l}: Apply puzzle ${k+2} solved`,await solveApply());if(k===0){ok(`path ${l}: 2 of 3 is not mastered yet`,await q(l=>!__sg.progress().lessons[l].mastered,l));await click('#app .practice-response [data-a="apply-next"]')}}
+      ok(`path ${l}: three solved masters it, and Next skill comes first`,await q(()=>/Skill mastered/.test(document.querySelector('#app .practice-response').innerText)&&document.querySelector('#app .practice-response .button')?.dataset.a?.startsWith('lesson:')&&!document.querySelector('#app .to-master')));
+    }else ok(`path ${l}: results offer Next skill first`,await q(()=>document.querySelector('#app .summary-card .button')?.dataset.a?.startsWith('lesson:')));
     ok(`path ${l}: marked Mastered`,await q(l=>__sg.progress().lessons[l].mastered,l));
     await click('header [data-a="home"]');
     ok(`path ${l}: skill map says Mastered`,await q(l=>document.querySelector('.skill[data-a="lesson:'+l+'"] .skill-status')?.textContent==='Mastered',l));
@@ -475,7 +489,8 @@ for(const [tag,w,h] of sizes){
   await runSession('xy mastery',6);
   ok('mastery round passed before Apply: not mastered yet, Apply is next',await q(()=>{const L=__sg.progress().lessons[11];return L.passed&&!L.mastered&&/Mastery round passed/.test(document.body.innerText)&&document.querySelector('#app .summary-card .button')?.dataset.a==='stage:apply'}));
   await click('#app .button[data-a="stage:apply"]');
-  ok('solving Apply after passing masters the skill',await solveApply(11)&&await q(()=>__sg.progress().lessons[11].mastered));
+  for(let k=0;k<3;k++){ok('xy: Apply puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3',await q(()=>!__sg.progress().lessons[11].mastered));await click('#app .practice-response [data-a="apply-next"]')}}
+  ok('solving 3 Apply puzzles after passing masters the skill',await q(()=>__sg.progress().lessons[11].mastered&&__sg.progress().lessons[11].applyDone.length===3));
   await click('header [data-a="home"]');await click('#app [data-a="lesson:11"]');
   ok('a mastered skill reopens on Learn with a Mastered badge',await q(()=>!!document.querySelector('#app .mastered-chip')&&__sg.progress().lessons[11].stage!=='mastery'));
   // Strong links has no Apply puzzle: passing the mastery round masters it, and Next skill goes to X-Wing
@@ -495,8 +510,9 @@ for(const [tag,w,h] of sizes){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:apply"]');
     const e=await q(()=>__sg.solve?.empty?0:__sg.solve?.multi?__sg.solve.multi.cells.length:__sg.solve.b.filter(n=>!n).length);
     if(l===1){const st=await answer(await taskInfo());ok('apply 1: notes accepted',st==='right');continue}
-    ok(`apply ${l}: short position (${e} empty)`,e>=10&&e<=20);
-    ok(`apply ${l}: solvable with the taught technique`,await solveApply(l));
+    const n=await q(l=>pool(l,'apply').length,l);
+    if(n===5)ok(`apply ${l}: a real puzzle (${e} empty)`,e>=35&&e<=55);else ok(`apply ${l}: short position (${e} empty)`,e>=10&&e<=20);
+    ok(`apply ${l}: solvable with the taught technique`,await solveApply());
   }
   noErrors('apply');
 
@@ -539,6 +555,93 @@ for(const [tag,w,h] of sizes){
   await cell(wrongCell[0]);await pad(wrongCell[1]);await click('#app [data-a="hint"]');
   ok('free play: wrong digit is pointed out by the coach',await q(()=>/isn’t right/.test(document.body.innerText)&&!!document.querySelector('#app .cell.bad')));
   noErrors('free play');
+
+  // ---------- Apply: notes you tidy yourself, the out-of-date nudge, switching puzzles, hints ----------
+  await fresh();
+  const openApply=async l=>{await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app .trail [data-a="stage:apply"]')};
+  // erase notes the coach would erase until the next move places a digit, then return that move
+  // play the coach's moves until a single is open whose digit still has notes around it, then return it
+  const nextPut=()=>q(()=>{
+    for(let g=0;g<80;g++){
+      const s=__sg.solve,m=solveNotesClean();
+      const put=[2,3].flatMap(k=>movesFor(s.b,m,k)).map(mv=>mv.put).find(([i,n])=>peers[i].some(j=>!s.b[j]&&s.m[j]&bit(n)));
+      if(put)return put;
+      const mv=solveNextMove();if(!mv)return null;
+      if(mv.put)solvePlace(...mv.put);else for(const [i,n] of mv.cut)solveErase(i,n);
+      for(const id of staleNotes()){const [i,n]=id.split(':').map(Number);solveErase(i,n)}
+      render();
+    }
+    return null;
+  });
+  const notesOf=(n,cellsList)=>q(([n,cs])=>cs.filter(j=>__sg.solve.m[j]&bit(n)).length,[n,cellsList]);
+  for(const [l,tidies] of [[3,true],[4,false],[9,false]]){
+    await openApply(l);
+    const [i,n]=await nextPut();
+    const ps=await q(i=>peers[i].filter(j=>!__sg.solve.b[j]),i);
+    const before=await notesOf(n,ps);
+    if(l!==0)await click('#app [data-a="solve-mode:place"]');
+    await cell(i);await pad(n);
+    const after=await notesOf(n,ps);
+    ok(`apply ${l}: placing a digit ${tidies?'tidies':'leaves'} the ${n} notes around it`,await q(([i,n])=>__sg.solve.b[i]===n,[i,n])&&before>0&&(tidies?after===0:after===before),'before='+before+' after='+after);
+  }
+  // from Elimination on: Hint first says which notes are out of date and outlines them, without erasing anything
+  const staleBefore=await q(()=>staleNotes().length);
+  await click('#app [data-a="solve-hint"]');
+  ok('apply 9: Hint points out out-of-date notes first and outlines them',await q(n=>/^Some notes are out of date\. The gold \d is placed, so the outlined \d+s? in its (row|column|box)/.test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&document.querySelectorAll('#app .board .note-stale').length===n&&staleNotes().length===n&&/Out of date/.test(document.querySelector('#app .legend')?.innerText||''),staleBefore),String(staleBefore));
+  ok('apply 9: no "tidy for me" button',await q(()=>![...document.querySelectorAll('#app button')].some(b=>/tidy/i.test(b.innerText))));
+  await click('#app [data-a="solve-hint"]');
+  ok('apply 9: asking again carries on with the hint',await q(()=>/^(Look for|Singles have run out)/.test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&__sg.solve.hint===1));
+  // placing a digit that only looked possible because of an old note: caught, explained, notes outlined
+  const old=await q(()=>staleNotes().map(id=>id.split(':').map(Number)).find(([j,n])=>__sg.solve.sol[j]!==n));
+  const mistakes=await q(()=>__sg.solve.mistakes);
+  await cell(old[0]);await pad(old[1]);
+  ok('apply 9: placing a digit from an out-of-date note is caught and explained',await q(([j,n,m])=>!__sg.solve.b[j]&&__sg.solve.mistakes===m+1&&new RegExp(n+' can’t go there: there’s already an? '+n+' in its (row|column|box) \\(gold\\), so that note was out of date').test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&!!document.querySelector('#app .board .cell.bad')&&document.querySelectorAll('#app .board .note-stale').length>0,[...old,mistakes]));
+  await page.screenshot({path:`${shots}/${tag}-apply-stale.png`,fullPage:true});
+  // puzzle switcher: Puzzle 1 of 5, next and back, unfinished puzzles keep their place (also after a reload)
+  const left=await q(()=>__sg.solve.b.filter(n=>!n).length);
+  ok('apply 9: shows Puzzle 1 of 5 with five dots',await q(()=>document.querySelector('#app .apply-count')?.textContent==='Puzzle 1 of 5'&&document.querySelectorAll('#app .apply-dot').length===5&&!!document.querySelector('#app .apply-dot.current')));
+  await click('#app [data-a="apply-go:1"]');
+  ok('apply 9: next shows Puzzle 2 of 5, a fresh board',await q(()=>document.querySelector('#app .apply-count')?.textContent==='Puzzle 2 of 5'&&__sg.solve.idx===1&&__sg.solve.b.every((n,i)=>n===__sg.solve.given[i])));
+  await click('#app [data-a="apply-go:-1"]');
+  ok('apply 9: back on puzzle 1, your digits are still there',await q(l=>document.querySelector('#app .apply-count')?.textContent==='Puzzle 1 of 5'&&__sg.solve.b.filter(n=>!n).length===l,left));
+  await click('#app [data-a="apply-go:-1"]');
+  ok('apply 9: previous from puzzle 1 wraps to puzzle 5',await q(()=>document.querySelector('#app .apply-count')?.textContent==='Puzzle 5 of 5'));
+  await click('#app [data-a="apply-go:1"]');
+  await page.reload();await openApply(9);
+  ok('apply 9: after a reload puzzle 1 still has your digits and notes',await q(l=>__sg.solve.idx===0&&__sg.solve.b.filter(n=>!n).length===l&&staleNotes().length>0,left));
+  await click('#app [data-a="apply-reset"]');
+  ok('apply 9: Start over clears that puzzle',await q(()=>__sg.solve.b.every((n,i)=>n===__sg.solve.given[i])&&!Object.keys(__sg.progress().sessions).some(k=>k.startsWith('apply:xwing:'))));
+  // Hint all the way: the coach names the skill needed at each point, earlier ones included, and finishes the puzzle
+  for(const l of [9,16]){
+    await openApply(l);
+    const r=await hintSolve();
+    ok(`apply ${l}: Hint and Make the move finish a whole puzzle`,r.done&&await q(l=>(__sg.progress().lessons[l].applyDone||[]).includes(applyKey(__sg.solve.p)),l));
+    ok(`apply ${l}: hints name the skills the puzzle needs, this one and others`,r.said.some(m=>/^Singles have run out\. Look for an? (X-Wing|Simple Colouring chain)\.$/.test(m))&&r.said.some(m=>/^Singles have run out\. Look for an? (pointing|naked|hidden|box\/line|X-Wing|Skyscraper).*(from an earlier lesson|its own lesson later on)\.$/.test(m))&&r.said.some(m=>/^Some notes are out of date/.test(m)),r.said.filter(m=>/Singles/.test(m)).join(' | '));
+    ok(`apply ${l}: solving one shows the first dot green and Apply: 1 of 3 solved`,await q(()=>document.querySelectorAll('#app .apply-dot.solved').length===1&&/Apply: 1 of 3 solved/.test(document.querySelector('#app .to-master')?.innerText||'')));
+  }
+  ok('apply hints: no coordinates or arrows',await q(()=>!/\bR\d+C\d+\b|[→←]/.test(document.body.innerText)));
+  noErrors('apply notes and hints');
+
+  // ---------- Spot questions: a right "No" outlines the nearest look-alike ----------
+  for(const [l,name] of [[7,'pointing pair'],[9,'X-Wing'],[11,null]]){
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app .trail [data-a="stage:drill"]');
+    const size=await q(l=>{const s=__sg.session;for(let k=0;k<pool(l,'none').length;k++){const t=buildDrillTask(l,'spot-','none',k,s.mode);if(!!nearMiss(t.x)===(l!==11)){t.qi=s.task.qi;s.task=t;render();return nearMiss(t.x)?.length??0}}return -1},l);
+    await click('#app [data-a="yes:0"]');await click('#app [data-a="check"]');
+    const r=await q(()=>({state:__sg.task().state,text:document.querySelector('#app .practice-response')?.innerText||'',near:document.querySelectorAll('#app .board .cell.near-miss').length,legend:document.querySelector('#app .legend')?.innerText||''}));
+    if(name)ok(`spot ${l}: a right No outlines a near miss and says why it doesn’t count`,r.state==='right'&&size>0&&r.near===size&&r.text.includes('Close: the outlined squares make '+(name==='X-Wing'?'an ':'a ')+name+', but it doesn’t erase anything.')&&/Near miss/.test(r.legend),JSON.stringify(r).slice(0,300));
+    else ok(`spot ${l}: a right No with no look-alike on the board outlines nothing`,r.state==='right'&&size===0&&r.near===0&&!/Close:/.test(r.text),JSON.stringify(r).slice(0,300));
+    if(l===7)await page.screenshot({path:`${shots}/${tag}-spot-near-miss.png`,fullPage:true});
+  }
+  noErrors('spot near miss');
+
+  // ---------- Saves from before Apply had 5 puzzles ----------
+  await page.evaluate(()=>{localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({v:4,welcomed:true,lessons:{xwing:{stage:'apply',passed:true,applied:true},hiddensingle:{stage:'apply',passed:true,applied:true,mastered:true},pointing:{stage:'apply',applied:true}},sessions:{'apply:xwing:zzz':{b:'junk'},['apply:xwing:'+'x']:{b:5,m:'oops'}}}))});
+  await page.goto(url);
+  await click('#app [data-a="lesson:9"]');
+  ok('old save: X-Wing keeps its mastery round, its old Apply solve no longer counts, nothing crashes',await q(()=>{const L=__sg.progress().lessons[9];return L.passed&&!L.mastered&&/Mastery round ✓/.test(document.querySelector('#app .to-master')?.innerText||'')&&/Apply: 0 of 3 solved/.test(document.querySelector('#app .to-master')?.innerText||'')&&document.querySelectorAll('#app .board .cell').length===81}));
+  await click('header [data-a="home"]');
+  ok('old save: a mastered skill stays mastered',await q(()=>__sg.progress().lessons[3].mastered&&document.querySelector('.skill[data-a="lesson:3"] .skill-status')?.textContent==='Mastered'));
+  noErrors('old Apply saves');
 
   // ---------- Stale or broken saved progress ----------
   for(const junk of ['{"stats":[{"attempts":[]}],"days":[]}','not json','{"v":1,"lessons":"oops","theme":"dark"}',JSON.stringify({stats:Array(13).fill({attempts:[{ok:true,time:1}],mastered:true,stage:'apply',step:9})})]){
