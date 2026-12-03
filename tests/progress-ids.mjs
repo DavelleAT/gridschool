@@ -83,6 +83,8 @@ ok('spot progress round-trips through a v4 save',eq(A.sanitize(JSON.parse(JSON.s
 const ans={n:14,lv:1,yes:1,sel:[3,40],st:'right',hint:0,tries:0,counted:true,broke:false,up:2};
 const sa=A.sanitize({v:4,lessons:{xwing:{spot:{level:2,best:2,streak:0,n:14,prev:'',spent:14,ans}},swordfish:{spot:{level:1,n:3,ans:{...ans,n:2}}},kite:{spot:{n:5,ans:{n:5,lv:9,st:'right',sel:[]}}}}});
 ok('an answered board is kept with its answer, and round-trips through a save',eq(sa.lessons[A.IDS.indexOf('xwing')].spot.ans,ans)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(sa)))).lessons[A.IDS.indexOf('xwing')].spot.ans,ans));
+{const fa={...ans,find:true};delete fa.yes;const sf=A.sanitize({v:7,lessons:{xwing:{spot:{level:2,n:14,ans:fa}}}}).lessons[A.IDS.indexOf('xwing')].spot.ans;
+ok('a Find answer keeps its find mark through a save (so it is never taken for one from before)',sf.find===true&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(A.sanitize({v:7,lessons:{xwing:{spot:{level:2,n:14,ans:fa}}}}))))).lessons[A.IDS.indexOf('xwing')].spot.ans,sf))}
 ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lessons[A.IDS.indexOf('swordfish')].spot)&&!('ans' in sa.lessons[A.IDS.indexOf('kite')].spot));
 
 console.log('== settings and Play');

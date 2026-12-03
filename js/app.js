@@ -182,27 +182,23 @@ function readyToCheck(task){
  if(k==='notes')return task.notes.size>0;
  if(k==='notesMulti')return task.cells.some(i=>task.notesBy[i].size);
  if(k==='explain')return task.choice!==null;
- if(k==='spot')return spotTaps(task.x.t)?task.yes===0||task.sel.size>0:task.yes!==null;
+ if(k==='spot')return spotTaps(task.x.t)?task.sel.size>0:task.yes!==null;
  if(k==='order')return task.pick!==null;
  return true;
 }
 function check(task){
  if(task.state!=='open'||viewing(task))return;
  if(task.mode==='spot'){spotCheck(task);return}
- if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?cap(spotTap(task.x.t))+' first, or tap No.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
+ if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?cap(spotTap(task.x.t))+' first.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
  task.issue='';
- // "Is there one?" answered with squares on a board that has one: checked like a find question, so a wrong square
- // gets its reason and another try (as in Spot practice). Saying No, or tapping squares when there's none, is final.
- const tapped=task.kind==='spot'&&spotTaps(task.x.t)&&task.yes!==0;
- if(tapped)task.yes=1;
- const retry=tapped&&task.x.kind!=='none'&&!!task.x.move;
- let ok;
- if(retry){const f={...task,kind:'find'};ok=checkTask(f);task.fb=f.fb}else ok=checkTask(task);
+ // a Find question is checked like a find question, so a wrong square gets its reason and another try (as in
+ // Spot practice)
+ const ok=checkTask(task);
  if(task.mode==='learn'||task.mode==='apply'){
   if(ok){task.state='right';if(task.mode==='apply')markApplied(task.x.t,task.x.p);else markPractice()}else task.tries++;
   return;
  }
- const yesNo=task.kind==='spot'&&!retry;
+ const yesNo=task.kind==='spot'&&!spotTaps(task.x.t);
  if(!task.counted){
   task.counted=true;
   progress.lessons[task.t].attempts.push({ok,time:Date.now()});
@@ -268,8 +264,8 @@ function action(code){
   if(viewing(task))return;
   if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();render();showFeedback();return}
   if(id==='check'){check(task);render();showFeedback();return}
-  // a Practice round's "Is there one?": No (or Yes, for a plain yes-or-no question) answers straight away
-  if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&task.state==='open'){task.yes=id==='spot-yes'?1:0;if(!task.yes)task.sel.clear();task.fb=null;check(task);render();showFeedback();return}
+  // a Practice round's plain yes-or-no question: Yes or No answers straight away
+  if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&!spotTaps(task.x.t)&&task.state==='open'){task.yes=id==='spot-yes'?1:0;task.fb=null;check(task);render();showFeedback();return}
   if(id==='hint'){
    task.hint++;task.fb=null;
    if(task.hint>maxHint(task))revealTask(task);
@@ -300,7 +296,7 @@ function clickCell(i){
   const v=boardView(task);if(v.clickable&&!v.clickable.has(i))return;
   task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;
   const k=task.kind;
-  if(k==='find'||k==='spot'){task.sel.has(i)?task.sel.delete(i):task.sel.add(i);if(k==='spot'&&task.sel.size)task.yes=1}
+  if(k==='find'||k==='spot'){task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
   if(k==='cut'||k==='notesMulti')task.cell=i;
   if(k==='place')task.cell=i;
   return render();

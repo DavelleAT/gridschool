@@ -1,8 +1,9 @@
 // Spot practice boards that move the catalog's drill boards through time (spotShift in js/engine.js).
-//   Level 3, every skill: "rewind" each drill, lesson and "no pattern" board. Blank solved squares (one, or two
-//   at once when one alone won't do), in a seeded random order, keeping a step only if the board still has one
-//   solution, every blank square has at least two notes, and the skill's move is still the same single move (same
-//   squares, same placement) or, on a "no pattern" board, there still is none. Stops at REWIND empty squares.
+//   Level 3, every skill: "rewind" each drill and lesson board. Blank solved squares (one, or two at once when one
+//   alone won't do), in a seeded random order, keeping a step only if the board still has one solution, every
+//   blank square has at least two notes, and the skill's move is still the same single move (same squares, same
+//   placement). Stops at REWIND empty squares.
+//   Every board has the pattern: Spot practice asks you to find it, so there are no "no pattern" boards.
 //   Level 1, skills whose level 1 shows every digit's notes (not spotOneDigit): "fast-forward" the same boards
 //   the way a game goes on. Fill an empty square the move doesn't use, then every single that leaves (except
 //   the move's own square), keeping it only if the move is still the only one and no other single is left.
@@ -28,12 +29,11 @@ function rand(seed){let s=seed>>>0||1;return n=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<
 const shuffle=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=r(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const hash=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
 
-// The board's move for t is the source's (or there is none on a "no pattern" board), and it is fair for its level.
+// The board's move for t is the source's, and it is fair for its level.
 function fair(t,src,b,m,late){
-  if(src.none)return spotFair(t,b,m,true);
   const mv=movesFor(b,m,t);
   // singles skills: the single may move to another square as squares are blanked, as long as there is just one
-  return mv.length===1&&(t===3&&!late||same(mv[0],src.move))&&spotFair(t,b,m,false,!late);
+  return mv.length===1&&(t===3&&!late||same(mv[0],src.move))&&spotFair(t,b,m,!late);
 }
 // Level 3: blank solved squares.
 function rewind(t,src,seed){
@@ -92,31 +92,32 @@ function forward(t,src,seed){
   }
   return F;
 }
-// The skill's own boards, then (for level 3) other skills' boards where this skill has exactly one fair move, or
-// none, keyed "skill/kind:k". Taken until level 3 has WANT pattern boards and WANT_NONE without one.
+// The skill's own drill and lesson boards, then (for level 3) other skills' boards, their "no move" ones too,
+// where this skill has exactly one fair move, keyed "skill/kind:k". Taken until level 3 has WANT boards.
 // (A borrowed board may need no blanks if it is already early enough.)
-const WANT=18,WANT_NONE=7,EARLY=8;
+const WANT=18,EARLY=8;
 function boards(t,u){
   const C=cat[u],pre=u===t?'':u+'/';
-  return [...C.drill.map((p,k)=>['drill:'+k,p]),...C.ex.map((p,k)=>['ex:'+k,p]),...C.none.map((p,k)=>['none:'+k,p])].map(([key,p])=>{
+  return [...C.drill.map((p,k)=>['drill:'+k,p]),...C.ex.map((p,k)=>['ex:'+k,p]),...(u===t?[]:C.none.map((p,k)=>['none:'+k,p]))].map(([key,p])=>{
     const b=read(p.b),m=decodeNotes(b,p.d),mv=movesFor(b,m,t);
-    const none=u===t?key.startsWith('none'):!mv.length;
-    if(u!==t&&!(none?spotFair(t,b,m,true):spotFair(t,b,m,false,true)))return null;
-    return {key:pre+key,b,m,none,own:u===t,e:b.filter(x=>!x).length,g:solutions(b,1)[0],move:none?null:mv[0],singles:spotSingles(b,m)};
+    if(u!==t&&!(mv.length&&spotFair(t,b,m,true)))return null;
+    return {key:pre+key,b,m,own:u===t,e:b.filter(x=>!x).length,g:solutions(b,1)[0],move:mv[0],singles:spotSingles(b,m)};
   }).filter(Boolean);
 }
 function skill(t){
   const own=boards(t,t),srcs=[...own,...SPOT_SKILLS.filter(u=>u!==t).flatMap(u=>boards(t,u))];
-  // level 3 boards have at least EARLY empty squares: clearly more than a typical level-2 board
+  // level 3 boards have at least EARLY more empty squares than the skill's catalog boards on average (its drill,
+  // lesson and "no move" boards: the bar these boards were first built to, so they stay the same)
   // (hidden singles: their level-2 boards are already early, and an earlier board with just one is rare, so 5)
-  const early=Math.round(own.reduce((a,s)=>a+s.e,0)/own.length)+(t===3?5:EARLY);
-  const R={1:[],3:[]},kept={true:0,false:0};
+  const C=cat[t],cb=[...C.drill,...C.ex,...C.none].map(p=>read(p.b).filter(x=>!x).length);
+  const early=Math.round(cb.reduce((a,e)=>a+e,0)/cb.length)+(t===3?5:EARLY);
+  const R={1:[],3:[]};let kept=0;
   for(const src of srcs){
-    if(!src.own&&kept[src.none]>=(src.none?WANT_NONE:WANT))continue;
+    if(!src.own&&kept>=WANT)continue;
     let best=[];
     for(let k=0;k<TRIES;k++){const z=rewind(t,src,hash(t+':'+src.key+':'+k));if(z.length>best.length)best=z}
     // a skill's own board must move by at least 3 squares, so it isn't its level-2 self
-    if(src.e+best.length>=early&&(best.length>=3||!src.own)){R[3].push([src.key,best.map(i=>SPOT_SQ[i]).join('')]);kept[src.none]++}
+    if(src.e+best.length>=early&&(best.length>=3||!src.own)){R[3].push([src.key,best.map(i=>SPOT_SQ[i]).join('')]);kept++}
     if(spotOneDigit(t)||!src.own)continue;
     best=[];
     for(let k=0;k<TRIES;k++){const f=forward(t,src,hash(t+':'+src.key+':late'+k));if(f.length>best.length)best=f}
@@ -127,14 +128,14 @@ function skill(t){
   // each early position where this skill has exactly one fair move (a new move each time). Stored as the squares
   // filled, keyed "skill/apply:k".
   for(const u of SPOT_SKILLS)C: for(const [k,p] of cat[u].apply.entries()){
-    if(kept.false>=WANT)break C;
+    if(kept>=WANT)break C;
     const b0=read(p.b),m0=decodeNotes(b0,p.d),g=solutions(b0,1)[0],r=rand(hash(t+':'+u+':'+k)),F=[],seen=new Set();
-    srcs.push({key:u+'/apply:'+k,b:b0,e:b0.filter(x=>!x).length,none:false});
+    srcs.push({key:u+'/apply:'+k,b:b0,e:b0.filter(x=>!x).length});
     for(;;){
       const {b,m}=spotShift(b0,m0,g,F,[]);
       if(b.filter(x=>!x).length<early)break;
       const mv=movesFor(b,m,t),id=mv[0]&&JSON.stringify([mv[0].key,mv[0].put]);
-      if(mv.length===1&&!seen.has(id)&&spotFair(t,b,m,false,true)){seen.add(id);R[3].push([u+'/apply:'+k,F.map(i=>SPOT_SQ[i]).join('')]);kept.false++;if(kept.false>=WANT)break}
+      if(mv.length===1&&!seen.has(id)&&spotFair(t,b,m,true)){seen.add(id);R[3].push([u+'/apply:'+k,F.map(i=>SPOT_SQ[i]).join('')]);kept++;if(kept>=WANT)break}
       // the next square to fill: of a few empty ones, the one that leaves the fewest singles
       let next=-1,low=99;
       for(const i of shuffle(cells.filter(i=>!b[i]),r).slice(0,24)){const q=spotShift(b0,m0,g,[...F,i],[]),n=spotSingles(q.b,q.m);if(n<low){low=n;next=i}}
@@ -143,8 +144,7 @@ function skill(t){
     }
   }
   const e=(L,s)=>L.map(([key,q])=>srcs.find(x=>x.key===key).e+(/apply:/.test(key)?-1:s)*q.length),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):'-';
-  const isNone=key=>srcs.find(x=>x.key===key).none,count=L=>L.filter(x=>!isNone(x[0])).length+' pattern + '+L.filter(x=>isNone(x[0])).length+' none';
-  return {t,R,line:t+': L2 '+avg(srcs.filter(s=>s.own).map(s=>s.e))+' empty · L3 '+count(R[3])+', '+avg(e(R[3],1))+' empty'+(spotOneDigit(t)?'':' · L1 '+count(R[1])+', '+avg(e(R[1],-1))+' empty')};
+  return {t,R,line:t+': L2 '+avg(srcs.filter(s=>s.own).map(s=>s.e))+' empty · L3 '+R[3].length+', '+avg(e(R[3],1))+' empty'+(spotOneDigit(t)?'':' · L1 '+R[1].length+', '+avg(e(R[1],-1))+' empty')};
 }
 
 const self=fileURLToPath(import.meta.url),one=process.argv.indexOf('--skill');

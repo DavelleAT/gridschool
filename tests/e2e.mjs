@@ -53,13 +53,11 @@ for(const [tag,w,h] of sizes){
       else for(const i of info.key)await cell(i);
     }
     if(kind==='spot'){
-      const has=!info.none;
-      const say=wrong?!has:has;
-      if([1,4,12].includes(t))await click('#app [data-a="spot-'+(say?'yes':'no')+'"]');
-      else if(!say)await click('#app [data-a="spot-no"]');
+      if([1,4,12].includes(t)){const has=!info.none,say=wrong?!has:has;await click('#app [data-a="spot-'+(say?'yes':'no')+'"]')}
       else{
-        // there is one: tap its squares; saying there is one when there isn't: tap any empty square
-        const tap=has?(info.put&&[0,2,3].includes(t)?[info.put[0]]:info.key):[await q(()=>{const x=__sg.task().x;return cells.find(c=>!x.b[c])})];
+        // a Find question: tap its squares (a wrong answer: an empty square that isn't one of them)
+        const target=info.put&&[0,2,3].includes(t)?[info.put[0]]:info.key;
+        const tap=wrong?[await q(k=>{const x=__sg.task().x;return cells.find(c=>!x.b[c]&&!k.includes(c))},target)]:target;
         for(const i of tap)await cell(i);
         await click('#app [data-a="check"]');
       }
@@ -314,6 +312,7 @@ for(const [tag,w,h] of sizes){
     const kinds=new Set();
     for(let k=0;k<6;k++){
       const info=await taskInfo();kinds.add(info.kind+(info.kind==='spot'?(info.none?'-':'+'):''));
+      if(info.kind==='spot'&&![1,4,12].includes(l))ok(`drill ${l}: the Find question has its pattern, says Find, and has no No button`,!info.none&&await q(()=>/^Find /.test(document.querySelector('#app .spot-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!document.querySelector('#app [data-a="spot-yes"]')&&!/tap No|If there is/.test(document.querySelector('#app .studio')?.innerText||'')));
       if(info.kind==='explain'){
         const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing,#app .note-focus').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
         ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0||v.link,JSON.stringify(v));
@@ -324,8 +323,9 @@ for(const [tag,w,h] of sizes){
         const before=info.id;
         const st=await answer(info,{wrong:true});
         const tries=await q(()=>__sg.task().tries);
-        ok(`drill ${l} ${info.kind}: wrong answer is not accepted`,info.kind==='spot'?st==='wrong':st==='open'&&tries===1,'state='+st);
-        if(info.kind!=='spot')ok(`drill ${l} ${info.kind}: wrong answer does not give the answer away`,await q(()=>{
+        const yesNo=info.kind==='spot'&&[1,4,12].includes(l);
+        ok(`drill ${l} ${info.kind}: wrong answer is not accepted`,yesNo?st==='wrong':st==='open'&&tries===1,'state='+st);
+        if(!yesNo)ok(`drill ${l} ${info.kind}: wrong answer does not give the answer away`,await q(()=>{
           // an explain correction may point at other squares ("Look here"), never at the answer square
           const task=__sg.task(),x=task.x,ans=new Set(x.move?.put&&[0,2,3].includes(x.t)?[x.move.put[0]]:x.move?.key||[]);
           return !document.querySelector('#app .note-miss')&&![...document.querySelectorAll('#app .cell.miss')].some(c=>task.kind!=='explain'||ans.has(+c.dataset.cell))}));
@@ -347,18 +347,38 @@ for(const [tag,w,h] of sizes){
   }
   noErrors('drills');
   ok('drill rounds: order and yes/no answers change from round to round',await q(()=>{
-    const plans=Array.from({length:40},(_,i)=>drillPlan(3,1000+i*977).join());
+    const plans=Array.from({length:40},(_,i)=>drillPlan(1,1000+i*977).join());
     const yes=plans.map(p=>p.split(',').filter(k=>k==='spot+').length);
     return new Set(plans).size>10&&new Set(yes).size===3&&plans.every(p=>p.split(',').length===6);
   }));
+  ok('drill rounds: every round of a Find skill has six questions, one Find question with its pattern, no "none" question',await q(()=>{
+    for(let t=0;t<T.length;t++){if(!spotTaps(t))continue;
+      for(let i=0;i<20;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>k==='spot+').length!==1||p.includes('spot-')||p.includes('spot'))return false}}
+    return true}));
   ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
     for(const t of [0,2,3,4,5,6,9,11,14,15,17]){const seen=new Set();
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
       if(seen.size<2)return false}
     return true}));
-  // "Is there one?" with nothing tapped: the nudge names how many squares, "square" for a one-square skill
-  const tapWords=await q(()=>{const out={};for(const t of [2,3,5,9,11,13]){const x=position(t,pool(t,'drill')[0],'drill');const tk=newTask('spot',x,'drill');check(tk);out[t]=tk.issue}return out});
-  ok('Is there questions: Check with nothing tapped says "Tap its square first" on single-square skills, the right count elsewhere',tapWords[2]==='Tap its square first, or tap No.'&&tapWords[3]==='Tap its square first, or tap No.'&&tapWords[5]==='Tap its squares first, or tap No.'&&tapWords[9]==='Tap its four squares first, or tap No.'&&tapWords[11]==='Tap its three squares first, or tap No.'&&tapWords[13]==='Tap its two squares first, or tap No.',JSON.stringify(tapWords));
+  // a Find question with nothing tapped: the nudge names how many squares, "square" for a one-square skill
+  const tapWords=await q(()=>{const out={};for(const t of [0,2,3,5,9,11,13]){const x=position(t,pool(t,'drill')[0],'drill');const tk=newTask('spot',x,'drill');check(tk);out[t]=tk.issue}return out});
+  ok('Find questions: Check with nothing tapped says "Tap its square first" on single-square skills, the right count elsewhere',tapWords[0]==='Tap its square first.'&&tapWords[2]==='Tap its square first.'&&tapWords[3]==='Tap its square first.'&&tapWords[5]==='Tap its squares first.'&&tapWords[9]==='Tap its four squares first.'&&tapWords[11]==='Tap its three squares first.'&&tapWords[13]==='Tap its two squares first.',JSON.stringify(tapWords));
+  // the Find line: "the" (every board has exactly one), the group's size, plain words
+  const findLines=await q(()=>{const out={};for(const t of [0,2,3,5,6,7,8,9,10,11,13,14,15,16,17]){out[t]=pool(t,'drill').map(p=>{const x=position(t,p,'drill');return promptFor(newTask('spot',x,'drill')).text})}return out});
+  ok('Find questions: "Find the …", named by size for groups, never "Is there"',Object.entries(findLines).every(([t,L])=>L.every(s=>/^Find (the|where) /.test(s)&&!/Is there|\?/.test(s)))&&findLines[9].every(s=>s==='Find the X-Wing')&&findLines[2].every(s=>s==='Find the naked single')&&findLines[6].every(s=>/^Find the hidden (pair|triple|quad)$/.test(s))&&findLines[7].every(s=>/^Find the pointing (pair|triple)$/.test(s))&&findLines[16].every(s=>s==='Find the Simple Coloring chain')&&findLines[0].every(s=>/^Find where \d goes in the [\w-]+ (row|column|box)$/.test(s)),JSON.stringify(Object.fromEntries(Object.entries(findLines).map(([t,L])=>[t,L[0]]))));
+  // a board with several instances: "Find a …", and any of them is right (the one tapped becomes the answer)
+  const two=await q(()=>{
+    for(const u of [2,3,4,0])for(const p of pool(u,'apply')){
+      const x=position(2,{b:p.b,d:p.d||''},'drill');if(!x.move||findInstances(x).length<2)continue;
+      const line=promptFor(newTask('spot',x,'drill')).text,other=findInstances(x).find(m=>m.put[0]!==x.move.put[0]);
+      const tk=newTask('spot',x,'drill');tk.sel.add(other.put[0]);const ok=checkTask(tk);
+      const x2=position(2,{b:p.b,d:p.d||''},'drill'),tk2=newTask('spot',x2,'drill');tk2.sel.add(x2.move.put[0]);const ok2=checkTask(tk2);
+      const x3=position(2,{b:p.b,d:p.d||''},'drill'),tk3=newTask('spot',x3,'drill');tk3.sel.add(cells.find(i=>!x3.b[i]&&size(x3.m[i])>1));const bad=checkTask(tk3);
+      return {n:findInstances(x).length,line,ok,ok2,bad,moved:x.move.put[0]===other.put[0],why:tk.fb.text};
+    }
+    return null;
+  });
+  ok('Find questions: with several instances it says "Find a naked single" and takes any of them (the one tapped becomes the answer)',!!two&&two.line==='Find a naked single'&&two.ok&&two.ok2&&!two.bad&&two.moved,JSON.stringify(two));
   ok('why-questions on singles show the square’s notes, not the answer',await q(()=>{
     for(const t of [2,3]){const x=position(t,pool(t,'drill')[0],'drill');const task=newTask('explain',x,'drill');const v=boardView(task);
       if(v.ghost||!v.m[x.move.put[0]]||!v.hiNotes?.has(x.move.put.join(':')))return false}
@@ -369,7 +389,7 @@ for(const [tag,w,h] of sizes){
     const out=[];
     for(let t=0;t<T.length;t++)for(const pk of ['drill','none','ex'])pool(t,pk).forEach((p,k)=>{
       const x=position(t,p,pk);
-      const kinds=['spot',...(x.move?drillPlanBase(t).filter(c=>!c.startsWith('spot')):[])];
+      const kinds=[...(pk!=='none'||!spotTaps(t)?['spot']:[]),...(x.move?drillPlanBase(t).filter(c=>!c.startsWith('spot')):[])];
       for(const kind of new Set(kinds)){
         if(kind==='explain'&&t===1&&!x.missing.length)continue;
         const task=newTask(kind,x,'drill');
@@ -397,7 +417,7 @@ for(const [tag,w,h] of sizes){
     LOOK.forEach((s,t)=>look('LOOK '+t,s));
     for(let t=0;t<T.length;t++)for(const pk of ['drill','none','ex'])pool(t,pk).forEach((p,k)=>{
       const x=position(t,p,pk),where=t+'/'+pk+'#'+k;
-      const kinds=['spot',...(x.move?drillPlanBase(t).filter(c=>!c.startsWith('spot')):[])];
+      const kinds=[...(pk!=='none'||!spotTaps(t)?['spot']:[]),...(x.move?drillPlanBase(t).filter(c=>!c.startsWith('spot')):[])];
       for(const kind of new Set(kinds))for(const e of [0,1,2]){
         if(kind==='explain'&&t===1&&!x.missing.length)continue;
         const task=newTask(kind,x,pk==='ex'?'learn':'drill',{example:e});
@@ -406,7 +426,7 @@ for(const [tag,w,h] of sizes){
         if(task.opts)for(const o of task.opts.all)look(where+' option',o.text+' '+(o.why||''));
       }
       look(where+' why',x.facts?.why);
-      if(!x.move||pk==='none')look(where+' none',noMoveText(x));
+      if((!x.move||pk==='none')&&!spotTaps(t))look(where+' none',noMoveText(x));
       if(x.move&&x.m)for(const i of cells.filter(i=>!x.b[i]).slice(0,12))look(where+' wrong square',whyNotCell(x,i).text);
       if(x.move?.cut?.length)for(const i of cells.filter(i=>x.m?.[i]).slice(0,6))for(const d of values(x.m[i]))look(where+' keep',whyKeepNote(x,i,d).text);
     });
@@ -417,7 +437,6 @@ for(const [tag,w,h] of sizes){
   const idleBoards=await q(()=>{
     const r={};
     for(const t of [7,9]){const k=pool(t,'drill').findIndex((p,j)=>j<pool(t,'drill').length-1&&idleShapes(position(t,p,'drill')).length);r[t]=k}
-    r.spot=pool(7,'none').findIndex(p=>idleShapes(position(7,p,'none')).length);
     return r;
   });
   for(const t of [7,9]){
@@ -432,15 +451,15 @@ for(const [tag,w,h] of sizes){
     ok(`idle pattern ${t}: the find prompt asks for one that erases a note`,await q(()=>/lets you erase a note/.test(document.querySelector('#app .task-card')?.innerText||'')));
     ok(`idle pattern ${t}: the right squares stay hidden`,await q(()=>!document.querySelector('#app .cell.miss')&&!document.querySelector('#app .cell.answer')));
   }
-  if(ok('idle pattern spot: a pointing "no" board has a shape that erases nothing',idleBoards.spot>=0)){
+  if(idleBoards[7]>=0){
     await fresh();await skipWarm();await click('#app [data-a="lesson:7"]');await pathStep('drill');
-    const key=await q(k=>{const x=position(7,pool(7,'none')[k],'none');session.task=buildDrillTask(7,'spot-','none',k,'drill');render();return idleShapes(x)[0]},idleBoards.spot);
-    ok('idle pattern spot: the question asks for one that erases a note',await q(()=>/Is there a pointing pair or triple that erases a note\?/.test(document.querySelector('#app .task-card')?.innerText||'')));
+    const key=await q(k=>{const x=position(7,pool(7,'drill')[k],'drill');session.task=buildDrillTask(7,'spot+','drill',k,'drill');render();return idleShapes(x)[0]},idleBoards[7]);
+    ok('idle pattern Find: the question is a plain "Find the pointing pair/triple", with Check and no No',await q(()=>/^Find the pointing (pair|triple)$/.test(document.querySelector('#app .task-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!!document.querySelector('#app [data-a="check"]')));
     await click('#app [data-a="hint"]');
-    ok('idle pattern spot: the only hint is "Where to look"',await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')&&!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="reveal"]')));
+    ok('idle pattern Find: the only hint is "Where to look"',await q(()=>/Where to look/.test(document.querySelector('#app .hint-note')?.innerText||'')&&!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="reveal"]')));
     for(const i of key)await cell(i);await click('#app [data-a="check"]');
-    const fb=await q(()=>document.querySelector('#app .notice.try')?.innerText||'');
-    ok('idle pattern spot: saying yes to it explains it erases nothing',/doesn’t erase anything here, and no other one does either\./.test(fb),fb);
+    const r=await q(()=>({fb:document.querySelector('#app .notice.try')?.innerText||'',st:__sg.task().state,tries:__sg.task().tries,bad:document.querySelectorAll('#app .cell.bad').length}));
+    ok('idle pattern Find: tapping the look-alike says it erases nothing, and you can look again',/do make an? .*, but it doesn’t erase anything here\. Find one that does\./.test(r.fb)&&r.st==='open'&&r.tries===1&&r.bad>0,JSON.stringify(r));
   }
   noErrors('hints, articles and idle patterns');
 
@@ -588,12 +607,13 @@ for(const [tag,w,h] of sizes){
     await click('#app .dash-keep .button');
     const deal=[];
     for(let k=0;k<6;k++){
-      const b=await q(()=>({t:__sg.task().t,page:__sg.page,q:document.querySelector('#app .spot-card .task-title')?.innerText,pill:document.querySelector('#app .spot-card .eyebrow')?.innerText,lv:__sg.progress().lessons[__sg.task().t].spot?.level??1}));deal.push(b);
-      await q(()=>{const x=__sg.task().x,mv=x.move;if(!mv)action('spot-no');else{for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check')}});
+      const b=await q(()=>({t:__sg.task().t,page:__sg.page,q:document.querySelector('#app .spot-card .task-title')?.innerText,no:!!document.querySelector('#app [data-a="spot-no"]'),mv:!!__sg.task().x.move,pill:document.querySelector('#app .spot-card .eyebrow')?.innerText,lv:__sg.progress().lessons[__sg.task().t].spot?.level??1}));deal.push(b);
+      await q(()=>{const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check')});
       if(k<5)await q(()=>action('spot-next'));
     }
+    ok('keep sharp: every board has its pattern',deal.every(d=>d.mv),JSON.stringify(deal.map(d=>d.mv)));
     ok('keep sharp: boards from at least two finished skills, never the same skill twice in a row',new Set(deal.map(d=>d.t)).size>=2&&deal.every(d=>[7,9].includes(d.t))&&deal.every((d,k)=>!k||d.t!==deal[k-1].t),JSON.stringify(deal.map(d=>d.t)));
-    ok('keep sharp: each prompt names its skill, the pill its level',deal.every(d=>d.page==='keep'&&(d.t===9?/^Is there an X-Wing that erases a note\?$/:/^Is there a pointing pair or triple that erases a note\?$/).test(d.q)&&new RegExp('^'+(d.t===9?'X-Wing':'Pointing pairs & triples')+' · Level \\d$','i').test(d.pill)),JSON.stringify(deal.map(d=>[d.q,d.pill])));
+    ok('keep sharp: each prompt names its skill, the pill its level',deal.every(d=>d.page==='keep'&&(d.t===9?/^Find the X-Wing$/:/^Find the pointing (pair|triple)$/).test(d.q)&&!d.no&&new RegExp('^'+(d.t===9?'X-Wing':'Pointing pairs & triples')+' · Level \\d$','i').test(d.pill)),JSON.stringify(deal.map(d=>[d.q,d.pill])));
     const kp=await q(()=>({...__sg.progress().keep,shown:document.querySelector('#app .keep-streak b')?.innerText,x:__sg.progress().lessons[9].spot,p:__sg.progress().lessons[7].spot}));
     ok('keep sharp: one shared streak, and each skill moves on through its own stream and streak',kp.streak===6&&kp.shown==='6'&&kp.x.n+kp.p.n===5&&(kp.x.streak+kp.p.streak>=4||kp.x.level+kp.p.level>2),JSON.stringify(kp));
     if(tag==='phone'||true)await page.screenshot({path:`${shots}/${tag}-keep.png`,fullPage:true});
@@ -601,13 +621,14 @@ for(const [tag,w,h] of sizes){
     await click('#app .dash-keep .button');
     ok('keep sharp: after a reload the same board comes back answered, streak kept',await q(k=>{const K=__sg.progress().keep;return __sg.page==='keep'&&K.n===k.n&&K.id===k.id&&K.streak===6&&__sg.task().state==='right'&&!!document.querySelector('#app [data-a="spot-next"]')},kp));
     await q(()=>action('spot-next'));
-    const wr=await q(()=>{const x=__sg.task().x;if(x.move)action('spot-no');else{clickCell(cells.find(c=>!x.b[c]));action('check')}return {st:__sg.task().state,K:__sg.progress().keep.streak,txt:document.querySelector('#app .practice-response').innerText}});
-    ok('keep sharp: a wrong answer starts the shared streak again',wr.K===0&&/streak starts again/.test(wr.txt)&&!/stay on level/i.test(wr.txt),JSON.stringify(wr));
+    const wr=await q(()=>{const x=__sg.task().x,k=(x.move.put&&[2,3].includes(x.t)?[x.move.put[0]]:x.move.key);clickCell(cells.find(c=>!x.b[c]&&!k.includes(c)));action('check');return {st:__sg.task().state,K:__sg.progress().keep.streak,txt:document.querySelector('#app .practice-response').innerText}});
+    const wr2=await q(()=>{const t=__sg.task(),x=t.x,k=(x.move.put&&[2,3].includes(x.t)?[x.move.put[0]]:x.move.key);t.sel.clear();for(const i of k)clickCell(i);action('check');return {st:__sg.task().state,K:__sg.progress().keep.streak,txt:document.querySelector('#app .practice-response').innerText}});
+    ok('keep sharp: a wrong square starts the shared streak again, and the board stays open to look again; found, it says so',wr.K===0&&wr.st==='open'&&/^Not quite\./.test(wr.txt)&&wr2.st==='right'&&wr2.K===0&&/streak starts again/.test(wr2.txt)&&!/stay on level/i.test(wr2.txt),JSON.stringify([wr,wr2]));
     ok('keep sharp: the streak sticker hides at 0, and takes no room when it shows',await q(()=>{if(document.querySelector('#app .keep-streak'))return false;const card=document.querySelector('#app .spot-card'),h=card.getBoundingClientRect().height;__sg.progress().keep.streak=3;render();const st=document.querySelector('#app .keep-streak'),h2=card.getBoundingClientRect().height,ok=!!st&&/3 in a row/.test(st.innerText)&&getComputedStyle(st).position==='absolute'&&Math.abs(h-h2)<1;__sg.progress().keep.streak=0;render();return ok}));
     ok('keep sharp: no sideways scroll',await q(()=>document.documentElement.scrollWidth<=innerWidth));
     // a level up in the mix is one quiet line, with no card and no Stay
     await q(()=>action('spot-next'));
-    const lv=await q(()=>{const t=__sg.task().t,S=__sg.progress().lessons[t].spot;S.level=1;S.streak=2;S.spent=-1;render();const x=__sg.task().x,mv=x.move;if(!mv)action('spot-no');else{for(const i of mv.key)clickCell(i);action('check')}
+    const lv=await q(()=>{const t=__sg.task().t,S=__sg.progress().lessons[t].spot;S.level=1;S.streak=2;S.spent=-1;render();const x=__sg.task().x,mv=x.move;for(const i of mv.key)clickCell(i);action('check');
       return {t,name:T[t].name,up:!!document.querySelector('#app .spot-up'),stay:!!document.querySelector('#app [data-a="spot-stay"]'),next:!!document.querySelector('#app .practice-response [data-a="spot-next"]'),txt:document.querySelector('#app .practice-response').innerText,level:S.level}});
     ok('keep sharp: a level up is a quiet line ("X-Wing: up to level 2"), no card, no Stay',!lv.up&&!lv.stay&&lv.next&&lv.txt.includes(lv.name+': up to level 2')&&lv.level===2,JSON.stringify(lv));
     if(tag==='desktop')await page.screenshot({path:`${shots}/${tag}-keep-level.png`,fullPage:true});
@@ -649,14 +670,14 @@ for(const [tag,w,h] of sizes){
       const w={};for(const t of [2,7,9])w[t]=0;for(let k=0;k<3000;k++)w[keepDeal(k,-1)]++;return !twice&&w[2]>w[9]*2.2&&w[7]>w[9]*2.2}));
     await click('#app .dash-keep .button');
     // answer boards right first time until Naked singles and Pointing are fresh again
-    const done=await q(()=>{for(let g=0;g<40&&dueTechs().length;g++){const x=__sg.task().x,mv=x.move;if(!mv)action('spot-no');else{for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check')}action('spot-next')}return {due:dueTechs(),n:[2,7,9].map(t=>__sg.progress().lessons[t].attempts.length)}});
+    const done=await q(()=>{for(let g=0;g<40&&dueTechs().length;g++){const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');action('spot-next')}return {due:dueTechs(),n:[2,7,9].map(t=>__sg.progress().lessons[t].attempts.length)}});
     ok('due: Keep sharp answers go into the attempts, and right first time makes a skill fresh',!done.due.length&&done.n.some(n=>n>1),JSON.stringify(done));
     ok('due: no end screen: Keep sharp just goes on',await q(()=>__sg.page==='keep'&&!!__sg.task()&&!/complete|caught up/i.test(document.body.innerText)));
     await click('header [data-a="home"]');
     ok('due: nothing due, so no due line, and the button says Carry on',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Carry on'}));
     // a hint, or a miss, counts as not right first time, and only once per board
     await click('#app .dash-keep .button');
-    const miss=await q(()=>{const t=__sg.task().t,A=__sg.progress().lessons[t].attempts,n=A.length;action('hint');const x=__sg.task().x,mv=x.move;if(!mv)action('spot-no');else{for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check')}return {added:A.length-n,ok:A.at(-1).ok,due:isDue(t)}});
+    const miss=await q(()=>{const t=__sg.task().t,A=__sg.progress().lessons[t].attempts,n=A.length;action('hint');const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');return {added:A.length-n,ok:A.at(-1).ok,due:isDue(t)}});
     ok('due: a board answered after a hint adds one attempt, not right first time, and the skill is due again',miss.added===1&&!miss.ok&&miss.due,JSON.stringify(miss));
     noErrors('keep sharp due');
   }
@@ -1086,35 +1107,12 @@ for(const [tag,w,h] of sizes){
   }
   noErrors('apply notes and hints');
 
-  // ---------- Spot questions: a right "No" outlines the nearest look-alike ----------
-  for(const [l,name] of [[7,'pointing pair'],[9,'X-Wing'],[11,null]]){
-    await skipWarm(l);await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('drill');
-    const size=await q(l=>{const s=__sg.session;for(let k=0;k<pool(l,'none').length;k++){const t=buildDrillTask(l,'spot-','none',k,s.mode);if(!!nearMiss(t.x)===(l!==11)){t.qi=s.task.qi;s.task=t;render();return nearMiss(t.x)?.length??0}}return -1},l);
-    await click('#app [data-a="spot-no"]');
-    const r=await q(()=>({state:__sg.task().state,text:document.querySelector('#app .practice-response')?.innerText||'',near:document.querySelectorAll('#app .board .cell.near-miss').length,legend:document.querySelector('#app .legend')?.innerText||''}));
-    const d=await q(()=>idleDigit(__sg.task().x,nearMiss(__sg.task().x)));
-    const say=l===7?new RegExp('Close: the outlined squares make a pointing pair on '+d+', but the rest of that (row|column) has no '+d+'s to erase\\.'):new RegExp('Close: the outlined squares make an X-Wing on '+d+', but those (rows|columns) have no other '+d+'s to erase\\.');
-    if(name)ok(`spot ${l}: a right No outlines a near miss, names its digit and says why it doesn’t count`,r.state==='right'&&size>0&&d>0&&r.near===size&&say.test(r.text)&&/Near miss/.test(r.legend),JSON.stringify(r).slice(0,300));
-    else ok(`spot ${l}: a right No with no look-alike on the board outlines nothing`,r.state==='right'&&size===0&&r.near===0&&!/Close:/.test(r.text),JSON.stringify(r).slice(0,300));
-    if(l===7)await page.screenshot({path:`${shots}/${tag}-spot-near-miss.png`,fullPage:true});
-  }
-  const nearBad=await q(()=>{
-    const bad=[];
-    for(const t of [5,6,7,8,9,10,11,14,15,16,17])for(let k=0;k<pool(t,'none').length;k++){
-      const x=position(t,pool(t,'none')[k],'none'),nm=nearMiss(x);if(!nm)continue;
-      const d=idleDigit(x,nm),text=nearMissText(x,nm);
-      if([7,8,9,10,14,15,16].includes(t)?!(d&&nm.every(i=>x.m[i]&bit(d))&&text.includes(' on '+d+', but ')&&/to erase\.$/.test(text)):!/, but it doesn’t erase anything\.$/.test(text))bad.push(t+': '+text);
-    }
-    return bad;
-  });
-  ok('near misses on one digit name it, and the digit is a note in every outlined square; other shapes keep the plain wording',!nearBad.length,nearBad.slice(0,3).join(' | '));
-  noErrors('spot near miss');
-
   // ---------- Spot practice ----------
   {
-    const spotInfo=()=>q(()=>{const t=__sg.task(),x=t.x,mv=x.move;return {mode:t.mode,state:t.state,none:!mv,key:mv?(mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key):[],spot:{...__sg.progress().lessons[__sg.lesson].spot}}});
-    const spotRight=async()=>{const i=await spotInfo();if(i.none)await click('#app [data-a="spot-no"]');else{for(const c of i.key)await cell(c);await click('#app [data-a="check"]')}return spotInfo()};
-    const spotWrong=async()=>{const i=await spotInfo();if(i.none){const c=await q(()=>{const x=__sg.task().x;return cells.find(c=>!x.b[c])});await cell(c);await click('#app [data-a="check"]')}else await click('#app [data-a="spot-no"]');return spotInfo()};
+    const spotInfo=()=>q(()=>{const t=__sg.task(),x=t.x,mv=x.move;return {mode:t.mode,state:t.state,tries:t.tries,none:!mv,key:mv?(mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key):[],spot:{...__sg.progress().lessons[__sg.lesson].spot}}});
+    const spotRight=async()=>{const i=await spotInfo();for(const c of i.key)await cell(c);await click('#app [data-a="check"]');return spotInfo()};
+    // a wrong answer: one empty square that isn't part of the pattern
+    const spotWrong=async()=>{const i=await spotInfo();const c=await q(k=>{const x=__sg.task().x;return cells.find(c=>!x.b[c]&&!k.includes(c))},i.key);await cell(c);await click('#app [data-a="check"]');return spotInfo()};
     await fresh();await click('#app [data-a="lesson:9"]');
     ok('spot: X-Wing has Spot practice, reached from a solved Use it puzzle by that name',await q(()=>hasSpot(9)&&applyNext(9).includes('data-a="stage:spot"')&&/>Spot practice</.test(applyNext(9))&&!/Extra/.test(applyNext(9))));
     await q(()=>action('stage:spot'));
@@ -1143,12 +1141,15 @@ for(const [tag,w,h] of sizes){
     i=await spotRight();
     ok('spot: a right answer at level 2 starts a streak',i.spot.streak===1&&i.spot.level===2,JSON.stringify(i.spot));
     await click('#app [data-a="spot-next"]');
-    ok('spot: no Skip this board; Check, No and Hint',await q(()=>!document.querySelector('#app [data-a="spot-skip"]')&&[...document.querySelectorAll('#app .spot-actions .button')].map(b=>b.innerText).join()==='Check,No,Hint'));
-    ok('spot: the tap-and-Check line shows on the first three boards only, then stays gone',await q(()=>{const H=__sg.progress().how;return H.spot===3&&!/If there is/.test(document.querySelector('#app .spot-card').innerText)&&/^Is there an X-Wing that erases a note\?$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
+    ok('spot: no Skip this board, no No; Check and Hint',await q(()=>!document.querySelector('#app [data-a="spot-skip"]')&&!document.querySelector('#app [data-a="spot-no"]')&&[...document.querySelectorAll('#app .spot-actions .button')].map(b=>b.innerText).join()==='Check,Hint'));
+    ok('spot: the tap-and-Check line shows on the first three boards only, then stays gone',await q(()=>{const H=__sg.progress().how;return H.spot===3&&!/then Check/.test(document.querySelector('#app .spot-card').innerText)&&/^Find the X-Wing$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
     // a wrong answer resets the streak, never the level
     i=await spotRight();await click('#app [data-a="spot-next"]');
     i=await spotWrong();
-    ok('spot: a wrong answer resets the streak, keeps the level, explains it',i.state==='wrong'&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/^Not quite\./.test(document.querySelector('#app .practice-response')?.innerText||'')&&/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i.spot));
+    ok('spot: a wrong square says why, resets the streak, keeps the level, and the board stays open to look again',i.state==='open'&&i.tries===1&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/^Not quite\./.test(document.querySelector('#app .practice-response')?.innerText||'')&&document.querySelectorAll('#app .cell.bad').length>0),JSON.stringify(i));
+    i=await q(()=>{const x=__sg.task().x;__sg.task().sel.clear();render();return 0});
+    i=await spotRight();
+    ok('spot: then right on the second try: answered, doesn’t count, the streak starts again',i.state==='right'&&i.spot.streak===0&&await q(()=>/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
     await click('#app [data-a="spot-next"]');
     // a hint makes the board not count (and doesn't reset the streak)
     i=await spotRight();await click('#app [data-a="spot-next"]');
@@ -1156,10 +1157,8 @@ for(const [tag,w,h] of sizes){
     ok('spot: Hint shows where to look',await q(()=>/Where to look/.test(document.querySelector('#app .practice-response')?.innerText||'')));
     i=await spotRight();
     ok('spot: a right answer after a hint doesn’t count',i.state==='right'&&i.spot.streak===1&&await q(()=>/hint don’t count/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i.spot));
-    // a "no pattern" board answered No
-    const none=await q(()=>{for(let k=0;k<40;k++){if(!__sg.task().x.move&&__sg.task().state==='open')return true;action('spot-next')}return false});
-    i=await spotRight();
-    ok('spot: a "no pattern" board answered No is right',none&&i.none&&i.state==='right'&&await q(()=>/^Right!/.test(document.querySelector('#app .practice-response')?.innerText||'')&&/There isn’t one/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
+    // every board has its pattern: forty boards on, none without one
+    ok('spot: forty boards on, every one has its pattern and asks "Find the X-Wing"',await q(()=>{const S=__sg.progress().lessons[9].spot,keep=JSON.parse(JSON.stringify(S));let good=true;for(let n=S.n;n<S.n+40;n++){const B=spotBoard(catalog,9,S.level,n,'');if(!B.move||'none' in B)good=false}return good&&/^Find the X-Wing$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
     // saved across reload
     const before=await q(()=>({...__sg.progress().lessons[9].spot}));
     await page.reload();await click('#app [data-a="lesson:9"]');
@@ -1170,6 +1169,20 @@ for(const [tag,w,h] of sizes){
     ok('spot: the board after it counts as usual',i.state==='right'&&i.spot.ans.counted&&(i.spot.streak===before.streak+1||i.spot.level===before.level+1),JSON.stringify([before,i.spot]));
     ok('spot: the best level is still saved',await q(()=>__sg.progress().lessons[9].spot.best>=2));
     ok('spot: practice doesn’t count toward mastery, but each board’s first answer goes into the attempts (once)',await q(()=>{const L=__sg.progress().lessons[9];return !L.passed&&!L.mastered&&L.attempts.length>=5&&L.attempts.length<=L.spot.n+1&&L.spot.logged===L.spot.n}));
+    // saves from before every board had its pattern: an answered "no pattern" board (or a "No") is skipped
+    for(const [what,ans] of [['a "No"',{yes:0,sel:[],st:'right'}],['a wrong answer',{yes:1,sel:[0],st:'wrong'}]]){
+      const was=await q(a=>{const S=__sg.progress().lessons[9].spot;S.ans={n:S.n,lv:S.level,hint:0,tries:0,counted:false,broke:false,up:0,...a};save();return {n:S.n,streak:S.streak}},ans);
+      await page.reload();await click('#app [data-a="lesson:9"]');
+      const now=await q(()=>({n:__sg.progress().lessons[9].spot.n,state:__sg.task().state,ans:!!__sg.progress().lessons[9].spot.ans,move:!!__sg.task().x.move,streak:__sg.progress().lessons[9].spot.streak}));
+      ok(`spot: a board saved answered with ${what} (from before) is skipped: the next board opens, unanswered, streak kept`,now.n===was.n+1&&now.state==='open'&&!now.ans&&now.move&&now.streak===was.streak,JSON.stringify([was,now]));
+    }
+    {
+      const n=await q(()=>{const S=__sg.progress().lessons[9].spot;for(let n=S.n;n<S.n+40;n++)if(spotBoard(catalog,9,S.level,n,'').wasNone)return n;return -1});
+      const was=await q(n=>{const S=__sg.progress().lessons[9].spot;S.n=n;S.prev='';S.ans={n,lv:S.level,yes:1,sel:[3],st:'right',hint:0,tries:0,counted:true,broke:false,up:0};save();return S.n},n);
+      await page.reload();await click('#app [data-a="lesson:9"]');
+      const now=await q(()=>({n:__sg.progress().lessons[9].spot.n,state:__sg.task().state}));
+      ok('spot: an answer saved on a board that had no pattern is skipped too',n>=0&&now.n===was+1&&now.state==='open',JSON.stringify([n,was,now]));
+    }
     if(tag==='desktop'){
       await page.setViewportSize({width:1280,height:800});await q(()=>action('stage:spot'));
       const d=await q(()=>{const r=s=>document.querySelector(s).getBoundingClientRect().bottom+scrollY;return {board:r('#app .board-frame'),brief:r('#app .practice-brief'),resp:r('#app .practice-response'),H:innerHeight,docW:document.documentElement.scrollWidth,side:document.querySelector('#app .practice-brief').getBoundingClientRect().left>document.querySelector('#app .board-frame').getBoundingClientRect().right}});
@@ -1209,7 +1222,22 @@ for(const [tag,w,h] of sizes){
   ok('v5 save: the Practice how-to count starts at 0, whatever the attempts',await q(()=>__sg.progress().how.drill===0));
   await click('#app [data-a="lesson:9"]');
   const howLine=await q(()=>{for(let k=0;k<7;k++){const t=__sg.task();if(!t)return null;if(t.kind==='spot'&&spotTaps(t.x.t))return {how:!!t.how,text:document.querySelector('#app .studio')?.innerText||''};revealTask(t);action('next')}return null});
-  ok('v5 save: the first Practice "Is there" question shows the tap-and-Check line',!!howLine?.how&&/If there is, tap its four squares and Check\. If not, tap No\./.test(howLine.text),JSON.stringify(howLine).slice(0,200));
+  ok('v5 save: the first Practice Find question shows the tap-and-Check line',!!howLine?.how&&/Tap its four squares, then Check\./.test(howLine.text)&&!/tap No/.test(howLine.text),JSON.stringify(howLine).slice(0,200));
+  // Practice rounds saved with a "none" question (before every Find question had its pattern)
+  {
+    const tk=(kind,pk,idx,qi,more={})=>({src:{id:'xwing',kind,pk,idx},qi,retry:false,counted:false,hint:0,state:'open',tries:0,sel:[],cell:-1,digit:0,notes:[],cuts:[],choice:null,yes:null,pick:null,notesBy:null,...more});
+    const plan=[['xwing','find'],['xwing','spot-'],['xwing','cut'],['xwing','explain'],['xwing','spot+'],['xwing','find']];
+    const base={v:7,welcomed:true,how:{spot:3,keep:3,drill:3},lessons:{xwing:{stage:'drill',step:1,seen:true,learned:true,warm:true}}};
+    await page.evaluate(([base,s])=>{localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({...base,sessions:{'drill:xwing:drill':s}}))},[base,{plan,i:1,retries:0,seed:5,used:['xwing:drill:0','xwing:none:0'],hist:[tk('find','drill',0,0,{state:'right'})],cur:tk('spot-','none',0,1)}]);
+    await page.goto(url);await click('#app [data-a="lesson:9"]');
+    const a=await q(()=>{const s=__sg.session;return {i:s.i,hist:s.hist.length,kind:s.task.kind,plan:s.plan.map(p=>p[1]).join(),none:s.task.src.pk,no:!!document.querySelector('#app [data-a="spot-no"]')}});
+    ok('old round: a "none" question on screen gives way to a new question in its slot; the rest of the round goes on',a.i===1&&a.hist===1&&a.kind==='explain'&&a.plan==='find,explain,cut,explain,spot+,find'&&a.none==='drill'&&!a.no,JSON.stringify(a));
+    await page.evaluate(([base,s])=>{localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({...base,sessions:{'drill:xwing:drill':s}}))},[base,{plan,i:2,retries:0,seed:5,used:[],hist:[tk('find','drill',0,0,{state:'right'}),tk('spot-','none',0,1,{state:'right',yes:0})],cur:tk('cut','drill',1,2)}]);
+    await page.goto(url);await click('#app [data-a="lesson:9"]');
+    const b=await q(()=>{const s=__sg.session;return {i:s.i,hist:s.hist.length,plan:s.plan.map(p=>p[1]),kind:s.task.kind}});
+    ok('old round: one that already answered a "none" question starts a new round, with no "none" question',b.i===0&&b.hist===0&&b.plan.length===6&&!b.plan.includes('spot-'),JSON.stringify(b));
+    noErrors('old rounds with a "none" question');
+  }
   noErrors('v5 how-to line');
 
   // ---------- Stale or broken saved progress ----------

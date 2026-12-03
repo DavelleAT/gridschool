@@ -19,8 +19,8 @@ const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
 // press-and-hold tip has done its job.
 const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true});
 const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
-// How many boards showed the "If there is, tap its squares and Check. If not, tap No." line, per place (Spot
-// practice, Keep sharp, Practice rounds): it shows on the first HOW_BOARDS only.
+// How many boards showed the "Tap its squares, then Check." line, per place (Spot practice, Keep sharp, Practice
+// rounds): it shows on the first HOW_BOARDS only.
 const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
 // theme: 'light' (the default), 'dark', or 'auto' to follow the device
 const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow()});
@@ -45,10 +45,12 @@ function migrateSessions(o){
  return out;
 }
 // A Spot practice board answered before a reload (saved so it shows answered again), if it is board n: cleaned up.
+// find marks an answer to a Find question (every board has its pattern). Answers without it are from before: their
+// yes (0 for a "No") and 'wrong' say whether spot.js skips them, so the save version stays the same.
 function spotAnswer(a,n){
  if(!(a&&typeof a==='object'&&a.n===n&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel)))return null;
  const nat=v=>Number.isInteger(v)&&v>=0?v:0;
- return {n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0};
+ return {n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0,...(a.find===true?{find:true}:{})};
 }
 // In memory, progress.lessons is an array lined up with T. On disk and in backup codes it is an object keyed by id.
 function sanitize(raw){

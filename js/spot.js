@@ -2,8 +2,8 @@
 'use strict';
 /* ============================================================
    Spot practice: an endless stream of boards for one skill (the stream lives in the engine: spotBoard).
-   Each board asks "Is there one?": tap its squares and Check, or tap No. Three right in a row, first time
-   and with no hint, moves you up a level. A wrong answer or "Show me" starts the streak again; the level never
+   Every board has the skill's pattern, and asks you to find it ("Find the X-Wing"): tap its squares and Check.
+   Three right in a row, first time and with no hint, moves you up a level. A wrong answer or "Show me" starts the streak again; the level never
    goes down. Saved per skill in progress.lessons[t].spot; it doesn't count toward mastery, but each board's
    first answer goes into the skill's attempts, which say when it's due (progress.js: isDue).
    Keep sharp deals boards from every finished skill with Spot practice, each at that skill's level, and moves
@@ -22,10 +22,8 @@ const spotLevelName=(t,lv)=>lv===1?(spotOneDigit(t)?'one digit’s notes':'late 
 const spotUpText=(t,lv)=>lv===3?'Next boards are from earlier in the game, with more notes.'
  :spotOneDigit(t)?'Next boards show every digit’s notes.'
  :'Next boards are from mid-game, with more notes.';
-// What a skill's pattern is called in a question, and how many squares to tap.
-const spotWhat=t=>t===16?'a Simple Coloring chain':spotName[t];
-const spotTap=t=>t===2||t===3?'tap its square':t===13?'tap its two squares':[9,14,15].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':'tap its squares';
-const spotTheName=t=>t===16?'the Simple Coloring chain':spotName[t].replace(/^an? /,'the ');
+// How many squares to tap.
+const spotTap=t=>t===0||t===2||t===3?'tap its square':t===13?'tap its two squares':[9,14,15].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':'tap its squares';
 // "Where to look" on a level-1 board that shows one digit's notes: name the digit instead of "pick a digit".
 const LOOK_ONE={3:d=>'Pick a box (or row, or column) and count its '+d+' notes. If there is just one, that is your hidden single.',
  7:d=>'Go box by box. Check whether all the '+d+' notes inside the box sit on one row or one column.',
@@ -66,16 +64,19 @@ function startSpot(t,mixed=false){
  if(mixed)keepOf().sn=spotOf(t).n;
  // a board answered before a reload comes back answered (on the level it was on), so it can't be answered twice
  const S=spotOf(t),K=mixed?keepOf():null,A=mixed?(K.ans?.id===IDS[t]&&K.ans.n===S.n?K.ans:null):S.ans?.n===S.n?S.ans:null,lv=A?A.lv:S.level,B=spotBoard(catalog,t,lv,S.n,S.prev);
- // level 1 on one-digit skills: the board only has that digit's notes, so feedback and near misses match what's shown
+ // an answer saved before every board had its pattern (no find mark), on a board that had none or answered No (or
+ // wrong, which only a No or a "no pattern" board could be): go on to the next board
+ if(A&&!A.find&&(B.wasNone||A.yes===0||A.st==='wrong')){spotRun={t,board:B,mixed,how:false};spotNext();return}
+ // level 1 on one-digit skills: the board only has that digit's notes, so feedback matches what's shown
  // (hidden singles keep every note: a lone note would read as a naked single to the engine; the view hides the rest)
  const m=B.only&&t!==3?B.m.map(v=>v&bit(B.only)):B.m;
- const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,m)},B.none?'none':'drill');
+ const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,m)},'drill');
  const task=newTask('spot',x,'spot');task.t=t;task.only=B.only;
  // the first few boards in each place say how to answer
  spotRun={t,board:B,task,lv,up:0,broke:false,mixed,how:progress.how[mixed?'keep':'spot']<HOW_BOARDS};
  S.seen={n:S.n,by:mixed?'keep':'spot',lv};
  if(A){
-  task.yes=A.yes;task.sel=new Set(A.sel);
+  task.sel=new Set(A.sel);
   if(A.st==='shown')revealTask(task);else spotJudge(task);
   Object.assign(task,{hint:A.hint,tries:A.tries,counted:A.counted});
   Object.assign(spotRun,{up:A.up,broke:A.broke});
@@ -107,28 +108,21 @@ function spotScore(task,ok){
   }
   S.spent=S.n;
  }
- if(task.state!=='open'){const a={n:S.n,lv:R.lv,yes:task.yes,sel:[...task.sel],st:task.state,hint:task.hint,tries:task.tries,counted:!!task.counted,broke:R.broke,up:R.up};if(K)K.ans={id:IDS[R.t],...a};else S.ans=a}
+ if(task.state!=='open'){const a={n:S.n,lv:R.lv,find:true,sel:[...task.sel],st:task.state,hint:task.hint,tries:task.tries,counted:!!task.counted,broke:R.broke,up:R.up};if(K)K.ans={id:IDS[R.t],...a};else S.ans=a}
  markPractice();save();
 }
 // Judge the answer and write the feedback (no scoring: a reload uses this to show an answered board again).
+// Checked like a find question (any instance of the pattern counts), so a wrong square gets its reason.
 function spotJudge(task){
- const x=task.x,has=!!x.move;
- let ok;
- if(task.yes!==0&&has){
-  // tapping squares on a board that has one: checked like a find question, so a wrong square gets its reason
-  const f={...task,kind:'find'};ok=checkTask(f);task.fb=f.fb;
-  if(ok)task.state='right';else task.tries++;
- }else{ok=checkTask(task);task.state=ok?'right':'wrong'}
+ const ok=checkTask(task),x=task.x,mv=x.move;
  if(ok){
-  const mv=x.move;
-  task.fb.title='Right!';
-  task.fb.text=!has?'There isn’t one.'+(task.fb.marks?.near?' '+nearMissText(x,task.fb.marks.near):'')
-   :mv.put?'That square has to be '+mv.put[1]+'.':'That’s '+spotTheName(x.t)+'. The notes it erases are in red.';
- }else task.fb.title='Not quite.';
+  task.state='right';task.fb.title='Right!';
+  task.fb.text=mv.put?'That square has to be '+mv.put[1]+'.':'That’s the '+findName(x)+'. The notes it erases are in red.';
+ }else{task.tries++;task.fb.title='Not quite.'}
  return ok;
 }
 function spotCheck(task){
- if(task.yes!==0&&!task.sel.size){task.issue=cap(spotTap(task.x.t))+' first, or tap No.';return}
+ if(!task.sel.size){task.issue=cap(spotTap(task.x.t))+' first.';return}
  task.issue='';
  spotScore(task,spotJudge(task));
 }
@@ -152,14 +146,14 @@ function spotHtml(){
  v.keyLabel??='Key squares';
  if(done&&mv){mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.ghost=mv.put}
  if(task.state==='shown')v.missLabel='The answer';
- const q=t===2||t===3?'Is there '+spotWhat(t)+'?':'Is there '+spotWhat(t)+' that erases a note?';
- const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?'If there is, '+spotTap(t)+' and Check. If not, tap No.':'';
+ const q=findLine(x);
+ const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?cap(spotTap(t))+', then Check.':'';
  // the prompt stays after you answer, so the card (and the board under it on a phone) doesn't move
  const line=only||how?'<p class="prompt">'+[only,how].filter(Boolean).join(' ')+'</p>':'';
  const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Level '+lv+' · '+spotLevelName(t,lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
  let resp;
  if(!done){
-  const out=[btn(task.tries?'Check again':'Check','check'),btn('No','spot-no','secondary'),
+  const out=[btn(task.tries?'Check again':'Check','check'),
    task.hint<maxHint(task)?btn('Hint','hint','secondary'):btn('Show me','reveal','secondary')];
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions spot-actions">'+out.join('')+'</div></section>';
  }else{
@@ -181,7 +175,6 @@ function spotAction(id){
  if(id==='spot-stay'&&R.up&&!R.mixed){S.level=R.up-1;R.up=0;if(A)A.up=0;save();return true}
  if(task.state!=='open')return false;
  if(id==='hint'){S.spent=S.n;save();return false}
- if(id==='spot-no'){task.yes=0;task.sel.clear();task.fb=null;spotCheck(task);return true}
  if(id==='reveal'){revealTask(task);spotScore(task,false);return true}
  return false;
 }

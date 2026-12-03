@@ -40,23 +40,44 @@ function pickPosition(t,k,used,seed){
 
 /* ---------------- prompts ---------------- */
 const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Coloring move',2:'a naked single',3:'a hidden single',5:'a naked pair, triple or quad',6:'a hidden pair, triple or quad',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing',17:'an XYZ-Wing'};
-// "Is there one?" questions you answer by tapping its squares and Check (or No), as in Spot practice. The rest
-// (do the notes need fixing, does the new digit leave notes to erase, do you need more than singles) are a plain Yes or No.
+// Find questions ("Find the X-Wing"): the board always has the pattern, and you tap its squares and Check, as in
+// Spot practice. The rest (do the notes need fixing, does the new digit leave notes to erase, do you need more
+// than singles) are a plain Yes or No.
 const spotTaps=t=>![1,4,12].includes(t);
+// Every instance of the pattern a Find question takes. Scanning and strong links ask about one area: just its move.
+const findInstances=x=>x._inst??=[0,13].includes(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
+const findTarget=(t,mv)=>mv.put&&[0,2,3].includes(t)?[mv.put[0]]:mv.key;
+// What a Find question calls the pattern: groups by their size (a hidden triple), the rest by name. With several
+// on the board, groups go by the family name, as any of them will do.
+function findName(x){
+ const t=x.t,k=x.move.key.length,one=findInstances(x).length<2;
+ if(t===5||t===6)return (t===5?'naked ':'hidden ')+(one?groupWord(k):'pair, triple or quad');
+ if(t===7)return 'pointing '+(one?k===2?'pair':'triple':'pair or triple');
+ return t===16?'Simple Coloring chain':spotName[t].replace(/^an? /,'');
+}
+// The question: "Find the X-Wing" when the board has just one (every Spot practice and Practice board does),
+// "Find an X-Wing" when it has several.
+function findLine(x){
+ const t=x.t;
+ if(t===0)return 'Find where '+x.digit+' goes in '+unitName(x.unit);
+ if(t===13)return 'Find the strong link for '+x.digit+' in '+unitName(x.unit);
+ return 'Find '+(findInstances(x).length>1?aN(findName(x)):'the '+findName(x));
+}
+// An answer that taps another instance than the board's own: that one becomes the move, so the feedback and the
+// squares shown are about the one you found.
+function findAdopt(x,sel){
+ const mv=findInstances(x).find(m=>sameSet(sel,findTarget(x.t,m)));
+ if(mv&&!sameSet(sel,findTarget(x.t,x.move))){x.move=mv;x.facts=facts(mv,x.b,x.m,x)}
+}
 function promptFor(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,learn=mode==='learn';
  const n=f?.digit,k=x.move?.key.length;
  if(kind==='explain')return {title:task.opts.q,text:''};
  if(kind==='spot'){
-  const how='If there is, '+spotTap(t)+' and Check. If not, tap No.';
-  if(t===0)return {title:'Spot it',text:'Can '+x.digit+' go in only one square of '+unitName(x.unit)+'?',how:'If it can, tap that square and Check. If not, tap No.'};
   if(t===1)return {title:'Spot it',text:'Do the gold square’s notes need fixing?'};
-  if(t===2)return {title:'Spot it',text:'Is there a naked single on this board?',how};
-  if(t===3)return {title:'Spot it',text:'Is there a hidden single on this board?',how};
   if(t===4)return {title:'Spot it',text:'Does the new '+x.digit+' (gold) leave any notes to erase?'};
   if(t===12)return {title:'Spot it',text:'Do you need anything beyond singles to make progress here?'};
-  if(t===13)return {title:'Spot it',text:'Is there a strong link for '+x.digit+' in '+unitName(x.unit)+'?',how};
-  return {title:'Spot it',text:'Is there '+spotWhat(t)+' that erases a note?',how};
+  return {title:'Find it',text:findLine(x),how:cap(spotTap(t))+', then Check.'};
  }
  if(kind==='order')return {title:'What’s next?',text:learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'};
  if(kind==='notes')return {title:'Write the notes',text:learn&&e===0?'Tap every digit the gold square could still be. Its row, column and box are shaded to help.':'Tap every digit the gold square could still be.'};
@@ -123,7 +144,6 @@ function boardView(task){
   v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
   if(kind==='find'&&ex===0||kind==='explain'||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
   if(done&&mv)v.chains=[[...mv.key,x.digit]];
-  if(done&&kind==='spot'&&!mv)x.open.forEach(i=>v.miss.add(i));
  }
  if(t===2&&kind==='find'&&ex===0)v.outline.push(f.focus[0]);
  if(t===4&&x.placed>=0)v.key.add(x.placed);
@@ -171,10 +191,10 @@ function boardView(task){
  }
  if(done&&kind==='spot'&&x.kind==='none'&&t===12&&x.single){v.answer.add(x.single.put[0])}
  // Skyscraper: once the pattern is on the board, color its floor, walls and roof
- if(t===16&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
- if((t===11||t===17)&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
- if(t===15&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){kiteRoles(v,f.kite,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
- if(t===14&&f&&(kind==='cut'||kind==='explain'||done&&mv&&kind!=='spot'||done&&kind==='spot'&&x.kind!=='none')){skyRoles(v,f.sky,f.digit);f.sky.floor.concat(f.sky.roof).forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===16&&f&&(kind==='cut'||kind==='explain'||done&&mv)){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
+ if((t===11||t===17)&&f&&(kind==='cut'||kind==='explain'||done&&mv)){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===15&&f&&(kind==='cut'||kind==='explain'||done&&mv)){kiteRoles(v,f.kite,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===14&&f&&(kind==='cut'||kind==='explain'||done&&mv)){skyRoles(v,f.sky,f.digit);f.sky.floor.concat(f.sky.roof).forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  // feedback marks
  const fb=task.fb;
  if(fb?.marks){
@@ -182,7 +202,6 @@ function boardView(task){
   (M.bad||[]).forEach(i=>v.bad.add(i));(M.miss||[]).forEach(i=>v.miss.add(i));(M.key||[]).forEach(i=>v.key.add(i));
   (M.badNotes||[]).forEach(id=>v.badNotes.add(id));(M.missNotes||[]).forEach(id=>v.red.add(id));
   (M.outline||[]).forEach(u=>v.outline.push(u));(M.ruled||[]).forEach(i=>v.ruled.add(i));
-  if(M.near)v.near=new Set(M.near);
   v.missingNotes=new Set(M.missingNotes||[]);
   if(M.links)v.links=[...v.links,...M.links];
  }
@@ -213,10 +232,9 @@ function idleShapes(x){
  for(const mv of find(x.b,x.m,x.t,true))if(!mv.put&&!mv.cut.length&&!real.has(mv.key.join(',')))out.set(mv.key.join(','),mv.key);
  return x._idle=[...out.values()];
 }
-// The look-alike to show after a right "No": the most compact shape, so it's easy to see on the board.
+// Look-alikes by size: the most compact shape first, so it's easy to see on the board.
 const spanOf=k=>(Math.max(...k.map(row))-Math.min(...k.map(row))+1)*(Math.max(...k.map(col))-Math.min(...k.map(col))+1);
 const compactFirst=(a,b)=>a.length-b.length||spanOf(a)-spanOf(b);
-function nearMiss(x){return [...idleShapes(x)].sort(compactFirst)[0]??null}
 // The look-alike a walkthrough shows after its erase: one that shares no square with the real pattern or the
 // notes it erases, so the two never get mixed up (none if every look-alike overlaps).
 function alikeShape(x){
@@ -265,19 +283,6 @@ function idleDigit(x,key){
  if(![7,8,9,10,14,15,16].includes(x.t))return 0;
  const k=key.join(',');
  return digits.find(d=>key.every(i=>x.m[i]&bit(d))&&find(x.b,x.m.map(v=>v&bit(d)),x.t,true).some(mv=>mv.key.join(',')===k))??0;
-}
-// "Close: …" after a right No: names the shape and its digit, and says where nothing is left to erase.
-function nearMissText(x,key){
- const t=x.t,d=idleDigit(x,key),name=aN(shapeName(t,key.length));
- if(!d)return 'Close: the outlined squares make '+name+', but it doesn’t erase anything.';
- const line=key.every(i=>row(i)===row(key[0]))?'row':'column';
- const why=t===7?'the rest of that '+line+' has no '+d+'s to erase'
-  :t===8?'the rest of that box has no '+d+'s to erase'
-  :t===9||t===10?'those '+fishShape({key,cut:[]}).crossKind+'s have no other '+d+'s to erase'
-  :t===14?'no other square that sees both roof squares has '+aN(d)+' to erase'
-  :t===15?'no other square that sees both free ends has '+aN(d)+' to erase'
-  :'nothing outside the chain that sees both colors has '+aN(d)+' to erase';
- return 'Close: the outlined squares make '+name+' on '+d+', but '+why+'.';
 }
 const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
 function whyNotCell(x,i,sel=null){
@@ -347,9 +352,12 @@ function revealTask(task){
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
 function checkTask(task){
- const {kind,x}=task,t=x.t,mv=x.move,f=x.facts;
+ const {kind,x}=task,t=x.t,finding=kind==='find'||kind==='spot'&&spotTaps(t);
+ // a Find question takes any instance of the pattern on the board
+ if(kind==='spot'&&finding)findAdopt(x,task.sel);
+ const mv=x.move,f=x.facts;
  let ok=false,fb={marks:{}};
- if(kind==='find'){
+ if(finding){
   const extra=[...task.sel].filter(i=>!mv.key.includes(i)),missed=mv.key.filter(i=>!task.sel.has(i));
   ok=!extra.length&&!missed.length;
   const idle=ok||!extra.length?null:idleShapes(x).find(k=>sameSet(task.sel,k));
@@ -359,24 +367,11 @@ function checkTask(task){
    else{fb.text=missed.length===1&&mv.key.length===1?'Not quite. Keep looking.':'You’re on the right track, but the pattern has '+numWord(mv.key.length)+' squares. You’ve found '+numWord(mv.key.length-missed.length)+'.';fb.marks={}}
   }
  }
- if(kind==='spot'){
+ // the plain yes-or-no questions
+ if(kind==='spot'&&!finding){
   const has=x.kind!=='none'&&!!mv;
-  const said=task.yes===1;
-  const needCells=has&&spotTaps(t);
-  if(said!==has){
-   ok=false;
-   const idle=!has&&said&&task.sel.size?idleShapes(x).find(k=>sameSet(task.sel,k)):null;
-   fb.text=idle?idleText(t,idle,true).replace(/ here\. Find one that does\.$/,' here, and no other one does either.'):has?(t===1?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===12?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
-  }else if(needCells){
-   const target=mv.put&&[0,2,3].includes(t)?[mv.put[0]]:mv.key;
-   ok=sameSet(task.sel,target);
-   const idle=ok?null:idleShapes(x).find(k=>sameSet(task.sel,k));
-   if(!ok){fb.text=idle?'Right, there is one. Your squares do make '+aN(shapeName(t,idle.length))+', but it doesn’t erase anything. The green ones do. '+f.why:task.sel.size?'Right, there is one, but those aren’t the right squares. The green ones are. '+f.why:'Right, there is one. Tap its squares too next time. '+f.why;}
-  }else ok=true;
-  if(ok)fb.text=has?(f?.why??''):noMoveText(x);
-  // a right "No": outline the closest look-alike, if there is one, and say why it doesn't count
-  const near=ok&&!has?nearMiss(x):null;
-  if(near){fb.text+=' '+nearMissText(x,near);fb.near=near}
+  ok=(task.yes===1)===has;
+  fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===1?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===12?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
  }
  if(kind==='place'){
   const [i,n]=mv.put;
@@ -422,7 +417,7 @@ function checkTask(task){
   ok=live.includes(task.pick);
   if(!ok)fb.text='“'+familyName[task.pick]+'” doesn’t give a move here. Try another.';
  }
- if(ok)fb={text:kind==='explain'||kind==='order'||kind==='find'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:fb.near?{near:fb.near}:{}};
+ if(ok)fb={text:finding||kind==='explain'||kind==='order'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
  if(ok&&kind==='notesMulti')fb.text='All the notes are right. That’s the groundwork for every other technique.';
  if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?aN(techLabel(x.move))+' is the only thing that works here.':'that gives a move.')+' '+f.why;
@@ -433,22 +428,18 @@ const praise=['Yes, exactly.','That’s it.','Nice work.','Spot on.','Right.'];
 const nudges=['Not quite.','Close, but not yet.','Let’s look again.'];
 const pickPraise=task=>praise[hash(task.x.id+task.kind)%praise.length];
 const pickNudge=task=>nudges[(hash(task.x.id)+task.tries)%nudges.length];
+// The answer on a plain yes-or-no question's "no" board.
 function noMoveText(x){
  const t=x.t;
- if(t===0)return 'No, '+x.digit+' still has '+numWord(x.open.length)+' possible squares in '+unitName(x.unit)+' (green outline). You need it down to one before you can place it.';
  if(t===1)return 'These notes are right: they list exactly the digits not already in the square’s row, column or box.';
- if(t===2)return 'Every empty square still has at least two notes, so there’s no naked single here.';
- if(t===3)return 'Every digit still has at least two homes in each row, column and box, so there’s no hidden single here.';
  if(t===4)return 'The notes are already tidy: no square that sees the new '+x.digit+' still has '+aN(x.digit)+' note.';
- if(t===13)return 'No: '+x.digit+' has '+numWord(x.open.length)+' possible squares in '+unitName(x.unit)+' (its notes are circled). A strong link needs exactly two.';
- if(t===12)return 'There’s still a single here (green). Always take singles first; save patterns for when they run out.';
- return 'No '+idleName[t]+' here lets you erase a note.';
+ return 'There’s still a single here (green). Always take singles first; save patterns for when they run out.';
 }
 
 /* ============================================================
    Tiered hints for learn steps and Apply
    ============================================================ */
-// Spot questions stop at "Where to look": a later hint would show whether there is a move.
+// Spot and Find questions stop at "Where to look", so finding the pattern stays yours to do (Show me comes next).
 // Tasks with no move to point at (writing notes in Apply) stop there too, so no hint is ever blank.
 const maxHint=task=>task.kind==='spot'||!task.x.facts?1:3;
 function hintText(task){
@@ -466,10 +457,11 @@ function hintText(task){
    Sessions: warm-up, Practice (drill) rounds, Apply (Use it)
    ============================================================ */
 let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
-const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','find','spot-','explain']:t===1?['notes','explain','spot+','notes','spot-','explain']:t===2||t===3?['place','explain','spot+','place','spot-','explain']:t===4?['cut','explain','spot+','cut','spot-','explain']:t===12?['order','explain','spot+','order','spot-','explain']:['find','cut','explain','spot+','find','spot-'];
-// A round's questions in a shuffled order. Each "is there one?" question is a yes or a no at random,
-// so neither the order nor the answers can be learned by heart.
-const drillPlan=(t,seed)=>{const yes=hash('yes'+seed+':'+t)%3;let s=0;return seededShuffle(drillPlanBase(t).map(k=>k.startsWith('spot')?(s++<yes?'spot+':'spot-'):k),hash(seed+':plan'+t))};
+// A round's six questions. 'spot+' is a Find question (always on a board with the pattern); the slot a "none"
+// question took ("Is there one?" with nothing there) is a why question now. The plain yes-or-no questions ('spot')
+// are a yes ('spot+') or a no ('spot-') at random, so neither the order nor the answers can be learned by heart.
+const drillPlanBase=t=>t===0||t===13?['find','explain','spot+','find','explain','explain']:t===1?['notes','explain','spot','notes','spot','explain']:t===2||t===3?['place','explain','spot+','place','explain','explain']:t===4?['cut','explain','spot','cut','spot','explain']:t===12?['order','explain','spot','order','spot','explain']:['find','cut','explain','spot+','find','explain'];
+const drillPlan=(t,seed)=>{const yes=hash('yes'+seed+':'+t)%3;let s=0;return seededShuffle(drillPlanBase(t).map(k=>k==='spot'?(s++<yes?'spot+':'spot-'):k),hash(seed+':plan'+t))};
 function makeDrillTask(t,kind,s){
  const neg=kind==='spot-',pk=neg?'none':'drill';
  const k=kind.startsWith('spot')?'spot':kind;
@@ -479,7 +471,7 @@ function makeDrillTask(t,kind,s){
  if(t===1&&k==='explain'&&!x.missing.length){for(let a=0;a<pool(t,'drill').length&&!x.missing.length;a++){({p,idx}=pickPosition(t,'drill',s.used,s.seed+a));x=position(t,p,'drill')}}
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
- // the first few "Is there one?" questions say how to answer
+ // the first few Find questions say how to answer
  if(task.kind==='spot'&&spotTaps(t))task.how=progress.how.drill<HOW_BOARDS;
  const L=progress.lessons[t],seen=boardKey(t,pk,idx);L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
  return task;
@@ -528,8 +520,12 @@ function resumeDrill(t,mode){
  const o=progress.sessions[key];
  if(!o?.cur)return null;
  try{
-  const s={t,mode,plan:o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,k]}),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
-  s.hist=o.hist.map(h=>unserTask(h,mode));s.task=unserTask(o.cur,mode);
+  // rounds saved before every Find question had its pattern: a "none" one still to come is a why question now, one
+  // on screen gives way to a new question (the next board); a round that already answered one starts again
+  const old=h=>!!h&&spotTaps(tIndex(h.src.id))&&h.src.kind.startsWith('spot')&&(h.src.pk==='none'||h.yes===0);
+  if(o.hist.some(old))throw new Error('stale');
+  const s={t,mode,plan:o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,spotTaps(tt)&&k==='spot-'?'explain':k]}),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
+  s.hist=o.hist.map(h=>unserTask(h,mode));s.task=old(o.cur)?makeDrillTask(...s.plan[s.i],s):unserTask(o.cur,mode);
   return liveDrills[key]=s;
  }catch{delete progress.sessions[key];return null}
 }

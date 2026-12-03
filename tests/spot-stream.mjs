@@ -1,5 +1,6 @@
 // Spot practice boards: the stream makes new-looking boards from catalog positions with sudoku symmetries.
-// For a large sample per skill and level, checks every board the app would show.
+// For a large sample per skill and level, checks every board the app would show. Every board has the pattern
+// (Spot practice and Keep sharp ask you to find it): exactly one instance, no "no pattern" boards.
 //   node tests/spot-stream.mjs
 import fs from 'node:fs';
 import {loadEngine,readCatalog} from '../tools/engine.mjs';
@@ -34,7 +35,7 @@ for(const [k,n] of Object.entries(kinds))if(n<50)fail('symmetries','only '+n+' o
 // 2. Every board in a long stream of each skill at each level.
 const stats=[];
 for(const t of SPOT_SKILLS){
-  const counts={1:[0,0],2:[0,0],3:[0,0]},empt={1:0,2:0,3:0};
+  const was={1:0,2:0,3:0},empt={1:0,2:0,3:0};
   for(const level of [1,2,3]){
     let prev='';
     for(let n=0;n<PER;n++){
@@ -44,7 +45,9 @@ for(const t of SPOT_SKILLS){
       const again=spotBoard(cat,t,level,n,prev);
       if(again.src!==B.src||again.b.join('')!==B.b.join('')||again.m.join()!==B.m.join())fail(where,'not reproducible');
       prev=B.src;
-      counts[level][B.none?1:0]++;empt[level]+=spotEmpty(B.b);
+      if('none' in B)fail(where,'the board still says whether it has a pattern');
+      if(!B.move){fail(where,'no pattern');continue}
+      was[level]+=B.wasNone?1:0;empt[level]+=spotEmpty(B.b);
       const {b,m}=B,from=B.from;
       // one solution, and it is the source's solution put through the same symmetry
       const sols=solutions(b,2);
@@ -59,11 +62,7 @@ for(const t of SPOT_SKILLS){
       // the source still checks out, and the symmetry maps its notes and move
       const back=symBoard(B.sym,from.b,from.m);if(back.b.join('')!==b.join('')||back.m.join()!==m.join())fail(where,'board and notes do not follow the symmetry');
       const mv=movesFor(b,m,t);
-      if(B.none){
-        if(mv.length)fail(where,'"no pattern" board has '+mv.length+' move(s)');
-        if(t===3&&movesFor(b,m,2).length)fail(where,'"no pattern" hidden-singles board has a naked single');
-        if(B.move)fail(where,'"no pattern" board carries a move');
-      }else{
+      {
         if(mv.length!==1){fail(where,mv.length+' moves (need exactly 1)');continue}
         if(!sameMove(mv[0],B.move))fail(where,'the move found is not the source move put through the symmetry');
         if(!sameMove(symMove(B.sym,from.move),mv[0]))fail(where,'symMove does not map the source move');
@@ -82,25 +81,26 @@ for(const t of SPOT_SKILLS){
         // hidden singles: on that view, a lone note of the digit in a row, column or box that still needs it
         const lone=units.filter(u=>!u.some(i=>b[i]===d)).map(u=>u.filter(i=>view[i])).filter(a=>a.length===1).map(a=>a[0]);
         const vm=t===3?[...new Set(lone)].map(i=>({key:[i],put:[i,d],cut:[]})):movesFor(b,view,t);
-        if(B.none?vm.length:!(vm.length===1&&sameMove(vm[0],mv[0])))fail(where,'the one-digit view changes the answer ('+vm.length+' moves)');
+        if(!(vm.length===1&&sameMove(vm[0],mv[0])))fail(where,'the one-digit view changes the answer ('+vm.length+' moves)');
       }else if(B.only)fail(where,'only one digit shown outside level 1');
     }
   }
   const mean=l=>empt[l]/PER;
   // level 3 is its own set of boards (rewound or played forward, not level 2's), plenty of them, clearly earlier
-  const L2=spotLevel(cat,t,2),L3=spotLevel(cat,t,3),src=L=>[...L.pos,...L.none],avgE=L=>src(L).reduce((a,x)=>a+x.e,0)/src(L).length;
+  const L2=spotLevel(cat,t,2),L3=spotLevel(cat,t,3),src=L=>L.pos,avgE=L=>src(L).reduce((a,x)=>a+x.e,0)/src(L).length;
   const want=t===3?12:15;
   if(L3.pos.length<want)fail(names[t]+' L3','only '+L3.pos.length+' pattern boards (want '+want+')');
-  if(L3.none.length<5)fail(names[t]+' L3','only '+L3.none.length+' "no pattern" boards (want 5)');
+  for(const l of [1,2,3]){const L=spotLevel(cat,t,l);if(Object.keys(L).join()!=='pos')fail(names[t]+' L'+l,'has boards other than pattern boards: '+Object.keys(L).join());if(L.pos.length<9)fail(names[t]+' L'+l,'only '+L.pos.length+' boards (want 9+ for variety)');if(L.pos.some(x=>!x.move))fail(names[t]+' L'+l,'a source has no pattern')}
   if(src(L3).some(x=>!x.key.startsWith('early:')))fail(names[t]+' L3','uses a level-2 board as it is');
   if(new Set(src(L3).map(x=>x.b.join('')+x.m.join())).size!==src(L3).length)fail(names[t]+' L3','two boards are the same');
   if(avgE(L3)<avgE(L2)+(t===3?5:8))fail(names[t]+' L3','not clearly earlier: '+avgE(L3).toFixed(1)+' empty squares on average, level 2 has '+avgE(L2).toFixed(1));
   // skills that show every note on level 1 get later boards there instead: clearly fewer empty squares
   if(!spotOneDigit(t)){const L1=spotLevel(cat,t,1);if(src(L1).filter(x=>x.key.startsWith('late:')).length<12)fail(names[t]+' L1','fewer than 12 fast-forwarded boards');if(avgE(L1)>avgE(L2)-6)fail(names[t]+' L1','not clearly later: '+avgE(L1).toFixed(1)+' empty squares on average, level 2 has '+avgE(L2).toFixed(1))}
   if(!(mean(1)<mean(2)&&mean(2)<mean(3)))fail(names[t],'levels are not later-to-earlier in the game (mean empty squares '+[1,2,3].map(l=>mean(l).toFixed(1)).join(', ')+')');
-  for(const l of [1,2,3]){const r=counts[l][1]/PER;if(r<.12||r>.4)fail(names[t]+' L'+l,Math.round(r*100)+'% "no pattern" boards (want about 1 in 4)')}
-  stats.push(names[t]+' '+[1,2,3].map(l=>'L'+l+': '+spotLevel(cat,t,l).pos.length+'+'+spotLevel(cat,t,l).none.length+' sources, '+mean(l).toFixed(0)+' empty').join(' · '));
+  // the draw that used to make about 1 in 4 boards "no pattern" is still made (so other boards stay the same)
+  for(const l of [1,2,3]){const r=was[l]/PER;if(r<.12||r>.4)fail(names[t]+' L'+l,Math.round(r*100)+'% marked as once without a pattern (want about 1 in 4)')}
+  stats.push(names[t]+' '+[1,2,3].map(l=>'L'+l+': '+spotLevel(cat,t,l).pos.length+' sources, '+mean(l).toFixed(0)+' empty').join(' · '));
 }
 if(failures.length){console.log('FAILED ('+failures.length+'):\n - '+failures.join('\n - '));process.exit(1)}
 console.log(stats.join('\n'));
-console.log('All '+checked+' spot practice boards verified ('+SPOT_SKILLS.length+' skills x 3 levels x '+PER+'): one solution that follows the symmetry, notes intact, the move is the source move moved and the only one for the skill, "no pattern" boards have none, no source twice in a row, about 1 in 4 without a pattern; level 3 has at least 15 pattern boards (hidden singles 12) and 5 without, all rewound or played forward and clearly earlier; level 1 of the all-notes skills is clearly later.');
+console.log('All '+checked+' spot practice boards verified ('+SPOT_SKILLS.length+' skills x 3 levels x '+PER+'): one solution that follows the symmetry, notes intact, every board has the pattern, once: the source move moved and the only one for the skill; no source twice in a row; at least 9 sources per level; level 3 has at least 15 (hidden singles 12), all rewound or played forward and clearly earlier; level 1 of the all-notes skills is clearly later.');

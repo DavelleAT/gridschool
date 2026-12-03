@@ -139,6 +139,21 @@ for(let t=0;t<names.length;t++){
     }
   });
 }
+// Spot practice lists (made by tools/build-spot-boards.mjs): every board has its skill's pattern, since Spot
+// practice and Keep sharp ask you to find it. None comes from the skill's own "no move" boards, and each one,
+// moved through time, still has exactly one instance of the pattern.
+let spotChecked=0;
+for(const t of E.SPOT_SKILLS)for(const lv of ['1','3'])for(const [key,sq] of catalog[t].spot?.[lv]??[]){
+  const where=names[t]+' spot L'+lv+' '+key;spotChecked++;
+  if(/^none:/.test(key)){fail(where,'a "no move" board in a Spot practice list');continue}
+  const [u,k]=key.includes('/')?key.split('/'):[t,key],[kind,n]=k.split(':'),p=catalog[u]?.[kind]?.[n];
+  if(!p){fail(where,'source board missing');continue}
+  const b0=read(p.b),m0=decodeNotes(b0,p.d),list=Array.from(sq,c=>E.SPOT_SQ.indexOf(c));
+  const {b,m}=lv==='1'||kind==='apply'?E.spotShift(b0,m0,solutions(b0,1)[0],list,[]):E.spotShift(b0,m0,null,[],list);
+  const mv=movesFor(b,m,t).length;
+  if(mv!==1)fail(where,mv+' instances of the pattern (need exactly 1)');
+}
+if(spotChecked<200)fail('Spot practice lists','only '+spotChecked+' boards');
 const total=Object.values(catalog).reduce((a,C)=>a+C.ex.length+C.drill.length+C.none.length+C.apply.length,0);
 if(failures.length){console.log('FAILED ('+failures.length+'):\n - '+failures.join('\n - '));process.exit(1)}
-console.log('All '+total+' boards verified: unique solutions, distinct puzzles, intended move present and unique, "no move" boards have no move, Apply positions require their technique.');
+console.log('All '+total+' boards verified: unique solutions, distinct puzzles, intended move present and unique, "no move" boards have no move, Apply positions require their technique. All '+spotChecked+' Spot practice list boards have their pattern, exactly once, and none is a "no move" board.');

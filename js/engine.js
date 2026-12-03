@@ -238,19 +238,12 @@ function symBoard(S,b,m){
 const symMove=(S,mv)=>mv&&{...mv,key:mv.key.map(i=>S.cell[i]),put:mv.put?[S.cell[mv.put[0]],S.digit[mv.put[1]]]:null,cut:mv.cut.map(([i,n])=>[S.cell[i],S.digit[n]])};
 const spotEmpty=b=>b.filter(x=>!x).length;
 const spotSingles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
-// The one digit a level-1 board shows: the pattern's digit, or on a "no pattern" board a digit that comes close.
-function spotDigitOf(t,b,m,mv){
- if(mv)return mv.put?mv.put[1]:mv.cut[0][1];
- const only=d=>m.map(x=>x&bit(d));
- const close=digits.filter(d=>t===3?units.some(u=>!u.some(i=>b[i]===d)&&u.filter(i=>m[i]&bit(d)).length===2):find(b,only(d),t,true).length);
- return close.length?close:digits.filter(d=>m.some(x=>x&bit(d)));
-}
-// Is this position a fair spot-practice board for skill t? A pattern board has exactly one move of the skill and
-// it erases one digit (as the drill boards do); before level 3 it also needs no single first. A "no pattern"
-// board has no move of the skill (for hidden singles, no single of either kind).
-function spotFair(t,b,m,none,early=false){
+// The one digit a level-1 board shows: the pattern's digit.
+const spotDigitOf=mv=>mv.put?mv.put[1]:mv.cut[0][1];
+// Is this position a fair spot-practice board for skill t? It has exactly one move of the skill and it erases
+// one digit (as the drill boards do); before level 3 it also needs no single first.
+function spotFair(t,b,m,early=false){
  const mv=movesFor(b,m,t);
- if(none)return !mv.length&&(t!==3||!movesFor(b,m,2).length);
  if(mv.length!==1)return false;
  if(t===2)return true;
  if(t===3)return !movesFor(b,m,2).length;
@@ -273,14 +266,15 @@ function spotShift(b0,m0,g,f=[],z=[]){
  return {b,m};
 }
 // The source positions for each level of one skill.
+//   Every board has the pattern (Spot practice asks you to find it), so the catalog's "no move" boards aren't used.
 //   Level 1, skills about one digit (spotOneDigit): the later half of the drill and lesson boards (fewest empty
-//   squares), shown with one digit's notes, and the four "no pattern" boards with the fewest. Other skills show
+//   squares), shown with one digit's notes. Other skills show
 //   every note at every level, so their level 1 is the same boards fast-forwarded: squares filled in as a game
 //   goes on, with the move kept and no single left (catalog spot[1]), about 10 fewer empty squares.
 //   Level 2: every drill and lesson board, all notes.
-//   Level 3: earlier in the game, about 8 more empty squares than level 2 (catalog spot[3]): the drill, lesson and
-//   "no pattern" boards rewound (solved squares blanked, their notes back), topped up with other skills' boards
-//   rewound and Apply puzzles played forward, where this skill has exactly one move (or none). Singles may still
+//   Level 3: earlier in the game, about 8 more empty squares than level 2 (catalog spot[3]): the drill and lesson
+//   boards rewound (solved squares blanked, their notes back), topped up with other skills' boards rewound and
+//   Apply puzzles played forward, where this skill has exactly one move. Singles may still
 //   be on a level-3 board (not for the singles skills): the question is only about this skill.
 //   spot entries are [board, squares]: board is "kind:k" (this skill's) or "skill/kind:k"; squares one character
 //   each (SPOT_SQ), filled for level 1 and Apply boards, blanked otherwise. tools/build-spot-boards.mjs makes them.
@@ -288,28 +282,28 @@ const spotCache=new Map();
 function spotSources(cat,t){
  if(spotCache.has(t))return spotCache.get(t);
  const C=cat[t],read=s=>Array.from(s,Number);
- const mk=(key,b,m,none)=>({key,b,m,none,e:spotEmpty(b),move:none?null:movesFor(b,m,t)[0]});
- const pos=[...C.drill.map((p,k)=>['drill:'+k,p]),...C.ex.map((p,k)=>['ex:'+k,p])].map(([key,p])=>{const b=read(p.b);return mk(key,b,decodeNotes(b,p.d),false)});
- const none=C.none.map((p,k)=>{const b=read(p.b);return mk('none:'+k,b,decodeNotes(b,p.d),true)});
+ const mk=(key,b,m)=>({key,b,m,e:spotEmpty(b),move:movesFor(b,m,t)[0]});
+ const pos=[...C.drill.map((p,k)=>['drill:'+k,p]),...C.ex.map((p,k)=>['ex:'+k,p])].map(([key,p])=>{const b=read(p.b);return mk(key,b,decodeNotes(b,p.d))});
  const byE=(L,dir=1)=>[...L].sort((a,b)=>dir*(a.e-b.e)||(a.key<b.key?-1:1)),half=Math.ceil(pos.length/2);
  const moved=lv=>{
-  const out={pos:[],none:[]};
+  const out={pos:[]};
   for(const [key,sq] of C.spot?.[lv]??[]){
    const [u,k]=key.includes('/')?key.split('/'):[t,key],[kind,n]=k.split(':'),p=cat[u][kind][n],b0=read(p.b),m0=decodeNotes(b0,p.d);
    const list=Array.from(sq,c=>SPOT_SQ.indexOf(c)),fwd=lv===1||kind==='apply';
    const {b,m}=fwd?spotShift(b0,m0,solutions(b0,1)[0],list,[]):spotShift(b0,m0,null,[],list);
-   const x=mk((lv===1?'late:':'early:')+key,b,m,!movesFor(b,m,t).length);
-   out[x.none?'none':'pos'].push(x);
+   // (a board without the move would be from an older build: left out)
+   const x=mk((lv===1?'late:':'early:')+key,b,m);
+   if(x.move)out.pos.push(x);
   }
   return out;
  };
- // never fewer than 6 boards (and 4 without a pattern) to pick from
+ // never fewer than 6 boards to pick from
  const fill=(L,from,n)=>{for(const x of from)if(L.length<n&&!L.includes(x))L.push(x);return L};
- const late=spotOneDigit(t)?{pos:[],none:[]}:moved(1),early=moved(3);
+ const late=spotOneDigit(t)?{pos:[]}:moved(1),early=moved(3);
  const out={
-  1:spotOneDigit(t)?{pos:byE(pos).slice(0,half),none:byE(none).slice(0,4)}:{pos:fill(late.pos,byE(pos),6),none:fill(late.none,byE(none),4)},
-  2:{pos,none},
-  3:{pos:fill(early.pos,byE(pos,-1),6),none:fill(early.none,byE(none,-1),4)}
+  1:{pos:spotOneDigit(t)?byE(pos).slice(0,half):fill(late.pos,byE(pos),6)},
+  2:{pos},
+  3:{pos:fill(early.pos,byE(pos,-1),6)}
  };
  spotCache.set(t,out);
  return out;
@@ -317,12 +311,14 @@ function spotSources(cat,t){
 function spotLevel(cat,t,level){return spotSources(cat,t)[level]}
 // Board n of skill t's stream at a level. Reproducible: the same (t, level, n, avoid) gives the same board.
 // avoid is the source of the board before, so the same source never comes twice in a row.
+// About 1 in 4 boards used to have no pattern. That draw is still made, so every other board is the board it always
+// was; wasNone marks the rest, so an answer saved on one of those before is skipped (spot.js).
 function spotBoard(cat,t,level,n,avoid=''){
- const r=spotRand(spotSeed(t+1,level,n+1,7)),L=spotLevel(cat,t,level);
- const none=r(4)===0,P=none?L.none:L.pos;
+ const r=spotRand(spotSeed(t+1,level,n+1,7)),P=spotLevel(cat,t,level).pos;
+ const wasNone=r(4)===0;
  let k=r(P.length);if(P[k].key===avoid&&P.length>1)k=(k+1+r(P.length-1))%P.length;
  const s=P[k],S=symmetry(spotSeed(t+1,level,n+1,13)),{b,m}=symBoard(S,s.b,s.m);
  let only=0;
- if(level===1&&spotOneDigit(t)){const d=spotDigitOf(t,s.b,s.m,s.move);only=S.digit[Array.isArray(d)?d[r(d.length)]:d]}
- return {t,level,n,src:s.key,none,b,m,move:symMove(S,s.move),only,sym:S,from:s};
+ if(level===1&&spotOneDigit(t))only=S.digit[spotDigitOf(s.move)];
+ return {t,level,n,src:s.key,wasNone,b,m,move:symMove(S,s.move),only,sym:S,from:s};
 }

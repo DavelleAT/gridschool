@@ -47,8 +47,8 @@ function taskActions(task){
  const out=[];
  const lastWarm=learnMode&&progress.lessons[learn.t].step>=learn.steps.length-1;
  if(open&&!viewing(task)){
-  // "Is there one?": tap its squares and Check, or No (as in Spot practice); a plain yes-or-no question gets Yes and No
-  if(task.kind==='spot')out.push(...spotTaps(task.x.t)?[btn(task.tries?'Check again':'Check','check'),btn('No','spot-no','secondary')]:[btn('Yes','spot-yes'),btn('No','spot-no')]);
+  // a plain yes-or-no question gets Yes and No; everything else (Find questions too) gets Check
+  if(task.kind==='spot'&&!spotTaps(task.x.t))out.push(btn('Yes','spot-yes'),btn('No','spot-no'));
   else out.push(btn(task.tries?'Check again':'Check','check'));
   out.push(task.hint<maxHint(task)?btn(task.hint===0?'Hint':'Another hint','hint','secondary'):btn('Show me the answer','reveal','secondary'));
  }else if(learnMode){
@@ -86,7 +86,8 @@ function taskScreen(task){
  const key='task-'+hash(task.x.id+task.kind+(task.retry?'r':''));
  const boardCol='<div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div>';
  const head='<div class="eyebrow">'+stepLabel(task)+'</div>';
- // "Is there one?" looks like a Spot practice board: the question, how to answer (the first few times), no choices
+ // Find questions (and the plain yes-or-no ones) look like a Spot practice board: the question, how to answer (the
+ // first few times), no choices
  if(task.kind==='spot')return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card spot-card" id="task-card">'+head+'<h2 class="task-title">'+escapeHtml(p.text)+'</h2>'+(task.how&&p.how?'<p class="prompt">'+p.how+'</p>':'')+'</section>'+boardCol+'<section class="panel lesson practice-response">'+feedbackHtml(task)+taskActions(task)+'</section></div>';
  if(choiceKind){
   return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<h2 class="task-title'+(task.kind==='explain'?' explain-question':'')+'">'+(task.kind==='explain'?p.title:escapeHtml(p.text))+'</h2></section>'+boardCol+'<section class="panel lesson practice-response">'+choicesHtml(task)+feedbackHtml(task)+taskActions(task)+'</section></div>';
