@@ -46,6 +46,7 @@ function startGame(fresh=false){
  if(ok)Object.assign(game,{data:q.data,undo:Array.isArray(q.undo)?q.undo:[],redo:Array.isArray(q.redo)?q.redo:[],noteMode:!!q.noteMode,elapsed:Number(q.elapsed)||0,uses:Array.isArray(q.uses)?q.uses:null});
  // auto-notes and show mistakes are settings now, for every game
  Object.defineProperties(game,{auto:{get:()=>progress.prefs.auto},check:{get:()=>progress.prefs.mistakes}});
+ if(!ok)persistGame();
  playUi.doneHidden=false;
 }
 function persistGame(){const {key,data,undo,redo,noteMode,elapsed,uses}=game;progress.sessions[key]={data,undo:undo.slice(-40),redo:redo.slice(-40),noteMode,elapsed,uses};save()}

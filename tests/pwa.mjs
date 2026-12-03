@@ -40,12 +40,15 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.reload();
   ok('welcome does not come back after reload',!(await page.locator('.welcome-card').count()));
 
-  // home footer -> backup
+  // Settings (the gear in the header) -> backup
   await page.click('.brand');
-  ok('home footer links to backup',await page.locator('.home-foot [data-a="backup"]').isVisible());
-  await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});p.lessons[9].spot={level:2,best:3,streak:1,n:6,prev:'drill:2',spent:5};localStorage.setItem('stillgrid-training',JSON.stringify(p))});
+  await page.click('header [data-a="settings"]');
+  ok('settings sheet links to backup',await page.locator('.settings-sheet [data-a="backup"]').isVisible());
+  await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});p.lessons[9].spot={level:2,best:3,streak:1,n:6,prev:'drill:2',spent:5};p.theme='dark';p.prefs.timer=false;p.play.n[2]=5;localStorage.setItem('stillgrid-training',JSON.stringify(toStored(p)))});
   await page.reload();
-  await page.click('.home-foot [data-a="backup"]');
+  await page.click('header [data-a="settings"]');
+  await page.click('.settings-sheet [data-a="backup"]');
+  ok('backup opens with the settings sheet closed',await q(()=>__sg.page==='backup'&&!document.querySelector('.settings-sheet')));
   await page.waitForFunction(()=>__sg.backup.code.startsWith('GS'));
   const code=await q(()=>__sg.backup.code);
   ok('backup code is made (compressed)',code.startsWith('GS1.'),code.slice(0,8));
@@ -68,6 +71,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.click('[data-a="restore-yes"]');
   await page.waitForSelector('.backup-msg:not(.bad)');
   ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
+  ok('restore brings back settings (dark theme, timer hidden) and Play progress',await q(()=>{const p=__sg.progress();return p.theme==='dark'&&p.prefs.timer===false&&p.prefs.match===true&&p.play.n[2]===5&&document.documentElement.dataset.theme==='dark'}));
   ok('restore brings back Spot practice levels',await q(()=>{const s=__sg.progress().lessons[9].spot;return s?.level===2&&s.best===3&&s.streak===1}));
   await page.reload();
   ok('restored progress survives reload',await q(()=>__sg.page==='home'&&Object.values(JSON.parse(localStorage.getItem('stillgrid-training')).lessons).filter(L=>L.mastered).length===3));

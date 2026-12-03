@@ -4,7 +4,8 @@
 // Covers: every lesson x stage opens cleanly; every Learn step of every lesson can be completed;
 // every drill type of every technique can be answered (right and wrong, with "similar question");
 // full Learn -> Drill -> Apply -> Mastery paths for Scanning, Naked pairs and X-Wing; review,
-// free play hints, and recovery from stale saved progress. Fails on any console error.
+// Play (settings, pad, hints, finish card, the puzzle library), and recovery from stale saved progress.
+// Fails on any console error.
 import {chromium} from 'playwright';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -532,33 +533,126 @@ for(const [tag,w,h] of sizes){
   ok('review: results lead back to the skill map',await q(()=>__sg.page==='home'));
   noErrors('review');
 
-  // ---------- Free play: hints never get stuck ----------
+  // ---------- Play: the bar, settings, the pad, hints, the finish card, the puzzle library ----------
   await click('header [data-a="play"]');
-  if(tag==='phone'){
-    ok('play on phone: mode and difficulty wait under Options',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display==='none'));
-    ok('play on phone: the hint button fits on screen without scrolling',await q(()=>document.querySelector('.play-coach [data-a="hint"]').getBoundingClientRect().bottom<=innerHeight));
-    await click('#app [data-a="play-opts"]');
-    ok('play on phone: Options shows mode and difficulty',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display!=='none'));
-    await click('#app [data-a="play-opts"]');
-  }else ok('play on desktop: mode and difficulty always shown',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display!=='none'));
+  ok('play: the bar has the difficulty chip, what it needs and the timer, and no old title or Options',await q(()=>/Easy/.test(document.querySelector('#app .play-level')?.innerText||'')&&document.querySelector('#app .play-needs')?.innerText==='Singles only'&&!!document.querySelector('#app .play-timer')&&!document.querySelector('#app .play-head,#app .play-settings,#app [data-a="play-opts"],#app h1.page-title')));
+  ok('play: the theme matches the device by default',await q(()=>__sg.progress().theme==='auto'&&document.documentElement.dataset.theme===(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')));
+  // one settings sheet, from the gear in the header (no theme button there any more)
+  ok('header: a gear for settings, no dark mode toggle',await q(()=>!!document.querySelector('header .settings-btn[data-a="settings"]')&&!document.querySelector('header [data-a="theme"]')));
+  await click('header [data-a="settings"]');
+  await page.waitForTimeout(450);
+  const sheet=await q(()=>{const s=document.querySelector('.settings-sheet'),r=s?.getBoundingClientRect(),h=document.querySelector('header .wrap').getBoundingClientRect(),t=s?.innerText||'';
+    return {open:!!s,auto:document.querySelector('.settings-sheet [data-a="set-theme:auto"]')?.getAttribute('aria-checked')==='true',
+      has:['Appearance','Light','Dark','Match device','Show timer','Show mistakes','Haptics','Auto-notes','Highlight matching digits','Highlight row, column and box','Back up or move progress'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
+      android:/Android/.test(t),bottom:r&&Math.round(r.bottom),top:r&&Math.round(r.top),right:r&&Math.round(r.right),hb:Math.round(h.bottom),hr:Math.round(h.right),H:innerHeight,focus:document.activeElement?.classList.contains('settings-close')}});
+  ok('settings: the header gear opens the sheet, with Match device chosen and every setting listed',sheet.open&&sheet.auto&&sheet.has&&sheet.android&&sheet.focus,JSON.stringify(sheet));
+  if(tag==='desktop')ok('settings on desktop: a popover under the header, at its right edge',sheet.top>sheet.hb&&Math.abs(sheet.right-sheet.hr)<=2&&sheet.bottom<=sheet.H,JSON.stringify(sheet));
+  else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
+  await click('.settings-sheet [data-a="set-theme:dark"]');
+  ok('settings: Dark turns the app dark and is saved',await q(()=>document.documentElement.dataset.theme==='dark'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='dark'));
+  await click('.settings-sheet [data-a="set-theme:auto"]');
+  await click('.settings-sheet [data-a="pref:timer"]');
+  ok('settings: Show timer off hides the timer',await q(()=>!document.querySelector('#app .play-timer')&&__sg.progress().prefs.timer===false));
+  await page.keyboard.press('Escape');
+  ok('settings: Escape closes the sheet and focus goes back to the gear',await q(()=>!document.querySelector('.settings-sheet')&&document.activeElement?.matches('header .settings-btn')));
+  await page.reload();await click('header [data-a="play"]');
+  ok('settings: the hidden timer stays hidden after a reload',await q(()=>!document.querySelector('#app .play-timer')&&__sg.progress().prefs.timer===false));
+  await click('header [data-a="settings"]');await click('.settings-sheet [data-a="pref:timer"]');await click('.settings-sheet [data-a="settings-close"]');
+  ok('settings: the timer comes back',await q(()=>!!document.querySelector('#app .play-timer')));
   // number pad: a 3x3 column right of the board on desktop (top-aligned, tools above the keys), a row below it on phones
   const padGeo=await q(()=>{const r=s=>document.querySelector('#app '+s).getBoundingClientRect();const b=r('.board-frame'),p=r('.pad'),t=r('.tools'),k=[...document.querySelectorAll('#app .pad button')].map(e=>e.getBoundingClientRect());
-    return {right:p.left>=b.right&&p.top>=b.top&&p.bottom<=b.bottom,below:p.top>=b.bottom,topAligned:Math.abs(t.top-b.top)<=1&&t.bottom<=p.top,rows:new Set(k.map(e=>Math.round(e.top))).size,minKey:Math.min(...k.map(e=>Math.min(e.width,e.height)))}});
-  if(tag==='desktop')ok('play on desktop: number pad is a 3x3 column right of the board, tools on top',padGeo.right&&padGeo.topAligned&&padGeo.rows===3&&padGeo.minKey>=44,JSON.stringify(padGeo));
-  else ok('play on phone: number pad sits below the board',padGeo.below&&!padGeo.right&&padGeo.rows===1,JSON.stringify(padGeo));
+    return {right:p.left>=b.right&&p.top>=b.top&&p.bottom<=b.bottom,below:p.top>=b.bottom,topAligned:Math.abs(t.top-b.top)<=1&&t.bottom<=p.top,rows:new Set(k.map(e=>Math.round(e.top))).size,minKey:Math.min(...k.map(e=>Math.min(e.width,e.height))),
+      tools:[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>e.getAttribute('aria-label')||e.innerText.trim()),minTool:Math.min(...[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>{const x=e.getBoundingClientRect();return Math.min(x.width,x.height)}))}});
+  if(tag==='desktop')ok('play on desktop: number pad is a 3x3 column right of the board, Notes, Erase, Undo and Redo on top',padGeo.right&&padGeo.topAligned&&padGeo.rows===3&&padGeo.minKey>=44&&padGeo.tools.join()==='Notes,Erase,Undo,Redo'&&padGeo.minTool>=44,JSON.stringify(padGeo));
+  else ok('play on phone: number pad below the board; Notes, Erase, Undo, Redo and Hint in one row',padGeo.below&&!padGeo.right&&padGeo.rows===1&&padGeo.tools.join()==='Notes,Erase,Undo,Redo,Hint: which technique?'&&padGeo.minTool>=44,JSON.stringify(padGeo));
+  if(tag==='phone')ok('play on phone: the coach card is gone, Hint fits on screen without scrolling',await q(()=>{const h=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent);return !document.querySelector('#app .play-coach')?.offsetParent&&!!h&&h.getBoundingClientRect().bottom<=innerHeight}));
+  if(tag==='desktop'){
+    await page.setViewportSize({width:1280,height:800});
+    ok('play at 1280x800: everything fits without scrolling',await q(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth),await q(()=>document.documentElement.scrollHeight+'x'+document.documentElement.scrollWidth));
+    await page.setViewportSize({width:w,height:h});
+  }else ok('play on phone: no sideways scrolling',await q(()=>document.documentElement.scrollWidth<=innerWidth));
+  // hints never get stuck (the coach talks in the side card on desktop, in the strip above the pad on phones)
   let stuck=false;
   for(let k=0;k<60;k++){
-    await click('#app [data-a="hint"]');
-    const msg=await q(()=>document.querySelector('#app .notice')?.innerText||'');
+    await click('#app [data-a="hint"]:visible');
+    const msg=await q(()=>[...document.querySelectorAll('#app .play-coach .notice,#app .play-strip')].filter(e=>e.offsetParent).map(e=>e.innerText).join(' '));
     if(/stuck|can’t find|doesn’t add up|hidden a possibility/i.test(msg)){stuck=msg;break}
-    if(await q(()=>!!__sg&&/Puzzle complete/.test(document.body.innerText)))break;
+    if(await q(()=>!!game.data.finished))break;
   }
   ok('free play: coach hints run without getting stuck',!stuck,stuck);
-  // a wrong digit is pointed out instead of a dead end
-  await click('#app [data-a="new-game"]');
-  const wrongCell=await q(()=>{const g=game;const i=cells.find(c=>!g.data.b[c]);const d=[1,2,3,4,5,6,7,8,9].find(n=>n!==g.solution[i]&&!(peers[i].some(j=>g.data.b[j]===n)));return [i,d]});
-  await cell(wrongCell[0]);await pad(wrongCell[1]);await click('#app [data-a="hint"]');
+  if(tag==='phone')ok('play on phone: coach messages show in the strip above the pad',await q(()=>{const s=document.querySelector('#app .play-strip'),p=document.querySelector('#app .play-board .pad');return !!s&&s.offsetParent&&s.getBoundingClientRect().bottom<=p.getBoundingClientRect().top}));
+  // the New puzzle sheet: mode, four difficulties saying what each needs
+  await click('#app .play-level');
+  const lvSheet=await q(()=>({open:!!document.querySelector('.play-sheet[role="dialog"]'),text:document.querySelector('.play-sheet')?.innerText||''}));
+  ok('new puzzle sheet: mode and the four difficulties with what each needs',lvSheet.open&&['With a coach','On my own','Easy','Singles only','Medium','Needs pointing or pairs','Hard','Needs X-Wing, Swordfish, Skyscraper, Kite or Colouring','Expert','Needs XY-Wing or XYZ-Wing'].every(x=>lvSheet.text.includes(x)),lvSheet.text);
+  await click('.play-sheet [data-a="play-pick:1"]');
+  ok('new puzzle sheet: picking another difficulty says the current puzzle is saved',await q(()=>/Start Medium puzzle/.test(document.querySelector('.play-sheet .play-primary')?.innerText)&&/Your current puzzle is saved\./.test(document.querySelector('.play-sheet').innerText)));
+  await click('.play-sheet [data-a="play-pick:0"]');
+  const easy0=await q(()=>game.key);
+  await click('.play-sheet [data-a="play-start"]');
+  ok('new puzzle: the next Easy puzzle, a new board',await q(k=>!document.querySelector('.play-sheet')&&game.key!==k&&game.L===0&&game.s===1&&game.data.b.every((n,i)=>n===game.given[i]),easy0));
+  // a wrong digit with Show mistakes on: red and a little shake, then the coach points it out
+  const wrongCell=await q(()=>{const g=game,m=candidates(g.data.b);const i=cells.find(c=>!g.data.b[c]&&values(m[c]).length>1);return [i,values(m[i]).find(n=>n!==g.solution[i])]});
+  await cell(wrongCell[0]);await pad(wrongCell[1]);
+  ok('play: a wrong digit turns red and shakes',await q(i=>{const c=document.querySelector('#app .play-board [data-cell="'+i+'"]');return c.classList.contains('bad')&&c.classList.contains('play-shake')&&game.data.mistakes===1},wrongCell[0]));
+  await click('#app [data-a="hint"]:visible');
   ok('free play: wrong digit is pointed out by the coach',await q(()=>/isn’t right/.test(document.body.innerText)&&!!document.querySelector('#app .cell.bad')));
+  await click('#app [data-a="undo"]');
+  // a digit with all nine placed greys out (dashed, switched off, no counts)
+  const full=await q(()=>{const g=game,d=[1,2,3,4,5,6,7,8,9].find(n=>g.data.b.filter(x=>x===n).length<9);for(const i of cells)if(!g.data.b[i]&&g.solution[i]===d){clickCell(i);action('pad:'+d)}
+    const k=document.querySelector('#app [data-a="pad:'+d+'"]'),cs=getComputedStyle(k);return {d,disabled:k.disabled,cls:k.classList.contains('pad-full'),text:k.textContent,dashed:cs.borderStyle==='dashed',shadow:cs.boxShadow==='none'}});
+  ok('pad: a digit with all nine placed greys out, dashed and flat, with no count',full.disabled&&full.cls&&full.text===String(full.d)&&full.dashed&&full.shadow,JSON.stringify(full));
+  // press and hold a digit: a note, without switching to Notes
+  ok('pad: the press and hold tip shows on the first puzzle'+(tag==='desktop'?' (phones only; desktop shows the keys)':''),await q(t=>t==='desktop'?!document.querySelector('#app .play-tip-phone')?.offsetParent&&!!document.querySelector('#app .play-tip-desk')?.offsetParent:!!document.querySelector('#app .play-tip-phone')?.offsetParent,tag));
+  const hold=await q(()=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).some(d=>!(g.data.notes[c]&bit(d))&&g.data.b.filter(x=>x===d).length<9));const d=values(candidates(g.data.b)[i]).find(d=>!(g.data.notes[i]&bit(d))&&g.data.b.filter(x=>x===d).length<9);return [i,d]});
+  await cell(hold[0]);
+  await page.locator('#app [data-a="pad:'+hold[1]+'"]').hover();await page.mouse.down();await page.waitForTimeout(600);await page.mouse.up();
+  ok('pad: press and hold a digit adds it as a note, stays in digit mode',await q(([i,d])=>!game.data.b[i]&&!!(game.data.notes[i]&bit(d))&&!game.noteMode&&__sg.progress().play.tip===true&&!document.querySelector('#app .play-tip-phone'),hold));
+  await pad(hold[1]);
+  ok('pad: a plain tap still places the digit',await q(([i,d])=>game.data.b[i]===d,hold));
+  await click('#app [data-a="undo"]');await click('#app [data-a="redo"]');
+  ok('tools: Undo then Redo puts the digit back',await q(([i,d])=>game.data.b[i]===d,hold));
+  // finish: the Solved! card with time, wrong digits, hints and the techniques the puzzle took
+  const solveAll=()=>q(()=>{const g=game;const left=cells.filter(i=>g.data.b[i]!==g.solution[i]);for(const i of left.slice(0,-1)){clickCell(i);action('pad:'+g.solution[i])}return left.at(-1)});
+  let last=await solveAll();
+  await cell(last);await pad(await q(i=>game.solution[i],last));
+  const fin=await q(()=>{const f=document.querySelector('#app .play-finish');return {shown:!!f&&f.checkVisibility(),text:f?.innerText||'',chips:[...document.querySelectorAll('#app .play-techs li')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),stats:document.querySelectorAll('#app .play-stat').length,
+    want:playUses(game.given).map(([n,,c])=>n+' ×'+c),fixed:getComputedStyle(f).position}});
+  ok('finish card: Solved!, time, wrong digits and hints, and the techniques used as chips',fin.shown&&/Solved!/.test(fin.text)&&/time/.test(fin.text)&&/wrong digit/.test(fin.text)&&/hint/.test(fin.text)&&fin.stats===3&&fin.chips.length>0&&fin.chips.every(c=>/ ×\d+$/.test(c))&&JSON.stringify(fin.chips)===JSON.stringify(fin.want)&&/New Easy puzzle/.test(fin.text)&&/Change difficulty/.test(fin.text),JSON.stringify(fin));
+  ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
+  if(tag==='phone'){
+    await click('#app .play-finish-x');
+    ok('finish card on phone: closing it shows the board, with a way back',await q(()=>!document.querySelector('#app .play-finish')?.checkVisibility()&&/See results/.test(document.querySelector('#app .play-strip')?.innerText||'')));
+    await click('#app [data-a="play-show-done"]');
+  }
+  // On my own: no hints anywhere, and the finish card shows only time and wrong digits
+  await click('#app .play-finish [data-a="play-sheet"]');
+  await click('.play-sheet [data-a="play-mode:free"]');
+  await click('.play-sheet [data-a="play-start"]');
+  ok('on my own: no Hint button and no coach',await q(()=>![...document.querySelectorAll('#app [data-a="hint"]')].some(e=>e.offsetParent)&&!document.querySelector('#app .play-coach')));
+  last=await solveAll();await cell(last);await pad(await q(i=>game.solution[i],last));
+  ok('on my own: the finish card shows time and wrong digits, no hints',await q(()=>{const f=document.querySelector('#app .play-finish');return !!f&&document.querySelectorAll('#app .play-stat').length===2&&!/hint/.test(f.innerText)&&/on your own/.test(f.innerText)&&document.querySelectorAll('#app .play-techs li').length>0}));
+  await click('#app .play-finish [data-a="play-sheet"]');await click('.play-sheet [data-a="play-mode:coach"]');await click('.play-sheet [data-a="play-close"]');
+  if(tag==='phone')await click('#app .play-finish-x');
+  // every difficulty: a new puzzle is the next one not played yet, shuffled, and its solve needs that difficulty's hardest technique
+  const LEVEL_OF={2:0,3:0,5:1,6:1,7:1,8:1,9:2,10:2,14:2,15:2,16:2,11:3,17:3};
+  for(const L of [1,2,3,0]){
+    await click('#app .play-level');await click('.play-sheet [data-a="play-pick:'+L+'"]');
+    await click('.play-sheet [data-a="play-start"]');
+    const r=await q(L=>{const g=game,tr=trace(g.given);let h=2;for(const s of tr.steps)if(techRank[s.t]>techRank[h]||techRank[s.t]===techRank[h]&&logicOrder.indexOf(s.t)>logicOrder.indexOf(h))h=s.t;
+      const [p,hardest]=playLibrary[['easy','medium','hard','expert'][L]][g.s%40];return {L:g.L,s:g.s,done:tr.done,h,hardest,shuffled:g.given.join('')!==p,givens:g.given.filter(Boolean).length===[...p].filter(c=>c!=='0').length,sol:solutions(g.given,2).length}},L);
+    ok(`new ${['Easy','Medium','Hard','Expert'][L]} puzzle: shuffled, one solution, and the solve needs its hardest technique (${r.hardest})`,r.L===L&&r.done&&r.h===r.hardest&&LEVEL_OF[r.h]===L&&r.shuffled&&r.givens&&r.sol===1,JSON.stringify(r));
+  }
+  // a difficulty's open puzzle waits: going back offers to continue it
+  const hardKey=await q(()=>`play:2:${__sg.progress().play.cur[2]}`);
+  await click('#app .play-level');await click('.play-sheet [data-a="play-pick:2"]');
+  ok('new puzzle sheet: an unfinished Hard puzzle can be continued',await q(()=>/Continue Hard puzzle/.test(document.querySelector('.play-sheet .play-primary')?.innerText||'')&&!!document.querySelector('.play-sheet [data-a="play-start"]')));
+  await click('.play-sheet [data-a="play-go"]');
+  ok('continue: the same Hard puzzle comes back',await q(k=>game.key===k,hardKey));
+  await cell(await q(()=>cells.find(i=>!game.data.b[i])));await pad(await q(()=>game.solution[cells.find(i=>!game.data.b[i])]));
+  const before=await q(()=>({key:game.key,b:game.data.b.join('')}));
+  await page.reload();await click('header [data-a="play"]');
+  ok('reload: the open puzzle and its digits are still there',await q(x=>game.key===x.key&&game.data.b.join('')===x.b&&game.L===2,before));
   noErrors('free play');
 
   // ---------- Apply: notes you tidy yourself, the out-of-date nudge, switching puzzles, hints ----------

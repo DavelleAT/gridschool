@@ -5,7 +5,9 @@
 //    technique belongs to the puzzle's level;
 //  - 40 per level, ordered easier first, no solution grid shared with another Play puzzle, the catalog
 //    or the app's puzzle library;
-//  - js/data.js carries exactly this library (tools/inject-play.mjs).
+//  - js/data.js carries exactly this library (tools/inject-play.mjs);
+//  - the first round of puzzles as Play deals them (shuffled by sudoku symmetries, as playPuzzle in js/play.js)
+//    still needs the same hardest technique.
 //   node tests/verify-play.mjs [file]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,6 +54,14 @@ for(const level of LEVELS){
   console.log(level.padEnd(7),list.length,'puzzles, givens',Math.min(...list.map(q=>q.givens))+'-'+Math.max(...list.map(q=>q.givens)),'hardest',JSON.stringify(by),level==='easy'?'':'hardest used 2+ times: '+twice);
 }
 
+// Play deals puzzle s of level L as library[s % 40] shuffled by symmetry(spotSeed(L+1, s+1, 4099)) (js/play.js playPuzzle)
+const dealtBefore=failures.length,seedOf=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(x>>>0),16777619)>>>0,2166136261);
+LEVELS.forEach((level,L)=>(data[level]||[]).forEach((q,s)=>{
+  const S=E.symmetry(seedOf(L+1,s+1,4099)),{b}=E.symBoard(S,[...q.p].map(Number),[]);
+  const r=grade(E,b);
+  if(!r.done||r.hardest!==q.hardest)fail(level+' #'+s,'shuffled as Play deals it, the hardest technique is '+r.hardest+', not '+q.hardest);
+}));
+if(failures.length===dealtBefore)console.log('first round as dealt: hardest technique unchanged');
 if(!process.argv[2]&&!fs.readFileSync(dataPath,'utf8').split('\n').includes(playLine(data)))fail('js/data.js','Play library is out of date (run node tools/inject-play.mjs)');
 if(failures.length){console.log(failures.length+' failure(s):\n'+failures.join('\n'));process.exit(1)}
 console.log('all Play puzzles verified');

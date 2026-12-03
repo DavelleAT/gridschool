@@ -84,6 +84,19 @@ const sa=A.sanitize({v:4,lessons:{xwing:{spot:{level:2,best:2,streak:0,n:14,prev
 ok('an answered board is kept with its answer, and round-trips through a save',eq(sa.lessons[A.IDS.indexOf('xwing')].spot.ans,ans)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(sa)))).lessons[A.IDS.indexOf('xwing')].spot.ans,ans));
 ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lessons[A.IDS.indexOf('swordfish')].spot)&&!('ans' in sa.lessons[A.IDS.indexOf('kite')].spot));
 
+console.log('== settings and Play');
+const fresh=A.sanitize(null);
+ok('a fresh save matches the device (theme auto) with the default settings',fresh.theme==='auto'&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
+ok('an old save with dark keeps dark',A.sanitize({v:4,theme:'dark',lessons:{}}).theme==='dark');
+ok('an old save with light (the old default) becomes match device',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='auto'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'auto'));
+ok('a save from the settings sheet keeps light',A.sanitize({v:4,theme:'light',prefs:{},lessons:{}}).theme==='light');
+const st2=A.sanitize({v:4,theme:'light',prefs:{timer:false,haptics:false,auto:true,match:'yes',junk:true},play:{level:3,mode:'free',n:[4,2,'x',-1],cur:[3,2,0,0],tip:true},lessons:{}});
+ok('settings are kept, junk ones fall back to the default',eq(st2.prefs,{timer:false,mistakes:true,haptics:false,auto:true,match:true,peers:true})&&!('junk' in st2.prefs));
+ok('Play keeps its difficulty, mode, puzzle counts and open puzzles; junk falls back',eq(st2.play,{level:3,mode:'free',n:[4,2,0,0],cur:[3,-1,-1,-1],tip:true}));
+ok('settings and Play round-trip through a save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(st2)))),st2));
+const og=A.sanitize({v:4,lessons:{},sessions:{'coach:0:1':{data:{}},'free:2:0':{data:{}},'play:1:3':{data:{}},'drill:xwing:drill':{}}});
+ok('games from the old free play library are dropped, others kept',eq(Object.keys(og.sessions).sort(),['drill:xwing:drill','play:1:3']));
+
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});
 ok('unknown ids are ignored',extra.lessons.filter(L=>L.mastered).length===1&&extra.lessons[0].mastered&&extra.last===null);

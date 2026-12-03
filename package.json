@@ -2,7 +2,7 @@
   "name": "gridschool",
   "private": true,
   "scripts": {
-    "test": "node tests/verify-drills.mjs && node tests/spot-stream.mjs && node tests/progress-ids.mjs && node tests/e2e.mjs && node tests/pwa.mjs"
+    "test": "node tests/verify-drills.mjs && node tests/verify-play.mjs && node tests/spot-stream.mjs && node tests/progress-ids.mjs && node tests/e2e.mjs && node tests/pwa.mjs"
   },
   "devDependencies": {
     "playwright": "^1.65.2"
