@@ -61,6 +61,7 @@ Written 2026-12-02 after two passes over sudoku.coach. First I went through the 
    - A board counts only if right first time with no hint. A wrong answer or Skip resets the streak, never the level.
    - After 3 in a row it moves up on its own, with a small card and a "Stay on this level" link.
    - Doesn't count toward mastery; the best level shows on the lesson page.
+   - Built 2026-12-03 (branch spot-practice). Skills: naked and hidden singles plus every pattern skill; not Scanning (its boards ask about one row, column or box, not the whole board), Pencil marks, Elimination, Strong links or Putting it together. Every board asks "Is there one?": tap its squares and Check, or tap No, so the prompt never gives the answer away. Level 1: the later half of the drill and lesson boards; skills about one digit (hidden singles, pointing, box/line, X-Wing, Swordfish, Skyscraper, Kite, Colouring) show only that digit's notes, the others show all notes. Level 3: patterns met while tracing the skill's Apply solves, kept only when the board is at least as early as a typical level-2 board, topped up with the drill boards that have the most empty squares (singles may still be on a level-3 board). A hint means the board doesn't count but doesn't reset the streak; Show me resets it like Skip. Tested by tests/spot-stream.mjs.
 
 ### Not now
 A campaign tree with locked chapters, boss puzzles, endless mode, stars, variants, candidate helpers (auto-fill notes).
