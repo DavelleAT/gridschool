@@ -488,6 +488,11 @@ for(const [tag,w,h] of sizes){
     ok('play on phone: Options shows mode and difficulty',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display!=='none'));
     await click('#app [data-a="play-opts"]');
   }else ok('play on desktop: mode and difficulty always shown',await q(()=>getComputedStyle(document.querySelector('.play-settings')).display!=='none'));
+  // number pad: a 3x3 column right of the board on desktop (top-aligned, tools above the keys), a row below it on phones
+  const padGeo=await q(()=>{const r=s=>document.querySelector('#app '+s).getBoundingClientRect();const b=r('.board-frame'),p=r('.pad'),t=r('.tools'),k=[...document.querySelectorAll('#app .pad button')].map(e=>e.getBoundingClientRect());
+    return {right:p.left>=b.right&&p.top>=b.top&&p.bottom<=b.bottom,below:p.top>=b.bottom,topAligned:Math.abs(t.top-b.top)<=1&&t.bottom<=p.top,rows:new Set(k.map(e=>Math.round(e.top))).size,minKey:Math.min(...k.map(e=>Math.min(e.width,e.height)))}});
+  if(tag==='desktop')ok('play on desktop: number pad is a 3x3 column right of the board, tools on top',padGeo.right&&padGeo.topAligned&&padGeo.rows===3&&padGeo.minKey>=44,JSON.stringify(padGeo));
+  else ok('play on phone: number pad sits below the board',padGeo.below&&!padGeo.right&&padGeo.rows===1,JSON.stringify(padGeo));
   let stuck=false;
   for(let k=0;k<60;k++){
     await click('#app [data-a="hint"]');

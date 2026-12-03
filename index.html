@@ -658,6 +658,32 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .chip-corange,.chip-floor{background:color-mix(in srgb,var(--c1) 60%,var(--paper))}
 .chip-roof,.chip-end{background:color-mix(in srgb,var(--c5) 50%,var(--paper))}
 .chip-wall,.chip-string{width:1.05em;height:.32em;border:0;border-radius:3px;background:var(--c4);vertical-align:.2em}
+/* desktop number pad: a 3x3 column between the board and the side panel, mode controls on top.
+   Screens that take digits carry .numpad-side on .studio; phones and tablets keep the pad under the board. */
+@media(min-width:900px){
+ .studio.numpad-side{--numpad-w:clamp(176px,24vw - 95px,212px);--numpad-gap:24px;grid-template-columns:minmax(0,calc(525px + var(--numpad-gap) + var(--numpad-w))) minmax(250px,1fr);justify-content:stretch}
+ .numpad-side>.board-wrap{width:auto;margin:0;display:grid;grid-template-columns:minmax(0,525px) var(--numpad-w);grid-template-rows:auto auto 1fr auto;column-gap:var(--numpad-gap);align-items:start}
+ .numpad-side>.board-wrap>.board-frame{grid-column:1;grid-row:1/span 3}
+ /* on narrower desktops the board shrinks to make room for the pad: digits and notes shrink with it (full size at 525px) */
+ .numpad-side .board-frame{container-type:inline-size}
+ .numpad-side .board .cell{font-size:min(28px,5.34cqi)}
+ .numpad-side .board .notes{font-size:min(12px,2.29cqi)}
+ .numpad-side>.board-wrap>.legend{grid-column:1;grid-row:4}
+ .numpad-side>.board-wrap>:is(.tools,.mode-switch,.pad-label,.pad,.erase-sheet){grid-column:2;margin:0}
+ .numpad-side>.board-wrap>:is(.tools,.mode-switch,.pad-label){order:-1}
+ .numpad-side>.board-wrap>:is(.tools,.mode-switch){display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+ .numpad-side>.board-wrap>.mode-switch{grid-template-columns:1fr}
+ .numpad-side>.board-wrap>.tools>.toggle{grid-column:1/-1}
+ .numpad-side>.board-wrap>:is(.tools,.mode-switch) :is(.button,.toggle){width:100%;min-height:48px;margin:0}
+ .numpad-side>.board-wrap>.pad-label{margin-bottom:8px;line-height:1.35}
+ .numpad-side>.board-wrap>.pad{grid-template-columns:repeat(3,1fr);gap:12px}
+ .numpad-side .pad button{aspect-ratio:1;min-height:0;font-size:28px;border-radius:14px}
+ .numpad-side>.board-wrap>.erase-sheet{padding:12px 10px}
+ .numpad-side .erase-head{flex-direction:column;align-items:flex-start;gap:2px}
+ .numpad-side .pad.erase-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+ .numpad-side .pad.erase-pad button{width:auto;font-size:24px}
+ .main:has(.numpad-side) :is(.play-head,.play-options){max-width:none}
+}
 </style>
 </head>
 <body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
@@ -2298,7 +2324,9 @@ function taskScreen(task){
  if(choiceKind){
   return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<h2 class="task-title'+(task.kind==='explain'?' explain-question':'')+'">'+(task.kind==='explain'?p.title:escapeHtml(p.text))+'</h2></section>'+boardCol+'<section class="panel lesson practice-response">'+choicesHtml(task)+feedbackHtml(task)+taskActions(task)+'</section></div>';
  }
- return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<p class="prompt">'+escapeHtml(p.text)+'</p></section>'+boardCol+'<section class="panel lesson practice-response">'+feedbackHtml(task)+taskActions(task)+'</section></div>';
+ // digit-pad tasks keep the side pad column for the whole task, so the panel doesn't jump once the pad goes after Check
+ const padKind=['place','notes','notesMulti','cut'].includes(task.kind);
+ return '<div class="studio practice'+(padKind?' numpad-side':'')+'" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<p class="prompt">'+escapeHtml(p.text)+'</p></section>'+boardCol+'<section class="panel lesson practice-response">'+feedbackHtml(task)+taskActions(task)+'</section></div>';
 }
 
 /* ============================================================
@@ -2649,7 +2677,7 @@ function applyHtml(){
  if(s.multi){
   const task=s.multi;
   const v=boardView(task);v.keyLabel='Squares to fill in';
-  return '<div class="studio practice" data-key="apply-'+t+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+applyNext(t)+'</div>')+'</section></div>';
+  return '<div class="studio practice numpad-side" data-key="apply-'+t+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+task.cells.length+' squares</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+(task.state==='open'?'<div class="actions">'+btn('Check','check')+'</div>':'<div class="actions">'+applyNext(t)+'</div>')+'</section></div>';
  }
  const v=blankView(s.b,t===0?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
@@ -2665,7 +2693,7 @@ function applyHtml(){
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':'';
  const doneCard=s.done?'<div class="notice good celebrate" role="status"><strong>Solved!</strong><p>'+(s.mistakes?numWord(s.mistakes)+' wrong '+plural(s.mistakes,'digit')+' along the way. ':'No wrong digits. ')+'You used '+T[t].name.toLowerCase()+' in a real puzzle.'+(progress.lessons[t].mastered?' Skill mastered!':progress.lessons[t].passed?'':' Last step: the mastery round.')+'</p></div>':'';
  const actions=s.done?applyNext(t)+btn('Try another puzzle','apply-next','secondary'):btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
- return '<div class="studio practice" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+(progress.lessons[t].applyIdx??0)+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Apply · '+(s.done?'Solved':empty+' empty '+plural(empty,'square'))+'</div><p class="prompt">'+intro+'</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(s.done?'':toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''}))+'</div><section class="panel lesson practice-response">'+msg+doneCard+'<div class="actions">'+actions+'</div></section></div>';
 }
 function reviewHtml(){
  if(session&&page==='review')return '<div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+(session.mode==='review'?'var(--c4)':lvColor(session.t))+'"><span>'+(session.mode==='review'?'Mixed review':T[session.t].name)+'</span></h1>'+(shownTask(session)?taskScreen(shownTask(session)):summaryHtml());
@@ -2787,7 +2815,7 @@ function playHtml(){
  '<div class="play-settings'+(playOpts?'':' opts-closed')+'">'+seg('Mode',[['mode:coach','With a coach',playMode==='coach'],['mode:free','On my own',playMode==='free']])+seg('Difficulty',lexicon.map((n,i)=>['level:'+i,n,i===level]))+'</div>'+
  (playOpts?'<div class="play-options" role="group" aria-label="Options"><button class="toggle'+(g.auto?' on':'')+'" data-a="auto" aria-pressed="'+g.auto+'">Auto-notes</button><button class="toggle'+(g.check?' on':'')+'" data-a="mistakes" aria-pressed="'+g.check+'">Show mistakes</button>'+btn('Redo','redo','secondary',!g.redo.length)+'</div>':'')+
  (finished?'<section class="panel play-done">'+recap+'</section>':'')+
- '<div class="studio" data-key="game-'+g.key+'"><div class="board-wrap">'+boardHtml(v,{legend:coached})+padHtml({on:g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':''})+
+ '<div class="studio numpad-side" data-key="game-'+g.key+'"><div class="board-wrap">'+boardHtml(v,{legend:coached})+padHtml({on:g.noteMode&&g.selected>=0&&!b[g.selected]?new Set(values(shownNotes[g.selected])):null,cls:g.noteMode?'note-mode':''})+
  '<div class="actions tools"><button class="toggle'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-pressed="'+g.noteMode+'">Notes</button>'+btn('Erase','erase','secondary',!!finished)+btn('Undo','undo','secondary',!g.undo.length)+'</div>'+
  '</div>'+
  (coached&&!finished?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div><p>Tap a square, then a digit. Stuck? Ask for a hint.</p><div class="actions">'+btn(hintsText[g.hint],'hint')+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+
