@@ -128,7 +128,7 @@ function spotJudge(task){
  return ok;
 }
 function spotCheck(task){
- if(task.yes!==0&&!task.sel.size){task.issue='Tap its squares first, or tap No.';return}
+ if(task.yes!==0&&!task.sel.size){task.issue=cap(spotTap(task.x.t))+' first, or tap No.';return}
  task.issue='';
  spotScore(task,spotJudge(task));
 }

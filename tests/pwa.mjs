@@ -1,5 +1,5 @@
 // Checks the "ready for other players" features over real HTTP (service workers need it):
-// welcome screen, backup + restore round trip (a view in the Settings sheet), manifest + icons, offline play,
+// welcome screen (its Restore-only view), backup + restore round trip (a view in the Settings sheet), manifest + icons, offline play,
 // install metadata.
 //   node tests/pwa.mjs
 import {chromium} from 'playwright';
@@ -48,7 +48,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('skill map: no footer, and no "saved on this device" small print',await q(()=>!document.querySelector('.home-foot')&&!/saved on this device/i.test(document.querySelector('#app').innerText)));
   await page.click('header [data-a="settings"]');
   ok('settings sheet links to backup, and says once that progress is saved on this device',await page.locator('.settings-sheet [data-a="backup"]').isVisible()&&/saved on this device only/.test(await page.locator('.settings-sheet [data-a="backup"]').innerText()));
-  await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});p.lessons[9].spot={level:2,best:3,streak:1,n:6,prev:'drill:2',spent:5};p.theme='dark';p.prefs.timer=false;p.play.n[2]=5;localStorage.setItem('stillgrid-training',JSON.stringify(toStored(p)))});
+  await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});p.lessons[9].spot={level:2,best:3,streak:1,n:6,prev:'drill:2',spent:5};p.how={spot:3,keep:0,drill:1};p.theme='dark';p.prefs.timer=false;p.play.n[2]=5;localStorage.setItem('stillgrid-training',JSON.stringify(toStored(p)))});
   await page.reload();
   await page.click('header [data-a="settings"]');
   await page.click('.settings-sheet [data-a="backup"]');
@@ -69,8 +69,15 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   // restore on a "new device"
   await q(()=>localStorage.clear());await page.reload();
   ok('cleared device shows welcome again',await page.locator('.welcome-card').isVisible());
-  await page.click('.welcome-card [data-a="backup"]');
-  ok('welcome: Restore your progress opens the backup view in Settings, over the welcome screen',await q(()=>__sg.page==='welcome'&&!!document.querySelector('.settings-sheet #restore-input')));
+  await page.click('.welcome-card [data-a="restore-open"]');
+  ok('welcome: Restore your progress opens a Restore-only view over the welcome screen: its title, a paste box and Restore, no code or Copy',await q(()=>{const s=document.querySelector('.settings-sheet');if(!s)return false;
+    return __sg.page==='welcome'&&s.querySelector('#settings-title')?.innerText.trim()==='Restore your progress'&&!!s.querySelector('#restore-input')&&!!s.querySelector('[data-a="restore"]')&&!s.querySelector('.backup-code[readonly],[data-a="backup-copy"],[data-a="settings-main"]')&&!/Your code|Appearance/i.test(s.innerText)}));
+  await page.click('.settings-sheet [data-a="settings-close"]');
+  ok('restore view: Close goes back to the welcome screen (not Settings), focus on the link',await q(()=>__sg.page==='welcome'&&!document.querySelector('.settings-sheet')&&document.activeElement?.matches('.welcome-restore button')));
+  await page.click('.welcome-card [data-a="restore-open"]');await page.keyboard.press('Escape');
+  ok('restore view: Escape goes back to the welcome screen too',await q(()=>__sg.page==='welcome'&&!document.querySelector('.settings-sheet')&&!!document.querySelector('.welcome-card')));
+  await page.click('.welcome-card [data-a="restore-open"]');
+  if(tag==='phone')await page.screenshot({path:path.join(shots,'restore-welcome-'+tag+'.png')});
   await page.fill('#restore-input','not a code');await page.click('[data-a="restore"]');
   await page.waitForSelector('.backup-msg.bad');
   ok('a bad code shows a friendly error',(await page.locator('.backup-msg').innerText()).includes('didn’t work'));
@@ -82,6 +89,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('restore from the welcome screen: the skill map underneath, Restored in the sheet',await q(()=>__sg.page==='home'&&/Restored/.test(document.querySelector('.settings-sheet .backup-msg')?.innerText||'')));
   ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
   ok('restore brings back settings (dark theme, timer hidden) and Play progress',await q(()=>{const p=__sg.progress();return p.theme==='dark'&&p.prefs.timer===false&&p.prefs.match===true&&p.play.n[2]===5&&document.documentElement.dataset.theme==='dark'}));
+  ok('restore brings back the tap-and-Check counts (backup codes carry them)',await q(()=>JSON.stringify(__sg.progress().how)==='{"spot":3,"keep":0,"drill":1}'));
   ok('restore brings back Spot practice levels',await q(()=>{const s=__sg.progress().lessons[9].spot;return s?.level===2&&s.best===3&&s.streak===1}));
   await page.reload();
   ok('restored progress survives reload',await q(()=>__sg.page==='home'&&Object.values(JSON.parse(localStorage.getItem('stillgrid-training')).lessons).filter(L=>L.mastered).length===3));

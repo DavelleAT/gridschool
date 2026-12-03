@@ -712,7 +712,8 @@ function solvePut(i,d){
 }
 function solveFinish(){
  const s=solve;
- if(!s.b.includes(0)){s.done=true;markApplied(s.t,s.p)}
+ // solved: the selection and the coach's tints go, so the finished board reads clean
+ if(!s.b.includes(0)){s.done=true;s.sel=-1;s.msg=null;s.shown=null;s.hint=0;markApplied(s.t,s.p)}
  persistApply();
 }
 function solvePlace(i,d){

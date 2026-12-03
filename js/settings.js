@@ -2,7 +2,7 @@
 // a popover under the gear on desktop. Appearance, what Play shows and does, and backup (a second view
 // in the sheet). Saved in progress (theme, prefs), so backup codes carry them.
 'use strict';
-const settingsUi={open:false,focus:false,view:'main'};
+const settingsUi={open:false,focus:false,view:'main',back:''};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
 // The theme on screen: light unless chosen otherwise; "match device" follows the device, live.
 const themeNow=()=>progress.theme==='auto'?(darkQuery.matches?'dark':'light'):progress.theme==='dark'?'dark':'light';
@@ -33,18 +33,25 @@ function settingsMainHtml(){
    row('auto','Auto-notes','Pencil in every possible digit for you.')+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
   '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>';
 }
-// Backup: the code with Copy, and a paste box with Restore (it asks before replacing anything).
-function settingsBackupHtml(){
+// The paste box with Restore (it asks before replacing anything), and how it went.
+function restoreHtml(main=false){
  const B=backup,pend=B.pending;
+ return '<textarea id="restore-input" class="backup-code" rows="3" placeholder="Paste a backup code" aria-label="Backup code to restore" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>'+
+   (pend?'<div class="backup-confirm" role="alert"><p><b>Replace this device’s progress?</b> This device: '+masteredIn(progress)+' / '+N+' mastered. Backup: '+masteredIn(pend)+' / '+N+' mastered.</p><div class="backup-actions">'+btn('Yes, replace','restore-yes')+btn('Cancel','restore-no','secondary')+'</div></div>'
+    :'<div class="backup-actions">'+btn('Restore','restore',main?'':'secondary')+'</div>')+
+   (B.msg?'<p class="backup-msg'+(B.bad?' bad':'')+'" role="status">'+B.msg+'</p>':'');
+}
+// The welcome screen's "Restore your progress": just the paste box. Closing it goes back to the welcome screen.
+const settingsRestoreHtml=()=>'<div class="settings-head"><h2 id="settings-title">Restore your progress</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
+ '<div class="settings-group"><p class="backup-lede">Paste the backup code from your other device.</p>'+restoreHtml(true)+'</div>';
+// Backup: the code with Copy, and the paste box with Restore.
+function settingsBackupHtml(){
+ const B=backup;
  return '<div class="settings-head"><button class="settings-close settings-back" data-a="settings-main" aria-label="Back to settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button><h2 id="settings-title">Back up or move</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
   '<div class="settings-group"><h3>Your code</h3><p class="backup-lede">Keep it in a note, or paste it on another device.</p>'+
    '<textarea class="backup-code" readonly rows="3" aria-label="Your backup code">'+(B.code||'Making your code…')+'</textarea>'+
    '<div class="backup-actions">'+btn(B.copied?'Copied ✓':'Copy code','backup-copy','',!B.code)+(navigator.share?btn('Share…','backup-share','secondary',!B.code):'')+'</div></div>'+
-  '<div class="settings-group"><h3>Restore</h3>'+
-   '<textarea id="restore-input" class="backup-code" rows="3" placeholder="Paste a backup code" aria-label="Backup code to restore" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>'+
-   (pend?'<div class="backup-confirm" role="alert"><p><b>Replace this device’s progress?</b> This device: '+masteredIn(progress)+' / '+N+' mastered. Backup: '+masteredIn(pend)+' / '+N+' mastered.</p><div class="backup-actions">'+btn('Yes, replace','restore-yes')+btn('Cancel','restore-no','secondary')+'</div></div>'
-    :'<div class="backup-actions">'+btn('Restore','restore','secondary')+'</div>')+
-   (B.msg?'<p class="backup-msg'+(B.bad?' bad':'')+'" role="status">'+B.msg+'</p>':'')+'</div>';
+  '<div class="settings-group"><h3>Restore</h3>'+restoreHtml()+'</div>';
 }
 function settingsHtml(){
  if(!settingsUi.open)return '';
@@ -52,14 +59,21 @@ function settingsHtml(){
  const g=document.querySelector('header .settings-btn')?.getBoundingClientRect(),bar=document.querySelector('header .wrap')?.getBoundingClientRect();
  const at=g&&bar?' style="--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px"':'';
  return '<div class="settings-scrim" data-a="settings-close"></div>'+
- '<section class="settings-sheet'+(settingsUi.view==='backup'?' settings-backup':'')+'" role="dialog" aria-modal="true" aria-labelledby="settings-title"'+at+'><div class="settings-grab" aria-hidden="true"></div>'+
-  (settingsUi.view==='backup'?settingsBackupHtml():settingsMainHtml())+
+ '<section class="settings-sheet'+(settingsUi.view!=='main'?' settings-backup':'')+(settingsUi.view==='restore'?' settings-restore':'')+'" role="dialog" aria-modal="true" aria-labelledby="settings-title"'+at+'><div class="settings-grab" aria-hidden="true"></div>'+
+  (settingsUi.view==='backup'?settingsBackupHtml():settingsUi.view==='restore'?settingsRestoreHtml():settingsMainHtml())+
  '</section>';
 }
 function settingsAction(id,param){
  if(id==='settings'){settingsUi.open=!settingsUi.open;settingsUi.view='main';settingsUi.focus=true;return true}
- if(id==='settings-close'){if(!settingsUi.open)return false;settingsUi.open=false;settingsUi.view='main';settingsUi.focus=true;return true}
- // backup opens in the sheet (from Settings, or the welcome screen's restore link), with a fresh code
+ // closing goes back to what opened it: the gear, or the welcome screen's restore link
+ if(id==='settings-close'){if(!settingsUi.open)return false;settingsUi.back=settingsUi.view==='restore'?'#app .welcome-restore button':'';settingsUi.open=false;settingsUi.view='main';settingsUi.focus=true;return true}
+ // the welcome screen's restore link: the paste box on its own
+ if(id==='restore-open'){
+  Object.assign(backup,{msg:'',bad:false,pending:null});
+  settingsUi.open=true;settingsUi.view='restore';settingsUi.focus=true;
+  return true;
+ }
+ // backup opens in the sheet from Settings, with a fresh code
  if(id==='backup'){
   Object.assign(backup,{code:'',msg:'',bad:false,pending:null,copied:false});
   settingsUi.open=true;settingsUi.view='backup';settingsUi.focus=true;
@@ -75,7 +89,7 @@ function settingsAction(id,param){
 function renderSettings(){
  morph(settingsLayer,settingsHtml());
  document.documentElement.classList.toggle('settings-on',settingsUi.open);
- if(settingsUi.focus){settingsUi.focus=false;(settingsUi.open?settingsLayer.querySelector('.settings-close'):document.querySelector('header .settings-btn'))?.focus({preventScroll:true})}
+ if(settingsUi.focus){settingsUi.focus=false;(settingsUi.open?settingsLayer.querySelector('.settings-close'):settingsUi.back&&document.querySelector(settingsUi.back)||document.querySelector('header .settings-btn'))?.focus({preventScroll:true})}
 }
 addEventListener('resize',()=>{if(settingsUi.open)renderSettings()});
 // An open sheet (Settings, or one of Play's) keeps Tab and Shift+Tab inside it.

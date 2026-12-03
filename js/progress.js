@@ -110,14 +110,15 @@ function sanitize(raw){
   const a=p.keep.id&&K.ans?.id===p.keep.id?spotAnswer(K.ans,p.keep.sn):null;
   if(a)p.keep.ans={id:K.ans.id,...a};
  }
- // the tap-and-Check line: a save without the counts (before v6, the Play side's v6, and backup codes) counts the
- // boards already played toward it; a save with them keeps them
+ // the tap-and-Check line: a save with the counts keeps them. One without (before v6, the Play side's v6, older
+ // backup codes) counts the Spot practice and Keep sharp boards already played, which were answered that way
+ // already. Practise rounds weren't (their "Is there" questions were Yes and No before v6), and attempts hold
+ // Spot and Keep sharp answers too, so Practise starts at 0 and its first rounds say how.
  const H=raw.how,cap=v=>Number.isInteger(v)&&v>=0?Math.min(v,HOW_BOARDS):0;
  if(H&&typeof H==='object'&&!Array.isArray(H))for(const k in p.how)p.how[k]=cap(H[k]);
  else{
   p.how.spot=cap(p.lessons.reduce((a,L)=>a+(L.spot?.n||0),0));
   p.how.keep=cap(p.keep.n);
-  p.how.drill=cap(p.lessons.reduce((a,L)=>a+L.attempts.length,0));
  }
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;

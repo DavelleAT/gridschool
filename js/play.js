@@ -73,7 +73,7 @@ function playUses(given){
 function editGame(change){
  const g=game;g.undo.push(clone(g.data));if(g.undo.length>81)g.undo.shift();g.redo=[];g.placed=-1;
  change(g.data);g.hint=0;g.shown=null;g.message='';g.marks={};
- if(g.data.b.every((n,i)=>n===g.solution[i])&&!g.data.finished){g.data.finished=Date.now();g.uses=playUses(g.given);progress.play.tip=true;playUi.doneHidden=false;markPractice()}
+ if(g.data.b.every((n,i)=>n===g.solution[i])&&!g.data.finished){g.data.finished=Date.now();g.selected=-1;g.uses=playUses(g.given);progress.play.tip=true;playUi.doneHidden=false;markPractice()}
  persistGame();
 }
 const validBoard=b=>!b.some((n,i)=>n&&peers[i].some(j=>b[j]===n));
@@ -164,9 +164,10 @@ const playLevelSheet=()=>'<div class="play-scrim" data-a="play-close"></div><sec
 const playSetupHtml=()=>'<section class="play-setup" aria-labelledby="play-setup-title"><h1 class="play-setup-title" id="play-setup-title">New puzzle</h1>'+playModeHtml()+playLevelsHtml()+
  '<div class="play-group play-prefs"><h3>In Play</h3><div class="settings-rows">'+prefRow('timer','Show timer')+prefRow('mistakes','Show mistakes')+prefRow('auto','Auto-notes')+'</div></div>'+playGoHtml()+'</section>';
 // The Play tab: the open puzzle of the last difficulty, paused, or the setup view when there isn't one.
+// The game still in memory is that puzzle as last played (its clock included), so it's kept, not read back.
 function playEnter(){
  const P=progress.play;playUi.sheet=null;
- if(playOpen(P.level)){startGame();if(!game.paused){game.paused=true;persistGame()}}
+ if(playOpen(P.level)){if(game?.key!=='play:'+P.level+':'+P.cur[P.level]||game.data.finished)startGame();if(!game.paused){game.paused=true;persistGame()}}
  else{game=null;playUi.pick=P.level;playUi.mode=P.mode}
 }
 // Phones: the whole of a coach message that doesn't fit in the strip, with the board key
@@ -193,13 +194,13 @@ function playHtml(){
  const v=paused?blankView(Array(81).fill(0),Array(81).fill(0)):blankView(b,shownNotes.map((x,i)=>b[i]?0:x));
  if(!paused){
   v.given=g.given;v.active=finished?-1:g.selected;v.placed=g.placed;
-  // while the coach's marks show, the selection's tints step aside so the pattern stands out
-  const M=g.marks;
+  // while the coach's marks show, the selection's tints step aside so the pattern stands out. Solved: no tints at all.
+  const M=finished?{}:g.marks;
   if(M.key?.length||M.answer?.length||M.outline?.length)v.quietSel=true;
   else if(g.selected>=0&&!finished){if(P.peers)v.peers=new Set(peers[g.selected]);if(b[g.selected]&&P.match)v.same=new Set(cells.filter(i=>b[i]===b[g.selected]))}
   const bad=b.flatMap((n,i)=>n&&!g.given[i]&&(g.check?n!==g.solution[i]:peers[i].some(j=>b[j]===n))?[i]:[]);
   bad.forEach(i=>v.bad.add(i));
-  markView(v,g.marks);
+  markView(v,M);
  }
  v.keyLabel='The pattern';
  const full=new Set(digits.filter(d=>b.filter(n=>n===d).length===9));
@@ -319,4 +320,6 @@ setInterval(()=>{
  const el=document.querySelector('#app .play-timer-t');if(el)el.textContent=playTime(game.elapsed);
  if(++playTicks%15===0)persistGame();
 },1000);
+// The game (and its clock) is saved when the page is hidden or closed, and when you leave Play (see render).
 document.addEventListener('visibilitychange',()=>{playTick=Date.now();if(document.hidden&&page==='play'&&game)persistGame()});
+addEventListener('pagehide',()=>{if(page==='play'&&game)persistGame()});

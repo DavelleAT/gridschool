@@ -96,6 +96,8 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="check"]');
     return q(()=>__sg.task()?.state??(__sg.solve?.multi?.state));
   }
+  // a solved board reads clean: no selection, row/column/box, matching-digit or coach tints
+  const tintsOn=sel=>q(sel=>[...document.querySelectorAll(sel+' .cell')].filter(c=>c.matches('.selected,.sel-ring,.peer,.match,.key,.answer,.bad,.miss')).length+document.querySelectorAll(sel+' .scan-overlay rect,'+sel+' .note-stale,'+sel+' .note-hit').length,sel);
   const logicOrderFallback=live=>[2,3,7,8,5,6,9,14,15,16,10,11,17].find(k=>!live.includes(k));
 
   // Solves the open Apply puzzle through the app's own handlers (tap a square, tap a digit), erasing
@@ -354,6 +356,9 @@ for(const [tag,w,h] of sizes){
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
       if(seen.size<2)return false}
     return true}));
+  // "Is there one?" with nothing tapped: the nudge names how many squares, "square" for a one-square skill
+  const tapWords=await q(()=>{const out={};for(const t of [2,3,5,9,11,13]){const x=position(t,pool(t,'drill')[0],'drill');const tk=newTask('spot',x,'drill');check(tk);out[t]=tk.issue}return out});
+  ok('Is there questions: Check with nothing tapped says "Tap its square first" on single-square skills, the right count elsewhere',tapWords[2]==='Tap its square first, or tap No.'&&tapWords[3]==='Tap its square first, or tap No.'&&tapWords[5]==='Tap its squares first, or tap No.'&&tapWords[9]==='Tap its four squares first, or tap No.'&&tapWords[11]==='Tap its three squares first, or tap No.'&&tapWords[13]==='Tap its two squares first, or tap No.',JSON.stringify(tapWords));
   ok('why-questions on singles show the square’s notes, not the answer',await q(()=>{
     for(const t of [2,3]){const x=position(t,pool(t,'drill')[0],'drill');const task=newTask('explain',x,'drill');const v=boardView(task);
       if(v.ghost||!v.m[x.move.put[0]]||!v.hiNotes?.has(x.move.put.join(':')))return false}
@@ -528,11 +533,13 @@ for(const [tag,w,h] of sizes){
       const c=document.querySelector('#app .use-solved'),b=document.querySelector('#app .board-frame').getBoundingClientRect(),x=c?.querySelector('.spot-link'),r=document.createRange();if(!c||!x)return false;r.selectNodeContents(x);
       const cr=c.getBoundingClientRect(),below=innerWidth<781?cr.top>=b.bottom&&cr.top-b.bottom<40:cr.left>=b.right;
       return !document.querySelector('#app .practice-board .pad,#app .mode-switch,#app .apply-tidy')&&c.querySelector('.use-solved-title').innerText==='Solved!'&&c.querySelectorAll('.use-stat').length===3&&/wrong digits?/.test(c.innerText)&&/Spot practice/.test(x.innerText)&&r.getClientRects().length===1&&below}));
+    if(l===5)ok(`path ${l}: the solved board drops its selection and tints`,await tintsOn('#app .practice-board')===0&&await q(()=>__sg.solve.sel===-1&&!__sg.solve.msg));
     if(need===3){
-      ok(`path ${l}: one puzzle solved says two more to go, with Next puzzle first and Spot practice`,await q(()=>{const r=document.querySelector('#app .use-solved');return /Solve two more to master/.test(r.innerText)&&r.querySelector('.button')?.dataset.a==='apply-next'&&!!r.querySelector('.spot-link[data-a="stage:spot"]')&&/1 \/ 5\s*solved/.test(r.innerText)}));
+      ok(`path ${l}: one puzzle solved says two more to go, with Next puzzle first and Spot practice`,await q(()=>{const r=document.querySelector('#app .use-solved');return /Solve two more to master/.test(r.innerText)&&r.querySelector('.button')?.dataset.a==='apply-next'&&!!r.querySelector('.spot-link[data-a="stage:spot"]')&&/1 \/ 3\s*solved/.test(r.innerText)&&!/\/ 5/.test(r.innerText)}));
       for(let k=0;k<2;k++){await click('#app .use-solved [data-a="apply-next"]');ok(`path ${l}: Use it puzzle ${k+2} solved`,await solveApply());if(k===0)ok(`path ${l}: 2 of 3 is not mastered yet, Use it says 2 of 3`,await q(l=>!__sg.progress().lessons[l].mastered,l)&&/2 of 3$/.test(await useStep()))}
     }
     ok(`path ${l}: mastered, and the done card is short: Skill mastered, Next skill first`,await q(l=>__sg.progress().lessons[l].mastered&&document.querySelector('#app .use-solved-sub')?.innerText.trim()==='Skill mastered.'&&document.querySelector('#app .use-solved .button')?.dataset.a?.startsWith('lesson:'),l));
+    if(need===3)ok(`path ${l}: mastered, the card counts every puzzle (3 / 5 solved)`,await q(()=>/3 \/ 5\s*solved/.test(document.querySelector('#app .use-solved').innerText)));
     ok(`path ${l}: every path step ticked, and no Mastered chip under the title`,await ticks()==='111'&&await q(()=>!/Mastered/.test(document.querySelector('#app .lesson-top').innerText)&&!document.querySelector('#app .mastered-mark')));
     await click('header [data-a="home"]');
     ok(`path ${l}: skill map shows one status, a green tick circle labelled Mastered, in the status slot; the icon stays clean; no Keep sharp button on the tile`,await q(l=>{const b=document.querySelector('.skill[data-a="lesson:'+l+'"]'),st=b.querySelectorAll('.skill-slot>.skill-status');return st.length===1&&st[0].classList.contains('status-mastered')&&st[0].getAttribute('aria-label')==='Mastered'&&!!st[0].querySelector('svg')&&!b.querySelector('.skill-icon i,.skill-tick')&&!document.querySelector('.skill-keep')},l));
@@ -663,6 +670,17 @@ for(const [tag,w,h] of sizes){
   ok('play tab, nothing open: the setup view (how, the four difficulties with what each needs, In Play, Start), no board and no clock',setup.shown&&setup.game&&!setup.board&&!setup.clock&&setup.has&&setup.tabs&&setup.sessions===0,JSON.stringify(setup));
   const fitsAt=async(W,H)=>{await page.setViewportSize({width:W,height:H});await page.waitForTimeout(400);const r=await q(()=>({doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,H:innerHeight,W:innerWidth,go:Math.round(document.querySelector('#app .play-setup .play-primary').getBoundingClientRect().bottom)}));await page.setViewportSize({width:w,height:h});return r};
   {const f=tag==='desktop'?await fitsAt(1280,800):await fitsAt(390,844);ok('setup view: fits '+(tag==='desktop'?'1280x800':'390x844')+' without scrolling, Start on screen',f.doc<=f.H&&f.w<=f.W&&f.go<=f.H,JSON.stringify(f))}
+  ok('setup view: at '+(tag==='desktop'?'1280x800':'390x844')+' the Start footer sits in the card as before (not stuck)',await q(()=>getComputedStyle(document.querySelector('#app .play-setup .play-sheet-foot')).position==='static'));
+  if(tag==='phone'){
+    // an iPhone SE (375x667): the setup scrolls, but Start stays on screen, stuck to the bottom on the paper with a thin rule
+    await page.setViewportSize({width:375,height:667});await page.waitForTimeout(300);
+    const se=[];for(const y of [0,99999]){await q(y=>scrollTo(0,y),y);await page.waitForTimeout(150);se.push(await q(()=>{const f=document.querySelector('#app .play-setup .play-sheet-foot'),cs=getComputedStyle(f),go=document.querySelector('#app .play-setup .play-primary').getBoundingClientRect();
+      return {pos:cs.position,bg:cs.backgroundColor===getComputedStyle(document.querySelector('#app .play-setup')).backgroundColor,rule:parseFloat(cs.borderTopWidth),top:Math.round(go.top),bottom:Math.round(go.bottom),H:innerHeight,w:document.documentElement.scrollWidth,
+        lv:Math.round(document.querySelector('#app .play-lv').getBoundingClientRect().height),needs:getComputedStyle(document.querySelector('#app .play-lv-text small')).fontSize,rows:[...document.querySelectorAll('#app .play-prefs .settings-row')].map(r=>Math.round(r.getBoundingClientRect().height))}}))}
+    ok('setup at 375x667: Start is on screen at the top and the bottom of the scroll, in a sticky paper footer with a thin rule',se.every(r=>r.pos==='sticky'&&r.bg&&r.rule>0&&r.rule<=1.5&&r.top>=0&&r.bottom<=r.H&&r.w<=375),JSON.stringify(se));
+    ok('setup at 375x667: tighter difficulty rows, Needs at 13px, In Play rows 44px',se[0].lv<=52&&se[0].needs==='13px'&&se[0].rows.every(h=>h===44),JSON.stringify(se[0]));
+    await q(()=>scrollTo(0,0));await page.setViewportSize({width:w,height:h});
+  }
   // its In Play switches are the Settings ones, kept in sync both ways
   await click('#app .play-setup [data-a="pref:auto"]');
   await click('header [data-a="settings"]');
@@ -717,8 +735,13 @@ for(const [tag,w,h] of sizes){
   await click('#app .play-paused [data-a="play-resume"].button');
   await page.waitForTimeout(1300);
   ok('play tab: Resume starts the clock',await q(t=>!game.paused&&game.elapsed>t,tp.t));
-  await click('header [data-a="home"]');await click('header [data-a="play"]');
-  ok('play tab: leaving and coming back pauses it again',await q(()=>game.paused&&!!document.querySelector('#app .play-paused')));
+  // the clock keeps its time when you leave Play (it used to save only every 15s, so a quick trip lost it)
+  await page.waitForTimeout(2600);
+  const tLeave=await q(()=>game.elapsed);
+  await click('header [data-a="home"]');
+  ok('play: leaving Play saves the game with its clock',await q(t=>__sg.progress().sessions[game.key].elapsed>=t,tLeave),JSON.stringify(await q(()=>[game.elapsed,__sg.progress().sessions[game.key].elapsed])));
+  await click('header [data-a="play"]');
+  ok('play tab: leaving and coming back pauses it again, with the clock where it was and the same game in memory',await q(t=>game.paused&&!!document.querySelector('#app .play-paused')&&game.elapsed>=t&&__sg.progress().sessions[game.key].elapsed===game.elapsed,tLeave)&&await q(()=>{const g=game;action('home');action('play');return game===g}));
   await click('#app .play-paused [data-a="play-resume"].button');
   // number pad: a 3x3 column right of the board on desktop (top-aligned, tools above the keys), a row below it on phones
   const padGeo=await q(()=>{const r=s=>document.querySelector('#app '+s).getBoundingClientRect();const b=r('.board-frame'),p=r('.pad'),t=r('.tools'),k=[...document.querySelectorAll('#app .pad button')].map(e=>e.getBoundingClientRect());
@@ -832,6 +855,7 @@ for(const [tag,w,h] of sizes){
   const fin=await q(()=>{const f=document.querySelector('#app .play-finish');return {shown:!!f&&f.checkVisibility(),text:f?.innerText||'',chips:[...document.querySelectorAll('#app .play-techs li')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),stats:document.querySelectorAll('#app .play-stat').length,
     want:playUses(game.given).map(([n,,c])=>n+' ×'+c),fixed:getComputedStyle(f).position}});
   ok('finish card: Solved!, time, wrong digits and hints, and the techniques used as chips',fin.shown&&/Solved!/.test(fin.text)&&/time/.test(fin.text)&&/wrong digit/.test(fin.text)&&/hint/.test(fin.text)&&fin.stats===3&&fin.chips.length>0&&fin.chips.every(c=>/ ×\d+$/.test(c))&&JSON.stringify(fin.chips)===JSON.stringify(fin.want)&&/New Easy puzzle/.test(fin.text),JSON.stringify(fin));
+  ok('finish: the solved board keeps no selection or coach tints',await q(()=>game.selected===-1)&&await tintsOn('#app .play-board')===0,String(await tintsOn('#app .play-board')));
   ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('#app .play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('#app .play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
   ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
@@ -892,12 +916,18 @@ for(const [tag,w,h] of sizes){
   await q(()=>action('pad:5'));await page.keyboard.press('5');
   await page.waitForTimeout(2300);
   ok('pause: the clock stops and the board takes no digits',await q(([t,b])=>game.elapsed===t&&game.data.b.join('')===b,[ps.t,before.b]));
+  ok('pause: pausing saves the game, clock included',await q(t=>{const q=__sg.progress().sessions[game.key];return q.paused===true&&q.elapsed===t},ps.t));
   await page.reload();await click('header [data-a="play"]');
+  ok('pause: after a reload the clock is where it stopped',await q(t=>game.elapsed===t,ps.t));
   ok('pause: a paused game is still paused after a reload',await q(()=>game.paused&&!!document.querySelector('#app .play-paused')));
   await page.keyboard.press('Escape');
   ok('pause: Escape resumes',await q(()=>!game.paused&&!document.querySelector('#app .play-paused')));
   await click('#app .play-pause');await click('#app .play-paused [data-a="play-resume"].button');
   ok('pause: Resume carries on, focus back on the clock',await q(()=>!game.paused&&document.activeElement?.matches('#app .play-pause')));
+  await page.waitForTimeout(2200);
+  {const tr=await q(()=>game.elapsed);await page.reload();await click('header [data-a="play"]');
+   ok('reload while the clock runs: the time so far is kept (saved as the page goes)',await q(t=>game.elapsed>=t,tr),JSON.stringify([tr,await q(()=>game.elapsed)]));
+   await click('#app .play-paused [data-a="play-resume"].button')}
   await click('#app .play-pause');await page.mouse.click(...await q(()=>{const r=document.querySelector('#app .play-paused').getBoundingClientRect();return [r.left+20,r.top+20]}));
   ok('pause: tapping the cover resumes',await q(()=>!game.paused));
   await click('#app .play-pause');await click('#app .play-pause');
@@ -981,6 +1011,16 @@ for(const [tag,w,h] of sizes){
     ok(`apply ${l}: hints name the skills the puzzle needs, this one and others`,r.said.some(m=>/^Singles have run out\. Look for an? (X-Wing|Simple Colouring chain)\.$/.test(m))&&r.said.some(m=>/^Singles have run out\. Look for an? (pointing|naked|hidden|box\/line|X-Wing|Skyscraper).*(from an earlier lesson|its own lesson later on)\.$/.test(m)),r.said.filter(m=>/Singles/.test(m)).join(' | '));
     ok(`apply ${l}: Make the move erases the notes its digit makes out of date, so the coach never asks about them`,!r.said.some(m=>/out of date/.test(m))&&r.said.some(m=>/^Done: .* The \d notes in its (row|column|box)( and (column|box)|, column and box)? are erased too\.$/.test(m)),r.said.filter(m=>/out of date|erased too/.test(m)).slice(0,3).join(' | '));
     ok(`apply ${l}: solving one shows the first dot green, Use it says 1 of 3 (no tick yet) and two more to go`,await q(()=>{const u=document.querySelector('#app .path-strip [data-a="stage:apply"]');return document.querySelectorAll('#app .apply-dot.solved').length===1&&!u.classList.contains('path-done')&&/1 of 3/.test(u.innerText)&&/Solve two more to master/.test(document.querySelector('#app .use-solved')?.innerText||'')}));
+    ok(`apply ${l}: the Solved card agrees: 1 / 3 solved`,await q(()=>/1 \/ 3\s*solved/.test(document.querySelector('#app .use-solved')?.innerText||'')));
+    ok(`apply ${l}: solved by Make the move, the board keeps no hint or selection tints`,await tintsOn('#app .practice-board')===0,String(await tintsOn('#app .practice-board')));
+  }
+  // a short phone (375x667): once solved, the card's Next puzzle and Spot practice scroll into view
+  if(tag==='phone'){
+    await page.setViewportSize({width:375,height:667});
+    await openApply(10);await q(()=>scrollTo(0,0));
+    ok('apply at 375x667: solved, Next puzzle and Spot practice come into view',await solveApply()&&await page.waitForFunction(()=>{const a=document.querySelector('#app .use-solved [data-a="apply-next"]')?.getBoundingClientRect(),b=document.querySelector('#app .use-solved .spot-link')?.getBoundingClientRect();const c=document.querySelector('#app .use-solved').getBoundingClientRect();return a&&b&&a.top>=0&&b.bottom<=innerHeight&&a.bottom<=innerHeight&&c.bottom<=innerHeight},null,{timeout:3000}).then(()=>true,()=>false),
+      JSON.stringify(await q(()=>({y:scrollY,H:innerHeight,next:document.querySelector('#app .use-solved [data-a="apply-next"]')?.getBoundingClientRect().bottom}))));
+    await page.setViewportSize({width:w,height:h});
   }
   ok('apply hints: no coordinates or arrows',await q(()=>!/\bR\d+C\d+\b|[→←]/.test(document.body.innerText)));
   // Hints describe the board you see: with singles placed and old notes left in, a hint never says "only one note"
@@ -1162,6 +1202,15 @@ for(const [tag,w,h] of sizes){
   await pathStep('drill');
   ok('old save: its warm-up starts at 1 of 2',await q(()=>/^Warm-up · 1 of 2$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText||'')),await q(()=>document.querySelector('#app .practice-brief .eyebrow')?.innerText));
   noErrors('old Apply saves');
+
+  // ---------- A v5 save with plenty of answers: Practise still says how to answer (tap and Check, or No) ----------
+  await page.evaluate(()=>{localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({v:5,welcomed:true,lessons:{xwing:{stage:'drill',step:1,seen:true,learned:true,warm:true,drilled:true,attempts:[1,2,3,4,5,6,7,8].map(time=>({ok:true,time}))}}}))});
+  await page.goto(url);
+  ok('v5 save: the Practise how-to count starts at 0, whatever the attempts',await q(()=>__sg.progress().how.drill===0));
+  await click('#app [data-a="lesson:9"]');
+  const howLine=await q(()=>{for(let k=0;k<7;k++){const t=__sg.task();if(!t)return null;if(t.kind==='spot'&&spotTaps(t.x.t))return {how:!!t.how,text:document.querySelector('#app .studio')?.innerText||''};revealTask(t);action('next')}return null});
+  ok('v5 save: the first Practise "Is there" question shows the tap-and-Check line',!!howLine?.how&&/If there is, tap its four squares and Check\. If not, tap No\./.test(howLine.text),JSON.stringify(howLine).slice(0,200));
+  noErrors('v5 how-to line');
 
   // ---------- Stale or broken saved progress ----------
   for(const junk of ['{"stats":[{"attempts":[]}],"days":[]}','not json','{"v":1,"lessons":"oops","theme":"dark"}',JSON.stringify({stats:Array(13).fill({attempts:[{ok:true,time:1}],mastered:true,stage:'apply',step:9})})]){

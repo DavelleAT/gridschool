@@ -1,6 +1,6 @@
 // Offline support. Network first (so updates show up right away), falling back to the saved copy
 // when there is no connection. Bump CACHE when the list of files changes.
-const CACHE='gridschool-v7';
+const CACHE='gridschool-v8';
 const FILES=['./','./index.html','./css/app.css','./js/engine.js','./js/data.js','./js/lessons.js','./js/progress.js','./js/tasks.js','./js/board.js',
   './js/walkthroughs.js','./js/screens.js','./js/spot.js','./js/play.js','./js/settings.js','./js/app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});

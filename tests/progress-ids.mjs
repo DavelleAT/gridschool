@@ -115,10 +115,14 @@ ok('a v5 lesson-page save: light kept, Keep sharp and the warm-up step kept',liv
 ok('a merged save round-trips',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(both)))),both)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(live)))),live));
 
 console.log('== Learn-side v6: the tap-and-Check line, Spot answers in the attempts');
+const xw0=A.IDS.indexOf('xwing');
 ok('a fresh save has shown the line on no boards yet',eq(fresh.how,{spot:0,keep:0,drill:0}));
 const old5=A.sanitize({v:5,keep:{n:7,id:'xwing',sn:2,streak:0},lessons:{xwing:{spot:{level:1,n:1}},pointing:{spot:{level:1,n:1},attempts:[{ok:true,time:1}]}}});
-ok('a v5 save counts boards already played toward it (capped at 3)',eq(old5.how,{spot:2,keep:3,drill:1}));
-ok('the v3 save migrates too (four attempts already)',eq(p.how,{spot:0,keep:0,drill:3}));
+ok('a v5 save counts Spot and Keep sharp boards already played toward it (capped at 3); Practise starts at 0',eq(old5.how,{spot:2,keep:3,drill:0}));
+const many5=A.sanitize({v:5,lessons:{xwing:{attempts:[1,2,3,4,5].map(time=>({ok:true,time}))},pointing:{attempts:[{ok:false,time:9}]}}});
+ok('a v5 save with plenty of attempts still shows the Practise how-to line (drill 0)',many5.how.drill===0&&many5.lessons[xw0].attempts.length===5);
+ok('a v3 or v4 save with attempts starts Practise at 0 too',A.sanitize({v:4,lessons:{xwing:{attempts:[{ok:true,time:1},{ok:true,time:2},{ok:true,time:3}]}}}).how.drill===0);
+ok('the v3 save migrates too (four attempts already, Practise still at 0)',eq(p.how,{spot:0,keep:0,drill:0}));
 const h6=A.sanitize({v:6,how:{spot:2,keep:'x',drill:99},lessons:{xwing:{spot:{level:1,n:4,logged:3}}}});
 ok('a Learn-side v6 save keeps its counts; junk falls back, big ones cap at 3',eq(h6.how,{spot:2,keep:0,drill:3}));
 ok('the last board logged in the attempts is kept and round-trips',h6.lessons[A.IDS.indexOf('xwing')].spot.logged===3&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(h6)))),h6));
@@ -135,7 +139,7 @@ ok('a Learn-side v6 save keeps light and dark',A.sanitize({v:6,theme:'dark',how:
 // a Play-side v6 save: light the default (its match device was chosen), no tap-and-Check counts yet
 const play6=A.sanitize({v:6,theme:'auto',keep:{n:2,id:'xwing',sn:1,streak:0},play:{level:1,mode:'free',n:[0,3,0,0],cur:[-1,2,-1,-1]},lessons:{xwing:{spot:{level:1,n:4}},pointing:{attempts:[{ok:true,time:1},{ok:false,time:2}]}}});
 ok('a Play-side v6 save keeps match device',play6.theme==='auto');
-ok('a Play-side v6 save counts boards already played toward the tap-and-Check line',eq(play6.how,{spot:3,keep:2,drill:2}));
+ok('a Play-side v6 save counts Spot and Keep sharp boards toward the tap-and-Check line, Practise from 0',eq(play6.how,{spot:3,keep:2,drill:0}));
 ok('a Play-side v6 save has no logged mark and keeps its Play state',!('logged' in play6.lessons[xw].spot)&&play6.play.level===1&&play6.play.mode==='free'&&play6.play.cur[1]===2);
 ok('a Play-side v6 save with dark keeps dark',A.sanitize({v:6,theme:'dark',lessons:{}}).theme==='dark');
 // v7: what the save says is what you get
@@ -145,7 +149,7 @@ ok('a v7 save with no counts (a backup code) counts boards already played; match
 const v5auto=A.sanitize({v:5,theme:'auto',keep:{n:1,id:'xwing',sn:0,streak:0},lessons:{xwing:{spot:{level:1,n:2}}}});
 ok('a v5 save on match device: light and counts, then stable',v5auto.theme==='light'&&eq(v5auto.how,{spot:2,keep:1,drill:0})&&eq(rt(v5auto),v5auto));
 ok('both migrations are idempotent for every kind of save',[p,learn6,play6,v5auto,h6,old5,live,both].every(q=>eq(rt(q),q)&&eq(rt(rt(q)),q)&&A.toStored(q).v===7));
-ok('a migrated save played on: counts and match device survive the reload',(()=>{const q=rt(play6);q.how.spot=3;q.how.keep=3;q.theme='auto';const r=rt(q);return r.theme==='auto'&&eq(r.how,{spot:3,keep:3,drill:2})})());
+ok('a migrated save played on: counts and match device survive the reload',(()=>{const q=rt(play6);q.how.spot=3;q.how.keep=3;q.theme='auto';const r=rt(q);return r.theme==='auto'&&eq(r.how,{spot:3,keep:3,drill:0})})());
 
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});

@@ -239,12 +239,14 @@ const tidyKnown=()=>ORDER.some(k=>selfTidy(k)&&hasApply(k)&&applySolved(k)>0);
 // Once a puzzle is solved its card sits right under the board (the pad and the mode switch go): a sticker title,
 // what's left to master the skill, three stats, then what's next.
 function useSolvedHtml(t,s){
- const L=progress.lessons[t],left=applyNeed(t)-applySolved(t);
+ // until the skill is mastered the count is out of what mastery needs, as on the path ("1 of 3") and in "two more"
+ const L=progress.lessons[t],need=applyNeed(t),done=applySolved(t),left=need-done;
+ const count=L.mastered?done+' / '+pool(t,'apply').length:Math.min(done,need)+' / '+need;
  const sub=L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practise round.';
  const stat=(v,label)=>'<div class="use-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<section class="panel lesson use-solved" role="status"><span class="use-sticker s1"></span><span class="use-sticker s2"></span><span class="use-sticker s3"></span>'+
   '<h2 class="use-solved-title">Solved!</h2>'+(sub?'<p class="use-solved-sub">'+sub+'</p>':'')+
-  '<div class="use-stats">'+stat(s.mistakes,'wrong '+plural(s.mistakes,'digit'))+stat(s.hints,plural(s.hints,'hint'))+stat(applySolved(t)+' / '+pool(t,'apply').length,'solved')+'</div>'+
+  '<div class="use-stats">'+stat(s.mistakes,'wrong '+plural(s.mistakes,'digit'))+stat(s.hints,plural(s.hints,'hint'))+stat(count,'solved')+'</div>'+
   '<div class="actions">'+applyNext(t)+'</div></section>';
 }
 function applyHtml(){

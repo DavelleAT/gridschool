@@ -36,7 +36,7 @@ function welcomeHtml(){
    '<h1 class="welcome-title">Learn the '+st(0,-3,'tricks')+' that '+st(3,2,'solve')+' any '+st(4,-2,'sudoku.')+'</h1>'+
    '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first pencil mark to X-Wings.</p>'+
    '<div class="actions welcome-actions">'+btn('Start the first lesson','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
-   '<p class="welcome-restore"><button class="link-inline" data-a="backup">Restore your progress</button></p>'+
+   '<p class="welcome-restore"><button class="link-inline" data-a="restore-open" aria-haspopup="dialog">Restore your progress</button></p>'+
   '</div>'+
   '<div class="welcome-stage" aria-hidden="true">'+
    '<div class="welcome-chip"></div><div class="welcome-board">'+'<div></div>'.repeat(81)+'</div>'+
@@ -81,8 +81,8 @@ const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(.
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
 async function makeBackupCode(){
- const {v,theme,prefs,play,lessons,days,last,welcomed,keep}=toStored(progress);
- const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed,keep}));
+ const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how}=toStored(progress);
+ const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed,keep,how}));
  try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
  return 'GS0.'+b64(u8);
 }
@@ -97,7 +97,11 @@ async function readBackupCode(code){
 }
 const backup={code:'',msg:'',bad:false,pending:null};
 const masteredIn=p=>p.lessons.filter(L=>L.mastered).length;
+let lastPage='';
 function render(){
+ // leaving Play: save the game, so its clock comes back as it was
+ if(lastPage==='play'&&page!=='play'&&game)persistGame();
+ lastPage=page;
  document.documentElement.dataset.theme=themeNow();
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
@@ -120,6 +124,17 @@ function showFeedback(){
   const el=document.querySelector('#app .spot-up')??[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
   const r=el.getBoundingClientRect();
   if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ });
+}
+// A Use it puzzle just solved: its card (Next puzzle, Spot practice) can sit below the fold on a phone, so it
+// scrolls into view, the nearest way. Worked out from the layout box: the card pops in scaled, so its on-screen
+// box is still too small at this point.
+function showSolved(){
+ requestAnimationFrame(()=>{
+  const c=document.querySelector('#app .use-solved');if(!c)return;
+  let top=0;for(let e=c;e;e=e.offsetParent)top+=e.offsetTop;
+  const bottom=top+c.offsetHeight+12,y=bottom>scrollY+innerHeight?Math.min(top-12,bottom-innerHeight):top-12<scrollY?top-12:scrollY;
+  if(y!==scrollY)window.scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  });
 }
 function bringTaskIntoView(){
@@ -174,7 +189,7 @@ function readyToCheck(task){
 function check(task){
  if(task.state!=='open'||viewing(task))return;
  if(task.mode==='spot'){spotCheck(task);return}
- if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?'Tap its squares first, or tap No.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
+ if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?cap(spotTap(task.x.t))+' first, or tap No.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
  task.issue='';
  // "Is there one?" answered with squares on a board that has one: checked like a find question, so a wrong square
  // gets its reason and another try (as in Spot practice). Saying No, or tapping squares when there's none, is final.
@@ -219,7 +234,7 @@ function action(code){
  if(id==='restore-yes'&&backup.pending){
   progress=backup.pending;progress.welcomed=true;save();
   // what was on screen belongs to the old progress: Play starts again from the restored games, anything else goes to the skill map
-  if(page==='play')playEnter();else{page='home';session=null}
+  game=null;if(page==='play')playEnter();else{page='home';session=null}
   const box=document.querySelector('#restore-input');if(box)box.value='';
   backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(progress)+' / '+N+' mastered.';
   makeBackupCode().then(c=>{backup.code=c;render()});return render();
@@ -241,10 +256,10 @@ function action(code){
  if(id==='warm-done'&&page==='lesson'){progress.lessons[lesson].warm=true;session=null;enterStage('drill');render();bringTaskIntoView();return}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&(id==='apply-go'||id==='apply-next')){applyGo(lesson,id==='apply-next'?'unsolved':num);render();bringTaskIntoView();return}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty){
-  const s=solve;
-  if(id==='pad'){if(s.sel<0)return;if(s.mode==='erase'&&s.t!==0)solveErase(s.sel,num);else solvePlace(s.sel,num);return render()}
+  const s=solve,was=s.done;
+  if(id==='pad'){if(s.sel<0)return;if(s.mode==='erase'&&s.t!==0)solveErase(s.sel,num);else solvePlace(s.sel,num);render();if(!was&&s.done)showSolved();return}
   if(id==='solve-mode'){s.mode=param;return render()}
-  if(id==='solve-hint'){solveHint();render();showFeedback();return}
+  if(id==='solve-hint'){solveHint();render();if(!was&&s.done)showSolved();else showFeedback();return}
   if(id==='apply-reset'){startApply(lesson,true);return render()}
  }
  if(spotAction(id)){render();if(id==='spot-next')bringTaskIntoView();else showFeedback();return}
