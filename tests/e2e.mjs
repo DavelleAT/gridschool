@@ -299,12 +299,24 @@ for(const [tag,w,h] of sizes){
   }
 
   // ---------- Full learning path: Scanning, Naked pairs, X-Wing ----------
-  if(tag==='desktop'||true)for(const l of [0,5,9,14,15,16]){
+  if(tag==='desktop'||true)for(const l of [0,5,6,9,14,15,16]){
     await fresh();
     await click('#app [data-a="lesson:'+l+'"]');
     await click('#app [data-a="learn-next"]');
-    for(let s=0;s<12;s++){const info=await taskInfo();if(!info)break;await answer(info);if(await q(()=>!!document.querySelector('#app .button[data-a="stage:drill"]')))break;await click('#app [data-a="learn-next"]')}
+    let quadDone=false;
+    for(let s=0;s<12;s++){const info=await taskInfo();if(!info)break;
+      if((l===5||l===6)&&info.kind==='find'&&info.key.length===4){
+        ok(`path ${l}: the quad example names the quad`,await q(()=>/This one is a quad/.test(document.querySelector('#app .task-card')?.innerText||'')));
+      }
+      await answer(info);if((l===5||l===6)&&info.key.length===4&&['find','cut'].includes(info.kind)&&(await taskInfo())?.state==='right')quadDone=true;if(await q(()=>!!document.querySelector('#app .button[data-a="stage:drill"]')))break;await click('#app [data-a="learn-next"]')}
+    if(l===5||l===6)ok(`path ${l}: the quad example is answered right`,quadDone);
     await click('#app .button[data-a="stage:drill"]');
+    if(l===5||l===6){
+      // the first drill question is a "find": swap in a quad board (quads sit first in the drill list)
+      await q(l=>{const t=buildDrillTask(l,'find','drill',0,session.mode);t.qi=session.task.qi;session.task=t;render()},l);
+      const qi=await taskInfo();
+      ok(`path ${l}: drill question on a quad board`,qi.kind==='find'&&qi.key.length===4,JSON.stringify(qi.key));
+    }
     const r=await runSession('path '+l+' drill',6);
     ok(`path ${l}: drills 6/6`,r===6,'right='+r);
     await click('#app .button[data-a="stage:apply"]');
