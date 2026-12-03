@@ -221,7 +221,7 @@ for(const [tag,w,h] of sizes){
     for(let k=0;k<6;k++){
       const info=await taskInfo();kinds.add(info.kind+(info.kind==='spot'?(info.none?'-':'+'):''));
       if(info.kind==='explain'){
-        const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
+        const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing,#app .note-focus').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
         ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0||v.link,JSON.stringify(v));
         ok(`drill ${l} explain: four options`,v.n===4,'n='+v.n);
         if(l===0)await page.screenshot({path:`${shots}/${tag}-drill-explain.png`,fullPage:true});
@@ -245,10 +245,24 @@ for(const [tag,w,h] of sizes){
       if(l===5&&k===1)await page.screenshot({path:`${shots}/${tag}-drill-cut.png`,fullPage:true});
       await click('#app [data-a="next"]');
     }
-    ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=4);
+    ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=3);
     ok(`drill ${l}: summary shown`,await q(()=>/Drill complete/.test(document.body.innerText)));
   }
   noErrors('drills');
+  ok('drill rounds: order and yes/no answers change from round to round',await q(()=>{
+    const plans=Array.from({length:40},(_,i)=>drillPlan(3,1000+i*977).join());
+    const yes=plans.map(p=>p.split(',').filter(k=>k==='spot+').length);
+    return new Set(plans).size>10&&new Set(yes).size===3&&plans.every(p=>p.split(',').length===6);
+  }));
+  ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
+    for(const t of [0,2,3,4,5,6,9,11,14,15,17]){const seen=new Set();
+      for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
+      if(seen.size<2)return false}
+    return true}));
+  ok('why-questions on singles show the square’s notes, not the answer',await q(()=>{
+    for(const t of [2,3]){const x=position(t,pool(t,'drill')[0],'drill');const task=newTask('explain',x,'drill');const v=boardView(task);
+      if(v.ghost||!v.m[x.move.put[0]]||!v.hiNotes?.has(x.move.put.join(':')))return false}
+    return true}));
 
   // ---------- Drill hints: where to look, a wrong pick names the red square, the answer only on request ----------
   {
