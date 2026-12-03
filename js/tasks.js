@@ -1,13 +1,15 @@
-// Tasks (one question on one board), checking answers, hints, sessions (Learn, Drill, Mastery, Review) and the Apply coach.
+// Tasks (one question on one board), checking answers, hints, sessions (warm-up, Practise rounds, Review) and the Apply coach.
 'use strict';
 /* ============================================================
    Tasks: one interactive question on one board.
-   kinds: find, cut, place, notes, notesMulti, explain, spot, order, intro
+   kinds: find, cut, place, notes, notesMulti, explain, spot, order
    ============================================================ */
 const lessonKinds=t=>t===0||t===13?['find']:t===1?['notes']:t===2||t===3?['find','place']:t===4?['cut']:t===12?['order','act']:['find','cut'];
+// Step 0 is the walkthrough; the rest is the Practise warm-up: two guided examples, three for naked and hidden
+// groups (a pair, a triple and a quad).
 function lessonSteps(t){
  const s=[{type:'intro'}];
- for(let e=0;e<3;e++)for(const k of lessonKinds(t))s.push({type:'task',example:e,kind:k});
+ for(let e=0;e<(t===5||t===6?3:2);e++)for(const k of lessonKinds(t))s.push({type:'task',example:e,kind:k});
  return s;
 }
 function newTask(kind,x,mode,extra={}){
@@ -41,7 +43,6 @@ const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Colouring 
 function promptFor(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,learn=mode==='learn';
  const n=f?.digit,k=x.move?.key.length;
- if(kind==='intro')return {title:'How it works',text:''};
  if(kind==='explain')return {title:task.opts.q,text:''};
  if(kind==='spot'){
   if(t===0)return {title:'Spot it',text:'Can '+x.digit+' go in only one square of '+unitName(x.unit)+'? If yes, tap that square.'};
@@ -340,7 +341,7 @@ function revealTask(task){
  if(mv){marks.miss=mv.put&&[0,2,3].includes(x.t)?[mv.put[0]]:mv.key;if(mv.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'))}
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
- const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'The answer: '+right:task.kind==='notes'?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
+ const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='notes'?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
 function checkTask(task){
@@ -463,7 +464,7 @@ function hintText(task){
 }
 
 /* ============================================================
-   Sessions: Learn, Drill, Mastery, Review, Apply
+   Sessions: warm-up, Practise (drill) rounds, Review, Apply (Use it)
    ============================================================ */
 let playOpts=false;
 let page='home',lesson=0,learn=null,session=null,solve=null,game=null;
@@ -481,7 +482,6 @@ function makeDrillTask(t,kind,s){
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
  const L=progress.lessons[t],seen=boardKey(t,pk,idx);L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
- if(s.mode==='drill'&&s.i<2&&progress.lessons[t].attempts.length<6&&!['spot','explain','order'].includes(task.kind))task.hint=1;
  return task;
 }
 function buildDrillTask(t,kind,pk,idx,mode){
@@ -489,12 +489,12 @@ function buildDrillTask(t,kind,pk,idx,mode){
  task.t=t;task.src={t,kind,pk,idx};
  return task;
 }
-/* Drill and mastery sessions are kept per lesson and saved, so leaving and coming back resumes
+/* Practise rounds are kept per lesson and saved, so leaving and coming back resumes
    the same question. Answered questions go into s.hist; s.view (null = the live question) steps
    back through them. Finished sessions are not resumed: going back to the stage starts a new round. */
 const drillKey=(t,mode)=>'drill:'+IDS[t]+':'+mode;
 const liveDrills={};
-const keepsDrill=s=>s&&(s.mode==='drill'||s.mode==='mastery');
+const keepsDrill=s=>s&&s.mode==='drill';
 const shownTask=s=>s?(s.view!=null?s.hist[s.view]:s.task):null;
 const viewing=task=>!!session&&session.view!=null&&session.hist[session.view]===task;
 const setArr=v=>[...v];
@@ -548,15 +548,31 @@ function applySolved(t){
 const applyMet=t=>!hasApply(t)||applySolved(t)>=applyNeed(t);
 const applyIsSolved=(t,p)=>(progress.lessons[t].applyDone||[]).includes(applyKey(p));
 function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&applyMet(t)){L.mastered=true;return true}return false}
+/* The lesson path: Learn (the walkthrough seen to the end), Practise (a round finished), Use it (a puzzle solved).
+   A clean Practise round (MASTERY_PASS of 6 right first time, no hint, nothing shown) sets passed, as the old
+   mastery round did; mastered still needs passed and the Use it puzzles. Saves from before the path count a
+   passed or mastered skill as having done Learn and Practise. */
+const learnDone=t=>{const L=progress.lessons[t];return !!(L.learned||L.passed||L.mastered)};
+const drillDone=t=>{const L=progress.lessons[t];return !!(L.drilled||L.passed||L.mastered)};
+const useDone=t=>!hasApply(t)||applySolved(t)>0;
+const lessonFinished=t=>progress.lessons[t].mastered||learnDone(t)&&drillDone(t)&&useDone(t);
+// The warm-up (the guided examples, hints on) opens Practise until it's been done once
+// (a round already under way, from before the warm-up, counts as done).
+const warmDone=t=>{const L=progress.lessons[t];return !!(L.warm||L.drilled||L.passed||L.mastered||L.attempts.length||progress.sessions[drillKey(t,'drill')])};
+// Right first time: a question's first Check was right, with no hint (similar questions don't count). Read from the
+// answers, so a round saved before hints stopped counting shows the same tally.
+const firstTime=(s,hinted=false)=>s.hist.filter(task=>!task.retry&&task.state==='right'&&!task.tries&&(hinted||!task.hint)).length;
+const cleanRound=s=>firstTime(s)>=MASTERY_PASS&&!s.hist.some(task=>task.hint>0||task.state==='shown');
+// Clean but for a hint: enough right first time if hinted answers counted, and nothing shown.
+const hintOnly=s=>!cleanRound(s)&&firstTime(s,true)>=MASTERY_PASS&&!s.hist.some(task=>task.state==='shown')&&s.hist.some(task=>task.hint>0);
 function startSession(t,mode,techs=null){
  const seed=(Date.now()%100000)+t*977;
  let plan;
- if(mode==='mastery')plan=drillPlan(t,seed).map(k=>[t,k]);
- else if(mode==='review'){
+ if(mode==='review'){
   const list_=techs?.length?techs:T.map((_,k)=>k);
   plan=Array.from({length:REVIEW_LEN},(_,i)=>{const tt=list_[i%list_.length];const d=drillPlan(tt,seed+i);return [tt,d[(seed+i*5)%d.length]]});
  }else plan=drillPlan(t,seed).map(k=>[t,k]);
- // start from the boards seen in recent rounds so a new round (or the mastery check) shows fresh ones
+ // start from the boards seen in recent rounds so a new round shows fresh ones
  const recent=(mode==='review'?progress.lessons:[progress.lessons[t]]).flatMap(L=>L.recent||[]);
  session={t,mode,plan,i:0,correct:0,retries:0,seed,used:new Set(recent),results:[],hist:[],view:null};
  session.task=makeDrillTask(...plan[0],session);
@@ -570,7 +586,12 @@ function sessionNext(retry=false){
  if(s.i<s.plan.length)s.task=makeDrillTask(...s.plan[s.i],s);
  else{
   s.task=null;
-  if(s.mode==='mastery'&&s.correct>=MASTERY_PASS){progress.lessons[s.t].passed=true;checkMastered(s.t);save()}
+  if(s.mode==='drill'){
+   const L=progress.lessons[s.t];L.drilled=true;
+   s.clean=cleanRound(s);s.wasMastered=L.mastered;
+   if(s.clean){L.passed=true;checkMastered(s.t)}
+   save();
+  }
  }
  persistDrill();
 }
@@ -582,6 +603,7 @@ function startLearn(t){
 }
 function buildLearnTask(){
  const L=progress.lessons[learn.t],st=learn.steps[L.step];
+ // step 0 is the walkthrough; the warm-up is steps 1 and on
  if(st.type==='intro'){learn.task=null;return}
  const t=learn.t,p=pool(t,'ex')[st.example];
  // examples keep one position across their steps

@@ -29,13 +29,14 @@ const byName=(S,p,name)=>p.lessons[S.T.findIndex(x=>x.name===name)];
 
 console.log('== ids');
 ok('every technique has a unique id',A.IDS.every(Boolean)&&new Set(A.IDS).size===A.IDS.length,A.IDS.join());
-ok('VERSION is 4',A.VERSION===4);
+ok('VERSION is 5',A.VERSION===5);
 
 console.log('== v3 save (real, from commit ebcc2ce)');
 const p=A.sanitize(v3);
 ok('mastered lessons stay on Scanning, Pencil marks, Naked singles',['Scanning','Pencil marks','Naked singles'].every(n=>byName(A,p,n).mastered)&&p.lessons.filter(L=>L.mastered).length===3);
 ok('Pointing keeps passed + Apply stage + its attempt',(L=>L.passed&&!L.mastered&&L.stage==='apply'&&L.attempts.length===1&&!L.attempts[0].ok)(byName(A,p,'Pointing pairs & triples')));
-ok('Elimination keeps its Learn step',byName(A,p,'Elimination').step===2);
+ok('Elimination, part-way through the old Learn (step 2): Learn done, the warm-up starts at its first step',(L=>L.learned&&L.step===1&&L.stage==='learn')(byName(A,p,'Elimination')));
+ok('a lesson still on the old walkthrough (step 0) is left as it was',p.lessons.filter(L=>!L.learned).every(L=>L.step===0));
 ok('X-Wing keeps its Drill stage',byName(A,p,'X-Wing').stage==='drill');
 ok('recent boards become id keys',eq(byName(A,p,'X-Wing').recent,['xwing:drill:7']));
 ok('last lesson is X-Wing',A.T[p.last.t].id==='xwing');
@@ -96,6 +97,18 @@ ok('Play keeps its difficulty, mode, puzzle counts and open puzzles; junk falls 
 ok('settings and Play round-trip through a save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(st2)))),st2));
 const og=A.sanitize({v:4,lessons:{},sessions:{'coach:0:1':{data:{}},'free:2:0':{data:{}},'play:1:3':{data:{}},'drill:xwing:drill':{}}});
 ok('games from the old free play library are dropped, others kept',eq(Object.keys(og.sessions).sort(),['drill:xwing:drill','play:1:3']));
+
+console.log('== both migrations on one save');
+// a v4 save from the Play branch (settings, Play, an old-style Learn step, an old game and a mastery round)
+const both=A.sanitize({v:4,theme:'light',prefs:{timer:false},play:{level:2,n:[0,0,3,0],cur:[-1,-1,1,-1]},lessons:{elim:{stage:'mastery',step:3,seen:true}},sessions:{'coach:0:1':{},'drill:elim:mastery':{},'drill:elim:drill':{}}});
+const bothElim=both.lessons[A.IDS.indexOf('elim')];
+ok('the lesson path migration runs: Learn done, warm-up from step 1, mastery round opens Practise',bothElim.learned&&bothElim.step===1&&bothElim.stage==='drill');
+ok('the settings migration runs: light kept (it came from Settings), timer off, Play kept',both.theme==='light'&&both.prefs.timer===false&&both.play.level===2&&both.play.cur[2]===1);
+ok('old games and mastery rounds dropped, the Practise round kept',eq(Object.keys(both.sessions),['drill:elim:drill']));
+// a v5 save from the live lesson page (no settings yet): light becomes match device, Keep sharp kept
+const live=A.sanitize({v:5,theme:'light',keep:{n:4,id:'xwing',sn:2,streak:3},lessons:{elim:{stage:'drill',step:2,learned:true,warm:true}}});
+ok('a v5 lesson-page save: light becomes match device, Keep sharp and the warm-up step kept',live.theme==='auto'&&eq(live.keep,{n:4,id:'xwing',sn:2,streak:3})&&live.lessons[A.IDS.indexOf('elim')].step===2&&eq(live.play,fresh.play));
+ok('a merged save round-trips',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(both)))),both)&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(live)))),live));
 
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});

@@ -4,7 +4,7 @@
    Progress, versioned storage, safe migration
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
-const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=4;
+const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=5;
 // Lessons are saved by technique id (v4+), so adding a technique anywhere in T leaves everyone's progress in place.
 // Saves before v4 listed lessons by position, in this order. Never edit this list: it is how old saves are read.
 const V3_ORDER=['scan','notes','nakedsingle','hiddensingle','elim','nakedsubset','hiddensubset','pointing','boxline','xwing','swordfish','xywing','together'];
@@ -13,13 +13,14 @@ const IDS=T.map(x=>x.id),tIndex=id=>IDS.indexOf(id);
 const boardKey=(t,k,i)=>IDS[t]+':'+k+':'+i;
 const oldBoardKey=x=>{const m=/^(\d+)([a-z]+)(\d+)$/.exec(x);return m&&V3_ORDER[m[1]]?V3_ORDER[m[1]]+':'+m[2]+':'+m[3]:x};
 const freshLesson=()=>({stage:'learn',step:0,attempts:[],mastered:false,applied:false,passed:false,seen:false,recent:[]});
+const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
 // Settings (one set for the whole app) and Play: the difficulty and mode, how many puzzles each difficulty has
 // started (n, so a new puzzle is the next one not played yet), which of them is open (cur) and whether the
 // press-and-hold tip has done its job.
 const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true});
 const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
 // theme: 'auto' follows the device (light or dark), or 'light' / 'dark'
-const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[]});
+const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep()});
 function sanitizePlay(q){
  const p=freshPlay();if(!q||typeof q!=='object')return p;
  if([0,1,2,3].includes(q.level))p.level=q.level;
@@ -58,12 +59,20 @@ function sanitize(raw){
   const s=src[x.id];
   if(!s||typeof s!=='object')return;
   const L=p.lessons[k];
-  if(['learn','drill','apply','mastery','spot'].includes(s.stage))L.stage=s.stage;
+  // the mastery round is gone: a clean Practise round counts instead, so a save on it opens Practise
+  if(['learn','drill','apply','spot'].includes(s.stage))L.stage=s.stage;else if(s.stage==='mastery')L.stage='drill';
+  // the lesson path: walkthrough seen to the end, a Practise round finished, the warm-up done (kept only once set)
+  for(const k of ['learned','drilled','warm'])if(s[k])L[k]=true;
   // Spot practice: level (1-3), best level reached, streak, and where the board stream is
   if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
+   // the last board shown, and where (Extra practice or Keep sharp), so the other one doesn't show it again
+   const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv))L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv};
    // the board on screen, if it was answered before a reload (shown answered again, not answered twice)
    const a=q.ans;if(a&&typeof a==='object'&&a.n===L.spot.n&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel))L.spot.ans={n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0}}
   if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
+  // saves from before the lesson path (v3, v4): step 0 was the walkthrough and steps 1 and on its examples, three
+  // of each. Past step 0 means the walkthrough was seen, so Learn is done; the warm-up (shorter now) starts again.
+  if(raw.v<5&&L.step>0){L.learned=true;L.step=1}
   if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
   if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-10);
   if(Number.isInteger(s.applyIdx)&&s.applyIdx>=0)L.applyIdx=s.applyIdx;
@@ -74,8 +83,19 @@ function sanitize(raw){
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
  if(last>=0)p.last={t:last};
  if(raw.sessions&&typeof raw.sessions==='object'&&!Array.isArray(raw.sessions)){if(raw.v>=4)p.sessions=raw.sessions;else if(raw.v===3)p.sessions=migrateSessions(raw.sessions)}
- // games from the old free play library (keys like 'coach:0:1'): that library is gone, so they can't be resumed
- for(const k of Object.keys(p.sessions))if(/^(coach|free):\d+:\d+$/.test(k))delete p.sessions[k];
+ // games from the old free play library (keys like 'coach:0:1'): that library is gone, so they can't be resumed;
+ // mastery rounds are gone too (a clean Practise round counts instead)
+ for(const k of Object.keys(p.sessions))if(/^(coach|free):\d+:\d+$/.test(k)||/^drill:.*:mastery$/.test(k))delete p.sessions[k];
+ // Keep sharp: where the mixed Spot practice is (its board count, the skill and stream position of the board on
+ // screen, the shared streak, and that board's answer if it was answered before a reload)
+ const K=raw.keep;
+ if(K&&typeof K==='object'&&!Array.isArray(K)){
+  const nat=v=>Number.isInteger(v)&&v>=0?v:0;
+  p.keep={n:nat(K.n),id:IDS.includes(K.id)?K.id:'',sn:Number.isInteger(K.sn)?K.sn:-1,streak:Math.min(nat(K.streak),9999)};
+  const a=K.ans;
+  if(p.keep.id&&a&&typeof a==='object'&&a.n===p.keep.sn&&a.id===p.keep.id&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel))
+   p.keep.ans={id:a.id,n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0};
+ }
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
 }
