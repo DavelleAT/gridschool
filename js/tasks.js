@@ -376,15 +376,18 @@ function idleDigit(x,key){
  return digits.find(d=>key.every(i=>x.m[i]&bit(d))&&find(x.b,x.m.map(v=>v&bit(d)),x.t,true).some(mv=>mv.key.join(',')===k))??0;
 }
 const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
-// A wrong pick on a naked or hidden group Find question is judged on the squares picked, never against the answer
-// (another group may be the one found, and the answer isn't shown yet).
+// A wrong or unfinished pick on a naked or hidden group Find question is judged on the squares picked, never
+// against the answer (another group may be the one found, and the answer isn't shown yet): it doesn't say which
+// picks are right or how big the group is.
 function groupPickText(x,sel){
- const S=[...sel],{b,m}=x,k=S.length,yours=k===1?'your square':'your '+numWord(k)+' squares',Yours=cap(yours),us=commonUnits(S);
+ const S=[...sel],{b,m}=x,k=S.length,yours='your '+numWord(k)+' squares',Yours=cap(yours),us=commonUnits(S);
+ if(k<2)return 'A group needs at least two squares.';
+ if(k>4)return 'A group has at most four squares.';
  if(S.some(i=>b[i]))return 'One of your squares is already filled.';
  if(!us.length)return Yours+' aren’t in one row, column or box. A group’s squares all share one.';
  if(x.t===5){
   const D=values(S.reduce((a,i)=>a|m[i],0));
-  if(D.length>k)return Yours+(k===1?' holds ':' hold ')+numWord(D.length)+' digits: '+list(D)+'. A naked group has as many digits as squares.';
+  if(D.length>k)return Yours+' hold '+numWord(D.length)+' digits: '+list(D)+'. A naked group has as many digits as squares.';
   return 'Those squares don’t make a naked group here.';
  }
  // hidden: the digits with no other place than the picked squares, in the area that has the most
@@ -473,10 +476,11 @@ function checkTask(task){
   const idle=ok||!extra.length?null:idleShapes(x).find(k=>sameSet(task.sel,k));
   if(idle){fb.text=idleText(t,idle,true);fb.marks={bad:[...task.sel]}}
   else if(!ok){
-   if(extra.length&&(t===5||t===6)){fb.text=groupPickText(x,task.sel);fb.marks={bad:[...task.sel]}}
+   if(t===5||t===6){fb.text=groupPickText(x,task.sel);fb.marks={}}
    else if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
-   else if(t===18){fb.text=(missed.length===1?'One more square in '+unitName(x.unit)+' can still take ':cap(numWord(missed.length))+' more squares in '+unitName(x.unit)+' can still take ')+aN(f.digit)+'. Look again at the squares you left out.';fb.marks={}}
-   else{fb.text=missed.length===1&&mv.key.length===1?'Not quite. Keep looking.':'You’re on the right track, but the pattern has '+numWord(mv.key.length)+' squares. You’ve found '+numWord(mv.key.length-missed.length)+'.';fb.marks={}}
+   // an unfinished pick: neutral, it doesn't confirm the picks or say how many squares the answer has
+   else if(t===18){fb.text='Check '+unitName(x.unit)+' again: which squares can still take '+aN(f.digit)+'?';fb.marks={}}
+   else{fb.text=mv.key.length===1?'Not quite. Keep looking.':'Check each square you picked against the pattern, and look for any you left out.';fb.marks={}}
   }
  }
  // the plain yes-or-no questions

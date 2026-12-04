@@ -351,7 +351,8 @@ for(const [tag,w,h] of sizes){
           // an explain correction may point at other squares ("Look here"), never at the answer square
           const task=__sg.task(),x=task.x,ans=new Set(x.move?.put&&[0,2,3].includes(x.t)?[x.move.put[0]]:x.move?.key||[]);
           return !document.querySelector('#app .note-miss')&&![...document.querySelectorAll('#app .cell.miss')].some(c=>task.kind!=='explain'||ans.has(+c.dataset.cell))}));
-        ok(`drill ${l}: wrong answer gets a specific hint`,await q(k=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||document.querySelectorAll('#app .cell.bad').length>0),info.kind));
+        // (a naked or hidden group pick is judged as a whole, in words: no square is marked right or wrong)
+        ok(`drill ${l}: wrong answer gets a specific hint`,await q(([k,l])=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||[5,6].includes(l)||document.querySelectorAll('#app .cell.bad').length>0),[info.kind,l]));
         if(!(await page.locator('#app [data-a="retry"]').count())){ok(`drill ${l} ${info.kind}: wrong answer offers one help button, not the answer`,await q(()=>!document.querySelector('#app [data-a="retry"]')&&document.querySelectorAll('#app .practice-response .button').length<=2));await revealAnswer()}
         await click('#app [data-a="retry"]');
         const again=await taskInfo();
@@ -403,9 +404,18 @@ for(const [tag,w,h] of sizes){
         if(!pick)continue;
         const x=position(t,p,pk),task=newTask('find',x,'drill');pick.forEach(i=>task.sel.add(i));checkTask(task);const txt=task.fb?.text||'';
         const named=(txt.replace(/^In the [\w-]+ row, /,'').match(/\d/g)||[]).map(Number),mine=values(pick.reduce((a,i)=>a|x0.m[i],0));
-        if(task.state==='right'||!re.test(txt)||/can also be|rest of the group/.test(txt)||named.some(d=>!mine.includes(d))||!pick.every(i=>task.fb.marks.bad.includes(i)))bad.push(where+' ['+pick+']: '+txt);
+        if(task.state==='right'||!re.test(txt)||/can also be|rest of the group/.test(txt)||named.some(d=>!mine.includes(d))||task.fb.marks.bad?.length)bad.push(where+' ['+pick+']: '+txt);
       }});
     return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('Find questions: one square of a group, or an unfinished pick of the answer, gets a plain reply that doesn’t confirm the picks or give the size',await q(()=>{const bad=[];
+    const reply=(t,p,pk,pick)=>{const x=position(t,p,pk),task=newTask('find',x,'drill');pick.forEach(i=>task.sel.add(i));checkTask(task);return {txt:task.fb?.text||'',marks:task.fb?.marks||{},state:task.state,k:x.move.key.length}};
+    for(const t of [5,6,9,10,13,14,15,11,17,18,20,21])for(const p of pool(t,'drill')){const x=position(t,p,'drill');if(!x.move)continue;const key=x.move.key;
+      if(t===5||t===6){const r=reply(t,p,'drill',[cells.find(i=>!x.b[i]&&!key.includes(i))]);if(r.txt!=='A group needs at least two squares.'||r.marks.bad?.length)bad.push(t+' one square: '+r.txt)}
+      // all but one of the answer's squares: nothing says they're right, or how many squares the answer has
+      const part=reply(t,p,'drill',key.slice(0,key.length-1)),group=t===5||t===6;
+      if(part.state==='right'||/right track|pattern has|found|more square/i.test(part.txt)||!group&&/\b(one|two|three|four|five|six)\b/.test(part.txt)||part.marks.bad?.length||part.marks.key?.length)bad.push(t+' unfinished: '+part.txt);
+    }
+    return bad.length?bad.slice(0,4).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
   ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
     for(const t of [0,2,3,4,5,6,9,11,14,15,17,20,21]){const seen=new Set();
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
