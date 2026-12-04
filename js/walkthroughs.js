@@ -127,6 +127,20 @@ function tutFrames0(t,x){
   }
   return F;
  }
+ if(t===2){
+  // the square with one note, why that digit is the only one that fits, place it; careful: two notes isn't a single
+  const [i,n]=mv.put,B=f.focus[0],m=x.m||candidates(x.b);
+  F.push({spot:true,cap:'Look at the notes in '+unitName(B)+' (outlined).',fx:v=>{v.outline=[B]}});
+  F.push({spot:true,cap:'This square has just one note left: '+n+'.',fx:v=>{v.key.add(i);v.hiNotes=new Set([i+':'+n])}});
+  F.push({why:true,cap:'Its row, column and box already use every other digit.',fx:v=>{v.outline=unitsOfCell(i)}});
+  F.push({cap:'With only one note left, '+n+' is the only thing that fits.',fx:v=>{}});
+  F.push({cap:'So the '+n+' goes here!',fx:v=>{v.hiNotes=null;v.ghost=mv.put;v.pop=i}});
+  // the look-alike: a square nearby with two notes
+  const two=[...peers[i],...cells].find(j=>j!==i&&!x.b[j]&&size(m[j])===2);
+  if(two!=null){const ns=values(m[two]);F.push({aside:true,alike:true,cap:'Careful: this square has two notes, '+list(ns)+'. That isn’t a single yet. Wait until one of them is ruled out.',fx:v=>{v.ghost=null;v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);v.hiNotes=new Set(ns.map(d=>two+':'+d))}})}
+  inShort('when a {gold}square has just one note left, that digit goes in.');
+  return F;
+ }
  if(t===3){
   // like Scanning, but on a board with notes: the placed digits that rule squares out, then the one square left
   const n=f.digit,u=f.unit,U=unitName(u),i0=mv.put[0],ev=scanEvidence(x.b,u,n);
