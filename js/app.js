@@ -34,7 +34,7 @@ function welcomeHtml(){
  return '<section class="welcome-card">'+
   '<div class="welcome-text">'+
    '<h1 class="welcome-title">Learn the '+st(0,-3,'tricks')+' that '+st(3,2,'solve')+' any '+st(4,-2,'sudoku.')+'</h1>'+
-   '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first pencil mark to X-Wings.</p>'+
+   '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first note to <span class="welcome-nw">X-Wings</span>.</p>'+
    '<div class="actions welcome-actions">'+btn('Start the first lesson','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
    '<p class="welcome-restore"><button class="link-inline" data-a="restore-open" aria-haspopup="dialog">Restore your progress</button></p>'+
   '</div>'+
@@ -97,11 +97,14 @@ async function readBackupCode(code){
 }
 const backup={code:'',msg:'',bad:false,pending:null};
 const masteredIn=p=>p.lessons.filter(L=>L.mastered).length;
+const noProgress=p=>!p.days.length&&p.play.n.every(n=>!n)&&p.lessons.every(L=>!L.seen&&!L.attempts.length&&!L.mastered&&!L.learned&&!L.passed);
 let lastPage='';
 function render(){
  // leaving Play: save the game, so its clock comes back as it was
  if(lastPage==='play'&&page!=='play'&&game)persistGame();
  lastPage=page;
+ // where you are, so a reload (or the phone reopening the tab) comes back here
+ if(page!=='welcome'&&progress.where!==page){progress.where=page;save()}
  document.documentElement.dataset.theme=themeNow();
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
@@ -223,7 +226,8 @@ function action(code){
  if(id==='restore'){
   const v=document.querySelector('#restore-input')?.value||'';
   if(!v.trim()){backup.msg='Paste a backup code first.';backup.bad=true;return render()}
-  readBackupCode(v).then(p=>{backup.pending=p;backup.msg='';backup.bad=false;render()},()=>{backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
+  // a device with no progress has nothing to lose: restore straight away
+  readBackupCode(v).then(p=>{backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(progress))action('restore-yes');else render()},()=>{backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
   return;
  }
  if(id==='restore-no'){backup.pending=null;return render()}
@@ -301,7 +305,7 @@ function clickCell(i){
   if(k==='place')task.cell=i;
   return render();
  }
- if(page==='play'&&game&&!game.paused){game.selected=i;game.placed=-1;render()}
+ if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(a&&!a.disabled){action(a.dataset.a);return}
@@ -314,6 +318,8 @@ document.addEventListener('touchend',e=>{
  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)action('tut-step:'+(dx<0?1:-1));
 },{passive:true});
 document.addEventListener('keydown',e=>{
+ // Play: Ctrl+Z or Cmd+Z undoes, with Shift (or Ctrl+Y) redoes
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
  // an open sheet (settings, new puzzle) takes the keys: Escape closes it
@@ -342,12 +348,19 @@ document.addEventListener('keydown',e=>{
   if(progress.prefs.marks){const m={c:'corner',n:'center'}[k.toLowerCase()];if(m)action('mark-mode:'+m)}
   else if(k.toLowerCase()==='n')action('note-mode');
   const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
-  if(d){e.preventDefault();game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
+  if(d){e.preventDefault();game.hi=null;game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
  }
 });
 // Test hook: read-only view of the current state for the automated checks.
 window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
 if(!progress.welcomed)page='welcome';
+// a reload opens where you were: Play (paused), the lesson and stage you were on, or Keep sharp; anything odd, the skill map
+else try{
+ const w=progress.where,k=progress.last?.t;
+ if(w==='play'){page='play';playEnter()}
+ else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
+ else if(w==='keep'&&keepSkills().length)openKeep();
+}catch{page='home';lesson=0;session=null;learn=null;solve=null;game=null}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
 addEventListener('appinstalled',()=>{installEvt=null;render()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

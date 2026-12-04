@@ -23,7 +23,8 @@ const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:fal
 // rounds): it shows on the first HOW_BOARDS only.
 const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
 // theme: 'light' (the default), 'dark', or 'auto' to follow the device
-const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow()});
+// where: the page you were on (home, play, lesson or keep), so a reload opens it again
+const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow(),where:'home'});
 function sanitizePlay(q){
  const p=freshPlay();if(!q||typeof q!=='object')return p;
  if([0,1,2,3].includes(q.level))p.level=q.level;
@@ -65,6 +66,7 @@ function sanitize(raw){
  if(raw.theme==='dark'||raw.theme==='light'||raw.theme==='auto'&&(raw.v>=7||raw.v===6&&!learnV6))p.theme=raw.theme;
  if(raw.prefs&&typeof raw.prefs==='object')for(const k in p.prefs)if(typeof raw.prefs[k]==='boolean')p.prefs[k]=raw.prefs[k];
  p.play=sanitizePlay(raw.play);
+ if(['home','play','lesson','keep'].includes(raw.where))p.where=raw.where;
  if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
  if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-400);
  const src={};

@@ -82,15 +82,20 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.waitForSelector('.backup-msg.bad');
   ok('a bad code shows a friendly error',(await page.locator('.backup-msg').innerText()).includes('didn’t work'));
   await page.fill('#restore-input',code.slice(0,40)+'\n'+code.slice(40));await page.click('[data-a="restore"]');
-  await page.waitForSelector('.backup-confirm');
-  ok('restore asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 20'));
-  await page.click('[data-a="restore-yes"]');
+  // a device with no progress has nothing to replace: no confirm, it restores straight away
   await page.waitForSelector('.backup-msg:not(.bad)');
+  ok('restore on a device with no progress: no "Replace this device’s progress?" confirm',!(await page.locator('.backup-confirm').count()));
   ok('restore from the welcome screen: the skill map underneath, Restored in the sheet',await q(()=>__sg.page==='home'&&/Restored/.test(document.querySelector('.settings-sheet .backup-msg')?.innerText||'')));
   ok('restore brings back 3 mastered',await q(()=>__sg.progress().lessons.filter(L=>L.mastered).length===3));
   ok('restore brings back settings (dark theme, timer hidden) and Play progress',await q(()=>{const p=__sg.progress();return p.theme==='dark'&&p.prefs.timer===false&&p.prefs.match===true&&p.play.n[2]===5&&document.documentElement.dataset.theme==='dark'}));
   ok('restore brings back the tap-and-Check counts (backup codes carry them)',await q(()=>JSON.stringify(__sg.progress().how)==='{"spot":3,"keep":0,"drill":1}'));
   ok('restore brings back Spot practice levels',await q(()=>{const s=__sg.progress().lessons[9].spot;return s?.level===2&&s.best===3&&s.streak===1}));
+  // with progress on the device, Restore asks first
+  await page.click('.settings-sheet [data-a="settings-close"]');await page.click('header [data-a="settings"]');await page.click('.settings-sheet [data-a="backup"]');
+  await page.fill('#restore-input',code);await page.click('[data-a="restore"]');
+  await page.waitForSelector('.backup-confirm');
+  ok('restore on a device with progress asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 20'));
+  await page.click('[data-a="restore-no"]');await page.click('.settings-sheet [data-a="settings-close"]');
   await page.reload();
   ok('restored progress survives reload',await q(()=>__sg.page==='home'&&Object.values(JSON.parse(localStorage.getItem('stillgrid-training')).lessons).filter(L=>L.mastered).length===3));
 
@@ -121,6 +126,8 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await page.waitForFunction(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready.then(()=>true),null,{timeout:10000});
     await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
     ok('service worker is active',await q(()=>!!navigator.serviceWorker.controller));
+    // a reload opens where you were (the lesson above), so go to the skill map first
+    await page.click('header [data-a="home"]');
     await ctx.setOffline(true);
     await page.reload();
     ok('works offline: home renders 20 skills',(await page.locator('.skill').count())===20);
