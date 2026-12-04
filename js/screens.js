@@ -309,14 +309,49 @@ function applyHtml(){
  v.keyLabel=M.keyLabel||'The pattern';v.missLabel='Needs tidying';
  // the card holds just the one-line prompt; the puzzle arrows sit under the board
  const brief='<section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">'+applyIntro(t)+'</p></section>';
- if(s.done)return '<div class="studio practice apply-solved" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+applyNavHtml(t)+'</div>'+useSolvedHtml(t,s)+'</div>';
- const erase=s.mode==='erase'&&t!==0;
- const allowed=s.sel>=0&&!s.b[s.sel]?new Set(erase?values(s.m[s.sel]):digits):new Set();
- const toolsBar=t===0?'':'<div class="mode-switch" role="radiogroup" aria-label="Input mode"><button role="radio" aria-checked="'+!erase+'" class="toggle'+(!erase?' on':'')+'" data-a="solve-mode:place">Place a digit</button><button role="radio" aria-checked="'+erase+'" class="toggle'+(erase?' on':'')+'" data-a="solve-mode:erase">Erase a note</button></div>';
+ if(s.done)return '<div class="studio practice apply-solved" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board">'+boardHtml(v)+applyNavHtml(t)+'</div>'+useSolvedHtml(t,s)+'</div>';
+ // Play's tool row and pad: Notes on, a tap on one of the square's notes (lit) erases it, as long as a technique proves
+ // it (notes here are only ever erased, never added). Press and hold a digit for the other mode. Hint steps the ladder.
+ const erase=s.mode==='erase'&&t!==0,sel=s.sel>=0&&!s.b[s.sel];
+ // the pad stays live, as in Play (a tap with nothing to do does nothing); with Notes on only the square's notes can be tapped
+ const allowed=erase?new Set(sel?values(s.m[s.sel]):[]):null;
+ // a refusal from the pad shows as a short note over the tool row that fades (the card under the board says it too)
+ const T=useToast,toast=T?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
+ const tools='<div class="actions tools play-tools use-tools">'+(t===0?'':notesToolHtml(erase,false,'Notes: erase a note'))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
  // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
  const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==4&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
- const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':tidy;
- // Hint is the main button; Start over a quiet link, on every card color
- const actions=btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show me':'Do it','solve-hint')+'<button class="apply-restart" data-a="apply-reset">Start over</button>';
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''})+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
+ // the board key goes on the message card with the words it explains, so nothing under the board moves
+ let board=boardHtml(v);const lk=board.indexOf('<div class="legend"'),legend=lk>=0?board.slice(lk):'';if(lk>=0)board=board.slice(0,lk);
+ const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
+ // Start over: a quiet link on the message card, on every card color
+ const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===0?'':' use-holds')+'">'+board+padHtml({allowed,on:erase&&sel?allowed:null,label:erase?'Erase a note':'Place a digit',cls:erase?'note-mode':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
+// A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
+let useToast=null,useToastN=0,useToastT=0;
+function useToastShow(text){
+ useToast={text,n:++useToastN};clearTimeout(useToastT);
+ useToastT=setTimeout(()=>{useToast=null;if(document.querySelector('#app .use-toast'))render()},3800);
+}
+// Phones held upright (one column): the board gives way a little (at most 15%, never below 280px) so the pad and the
+// tool row are on the first screen with it; when that isn't enough the page scrolls. It's measured against the small
+// viewport (100svh), which stays put while the address bar comes and goes, and the solved board keeps the same size.
+let useFitMemo={key:'',w:0},useSvhEl=null,useFitW=innerWidth;
+function useSvh(){
+ if(!useSvhEl){useSvhEl=document.createElement('div');useSvhEl.setAttribute('aria-hidden','true');useSvhEl.style.cssText='position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';document.body.appendChild(useSvhEl)}
+ return useSvhEl.offsetHeight||innerHeight;
+}
+function useFit(){
+ const w=document.querySelector('#app .use-board'),f=w?.querySelector(':scope>.board-frame');
+ if(!f)return;
+ f.style.width='';
+ const H=useSvh(),key=w.closest('.studio')?.dataset.key||'',tl=w.querySelector(':scope>.use-tools');
+ if(innerWidth>620||H<innerWidth)return;
+ if(!tl){if(useFitMemo.key===key&&useFitMemo.w)f.style.width=useFitMemo.w+'px';return}
+ const full=f.offsetWidth,over=tl.getBoundingClientRect().bottom+scrollY+8-H;
+ const fit=over>0&&full>280?Math.round(Math.max(280,full*.85,full-over)):0;
+ if(fit)f.style.width=fit+'px';
+ useFitMemo={key,w:fit};
+}
+// only a change of width re-fits (a phone's address bar changes the height while you scroll)
+addEventListener('resize',()=>{if(innerWidth===useFitW)return;useFitW=innerWidth;if(document.querySelector('#app .use-board'))useFit()});

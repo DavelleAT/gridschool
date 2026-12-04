@@ -229,6 +229,10 @@ function playEnter(){
 // Phones: the coach talks in a pop-up sheet (a hint, or why a digit is there), the whole message with the board key.
 // A hint offers the next step of the ladder right there; closing it leaves the board's marks in place.
 // the next step of the hint ladder: a paper button with a yellow bulb (yellow on the pad means notes)
+// The tool row's Notes toggle and Hint tool, shared by Play and Use it (a lesson's puzzle), so the two look and work
+// alike. Notes: the pencil alone on phones (its word on a laptop, with the N key). Hint: the ladder's next word.
+const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PI.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';
+const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'"'+(off?' disabled':'')+'>'+PI.bulb+'<span>'+word+'</span></button>';
 const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PI.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
 const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+
@@ -298,11 +302,11 @@ function playHtml(){
  const mac=/mac|iphone|ipad/i.test(navigator.userAgentData?.platform||navigator.platform||''),undoKey=mac?'⌘Z':'Ctrl+Z',redoKey=mac?'⇧⌘Z':'Ctrl+Y';
  const tools='<div class="actions tools play-tools'+(coached?' coached':'')+'">'+
   // Notes: the pencil alone on phones (its word on a laptop, with the N key)
-  (marks?marksSplitHtml(g,off):'<button class="toggle play-tool play-notes'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-label="Notes" aria-keyshortcuts="N" aria-pressed="'+g.noteMode+'"'+(off?' disabled':'')+'>'+PI.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>')+
+  (marks?marksSplitHtml(g,off):notesToolHtml(g.noteMode,off))+
   '<button class="button secondary play-tool" data-a="erase" aria-label="Erase" aria-keyshortcuts="Backspace"'+(off||!canErase?' disabled':'')+'>'+PI.erase+'<span>Erase</span><kbd class="play-kbd" aria-hidden="true">⌫</kbd></button>'+
   '<button class="button secondary play-tool" data-a="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo ('+undoKey+')"'+(g.undo.length&&!off?'':' disabled')+'>'+PI.undo+'<span>Undo</span></button>'+
   '<button class="button secondary play-tool play-redo" data-a="redo" aria-label="Redo" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Redo ('+redoKey+')"'+(g.redo.length&&!off?'':' disabled')+'>'+PI.redo+'<span class="play-redo-label">Redo</span></button>'+
-  (coached?'<button class="button secondary play-tool play-hint-tool play-hint-btn" data-a="hint" aria-label="'+PLAY_HINTS[g.hint]+'"'+(off?' disabled':'')+'>'+PI.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>':'')+
+  (coached?hintToolHtml(PLAY_HINTS[g.hint],'hint',off,' play-hint-tool'):'')+
  '</div>';
  // laptops: the coach talks straight on its card, with the hint button under it. On my own there's no card
  // (the board and pad sit in the middle).
@@ -413,17 +417,18 @@ function playHoldDigit(n){
  const k=document.querySelector('#app .play-board [data-a="pad:'+n+'"]');
  if(k){k.classList.add('play-held');setTimeout(()=>k.classList.remove('play-held'),260)}
 }
+// (Use it's pad works the same way: see solveHoldDigit)
 document.addEventListener('pointerdown',e=>{
- const k=e.target.closest('#app .play-board .pad button');
- if(!k||k.disabled||e.button>0||page!=='play'||!game)return;
- const n=+k.dataset.a.split(':')[1];
- playHold={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{if(playHold){playHold.fired=true;playHoldDigit(n)}},400)};
+ const k=e.target.closest('#app :is(.play-board,.use-board.use-holds) .pad button');
+ if(!k||k.disabled||e.button>0||(page!=='play'||!game)&&!k.closest('.use-board'))return;
+ const n=+k.dataset.a.split(':')[1],hold=page==='play'?playHoldDigit:solveHoldDigit;
+ playHold={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{if(playHold){playHold.fired=true;hold(n)}},400)};
 });
 document.addEventListener('pointermove',e=>{if(playHold&&!playHold.fired&&Math.hypot(e.clientX-playHold.x,e.clientY-playHold.y)>12){clearTimeout(playHold.t);playHold=null}});
 for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{if(playHold&&!playHold.fired){clearTimeout(playHold.t);playHold=null}});
 // the click that ends a press and hold does nothing more
 document.addEventListener('click',e=>{if(playHold?.fired&&e.target.closest('.pad')){e.stopImmediatePropagation();e.preventDefault()}playHold=null},true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('#app .play-board .pad'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#app :is(.play-board,.use-board) .pad'))e.preventDefault()});
 
 /* ---------- The timer counts while Play is on screen, the puzzle is open and not paused ---------- */
 let playTick=Date.now(),playTicks=0;

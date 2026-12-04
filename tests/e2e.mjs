@@ -1268,7 +1268,7 @@ for(const [tag,w,h] of sizes){
     const [i,n]=await nextPut();
     const ps=await q(i=>peers[i].filter(j=>!__sg.solve.b[j]),i);
     const before=await notesOf(n,ps);
-    if(l!==0)await click('#app [data-a="solve-mode:place"]');
+    if(l!==0)await q(()=>action('solve-mode:place'));
     await cell(i);await pad(n);
     const after=await notesOf(n,ps);
     ok(`apply ${l}: placing a digit ${tidies?'tidies':'leaves'} the ${n} notes around it`,await q(([i,n])=>__sg.solve.b[i]===n,[i,n])&&before>0&&(tidies?after===0:after===before),'before='+before+' after='+after);
@@ -1323,6 +1323,10 @@ for(const [tag,w,h] of sizes){
   if(tag==='phone'){
     await page.setViewportSize({width:375,height:667});
     await openApply(10);await q(()=>scrollTo(0,0));
+    const fitW=await q(()=>Math.round(document.querySelector('#app .board-frame').getBoundingClientRect().width));
+    ok('apply at 375x667: solved, the board keeps its size (no jump)',await solveApply()&&await q(w=>Math.round(document.querySelector('#app .board-frame').getBoundingClientRect().width)===w&&w<345,fitW),String(fitW));
+    // (a solved puzzle isn't kept, so opening it again starts it fresh)
+    await openApply(10);await q(()=>scrollTo(0,0));
     ok('apply at 375x667: solved, Next puzzle and Spot practice come into view',await solveApply()&&await page.waitForFunction(()=>{const a=document.querySelector('#app .use-solved [data-a="apply-next"]')?.getBoundingClientRect(),b=document.querySelector('#app .use-solved .spot-link')?.getBoundingClientRect();const c=document.querySelector('#app .use-solved').getBoundingClientRect();return a&&b&&a.top>=0&&b.bottom<=innerHeight&&a.bottom<=innerHeight&&c.bottom<=innerHeight},null,{timeout:3000}).then(()=>true,()=>false),
       JSON.stringify(await q(()=>({y:scrollY,H:innerHeight,next:document.querySelector('#app .use-solved [data-a="apply-next"]')?.getBoundingClientRect().bottom}))));
     await page.setViewportSize({width:w,height:h});
@@ -1354,7 +1358,7 @@ for(const [tag,w,h] of sizes){
     return {bad,blocks,steps,done:__sg.solve.done};
   });
   ok('apply 11 with old notes left in: hints never claim fewer notes than the board shows, and point out the old ones first',!claims.bad.length&&claims.blocks>0&&claims.steps>3,JSON.stringify(claims).slice(0,400));
-  // Apply keyboard: arrows move, N swaps Place and Erase, Backspace goes to Erase
+  // Apply keyboard: arrows move, N turns Notes on and off (a tap then erases a note), Backspace turns Notes on
   await openApply(9);
   const kb0=await q(()=>cells.find(j=>!__sg.solve.b[j]&&col(j)<8&&row(j)<8));await cell(kb0);
   await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowDown');
@@ -1362,14 +1366,14 @@ for(const [tag,w,h] of sizes){
   await page.keyboard.press('n');const kb2=await q(()=>__sg.solve.mode);
   await page.keyboard.press('n');const kb3=await q(()=>__sg.solve.mode);
   await page.keyboard.press('Backspace');const kb4=await q(()=>__sg.solve.mode);
-  ok('apply keyboard: arrows move the selection, N swaps Place and Erase, Backspace picks Erase',kb1.sel===(kb0+10)%81&&kb1.mode==='place'&&kb2==='erase'&&kb3==='place'&&kb4==='erase',JSON.stringify([kb0,kb1,kb2,kb3,kb4]));
+  ok('apply keyboard: arrows move the selection, N turns Notes on and off, Backspace turns Notes on',kb1.sel===(kb0+10)%81&&kb1.mode==='place'&&kb2==='erase'&&kb3==='place'&&kb4==='erase',JSON.stringify([kb0,kb1,kb2,kb3,kb4]));
   await q(()=>action('solve-mode:place'));
   // Apply layout: no sideways scroll; on a 1280x800 laptop the board and pad (and drill boards) fit on screen
   const applyGeo=()=>q(()=>{
     const r=s=>document.querySelector(s)?.getBoundingClientRect(),y=scrollY;
     const e=r('#app .practice-brief .eyebrow'),brief=r('#app .practice-brief'),path=r('#app .path-strip');
     const dots=[...document.querySelectorAll('#app .apply-dot')].map(d=>d.getBoundingClientRect());
-    return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,board:r('#app .board-frame').bottom+y,pad:(r('#app .board-wrap>.pad')?.bottom??0)+y,
+    return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,board:r('#app .board-frame').bottom+y,pad:(r('#app .board-wrap>.pad')?.bottom??0)+y,tools:(r('#app .board-wrap>.use-tools')?.bottom??0)+y,
       pill:Math.round(e.height),dotsIn:(f=>dots.length>0&&dots.every(d=>d.top>=f.bottom&&d.right<=f.right+2&&d.left>=f.left-2))(r('#app .board-frame')),pathOneRow:!!path&&path.height<60,wide:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(e=>e.tagName+'.'+e.className)};
   });
   if(tag==='desktop'){
@@ -1388,9 +1392,19 @@ for(const [tag,w,h] of sizes){
   }else{
     await openApply(9);await q(()=>scrollTo(0,0));const g=await applyGeo();
     ok(`apply at ${w}px: no sideways scroll, the pill on one line, the puzzle dots under the board, the path on one row`,g.docW<=g.W&&g.pill<36&&g.dotsIn&&g.pathOneRow,JSON.stringify(g));
-    ok(`apply at ${w}px: the whole board is on the first screen`,g.board<=g.H,JSON.stringify(g));
+    ok(`apply at ${w}px: the whole board, the pad and the tool row are on the first screen`,g.board<=g.H&&g.pad<=g.H&&g.tools<=g.H&&g.tools>g.pad,JSON.stringify(g));
     await page.setViewportSize({width:375,height:667});await openApply(9);await q(()=>scrollTo(0,0));
-    ok('apply at 375x667: the whole board is on the first screen',await q(()=>document.querySelector('#app .board-frame').getBoundingClientRect().bottom<=innerHeight));
+    ok('apply at 375x667: the whole board, the pad and the tool row are on the first screen',await q(()=>document.querySelector('#app .use-tools').getBoundingClientRect().bottom<=innerHeight&&document.querySelector('#app .board-frame').getBoundingClientRect().bottom<=innerHeight));
+    // the board gives way only in one upright column, by 15% at most and never below 280px (then the page scrolls),
+    // and only a change of width re-fits it (a phone's address bar changes the height while you scroll)
+    const bw=()=>q(()=>Math.round(document.querySelector('#app .board-frame').getBoundingClientRect().width));
+    const w667=await bw();await page.setViewportSize({width:375,height:560});await page.waitForTimeout(250);
+    ok('apply: a height-only resize leaves the fitted board alone',await bw()===w667,w667+' / '+await bw());
+    await page.setViewportSize({width:320,height:568});await page.waitForTimeout(250);
+    const sm=await q(()=>{const f=document.querySelector('#app .board-frame'),w=f.getBoundingClientRect().width;f.style.width='';const full=f.getBoundingClientRect().width;useFit();return {w,full}});
+    ok('apply at 320x568: the board shrinks by 15% at most and stays at least 280px wide; the page scrolls for the rest',sm.w>=280&&sm.w>=sm.full*.85-1,JSON.stringify(sm));
+    for(const [W,H] of [[820,640],[667,375]]){await page.setViewportSize({width:W,height:H});await page.waitForTimeout(250);
+      ok(`apply at ${W}x${H}: not one upright column, so the board isn't fitted`,await q(()=>document.querySelector('#app .board-frame').style.width===''))}
     await page.setViewportSize({width:w,height:h});
   }
   noErrors('apply notes and hints');
@@ -1532,24 +1546,80 @@ for(const [tag,w,h] of sizes){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');await pathStep('apply');
     const guess=await q(()=>{const s=__sg.solve,mv=solveNextMove(),skip=new Set(mv?.put?[mv.put[0]]:[]);
       return cells.find(j=>!s.b[j]&&!skip.has(j)&&!justified(j,s.sol[j])&&size(s.m[j])>1)});
+    // as in Play, the pad is live before a square is picked, and a tap with nothing to do does nothing
+    const idle=await q(()=>{const s=__sg.solve,ks=[...document.querySelectorAll('#app .use-board .pad button')];return {sel:s.sel,live:ks.length===9&&ks.every(k=>!k.disabled),b:s.b.join('')}});
+    await pad(5);
+    ok('Use it: the pad is live with no square picked, and a tap then does nothing',idle.sel<0&&idle.live&&await q(b=>__sg.solve.b.join('')===b&&!__sg.solve.msg&&!document.querySelector('#app .use-toast'),idle.b),JSON.stringify(idle));
     await cell(guess);await pad(await q(i=>__sg.solve.sol[i],guess));
     ok('Use it: a right digit you can’t prove yet is not placed, one plain message, no mistake counted',await q(i=>{const s=__sg.solve;return !s.b[i]&&s.mistakes===0&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t prove that one yet.'},guess));
     const wrongD=await q(i=>{const s=__sg.solve;return values(s.m[i]).find(d=>d!==s.sol[i]&&!justified(i,d))},guess);
     if(wrongD){await cell(guess);await pad(wrongD);
       ok('Use it: an unproven wrong digit gets the same message (it never tells right from wrong)',await q(i=>{const s=__sg.solve;return !s.b[i]&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t prove that one yet.'},guess))}
-    await q(()=>action('solve-mode:erase'));
+    // Notes on (Play's Notes tool): the square's notes light up on the pad, and only they can be tapped
+    await click('#app .use-tools [data-a="note-mode"]');await page.waitForTimeout(300);
+    ok('Use it: the Notes tool turns on (solid yellow), and the pad lights exactly the square’s notes',await q(i=>{const s=__sg.solve,b=document.querySelector('#app .use-tools [data-a="note-mode"]'),on=[...document.querySelectorAll('#app .use-board .pad button.on')].map(k=>+k.innerText),en=[...document.querySelectorAll('#app .use-board .pad button:enabled')].map(k=>+k.innerText);
+      const pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();const k=document.querySelector('#app .use-board .pad button.on');
+      return s.mode==='erase'&&b.getAttribute('aria-pressed')==='true'&&b.classList.contains('on')&&getComputedStyle(b).backgroundColor===y&&on.join()===values(s.m[i]).join()&&en.join()===on.join()&&!!k&&getComputedStyle(k).backgroundColor===y},guess));
     const eraseTry=await q(i=>{const s=__sg.solve,ds=values(s.m[i]);return {right:s.sol[i],wrong:ds.find(d=>d!==s.sol[i]&&!eraseProven(i,d))}},guess);
     for(const d of [eraseTry.right,eraseTry.wrong].filter(Boolean)){await cell(guess);await pad(d);
       ok(`Use it: erasing a note no technique rules out yet (${d===eraseTry.right?'the right digit':'a wrong one'}) is refused with one plain message`,await q(([i,d])=>{const s=__sg.solve;return !!(s.m[i]&bit(d))&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t rule that one out yet.'},[guess,d]))}
-    await q(()=>action('solve-mode:place'));
+    // the refusal also shows by the pad (phones: the card is below the screen), as Play's note that fades, over the tool
+    // row and never on the board; laptops have the card in view beside the board, so there it stays hidden
+    ok('Use it: a refused tap shows by the pad as a note that fades, over the tool row, never on the board',await q(()=>{const t=document.querySelector('#app .use-tools>.use-toast'),r=t?.getBoundingClientRect(),b=document.querySelector('#app .use-board>.board-frame').getBoundingClientRect(),tl=document.querySelector('#app .use-tools').getBoundingClientRect();
+      return !!t&&t.innerText.trim()==='You can’t rule that one out yet.'&&(innerWidth>=900?getComputedStyle(t).display==='none':getComputedStyle(t).animationName==='play-toast'&&r.top>=b.bottom&&r.top>=tl.top-1&&r.bottom<=tl.bottom+1)}));
+    await click('#app .use-tools [data-a="note-mode"]');
+    // a digit placed with the pad, then (Notes on) a tap on a note it proves out erases it, and press and hold a digit
+    // with Notes off erases that note too (as in Play, the hold gives the other mode)
+    // (the coach's moves are played until a single is open whose digit has notes in two or more squares around it)
+    const prep=await q(()=>{const s=__sg.solve;
+      for(let g=0;g<80;g++){
+        for(const id of staleNotes()){const [i,n]=id.split(':').map(Number);solveErase(i,n)}
+        const m=solveNotesClean(),put=[2,3].flatMap(k=>movesFor(s.b,m,k)).map(mv=>mv.put).find(([i,n])=>peers[i].filter(j=>!s.b[j]&&s.m[j]&bit(n)).length>=2);
+        if(put){render();return put}
+        const mv=solveNextMove();if(!mv)return null;
+        if(mv.put)solvePlace(...mv.put);else for(const [i,n] of mv.cut)solveErase(i,n);
+      }
+      return null});
+    if(prep){await cell(prep[0]);await pad(prep[1])}
+    ok('Use it: with Notes off a proven digit tapped on the pad is placed',!!prep&&await q(([i,n])=>__sg.solve.b[i]===n,prep),JSON.stringify(prep));
+    const proven=await q(()=>staleNotes().map(id=>id.split(':').map(Number)));
+    if(ok('Use it: the placed digit leaves notes to erase',proven.length>0,JSON.stringify(proven))){
+      const [pi,pd]=proven[0];
+      await cell(pi);await click('#app .use-tools [data-a="note-mode"]');await pad(pd);
+      ok('Use it: Notes on, a tap on a note a placed digit rules out erases it, no message',await q(([i,d])=>!(__sg.solve.m[i]&bit(d))&&!__sg.solve.msg&&!document.querySelector('#app .practice-response .notice.try'),[pi,pd]));
+      await click('#app .use-tools [data-a="note-mode"]');
+      const nx=await q(()=>staleNotes().map(id=>id.split(':').map(Number))[0]);
+      if(nx){
+        await cell(nx[0]);
+        const k=await page.locator('#app .use-board [data-a="pad:'+nx[1]+'"]').boundingBox();
+        await page.mouse.move(k.x+k.width/2,k.y+k.height/2);await page.mouse.down();await page.waitForTimeout(550);await page.mouse.up();await page.waitForTimeout(100);
+        ok('Use it: press and hold a digit (Notes off) erases that note, and the digit isn’t placed',await q(([i,d])=>!(__sg.solve.m[i]&bit(d))&&!__sg.solve.b[i]&&__sg.solve.mode==='place',nx),JSON.stringify(nx));
+      }
+    }
+    // a press and hold on a digit that isn't one of the square's notes (Notes off) does nothing: no change, flash or buzz
+    {const hc=await q(()=>{const s=__sg.solve;progress.prefs.haptics=true;window.__buzz=0;navigator.vibrate=()=>{window.__buzz++;return true};const i=cells.find(j=>!s.b[j]&&size(s.m[j])<9);return [i,digits.find(d=>!(s.m[i]&bit(d)))]});
+      await cell(hc[0]);const m0=await q(i=>__sg.solve.m[i],hc[0]);
+      const k=await page.locator('#app .use-board [data-a="pad:'+hc[1]+'"]').boundingBox();
+      await page.mouse.move(k.x+k.width/2,k.y+k.height/2);await page.mouse.down();await page.waitForTimeout(480);
+      const held=await q(()=>!!document.querySelector('#app .use-board .play-held'));await page.mouse.up();await page.waitForTimeout(80);
+      ok('Use it: a hold on a digit that isn’t one of the square’s notes does nothing, with no buzz or flash',!held&&await q(([i,d,m])=>!__sg.solve.b[i]&&__sg.solve.m[i]===m&&window.__buzz===0,[...hc,m0]),JSON.stringify(hc))}
+    ok('Use it: Notes off again, no keys lit',await q(()=>__sg.solve.mode==='place'&&!document.querySelector('#app .use-board .pad button.on')&&document.querySelector('#app .use-tools [data-a="note-mode"]').getAttribute('aria-pressed')==='false'));
+    // the other notes that digit ruled out go too, so the next hint isn't an out-of-date nudge
+    await q(()=>{for(const id of staleNotes()){const [i,n]=id.split(':').map(Number);solveErase(i,n)}render()});
     // one hint per move: Hint, Where?, Show me and Do it count once
     const h0=await q(()=>__sg.solve.hints);
+    const rowAt=()=>q(()=>{const r=s=>{const e=document.querySelector(s).getBoundingClientRect();return [Math.round(e.top+scrollY),Math.round(e.left),Math.round(e.width)].join()};return [r('#app .use-board>.pad'),r('#app .use-tools'),r('#app [data-a="solve-hint"]'),r('#app .use-board>.board-frame')].join('|')});
+    await page.mouse.move(1,1);await page.waitForTimeout(250);const at0=await rowAt();
     const labels=[];for(let k=0;k<4;k++){labels.push(await q(()=>document.querySelector('#app [data-a="solve-hint"]')?.innerText.trim()));await click('#app [data-a="solve-hint"]')}
     const h1=await q(()=>__sg.solve.hints);
+    ok('Use it: a counted hint is saved straight away (a reload mid-hint keeps it)',await q(n=>__sg.progress().sessions[__sg.solve.key]?.hints===n,h1));
+    await page.mouse.move(1,1);await page.waitForTimeout(250);const at1=await rowAt();
+    ok('Use it: running the hint ladder moves nothing: the board, pad, tool row and Hint stay put (the board key goes on the message card)',at0===at1&&await q(()=>!document.querySelector('#app .use-board>.legend')),at0+' / '+at1);
     ok('Use it: the hint button steps Hint, Where?, Show me, Do it, and the whole move counts as one hint',labels.join()==='Hint,Where?,Show me,Do it'&&h1===h0+1,JSON.stringify({labels,h0,h1}));
     await click('#app [data-a="solve-hint"]');
     ok('Use it: the next move’s first hint counts as the second',await q(n=>__sg.solve.hints===n+2,h0));
-    ok('Use it: Start over is a quiet link and Hint the main button',await q(()=>{const r=document.querySelector('#app [data-a="apply-reset"]'),h=document.querySelector('#app [data-a="solve-hint"]');return r&&!r.classList.contains('button')&&r.classList.contains('apply-restart')&&h.classList.contains('button')&&!h.classList.contains('secondary')}));
+    ok('Use it: Start over is a quiet link on the card, and Hint is Play’s Hint tool in the tool row (paper, yellow bulb)',await q(()=>{const r=document.querySelector('#app [data-a="apply-reset"]'),h=document.querySelectorAll('#app [data-a="solve-hint"]');const pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();
+      return r&&!r.classList.contains('button')&&r.classList.contains('apply-restart')&&!!r.closest('.practice-response')&&h.length===1&&!!h[0].closest('.use-tools.play-tools')&&h[0].matches('.button.secondary.play-tool.play-hint-btn')&&getComputedStyle(h[0].querySelector('svg')).fill===y}));
     // Use it: every puzzle runs to the end on the coach's path, with a move's erases in several orders (first, last and
     // middle out), straight away or after its hints: no proven step is ever refused
     // one skill per call, with saving switched off while it runs (each step would write the whole save)
@@ -1581,9 +1651,9 @@ for(const [tag,w,h] of sizes){
           // every board of the skill's Practice pool, as each kind of question it can be
           const kinds=[...new Set(drillPlanBase(t))];
           pool(t,'drill').forEach((pp,k)=>{for(const kind of kinds){try{session.task=buildDrillTask(t,kind,'drill',k,'drill')}catch(e){continue}if(!session.task)continue;render();scrollTo(0,0);const y=document.querySelector('#app .board-frame').getBoundingClientRect().bottom;n++;if(y>innerHeight)over.push(T[t].name+' '+kind+'#'+k+' '+Math.round(y))}});
-          action('stage:apply');scrollTo(0,0);const y=document.querySelector('#app .board-frame')?.getBoundingClientRect().bottom||0;if(y>innerHeight)over.push(T[t].name+' Use it '+Math.round(y))}
+          action('stage:apply');scrollTo(0,0);const y=Math.max(...['.board-frame','.use-tools'].map(s=>document.querySelector('#app '+s)?.getBoundingClientRect().bottom||0));if(y>innerHeight)over.push(T[t].name+' Use it '+Math.round(y))}
         progress.theme='light';save();render();return {n,over}},th);
-      ok(`375x667 ${th}: every Practice question (${fit.n}) and every Use it board fits on the first screen`,fit.n>=900&&!fit.over.length,fit.over.slice(0,5).join(', '));
+      ok(`375x667 ${th}: every Practice question (${fit.n}) and every Use it board (with its pad and tool row) fits on the first screen`,fit.n>=900&&!fit.over.length,fit.over.slice(0,5).join(', '));
     }
     await page.setViewportSize({width:w,height:h});
     // naked singles: Spot practice ends after two right, with the way back to the skill map, and leaves Keep sharp
