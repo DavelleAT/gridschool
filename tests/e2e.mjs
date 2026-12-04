@@ -278,6 +278,30 @@ for(const [tag,w,h] of sizes){
     ok('live bug 8: Note style arrows wrap to Corner & center and select it',
       marks.focused==='set-marks:marks'&&marks.checked==='true'&&marks.tabStops===1,JSON.stringify(marks));
   });
+  await bugHunt(9,async()=>{
+    await page.setViewportSize({width:390,height:844});
+    try{
+      await click('#header [data-a="play"]');
+      await click('#app [data-a="play-start"]');
+      await page.locator('#app .play-hint-tool').scrollIntoViewIfNeeded();
+      const result=await q(()=>{
+        const box=document.querySelector('#app .play-hint-tool').getBoundingClientRect();
+        const x=box.x+box.width/2,y=box.y+box.height/2;
+        const tap=(clientX,clientY)=>{
+          const target=document.elementFromPoint(clientX,clientY);
+          const hit=target?.closest('[data-a]')?.dataset.a;
+          target?.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX,clientY}));
+          return hit;
+        };
+        const first=tap(x,y),second=tap(x,y);
+        const stayed=!!document.querySelector('#app .play-coach-sheet');
+        const far=tap(4,4),closed=!document.querySelector('#app .play-coach-sheet');
+        return {first,second,stayed,far,closed};
+      });
+      ok('live bug 9: a second tap on the new Coach scrim leaves it open',
+        result.first==='hint'&&result.second==='play-close'&&result.stayed&&result.far==='play-close'&&result.closed,JSON.stringify(result));
+    }finally{await page.setViewportSize({width:w,height:h})}
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();

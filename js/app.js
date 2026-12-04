@@ -123,6 +123,7 @@ function render(){
  if(page==='welcome')welcomeDemo();
  if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0)}
  if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
+ if(settingsUi.open||page!=='play'||playUi.sheet!=='coach')coachTap=null;
 }
 function showFeedback(){
  requestAnimationFrame(()=>{
@@ -347,17 +348,22 @@ const TAP_GUARD_MS=350;
 const questionSwaps=new Set(['next','retry','spot-next','learn-next','warm-done','drill-fwd']);
 const questionControls=new Set([...questionSwaps,'drill-back','learn-back','apply-go','apply-next',
  'choice','pick','pad','spot-yes','spot-no','check','hint','solve-hint','reveal']);
-let swapTap=null;
+let swapTap=null,coachTap=null;
+const nearTap=(tap,e,now)=>tap&&now-tap.t<TAP_GUARD_MS&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=48;
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]'),c=e.target.closest('[data-cell]');
  const id=a?.dataset.a.split(':')[0];
  const pointer=e.detail>0&&appEl.contains(e.target)&&!e.target.closest('#settings-layer,.play-sheet,.play-scrim,.play-finish');
  const now=performance.now();
- if(pointer&&swapTap&&(c||questionControls.has(id))&&now-swapTap.t<TAP_GUARD_MS&&Math.hypot(e.clientX-swapTap.x,e.clientY-swapTap.y)<=48)return;
+ if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
+ // A double tap on Hint can land on the Coach scrim as soon as the sheet opens.
+ if(e.detail>0&&e.target.closest('.play-scrim-clear')&&nearTap(coachTap,e,now))return;
  if(a&&!a.disabled){
   const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,route=lastRoute;
+  const opensCoach=pointer&&id==='hint'&&page==='play'&&!playUi.sheet;
   action(a.dataset.a);
   if(pointer&&route===lastRoute&&(questionSwaps.has(id)||applyNav&&solve?.idx!==before))swapTap={x:e.clientX,y:e.clientY,t:now};
+  if(opensCoach&&playUi.sheet==='coach')coachTap={x:e.clientX,y:e.clientY,t:now};
   return;
  }
  if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
