@@ -313,11 +313,12 @@ function applyHtml(){
  // Play's tool row and pad: Notes on, a tap on one of the square's notes (lit) erases it, as long as a technique proves
  // it (notes here are only ever erased, never added). Press and hold a digit for the other mode. Hint steps the ladder.
  const erase=s.mode==='erase'&&t!==0,sel=s.sel>=0&&!s.b[s.sel];
- // the pad stays live, as in Play (a tap with nothing to do does nothing); with Notes on only the square's notes can be tapped
- const allowed=erase?new Set(sel?values(s.m[s.sel]):[]):null;
+ // the pad stays live, as in Play: with Notes on the square's notes are lit (a tap erases one) and a digit that isn't a
+ // note says it's already ruled out; with no empty square selected there's nothing to erase, so the keys rest
+ const notes=erase&&sel?new Set(values(s.m[s.sel])):null,allowed=erase&&!sel?new Set():null;
  // a refusal from the pad shows as a short note over the tool row that fades (the card under the board says it too)
  const T=useToast,toast=T?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
- const tools='<div class="actions tools play-tools use-tools">'+(t===0?'':notesToolHtml(erase,false,'Notes: erase a note'))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
+ const tools='<div class="actions tools play-tools use-tools">'+(t===0?'':notesToolHtml(erase,false))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
  // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
  const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==4&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
  // the board key goes on the message card with the words it explains, so nothing under the board moves
@@ -325,7 +326,7 @@ function applyHtml(){
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
  // Start over: a quiet link on the message card, on every card color
  const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===0?'':' use-holds')+'">'+board+padHtml({allowed,on:erase&&sel?allowed:null,label:erase?'Erase a note':'Place a digit',cls:erase?'note-mode':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===0?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
 // A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
 let useToast=null,useToastN=0,useToastT=0;

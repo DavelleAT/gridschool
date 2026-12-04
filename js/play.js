@@ -322,7 +322,7 @@ function playHtml(){
   '<p class="play-needs">'+playNeeds(L)+'</p>'+
   '<div class="play-right">'+clock+'</div></div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+line+
-  padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'note-mode':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>'+
+  padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>'+
   (playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend):'');
 }
 // In marks style the Notes slot holds two halves, Corner over Center, in the same space (labels only; the keys show

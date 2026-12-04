@@ -943,6 +943,26 @@ for(const [tag,w,h] of sizes){
     probe.remove();still.remove();const word=document.querySelector('#app [data-a="note-mode"] .play-notes-word').offsetParent!==null;action('pad:'+d);action('note-mode');render();return {...out,word}},tag);
    ok('play: Notes on is solid yellow, and lit pad keys are yellow with dark ink (4.5:1) in light and dark',['light','dark'].every(t=>n[t].ratio>=4.5&&n[t].keyYellow&&n[t].notesYellow),JSON.stringify(n));
    ok('play: Notes is '+(tag==='phone'?'the pencil alone on phones':'pencil key and word on desktop'),tag==='phone'?!n.word:n.word)}
+  // Notes on: the whole pad changes; every unlit key looks like a note (paper, smaller gray digit, dashed gray border,
+  // flat) and the lit keys stay solid yellow. Notes off, the pad is as it was.
+  {const n=await q(()=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).length>1);clickCell(i);const d=values(candidates(g.data.b)[i])[0];
+    const still=document.head.appendChild(document.createElement('style'));still.textContent='*{transition:none!important}';
+    const col=v=>{const e=document.body.appendChild(document.createElement('i'));e.style.color=v;const c=getComputedStyle(e).color;e.remove();return c};
+    const padEl=()=>document.querySelector('#app .play-board .pad'),key=k=>getComputedStyle(padEl().querySelector('[data-a="pad:'+k+'"]'));
+    const u=digits.find(k=>k!==d&&!padEl().querySelector('[data-a="pad:'+k+'"]').disabled);
+    const was=document.documentElement.dataset.theme,out={};
+    for(const th of ['light','dark']){document.documentElement.dataset.theme=th;
+      const off=key(u),offSize=parseFloat(off.fontSize),offClass=padEl().classList.contains('pad-notes-on'),offStyle=off.borderTopStyle,offShadow=off.boxShadow;
+      action('note-mode');action('pad:'+d);
+      const k=key(u),lit=key(d),size=parseFloat(k.fontSize)/offSize;
+      out[th]={offClass,offStyle,offShadow:offShadow!=='none',on:padEl().classList.contains('pad-notes-on'),dashed:k.borderTopStyle==='dashed',size:+size.toFixed(2),weight:k.fontWeight,flat:k.boxShadow==='none',
+        gray:k.color===col('var(--notes)'),paper:k.backgroundColor===col('var(--paper)'),border:k.borderTopColor===col('color-mix(in srgb,var(--notes) 60%,var(--paper))'),
+        litYellow:lit.backgroundColor===col('var(--c2)')&&lit.borderTopStyle==='solid'&&lit.boxShadow!=='none'};
+      action('pad:'+d);action('note-mode');out[th].offAgain=!padEl().classList.contains('pad-notes-on')&&key(u).borderTopStyle===offStyle&&parseFloat(key(u).fontSize)===offSize}
+    document.documentElement.dataset.theme=was;still.remove();render();return out});
+   ok('play: Notes on puts pad-notes-on on the pad, and off takes it away',['light','dark'].every(t=>!n[t].offClass&&n[t].on&&n[t].offAgain),JSON.stringify(n));
+   ok('play: Notes on, unlit keys look like notes (paper, gray digit about 72% size, dashed gray border, no shadow), lit keys stay yellow, in light and dark',
+     ['light','dark'].every(t=>{const x=n[t];return x.offStyle==='solid'&&x.offShadow&&x.dashed&&x.size>=.66&&x.size<=.78&&x.weight==='600'&&x.flat&&x.gray&&x.paper&&x.border&&x.litYellow}),JSON.stringify(n))}
   {// hover looks only on devices that hover: every rule with :hover in app.css sits inside @media(hover:hover)
    const css=fs.readFileSync(path.join(root,'css/app.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');const stack=[],loose=[];let from=0,n=0;
    for(let k=0;k<css.length;k++){const c=css[k];if(c==='{'){const pre=css.slice(from,k).trim();stack.push(pre);if(!pre.startsWith('@')&&pre.includes(':hover')){n++;if(!stack.some(s=>/^@media.*hover:\s*hover/.test(s)))loose.push(pre)}from=k+1}else if(c==='}'){stack.pop();from=k+1}else if(c===';')from=k+1}
@@ -1196,6 +1216,11 @@ for(const [tag,w,h] of sizes){
   ok('play: tapping the half that’s on turns it off',await q(()=>game.markMode===null&&!document.querySelector('#app .marks-half.on')));
   await page.keyboard.press('c');ok('play: C is corner marks',await q(()=>game.markMode==='corner'));
   await page.keyboard.press('n');ok('play: N is center marks',await q(()=>game.markMode==='center'));
+  {const padOn=()=>q(()=>document.querySelector('#app .play-board .pad').classList.contains('pad-notes-on'));
+   const center=await padOn();await page.keyboard.press('c');const corner=await padOn();
+   const looks=await q(()=>{const k=[...document.querySelectorAll('#app .play-board .pad button:not(.on):not(.pad-full)')][0];return !!k&&getComputedStyle(k).borderTopStyle==='dashed'});
+   await page.keyboard.press('c');const none=await padOn();await page.keyboard.press('n');
+   ok('play, marks style: Corner or Center on gives the pad the notes look (pad-notes-on), both off takes it away',center&&corner&&looks&&!none,JSON.stringify({center,corner,looks,none}))}
   await page.keyboard.press('n');
   await q(()=>{const k=document.head.appendChild(document.createElement('style'));k.textContent='.play-kbd{display:inline-grid!important}'});
   ok('play: the keys show as caps on the halves',await q(()=>[...document.querySelectorAll('#app .marks-half kbd')].map(k=>k.textContent).join()==='C,N'));
@@ -1555,11 +1580,17 @@ for(const [tag,w,h] of sizes){
     const wrongD=await q(i=>{const s=__sg.solve;return values(s.m[i]).find(d=>d!==s.sol[i]&&!justified(i,d))},guess);
     if(wrongD){await cell(guess);await pad(wrongD);
       ok('Use it: an unproven wrong digit gets the same message (it never tells right from wrong)',await q(i=>{const s=__sg.solve;return !s.b[i]&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t prove that one yet.'},guess))}
-    // Notes on (Play's Notes tool): the square's notes light up on the pad, and only they can be tapped
+    // Notes on (Play's Notes tool): the square's notes light up on the pad, and every key stays live, as in Play
     await click('#app .use-tools [data-a="note-mode"]');await page.waitForTimeout(300);
-    ok('Use it: the Notes tool turns on (solid yellow), and the pad lights exactly the square’s notes',await q(i=>{const s=__sg.solve,b=document.querySelector('#app .use-tools [data-a="note-mode"]'),on=[...document.querySelectorAll('#app .use-board .pad button.on')].map(k=>+k.innerText),en=[...document.querySelectorAll('#app .use-board .pad button:enabled')].map(k=>+k.innerText);
+    ok('Use it: the Notes tool turns on (solid yellow, labeled plain Notes), the pad lights exactly the square’s notes, and every key stays live',await q(i=>{const s=__sg.solve,b=document.querySelector('#app .use-tools [data-a="note-mode"]'),on=[...document.querySelectorAll('#app .use-board .pad button.on')].map(k=>+k.innerText),en=[...document.querySelectorAll('#app .use-board .pad button:enabled')].map(k=>+k.innerText);
       const pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();const k=document.querySelector('#app .use-board .pad button.on');
-      return s.mode==='erase'&&b.getAttribute('aria-pressed')==='true'&&b.classList.contains('on')&&getComputedStyle(b).backgroundColor===y&&on.join()===values(s.m[i]).join()&&en.join()===on.join()&&!!k&&getComputedStyle(k).backgroundColor===y},guess));
+      return s.mode==='erase'&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-label')==='Notes'&&b.classList.contains('on')&&getComputedStyle(b).backgroundColor===y&&on.join()===values(s.m[i]).join()&&en.join()===digits.join()&&!!k&&getComputedStyle(k).backgroundColor===y},guess));
+    ok('Use it: Notes on puts pad-notes-on on the pad; unlit keys look like notes (dashed gray border, smaller digit) in light and dark',await q(()=>{const p=document.querySelector('#app .use-board .pad'),u=p.querySelector('button:not(.on)'),l=p.querySelector('button.on');if(!p.classList.contains('pad-notes-on')||!u||!l)return false;
+      const was=document.documentElement.dataset.theme,still=document.head.appendChild(document.createElement('style'));still.textContent='*{transition:none!important}';
+      const col=v=>{const e=document.body.appendChild(document.createElement('i'));e.style.color=v;const c=getComputedStyle(e).color;e.remove();return c};
+      const r=['light','dark'].every(th=>{document.documentElement.dataset.theme=th;const a=getComputedStyle(u),b=getComputedStyle(l),f=parseFloat(a.fontSize)/parseFloat(b.fontSize);
+        return a.borderTopStyle==='dashed'&&a.boxShadow==='none'&&a.color===col('var(--notes)')&&a.borderTopColor===col('color-mix(in srgb,var(--notes) 60%,var(--paper))')&&f>=.66&&f<=.78&&b.borderTopStyle==='solid'&&b.backgroundColor===col('var(--c2)')});
+      document.documentElement.dataset.theme=was;still.remove();return r}));
     const eraseTry=await q(i=>{const s=__sg.solve,ds=values(s.m[i]);return {right:s.sol[i],wrong:ds.find(d=>d!==s.sol[i]&&!eraseProven(i,d))}},guess);
     for(const d of [eraseTry.right,eraseTry.wrong].filter(Boolean)){await cell(guess);await pad(d);
       ok(`Use it: erasing a note no technique rules out yet (${d===eraseTry.right?'the right digit':'a wrong one'}) is refused with one plain message`,await q(([i,d])=>{const s=__sg.solve;return !!(s.m[i]&bit(d))&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t rule that one out yet.'},[guess,d]))}
@@ -1567,6 +1598,12 @@ for(const [tag,w,h] of sizes){
     // row and never on the board; laptops have the card in view beside the board, so there it stays hidden
     ok('Use it: a refused tap shows by the pad as a note that fades, over the tool row, never on the board',await q(()=>{const t=document.querySelector('#app .use-tools>.use-toast'),r=t?.getBoundingClientRect(),b=document.querySelector('#app .use-board>.board-frame').getBoundingClientRect(),tl=document.querySelector('#app .use-tools').getBoundingClientRect();
       return !!t&&t.innerText.trim()==='You can’t rule that one out yet.'&&(innerWidth>=900?getComputedStyle(t).display==='none':getComputedStyle(t).animationName==='play-toast'&&r.top>=b.bottom&&r.top>=tl.top-1&&r.bottom<=tl.bottom+1)}));
+    // Notes on, a digit that isn't one of the square's notes: Use it starts with every possible note, so it was already
+    // ruled out. It says so (by the pad, and on the card), and nothing on the board changes or counts.
+    {const mi=await q(()=>{const s=__sg.solve,i=cells.find(j=>!s.b[j]&&size(s.m[j])>1&&size(s.m[j])<9);return {i,d:digits.find(d=>!(s.m[i]&bit(d))),b:s.b.join(),m:s.m.join(),mistakes:s.mistakes,hints:s.hints}});
+     await cell(mi.i);await pad(mi.d);
+     ok('Use it: Notes on, a tapped digit that isn’t a note says “That one’s already ruled out.” and changes nothing, uncounted',await q(P=>{const s=__sg.solve,t=document.querySelector('#app .use-tools>.use-toast');
+       return s.b.join()===P.b&&s.m.join()===P.m&&s.mistakes===P.mistakes&&s.hints===P.hints&&s.mode==='erase'&&!!t&&t.innerText.trim()==='That one’s already ruled out.'&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='That one’s already ruled out.'},mi),JSON.stringify(mi))}
     await click('#app .use-tools [data-a="note-mode"]');
     // a digit placed with the pad, then (Notes on) a tap on a note it proves out erases it, and press and hold a digit
     // with Notes off erases that note too (as in Play, the hold gives the other mode)
@@ -1603,7 +1640,7 @@ for(const [tag,w,h] of sizes){
       await page.mouse.move(k.x+k.width/2,k.y+k.height/2);await page.mouse.down();await page.waitForTimeout(480);
       const held=await q(()=>!!document.querySelector('#app .use-board .play-held'));await page.mouse.up();await page.waitForTimeout(80);
       ok('Use it: a hold on a digit that isn’t one of the square’s notes does nothing, with no buzz or flash',!held&&await q(([i,d,m])=>!__sg.solve.b[i]&&__sg.solve.m[i]===m&&window.__buzz===0,[...hc,m0]),JSON.stringify(hc))}
-    ok('Use it: Notes off again, no keys lit',await q(()=>__sg.solve.mode==='place'&&!document.querySelector('#app .use-board .pad button.on')&&document.querySelector('#app .use-tools [data-a="note-mode"]').getAttribute('aria-pressed')==='false'));
+    ok('Use it: Notes off again, no keys lit and no pad-notes-on',await q(()=>__sg.solve.mode==='place'&&!document.querySelector('#app .use-board .pad button.on')&&!document.querySelector('#app .use-board .pad.pad-notes-on')&&document.querySelector('#app .use-tools [data-a="note-mode"]').getAttribute('aria-pressed')==='false'));
     // the other notes that digit ruled out go too, so the next hint isn't an out-of-date nudge
     await q(()=>{for(const id of staleNotes()){const [i,n]=id.split(':').map(Number);solveErase(i,n)}render()});
     // one hint per move: Hint, Where?, Show me and Do it count once

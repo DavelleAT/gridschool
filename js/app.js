@@ -263,6 +263,11 @@ function action(code){
   if(id!=='pad')useToast=null;
   if(id==='pad'){
    if(s.sel<0)return;const before=s.msg;
+   // Notes on, a digit that isn't one of the square's notes: Use it starts with every possible note, so a missing one
+   // was already proven wrong. Say so, by the pad and on the card; nothing on the board changes and it isn't counted.
+   if(s.mode==='erase'&&s.t!==0&&!s.done&&!s.b[s.sel]&&!(s.m[s.sel]&bit(num))){
+    const text='That one’s already ruled out.';s.msg={tone:'try',text,marks:{}};useToastShow(text);return render();
+   }
    if(s.mode==='erase'&&s.t!==0)solveErase(s.sel,num);else solvePlace(s.sel,num);
    // "You can't prove that one yet." and "You can't rule that one out yet." also show by the pad, as a note that fades
    if(s.msg&&s.msg!==before&&/^You can’t (prove|rule)/.test(s.msg.text))useToastShow(s.msg.text);
