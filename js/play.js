@@ -19,6 +19,7 @@ const PLAY_HINTS=['Hint','Where?','Show me','Do it'];
 const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null,toast:null};
 // Phones and tablets: the coach talks in a pop-up sheet. Laptops: on the coach card beside the board.
 const playPhone=()=>matchMedia('(max-width:899px)').matches;
+const playFinishOpen=()=>page==='play'&&game?.data.finished&&!playUi.doneHidden&&playPhone();
 let playToastN=0,playToastT=0;
 function playToast(text){
  playUi.toast={text,n:++playToastN};clearTimeout(playToastT);
@@ -245,7 +246,7 @@ function playFinishHtml(g){
  const uses=coached?(g.uses??=playUses(g.given))||[]:[],tc=t=>t<=4?'var(--c3)':t<=8?'var(--c4)':t===11||t===17||t===20?'var(--c0)':'var(--c1)';
  const stat=(v,label)=>'<div class="play-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'"><div class="play-scrim play-finish-scrim" data-a="play-hide-done"></div>'+
-  '<section class="play-finish" aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+
+  '<section class="play-finish" '+(playFinishOpen()?'role="dialog" aria-modal="true" ':'')+'aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+
   '<span class="play-sticker s1"></span><span class="play-sticker s2"></span><span class="play-sticker s3"></span><span class="play-sticker s4"></span>'+
   '<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+lexicon[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
   '<div class="play-stats'+(coached?'':' two')+'">'+stat(playTime(g.elapsed),'time')+stat(mistakes,'wrong '+plural(mistakes,'digit'))+(coached?stat(hints,plural(hints,'hint')):'')+'</div>'+
@@ -341,6 +342,10 @@ function playAfterRender(){
   if(c){c.classList.remove('play-shake');void c.offsetWidth;c.classList.add('play-shake');c.addEventListener('animationend',()=>c.classList.remove('play-shake'),{once:true})}
  }
  if(playUi.focus){for(const f of [playUi.focus].flat()){const el=f&&document.querySelector(f);if(el){el.focus({preventScroll:true});break}}playUi.focus=null}
+ if(playFinishOpen()&&!settingsUi.open&&!playUi.sheet){
+  const finish=appEl.querySelector('.play-finish');
+  if(!finish.contains(document.activeElement))finish.querySelector('.play-finish-x').focus({preventScroll:true});
+ }
  playRevealMove();
 }
 // Phones: the coach sheet covers the bottom of the screen. Room is made under the page for it, and when it opens the
@@ -357,7 +362,10 @@ function playRevealMove(){
  if(bottom>limit)window.scrollBy({top:Math.max(0,Math.min(bottom-limit,top-8)),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 // widening to a laptop: the coach talks on its card, so the phone sheet goes
-matchMedia('(max-width:899px)').addEventListener('change',e=>{if(!e.matches&&playUi.sheet==='coach'){playUi.sheet=null;if(page==='play')render()}});
+matchMedia('(max-width:899px)').addEventListener('change',e=>{
+ if(!e.matches&&playUi.sheet==='coach'){playUi.sheet=null;if(page==='play')render()}
+ else if(page==='play'&&game?.data.finished)render();
+});
 function playCloseSheet(){if(!playUi.sheet)return false;playUi.focus=playUi.sheet==='coach'?[playUi.opener,'#app .play-hint-tool:enabled','#app .play-line button']:'#app .play-level';playUi.sheet=null;return true}
 // what opened the coach sheet (the Hint tool, or a link on the line under the board), to hand focus back to
 function playOpener(){
@@ -387,7 +395,7 @@ function playAction(id,param,num){
  if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#app .play-sheet .play-close';return render()}
  if(id==='play-coach'){if(g.message){playOpener();playUi.sheet='coach';playUi.reveal=true;playUi.focus='#app .play-sheet .play-close'}return render()}
  if(id==='play-close'){playCloseSheet();return render()}
- if(id==='play-hide-done'){playUi.doneHidden=true;return render()}
+ if(id==='play-hide-done'){playUi.doneHidden=true;playUi.focus='#app [data-a="play-show-done"]';return render()}
  if(id==='play-show-done'){playUi.doneHidden=false;return render()}
  if(id==='play-pause'||id==='play-resume'){
   if(g.data.finished)return;

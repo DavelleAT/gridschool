@@ -117,7 +117,8 @@ addEventListener('resize',()=>{if(settingsUi.open)renderSettings()});
 // An open sheet (Settings, or one of Play's) keeps Tab and Shift+Tab inside it.
 document.addEventListener('keydown',e=>{
  if(e.key!=='Tab')return;
- const box=settingsUi.open?settingsLayer.querySelector('.settings-sheet'):typeof playUi!=='undefined'&&playUi.sheet?document.querySelector('#app .play-sheet'):null;
+ const box=settingsUi.open?settingsLayer.querySelector('.settings-sheet'):
+  document.querySelector('#app .play-sheet')??(playFinishOpen()?document.querySelector('#app .play-finish'):null);
  if(!box)return;
  const f=[...box.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);
  if(!f.length)return;

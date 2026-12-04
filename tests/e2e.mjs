@@ -230,6 +230,25 @@ for(const [tag,w,h] of sizes){
     ok('live bug 5: reload keeps the walkthrough on the displayed frame',
       before.step==='2/7'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
   });
+  await bugHunt(6,async()=>{
+    await page.setViewportSize({width:390,height:844});
+    try{
+      await click('#header [data-a="play"]');
+      await click('#app [data-a="play-start"]');
+      await q(()=>{for(const i of cells)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}});
+      const inResults=()=>q(()=>!!document.activeElement.closest('#app .play-finish'));
+      ok('live bug 6: the Play results overlay receives focus when it opens',await inResults());
+      await page.locator('#app .play-finish-x').focus();
+      await page.keyboard.press('Shift+Tab');
+      const wrappedBack=await inResults();
+      await page.keyboard.press('Tab');
+      ok('live bug 6: Tab and Shift+Tab wrap inside the Play results overlay',
+        wrappedBack&&await q(()=>document.activeElement.matches('#app .play-finish-x')));
+      await page.keyboard.press('Escape');
+      const dismissed=await q(()=>({visible:document.querySelector('#app .play-finish')?.checkVisibility(),focused:document.activeElement.dataset.a}));
+      ok('live bug 6: Escape dismisses results and focuses See results',!dismissed.visible&&dismissed.focused==='play-show-done',JSON.stringify(dismissed));
+    }finally{await page.setViewportSize({width:w,height:h})}
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();

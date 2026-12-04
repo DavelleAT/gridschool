@@ -373,8 +373,15 @@ document.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
- // an open sheet (settings, new puzzle) takes the keys: Escape closes it
- if(settingsUi.open||playUi.sheet){if(k==='Escape'){if(settingsUi.open)action('settings-close');else{playCloseSheet();render()}}return}
+ // An open sheet takes the keys. Escape closes the top sheet.
+ if(settingsUi.open||page==='play'&&(playUi.sheet||playFinishOpen())){
+  if(k==='Escape'){
+   if(settingsUi.open)action('settings-close');
+   else if(playUi.sheet){playCloseSheet();render()}
+   else action('play-hide-done');
+  }
+  return;
+ }
  // a paused game: Escape resumes, and the board takes no keys
  if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
  if(e.target.matches('[role="radio"]')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
