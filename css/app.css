@@ -903,8 +903,8 @@ button:active:not(:disabled) {
 
 .legend .wall {
   background: var(--c4);
-  height: 3px !important;
-  border: none !important;
+  height: 3px;
+  border: none;
   border-radius: 2px;
 }
 
@@ -3066,7 +3066,7 @@ h1,h2 {
 }
 /* solid pops: one solid card per screen */
 .lv-pop .task-card,.dash-continue {
-  background: var(--lv,var(--hue)) !important;
+  background: var(--lv,var(--hue));
 }
 
 .dash-continue {
@@ -3098,7 +3098,7 @@ h1,h2 {
 /* drill answer card: one solid card whose color follows the feedback */
 .practice-response:has(.notice) {
   --fb: var(--c2);
-  background: var(--fb) !important;
+  background: var(--fb);
 }
 
 .practice-response:has(.notice.try) {
@@ -3115,15 +3115,15 @@ h1,h2 {
 
 .practice-response .notice {
   background: none !important;
-  border: 0 !important;
-  padding: 0 !important;
-  margin: 0 0 4px !important;
-  box-shadow: none !important;
+  border: 0;
+  padding: 0;
+  margin: 0 0 4px;
+  box-shadow: none;
   border-radius: 0;
 }
 
 .practice-response .notice+.notice {
-  margin-top: 12px !important;
+  margin-top: 12px;
 }
 
 .practice-response:has(.notice) p,.practice-response:has(.notice) strong {
@@ -3173,8 +3173,8 @@ h1,h2 {
 
 .legend .chainline {
   background: var(--ink);
-  height: 3px !important;
-  border: 0 !important;
+  height: 3px;
+  border: 0;
 }
 
 .scan-overlay line.link-chain {
@@ -3713,7 +3713,7 @@ h1,h2 {
 }
 
 .spot-up {
-  background: var(--c2) !important;
+  background: var(--c2);
 }
 
 .spot-answer>* {
@@ -4371,7 +4371,7 @@ h1,h2 {
   }
 
   .lesson-top+.studio .practice-response .choices+.notice {
-    margin-top: 14px !important;
+    margin-top: 14px;
   }
 }
 /* Phones and tablets: the caption keeps room for four lines (the longest any step needs), so Back and Next
@@ -4603,7 +4603,7 @@ h1,h2 {
 }
 /* tools: Notes, Erase, Undo, a small Redo, and Hint on phones */
 .play-tools {
-  display: grid !important;
+  display: grid;
   grid-template-columns: 1fr 1fr 1fr 44px;
   gap: 8px;
   margin-top: 12px;
@@ -4960,7 +4960,7 @@ h1,h2 {
 }
 /* board: a wrong digit is red, with a little shake */
 .play-board .cell.bad {
-  background: var(--cutbg) !important;
+  background: var(--cutbg);
   color: var(--cut) !important;
   box-shadow: inset 0 0 0 3px var(--cut);
 }
@@ -6464,7 +6464,7 @@ h1,h2 {
 }
 /* big cards: a navy surface with a colored strip along the top */
 [data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm) {
-  background: var(--paper) !important;
+  background: var(--paper);
   box-shadow: inset 0 7px 0 var(--strip),var(--shadow);
 }
 
