@@ -55,22 +55,30 @@ function taskActions(task){
   out.push(lastWarm?btn('Start the round','warm-done'):btn('Next','learn-next'));
  }else if(viewing(task)){
   const s=session,last=s.view>=s.hist.length-1;
-  out.push(btn(!last?'Next':s.task?'Back to current question':'Back to results','drill-fwd'));
   out.push(btn('Previous','drill-back','secondary',s.view===0));
+  out.push(btn(!last?'Next':s.task?'Back to current question':'Back to results','drill-fwd'));
  }else{
   const missed=task.state!=='right'||task.tries>0;
   if(missed&&!task.retry)out.push(btn('Try a similar one','retry'));
   out.push(btn(session.i+1>=session.plan.length?'See results':'Next question','next',missed&&!task.retry?'secondary':''));
  }
- if(learnMode&&progress.lessons[learn.t].step>1)out.push(btn('Back','learn-back','ghost'));
- if(learnMode&&!(lastWarm&&!open))out.push(btn('Skip warm-up','warm-done','ghost'));
- if(!learnMode&&!viewing(task)&&session?.hist.length)out.push(btn('Previous question','drill-back','ghost'));
+ // going back sits on the left, as in the walkthrough
+ if(learnMode&&progress.lessons[learn.t].step>1)out.unshift(btn('Back','learn-back','ghost'));
+ if(!learnMode&&!viewing(task)&&session?.hist.length)out.unshift(btn('Previous question','drill-back','ghost'));
  return '<div class="actions">'+out.join('')+'</div>';
+}
+// Skip warm-up: a quiet link above the card's top-right corner (not once the last step is answered)
+function warmSkipHtml(task){
+ if(task.mode!=='learn')return '';
+ const L=progress.lessons[learn.t];
+ if(L.step>=learn.steps.length-1&&task.state!=='open')return '';
+ return '<button class="warm-skip" data-a="warm-done">Skip warm-up</button>';
 }
 function feedbackHtml(task){
  const fb=task.fb;
  let h='';
- if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><strong>'+(task.hint===1?'Where to look':'Hint '+task.hint+' of 3')+'</strong><p>'+escapeHtml(hintText(task))+'</p></div>';
+ // hints are numbered by the question's own ladder ("Hint 2 of 2"); a one-step ladder is just "Hint"
+ if(task.hint>0&&task.state==='open'){const M=maxHint(task);h+='<div class="notice hint-note" role="status"><strong>'+(M>1?'Hint '+Math.min(task.hint,M)+' of '+M:'Hint')+'</strong><p>'+escapeHtml(hintText(task))+'</p></div>'}
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p></div>';
  if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+'</div>';
  return h;
@@ -80,7 +88,6 @@ function taskScreen(task){
  const t=task.x.t;
  v.keyLabel??=t===0?'Blocking digits':t===1||t===4?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
  if(task.kind==='place'&&task.mode==='learn')v.missLabel='This square';
- if(task.state==='shown')v.missLabel='The answer';
  if((t===11||t===17)&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
  const choiceKind=['explain','order'].includes(task.kind);
  const key='task-'+hash(task.x.id+task.kind+(task.retry?'r':''));
@@ -132,11 +139,16 @@ function continueCard(t){
 // Keep sharp: one card for mixed Spot practice from every finished skill. Its icon is a dart in a target
 // (no skill uses it). Shown once two or more skills with Spot practice are finished.
 const keepIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="13.5" r="7.5"/><circle cx="10.5" cy="13.5" r="3"/><path d="M10.5 13.5L20 4"/><path d="M16.5 3.5v4h4"/></svg>';
+// The due line names what's due: "Time to check on X-Wing." (by count once there are more than two)
+function dueLine(){
+ const ts=dueTechs();
+ return 'Time to check on '+(ts.length>2?numWord(ts.length)+' skills':list(ts.map(skillRef)))+'.';
+}
 function keepCard(){
  if(!keepOpen())return '';const ks=keepSkills(),due=dueCount();
  const started=keepOf().n>0||!!keepOf().id;
  return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from '+numWord(ks.length)+' skills you’ve finished.</p>'+
-  (due?'<p class="keep-due">'+due+' '+plural(due,'skill')+' due</p>':'')+'</div>'+btn(started?'Carry on':'Start','keep','secondary')+'</section>';
+  (due?'<p class="keep-due">'+dueLine()+'</p>':'')+'</div>'+btn(started?'Carry on':'Start','keep','secondary')+'</section>';
 }
 const tickSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 // One status per skill tile, in a slot of steady width on the right (so names never shift): the Learning pill, or a
@@ -171,8 +183,10 @@ function pathHtml(t){
 }
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
- // on a laptop the back button, title, path and quiet line share one row, so the lesson fits the screen
- const head='<div class="lesson-top"><div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+'</div>';
+ // on a laptop the back button, title, path and quiet line share one row; on a phone the back button and the path
+ // share the first row and a smaller title the second, so the board starts high on the screen
+ const warm=L.stage==='drill'&&!warmDone(t)&&learn?.task?warmSkipHtml(learn.task):'';
+ const head='<div class="lesson-top">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+warm+'</div>';
  let body='';
  if(L.stage==='learn')body=introHtml(t);
  if(L.stage==='drill')body=!warmDone(t)&&learn?.task?taskScreen(learn.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
@@ -182,8 +196,10 @@ function lessonHtml(){
 }
 // Keep sharp: mixed Spot practice from the skill map.
 function keepHtml(){
- return '<div class="lesson-top"><div class="lesson-head"><button class="back-btn" data-a="home">'+chev(-1)+'Skill map</button></div><h1 class="page-title skill-title compact" style="--lv:var(--c1)"><span>Keep sharp</span></h1></div>'+spotHtml();
+ return '<div class="lesson-top keep-top">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:var(--c1)"><span>Keep sharp</span></h1></div>'+spotHtml();
 }
+// Back to the skill map: a pill with its name, a round button on a phone (the name stays for screen readers)
+const backBtnHtml=()=>'<div class="lesson-head"><button class="back-btn" data-a="home" aria-label="Skill map">'+chev(-1)+'<span class="back-label">Skill map</span></button></div>';
 function introHtml(t){
  if(!tut||tut.t!==t)setTimeout(()=>{tutStart(t);render()},0);
  const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
@@ -231,7 +247,7 @@ const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t
 function applyNext(t){
  const L=progress.lessons[t],more=pool(t,'apply').length>1;
  const another=kind=>more?btn('Next puzzle','apply-next',kind):'';
- const extra=hasSpot(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
+ const extra=hasSpot(t)&&!spotDone(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
  if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary')+extra;
  if(!applyMet(t))return another('')+extra;
  return btn('Practice a round','stage:drill')+another('secondary')+extra;
@@ -244,13 +260,14 @@ function applyNavHtml(t){
  const solved=ps.filter(p=>applyIsSolved(t,p)).length;
  return '<div class="apply-nav"><button class="apply-step" data-a="apply-go:-1" aria-label="Previous puzzle">'+chev(-1)+'</button><button class="apply-step" data-a="apply-go:1" aria-label="Next puzzle">'+chev(1)+'</button><span class="apply-dots" role="img" aria-label="Puzzle '+(k+1)+' of '+n+', '+solved+' solved">'+dots+'</span></div>';
 }
+// One short line, so the board starts high on a phone.
 function applyIntro(t){
- if(t===0)return 'Fill in every empty square using scanning. Tap a square, then a digit.';
- if(t===2)return 'Solve this puzzle using naked singles: find a square with one note left, place it, repeat.';
- if(t===3)return 'Solve this puzzle using hidden singles: find a digit with only one home in a row, column or box.';
- if(t===4)return 'Solve it with singles. Your notes won’t tidy themselves: after each digit you place, erase the notes it rules out.';
- if(t===12)return 'Solve this puzzle. Singles first; when they run out, find the pattern that unlocks the next one.';
- return 'Solve this puzzle. You’ll need '+spotName[t]+' more than once, along with skills you already know.';
+ if(t===0)return 'Fill every empty square by scanning.';
+ if(t===2)return 'Solve it with naked singles.';
+ if(t===3)return 'Solve it with hidden singles.';
+ if(t===4)return 'Solve it with singles. Erase the notes each digit rules out.';
+ if(t===12)return 'Solve it: singles first, then a pattern.';
+ return 'Solve it. You’ll need '+spotName[t]+'.';
 }
 // The tidy tip ("notes don't tidy themselves") shows until a Use it puzzle where notes stay put has been solved.
 const tidyKnown=()=>ORDER.some(k=>selfTidy(k)&&hasApply(k)&&applySolved(k)>0);
@@ -259,7 +276,7 @@ const tidyKnown=()=>ORDER.some(k=>selfTidy(k)&&hasApply(k)&&applySolved(k)>0);
 function useSolvedHtml(t,s){
  // until the skill is mastered the count is out of what mastery needs, as on the path ("1 of 3") and in "two more"
  const L=progress.lessons[t],need=applyNeed(t),done=applySolved(t),left=need-done;
- const count=L.mastered?done+' / '+pool(t,'apply').length:Math.min(done,need)+' / '+need;
+ const count=L.mastered?done+' of '+pool(t,'apply').length:Math.min(done,need)+' of '+need;
  const sub=L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practice round.';
  const stat=(v,label)=>'<div class="use-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<section class="panel lesson use-solved" role="status"><span class="use-sticker s1"></span><span class="use-sticker s2"></span><span class="use-sticker s3"></span>'+
@@ -273,7 +290,7 @@ function applyHtml(){
  if(s.multi){
   const task=s.multi,open=task.state==='open';
   const v=boardView(task);v.keyLabel='Squares to fill in';
-  return '<div class="studio practice'+(open?' numpad-side':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square. Tap a square, then tap its digits. Check when you’re done.</p>'+applyNavHtml(t)+'</section><div class="board-wrap practice-board">'+boardHtml(v)+(open?inputHtml(task):'')+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions">'+(open?btn('Check','check'):applyNext(t))+'</div></section></div>';
+  return '<div class="studio practice'+(open?' numpad-side':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions">'+(open?btn('Check','check'):applyNext(t))+'</div></section></div>';
  }
  const v=blankView(s.b,t===0?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
@@ -284,13 +301,16 @@ function applyHtml(){
  markView(v,M);
  v.stale=new Set(M.stale||[]);
  v.keyLabel=M.keyLabel||'The pattern';v.missLabel='Needs tidying';
- const brief=tidy=>'<section class="panel lesson practice-brief task-card"><div class="eyebrow">Use it</div><p class="prompt">'+applyIntro(t)+'</p>'+tidy+applyNavHtml(t)+'</section>';
- if(s.done)return '<div class="studio practice apply-solved" data-key="apply-'+t+'-'+s.idx+'">'+brief('')+'<div class="board-wrap practice-board">'+boardHtml(v)+'</div>'+useSolvedHtml(t,s)+'</div>';
+ // the card holds just the one-line prompt; the puzzle arrows sit under the board
+ const brief='<section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">'+applyIntro(t)+'</p></section>';
+ if(s.done)return '<div class="studio practice apply-solved" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+applyNavHtml(t)+'</div>'+useSolvedHtml(t,s)+'</div>';
  const erase=s.mode==='erase'&&t!==0;
  const allowed=s.sel>=0&&!s.b[s.sel]?new Set(erase?values(s.m[s.sel]):digits):new Set();
  const toolsBar=t===0?'':'<div class="mode-switch" role="radiogroup" aria-label="Input mode"><button role="radio" aria-checked="'+!erase+'" class="toggle'+(!erase?' on':'')+'" data-a="solve-mode:place">Place a digit</button><button role="radio" aria-checked="'+erase+'" class="toggle'+(erase?' on':'')+'" data-a="solve-mode:erase">Erase a note</button></div>';
- const tidy=selfTidy(t)&&t!==4&&!tidyKnown()?'<p class="apply-tidy">Notes don’t tidy themselves: when you place a digit, erase the notes it rules out.</p>':'';
- const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':'';
- const actions=btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show the logic':'Make the move','solve-hint','secondary')+btn('Start over','apply-reset','ghost');
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief(tidy)+'<div class="board-wrap practice-board">'+boardHtml(v)+toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''})+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
+ // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
+ const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==4&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
+ const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>':tidy;
+ // Hint is the main button; Start over a quiet link, on every card color
+ const actions=btn(s.hint===0?'Hint':s.hint===1?'Where?':s.hint===2?'Show me':'Do it','solve-hint')+'<button class="apply-restart" data-a="apply-reset">Start over</button>';
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+toolsBar+padHtml({allowed,label:erase?'Erase a note':'Place a digit',cls:erase?'erase-mode':''})+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }

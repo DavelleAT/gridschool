@@ -10,7 +10,7 @@ const sentences=s=>s.match(/[^.!?]+[.!?]+/g)?.map(x=>x.trim())??[s];
 const snapView=v=>{const o={};for(const k in v){if(k==='_save')continue;const x=v[k];o[k]=x instanceof Set?new Set(x):x instanceof Map?new Map(x):Array.isArray(x)?x.map(y=>Array.isArray(y)?[...y]:y):x}return o};
 const putView=(v,s)=>{for(const k in v)if(!(k in s))delete v[k];Object.assign(v,snapView(s))};
 function linkAsides(F){
- return F.map(fr=>{const fx=fr.fx;return {...fr,fx:fr.aside?v=>{const s=v._save||snapView(v);putView(v,s);v._save=s;v.ghostLabel='Pencilled in';v.pencil=true;fx(v)}:v=>{if(v._save)putView(v,v._save);fx(v)}}});
+ return F.map(fr=>{const fx=fr.fx;return {...fr,fx:fr.aside?v=>{const s=v._save||snapView(v);putView(v,s);v._save=s;v.ghostLabel='Could be';v.pencil=true;fx(v)}:v=>{if(v._save)putView(v,v._save);fx(v)}}});
 }
 // Ways to give each square in K a different digit from D, using only the notes on the board.
 function fillings(K,D,m){
@@ -222,7 +222,7 @@ function tutFrames0(t,x){
  }
  if(t===17){
   const [px,py,z]=f.xyz,[w1,w2]=f.wings,P=f.pivot,all=[P,w1,w2];
-  F.push({spot:true,cap:'This square has three notes: '+px+', '+py+' and '+z+'. It’s the pivot (gold).',fx:v=>{v.roles=new Map([[P,'pivot']])}});
+  F.push({spot:true,cap:'This square has three notes: '+list([px,py,z].sort((a,b)=>a-b))+'. It’s the pivot (gold).',fx:v=>{v.roles=new Map([[P,'pivot']])}});
   F.push({spot:true,cap:'It sees two squares with two notes each (blue). One has '+px+' and '+z+', the other '+py+' and '+z+'. These are the wings.',fx:v=>{v.roles.set(w1,'bwing');v.roles.set(w2,'bwing');v.outline=[...f.focus]}});
   F.push({spot:true,cap:'All three share one digit: '+z+' (circled). Now try each thing the pivot could be.',fx:v=>{v.hiNotes=new Set(all.map(i=>i+':'+z))}});
   whyFrame('If the pivot is '+px+', the wing with '+px+' and '+z+' can’t be '+px+' too. So it’s '+z+'.',v=>{v.hiNotes=new Set();v.ghosts=[[P,px],[w1,z]]});

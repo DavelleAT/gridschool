@@ -80,6 +80,8 @@ function sanitize(raw){
   for(const k of ['learned','drilled','warm'])if(s[k])L[k]=true;
   // Spot practice: level (1-3), best level reached, streak, and where the board stream is
   if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
+   // boards right first time, no hint (naked singles' Spot practice ends after two)
+   if(nat(q.got))L.spot.got=Math.min(nat(q.got),9999);
    // the last board shown, and where (Spot practice or Keep sharp), so the other one doesn't show it again
    const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv))L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv};
    // the last board whose first answer went into attempts (Learn side's v6, and v7+), so a board is only counted once

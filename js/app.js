@@ -296,7 +296,8 @@ function clickCell(i){
   const v=boardView(task);if(v.clickable&&!v.clickable.has(i))return;
   task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;
   const k=task.kind;
-  if(k==='find'||k==='spot'){task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
+  // a one-square answer: a new tap moves the pick
+  if(k==='find'||k==='spot'){if(findOne(task))task.sel=new Set(task.sel.has(i)?[]:[i]);else task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
   if(k==='cut'||k==='notesMulti')task.cell=i;
   if(k==='place')task.cell=i;
   return render();
