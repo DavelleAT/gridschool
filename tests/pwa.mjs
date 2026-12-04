@@ -37,6 +37,16 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('welcome title stickers visible',await q(()=>{const b=[...document.querySelectorAll('.welcome-title b')];return b.length===3&&b.every(x=>getComputedStyle(x).opacity==='1'&&x.getBoundingClientRect().height>30)}));
   ok('welcome: just a Restore your progress link, no small print',await q(()=>!document.querySelector('.welcome-small')&&document.querySelector('.welcome-restore')?.innerText.trim()==='Restore your progress'&&!/No account needed|stays on this device/.test(document.querySelector('.welcome-card').innerText)));
   if(tag==='phone')ok('welcome on phone: the stickers sit off the board',await q(()=>{const b=document.querySelector('.welcome-board').getBoundingClientRect();return [...document.querySelectorAll('.welcome-sticker')].every(e=>{const r=e.getBoundingClientRect();return r.right<=b.left+1||r.left>=b.right-1||r.bottom<=b.top+1||r.top>=b.bottom-1})}));
+  // small and short phones: no sideways scroll, both buttons on the first screen, stickers still off the board
+  if(tag==='phone')for(const [sw,sh] of [[320,568],[375,667]]){
+    const sc=await browser.newContext({viewport:{width:sw,height:sh},isMobile:true,hasTouch:true}),sp=await sc.newPage();
+    await sp.goto(url);await sp.waitForTimeout(1600);
+    const r=await sp.evaluate(()=>{const b=document.querySelector('.welcome-board').getBoundingClientRect(),bottom=s=>document.querySelector(s).getBoundingClientRect().bottom;
+      return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,start:bottom('[data-a="welcome-start"]'),skip:bottom('[data-a="welcome-skip"]'),
+        off:[...document.querySelectorAll('.welcome-sticker')].every(e=>{const r=e.getBoundingClientRect();return r.right<=b.left+1||r.left>=b.right-1||r.bottom<=b.top+1||r.top>=b.bottom-1})}});
+    ok(`welcome at ${sw}x${sh}: no sideways scroll, Start the first lesson and Look around first on the first screen, stickers off the board`,r.docW<=sw&&r.W===sw&&r.start<=sh&&r.skip<=sh&&r.off,JSON.stringify(r));
+    await sc.close();
+  }
   ok('welcome board plays a real scene',await q(()=>document.querySelectorAll('.welcome-board>div').length===81&&!!document.querySelector('.welcome-chip').textContent&&[...document.querySelectorAll('.welcome-board>div')].some(c=>/^[1-9]$/.test(c.textContent))));
   await page.click('[data-a="welcome-start"]');
   ok('Start lesson 1 opens Scanning',await q(()=>__sg.page==='lesson'&&__sg.lesson===0));
