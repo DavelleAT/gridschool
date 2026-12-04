@@ -22,7 +22,7 @@ const playFinishOpen=()=>page==='play'&&game?.data.finished&&!playUi.doneHidden&
 let playToastN=0,playToastT=0;
 function playToast(text){
  playUi.toast={text,n:++playToastN};clearTimeout(playToastT);
- playToastT=setTimeout(()=>{playUi.toast=null;if(page==='play')render()},3800);
+ playToastT=setTimeout(()=>{playUi.toast=null;if(page==='play')render()},TOAST_MS);
 }
 const PI={
  chev:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>',
@@ -39,6 +39,7 @@ const PI={
 // (data.corner, data.center: a mask per square, like notes) and kept when the style changes; the board shows the
 // style's own. In marks style game.markMode is null (digits), 'corner' or 'center'; game.lastMark is the kind a
 // press and hold adds.
+const SAVED_UNDO_LIMIT=40,UNDO_LIMIT=81;
 const MARKS_KEYS={corner:'C',center:'N'};
 const playMarks=()=>progress.prefs.marks;
 // a save from before marks: empty marks (and the same for each undo step)
@@ -76,7 +77,7 @@ function startGame(fresh=false){
  if(!ok)persistGame();
  playUi.doneHidden=false;
 }
-function persistGame(){if(!tabActive())return;const {key,data,undo,redo,noteMode,markMode,lastMark,elapsed,uses,mode,paused}=game;progress.sessions[key]={data,undo:undo.slice(-40),redo:redo.slice(-40),noteMode,markMode,lastMark,elapsed,uses,mode,paused};save()}
+function persistGame(){if(!tabActive())return;const {key,data,undo,redo,noteMode,markMode,lastMark,elapsed,uses,mode,paused}=game;progress.sessions[key]={data,undo:undo.slice(-SAVED_UNDO_LIMIT),redo:redo.slice(-SAVED_UNDO_LIMIT),noteMode,markMode,lastMark,elapsed,uses,mode,paused};save()}
 // The coach can explain a digit you placed, as long as it's the right one
 const playWhy=g=>g.mode==='coach'&&!g.data.finished&&!g.paused&&g.data.b[g.selected]===g.solution[g.selected]&&!g.given[g.selected]?g.data.reasons?.[g.selected]:null;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -88,13 +89,13 @@ function playUses(given){
  return [...out.values()].sort((a,b)=>techRank[b[1]]-techRank[a[1]]||b[2]-a[2]);
 }
 function editGame(change){
- const g=game;g.undo.push(clone(g.data));if(g.undo.length>81)g.undo.shift();g.redo=[];g.placed=-1;
+ const g=game;g.undo.push(clone(g.data));if(g.undo.length>UNDO_LIMIT)g.undo.shift();g.redo=[];g.placed=-1;
  change(g.data);g.hint=0;g.shown=null;g.message='';g.marks={};
  if(g.data.b.every((n,i)=>n===g.solution[i])&&!g.data.finished){g.data.finished=Date.now();g.selected=-1;g.uses=playUses(g.given);progress.play.tip=true;playUi.doneHidden=false;markPractice()}
  persistGame();
 }
 const validBoard=b=>!b.some((n,i)=>n&&peers[i].some(j=>b[j]===n));
-const logicalNotes=g=>candidates(g.data.b).map((m,i)=>m&~g.data.removed[i]);
+const logicalNotes=(g,b=g.data.b)=>candidates(b).map((m,i)=>m&~g.data.removed[i]);
 function available(g){const b=g.data.b,m=logicalNotes(g);if(!validBoard(b)||b.some((n,i)=>!n&&!m[i]))return [];for(const t of logicOrder){const mv=movesFor(b,m,t)[0];if(mv)return [mv]}return []}
 function wrongEntries(g){return cells.filter(i=>g.data.b[i]&&!g.given[i]&&g.data.b[i]!==g.solution[i])}
 function rationale(g,i,n){
@@ -112,7 +113,7 @@ function rationale(g,i,n){
 // A short buzz, where the device can (Android browsers; iPhone browsers can't), and only after a tap.
 // Haptics are off until Gridschool ships as an app (the Settings row is gone; the saved choice stays). Turn back on with HAPTICS=true.
 const HAPTICS=false;
-const playBuzz=ms=>{if(HAPTICS&&progress.prefs.haptics&&navigator.vibrate&&navigator.userActivation?.isActive!==false)try{navigator.vibrate(ms)}catch{}};
+const playBuzz=ms=>{if(HAPTICS&&progress.prefs.haptics&&navigator.vibrate&&navigator.userActivation?.isActive!==false)try{navigator.vibrate(ms)}catch{/* Vibration is optional and some browsers reject it. */}};
 function enter(n){
  const g=game,i=g.selected;
  if(i<0||g.given[i]||g.data.finished||g.paused)return;
@@ -193,7 +194,7 @@ function marksWhy(mv,f){
 // words the reason by digits.
 function coachWhy(g,mv,f,b=g.data.b){
  if(!playMarks()&&g.auto)return f.why;
- const m=candidates(b).map((x,i)=>x&~g.data.removed[i]),own=g.data.notes,area=new Set([...mv.key,...mv.cut.map(c=>c[0]),...(mv.put?[mv.put[0]]:[])]);
+ const m=logicalNotes(g,b),own=g.data.notes,area=new Set([...mv.key,...mv.cut.map(c=>c[0]),...(mv.put?[mv.put[0]]:[])]);
  f.focus.forEach(u=>units[u]?.forEach(i=>area.add(i)));
  const full=!playMarks()&&[...area].every(i=>b[i]||(own[i]&m[i])===m[i]);
  return full?f.why:marksWhy(mv,f);
@@ -280,9 +281,8 @@ function playHtml(){
  const full=new Set(digits.filter(d=>b.filter(n=>n===d).length===9));
  const why=playWhy(g);
  const msg=finished||paused?'':g.message;
- let board=boardHtml(v,{legend:coached&&g.hint>0&&!paused});
- const lk=board.indexOf('<div class="legend"'),legend=lk>=0?board.slice(lk):'';
- if(paused)board=board.replace('<div class="board-frame">','<div class="board-frame"><div class="play-paused" data-a="play-resume"><b>Paused</b>'+btn('Resume','play-resume','play-resume')+'</div>');
+ const cover=paused?'<div class="play-paused" data-a="play-resume"><b>Paused</b>'+btn('Resume','play-resume','play-resume')+'</div>':'';
+ const {board,legend}=boardHtml(v,{cover,legend:coached&&g.hint>0&&!paused,legendApart:true});
  // One quiet line of fixed height under the board (beside the pad on a laptop), so the pad never moves. It holds at
  // most one small thing: Solved with See results, a way back to the coach's hint, Why is this digit here?, or (until
  // the player has used it) the notes tip. Mostly it's empty. A toast (auto-notes refusing an erase) floats over it.
@@ -321,7 +321,7 @@ function playHtml(){
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+lexicon[L]+'. Change">'+playTag(L)+lexicon[L]+PI.chev+'</button>'+
   '<p class="play-needs">'+playNeeds(L)+'</p>'+
   '<div class="play-right">'+clock+'</div></div>'+
-  '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+line+
+  '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+legend+line+
   padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>'+
   (playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend):'');
 }
@@ -356,7 +356,7 @@ function playRevealMove(){
  if(!at.size&&g.selected>=0)at.add(g.selected);
  const R=[...at].map(i=>document.querySelector('#app .play-board [data-cell="'+i+'"]')?.getBoundingClientRect()).filter(Boolean);if(!R.length)return;
  const top=Math.min(...R.map(r=>r.top)),bottom=Math.max(...R.map(r=>r.bottom)),limit=innerHeight-h-10;
- if(bottom>limit)window.scrollBy({top:Math.max(0,Math.min(bottom-limit,top-8)),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ if(bottom>limit)window.scrollBy({top:Math.max(0,Math.min(bottom-limit,top-8)),behavior:reducedMotion()?'auto':'smooth'});
 }
 // widening to a laptop: the coach talks on its card, so the phone sheet goes
 matchMedia('(max-width:899px)').addEventListener('change',e=>{
@@ -414,6 +414,7 @@ function playAction(id,param,num){
 }
 
 /* ---------- Press and hold a digit: a note in Digits mode (a digit in Notes mode), without switching ---------- */
+const HOLD_MS=400,HOLD_MOVE_PX=12;
 let playHold=null;
 function playHoldDigit(n){
  const g=game;if(!g||g.selected<0||g.data.finished||g.paused)return;
@@ -430,15 +431,16 @@ document.addEventListener('pointerdown',e=>{
  const k=e.target.closest('#app :is(.play-board,.use-board.use-holds) .pad button');
  if(!k||k.disabled||e.button>0||(page!=='play'||!game)&&!k.closest('.use-board'))return;
  const n=+k.dataset.a.split(':')[1],hold=page==='play'?playHoldDigit:solveHoldDigit;
- playHold={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{if(playHold){playHold.fired=true;hold(n)}},400)};
+ playHold={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{if(playHold){playHold.fired=true;hold(n)}},HOLD_MS)};
 });
-document.addEventListener('pointermove',e=>{if(playHold&&!playHold.fired&&Math.hypot(e.clientX-playHold.x,e.clientY-playHold.y)>12){clearTimeout(playHold.t);playHold=null}});
+document.addEventListener('pointermove',e=>{if(playHold&&!playHold.fired&&Math.hypot(e.clientX-playHold.x,e.clientY-playHold.y)>HOLD_MOVE_PX){clearTimeout(playHold.t);playHold=null}});
 for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{if(playHold&&!playHold.fired){clearTimeout(playHold.t);playHold=null}});
 // the click that ends a press and hold does nothing more
 document.addEventListener('click',e=>{if(playHold?.fired&&e.target.closest('.pad')){e.stopImmediatePropagation();e.preventDefault()}playHold=null},true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#app :is(.play-board,.use-board) .pad'))e.preventDefault()});
 
 /* ---------- The timer counts while Play is on screen, the puzzle is open and not paused ---------- */
+const PLAY_PERSIST_TICKS=15;
 let playTick=Date.now(),playTicks=0;
 function tickPlayClock(hiding=false){
  const now=Date.now(),dt=Math.max(0,Math.min(now-playTick,5000));playTick=now;
@@ -455,7 +457,7 @@ function flushPlayForHandoff(){
 setInterval(()=>{
  if(!tickPlayClock())return;
  const el=document.querySelector('#app .play-timer-t');if(el)el.textContent=playTime(game.elapsed);
- if(++playTicks%15===0)persistGame();
+ if(++playTicks%PLAY_PERSIST_TICKS===0)persistGame();
 },1000);
 // The game (and its clock) is saved when the page is hidden or closed, and when you leave Play (see render).
 document.addEventListener('visibilitychange',()=>{

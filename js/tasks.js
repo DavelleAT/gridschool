@@ -696,7 +696,7 @@ function makeDrillTask(t,kind,s){
  task.qi=s.i;
  // the first few Find questions say how to answer
  if(task.kind==='spot'&&spotTaps(t))task.how=progress.how.drill<HOW_BOARDS;
- const L=progress.lessons[t],seen=boardKey(t,pk,idx);L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-10);
+ const L=progress.lessons[t],seen=boardKey(t,pk,idx);L.recent=[...(L.recent||[]).filter(k=>k!==seen),seen].slice(-RECENT_BOARD_LIMIT);
  return task;
 }
 function buildDrillTask(t,kind,pk,idx,mode){
@@ -750,7 +750,10 @@ function resumeDrill(t,mode){
   const s={t,mode,plan:capFinds(o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,spotTaps(tt)&&k==='spot-'?'explain':k]}),o.i),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
   s.hist=o.hist.map(h=>unserTask(h,mode));s.task=old(o.cur)?makeDrillTask(...s.plan[s.i],s):unserTask(o.cur,mode);
   return liveDrills[key]=s;
- }catch{delete progress.sessions[key];return null}
+ }catch{
+  // A stale or corrupt round can be rebuilt from the catalog.
+  delete progress.sessions[key];return null;
+ }
 }
 const MASTERY_PASS=5;
 const hasApply=t=>pool(t,'apply').length>0;
@@ -847,7 +850,7 @@ function applyGo(t,step){
 }
 function markApplied(t,p){
  const L=progress.lessons[t];
- L.applied=true;L.applyDone=[...new Set([...(L.applyDone||[]),applyKey(p)])].slice(-30);
+ L.applied=true;L.applyDone=[...new Set([...(L.applyDone||[]),applyKey(p)])].slice(-APPLY_DONE_LIMIT);
  checkMastered(t);markPractice();save();
 }
 function startApply(t,fresh=false){
@@ -877,7 +880,10 @@ function startApply(t,fresh=false){
   Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i]),
    // erases a move already proved (never the square's answer)
    provenCuts:new Set((Array.isArray(o.cuts)?o.cuts:[]).filter(c=>{const m=/^(\d+):([1-9])$/.exec(c);return m&&+m[1]<81&&!nb[+m[1]]&&sol[+m[1]]!==+m[2]}))});
- }catch{delete progress.sessions[key];save()}
+ }catch{
+  // Keep the fresh board above and discard the incompatible saved moves.
+  delete progress.sessions[key];save();
+ }
 }
 function persistApply(){
  const s=solve;if(!s?.key)return;

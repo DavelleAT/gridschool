@@ -5,6 +5,7 @@
    ============================================================ */
 // Storage keys keep the app's first name so nobody loses progress after the rename.
 const STORE='stillgrid-training',OLD_STORE='stillgrid-training-v1',VERSION=7;
+const ATTEMPT_LIMIT=60,APPLY_DONE_LIMIT=30,RECENT_BOARD_LIMIT=10,DAY_HISTORY_LIMIT=400;
 // Lessons are saved by technique id (v4+), so adding a technique anywhere in T leaves everyone's progress in place.
 // Saves before v4 listed lessons by position, in this order. Never edit this list: it is how old saves are read.
 const V3_ORDER=['scan','notes','nakedsingle','hiddensingle','elim','nakedsubset','hiddensubset','pointing','boxline','xwing','swordfish','xywing','together'];
@@ -41,7 +42,7 @@ function migrateSessions(o){
  for(const [k,v] of Object.entries(o)){
   const m=/^drill:(\d+):(\w+)$/.exec(k);
   if(!m){out[k]=v;continue}
-  try{if(V3_ORDER[m[1]])out['drill:'+V3_ORDER[m[1]]+':'+m[2]]={...v,plan:v.plan.map(([t,kind])=>[V3_ORDER[t],kind]),used:v.used.map(oldBoardKey),hist:v.hist.map(task),cur:task(v.cur)}}catch{}
+  try{if(V3_ORDER[m[1]])out['drill:'+V3_ORDER[m[1]]+':'+m[2]]={...v,plan:v.plan.map(([t,kind])=>[V3_ORDER[t],kind]),used:v.used.map(oldBoardKey),hist:v.hist.map(task),cur:task(v.cur)}}catch{/* Skip this malformed legacy session and continue migrating the rest. */}
  }
  return out;
 }
@@ -71,7 +72,7 @@ function sanitize(raw){
  p.play=sanitizePlay(raw.play);
  if(['home','play','lesson','keep'].includes(raw.where))p.where=raw.where;
  if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
- if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-400);
+ if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-DAY_HISTORY_LIMIT);
  const src={};
  if(byId){for(const id of IDS)if(Object.hasOwn(raw.lessons,id))src[id]=raw.lessons[id]}
  else (Array.isArray(raw.lessons)?raw.lessons:Array.isArray(raw.stats)?raw.stats:[]).forEach((s,k)=>{if(V3_ORDER[k])src[V3_ORDER[k]]=s});
@@ -101,11 +102,11 @@ function sanitize(raw){
   // saves from before the lesson path (v3, v4): step 0 was the walkthrough and steps 1 and on its examples, three
   // of each. Past step 0 means the walkthrough was seen, so Learn is done; the warm-up (shorter now) starts again.
   if(raw.v<5&&L.step>0){L.learned=true;L.step=1}
-  if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-60);
-  if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-10);
+  if(Array.isArray(s.attempts))L.attempts=s.attempts.filter(a=>a&&typeof a.time==='number').map(a=>({ok:!!a.ok,time:a.time})).slice(-ATTEMPT_LIMIT);
+  if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-RECENT_BOARD_LIMIT);
   if(Number.isInteger(s.applyIdx)&&s.applyIdx>=0)L.applyIdx=s.applyIdx;
   // Apply puzzles solved, one entry per board (see applyKey)
-  if(Array.isArray(s.applyDone)){const sw=APPLY_SWAPS[x.id]||{},d=[...new Set(s.applyDone.filter(y=>typeof y==='string'&&y.length<16).map(y=>Object.hasOwn(sw,y)?sw[y]:y))].slice(-30);if(d.length)L.applyDone=d}
+  if(Array.isArray(s.applyDone)){const sw=APPLY_SWAPS[x.id]||{},d=[...new Set(s.applyDone.filter(y=>typeof y==='string'&&y.length<16).map(y=>Object.hasOwn(sw,y)?sw[y]:y))].slice(-APPLY_DONE_LIMIT);if(d.length)L.applyDone=d}
   L.mastered=!!s.mastered;L.applied=!!s.applied;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
  });
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
@@ -154,6 +155,7 @@ function loadProgress(){
 }
 let progress,progressUnsaved=false;
 function latestProgress(){return progressUnsaved?progress:readProgress()??progress}
+// Keep live progress available for backup when saving to storage fails.
 function save(){progressUnsaved=!writeProgress(progress)}
 function writeProgress(p,migrate=false){
  if(!tabCanSave())return false;
@@ -161,9 +163,14 @@ function writeProgress(p,migrate=false){
   const encoded=JSON.stringify(toStored(p));
   if(!tabCanSave())return false;
   localStorage.setItem(STORE,encoded);
- }catch{return false}
- if(migrate)try{localStorage.removeItem(OLD_STORE)}catch{}
+ }catch{return false} // The caller keeps the current progress in memory.
+ if(migrate)try{localStorage.removeItem(OLD_STORE)}catch{/* The migrated save is already stored under STORE. */}
  return true;
+}
+function logAttempt(t,ok){
+ const attempts=progress.lessons[t].attempts;
+ attempts.push({ok,time:Date.now()});
+ if(attempts.length>ATTEMPT_LIMIT)attempts.shift();
 }
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
 function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}

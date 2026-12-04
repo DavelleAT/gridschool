@@ -71,11 +71,8 @@ function settingsAboutHtml(){
   '<div class="settings-rows"><a class="settings-row about-link" href="https://www.linkedin.com/in/davelleat/" '+feedbackNewTab+'><span class="settings-row-text"><b>Say hi</b><small>On LinkedIn</small><span class="sr"> (opens in a new tab)</span></span>'+feedbackOut+'</a></div>'+
   '<p class="about-foot">Gridschool · 2026</p>';
 }
-function settingsHtml(){
+function settingsHtml(at){
  if(!settingsUi.open)return '';
- // desktop: a popover under the gear (its place is worked out from the gear on screen)
- const g=document.querySelector('header .settings-btn')?.getBoundingClientRect(),bar=document.querySelector('header .wrap')?.getBoundingClientRect();
- const at=g&&bar?' style="--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px;--settings-max:'+Math.max(320,Math.round(innerHeight-bar.bottom-30))+'px"':'';
  return '<div class="settings-scrim" data-a="settings-close"></div>'+
  '<section class="settings-sheet'+(settingsUi.view!=='main'?' settings-backup':'')+(settingsUi.view==='restore'?' settings-restore':'')+'" role="dialog" aria-modal="true" aria-labelledby="settings-title"'+at+'><div class="settings-grab" aria-hidden="true"></div>'+
   (settingsUi.view==='backup'?settingsBackupHtml():settingsUi.view==='about'?settingsAboutHtml():settingsUi.view==='restore'?settingsRestoreHtml():settingsMainHtml())+
@@ -107,7 +104,13 @@ function settingsAction(id,param){
 }
 // After a render: show the sheet, and move focus into it when it opens and back to the gear when it closes.
 function renderSettings(){
- morph(settingsLayer,settingsHtml());
+ let at='';
+ if(settingsUi.open){
+  // desktop: a popover under the gear (its place is worked out from the gear on screen)
+  const g=document.querySelector('header .settings-btn')?.getBoundingClientRect(),bar=document.querySelector('header .wrap')?.getBoundingClientRect();
+  at=g&&bar?' style="--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px;--settings-max:'+Math.max(320,Math.round(innerHeight-bar.bottom-30))+'px"':'';
+ }
+ morph(settingsLayer,settingsHtml(at));
  const sheet=settingsLayer.querySelector('.settings-sheet');
  if(sheet&&settingsUi.shown!==settingsUi.view)sheet.scrollTop=0;
  settingsUi.shown=settingsUi.open?settingsUi.view:'';

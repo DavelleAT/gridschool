@@ -135,7 +135,8 @@ function boardHtml(v,o={}){
  const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',link:'gold',boxn:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',markCut:'rose',markBad:'mistaken',markMissing:'missed'};
  if(v.redLabel)labels.red=v.redLabel;
  const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','link','cblue','corange','chain','bwing','boxn','outline','picked','answer','ghost','red','markCut','marked','stale','bad','badNote','markBad','miss','missing','markMissing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
- return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
+ const board='<div class="board-frame">'+(o.cover??'')+'<div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>';
+ return o.legendApart?{board,legend}:board+legend;
 }
 function overlay(v){
  if(!v.outline.length&&!v.links.length&&!v.chains?.length)return '';

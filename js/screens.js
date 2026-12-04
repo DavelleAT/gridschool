@@ -74,13 +74,13 @@ function warmSkipHtml(task){
  if(L.step>=learn.steps.length-1&&task.state!=='open')return '';
  return '<button class="warm-skip" data-a="warm-done">Skip warm-up</button>';
 }
-function feedbackHtml(task){
+function feedbackHtml(task,{after=''}={}){
  const fb=task.fb;
  let h='';
  // hints are numbered by the question's own ladder ("Hint 2 of 2"); a one-step ladder is just "Hint"
- if(task.hint>0&&task.state==='open'){const M=maxHint(task);h+='<div class="notice hint-note" role="status"><strong>'+(M>1?'Hint '+Math.min(task.hint,M)+' of '+M:'Hint')+'</strong><p>'+escapeHtml(hintText(task))+'</p></div>'}
- if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p></div>';
- if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+'</div>';
+ if(task.hint>0&&task.state==='open'){const M=maxHint(task);h+='<div class="notice hint-note" role="status"><strong>'+(M>1?'Hint '+Math.min(task.hint,M)+' of '+M:'Hint')+'</strong><p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>'}
+ if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p>'+(!fb?after:'')+'</div>';
+ if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+after+'</div>';
  return h;
 }
 function taskScreen(task){
@@ -207,9 +207,6 @@ function keepHtml(){
 // Back to the skill map: a pill with its name, a round button on a phone (the name stays for screen readers)
 const backBtnHtml=()=>'<div class="lesson-head"><button class="back-btn" data-a="home" aria-label="Skill map">'+chev(-1)+'<span class="back-label">Skill map</span></button></div>';
 function introHtml(t){
- if(!tut||tut.t!==t)setTimeout(()=>{
-  if(tabActive()&&page==='lesson'&&lesson===t&&progress.lessons[t].stage==='learn'){tutStart(t);render()}
- },0);
  const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
@@ -324,17 +321,18 @@ function applyHtml(){
  // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
  const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==S.ELIM&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
  // the board key goes on the message card with the words it explains, so nothing under the board moves
- let board=boardHtml(v);const lk=board.indexOf('<div class="legend"'),legend=lk>=0?board.slice(lk):'';if(lk>=0)board=board.slice(0,lk);
+ const {board,legend}=boardHtml(v,{legendApart:true});
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
  // Start over: a quiet link on the message card, on every card color
  const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
  return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
 // A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
+const TOAST_MS=3800;
 let useToast=null,useToastN=0,useToastT=0;
 function useToastShow(text){
  useToast={text,n:++useToastN};clearTimeout(useToastT);
- useToastT=setTimeout(()=>{useToast=null;if(document.querySelector('#app .use-toast'))render()},3800);
+ useToastT=setTimeout(()=>{useToast=null;if(document.querySelector('#app .use-toast'))render()},TOAST_MS);
 }
 // Phones held upright (one column): the board gives way a little (at most 15%, never below 280px) so the pad and the
 // tool row are on the first screen with it; when that isn't enough the page scrolls. It's measured against the small

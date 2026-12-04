@@ -104,8 +104,7 @@ function spotScore(task,ok){
  const R=spotRun,S=spotOf(R.t),K=R.mixed?keepOf():null;
  if(S.logged!==S.n){
   S.logged=S.n;
-  const A=progress.lessons[R.t].attempts;A.push({ok:!!ok&&task.state==='right'&&!task.hint&&!task.tries&&S.spent!==S.n,time:Date.now()});
-  if(A.length>60)A.shift();
+  logAttempt(R.t,!!ok&&task.state==='right'&&!task.hint&&!task.tries&&S.spent!==S.n);
  }
  if(!ok){if(K?K.streak:S.streak)R.broke=true;S.streak=0;if(K)K.streak=0;S.spent=S.n}
  else if(task.state==='right'){
@@ -176,7 +175,7 @@ function spotHtml(){
   const up=R.up&&!R.mixed?'<section class="panel lesson spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>'+spotUpText(t,R.up)+'</p></div></div><div class="actions">'+btn('Next board','spot-next')+'<button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>':'';
   // naked singles, two right: the card that ends their Spot practice takes the place of Next board
   const enough=!R.mixed&&spotDone(t)?spotEnoughHtml(t):'';
-  resp='<section class="panel lesson practice-response">'+feedbackHtml(task).replace(/<\/div>$/,note+'</div>')+(up||enough?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up+enough;
+  resp='<section class="panel lesson practice-response">'+feedbackHtml(task,{after:note})+(up||enough?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up+enough;
  }
  return '<div class="studio practice spot-practice" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+'</div><div class="spot-answer">'+resp+'</div></div>';
 }

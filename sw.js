@@ -1,6 +1,7 @@
 // Offline support. Network first (so updates show up right away), falling back to the saved copy
 // when there is no connection. Bump CACHE when the list of files changes.
 const CACHE='gridschool-v23';
+const NETWORK_TIMEOUT_MS=4000;
 const FILES=['./','./index.html','./css/app.css','./js/engine.js','./js/data.js','./js/lessons.js','./js/progress.js','./js/tasks.js','./js/board.js',
   './js/walkthroughs.js','./js/screens.js','./js/spot.js','./js/play.js','./js/settings.js','./js/app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
@@ -11,7 +12,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     try{
-      const net=await Promise.race([fetch(req),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),4000))]);
+      const net=await Promise.race([fetch(req),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),NETWORK_TIMEOUT_MS))]);
       if(net.ok)cache.put(req,net.clone());
       return net;
     }catch(err){

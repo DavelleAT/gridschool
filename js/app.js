@@ -26,6 +26,7 @@ let lastRoute='';
    Welcome (first visit), backup / restore, install
    ============================================================ */
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installEvt=null;
 const WELCOME_SCENES=[[S.HIDDEN_SINGLE,'Hidden single'],[S.POINTING,'Pointing pair'],[S.XWING,'X-Wing'],[S.SKYSCRAPER,'Skyscraper']];
@@ -50,7 +51,7 @@ let welcomeRun=0;
 function welcomeDemo(){
  const board=appEl.querySelector('.welcome-board');if(!board)return;
  const run=++welcomeRun,live=()=>run===welcomeRun&&board.isConnected;
- const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const still=reducedMotion();
  const scenes=WELCOME_SCENES.map(([t,name])=>{const P=pool(t,'drill'),x=position(t,P[P.length-1],'drill');return {name,b:x.b,m:x.m||candidates(x.b),move:x.move,focus:x.facts.focus||[]}});
  const chip=appEl.querySelector('.welcome-chip'),picks=appEl.querySelector('.welcome-picks');
  const note=(i,d)=>board.querySelector('[data-n="'+i+':'+d+'"]');
@@ -83,7 +84,7 @@ async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob
 async function makeBackupCode(){
  const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how}=toStored(latestProgress());
  const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed,keep,how}));
- try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
+ try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{/* Use the uncompressed backup format when compression fails. */}
  return 'GS0.'+b64(u8);
 }
 async function readBackupCode(code){
@@ -179,7 +180,7 @@ addEventListener('pageshow',e=>{
  else observeTabClaim();
 });
 addEventListener('pagehide',()=>{
- if(tabClaim&&storedTabClaim()===tabClaim&&tabActive())try{localStorage.removeItem(TAB_KEY)}catch{}
+ if(tabClaim&&storedTabClaim()===tabClaim&&tabActive())try{localStorage.removeItem(TAB_KEY)}catch{/* A new tab can replace the claim if storage is unavailable here. */}
  clearTimeout(tabRequest?.timer);tabRequest=null;tabClaim='';
 });
 function activateTab(claim,keepSettings=false){
@@ -241,7 +242,7 @@ function showFeedback(){
   // a Spot practice level up: bring its card (with Next board) into view, the answer sits just above it
   const el=document.querySelector('#app .spot-up')??[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
   const r=el.getBoundingClientRect();
-  if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
  });
 }
 // A Use it puzzle just solved: its card (Next puzzle, Spot practice) can sit below the fold on a phone, so it
@@ -252,7 +253,7 @@ function showSolved(){
   const c=document.querySelector('#app .use-solved');if(!c)return;
   let top=0;for(let e=c;e;e=e.offsetParent)top+=e.offsetTop;
   const bottom=top+c.offsetHeight+12,y=bottom>scrollY+innerHeight?Math.min(top-12,bottom-innerHeight):top-12<scrollY?top-12:scrollY;
-  if(y!==scrollY)window.scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(y!==scrollY)window.scrollTo({top:y,behavior:reducedMotion()?'auto':'smooth'});
  });
 }
 function bringTaskIntoView(){
@@ -283,6 +284,12 @@ function enterStage(s){
   // coming back to Apply after solving the open puzzle: go on to the next one you haven't solved
   const ps=pool(lesson,'apply');
   if(ps.length>1&&applyIsSolved(lesson,ps[applyIndex(lesson)])&&ps.some(p=>!applyIsSolved(lesson,p)))applyGo(lesson,'unsolved');else startApply(lesson);
+ }
+ if(L.stage==='learn'){
+  const t=lesson;
+  if(!tut||tut.t!==t)setTimeout(()=>{
+   if(tabActive()&&page==='lesson'&&lesson===t&&progress.lessons[t].stage==='learn'&&(!tut||tut.t!==t)){tutStart(t);render()}
+  },0);
  }
  save();
 }
@@ -321,8 +328,7 @@ function check(task){
  const yesNo=task.kind==='spot'&&!spotTaps(task.x.t);
  if(!task.counted){
   task.counted=true;
-  progress.lessons[task.t].attempts.push({ok,time:Date.now()});
-  if(progress.lessons[task.t].attempts.length>60)progress.lessons[task.t].attempts.shift();
+  logAttempt(task.t,ok);
  }
  // yes/no questions only have one other answer, so a wrong one is explained right away
  if(ok)task.state='right';else if(yesNo)task.state='wrong';else task.tries++;
@@ -547,5 +553,5 @@ document.addEventListener('keydown',e=>{
 window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
 addEventListener('appinstalled',()=>{installEvt=null;render()});
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{/* The site still works online without an offline cache. */}));
 requestTab();
