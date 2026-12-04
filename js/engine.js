@@ -125,9 +125,49 @@ function find(b,m,t,keepIdle=false){
    add([pivot,a,c],'XYZ-Wing on '+z+': the pivot at '+label(pivot)+' or one of its wings must be '+z+'.',null,peers[pivot].filter(i=>peers[a].includes(i)&&peers[c].includes(i)).map(i=>[i,z]));
   }
  }
+ // W-Wing: two squares with the same two notes (x, y) that don't see each other (seeing each other would make a
+ // naked pair), and a strong link on y with one end seeing each square. If neither square were x, both would be y,
+ // and neither end of the link could be y. So one of them is x, and a square that sees both can't be x.
+ if(t===20){
+  const two=cells.filter(i=>size(m[i])===2);
+  for(const [a,c] of choose(two,2)){
+   if(m[a]!==m[c]||peers[a].includes(c))continue;
+   for(const [x,y] of [values(m[a]),values(m[a]).reverse()])for(const u of units){
+    const at=u.filter(i=>has(i,y));
+    if(at.length!==2||at.includes(a)||at.includes(c))continue;
+    for(const [ea,ec] of [at,[at[1],at[0]]]){
+     if(!peers[a].includes(ea)||!peers[c].includes(ec))continue;
+     add([a,c,ea,ec],'W-Wing on '+x+': the squares at '+label(a)+' and '+label(c)+' are linked by a strong link on '+y+', so one of them is '+x+'.',null,peers[a].filter(i=>peers[c].includes(i)).map(i=>[i,x]));
+    }
+   }
+  }
+ }
+ // Empty Rectangle: in a box, every note for n sits in one row r plus one column c of the box (with notes off the
+ // crossing on both), so the box's n is in r or in c. A strong link on n in a line outside the box, with one end
+ // in line with c (or r), puts n at that end or at the far end. The square in r (or c) that the far end sees
+ // can't be n: if it were, the far end wouldn't be, the near end would, and the box would have no room for n.
+ if(t===21)for(const n of digits)for(const B of boxes){
+  const at=B.filter(i=>has(i,n)),bR=[...new Set(B.map(row))],bC=[...new Set(B.map(col))];
+  if(at.length<2)continue;
+  for(const r of bR)for(const c of bC){
+   if(!at.every(i=>row(i)===r||col(i)===c))continue;
+   if(!at.some(i=>row(i)===r&&col(i)!==c)||!at.some(i=>col(i)===c&&row(i)!==r))continue;
+   // a link along a row outside the box's band, near end in column c: erase in row r, under the far end
+   // a link down a column outside the box's stack, near end in row r: erase in column c, beside the far end
+   for(const [lines,band,near,far,cross,spot] of [[rows,bR,i=>col(i)===c,bC,col,i=>r*9+col(i)],[cols,bC,i=>row(i)===r,bR,row,i=>row(i)*9+c]])for(const L of lines){
+    if(band.includes(lines===rows?row(L[0]):col(L[0])))continue;
+    const ends=L.filter(i=>has(i,n));
+    if(ends.length!==2)continue;
+    for(const [e1,e2] of [ends,[ends[1],ends[0]]]){
+     if(!near(e1)||far.includes(cross(e2)))continue;
+     add([...at,e1,e2],'Empty Rectangle on '+n+': the box’s '+n+' is in row '+(r+1)+' or column '+(c+1)+', and the strong link puts '+n+' at '+label(e1)+' or '+label(e2)+'.',null,[[spot(e2),n]]);
+    }
+   }
+  }
+ }
  return moves;
 }
-const logicOrder=[2,3,7,8,5,6,9,14,15,16,10,11,17];
+const logicOrder=[2,3,7,8,5,6,9,14,15,21,16,10,11,20,17];
 function apply(b,m,move){
  if(move.put){
   const [i,n]=move.put;b[i]=n;m[i]=0;
@@ -185,10 +225,10 @@ function colourChains(b,m,n){
  return out;
 }
 // Difficulty rank of each technique id; used to decide which tools a position may assume.
-const techRank={0:1,2:1,3:1,7:2,8:2,5:3,6:4,9:5,14:5.5,15:5.6,16:5.8,10:6,11:7,17:7.5};
+const techRank={0:1,2:1,3:1,7:2,8:2,5:3,6:4,9:5,14:5.5,15:5.6,21:5.7,16:5.8,10:6,11:7,20:7.2,17:7.5};
 const toolsUpTo=t=>logicOrder.filter(x=>techRank[x]<=techRank[t]);
 // Skill map sections, easiest first. Lesson ids index T.
-const GROUPS=[['Basics','Fill the easy squares',[0,18,19,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[13,14,15,16,9,10,11,17]],['Final step','Everything on one board',[12]]];
+const GROUPS=[['Basics','Fill the easy squares',[0,18,19,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[13,14,15,21,16,9,10,11,17,20]],['Final step','Everything on one board',[12]]];
 // The order lessons are taken in, as shown on the skill map. Next skill and Continue follow it.
 const ORDER=GROUPS.flatMap(g=>g[2]);
 // Skills an Apply puzzle may use: the solving techniques taught at or before t on the skill map.
@@ -219,7 +259,7 @@ function solutions(start,limit=2,shuffle=a=>a){
 // Skills with spot practice: naked and hidden singles plus every pattern skill (the solving techniques).
 const SPOT_SKILLS=logicOrder;
 // Skills whose pattern is about one digit: level 1 shows only that digit's notes.
-const spotOneDigit=t=>[3,7,8,9,10,14,15,16].includes(t);
+const spotOneDigit=t=>[3,7,8,9,10,14,15,16,21].includes(t);
 function spotRand(seed){let s=(seed>>>0)||1;return n=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s%n}}
 const spotSeed=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(x>>>0),16777619)>>>0,2166136261);
 function symmetry(seed){

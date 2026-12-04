@@ -6,12 +6,12 @@ import {loadEngine,readCatalog} from '../tools/engine.mjs';
 const E=loadEngine();
 const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,applyTools,decodeNotes,row,col,box,strongLinks}=E;
 const catalog=readCatalog();
-const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing','Corner marks','Center marks'];
+const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing','Corner marks','Center marks','W-Wing','Empty Rectangle'];
 // concept lessons with no move of their own: no Apply puzzle. The two notation lessons have no "no move" boards either.
 const concept=t=>[13,18,19].includes(t),notation=t=>t===18||t===19;
 
 // skills whose Apply puzzle is a full mixed solve
-const PATTERN=[7,8,5,6,9,14,15,16,10,11,17];
+const PATTERN=[7,8,5,6,9,14,15,21,16,10,11,17,20];
 const failures=[];
 const fail=(where,msg)=>failures.push(where+': '+msg);
 const read=s=>Array.from(s,Number);
@@ -111,7 +111,7 @@ for(let t=0;t<names.length;t++){
       if(positive&&stale.length<3)fail(where,'only '+stale.length+' notes to erase');
       if(!positive&&!stale.length)fail(where,'none board has nothing to clean even before cleaning');
     }
-    if(t>=5&&t<=11||t>=14&&t<=17){
+    if(t>=5&&t<=11||t>=14&&t<=17||t===20||t===21){
       const n=movesFor(b,m,t).length;
       if(positive&&n!==1)fail(where,n+' '+names[t]+' patterns (need exactly 1)');
       if(positive&&singles(b,m))fail(where,'singles are still available, so the technique is not needed yet');

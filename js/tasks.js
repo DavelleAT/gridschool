@@ -40,7 +40,7 @@ function pickPosition(t,k,used,seed){
 }
 
 /* ---------------- prompts ---------------- */
-const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Coloring move',2:'a naked single',3:'a hidden single',5:'a naked pair, triple or quad',6:'a hidden pair, triple or quad',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing',17:'an XYZ-Wing'};
+const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Coloring move',2:'a naked single',3:'a hidden single',5:'a naked pair, triple or quad',6:'a hidden pair, triple or quad',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing',17:'an XYZ-Wing',20:'a W-Wing',21:'an Empty Rectangle'};
 // Find questions ("Find the X-Wing"): the board always has the pattern, and you tap its squares and Check, as in
 // Spot practice. The rest (do the notes need fixing, does the new digit leave notes to erase, do you need more
 // than singles) are a plain Yes or No.
@@ -100,6 +100,8 @@ function promptFor(task){
   if(t===11&&!learn)return {title:'Erase the notes',text:'The XY-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
   if(t===17&&!learn)return {title:'Erase the notes',text:'The XYZ-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
   if(t===14&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: floor in orange, roof in purple. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===20&&!learn)return {title:'Erase the notes',text:'The W-Wing is marked: the wings in blue, the strong link in gold. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===21&&!learn)return {title:'Erase the notes',text:'The Empty Rectangle is marked: the box squares in blue, the strong link in gold. Erase the note it rules out: tap the square, then the note.'};
   return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is gold. Erase every note it rules out: tap a square, then its notes.'};
  }
  // find
@@ -118,6 +120,8 @@ function promptFor(task){
  if(t===15)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.kite.rowU)+' and '+unitName(f.kite.colU)+'. Tap the four squares where they can go.':ex===1?'Find a kite on the '+n+'s that erases a note: a row and a column with two each, tied in one box. Tap its four squares.':'Find the Two-String Kite that lets you erase a note and tap its four squares.'};
  if(t===14)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+lineList(f.sky.baseKind,f.sky.bases)+'. Tap the four squares where they can go.':ex===1?'Find the Skyscraper on the '+n+'s that lets you erase a note: two '+f.sky.baseKind+'s with two notes each and a shared floor. Tap its four squares.':'Find the Skyscraper that lets you erase a note and tap its four squares.'};
  if(t===17)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and the two wings that let you erase a note.':ex===1?'Find a three-note pivot and two two-note wings sharing one digit that let you erase a note. Tap all three.':'Find the XYZ-Wing that lets you erase a note and tap its three squares.'};
+ if(t===20)return {title:'Find it',text:ex===0?'The two wings are outlined. Tap them and the two ends of the strong link that ties them.':ex===1?'Find two squares with the same two notes, tied by a strong link, that let you erase a note. Tap them and the link’s two ends.':'Find the W-Wing that lets you erase a note and tap its four squares.'};
+ if(t===21)return {title:'Find it',text:ex===0?'Look at the '+n+'s in '+unitName(f.er.boxU)+' (outlined). Tap them, and the two ends of the strong link in line with them.':ex===1?'Find a box whose '+n+' notes sit in one row and one column, and a strong link on '+n+' in line with one of them. Tap the box’s '+n+'s and the link’s two ends.':'Find the Empty Rectangle that lets you erase a note. Tap the box’s squares and the link’s two ends.'};
  if(t===11)return {title:'Find it',text:ex===0?'The pivot is outlined. Tap it and the two wings that let you erase a note.':ex===1?'Find a two-note pivot and two wings that share a digit and let you erase a note. Tap all three.':'Find the XY-Wing that lets you erase a note and tap its three squares.'};
  return {title:'Find it',text:'Tap every square in the pattern.'};
 }
@@ -225,8 +229,10 @@ function boardView(task){
  if([9,10].includes(t)&&kind==='find'&&ex===0)v.outline.push(...f.shape.baseU);
  if([9,10].includes(t)&&f){v.keyLabel=t===9?'Corners':'Pattern squares';v.outlineLabel='Base '+f.shape.baseKind+'s'}
  // named roles in the legend
- if(f&&[5,6,7,8,9,10,11,14,15,16,17].includes(t)){v.redLabel='Erase zone';v.keyLabel??=({5:'The group',6:'The group',7:'Pointing squares',8:'Key squares',11:'Pivot and wings',17:'Pivot and wings'})[t]}
+ if(f&&[5,6,7,8,9,10,11,14,15,16,17,20,21].includes(t)){v.redLabel='Erase zone';v.keyLabel??=({5:'The group',6:'The group',7:'Pointing squares',8:'Key squares',11:'Pivot and wings',17:'Pivot and wings',20:'Wings and link',21:'Box and link'})[t]}
  if((t===11||t===17)&&kind==='find'&&ex===0)v.miss.add(f.pivot);
+ if(t===20&&kind==='find'&&ex===0)f.ww.wings.forEach(i=>v.miss.add(i));
+ if(t===21&&kind==='find'&&ex===0){v.outline.push(f.er.boxU);v.outlineLabel='The box';v.hiNotes=new Set(f.er.box.map(i=>i+':'+f.digit))}
  if(t===16&&kind==='find'&&ex===0)v.hiNotes=new Set(f.colour.cells.map(i=>i+':'+f.digit));
  if(t===15&&kind==='find'&&ex===0){const k=f.kite;v.outline.push(k.rowU,k.colU);v.hiNotes=new Set([k.rowU,k.colU].flatMap(u=>units[u]).filter(i=>!x.b[i]&&x.m[i]&bit(f.digit)).map(i=>i+':'+f.digit))}
  if(t===14&&kind==='find'&&ex===0){v.outline.push(...f.sky.baseU);v.hiNotes=new Set(f.sky.baseU.flatMap(u=>units[u]).filter(i=>!x.b[i]&&x.m[i]&bit(f.digit)).map(i=>i+':'+f.digit))}
@@ -264,6 +270,8 @@ function boardView(task){
  // Skyscraper: once the pattern is on the board, color its floor, walls and roof
  if(t===16&&f&&(kind==='cut'||kind==='explain'||done&&mv)){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
  if((t===11||t===17)&&f&&(kind==='cut'||kind==='explain'||done&&mv)){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===20&&f&&(kind==='cut'||kind==='explain'||done&&mv)){wwRoles(v,f.ww);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===21&&f&&(kind==='cut'||kind==='explain'||done&&mv)){erRoles(v,f.er,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  if(t===15&&f&&(kind==='cut'||kind==='explain'||done&&mv)){kiteRoles(v,f.kite,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  if(t===14&&f&&(kind==='cut'||kind==='explain'||done&&mv)){skyRoles(v,f.sky,f.digit);f.sky.floor.concat(f.sky.roof).forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  // feedback marks
@@ -292,7 +300,7 @@ function boardView(task){
    ============================================================ */
 const sameSet=(set,arr)=>set.size===arr.length&&arr.every(v=>set.has(v));
 // Pattern names without an article, for "no X here" and "those squares make a X".
-const idleName={5:'naked pair, triple or quad',6:'hidden pair, triple or quad',7:'pointing pair or triple',8:'box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Coloring chain',17:'XYZ-Wing'};
+const idleName={5:'naked pair, triple or quad',6:'hidden pair, triple or quad',7:'pointing pair or triple',8:'box/line reduction',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Two-String Kite',16:'Simple Coloring chain',17:'XYZ-Wing',20:'W-Wing',21:'Empty Rectangle'};
 const shapeName=(t,k)=>t===5?'naked '+groupWord(k):t===6?'hidden '+groupWord(k):t===7?'pointing '+(k===2?'pair':'triple'):t===8?'box/line reduction':idleName[t];
 // Real pattern shapes on this board that erase nothing: the learner can tap one of these and be right about the shape.
 function idleShapes(x){
@@ -333,6 +341,8 @@ function alikeParts(x,k){
   const pd=values(m[P]).filter(n=>n!==z);
   return {...seeing(name+' too (pivot '+list(t===17?[...pd,z]:pd)+', wings share '+z+')',t===17?'all three':'both wings',seeAll(t===17?k:W),z,[],''),only:0,circle:circle(values(k.reduce((a,i)=>a|m[i],0)))};
  }
+ if(t===20){const w=wwShape({key:k},m);if(!w)return null;
+  return {...seeing(name+' too','both wings',seeAll(w.wings),w.x,[w.linkU]),only:0,circle:[...circle(w.pair).filter(id=>w.wings.includes(+id.split(':')[0])),...w.ends.map(i=>i+':'+w.y)]}}
  if(!d)return null;
  const on=name+' on '+d;
  if(t===7||t===8){const line=k.every(i=>row(i)===row(k[0]))?rowOf(k[0]):colOf(k[0]),bx=boxOf(k[0]);
@@ -344,6 +354,8 @@ function alikeParts(x,k){
   return {cap:on+' too, but '+lineList(ck,cs)+' have no other '+d+'s to erase.',units:cs.map(U),shade:[],circle:circle([d]),only:d}}
  if(t===14){const sk=skyShape({key:k},m);return seeing(on+' too','both its roof squares',seeAll(sk.roof),d,[...sk.baseU])}
  if(t===15){const kt=kiteShape({key:k},m,d);return seeing(on+' too','both its free ends',seeAll(kt.ends),d,[kt.rowU,kt.colU])}
+ if(t===21){const e=erShape({key:k},m,d);if(!e)return null;const T=e.target;
+  return {cap:on+' too, but the square it would erase from (shaded) '+(x.b[T]?'is already filled.':'has no '+d+'.'),empty:!!x.b[T],units:[e.boxU,e.linkU],shade:[T],circle:circle([d]),only:d}}
  if(t===16){const ch=colourChains(x.b,m,d).find(c=>c.cells.length===k.length&&c.cells.every(i=>k.includes(i)));if(!ch)return null;
   const sh=cells.filter(i=>!x.b[i]&&!k.includes(i)&&ch.sides.every(s=>s.some(c=>peers[c].includes(i))));
   return seeing(on+' too','both of its colors',sh,d,[])}
@@ -351,7 +363,7 @@ function alikeParts(x,k){
 }
 // The digit a single-digit look-alike is made of (0 for shapes made of several digits).
 function idleDigit(x,key){
- if(![7,8,9,10,14,15,16].includes(x.t))return 0;
+ if(![7,8,9,10,14,15,16,21].includes(x.t))return 0;
  const k=key.join(',');
  return digits.find(d=>key.every(i=>x.m[i]&bit(d))&&find(x.b,x.m.map(v=>v&bit(d)),x.t,true).some(mv=>mv.key.join(',')===k))??0;
 }
@@ -396,6 +408,8 @@ function whyNotCell(x,i,sel=null){
  if(t===14){
   return {text:'That square isn’t part of the Skyscraper. Look for a digit with exactly two notes in each of two rows (or columns), where one end of each lines up and the other doesn’t.',marks:{bad:[i]}};
  }
+ if(t===20)return {text:'That square isn’t part of the W-Wing. Look for two squares with the same two notes that don’t see each other, and a strong link on one of those digits with one end seeing each.',marks:{bad:[i]}};
+ if(t===21)return {text:'That square isn’t part of the Empty Rectangle. Look for a box whose notes for one digit sit in one row and one column, and a strong link on that digit in line with one of them.',marks:{bad:[i]}};
  if(t===17)return {text:'That square isn’t part of this wing. Look for a pivot with three notes, and two squares it sees with two notes each, both made from the pivot’s digits.',marks:{bad:[i]}};
  if(t===11)return {text:'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third digit.',marks:{bad:[i]}};
  return {text:'That square isn’t part of this move.',marks:{bad:[i]}};
@@ -414,6 +428,8 @@ function whyKeepNote(x,i,d){
  if(t===15)why=move.key.includes(i)?'that square is part of the kite itself':!need?'the pattern is about '+f.digit+'s':'that square doesn’t see both free ends';
  if(t===14)why=move.key.includes(i)?'that square is part of the Skyscraper itself':!need?'the pattern is about '+f.digit+'s':'that square doesn’t see both roof squares';
  if(t===17){const P=f.pivot;why=!need?'the pattern only rules out '+f.digit+'s':move.key.includes(i)?'that square is part of the wing itself':!peers[i].includes(P)?'that square doesn’t see the pivot, and the '+d+' might be there':'that square doesn’t see both wings'}
+ if(t===20)why=!need?'the pattern only rules out '+f.digit+'s':move.key.includes(i)?'that square is part of the W-Wing itself':'that square doesn’t see both wings';
+ if(t===21){const e=f.er;why=!need?'the pattern is about '+f.digit+'s':move.key.includes(i)?'that square is part of the pattern itself':!peers[i].includes(e.ends[1])?'that square doesn’t see the far end of the link':'that square isn’t in '+unitName(e.farU)+', the box’s other line'}
  if(t===11)why=!need?'the wings force '+aN(f.digit)+', not '+aN(d):move.key.includes(i)?'that square is part of the wing itself':'that square doesn’t see both wings';
  return {text:'Keep the '+d+' in the red-outlined square: '+why+'.',marks:{badNotes:[id]}};
 }

@@ -1,7 +1,7 @@
 // Generates every lesson, drill, "no move" and Apply board from freshly generated puzzles,
 // using only the app's own engine. Each slot gets its own puzzle (no solution grid is shared
 // anywhere in the catalog). Output: tools/catalog.json, then injected into js/data.js.
-//   node tools/build-catalog.mjs [minutes]   (default 12)
+//   node tools/build-catalog.mjs [minutes] [skills]   (default 12; skills e.g. 20,21 fills only those, leaving the rest alone)
 // Corner marks and Center marks (18, 19) are made by tools/build-marks.mjs; this one keeps their entries.
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import fs from 'node:fs';
@@ -10,17 +10,22 @@ import os from 'node:os';
 import {loadEngine,root} from './engine.mjs';
 
 const NEED={ex:3,drill:14,none:6,apply:2};
-const TECHS=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17];
-// Strong links (13) is a concept lesson with no move, so it has no Apply puzzle.
-const need_=(t,k)=>t===13&&k==='apply'?0:NEED[k];
+const ONLY=process.argv[3]?process.argv[3].split(',').map(Number):null;
+const TECHS=ONLY??[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,20,21];
+// the pattern skills, in the order the loop below offers them
+const PATS=[5,6,7,8,9,10,11,14,15,16,17,20,21];
+// Strong links (13) is a concept lesson with no move, so it has no Apply puzzle. W-Wing and Empty Rectangle get
+// theirs from tools/build-apply.mjs only.
+const need_=(t,k)=>t===13&&k==='apply'||[20,21].includes(t)&&k==='apply'?0:NEED[k];
 
 if(isMainThread){
   const minutes=Number(process.argv[2]||12);
   const outPath=path.join(root,'tools/catalog.json');
   const cat=fs.existsSync(outPath)?JSON.parse(fs.readFileSync(outPath,'utf8')):{};
   const used=new Set();
-  {const E0=loadEngine();for(const t of [5,6,7,8,9,10,11,14,15,16,17])if(cat[t]?.apply)cat[t].apply=cat[t].apply.filter(p=>{const b=[...p.b].map(Number),m=E0.decodeNotes(b,p.d);return !E0.trace(b,-1,[2,3],m).done&&E0.trace(b,-1,[2,3,t],m).done&&E0.movesFor(b,m,t).length>0})}
-  {const E0=loadEngine();for(const k of ['drill','ex','none'])if(cat[1]?.[k])cat[1][k]=cat[1][k].filter(p=>{const b=[...p.b].map(Number),c=E0.candidates(b)[p.i];return [1,2,3,4,5,6,7,8,9].some(d=>!(c&E0.bit(d))&&[E0.row(p.i),9+E0.col(p.i),18+E0.box(p.i)].filter(u=>E0.units[u].some(j=>j!==p.i&&b[j]===d)).length===1)})}
+  if(!ONLY){const E0=loadEngine();for(const t of [5,6,7,8,9,10,11,14,15,16,17])if(cat[t]?.apply)cat[t].apply=cat[t].apply.filter(p=>{const b=[...p.b].map(Number),m=E0.decodeNotes(b,p.d);return !E0.trace(b,-1,[2,3],m).done&&E0.trace(b,-1,[2,3,t],m).done&&E0.movesFor(b,m,t).length>0})}
+  if(!ONLY){const E0=loadEngine();for(const k of ['drill','ex','none'])if(cat[1]?.[k])cat[1][k]=cat[1][k].filter(p=>{const b=[...p.b].map(Number),c=E0.candidates(b)[p.i];return [1,2,3,4,5,6,7,8,9].some(d=>!(c&E0.bit(d))&&[E0.row(p.i),9+E0.col(p.i),18+E0.box(p.i)].filter(u=>E0.units[u].some(j=>j!==p.i&&b[j]===d)).length===1)})}
+  for(const t in cat)for(const k in cat[t])if(Array.isArray(cat[t][k]))cat[t][k].forEach(p=>p.g&&used.add(p.g));
   for(const t of TECHS){cat[t]??={};for(const k in NEED){cat[t][k]??=[];cat[t][k].forEach(p=>used.add(p.g))}}
   const missing=()=>TECHS.flatMap(t=>Object.keys(NEED).map(k=>[t,k,need_(t,k)-cat[t][k].length])).filter(x=>x[2]>0);
   const report=()=>console.log(new Date().toISOString().slice(11,19),'missing:',missing().map(([t,k,n])=>t+'.'+k+'×'+n).join(' ')||'none');
@@ -43,7 +48,7 @@ if(isMainThread){
       // give this puzzle to the slot that is hardest to fill and still needs boards
       const open=uses.filter(u=>cat[u.t][u.k].length<need_(u.t,u.k));
       if(!open.length)return;
-      const scarcity=u=>({17:0,16:0,15:0,14:0,10:0,11:1,9:2,6:3,12:4,5:5,8:6,7:7}[u.t]??9)*10+({apply:0,ex:1,drill:2,none:3}[u.k]);
+      const scarcity=u=>({20:0,21:0,17:0,16:0,15:0,14:0,10:0,11:1,9:2,6:3,12:4,5:5,8:6,7:7}[u.t]??9)*10+({apply:0,ex:1,drill:2,none:3}[u.k]);
       open.sort((a,b)=>scarcity(a)-scarcity(b));
       const u=open[0];
       cat[u.t][u.k].push({...u.pos,g:grid});used.add(grid);
@@ -160,8 +165,8 @@ if(isMainThread){
         }
         // Pattern techniques: the pattern is the easiest move available and the only one of its kind.
         if(![2,3].includes(fam)){
-          for(const t of [5,6,7,8,9,10,11,14,15,16,17])if(t===fam&&movesFor(b,m,t).length===1&&(t<=6||new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size===1)&&(t!==16||colouringOk(movesFor(b,m,t)[0])))add(t,'drill',pos()),add(t,'ex',pos());
-          for(const t of [5,6,7,8,9,10,11,14,15,16,17])if(need(t,'none')&&!movesFor(b,m,t).length)add(t,'none',pos());
+          for(const t of PATS)if(t===fam&&movesFor(b,m,t).length===1&&(t<=6||new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size===1)&&(t!==16||colouringOk(movesFor(b,m,t)[0])))add(t,'drill',pos()),add(t,'ex',pos());
+          for(const t of PATS)if(need(t,'none')&&!movesFor(b,m,t).length)add(t,'none',pos());
           // Putting it together: exactly one technique gives a move.
           const live=need(12,'drill')||need(12,'ex')?logicOrder.filter(t=>movesFor(b,m,t).length):[];
           if(live.length===1&&movesFor(b,m,live[0]).length===1)add(12,'drill',{...pos(),a:live[0]}),add(12,'ex',{...pos(),a:live[0]});

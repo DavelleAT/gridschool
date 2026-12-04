@@ -3,6 +3,8 @@
 //  - exactly one solution, and the full solve (every technique, plain notes) finishes it with that solution;
 //  - the hardest technique and the per-technique step counts match what is stored, and the hardest
 //    technique belongs to the puzzle's level;
+//  - Medium and up stay hard to the end: the level's techniques are used at least MIN_USES times, and the last
+//    step that isn't a single leaves at most LATE empty squares (no long chain of singles after the hard part);
 //  - 40 per level, ordered easier first, no solution grid shared with another Play puzzle, the catalog
 //    or the app's puzzle library;
 //  - js/data.js carries exactly this library (tools/inject-play.mjs);
@@ -13,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {loadEngine,root,dataPath} from '../tools/engine.mjs';
 import {playLine} from '../tools/inject-play.mjs';
-import {LEVELS,RANGE,LEVEL_OF,PER_LEVEL,grade,usedGrids,easierFirst} from '../tools/build-play.mjs';
+import {LEVELS,RANGE,LEVEL_OF,PER_LEVEL,MIN_USES,LATE,grade,usedGrids,easierFirst} from '../tools/build-play.mjs';
 
 const E=loadEngine();
 const file=process.argv[2]||path.join(root,'tools/play-puzzles.json');
@@ -46,12 +48,14 @@ for(const level of LEVELS){
     if(r.hardest!==q.hardest)fail(where,'hardest is '+r.hardest+', stored '+q.hardest);
     if(LEVEL_OF[r.hardest]!==level)fail(where,'hardest technique '+r.hardest+' belongs to '+LEVEL_OF[r.hardest]);
     if(JSON.stringify(Object.entries(r.uses).sort())!==JSON.stringify(Object.entries(q.uses).map(([t,n])=>[t,n]).sort()))fail(where,'uses '+JSON.stringify(r.uses)+', stored '+JSON.stringify(q.uses));
-    graded.push({hardSteps:r.hardSteps,givens});
+    if(level!=='easy'&&r.levelUses<MIN_USES)fail(where,'the level’s techniques are used '+r.levelUses+' times (need '+MIN_USES+'+)');
+    if(level!=='easy'&&r.left>LATE)fail(where,r.left+' empty squares left after the last hard step (at most '+LATE+')');
+    graded.push({hardSteps:r.hardSteps,givens,levelUses:r.levelUses,left:r.left});
   });
   for(let k=1;k<graded.length;k++)if(easierFirst(graded[k-1],graded[k])>0){fail(level,'not ordered easier first at #'+k);break}
   const by={};for(const q of list)by[q.hardest]=(by[q.hardest]||0)+1;
-  const twice=list.filter(q=>q.uses[q.hardest]>=2).length;
-  console.log(level.padEnd(7),list.length,'puzzles, givens',Math.min(...list.map(q=>q.givens))+'-'+Math.max(...list.map(q=>q.givens)),'hardest',JSON.stringify(by),level==='easy'?'':'hardest used 2+ times: '+twice);
+  const med=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)],U=graded.map(g=>g.levelUses),L=graded.map(g=>g.left);
+  console.log(level.padEnd(7),list.length,'puzzles, givens',Math.min(...list.map(q=>q.givens))+'-'+Math.max(...list.map(q=>q.givens)),'hardest',JSON.stringify(by),level==='easy'?'':'level techniques used min '+Math.min(...U)+' median '+med(U)+', empty after the last hard step median '+med(L)+' max '+Math.max(...L));
 }
 
 // Play deals puzzle s of level L as library[s % 40] shuffled by symmetry(spotSeed(L+1, s+1, 4099)) (js/play.js playPuzzle)
@@ -66,7 +70,7 @@ if(failures.length===dealtBefore)console.log('first round as dealt: hardest tech
 // its puzzles uses, so the line is true for every puzzle (groups by size: pairs, triples, quads).
 const playSrc=fs.readFileSync(path.join(root,'js/play.js'),'utf8');
 const NEEDS=new Function('return '+playSrc.match(/const PLAY_LEVELS=(\[.*?\]);/)[1])().map(x=>x.needs);
-const NAME={2:'Singles',3:'Singles',7:'pointing',8:'box/line',9:'X-Wing',10:'Swordfish',14:'Skyscraper',15:'Kite',16:'Coloring',11:'XY-Wing',17:'XYZ-Wing'};
+const NAME={2:'Singles',3:'Singles',7:'pointing',8:'box/line',9:'X-Wing',10:'Swordfish',14:'Skyscraper',15:'Kite',21:'Empty Rectangle',16:'Coloring',11:'XY-Wing',20:'W-Wing',17:'XYZ-Wing'};
 const needsBefore=failures.length;
 LEVELS.forEach((level,L)=>(data[level]||[]).forEach((q,s)=>{
   const tr=E.trace([...q.p].map(Number),-1,E.logicOrder);
