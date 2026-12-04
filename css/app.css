@@ -46,6 +46,24 @@
   --dimInk: color-mix(in srgb,var(--ink) 30%,var(--bg));
   --padDoneInk: color-mix(in srgb,var(--ink) 58%,var(--bg));
   --gridTint: color-mix(in srgb,var(--ink) 14%,transparent);
+  /* Component colors */
+  --boxTint: color-mix(in srgb,var(--c4) 15%,#fff);
+  --skill-icon-ink: var(--ink);
+  --mastered-tick-ink: #fff;
+  --keep-icon-bg: var(--paper);
+  --keep-icon-ink: var(--ink);
+  --play-paused-bg: color-mix(in srgb,var(--paper) 94%,transparent);
+  --play-toast-bg: var(--ink);
+  --apply-restart-ink: var(--onSticker);
+  --settings-checked-thumb-bg: #fff;
+  --backup-message-ink: var(--answerInk);
+  --play-level-check-bg: var(--ink);
+  --play-level-selected-edge: var(--edge);
+  --play-level-check-ink: var(--paper);
+  --play-error-ring: var(--cut);
+  --spot-dot-bg: color-mix(in srgb,#fff 70%,transparent);
+  --apply-dot-bg: color-mix(in srgb,#fff 75%,transparent);
+  --streak-badge-bg: #fff;
 }
 
 * {
@@ -772,7 +790,6 @@ button:active:not(:disabled) {
   }
 }
 /* ---------- Rebuild additions (training UI) ---------- */
-
 .button.ghost {
   background: transparent;
   color: var(--muted);
@@ -1205,7 +1222,6 @@ button:active:not(:disabled) {
   }
 }
 /* ================= PLAYFUL THEME ================= */
-
 body {
   background: var(--bg) radial-gradient(circle at 1px 1px,var(--dot) 1.5px,transparent 0) 0 0/26px 26px;
 }
@@ -2101,7 +2117,7 @@ h1,h2 {
 .backup-msg {
   margin: 12px 0 0;
   font-weight: 800;
-  color: var(--answerInk);
+  color: var(--backup-message-ink);
 }
 
 .backup-msg.bad {
@@ -2386,7 +2402,7 @@ h1,h2 {
   place-items: center;
   border: 2.5px solid var(--edge);
   border-radius: 12px;
-  color: var(--ink);
+  color: var(--skill-icon-ink);
 }
 
 .skill .skill-icon svg {
@@ -2438,13 +2454,11 @@ h1,h2 {
 }
 
 @media (max-width:620px) {
-
   .apply-nav {
     margin-top: 12px;
   }
 }
 /* Apply: notes you tidy yourself, and moving between puzzles */
-
 .apply-nav {
   display: flex;
   flex-wrap: wrap;
@@ -2511,7 +2525,7 @@ h1,h2 {
   height: 12px;
   border: 2px solid var(--edge);
   border-radius: 50%;
-  background: color-mix(in srgb,#fff 75%,transparent);
+  background: var(--apply-dot-bg);
 }
 
 .apply-dot.solved {
@@ -3022,7 +3036,6 @@ h1,h2 {
   margin-bottom: 24px;
 }
 /* cards: warm paper, tinted sticker surfaces */
-
 .continue-icon {
   background: var(--hue);
 }
@@ -3044,10 +3057,6 @@ h1,h2 {
 .eyebrow {
   background: var(--ink);
   color: var(--paper);
-}
-/* board: box tint is light blue from the palette */
-.board {
-  --boxTint: color-mix(in srgb,var(--c4) 15%,#fff);
 }
 
 .cell.peer {
@@ -3299,7 +3308,6 @@ h1,h2 {
   fill: currentColor;
 }
 /* walkthrough focus: squares outside the step fade back to a soft paper wash */
-
 .board.dim .cell.dimmed {
   background: var(--dimBg);
   color: var(--dimInk);
@@ -3595,7 +3603,7 @@ h1,h2 {
   height: 18px;
   border-radius: 50%;
   border: 2.5px solid var(--edge);
-  background: color-mix(in srgb,#fff 70%,transparent);
+  background: var(--spot-dot-bg);
 }
 
 .spot-dot.spot-dot-on {
@@ -3649,7 +3657,7 @@ h1,h2 {
   height: 60px;
   border: 2.5px solid var(--edge);
   border-radius: 16px;
-  background: #fff;
+  background: var(--streak-badge-bg);
   color: var(--onSticker);
   box-shadow: 3px 3px 0 var(--drop);
   font-weight: 800;
@@ -4100,8 +4108,8 @@ h1,h2 {
   place-items: center;
   border: 2.5px solid var(--edge);
   border-radius: 16px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--keep-icon-bg);
+  color: var(--keep-icon-ink);
   box-shadow: 3px 3px 0 var(--drop);
   rotate: -5deg;
 }
@@ -4146,7 +4154,7 @@ h1,h2 {
   padding: 3px 11px;
   border: 2.5px solid var(--edge);
   border-radius: 999px;
-  background: #fff;
+  background: var(--streak-badge-bg);
   color: var(--onSticker);
   font-size: 13px;
   font-weight: 800;
@@ -4404,7 +4412,7 @@ h1,h2 {
   border: 2.5px solid var(--c3);
   border-radius: 50%;
   background: var(--c3);
-  color: #fff;
+  color: var(--mastered-tick-ink);
 }
 
 .skill-status.status-mastered svg {
@@ -4839,7 +4847,7 @@ h1,h2 {
   margin: 0;
   padding: 9px 14px;
   border-radius: 14px;
-  background: var(--ink);
+  background: var(--play-toast-bg);
   color: var(--paper) !important;
   font-weight: 700;
   box-shadow: 3px 3px 0 color-mix(in srgb,var(--drop) 25%,transparent);
@@ -4939,7 +4947,7 @@ h1,h2 {
   gap: 18px;
   border: 3px solid var(--edge);
   border-radius: 16px;
-  background: color-mix(in srgb,var(--paper) 94%,transparent);
+  background: var(--play-paused-bg);
   cursor: pointer;
   animation: play-fade .2s;
 }
@@ -4962,7 +4970,7 @@ h1,h2 {
 .play-board .cell.bad {
   background: var(--cutbg);
   color: var(--cut) !important;
-  box-shadow: inset 0 0 0 3px var(--cut);
+  box-shadow: inset 0 0 0 3px var(--play-error-ring);
 }
 
 .play-board .cell.play-shake {
@@ -5188,6 +5196,7 @@ h1,h2 {
 
 .play-lv[aria-checked=true] {
   background: color-mix(in srgb,var(--lvc) 22%,var(--paper));
+  border-color: var(--play-level-selected-edge);
   box-shadow: 3px 3px 0 var(--drop);
   transform: translate(-1px,-1px);
 }
@@ -5204,7 +5213,7 @@ h1,h2 {
 }
 
 .play-lv[aria-checked=true] .play-lv-check {
-  background: var(--ink);
+  background: var(--play-level-check-bg);
 }
 
 .play-lv[aria-checked=true] .play-lv-check::before {
@@ -5212,7 +5221,7 @@ h1,h2 {
   width: 9px;
   height: 5px;
   margin-top: -2px;
-  border: solid var(--paper);
+  border: solid var(--play-level-check-ink);
   border-width: 0 0 2.5px 2.5px;
   rotate: -45deg;
 }
@@ -5316,7 +5325,7 @@ h1,h2 {
 
 .settings-row[aria-checked=true] .settings-switch::after {
   transform: translateX(20px);
-  background: #fff;
+  background: var(--settings-checked-thumb-bg);
 }
 
 .settings-row[aria-checked=true] .settings-switch::before {
@@ -6448,6 +6457,24 @@ h1,h2 {
   --padDoneInk: #80849c;
   --strip: transparent;
   --gridTint: color-mix(in srgb,var(--drop) 45%,transparent);
+  /* Component colors */
+  --boxTint: color-mix(in srgb,var(--c4) 5%,var(--paper));
+  --skill-icon-ink: var(--onSticker);
+  --mastered-tick-ink: var(--onSticker);
+  --keep-icon-bg: var(--c1);
+  --keep-icon-ink: var(--onSticker);
+  --play-paused-bg: var(--paper);
+  --play-toast-bg: var(--raise);
+  --apply-restart-ink: var(--muted);
+  --settings-checked-thumb-bg: var(--ink);
+  --backup-message-ink: var(--c3);
+  --play-level-check-bg: var(--c2);
+  --play-level-selected-edge: var(--c2);
+  --play-level-check-ink: var(--onSticker);
+  --play-error-ring: var(--c0);
+  --spot-dot-bg: var(--raise);
+  --apply-dot-bg: var(--raise);
+  --streak-badge-bg: var(--c2);
 }
 /* title stickers keep the bright set: the one pop of color per screen */
 [data-theme=dark] :is(.page-title,.map-title,.welcome-title b) {
@@ -6489,7 +6516,6 @@ h1,h2 {
 }
 
 [data-theme=dark] .play-toast {
-  background: var(--raise);
   color: var(--ink) !important;
   border: 2px solid var(--edge);
   box-shadow: 3px 3px 0 var(--drop);
@@ -6517,11 +6543,6 @@ h1,h2 {
 
 [data-theme=dark] .dash-continue .continue-icon {
   background: var(--hue);
-  color: var(--onSticker);
-}
-
-[data-theme=dark] .keep-icon {
-  background: var(--c1);
   color: var(--onSticker);
 }
 /* buttons: yellow for the main action, navy for the rest */
@@ -6555,11 +6576,6 @@ h1,h2 {
 
 [data-theme=dark] .skill .skill-icon {
   background: var(--lv);
-  color: var(--onSticker);
-}
-
-[data-theme=dark] .skill-status.status-mastered {
-  color: var(--onSticker);
 }
 
 @media (hover:hover) {
@@ -6570,10 +6586,6 @@ h1,h2 {
 }
 /* the board: the card's own navy, never darker than the page.
    Single squares that matter are solid stickers with dark digits; areas stay tints */
-[data-theme=dark] .board {
-  --boxTint: color-mix(in srgb,var(--c4) 5%,var(--paper));
-}
-
 [data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-],.welcome-board>div:is(.key,.win)) {
   color: var(--onSticker);
 }
@@ -6610,35 +6622,13 @@ h1,h2 {
 [data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) .marks b.marks-new {
   color: var(--onSticker);
 }
-
-[data-theme=dark] .play-board .cell.bad {
-  box-shadow: inset 0 0 0 3px var(--c0);
-}
 /* small things that were white */
-[data-theme=dark] :is(.spot-dot,.apply-dot) {
-  background: var(--raise);
-}
-
-[data-theme=dark] :is(.spot-dot.spot-dot-on,.apply-dot.solved) {
-  background: var(--c3);
-}
-
-[data-theme=dark] :is(.keep-streak,.spot-badge) {
-  background: var(--c2);
+[data-theme=dark] .spot-badge {
   box-shadow: 2px 2px 0 var(--drop);
 }
 
 [data-theme=dark] .play-lv[aria-checked=true] {
   background: var(--raise);
-  border-color: var(--c2);
-}
-
-[data-theme=dark] .play-lv[aria-checked=true] .play-lv-check {
-  background: var(--c2);
-}
-
-[data-theme=dark] .play-lv[aria-checked=true] .play-lv-check::before {
-  border-color: var(--onSticker);
 }
 
 [data-theme=dark] .play-techs li {
@@ -6657,18 +6647,6 @@ h1,h2 {
 
 [data-theme=dark] .notice.good p {
   color: var(--ink);
-}
-
-[data-theme=dark] .play-paused {
-  background: var(--paper);
-}
-
-[data-theme=dark] .settings-row[aria-checked=true] .settings-switch::after {
-  background: var(--ink);
-}
-
-[data-theme=dark] .backup-msg:not(.bad) {
-  color: var(--c3);
 }
 /* focus: one clear yellow ring over the edge, for keyboard users only */
 [data-theme=dark] :focus-visible {
@@ -6695,9 +6673,11 @@ h1,h2 {
   background: none;
   color: var(--muted);
 }
+
 .warm-skip {
   font-size: 13px;
 }
+
 .warm-skip,.apply-restart {
   font-weight: 700;
   white-space: nowrap;
@@ -6719,7 +6699,7 @@ h1,h2 {
 }
 
 .practice-response:has(.notice) .apply-restart {
-  color: var(--onSticker);
+  color: var(--apply-restart-ink);
 }
 
 .lesson-top .warm-skip {
@@ -6947,10 +6927,6 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot {
 html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   background: var(--ink);
 }
-/* dark: a message card is paper, so Start over keeps the muted ink there */
-[data-theme=dark] .practice-response:has(.notice) .apply-restart {
-  color: var(--muted);
-}
 
 @media (hover:hover) {
   [data-theme=dark] .practice-response:has(.notice) .apply-restart:hover {
@@ -6965,7 +6941,6 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
 }
 
 @media (max-width:620px) and (max-height:700px) {
-
   .lesson-top .page-title.skill-title {
     margin-top: 6px;
   }
