@@ -238,6 +238,49 @@ function tutFrames0(t,x){
   inShort('a {gold}three-note pivot and two {bwing}wings share a digit, so {red}squares that see all three lose it.');
   F.push(rotFrame());return F;
  }
+ if(t===20){
+  // W-Wing: the wings first, then the strong link that ties them, then both ways round
+  const w=f.ww,[a,c]=w.wings,[ea,ec]=w.ends,X=w.x,Y=w.y,U=unitName(w.linkU),e=mv.cut[0][0];
+  F.push({spot:true,cap:'These two squares both hold just '+list(w.pair)+'. They’re the wings (blue).',fx:v=>{v.roles=new Map([[a,'bwing'],[c,'bwing']])}});
+  F.push({cap:'They don’t share a row, column or box, so they aren’t a naked pair. Something else has to tie them.',fx:v=>{}});
+  F.push({spot:true,cap:'Look at the '+Y+'s in '+U+' (outlined). There are just two: a strong link (gold).',fx:v=>{v.outline=[w.linkU];v.hiNotes=new Set([ea,ec].map(i=>i+':'+Y));v.roles.set(ea,'link');v.roles.set(ec,'link');v.chains=[[ea,ec,Y,'chain']]}});
+  F.push({spot:true,cap:'One end sees one wing. The other end sees the other wing.',fx:v=>{v.links=[[ea,a],[ec,c]]}});
+  whyFrame('Either this end is '+Y+'. Then the wing it sees can’t be '+Y+', so it’s '+X+'…',v=>{v.hiNotes=null;v.ghosts=[[ea,Y],[a,X]]});
+  whyFrame('…or the other end is '+Y+', and the other wing is '+X+'.',v=>{v.hiNotes=null;v.ghosts=[[ec,Y],[c,X]]});
+  F.push({cap:'Either way, one of the wings is '+X+'. We just don’t know which.',fx:v=>{v.links=[];v.hiNotes=new Set([a,c].map(i=>i+':'+X))}});
+  ifFrame('If this square were '+X+', both wings would be '+Y+'. Then neither end of the link could be '+Y+'.',e,X,v=>{v.ghosts.push([a,Y],[c,Y]);[ea,ec].forEach(i=>v.red.add(i+':'+Y));v.outline=[w.linkU]});
+  eraseZone(new Set(mv.cut.map(([i])=>i)).size===1?'The square that sees both wings is the erase zone (red). It can’t be '+X+'.':'Any square that sees both wings is the erase zone (red). It can’t be '+X+'.',v=>{v.hiNotes=null;v.outline=[]});
+  poof();
+  lookAlike();
+  inShort('{bwing}wings with the same pair, tied by a {link}strong link, so {red}squares seeing both lose the other digit.');
+  connects('It works like an XY-Wing, with a strong link joining the wings instead of a pivot.');
+  F.push(rotFrame());return F;
+ }
+ if(t===21){
+  // Empty Rectangle: the box shape on its own, why its digit is in its row or its column, then the link, then the erase
+  const e=f.er,n=f.digit,BX=unitName(e.boxU),R=unitName(e.rowU),C=unitName(e.colU),NL=unitName(e.nearU),FL=unitName(e.farU),LU=unitName(e.linkU),[e1,e2]=e.ends,T=e.target;
+  const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n));
+  digitOnly(n);
+  F.push({spot:true,cap:'Look at the '+n+'s in '+BX+' (outlined).',fx:v=>{v.outline=[e.boxU];v.hiNotes=ids(e.box)}});
+  F.push({spot:true,cap:'They all sit in one row and one column of the box: '+R+' and '+C+'. These are the box squares (blue).',fx:v=>{v.roles=new Map(e.box.map(i=>[i,'boxn']))}});
+  F.push({spot:true,cap:'The other four squares of the box have no '+n+'s. That’s the empty rectangle (shaded).',fx:v=>{v.shade=new Set(e.rect);v.shadeHatch=true;v.shadeLabel='Empty rectangle'}});
+  whyFrame('The box needs '+aN(n)+'. Either it’s in '+R+'…',v=>{v.shade=new Set();v.shadeHatch=false;v.outline=[e.boxU,e.rowU];v.hiNotes=ids(inLine(e.rowU))});
+  whyFrame('…or it’s in '+C+'. There’s nowhere else in the box for it.',v=>{v.shade=new Set();v.outline=[e.boxU,e.colU];v.hiNotes=ids(inLine(e.colU))});
+  F.push({cap:'So if '+NL+' can’t have the box’s '+n+', the '+n+' has to be in '+FL+'.',fx:v=>{v.shade=new Set();v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.ruled=new Set(inLine(e.nearU));v.outline=[e.boxU,e.farU]}});
+  F.push({spot:true,cap:'Now look outside the box. In '+LU+', the '+n+' has just two places: a strong link (gold).',fx:v=>{v.ruled=new Set();v.hiNotes=null;v.outline=[e.boxU,e.linkU];e.ends.forEach(i=>v.roles.set(i,'link'));v.chains=[[e1,e2,n,'chain']]}});
+  F.push({spot:true,cap:'The near end sits in '+NL+', in line with the box. The other is the far end.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU]}});
+  whyFrame('Either the near end is '+n+'. Then '+NL+' has its '+n+' there, so the box’s '+n+' is in '+FL+'…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.outline=[e.boxU,e.farU]});
+  whyFrame('…or the far end is '+n+'.',v=>{v.ghosts=[[e2,n]];v.outline=[e.linkU]});
+  F.push({spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([T]);v.miss=new Set([T]);v.links=[[e2,T],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),T]]}});
+  notesBack();
+  ifFrame('If this square were '+n+', the far end couldn’t be. The near end would be, and the box would have no room for its '+n+'.',T,n,v=>{v.links=[];v.ghosts.push([e1,n]);[e2,...e.box].forEach(i=>v.red.add(i+':'+n));v.outline=[e.boxU]});
+  eraseZone('So the square where '+FL+' meets '+unitName(e.crossU)+' is the erase zone (red).',v=>{v.links=[];v.hiNotes=null;v.miss=new Set();v.outline=[e.farU,e.crossU]});
+  poof();
+  lookAlike();
+  inShort('{boxn}box notes in one row and column, a {link}strong link in line, so {red}erase where the other line meets the far end.');
+  connects('It’s pointing with a twist: the box points along its row or its column, and either way that square is ruled out.',v=>{v.outline=[e.boxU]});
+  F.push(rotFrame());return F;
+ }
  if(t===9||t===10){
   const sh=f.shape,n=f.digit,B=lineList(sh.baseKind,sh.bases),Cr=lineList(sh.crossKind,sh.crosses),K=numWord(sh.bases.length),bk=sh.baseKind,ck=sh.crossKind;
   const baseOf=i=>bk==='row'?row(i):col(i);
@@ -390,7 +433,7 @@ function tutStart(t){
 // to spot something on the board, and the harder techniques.
 function tutDuration(t,fr,k){
  let ms=10000+Math.max(0,fr.cap.length-100)*40+(fr.spot?2000:0);
- if([9,10,11,14,15,16,17].includes(t))ms*=1.15;
+ if([9,10,11,14,15,16,17,20,21].includes(t))ms*=1.15;
  return Math.min(16000,Math.round(ms));
 }
 // Reaching the last step finishes Watch: its step on the lesson path gets a tick.
@@ -405,5 +448,6 @@ function tutTick(){
 }
 // {gold}, {red}, {bwing}… in a caption become small color chips that match the board
 // (each chip is glued to the word after it, so a line never ends on a lone chip)
-const capHtml=c=>escapeHtml(c).replace(/\{(\w+)\}([^\s{]*)/g,(_,k,w)=>'<span class="tut-nw"><i class="tut-chip chip-'+k+'" aria-hidden="true"></i>'+w+'</span>');
+// (and a name like W-Wing never breaks at its hyphen)
+const capHtml=c=>escapeHtml(c).replace(/\{(\w+)\}([^\s{]*)/g,(_,k,w)=>'<span class="tut-nw"><i class="tut-chip chip-'+k+'" aria-hidden="true"></i>'+w+'</span>').replace(/(^|[\s(])([A-Z]+-Wing)\b/g,'$1<span class="tut-nw">$2</span>');
 const chev=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg>';

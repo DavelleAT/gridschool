@@ -23,7 +23,7 @@ const spotUpText=(t,lv)=>lv===3?'Next boards are from earlier in the game, with 
  :spotOneDigit(t)?'Next boards show every digit’s notes.'
  :'Next boards are from mid-game, with more notes.';
 // How many squares to tap.
-const spotTap=t=>t===0||t===2||t===3?'tap its square':t===13?'tap its two squares':[9,14,15].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':'tap its squares';
+const spotTap=t=>t===0||t===2||t===3?'tap its square':t===13?'tap its two squares':[9,14,15,20].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':t===21?'tap the box’s squares and the link’s two ends':'tap its squares';
 // "Where to look" on a level-1 board that shows one digit's notes: name the digit instead of "pick a digit".
 const LOOK_ONE={3:d=>'Pick a box (or row, or column) and count its '+d+' notes. If there is just one, that is your hidden single.',
  7:d=>'Go box by box. Check whether all the '+d+' notes inside the box sit on one row or one column.',
@@ -32,7 +32,8 @@ const LOOK_ONE={3:d=>'Pick a box (or row, or column) and count its '+d+' notes. 
  10:d=>'Look for three rows where '+d+' has only two or three notes, all inside the same three columns.',
  14:d=>'Find two rows (or columns) where '+d+' has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
  15:d=>'Find a row and a column with exactly two '+d+' notes each. Check whether one end of each sits in the same box.',
- 16:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both.'};
+ 16:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both.',
+ 21:d=>'Go box by box. Look for a box whose '+d+' notes all sit in one row and one column. Then find a strong link on '+d+' in line with one of them.'};
 const keepOf=()=>progress.keep??=freshKeep();
 // Skills Keep sharp deals from: finished (path done or mastered) and with Spot practice, in lesson order.
 // Naked singles are spotted at a glance once you know them: two right first time ends their Spot practice, with a

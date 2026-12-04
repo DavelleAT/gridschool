@@ -89,6 +89,7 @@ function taskScreen(task){
  v.keyLabel??=t===0?'Blocking digits':t===1||t===4?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
  if(task.kind==='place'&&task.mode==='learn')v.missLabel='This square';
  if((t===11||t===17)&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
+ if(t===20&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Wings';
  const choiceKind=['explain','order'].includes(task.kind);
  const key='task-'+hash(task.x.id+task.kind+(task.retry?'r':''));
  const boardCol='<div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div>';

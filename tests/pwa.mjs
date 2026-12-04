@@ -94,7 +94,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   await page.click('.settings-sheet [data-a="settings-close"]');await page.click('header [data-a="settings"]');await page.click('.settings-sheet [data-a="backup"]');
   await page.fill('#restore-input',code);await page.click('[data-a="restore"]');
   await page.waitForSelector('.backup-confirm');
-  ok('restore on a device with progress asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 20'));
+  ok('restore on a device with progress asks before replacing',(await page.locator('.backup-confirm').innerText()).includes('Backup: 3 / 22'));
   await page.click('[data-a="restore-no"]');await page.click('.settings-sheet [data-a="settings-close"]');
   await page.reload();
   ok('restored progress survives reload',await q(()=>__sg.page==='home'&&Object.values(JSON.parse(localStorage.getItem('stillgrid-training')).lessons).filter(L=>L.mastered).length===3));
@@ -130,7 +130,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await page.click('header [data-a="home"]');
     await ctx.setOffline(true);
     await page.reload();
-    ok('works offline: home renders 20 skills',(await page.locator('.skill').count())===20);
+    ok('works offline: home renders 22 skills',(await page.locator('.skill').count())===22);
     await page.click('[data-a="lesson:3"]');
     ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
     ok('works offline: the stylesheet loads',await q(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson Hyperlegible Next')));

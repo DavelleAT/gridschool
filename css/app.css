@@ -176,7 +176,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .cell.role-floor{background:color-mix(in srgb,var(--c1) 45%,var(--paper))}
 .cell.role-roof{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}
 .scan-overlay line.link-wall,.scan-overlay line.link-string{stroke:var(--c4)}.scan-overlay circle.link-wall,.scan-overlay circle.link-string{stroke:var(--c4)}
-.cell.role-knot,.cell.role-pivot{background:var(--key)}.cell.role-bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.legend .bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.cell.role-end{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}
+.cell.role-knot,.cell.role-pivot,.cell.role-link{background:var(--key)}.cell.role-bwing,.cell.role-boxn{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.legend .bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}.cell.role-end{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}
 .legend .floor{background:color-mix(in srgb,var(--c1) 45%,var(--paper))}.legend .roof{background:color-mix(in srgb,var(--c5) 45%,var(--paper))}.legend .wall{background:var(--c4);height:3px!important;border:none!important;border-radius:2px}
 .scan-overlay rect{fill:none;stroke:var(--accent);stroke-width:.05;opacity:.7}
 .scan-overlay line{stroke:var(--heavy);stroke-width:.03;stroke-dasharray:.1 .09;opacity:.5;stroke-linecap:round}
@@ -576,9 +576,9 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-text{min-width:0}
 /* color chips in walkthrough captions, matching the board */
 .tut-chip{display:inline-block;width:.78em;height:.78em;margin:0 .28em 0 .06em;border:2px solid currentColor;border-radius:4px;vertical-align:-.04em}
-.chip-gold,.chip-knot{background:var(--key)}
+.chip-gold,.chip-knot,.chip-link{background:var(--key)}
 .chip-red{background:var(--cut);border-radius:50%}
-.chip-bwing{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}
+.chip-bwing,.chip-boxn{background:color-mix(in srgb,var(--c4) 50%,var(--paper))}
 .chip-cblue{background:color-mix(in srgb,var(--c4) 60%,var(--paper))}
 .chip-corange,.chip-floor{background:color-mix(in srgb,var(--c1) 60%,var(--paper))}
 .chip-roof,.chip-end{background:color-mix(in srgb,var(--c5) 50%,var(--paper))}
@@ -621,6 +621,10 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-caption{min-height:calc(4.2em + 28px);align-items:center}
 .tut-text{text-wrap:pretty}
 .tut-nw{white-space:nowrap}
+.play-nw{white-space:nowrap}
+/* the empty rectangle: a quiet gray hatch, apart from the blue box squares */
+.cell.shade.shade-hatch{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 13%,var(--paper)) 0 5px,var(--paper) 5px 10px)}
+.legend .hatch{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 22%,var(--paper)) 0 3px,var(--paper) 3px 6px)}
 .tut-play svg.tut-replay-icon{width:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* desktop walkthrough: the board is sized to the window and the caption, Back/Next and sections sit beside it,
    so the whole step is on screen without scrolling */
@@ -1156,7 +1160,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 [data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) .notes,[data-theme=dark] .welcome-board>div:is(.key,.win) .welcome-notes{color:color-mix(in srgb,var(--onSticker) 80%,transparent)}
 [data-theme=dark] :is(.cell.role-floor,.cell.role-corange,.legend :is(.floor,.corange),.chip-floor,.chip-corange){background:var(--c1)}
 [data-theme=dark] :is(.cell.role-roof,.cell.role-end,.legend .roof,.chip-roof,.chip-end){background:var(--c5)}
-[data-theme=dark] :is(.cell.role-bwing,.cell.role-cblue,.legend :is(.bwing,.cblue),.chip-bwing,.chip-cblue){background:var(--c4)}
+[data-theme=dark] :is(.cell.role-bwing,.cell.role-boxn,.cell.role-cblue,.legend :is(.bwing,.cblue),.chip-bwing,.chip-boxn,.chip-cblue){background:var(--c4)}
 [data-theme=dark] .cell.scan-blocked{background:repeating-linear-gradient(45deg,var(--cutbg) 0 5px,var(--paper) 5px 10px)}
 [data-theme=dark] :is(.notes span.note-hit,.welcome-notes span.hit,.marks b.marks-cut){color:var(--onSticker);background:var(--c0)}
 [data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) .marks{color:color-mix(in srgb,var(--onSticker) 80%,transparent)}
