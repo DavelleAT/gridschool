@@ -186,7 +186,7 @@ const ICON=[
 ];
 const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
 const lvColor=t=>'var(--c'+[3,4,5,0][Math.max(0,GROUPS.findIndex(g=>g[2].includes(t)))]+')';
-// GROUPS (the skill map sections) and ORDER (the order lessons are taken in) live in the engine script.
+// GROUPS (the skill map sections) and ORDER (the order lessons are taken in) live in js/core/curriculum.js.
 const nextLesson=t=>ORDER[ORDER.indexOf(t)+1]??t;
 
 /* ============================================================

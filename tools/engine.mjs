@@ -9,7 +9,7 @@ export const enginePath=path.join(root,'js/core/engine.js');
 export const dataPath=path.join(root,'js/data.js');
 export const readCatalog=()=>JSON.parse(fs.readFileSync(dataPath,'utf8').match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);
 export function loadEngine(extra=''){
-  const src=fs.readFileSync(enginePath,'utf8');
+  const src=[path.join(root,'js/core/curriculum.js'),enginePath].map(file=>fs.readFileSync(file,'utf8')).join('\n');
   const ctx={};vm.createContext(ctx);
   vm.runInContext(src+'\n'+extra+'\n;this.E={erWide,digits,cells,row,col,box,rows,cols,boxes,units,peers,bit,values,size,candidates,findMoves,apply,trace,solutions,logicOrder,choose,movesFor,techRank,toolsUpTo,applyTools,GROUPS,ORDER,decodeNotes,encodeNotes,strongLinks,colourChains,SPOT_SKILLS,spotOneDigit,symmetry,symBoard,symMove,symMask,spotSources,spotLevel,spotBoard,spotFair,spotEmpty,spotShift,SPOT_SQ,spotSingles};',ctx);
   return ctx.E;
