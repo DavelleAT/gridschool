@@ -420,14 +420,14 @@ document.addEventListener('click',e=>{
  const pointer=e.detail>0&&appEl.contains(e.target)&&!e.target.closest('#settings-layer,.play-sheet,.play-scrim,.play-finish');
  const now=performance.now();
  if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
- // A double tap on Hint can land on the Coach scrim as soon as the sheet opens.
- if(e.detail>0&&e.target.closest('.play-scrim-clear')&&nearTap(coachTap,e,now))return;
+ // A second tap can land on a dismiss control as soon as the Coach opens.
+ if(e.detail>0&&id==='play-close'&&e.target.closest('.play-scrim-clear,.play-coach-sheet')&&nearTap(coachTap,e,now))return;
  if(a&&!a.disabled){
   const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
-  const opensCoach=pointer&&id==='hint'&&page==='play'&&!playUi.sheet;
+  const coachWasOpen=playUi.sheet==='coach';
   action(a.dataset.a);
   if(pointer&&route===lastRoute&&(questionSwaps.has(id)||backPosition(id)!==back||applyNav&&solve?.idx!==before))swapTap={x:e.clientX,y:e.clientY,t:now};
-  if(opensCoach&&playUi.sheet==='coach')coachTap={x:e.clientX,y:e.clientY,t:now};
+  if(e.detail>0&&page==='play'&&!coachWasOpen&&playUi.sheet==='coach')coachTap={x:e.clientX,y:e.clientY,t:now};
   return;
  }
  if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
