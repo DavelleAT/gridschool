@@ -41,7 +41,7 @@ GitHub Pages serves `main` from the repo root. Whenever a shipped file changes, 
 - `js/engine.js`: the solver and every technique.
 - `js/data.js`: generated puzzle data.
 - `js/lessons.js`: the list of techniques and their lesson text.
-- `js/progress.js`: saved progress, backup codes, migration.
+- `js/progress.js`: saved progress and migration of old saves.
 - `js/tasks.js`: drill and practice questions.
 - `js/board.js`: board drawing.
 - `js/walkthroughs.js`: the animated lessons.
@@ -49,7 +49,7 @@ GitHub Pages serves `main` from the repo root. Whenever a shipped file changes, 
 - `js/spot.js`: Spot practice.
 - `js/play.js`: Play.
 - `js/settings.js`: the Settings sheet.
-- `js/app.js`: start-up and routing.
+- `js/app.js`: start-up, routing, and the backup code encode and decode.
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline use and install.
 - `tools/`: puzzle generators and icon scripts.
 - `tests/`: the checks above.
@@ -63,7 +63,7 @@ The app and the code name some things differently.
 | --- | --- |
 | Watch | the `learn` stage |
 | Practice | the `drill` stage |
-| Use it | the `apply` and `solve` stages |
+| Use it | the `apply` stage (`solve` is its state object) |
 | Keep sharp | `keep` |
 | warm-up | the `learn` object |
 

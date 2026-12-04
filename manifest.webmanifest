@@ -2,7 +2,6 @@
   "name": "Gridschool: learn sudoku techniques",
   "short_name": "Gridschool",
   "description": "Learn sudoku one technique at a time, with animated walkthroughs, quick drills and full puzzles.",
-  "id": "./",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

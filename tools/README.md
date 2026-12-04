@@ -9,23 +9,23 @@ Scripts that build the puzzle data and the icons. They load the app's own solver
 Run from the repo root. Runtimes are rough and the generators are random, so each run can differ.
 
 1. `node tools/build-catalog.mjs [minutes] [skills]`
-   Lesson, drill, "no move" and Apply boards for every technique, into `catalog.json`. Time-boxed: default 12 minutes. Pass skill numbers (for example `20,21`) to fill only those.
+   Lesson, drill and "no move" boards for every technique, plus Apply boards for the skills it handles, into `catalog.json`. It skips the two marks lessons (Corner marks and Center marks; step 3 rebuilds both) and leaves the W-Wing and Empty Rectangle Apply boards to step 2. Time-boxed: default 12 minutes. Pass skill numbers (for example `20,21`) to fill only those.
 2. `node tools/build-apply.mjs [minutes] [poolFile]`
-   The Apply puzzles for the pattern skills (each needs its own technique at least twice). Time-boxed: default 30 minutes. Keeps a pool of candidates between runs and writes the best 5 per skill into `catalog.json` once every skill has 5.
+   The Apply puzzles for the pattern skills (each needs its own technique at least twice). Time-boxed: default 30 minutes. Keeps a pool of candidates between runs and writes 5 per skill into `catalog.json` once every skill has 5. If time runs out it can write fewer than 5 for a skill (it prints a NOTE), and a skill that never finds a second use falls back to puzzles with one use of the technique.
 3. `node tools/build-marks.mjs [seed]`
-   Boards for Corner marks and Center marks. Seconds to a minute.
+   Boards for Corner marks and Center marks, into `catalog.json`. Seconds to a minute.
 4. `node tools/build-spot-boards.mjs`
-   Spot practice boards (the rewound and fast-forwarded drill boards), into `spot-boards.json`. A few minutes; each skill runs in its own process.
+   Spot practice boards (the rewound and fast-forwarded drill boards), into `spot-boards.json`. A few minutes; each skill runs in its own process. When it finishes it runs `inject-catalog.mjs` itself.
 5. `node tools/inject-catalog.mjs`
-   Writes `catalog.json` and `spot-boards.json` into `js/data.js` (between the `CATALOG` markers). Instant.
+   Writes `catalog.json` and `spot-boards.json` into `js/data.js` (between the `CATALOG` markers). Instant. Run it by hand after steps 1 to 3 (step 4 already does).
 6. `node tools/build-play.mjs [minutes] [poolFile]`
-   The Play library, 40 puzzles per difficulty, into `play-puzzles.json`. Time-boxed: default 30 minutes.
+   Candidates for the Play library into `play-puzzles.json`, aiming for 40 puzzles per difficulty (a target; a level can come up short and the script prints a NOTE). Time-boxed: default 30 minutes. This does not change the app.
 7. `node tools/inject-play.mjs`
-   Writes `play-puzzles.json` into `js/data.js` (the `playLibrary` line). Instant.
+   Writes `play-puzzles.json` into `js/data.js` (the `playLibrary` line). This is the step that updates the shipped Play library. Instant.
 
 Then run `npm run test:data` to verify.
 
-Not every run needs every step: for one skill, run step 1 (or 3) for it, then 4 and 5. Play only changes when you rebuild step 6.
+Not every run needs every step: for one skill, run step 1 (or 3) for it, then 4 (which injects). Play only changes when you rebuild step 6.
 
 ## Other files
 
