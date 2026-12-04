@@ -274,7 +274,7 @@ function tutFrames0(t,x){
   F.push({spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([T]);v.miss=new Set([T]);v.links=[[e2,T],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),T]]}});
   notesBack();
   ifFrame('If this square were '+n+', the far end couldn’t be. The near end would be, and the box would have no room for its '+n+'.',T,n,v=>{v.links=[];v.ghosts.push([e1,n]);[e2,...e.box].forEach(i=>v.red.add(i+':'+n));v.outline=[e.boxU]});
-  eraseZone('So the square where '+FL+' meets '+unitName(e.crossU)+' is the erase zone (red).',v=>{v.links=[];v.hiNotes=null;v.outline=[e.farU,e.crossU]});
+  eraseZone('So the square where '+FL+' meets '+unitName(e.crossU)+' is the erase zone (red).',v=>{v.links=[];v.hiNotes=null;v.miss=new Set();v.outline=[e.farU,e.crossU]});
   poof();
   lookAlike();
   inShort('{boxn}box notes in one row and column, a {link}strong link in line, so {red}erase where the other line meets the far end.');
