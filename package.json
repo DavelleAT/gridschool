@@ -1,7 +1,14 @@
 {
   "name": "gridschool",
+  "description": "Gridschool: learn sudoku techniques in short lessons, then play.",
+  "license": "MIT",
   "private": true,
+  "repository": {"type": "git", "url": "git+https://github.com/davelleat/gridschool.git"},
+  "homepage": "https://davelleat.github.io/gridschool/",
+  "engines": {"node": ">=20"},
   "scripts": {
+    "test:data": "node tests/verify-drills.mjs && node tests/verify-play.mjs && node tests/spot-stream.mjs && node tests/progress-ids.mjs",
+    "test:e2e": "node tests/e2e.mjs && node tests/pwa.mjs",
     "test": "node tests/verify-drills.mjs && node tests/verify-play.mjs && node tests/spot-stream.mjs && node tests/progress-ids.mjs && node tests/e2e.mjs && node tests/pwa.mjs"
   },
   "devDependencies": {

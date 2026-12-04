@@ -3,3 +3,5 @@ tests/screenshots/
 tests/tmp/
 tools/build.log
 .DS_Store
+# stray screenshots at the repo root (icons/ is not affected)
+/*.png
