@@ -122,6 +122,11 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     for(const ic of [...man.icons.map(i=>i.src),'icons/apple-touch-icon.png','icons/favicon-32.png']){
       const r=await page.request.get(url+ic);ok('icon loads: '+ic,r.ok()&&r.headers()['content-type']==='image/png');
     }
+    {const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+     const files=[...sw.match(/const FILES=\[([\s\S]*?)\]/)[1].matchAll(/'\.\/([^']*)'/g)].map(m=>m[1]).filter(f=>f&&f!=='index.html').sort();
+     const want=[...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(m=>m[1]).concat(man.icons.map(i=>i.src),['manifest.webmanifest','icons/apple-touch-icon.png','icons/favicon-32.png']);
+     const w=[...new Set(want)].sort();
+     ok('sw.js FILES lists every script, stylesheet and icon index.html loads (and nothing else)',JSON.stringify(files)===JSON.stringify(w),'extra: '+files.filter(f=>!w.includes(f))+' missing: '+w.filter(f=>!files.includes(f)))}
     ok('apple touch icon + title tags',await q(()=>!!document.querySelector('link[rel=apple-touch-icon]')&&document.querySelector('meta[name=apple-mobile-web-app-title]').content==='Gridschool'));
     await page.waitForFunction(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready.then(()=>true),null,{timeout:10000});
     await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
