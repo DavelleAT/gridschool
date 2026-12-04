@@ -1,5 +1,6 @@
 // Solving engine: board helpers, techniques (find), solver, skill order (GROUPS/ORDER), spot practice board stream.
 // No DOM: tools/engine.mjs loads this file in Node for the build tools and tests.
+const S={SCAN:0,NOTES:1,NAKED_SINGLE:2,HIDDEN_SINGLE:3,ELIM:4,NAKED_SUBSET:5,HIDDEN_SUBSET:6,POINTING:7,BOXLINE:8,XWING:9,SWORDFISH:10,XYWING:11,TOGETHER:12,STRONG:13,SKYSCRAPER:14,KITE:15,COLORING:16,XYZWING:17,CORNER:18,CENTER:19,WWING:20,ER:21};
 const digits=[1,2,3,4,5,6,7,8,9], cells=Array.from({length:81},(_,i)=>i);
 const row=i=>Math.floor(i/9), col=i=>i%9, box=i=>Math.floor(row(i)/3)*3+Math.floor(col(i)/3);
 const rows=digits.map(n=>cells.filter(i=>row(i)===n-1)), cols=digits.map(n=>cells.filter(i=>col(i)===n-1)), boxes=digits.map(n=>cells.filter(i=>box(i)===n-1));
@@ -21,52 +22,52 @@ function find(b,m,t,keepIdle=false){
   const id=JSON.stringify([key,put,cut]);
   if((put||cut.length||keepIdle)&&!seen.has(id)){seen.add(id);moves.push({t,key,reason,put,cut})}
  };
- if(t===0||t===3){
+ if(t===S.SCAN||t===S.HIDDEN_SINGLE){
   for(const u of units)for(const n of digits){
    const at=u.filter(i=>has(i,n));
    if(at.length!==1)continue;
    const i=at[0];
-   if(t===3&&size(m[i])<2)continue;
+   if(t===S.HIDDEN_SINGLE&&size(m[i])<2)continue;
    const blockers=peers[i].filter(j=>b[j]===n);
-   const evidence=t===0?u.filter(j=>j!==i).flatMap(j=>b[j]? [j]:peers[j].filter(k=>b[k]===n)):[...u.filter(j=>j!==i&&!b[j]),...blockers];
-   if(t===0&&u.some(j=>!b[j]&&j!==i&&!peers[j].some(k=>b[k]===n)))continue;
+   const evidence=t===S.SCAN?u.filter(j=>j!==i).flatMap(j=>b[j]? [j]:peers[j].filter(k=>b[k]===n)):[...u.filter(j=>j!==i&&!b[j]),...blockers];
+   if(t===S.SCAN&&u.some(j=>!b[j]&&j!==i&&!peers[j].some(k=>b[k]===n)))continue;
    add([i],n+' has only one available position in the '+(u===rows[row(i)]?'row':u===cols[col(i)]?'column':'box')+' containing '+label(i)+'.',[i,n]);
    const latest=moves.at(-1);
    if(latest?.put[0]===i&&latest.put[1]===n&&!latest.scope){
     latest.evidence=[...new Set(evidence)];
     latest.scope=[...u];
-    if(t===0){
+    if(t===S.SCAN){
      const blocked=u.filter(j=>j!==i&&!b[j]);
      latest.reason+=blocked.length?' '+blocked.map(j=>label(j)+' already sees a '+n+' at '+label(peers[j].find(k=>b[k]===n))).join('. ')+'.':' Every other square in that unit is filled.';
     }
    }
   }
  }
- if(t===2)for(const i of cells)if(size(m[i])===1){const [n]=values(m[i]);add([i],label(i)+' has just one remaining candidate, '+n+'.',[i,n])}
- if(t===5||t===6)for(const u of units)for(const k of [2,3,4]){
+ if(t===S.NAKED_SINGLE)for(const i of cells)if(size(m[i])===1){const [n]=values(m[i]);add([i],label(i)+' has just one remaining candidate, '+n+'.',[i,n])}
+ if(t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET)for(const u of units)for(const k of [2,3,4]){
   const empty=u.filter(i=>m[i]);
   if(empty.length<=k)continue;
-  if(t===5)for(const group of choose(empty.filter(i=>size(m[i])>=2&&size(m[i])<=k),k)){
+  if(t===S.NAKED_SUBSET)for(const group of choose(empty.filter(i=>size(m[i])>=2&&size(m[i])<=k),k)){
    const ns=values(group.reduce((a,i)=>a|m[i],0));
    if(ns.length===k)add(group,'These '+k+' cells must use '+ns.join(', ')+'. Those digits can be erased from other cells in their shared unit.',null,empty.filter(i=>!group.includes(i)).flatMap(i=>ns.map(n=>[i,n])));
   }
-  if(t===6)for(const ns of choose(digits,k)){
+  if(t===S.HIDDEN_SUBSET)for(const ns of choose(digits,k)){
    const group=empty.filter(i=>ns.some(n=>has(i,n)));
    if(group.length===k&&ns.every(n=>group.filter(i=>has(i,n)).length>=2))add(group,'Within this unit, '+ns.join(', ')+' appear only in these '+k+' cells. Erase every other candidate from those cells.',null,group.flatMap(i=>values(m[i]).filter(n=>!ns.includes(n)).map(n=>[i,n])));
   }
  }
- if(t===7||t===8)for(const [axis,lines] of [[row,rows],[col,cols]])for(const n of digits){
-  if(t===7)for(const u of boxes){
+ if(t===S.POINTING||t===S.BOXLINE)for(const [axis,lines] of [[row,rows],[col,cols]])for(const n of digits){
+  if(t===S.POINTING)for(const u of boxes){
    const at=u.filter(i=>has(i,n));
    if(at.length>=2&&at.every(i=>axis(i)===axis(at[0])))add(at,'Every '+n+' in this box lies on one line. That line cannot contain another '+n+' outside the box.',null,lines[axis(at[0])].filter(i=>box(i)!==box(at[0])).map(i=>[i,n]));
   }
-  if(t===8)for(const u of lines){
+  if(t===S.BOXLINE)for(const u of lines){
    const at=u.filter(i=>has(i,n));
    if(at.length>=2&&at.every(i=>box(i)===box(at[0])))add(at,'Every '+n+' on this line lies in one box. Erase '+n+' from the other cells of that box.',null,boxes[box(at[0])].filter(i=>axis(i)!==axis(at[0])).map(i=>[i,n]));
   }
  }
- if(t===9||t===10)for(const [lines,cross,coord] of [[rows,cols,col],[cols,rows,row]])for(const n of digits){
-  const k=t===9?2:3;
+ if(t===S.XWING||t===S.SWORDFISH)for(const [lines,cross,coord] of [[rows,cols,col],[cols,rows,row]])for(const n of digits){
+  const k=t===S.XWING?2:3;
   const options=lines.map(u=>u.filter(i=>has(i,n))).filter(a=>a.length>=2&&a.length<=k);
   for(const group of choose(options,k)){
    const at=group.flat(), covering=[...new Set(at.map(coord))];
@@ -78,7 +79,7 @@ function find(b,m,t,keepIdle=false){
  // Skyscraper: two parallel lines where n has exactly two notes each. One end of each shares a crossing line
  // (the floor); the other two ends (the roof) don't. Only one floor square can be n, so a roof square is n,
  // and any square that sees both roof squares can't be n. Both ends lining up would be an X-Wing instead.
- if(t===14)for(const [lines,coord] of [[rows,col],[cols,row]])for(const n of digits){
+ if(t===S.SKYSCRAPER)for(const [lines,coord] of [[rows,col],[cols,row]])for(const n of digits){
   const pairs=lines.map(u=>u.filter(i=>has(i,n))).filter(a=>a.length===2);
   for(const [p,q] of choose(pairs,2))for(const [fa,ra] of [[p[0],p[1]],[p[1],p[0]]])for(const [fb,rb] of [[q[0],q[1]],[q[1],q[0]]]){
    if(coord(fa)!==coord(fb)||coord(ra)===coord(rb))continue;
@@ -88,7 +89,7 @@ function find(b,m,t,keepIdle=false){
  // Two-String Kite: a row and a column where n has exactly two notes each. One end of each sits in the same box
  // (the knot), in different squares. Only one knot square can be n, so a free end is n, and any square that
  // sees both free ends can't be n.
- if(t===15)for(const n of digits){
+ if(t===S.KITE)for(const n of digits){
   const two=us=>us.map(u=>u.filter(i=>has(i,n))).filter(a=>a.length===2);
   for(const R of two(rows))for(const C of two(cols))for(const [ka,ra] of [[R[0],R[1]],[R[1],R[0]]])for(const [kb,cb] of [[C[0],C[1]],[C[1],C[0]]]){
    if(R.some(i=>C.includes(i))||box(ka)!==box(kb)||box(ra)===box(ka)||box(cb)===box(kb))continue;
@@ -98,13 +99,13 @@ function find(b,m,t,keepIdle=false){
  // Simple Coloring: for one digit, join its strong links into a chain and color the squares in two alternating
  // colors. One color is the digit, the other isn't. Two squares of one color in the same area: that color is
  // false. A square outside the chain that sees both colors can't be the digit. Chains of 4+ squares only.
- if(t===16)for(const n of digits)for(const ch of colourChains(b,m,n)){
+ if(t===S.COLORING)for(const n of digits)for(const ch of colourChains(b,m,n)){
   const [A,B]=ch.sides;
   for(const side of [A,B])if(side.some((i,k)=>side.slice(k+1).some(j=>peers[i].includes(j))))
    add(ch.cells,'Simple Coloring on '+n+': two squares of one color share an area, so that color can’t be '+n+'.',null,side.map(i=>[i,n]));
   add(ch.cells,'Simple Coloring on '+n+': these squares see both colors, so they can’t be '+n+'.',null,cells.filter(i=>!ch.cells.includes(i)&&has(i,n)&&A.some(a=>peers[i].includes(a))&&B.some(c=>peers[i].includes(c))).map(i=>[i,n]));
  }
- if(t===11)for(const pivot of cells.filter(i=>size(m[i])===2)){
+ if(t===S.XYWING)for(const pivot of cells.filter(i=>size(m[i])===2)){
   const wings=peers[pivot].filter(i=>size(m[i])===2&&size(m[i]&m[pivot])===1);
   for(const [a,b] of choose(wings,2)){
    const shared=m[a]&m[b];
@@ -116,7 +117,7 @@ function find(b,m,t,keepIdle=false){
  // XYZ-Wing: a pivot with three notes (x, y, z) and two wings it sees, one with x and z, one with y and z.
  // Whatever the pivot is, z lands in the pivot or a wing, so a square that sees all three can't be z.
  // All three in one area would be a naked triple, so that shape is left to the triple.
- if(t===17)for(const pivot of cells.filter(i=>size(m[i])===3)){
+ if(t===S.XYZWING)for(const pivot of cells.filter(i=>size(m[i])===3)){
   const wings=peers[pivot].filter(i=>size(m[i])===2&&!(m[i]&~m[pivot]));
   for(const [a,c] of choose(wings,2)){
    if(m[a]===m[c]||(m[a]|m[c])!==m[pivot])continue;
@@ -128,7 +129,7 @@ function find(b,m,t,keepIdle=false){
  // W-Wing: two squares with the same two notes (x, y) that don't see each other (seeing each other would make a
  // naked pair), and a strong link on y with one end seeing each square. If neither square were x, both would be y,
  // and neither end of the link could be y. So one of them is x, and a square that sees both can't be x.
- if(t===20){
+ if(t===S.WWING){
   const two=cells.filter(i=>size(m[i])===2);
   for(const [a,c] of choose(two,2)){
    if(m[a]!==m[c]||peers[a].includes(c))continue;
@@ -146,7 +147,7 @@ function find(b,m,t,keepIdle=false){
  // crossing on both), so the box's n is in r or in c. A strong link on n in a line outside the box, with one end
  // in line with c (or r), puts n at that end or at the far end. The square in r (or c) that the far end sees
  // can't be n: if it were, the far end wouldn't be, the near end would, and the box would have no room for n.
- if(t===21)for(const n of digits)for(const B of boxes){
+ if(t===S.ER)for(const n of digits)for(const B of boxes){
   const at=B.filter(i=>has(i,n)),bR=[...new Set(B.map(row))],bC=[...new Set(B.map(col))];
   if(at.length<2)continue;
   for(const r of bR)for(const c of bC){
@@ -167,7 +168,7 @@ function find(b,m,t,keepIdle=false){
  }
  return moves;
 }
-const logicOrder=[2,3,7,8,5,6,9,14,15,21,16,10,11,20,17];
+const logicOrder=[S.NAKED_SINGLE,S.HIDDEN_SINGLE,S.POINTING,S.BOXLINE,S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.XWING,S.SKYSCRAPER,S.KITE,S.ER,S.COLORING,S.SWORDFISH,S.XYWING,S.WWING,S.XYZWING];
 function apply(b,m,move){
  if(move.put){
   const [i,n]=move.put;b[i]=n;m[i]=0;
@@ -225,10 +226,10 @@ function colourChains(b,m,n){
  return out;
 }
 // Difficulty rank of each technique id; used to decide which tools a position may assume.
-const techRank={0:1,2:1,3:1,7:2,8:2,5:3,6:4,9:5,14:5.5,15:5.6,21:5.7,16:5.8,10:6,11:7,20:7.2,17:7.5};
+const techRank={[S.SCAN]:1,[S.NAKED_SINGLE]:1,[S.HIDDEN_SINGLE]:1,[S.POINTING]:2,[S.BOXLINE]:2,[S.NAKED_SUBSET]:3,[S.HIDDEN_SUBSET]:4,[S.XWING]:5,[S.SKYSCRAPER]:5.5,[S.KITE]:5.6,[S.ER]:5.7,[S.COLORING]:5.8,[S.SWORDFISH]:6,[S.XYWING]:7,[S.WWING]:7.2,[S.XYZWING]:7.5};
 const toolsUpTo=t=>logicOrder.filter(x=>techRank[x]<=techRank[t]);
 // Skill map sections, easiest first. Lesson ids index T.
-const GROUPS=[['Basics','Fill the easy squares',[0,18,19,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[13,9,14,15,21,16,10,11,17,20]],['Final step','Everything on one board',[12]]];
+const GROUPS=[['Basics','Fill the easy squares',[S.SCAN,S.CORNER,S.CENTER,S.NOTES,S.NAKED_SINGLE,S.HIDDEN_SINGLE,S.ELIM]],['Intermediate','Patterns in the notes',[S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.POINTING,S.BOXLINE]],['Advanced','Patterns across the board',[S.STRONG,S.XWING,S.SKYSCRAPER,S.KITE,S.ER,S.COLORING,S.SWORDFISH,S.XYWING,S.XYZWING,S.WWING]],['Final step','Everything on one board',[S.TOGETHER]]];
 // The order lessons are taken in, as shown on the skill map. Next skill and Continue follow it.
 const ORDER=GROUPS.flatMap(g=>g[2]);
 // Skills an Apply puzzle may use: the solving techniques taught at or before t on the skill map.
@@ -259,7 +260,7 @@ function solutions(start,limit=2,shuffle=a=>a){
 // Skills with spot practice: naked and hidden singles plus every pattern skill (the solving techniques).
 const SPOT_SKILLS=logicOrder;
 // Skills whose pattern is about one digit: level 1 shows only that digit's notes.
-const spotOneDigit=t=>[3,7,8,9,10,14,15,16,21].includes(t);
+const spotOneDigit=t=>[S.HIDDEN_SINGLE,S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.SKYSCRAPER,S.KITE,S.COLORING,S.ER].includes(t);
 function spotRand(seed){let s=(seed>>>0)||1;return n=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s%n}}
 const spotSeed=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(x>>>0),16777619)>>>0,2166136261);
 function symmetry(seed){
@@ -277,7 +278,7 @@ function symBoard(S,b,m){
 }
 const symMove=(S,mv)=>mv&&{...mv,key:mv.key.map(i=>S.cell[i]),put:mv.put?[S.cell[mv.put[0]],S.digit[mv.put[1]]]:null,cut:mv.cut.map(([i,n])=>[S.cell[i],S.digit[n]])};
 const spotEmpty=b=>b.filter(x=>!x).length;
-const spotSingles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
+const spotSingles=(b,m)=>movesFor(b,m,S.NAKED_SINGLE).length+movesFor(b,m,S.HIDDEN_SINGLE).length;
 // The one digit a level-1 board shows: the pattern's digit.
 const spotDigitOf=mv=>mv.put?mv.put[1]:mv.cut[0][1];
 // Is this position a fair spot-practice board for skill t? It has exactly one move of the skill and it erases
@@ -288,12 +289,12 @@ const erWide=mv=>!!mv&&mv.key.length>=5;
 function spotFair(t,b,m,early=false){
  const mv=movesFor(b,m,t);
  if(mv.length!==1)return false;
- if(t===2)return true;
- if(t===3)return !movesFor(b,m,2).length;
+ if(t===S.NAKED_SINGLE)return true;
+ if(t===S.HIDDEN_SINGLE)return !movesFor(b,m,S.NAKED_SINGLE).length;
  // an Empty Rectangle box with just two notes (one in its row, one in its column) is too thin to read as a shape
- if(t===21&&!erWide(mv[0]))return false;
+ if(t===S.ER&&!erWide(mv[0]))return false;
  if(!early&&spotSingles(b,m))return false;
- return t===5||t===6||new Set(mv[0].cut.map(c=>c[1])).size===1;
+ return t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET||new Set(mv[0].cut.map(c=>c[1])).size===1;
 }
 // Moving a board through time. Fill squares f with their answer (later in the game: the digit leaves the notes of
 // the squares it sees), or blank solved squares z (earlier in the game: they get plain notes back, and their digit

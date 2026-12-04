@@ -27,7 +27,7 @@ function inputHtml(task){
   const ready=task.cell>=0;
   return '<div class="pad-label">'+(ready?'Choose the digit for the selected square':'Tap a square first')+'</div>'+padHtml({on:new Set(task.digit?[task.digit]:[]),allowed:ready?null:new Set()});
  }
- if(kind==='notes')return x.t===19?'<div class="pad-label">Center marks for the gold square</div>'+padHtml({on:task.notes,label:'Center marks'}):'<div class="pad-label">Notes for the gold square</div>'+padHtml({on:task.notes,label:'Notes'});
+ if(kind==='notes')return x.t===S.CENTER?'<div class="pad-label">Center marks for the gold square</div>'+padHtml({on:task.notes,label:'Center marks'}):'<div class="pad-label">Notes for the gold square</div>'+padHtml({on:task.notes,label:'Notes'});
  if(kind==='notesMulti')return '<div class="pad-label">Notes for the selected square</div>'+padHtml({on:task.notesBy[task.cell],label:'Notes'});
  if(kind==='cut'){
   const i=task.cell,ns=i>=0?values(x.m[i]):[];
@@ -86,10 +86,10 @@ function feedbackHtml(task){
 function taskScreen(task){
  const v=boardView(task),p=promptFor(task);
  const t=task.x.t;
- v.keyLabel??=t===0?'Blocking digits':t===1||t===4?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
+ v.keyLabel??=t===S.SCAN?'Blocking digits':t===S.NOTES||t===S.ELIM?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
  if(task.kind==='place'&&task.mode==='learn')v.missLabel='This square';
- if((t===11||t===17)&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
- if(t===20&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Wings';
+ if((t===S.XYWING||t===S.XYZWING)&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
+ if(t===S.WWING&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Wings';
  const choiceKind=['explain','order'].includes(task.kind);
  const key='task-'+hash(task.x.id+task.kind+(task.retry?'r':''));
  const boardCol='<div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div>';
@@ -131,7 +131,7 @@ function headerHtml(){
 // the last skill opened, unless it's mastered with nothing left to practice (naked singles after Spot practice ends)
 function resumeInfo(){
  const l=progress.last?.t,over=l!=null&&progress.lessons[l]?.mastered&&spotDone(l);
- return {t:(over?null:l)??ORDER.find(k=>!progress.lessons[k].mastered)??l??0};
+ return {t:(over?null:l)??ORDER.find(k=>!progress.lessons[k].mastered)??l??S.SCAN};
 }
 // Home "Continue" card: the skill's name and tag, a button that says what's next, and the skill's icon.
 function continueCard(t){
@@ -212,13 +212,13 @@ function introHtml(t){
  },0);
  const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
- const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===0)v.m=emptyNotes();
- if(t===18||t===19)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
+ const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
+ if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
  for(let k=0;k<=T0.k;k++)T0.frames[k]?.fx(v);
  const fr=T0.frames[T0.k];
  if(fr?.rot)turnView(v);
  v.dim=fr?.dim??true;
- v.keyLabel=t===0?'Blocking digits':t===13?'The two ends':t===18?'Blocking digits':t===19?'This square':'The pattern';
+ v.keyLabel=t===S.SCAN?'Blocking digits':t===S.STRONG?'The two ends':t===S.CORNER?'Blocking digits':t===S.CENTER?'This square':'The pattern';
  const done=T0.k===T0.frames.length-1;
  // the steps, grouped in labeled sections: tap one to go to its first step
  const secs=T0.frames[0].sec?tutSections(T0.frames):[];
@@ -270,11 +270,11 @@ function applyNavHtml(t){
 }
 // One short line, so the board starts high on a phone.
 function applyIntro(t){
- if(t===0)return 'Fill every empty square by scanning.';
- if(t===2)return 'Solve it with naked singles.';
- if(t===3)return 'Solve it with hidden singles.';
- if(t===4)return 'Solve it with singles. Erase the notes each digit rules out.';
- if(t===12)return 'Solve it: singles first, then a pattern.';
+ if(t===S.SCAN)return 'Fill every empty square by scanning.';
+ if(t===S.NAKED_SINGLE)return 'Solve it with naked singles.';
+ if(t===S.HIDDEN_SINGLE)return 'Solve it with hidden singles.';
+ if(t===S.ELIM)return 'Solve it with singles. Erase the notes each digit rules out.';
+ if(t===S.TOGETHER)return 'Solve it: singles first, then a pattern.';
  return 'Solve it. You’ll need '+spotName[t]+'.';
 }
 // The tidy tip ("notes don't tidy themselves") shows until a Use it puzzle where notes stay put has been solved.
@@ -300,7 +300,7 @@ function applyHtml(){
   const v=boardView(task);v.keyLabel='Squares to fill in';
   return '<div class="studio practice'+(open?' numpad-side':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions">'+(open?btn('Check','check'):applyNext(t))+'</div></section></div>';
  }
- const v=blankView(s.b,t===0?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
+ const v=blankView(s.b,t===S.SCAN?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
  const M=s.msg?.marks||{};
  // while the coach points at a gold (or green) square, the selection's tints step aside so that color stands out
@@ -314,21 +314,21 @@ function applyHtml(){
  if(s.done)return '<div class="studio practice apply-solved" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board">'+boardHtml(v)+applyNavHtml(t)+'</div>'+useSolvedHtml(t,s)+'</div>';
  // Play's tool row and pad: Notes on, a tap on one of the square's notes (lit) erases it, as long as a technique proves
  // it (notes here are only ever erased, never added). Press and hold a digit for the other mode. Hint steps the ladder.
- const erase=s.mode==='erase'&&t!==0,sel=s.sel>=0&&!s.b[s.sel];
+ const erase=s.mode==='erase'&&t!==S.SCAN,sel=s.sel>=0&&!s.b[s.sel];
  // the pad stays live, as in Play: with Notes on the square's notes are lit (a tap erases one) and a digit that isn't a
  // note says it's already ruled out; with no empty square selected there's nothing to erase, so the keys rest
  const notes=erase&&sel?new Set(values(s.m[s.sel])):null,allowed=erase&&!sel?new Set():null;
  // a refusal from the pad shows as a short note over the tool row that fades (the card under the board says it too)
  const T=useToast,toast=T?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
- const tools='<div class="actions tools play-tools use-tools">'+(t===0?'':notesToolHtml(erase,false))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
+ const tools='<div class="actions tools play-tools use-tools">'+(t===S.SCAN?'':notesToolHtml(erase,false))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
  // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
- const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==4&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
+ const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==S.ELIM&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
  // the board key goes on the message card with the words it explains, so nothing under the board moves
  let board=boardHtml(v);const lk=board.indexOf('<div class="legend"'),legend=lk>=0?board.slice(lk):'';if(lk>=0)board=board.slice(0,lk);
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
  // Start over: a quiet link on the message card, on every card color
  const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===0?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
 // A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
 let useToast=null,useToastN=0,useToastT=0;

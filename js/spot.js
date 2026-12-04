@@ -23,22 +23,22 @@ const spotUpText=(t,lv)=>lv===3?'Next boards are from earlier in the game, with 
  :spotOneDigit(t)?'Next boards show every digit’s notes.'
  :'Next boards are from mid-game, with more notes.';
 // How many squares to tap.
-const spotTap=t=>t===0||t===2||t===3?'tap its square':t===13?'tap its two squares':[9,14,15,20].includes(t)?'tap its four squares':t===11||t===17?'tap its three squares':t===21?'tap the box’s squares and the link’s two ends':'tap its squares';
+const spotTap=t=>t===S.SCAN||t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?'tap its square':t===S.STRONG?'tap its two squares':[S.XWING,S.SKYSCRAPER,S.KITE,S.WWING].includes(t)?'tap its four squares':t===S.XYWING||t===S.XYZWING?'tap its three squares':t===S.ER?'tap the box’s squares and the link’s two ends':'tap its squares';
 // "Where to look" on a level-1 board that shows one digit's notes: name the digit instead of "pick a digit".
-const LOOK_ONE={3:d=>'Pick a box (or row, or column) and count its '+d+' notes. If there is just one, that is your hidden single.',
- 7:d=>'Go box by box. Check whether all the '+d+' notes inside the box sit on one row or one column.',
- 8:d=>'Go row by row (then column by column). Check whether all the '+d+' notes on that line sit inside one box.',
- 9:(d,x)=>fishLook(9,x?.move&&x.facts?.shape?.baseKind,d),
- 10:(d,x)=>fishLook(10,x?.move&&x.facts?.shape?.baseKind,d),
- 14:d=>'Find two rows (or columns) where '+d+' has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
- 15:d=>'Find a row and a column with exactly two '+d+' notes each. Check whether one end of each sits in the same box.',
- 16:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both.',
- 21:d=>'Go box by box. Look for a box whose '+d+' notes all sit in one row and one column. Then find a strong link on '+d+' in line with one of them.'};
+const LOOK_ONE={[S.HIDDEN_SINGLE]:d=>'Pick a box (or row, or column) and count its '+d+' notes. If there is just one, that is your hidden single.',
+ [S.POINTING]:d=>'Go box by box. Check whether all the '+d+' notes inside the box sit on one row or one column.',
+ [S.BOXLINE]:d=>'Go row by row (then column by column). Check whether all the '+d+' notes on that line sit inside one box.',
+ [S.XWING]:(d,x)=>fishLook(S.XWING,x?.move&&x.facts?.shape?.baseKind,d),
+ [S.SWORDFISH]:(d,x)=>fishLook(S.SWORDFISH,x?.move&&x.facts?.shape?.baseKind,d),
+ [S.SKYSCRAPER]:d=>'Find two rows (or columns) where '+d+' has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
+ [S.KITE]:d=>'Find a row and a column with exactly two '+d+' notes each. Check whether one end of each sits in the same box.',
+ [S.COLORING]:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both.',
+ [S.ER]:d=>'Go box by box. Look for a box whose '+d+' notes all sit in one row and one column. Then find a strong link on '+d+' in line with one of them.'};
 const keepOf=()=>progress.keep??=freshKeep();
 // Skills Keep sharp deals from: finished (path done or mastered) and with Spot practice, in lesson order.
 // Naked singles are spotted at a glance once you know them: two right first time ends their Spot practice, with a
 // short card, and they leave Keep sharp (S.got counts boards right first time, no hint).
-const SPOT_ENOUGH={2:2};
+const SPOT_ENOUGH={[S.NAKED_SINGLE]:2};
 const spotDone=t=>!!SPOT_ENOUGH[t]&&(progress.lessons[t].spot?.got||0)>=SPOT_ENOUGH[t];
 const keepSkills=()=>ORDER.filter(t=>hasSpot(t)&&lessonFinished(t)&&!spotDone(t));
 // Keep sharp opens once there's a mix: two or more finished skills.
@@ -68,23 +68,23 @@ function startSpot(t,mixed=false){
  spotFresh(t,mixed);
  if(mixed)keepOf().sn=spotOf(t).n;
  // a board answered before a reload comes back answered (on the level it was on), so it can't be answered twice
- const S=spotOf(t),K=mixed?keepOf():null,A=mixed?(K.ans?.id===IDS[t]&&K.ans.n===S.n?K.ans:null):S.ans?.n===S.n?S.ans:null,lv=A?A.lv:S.level;
+ const spot=spotOf(t),K=mixed?keepOf():null,A=mixed?(K.ans?.id===IDS[t]&&K.ans.n===spot.n?K.ans:null):spot.ans?.n===spot.n?spot.ans:null,lv=A?A.lv:spot.level;
  // a skill whose Spot practice is done (naked singles, two right): just its card, unless its last board is still up
  if(!mixed&&!A&&spotDone(t)){spotRun={t,mixed,enough:true};return}
- const B=spotBoard(catalog,t,lv,S.n,S.prev);
+ const B=spotBoard(catalog,t,lv,spot.n,spot.prev);
  // an answer saved before every board had its pattern (no find mark), on a board that had none or answered No (or
  // wrong, which only a No or a "no pattern" board could be): go on to the next board
  if(A&&!A.find&&(B.wasNone||A.yes===0||A.st==='wrong')){spotRun={t,board:B,mixed,how:false};spotNext();return}
  // level 1 on one-digit skills: the board only has that digit's notes, so feedback matches what's shown
  // (hidden singles keep every note: a lone note would read as a naked single to the engine; the view hides the rest)
- const m=B.only&&t!==3?B.m.map(v=>v&bit(B.only)):B.m;
+ const m=B.only&&t!==S.HIDDEN_SINGLE?B.m.map(v=>v&bit(B.only)):B.m;
  const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,m)},'drill');
  const task=newTask('spot',x,'spot');task.t=t;task.only=B.only;
  // the first few boards in each place say how to answer
  spotRun={t,board:B,task,lv,up:0,broke:false,mixed,how:progress.how[mixed?'keep':'spot']<HOW_BOARDS};
  const by=mixed?'keep':'spot';
- if(S.seen?.n===S.n&&S.seen.by===by&&S.seen.lv===lv)task.hint=S.seen.hint??0;
- else S.seen={n:S.n,by,lv};
+ if(spot.seen?.n===spot.n&&spot.seen.by===by&&spot.seen.lv===lv)task.hint=spot.seen.hint??0;
+ else spot.seen={n:spot.n,by,lv};
  if(A){
   task.sel=new Set(A.sel);
   if(A.st==='shown')revealTask(task);else spotJudge(task);

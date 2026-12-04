@@ -84,8 +84,8 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 // The techniques a solve of this board takes, hardest first: [name, technique, steps]. Groups are named by size.
 function playUses(given){
  const tr=trace(given);if(!tr.done)return null;
- const name=mv=>mv.t===5||mv.t===6?(mv.t===5?'Naked ':'Hidden ')+(['pair','triple','quad'][mv.key.length-2]||'group')
-  :{2:'Naked single',3:'Hidden single',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Kite',16:'Coloring',17:'XYZ-Wing',20:'W-Wing',21:'Empty Rectangle'}[mv.t]||T[mv.t].name;
+ const name=mv=>mv.t===S.NAKED_SUBSET||mv.t===S.HIDDEN_SUBSET?(mv.t===S.NAKED_SUBSET?'Naked ':'Hidden ')+(['pair','triple','quad'][mv.key.length-2]||'group')
+  :{[S.NAKED_SINGLE]:'Naked single',[S.HIDDEN_SINGLE]:'Hidden single',[S.POINTING]:'Pointing',[S.BOXLINE]:'Box/line',[S.XWING]:'X-Wing',[S.SWORDFISH]:'Swordfish',[S.XYWING]:'XY-Wing',[S.SKYSCRAPER]:'Skyscraper',[S.KITE]:'Kite',[S.COLORING]:'Coloring',[S.XYZWING]:'XYZ-Wing',[S.WWING]:'W-Wing',[S.ER]:'Empty Rectangle'}[mv.t]||T[mv.t].name;
  const out=new Map();
  for(const mv of tr.steps){const k=name(mv),e=out.get(k)||[k,mv.t,0];e[2]++;out.set(k,e)}
  return [...out.values()].sort((a,b)=>techRank[b[1]]-techRank[a[1]]||b[2]-a[2]);
@@ -104,7 +104,7 @@ function rationale(g,i,n){
  const b=[...g.data.b],m=logicalNotes(g);if(!validBoard(b))return null;
  const steps=[],why=x=>coachWhy(g,x,facts(x,b,m),b);
  for(let k=0;k<40;k++){
-  const place=[...movesFor(b,m,2),...movesFor(b,m,3)].find(x=>x.put[0]===i&&x.put[1]===n);
+  const place=[...movesFor(b,m,S.NAKED_SINGLE),...movesFor(b,m,S.HIDDEN_SINGLE)].find(x=>x.put[0]===i&&x.put[1]===n);
   if(place)return {t:place.t,text:[...steps,why(place)].join(' ')};
   const cut=logicOrder.slice(2).map(t=>movesFor(b,m,t)[0]).find(Boolean);
   if(!cut)break;
@@ -180,15 +180,15 @@ function giveHint(){
   return;
  }
  g.hint++;g.data.hints.push({t:mv.t,tier:g.hint});
- g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).'):f.why;
+ g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).'):f.why;
  g.marks=g.hint===2?{outline:f.focus}:g.hint===3?{key:mv.key,red:mv.cut.map(c=>c.join(':')),answer:mv.put&&!mv.key.includes(mv.put[0])?[mv.put[0]]:[],outline:f.focus}:{};
  persistGame();
 }
 // The coach's reasons in marks style: no "notes" the player never wrote.
 function marksWhy(mv,f){
  const n=f.digit;
- if(mv.t===2)return 'This square’s row, column and box already use every digit except '+n+'. Only one digit fits: '+n+'.';
- if(mv.t===3)return cap(unitName(f.focus[0]))+' needs '+aN(n)+', and this is the only square in it that can still take one. So the '+n+' goes here.';
+ if(mv.t===S.NAKED_SINGLE)return 'This square’s row, column and box already use every digit except '+n+'. Only one digit fits: '+n+'.';
+ if(mv.t===S.HIDDEN_SINGLE)return cap(unitName(f.focus[0]))+' needs '+aN(n)+', and this is the only square in it that can still take one. So the '+n+' goes here.';
  return f.why.replace(/any other notes in them can be erased/,'no other digit can go in them').replace(/\bnotes\b/g,'possible digits').replace(/\bnote\b/g,'possible digit');
 }
 // The coach talks about notes only where the player can see them: auto-notes on, or their own notes in the move's
@@ -243,7 +243,7 @@ const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" d
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
  // on my own: just the time and the wrong digits
- const uses=coached?(g.uses??=playUses(g.given))||[]:[],tc=t=>t<=4?'var(--c3)':t<=8?'var(--c4)':t===11||t===17||t===20?'var(--c0)':'var(--c1)';
+ const uses=coached?(g.uses??=playUses(g.given))||[]:[],tc=t=>t<=S.ELIM?'var(--c3)':t<=S.BOXLINE?'var(--c4)':t===S.XYWING||t===S.XYZWING||t===S.WWING?'var(--c0)':'var(--c1)';
  const stat=(v,label)=>'<div class="play-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'"><div class="play-scrim play-finish-scrim" data-a="play-hide-done"></div>'+
   '<section class="play-finish" '+(playFinishOpen()?'role="dialog" aria-modal="true" ':'')+'aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+

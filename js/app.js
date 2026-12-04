@@ -28,7 +28,7 @@ let lastRoute='';
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installEvt=null;
-const WELCOME_SCENES=[[3,'Hidden single'],[7,'Pointing pair'],[9,'X-Wing'],[14,'Skyscraper']];
+const WELCOME_SCENES=[[S.HIDDEN_SINGLE,'Hidden single'],[S.POINTING,'Pointing pair'],[S.XWING,'X-Wing'],[S.SKYSCRAPER,'Skyscraper']];
 function welcomeHtml(){
  const st=(h,r,w)=>'<b style="--h:var(--c'+h+');--r:'+r+'deg">'+w+'</b>';
  return '<section class="welcome-card">'+
@@ -191,7 +191,7 @@ function activateTab(claim,keepSettings=false){
  tabChannel?.postMessage(tabClaim);
  progress=loadProgress();
  clearTimeout(tutTimer);clearTimeout(playToastT);clearTimeout(useToastT);
- page='home';lesson=0;game=null;session=null;solve=null;learn=null;tut=null;spotRun=null;liveDrills={};
+ page='home';lesson=S.SCAN;game=null;session=null;solve=null;learn=null;tut=null;spotRun=null;liveDrills={};
  lastPage='';lastRoute='';swapTap=null;coachTap=null;useToast=null;
  Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,toast:null,reveal:false,opener:null});
  if(!keepSettings){
@@ -204,7 +204,7 @@ function activateTab(claim,keepSettings=false){
   if(w==='play'){page='play';playEnter()}
   else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
   else if(w==='keep'&&keepSkills().length)openKeep();
- }catch{page='home';lesson=0;session=null;learn=null;solve=null;game=null}
+ }catch{page='home';lesson=S.SCAN;session=null;learn=null;solve=null;game=null}
  showTabCover(false);
  render();
  if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
@@ -337,7 +337,7 @@ function action(code){
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
  if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
  if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
- if(id==='welcome-start'){progress.welcomed=true;save();openLesson(0);return render()}
+ if(id==='welcome-start'){progress.welcomed=true;save();openLesson(S.SCAN);return render()}
  if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
  if(id==='backup-copy'){navigator.clipboard?.writeText(backup.code).then(()=>{backup.copied=true;render()},()=>{document.querySelector('.settings-sheet .backup-code')?.select()});return}
@@ -387,16 +387,16 @@ function action(code){
    if(s.sel<0)return;const before=s.msg;
    // Notes on, a digit that isn't one of the square's notes: Use it starts with every possible note, so a missing one
    // was already proven wrong. Say so, by the pad and on the card; nothing on the board changes and it isn't counted.
-   if(s.mode==='erase'&&s.t!==0&&!s.done&&!s.b[s.sel]&&!(s.m[s.sel]&bit(num))){
+   if(s.mode==='erase'&&s.t!==S.SCAN&&!s.done&&!s.b[s.sel]&&!(s.m[s.sel]&bit(num))){
     const text='That one’s already ruled out.';s.msg={tone:'try',text,marks:{}};useToastShow(text);return render();
    }
-   if(s.mode==='erase'&&s.t!==0)solveErase(s.sel,num);else solvePlace(s.sel,num);
+   if(s.mode==='erase'&&s.t!==S.SCAN)solveErase(s.sel,num);else solvePlace(s.sel,num);
    // "You can't prove that one yet." and "You can't rule that one out yet." also show by the pad, as a note that fades
    if(s.msg&&s.msg!==before&&/^You can’t (prove|rule)/.test(s.msg.text))useToastShow(s.msg.text);
    render();if(!was&&s.done)showSolved();return;
   }
   // the Notes tool: on, a tap on a note erases it (solve-mode sets either mode straight off)
-  if(id==='note-mode'&&s.t!==0){s.mode=s.mode==='erase'?'place':'erase';return render()}
+  if(id==='note-mode'&&s.t!==S.SCAN){s.mode=s.mode==='erase'?'place':'erase';return render()}
   if(id==='solve-mode'){s.mode=param;return render()}
   if(id==='solve-hint'){solveHint();render();if(!was&&s.done)showSolved();else showFeedback();return}
   if(id==='apply-reset'){startApply(lesson,true);return render()}
@@ -452,7 +452,7 @@ function clickCell(i){
 }
 // Use it: press and hold a digit for the other mode (erase that note, or with Notes on place the digit), as in Play
 function solveHoldDigit(n){
- const s=solve;if(page!=='lesson'||progress.lessons[lesson].stage!=='apply'||!s||s.multi||s.empty||s.done||s.t===0||s.sel<0||s.b[s.sel])return;
+ const s=solve;if(page!=='lesson'||progress.lessons[lesson].stage!=='apply'||!s||s.multi||s.empty||s.done||s.t===S.SCAN||s.sel<0||s.b[s.sel])return;
  // with Notes off a hold erases that note: a digit that isn't one of the square's notes does nothing (no buzz, no flash)
  if(s.mode!=='erase'&&!(s.m[s.sel]&bit(n)))return;
  const was=s.mode;s.mode=was==='erase'?'place':'erase';action('pad:'+n);s.mode=was;render();playBuzz(15);
@@ -528,8 +528,8 @@ document.addEventListener('keydown',e=>{
  // Apply: arrows move the selection, N switches between placing and erasing, Backspace/Delete switch to erasing
  const s=solve;
  if(page==='lesson'&&s&&!s.multi&&!s.empty&&!s.done&&progress.lessons[lesson].stage==='apply'&&!currentTask()){
-  if(s.t!==0&&k.toLowerCase()==='n'){action('solve-mode:'+(s.mode==='erase'?'place':'erase'));return}
-  if(s.t!==0&&(k==='Backspace'||k==='Delete')){e.preventDefault();if(s.mode!=='erase')action('solve-mode:erase');return}
+  if(s.t!==S.SCAN&&k.toLowerCase()==='n'){action('solve-mode:'+(s.mode==='erase'?'place':'erase'));return}
+  if(s.t!==S.SCAN&&(k==='Backspace'||k==='Delete')){e.preventDefault();if(s.mode!=='erase')action('solve-mode:erase');return}
   const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
   if(d&&!e.target.matches('[role="radio"]')){e.preventDefault();s.sel=((s.sel<0?0:s.sel)+d+81)%81;s.placed=-1;render();appEl.querySelector('[data-cell="'+s.sel+'"]')?.focus({preventScroll:true})}
   return;
