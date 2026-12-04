@@ -4899,6 +4899,13 @@ h1,h2 {
   margin: 0;
 }
 
+/* On narrow phones, leave the Hint tool's corner clear when the Coach opens. */
+@media (max-width:374px) {
+  .play-coach-acts {
+    width: 80%;
+  }
+}
+
 .play-coach-text {
   margin: 2px 0 0;
   color: var(--ink);

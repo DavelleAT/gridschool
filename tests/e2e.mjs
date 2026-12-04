@@ -208,6 +208,36 @@ for(const [tag,w,h] of sizes){
         result.frame===1&&result.theme==='light'&&!result.mastered,JSON.stringify(result));
     }
   });
+  await lastReview('6',async()=>{
+    await page.setViewportSize({width:320,height:568});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    try{
+      await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
+      await page.locator('#app .play-hint-tool').scrollIntoViewIfNeeded();
+      // Dispatch at the actual hit point so both clicks and the deliberate dismissal
+      // happen in one browser task, within the guard window.
+      const result=await q(()=>{
+        const hint=document.querySelector('#app .play-hint-tool').getBoundingClientRect();
+        const tap=(clientX,clientY)=>{
+          const at=document.elementFromPoint(clientX,clientY);
+          const hit=at?.closest('[data-a]')?.className;
+          at?.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX,clientY}));
+          return hit;
+        };
+        const x=hint.x+hint.width/2,y=hint.y+hint.height/2;
+        tap(x,y);const repeat=tap(x,y);
+        const stayed=playUi.sheet==='coach'&&game.hint===1;
+        const gotIt=document.querySelector('#app .play-coach-ok')?.getBoundingClientRect();
+        const dx=gotIt?.right-4,dy=gotIt&&Math.max(gotIt.top+4,Math.min(y,gotIt.bottom-4));
+        const deliberate=gotIt&&tap(dx,dy);
+        return {repeat,stayed,deliberate,distance:Math.hypot(x-dx,y-dy),closed:!playUi.sheet};
+      });
+      ok('second review 6: a repeated Hint tap misses Coach controls and leaves the sheet open',
+        result.stayed&&(!result.repeat||result.repeat.includes('play-scrim-clear')),JSON.stringify(result));
+      ok('second review 6: an immediate deliberate Got it pointer tap closes Coach',
+        result.deliberate?.includes('play-coach-ok')&&result.distance<=48&&result.closed,JSON.stringify(result));
+    }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
+  });
   if(lastOnly){await ctx.close();continue}
 
   // ---------- Review follow-up (node tests/e2e.mjs --review=A) ----------
@@ -390,8 +420,8 @@ for(const [tag,w,h] of sizes){
       await q(()=>{if(playUi.sheet)action('play-close');action('play-new')});
       const hint=await pair('#app .play-hint-tool');
       if(hint.sheet==='coach')await page.locator('#app .play-coach-ok').press('Enter');
-      ok('review D: the narrow Coach ignores an overlapping Got it tap and accepts Enter',
-        hint.hit?.includes('play-coach-ok')&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
+      ok('review D: the narrow Coach stays open after repeated Hint and accepts Enter',
+        (!hint.hit||hint.hit.includes('play-scrim-clear'))&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   await review('E',async()=>{
