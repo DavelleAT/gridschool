@@ -334,9 +334,17 @@ function solveHoldDigit(n){
  const k=document.querySelector('#app .use-board [data-a="pad:'+n+'"]');
  if(k){k.classList.add('play-held');setTimeout(()=>k.classList.remove('play-held'),260)}
 }
+// A quick second tap on Next question (Try a similar one, Next board, the warm-up's Next) would land on the new
+// question: its squares, pad keys, answers, Check and Hint ignore taps for a moment after the question changes.
+// (The automated checks tap faster than a person and set window.__tapGuard to 0.)
+let questionAt=0;
+const answerTap=a=>!a||/^(choice|pick|pad|spot-yes|spot-no|check|hint|reveal)$/.test(a.dataset.a.split(':')[0]);
 document.addEventListener('click',e=>{
- const a=e.target.closest('[data-a]');if(a&&!a.disabled){action(a.dataset.a);return}
- const c=e.target.closest('[data-cell]');if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
+ const was=currentTask(),a0=e.target.closest('[data-a]'),a=a0&&!a0.disabled?a0:null,c=!a&&e.target.closest('[data-cell]');
+ if((a||c)&&was&&answerTap(a)&&performance.now()-questionAt<(window.__tapGuard??350))return;
+ if(a)action(a.dataset.a);
+ else if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
+ if(currentTask()!==was)questionAt=performance.now();
 });
 let swipe=null;
 document.addEventListener('touchstart',e=>{swipe=e.target.closest('.tut-screen')&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});

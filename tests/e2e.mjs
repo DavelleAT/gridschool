@@ -25,6 +25,8 @@ const browser=await chromium.launch();
 for(const [tag,w,h] of sizes){
   console.log('\n== '+tag+' ('+w+'px)');
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag==='phone'});
+  // these checks tap far faster than a person: switch off the short pause after a new question (the double-tap guard)
+  await ctx.addInitScript(()=>{window.__tapGuard=0});
   const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -524,6 +526,43 @@ for(const [tag,w,h] of sizes){
       ok('drill hints: can move on after revealing (the next question, or the round’s end when it was the last)',await q(()=>__sg.task()?.state==='open'||!!document.querySelector('#app .summary-card')));
     }else ok('drill hints: found a find question',false);
     noErrors('drill hints');
+  }
+  // ---------- A quick double tap on Next (two taps 60ms apart): the second tap doesn't answer the new question ----------
+  {
+    await fresh();
+    await q(()=>{window.__tapGuard=350;window.__taps=[];
+      const snap=t=>t&&JSON.stringify({s:t.state,sel:[...t.sel],c:t.cell,d:t.digit,n:[...t.notes],x:[...t.cuts],ch:t.choice,y:t.yes,p:t.pick,h:t.hint,tr:t.tries,nb:t.notesBy?Object.values(t.notesBy).map(s=>[...s]):0});
+      window.__snap=()=>snap(__sg.task());
+      // before each click is handled: what it lands on and the question as it was
+      addEventListener('click',e=>{const h=e.target.closest('[data-a],[data-cell]');__taps.push({pre:__snap(),hit:h?(h.dataset.a||'cell:'+h.dataset.cell):null})},true)});
+    const tapAt=(x,y)=>tag==='phone'?page.touchscreen.tap(x,y):page.mouse.click(x,y);
+    const answerHit=/^(choice|pick|pad|spot-yes|spot-no|check|hint|reveal|cell):/;
+    let hits=0;const bad=[];
+    const doubleTap=async(where,next)=>{
+      const b=page.locator('#app [data-a="'+next+'"]').first();if(!await b.count())return false;
+      await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();
+      await q(()=>__taps.length=0);
+      await tapAt(r.x+r.width/2,r.y+r.height/2);await page.waitForTimeout(60);await tapAt(r.x+r.width/2,r.y+r.height/2);await page.waitForTimeout(150);
+      const o=await q(()=>({taps:__taps.map(t=>t.hit),pre:__taps[1]?.pre,now:__snap(),state:__sg.task()?.state}));
+      if(answerHit.test(o.taps[1]+':'))hits++;
+      if(o.taps[0]!==next||o.pre!==o.now||o.state!=='open')bad.push(where+' '+JSON.stringify(o));
+      return true;
+    };
+    // Practice: a round of Naked singles (choices and the pad), and Hidden singles
+    for(const l of [2,3]){
+      await q(l=>{progress.lessons[l].warm=true;save();action('lesson:'+l);action('stage:drill')},l);
+      for(let k=0;k<5;k++){await q(()=>{if(__sg.task()?.state==='open')action('reveal')});if(!await doubleTap('practice '+l+' #'+(k+1),'next'))break}
+    }
+    // the warm-up's Next
+    await q(()=>{const L=progress.lessons[5];L.warm=false;L.step=1;save();action('lesson:5');action('stage:drill')});
+    for(let k=0;k<4;k++){await q(()=>{if(__sg.task()?.state==='open')action('reveal')});if(!await doubleTap('warm-up #'+(k+1),'learn-next'))break}
+    // Spot practice's Next board
+    await q(()=>{action('lesson:9');action('stage:spot')});
+    for(let k=0;k<4;k++){await q(()=>{if(__sg.task()?.state==='open')action('reveal')});if(!await doubleTap('spot #'+(k+1),'spot-next'))break}
+    ok('double tap on Next: the second tap lands on the new question at least once (the check reproduces it)',hits>0,'hits='+hits);
+    ok('double tap on Next: the new question is left as it was (no answer, square, digit or hint picked)',!bad.length,bad.join(' | '));
+    await q(()=>{window.__tapGuard=0});
+    noErrors('double tap');
   }
   // ---------- Drills resume where you left off, and you can look back at answered questions ----------
   {
