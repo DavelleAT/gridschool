@@ -51,6 +51,7 @@ A tab left open on an older version can still write to the same save after an up
 - `js/lessons.js`: the list of techniques and their lesson text.
 - `js/progress.js`: saved progress and migration of old saves.
 - `js/tasks.js`: drill and practice questions.
+- `js/teach/prompts.js`: question prompts and pattern selection.
 - `js/board.js`: board drawing.
 - `js/walkthroughs.js`: the animated lessons.
 - `js/screens.js`: the skill map, lesson pages and the coach.
