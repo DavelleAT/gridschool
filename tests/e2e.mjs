@@ -1791,6 +1791,23 @@ for(const [tag,w,h] of sizes){
   ok('old save: its warm-up starts at 1 of 2',await q(()=>/^Warm-up · 1 of 2$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText||'')),await q(()=>document.querySelector('#app .practice-brief .eyebrow')?.innerText));
   noErrors('old Apply saves');
 
+  // ---------- A save from main with Use it puzzles that round 1 replaced (tests/fixtures/round1-apply-save.json) ----------
+  {
+    const R=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/round1-apply-save.json'),'utf8'));
+    await page.evaluate(s=>{page='home';game=null;localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify(s))},R.save);
+    await page.goto(url);
+    ok('round 1 save: Simple Coloring still has 3 solves and its Use it tick, X-Wing 1 and stays in Keep sharp',await q(()=>applySolved(16)===3&&applyMet(16)&&__sg.progress().lessons[16].mastered&&applySolved(9)===1&&keepSkills().includes(9)&&!!document.querySelector('.skill[data-a="lesson:16"] .skill-slot .status-mastered')));
+    // the unfinished Empty Rectangle puzzle was on a retired board: Use it opens the board now in its place, fresh
+    await click('#app [data-a="lesson:21"]');
+    ok('round 1 save: Empty Rectangle Use it opens puzzle 2 fresh, on the new board, no leftover',await q(()=>{const s=__sg.solve;return s&&s.t===21&&s.idx===1&&s.p.b===pool(21,'apply')[1].b&&s.b.every((n,i)=>n===s.given[i])&&s.mistakes===0&&document.querySelectorAll('#app .board .cell').length===81&&!Object.keys(__sg.progress().sessions).some(k=>k.startsWith('apply:er:nyyluu'))}));
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');
+    ok('round 1 save: X-Wing Use it shows puzzle 4 solved',await q(()=>__sg.solve?.t===9&&document.querySelectorAll('#app .apply-dot')[3]?.classList.contains('solved')&&document.querySelectorAll('#app .apply-dot.solved').length===1));
+    await click('header [data-a="home"]');await click('#app [data-a="keep"]');
+    ok('round 1 save: Keep sharp opens on its board',await q(()=>__sg.page==='keep'&&!!__sg.task()&&document.querySelectorAll('#app .board .cell').length===81));
+    await click('header [data-a="home"]');
+    noErrors('round 1 save');
+  }
+
   // ---------- A v5 save with plenty of answers: Practice still says how to answer (tap and Check, or No) ----------
   await page.evaluate(()=>{page='home';game=null;localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({v:5,welcomed:true,lessons:{xwing:{stage:'drill',step:1,seen:true,learned:true,warm:true,drilled:true,attempts:[1,2,3,4,5,6,7,8].map(time=>({ok:true,time}))}}}))});
   await page.goto(url);

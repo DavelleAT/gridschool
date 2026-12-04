@@ -1,0 +1,128 @@
+{
+ "_note": "A save as the app on main (5cbd011) writes it: Simple Coloring mastered with its old Use it puzzles 1, 3 and 5 solved; X-Wing with its old puzzle 4 solved (so it is in Keep sharp, on screen there); an unfinished Use it puzzle on the Empty Rectangle board that round 1 replaced (puzzle 2, open). boards: those retired boards from main, by skill id and slot (0-based).",
+ "boards": {
+  "xwing": [
+   {
+    "slot": 3,
+    "b": "004060300000081000060040000019050063600000900072030080300420000086010079705006100"
+   }
+  ],
+  "colouring": [
+   {
+    "slot": 0,
+    "b": "800430600000009008000820400008006040670054002015380706907640801540070963000090000"
+   },
+   {
+    "slot": 2,
+    "b": "089350007010004090000009830756008009901700080840905701090007004178000950004591278"
+   },
+   {
+    "slot": 4,
+    "b": "067901084080400003004000050130000400809642307046000020070260000600000032428103900"
+   }
+  ],
+  "er": [
+   {
+    "slot": 1,
+    "b": "017000502230000061008200700090020050002740300706305000800000600065000104374050908"
+   }
+  ]
+ },
+ "save": {
+  "v": 7,
+  "theme": "light",
+  "welcomed": true,
+  "where": "home",
+  "days": [
+   "2026-12-01"
+  ],
+  "keep": {
+   "n": 3,
+   "id": "xwing",
+   "sn": 1,
+   "streak": 1
+  },
+  "lessons": {
+   "colouring": {
+    "stage": "apply",
+    "learned": true,
+    "drilled": true,
+    "warm": true,
+    "passed": true,
+    "mastered": true,
+    "seen": true,
+    "applied": true,
+    "applyDone": [
+     "1k17m7f",
+     "ou068f",
+     "1bw8fkw"
+    ],
+    "applyIdx": 1,
+    "attempts": [
+     {
+      "ok": true,
+      "time": 1764547200000
+     }
+    ]
+   },
+   "xwing": {
+    "stage": "apply",
+    "learned": true,
+    "drilled": true,
+    "warm": true,
+    "seen": true,
+    "applied": true,
+    "applyDone": [
+     "1fhmkv1"
+    ],
+    "applyIdx": 0,
+    "attempts": [
+     {
+      "ok": true,
+      "time": 1764547200000
+     }
+    ]
+   },
+   "er": {
+    "stage": "apply",
+    "learned": true,
+    "drilled": true,
+    "warm": true,
+    "seen": true,
+    "applyIdx": 1,
+    "attempts": [
+     {
+      "ok": true,
+      "time": 1764547200000
+     }
+    ]
+   },
+   "pointing": {
+    "stage": "apply",
+    "learned": true,
+    "drilled": true,
+    "warm": true,
+    "passed": true,
+    "mastered": true,
+    "seen": true,
+    "applied": true,
+    "attempts": [
+     {
+      "ok": true,
+      "time": 1764547200000
+     }
+    ]
+   }
+  },
+  "sessions": {
+   "apply:er:nyyluu": {
+    "b": "017000502230000061008200700090020050002740300706305000800000600065000104374050908",
+    "m": [],
+    "order": [],
+    "mistakes": 1,
+    "hints": 0,
+    "cuts": []
+   }
+  }
+ }
+}

@@ -53,6 +53,9 @@ function spotAnswer(a,n){
  const nat=v=>Number.isInteger(v)&&v>=0?v:0;
  return {n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0,...(a.find===true?{find:true}:{})};
 }
+// Use it puzzles replaced when X-Wing moved before Skyscraper: old board key to the key of the board in its place.
+// A solve of the old board counts for the new one; an unfinished old one is dropped (that board is gone).
+const APPLY_SWAPS={xwing:{'1fhmkv1':'svlgk3'},colouring:{'1k17m7f':'1cp8wft',ou068f:'1wu6lr1','1bw8fkw':'192hgte'},er:{nyyluu:'1a9umpx'}};
 // In memory, progress.lessons is an array lined up with T. On disk and in backup codes it is an object keyed by id.
 function sanitize(raw){
  const p=freshProgress();
@@ -98,7 +101,7 @@ function sanitize(raw){
   if(Array.isArray(s.recent))L.recent=s.recent.filter(x=>typeof x==='string').map(oldBoardKey).slice(-10);
   if(Number.isInteger(s.applyIdx)&&s.applyIdx>=0)L.applyIdx=s.applyIdx;
   // Apply puzzles solved, one entry per board (see applyKey)
-  if(Array.isArray(s.applyDone)){const d=[...new Set(s.applyDone.filter(x=>typeof x==='string'&&x.length<16))].slice(-30);if(d.length)L.applyDone=d}
+  if(Array.isArray(s.applyDone)){const sw=APPLY_SWAPS[x.id]||{},d=[...new Set(s.applyDone.filter(y=>typeof y==='string'&&y.length<16).map(y=>Object.hasOwn(sw,y)?sw[y]:y))].slice(-30);if(d.length)L.applyDone=d}
   L.mastered=!!s.mastered;L.applied=!!s.applied;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
  });
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
@@ -107,6 +110,7 @@ function sanitize(raw){
  // games from the old free play library (keys like 'coach:0:1'): that library is gone, so they can't be resumed;
  // mastery rounds are gone too (a clean Practice round counts instead)
  for(const k of Object.keys(p.sessions))if(/^(coach|free):\d+:\d+$/.test(k)||/^drill:.*:mastery$/.test(k))delete p.sessions[k];
+ for(const id in APPLY_SWAPS)for(const k in APPLY_SWAPS[id])delete p.sessions['apply:'+id+':'+k];
  // Keep sharp: where the mixed Spot practice is (its board count, the skill and stream position of the board on
  // screen, the shared streak, and that board's answer if it was answered before a reload)
  const K=raw.keep;

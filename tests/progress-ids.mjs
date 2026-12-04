@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import {root} from '../tools/engine.mjs';
+import {root,readCatalog} from '../tools/engine.mjs';
 
 // the curriculum (T) is in js/lessons.js, the storage code in js/progress.js
 const html=['js/lessons.js','js/progress.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
@@ -21,7 +21,7 @@ function loadStorage(insert=null){
   const mem={};
   const ctx={localStorage:{getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]}}};
   vm.createContext(ctx);
-  vm.runInContext(tSrc+'\nconst N=T.length;\n'+store+'\nthis.S={T,IDS,sanitize,toStored,VERSION,mem:'+'null};',ctx);
+  vm.runInContext(tSrc+'\nconst N=T.length;\n'+store+'\nthis.S={T,IDS,sanitize,toStored,VERSION,APPLY_SWAPS,mem:'+'null};',ctx);
   ctx.S.mem=mem;return ctx.S;
 }
 const A=loadStorage();
@@ -72,6 +72,23 @@ ok('an old save with just "applied" keeps it and gets no board list',apS.applied
 ok('solved boards round-trip through a v4 save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(ap)))).lessons[A.IDS.indexOf('xwing')].applyDone,['k1','k2']));
 const sv=A.sanitize({v:4,lessons:{},sessions:{'apply:xwing:k1':{b:'1'.repeat(81),m:[],order:[],mistakes:2}}});
 ok('unfinished Apply puzzles are kept in sessions by skill id and board',!!sv.sessions['apply:xwing:k1']);
+
+console.log('== Use it puzzles replaced in round 1 (X-Wing before Skyscraper)');
+{
+  // a save as main wrote it, with main's retired boards (tests/fixtures/round1-apply-save.json)
+  const R=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/round1-apply-save.json'),'utf8'));
+  const hash=vm.runInNewContext(html.match(/const hash=[^\n]*/)[0]+';hash'),key=b=>hash(b).toString(36);
+  const cat=readCatalog(),tOf={xwing:9,colouring:16,er:21},S=A.APPLY_SWAPS;
+  ok('the swap list covers exactly the retired boards: each old key is a board from main, its new key the board now in that slot',
+    eq(Object.keys(S).sort(),Object.keys(R.boards).sort())&&Object.entries(R.boards).every(([id,bs])=>eq(Object.keys(S[id]).sort(),bs.map(x=>key(x.b)).sort())&&bs.every(x=>S[id][key(x.b)]===key(cat[tOf[id]].apply[x.slot].b)&&cat[tOf[id]].apply[x.slot].b!==x.b)),JSON.stringify(S));
+  const before=JSON.parse(JSON.stringify(R.save)),m=A.sanitize(JSON.parse(JSON.stringify(R.save))),L=id=>m.lessons[A.IDS.indexOf(id)];
+  ok('Simple Coloring keeps its three solves, now on the boards in their place, and stays mastered',eq(L('colouring').applyDone,R.boards.colouring.map(x=>S.colouring[key(x.b)]))&&L('colouring').mastered&&L('colouring').applyIdx===1);
+  ok('X-Wing keeps its one solve (still finished, so still in Keep sharp, which stays on it)',eq(L('xwing').applyDone,[S.xwing[key(R.boards.xwing[0].b)]])&&m.keep.id==='xwing'&&m.keep.sn===1);
+  ok('unfinished puzzles on retired boards are dropped, nothing else is',Object.keys(m.sessions).length===0&&Object.keys(before.sessions).length===1);
+  ok('the swap runs once: a migrated save loads the same again',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(m)))),m));
+  const other=A.sanitize({v:7,lessons:{colouring:{applyDone:['abc','1cp8wft']}},sessions:{'apply:colouring:abc':{b:'0'.repeat(81)}}});
+  ok('other board keys and their unfinished puzzles are left alone',eq(other.lessons[A.IDS.indexOf('colouring')].applyDone,['abc','1cp8wft'])&&!!other.sessions['apply:colouring:abc']);
+}
 
 console.log('== Spot practice, per skill');
 const sp=A.sanitize({v:4,lessons:{xwing:{stage:'spot',spot:{level:2,best:3,streak:2,n:14,prev:'drill:3',spent:13}},swordfish:{spot:{level:7,best:'x',streak:-3,n:1.5,prev:9}},pointing:{spot:'junk'}}});
