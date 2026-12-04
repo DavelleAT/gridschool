@@ -443,14 +443,26 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#app :is(.play-
 
 /* ---------- The timer counts while Play is on screen, the puzzle is open and not paused ---------- */
 let playTick=Date.now(),playTicks=0;
-setInterval(()=>{
- const now=Date.now(),dt=Math.min(now-playTick,5000);playTick=now;
+function tickPlayClock(hiding=false){
+ const now=Date.now(),dt=Math.max(0,Math.min(now-playTick,5000));playTick=now;
  // stopped while paused, and while the New puzzle sheet or Settings is open (it keeps going while the coach talks)
- if(page!=='play'||!game||game.data.finished||game.paused||playUi.sheet==='level'||settingsUi.open||document.hidden||!tabActive())return;
+ if(page!=='play'||!game||game.data.finished||game.paused||playUi.sheet==='level'||settingsUi.open||document.hidden&&!hiding||!tabActive())return false;
  game.elapsed+=dt;
+ return true;
+}
+function flushPlayForHandoff(){
+ if(!tickPlayClock())return;
+ game.paused=true;
+ persistGame();
+}
+setInterval(()=>{
+ if(!tickPlayClock())return;
  const el=document.querySelector('#app .play-timer-t');if(el)el.textContent=playTime(game.elapsed);
  if(++playTicks%15===0)persistGame();
 },1000);
 // The game (and its clock) is saved when the page is hidden or closed, and when you leave Play (see render).
-document.addEventListener('visibilitychange',()=>{playTick=Date.now();if(document.hidden&&page==='play'&&game)persistGame()});
-addEventListener('pagehide',()=>{if(page==='play'&&game)persistGame()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&page==='play'&&game){tickPlayClock(true);persistGame()}
+ else playTick=Date.now();
+});
+addEventListener('pagehide',()=>{if(page==='play'&&game){tickPlayClock();persistGame()}});

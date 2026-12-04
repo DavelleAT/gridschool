@@ -22,6 +22,7 @@ const quick=process.argv.includes('--quick');
 const followupOnly=process.argv.includes('--round1-followup');
 const bugHuntOnly=Number(process.argv.find(arg=>arg.startsWith('--bughunt='))?.split('=')[1])||0;
 const reviewOnly=process.argv.find(arg=>arg.startsWith('--review='))?.split('=')[1];
+const lastOnly=process.argv.find(arg=>arg.startsWith('--last-review='))?.split('=')[1];
 const sizes=quick?[['desktop',1280,900]]:process.argv.includes('--phone')?[['phone',390,844]]:[['desktop',1280,900],['phone',390,844]];
 const results=[];let failed=0;
 const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
@@ -152,6 +153,38 @@ for(const [tag,w,h] of sizes){
     return right;
   }
 
+  // ---------- Second review follow-up (node tests/e2e.mjs --last-review=4) ----------
+  const lastReview=async (id,run)=>{
+    if(followupOnly||bugHuntOnly||reviewOnly||lastOnly&&lastOnly!==id)return;
+    await fresh();await run();noErrors('second review '+id);
+  };
+  await lastReview('4',async()=>{
+    await q(()=>{
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});
+      action('play');action('play-start');
+      window.handoffWrites=[];
+      const setItem=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){
+        if(this===localStorage&&key===STORE)handoffWrites.push(JSON.parse(value).sessions[game.key]?.elapsed);
+        return setItem.call(this,key,value);
+      };
+    });
+    await page.waitForFunction(()=>game.elapsed>=900);
+    const before=await q(()=>({live:game.elapsed,stored:JSON.parse(localStorage.getItem(STORE)).sessions[game.key].elapsed}));
+    const other=await ctx.newPage();
+    try{
+      await other.goto(url);
+      await other.waitForFunction(()=>!!game);
+      const incoming=await other.evaluate(()=>({elapsed:game.elapsed,paused:game.paused}));
+      await page.waitForFunction(()=>game.paused);
+      const outgoing=await q(()=>({elapsed:game.elapsed,writes:handoffWrites}));
+      ok('second review 4: a visible Play tab flushes its clock once before handing off',
+        before.stored<before.live&&incoming.paused&&incoming.elapsed>=before.live&&incoming.elapsed===outgoing.elapsed&&
+        outgoing.writes.length===1&&outgoing.writes[0]===incoming.elapsed,JSON.stringify({before,incoming,outgoing}));
+    }finally{await other.close()}
+  });
+  if(lastOnly){await ctx.close();continue}
+
   // ---------- Review follow-up (node tests/e2e.mjs --review=A) ----------
   const review=async (id,run)=>{
     if(followupOnly||bugHuntOnly||reviewOnly&&reviewOnly!==id)return;
@@ -160,7 +193,11 @@ for(const [tag,w,h] of sizes){
   await review('A',async()=>{
     const cover=p=>p.locator('.tabcover-layer');
     const isCovered=p=>cover(p).waitFor({state:'visible',timeout:800}).then(()=>true,()=>false);
-    const takeOver=async p=>{if(await isCovered(p))await p.getByRole('button',{name:'Use this tab',exact:true}).click()};
+    const openPeer=async p=>{await p.goto(url);await p.waitForFunction(()=>!!progress&&tabActive())};
+    const takeOver=async p=>{
+      if(await isCovered(p))await p.getByRole('button',{name:'Use this tab',exact:true}).click();
+      await p.waitForFunction(()=>tabActive());
+    };
     const run=(p,code)=>p.evaluate(code=>action(code),code);
     const stored=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('stillgrid-training')));
     const startEasy=p=>p.evaluate(()=>{action('play');action('play-pick:0');action('play-start')});
@@ -182,7 +219,7 @@ for(const [tag,w,h] of sizes){
     await startEasy(page);
     const first=await playDigit(page,0);
     await withTwoTabs(async other=>{
-      await other.goto(url);
+      await openPeer(other);
       const covered=await isCovered(page);
       ok('review A: the second tab covers the first with an inert header',covered&&await q(()=>
         document.querySelector('.tabcover-layer').textContent.trim()==='Gridschool is open in another tab.Use this tab'&&document.querySelector('header').inert));
@@ -208,7 +245,7 @@ for(const [tag,w,h] of sizes){
     await fresh();
     await withTwoTabs(async other=>{
       const code=await q(()=>makeBackupCode());
-      await other.goto(url);await takeOver(page);
+      await openPeer(other);await takeOver(page);
       await startEasy(page);await playDigit(page,0);
       await takeOver(other);await restore(other,code);
       const before=await stored(other),confirm=await other.locator('[data-a="restore-yes"]').isVisible();
@@ -222,7 +259,7 @@ for(const [tag,w,h] of sizes){
 
     await fresh();
     await withTwoTabs(async other=>{
-      await other.goto(url);await takeOver(page);await startEasy(page);
+      await openPeer(other);await takeOver(page);await startEasy(page);
       await takeOver(other);
       await other.evaluate(()=>{action('play');if(game)action('play-sheet');action('play-pick:1');action('play-start')});
       const p=await stored(other);
@@ -235,7 +272,7 @@ for(const [tag,w,h] of sizes){
       await run(page,'lesson:0');await tutReady(0);
       const code=await q(()=>makeBackupCode());
       await run(page,'tut-play');
-      await other.goto(url);
+      await openPeer(other);
       const watchPaused=await isCovered(page)&&await q(()=>!tut.playing);
       await other.evaluate(()=>{progress.lessons[0].warm=true;action('stage:drill');const s=session;
         s.plan[0]=[0,'find'];s.plan[1]=[0,'find'];s.task=buildDrillTask(0,'find','drill',0,'drill');
@@ -255,7 +292,7 @@ for(const [tag,w,h] of sizes){
     try{
       await fallback.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));
       const first=await fallback.newPage(),second=await fallback.newPage();
-      await first.goto(url);await second.goto(url);
+      await openPeer(first);await openPeer(second);
       const wasCovered=await isCovered(first);
       await takeOver(first);
       ok('review A: storage events hand off ownership without BroadcastChannel',
@@ -2394,6 +2431,6 @@ await browser.close();
   const src=['index.html',...fs.readdirSync(path.join(root,'js')).map(f=>'js/'+f)].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
   ok('no "Take the mastery round" (or any mastery round button) left in the app',!/Take the mastery round|Try the mastery round again|mastery round'|stage:mastery/.test(src));
 }
-console.log(results.filter(r=>followupOnly||bugHuntOnly||reviewOnly||r.includes('FAIL')).join('\n'));
+console.log(results.filter(r=>followupOnly||bugHuntOnly||reviewOnly||lastOnly||r.includes('FAIL')).join('\n'));
 console.log('\n'+(results.length-failed)+' passed, '+failed+' failed');
 process.exit(failed?1:0);

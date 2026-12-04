@@ -100,12 +100,17 @@ const masteredIn=p=>p.lessons.filter(L=>L.mastered).length;
 const noProgress=p=>!p.days.length&&p.play.n.every(n=>!n)&&p.lessons.every(L=>!L.seen&&!L.attempts.length&&!L.mastered&&!L.learned&&!L.passed);
 let lastPage='';
 // Check the stored claim before saving, even if the takeover message is still in flight.
-const TAB_KEY='gridschool-tab';
+const TAB_KEY='gridschool-tab',TAB_REQUEST='gridschool-tab-request';
+const TAB_HANDOFF_MS=250;
 const tabChannel=(()=>{try{return new BroadcastChannel('gridschool')}catch{return null}})();
-let tabClaim='',tabCovered=false;
+let tabClaim='',tabCovered=false,tabRequest=null;
 function storedTabClaim(){try{return localStorage.getItem(TAB_KEY)}catch{return null}}
+function writeTabSignal(key,value){
+ try{localStorage.setItem(key,value);return true}catch{return false}
+}
+const newTabClaim=()=>Date.now()+':'+Math.random().toString(36).slice(2);
 function tabActive(){
- if(tabCovered)return false;
+ if(!tabClaim||tabCovered)return false;
  const owner=storedTabClaim();
  return !owner||owner===tabClaim;
 }
@@ -122,7 +127,8 @@ function showTabCover(show){
 }
 function observeTabClaim(claim){
  const owner=storedTabClaim()||claim;
- if(!owner||owner===tabClaim||tabCovered)return;
+ if(tabRequest&&owner===tabRequest.to)return activateTab(owner);
+ if(!tabClaim||!owner||owner===tabClaim||tabCovered)return;
  tabCovered=true;
  if(game)game.paused=true;
  clearTimeout(tutTimer);if(tut)tut.playing=false;
@@ -130,13 +136,52 @@ function observeTabClaim(claim){
  welcomeRun++;
  showTabCover(true);
 }
-tabChannel?.addEventListener('message',e=>observeTabClaim(e.data));
-addEventListener('storage',e=>{if(e.key===TAB_KEY&&e.newValue)observeTabClaim(e.newValue)});
-addEventListener('pageshow',()=>observeTabClaim());
-function activateTab(keepSettings=false){
+function answerTabRequest(request){
+ if(!tabClaim||request?.from!==tabClaim||typeof request.to!=='string'||!tabActive())return;
+ flushPlayForHandoff();
+ if(tabActive()&&writeTabSignal(TAB_KEY,request.to)){
+  observeTabClaim(request.to);
+  tabChannel?.postMessage(request.to);
+ }
+}
+function requestTab(){
+ if(tabRequest)return;
+ const from=storedTabClaim(),to=newTabClaim();
+ if(!from||from===tabClaim)return activateTab(to);
+ const request={from,to};
+ // A tab that crashed or was suspended may never reply.
+ tabRequest={to,timer:setTimeout(()=>activateTab(to),TAB_HANDOFF_MS)};
+ writeTabSignal(TAB_REQUEST,JSON.stringify(request));
+ tabChannel?.postMessage(request);
+}
+tabChannel?.addEventListener('message',e=>{
+ if(typeof e.data==='string')observeTabClaim(e.data);
+ else answerTabRequest(e.data);
+});
+addEventListener('storage',e=>{
+ if(e.key===TAB_KEY){
+  if(!e.newValue&&tabRequest&&!storedTabClaim())activateTab(tabRequest.to);
+  else observeTabClaim(e.newValue);
+ }
+ if(e.key===TAB_REQUEST&&e.newValue){
+  let request;
+  try{request=JSON.parse(e.newValue)}catch{return}
+  answerTabRequest(request);
+ }
+});
+addEventListener('pageshow',e=>{
+ if(e.persisted&&!tabClaim&&!tabCovered)requestTab();
+ else observeTabClaim();
+});
+addEventListener('pagehide',()=>{
+ if(tabClaim&&storedTabClaim()===tabClaim&&tabActive())try{localStorage.removeItem(TAB_KEY)}catch{}
+ clearTimeout(tabRequest?.timer);tabRequest=null;tabClaim='';
+});
+function activateTab(claim,keepSettings=false){
  const wasCovered=tabCovered;
- tabClaim=Date.now()+':'+Math.random().toString(36).slice(2);
- try{localStorage.setItem(TAB_KEY,tabClaim)}catch{}
+ clearTimeout(tabRequest?.timer);tabRequest=null;
+ tabClaim=claim;
+ writeTabSignal(TAB_KEY,claim);
  tabCovered=false;
  tabChannel?.postMessage(tabClaim);
  progress=loadProgress();
@@ -279,7 +324,7 @@ function check(task){
  markPractice();persistDrill();save();
 }
 function action(code){
- if(code==='use-this-tab'&&tabCovered)return activateTab();
+ if(code==='use-this-tab'&&tabCovered)return requestTab();
  if(!tabActive())return;
  const [id,param]=code.split(':'),num=Number(param);
  if(settingsAction(id,param))return render();
@@ -306,7 +351,7 @@ function action(code){
   progress=backup.pending;progress.welcomed=true;progress.where=page==='play'?'play':'home';save();
   const box=document.querySelector('#restore-input');if(box)box.value='';
   backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(progress)+' / '+N+' mastered.';
-  activateTab(true);
+  activateTab(newTabClaim(),true);
   makeBackupCode().then(c=>{backup.code=c;render()});return;
  }
  if(id==='drill-back'&&session?.hist?.length){session.view=session.view==null?session.hist.length-1:Math.max(0,session.view-1);render();bringTaskIntoView();return}
@@ -494,4 +539,4 @@ window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return l
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
 addEventListener('appinstalled',()=>{installEvt=null;render()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-activateTab();
+requestTab();
