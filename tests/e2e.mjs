@@ -1884,6 +1884,11 @@ for(const [tag,w,h] of sizes){
     ok('light default: a v5 save on Match device opens light and is saved as light',await dp.evaluate(()=>document.documentElement.dataset.theme==='light'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='light'));
     await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'dark',welcomed:true,lessons:{}}))});await dp.goto(url);
     ok('light default: a saved Dark stays dark',await dp.evaluate(()=>document.documentElement.dataset.theme==='dark'));
+    // the browser bar color: every theme-color meta (one per color scheme) follows the theme shown, not the device
+    const bar=()=>dp.evaluate(()=>{if(document.querySelectorAll('meta[name="theme-color"]').length<2){document.head.appendChild(Object.assign(document.createElement('meta'),{name:'theme-color',content:'#fff6e9',media:'(prefers-color-scheme: light)'}));render()}return [...document.querySelectorAll('meta[name="theme-color"]')].map(m=>m.content)});
+    const barDark=await bar();
+    await dp.evaluate(()=>{__sg.progress().theme='light';render()});const barLight=await bar();
+    ok('theme color: the browser bar is navy in Dark and paper in Light, on a dark device, in every theme-color tag',barDark.length>=2&&barDark.every(c=>c==='#181c32')&&barLight.every(c=>c==='#fff6e9'),JSON.stringify([barDark,barLight]));
     await dp.evaluate(()=>{const p=__sg.progress();p.theme='auto';save()});await dp.goto(url);
     ok('light default: Match device chosen now follows the device',await dp.evaluate(()=>__sg.progress().theme==='auto'&&document.documentElement.dataset.theme==='dark'));
     await dk.close();
