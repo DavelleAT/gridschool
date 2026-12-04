@@ -832,7 +832,8 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .play-tools .toggle.play-notes.on{background:var(--c2);color:var(--onSticker);border-color:var(--edge)}
 /* lit pad keys (the selected square's notes): yellow with dark ink in both themes, steady on tap */
 .play-board .pad button{transition:transform .12s var(--pop)}
-.play-board .pad button.on,.play-board .pad button.on:hover{background:var(--c2);color:var(--onSticker);border-color:var(--edge);box-shadow:3px 3px 0 var(--drop)}
+.play-board .pad button.on{background:var(--c2);color:var(--onSticker);border-color:var(--edge);box-shadow:3px 3px 0 var(--drop)}
+@media(hover:hover){.play-board .pad button.on:hover{background:var(--c2)}}
 @media(max-width:620px){.play-board .pad button.on{box-shadow:2px 2px 0 var(--drop)}}
 /* grid lines show over the row, column and box tints: a little darker inside a tinted square */
 .board .cell{--gl:var(--grid);border-right-color:var(--gl);border-bottom-color:var(--gl)}
