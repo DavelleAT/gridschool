@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fff6e9">
+<meta name="theme-color" content="#fff6e9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181c32" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Learn sudoku one technique at a time, with animated walkthroughs, quick drills and full puzzles. Free, no account.">
 <title>Gridschool · Learn sudoku techniques</title>
 <meta property="og:type" content="website">
@@ -30,7 +32,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="css/app.css">
 </head>
-<body><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
+<body><noscript>Gridschool needs JavaScript to run.</noscript><header class="top"><div class="wrap" id="header"></div></header><main class="wrap main" id="app"></main>
 <script src="js/engine.js"></script>
 <script src="js/data.js"></script>
 <script src="js/lessons.js"></script>
