@@ -72,8 +72,8 @@ const T=[
   tip:'Take one digit through every box. Each box where it’s down to two or three spots gets its corner marks.'},
  {id:'center',name:'Center marks',tag:'A square’s last few digits',builds:[0],
   tip:'Start with squares in busy rows, columns and boxes. They’re the ones most likely to be down to two or three digits.'},
- {id:'wwing',name:'W-Wing',tag:'Two matching pairs tied by a strong link',builds:[13,5],
-  tip:'Start from two-note squares. When two far apart hold the same pair, look for a strong link on one of its digits that joins them.'},
+ {id:'wwing',name:'W-Wing',tag:'Twin pairs tied by a strong link',builds:[13,5],
+  tip:'When two squares that don’t see each other hold the same pair, look for a strong link on one of its digits that joins them.'},
  {id:'er',name:'Empty Rectangle',tag:'A box’s row and column, and a strong link',builds:[7,13],
   tip:'Take one digit box by box. Find a box whose notes fit one row and one column, then a strong link in line with one of them.'}
 ];

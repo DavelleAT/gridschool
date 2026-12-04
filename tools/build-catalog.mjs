@@ -165,7 +165,7 @@ if(isMainThread){
         }
         // Pattern techniques: the pattern is the easiest move available and the only one of its kind.
         if(![2,3].includes(fam)){
-          for(const t of PATS)if(t===fam&&movesFor(b,m,t).length===1&&(t<=6||new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size===1)&&(t!==16||colouringOk(movesFor(b,m,t)[0])))add(t,'drill',pos()),add(t,'ex',pos());
+          for(const t of PATS)if(t===fam&&movesFor(b,m,t).length===1&&(t<=6||new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size===1)&&(t!==16||colouringOk(movesFor(b,m,t)[0]))&&(t!==21||E.erWide(movesFor(b,m,t)[0])))add(t,'drill',pos()),add(t,'ex',pos());
           for(const t of PATS)if(need(t,'none')&&!movesFor(b,m,t).length)add(t,'none',pos());
           // Putting it together: exactly one technique gives a move.
           const live=need(12,'drill')||need(12,'ex')?logicOrder.filter(t=>movesFor(b,m,t).length):[];

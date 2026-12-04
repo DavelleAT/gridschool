@@ -622,6 +622,9 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-text{text-wrap:pretty}
 .tut-nw{white-space:nowrap}
 .play-nw{white-space:nowrap}
+/* the empty rectangle: a quiet gray hatch, apart from the blue box squares */
+.cell.shade.shade-hatch{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 13%,var(--paper)) 0 5px,var(--paper) 5px 10px)}
+.legend .hatch{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 22%,var(--paper)) 0 3px,var(--paper) 3px 6px)}
 .tut-play svg.tut-replay-icon{width:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* desktop walkthrough: the board is sized to the window and the caption, Back/Next and sections sit beside it,
    so the whole step is on screen without scrolling */

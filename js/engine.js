@@ -282,11 +282,16 @@ const spotSingles=(b,m)=>movesFor(b,m,2).length+movesFor(b,m,3).length;
 const spotDigitOf=mv=>mv.put?mv.put[1]:mv.cut[0][1];
 // Is this position a fair spot-practice board for skill t? It has exactly one move of the skill and it erases
 // one digit (as the drill boards do); before level 3 it also needs no single first.
+// An Empty Rectangle worth teaching: three or more box notes, so the row and column show as an L or a cross
+// (its key is the box's notes and the link's two ends).
+const erWide=mv=>!!mv&&mv.key.length>=5;
 function spotFair(t,b,m,early=false){
  const mv=movesFor(b,m,t);
  if(mv.length!==1)return false;
  if(t===2)return true;
  if(t===3)return !movesFor(b,m,2).length;
+ // an Empty Rectangle box with just two notes (one in its row, one in its column) is too thin to read as a shape
+ if(t===21&&!erWide(mv[0]))return false;
  if(!early&&spotSingles(b,m))return false;
  return t===5||t===6||new Set(mv[0].cut.map(c=>c[1])).size===1;
 }

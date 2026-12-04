@@ -263,12 +263,12 @@ function tutFrames0(t,x){
   digitOnly(n);
   F.push({spot:true,cap:'Look at the '+n+'s in '+BX+' (outlined).',fx:v=>{v.outline=[e.boxU];v.hiNotes=ids(e.box)}});
   F.push({spot:true,cap:'They all sit in one row and one column of the box: '+R+' and '+C+'. These are the box squares (blue).',fx:v=>{v.roles=new Map(e.box.map(i=>[i,'boxn']))}});
-  F.push({spot:true,cap:'The other four squares of the box have no '+n+'s. That’s the empty rectangle (shaded).',fx:v=>{v.shade=new Set(e.rect);v.shadeLabel='Empty rectangle'}});
-  whyFrame('The box needs '+aN(n)+'. Either it’s in '+R+'…',v=>{v.shade=new Set();v.outline=[e.boxU,e.rowU];v.hiNotes=ids(inLine(e.rowU))});
+  F.push({spot:true,cap:'The other four squares of the box have no '+n+'s. That’s the empty rectangle (shaded).',fx:v=>{v.shade=new Set(e.rect);v.shadeHatch=true;v.shadeLabel='Empty rectangle'}});
+  whyFrame('The box needs '+aN(n)+'. Either it’s in '+R+'…',v=>{v.shade=new Set();v.shadeHatch=false;v.outline=[e.boxU,e.rowU];v.hiNotes=ids(inLine(e.rowU))});
   whyFrame('…or it’s in '+C+'. There’s nowhere else in the box for it.',v=>{v.shade=new Set();v.outline=[e.boxU,e.colU];v.hiNotes=ids(inLine(e.colU))});
   F.push({cap:'So if '+NL+' can’t have the box’s '+n+', the '+n+' has to be in '+FL+'.',fx:v=>{v.shade=new Set();v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.ruled=new Set(inLine(e.nearU));v.outline=[e.boxU,e.farU]}});
   F.push({spot:true,cap:'Now look outside the box. In '+LU+', the '+n+' has just two places: a strong link (gold).',fx:v=>{v.ruled=new Set();v.hiNotes=null;v.outline=[e.boxU,e.linkU];e.ends.forEach(i=>v.roles.set(i,'link'));v.chains=[[e1,e2,n,'chain']]}});
-  F.push({spot:true,cap:'One end is in '+NL+', in line with the box. That’s the near end. The other is the far end.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU]}});
+  F.push({spot:true,cap:'The near end sits in '+NL+', in line with the box. The other is the far end.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU]}});
   whyFrame('Either the near end is '+n+'. Then '+NL+' has its '+n+' there, so the box’s '+n+' is in '+FL+'…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.outline=[e.boxU,e.farU]});
   whyFrame('…or the far end is '+n+'.',v=>{v.ghosts=[[e2,n]];v.outline=[e.linkU]});
   F.push({spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([T]);v.miss=new Set([T]);v.links=[[e2,T],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),T]]}});
@@ -278,7 +278,7 @@ function tutFrames0(t,x){
   poof();
   lookAlike();
   inShort('{boxn}box notes in one row and column, a {link}strong link in line, so {red}erase where the other line meets the far end.');
-  connects('It’s pointing with a twist: the box points along its row or its column, and the link decides which.',v=>{v.outline=[e.boxU]});
+  connects('It’s pointing with a twist: the box points along its row or its column, and either way that square is ruled out.',v=>{v.outline=[e.boxU]});
   F.push(rotFrame());return F;
  }
  if(t===9||t===10){

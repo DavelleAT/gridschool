@@ -109,7 +109,7 @@ function promptFor(task){
   if(t===17&&!learn)return {title:'Erase the notes',text:'The XYZ-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
   if(t===14&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: floor in orange, roof in purple. Erase every note it rules out: tap a square, then its notes.'};
   if(t===20&&!learn)return {title:'Erase the notes',text:'The W-Wing is marked: the wings in blue, the strong link in gold. Erase every note it rules out: tap a square, then its notes.'};
-  if(t===21&&!learn)return {title:'Erase the notes',text:'The Empty Rectangle is marked: the box squares in blue, the strong link in gold. Erase the note it rules out: tap the square, then the note.'};
+  if(t===21&&!learn)return {title:'Erase the notes',text:'The Empty Rectangle is marked: box squares blue, strong link gold. Erase the note it rules out.'};
   return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is gold. Erase every note it rules out: tap a square, then its notes.'};
  }
  // find
@@ -362,7 +362,7 @@ function alikeParts(x,k){
   return {cap:on+' too, but '+lineList(ck,cs)+' have no other '+d+'s to erase.',units:cs.map(U),shade:[],circle:circle([d]),only:d}}
  if(t===14){const sk=skyShape({key:k},m);return seeing(on+' too','both its roof squares',seeAll(sk.roof),d,[...sk.baseU])}
  if(t===15){const kt=kiteShape({key:k},m,d);return seeing(on+' too','both its free ends',seeAll(kt.ends),d,[kt.rowU,kt.colU])}
- if(t===21){const e=erShape({key:k},m,d);if(!e)return null;const T=e.target;
+ if(t===21){const e=erShape({key:k},m,d);if(!e||!erWide({key:k}))return null;const T=e.target;
   return {cap:on+' too, but the square it would erase from (shaded) '+(x.b[T]?'is already filled.':'has no '+d+'.'),empty:!!x.b[T],units:[e.boxU,e.linkU],shade:[T],circle:circle([d]),only:d}}
  if(t===16){const ch=colourChains(x.b,m,d).find(c=>c.cells.length===k.length&&c.cells.every(i=>k.includes(i)));if(!ch)return null;
   const sh=cells.filter(i=>!x.b[i]&&!k.includes(i)&&ch.sides.every(s=>s.some(c=>peers[c].includes(i))));

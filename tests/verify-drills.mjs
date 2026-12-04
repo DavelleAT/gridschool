@@ -70,6 +70,7 @@ for(let t=0;t<names.length;t++){
         else{
           if(trace(b,-1,tools.filter(x=>x!==t),m).done)fail(where,'can be finished without '+names[t]);
           const uses=new Set(tr.steps.filter(x=>x.t===t).map(x=>JSON.stringify(x.key))).size;
+          if(t===21&&k===0&&!tr.steps.some(x=>x.t===21&&E.erWide(x)))fail(where,'the first Empty Rectangle puzzle only has two-note boxes');
           if(uses<2)fail(where,names[t]+' is used '+uses+' time(s) (need 2+)');
           if(![5,7,8].includes(t)&&!tr.steps.some(x=>![2,3,t].includes(x.t)))fail(where,'no other technique besides singles and '+names[t]);
         }
@@ -119,6 +120,8 @@ for(let t=0;t<names.length;t++){
       if(positive){const mv=movesFor(b,m,t)[0];if(mv.cut.some(([i,d])=>sols[0][i]===d))fail(where,'move erases a correct digit (engine bug)')}
       if(positive&&t!==6&&t!==5&&new Set(movesFor(b,m,t)[0].cut.map(c=>c[1])).size>1)fail(where,'the move erases more than one digit (two patterns on the same squares), so the explanation would only cover one')
     }
+    // Empty Rectangle: three or more box notes, so the box's row and column read as an L or a cross
+    if(t===21&&positive&&!E.erWide(movesFor(b,m,21)[0]))fail(where,'the box has just two notes (needs three or more, an L or a cross)');
     // Simple Coloring: short chains (8 squares at most) and one rule per board, so the walkthrough stays readable.
     if(t===16&&positive){const mv=movesFor(b,m,16)[0],inC=mv.cut.filter(([i])=>mv.key.includes(i)).length;
       if(mv.key.length>8)fail(where,'chain has '+mv.key.length+' squares (8 at most)');
@@ -186,6 +189,7 @@ for(const t of E.SPOT_SKILLS)for(const lv of ['1','3'])for(const [key,sq] of cat
   const {b,m}=lv==='1'||kind==='apply'?E.spotShift(b0,m0,solutions(b0,1)[0],list,[]):E.spotShift(b0,m0,null,[],list);
   const mv=movesFor(b,m,t).length;
   if(mv!==1)fail(where,mv+' instances of the pattern (need exactly 1)');
+  if(t===21&&mv===1&&!E.erWide(movesFor(b,m,t)[0]))fail(where,'the box has just two notes (needs three or more, an L or a cross)');
 }
 if(spotChecked<200)fail('Spot practice lists','only '+spotChecked+' boards');
 const total=Object.values(catalog).reduce((a,C)=>a+C.ex.length+C.drill.length+C.none.length+C.apply.length,0);
