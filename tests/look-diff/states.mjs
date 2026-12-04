@@ -46,7 +46,7 @@ const lessonSteps=(t,{kinds,feedback,use,spot,summary})=>{
   const s=[
     [L+'watch-first',t=>{openLesson(t,'learn');tutStart(t);tut.k=0;tut.playing=false;R()},t],
     [L+'watch-later',()=>{tut.k=Math.floor(tut.frames.length/2);tut.playing=false;R()}],
-    [L+'watch-last',()=>{tut.k=tut.frames.length-1;tutSeen();R()}],
+    [L+'watch-last',()=>{tut.k=tut.frames.length-1;tutRemember();R()}],
     // the warm-up: step 1, its hints, a wrong try, the answer, then right
     [L+'warm-1',t=>{const P=progress.lessons[t];Object.assign(P,{warm:false,drilled:false,passed:false,mastered:false,attempts:[],step:1});delete progress.sessions[drillKey(t,'drill')];session=null;enterStage('drill');R()},t],
     [L+'warm-1-empty-check',()=>{action('check')}],
