@@ -115,7 +115,7 @@ function render(){
  if(page==='welcome')html=welcomeHtml();
  if(page==='keep')html=keepHtml();
  morph(appEl,html);
- renderSettings();playAfterRender();
+ renderSettings();playAfterRender();useFit();
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
@@ -260,6 +260,8 @@ function action(code){
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty){
   const s=solve,was=s.done;
   if(id==='pad'){if(s.sel<0)return;if(s.mode==='erase'&&s.t!==0)solveErase(s.sel,num);else solvePlace(s.sel,num);render();if(!was&&s.done)showSolved();return}
+  // the Notes tool: on, a tap on a note erases it (solve-mode sets either mode straight off)
+  if(id==='note-mode'&&s.t!==0){s.mode=s.mode==='erase'?'place':'erase';return render()}
   if(id==='solve-mode'){s.mode=param;return render()}
   if(id==='solve-hint'){solveHint();render();if(!was&&s.done)showSolved();else showFeedback();return}
   if(id==='apply-reset'){startApply(lesson,true);return render()}
@@ -309,6 +311,13 @@ function clickCell(i){
   return render();
  }
  if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}
+}
+// Use it: press and hold a digit for the other mode (erase that note, or with Notes on place the digit), as in Play
+function solveHoldDigit(n){
+ const s=solve;if(page!=='lesson'||progress.lessons[lesson].stage!=='apply'||!s||s.multi||s.empty||s.done||s.t===0||s.sel<0)return;
+ const was=s.mode;s.mode=was==='erase'?'place':'erase';action('pad:'+n);s.mode=was;render();playBuzz(15);
+ const k=document.querySelector('#app .use-board [data-a="pad:'+n+'"]');
+ if(k){k.classList.add('play-held');setTimeout(()=>k.classList.remove('play-held'),260)}
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(a&&!a.disabled){action(a.dataset.a);return}
