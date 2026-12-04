@@ -39,7 +39,8 @@ function settingsMainHtml(){
    autoRow()+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
   '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>'+
   // Send feedback: its own group at the bottom, with an arrow out of a box (it opens the form in a new tab)
-  '<div class="settings-group feedback-group"><div class="settings-rows"><a class="settings-row feedback-row" href="'+feedbackHref()+'" '+feedbackNewTab+'><span class="settings-row-text"><b>Send feedback</b><small>Tell us what confused you.</small><span class="sr"> (opens in a new tab)</span></span>'+feedbackOut+'</a></div></div>';
+  '<div class="settings-group feedback-group"><div class="settings-rows"><a class="settings-row feedback-row" href="'+feedbackHref()+'" '+feedbackNewTab+'><span class="settings-row-text"><b>Send feedback</b><small>Tell us what confused you.</small><span class="sr"> (opens in a new tab)</span></span>'+feedbackOut+'</a>'+
+   '<button class="settings-row about-row" data-a="about"><span class="settings-row-text"><b>About Gridschool</b><small>Who made it, and why.</small></span>'+settingsChev+'</button></div></div>';
 }
 // The paste box with Restore (it asks before replacing anything), and how it went.
 function restoreHtml(main=false){
@@ -61,14 +62,22 @@ function settingsBackupHtml(){
    '<div class="backup-actions">'+btn(B.copied?'Copied ✓':'Copy code','backup-copy','',!B.code)+(navigator.share?btn('Share…','backup-share','secondary',!B.code):'')+'</div></div>'+
   '<div class="settings-group"><h3>Restore</h3>'+restoreHtml()+'</div>';
 }
+// About: who made Gridschool and why, in the maker's own words, with a LinkedIn link.
+function settingsAboutHtml(){
+ return '<div class="settings-head"><button class="settings-close settings-back" data-a="settings-main" aria-label="Back to settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button><h2 id="settings-title">About</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
+  '<div class="about-hi"><span class="about-avatar" aria-hidden="true">D</span><div><b>Hi, I’m Davelle.</b><small>College senior. I made Gridschool.</small></div></div>'+
+  '<p class="about-why">It started as a project in my software development class, but it became a passion project because my girlfriend and I are addicted to getting good at sudoku. I made it with her in mind, for her to practice every technique, and for us to play and learn together.</p>'+
+  '<div class="settings-rows"><a class="settings-row about-link" href="https://www.linkedin.com/in/davelleat/" '+feedbackNewTab+'><span class="settings-row-text"><b>Say hi</b><small>On LinkedIn</small><span class="sr"> (opens in a new tab)</span></span>'+feedbackOut+'</a></div>'+
+  '<p class="about-foot">Gridschool · 2026</p>';
+}
 function settingsHtml(){
  if(!settingsUi.open)return '';
  // desktop: a popover under the gear (its place is worked out from the gear on screen)
  const g=document.querySelector('header .settings-btn')?.getBoundingClientRect(),bar=document.querySelector('header .wrap')?.getBoundingClientRect();
- const at=g&&bar?' style="--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px"':'';
+ const at=g&&bar?' style="--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px;--settings-max:'+Math.max(320,Math.round(innerHeight-bar.bottom-30))+'px"':'';
  return '<div class="settings-scrim" data-a="settings-close"></div>'+
  '<section class="settings-sheet'+(settingsUi.view!=='main'?' settings-backup':'')+(settingsUi.view==='restore'?' settings-restore':'')+'" role="dialog" aria-modal="true" aria-labelledby="settings-title"'+at+'><div class="settings-grab" aria-hidden="true"></div>'+
-  (settingsUi.view==='backup'?settingsBackupHtml():settingsUi.view==='restore'?settingsRestoreHtml():settingsMainHtml())+
+  (settingsUi.view==='backup'?settingsBackupHtml():settingsUi.view==='about'?settingsAboutHtml():settingsUi.view==='restore'?settingsRestoreHtml():settingsMainHtml())+
  '</section>';
 }
 function settingsAction(id,param){
@@ -89,6 +98,7 @@ function settingsAction(id,param){
   return true;
  }
  if(id==='settings-main'){settingsUi.view='main';settingsUi.focus=true;return true}
+ if(id==='about'){settingsUi.open=true;settingsUi.view='about';settingsUi.focus=true;return true}
  if(id==='set-theme'&&['auto','light','dark'].includes(param)){progress.theme=param;save();return true}
  if(id==='set-marks'&&['full','marks'].includes(param)){progress.prefs.marks=param==='marks';save();return true}
  if(id==='pref'&&param in progress.prefs){progress.prefs[param]=!progress.prefs[param];save();return true}
@@ -97,6 +107,9 @@ function settingsAction(id,param){
 // After a render: show the sheet, and move focus into it when it opens and back to the gear when it closes.
 function renderSettings(){
  morph(settingsLayer,settingsHtml());
+ const sheet=settingsLayer.querySelector('.settings-sheet');
+ if(sheet&&settingsUi.shown!==settingsUi.view)sheet.scrollTop=0;
+ settingsUi.shown=settingsUi.open?settingsUi.view:'';
  document.documentElement.classList.toggle('settings-on',settingsUi.open);
  if(settingsUi.focus){settingsUi.focus=false;(settingsUi.open?settingsLayer.querySelector('.settings-close'):settingsUi.back&&document.querySelector(settingsUi.back)||document.querySelector('header .settings-btn'))?.focus({preventScroll:true})}
 }
