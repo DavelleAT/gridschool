@@ -160,6 +160,10 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
       ok('works offline: service-worker-controlled pages hand off the active tab',
         await peer.evaluate(()=>!!navigator.serviceWorker.controller)&&hadCover&&await covered(peer)&&!(await page.locator('.tabcover-layer').isVisible()));
     }finally{await peer.close()}
+    ok('works offline: the font loads',await q(async ()=>{
+      await document.fonts.ready;
+      return [...document.fonts].some(face=>face.family==='Atkinson Hyperlegible Next'&&face.status==='loaded');
+    }));
     await ctx.setOffline(false);
   }
   ok('no console errors',!errors.length,errors.join(' | '));
