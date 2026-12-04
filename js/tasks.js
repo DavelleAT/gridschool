@@ -637,7 +637,8 @@ function hintText(task){
   // naming the technique is fine once the question is how to use it, never when it asks which one. With one digit
   // in view (a level-1 Spot board, the warm-up's first example) the hint counts that digit.
   const one=task.only||task.mode==='learn'&&task.example===0&&task.kind==='find'&&f?.digit;
-  if(one&&LOOK_ONE[x.t])return LOOK_ONE[x.t](one);
+  if(one&&LOOK_ONE[x.t])return LOOK_ONE[x.t](one,x);
+ if((t===9||t===10)&&x.move)return fishLook(t,x.facts.shape.baseKind);
   if(marks)return x.t===18?'Look at the new '+x.digit+' (gold). Which corner mark can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
   return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  }

@@ -387,6 +387,12 @@ for(const [tag,w,h] of sizes){
         const any=(kind==='spot'||kind==='find')&&findInstances(x).length>1;
         if(any?h!==LOOK[t]:!h.includes(numWord(k)+' squares')||k!==2&&/\btwo (squares|digits)\b/.test(h))return false}}
     return true}));
+  ok('X-Wing and Swordfish hints: the first hint says rows or columns to match the pattern on the board',await q(()=>{const bad=[];
+    for(const t of [9,10])for(const pk of ['drill','ex'])pool(t,pk).forEach((p,k)=>{const x=position(t,p,pk);if(!x.move)return;
+      const bk=x.facts.shape.baseKind,other=bk==='row'?'column':'row';
+      for(const [kind,mode] of [['spot','drill'],['find','drill'],['find','learn']]){const task=newTask(kind,x,mode);task.hint=1;const h=hintText(task);
+        if(!h.includes(bk+'s where')||h.includes(other+'s where')||h.includes('(or '))bad.push(t+'/'+pk+'#'+k+' '+bk+': '+h)}});
+    return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
   ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
     for(const t of [0,2,3,4,5,6,9,11,14,15,17,20,21]){const seen=new Set();
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
@@ -435,7 +441,7 @@ for(const [tag,w,h] of sizes){
           const ans=['find','spot'].includes(kind)?findTarget(t,x.move):kind==='place'?[x.move.put?.[0]]:['cut','explain'].includes(kind)?[...new Set(x.move.cut.map(c=>c[0]))]:x.move.key;
           if(ans.length<2)out.push(t+'/'+pk+'#'+k+' '+kind+': the marked square is the whole answer')}
         for(let h=1;h<=maxHint(task);h++){task.hint=h;if(!hintText(task).trim())out.push(t+'/'+pk+'#'+k+' '+kind+': hint '+h+' is blank')}
-        if(kind==='spot'){task.hint=1;const look=GROUP_LOOK[t]&&x.move&&findInstances(x).length<2?GROUP_LOOK[t](x.move.key.length):LOOK[t];if(hintText(task)!==look)out.push(t+'/'+pk+'#'+k+': spot hint depends on more than the skill (and a group’s size)')}
+        if(kind==='spot'){task.hint=1;const look=GROUP_LOOK[t]&&x.move&&findInstances(x).length<2?GROUP_LOOK[t](x.move.key.length):(t===9||t===10)&&x.move?fishLook(t,x.facts.shape.baseKind):LOOK[t];if(hintText(task)!==look)out.push(t+'/'+pk+'#'+k+': spot hint depends on more than the skill (and a group’s size, or an X-Wing or Swordfish’s rows or columns)')}
         if(kind==='order'){task.hint=1;const lab=techLabel(x.move);if(lab&&hintText(task).toLowerCase().includes(lab.toLowerCase()))out.push(t+'/'+pk+'#'+k+': order hint names the answer')}
       }
     });
