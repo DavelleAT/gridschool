@@ -35,12 +35,12 @@ function settingsMainHtml(){
   :isIOS&&!standalone()?'<div class="settings-row settings-row-tip"><span class="settings-row-text"><b>Install the app</b><small>Tap Share, then Add to Home Screen.</small></span></div>':'';
  return '<div class="settings-head"><h2 id="settings-title">Settings</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
   '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>'<button role="radio" aria-checked="'+(progress.theme===k)+'" data-a="set-theme:'+k+'">'+name+'</button>').join('')+'</div></div>'+
-  '<div class="settings-group"><h3>In Play</h3>'+marksStyleHtml()+'<div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+(navigator.vibrate?row('haptics','Haptics',P.mistakes?'Buzz on a wrong digit (Android).':'Turn on Show mistakes to use this.',!P.mistakes):'')+
+  '<div class="settings-group"><h3>In Play</h3>'+marksStyleHtml()+'<div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+
    autoRow()+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
   '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>'+
   // Send feedback: its own group at the bottom, with an arrow out of a box (it opens the form in a new tab)
   '<div class="settings-group feedback-group"><div class="settings-rows"><a class="settings-row feedback-row" href="'+feedbackHref()+'" '+feedbackNewTab+'><span class="settings-row-text"><b>Send feedback</b><small>Tell us what confused you.</small><span class="sr"> (opens in a new tab)</span></span>'+feedbackOut+'</a>'+
-   '<button class="settings-row about-row" data-a="about"><span class="settings-row-text"><b>About Gridschool</b><small>Who made it, and why.</small></span>'+settingsChev+'</button></div></div>';
+   '<button class="settings-row about-row" data-a="about"><span class="settings-row-text"><b>About Gridschool</b></span>'+settingsChev+'</button></div></div>';
 }
 // The paste box with Restore (it asks before replacing anything), and how it went.
 function restoreHtml(main=false){
@@ -66,7 +66,7 @@ function settingsBackupHtml(){
 function settingsAboutHtml(){
  return '<div class="settings-head"><button class="settings-close settings-back" data-a="settings-main" aria-label="Back to settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button><h2 id="settings-title">About</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
   '<div class="about-hi"><span class="about-avatar" aria-hidden="true">D</span><div><b>Hi, I’m Davelle.</b><small>College senior. I made Gridschool.</small></div></div>'+
-  '<p class="about-why">It started as a project in my software development class, but it became a passion project because my girlfriend and I are addicted to getting good at sudoku. I made it with her in mind, for her to practice every technique, and for us to play and learn together.</p>'+
+  '<p class="about-why">It started as a project in my software development class, but it became a passion project because my partner and I are addicted to getting good at sudoku. I made it with them in mind, and for us to play and learn together.</p>'+
   '<div class="settings-rows"><a class="settings-row about-link" href="https://www.linkedin.com/in/davelleat/" '+feedbackNewTab+'><span class="settings-row-text"><b>Say hi</b><small>On LinkedIn</small><span class="sr"> (opens in a new tab)</span></span>'+feedbackOut+'</a></div>'+
   '<p class="about-foot">Gridschool · 2026</p>';
 }

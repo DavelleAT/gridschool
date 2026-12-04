@@ -773,9 +773,9 @@ for(const [tag,w,h] of sizes){
   const sheet=await q(()=>{const s=document.querySelector('.settings-sheet'),r=s?.getBoundingClientRect(),h=document.querySelector('header .wrap').getBoundingClientRect(),t=s?.innerText||'';
     return {open:!!s,light:document.querySelector('.settings-sheet [data-a="set-theme:light"]')?.getAttribute('aria-checked')==='true',
       groups:[...s.querySelectorAll('h3')].map(e=>e.textContent).join(),
-      has:['Appearance','Light','Dark','Match device','Show timer','Show mistakes','Haptics','Auto-notes','Highlight matching digits','Highlight row, column and box','Back up or move progress'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
+      has:['Appearance','Light','Dark','Match device','Show timer','Show mistakes','Auto-notes','Highlight matching digits','Highlight row, column and box','Back up or move progress'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
       android:/Android/.test(t),bottom:r&&Math.round(r.bottom),top:r&&Math.round(r.top),right:r&&Math.round(r.right),hb:Math.round(h.bottom),hr:Math.round(h.right),H:innerHeight,focus:document.activeElement?.classList.contains('settings-close')}});
-  ok('settings: the header gear opens the sheet, with Light chosen and every setting listed',sheet.open&&sheet.light&&sheet.has&&sheet.android&&sheet.focus,JSON.stringify(sheet));
+  ok('settings: the header gear opens the sheet, with Light chosen and every setting listed',sheet.open&&sheet.light&&sheet.has&&!sheet.android&&sheet.focus,JSON.stringify(sheet));
   ok('settings: the Play settings are one group, In Play',sheet.groups==='Appearance,In Play,Progress',sheet.groups);
   await feedbackLink('settings','.settings-sheet a.feedback-row','Play: Easy');
   ok('settings: the last group is Send feedback, then About',await q(()=>{const g=[...document.querySelectorAll('.settings-sheet .settings-group')].at(-1),rows=[...g.querySelectorAll('.settings-row')];return rows.length===2&&rows[0].matches('a.feedback-row')&&!!rows[0].querySelector('.feedback-out')&&rows[1].matches('button.about-row')&&/About Gridschool/.test(rows[1].innerText)}));
@@ -785,7 +785,7 @@ for(const [tag,w,h] of sizes){
   // Tab and Shift+Tab stay inside the sheet
   const trap=async sel=>{const inside=[];for(let k=0;k<24;k++){await page.keyboard.press('Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}await page.keyboard.press('Shift+Tab');for(let k=0;k<3;k++){await page.keyboard.press('Shift+Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}return inside.every(Boolean)};
   ok('settings: Tab and Shift+Tab stay inside the sheet',await trap('.settings-sheet'));
-  ok('settings: no Haptics row where the device can’t buzz',await q(()=>{const v=Navigator.prototype.vibrate;delete Navigator.prototype.vibrate;settingsLayer._html=null;renderSettings();const gone=!/Haptics/.test(document.querySelector('.settings-sheet').innerText);Navigator.prototype.vibrate=v;settingsLayer._html=null;renderSettings();return gone&&/Haptics/.test(document.querySelector('.settings-sheet').innerText)}));
+  ok('settings: no Haptics row (haptics are off until there is an app), and a wrong digit doesn’t buzz',await q(()=>{const v=navigator.vibrate;let n=0;navigator.vibrate=()=>{n++;return true};settingsLayer._html=null;renderSettings();const gone=!/Haptics/.test(document.querySelector('.settings-sheet').innerText);progress.prefs.haptics=true;playBuzz(70);navigator.vibrate=v;return gone&&n===0}));
   await click('.settings-sheet [data-a="set-theme:dark"]');
   ok('settings: Dark turns the app dark and is saved',await q(()=>document.documentElement.dataset.theme==='dark'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='dark'));
   await click('.settings-sheet [data-a="set-theme:light"]');

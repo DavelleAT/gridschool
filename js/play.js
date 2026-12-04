@@ -112,7 +112,9 @@ function rationale(g,i,n){
  return null;
 }
 // A short buzz, where the device can (Android browsers; iPhone browsers can't), and only after a tap.
-const playBuzz=ms=>{if(progress.prefs.haptics&&navigator.vibrate&&navigator.userActivation?.isActive!==false)try{navigator.vibrate(ms)}catch{}};
+// Haptics are off until Gridschool ships as an app (the Settings row is gone; the saved choice stays). Turn back on with HAPTICS=true.
+const HAPTICS=false;
+const playBuzz=ms=>{if(HAPTICS&&progress.prefs.haptics&&navigator.vibrate&&navigator.userActivation?.isActive!==false)try{navigator.vibrate(ms)}catch{}};
 function enter(n){
  const g=game,i=g.selected;
  if(i<0||g.given[i]||g.data.finished||g.paused)return;
