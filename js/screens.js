@@ -15,7 +15,7 @@ function choicesHtml(task){
   const live=logicOrder.filter(k=>movesFor(task.x.b,task.x.m,k).length);
   return '<div class="choices tech-grid" role="radiogroup" aria-label="Choose a technique">'+logicOrder.map(k=>{
    const on=task.pick===k,right=locked&&live.includes(k);
-   return '<button class="choice tech-choice'+(on?' on':'')+(right?' correct-choice':locked&&on?' wrong-choice':'')+'" role="radio" aria-checked="'+on+'" data-a="pick:'+k+'"'+(locked?' disabled':'')+'><span class="radio-mark" aria-hidden="true"></span><span>'+familyName[k]+'</span></button>';
+   return '<button class="choice tech-choice'+(on?' on':'')+(right?' correct-choice':locked&&on?' wrong-choice':'')+'" role="radio" aria-checked="'+on+'" data-a="pick:'+k+'"'+(locked?' disabled':'')+'><span class="radio-mark" aria-hidden="true"></span><span>'+skillName(k,'family')+'</span></button>';
   }).join('')+'</div>';
  }
  return '';
@@ -275,7 +275,7 @@ function applyIntro(t){
  if(t===S.HIDDEN_SINGLE)return 'Solve it with hidden singles.';
  if(t===S.ELIM)return 'Solve it with singles. Erase the notes each digit rules out.';
  if(t===S.TOGETHER)return 'Solve it: singles first, then a pattern.';
- return 'Solve it. You’ll need '+spotName[t]+'.';
+ return 'Solve it. You’ll need '+skillName(t,'article')+'.';
 }
 // The tidy tip ("notes don't tidy themselves") shows until a Use it puzzle where notes stay put has been solved.
 const tidyKnown=()=>ORDER.some(k=>selfTidy(k)&&hasApply(k)&&applySolved(k)>0);

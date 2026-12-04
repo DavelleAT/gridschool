@@ -8,7 +8,7 @@
 //  - 40 per level, ordered easier first, no solution grid shared with another Play puzzle, the catalog
 //    or the app's puzzle library;
 //  - js/data.js carries exactly this library (tools/inject-play.mjs);
-//  - the first round of puzzles as Play deals them (shuffled by sudoku symmetries, as playPuzzle in js/play.js)
+//  - the first round of puzzles as Play deals them (shuffled by sudoku symmetries, as playPuzzle in js/lessons.js)
 //    still needs the same hardest technique.
 //   node tests/verify-play.mjs [file]
 import fs from 'node:fs';
@@ -58,7 +58,7 @@ for(const level of LEVELS){
   console.log(level.padEnd(7),list.length,'puzzles, givens',Math.min(...list.map(q=>q.givens))+'-'+Math.max(...list.map(q=>q.givens)),'hardest',JSON.stringify(by),level==='easy'?'':'level techniques needed min '+Math.min(...U)+' median '+med(U)+', empty after the last hard step median '+med(L)+' max '+Math.max(...L));
 }
 
-// Play deals puzzle s of level L as library[s % 40] shuffled by symmetry(spotSeed(L+1, s+1, 4099)) (js/play.js playPuzzle)
+// Play deals puzzle s of level L as library[s % 40] shuffled by symmetry(spotSeed(L+1, s+1, 4099)) (js/lessons.js playPuzzle)
 const dealtBefore=failures.length,seedOf=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(x>>>0),16777619)>>>0,2166136261);
 LEVELS.forEach((level,L)=>(data[level]||[]).forEach((q,s)=>{
   const S=E.symmetry(seedOf(L+1,s+1,4099)),{b}=E.symBoard(S,[...q.p].map(Number),[]);
@@ -66,11 +66,11 @@ LEVELS.forEach((level,L)=>(data[level]||[]).forEach((q,s)=>{
   if(!r.done||r.hardest!==q.hardest)fail(level+' #'+s,'shuffled as Play deals it, the hardest technique is '+r.hardest+', not '+q.hardest);
 }));
 if(failures.length===dealtBefore)console.log('first round as dealt: hardest technique unchanged');
-// Each difficulty's "Needs" line (PLAY_LEVELS in js/play.js) names exactly the techniques that are the hardest of at
+// Each difficulty's "Needs" line (PLAY_LEVEL_NEEDS in js/lessons.js) names exactly the techniques that are the hardest of at
 // least one of its puzzles: every puzzle's hardest technique is on its line, and every name on a line is the hardest
 // technique of some puzzle there (groups go by size: pairs, triples, quads).
-const playSrc=fs.readFileSync(path.join(root,'js/play.js'),'utf8');
-const NEEDS=new Function('return '+playSrc.match(/const PLAY_LEVELS=(\[.*?\]);/)[1])().map(x=>x.needs);
+const lessonSrc=fs.readFileSync(path.join(root,'js/lessons.js'),'utf8');
+const NEEDS=new Function('return '+lessonSrc.match(/const PLAY_LEVEL_NEEDS=(\[.*?\]);/)[1])();
 const NAME={7:'pointing',8:'box/line',9:'X-Wing',10:'Swordfish',14:'Skyscraper',15:'Kite',21:'Empty Rectangle',16:'Coloring',11:'XY-Wing',20:'W-Wing',17:'XYZ-Wing'};
 const needsBefore=failures.length;
 LEVELS.forEach((level,L)=>{

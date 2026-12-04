@@ -449,7 +449,7 @@ function tutStart(t){
 // to spot something on the board, and the harder techniques.
 function tutDuration(t,fr,k){
  let ms=10000+Math.max(0,fr.cap.length-100)*40+(fr.spot?2000:0);
- if([S.XWING,S.SWORDFISH,S.XYWING,S.SKYSCRAPER,S.KITE,S.COLORING,S.XYZWING,S.WWING,S.ER].includes(t))ms*=1.15;
+ if(LONG_WALKTHROUGHS.has(t))ms*=1.15;
  return Math.min(16000,Math.round(ms));
 }
 // Remember the frame, and tick off Watch when it reaches the last step.

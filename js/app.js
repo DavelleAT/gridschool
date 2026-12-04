@@ -309,7 +309,7 @@ function readyToCheck(task){
 function check(task){
  if(task.state!=='open'||viewing(task))return;
  if(task.mode==='spot'){spotCheck(task);return}
- if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?cap(spotTap(task.x.t))+' first.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
+ if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?cap(skillName(task.x.t,'spotTap'))+' first.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
  task.issue='';
  // a Find question is checked like a find question, so a wrong square gets its reason and another try (as in
  // Spot practice)

@@ -1,6 +1,17 @@
 // Solving engine: board helpers, techniques (find), solver, skill order (GROUPS/ORDER), spot practice board stream.
 // No DOM: tools/engine.mjs loads this file in Node for the build tools and tests.
 const S={SCAN:0,NOTES:1,NAKED_SINGLE:2,HIDDEN_SINGLE:3,ELIM:4,NAKED_SUBSET:5,HIDDEN_SUBSET:6,POINTING:7,BOXLINE:8,XWING:9,SWORDFISH:10,XYWING:11,TOGETHER:12,STRONG:13,SKYSCRAPER:14,KITE:15,COLORING:16,XYZWING:17,CORNER:18,CENTER:19,WWING:20,ER:21};
+const SPOT_ONE_DIGIT=new Set([S.HIDDEN_SINGLE,S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.SKYSCRAPER,S.KITE,S.COLORING,S.ER]);
+const LONG_WALKTHROUGHS=new Set([S.XWING,S.SWORDFISH,S.XYWING,S.SKYSCRAPER,S.KITE,S.COLORING,S.XYZWING,S.WWING,S.ER]);
+const YES_NO_SKILLS=new Set([S.NOTES,S.ELIM,S.TOGETHER]);
+const FIND_IN_ONE_AREA=new Set([S.SCAN,S.STRONG,S.CORNER,S.CENTER]);
+const SINGLE_SQUARE_ANSWERS=new Set([S.SCAN,S.NAKED_SINGLE,S.HIDDEN_SINGLE]);
+const SUBSET_SKILLS=new Set([S.NAKED_SUBSET,S.HIDDEN_SUBSET]);
+const FISH_SKILLS=new Set([S.XWING,S.SWORDFISH]);
+const ERASE_ZONE_SKILLS=new Set([S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.XYWING,S.SKYSCRAPER,S.KITE,S.COLORING,S.XYZWING,S.WWING,S.ER]);
+const ONE_DIGIT_IDLE_SHAPES=new Set([S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.SKYSCRAPER,S.KITE,S.COLORING,S.ER]);
+const AREA_SINGLES=new Set([S.SCAN,S.HIDDEN_SINGLE]);
+const FOUR_SPOT_TAPS=new Set([S.XWING,S.SKYSCRAPER,S.KITE,S.WWING]);
 const digits=[1,2,3,4,5,6,7,8,9], cells=Array.from({length:81},(_,i)=>i);
 const row=i=>Math.floor(i/9), col=i=>i%9, box=i=>Math.floor(row(i)/3)*3+Math.floor(col(i)/3);
 const rows=digits.map(n=>cells.filter(i=>row(i)===n-1)), cols=digits.map(n=>cells.filter(i=>col(i)===n-1)), boxes=digits.map(n=>cells.filter(i=>box(i)===n-1));
@@ -260,7 +271,7 @@ function solutions(start,limit=2,shuffle=a=>a){
 // Skills with spot practice: naked and hidden singles plus every pattern skill (the solving techniques).
 const SPOT_SKILLS=logicOrder;
 // Skills whose pattern is about one digit: level 1 shows only that digit's notes.
-const spotOneDigit=t=>[S.HIDDEN_SINGLE,S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.SKYSCRAPER,S.KITE,S.COLORING,S.ER].includes(t);
+const spotOneDigit=t=>SPOT_ONE_DIGIT.has(t);
 function spotRand(seed){let s=(seed>>>0)||1;return n=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s%n}}
 const spotSeed=(...xs)=>xs.reduce((h,x)=>Math.imul(h^(x>>>0),16777619)>>>0,2166136261);
 function symmetry(seed){

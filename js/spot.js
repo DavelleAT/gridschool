@@ -22,8 +22,6 @@ const spotLevelName=(t,lv)=>lv===1?(spotOneDigit(t)?'one digit’s notes':'late 
 const spotUpText=(t,lv)=>lv===3?'Next boards are from earlier in the game, with more notes.'
  :spotOneDigit(t)?'Next boards show every digit’s notes.'
  :'Next boards are from mid-game, with more notes.';
-// How many squares to tap.
-const spotTap=t=>t===S.SCAN||t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?'tap its square':t===S.STRONG?'tap its two squares':[S.XWING,S.SKYSCRAPER,S.KITE,S.WWING].includes(t)?'tap its four squares':t===S.XYWING||t===S.XYZWING?'tap its three squares':t===S.ER?'tap the box’s squares and the link’s two ends':'tap its squares';
 // "Where to look" on a level-1 board that shows one digit's notes: name the digit instead of "pick a digit".
 const LOOK_ONE={[S.HIDDEN_SINGLE]:d=>'Pick a box (or row, or column) and count its '+d+' notes. If there is just one, that is your hidden single.',
  [S.POINTING]:d=>'Go box by box. Check whether all the '+d+' notes inside the box sit on one row or one column.',
@@ -132,7 +130,7 @@ function spotJudge(task){
  return ok;
 }
 function spotCheck(task){
- if(!task.sel.size){task.issue=cap(spotTap(task.x.t))+' first.';return}
+ if(!task.sel.size){task.issue=cap(skillName(task.x.t,'spotTap'))+' first.';return}
  task.issue='';
  spotScore(task,spotJudge(task));
 }
@@ -161,7 +159,7 @@ function spotHtml(){
  v.keyLabel??='Key squares';
  if(done&&mv){mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.ghost=mv.put}
  const q=findLine(x);
- const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?cap(spotTap(t))+', then Check.':'';
+ const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?cap(skillName(t,'spotTap'))+', then Check.':'';
  // the prompt stays after you answer, so the card (and the board under it on a phone) doesn't move
  const line=only||how?'<p class="prompt">'+[only,how].filter(Boolean).join(' ')+'</p>':'';
  const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Spot practice'+(SPOT_ENOUGH[t]?'':' · Level '+lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';

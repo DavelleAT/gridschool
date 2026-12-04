@@ -46,23 +46,19 @@ function pickPosition(t,k,used,seed,avoid=new Set()){
 const roundBoards=s=>new Set((s.hist||[]).map(task=>boardKey(task.src.t,task.src.pk,task.src.idx)));
 
 /* ---------------- prompts ---------------- */
-const spotName={[S.SKYSCRAPER]:'a Skyscraper',[S.KITE]:'a Two-String Kite',[S.COLORING]:'a Simple Coloring move',[S.NAKED_SINGLE]:'a naked single',[S.HIDDEN_SINGLE]:'a hidden single',[S.NAKED_SUBSET]:'a naked pair, triple or quad',[S.HIDDEN_SUBSET]:'a hidden pair, triple or quad',[S.POINTING]:'a pointing pair or triple',[S.BOXLINE]:'a box/line reduction',[S.XWING]:'an X-Wing',[S.SWORDFISH]:'a Swordfish',[S.XYWING]:'an XY-Wing',[S.XYZWING]:'an XYZ-Wing',[S.WWING]:'a W-Wing',[S.ER]:'an Empty Rectangle'};
 // Find questions ("Find the X-Wing"): the board always has the pattern, and you tap its squares and Check, as in
 // Spot practice. The rest (do the notes need fixing, does the new digit leave notes to erase, do you need more
 // than singles) are a plain Yes or No.
-const spotTaps=t=>![S.NOTES,S.ELIM,S.TOGETHER].includes(t);
+const spotTaps=t=>!YES_NO_SKILLS.has(t);
 // Every instance of the pattern a Find question takes. Scanning and strong links ask about one area: just its move.
-const findInstances=x=>x._inst??=[S.SCAN,S.STRONG,S.CORNER,S.CENTER].includes(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
-const findTarget=(t,mv)=>mv.put&&[S.SCAN,S.NAKED_SINGLE,S.HIDDEN_SINGLE].includes(t)?[mv.put[0]]:mv.key;
+const findInstances=x=>x._inst??=FIND_IN_ONE_AREA.has(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
+const findTarget=(t,mv)=>mv.put&&SINGLE_SQUARE_ANSWERS.has(t)?[mv.put[0]]:mv.key;
 // A Find question whose answer is one square: a new tap replaces the pick, so a wrong one never sticks.
 const findOne=task=>!!task.x.move&&(task.kind==='find'||task.kind==='spot'&&spotTaps(task.x.t))&&findInstances(task.x).every(m=>findTarget(task.x.t,m).length===1);
 // What a Find question calls the pattern: groups by their size (a hidden triple), the rest by name. With several
 // on the board, groups go by the family name, as any of them will do.
 function findName(x){
- const t=x.t,k=x.move.key.length,one=findInstances(x).length<2;
- if(t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET)return (t===S.NAKED_SUBSET?'naked ':'hidden ')+(one?groupWord(k):'pair, triple or quad');
- if(t===S.POINTING)return 'pointing '+(one?k===2?'pair':'triple':'pair or triple');
- return t===S.COLORING?'Simple Coloring chain':spotName[t].replace(/^an? /,'');
+ return skillName(x.t,'find',findInstances(x).length<2?x.move.key.length:undefined);
 }
 // The question: "Find the X-Wing" when the board has just one (every Spot practice and Practice board does),
 // "Find an X-Wing" when it has several.
@@ -89,7 +85,7 @@ function promptFor(task){
   if(t===S.NOTES)return {title:'Spot it',text:'Do the gold square’s notes need fixing?'};
   if(t===S.ELIM)return {title:'Spot it',text:'Does the new '+x.digit+' (gold) leave any notes to erase?'};
   if(t===S.TOGETHER)return {title:'Spot it',text:'Do you need anything beyond singles to make progress here?'};
-  return {title:'Find it',text:findLine(x),how:cap(spotTap(t))+', then Check.'};
+  return {title:'Find it',text:findLine(x),how:cap(skillName(t,'spotTap'))+', then Check.'};
  }
  if(kind==='order')return {title:'What’s next?',text:learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'};
  if(kind==='notes')return {title:'Write the notes',text:learn&&e===0?'Tap every digit the gold square could still be. Its row, column and box are shaded to help.':'Tap every digit the gold square could still be.'};
@@ -231,13 +227,13 @@ function boardView(task,o={}){
  if(t===S.NAKED_SINGLE&&kind==='find'&&ex===0)v.outline.push(f.focus[0]);
  if(t===S.ELIM&&x.placed>=0)v.key.add(x.placed);
  if(t===S.ELIM)v.placed=-1;
- if([S.NAKED_SUBSET,S.HIDDEN_SUBSET].includes(t)&&kind==='find'&&ex<=1)v.outline.push(f.unit);
+ if(SUBSET_SKILLS.has(t)&&kind==='find'&&ex<=1)v.outline.push(f.unit);
  if(t===S.POINTING&&kind==='find'&&ex===0)v.outline.push(f.box);
  if(t===S.BOXLINE&&kind==='find'&&ex===0)v.outline.push(f.line);
- if([S.XWING,S.SWORDFISH].includes(t)&&kind==='find'&&ex===0)v.outline.push(...f.shape.baseU);
- if([S.XWING,S.SWORDFISH].includes(t)&&f){v.keyLabel=t===S.XWING?'Corners':'Pattern squares';v.outlineLabel='Base '+f.shape.baseKind+'s'}
+ if(FISH_SKILLS.has(t)&&kind==='find'&&ex===0)v.outline.push(...f.shape.baseU);
+ if(FISH_SKILLS.has(t)&&f){v.keyLabel=t===S.XWING?'Corners':'Pattern squares';v.outlineLabel='Base '+f.shape.baseKind+'s'}
  // named roles in the legend
- if(f&&[S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.XYWING,S.SKYSCRAPER,S.KITE,S.COLORING,S.XYZWING,S.WWING,S.ER].includes(t)){v.redLabel='Erase zone';v.keyLabel??=({[S.NAKED_SUBSET]:'The group',[S.HIDDEN_SUBSET]:'The group',[S.POINTING]:'Pointing squares',[S.BOXLINE]:'Key squares',[S.XYWING]:'Pivot and wings',[S.XYZWING]:'Pivot and wings',[S.WWING]:'Wings and link',[S.ER]:'Box and link'})[t]}
+ if(f&&ERASE_ZONE_SKILLS.has(t)){v.redLabel='Erase zone';v.keyLabel??=({[S.NAKED_SUBSET]:'The group',[S.HIDDEN_SUBSET]:'The group',[S.POINTING]:'Pointing squares',[S.BOXLINE]:'Key squares',[S.XYWING]:'Pivot and wings',[S.XYZWING]:'Pivot and wings',[S.WWING]:'Wings and link',[S.ER]:'Box and link'})[t]}
  if((t===S.XYWING||t===S.XYZWING)&&kind==='find'&&ex===0)v.miss.add(f.pivot);
  if(t===S.WWING&&kind==='find'&&ex===0)f.ww.wings.forEach(i=>v.miss.add(i));
  if(t===S.ER&&kind==='find'&&ex===0){v.outline.push(f.er.boxU);v.outlineLabel='The box';v.hiNotes=new Set(f.er.box.map(i=>i+':'+f.digit))}
@@ -268,7 +264,7 @@ function boardView(task,o={}){
  if(!o.noHints)hintMark(v,task);
  // results
  if(done&&mv){
-  if(kind==='find'||kind==='spot'&&x.kind!=='none'){if(mv.put&&[S.SCAN,S.NAKED_SINGLE,S.HIDDEN_SINGLE].includes(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===S.SCAN&&mv.put)v.ghost=mv.put}
+  if(kind==='find'||kind==='spot'&&x.kind!=='none'){if(mv.put&&SINGLE_SQUARE_ANSWERS.has(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===S.SCAN&&mv.put)v.ghost=mv.put}
   if(kind==='cut'){mv.cut.forEach(c=>v.red.add(c.join(':')));v.marked.clear()}
   if(kind==='place'){v.b[mv.put[0]]=mv.put[1];v.m[mv.put[0]]=0;v.answer.add(mv.put[0]);v.placed=state==='right'?mv.put[0]:-1}
   if(kind==='explain'&&mv.put){v.ghost=null;v.b[mv.put[0]]=mv.put[1];v.answer.add(mv.put[0])}
@@ -308,11 +304,9 @@ function boardView(task,o={}){
    ============================================================ */
 const sameSet=(set,arr)=>set.size===arr.length&&arr.every(v=>set.has(v));
 // Pattern names without an article, for "no X here" and "those squares make a X".
-const idleName={[S.NAKED_SUBSET]:'naked pair, triple or quad',[S.HIDDEN_SUBSET]:'hidden pair, triple or quad',[S.POINTING]:'pointing pair or triple',[S.BOXLINE]:'box/line reduction',[S.XWING]:'X-Wing',[S.SWORDFISH]:'Swordfish',[S.XYWING]:'XY-Wing',[S.SKYSCRAPER]:'Skyscraper',[S.KITE]:'Two-String Kite',[S.COLORING]:'Simple Coloring chain',[S.XYZWING]:'XYZ-Wing',[S.WWING]:'W-Wing',[S.ER]:'Empty Rectangle'};
-const shapeName=(t,k)=>t===S.NAKED_SUBSET?'naked '+groupWord(k):t===S.HIDDEN_SUBSET?'hidden '+groupWord(k):t===S.POINTING?'pointing '+(k===2?'pair':'triple'):t===S.BOXLINE?'box/line reduction':idleName[t];
 // Real pattern shapes on this board that erase nothing: the learner can tap one of these and be right about the shape.
 function idleShapes(x){
- if(!idleName[x.t]||!x.m)return [];
+ if(!skillName(x.t,'idle')||!x.m)return [];
  if(x._idle)return x._idle;
  const real=new Set(find(x.b,x.m,x.t).map(mv=>mv.key.join(',')));
  const out=new Map();
@@ -333,7 +327,7 @@ function alikeShape(x){
 // What a look-alike is made of and where it would erase: its caption, the areas to outline, the squares to
 // shade (for shapes that erase from squares seeing several others), the notes to circle, the one digit to show.
 function alikeParts(x,k){
- const t=x.t,m=x.m,d=idleDigit(x,k),has=(i,n)=>!!(m[i]&bit(n)),name='Careful: these squares make '+aN(shapeName(t,k.length));
+ const t=x.t,m=x.m,d=idleDigit(x,k),has=(i,n)=>!!(m[i]&bit(n)),name='Careful: these squares make '+aN(skillName(t,'shape',k.length));
  const circle=D=>k.flatMap(i=>D.filter(n=>has(i,n)).map(n=>i+':'+n));
  const seeAll=cs=>cells.filter(i=>!x.b[i]&&!k.includes(i)&&cs.every(c=>peers[c].includes(i)));
  // shapes that erase from squares seeing two or three of their squares: shade those squares
@@ -371,11 +365,11 @@ function alikeParts(x,k){
 }
 // The digit a single-digit look-alike is made of (0 for shapes made of several digits).
 function idleDigit(x,key){
- if(![S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.SKYSCRAPER,S.KITE,S.COLORING,S.ER].includes(x.t))return 0;
+ if(!ONE_DIGIT_IDLE_SHAPES.has(x.t))return 0;
  const k=key.join(',');
  return digits.find(d=>key.every(i=>x.m[i]&bit(d))&&find(x.b,x.m.map(v=>v&bit(d)),x.t,true).some(mv=>mv.key.join(',')===k))??0;
 }
-const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
+const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(skillName(t,'shape',key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
 // A wrong or unfinished pick on a naked or hidden group Find question is judged on the squares picked, never
 // against the answer (another group may be the one found, and the answer isn't shown yet): it doesn't say which
 // picks are right or how big the group is.
@@ -547,7 +541,7 @@ function checkTask(task){
  if(kind==='order'){
   const live=logicOrder.filter(k=>movesFor(x.b,x.m,k).length);
   ok=live.includes(task.pick);
-  if(!ok)fb.text='“'+familyName[task.pick]+'” doesn’t give a move here. Try another.';
+  if(!ok)fb.text='“'+skillName(task.pick,'family')+'” doesn’t give a move here. Try another.';
  }
  if(ok)fb={text:finding||kind==='explain'||kind==='order'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
@@ -987,12 +981,11 @@ function eraseProven(i,d){
  return false;
 }
 function proveCuts(mv){for(const [j,e] of mv?.cut||[])solve.provenCuts.add(j+':'+e)}
-const solveName=mv=>mv.t===S.COLORING?'Simple Coloring chain':techLabel(mv);
 // The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need
 // skills taught by then, so "later on" is only a safety net.
 function solveLook(mv){
- const s=solve,name=aN(solveName(mv));
- if([S.SCAN,S.NAKED_SINGLE,S.HIDDEN_SINGLE].includes(mv.t))return 'Look for '+name+'.';
+ const s=solve,name=aN(skillName(mv.t,'solve',mv.key.length));
+ if(SINGLE_SQUARE_ANSWERS.has(mv.t))return 'Look for '+name+'.';
  if(mv.t===s.t||s.t===S.TOGETHER)return 'Singles have run out. Look for '+name+'.';
  return 'Singles have run out. Look for '+name+(ORDER.indexOf(mv.t)<ORDER.indexOf(s.t)?', from an earlier lesson.':'. It has its own lesson later on.');
 }
@@ -1002,7 +995,7 @@ function solveLook(mv){
 function staleFor(mv,f){
  const st=staleNotes();
  if(!st.length)return [];
- const own=new Set(mv.t===S.NAKED_SINGLE?[mv.put[0]]:[S.SCAN,S.HIDDEN_SINGLE].includes(mv.t)?[]:mv.key);
+ const own=new Set(mv.t===S.NAKED_SINGLE?[mv.put[0]]:AREA_SINGLES.has(mv.t)?[]:mv.key);
  const ds=new Set([mv.put?.[1],...mv.cut.map(c=>c[1]),...(f.group||[])].filter(Boolean));
  const area=new Set(mv.t===S.NAKED_SINGLE?[]:f.focus.flatMap(u=>units[u]||[]));
  return st.filter(id=>{const [j,d]=id.split(':').map(Number);return own.has(j)||area.has(j)&&ds.has(d)});

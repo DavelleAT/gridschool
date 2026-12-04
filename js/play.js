@@ -10,9 +10,8 @@
    ============================================================ */
 const lexicon=['Easy','Medium','Hard','Expert'];
 const PLAY_KEYS=['easy','medium','hard','expert'];
-// What each difficulty needs, and its sticker color
-// (tests/verify-play.mjs checks each line names every technique of its level that its puzzles use)
-const PLAY_LEVELS=[{c:'var(--c3)',needs:'Singles only'},{c:'var(--c4)',needs:'Needs pointing, box/line, pairs, triples or quads'},{c:'var(--c1)',needs:'Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle'},{c:'var(--c0)',needs:'Needs XY-Wing, XYZ-Wing or W-Wing'}];
+// Sticker colors by difficulty.
+const PLAY_LEVELS=[{c:'var(--c3)'},{c:'var(--c4)'},{c:'var(--c1)'},{c:'var(--c0)'}];
 // The coach's ladder, one set of words on phones and laptops: which technique, where, show the logic, make the move
 const PLAY_HINTS=['Hint','Where?','Show me','Do it'];
 // toast: a short note that fades (auto-notes refusing an erase); it takes no room, so nothing moves
@@ -84,10 +83,8 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 // The techniques a solve of this board takes, hardest first: [name, technique, steps]. Groups are named by size.
 function playUses(given){
  const tr=trace(given);if(!tr.done)return null;
- const name=mv=>mv.t===S.NAKED_SUBSET||mv.t===S.HIDDEN_SUBSET?(mv.t===S.NAKED_SUBSET?'Naked ':'Hidden ')+(['pair','triple','quad'][mv.key.length-2]||'group')
-  :{[S.NAKED_SINGLE]:'Naked single',[S.HIDDEN_SINGLE]:'Hidden single',[S.POINTING]:'Pointing',[S.BOXLINE]:'Box/line',[S.XWING]:'X-Wing',[S.SWORDFISH]:'Swordfish',[S.XYWING]:'XY-Wing',[S.SKYSCRAPER]:'Skyscraper',[S.KITE]:'Kite',[S.COLORING]:'Coloring',[S.XYZWING]:'XYZ-Wing',[S.WWING]:'W-Wing',[S.ER]:'Empty Rectangle'}[mv.t]||T[mv.t].name;
  const out=new Map();
- for(const mv of tr.steps){const k=name(mv),e=out.get(k)||[k,mv.t,0];e[2]++;out.set(k,e)}
+ for(const mv of tr.steps){const k=skillName(mv.t,'play',mv.key.length),e=out.get(k)||[k,mv.t,0];e[2]++;out.set(k,e)}
  return [...out.values()].sort((a,b)=>techRank[b[1]]-techRank[a[1]]||b[2]-a[2]);
 }
 function editGame(change){
@@ -209,7 +206,7 @@ const playHintCount=g=>g.data.hints.filter(h=>h.tier===1).length;
 // and the New puzzle sheet.
 const playModeHtml=()=>'<div class="play-group play-how"><h3>How</h3><div class="play-seg" role="radiogroup" aria-label="Mode">'+[['coach','With a coach','Hints when you’re stuck'],['free','On my own','No hints']].map(([k,a,b])=>'<button role="radio" aria-checked="'+(playUi.mode===k)+'" data-a="play-mode:'+k+'">'+a+'<small>'+b+'</small></button>').join('')+'</div></div>';
 // a level's needs line, with names like W-Wing and Empty Rectangle never split across lines
-const playNeeds=k=>PLAY_LEVELS[k].needs.replace(/([A-Z]+-Wing|Empty Rectangle)/g,'<span class="play-nw">$1</span>');
+const playNeeds=k=>PLAY_LEVEL_NEEDS[k].replace(/([A-Z]+-Wing|Empty Rectangle)/g,'<span class="play-nw">$1</span>');
 const playLevelsHtml=()=>'<div class="play-group play-difficulty"><h3>Difficulty</h3><div class="play-levels" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,k)=>'<button class="play-lv" role="radio" aria-checked="'+(k===playUi.pick)+'" data-a="play-pick:'+k+'" style="--lvc:'+PLAY_LEVELS[k].c+'">'+playTag(k)+'<span class="play-lv-text"><b>'+n+'</b><small>'+playNeeds(k)+'</small></span><span class="play-lv-check" aria-hidden="true"></span></button>').join('')+'</div></div>';
 // The big button says what starting does: only one puzzle per difficulty is kept, so a new one replaces the open one.
 function playGoHtml(){

@@ -100,6 +100,54 @@ const SKILL_PREREQUISITES={
  [S.ER]:[S.POINTING,S.STRONG],
 };
 T.forEach((skill,t)=>{skill.builds=SKILL_PREREQUISITES[t]??[]});
+// Wording varies by context, including the shorter names on Play results.
+const SKILL_NAMES={
+ [S.SCAN]:{move:'scanning move'},
+ [S.NAKED_SINGLE]:{family:'Naked single',article:'a naked single',move:'naked single',play:'Naked single'},
+ [S.HIDDEN_SINGLE]:{family:'Hidden single',article:'a hidden single',move:'hidden single',play:'Hidden single'},
+ [S.ELIM]:{move:'elimination'},
+ [S.NAKED_SUBSET]:{family:'Naked pair, triple or quad',article:'a naked pair, triple or quad',idle:'naked pair, triple or quad'},
+ [S.HIDDEN_SUBSET]:{family:'Hidden pair, triple or quad',article:'a hidden pair, triple or quad',idle:'hidden pair, triple or quad'},
+ [S.POINTING]:{family:'Pointing',article:'a pointing pair or triple',idle:'pointing pair or triple',play:'Pointing'},
+ [S.BOXLINE]:{family:'Box/line reduction',article:'a box/line reduction',idle:'box/line reduction',move:'box/line reduction',play:'Box/line'},
+ [S.XWING]:{family:'X-Wing',article:'an X-Wing',idle:'X-Wing',move:'X-Wing',play:'X-Wing'},
+ [S.SWORDFISH]:{family:'Swordfish',article:'a Swordfish',idle:'Swordfish',move:'Swordfish',play:'Swordfish'},
+ [S.XYWING]:{family:'XY-Wing',article:'an XY-Wing',idle:'XY-Wing',move:'XY-Wing',play:'XY-Wing'},
+ [S.SKYSCRAPER]:{family:'Skyscraper',article:'a Skyscraper',idle:'Skyscraper',move:'Skyscraper',play:'Skyscraper'},
+ [S.KITE]:{family:'Two-String Kite',article:'a Two-String Kite',idle:'Two-String Kite',move:'Two-String Kite',play:'Kite'},
+ [S.COLORING]:{family:'Simple Coloring',article:'a Simple Coloring move',idle:'Simple Coloring chain',move:'Simple Coloring',play:'Coloring'},
+ [S.XYZWING]:{family:'XYZ-Wing',article:'an XYZ-Wing',idle:'XYZ-Wing',move:'XYZ-Wing',play:'XYZ-Wing'},
+ [S.WWING]:{family:'W-Wing',article:'a W-Wing',idle:'W-Wing',move:'W-Wing',play:'W-Wing'},
+ [S.ER]:{family:'Empty Rectangle',article:'an Empty Rectangle',idle:'Empty Rectangle',move:'Empty Rectangle',play:'Empty Rectangle'},
+};
+// The difficulty picker describes groups of skills.
+const PLAY_LEVEL_NEEDS=['Singles only','Needs pointing, box/line, pairs, triples or quads','Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle','Needs XY-Wing, XYZ-Wing or W-Wing'];
+function skillName(t,form,size){
+ const names=SKILL_NAMES[t];
+ const subset=t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET;
+ const prefix=t===S.NAKED_SUBSET?'naked ':'hidden ';
+ const point=()=> 'pointing '+(size===2?'pair':'triple');
+ switch(form){
+  case 'display':return T[t]?.name;
+  case 'move':
+   if(subset)return prefix+groupWord(size);
+   return t===S.POINTING?point():names?.move??'';
+  case 'find':
+   if(subset)return prefix+(size===undefined?'pair, triple or quad':groupWord(size));
+   if(t===S.POINTING)return size===undefined?'pointing pair or triple':point();
+   return t===S.COLORING?names.idle:names.article.replace(/^an? /,'');
+  case 'shape':return subset?prefix+groupWord(size):t===S.POINTING?point():t===S.BOXLINE?'box/line reduction':names?.idle;
+  case 'solve':return t===S.COLORING?names.idle:skillName(t,'move',size);
+  case 'play':
+   if(subset)return cap(prefix)+(['pair','triple','quad'][size-2]||'group');
+   return names?.play||T[t].name;
+  case 'spotTap':return SINGLE_SQUARE_ANSWERS.has(t)?'tap its square':t===S.STRONG?'tap its two squares':FOUR_SPOT_TAPS.has(t)?'tap its four squares':t===S.XYWING||t===S.XYZWING?'tap its three squares':t===S.ER?'tap the box’s squares and the link’s two ends':'tap its squares';
+  default:return names?.[form];
+ }
+}
+// A missing move has no label. Other labels use the number of squares in the pattern.
+const techLabel=move=>move?skillName(move.t,'move',move.key?.length):'';
+
 // X-Wing and Swordfish "where to look": the lines the pattern is built on, rows or columns as on the board
 // (bk 'row' or 'column'; with no pattern to go by, both). d names the digit when only its notes show.
 const fishLook=(t,bk,d)=>{const B=bk?bk+'s':'rows (or columns)',C=bk?(bk==='row'?'columns':'rows'):'columns (or rows)',has=(d||'it')+' has';
@@ -140,7 +188,6 @@ const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>'
 const lvColor=t=>'var(--c'+[3,4,5,0][Math.max(0,GROUPS.findIndex(g=>g[2].includes(t)))]+')';
 // GROUPS (the skill map sections) and ORDER (the order lessons are taken in) live in the engine script.
 const nextLesson=t=>ORDER[ORDER.indexOf(t)+1]??t;
-const familyName={[S.SKYSCRAPER]:'Skyscraper',[S.KITE]:'Two-String Kite',[S.COLORING]:'Simple Coloring',[S.NAKED_SINGLE]:'Naked single',[S.HIDDEN_SINGLE]:'Hidden single',[S.NAKED_SUBSET]:'Naked pair, triple or quad',[S.HIDDEN_SUBSET]:'Hidden pair, triple or quad',[S.POINTING]:'Pointing',[S.BOXLINE]:'Box/line reduction',[S.XWING]:'X-Wing',[S.SWORDFISH]:'Swordfish',[S.XYWING]:'XY-Wing',[S.XYZWING]:'XYZ-Wing',[S.WWING]:'W-Wing',[S.ER]:'Empty Rectangle'};
 
 /* ============================================================
    Positions: turn catalog entries into boards with a single, verified move.
@@ -450,12 +497,6 @@ function facts(move,b,m,x={}){
   f.xyz=[px,py,n];
  }
  return f;
-}
-function techLabel(move,m){
- if(!move)return '';
- if(move.t===S.NAKED_SUBSET||move.t===S.HIDDEN_SUBSET)return (move.t===S.NAKED_SUBSET?'naked ':'hidden ')+groupWord(move.key.length);
- if(move.t===S.POINTING)return 'pointing '+(move.key.length===2?'pair':'triple');
- return {[S.SCAN]:'scanning move',[S.NAKED_SINGLE]:'naked single',[S.HIDDEN_SINGLE]:'hidden single',[S.ELIM]:'elimination',[S.BOXLINE]:'box/line reduction',[S.XWING]:'X-Wing',[S.SWORDFISH]:'Swordfish',[S.XYWING]:'XY-Wing',[S.SKYSCRAPER]:'Skyscraper',[S.KITE]:'Two-String Kite',[S.COLORING]:'Simple Coloring',[S.XYZWING]:'XYZ-Wing',[S.WWING]:'W-Wing',[S.ER]:'Empty Rectangle'}[move.t]??'';
 }
 
 /* ============================================================
