@@ -53,6 +53,7 @@ A tab left open on an older version can still write to the same save after an up
 - `js/tasks.js`: drill and practice questions.
 - `js/teach/prompts.js`: question prompts and pattern selection.
 - `js/ui/task-board.js`: board views for questions.
+- `js/teach/check.js`: answer checking and feedback.
 - `js/board.js`: board drawing.
 - `js/walkthroughs.js`: the animated lessons.
 - `js/screens.js`: the skill map, lesson pages and the coach.
