@@ -49,7 +49,7 @@ for(const level of LEVELS){
     if(LEVEL_OF[r.hardest]!==level)fail(where,'hardest technique '+r.hardest+' belongs to '+LEVEL_OF[r.hardest]);
     if(JSON.stringify(Object.entries(r.uses).sort())!==JSON.stringify(Object.entries(q.uses).map(([t,n])=>[t,n]).sort()))fail(where,'uses '+JSON.stringify(r.uses)+', stored '+JSON.stringify(q.uses));
     if(level!=='easy'&&r.levelUses<MIN_USES)fail(where,'the level’s techniques are used '+r.levelUses+' times (need '+MIN_USES+'+)');
-    if(level!=='easy'&&r.left>LATE)fail(where,r.left+' empty squares left after the last hard step (at most '+LATE+')');
+    if(level!=='easy'&&r.left>LATE[level])fail(where,r.left+' empty squares left after the last hard step (at most '+LATE[level]+')');
     graded.push({hardSteps:r.hardSteps,givens,levelUses:r.levelUses,left:r.left});
   });
   for(let k=1;k<graded.length;k++)if(easierFirst(graded[k-1],graded[k])>0){fail(level,'not ordered easier first at #'+k);break}
