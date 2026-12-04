@@ -872,6 +872,8 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 /* the coach sheet on phones: the next step of the hint ladder, and Got it */
 .play-coach-acts{display:flex;gap:10px;margin-top:14px}
 .play-coach-acts .button{flex:1;min-height:46px;margin:0}
+/* On narrow phones, leave the Hint tool's corner clear when the Coach opens. */
+@media(max-width:374px){.play-coach-acts{width:80%}}
 .play-coach-text{margin:2px 0 0;color:var(--ink);font-size:16px;line-height:1.45}
 .play-coach-sheet .legend{margin-top:10px;font-size:13px}
 /* kept short, and nothing dims the board behind it, so the coach's outline and gold squares stay clear; the page
