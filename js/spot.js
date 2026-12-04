@@ -23,16 +23,6 @@ const spotLevelName=(t,lv)=>lv===1?(spotOneDigit(t)?'one digit’s notes':'late 
 const spotUpText=(t,lv)=>lv===3?'Next boards are from earlier in the game, with more notes.'
  :spotOneDigit(t)?'Next boards show every digit’s notes.'
  :'Next boards are from mid-game, with more notes.';
-// "Where to look" on a level-1 board that shows one digit's notes: name the digit instead of "pick a digit".
-const LOOK_ONE={[S.HIDDEN_SINGLE]:d=>'Pick a box (or row, or column) and count its '+d+' notes. If there is just one, that is your hidden single.',
- [S.POINTING]:d=>'Go box by box. Check whether all the '+d+' notes inside the box sit on one row or one column.',
- [S.BOXLINE]:d=>'Go row by row (then column by column). Check whether all the '+d+' notes on that line sit inside one box.',
- [S.XWING]:(d,x)=>fishLook(S.XWING,x?.move&&x.facts?.shape?.baseKind,d),
- [S.SWORDFISH]:(d,x)=>fishLook(S.SWORDFISH,x?.move&&x.facts?.shape?.baseKind,d),
- [S.SKYSCRAPER]:d=>'Find two rows (or columns) where '+d+' has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
- [S.KITE]:d=>'Find a row and a column with exactly two '+d+' notes each. Check whether one end of each sits in the same box.',
- [S.COLORING]:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both.',
- [S.ER]:d=>'Go box by box. Look for a box whose '+d+' notes all sit in one row and one column. Then find a strong link on '+d+' in line with one of them.'};
 const keepOf=()=>progress.keep??=freshKeep();
 // Skills Keep sharp deals from: finished (path done or mastered) and with Spot practice, in lesson order.
 // Naked singles are spotted at a glance once you know them: two right first time ends their Spot practice, with a
