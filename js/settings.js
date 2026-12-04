@@ -120,7 +120,7 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Tab')return;
  const box=settingsUi.open?settingsLayer.querySelector('.settings-sheet'):
   document.querySelector('#app .play-sheet')??(playFinishOpen()?document.querySelector('#app .play-finish'):null);
- if(!box)return;
+ if(!box||!tabActive())return;
  const f=[...box.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);
  if(!f.length)return;
  const first=f[0],last=f.at(-1),at=document.activeElement;

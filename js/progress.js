@@ -140,38 +140,27 @@ function sanitize(raw){
 function toStored(p){
  return {...p,v:VERSION,lessons:Object.fromEntries(IDS.map((id,k)=>[id,p.lessons[k]])),last:p.last?{id:IDS[p.last.t]}:null};
 }
-function loadProgress(){
+function readProgress(){
  let raw=null;
  try{raw=JSON.parse(localStorage.getItem(STORE)||'null')}catch{raw=null}
  if(!raw){try{raw=JSON.parse(localStorage.getItem(OLD_STORE)||'null')}catch{raw=null}}
- let p;
- try{p=sanitize(raw)}catch{p=freshProgress()}
- try{localStorage.setItem(STORE,JSON.stringify(toStored(p)));localStorage.removeItem(OLD_STORE)}catch{}
+ try{return sanitize(raw)}catch{return freshProgress()}
+}
+function loadProgress(){
+ const p=readProgress();
+ writeProgress(p,true);
  return p;
 }
-let progress=loadProgress();
-let lastLocalSave=JSON.stringify(toStored(progress));
-// Keep changes another tab saved to unrelated records. Compare this tab's pending save
-// with its own last save so stale in-memory data doesn't count as an edit.
-const keyedProgress=new Set(['prefs','play','lessons','sessions']);
-function mergeProgress(before,after,stored,keyed){
- const merged=new Map(Object.entries(stored??{}));
- for(const k of new Set([...Object.keys(before),...Object.keys(after)])){
-  if(JSON.stringify(before[k])===JSON.stringify(after[k]))continue;
-  if(keyed?.has(k))merged.set(k,mergeProgress(before[k],after[k],stored[k]));
-  else if(Object.hasOwn(after,k))merged.set(k,after[k]);
-  else merged.delete(k);
- }
- return Object.fromEntries(merged);
-}
-function save({replace=false}={}){
+let progress;
+function save(){writeProgress(progress)}
+function writeProgress(p,migrate=false){
+ if(!tabActive())return;
  try{
-  const current=toStored(progress),local=JSON.stringify(current);
-  const saved=localStorage.getItem(STORE);
-  let latest=null;
-  if(!replace&&saved&&saved!==lastLocalSave){try{latest=JSON.parse(saved)}catch{}}
-  localStorage.setItem(STORE,latest?.v===VERSION?JSON.stringify(mergeProgress(JSON.parse(lastLocalSave),current,latest,keyedProgress)):local);
-  lastLocalSave=local;
+  const encoded=JSON.stringify(toStored(p));
+  if(tabActive()){
+   localStorage.setItem(STORE,encoded);
+   if(migrate)localStorage.removeItem(OLD_STORE);
+  }
  }catch{}
 }
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');

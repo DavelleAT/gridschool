@@ -21,6 +21,7 @@ fs.mkdirSync(shots,{recursive:true});
 const quick=process.argv.includes('--quick');
 const followupOnly=process.argv.includes('--round1-followup');
 const bugHuntOnly=Number(process.argv.find(arg=>arg.startsWith('--bughunt='))?.split('=')[1])||0;
+const reviewOnly=process.argv.find(arg=>arg.startsWith('--review='))?.split('=')[1];
 const sizes=quick?[['desktop',1280,900]]:process.argv.includes('--phone')?[['phone',390,844]]:[['desktop',1280,900],['phone',390,844]];
 const results=[];let failed=0;
 const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
@@ -151,6 +152,118 @@ for(const [tag,w,h] of sizes){
     return right;
   }
 
+  // ---------- Review follow-up (node tests/e2e.mjs --review=A) ----------
+  const review=async (id,run)=>{
+    if(followupOnly||bugHuntOnly||reviewOnly&&reviewOnly!==id)return;
+    await fresh();await run();noErrors('review '+id);
+  };
+  await review('A',async()=>{
+    const cover=p=>p.locator('.tabcover-layer');
+    const isCovered=p=>cover(p).waitFor({state:'visible',timeout:800}).then(()=>true,()=>false);
+    const takeOver=async p=>{if(await isCovered(p))await p.getByRole('button',{name:'Use this tab',exact:true}).click()};
+    const run=(p,code)=>p.evaluate(code=>action(code),code);
+    const stored=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('stillgrid-training')));
+    const startEasy=p=>p.evaluate(()=>{action('play');action('play-pick:0');action('play-start')});
+    const playDigit=(p,slot)=>p.evaluate(slot=>{
+      const i=cells.filter(i=>!game.given[i])[slot],n=game.solution[i];
+      if(game.paused)action('play-resume');
+      clickCell(i);action('pad:'+n);return [i,n];
+    },slot);
+    const withTwoTabs=async fn=>{
+      const other=await ctx.newPage();other.on('pageerror',e=>errors.push(e.message));
+      try{await fn(other)}finally{await other.close()}
+    };
+    const restore=async (p,code)=>{
+      await run(p,'settings');await run(p,'backup');
+      await p.locator('#restore-input').fill(code);await run(p,'restore');
+      await p.waitForFunction(()=>backup.pending||backup.msg.startsWith('Restored'));
+    };
+
+    await startEasy(page);
+    const first=await playDigit(page,0);
+    await withTwoTabs(async other=>{
+      await other.goto(url);
+      const covered=await isCovered(page);
+      ok('review A: the second tab covers the first with an inert header',covered&&await q(()=>
+        document.querySelector('.tabcover-layer').textContent.trim()==='Gridschool is open in another tab.Use this tab'&&document.querySelector('header').inert));
+      if(covered){await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab')}
+      ok('review A: the cover receives and keeps keyboard focus',covered&&await q(()=>document.activeElement.textContent==='Use this tab'));
+      await q(()=>{
+        window.coverWrites=[];const setItem=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){if(this===localStorage)coverWrites.push(key);return setItem.call(this,key,value)};
+        Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});
+        playTicks=14;
+      });
+      const paused=await q(()=>game.paused);
+      await page.waitForTimeout(1100);
+      const writes=await q(()=>{save();window.dispatchEvent(new Event('pagehide'));return coverWrites});
+      ok('review A: a covered Play tab stops the timer and makes zero storage writes',paused&&writes.length===0,JSON.stringify({paused,writes}));
+      const second=await playDigit(other,1);
+      await takeOver(page);
+      const digits=await q(keys=>keys.map(([i])=>game.data.b[i]),[first,second]);
+      ok('review A: Use this tab reloads both saved moves in the same puzzle',
+        covered&&!(await cover(page).isVisible())&&await isCovered(other)&&digits[0]===first[1]&&digits[1]===second[1],JSON.stringify(digits));
+    });
+
+    await fresh();
+    await withTwoTabs(async other=>{
+      const code=await q(()=>makeBackupCode());
+      await other.goto(url);await takeOver(page);
+      await startEasy(page);await playDigit(page,0);
+      await takeOver(other);await restore(other,code);
+      const before=await stored(other),confirm=await other.locator('[data-a="restore-yes"]').isVisible();
+      ok('review A: replacing another tab’s Play progress asks for confirmation',confirm&&before.play.n[0]===1&&!!before.sessions['play:0:0']);
+      if(confirm)await run(other,'restore-yes');
+      await playDigit(page,1);
+      const restored=await stored(other);
+      ok('review A: a covered tab cannot resurrect a restored-away Play game',
+        Object.keys(restored.sessions).length===0&&restored.play.n[0]===0,JSON.stringify(Object.keys(restored.sessions)));
+    });
+
+    await fresh();
+    await withTwoTabs(async other=>{
+      await other.goto(url);await takeOver(page);await startEasy(page);
+      await takeOver(other);
+      await other.evaluate(()=>{action('play');if(game)action('play-sheet');action('play-pick:1');action('play-start')});
+      const p=await stored(other);
+      ok('review A: handoffs preserve puzzle starts and pointers for both difficulties',
+        p.play.n[0]===1&&p.play.n[1]===1&&p.play.cur[0]===0&&p.play.cur[1]===0&&!!p.sessions['play:0:0']&&!!p.sessions['play:1:0'],JSON.stringify(p.play));
+    });
+
+    await fresh();
+    await withTwoTabs(async other=>{
+      await run(page,'lesson:0');await tutReady(0);
+      const code=await q(()=>makeBackupCode());
+      await run(page,'tut-play');
+      await other.goto(url);
+      const watchPaused=await isCovered(page)&&await q(()=>!tut.playing);
+      await other.evaluate(()=>{progress.lessons[0].warm=true;action('stage:drill');const s=session;
+        s.plan[0]=[0,'find'];s.plan[1]=[0,'find'];s.task=buildDrillTask(0,'find','drill',0,'drill');
+        clickCell(s.task.x.move.key[0]);action('check');action('next')});
+      await run(page,'tut-step:1');
+      const p=await stored(other);
+      ok('review A: a covered Watch tab cannot erase a checked Practice attempt',
+        watchPaused&&p.lessons.scan.stage==='drill'&&p.lessons.scan.attempts.length===1,JSON.stringify({watchPaused,stage:p.lessons.scan.stage,attempts:p.lessons.scan.attempts.length}));
+      await takeOver(page);await restore(page,code);
+      if(await page.locator('[data-a="restore-yes"]').isVisible())await run(page,'restore-yes');
+      await other.evaluate(()=>{const task=currentTask();if(task)clickCell(task.x.move.key[0])});
+      const restored=await stored(page);
+      ok('review A: Restore leaves no Practice session for the covered tab to bring back',!restored.sessions['drill:scan:drill']);
+    });
+
+    const fallback=await browser.newContext({viewport:{width:w,height:h}});
+    try{
+      await fallback.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));
+      const first=await fallback.newPage(),second=await fallback.newPage();
+      await first.goto(url);await second.goto(url);
+      const wasCovered=await isCovered(first);
+      await takeOver(first);
+      ok('review A: storage events hand off ownership without BroadcastChannel',
+        wasCovered&&!(await cover(first).isVisible())&&await isCovered(second));
+    }finally{await fallback.close()}
+  });
+  if(reviewOnly){await ctx.close();continue}
+
   // ---------- Live-site bug hunt ----------
   const bugHunt=async (id,run)=>{
     if(followupOnly||bugHuntOnly&&bugHuntOnly!==id)return;
@@ -161,12 +274,12 @@ for(const [tag,w,h] of sizes){
   await bugHunt(1,async()=>{
     await click('#header [data-a="play"]');
     await click('#app [data-a="play-start"]');
+    const [i,d]=await q(()=>{const i=game.data.b.findIndex(d=>!d);return [i,game.solution[i]]});
+    await cell(i);await pad(d);
+    const saved=await q(i=>game.data.b[i],i);
     const other=await ctx.newPage();
     try{
       await other.goto(url);
-      const [i,d]=await q(()=>{const i=game.data.b.findIndex(d=>!d);return [i,game.solution[i]]});
-      await cell(i);await pad(d);
-      const saved=await q(i=>game.data.b[i],i);
       await other.locator('#header [data-a="settings"]').click();
       await other.locator('#settings-layer [data-a="pref:timer"]').click();
       await other.locator('#settings-layer .settings-close').click();
@@ -2200,6 +2313,6 @@ await browser.close();
   const src=['index.html',...fs.readdirSync(path.join(root,'js')).map(f=>'js/'+f)].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
   ok('no "Take the mastery round" (or any mastery round button) left in the app',!/Take the mastery round|Try the mastery round again|mastery round'|stage:mastery/.test(src));
 }
-console.log(results.filter(r=>followupOnly||bugHuntOnly||r.includes('FAIL')).join('\n'));
+console.log(results.filter(r=>followupOnly||bugHuntOnly||reviewOnly||r.includes('FAIL')).join('\n'));
 console.log('\n'+(results.length-failed)+' passed, '+failed+' failed');
 process.exit(failed?1:0);

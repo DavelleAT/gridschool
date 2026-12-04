@@ -77,7 +77,7 @@ function startGame(fresh=false){
  if(!ok)persistGame();
  playUi.doneHidden=false;
 }
-function persistGame(){const {key,data,undo,redo,noteMode,markMode,lastMark,elapsed,uses,mode,paused}=game;progress.sessions[key]={data,undo:undo.slice(-40),redo:redo.slice(-40),noteMode,markMode,lastMark,elapsed,uses,mode,paused};save()}
+function persistGame(){if(!tabActive())return;const {key,data,undo,redo,noteMode,markMode,lastMark,elapsed,uses,mode,paused}=game;progress.sessions[key]={data,undo:undo.slice(-40),redo:redo.slice(-40),noteMode,markMode,lastMark,elapsed,uses,mode,paused};save()}
 // The coach can explain a digit you placed, as long as it's the right one
 const playWhy=g=>g.mode==='coach'&&!g.data.finished&&!g.paused&&g.data.b[g.selected]===g.solution[g.selected]&&!g.given[g.selected]?g.data.reasons?.[g.selected]:null;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -445,7 +445,7 @@ let playTick=Date.now(),playTicks=0;
 setInterval(()=>{
  const now=Date.now(),dt=Math.min(now-playTick,5000);playTick=now;
  // stopped while paused, and while the New puzzle sheet or Settings is open (it keeps going while the coach talks)
- if(page!=='play'||!game||game.data.finished||game.paused||playUi.sheet==='level'||settingsUi.open||document.hidden)return;
+ if(page!=='play'||!game||game.data.finished||game.paused||playUi.sheet==='level'||settingsUi.open||document.hidden||!tabActive())return;
  game.elapsed+=dt;
  const el=document.querySelector('#app .play-timer-t');if(el)el.textContent=playTime(game.elapsed);
  if(++playTicks%15===0)persistGame();

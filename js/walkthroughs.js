@@ -464,7 +464,7 @@ function tutTick(){
  clearTimeout(tutTimer);
  if(!tut?.playing)return;
  tutTimer=setTimeout(()=>{
-  if(!(page==='lesson'&&lesson===tut.t&&progress.lessons[lesson].stage==='learn')){tut.playing=false;return}
+  if(!tabActive()||!(page==='lesson'&&lesson===tut.t&&progress.lessons[lesson].stage==='learn')){tut.playing=false;return}
   if(tut.k<tut.frames.length-1){tut.k++;tutRemember();render();tutTick()}else{tut.playing=false;render()}
  },tutDuration(tut.t,tut.frames[tut.k],tut.k));
 }

@@ -207,7 +207,9 @@ function keepHtml(){
 // Back to the skill map: a pill with its name, a round button on a phone (the name stays for screen readers)
 const backBtnHtml=()=>'<div class="lesson-head"><button class="back-btn" data-a="home" aria-label="Skill map">'+chev(-1)+'<span class="back-label">Skill map</span></button></div>';
 function introHtml(t){
- if(!tut||tut.t!==t)setTimeout(()=>{tutStart(t);render()},0);
+ if(!tut||tut.t!==t)setTimeout(()=>{
+  if(tabActive()&&page==='lesson'&&lesson===t&&progress.lessons[t].stage==='learn'){tutStart(t);render()}
+ },0);
  const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===0)v.m=emptyNotes();

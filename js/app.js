@@ -99,7 +99,68 @@ const backup={code:'',msg:'',bad:false,pending:null};
 const masteredIn=p=>p.lessons.filter(L=>L.mastered).length;
 const noProgress=p=>!p.days.length&&p.play.n.every(n=>!n)&&p.lessons.every(L=>!L.seen&&!L.attempts.length&&!L.mastered&&!L.learned&&!L.passed);
 let lastPage='';
+// Check the stored claim before saving, even if the takeover message is still in flight.
+const TAB_KEY='gridschool-tab';
+const tabChannel=(()=>{try{return new BroadcastChannel('gridschool')}catch{return null}})();
+let tabClaim='',tabCovered=false;
+function storedTabClaim(){try{return localStorage.getItem(TAB_KEY)}catch{return null}}
+function tabActive(){
+ if(tabCovered)return false;
+ const owner=storedTabClaim();
+ return !owner||owner===tabClaim;
+}
+const tabCover=document.body.appendChild(document.createElement('div'));
+tabCover.className='tabcover-layer play-scrim';
+tabCover.style.cssText='display:none;z-index:100;place-items:center;padding:16px';
+tabCover.innerHTML='<section class="tabcover-card play-paused" role="dialog" aria-modal="true" aria-labelledby="tabcover-title" style="position:relative;inset:auto;width:min(440px,100%);max-height:100%;overflow:auto;cursor:default;padding:24px;text-align:center;box-shadow:6px 6px 0 var(--drop)">'+
+ '<h2 id="tabcover-title" style="margin:0"><b>Gridschool is open in another tab.</b></h2>'+btn('Use this tab','use-this-tab','play-resume')+'</section>';
+const tabCoverButton=tabCover.querySelector('button');
+function showTabCover(show){
+ tabCover.style.display=show?'grid':'none';
+ for(const el of [headerEl.parentElement,appEl,settingsLayer])el.inert=show;
+ if(show)tabCoverButton.focus({preventScroll:true});
+}
+function observeTabClaim(claim){
+ const owner=storedTabClaim()||claim;
+ if(!owner||owner===tabClaim||tabCovered)return;
+ tabCovered=true;
+ if(game)game.paused=true;
+ clearTimeout(tutTimer);if(tut)tut.playing=false;
+ clearTimeout(playHold?.t);playHold=null;
+ welcomeRun++;
+ showTabCover(true);
+}
+tabChannel?.addEventListener('message',e=>observeTabClaim(e.data));
+addEventListener('storage',e=>{if(e.key===TAB_KEY&&e.newValue)observeTabClaim(e.newValue)});
+addEventListener('pageshow',()=>observeTabClaim());
+function activateTab(keepSettings=false){
+ const wasCovered=tabCovered;
+ tabClaim=Date.now()+':'+Math.random().toString(36).slice(2);
+ try{localStorage.setItem(TAB_KEY,tabClaim)}catch{}
+ tabCovered=false;
+ tabChannel?.postMessage(tabClaim);
+ progress=loadProgress();
+ clearTimeout(tutTimer);clearTimeout(playToastT);clearTimeout(useToastT);
+ page='home';lesson=0;game=null;session=null;solve=null;learn=null;tut=null;spotRun=null;liveDrills={};
+ lastPage='';lastRoute='';swapTap=null;coachTap=null;useToast=null;
+ Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,toast:null,reveal:false,opener:null});
+ if(!keepSettings){
+  Object.assign(settingsUi,{open:false,focus:false,view:'main',back:''});
+  Object.assign(backup,{pending:null,code:'',msg:'',bad:false});
+ }
+ if(!progress.welcomed)page='welcome';
+ else try{
+  const w=progress.where,k=progress.last?.t;
+  if(w==='play'){page='play';playEnter()}
+  else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
+  else if(w==='keep'&&keepSkills().length)openKeep();
+ }catch{page='home';lesson=0;session=null;learn=null;solve=null;game=null}
+ showTabCover(false);
+ render();
+ if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
+}
 function render(){
+ if(!tabActive())return;
  // leaving Play: save the game, so its clock comes back as it was
  if(lastPage==='play'&&page!=='play'&&game)persistGame();
  lastPage=page;
@@ -218,6 +279,8 @@ function check(task){
  markPractice();persistDrill();save();
 }
 function action(code){
+ if(code==='use-this-tab'&&tabCovered)return activateTab();
+ if(!tabActive())return;
  const [id,param]=code.split(':'),num=Number(param);
  if(settingsAction(id,param))return render();
  if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay'){tut.k=0;tutRemember()}tut.playing=true;tutTick();return render()}
@@ -233,19 +296,18 @@ function action(code){
   const v=document.querySelector('#restore-input')?.value||'';
   if(!v.trim()){backup.msg='Paste a backup code first.';backup.bad=true;return render()}
   // a device with no progress has nothing to lose: restore straight away
-  readBackupCode(v).then(p=>{backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(progress))action('restore-yes');else render()},()=>{backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
+  const startedIn=tabClaim,stillActive=()=>tabClaim===startedIn&&tabActive();
+  readBackupCode(v).then(p=>{if(!stillActive())return;backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(readProgress()))action('restore-yes');else render()},()=>{if(!stillActive())return;backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
   return;
  }
  if(id==='restore-no'){backup.pending=null;return render()}
  if(id==='restore-yes'&&backup.pending){
-  progress=backup.pending;progress.welcomed=true;save({replace:true});
-  liveDrills={};
-  clearTimeout(tutTimer);tut=null;
-  // what was on screen belongs to the old progress: Play starts again from the restored games, anything else goes to the skill map
-  game=null;if(page==='play')playEnter();else{page='home';session=null}
+  // Restore replaces the save before re-entering the app and announcing ownership again.
+  progress=backup.pending;progress.welcomed=true;progress.where=page==='play'?'play':'home';save();
   const box=document.querySelector('#restore-input');if(box)box.value='';
   backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(progress)+' / '+N+' mastered.';
-  makeBackupCode().then(c=>{backup.code=c;render()});return render();
+  activateTab(true);
+  makeBackupCode().then(c=>{backup.code=c;render()});return;
  }
  if(id==='drill-back'&&session?.hist?.length){session.view=session.view==null?session.hist.length-1:Math.max(0,session.view-1);render();bringTaskIntoView();return}
  if(id==='drill-fwd'&&session?.view!=null){session.view++;if(session.view>=session.hist.length)session.view=null;render();bringTaskIntoView();return}
@@ -317,6 +379,7 @@ function action(code){
  if(page==='play')playAction(id,param,num);
 }
 function clickCell(i){
+ if(!tabActive())return;
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi){solve.sel=i;solve.placed=-1;return render()}
  const task=currentTask();
  if(task){
@@ -385,6 +448,10 @@ function radioArrow(e){
  return true;
 }
 document.addEventListener('keydown',e=>{
+ if(!tabActive()){
+  if(tabCovered&&e.key==='Tab'){e.preventDefault();tabCoverButton.focus()}
+  return;
+ }
  // Play: Ctrl+Z or Cmd+Z undoes, with Shift (or Ctrl+Y) redoes
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -423,15 +490,7 @@ document.addEventListener('keydown',e=>{
 });
 // Test hook: a read-only view of the current state for the automated checks.
 window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
-if(!progress.welcomed)page='welcome';
-// a reload opens where you were: Play (paused), the lesson and stage you were on, or Keep sharp; anything odd, the skill map
-else try{
- const w=progress.where,k=progress.last?.t;
- if(w==='play'){page='play';playEnter()}
- else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
- else if(w==='keep'&&keepSkills().length)openKeep();
-}catch{page='home';lesson=0;session=null;learn=null;solve=null;game=null}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
 addEventListener('appinstalled',()=>{installEvt=null;render()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-render();
+activateTab();
