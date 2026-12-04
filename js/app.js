@@ -413,6 +413,7 @@ const questionControls=new Set([...questionSwaps,'drill-back','learn-back','appl
  'choice','pick','pad','spot-yes','spot-no','check','hint','solve-hint','reveal']);
 let swapTap=null,coachTap=null;
 const nearTap=(tap,e,now)=>tap&&now-tap.t<TAP_GUARD_MS&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=48;
+const backPosition=id=>id==='drill-back'?session?.view:id==='learn-back'?progress.lessons[lesson].step:undefined;
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]'),c=e.target.closest('[data-cell]');
  const id=a?.dataset.a.split(':')[0];
@@ -422,10 +423,10 @@ document.addEventListener('click',e=>{
  // A double tap on Hint can land on the Coach scrim as soon as the sheet opens.
  if(e.detail>0&&e.target.closest('.play-scrim-clear')&&nearTap(coachTap,e,now))return;
  if(a&&!a.disabled){
-  const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,route=lastRoute;
+  const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
   const opensCoach=pointer&&id==='hint'&&page==='play'&&!playUi.sheet;
   action(a.dataset.a);
-  if(pointer&&route===lastRoute&&(questionSwaps.has(id)||applyNav&&solve?.idx!==before))swapTap={x:e.clientX,y:e.clientY,t:now};
+  if(pointer&&route===lastRoute&&(questionSwaps.has(id)||backPosition(id)!==back||applyNav&&solve?.idx!==before))swapTap={x:e.clientX,y:e.clientY,t:now};
   if(opensCoach&&playUi.sheet==='coach')coachTap={x:e.clientX,y:e.clientY,t:now};
   return;
  }

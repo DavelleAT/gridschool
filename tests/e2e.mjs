@@ -281,6 +281,29 @@ for(const [tag,w,h] of sizes){
     ok('review B: backup sanitizes the latest stored progress and omits unfinished sessions',
       result.frame===2&&!result.timer&&result.theme==='light'&&!result.sessions.length,JSON.stringify(result));
   });
+  await review('C',async()=>{
+    const result=await q(()=>{
+      const exercise=(id,where)=>{
+        const button=()=>document.querySelector('#app [data-a="'+id+'"]');
+        const r=button().getBoundingClientRect();
+        const tap=()=>button().dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
+        tap();const single=where();
+        tap();const double=where();
+        button()?.click();return {single,double,keyboard:where()};
+      };
+      progress.lessons[0].warm=true;action('lesson:0');action('stage:drill');
+      for(let k=0;k<3;k++){action('reveal');action('next')}
+      action('drill-back');
+      const history=exercise('drill-back',()=>session.view);
+      action('lesson:5');action('stage:drill');action('learn-next');action('learn-next');
+      const warm=exercise('learn-back',()=>progress.lessons[5].step);
+      return {history,warm};
+    });
+    ok('review C: Practice Previous moves once and still accepts keyboard activation',
+      result.history.single===1&&result.history.double===1&&result.history.keyboard===0,JSON.stringify(result.history));
+    ok('review C: warm-up Back moves once and still accepts keyboard activation',
+      result.warm.single===2&&result.warm.double===2&&result.warm.keyboard===1,JSON.stringify(result.warm));
+  });
   if(reviewOnly){await ctx.close();continue}
 
   // ---------- Live-site bug hunt ----------
@@ -1025,10 +1048,10 @@ for(const [tag,w,h] of sizes){
     ok('drill resume: on question 3',/3 of 6/.test(await label()),await label());
     await click('header [data-a="home"]');await click('#app [data-a="lesson:6"]');
     ok('drill resume: leaving and coming back keeps the same question',(await taskInfo()).id===cur&&/3 of 6/.test(await label()),await label());
-    await click('#app [data-a="drill-back"]');
+    await advance('#app [data-a="drill-back"]');
     ok('drill look back: Previous shows question 2 as answered',/2 of 6 · Looking back/.test(await label())&&(await taskInfo()).state==='right',await label());
     ok('drill look back: Previous sits on the left, Next on the right',await q(()=>{const b=document.querySelector('#app [data-a="drill-back"]').getBoundingClientRect(),f=document.querySelector('#app [data-a="drill-fwd"]').getBoundingClientRect();return b.right<=f.left}),await q(()=>[...document.querySelectorAll('#app .actions button')].map(e=>{const r=e.getBoundingClientRect();return e.dataset.a+':'+Math.round(r.left)+'-'+Math.round(r.right)+'@'+Math.round(r.top)}).join(' ')));
-    await click('#app [data-a="drill-back"]');
+    await advance('#app [data-a="drill-back"]');
     ok('drill look back: question 1, Previous disabled',/1 of 6/.test(await label())&&await q(()=>document.querySelector('#app [data-a="drill-back"]').disabled));
     await advance('#app [data-a="drill-fwd"]');await advance('#app [data-a="drill-fwd"]');
     ok('drill look back: Next returns to the live question',(await taskInfo()).id===cur&&!/Looking back/.test(await label()));
