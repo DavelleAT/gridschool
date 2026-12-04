@@ -1099,7 +1099,7 @@ for(const [tag,w,h] of sizes){
   // ---------- Drill hints: where to look, a wrong pick names the red square, the answer only on request ----------
   {
     await fresh();
-    await click('#app [data-a="lesson:7"]');await pathStep('drill');await click('#app .warm-skip');
+    await click('#app [data-a="lesson:7"]');await pathStep('drill');await advance('#app .warm-skip');
     let info=await taskInfo();
     ok('drill hints: a round starts with no hint showing (the warm-up gave the help)',await q(()=>!document.querySelector('#app .hint-note')&&__sg.task().hint===0));
     for(let k=0;k<6&&info.kind!=='find';k++){await answer(info);await advance('#app [data-a="next"]');info=await taskInfo()}
