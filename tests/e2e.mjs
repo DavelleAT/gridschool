@@ -2483,7 +2483,9 @@ await browser.close();
     steps.get(update)==='tools/inject-play.mjs'&&steps.get(build)==='tools/build-play.mjs',play);
 }
 {
-  const src=['index.html',...fs.readdirSync(path.join(root,'js')).map(f=>'js/'+f)].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(([,file])=>fs.readFileSync(path.join(root,file),'utf8'));
+  const src=[html,...scripts].join('\n');
   ok('no "Take the mastery round" (or any mastery round button) left in the app',!/Take the mastery round|Try the mastery round again|mastery round'|stage:mastery/.test(src));
 }
 console.log(results.filter(r=>followupOnly||bugHuntOnly||reviewOnly||lastOnly||r.includes('FAIL')).join('\n'));

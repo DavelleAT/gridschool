@@ -1,4 +1,4 @@
-// Spot practice boards that move the catalog's drill boards through time (spotShift in js/engine.js).
+// Spot practice boards that move the catalog's drill boards through time (spotShift in js/core/engine.js).
 //   Level 3, every skill: "rewind" each drill and lesson board. Blank solved squares (one, or two at once when one
 //   alone won't do), in a seeded random order, keeping a step only if the board still has one solution, every
 //   blank square has at least two notes, and the skill's move is still the same single move (same squares, same

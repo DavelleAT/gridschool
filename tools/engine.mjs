@@ -1,10 +1,10 @@
-// Loads the solving engine from js/engine.js (the same file the app loads) so tools and tests use the exact code the app runs.
+// Loads the solving engine from js/core/engine.js (the same file the app loads) so tools and tests use the exact code the app runs.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 export const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 export const htmlPath=path.join(root,'index.html');
-export const enginePath=path.join(root,'js/engine.js');
+export const enginePath=path.join(root,'js/core/engine.js');
 // js/data.js holds the catalog (between the CATALOG markers) and the Play library
 export const dataPath=path.join(root,'js/data.js');
 export const readCatalog=()=>JSON.parse(fs.readFileSync(dataPath,'utf8').match(/\/\*CATALOG\*\/([\s\S]*?)\/\*END\*\//)[1]);

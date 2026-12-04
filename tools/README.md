@@ -1,6 +1,6 @@
 # tools
 
-Scripts that build the puzzle data and the icons. They load the app's own solver from `js/engine.js` (through `engine.mjs`), so what they make is checked by the same code the app runs.
+Scripts that build the puzzle data and the icons. They load the app's own solver from `js/core/engine.js` (through `engine.mjs`), so what they make is checked by the same code the app runs.
 
 **Never edit `js/data.js` by hand.** It is written by `inject-catalog.mjs` and `inject-play.mjs` from the JSON files in this folder. Change the JSON or the generators, then inject.
 
@@ -29,7 +29,7 @@ Not every run needs every step. For one skill, run step 1 (or 3) for it, then 4 
 
 ## Other files
 
-- `engine.mjs`: loads `js/engine.js` for the tools and tests.
+- `engine.mjs`: loads `js/core/engine.js` for the tools and tests.
 - `make-icons.mjs`: renders `icons/*.png` (uses Playwright). `node tools/make-icons.mjs`
 - `make-og.mjs`: renders `icons/og.png`, the link preview image. `node tools/make-og.mjs`
 - `catalog.json`, `spot-boards.json`, `play-puzzles.json`: the sources that get injected into `js/data.js`.

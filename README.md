@@ -44,7 +44,7 @@ A tab left open on an older version can still write to the same save after an up
 
 - `index.html`: the page; loads the scripts below in this order (no modules).
 - `css/app.css`: all styles and both themes.
-- `js/engine.js`: the solver and every technique.
+- `js/core/engine.js`: the solver and every technique.
 - `js/data.js`: generated puzzle data.
 - `js/lessons.js`: the list of techniques and their lesson text.
 - `js/progress.js`: saved progress and migration of old saves.
