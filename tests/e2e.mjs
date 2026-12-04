@@ -3,6 +3,7 @@
 //   node tests/e2e.mjs --quick    (desktop only)
 //   node tests/e2e.mjs --phone    (phone only)
 //   node tests/e2e.mjs --round1-followup  (focused regression checks)
+//   node tests/e2e.mjs --bughunt=N  (one live-site regression check)
 // Covers: every lesson x stage opens cleanly (path strip, no sideways scroll); every walkthrough (sections,
 // Tip step) and every warm-up step of every lesson; every drill type of every technique (right and wrong,
 // with "similar question"); full Learn -> Practice -> Use it paths, mastery through a clean round; Keep sharp;
@@ -19,6 +20,7 @@ const shots=path.join(root,'tests/screenshots');
 fs.mkdirSync(shots,{recursive:true});
 const quick=process.argv.includes('--quick');
 const followupOnly=process.argv.includes('--round1-followup');
+const bugHuntOnly=Number(process.argv.find(arg=>arg.startsWith('--bughunt='))?.split('=')[1])||0;
 const sizes=quick?[['desktop',1280,900]]:process.argv.includes('--phone')?[['phone',390,844]]:[['desktop',1280,900],['phone',390,844]];
 const results=[];let failed=0;
 const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
@@ -148,6 +150,34 @@ for(const [tag,w,h] of sizes){
     }
     return right;
   }
+
+  // ---------- Live-site bug hunt ----------
+  const bugHunt=async (id,run)=>{
+    if(followupOnly||bugHuntOnly&&bugHuntOnly!==id)return;
+    await fresh();
+    await run();
+    noErrors('live bug '+id);
+  };
+  await bugHunt(1,async()=>{
+    await click('#header [data-a="play"]');
+    await click('#app [data-a="play-start"]');
+    const other=await ctx.newPage();
+    try{
+      await other.goto(url);
+      const [i,d]=await q(()=>{const i=game.data.b.findIndex(d=>!d);return [i,game.solution[i]]});
+      await cell(i);await pad(d);
+      const saved=await q(i=>game.data.b[i],i);
+      await other.locator('#header [data-a="settings"]').click();
+      await other.locator('#settings-layer [data-a="pref:timer"]').click();
+      await other.locator('#settings-layer .settings-close').click();
+      await other.reload();
+      await other.locator('#app .play-paused button').click();
+      const reloaded=await other.evaluate(i=>({digit:game.data.b[i],timer:progress.prefs.timer}),i);
+      ok('live bug 1: Settings in a second tab preserves a saved Play move',
+        saved===d&&reloaded.digit===d&&!reloaded.timer,JSON.stringify({saved,expected:d,...reloaded}));
+    }finally{await other.close()}
+  });
+  if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();
   // ---------- Round 1 follow-up ----------
@@ -2029,6 +2059,6 @@ await browser.close();
   const src=['index.html',...fs.readdirSync(path.join(root,'js')).map(f=>'js/'+f)].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
   ok('no "Take the mastery round" (or any mastery round button) left in the app',!/Take the mastery round|Try the mastery round again|mastery round'|stage:mastery/.test(src));
 }
-console.log(results.filter(r=>followupOnly||r.includes('FAIL')).join('\n'));
+console.log(results.filter(r=>followupOnly||bugHuntOnly||r.includes('FAIL')).join('\n'));
 console.log('\n'+(results.length-failed)+' passed, '+failed+' failed');
 process.exit(failed?1:0);

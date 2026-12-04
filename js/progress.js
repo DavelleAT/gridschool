@@ -146,7 +146,30 @@ function loadProgress(){
  return p;
 }
 let progress=loadProgress();
-function save(){try{localStorage.setItem(STORE,JSON.stringify(toStored(progress)))}catch{}}
+let lastLocalSave=JSON.stringify(toStored(progress));
+// Keep changes another tab saved to unrelated records. Compare this tab's pending save
+// with its own last save so stale in-memory data doesn't count as an edit.
+const keyedProgress=new Set(['prefs','play','lessons','sessions']);
+function mergeProgress(before,after,stored,keyed){
+ const merged=new Map(Object.entries(stored??{}));
+ for(const k of new Set([...Object.keys(before),...Object.keys(after)])){
+  if(JSON.stringify(before[k])===JSON.stringify(after[k]))continue;
+  if(keyed?.has(k))merged.set(k,mergeProgress(before[k],after[k],stored[k]));
+  else if(Object.hasOwn(after,k))merged.set(k,after[k]);
+  else merged.delete(k);
+ }
+ return Object.fromEntries(merged);
+}
+function save({replace=false}={}){
+ try{
+  const current=toStored(progress),local=JSON.stringify(current);
+  const saved=localStorage.getItem(STORE);
+  let latest=null;
+  if(!replace&&saved&&saved!==lastLocalSave){try{latest=JSON.parse(saved)}catch{}}
+  localStorage.setItem(STORE,latest?.v===VERSION?JSON.stringify(mergeProgress(JSON.parse(lastLocalSave),current,latest,keyedProgress)):local);
+  lastLocalSave=local;
+ }catch{}
+}
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
 function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
 function streak(){const d=new Date();if(!progress.days.includes(dayKey(d)))d.setDate(d.getDate()-1);let c=0;while(progress.days.includes(dayKey(d))){c++;d.setDate(d.getDate()-1)}return c}

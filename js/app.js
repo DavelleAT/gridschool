@@ -237,7 +237,7 @@ function action(code){
  }
  if(id==='restore-no'){backup.pending=null;return render()}
  if(id==='restore-yes'&&backup.pending){
-  progress=backup.pending;progress.welcomed=true;save();
+  progress=backup.pending;progress.welcomed=true;save({replace:true});
   // what was on screen belongs to the old progress: Play starts again from the restored games, anything else goes to the skill map
   game=null;if(page==='play')playEnter();else{page='home';session=null}
   const box=document.querySelector('#restore-input');if(box)box.value='';
