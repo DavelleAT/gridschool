@@ -262,6 +262,25 @@ for(const [tag,w,h] of sizes){
         wasCovered&&!(await cover(first).isVisible())&&await isCovered(second));
     }finally{await fallback.close()}
   });
+  await review('B',async()=>{
+    await q(()=>{
+      const latest=JSON.parse(localStorage.getItem(STORE));
+      latest.lessons.scan.watchFrame=2;
+      latest.prefs.timer=false;
+      latest.theme='invalid';
+      latest.sessions['drill:scan:drill']={marker:true};
+      localStorage.setItem(STORE,JSON.stringify(latest));
+    });
+    await click('#header [data-a="settings"]');
+    await click('#settings-layer [data-a="backup"]');
+    await page.waitForFunction(()=>backup.code.startsWith('GS'));
+    const result=await q(async ()=>{
+      const p=await readBackupCode(backup.code);
+      return {frame:p.lessons[0].watchFrame,timer:p.prefs.timer,theme:p.theme,sessions:Object.keys(p.sessions)};
+    });
+    ok('review B: backup sanitizes the latest stored progress and omits unfinished sessions',
+      result.frame===2&&!result.timer&&result.theme==='light'&&!result.sessions.length,JSON.stringify(result));
+  });
   if(reviewOnly){await ctx.close();continue}
 
   // ---------- Live-site bug hunt ----------
