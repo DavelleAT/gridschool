@@ -602,21 +602,21 @@ function explainSet(x){
   const w=f.ww,X=w.x,Y=w.y;
   q='Why can the marked '+X+'s be erased?';
   right=['One wing must be '+X+', and these squares see both wings.','If neither wing were '+X+', both would be '+Y+', and the link would have no '+Y+'. So one wing is '+X+'.'];
-  W('Both wings are '+X+', so everything near them loses '+X+'.','Only one wing needs to be '+X+'. You don’t know which, so only squares that see both are safe to clear.',{});
-  W('The wings hold the same two notes, so they’re a naked pair.','They don’t share a row, column or box, so they aren’t a pair. It’s the strong link on '+Y+' that ties them.',{});
-  W('The link’s ends see the wings, so squares that see an end lose '+X+'.','The link is about '+Y+', not '+X+'. It stops both wings being '+Y+', so one wing is '+X+'.',{});
-  W('Both ends of the link are '+Y+', so neither wing can be '+Y+'.','A strong link means exactly one end is '+Y+'. That’s what stops both wings being '+Y+'.',{});
-  W('One wing will be '+X+', so any square that sees either wing loses its '+X+'.','You don’t know which wing it’ll be. Only a square that sees both wings is safe.',{});
+  W('Both wings are '+X+', so everything near them loses '+X+'.','Only one wing needs to be '+X+', and you don’t know which.',{});
+  W('The wings hold the same two notes, so they’re a naked pair.','They don’t share a row, column or box, so they aren’t a pair.',{});
+  W('The link’s ends see the wings, so squares that see an end lose '+X+'.','The link is about '+Y+', not '+X+'. Seeing one of its ends says nothing about '+X+'.',{});
+  W('Both ends of the link are '+Y+', so neither wing can be '+Y+'.','A strong link means exactly one end is '+Y+', never both.',{});
+  W('One wing will be '+X+', so any square that sees either wing loses its '+X+'.','You don’t know which wing it’ll be, so seeing just one isn’t enough.',{});
  }
  if(t===21){
   const e=f.er,NL=unitName(e.nearU),FL=unitName(e.farU);
   q='Why can the marked '+n+' be erased?';
   right=['If it were '+n+', the link’s '+n+' would be in '+NL+', and the box would have no room for '+aN(n)+'.','Whichever end of the link is '+n+', this square sees '+aN(n)+': the far end itself, or the box’s '+n+' in '+FL+'.'];
-  W('The box’s '+n+'s all sit in one line, so the rest of that line loses its '+n+'.','They sit in a row and a column, not one line. That’s why the box needs a strong link to help.',{outline:[e.boxU]});
-  W('This square sees both ends of the strong link.','It sees only the far end. The near end is in line with the box instead.',{});
-  W('Both ends of the link are '+n+', so squares near them lose '+n+'.','Only one end is '+n+'. The trick is that either one rules this square out.',{});
-  W('The box’s '+n+' must be in '+NL+', so '+FL+' loses its '+n+'s.','You don’t know which line holds the box’s '+n+'. It’s the link that settles it, if this square were '+n+'.',{});
-  W('The empty part of the box can’t hold '+aN(n)+', so squares in line with it can’t either.','The empty part just makes the shape. The erase comes from the box and the link working together.',{outline:[e.boxU]});
+  W('The box’s '+n+'s all sit in one line, so the rest of that line loses its '+n+'.','They sit in a row and a column, not in one line.',{outline:[e.boxU]});
+  W('This square sees both ends of the strong link.','It doesn’t see the near end of the link.',{});
+  W('Both ends of the link are '+n+', so squares near them lose '+n+'.','A strong link means exactly one end is '+n+', never both.',{});
+  W('The box’s '+n+' must be in '+NL+', so '+FL+' loses its '+n+'s.','You don’t know yet which line holds the box’s '+n+'.',{});
+  W('The empty part of the box can’t hold '+aN(n)+', so squares in line with it can’t either.','The empty part just has no '+n+' notes. On its own it rules nothing out.',{outline:[e.boxU]});
  }
  if(t===13){
   const U=unitName(x.unit),[a,c]=move.key,both=size(m[a])===2&&size(m[c])===2;
