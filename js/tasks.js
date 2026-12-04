@@ -982,9 +982,7 @@ function solveErase(i,d){
 function eraseProven(i,d){
  const s=solve;
  if(!(candidates(s.b)[i]&bit(d))||s.provenCuts.has(i+':'+d))return true;
- const m=solveNotesClean();
- for(const k of logicOrder)for(const mv of movesFor(s.b,m,k))if(mv.cut.some(([j,e])=>j===i&&e===d)){proveCuts(mv);return true}
- return false;
+ return canProveErase(s.b,solveNotesClean(),i,d,proveCuts);
 }
 function proveCuts(mv){for(const [j,e] of mv?.cut||[])solve.provenCuts.add(j+':'+e)}
 // The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need

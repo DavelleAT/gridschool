@@ -316,7 +316,7 @@ function applyHtml(){
  // note says it's already ruled out; with no empty square selected there's nothing to erase, so the keys rest
  const notes=erase&&sel?new Set(values(s.m[s.sel])):null,allowed=erase&&!sel?new Set():null;
  // a refusal from the pad shows as a short note over the tool row that fades (the card under the board says it too)
- const T=useToast,toast=T?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
+ const T=useToastState.value,toast=T?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
  const tools='<div class="actions tools play-tools use-tools">'+(t===S.SCAN?'':notesToolHtml(erase,false))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
  // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
  const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==S.ELIM&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
@@ -328,11 +328,9 @@ function applyHtml(){
  return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
 // A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
-const TOAST_MS=3800;
-let useToast=null,useToastN=0,useToastT=0;
+const useToastState={value:null,n:0,timer:0};
 function useToastShow(text){
- useToast={text,n:++useToastN};clearTimeout(useToastT);
- useToastT=setTimeout(()=>{useToast=null;if(document.querySelector('#app .use-toast'))render()},TOAST_MS);
+ showToast(useToastState,text,()=>document.querySelector('#app .use-toast'));
 }
 // Phones held upright (one column): the board gives way a little (at most 15%, never below 280px) so the pad and the
 // tool row are on the first screen with it; when that isn't enough the page scrolls. It's measured against the small

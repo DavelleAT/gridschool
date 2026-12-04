@@ -1601,7 +1601,7 @@ for(const [tag,w,h] of sizes){
   await page.waitForTimeout(4100);
   ok('play: the short note fades away by itself',await q(()=>!document.querySelector('#app .play-toast')));
   // ---------- review fixes: the toast under the board, the clock with the coach, the coach sheet, stale note lights, Hint looks, shortcuts, focus ----------
-  const calm=()=>q(()=>{scrollTo(0,0);game.selected=-1;game.noteMode=false;game.hint=0;game.shown=null;game.marks={};game.message='';playUi.sheet=null;playUi.toast=null;progress.prefs.auto=false;render()});
+  const calm=()=>q(()=>{scrollTo(0,0);game.selected=-1;game.noteMode=false;game.hint=0;game.shown=null;game.marks={};game.message='';playUi.sheet=null;playToastState.value=null;progress.prefs.auto=false;render()});
   await calm();
   for(const w of tag==='phone'?[320,375,390]:[0]){
     if(w)await page.setViewportSize({width:w,height:w===390?844:667});
@@ -1611,7 +1611,7 @@ for(const [tag,w,h] of sizes){
     const t=await q(()=>{const g=game;progress.prefs.auto=true;render();const i=cells.find(c=>!g.data.b[c]&&values(logicalNotes(g)[c]).length>1);clickCell(i);g.noteMode=true;action('pad:'+g.solution[i]);
       const el=document.querySelector('#app .play-toast'),r=el.getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),cs=getComputedStyle(el);
       const out={text:el.innerText,top:Math.round(r.top),boardBottom:Math.round(b.bottom),lines:Math.round((el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight))};
-      g.noteMode=false;progress.prefs.auto=false;playUi.toast=null;render();return out});
+      g.noteMode=false;progress.prefs.auto=false;playToastState.value=null;render();return out});
     ok('play'+(w?' at '+w:'')+': the auto-notes note is one short line'+(w?', under the board (never over it)':''),t.text==='Auto-notes only erases notes you can prove.'&&(!w||t.top>=t.boardBottom&&t.lines===1),JSON.stringify(t));
   }
   if(tag==='phone')await page.setViewportSize({width:390,height:844});

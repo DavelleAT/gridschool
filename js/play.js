@@ -15,14 +15,13 @@ const PLAY_LEVELS=[{c:'var(--c3)'},{c:'var(--c4)'},{c:'var(--c1)'},{c:'var(--c0)
 // The coach's ladder, one set of words on phones and laptops: which technique, where, show the logic, make the move
 const PLAY_HINTS=['Hint','Where?','Show me','Do it'];
 // toast: a short note that fades (auto-notes refusing an erase); it takes no room, so nothing moves
-const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null,toast:null};
+const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null};
 // Phones and tablets: the coach talks in a pop-up sheet. Laptops: on the coach card beside the board.
 const playPhone=()=>matchMedia('(max-width:899px)').matches;
 const playFinishOpen=()=>page==='play'&&game?.data.finished&&!playUi.doneHidden&&playPhone();
-let playToastN=0,playToastT=0;
+const playToastState={value:null,n:0,timer:0};
 function playToast(text){
- playUi.toast={text,n:++playToastN};clearTimeout(playToastT);
- playToastT=setTimeout(()=>{playUi.toast=null;if(page==='play')render()},TOAST_MS);
+ showToast(playToastState,text,()=>page==='play');
 }
 const PI={
  chev:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>',
@@ -129,7 +128,7 @@ function enter(n){
   if(b[i])return;
   const present=Boolean((g.auto?logicalNotes(g):g.data.notes)[i]&bit(n));
   if(g.auto){
-   const logical=present&&available(g).length&&(()=>{const m=logicalNotes(g);return logicOrder.some(t=>movesFor(b,m,t).some(x=>x.cut.some(([j,d])=>j===i&&d===n)))})();
+   const logical=present&&available(g).length&&canProveErase(b,logicalNotes(g),i,n);
    g.hi={cell:i,d:n};
    if(!logical){playToast('Auto-notes only erases notes you can prove.');return}
    editGame(s=>{s.removed[i]|=bit(n)});g.hi={cell:i,d:n};return;
@@ -294,7 +293,7 @@ function playHtml(){
   :coached&&msg&&g.msgKind==='hint'?(sheetOpen?'':'<p class="play-line-coach"><button class="link-inline" data-a="play-coach">Read the hint</button></p>')
   :why?'<p class="play-line-why"><button class="link-inline" data-a="why">Why is this digit here?</button></p>'
   :!progress.play.tip?'<p class="play-line-tip">'+tip+'</p>':'';
- const T=playUi.toast,toast=T&&!paused&&!finished?'<p class="play-toast" role="status" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
+ const T=playToastState.value,toast=T&&!paused&&!finished?'<p class="play-toast" role="status" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
  const line='<div class="play-line">'+lineIn+toast+'</div>';
  const off=finished||paused;
  // Erase looks off when the square has nothing it can take out
@@ -423,8 +422,7 @@ function playHoldDigit(n){
  else{g.noteMode=!g.noteMode;enter(n);g.noteMode=!g.noteMode}
  if(!progress.play.tip){progress.play.tip=true;save()}
  playBuzz(15);persistGame();render();
- const k=document.querySelector('#app .play-board [data-a="pad:'+n+'"]');
- if(k){k.classList.add('play-held');setTimeout(()=>k.classList.remove('play-held'),260)}
+ flashHeldDigit('.play-board',n);
 }
 // (Use it's pad works the same way: see solveHoldDigit)
 document.addEventListener('pointerdown',e=>{

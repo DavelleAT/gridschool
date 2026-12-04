@@ -191,10 +191,11 @@ function activateTab(claim,keepSettings=false){
  tabCovered=false;
  tabChannel?.postMessage(tabClaim);
  progress=loadProgress();
- clearTimeout(tutTimer);clearTimeout(playToastT);clearTimeout(useToastT);
+ clearTimeout(tutTimer);
+ for(const toast of [playToastState,useToastState]){clearTimeout(toast.timer);toast.value=null}
  page='home';lesson=S.SCAN;game=null;session=null;solve=null;learn=null;tut=null;spotRun=null;liveDrills={};
- lastPage='';lastRoute='';swapTap=null;coachTap=null;useToast=null;
- Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,toast:null,reveal:false,opener:null});
+ lastPage='';lastRoute='';swapTap=null;coachTap=null;
+ Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,reveal:false,opener:null});
  if(!keepSettings){
   Object.assign(settingsUi,{open:false,focus:false,view:'main',back:''});
   Object.assign(backup,{pending:null,code:'',msg:'',bad:false});
@@ -388,7 +389,7 @@ function action(code){
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty){
   const s=solve,was=s.done;
   // the note over the tool row goes as soon as a tool is used
-  if(id!=='pad')useToast=null;
+  if(id!=='pad')useToastState.value=null;
   if(id==='pad'){
    if(s.sel<0)return;const before=s.msg;
    // Notes on, a digit that isn't one of the square's notes: Use it starts with every possible note, so a missing one
@@ -457,13 +458,22 @@ function clickCell(i){
  if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}
 }
 // Use it: press and hold a digit for the other mode (erase that note, or with Notes on place the digit), as in Play
+const TOAST_MS=3800;
+function showToast(state,text,visible){
+ state.value={text,n:++state.n};
+ clearTimeout(state.timer);
+ state.timer=setTimeout(()=>{state.value=null;if(visible())render()},TOAST_MS);
+}
+function flashHeldDigit(board,n){
+ const digit=document.querySelector('#app '+board+' [data-a="pad:'+n+'"]');
+ if(digit){digit.classList.add('play-held');setTimeout(()=>digit.classList.remove('play-held'),260)}
+}
 function solveHoldDigit(n){
  const s=solve;if(page!=='lesson'||progress.lessons[lesson].stage!=='apply'||!s||s.multi||s.empty||s.done||s.t===S.SCAN||s.sel<0||s.b[s.sel])return;
  // with Notes off a hold erases that note: a digit that isn't one of the square's notes does nothing (no buzz, no flash)
  if(s.mode!=='erase'&&!(s.m[s.sel]&bit(n)))return;
  const was=s.mode;s.mode=was==='erase'?'place':'erase';action('pad:'+n);s.mode=was;render();playBuzz(15);
- const k=document.querySelector('#app .use-board [data-a="pad:'+n+'"]');
- if(k){k.classList.add('play-held');setTimeout(()=>k.classList.remove('play-held'),260)}
+ flashHeldDigit('.use-board',n);
 }
 // Ignore a second pointer tap within 48 px of a question or puzzle swap, for 350 ms.
 // Keyboard clicks and controls outside the question or puzzle still work immediately.
