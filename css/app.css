@@ -1163,6 +1163,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 /* phones: the back button and the path share the first row, a smaller title the second */
 @media(max-width:620px){
  .lesson-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"back path path" "title title skip" "quiet quiet quiet";column-gap:10px;align-items:center;margin-bottom:12px}
+ .main:has(.lesson-top){padding-top:14px}
  .lesson-top .lesson-head{grid-area:back;margin:0}
  .lesson-top .back-btn{width:40px;height:40px;padding:0;justify-content:center}
  .lesson-top .back-label{display:none}
@@ -1200,4 +1201,11 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
  .dash-keep{align-items:flex-start}
  .dash-keep .keep-text{flex:1 1 calc(100% - 64px)}
  .dash-keep .button{margin-left:60px}
+}
+/* phones: with a Use it count ("1 of 3") the path still fits beside the back button */
+@media(max-width:620px){
+ .lesson-top .path-strip:has(.path-count) .path-step{font-size:13px;gap:4px}
+ .lesson-top .path-strip:has(.path-count) .path-num{width:22px;height:22px;font-size:12px}
+ .lesson-top .path-strip:has(.path-count) li+li::before{width:6px;margin:0 4px 0 2px}
+ .lesson-top .path-strip .path-count{margin-left:2px;padding:1px 5px}
 }

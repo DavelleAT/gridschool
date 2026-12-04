@@ -590,7 +590,8 @@ function hintCell(task){
  const pick=a=>a.length?a[hash(x.id+'one')%a.length]:-1;
  if(kind==='find'||kind==='spot'&&spotTaps(t)){const k=findTarget(t,mv);return k.length>1?pick(k.filter(i=>!(mode==='learn'&&task.example===0&&(t===11||t===17)&&i===x.facts.pivot))):-1}
  if(kind==='place')return t===18||t===19||mode==='learn'&&t!==12?-1:mv.put?mv.put[0]:-1;
- if(kind==='cut')return pick([...new Set(mv.cut.map(c=>c[0]))]);
+ // a square with a note to erase, unless they're all gold already (hidden groups erase inside the group)
+ if(kind==='cut')return pick([...new Set(mv.cut.map(c=>c[0]))].filter(i=>!mv.key.includes(i)));
  if(kind==='order')return pick(mv.key);
  return -1;
 }
