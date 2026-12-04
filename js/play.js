@@ -25,10 +25,7 @@ const PI={
  redo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-5 5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>',
  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
- bulb:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M8.5 14.5A6.5 6.5 0 1 1 15.5 14.5c-.8.7-1 1.4-1 2.5h-5c0-1.1-.2-1.8-1-2.5z"/></svg>',
- // the Corner marks and Center marks lesson icons, small
- corner:'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[18]+'</svg>',
- center:'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[19]+'</svg>'
+ bulb:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M8.5 14.5A6.5 6.5 0 1 1 15.5 14.5c-.8.7-1 1.4-1 2.5h-5c0-1.1-.2-1.8-1-2.5z"/></svg>'
 };
 // Note style (Settings): full notes, or corner and center marks. Both kinds of marks are saved with the game
 // (data.corner, data.center: a mask per square, like notes) and kept when the style changes; the board shows the
@@ -96,13 +93,13 @@ function available(g){const b=g.data.b,m=logicalNotes(g);if(!validBoard(b)||b.so
 function wrongEntries(g){return cells.filter(i=>g.data.b[i]&&!g.given[i]&&g.data.b[i]!==g.solution[i])}
 function rationale(g,i,n){
  const b=[...g.data.b],m=logicalNotes(g);if(!validBoard(b))return null;
- const steps=[];
+ const steps=[],why=x=>{const f=facts(x,b,m);return playMarks()?marksWhy(x,f):f.why};
  for(let k=0;k<40;k++){
   const place=[...movesFor(b,m,2),...movesFor(b,m,3)].find(x=>x.put[0]===i&&x.put[1]===n);
-  if(place)return {t:place.t,text:[...steps,facts(place,b,m).why].join(' ')};
+  if(place)return {t:place.t,text:[...steps,why(place)].join(' ')};
   const cut=logicOrder.slice(2).map(t=>movesFor(b,m,t)[0]).find(Boolean);
   if(!cut)break;
-  steps.push('First, '+aN(techLabel(cut))+': '+facts(cut,b,m).why);apply(b,m,cut);
+  steps.push('First, '+aN(techLabel(cut))+': '+why(cut));apply(b,m,cut);
  }
  return null;
 }
@@ -131,7 +128,8 @@ function enter(n){
   return;
  }
  // Erase on an empty square clears what the board shows there: notes, or (in marks style) its corner and center marks
- if(n&&b[i]===n||!n&&!b[i]&&!(marks?g.data.corner[i]||g.data.center[i]:g.data.notes[i]))return;
+ // (with auto-notes on, the notes shown aren't the ones written, so Erase leaves an empty square alone)
+ if(n&&b[i]===n||!n&&!b[i]&&(g.auto||!(marks?g.data.corner[i]||g.data.center[i]:g.data.notes[i])))return;
  const prior=b[i];let why=null;
  if(n){b[i]=0;why=rationale(g,i,n);b[i]=prior}
  editGame(s=>{
@@ -153,6 +151,7 @@ function giveHint(){
  g.shown??=available(g)[0];
  if(!g.shown){g.message=playMarks()?'The coach can’t find a step it can explain from here.':'Your notes have hidden a possibility. Turn on auto-notes in Settings to let the coach see the full picture.';return}
  const mv=g.shown,f=facts(mv,g.data.b,logicalNotes(g));
+ if(playMarks())f.why=marksWhy(mv,f);
  if(g.hint===3){
   editGame(s=>{
    if(mv.put){const [i,n]=mv.put;s.b[i]=n;s.notes[i]=s.corner[i]=s.center[i]=0;for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}g.selected=i;s.reasons[i]={cell:i,text:f.why}}
@@ -166,6 +165,13 @@ function giveHint(){
  g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).'):f.why;
  g.marks=g.hint===2?{outline:f.focus}:g.hint===3?{key:mv.key,red:mv.cut.map(c=>c.join(':')),answer:mv.put?[mv.put[0]]:[],outline:f.focus}:{};
  persistGame();
+}
+// The coach's reasons in marks style: no "notes" the player never wrote.
+function marksWhy(mv,f){
+ const n=f.digit;
+ if(mv.t===2)return 'This square’s row, column and box already use every digit except '+n+'. Only one digit fits: '+n+'.';
+ if(mv.t===3)return cap(unitName(f.focus[0]))+' needs '+aN(n)+', and this is the only square in it that can still take one. So the '+n+' goes here.';
+ return f.why.replace(/any other notes in them can be erased/,'no other digit can go in them').replace(/\bnotes\b/g,'possible digits').replace(/\bnote\b/g,'possible digit');
 }
 // Hints asked for: each run of hints on one move starts at the first tier.
 const playHintCount=g=>g.data.hints.filter(h=>h.tier===1).length;
@@ -212,7 +218,10 @@ function playFinishHtml(g){
 function playHtml(){
  if(!game)return playSetupHtml();
  const g=game,{b,notes,finished}=g.data,P=progress.prefs,coached=g.mode==='coach',L=g.L,paused=g.paused&&!finished;
- const marks=playMarks(),shownNotes=g.auto||g.hint>=3?logicalNotes(g):marks?emptyNotes():notes;
+ // Show the logic (hint 3) fills in the notes the move uses. In marks style that's only the move's own squares, so
+ // the player's marks everywhere else stay on the board.
+ const marks=playMarks(),mv3=g.hint>=3&&g.shown,moveCells=mv3?new Set([...mv3.key,...mv3.cut.map(c=>c[0]),...(mv3.put?[mv3.put[0]]:[])]):null;
+ const shownNotes=g.auto?logicalNotes(g):mv3?logicalNotes(g).map((x,i)=>!marks||moveCells.has(i)?x:0):marks?emptyNotes():notes;
  // paused: the digits and notes are hidden, so the clock can't be beaten
  const v=paused?blankView(Array(81).fill(0),Array(81).fill(0)):blankView(b,shownNotes.map((x,i)=>b[i]?0:x));
  if(marks&&!paused){v.corner=g.data.corner.map((x,i)=>b[i]?0:x);v.center=g.data.center.map((x,i)=>b[i]?0:x)}
@@ -266,10 +275,11 @@ function playHtml(){
   padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'note-mode':'',full,allowed:paused?new Set():null})+tools+said+'</div>'+side+'</div>'+
   (playUi.sheet==='level'?playLevelSheet():playUi.sheet==='coach'&&msg?playCoachSheet(msg,legend):'');
 }
-// In marks style the Notes slot holds two halves, Corner over Center, in the same space. Tapping the one that's on
+// In marks style the Notes slot holds two halves, Corner over Center, in the same space (labels only; the keys show
+// as caps on a laptop). Tapping the one that's on
 // turns it off (back to digits).
 const marksSplitHtml=(g,off)=>'<div class="marks-split" role="group" aria-label="Marks">'+[['corner','Corner'],['center','Center']].map(([k,name])=>
- '<button class="marks-half'+(g.markMode===k?' on':'')+'" data-a="mark-mode:'+k+'" aria-label="'+name+' marks" aria-keyshortcuts="'+MARKS_KEYS[k]+'" aria-pressed="'+(g.markMode===k)+'"'+(off?' disabled':'')+'>'+PI[k]+'<span>'+name+'</span><kbd class="play-kbd" aria-hidden="true">'+MARKS_KEYS[k]+'</kbd></button>').join('')+'</div>';
+ '<button class="marks-half'+(g.markMode===k?' on':'')+'" data-a="mark-mode:'+k+'" aria-label="'+name+' marks" aria-keyshortcuts="'+MARKS_KEYS[k]+'" aria-pressed="'+(g.markMode===k)+'"'+(off?' disabled':'')+'><span>'+name+'</span><kbd class="play-kbd" aria-hidden="true">'+MARKS_KEYS[k]+'</kbd></button>').join('')+'</div>';
 // After a render: the shake on a wrong digit, "More" on a coach message that doesn't fit, and focus into a
 // sheet when it opens (back to what opened it when it closes).
 function playAfterRender(){

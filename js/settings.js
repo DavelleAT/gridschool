@@ -19,9 +19,10 @@ const gearIcon=(()=>{
 const settingsBtnHtml=()=>'<button class="theme settings-btn" data-a="settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-expanded="'+settingsUi.open+'">'+gearIcon+'</button>';
 const settingsLayer=document.body.appendChild(Object.assign(document.createElement('div'),{id:'settings-layer'}));
 // A switch for one setting. The Play setup view shows some of these too, so they stay in sync.
-const prefRow=(k,name,note='',off=false)=>'<button class="settings-row" role="switch" aria-checked="'+progress.prefs[k]+'" data-a="pref:'+k+'"'+(off?' disabled':'')+'><span class="settings-row-text"><b>'+name+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="settings-switch" aria-hidden="true"></span></button>';
+const prefRow=(k,name,note='',off=false,on=progress.prefs[k])=>'<button class="settings-row" role="switch" aria-checked="'+on+'" data-a="pref:'+k+'"'+(off?' disabled':'')+'><span class="settings-row-text"><b>'+name+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="settings-switch" aria-hidden="true"></span></button>';
 // Auto-notes fills in full notes, so it's off (and says why) while Play uses corner and center marks
-const autoRow=(note=true)=>progress.prefs.marks?prefRow('auto','Auto-notes','Works with full notes.',true):prefRow('auto','Auto-notes',note?'Pencil in every possible digit for you.':'');
+// (shown off while it's locked; the saved choice comes back with full notes)
+const autoRow=(note=true)=>progress.prefs.marks?prefRow('auto','Auto-notes','Works with full notes.',true,false):prefRow('auto','Auto-notes',note?'Pencil in every possible digit for you.':'');
 // Note style: full notes (the default) or corner and center marks, like Appearance
 const marksStyleHtml=()=>'<div class="marks-style"><span class="marks-style-name" id="marks-style-name">Note style</span><div class="settings-seg marks-seg" role="radiogroup" aria-labelledby="marks-style-name">'+[['full','Full notes'],['marks','Corner & center']].map(([k,name])=>'<button role="radio" aria-checked="'+(progress.prefs.marks===(k==='marks'))+'" data-a="set-marks:'+k+'">'+name+'</button>').join('')+'</div></div>';
 const settingsChev='<svg class="settings-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>';

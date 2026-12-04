@@ -129,7 +129,7 @@ function marksPrompt(task){
   const U=unitName(x.unit),N=cap(aN(n));
   if(kind==='find')return {title:'Mark it',text:learn&&e===0?'Where can the '+n+' go in '+U+'? The '+n+'s doing the blocking are gold. Tap every square left, then Check.'
    :['Mark where the '+n+' can go in '+U+'. Tap each spot, then Check.','Where can the '+n+' still go in '+U+'? Tap every spot, then Check.','Tap the squares in '+U+' that can still take '+aN(n)+', then Check.'][r]};
-  return {title:'Place it',text:['The '+n+'s in '+U+' have corner marks. '+N+' just landed in '+unitName(f.line)+' (gold). Place the other '+n+': tap its square, then '+n+'.',
+  return {title:'Place it',text:['The '+n+'s in '+U+' have corner marks. '+N+' just landed in '+unitName(f.line)+' (gold). Place the box’s '+n+': tap its square, then '+n+'.',
    'The gold '+n+' just landed and rules out a corner mark. Where does the '+n+' in '+U+' go now? Tap its square, then '+n+'.',
    N+' just landed (gold), and one corner mark is left standing. Place the '+n+' there: tap its square, then '+n+'.'][learn?0:r]};
  }

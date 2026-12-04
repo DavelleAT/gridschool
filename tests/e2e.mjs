@@ -1051,10 +1051,13 @@ for(const [tag,w,h] of sizes){
   ok('settings: Note style, Full notes by default',await q(()=>document.querySelector('.settings-sheet .marks-seg [data-a="set-marks:full"]')?.getAttribute('aria-checked')==='true'&&!__sg.progress().prefs.marks));
   await click('.settings-sheet [data-a="set-marks:marks"]');
   ok('settings: Corner & center turns Auto-notes off, with a line saying why',await q(()=>{const r=document.querySelector('.settings-sheet [data-a="pref:auto"]');return __sg.progress().prefs.marks&&r.disabled&&/Works with full notes/.test(r.innerText)}));
+  ok('settings: a locked Auto-notes shows off, and keeps the saved choice for full notes',await q(()=>{progress.prefs.auto=true;render();const off=document.querySelector('.settings-sheet [data-a="pref:auto"]').getAttribute('aria-checked')==='false';const kept=progress.prefs.auto===true;progress.prefs.auto=false;render();return off&&kept}));
   await click('.settings-sheet [data-a="settings-close"]');
   const toolsAfter=await toolsBox();
   ok('play, marks style: Corner and Center split the Notes slot, same size, so the pad doesn’t move',await q(()=>!document.querySelector('#app [data-a="note-mode"]')&&document.querySelectorAll('#app .marks-split .marks-half').length===2)&&toolsAfter.h===toolsBefore.h&&toolsAfter.pad===toolsBefore.pad,JSON.stringify([toolsBefore,toolsAfter]));
-  ok('play, marks style: each half has a small icon and its label fits',await q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&(b.querySelector('svg')||b.querySelector('kbd'))})));
+  const halvesFit=()=>q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&s.innerText.length===6&&!b.querySelector('svg')}));
+  ok('play, marks style: each half is just its label, and it fits',await halvesFit());
+  if(tag==='phone'){await page.setViewportSize({width:320,height:640});await page.waitForTimeout(250);ok('play, marks style: Corner and Center still fit at 320px',await halvesFit());await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
   const P2=await q(()=>{const b=game.data.b,c=candidates(b),i=cells.find(i=>!b[i]&&values(c[i]).length>=2);const n=game.solution[i];const j=peers[i].find(j=>!b[j]&&c[j]&bit(n));return {i,j,n,o:values(c[i]).find(d=>d!==n)}});
   await cell(P2.j);await click('#app [data-a="mark-mode:corner"]');await pad(P2.n);
   await click('#app [data-a="mark-mode:center"]');await cell(P2.i);await pad(P2.n);await pad(P2.o);
@@ -1078,6 +1081,22 @@ for(const [tag,w,h] of sizes){
   await q(P=>{game.selected=P.j;game.markMode=null;game.lastMark='center';playHoldDigit(P.o)},P2);
   ok('play: press and hold a digit adds a mark of the kind used last (center)',await q(P=>(game.data.center[P.j]&bit(P.o))&&!game.data.b[P.j]&&game.markMode===null,P2));
   ok('play: with no step to show, the coach doesn’t talk about your notes',await q(()=>{const a=window.available;window.available=()=>[];game.shown=null;game.hint=0;giveHint();window.available=a;const m=game.message;game.message='';render();return m&&!/notes/i.test(m)}));
+  // Show the logic: the move's squares get their notes, the player's marks everywhere else stay
+  {const h=await q(()=>{game.hint=0;game.shown=null;game.marks={};giveHint();giveHint();giveHint();render();
+     const mv=game.shown,mc=new Set([...mv.key,...mv.cut.map(c=>c[0]),...(mv.put?[mv.put[0]]:[])]);
+     const marked=cells.filter(i=>!game.data.b[i]&&(game.data.corner[i]||game.data.center[i])&&!mc.has(i));
+     const r={hint:game.hint,kept:marked.length>0&&marked.every(i=>document.querySelector('#app .board [data-cell="'+i+'"] .marks')),onlyMove:[...document.querySelectorAll('#app .board .notes')].every(n=>mc.has(+n.closest('.cell').dataset.cell)),msg:game.message};
+     game.hint=0;game.shown=null;game.marks={};game.message='';render();return r});
+   ok('play, marks style: Show the logic keeps your marks, shows notes only in the move’s squares, and doesn’t talk about notes',h.hint===3&&h.kept&&h.onlyMove&&!/\bnotes?\b/i.test(h.msg),JSON.stringify(h))}
+  // lots of marks in one square stay inside it
+  {const o=await q(P=>{const k=cells.find(i=>!game.data.b[i]&&i!==P.i&&i!==P.j);const keep=[game.data.corner[k],game.data.center[k]];
+     const check=()=>{render();const c=document.querySelector('#app .board [data-cell="'+k+'"]').getBoundingClientRect(),bs=[...document.querySelectorAll('#app .board [data-cell="'+k+'"] .marks b')].map(b=>b.getBoundingClientRect());
+       const inside=bs.every(r=>r.left>=c.left-0.5&&r.right<=c.right+0.5&&r.top>=c.top-0.5&&r.bottom<=c.bottom+0.5);
+       const clash=bs.some((r,x)=>bs.some((q,y)=>x<y&&r.left<q.right-1&&q.left<r.right-1&&r.top<q.bottom-1&&q.top<r.bottom-1));return inside&&!clash};
+     game.data.center[k]=maskOf([2,3,4,5,6,7]);game.data.corner[k]=0;const six=check();
+     game.data.corner[k]=maskOf([1,2,3,4,5,6,7]);game.data.center[k]=maskOf([8,9]);const both=check();game.data.corner[k]=maskOf(digits);game.data.center[k]=0;const nine=check();
+     game.data.corner[k]=keep[0];game.data.center[k]=keep[1];render();return {six,both,nine}},P2);
+   ok('play, marks style: six center marks, or seven corner marks with center marks, or all nine corner marks stay inside the square without overlapping',o.six&&o.both&&o.nine,JSON.stringify(o))}
   // switching back keeps both sets of marks; the board shows full notes again
   await q(()=>action('set-marks:full'));
   ok('play, back to Full notes: Notes is back, the marks are kept but not shown',await q(P=>!!document.querySelector('#app [data-a="note-mode"]')&&!document.querySelector('#app .marks')&&game.data.center[P.i]===(bit(P.n)|bit(P.o)),P2));
@@ -1089,6 +1108,11 @@ for(const [tag,w,h] of sizes){
   await reloadPlay();
   ok('play: an old save without marks loads, with empty marks, and Undo still works',await q(()=>game.data.corner.length===81&&game.data.corner.every(x=>x===0)&&game.data.center.every(x=>x===0)&&game.undo.every(u=>Array.isArray(u.corner))));
   await click('header [data-a="settings"]');await click('.settings-sheet [data-a="set-marks:full"]');await click('.settings-sheet [data-a="settings-close"]');
+  // Erase on an empty square: clears its notes, but leaves it alone while auto-notes is on
+  {const e=await q(()=>{const i=cells.find(i=>!game.data.b[i]);game.selected=i;game.data.notes[i]=bit(1)|bit(2);const u=game.undo.length;
+     progress.prefs.auto=true;action('erase');const autoKept=game.data.notes[i]===(bit(1)|bit(2))&&game.undo.length===u;
+     progress.prefs.auto=false;action('erase');const cleared=!game.data.notes[i];return {autoKept,cleared}});
+   ok('play: Erase clears an empty square’s notes, and does nothing to it while auto-notes is on',e.autoKept&&e.cleared,JSON.stringify(e))}
   noErrors('corner and center marks');
 
   // ---------- Apply: notes you tidy yourself, the out-of-date nudge, switching puzzles, hints ----------

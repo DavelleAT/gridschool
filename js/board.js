@@ -14,15 +14,27 @@ const symId=id=>{const [i,d]=id.split(':');return symCell(+i)+':'+d};
 const MARK_SETS=['markNew','markCut','markBad','markMissing'];
 // Corner marks fill the corners first, then the top and bottom middles (then the sides and middle, rarely needed).
 const CORNER_SLOTS=['tl','tr','bl','br','tm','bm','ml','mr','mm'];
+// With center marks in the square too, corner marks keep to the top and bottom rows: past four, the rest share
+// the top and bottom middles.
+function cornerSlots(ds,center){
+ if(!center||ds.length<=6)return ds.map((d,k)=>[CORNER_SLOTS[k],[d]]);
+ const rest=ds.slice(4),top=Math.ceil(rest.length/2);
+ return [...ds.slice(0,4).map((d,k)=>[CORNER_SLOTS[k],[d]]),['tm',rest.slice(0,top)],['bm',rest.slice(top)]];
+}
 function marksHtml(v,i,used){
  const cm=v.corner?.[i]||0,ce=v.center?.[i]||0;
  const miss=[...(v.markMissing||[])].filter(id=>+id.split(':')[0]===i).map(id=>+id.split(':')[1]);
  if(!cm&&!ce&&!miss.length)return '';
  const cls=d=>{const id=i+':'+d,c=[];if(v.markNew?.has(id))c.push('marks-new');if(v.markCut?.has(id)){c.push('marks-cut');used.add('markCut')}if(v.markBad?.has(id)){c.push('marks-bad');used.add('markBad')}return c.length?' class="'+c.join(' ')+'"':''};
- const corner=values(cm).map((d,k)=>'<span class="marks-corner marks-'+CORNER_SLOTS[k]+'"><b'+cls(d)+'>'+d+'</b></span>').join('');
  const mid=[...values(ce),...miss].sort((a,b)=>a-b);
- const center=mid.length?'<span class="marks-center'+(mid.length>=4?' marks-many':'')+'">'+mid.map(d=>miss.includes(d)&&!(ce&bit(d))?(used.add('markMissing'),'<b class="marks-missing">?</b>'):'<b'+cls(d)+'>'+d+'</b>').join('')+'</span>':'';
- return '<span class="marks">'+corner+center+'</span>';
+ const corner=cornerSlots(values(cm),mid.length>0).map(([slot,ds])=>'<span class="marks-corner marks-'+slot+'">'+ds.map(d=>'<b'+cls(d)+'>'+d+'</b>').join('')+'</span>').join('');
+ // four marks shrink a little; five or more wrap onto two rows, so they stay inside the square
+ const center=mid.length?'<span class="marks-center'+(mid.length>=5?' marks-wrap':mid.length===4?' marks-many':'')+'">'+mid.map(d=>miss.includes(d)&&!(ce&bit(d))?(used.add('markMissing'),'<b class="marks-missing">?</b>'):'<b'+cls(d)+'>'+d+'</b>').join('')+'</span>':'';
+ // inside an outlined area the corner marks sit further in, clear of the dashed line
+ const inset=v.outline?.some(u=>units[u]?.includes(i));
+ // many corner marks with center marks too: everything a size smaller, so nothing overlaps
+ const crowd=values(cm).length>4&&mid.length>0||values(cm).length>6;
+ return '<span class="marks'+(inset?' marks-inset':'')+(crowd?' marks-crowd':'')+'">'+corner+center+'</span>';
 }
 // A board view, turned 90°: every cell, note, area, line and role moves with the board.
 function turnView(v){

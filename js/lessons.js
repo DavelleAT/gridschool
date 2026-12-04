@@ -68,9 +68,9 @@ const T=[
  {id:'xyzwing',name:'XYZ-Wing',tag:'An XY-Wing with a three-note pivot',builds:[11],
   tip:'Start from a three-note square. Find two two-note squares it sees, each using two of its digits, with one in common.'},
  // the notation many solvers use before full notes (shown in Basics, after Scanning)
- {id:'corner',name:'Corner marks',tag:'Mark a digit’s last spots in a box',builds:[0],
+ {id:'corner',name:'Corner marks',tag:'Last spots for a digit',builds:[0],
   tip:'Take one digit through every box. Each box where it’s down to two or three spots gets its corner marks.'},
- {id:'center',name:'Center marks',tag:'Note a square’s last two or three digits',builds:[0],
+ {id:'center',name:'Center marks',tag:'A square’s last few digits',builds:[0],
   tip:'Start with squares in busy rows, columns and boxes. They’re the ones most likely to be down to two or three digits.'}
 ];
 // Hand-written "where to look" tips, shown as the first hint.
@@ -98,7 +98,7 @@ const ICON=[
  '<path d="M12 14.5L6 7M12 14.5L18 7"/><rect x="8" y="14" width="8" height="7" rx="2" fill="currentColor"/><circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/>',
  // a square with a small digit in its corner, and one with two small digits across its middle
  '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path stroke-width="1.7" d="M7.2 8.1a1.6 1.6 0 0 1 3.1.4c0 1.3-3.1 2.2-3.1 3.5h3.3"/>',
- '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path stroke-width="1.7" d="M8.4 10.2l1.7-1.2v6M13.4 9h3.4l-2.3 6"/>'
+ '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path stroke-width="1.6" d="M6.3 10.3l1.3-.9v5.2M16.9 14.6V9.4l-2.8 3.4h3.8"/>'
 ];
 const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
 const lvColor=t=>'var(--c'+[3,4,5,0][Math.max(0,GROUPS.findIndex(g=>g[2].includes(t)))]+')';
@@ -544,7 +544,7 @@ function explainSet(x){
   right=['They’re the only squares in '+U+' that can still take '+aN(n)+'.','Every other square in '+U+' already sees '+aN(n)+', so it’s one of these.'];
   W('The '+n+' goes in '+(k===2?'both':'all three')+' of them, so each one gets a mark.','A box holds just one '+n+'. The marks say it’s in one of these squares, not which one yet.',{});
   W(cap(U)+' has just '+K+' empty squares left, so they get the marks.','Count again: '+U+' has '+numWord(blank.length)+' empty squares. The rest are blocked by '+n+'s nearby (shaded).',{ruled:blank.filter(j=>!move.key.includes(j))},blank.length>k);
-  W('The '+n+'s nearby point at these squares, so they get the marks.',cap(aN(n))+' never points at a square. It blocks squares in its row, column and box, and these are the ones left.',{});
+  W('The '+n+'s nearby line up with these squares, so they get the marks.','Lining up doesn’t pick a square. Each '+n+' blocks squares in its row, column and box, and these are the ones left.',{});
   W('Every square on the board that could be '+aN(n)+' gets a corner mark.','Only a box that’s down to two or three spots gets marks. More than that is just clutter.',{});
   W('These squares sit closest to the '+n+'s nearby.','Distance doesn’t matter. These are the squares no '+n+' blocks.',{});
  }
@@ -553,8 +553,11 @@ function explainSet(x){
   q='Why are '+D+' the center marks here?';
   right=['Every other digit is already in its row, column or box.','Its row, column and box already hold every other digit.'];
   for(const [u,w] of [[rowOf(i),'row'],[colOf(i),'column'],[boxOf(i),'box']]){const M=missing(u);W(D+' are the only digits missing from its '+w+'.','Its '+w+' alone is still missing '+list(M)+'. It’s the row, column and box together that leave '+D+'.',{outline:[u]},M.length>ns.length)}
-  W('Squares next to it have '+D+' as marks too.','Marks in other squares never rule a digit in or out. Only placed digits do.',{});
+  const rc=digits.filter(d=>![rowOf(i),colOf(i)].some(u=>units[u].some(j=>b[j]===d))),boxOnly=rc.filter(d=>!ns.includes(d));
+  W(D+' are the only digits its row and column don’t have.','Its row and column still leave '+list(rc)+'. Its box rules out '+list(boxOnly)+', so all three areas count.',{outline:[boxOf(i)]},boxOnly.length>0);
   W('Center marks list the smallest digits that still fit.','Size never matters. Center marks list every digit the square can still be.',{});
+  W('Center marks list the digits this square can’t be.','It’s the other way round: center marks are the digits the square can still be.',{});
+  W(D+' are the digits that show up least nearby.','How often a digit shows up doesn’t matter. Its row, column and box together rule out every other digit.',{});
  }
  if(t===12){
   const lab=techLabel(move);
