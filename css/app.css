@@ -4899,6 +4899,13 @@ h1,h2 {
   margin: 0;
 }
 
+/* On narrow phones, leave the Hint tool's corner clear when the Coach opens. */
+@media (max-width: 374px) {
+  .play-coach-acts {
+    width: 80%;
+  }
+}
+
 .play-coach-text {
   margin: 2px 0 0;
   color: var(--ink);
@@ -7010,4 +7017,12 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   .lesson-top:has(+.studio .use-board) .lesson-quiet {
     display: none;
   }
+}
+
+/* the "open in another tab" cover: a notice, so a card-title heading rather than the big Paused word */
+.tabcover-card h2 b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.25;
+  margin-bottom: 18px;
 }

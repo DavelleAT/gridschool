@@ -81,7 +81,7 @@ const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(.
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
 async function makeBackupCode(){
- const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how}=toStored(progress);
+ const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how}=toStored(latestProgress());
  const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed,keep,how}));
  try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
  return 'GS0.'+b64(u8);
@@ -99,7 +99,118 @@ const backup={code:'',msg:'',bad:false,pending:null};
 const masteredIn=p=>p.lessons.filter(L=>L.mastered).length;
 const noProgress=p=>!p.days.length&&p.play.n.every(n=>!n)&&p.lessons.every(L=>!L.seen&&!L.attempts.length&&!L.mastered&&!L.learned&&!L.passed);
 let lastPage='';
+// Check the stored claim before saving, even if the takeover message is still in flight.
+const TAB_KEY='gridschool-tab',TAB_REQUEST='gridschool-tab-request';
+const TAB_HANDOFF_MS=250;
+const tabChannel=(()=>{try{return new BroadcastChannel('gridschool')}catch{return null}})();
+let tabClaim='',tabClaimSaved=false,tabCovered=false,tabRequest=null;
+function storedTabClaim(){try{return localStorage.getItem(TAB_KEY)}catch{return undefined}}
+function writeTabSignal(key,value){
+ try{localStorage.setItem(key,value);return true}catch{return false}
+}
+const newTabClaim=()=>Date.now()+':'+Math.random().toString(36).slice(2);
+function tabActive(){
+ if(!tabClaim||tabCovered)return false;
+ const owner=storedTabClaim();
+ return !tabClaimSaved||!owner||owner===tabClaim;
+}
+function tabCanSave(){
+ if(!tabClaimSaved||!tabClaim||tabCovered)return false;
+ const owner=storedTabClaim();
+ return owner===null||owner===tabClaim;
+}
+const tabCover=document.body.appendChild(document.createElement('div'));
+tabCover.className='tabcover-layer play-scrim';
+tabCover.style.cssText='display:none;z-index:100;place-items:center;padding:16px';
+tabCover.innerHTML='<section class="tabcover-card play-paused" role="dialog" aria-modal="true" aria-labelledby="tabcover-title" style="position:relative;inset:auto;width:min(440px,100%);max-height:100%;overflow:auto;cursor:default;padding:24px;text-align:center;box-shadow:6px 6px 0 var(--drop)">'+
+ '<h2 id="tabcover-title" style="margin:0"><b>Gridschool is open in another tab.</b></h2>'+btn('Use this tab','use-this-tab','play-resume')+'</section>';
+const tabCoverButton=tabCover.querySelector('button');
+function showTabCover(show){
+ tabCover.style.display=show?'grid':'none';
+ for(const el of [headerEl.parentElement,appEl,settingsLayer])el.inert=show;
+ if(show)tabCoverButton.focus({preventScroll:true});
+}
+function observeTabClaim(claim){
+ const owner=(tabClaimSaved||tabRequest?storedTabClaim():null)||claim;
+ if(tabRequest&&owner===tabRequest.to)return activateTab(owner);
+ if(!tabClaim||!owner||owner===tabClaim||tabCovered)return;
+ tabCovered=true;
+ if(game)game.paused=true;
+ clearTimeout(tutTimer);if(tut)tut.playing=false;
+ clearTimeout(playHold?.t);playHold=null;
+ welcomeRun++;
+ showTabCover(true);
+}
+function answerTabRequest(request){
+ if(!tabClaim||request?.from!==tabClaim||typeof request.to!=='string'||!tabCanSave())return;
+ flushPlayForHandoff();
+ if(tabCanSave()&&writeTabSignal(TAB_KEY,request.to)){
+  observeTabClaim(request.to);
+  tabChannel?.postMessage(request.to);
+ }
+}
+function requestTab(){
+ if(tabRequest)return;
+ const from=storedTabClaim(),to=newTabClaim();
+ if(!from||from===tabClaim)return activateTab(to);
+ const request={from,to};
+ // A tab that crashed or was suspended may never reply.
+ tabRequest={to,timer:setTimeout(()=>activateTab(to),TAB_HANDOFF_MS)};
+ writeTabSignal(TAB_REQUEST,JSON.stringify(request));
+ tabChannel?.postMessage(request);
+}
+tabChannel?.addEventListener('message',e=>{
+ if(typeof e.data==='string')observeTabClaim(e.data);
+ else answerTabRequest(e.data);
+});
+addEventListener('storage',e=>{
+ if(e.key===TAB_KEY){
+  if(!e.newValue&&tabRequest&&!storedTabClaim())activateTab(tabRequest.to);
+  else observeTabClaim(e.newValue);
+ }
+ if(e.key===TAB_REQUEST&&e.newValue){
+  let request;
+  try{request=JSON.parse(e.newValue)}catch{return}
+  answerTabRequest(request);
+ }
+});
+addEventListener('pageshow',e=>{
+ if(e.persisted&&!tabClaim&&!tabCovered)requestTab();
+ else observeTabClaim();
+});
+addEventListener('pagehide',()=>{
+ if(tabClaim&&storedTabClaim()===tabClaim&&tabActive())try{localStorage.removeItem(TAB_KEY)}catch{}
+ clearTimeout(tabRequest?.timer);tabRequest=null;tabClaim='';
+});
+function activateTab(claim,keepSettings=false){
+ const wasCovered=tabCovered;
+ clearTimeout(tabRequest?.timer);tabRequest=null;
+ tabClaim=claim;
+ tabClaimSaved=storedTabClaim()===claim||writeTabSignal(TAB_KEY,claim);
+ tabCovered=false;
+ tabChannel?.postMessage(tabClaim);
+ progress=loadProgress();
+ clearTimeout(tutTimer);clearTimeout(playToastT);clearTimeout(useToastT);
+ page='home';lesson=0;game=null;session=null;solve=null;learn=null;tut=null;spotRun=null;liveDrills={};
+ lastPage='';lastRoute='';swapTap=null;coachTap=null;useToast=null;
+ Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,toast:null,reveal:false,opener:null});
+ if(!keepSettings){
+  Object.assign(settingsUi,{open:false,focus:false,view:'main',back:''});
+  Object.assign(backup,{pending:null,code:'',msg:'',bad:false});
+ }
+ if(!progress.welcomed)page='welcome';
+ else try{
+  const w=progress.where,k=progress.last?.t;
+  if(w==='play'){page='play';playEnter()}
+  else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
+  else if(w==='keep'&&keepSkills().length)openKeep();
+ }catch{page='home';lesson=0;session=null;learn=null;solve=null;game=null}
+ showTabCover(false);
+ render();
+ if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
+}
 function render(){
+ if(!tabActive())return;
  // leaving Play: save the game, so its clock comes back as it was
  if(lastPage==='play'&&page!=='play'&&game)persistGame();
  lastPage=page;
@@ -121,7 +232,9 @@ function render(){
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
- if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
+ if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0)}
+ if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
+ if(settingsUi.open||page!=='play'||playUi.sheet!=='coach')coachTap=null;
 }
 function showFeedback(){
  requestAnimationFrame(()=>{
@@ -159,7 +272,7 @@ function currentTask(){
 }
 function enterStage(s){
  const L=progress.lessons[lesson];L.stage=s;
- if(s==='learn'){learn=null;tutSeen()}
+ if(s==='learn')learn=null;
  // Practice opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
  if(s==='drill'){
   if(!warmDone(lesson)){L.step=Math.max(1,L.step);startLearn(lesson)}
@@ -216,12 +329,14 @@ function check(task){
  markPractice();persistDrill();save();
 }
 function action(code){
+ if(code==='use-this-tab'&&tabCovered)return requestTab();
+ if(!tabActive())return;
  const [id,param]=code.split(':'),num=Number(param);
  if(settingsAction(id,param))return render();
- if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay')tut.k=0;tut.playing=true;tutTick();return render()}
+ if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay'){tut.k=0;tutRemember()}tut.playing=true;tutTick();return render()}
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
- if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutSeen();return render()}
- if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutSeen();return render()}
+ if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
+ if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
  if(id==='welcome-start'){progress.welcomed=true;save();openLesson(0);return render()}
  if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
@@ -231,17 +346,22 @@ function action(code){
   const v=document.querySelector('#restore-input')?.value||'';
   if(!v.trim()){backup.msg='Paste a backup code first.';backup.bad=true;return render()}
   // a device with no progress has nothing to lose: restore straight away
-  readBackupCode(v).then(p=>{backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(progress))action('restore-yes');else render()},()=>{backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
+  const startedIn=tabClaim,stillActive=()=>tabClaim===startedIn&&tabActive();
+  readBackupCode(v).then(p=>{if(!stillActive())return;backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(latestProgress()))action('restore-yes');else render()},()=>{if(!stillActive())return;backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
   return;
  }
  if(id==='restore-no'){backup.pending=null;return render()}
  if(id==='restore-yes'&&backup.pending){
-  progress=backup.pending;progress.welcomed=true;save();
-  // what was on screen belongs to the old progress: Play starts again from the restored games, anything else goes to the skill map
-  game=null;if(page==='play')playEnter();else{page='home';session=null}
+  // Restore replaces the save before re-entering the app and announcing ownership again.
+  const restored={...backup.pending,welcomed:true,where:page==='play'?'play':'home'};
+  if(!writeProgress(restored)){
+   backup.pending=null;backup.bad=true;backup.msg='Couldn’t save on this device. Your progress wasn’t changed.';
+   return render();
+  }
   const box=document.querySelector('#restore-input');if(box)box.value='';
-  backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(progress)+' / '+N+' mastered.';
-  makeBackupCode().then(c=>{backup.code=c;render()});return render();
+  backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(restored)+' / '+N+' mastered.';
+  activateTab(newTabClaim(),true);
+  makeBackupCode().then(c=>{backup.code=c;render()});return;
  }
  if(id==='drill-back'&&session?.hist?.length){session.view=session.view==null?session.hist.length-1:Math.max(0,session.view-1);render();bringTaskIntoView();return}
  if(id==='drill-fwd'&&session?.view!=null){session.view++;if(session.view>=session.hist.length)session.view=null;render();bringTaskIntoView();return}
@@ -307,11 +427,13 @@ function action(code){
    if(task.kind==='notesMulti'&&task.cell>=0){const s=task.notesBy[task.cell];s.has(num)?s.delete(num):s.add(num)}
    if(task.kind==='cut'&&task.cell>=0&&task.x.m[task.cell]&bit(num)){const k=task.cell+':'+num;task.cuts.has(k)?task.cuts.delete(k):task.cuts.add(k)}
   }
+  if(task.mode==='drill'&&['choice','pick','pad'].includes(id))persistDrill();
   return render();
  }
  if(page==='play')playAction(id,param,num);
 }
 function clickCell(i){
+ if(!tabActive())return;
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi){solve.sel=i;solve.placed=-1;return render()}
  const task=currentTask();
  if(task){
@@ -323,6 +445,7 @@ function clickCell(i){
   if(k==='find'||k==='spot'){if(findOne(task))task.sel=new Set(task.sel.has(i)?[]:[i]);else task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
   if(k==='cut'||k==='notesMulti')task.cell=i;
   if(k==='place')task.cell=i;
+  if(task.mode==='drill')persistDrill();
   return render();
  }
  if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}
@@ -336,16 +459,32 @@ function solveHoldDigit(n){
  const k=document.querySelector('#app .use-board [data-a="pad:'+n+'"]');
  if(k){k.classList.add('play-held');setTimeout(()=>k.classList.remove('play-held'),260)}
 }
-// A quick second tap on Next (Next question, Try a similar one, Next board, the warm-up's Next and Start the round)
-// would land on the new question. So a pointer click within 48px of that tap, within 350 ms of it, is ignored.
-// Keyboard clicks (detail 0) always go through. The automated checks switch this off with __sg.tapGuard(0).
-let swapTap=null,tapGuardMs=350;
+// Ignore a second pointer tap within 48 px of a question or puzzle swap, for 350 ms.
+// Keyboard clicks and controls outside the question or puzzle still work immediately.
+const TAP_GUARD_MS=350;
+const questionSwaps=new Set(['next','retry','spot-next','learn-next','warm-done','drill-fwd']);
+const questionControls=new Set([...questionSwaps,'drill-back','learn-back','apply-go','apply-next',
+ 'choice','pick','pad','spot-yes','spot-no','check','hint','solve-hint','reveal']);
+let swapTap=null,coachTap=null;
+const nearTap=(tap,e,now)=>tap&&now-tap.t<TAP_GUARD_MS&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=48;
+const backPosition=id=>id==='drill-back'?session?.view:id==='learn-back'?progress.lessons[lesson].step:undefined;
 document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]'),c=e.target.closest('[data-cell]');
+ const id=a?.dataset.a.split(':')[0];
+ const pointer=e.detail>0&&appEl.contains(e.target)&&!e.target.closest('#settings-layer,.play-sheet,.play-scrim,.play-finish');
  const now=performance.now();
- if(e.detail>0&&swapTap&&now-swapTap.t<tapGuardMs&&Math.hypot(e.clientX-swapTap.x,e.clientY-swapTap.y)<=48)return;
- const a=e.target.closest('[data-a]');
- if(a&&!a.disabled){if(e.detail>0&&/^(next|retry|spot-next|learn-next|warm-done)$/.test(a.dataset.a))swapTap={x:e.clientX,y:e.clientY,t:now};action(a.dataset.a);return}
- const c=e.target.closest('[data-cell]');if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
+ if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
+ // The second tap can land on the backdrop as soon as the Coach opens.
+ if(e.detail>0&&e.target.closest('.play-scrim-clear')&&nearTap(coachTap,e,now))return;
+ if(a&&!a.disabled){
+  const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
+  const coachWasOpen=playUi.sheet==='coach';
+  action(a.dataset.a);
+  if(pointer&&route===lastRoute&&(questionSwaps.has(id)||backPosition(id)!==back||applyNav&&solve?.idx!==before))swapTap={x:e.clientX,y:e.clientY,t:now};
+  if(e.detail>0&&page==='play'&&!coachWasOpen&&playUi.sheet==='coach')coachTap={x:e.clientX,y:e.clientY,t:now};
+  return;
+ }
+ if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
 });
 let swipe=null;
 document.addEventListener('touchstart',e=>{swipe=e.target.closest('.tut-screen')&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
@@ -353,21 +492,38 @@ document.addEventListener('touchend',e=>{
  if(!swipe||!tut)return;const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;swipe=null;
  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)action('tut-step:'+(dx<0?1:-1));
 },{passive:true});
+function radioArrow(e){
+ const step={ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1}[e.key];
+ if(!step||!e.target.matches('[role="radio"]'))return false;
+ const group=e.target.closest('[role="radiogroup"]');if(!group)return false;
+ const radios=[...group.querySelectorAll('[role="radio"]:not([disabled])')];
+ const next=radios[(radios.indexOf(e.target)+step+radios.length)%radios.length];
+ if(!next)return false;
+ e.preventDefault();action(next.dataset.a);next.focus();
+ return true;
+}
 document.addEventListener('keydown',e=>{
- // Play: Ctrl+Z or Cmd+Z undoes, with Shift (or Ctrl+Y) redoes
- if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
- if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
- const k=e.key;
- // an open sheet (settings, new puzzle) takes the keys: Escape closes it
- if(settingsUi.open||playUi.sheet){if(k==='Escape'){if(settingsUi.open)action('settings-close');else{playCloseSheet();render()}}return}
- // a paused game: Escape resumes, and the board takes no keys
- if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
- if(e.target.matches('[role="radio"]')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
-  const g=[...e.target.parentElement.querySelectorAll('[role="radio"]:not([disabled])')];
-  const nx=g[(g.indexOf(e.target)+(['ArrowDown','ArrowRight'].includes(k)?1:-1)+g.length)%g.length];
-  if(nx){e.preventDefault();action(nx.dataset.a);document.querySelector('[data-a="'+nx.dataset.a+'"]')?.focus()}
+ if(!tabActive()){
+  if(tabCovered&&e.key==='Tab'){e.preventDefault();tabCoverButton.focus()}
   return;
  }
+ // Play: Ctrl+Z or Cmd+Z undoes, with Shift (or Ctrl+Y) redoes
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.key;
+ // An open sheet takes the keys. Escape closes the top sheet.
+ if(settingsUi.open||page==='play'&&(playUi.sheet||playFinishOpen())){
+  if(k==='Escape'){
+   if(settingsUi.open)action('settings-close');
+   else if(playUi.sheet){playCloseSheet();render()}
+   else action('play-hide-done');
+  }else if(settingsUi.open&&settingsLayer.contains(e.target))radioArrow(e);
+  return;
+ }
+ if(e.target.matches('input,textarea,select'))return;
+ // a paused game: Escape resumes, and the board takes no keys
+ if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
+ if(radioArrow(e))return;
  if(/^[1-9]$/.test(k)&&(currentTask()||page==='play'||page==='lesson'&&solve&&progress.lessons[lesson].stage==='apply')){e.preventDefault();action('pad:'+k)}
  // Apply: arrows move the selection, N switches between placing and erasing, Backspace/Delete switch to erasing
  const s=solve;
@@ -387,17 +543,9 @@ document.addEventListener('keydown',e=>{
   if(d){e.preventDefault();game.hi=null;game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
  }
 });
-// Test hook: a read-only view of the current state for the automated checks (and tapGuard, to switch off the double-tap pause).
-window.__sg={backup,readBackupCode,tapGuard:ms=>{tapGuardMs=ms},get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
-if(!progress.welcomed)page='welcome';
-// a reload opens where you were: Play (paused), the lesson and stage you were on, or Keep sharp; anything odd, the skill map
-else try{
- const w=progress.where,k=progress.last?.t;
- if(w==='play'){page='play';playEnter()}
- else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
- else if(w==='keep'&&keepSkills().length)openKeep();
-}catch{page='home';lesson=0;session=null;learn=null;solve=null;game=null}
+// Test hook: a read-only view of the current state for the automated checks.
+window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
 addEventListener('appinstalled',()=>{installEvt=null;render()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-render();
+requestTab();

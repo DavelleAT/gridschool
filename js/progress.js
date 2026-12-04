@@ -88,12 +88,16 @@ function sanitize(raw){
    // boards right first time, no hint (naked singles' Spot practice ends after two)
    if(nat(q.got))L.spot.got=Math.min(nat(q.got),9999);
    // the last board shown, and where (Spot practice or Keep sharp), so the other one doesn't show it again
-   const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv))L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv};
+   const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv)){
+    const hint=Math.min(nat(sn.hint),3);
+    L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv,...(hint?{hint}:{})};
+   }
    // the last board whose first answer went into attempts (Learn side's v6, and v7+), so a board is only counted once
    if(Number.isInteger(q.logged))L.spot.logged=q.logged;
    // the board on screen, if it was answered before a reload (shown answered again, not answered twice)
    const a=spotAnswer(q.ans,L.spot.n);if(a)L.spot.ans=a}
   if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
+  if(Number.isSafeInteger(s.watchFrame)&&s.watchFrame>0)L.watchFrame=s.watchFrame;
   // saves from before the lesson path (v3, v4): step 0 was the walkthrough and steps 1 and on its examples, three
   // of each. Past step 0 means the walkthrough was seen, so Learn is done; the warm-up (shorter now) starts again.
   if(raw.v<5&&L.step>0){L.learned=true;L.step=1}
@@ -136,17 +140,31 @@ function sanitize(raw){
 function toStored(p){
  return {...p,v:VERSION,lessons:Object.fromEntries(IDS.map((id,k)=>[id,p.lessons[k]])),last:p.last?{id:IDS[p.last.t]}:null};
 }
-function loadProgress(){
- let raw=null;
- try{raw=JSON.parse(localStorage.getItem(STORE)||'null')}catch{raw=null}
- if(!raw){try{raw=JSON.parse(localStorage.getItem(OLD_STORE)||'null')}catch{raw=null}}
- let p;
- try{p=sanitize(raw)}catch{p=freshProgress()}
- try{localStorage.setItem(STORE,JSON.stringify(toStored(p)));localStorage.removeItem(OLD_STORE)}catch{}
- return p;
+function decodeProgress(text){try{return JSON.parse(text)}catch{return null}}
+function readProgress(){
+ let raw;
+ try{raw=decodeProgress(localStorage.getItem(STORE))||decodeProgress(localStorage.getItem(OLD_STORE))}
+ catch{return null}
+ try{return sanitize(raw)}catch{return freshProgress()}
 }
-let progress=loadProgress();
-function save(){try{localStorage.setItem(STORE,JSON.stringify(toStored(progress)))}catch{}}
+function loadProgress(){
+ const p=readProgress();
+ progressUnsaved=!p||!writeProgress(p,true);
+ return p??freshProgress();
+}
+let progress,progressUnsaved=false;
+function latestProgress(){return progressUnsaved?progress:readProgress()??progress}
+function save(){progressUnsaved=!writeProgress(progress)}
+function writeProgress(p,migrate=false){
+ if(!tabCanSave())return false;
+ try{
+  const encoded=JSON.stringify(toStored(p));
+  if(!tabCanSave())return false;
+  localStorage.setItem(STORE,encoded);
+ }catch{return false}
+ if(migrate)try{localStorage.removeItem(OLD_STORE)}catch{}
+ return true;
+}
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
 function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
 function streak(){const d=new Date();if(!progress.days.includes(dayKey(d)))d.setDate(d.getDate()-1);let c=0;while(progress.days.includes(dayKey(d))){c++;d.setDate(d.getDate()-1)}return c}

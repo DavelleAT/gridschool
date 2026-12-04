@@ -440,8 +440,10 @@ function tutFrames0(t,x){
 function tutStart(t){
  const p=pool(t,'drill')[pool(t,'drill').length-1];
  const x=position(t,p,'drill');
- // starts paused on step 1: Next steps through, Play runs it on its own
- tut={t,x,frames:tutFrames(t,x),k:0,playing:false};
+ const frames=tutFrames(t,x);
+ // Resume the last frame paused. Next steps through and Play runs it on its own.
+ const k=Math.min(progress.lessons[t].watchFrame??0,frames.length-1);
+ tut={t,x,frames,k,playing:false};
 }
 // How long a frame stays up: at least 10 seconds, more for long captions, frames that ask you
 // to spot something on the board, and the harder techniques.
@@ -450,14 +452,20 @@ function tutDuration(t,fr,k){
  if([9,10,11,14,15,16,17,20,21].includes(t))ms*=1.15;
  return Math.min(16000,Math.round(ms));
 }
-// Reaching the last step finishes Watch: its step on the lesson path gets a tick.
-function tutSeen(){if(tut&&tut.k===tut.frames.length-1){const L=progress.lessons[tut.t];if(!L.learned){L.learned=true;save()}}}
+// Remember the frame, and tick off Watch when it reaches the last step.
+function tutRemember(){
+ const L=progress.lessons[tut.t],finished=tut.k===tut.frames.length-1;
+ if((L.watchFrame??0)===tut.k&&(!finished||L.learned))return;
+ if(tut.k)L.watchFrame=tut.k;else delete L.watchFrame;
+ if(finished)L.learned=true;
+ save();
+}
 function tutTick(){
  clearTimeout(tutTimer);
  if(!tut?.playing)return;
  tutTimer=setTimeout(()=>{
-  if(!(page==='lesson'&&lesson===tut.t&&progress.lessons[lesson].stage==='learn')){tut.playing=false;return}
-  if(tut.k<tut.frames.length-1){tut.k++;tutSeen();render();tutTick()}else{tut.playing=false;render()}
+  if(!tabActive()||!(page==='lesson'&&lesson===tut.t&&progress.lessons[lesson].stage==='learn')){tut.playing=false;return}
+  if(tut.k<tut.frames.length-1){tut.k++;tutRemember();render();tutTick()}else{tut.playing=false;render()}
  },tutDuration(tut.t,tut.frames[tut.k],tut.k));
 }
 // {gold}, {red}, {bwing}… in a caption become small color chips that match the board

@@ -2,6 +2,8 @@
 //   node tests/e2e.mjs            (all checks)
 //   node tests/e2e.mjs --quick    (desktop only)
 //   node tests/e2e.mjs --phone    (phone only)
+//   node tests/e2e.mjs --round1-followup  (focused regression checks)
+//   node tests/e2e.mjs --bughunt=N  (one live-site regression check)
 // Covers: every lesson x stage opens cleanly (path strip, no sideways scroll); every walkthrough (sections,
 // Tip step) and every warm-up step of every lesson; every drill type of every technique (right and wrong,
 // with "similar question"); full Learn -> Practice -> Use it paths, mastery through a clean round; Keep sharp;
@@ -17,6 +19,10 @@ const url='file://'+path.join(root,'index.html');
 const shots=path.join(root,'tests/screenshots');
 fs.mkdirSync(shots,{recursive:true});
 const quick=process.argv.includes('--quick');
+const followupOnly=process.argv.includes('--round1-followup');
+const bugHuntOnly=Number(process.argv.find(arg=>arg.startsWith('--bughunt='))?.split('=')[1])||0;
+const reviewOnly=process.argv.find(arg=>arg.startsWith('--review='))?.split('=')[1];
+const lastOnly=process.argv.find(arg=>arg.startsWith('--last-review='))?.split('=')[1];
 const sizes=quick?[['desktop',1280,900]]:process.argv.includes('--phone')?[['phone',390,844]]:[['desktop',1280,900],['phone',390,844]];
 const results=[];let failed=0;
 const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
@@ -25,8 +31,6 @@ const browser=await chromium.launch();
 for(const [tag,w,h] of sizes){
   console.log('\n== '+tag+' ('+w+'px)');
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag==='phone'});
-  // these checks tap far faster than a person: switch off the double-tap pause after Next (through the test hook)
-  await ctx.addInitScript(()=>addEventListener('DOMContentLoaded',()=>window.__sg?.tapGuard(0)));
   const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -35,6 +39,8 @@ for(const [tag,w,h] of sizes){
   const noErrors=(name)=>{ok(name+': no console errors',!errors.length,errors.join(' | '));errors.length=0};
   const q=(js,arg)=>page.evaluate(js,arg);
   const click=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.click()};
+  // Intentional rapid navigation uses Enter. The double-tap checks below use pointer input.
+  const advance=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.press('Enter')};
   const cell=i=>click('#app .board [data-cell="'+i+'"]');
   const pad=n=>click('#app [data-a="pad:'+n+'"]');
 
@@ -142,10 +148,563 @@ for(const [tag,w,h] of sizes){
       if(!info){ok(name+' task '+(k+1)+' exists',false);return right}
       const state=await answer(info,opts);
       if(state==='right')right++;else ok(name+' '+info.kind+' #'+(k+1)+' accepted the right answer',false,'state='+state+' id='+info.id);
-      await click('#app [data-a="next"]');
+      await advance('#app [data-a="next"]');
     }
     return right;
   }
+
+  // ---------- Second review follow-up (node tests/e2e.mjs --last-review=4) ----------
+  const lastReview=async (id,run)=>{
+    if(followupOnly||bugHuntOnly||reviewOnly||lastOnly&&lastOnly!==id)return;
+    await fresh();await run();noErrors('second review '+id);
+  };
+  await lastReview('4',async()=>{
+    await q(()=>{
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});
+      action('play');action('play-start');
+      window.handoffWrites=[];
+      const setItem=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){
+        if(this===localStorage&&key===STORE)handoffWrites.push(JSON.parse(value).sessions[game.key]?.elapsed);
+        return setItem.call(this,key,value);
+      };
+    });
+    await page.waitForFunction(()=>game.elapsed>=900);
+    const before=await q(()=>({live:game.elapsed,stored:JSON.parse(localStorage.getItem(STORE)).sessions[game.key].elapsed}));
+    const other=await ctx.newPage();
+    try{
+      await other.goto(url);
+      await other.waitForFunction(()=>!!game);
+      const incoming=await other.evaluate(()=>({elapsed:game.elapsed,paused:game.paused}));
+      await page.waitForFunction(()=>game.paused);
+      const outgoing=await q(()=>({elapsed:game.elapsed,writes:handoffWrites}));
+      ok('second review 4: a visible Play tab flushes its clock once before handing off',
+        before.stored<before.live&&incoming.paused&&incoming.elapsed>=before.live&&incoming.elapsed===outgoing.elapsed&&
+        outgoing.writes.length===1&&outgoing.writes[0]===incoming.elapsed,JSON.stringify({before,incoming,outgoing}));
+    }finally{await other.close()}
+  });
+  await lastReview('5',async()=>{
+    for(const kind of ['access denied','writes denied']){
+      await fresh();
+      await q(kind=>{
+        const denied=()=>{throw new DOMException('Storage is unavailable','SecurityError')};
+        if(kind==='access denied')Object.defineProperty(window,'localStorage',{configurable:true,get:denied});
+        else Storage.prototype.setItem=denied;
+      },kind);
+      await click('#app [data-a="lesson:0"]');await tutReady(0);
+      await click('#app [data-a="tut-step:1"]');
+      await click('#header [data-a="settings"]');await click('#settings-layer [data-a="backup"]');
+      await page.waitForFunction(()=>backup.code.startsWith('GS'));
+      const backupFrame=await q(async ()=> (await readBackupCode(backup.code)).lessons[0].watchFrame);
+      ok('second review 5: the backup includes unsaved Watch progress when '+kind,backupFrame===1,'frame='+backupFrame);
+      const replacement=await q(()=> 'GS0.'+b64(new TextEncoder().encode(JSON.stringify({v:7,welcomed:true,theme:'dark',lessons:{scan:{mastered:true}}}))));
+      await page.locator('#restore-input').fill(replacement);await click('#settings-layer [data-a="restore"]');
+      await page.waitForFunction(()=>backup.pending||backup.msg);
+      if(await page.locator('#settings-layer [data-a="restore-yes"]').isVisible())await click('#settings-layer [data-a="restore-yes"]');
+      const result=await q(()=>({message:document.querySelector('.backup-msg.bad')?.textContent,
+        page,frame:progress.lessons[0].watchFrame,theme:progress.theme,mastered:progress.lessons[0].mastered}));
+      ok('second review 5: failed Restore preserves current progress when '+kind,
+        result.message==='Couldn’t save on this device. Your progress wasn’t changed.'&&result.page==='lesson'&&
+        result.frame===1&&result.theme==='light'&&!result.mastered,JSON.stringify(result));
+    }
+  });
+  await lastReview('6',async()=>{
+    await page.setViewportSize({width:320,height:568});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    try{
+      await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
+      await page.locator('#app .play-hint-tool').scrollIntoViewIfNeeded();
+      // Dispatch at the actual hit point so both clicks and the deliberate dismissal
+      // happen in one browser task, within the guard window.
+      const result=await q(()=>{
+        const hint=document.querySelector('#app .play-hint-tool').getBoundingClientRect();
+        const tap=(clientX,clientY)=>{
+          const at=document.elementFromPoint(clientX,clientY);
+          const hit=at?.closest('[data-a]')?.className;
+          at?.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX,clientY}));
+          return hit;
+        };
+        const x=hint.x+hint.width/2,y=hint.y+hint.height/2;
+        tap(x,y);const repeat=tap(x,y);
+        const stayed=playUi.sheet==='coach'&&game.hint===1;
+        const gotIt=document.querySelector('#app .play-coach-ok')?.getBoundingClientRect();
+        const dx=gotIt?.right-4,dy=gotIt&&Math.max(gotIt.top+4,Math.min(y,gotIt.bottom-4));
+        const deliberate=gotIt&&tap(dx,dy);
+        return {repeat,stayed,deliberate,distance:Math.hypot(x-dx,y-dy),closed:!playUi.sheet};
+      });
+      ok('second review 6: a repeated Hint tap misses Coach controls and leaves the sheet open',
+        result.stayed&&(!result.repeat||result.repeat.includes('play-scrim-clear')),JSON.stringify(result));
+      ok('second review 6: an immediate deliberate Got it pointer tap closes Coach',
+        result.deliberate?.includes('play-coach-ok')&&result.distance<=48&&result.closed,JSON.stringify(result));
+    }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
+  });
+  if(lastOnly){await ctx.close();continue}
+
+  // ---------- Review follow-up (node tests/e2e.mjs --review=A) ----------
+  const review=async (id,run)=>{
+    if(followupOnly||bugHuntOnly||reviewOnly&&reviewOnly!==id)return;
+    await fresh();await run();noErrors('review '+id);
+  };
+  await review('A',async()=>{
+    const cover=p=>p.locator('.tabcover-layer');
+    const isCovered=p=>cover(p).waitFor({state:'visible',timeout:800}).then(()=>true,()=>false);
+    const openPeer=async p=>{await p.goto(url);await p.waitForFunction(()=>!!progress&&tabActive())};
+    const takeOver=async p=>{
+      if(await isCovered(p))await p.getByRole('button',{name:'Use this tab',exact:true}).click();
+      await p.waitForFunction(()=>tabActive());
+    };
+    const run=(p,code)=>p.evaluate(code=>action(code),code);
+    const stored=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('stillgrid-training')));
+    const startEasy=p=>p.evaluate(()=>{action('play');action('play-pick:0');action('play-start')});
+    const playDigit=(p,slot)=>p.evaluate(slot=>{
+      const i=cells.filter(i=>!game.given[i])[slot],n=game.solution[i];
+      if(game.paused)action('play-resume');
+      clickCell(i);action('pad:'+n);return [i,n];
+    },slot);
+    const withTwoTabs=async fn=>{
+      const other=await ctx.newPage();other.on('pageerror',e=>errors.push(e.message));
+      try{await fn(other)}finally{await other.close()}
+    };
+    const restore=async (p,code)=>{
+      await run(p,'settings');await run(p,'backup');
+      await p.locator('#restore-input').fill(code);await run(p,'restore');
+      await p.waitForFunction(()=>backup.pending||backup.msg.startsWith('Restored'));
+    };
+
+    await startEasy(page);
+    const first=await playDigit(page,0);
+    await withTwoTabs(async other=>{
+      await openPeer(other);
+      const covered=await isCovered(page);
+      ok('review A: the second tab covers the first with an inert header',covered&&await q(()=>
+        document.querySelector('.tabcover-layer').textContent.trim()==='Gridschool is open in another tab.Use this tab'&&document.querySelector('header').inert));
+      if(covered){await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab')}
+      ok('review A: the cover receives and keeps keyboard focus',covered&&await q(()=>document.activeElement.textContent==='Use this tab'));
+      await q(()=>{
+        window.coverWrites=[];const setItem=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){if(this===localStorage)coverWrites.push(key);return setItem.call(this,key,value)};
+        Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});
+        playTicks=14;
+      });
+      const paused=await q(()=>game.paused);
+      await page.waitForTimeout(1100);
+      const writes=await q(()=>{save();window.dispatchEvent(new Event('pagehide'));return coverWrites});
+      ok('review A: a covered Play tab stops the timer and makes zero storage writes',paused&&writes.length===0,JSON.stringify({paused,writes}));
+      const second=await playDigit(other,1);
+      await takeOver(page);
+      const digits=await q(keys=>keys.map(([i])=>game.data.b[i]),[first,second]);
+      ok('review A: Use this tab reloads both saved moves in the same puzzle',
+        covered&&!(await cover(page).isVisible())&&await isCovered(other)&&digits[0]===first[1]&&digits[1]===second[1],JSON.stringify(digits));
+    });
+
+    await fresh();
+    await withTwoTabs(async other=>{
+      const code=await q(()=>makeBackupCode());
+      await openPeer(other);await takeOver(page);
+      await startEasy(page);await playDigit(page,0);
+      await takeOver(other);await restore(other,code);
+      const before=await stored(other),confirm=await other.locator('[data-a="restore-yes"]').isVisible();
+      ok('review A: replacing another tab’s Play progress asks for confirmation',confirm&&before.play.n[0]===1&&!!before.sessions['play:0:0']);
+      if(confirm)await run(other,'restore-yes');
+      await playDigit(page,1);
+      const restored=await stored(other);
+      ok('review A: a covered tab cannot resurrect a restored-away Play game',
+        Object.keys(restored.sessions).length===0&&restored.play.n[0]===0,JSON.stringify(Object.keys(restored.sessions)));
+    });
+
+    await fresh();
+    await withTwoTabs(async other=>{
+      await openPeer(other);await takeOver(page);await startEasy(page);
+      await takeOver(other);
+      await other.evaluate(()=>{action('play');if(game)action('play-sheet');action('play-pick:1');action('play-start')});
+      const p=await stored(other);
+      ok('review A: handoffs preserve puzzle starts and pointers for both difficulties',
+        p.play.n[0]===1&&p.play.n[1]===1&&p.play.cur[0]===0&&p.play.cur[1]===0&&!!p.sessions['play:0:0']&&!!p.sessions['play:1:0'],JSON.stringify(p.play));
+    });
+
+    await fresh();
+    await withTwoTabs(async other=>{
+      await run(page,'lesson:0');await tutReady(0);
+      const code=await q(()=>makeBackupCode());
+      await run(page,'tut-play');
+      await openPeer(other);
+      const watchPaused=await isCovered(page)&&await q(()=>!tut.playing);
+      await other.evaluate(()=>{progress.lessons[0].warm=true;action('stage:drill');const s=session;
+        s.plan[0]=[0,'find'];s.plan[1]=[0,'find'];s.task=buildDrillTask(0,'find','drill',0,'drill');
+        clickCell(s.task.x.move.key[0]);action('check');action('next')});
+      await run(page,'tut-step:1');
+      const p=await stored(other);
+      ok('review A: a covered Watch tab cannot erase a checked Practice attempt',
+        watchPaused&&p.lessons.scan.stage==='drill'&&p.lessons.scan.attempts.length===1,JSON.stringify({watchPaused,stage:p.lessons.scan.stage,attempts:p.lessons.scan.attempts.length}));
+      await takeOver(page);await restore(page,code);
+      if(await page.locator('[data-a="restore-yes"]').isVisible())await run(page,'restore-yes');
+      await other.evaluate(()=>{const task=currentTask();if(task)clickCell(task.x.move.key[0])});
+      const restored=await stored(page);
+      ok('review A: Restore leaves no Practice session for the covered tab to bring back',!restored.sessions['drill:scan:drill']);
+    });
+
+    const fallback=await browser.newContext({viewport:{width:w,height:h}});
+    try{
+      await fallback.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));
+      const first=await fallback.newPage(),second=await fallback.newPage();
+      await openPeer(first);await openPeer(second);
+      const wasCovered=await isCovered(first);
+      await takeOver(first);
+      ok('review A: storage events hand off ownership without BroadcastChannel',
+        wasCovered&&!(await cover(first).isVisible())&&await isCovered(second));
+    }finally{await fallback.close()}
+  });
+  await review('B',async()=>{
+    await q(()=>{
+      const latest=JSON.parse(localStorage.getItem(STORE));
+      latest.lessons.scan.watchFrame=2;
+      latest.prefs.timer=false;
+      latest.theme='invalid';
+      latest.sessions['drill:scan:drill']={marker:true};
+      localStorage.setItem(STORE,JSON.stringify(latest));
+    });
+    await click('#header [data-a="settings"]');
+    await click('#settings-layer [data-a="backup"]');
+    await page.waitForFunction(()=>backup.code.startsWith('GS'));
+    const result=await q(async ()=>{
+      const p=await readBackupCode(backup.code);
+      return {frame:p.lessons[0].watchFrame,timer:p.prefs.timer,theme:p.theme,sessions:Object.keys(p.sessions)};
+    });
+    ok('review B: backup sanitizes the latest stored progress and omits unfinished sessions',
+      result.frame===2&&!result.timer&&result.theme==='light'&&!result.sessions.length,JSON.stringify(result));
+  });
+  await review('C',async()=>{
+    const result=await q(()=>{
+      const exercise=(id,where)=>{
+        const button=()=>document.querySelector('#app [data-a="'+id+'"]');
+        const r=button().getBoundingClientRect();
+        const tap=()=>button().dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
+        tap();const single=where();
+        tap();const double=where();
+        button()?.click();return {single,double,keyboard:where()};
+      };
+      progress.lessons[0].warm=true;action('lesson:0');action('stage:drill');
+      for(let k=0;k<3;k++){action('reveal');action('next')}
+      action('drill-back');
+      const history=exercise('drill-back',()=>session.view);
+      action('lesson:5');action('stage:drill');action('learn-next');action('learn-next');
+      const warm=exercise('learn-back',()=>progress.lessons[5].step);
+      return {history,warm};
+    });
+    ok('review C: Practice Previous moves once and still accepts keyboard activation',
+      result.history.single===1&&result.history.double===1&&result.history.keyboard===0,JSON.stringify(result.history));
+    ok('review C: warm-up Back moves once and still accepts keyboard activation',
+      result.warm.single===2&&result.warm.double===2&&result.warm.keyboard===1,JSON.stringify(result.warm));
+  });
+  await review('D',async()=>{
+    const tapAt=(x,y)=>tag==='phone'?page.touchscreen.tap(x,y):page.mouse.click(x,y);
+    const pair=async selector=>{
+      const button=page.locator(selector);
+      await button.scrollIntoViewIfNeeded();
+      const r=await button.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+      await tapAt(x,y);
+      const hit=await q(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-a]')?.className,[x,y]);
+      await tapAt(x,y);
+      return {hit,sheet:await q(()=>playUi.sheet)};
+    };
+    await page.emulateMedia({reducedMotion:'reduce'});
+    try{
+      await page.setViewportSize({width:390,height:844});
+      await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
+      await q(()=>{action('hint');action('play-close')});
+      const read=await pair('#app [data-a="play-coach"]');
+      ok('review D: double-tapping Read the hint leaves the reopened Coach visible',
+        read.hit?.includes('play-scrim-clear')&&read.sheet==='coach',JSON.stringify(read));
+
+      await page.setViewportSize({width:320,height:568});
+      await q(()=>{if(playUi.sheet)action('play-close');action('play-new')});
+      const hint=await pair('#app .play-hint-tool');
+      if(hint.sheet==='coach')await page.locator('#app .play-coach-ok').press('Enter');
+      ok('review D: the narrow Coach stays open after repeated Hint and accepts Enter',
+        (!hint.hit||hint.hit.includes('play-scrim-clear'))&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
+    }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
+  });
+  await review('E',async()=>{
+    await page.setViewportSize({width:390,height:844});
+    try{
+      await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
+      const old=await q(()=>{for(const i of cells)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}return game.key});
+      await page.locator('#app .play-finish [data-a="play-new"]').press('Enter');
+      const next=await q(()=>({board:game.key,focused:document.activeElement.dataset.a}));
+      ok('review E: New puzzle from mobile Results focuses the difficulty button',
+        next.board!==old&&next.focused==='play-sheet',JSON.stringify(next));
+    }finally{await page.setViewportSize({width:w,height:h})}
+  });
+  if(reviewOnly){await ctx.close();continue}
+
+  // ---------- Live-site bug hunt ----------
+  const bugHunt=async (id,run)=>{
+    if(followupOnly||bugHuntOnly&&bugHuntOnly!==id)return;
+    await fresh();
+    await run();
+    noErrors('live bug '+id);
+  };
+  await bugHunt(1,async()=>{
+    await click('#header [data-a="play"]');
+    await click('#app [data-a="play-start"]');
+    const [i,d]=await q(()=>{const i=game.data.b.findIndex(d=>!d);return [i,game.solution[i]]});
+    await cell(i);await pad(d);
+    const saved=await q(i=>game.data.b[i],i);
+    const other=await ctx.newPage();
+    try{
+      await other.goto(url);
+      await other.locator('#header [data-a="settings"]').click();
+      await other.locator('#settings-layer [data-a="pref:timer"]').click();
+      await other.locator('#settings-layer .settings-close').click();
+      await other.reload();
+      await other.locator('#app .play-paused button').click();
+      const reloaded=await other.evaluate(i=>({digit:game.data.b[i],timer:progress.prefs.timer}),i);
+      ok('live bug 1: Settings in a second tab preserves a saved Play move',
+        saved===d&&reloaded.digit===d&&!reloaded.timer,JSON.stringify({saved,expected:d,...reloaded}));
+    }finally{await other.close()}
+  });
+  await bugHunt(2,async()=>{
+    await skipWarm(0);
+    await click('#app [data-a="lesson:0"]');
+    await pathStep('drill');
+    for(const kind of ['find','explain']){
+      const before=await q(kind=>{
+        session.plan[0]=[0,kind];
+        session.task=buildDrillTask(0,kind,'drill',0,'drill');
+        session.task.qi=0;persistDrill();render();
+        return {id:session.task.x.id,square:session.task.x.move.key[0]};
+      },kind);
+      if(kind==='find')await cell(before.square);
+      else await click('#app [data-a="choice:1"]');
+      await page.reload();
+      const after=await q(({kind,square})=>({id:currentTask()?.x.id,state:currentTask()?.state,
+        selected:kind==='find'?document.querySelector('#app .cell.picked')?.dataset.cell===String(square)
+          :document.querySelector('#app [data-a="choice:1"]')?.getAttribute('aria-checked')==='true'}),{kind,square:before.square});
+      ok('live bug 2: reload keeps an unchecked Practice '+(kind==='find'?'square':'choice'),
+        after.id===before.id&&after.state==='open'&&after.selected,JSON.stringify({kind,...after}));
+    }
+  });
+  await bugHunt(3,async()=>{
+    const backup=await q(()=>makeBackupCode());
+    await skipWarm(0);
+    await click('#app [data-a="lesson:0"]');
+    await pathStep('drill');
+    await q(()=>action('reveal'));
+    await advance('#app [data-a="next"]');
+    await click('#header [data-a="settings"]');
+    await click('#settings-layer [data-a="backup"]');
+    await page.locator('#restore-input').fill(backup);
+    await click('#settings-layer [data-a="restore"]');
+    await click('#settings-layer [data-a="restore-yes"]');
+    await click('#settings-layer .settings-close[data-a="settings-close"]');
+    await skipWarm(0);
+    await click('#app [data-a="lesson:0"]');
+    await pathStep('drill');
+    const round=await q(()=>({i:session.i,history:session.hist.length,stored:progress.sessions['drill:scan:drill']?.i}));
+    ok('live bug 3: Restore replaces the previous Practice round',round.i===0&&round.history===0&&round.stored===0,JSON.stringify(round));
+  });
+  await bugHunt(5,async()=>{
+    await click('#app [data-a="lesson:0"]');
+    await tutReady(0);
+    await click('#app [data-a="tut-step:1"]');
+    const frame=()=>q(()=>({step:document.querySelector('#app .tut-step')?.textContent,
+      caption:document.querySelector('#app .tut-text')?.textContent,playing:tut.playing}));
+    const before=await frame();
+    await page.reload();
+    await tutReady(0);
+    const after=await frame();
+    ok('live bug 5: reload keeps the walkthrough on the displayed frame',
+      before.step==='2/7'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
+  });
+  await bugHunt(6,async()=>{
+    await page.setViewportSize({width:390,height:844});
+    try{
+      await click('#header [data-a="play"]');
+      await click('#app [data-a="play-start"]');
+      await q(()=>{for(const i of cells)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}});
+      const inResults=()=>q(()=>!!document.activeElement.closest('#app .play-finish'));
+      ok('live bug 6: the Play results overlay receives focus when it opens',await inResults());
+      await page.locator('#app .play-finish-x').focus();
+      await page.keyboard.press('Shift+Tab');
+      const wrappedBack=await inResults();
+      await page.keyboard.press('Tab');
+      ok('live bug 6: Tab and Shift+Tab wrap inside the Play results overlay',
+        wrappedBack&&await q(()=>document.activeElement.matches('#app .play-finish-x')));
+      await page.keyboard.press('Escape');
+      const dismissed=await q(()=>({visible:document.querySelector('#app .play-finish')?.checkVisibility(),focused:document.activeElement.dataset.a}));
+      ok('live bug 6: Escape dismisses results and focuses See results',!dismissed.visible&&dismissed.focused==='play-show-done',JSON.stringify(dismissed));
+    }finally{await page.setViewportSize({width:w,height:h})}
+  });
+  await bugHunt(7,async()=>{
+    await click('#header [data-a="settings"]');
+    await click('#settings-layer [data-a="backup"]');
+    const input=page.locator('#restore-input');
+    await input.fill('invalid code');
+    await click('#settings-layer [data-a="restore"]');
+    await page.locator('#settings-layer .backup-msg.bad').waitFor();
+    await input.press('Escape');
+    ok('live bug 7: Escape dismisses Settings from the backup paste box',
+      await q(()=>!settingsUi.open&&document.activeElement.matches('#header .settings-btn')));
+  });
+  await bugHunt(8,async()=>{
+    await click('#header [data-a="settings"]');
+    const choice=()=>q(()=>{
+      const at=document.activeElement,group=at.closest('[role="radiogroup"]');
+      return {focused:at.dataset.a,checked:at.getAttribute('aria-checked'),
+        tabStops:group?[...group.querySelectorAll('[role="radio"]')].filter(b=>b.tabIndex===0).length:0};
+    });
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowRight');
+    const dark=await choice();
+    ok('live bug 8: Appearance arrows move focus and select Dark',
+      dark.focused==='set-theme:dark'&&dark.checked==='true'&&dark.tabStops===1,JSON.stringify(dark));
+    await page.locator('#settings-layer [data-a="set-marks:full"]').focus();
+    await page.keyboard.press('ArrowUp');
+    const marks=await choice();
+    ok('live bug 8: Note style arrows wrap to Corner & center and select it',
+      marks.focused==='set-marks:marks'&&marks.checked==='true'&&marks.tabStops===1,JSON.stringify(marks));
+  });
+  await bugHunt(9,async()=>{
+    await page.setViewportSize({width:390,height:844});
+    try{
+      await click('#header [data-a="play"]');
+      await click('#app [data-a="play-start"]');
+      await page.locator('#app .play-hint-tool').scrollIntoViewIfNeeded();
+      const result=await q(()=>{
+        const box=document.querySelector('#app .play-hint-tool').getBoundingClientRect();
+        const x=box.x+box.width/2,y=box.y+box.height/2;
+        const tap=(clientX,clientY)=>{
+          const target=document.elementFromPoint(clientX,clientY);
+          const hit=target?.closest('[data-a]')?.dataset.a;
+          target?.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX,clientY}));
+          return hit;
+        };
+        const first=tap(x,y),second=tap(x,y);
+        const stayed=!!document.querySelector('#app .play-coach-sheet');
+        const far=tap(4,4),closed=!document.querySelector('#app .play-coach-sheet');
+        return {first,second,stayed,far,closed};
+      });
+      ok('live bug 9: a second tap on the new Coach scrim leaves it open',
+        result.first==='hint'&&result.second==='play-close'&&result.stayed&&result.far==='play-close'&&result.closed,JSON.stringify(result));
+    }finally{await page.setViewportSize({width:w,height:h})}
+  });
+  await bugHunt(10,async()=>{
+    await q(()=>{for(const t of [3,9])progress.lessons[t].mastered=true;
+      Object.assign(progress.keep,{id:'hiddensingle',sn:0});save();render()});
+    await click('#app [data-a="keep"]');
+    await click('#app [data-a="hint"]');
+    const hint=()=>q(()=>({id:currentTask().x.id,text:document.querySelector('#app .hint-note')?.textContent,
+      button:document.querySelector('#app [data-a="hint"]')?.textContent}));
+    const before=await hint();
+    await page.reload();
+    const after=await hint();
+    const answered=await answer(await taskInfo());
+    const streak=await q(()=>progress.keep.streak);
+    ok('live bug 10: Keep sharp restores the hint and scores the board as hinted',
+      !!before.text&&after.id===before.id&&after.text===before.text&&after.button==='Another hint'&&answered==='right'&&streak===0,
+      JSON.stringify({before,after,answered,streak}));
+  });
+  if(bugHuntOnly){await ctx.close();continue}
+
+  await fresh();
+  // ---------- Round 1 follow-up ----------
+  {
+    // Send the delegated handler two pointer clicks at the same coordinates. Target the
+    // second control explicitly so these checks don't depend on the layout after a swap.
+    const pointerPair=steps=>q(steps=>{
+      let point;
+      for(const step of steps){
+        if(!step.startsWith('#')){action(step);continue}
+        const el=document.querySelector(step);
+        if(!el)throw new Error('Missing pointer target: '+step);
+        if(!point){const r=el.getBoundingClientRect();point={clientX:r.x+r.width/2,clientY:r.y+r.height/2}}
+        el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,...point}));
+      }
+    },steps);
+    const appButton=a=>'#app [data-a="'+a+'"]';
+    const next=appButton('next'),hint=appButton('hint')+','+appButton('reveal'),forward=appButton('drill-fwd');
+    const hintWorked=()=>q(()=>__sg.task().hint===1||__sg.task().state==='shown');
+    ok('tap guard: the app exposes no off-switch',await q(()=>!('tapGuard' in __sg)));
+    const practice=l=>q(l=>{progress.lessons[l].warm=true;action('lesson:'+l);action('stage:drill')},l);
+
+    await practice(9);
+    await q(()=>{for(let k=0;k<2;k++){action('reveal');action('next')}action('drill-view')});
+    await pointerPair([forward,forward]);
+    const history=await q(()=>__sg.session.view);
+    ok('tap guard: Practice history Next moves forward only once',history===1,'history index='+history);
+
+    await q(()=>{action('home');action('lesson:0');progress.lessons[0].applyIdx=0;action('stage:apply')});
+    const applyIdx=()=>q(()=>__sg.solve.idx);
+    const puzzleCount=await q(()=>pool(0,'apply').length);
+    const firstPuzzle=()=>q(()=>{action('home');progress.lessons[0].applyIdx=0;action('lesson:0')});
+    for(const direction of [1,-1]){
+      await firstPuzzle();
+      const arrow=appButton('apply-go:'+direction);
+      await pointerPair([arrow,arrow]);
+      const idx=await applyIdx();
+      const expected=(puzzleCount+direction)%puzzleCount;
+      ok('tap guard: Use it '+(direction===1?'Next':'Previous')+' arrow changes puzzles only once',idx===expected,'expected index '+expected+', got '+idx);
+    }
+    await firstPuzzle();
+    if(!await solveApply())throw new Error('Could not solve the first Scanning puzzle');
+    await pointerPair([appButton('apply-next'),appButton('apply-go:1')]);
+    const afterSolved=await applyIdx();
+    ok('tap guard: Use it Next puzzle blocks a second tap on the new puzzle',afterSolved===1,'puzzle index='+afterSolved);
+
+    const prepareNext=async ()=>{
+      await q(()=>action('home'));
+      await page.reload(); // A previous regression scenario may have left a tap pending.
+      await practice(9);
+      await q(()=>{startSession(9,'drill');action('reveal')});
+    };
+    await prepareNext();
+    await pointerPair([next,'#header [data-a="settings"]']);
+    ok('tap guard: tapping Settings near Next still opens it',await q(()=>settingsUi.open));
+    await q(()=>{if(settingsUi.open)action('settings-close')});
+
+    await prepareNext();
+    await pointerPair([next,'settings','#settings-layer .settings-scrim']);
+    ok('tap guard: a Settings scrim tap near Next still closes it',await q(()=>!settingsUi.open));
+    await q(()=>{if(settingsUi.open)action('settings-close')});
+
+    await prepareNext();
+    await pointerPair([next,'settings','settings-close',hint]);
+    ok('tap guard: opening Settings clears a pending tap',await hintWorked(),'the hint or answer stayed hidden');
+
+    await prepareNext();
+    await q(()=>{progress.lessons[7].warm=true});
+    await pointerPair([next,'home','lesson:7','stage:drill',hint]);
+    ok('tap guard: changing screens clears a pending tap',await hintWorked(),'the hint or answer stayed hidden');
+
+    await prepareNext();
+    await pointerPair([next,'play','play-start','play-sheet','#app .play-sheet [data-a="play-mode:free"]']);
+    ok('tap guard: a Play sheet control near Next still works',await q(()=>playUi.sheet==='level'&&playUi.mode==='free'));
+    await prepareNext();
+    await pointerPair([next,'play','play-sheet','#app .play-scrim']);
+    ok('tap guard: a Play scrim tap near Next still closes it',await q(()=>!playUi.sheet));
+
+    for(const [l,name] of [[5,'naked'],[6,'hidden']]){
+      await practice(l);
+      const key=await q(l=>{
+        const boards=pool(l,'drill');
+        for(let k=0;k<boards.length;k++){
+          const task=buildDrillTask(l,'find','drill',k,'drill');
+          const idle=idleShapes(task.x).find(group=>group.some(i=>!task.x.move.key.includes(i)));
+          if(idle){session.task=task;render();return idle}
+        }
+        return null;
+      },l);
+      if(!key)throw new Error('No idle '+name+' group found');
+      for(const i of key)await cell(i);
+      await click(appButton('check'));
+      const feedback=await q(()=>({text:document.querySelector('#app .notice.try p')?.textContent,
+        marked:document.querySelectorAll('#app .board .cell:is(.bad,.miss,.key,.answer)').length}));
+      ok('idle '+name+' group: neutral feedback without square marks',
+        feedback.text==='Those squares don’t rule out any notes. Look for a group that does.'&&feedback.marked===0,JSON.stringify(feedback));
+    }
+    noErrors('Round 1 follow-up');
+  }
+  if(followupOnly){await ctx.close();continue}
 
   await fresh();
   // ---------- Home ----------
@@ -294,7 +853,7 @@ for(const [tag,w,h] of sizes){
       const last=await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)'));
       if(last)break;
       if(steps===1)ok(`learn ${l}: Back sits on the left of Next`,await q(()=>{const b=document.querySelector('#app [data-a="learn-back"]')?.getBoundingClientRect(),n=document.querySelector('#app [data-a="learn-next"]')?.getBoundingClientRect();return !!b&&!!n&&b.right<=n.left+1}));
-      await click('#app [data-a="learn-next"]');
+      await advance('#app [data-a="learn-next"]');
     }
     ok(`learn ${l}: a short warm-up that ends with Start the round`,steps<6&&await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)')&&!document.querySelector('#app .warm-skip')),'steps='+steps);
   }
@@ -354,16 +913,16 @@ for(const [tag,w,h] of sizes){
         // (a naked or hidden group pick is judged as a whole, in words: no square is marked right or wrong)
         ok(`drill ${l}: wrong answer gets a specific hint`,await q(([k,l])=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||[5,6].includes(l)||document.querySelectorAll('#app .cell.bad').length>0),[info.kind,l]));
         if(!(await page.locator('#app [data-a="retry"]').count())){ok(`drill ${l} ${info.kind}: wrong answer offers one help button, not the answer`,await q(()=>!document.querySelector('#app [data-a="retry"]')&&document.querySelectorAll('#app .practice-response .button').length<=2));await revealAnswer()}
-        await click('#app [data-a="retry"]');
+        await advance('#app [data-a="retry"]');
         const again=await taskInfo();
         ok(`drill ${l}: "Try a similar one" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);
         const st2=await answer(again);ok(`drill ${l} ${again.kind} (similar): right answer accepted`,st2==='right');
-        await click('#app [data-a="next"]');continue;
+        await advance('#app [data-a="next"]');continue;
       }
       const st=await answer(info);
       ok(`drill ${l} ${info.kind}${info.kind==='spot'?(info.none?' (no move)':' (move)'):''}: right answer accepted`,st==='right','state='+st+' '+info.id);
       if(l===5&&k===1)await page.screenshot({path:`${shots}/${tag}-drill-cut.png`,fullPage:true});
-      await click('#app [data-a="next"]');
+      await advance('#app [data-a="next"]');
     }
     ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=3);
     ok(`drill ${l}: round end shown, Practice ticked only for a clean round`,await q(l=>{const L=__sg.progress().lessons[l];return !!document.querySelector('#app .summary-card')&&/Round done|Clean round!/.test(document.body.innerText)&&L.drilled&&document.querySelector('#app .path-strip [data-a="stage:drill"]').classList.contains('path-done')===!!(L.passed||L.mastered)},l));
@@ -543,7 +1102,7 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="lesson:7"]');await pathStep('drill');await click('#app .warm-skip');
     let info=await taskInfo();
     ok('drill hints: a round starts with no hint showing (the warm-up gave the help)',await q(()=>!document.querySelector('#app .hint-note')&&__sg.task().hint===0));
-    for(let k=0;k<6&&info.kind!=='find';k++){await answer(info);await click('#app [data-a="next"]');info=await taskInfo()}
+    for(let k=0;k<6&&info.kind!=='find';k++){await answer(info);await advance('#app [data-a="next"]');info=await taskInfo()}
     if(info.kind==='find'){
       await answer(info,{wrong:true});
       const fb=await q(()=>document.querySelector('#app .notice.try')?.innerText||'');
@@ -554,7 +1113,7 @@ for(const [tag,w,h] of sizes){
       await revealAnswer();
       ok('drill hints: the revealed answer is not shown as an error',await q(()=>!!document.querySelector('#app .notice.shown')&&!document.querySelector('#app .notice.try')));
       ok('drill hints: Show me the answer reveals the squares (one way: the answer color)',await q(()=>__sg.task().state==='shown'&&!!document.querySelector('#app .cell.answer')&&!document.querySelector('#app .cell.miss')));
-      await click('#app [data-a="next"]');
+      await advance('#app [data-a="next"]');
       ok('drill hints: can move on after revealing (the next question, or the round’s end when it was the last)',await q(()=>__sg.task()?.state==='open'||!!document.querySelector('#app .summary-card')));
     }else ok('drill hints: found a find question',false);
     noErrors('drill hints');
@@ -562,7 +1121,7 @@ for(const [tag,w,h] of sizes){
   // ---------- A quick double tap on Next (two taps 60ms apart): the second tap doesn't answer the new question ----------
   {
     await fresh();
-    await q(()=>{__sg.tapGuard(350);window.__taps=[];
+    await q(()=>{window.__taps=[];
       const snap=t=>t&&JSON.stringify({s:t.state,sel:[...t.sel],c:t.cell,d:t.digit,n:[...t.notes],x:[...t.cuts],ch:t.choice,y:t.yes,p:t.pick,h:t.hint,tr:t.tries,nb:t.notesBy?Object.values(t.notesBy).map(s=>[...s]):0});
       window.__snap=()=>snap(__sg.task());
       // before each click is handled: what it lands on and the question as it was
@@ -608,7 +1167,6 @@ for(const [tag,w,h] of sizes){
     await q(()=>{progress.lessons[8].warm=true;save();action('lesson:8');action('stage:drill')});
     await page.focus('#app :is([data-a="hint"],[data-a="reveal"])');await page.keyboard.press('Enter');
     ok('double tap guard: Enter on Hint (or Show me the answer) just after opening a round counts',await q(()=>__sg.task().hint===1||__sg.task().state==='shown'));
-    await q(()=>__sg.tapGuard(0));
     noErrors('double tap');
   }
   // ---------- Drills resume where you left off, and you can look back at answered questions ----------
@@ -616,22 +1174,22 @@ for(const [tag,w,h] of sizes){
     await fresh();
     const label=()=>q(()=>document.querySelector('#app .eyebrow')?.textContent||'');
     await skipWarm(6);await click('#app [data-a="lesson:6"]');await pathStep('drill');
-    for(let k=0;k<2;k++){await answer(await taskInfo());await click('#app [data-a="next"]')}
+    for(let k=0;k<2;k++){await answer(await taskInfo());await advance('#app [data-a="next"]')}
     const cur=(await taskInfo()).id;
     ok('drill resume: on question 3',/3 of 6/.test(await label()),await label());
     await click('header [data-a="home"]');await click('#app [data-a="lesson:6"]');
     ok('drill resume: leaving and coming back keeps the same question',(await taskInfo()).id===cur&&/3 of 6/.test(await label()),await label());
-    await click('#app [data-a="drill-back"]');
+    await advance('#app [data-a="drill-back"]');
     ok('drill look back: Previous shows question 2 as answered',/2 of 6 · Looking back/.test(await label())&&(await taskInfo()).state==='right',await label());
     ok('drill look back: Previous sits on the left, Next on the right',await q(()=>{const b=document.querySelector('#app [data-a="drill-back"]').getBoundingClientRect(),f=document.querySelector('#app [data-a="drill-fwd"]').getBoundingClientRect();return b.right<=f.left}),await q(()=>[...document.querySelectorAll('#app .actions button')].map(e=>{const r=e.getBoundingClientRect();return e.dataset.a+':'+Math.round(r.left)+'-'+Math.round(r.right)+'@'+Math.round(r.top)}).join(' ')));
-    await click('#app [data-a="drill-back"]');
+    await advance('#app [data-a="drill-back"]');
     ok('drill look back: question 1, Previous disabled',/1 of 6/.test(await label())&&await q(()=>document.querySelector('#app [data-a="drill-back"]').disabled));
-    await click('#app [data-a="drill-fwd"]');await click('#app [data-a="drill-fwd"]');
+    await advance('#app [data-a="drill-fwd"]');await advance('#app [data-a="drill-fwd"]');
     ok('drill look back: Next returns to the live question',(await taskInfo()).id===cur&&!/Looking back/.test(await label()));
     await page.reload();
     ok('reload: comes back to the lesson and stage you were on (no skill map)',await q(()=>__sg.page==='lesson'&&__sg.lesson===6&&__sg.progress().lessons[6].stage==='drill'));
     ok('drill resume: survives a page reload',(await taskInfo()).id===cur&&/3 of 6/.test(await label()),await label());
-    for(let k=0;k<4;k++){await answer(await taskInfo());await click('#app [data-a="next"]')}
+    for(let k=0;k<4;k++){await answer(await taskInfo());await advance('#app [data-a="next"]')}
     ok('drill resume: finishing shows the round end',await q(()=>!!document.querySelector('#app .summary-card')));
     await click('#app [data-a="drill-view"]');
     ok('drill look back: from the summary',/1 of 6 · Looking back/.test(await label()));
@@ -653,10 +1211,10 @@ for(const [tag,w,h] of sizes){
       if((l===5||l===6)&&info.kind==='find'&&info.key.length===4){
         ok(`path ${l}: the quad example names the quad`,await q(()=>/This one is a quad/.test(document.querySelector('#app .task-card')?.innerText||'')));
       }
-      await answer(info);if((l===5||l===6)&&info.key.length===4&&['find','cut'].includes(info.kind)&&(await taskInfo())?.state==='right')quadDone=true;if(await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)')))break;await click('#app [data-a="learn-next"]')}
+      await answer(info);if((l===5||l===6)&&info.key.length===4&&['find','cut'].includes(info.kind)&&(await taskInfo())?.state==='right')quadDone=true;if(await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)')))break;await advance('#app [data-a="learn-next"]')}
     if(l===5||l===6)ok(`path ${l}: the quad example is answered right`,quadDone);
     ok(`path ${l}: after the walkthrough and warm-up, Watch is ticked`,await ticks()==='100');
-    await click('#app .button[data-a="warm-done"]:not(.ghost)');
+    await advance('#app .button[data-a="warm-done"]:not(.ghost)');
     if(l===5||l===6){
       // the first drill question is a "find": swap in a quad board (quads sit first in the drill list)
       await q(l=>{const t=buildDrillTask(l,'find','drill',0,session.mode);t.qi=session.task.qi;session.task=t;render()},l);
@@ -685,7 +1243,7 @@ for(const [tag,w,h] of sizes){
     if(l===5)ok(`path ${l}: the solved board drops its selection and tints`,await tintsOn('#app .practice-board')===0&&await q(()=>__sg.solve.sel===-1&&!__sg.solve.msg));
     if(need===3){
       ok(`path ${l}: one puzzle solved says two more to go, with Next puzzle first and Spot practice`,await q(()=>{const r=document.querySelector('#app .use-solved');return /Solve two more to master/.test(r.innerText)&&r.querySelector('.button')?.dataset.a==='apply-next'&&!!r.querySelector('.spot-link[data-a="stage:spot"]')&&/1 of 3\s*solved/.test(r.innerText)&&!/of 5/.test(r.innerText)}));
-      for(let k=0;k<2;k++){await click('#app .use-solved [data-a="apply-next"]');ok(`path ${l}: Use it puzzle ${k+2} solved`,await solveApply());if(k===0)ok(`path ${l}: 2 of 3 is not mastered yet, Use it says 2 of 3`,await q(l=>!__sg.progress().lessons[l].mastered,l)&&/2 of 3$/.test(await useStep()))}
+      for(let k=0;k<2;k++){await advance('#app .use-solved [data-a="apply-next"]');ok(`path ${l}: Use it puzzle ${k+2} solved`,await solveApply());if(k===0)ok(`path ${l}: 2 of 3 is not mastered yet, Use it says 2 of 3`,await q(l=>!__sg.progress().lessons[l].mastered,l)&&/2 of 3$/.test(await useStep()))}
     }
     ok(`path ${l}: mastered, and the done card is short: Skill mastered, Next skill first`,await q(l=>__sg.progress().lessons[l].mastered&&document.querySelector('#app .use-solved-sub')?.innerText.trim()==='Skill mastered.'&&document.querySelector('#app .use-solved .button')?.dataset.a?.startsWith('lesson:'),l));
     await feedbackLink(`path ${l}: the Use it done card`,'#app .use-solved .feedback-link',(await q(l=>T[l].name,l))+': Use it (solved)');
@@ -704,7 +1262,7 @@ for(const [tag,w,h] of sizes){
   await runSession('xy clean round',6);
   ok('a clean round before Use it: passed, not mastered, Next: Use it',await q(()=>{const L=__sg.progress().lessons[11];return L.passed&&!L.mastered&&/Clean round!/.test(document.body.innerText)&&document.querySelector('#app .summary-card .button')?.dataset.a==='stage:apply'}));
   await click('#app .button[data-a="stage:apply"]');
-  for(let k=0;k<3;k++){ok('xy: Use it puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3, three ticks only once mastered',await q(()=>!__sg.progress().lessons[11].mastered)&&await ticks()==='110');await click('#app .use-solved [data-a="apply-next"]')}}
+  for(let k=0;k<3;k++){ok('xy: Use it puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3, three ticks only once mastered',await q(()=>!__sg.progress().lessons[11].mastered)&&await ticks()==='110');await advance('#app .use-solved [data-a="apply-next"]')}}
   ok('solving 3 Use it puzzles after a clean round masters the skill',await q(()=>__sg.progress().lessons[11].mastered&&__sg.progress().lessons[11].applyDone.length===3));
   await click('header [data-a="home"]');await click('#app [data-a="lesson:11"]');
   ok('a mastered skill opens on its Spot practice, every path step ticked, none filled',await q(()=>__sg.page==='lesson'&&__sg.lesson===11&&__sg.progress().lessons[11].stage==='spot'&&__sg.task()?.mode==='spot'&&!document.querySelector('#app .path-strip .path-on'))&&await ticks()==='111');
@@ -924,7 +1482,7 @@ for(const [tag,w,h] of sizes){
     const whyRight=await q(()=>/Why is this digit here/.test(document.querySelector('#app .play-line').innerText));
     await click('#app .play-line [data-a="why"]');
     ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and Got it only',await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!!s.querySelector('.play-coach-ok')}));
-    await click('#app .play-coach-ok');
+    await advance('#app .play-coach-ok');
     await click('#app .play-hint-tool');
     const h1=await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return {open:!!s,text:s?.querySelector('.play-coach-text').innerText,msg:game.message,next:s?.querySelector('[data-a="hint"]')?.innerText.trim()}});
     ok('play on phone: Hint opens the Coach sheet with the hint, and the next step (Where?) right there',h1.open&&h1.text===h1.msg&&/^Look for/.test(h1.msg)&&h1.next==='Where?',JSON.stringify(h1));
@@ -932,7 +1490,7 @@ for(const [tag,w,h] of sizes){
     await q(()=>{action('hint');action('hint')});
     const h3=await q(()=>{const s=document.querySelector('#app .play-coach-sheet'),t=s?.querySelector('.play-coach-text');return {open:!!s,whole:!!t&&t.innerText===game.message&&t.scrollHeight<=t.clientHeight+1&&getComputedStyle(t).webkitLineClamp!=='2',legend:!!s?.querySelector('.legend'),next:s?.querySelector('[data-a="hint"]')?.innerText.trim(),more:!!document.querySelector('#app .play-strip-more')}});
     ok('play on phone: Show me reads whole in the sheet (no More, no second tap), with the board key and Do it',h3.open&&h3.whole&&h3.legend&&h3.next==='Do it'&&!h3.more,JSON.stringify(h3));
-    await click('#app .play-coach-ok');
+    await advance('#app .play-coach-ok');
     ok('play on phone: closing the sheet keeps the coach’s marks on the board, and the line offers the hint again',await q(()=>!document.querySelector('#app .play-sheet')&&document.querySelectorAll('#app .play-board .cell.key,#app .play-board .scan-overlay rect').length>0&&!!document.querySelector('#app .play-line [data-a="play-coach"]')));
     seen.hint3=await geo();
     const wrong=await q(()=>{const g=game,m=candidates(g.data.b),i=cells.find(c=>!g.data.b[c]&&values(m[c]).length>1);clickCell(i);action('pad:'+values(m[i]).find(n=>n!==g.solution[i]));return i});
@@ -1106,9 +1664,9 @@ for(const [tag,w,h] of sizes){
     ok('play: widening to a laptop closes the Coach sheet',await q(()=>playUi.sheet!=='coach'&&!document.querySelector('#app .play-coach-sheet')));
     await page.setViewportSize({width:390,height:844});await calm();
     // focus goes back to what opened the sheet
-    await click('#app .play-hint-tool');await click('#app .play-coach-ok');
+    await click('#app .play-hint-tool');await advance('#app .play-coach-ok');
     const f1=await q(()=>document.activeElement?.matches('#app .play-hint-tool'));
-    await click('#app .play-line [data-a="play-coach"]');await click('#app .play-coach-ok');
+    await click('#app .play-line [data-a="play-coach"]');await advance('#app .play-coach-ok');
     const f2=await q(()=>document.activeElement?.matches('#app .play-line [data-a="play-coach"]'));
     ok('play on phone: closing the Coach sheet hands focus back to what opened it (Hint, or Read the hint)',f1&&f2,JSON.stringify({f1,f2}));
     await calm();
@@ -1409,13 +1967,13 @@ for(const [tag,w,h] of sizes){
   // puzzle switcher: Puzzle 1 of 5, next and back, unfinished puzzles keep their place (also after a reload)
   const left=await q(()=>__sg.solve.b.filter(n=>!n).length);
   ok('apply 9: shows five dots, the first current, and no Puzzle 1 of 5 text',await q(()=>!document.querySelector('#app .apply-count')&&!/Puzzle 1 of 5/.test(document.querySelector('#app .practice-brief').innerText)&&[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 1 of 5,')&&document.querySelectorAll('#app .apply-dot').length===5&&!!document.querySelector('#app .apply-dot.current')));
-  await click('#app [data-a="apply-go:1"]');
+  await advance('#app [data-a="apply-go:1"]');
   ok('apply 9: next shows Puzzle 2 of 5, a fresh board',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===2-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 2 of 5,')&&__sg.solve.idx===1&&__sg.solve.b.every((n,i)=>n===__sg.solve.given[i])));
-  await click('#app [data-a="apply-go:-1"]');
+  await advance('#app [data-a="apply-go:-1"]');
   ok('apply 9: back on puzzle 1, your digits are still there',await q(l=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 1 of 5,')&&__sg.solve.b.filter(n=>!n).length===l,left));
-  await click('#app [data-a="apply-go:-1"]');
+  await advance('#app [data-a="apply-go:-1"]');
   ok('apply 9: previous from puzzle 1 wraps to puzzle 5',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===5-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 5 of 5,')));
-  await click('#app [data-a="apply-go:1"]');
+  await advance('#app [data-a="apply-go:1"]');
   await page.reload();await openApply(9);
   ok('apply 9: after a reload puzzle 1 still has your digits and notes',await q(l=>__sg.solve.idx===0&&__sg.solve.b.filter(n=>!n).length===l&&staleNotes().length>0,left));
   await click('#app [data-a="apply-reset"]');
@@ -1537,7 +2095,7 @@ for(const [tag,w,h] of sizes){
     // the board and the question card stay put when you answer (the prompt stays)
     const spotGeo=()=>q(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {board:r('#app .board-frame').top+scrollY,brief:r('#app .practice-brief').height}});
     const geoA=await spotGeo();
-    let i;for(let k=0;k<3;k++){i=await spotRight();if(k===0){const geoB=await spotGeo();ok('spot: answering doesn’t move the board or resize the question card',Math.abs(geoA.board-geoB.board)<=2&&Math.abs(geoA.brief-geoB.brief)<=2,JSON.stringify([geoA,geoB]))}if(k<2){ok('spot: right answer '+(k+1)+' counts',i.state==='right'&&i.spot.streak===k+1&&i.spot.level===1,JSON.stringify(i.spot));await click('#app [data-a="spot-next"]')}}
+    let i;for(let k=0;k<3;k++){i=await spotRight();if(k===0){const geoB=await spotGeo();ok('spot: answering doesn’t move the board or resize the question card',Math.abs(geoA.board-geoB.board)<=2&&Math.abs(geoA.brief-geoB.brief)<=2,JSON.stringify([geoA,geoB]))}if(k<2){ok('spot: right answer '+(k+1)+' counts',i.state==='right'&&i.spot.streak===k+1&&i.spot.level===1,JSON.stringify(i.spot));await advance('#app [data-a="spot-next"]')}}
     ok('spot: three right in a row moves up to level 2 and shows the level-up card',i.spot.level===2&&i.spot.best===2&&i.spot.streak===0&&await q(()=>/Level up!/.test(document.querySelector('#app .spot-up')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-stay"]')),JSON.stringify(i.spot));
     ok('spot: the level-up card comes after the answer, which says what the outlines are',await q(()=>{const a=document.querySelector('#app .spot-answer');return /^Right!/.test(a?.querySelector('.practice-response')?.innerText||'')&&a.lastElementChild.classList.contains('spot-up')&&/every digit’s notes/.test(a.lastElementChild.innerText)}));
     // the chips and tabs sit in the same place on every tab, and the best level shows after the tabs
@@ -1551,23 +2109,23 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="spot-stay"]');
     ok('spot: "Stay on level 1" keeps you on level 1 (best stays 2)',await q(()=>{const s=__sg.progress().lessons[9].spot;return s.level===1&&s.best===2&&!document.querySelector('#app .spot-up')}));
     await q(()=>{__sg.progress().lessons[9].spot.level=2});
-    await click('#app [data-a="spot-next"]');
+    await advance('#app [data-a="spot-next"]');
     ok('spot: level 2 shows all notes',await q(()=>/^SPOT PRACTICE · LEVEL 2$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText)&&__sg.task().x.m.filter(v=>v&&(v&(v-1))).length>3));
     i=await spotRight();
     ok('spot: a right answer at level 2 starts a streak',i.spot.streak===1&&i.spot.level===2,JSON.stringify(i.spot));
-    await click('#app [data-a="spot-next"]');
+    await advance('#app [data-a="spot-next"]');
     ok('spot: no Skip this board, no No; Check and Hint',await q(()=>!document.querySelector('#app [data-a="spot-skip"]')&&!document.querySelector('#app [data-a="spot-no"]')&&[...document.querySelectorAll('#app .spot-actions .button')].map(b=>b.innerText).join()==='Check,Hint'));
     ok('spot: the tap-and-Check line shows on the first three boards only, then stays gone',await q(()=>{const H=__sg.progress().how;return H.spot===3&&!/then Check/.test(document.querySelector('#app .spot-card').innerText)&&/^Find the X-Wing$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
     // a wrong answer resets the streak, never the level
-    i=await spotRight();await click('#app [data-a="spot-next"]');
+    i=await spotRight();await advance('#app [data-a="spot-next"]');
     i=await spotWrong();
     ok('spot: a wrong square says why, resets the streak, keeps the level, and the board stays open to look again',i.state==='open'&&i.tries===1&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/^Not quite\./.test(document.querySelector('#app .practice-response')?.innerText||'')&&document.querySelectorAll('#app .cell.bad').length>0),JSON.stringify(i));
     i=await q(()=>{const x=__sg.task().x;__sg.task().sel.clear();render();return 0});
     i=await spotRight();
     ok('spot: then right on the second try: answered, doesn’t count, the streak starts again',i.state==='right'&&i.spot.streak===0&&await q(()=>/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
-    await click('#app [data-a="spot-next"]');
+    await advance('#app [data-a="spot-next"]');
     // a hint makes the board not count (and doesn't reset the streak)
-    i=await spotRight();await click('#app [data-a="spot-next"]');
+    i=await spotRight();await advance('#app [data-a="spot-next"]');
     await click('#app [data-a="hint"]');
     ok('spot: Hint shows what to look for, titled by the real ladder',await q(()=>{const h=document.querySelector('#app .hint-note strong')?.innerText.trim(),M=maxHint(__sg.task());return h===(M>1?'Hint 1 of '+M:'Hint')}));
     i=await spotRight();
@@ -1580,7 +2138,7 @@ for(const [tag,w,h] of sizes){
     const after=await q(()=>({stage:__sg.progress().lessons[9].stage,spot:__sg.progress().lessons[9].spot,mode:__sg.task()?.mode,pill:document.querySelector('#app .practice-brief .eyebrow')?.innerText}));
     ok('spot: level and streak saved across reload; the lesson opens on Spot practice',after.mode==='spot'&&after.stage==='spot'&&after.spot.level===before.level&&after.spot.streak===before.streak&&after.spot.best===2&&/^SPOT PRACTICE · LEVEL 2$/i.test(after.pill),JSON.stringify([before,after]));
     ok('spot: a board answered before a reload comes back answered, with Next board',await q(()=>__sg.task().state==='right'&&/^Right!/.test(document.querySelector('#app .practice-response')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-next"]')&&!document.querySelector('#app [data-a="spot-no"]')));
-    await click('#app [data-a="spot-next"]');i=await spotRight();
+    await advance('#app [data-a="spot-next"]');i=await spotRight();
     ok('spot: the board after it counts as usual',i.state==='right'&&i.spot.ans.counted&&(i.spot.streak===before.streak+1||i.spot.level===before.level+1),JSON.stringify([before,i.spot]));
     ok('spot: the best level is still saved',await q(()=>__sg.progress().lessons[9].spot.best>=2));
     ok('spot: practice doesn’t count toward mastery, but each board’s first answer goes into the attempts (once)',await q(()=>{const L=__sg.progress().lessons[9];return !L.passed&&!L.mastered&&L.attempts.length>=5&&L.attempts.length<=L.spot.n+1&&L.spot.logged===L.spot.n}));
@@ -1790,7 +2348,7 @@ for(const [tag,w,h] of sizes){
     const nsRight=async()=>{const p=await q(()=>__sg.task().x.move.put[0]);await cell(p);await click('#app [data-a="check"]')};
     await nsRight();
     ok('naked singles: one right, the card counts toward two, and Next board',await q(()=>/1 right\. 1 more and you’re done\./.test(document.querySelector('#app .spot-card')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-next"]')&&!document.querySelector('#app .spot-enough')));
-    await click('#app [data-a="spot-next"]');await nsRight();
+    await advance('#app [data-a="spot-next"]');await nsRight();
     ok('naked singles: two right shows “You’ve got this one” with Back to skill map, and no Next board',await q(()=>{const c=document.querySelector('#app .spot-enough');return !!c&&/You’ve got this one/.test(c.innerText)&&c.querySelector('.button')?.dataset.a==='home'&&!document.querySelector('#app [data-a="spot-next"]')}));
     ok('naked singles: they leave Keep sharp',await q(()=>!keepSkills().includes(2)&&keepSkills().includes(3)));
     await page.reload();await q(()=>action('lesson:2'));await q(()=>action('stage:spot'));
@@ -1916,9 +2474,18 @@ for(const [tag,w,h] of sizes){
 }
 await browser.close();
 {
+  const guide=fs.readFileSync(path.join(root,'tools/README.md'),'utf8');
+  const steps=new Map([...guide.matchAll(/^(\d+)\. `node (tools\/\S+?\.mjs)\b/gm)].map(([,n,script])=>[n,script]));
+  const note=guide.split('\n').find(line=>line.startsWith('Not every run needs every step'));
+  const play=note?.slice(note.indexOf('Play'));
+  const [,update,build]=play?.match(/step (\d+).*step (\d+)/)??[];
+  ok('tools README: updating shipped Play points to injection after candidate generation',
+    steps.get(update)==='tools/inject-play.mjs'&&steps.get(build)==='tools/build-play.mjs',play);
+}
+{
   const src=['index.html',...fs.readdirSync(path.join(root,'js')).map(f=>'js/'+f)].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
   ok('no "Take the mastery round" (or any mastery round button) left in the app',!/Take the mastery round|Try the mastery round again|mastery round'|stage:mastery/.test(src));
 }
-console.log(results.filter(r=>r.includes('FAIL')).join('\n'));
+console.log(results.filter(r=>followupOnly||bugHuntOnly||reviewOnly||lastOnly||r.includes('FAIL')).join('\n'));
 console.log('\n'+(results.length-failed)+' passed, '+failed+' failed');
 process.exit(failed?1:0);
