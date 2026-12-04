@@ -217,6 +217,19 @@ for(const [tag,w,h] of sizes){
     const round=await q(()=>({i:session.i,history:session.hist.length,stored:progress.sessions['drill:scan:drill']?.i}));
     ok('live bug 3: Restore replaces the previous Practice round',round.i===0&&round.history===0&&round.stored===0,JSON.stringify(round));
   });
+  await bugHunt(5,async()=>{
+    await click('#app [data-a="lesson:0"]');
+    await tutReady(0);
+    await click('#app [data-a="tut-step:1"]');
+    const frame=()=>q(()=>({step:document.querySelector('#app .tut-step')?.textContent,
+      caption:document.querySelector('#app .tut-text')?.textContent,playing:tut.playing}));
+    const before=await frame();
+    await page.reload();
+    await tutReady(0);
+    const after=await frame();
+    ok('live bug 5: reload keeps the walkthrough on the displayed frame',
+      before.step==='2/7'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();

@@ -160,7 +160,7 @@ function currentTask(){
 }
 function enterStage(s){
  const L=progress.lessons[lesson];L.stage=s;
- if(s==='learn'){learn=null;tutSeen()}
+ if(s==='learn')learn=null;
  // Practice opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
  if(s==='drill'){
   if(!warmDone(lesson)){L.step=Math.max(1,L.step);startLearn(lesson)}
@@ -219,10 +219,10 @@ function check(task){
 function action(code){
  const [id,param]=code.split(':'),num=Number(param);
  if(settingsAction(id,param))return render();
- if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay')tut.k=0;tut.playing=true;tutTick();return render()}
+ if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay'){tut.k=0;tutRemember()}tut.playing=true;tutTick();return render()}
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
- if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutSeen();return render()}
- if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutSeen();return render()}
+ if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
+ if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
  if(id==='welcome-start'){progress.welcomed=true;save();openLesson(0);return render()}
  if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
@@ -239,6 +239,7 @@ function action(code){
  if(id==='restore-yes'&&backup.pending){
   progress=backup.pending;progress.welcomed=true;save({replace:true});
   liveDrills={};
+  clearTimeout(tutTimer);tut=null;
   // what was on screen belongs to the old progress: Play starts again from the restored games, anything else goes to the skill map
   game=null;if(page==='play')playEnter();else{page='home';session=null}
   const box=document.querySelector('#restore-input');if(box)box.value='';
