@@ -998,7 +998,8 @@ function solveHint(){
   if(src.some(i=>!s.nudged.has(i))){src.forEach(i=>s.nudged.add(i));s.msg=staleNudge(stale);return}
  }
  // one hint per move, however far down the ladder it goes (out-of-date nudges are free), as in Play
- if(s.hint===0)s.hints++;
+ // (saved straight away, so a reload in the middle of a hint still counts it)
+ if(s.hint===0){s.hints++;persistApply()}
  s.shown=mv;proveCuts(mv);
  s.hint=Math.min(4,s.hint+1);
  if(s.hint===4){

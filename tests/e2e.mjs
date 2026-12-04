@@ -1321,6 +1321,10 @@ for(const [tag,w,h] of sizes){
   if(tag==='phone'){
     await page.setViewportSize({width:375,height:667});
     await openApply(10);await q(()=>scrollTo(0,0));
+    const fitW=await q(()=>Math.round(document.querySelector('#app .board-frame').getBoundingClientRect().width));
+    ok('apply at 375x667: solved, the board keeps its size (no jump)',await solveApply()&&await q(w=>Math.round(document.querySelector('#app .board-frame').getBoundingClientRect().width)===w&&w<345,fitW),String(fitW));
+    // (a solved puzzle isn't kept, so opening it again starts it fresh)
+    await openApply(10);await q(()=>scrollTo(0,0));
     ok('apply at 375x667: solved, Next puzzle and Spot practice come into view',await solveApply()&&await page.waitForFunction(()=>{const a=document.querySelector('#app .use-solved [data-a="apply-next"]')?.getBoundingClientRect(),b=document.querySelector('#app .use-solved .spot-link')?.getBoundingClientRect();const c=document.querySelector('#app .use-solved').getBoundingClientRect();return a&&b&&a.top>=0&&b.bottom<=innerHeight&&a.bottom<=innerHeight&&c.bottom<=innerHeight},null,{timeout:3000}).then(()=>true,()=>false),
       JSON.stringify(await q(()=>({y:scrollY,H:innerHeight,next:document.querySelector('#app .use-solved [data-a="apply-next"]')?.getBoundingClientRect().bottom}))));
     await page.setViewportSize({width:w,height:h});
@@ -1389,6 +1393,16 @@ for(const [tag,w,h] of sizes){
     ok(`apply at ${w}px: the whole board, the pad and the tool row are on the first screen`,g.board<=g.H&&g.pad<=g.H&&g.tools<=g.H&&g.tools>g.pad,JSON.stringify(g));
     await page.setViewportSize({width:375,height:667});await openApply(9);await q(()=>scrollTo(0,0));
     ok('apply at 375x667: the whole board, the pad and the tool row are on the first screen',await q(()=>document.querySelector('#app .use-tools').getBoundingClientRect().bottom<=innerHeight&&document.querySelector('#app .board-frame').getBoundingClientRect().bottom<=innerHeight));
+    // the board gives way only in one upright column, by 15% at most and never below 280px (then the page scrolls),
+    // and only a change of width re-fits it (a phone's address bar changes the height while you scroll)
+    const bw=()=>q(()=>Math.round(document.querySelector('#app .board-frame').getBoundingClientRect().width));
+    const w667=await bw();await page.setViewportSize({width:375,height:560});await page.waitForTimeout(250);
+    ok('apply: a height-only resize leaves the fitted board alone',await bw()===w667,w667+' / '+await bw());
+    await page.setViewportSize({width:320,height:568});await page.waitForTimeout(250);
+    const sm=await q(()=>{const f=document.querySelector('#app .board-frame'),w=f.getBoundingClientRect().width;f.style.width='';const full=f.getBoundingClientRect().width;useFit();return {w,full}});
+    ok('apply at 320x568: the board shrinks by 15% at most and stays at least 280px wide; the page scrolls for the rest',sm.w>=280&&sm.w>=sm.full*.85-1,JSON.stringify(sm));
+    for(const [W,H] of [[820,640],[667,375]]){await page.setViewportSize({width:W,height:H});await page.waitForTimeout(250);
+      ok(`apply at ${W}x${H}: not one upright column, so the board isn't fitted`,await q(()=>document.querySelector('#app .board-frame').style.width===''))}
     await page.setViewportSize({width:w,height:h});
   }
   noErrors('apply notes and hints');
@@ -1530,6 +1544,10 @@ for(const [tag,w,h] of sizes){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');await pathStep('apply');
     const guess=await q(()=>{const s=__sg.solve,mv=solveNextMove(),skip=new Set(mv?.put?[mv.put[0]]:[]);
       return cells.find(j=>!s.b[j]&&!skip.has(j)&&!justified(j,s.sol[j])&&size(s.m[j])>1)});
+    // as in Play, the pad is live before a square is picked, and a tap with nothing to do does nothing
+    const idle=await q(()=>{const s=__sg.solve,ks=[...document.querySelectorAll('#app .use-board .pad button')];return {sel:s.sel,live:ks.length===9&&ks.every(k=>!k.disabled),b:s.b.join('')}});
+    await pad(5);
+    ok('Use it: the pad is live with no square picked, and a tap then does nothing',idle.sel<0&&idle.live&&await q(b=>__sg.solve.b.join('')===b&&!__sg.solve.msg&&!document.querySelector('#app .use-toast'),idle.b),JSON.stringify(idle));
     await cell(guess);await pad(await q(i=>__sg.solve.sol[i],guess));
     ok('Use it: a right digit you can’t prove yet is not placed, one plain message, no mistake counted',await q(i=>{const s=__sg.solve;return !s.b[i]&&s.mistakes===0&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t prove that one yet.'},guess));
     const wrongD=await q(i=>{const s=__sg.solve;return values(s.m[i]).find(d=>d!==s.sol[i]&&!justified(i,d))},guess);
@@ -1543,6 +1561,10 @@ for(const [tag,w,h] of sizes){
     const eraseTry=await q(i=>{const s=__sg.solve,ds=values(s.m[i]);return {right:s.sol[i],wrong:ds.find(d=>d!==s.sol[i]&&!eraseProven(i,d))}},guess);
     for(const d of [eraseTry.right,eraseTry.wrong].filter(Boolean)){await cell(guess);await pad(d);
       ok(`Use it: erasing a note no technique rules out yet (${d===eraseTry.right?'the right digit':'a wrong one'}) is refused with one plain message`,await q(([i,d])=>{const s=__sg.solve;return !!(s.m[i]&bit(d))&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t rule that one out yet.'},[guess,d]))}
+    // the refusal also shows by the pad (phones: the card is below the screen), as Play's note that fades, over the tool
+    // row and never on the board; laptops have the card in view beside the board, so there it stays hidden
+    ok('Use it: a refused tap shows by the pad as a note that fades, over the tool row, never on the board',await q(()=>{const t=document.querySelector('#app .use-tools>.use-toast'),r=t?.getBoundingClientRect(),b=document.querySelector('#app .use-board>.board-frame').getBoundingClientRect(),tl=document.querySelector('#app .use-tools').getBoundingClientRect();
+      return !!t&&t.innerText.trim()==='You can’t rule that one out yet.'&&(innerWidth>=900?getComputedStyle(t).display==='none':getComputedStyle(t).animationName==='play-toast'&&r.top>=b.bottom&&r.top>=tl.top-1&&r.bottom<=tl.bottom+1)}));
     await click('#app .use-tools [data-a="note-mode"]');
     // a digit placed with the pad, then (Notes on) a tap on a note it proves out erases it, and press and hold a digit
     // with Notes off erases that note too (as in Play, the hold gives the other mode)
@@ -1572,6 +1594,13 @@ for(const [tag,w,h] of sizes){
         ok('Use it: press and hold a digit (Notes off) erases that note, and the digit isn’t placed',await q(([i,d])=>!(__sg.solve.m[i]&bit(d))&&!__sg.solve.b[i]&&__sg.solve.mode==='place',nx),JSON.stringify(nx));
       }
     }
+    // a press and hold on a digit that isn't one of the square's notes (Notes off) does nothing: no change, flash or buzz
+    {const hc=await q(()=>{const s=__sg.solve;progress.prefs.haptics=true;window.__buzz=0;navigator.vibrate=()=>{window.__buzz++;return true};const i=cells.find(j=>!s.b[j]&&size(s.m[j])<9);return [i,digits.find(d=>!(s.m[i]&bit(d)))]});
+      await cell(hc[0]);const m0=await q(i=>__sg.solve.m[i],hc[0]);
+      const k=await page.locator('#app .use-board [data-a="pad:'+hc[1]+'"]').boundingBox();
+      await page.mouse.move(k.x+k.width/2,k.y+k.height/2);await page.mouse.down();await page.waitForTimeout(480);
+      const held=await q(()=>!!document.querySelector('#app .use-board .play-held'));await page.mouse.up();await page.waitForTimeout(80);
+      ok('Use it: a hold on a digit that isn’t one of the square’s notes does nothing, with no buzz or flash',!held&&await q(([i,d,m])=>!__sg.solve.b[i]&&__sg.solve.m[i]===m&&window.__buzz===0,[...hc,m0]),JSON.stringify(hc))}
     ok('Use it: Notes off again, no keys lit',await q(()=>__sg.solve.mode==='place'&&!document.querySelector('#app .use-board .pad button.on')&&document.querySelector('#app .use-tools [data-a="note-mode"]').getAttribute('aria-pressed')==='false'));
     // the other notes that digit ruled out go too, so the next hint isn't an out-of-date nudge
     await q(()=>{for(const id of staleNotes()){const [i,n]=id.split(':').map(Number);solveErase(i,n)}render()});
@@ -1581,6 +1610,7 @@ for(const [tag,w,h] of sizes){
     await page.mouse.move(1,1);await page.waitForTimeout(250);const at0=await rowAt();
     const labels=[];for(let k=0;k<4;k++){labels.push(await q(()=>document.querySelector('#app [data-a="solve-hint"]')?.innerText.trim()));await click('#app [data-a="solve-hint"]')}
     const h1=await q(()=>__sg.solve.hints);
+    ok('Use it: a counted hint is saved straight away (a reload mid-hint keeps it)',await q(n=>__sg.progress().sessions[__sg.solve.key]?.hints===n,h1));
     await page.mouse.move(1,1);await page.waitForTimeout(250);const at1=await rowAt();
     ok('Use it: running the hint ladder moves nothing: the board, pad, tool row and Hint stay put (the board key goes on the message card)',at0===at1&&await q(()=>!document.querySelector('#app .use-board>.legend')),at0+' / '+at1);
     ok('Use it: the hint button steps Hint, Where?, Show me, Do it, and the whole move counts as one hint',labels.join()==='Hint,Where?,Show me,Do it'&&h1===h0+1,JSON.stringify({labels,h0,h1}));
