@@ -50,7 +50,7 @@ A tab left open on an older version can still write to the same save after an up
 - `js/data.js`: generated puzzle data.
 - `js/lessons.js`: the list of techniques and their lesson text.
 - `js/progress.js`: saved progress and migration of old saves.
-- `js/tasks.js`: drill and practice questions.
+- `js/model/practice.js`: warm-up and Practice sessions, saved rounds and lesson milestones.
 - `js/teach/prompts.js`: question prompts and pattern selection.
 - `js/ui/task-board.js`: board views for questions.
 - `js/teach/check.js`: answer checking and feedback.

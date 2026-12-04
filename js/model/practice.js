@@ -1,4 +1,4 @@
-// Tasks (one question on one board), checking answers, hints, sessions (warm-up, Practice rounds) and the Apply coach.
+// Warm-up and Practice sessions, saved rounds and lesson milestones.
 'use strict';
 /* ============================================================
    Tasks: one interactive question on one board.
@@ -46,7 +46,7 @@ function pickPosition(t,k,used,seed,avoid=new Set()){
 const roundBoards=s=>new Set((s.hist||[]).map(task=>boardKey(task.src.t,task.src.pk,task.src.idx)));
 
 /* ============================================================
-   Sessions: warm-up, Practice (drill) rounds, Apply (Use it)
+   Sessions: warm-up and Practice rounds
    ============================================================ */
 // A round's six questions. 'spot+' is a Find question (always on a board with the pattern); the slot a "none"
 // question took ("Is there one?" with nothing there) is a why question now. The plain yes-or-no questions ('spot')
