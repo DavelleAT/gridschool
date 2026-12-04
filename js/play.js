@@ -130,7 +130,7 @@ function enter(n){
   if(g.auto){
    const logical=present&&available(g).length&&(()=>{const m=logicalNotes(g);return logicOrder.some(t=>movesFor(b,m,t).some(x=>x.cut.some(([j,d])=>j===i&&d===n)))})();
    g.hi={cell:i,d:n};
-   if(!logical){playToast('Auto-notes only erases a note you can prove. Turn it off in Settings to edit freely.');return}
+   if(!logical){playToast('Auto-notes only erases notes you can prove.');return}
    editGame(s=>{s.removed[i]|=bit(n)});g.hi={cell:i,d:n};return;
   }
   editGame(s=>{if(present)s.notes[i]&=~bit(n);else s.notes[i]|=bit(n)});
@@ -226,9 +226,11 @@ function playEnter(){
 }
 // Phones: the coach talks in a pop-up sheet (a hint, or why a digit is there), the whole message with the board key.
 // A hint offers the next step of the ladder right there; closing it leaves the board's marks in place.
-const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
+// the next step of the hint ladder: a paper button with a yellow bulb (yellow on the pad means notes)
+const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PI.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
+const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+
- '<div class="play-coach-acts">'+(g.msgKind==='hint'&&g.shown&&g.hint>0?btn(PLAY_HINTS[g.hint],'hint','play-coach-next'):'')+btn('Got it','play-close','secondary play-coach-ok')+'</div></section>';
+ '<div class="play-coach-acts">'+(g.msgKind==='hint'&&g.shown&&g.hint>0?playHintBtn(g,false,'play-coach-next'):'')+btn('Got it','play-close','secondary play-coach-ok')+'</div></section>';
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
  // on my own: just the time and the wrong digits
@@ -278,12 +280,12 @@ function playHtml(){
  // One quiet line of fixed height under the board (beside the pad on a laptop), so the pad never moves. It holds at
  // most one small thing: Solved with See results, a way back to the coach's hint, Why is this digit here?, or (until
  // the player has used it) the notes tip. Mostly it's empty. A toast (auto-notes refusing an erase) floats over it.
- const sheetOpen=playUi.sheet==='coach'&&!!msg;
+ const sheetOpen=playUi.sheet==='coach'&&!!msg&&playPhone();
  const tip=marks?'<span class="play-tip-hold">Tip: press and hold a digit to add a '+g.lastMark+' mark.</span><span class="play-tip-keys">Tip: press C for corner marks, N for center marks.</span>'
   :'<span class="play-tip-hold">Tip: press and hold a digit to add a note.</span><span class="play-tip-keys">Tip: press N to switch to notes.</span>';
  const lineIn=finished?'<p class="play-line-done"><b>Solved!</b> '+playTime(g.elapsed)+' <button class="link-inline" data-a="play-show-done">See results</button></p>'
   :paused?''
-  :coached&&msg&&g.msgKind==='hint'?'<p class="play-line-coach"><button class="link-inline" data-a="play-coach">Read the hint</button></p>'
+  :coached&&msg&&g.msgKind==='hint'?(sheetOpen?'':'<p class="play-line-coach"><button class="link-inline" data-a="play-coach">Read the hint</button></p>')
   :why?'<p class="play-line-why"><button class="link-inline" data-a="why">Why is this digit here?</button></p>'
   :!progress.play.tip?'<p class="play-line-tip">'+tip+'</p>':'';
  const T=playUi.toast,toast=T&&!paused&&!finished?'<p class="play-toast" role="status" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
@@ -291,19 +293,19 @@ function playHtml(){
  const off=finished||paused;
  // Erase looks off when the square has nothing it can take out
  const sel=g.selected,canErase=sel>=0&&!g.given[sel]&&(b[sel]||!g.auto&&(marks?g.data.corner[sel]||g.data.center[sel]:notes[sel]));
- const mac=/Mac|iPhone|iPad/.test(navigator.platform),undoKey=mac?'⌘Z':'Ctrl Z',redoKey=mac?'⇧⌘Z':'Ctrl Y';
+ const mac=/mac|iphone|ipad/i.test(navigator.userAgentData?.platform||navigator.platform||''),undoKey=mac?'⌘Z':'Ctrl+Z',redoKey=mac?'⇧⌘Z':'Ctrl+Y';
  const tools='<div class="actions tools play-tools'+(coached?' coached':'')+'">'+
   // Notes: the pencil alone on phones (its word on a laptop, with the N key)
   (marks?marksSplitHtml(g,off):'<button class="toggle play-tool play-notes'+(g.noteMode?' on':'')+'" data-a="note-mode" aria-label="Notes" aria-keyshortcuts="N" aria-pressed="'+g.noteMode+'"'+(off?' disabled':'')+'>'+PI.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>')+
   '<button class="button secondary play-tool" data-a="erase" aria-label="Erase" aria-keyshortcuts="Backspace"'+(off||!canErase?' disabled':'')+'>'+PI.erase+'<span>Erase</span><kbd class="play-kbd" aria-hidden="true">⌫</kbd></button>'+
-  '<button class="button secondary play-tool" data-a="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z"'+(g.undo.length&&!off?'':' disabled')+'>'+PI.undo+'<span>Undo</span><kbd class="play-kbd" aria-hidden="true">'+undoKey+'</kbd></button>'+
+  '<button class="button secondary play-tool" data-a="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo ('+undoKey+')"'+(g.undo.length&&!off?'':' disabled')+'>'+PI.undo+'<span>Undo</span></button>'+
   '<button class="button secondary play-tool play-redo" data-a="redo" aria-label="Redo" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Redo ('+redoKey+')"'+(g.redo.length&&!off?'':' disabled')+'>'+PI.redo+'<span class="play-redo-label">Redo</span></button>'+
-  (coached?'<button class="button play-tool play-hint-tool" data-a="hint" aria-label="'+PLAY_HINTS[g.hint]+'"'+(off?' disabled':'')+'>'+PI.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>':'')+
+  (coached?'<button class="button secondary play-tool play-hint-tool play-hint-btn" data-a="hint" aria-label="'+PLAY_HINTS[g.hint]+'"'+(off?' disabled':'')+'>'+PI.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>':'')+
  '</div>';
  // laptops: the coach talks straight on its card, with the hint button under it. On my own there's no card
  // (the board and pad sit in the middle).
  const side=finished?playFinishHtml(g)
-  :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'<div class="actions">'+btn(PLAY_HINTS[g.hint],'hint','',paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div></section>':'';
+  :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'<div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div></section>':'';
  const solo=!coached&&!finished?' play-solo':'';
  // the clock: tap it to pause. With the timer hidden, a small pause button takes its place.
  const t='<span class="play-timer-t">'+playTime(g.elapsed)+'</span>';
@@ -330,15 +332,37 @@ function playAfterRender(){
   const c=document.querySelector('#app .play-board [data-cell="'+playUi.shake+'"]');playUi.shake=-1;
   if(c){c.classList.remove('play-shake');void c.offsetWidth;c.classList.add('play-shake');c.addEventListener('animationend',()=>c.classList.remove('play-shake'),{once:true})}
  }
- if(playUi.focus){document.querySelector(playUi.focus)?.focus({preventScroll:true});playUi.focus=null}
+ if(playUi.focus){for(const f of [playUi.focus].flat()){const el=f&&document.querySelector(f);if(el){el.focus({preventScroll:true});break}}playUi.focus=null}
+ playRevealMove();
 }
-function playCloseSheet(){if(!playUi.sheet)return false;playUi.focus=playUi.sheet==='coach'?'#app .play-hint-tool:enabled,#app .play-line button':'#app .play-level';playUi.sheet=null;return true}
+// Phones: the coach sheet covers the bottom of the screen. Room is made under the page for it, and when it opens the
+// page scrolls just enough that the squares the coach is talking about sit above it.
+function playRevealMove(){
+ const sh=document.querySelector('#app .play-coach-sheet'),h=sh?sh.offsetHeight:0;
+ document.body.classList.toggle('play-coach-open',!!sh);document.documentElement.style.setProperty('--play-sheet-h',h+'px');
+ if(!sh||!playUi.reveal)return;playUi.reveal=false;
+ const g=game,M=g.marks||{},at=new Set([...(M.key||[]),...(M.answer||[]),...(M.red||[])]);
+ (M.outline||[]).forEach(u=>units[u]?.forEach(i=>at.add(i)));
+ if(!at.size&&g.selected>=0)at.add(g.selected);
+ const R=[...at].map(i=>document.querySelector('#app .play-board [data-cell="'+i+'"]')?.getBoundingClientRect()).filter(Boolean);if(!R.length)return;
+ const top=Math.min(...R.map(r=>r.top)),bottom=Math.max(...R.map(r=>r.bottom)),limit=innerHeight-h-10;
+ if(bottom>limit)window.scrollBy({top:Math.max(0,Math.min(bottom-limit,top-8)),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+// widening to a laptop: the coach talks on its card, so the phone sheet goes
+matchMedia('(max-width:899px)').addEventListener('change',e=>{if(!e.matches&&playUi.sheet==='coach'){playUi.sheet=null;if(page==='play')render()}});
+function playCloseSheet(){if(!playUi.sheet)return false;playUi.focus=playUi.sheet==='coach'?[playUi.opener,'#app .play-hint-tool:enabled','#app .play-line button']:'#app .play-level';playUi.sheet=null;return true}
+// what opened the coach sheet (the Hint tool, or a link on the line under the board), to hand focus back to
+function playOpener(){
+ if(playUi.sheet==='coach')return;
+ const a=document.activeElement?.closest?.('#app [data-a]');
+ playUi.opener=a?.closest('.play-tools')?'#app .play-hint-tool:enabled':a?.closest('.play-line')?'#app .play-line [data-a="'+a.dataset.a+'"]':null;
+}
 // Phones: a hint or a why opens the coach sheet; a hint that made the move closes it.
 function playCoachOpen(){
  const g=game;
  if(!playPhone())return;
- if(g.message){const was=playUi.sheet==='coach';playUi.sheet='coach';playUi.focus=was&&g.shown&&g.hint>0?'#app .play-sheet .play-coach-next':'#app .play-sheet .play-close'}
- else if(playUi.sheet==='coach'){playUi.sheet=null;playUi.focus='#app .play-hint-tool'}
+ if(g.message){const was=playUi.sheet==='coach';playUi.sheet='coach';playUi.reveal=true;playUi.focus=was&&g.shown&&g.hint>0?'#app .play-sheet .play-coach-next':'#app .play-sheet .play-close'}
+ else if(playUi.sheet==='coach'){playUi.sheet=null;playUi.focus=[playUi.opener,'#app .play-hint-tool']}
 }
 function playAction(id,param,num){
  const g=game,P=progress.play;
@@ -353,7 +377,7 @@ function playAction(id,param,num){
  }
  if(!g)return;
  if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#app .play-sheet .play-close';return render()}
- if(id==='play-coach'){if(g.message){playUi.sheet='coach';playUi.focus='#app .play-sheet .play-close'}return render()}
+ if(id==='play-coach'){if(g.message){playOpener();playUi.sheet='coach';playUi.reveal=true;playUi.focus='#app .play-sheet .play-close'}return render()}
  if(id==='play-close'){playCloseSheet();return render()}
  if(id==='play-hide-done'){playUi.doneHidden=true;return render()}
  if(id==='play-show-done'){playUi.doneHidden=false;return render()}
@@ -367,11 +391,11 @@ function playAction(id,param,num){
  if((g.paused||g.data.finished)&&['pad','erase','hint','why','note-mode','mark-mode','undo','redo'].includes(id))return;
  if(id==='pad')enter(num);
  if(id==='erase')enter(0);
- if(id==='hint'){if(g.mode!=='coach')return;giveHint();playCoachOpen();persistGame();render();return}
- if(id==='why'){g.message=playWhy(g)?.text||'Select a digit you placed to see the logic behind it.';g.msgKind='why';playCoachOpen()}
+ if(id==='hint'){if(g.mode!=='coach')return;playOpener();giveHint();playCoachOpen();persistGame();render();return}
+ if(id==='why'){playOpener();g.message=playWhy(g)?.text||'Select a digit you placed to see the logic behind it.';g.msgKind='why';playCoachOpen()}
  if(id==='note-mode')g.noteMode=!g.noteMode;
  if(id==='mark-mode'&&['corner','center'].includes(param)){g.markMode=g.markMode===param?null:param;if(g.markMode)g.lastMark=param}
- if(id==='undo'||id==='redo'){const from=g[id],to=id==='undo'?g.redo:g.undo;if(from.length){to.push(clone(g.data));const {mistakes,hints}=g.data;g.data=withMarks(from.pop());Object.assign(g.data,{mistakes,hints});g.hint=0;g.shown=null;g.message='';g.marks={};g.placed=-1}}
+ if(id==='undo'||id==='redo'){const from=g[id],to=id==='undo'?g.redo:g.undo;if(from.length){to.push(clone(g.data));const {mistakes,hints}=g.data;g.data=withMarks(from.pop());Object.assign(g.data,{mistakes,hints});g.hint=0;g.shown=null;g.message='';g.marks={};g.placed=-1;g.hi=null}}
  persistGame();render();
 }
 
@@ -403,8 +427,8 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#app .play-boar
 let playTick=Date.now(),playTicks=0;
 setInterval(()=>{
  const now=Date.now(),dt=Math.min(now-playTick,5000);playTick=now;
- // stopped while paused, and while a sheet or Settings is open
- if(page!=='play'||!game||game.data.finished||game.paused||playUi.sheet||settingsUi.open||document.hidden)return;
+ // stopped while paused, and while the New puzzle sheet or Settings is open (it keeps going while the coach talks)
+ if(page!=='play'||!game||game.data.finished||game.paused||playUi.sheet==='level'||settingsUi.open||document.hidden)return;
  game.elapsed+=dt;
  const el=document.querySelector('#app .play-timer-t');if(el)el.textContent=playTime(game.elapsed);
  if(++playTicks%15===0)persistGame();

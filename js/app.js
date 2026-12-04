@@ -305,7 +305,7 @@ function clickCell(i){
   if(k==='place')task.cell=i;
   return render();
  }
- if(page==='play'&&game&&!game.paused){game.selected=i;game.placed=-1;render()}
+ if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(a&&!a.disabled){action(a.dataset.a);return}
@@ -319,7 +319,7 @@ document.addEventListener('touchend',e=>{
 },{passive:true});
 document.addEventListener('keydown',e=>{
  // Play: Ctrl+Z or Cmd+Z undoes, with Shift (or Ctrl+Y) redoes
- if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&/^[zy]$/i.test(e.key)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
  // an open sheet (settings, new puzzle) takes the keys: Escape closes it
@@ -348,7 +348,7 @@ document.addEventListener('keydown',e=>{
   if(progress.prefs.marks){const m={c:'corner',n:'center'}[k.toLowerCase()];if(m)action('mark-mode:'+m)}
   else if(k.toLowerCase()==='n')action('note-mode');
   const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
-  if(d){e.preventDefault();game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
+  if(d){e.preventDefault();game.hi=null;game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
  }
 });
 // Test hook: read-only view of the current state for the automated checks.

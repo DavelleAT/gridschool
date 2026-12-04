@@ -944,9 +944,66 @@ for(const [tag,w,h] of sizes){
     for(const j of own0)g.data.notes[j]=0;g.hint=0;g.shown=null;g.marks={};g.message='';playUi.sheet=null;render();return r}));
   ok('play: with auto-notes on, erasing a note it can’t prove shows a short note that floats (nothing moves)',await q(()=>{const g=game;progress.prefs.auto=true;render();const i=cells.find(c=>!g.data.b[c]&&values(logicalNotes(g)[c]).length>1);clickCell(i);g.noteMode=true;
     const top=Math.round(document.querySelector('#app .play-board .pad').getBoundingClientRect().top);action('pad:'+g.solution[i]);const t=document.querySelector('#app .play-toast');
-    const r=!!t&&/^Auto-notes only erases a note you can prove/.test(t.innerText)&&Math.round(document.querySelector('#app .play-board .pad').getBoundingClientRect().top)===top&&!game.message;g.noteMode=false;progress.prefs.auto=false;render();return r}));
+    const r=!!t&&t.innerText==='Auto-notes only erases notes you can prove.'&&Math.round(document.querySelector('#app .play-board .pad').getBoundingClientRect().top)===top&&!game.message;g.noteMode=false;progress.prefs.auto=false;render();return r}));
   await page.waitForTimeout(4100);
   ok('play: the short note fades away by itself',await q(()=>!document.querySelector('#app .play-toast')));
+  // ---------- review fixes: the toast under the board, the clock with the coach, the coach sheet, stale note lights, Hint looks, shortcuts, focus ----------
+  const calm=()=>q(()=>{scrollTo(0,0);game.selected=-1;game.noteMode=false;game.hint=0;game.shown=null;game.marks={};game.message='';playUi.sheet=null;playUi.toast=null;progress.prefs.auto=false;render()});
+  await calm();
+  for(const w of tag==='phone'?[320,375,390]:[0]){
+    if(w)await page.setViewportSize({width:w,height:w===390?844:667});
+    const t=await q(()=>{const g=game;progress.prefs.auto=true;render();const i=cells.find(c=>!g.data.b[c]&&values(logicalNotes(g)[c]).length>1);clickCell(i);g.noteMode=true;action('pad:'+g.solution[i]);
+      const el=document.querySelector('#app .play-toast'),r=el.getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),cs=getComputedStyle(el);
+      const out={text:el.innerText,top:Math.round(r.top),boardBottom:Math.round(b.bottom),lines:Math.round((el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight))};
+      g.noteMode=false;progress.prefs.auto=false;playUi.toast=null;render();return out});
+    ok('play'+(w?' at '+w:'')+': the auto-notes note is one short line'+(w?', under the board (never over it)':''),t.text==='Auto-notes only erases notes you can prove.'&&(!w||t.top>=t.boardBottom&&t.lines===1),JSON.stringify(t));
+  }
+  if(tag==='phone')await page.setViewportSize({width:390,height:844});
+  await calm();
+  // the clock runs while the coach talks (the Coach sheet on a phone); the New puzzle sheet still stops it
+  {await q(()=>action('hint'));const a=await q(()=>game.elapsed);await page.waitForTimeout(1600);
+   ok('play: the clock keeps running while the coach talks'+(tag==='phone'?' (Coach sheet open)':''),await q(([a,ph])=>game.elapsed>a&&(!ph||!!document.querySelector('#app .play-coach-sheet')),[a,tag==='phone']))}
+  if(tag==='phone'){
+    const sh=await q(()=>({line:document.querySelector('#app .play-line').innerText,scrim:getComputedStyle(document.querySelector('#app .play-scrim')).backgroundColor}));
+    ok('play on phone: while the sheet shows the hint, the line under the board doesn’t offer it again',!/Read the hint/.test(sh.line),sh.line);
+    ok('play on phone: nothing dims the board behind the Coach sheet',sh.scrim==='rgba(0, 0, 0, 0)',sh.scrim);
+    // a short phone: the squares the coach means scroll up above the sheet
+    await calm();await page.setViewportSize({width:375,height:667});
+    const low=await q(()=>{const g=game;for(let k=0;k<200&&!g.data.finished;k++){giveHint();const M=g.marks||{},at=[...(M.key||[]),...(M.answer||[])];if(g.hint>=3&&at.length&&Math.max(...at.map(i=>i/9|0))>=7){playCoachOpen();render();return at}}return null});
+    await page.waitForTimeout(800);
+    const rv=low&&await q(at=>{const s=document.querySelector('#app .play-coach-sheet').getBoundingClientRect(),R=at.map(i=>document.querySelector('#app .play-board [data-cell="'+i+'"]').getBoundingClientRect());return {sheetTop:Math.round(s.top),bottom:Math.round(Math.max(...R.map(r=>r.bottom))),top:Math.round(Math.min(...R.map(r=>r.top))),y:scrollY}},low);
+    ok('play on a short phone (375×667): the coach’s squares scroll up above the Coach sheet',!!rv&&rv.bottom<=rv.sheetTop&&rv.top>=0&&rv.y>0,JSON.stringify(rv));
+    // widening to a laptop closes the phone sheet (the card takes over)
+    await page.setViewportSize({width:1280,height:800});await page.waitForTimeout(150);
+    ok('play: widening to a laptop closes the Coach sheet',await q(()=>playUi.sheet!=='coach'&&!document.querySelector('#app .play-coach-sheet')));
+    await page.setViewportSize({width:390,height:844});await calm();
+    // focus goes back to what opened the sheet
+    await click('#app .play-hint-tool');await click('#app .play-coach-ok');
+    const f1=await q(()=>document.activeElement?.matches('#app .play-hint-tool'));
+    await click('#app .play-line [data-a="play-coach"]');await click('#app .play-coach-ok');
+    const f2=await q(()=>document.activeElement?.matches('#app .play-line [data-a="play-coach"]'));
+    ok('play on phone: closing the Coach sheet hands focus back to what opened it (Hint, or Read the hint)',f1&&f2,JSON.stringify({f1,f2}));
+    await calm();
+  }
+  ok('play: the note-entry match light goes when another square is picked, and on Undo',await q(()=>{const g=game,c=candidates(g.data.b),e=cells.filter(x=>!g.data.b[x]&&values(c[x]).some(d=>g.data.b.includes(d)));
+    const lit=()=>!!document.querySelector('#app .play-board .cell.match'),d=values(c[e[0]]).find(d=>g.data.b.includes(d));
+    clickCell(e[0]);g.noteMode=true;action('pad:'+d);const a=lit();clickCell(e[1]);clickCell(e[0]);const b=!g.hi&&!lit();
+    action('pad:'+d);const c2=lit();action('undo');const u=!g.hi&&!lit();g.noteMode=false;render();return a&&b&&c2&&u}));
+  {const e=await q(()=>{const g=game,c=candidates(g.data.b),i=cells.find(x=>!g.data.b[x]&&x%9<8&&values(c[x]).some(d=>g.data.b.includes(d)));clickCell(i);g.noteMode=true;action('pad:'+values(c[i]).find(d=>g.data.b.includes(d)));g.noteMode=false;render();return i});
+   await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowLeft');
+   ok('play: arrow keys to another square clear the note-entry match light',await q(i=>game.selected===i&&!game.hi&&!document.querySelector('#app .play-board .cell.match'),e));
+   await q(()=>{action('undo')})}
+  ok('play: the Hint button is paper with a yellow bulb (yellow is for notes)',await q(()=>{const b=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent),pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();
+    return !!b&&getComputedStyle(b).backgroundColor!==y&&getComputedStyle(b.querySelector('svg')).fill===y}));
+  ok('play: Undo and Redo match (no key cap on either), their shortcuts in both tooltips',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');
+    return !u.querySelector('kbd')&&!r.querySelector('kbd')&&/^Undo \((⌘Z|Ctrl\+Z)\)$/.test(u.title)&&/^Redo \((⇧⌘Z|Ctrl\+Y)\)$/.test(r.title)}));
+  {const i=await q(()=>{game.selected=-1;render();return cells.find(c=>!game.data.b[c])});
+   await cell(i);await page.keyboard.press(String(await q(i=>game.solution[i],i)));await page.keyboard.press('Control+z');
+   await page.keyboard.press('Meta+y');const m=await q(i=>!game.data.b[i],i);
+   await page.keyboard.press('Control+y');
+   ok('play: Ctrl+Y redoes; Cmd+Y is left to the browser',m&&await q(i=>game.data.b[i]===game.solution[i],i));
+   await q(()=>action('undo'))}
+  await calm();
   // finish: the Solved! card with time, wrong digits, hints and the techniques the puzzle took
   const solveAll=()=>q(()=>{const g=game;const left=cells.filter(i=>g.data.b[i]!==g.solution[i]);for(const i of left.slice(0,-1)){clickCell(i);action('pad:'+g.solution[i])}return left.at(-1)});
   let last=await solveAll();
