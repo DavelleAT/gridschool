@@ -180,7 +180,9 @@ const playHintCount=g=>g.data.hints.filter(h=>h.tier===1).length;
 // The choices a new puzzle takes: how (with a coach or on my own) and the difficulty. Shared by the setup view
 // and the New puzzle sheet.
 const playModeHtml=()=>'<div class="play-group play-how"><h3>How</h3><div class="play-seg" role="radiogroup" aria-label="Mode">'+[['coach','With a coach','Hints when you’re stuck'],['free','On my own','No hints']].map(([k,a,b])=>'<button role="radio" aria-checked="'+(playUi.mode===k)+'" data-a="play-mode:'+k+'">'+a+'<small>'+b+'</small></button>').join('')+'</div></div>';
-const playLevelsHtml=()=>'<div class="play-group play-difficulty"><h3>Difficulty</h3><div class="play-levels" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,k)=>'<button class="play-lv" role="radio" aria-checked="'+(k===playUi.pick)+'" data-a="play-pick:'+k+'" style="--lvc:'+PLAY_LEVELS[k].c+'">'+playTag(k)+'<span class="play-lv-text"><b>'+n+'</b><small>'+PLAY_LEVELS[k].needs+'</small></span><span class="play-lv-check" aria-hidden="true"></span></button>').join('')+'</div></div>';
+// a level's needs line, with names like W-Wing kept whole at the end of a line
+const playNeeds=k=>PLAY_LEVELS[k].needs.replace(/([A-Z]+-Wing)/g,'<span class="play-nw">$1</span>');
+const playLevelsHtml=()=>'<div class="play-group play-difficulty"><h3>Difficulty</h3><div class="play-levels" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,k)=>'<button class="play-lv" role="radio" aria-checked="'+(k===playUi.pick)+'" data-a="play-pick:'+k+'" style="--lvc:'+PLAY_LEVELS[k].c+'">'+playTag(k)+'<span class="play-lv-text"><b>'+n+'</b><small>'+playNeeds(k)+'</small></span><span class="play-lv-check" aria-hidden="true"></span></button>').join('')+'</div></div>';
 // The big button says what starting does: only one puzzle per difficulty is kept, so a new one replaces the open one.
 function playGoHtml(){
  const pick=playUi.pick,name=lexicon[pick],open=playOpen(pick);
@@ -269,7 +271,7 @@ function playHtml(){
   :'<button class="'+(P.timer?'play-timer ':'play-pause-solo ')+'play-pause'+(paused?' on':'')+'" data-a="play-pause" aria-label="'+(paused?'Resume':'Pause')+'" title="'+(paused?'Resume':'Pause')+'">'+(paused?PI.play:PI.pause)+(P.timer?t:'')+'</button>';
  return '<h1 class="play-sr">Play</h1><div class="play-bar'+solo+'">'+
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+lexicon[L]+'. Change">'+playTag(L)+lexicon[L]+PI.chev+'</button>'+
-  '<p class="play-needs">'+PLAY_LEVELS[L].needs+'</p>'+
+  '<p class="play-needs">'+playNeeds(L)+'</p>'+
   '<div class="play-right">'+clock+'</div></div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+strip+
   padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'note-mode':'',full,allowed:paused?new Set():null})+tools+said+'</div>'+side+'</div>'+

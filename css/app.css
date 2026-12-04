@@ -620,6 +620,7 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .tut-caption{min-height:calc(4.2em + 28px);align-items:center}
 .tut-text{text-wrap:pretty}
 .tut-nw{white-space:nowrap}
+.play-nw{white-space:nowrap}
 .tut-play svg.tut-replay-icon{width:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* desktop walkthrough: the board is sized to the window and the caption, Back/Next and sections sit beside it,
    so the whole step is on screen without scrolling */
