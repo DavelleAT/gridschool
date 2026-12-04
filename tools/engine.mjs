@@ -11,6 +11,6 @@ export const readCatalog=()=>JSON.parse(fs.readFileSync(dataPath,'utf8').match(/
 export function loadEngine(extra=''){
   const src=fs.readFileSync(enginePath,'utf8');
   const ctx={};vm.createContext(ctx);
-  vm.runInContext(src+'\n'+extra+'\n;this.E={digits,cells,row,col,box,rows,cols,boxes,units,peers,bit,values,size,candidates,find,apply,trace,solutions,logicOrder,choose,movesFor,techRank,toolsUpTo,applyTools,GROUPS,ORDER,decodeNotes,encodeNotes,strongLinks,colourChains,SPOT_SKILLS,spotOneDigit,symmetry,symBoard,symMove,symMask,spotSources,spotLevel,spotBoard,spotFair,spotEmpty,spotShift,SPOT_SQ,spotSingles};',ctx);
+  vm.runInContext(src+'\n'+extra+'\n;this.E={erWide,digits,cells,row,col,box,rows,cols,boxes,units,peers,bit,values,size,candidates,find,apply,trace,solutions,logicOrder,choose,movesFor,techRank,toolsUpTo,applyTools,GROUPS,ORDER,decodeNotes,encodeNotes,strongLinks,colourChains,SPOT_SKILLS,spotOneDigit,symmetry,symBoard,symMove,symMask,spotSources,spotLevel,spotBoard,spotFair,spotEmpty,spotShift,SPOT_SQ,spotSingles};',ctx);
   return ctx.E;
 }

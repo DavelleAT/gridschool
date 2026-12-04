@@ -107,7 +107,7 @@ for(const [tag,w,h] of sizes){
     const stored=await q(()=>localStorage.getItem('stillgrid-training')||'');
     ok(name+': the link carries only the place, no progress',keys.join()==='usp,entry.682176688'&&!u.hash&&!/\d/.test(place)&&!/GS[01]\./.test(a.href)&&!a.href.includes(stored.slice(0,20)),a.href);
   };
-  const logicOrderFallback=live=>[2,3,7,8,5,6,9,14,15,16,10,11,17].find(k=>!live.includes(k));
+  const logicOrderFallback=live=>[2,3,7,8,5,6,9,14,15,21,16,10,11,20,17].find(k=>!live.includes(k));
 
   // Solves the open Apply puzzle through the app's own handlers (tap a square, tap a digit), erasing
   // out-of-date notes first, as a careful player would. In the page, so 50-square puzzles stay quick.
@@ -151,8 +151,8 @@ for(const [tag,w,h] of sizes){
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
-  ok('home: 20 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===20&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
-  ok('home: Advanced is Strong links, Skyscraper, Kite, Coloring, X-Wing, Swordfish, XY-Wing, XYZ-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:16,lesson:9,lesson:10,lesson:11,lesson:17'));
+  ok('home: 22 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===22&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
+  ok('home: Advanced is Strong links, Skyscraper, Kite, Empty Rectangle, Coloring, X-Wing, Swordfish, XY-Wing, XYZ-Wing, W-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:21,lesson:16,lesson:9,lesson:10,lesson:11,lesson:17,lesson:20'));
   ok('home: Basics is Scanning, Corner marks, Center marks, Full notes, Naked singles, Hidden singles, Elimination',await q(()=>[...document.querySelectorAll('.skill-group')[0].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:0,lesson:18,lesson:19,lesson:1,lesson:2,lesson:3,lesson:4'));
   ok('home: Strong links comes first in Advanced',await q(()=>document.querySelectorAll('.skill-group')[2].querySelector('.skill')?.innerText.includes('Strong links')));
   await click('#app [data-a="fold:1"]');
@@ -183,7 +183,7 @@ for(const [tag,w,h] of sizes){
   ok('explain options: 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
 
   // ---------- Every lesson x stage opens ----------
-  for(let l=0;l<20;l++)for(const st of ['learn','drill','apply','spot']){
+  for(let l=0;l<22;l++)for(const st of ['learn','drill','apply','spot']){
     // Spot practice: naked and hidden singles and the pattern skills only
     if(st==='spot'&&[0,1,4,12,13,18,19].includes(l)){ok(`lesson ${l}: no Spot practice`,await q(l=>!hasSpot(l),l));continue}
     await click('header [data-a="home"]');
@@ -200,18 +200,18 @@ for(const [tag,w,h] of sizes){
   noErrors('all lessons and stages');
 
   // ---------- Every Learn step of every lesson ----------
-  for(let l=0;l<20;l++){
+  for(let l=0;l<22;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('learn');await tutReady(l);
     ok(`learn ${l}: the walkthrough, with no How it works card`,await q(()=>!/How it works|Read more|Try it yourself/i.test(document.body.innerText)&&!!document.querySelector('#app .tut-player .board')&&!document.querySelector('#app .intro-card')));
     ok(`learn ${l}: walkthrough starts paused on step 1 with a Next button`,await q(()=>!!tut&&tut.k===0&&!tut.playing&&!!document.querySelector('#app .tut-controls .tut-next[data-a="tut-step:1"]')&&document.querySelector('#app .tut-controls .tut-back')?.disabled&&!!document.querySelector('#app .tut-controls .tut-play')));
     // single-digit patterns open on a board showing only that digit's notes
-    if([7,8,9,10,13,14,15,16].includes(l))ok(`learn ${l}: first step shows only the chosen digit's notes`,await q(()=>{const n=String(tut.x.facts?.digit||tut.x.digit);const ns=[...document.querySelectorAll('#app .tut-player .notes span')].map(s=>s.textContent).filter(Boolean);return ns.length>0&&ns.every(d=>d===n)&&tut.frames.some((f,k)=>k>0&&/notes are back/.test(f.cap))}));
+    if([7,8,9,10,13,14,15,16,21].includes(l))ok(`learn ${l}: first step shows only the chosen digit's notes`,await q(()=>{const n=String(tut.x.facts?.digit||tut.x.digit);const ns=[...document.querySelectorAll('#app .tut-player .notes span')].map(s=>s.textContent).filter(Boolean);return ns.length>0&&ns.every(d=>d===n)&&tut.frames.some((f,k)=>k>0&&/notes are back/.test(f.cap))}));
     // steps fade the squares outside their focus; the focus squares stay bright
     ok(`learn ${l}: walkthrough steps dim the board outside the focus`,await q(()=>{let seen=0;for(let k=0;k<tut.frames.length;k++){tut.k=k;render();const d=document.querySelectorAll('#app .tut-player .board.dim .cell.dimmed').length;if(!d)continue;if(d>=81||document.querySelector('#app .tut-player .cell.dimmed:is(.key,.answer,.ghost-cell,[class*="role-"])'))return false;seen++}tut.k=0;render();return seen>0}));
-    if([5,6,7,8,9,10,11,13,14,15,16,17].includes(l))ok(`learn ${l}: an "In short" step with color chips comes before the turned board`,await q(()=>{const k=tut.frames.findIndex(f=>f.short);if(k<0||k>=tut.frames.length-1||!/^In short: /.test(tut.frames[k].cap))return false;tut.k=k;render();const chips=document.querySelectorAll('#app .tut-caption .tut-chip').length;const txt=document.querySelector('#app .tut-caption').innerText;tut.k=0;render();return chips>0&&!/[{}]/.test(txt)}));
+    if([5,6,7,8,9,10,11,13,14,15,16,17,20,21].includes(l))ok(`learn ${l}: an "In short" step with color chips comes before the turned board`,await q(()=>{const k=tut.frames.findIndex(f=>f.short);if(k<0||k>=tut.frames.length-1||!/^In short: /.test(tut.frames[k].cap))return false;tut.k=k;render();const chips=document.querySelectorAll('#app .tut-caption .tut-chip').length;const txt=document.querySelector('#app .tut-caption').innerText;tut.k=0;render();return chips>0&&!/[{}]/.test(txt)}));
     ok(`learn ${l}: walkthrough reaches the move`,await q(()=>{clearTimeout(tutTimer);tut.k=tut.frames.length-1;tut.playing=false;render();return !!document.querySelector('#app .tut-player .key,#app .tut-player .ghost-cell,#app .tut-player .note-gone,#app .tut-player .placed,#app .tut-player .note-hit,#app .tut-player [class*="role-"]')}));
     // pattern lessons end on the same pattern, board turned 90°: the pattern squares move with it
-    if([5,6,7,8,9,10,11,13,14,15,16,17].includes(l))ok(`learn ${l}: last step turns the board and keeps the pattern`,await q(()=>{
+    if([5,6,7,8,9,10,11,13,14,15,16,17,20,21].includes(l))ok(`learn ${l}: last step turns the board and keeps the pattern`,await q(()=>{
       const f=tut.frames.length-1;if(!tut.frames[f].rot)return false;
       const before=(tut.k=f-1,render(),[...document.querySelectorAll('#app .tut-player .cell.key,#app .tut-player .cell[class*="role-"]')].map(c=>+c.dataset.cell));
       tut.k=f;render();
@@ -220,9 +220,11 @@ for(const [tag,w,h] of sizes){
       return before.length>0&&JSON.stringify(turned)===JSON.stringify(after.sort((a,b)=>a-b))&&/turned on its side/.test(document.querySelector('#app .tut-caption').innerText);
     }));
     ok(`learn ${l}: every walkthrough step has a caption`,await q(()=>tut.frames.every(f=>f.cap&&f.cap.length>10)));
-    if([5,6,7,8,9,10,11,13,14,15,16,17].includes(l))ok(`learn ${l}: a "why" step pencils in digits and an "If … were" step shows what breaks`,await q(()=>{let g=false,w=false;for(let k=0;k<tut.frames.length;k++){const f=tut.frames[k];if(!f.why)continue;tut.k=k;render();const n=document.querySelectorAll('#app .tut-player .ghost-digit').length;if(n&&!/\bwere\b/.test(f.cap))g=true;if(f.breaks&&/^If\b[^.]*\bwere\b/.test(f.cap)&&document.querySelector('#app .tut-player :is(.note-hit,.ghost-whatif)'))w=true}tut.k=0;render();return g&&w}));
-    if([5,6,7,8,9,10,11,14,15,16,17].includes(l))ok(`learn ${l}: a look-alike that erases nothing comes after the erase, shares no square with the pattern, shows its area and circles its digits, and the next step puts the pattern back`,await q(()=>{const k=tut.frames.findIndex(f=>f.alike);if(!alikeShape(tut.x))return k<0;if(k<0)return false;const cap=tut.frames[k].cap,order=tut.frames.slice(k-2,k).some(f=>/^Poof!/.test(f.cap))&&tut.frames[k+1].tip&&/^In short:/.test(tut.frames[k+2].cap);tut.k=k;render();const P=document.querySelector('#app .tut-player'),mv=tut.x.move;const near=P.querySelectorAll('.cell.near-miss').length,dim=P.querySelectorAll('.cell.near-miss.dimmed').length,circled=P.querySelectorAll('.cell.near-miss .note-focus').length,area=P.querySelectorAll('.scan-overlay rect,.cell.shade').length,shared=[...mv.key,...mv.cut.map(c=>c[0])].some(i=>P.querySelector('[data-cell="'+i+'"]').classList.contains('near-miss'));tut.k=k+1;render();const back=!document.querySelector('#app .tut-player .near-miss,#app .tut-player .ghost-digit');tut.k=0;render();return near>0&&!dim&&circled>0&&(area>0||/no empty square sees/.test(cap))&&!shared&&order&&back&&/^Careful: these squares make .+ too\b/.test(cap)||JSON.stringify({k,cap,order,near,dim,circled,area,shared,back})}).then(r=>r===true||(console.log('    '+r),false)));
+    if([5,6,7,8,9,10,11,13,14,15,16,17,20,21].includes(l))ok(`learn ${l}: a "why" step pencils in digits and an "If … were" step shows what breaks`,await q(()=>{let g=false,w=false;for(let k=0;k<tut.frames.length;k++){const f=tut.frames[k];if(!f.why)continue;tut.k=k;render();const n=document.querySelectorAll('#app .tut-player .ghost-digit').length;if(n&&!/\bwere\b/.test(f.cap))g=true;if(f.breaks&&/^If\b[^.]*\bwere\b/.test(f.cap)&&document.querySelector('#app .tut-player :is(.note-hit,.ghost-whatif)'))w=true}tut.k=0;render();return g&&w}));
+    if([5,6,7,8,9,10,11,14,15,16,17,20,21].includes(l))ok(`learn ${l}: a look-alike that erases nothing comes after the erase, shares no square with the pattern, shows its area and circles its digits, and the next step puts the pattern back`,await q(()=>{const k=tut.frames.findIndex(f=>f.alike);if(!alikeShape(tut.x))return k<0;if(k<0)return false;const cap=tut.frames[k].cap,order=tut.frames.slice(k-2,k).some(f=>/^Poof!/.test(f.cap))&&tut.frames[k+1].tip&&/^In short:/.test(tut.frames[k+2].cap);tut.k=k;render();const P=document.querySelector('#app .tut-player'),mv=tut.x.move;const near=P.querySelectorAll('.cell.near-miss').length,dim=P.querySelectorAll('.cell.near-miss.dimmed').length,circled=P.querySelectorAll('.cell.near-miss .note-focus').length,area=P.querySelectorAll('.scan-overlay rect,.cell.shade').length,shared=[...mv.key,...mv.cut.map(c=>c[0])].some(i=>P.querySelector('[data-cell="'+i+'"]').classList.contains('near-miss'));tut.k=k+1;render();const back=!document.querySelector('#app .tut-player .near-miss,#app .tut-player .ghost-digit');tut.k=0;render();return near>0&&!dim&&circled>0&&(area>0||/no empty square sees/.test(cap))&&!shared&&order&&back&&/^Careful: these squares make .+ too\b/.test(cap)||JSON.stringify({k,cap,order,near,dim,circled,area,shared,back})}).then(r=>r===true||(console.log('    '+r),false)));
     if(l===17)ok('learn 17: walkthrough tries the pivot as x, y and z, each ending in z',await q(()=>{const [px,py,z]=tut.x.facts.xyz;const c=tut.frames.map(f=>f.cap);return c.some(t=>t.startsWith('If the pivot is '+px)&&t.endsWith(z+'.'))&&c.some(t=>t.startsWith('If the pivot is '+py)&&t.endsWith(z+'.'))&&c.some(t=>t.includes('if the pivot is '+z))}));
+    if(l===20)ok('learn 20: the wings are blue, then the strong link joining them is gold',await q(()=>{tut.k=0;render();const w=document.querySelectorAll('#app .tut-player .cell.role-bwing').length;tut.k=2;render();const r=w===2&&document.querySelectorAll('#app .tut-player .cell.role-link').length===2&&!!document.querySelector('#app .tut-player .link-line.link-chain');tut.k=0;render();return r}));
+    if(l===21)ok('learn 21: the box shape comes first (box squares blue, the empty rectangle shaded), then the strong link (gold), then the erase',await q(()=>{const F=tut.frames,at=re=>F.findIndex(f=>re.test(f.cap));const shape=at(/empty rectangle \(shaded\)/),either=at(/^The box needs/),link=at(/strong link \(gold\)/),wh=F.findIndex(f=>f.breaks),er=at(/erase zone/);tut.k=shape;render();const ok1=document.querySelectorAll('#app .tut-player .cell.role-boxn').length>=2&&document.querySelectorAll('#app .tut-player .cell.shade').length>=1;tut.k=link;render();const ok2=document.querySelectorAll('#app .tut-player .cell.role-link').length===2;tut.k=0;render();return ok1&&ok2&&0<shape&&shape<either&&either<link&&link<wh&&wh<er&&F.some(f=>f.alike&&/^Careful:/.test(f.cap))}));
     if(l===11||l===17)ok(`learn ${l}: pivot is gold and the wings are blue`,await q(()=>{tut.k=1;render();return document.querySelectorAll('#app .tut-player .cell.role-pivot').length===1&&document.querySelectorAll('#app .tut-player .cell.role-bwing').length===2}));
     // every step: no box tint or row/column highlight on the dimmed board, chips glued to their word,
     // captions at most four lines, singular wording when one square loses a note, play button label matches its tooltip
@@ -254,7 +256,7 @@ for(const [tag,w,h] of sizes){
     },l);
     ok(`learn ${l}: steps grouped in sections (${sec.secs.join(', ')}), labels only, no step dots`,sec.n>=2&&sec.order&&sec.dots===0&&sec.labels.length===sec.n&&sec.alike&&sec.why&&sec.secs[0]==='what',JSON.stringify(sec));
     ok(`learn ${l}: the tip is its own step, before In short (or last)`,sec.tipOk,JSON.stringify(sec));
-    if([5,6,7,8,9,10,11,13,14,15,16,17].includes(l))ok(`learn ${l}: What it is, Why it works, Tip and In short sections`,['what','why','tip','short'].every(x=>sec.secs.includes(x)),sec.secs.join());
+    if([5,6,7,8,9,10,11,13,14,15,16,17,20,21].includes(l))ok(`learn ${l}: What it is, Why it works, Tip and In short sections`,['what','why','tip','short'].every(x=>sec.secs.includes(x)),sec.secs.join());
     ok(`learn ${l}: section labels ${tag==='phone'?'abbreviated':'in full'}`,tag==='phone'?sec.labels[0]==='What':sec.labels[0]==='What it is',sec.labels.join());
     const jumps=await q(()=>{const out=[];const bar=()=>[...document.querySelectorAll('#app .tsec')];for(let g=bar().length-1;g>=0;g--){bar()[g].click();const groups=tutSections(tut.frames);out.push(tut.k===groups[g].ks[0]&&bar()[g].classList.contains('tsec-on')&&bar()[g].getAttribute('aria-current')==='step')}tut.k=0;render();return out});
     ok(`learn ${l}: tapping a section jumps to its first step`,jumps.length>=2&&jumps.every(Boolean),JSON.stringify(jumps));
@@ -322,7 +324,7 @@ for(const [tag,w,h] of sizes){
 
   // ---------- Every drill type of every technique (desktop: also wrong answers + similar question) ----------
   await skipWarm();
-  for(let l=0;l<20;l++){
+  for(let l=0;l<22;l++){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('drill');
     const kinds=new Set();
     for(let k=0;k<6;k++){
@@ -381,7 +383,7 @@ for(const [tag,w,h] of sizes){
         if(any?h!==LOOK[t]:!h.includes(numWord(k)+' squares')||k!==2&&/\btwo (squares|digits)\b/.test(h))return false}}
     return true}));
   ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
-    for(const t of [0,2,3,4,5,6,9,11,14,15,17]){const seen=new Set();
+    for(const t of [0,2,3,4,5,6,9,11,14,15,17,20,21]){const seen=new Set();
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
       if(seen.size<2)return false}
     return true}));
@@ -389,7 +391,7 @@ for(const [tag,w,h] of sizes){
   const tapWords=await q(()=>{const out={};for(const t of [0,2,3,5,9,11,13]){const x=position(t,pool(t,'drill')[0],'drill');const tk=newTask('spot',x,'drill');check(tk);out[t]=tk.issue}return out});
   ok('Find questions: Check with nothing tapped says "Tap its square first" on single-square skills, the right count elsewhere',tapWords[0]==='Tap its square first.'&&tapWords[2]==='Tap its square first.'&&tapWords[3]==='Tap its square first.'&&tapWords[5]==='Tap its squares first.'&&tapWords[9]==='Tap its four squares first.'&&tapWords[11]==='Tap its three squares first.'&&tapWords[13]==='Tap its two squares first.',JSON.stringify(tapWords));
   // the Find line: "the" (every board has exactly one), the group's size, plain words
-  const findLines=await q(()=>{const out={};for(const t of [0,2,3,5,6,7,8,9,10,11,13,14,15,16,17]){out[t]=pool(t,'drill').map(p=>{const x=position(t,p,'drill');return promptFor(newTask('spot',x,'drill')).text})}return out});
+  const findLines=await q(()=>{const out={};for(const t of [0,2,3,5,6,7,8,9,10,11,13,14,15,16,17,20,21]){out[t]=pool(t,'drill').map(p=>{const x=position(t,p,'drill');return promptFor(newTask('spot',x,'drill')).text})}return out});
   ok('Find questions: "Find the …", named by size for groups, never "Is there"',Object.entries(findLines).every(([t,L])=>L.every(s=>/^Find (the|where) /.test(s)&&!/Is there|\?/.test(s)))&&findLines[9].every(s=>s==='Find the X-Wing')&&findLines[2].every(s=>s==='Find the naked single')&&findLines[6].every(s=>/^Find the hidden (pair|triple|quad)$/.test(s))&&findLines[7].every(s=>/^Find the pointing (pair|triple)$/.test(s))&&findLines[16].every(s=>s==='Find the Simple Coloring chain')&&findLines[0].every(s=>/^Find where \d goes in the [\w-]+ (row|column|box)$/.test(s)),JSON.stringify(Object.fromEntries(Object.entries(findLines).map(([t,L])=>[t,L[0]]))));
   // a board with several instances: "Find a …", and any of them is right (the one tapped becomes the answer)
   const two=await q(()=>{
@@ -555,7 +557,7 @@ for(const [tag,w,h] of sizes){
 
   // ---------- Full learning path: walkthrough, warm-up, a clean round, Use it puzzles, mastered ----------
   const ticks=()=>q(()=>[...document.querySelectorAll('#app .path-strip .path-step')].map(b=>b.classList.contains('path-done')?1:0).join(''));
-  for(const l of [0,5,6,9,14,15,16,17]){
+  for(const l of [0,5,6,9,14,15,16,17,20,21]){
     await fresh();
     await click('#app [data-a="lesson:'+l+'"]');await tutReady(l);
     await q(()=>action('tut-go:'+(tut.frames.length-1)));
@@ -688,7 +690,7 @@ for(const [tag,w,h] of sizes){
   }
 
   // ---------- Apply for every technique can be solved ----------
-  for(let l=0;l<20;l++){if([13,18,19].includes(l))continue; // Strong links, Corner and Center marks (13, 18, 19) have no Apply puzzle
+  for(let l=0;l<22;l++){if([13,18,19].includes(l))continue; // Strong links, Corner and Center marks (13, 18, 19) have no Apply puzzle
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await click('#app [data-a="stage:apply"]');
     const e=await q(()=>__sg.solve?.empty?0:__sg.solve?.multi?__sg.solve.multi.cells.length:__sg.solve.b.filter(n=>!n).length);
     if(l===1){const st=await answer(await taskInfo());ok('apply 1: notes accepted',st==='right');continue}
@@ -729,7 +731,7 @@ for(const [tag,w,h] of sizes){
   await click('header [data-a="play"]');
   // nothing open: the Play tab shows the setup view, and no puzzle or clock starts until Start
   const setup=await q(()=>{const s=document.querySelector('#app .play-setup'),t=s?.innerText||'';return {shown:!!s,game:game===null,board:!!document.querySelector('#app .board'),clock:!!document.querySelector('#app .play-timer,#app .play-pause'),
-    has:['How','With a coach','On my own','Difficulty','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs X-Wing, Swordfish, Skyscraper, Kite or Coloring','Expert','Needs XY-Wing or XYZ-Wing','In Play','Show timer','Show mistakes','Auto-notes','Start Easy puzzle'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
+    has:['How','With a coach','On my own','Difficulty','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle','Expert','Needs XY-Wing, XYZ-Wing or W-Wing','In Play','Show timer','Show mistakes','Auto-notes','Start Easy puzzle'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
     tabs:document.querySelector('header [data-a="play"]').classList.contains('current'),sessions:Object.keys(__sg.progress().sessions).filter(k=>k.startsWith('play:')).length}});
   ok('play tab, nothing open: the setup view (how, the four difficulties with what each needs, In Play, Start), no board and no clock',setup.shown&&setup.game&&!setup.board&&!setup.clock&&setup.has&&setup.tabs&&setup.sessions===0,JSON.stringify(setup));
   const fitsAt=async(W,H)=>{await page.setViewportSize({width:W,height:H});await page.waitForTimeout(400);const r=await q(()=>({doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,H:innerHeight,W:innerWidth,go:Math.round(document.querySelector('#app .play-setup .play-primary').getBoundingClientRect().bottom)}));await page.setViewportSize({width:w,height:h});return r};
@@ -873,7 +875,7 @@ for(const [tag,w,h] of sizes){
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
   const lvSheet=await q(()=>({open:!!document.querySelector('.play-sheet[role="dialog"]'),text:document.querySelector('.play-sheet')?.innerText||''}));
-  ok('new puzzle sheet: mode and the four difficulties with what each needs',lvSheet.open&&['With a coach','On my own','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs X-Wing, Swordfish, Skyscraper, Kite or Coloring','Expert','Needs XY-Wing or XYZ-Wing'].every(x=>lvSheet.text.includes(x)),lvSheet.text);
+  ok('new puzzle sheet: mode and the four difficulties with what each needs',lvSheet.open&&['With a coach','On my own','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle','Expert','Needs XY-Wing, XYZ-Wing or W-Wing'].every(x=>lvSheet.text.includes(x)),lvSheet.text);
   await click('.play-sheet [data-a="play-pick:1"]');
   ok('new puzzle sheet: picking another difficulty says Start Medium puzzle, with no small print',await q(()=>/Start Medium puzzle/.test(document.querySelector('.play-sheet .play-primary')?.innerText)&&!document.querySelector('.play-sheet .play-note')&&!/saved|replaces/.test(document.querySelector('.play-sheet').innerText)));
   ok('new puzzle sheet: Tab and Shift+Tab stay inside the sheet',await trap('.play-sheet'));
@@ -1059,7 +1061,7 @@ for(const [tag,w,h] of sizes){
   if(tag==='phone')await click('#app .play-finish-x');
   await click('#app .play-level');await click('.play-sheet [data-a="play-close"]');
   // every difficulty: a new puzzle is the next one not played yet, shuffled, and its solve needs that difficulty's hardest technique
-  const LEVEL_OF={2:0,3:0,5:1,6:1,7:1,8:1,9:2,10:2,14:2,15:2,16:2,11:3,17:3};
+  const LEVEL_OF={2:0,3:0,5:1,6:1,7:1,8:1,9:2,10:2,14:2,15:2,21:2,16:2,11:3,20:3,17:3};
   for(const L of [1,2,3,0]){
     await click('#app .play-level');await click('.play-sheet [data-a="play-pick:'+L+'"]');
     if(L===1)await click('.play-sheet [data-a="play-mode:coach"]');
@@ -1622,7 +1624,7 @@ for(const [tag,w,h] of sizes){
     // middle out), straight away or after its hints: no proven step is ever refused
     // one skill per call, with saving switched off while it runs (each step would write the whole save)
     const coach={runs:0,out:[]};
-    for(let t=0;t<20;t++){const r=await q(t=>{
+    for(let t=0;t<22;t++){const r=await q(t=>{
       const out=[],saved=JSON.stringify(progress),realSave=window.save;let runs=0;window.save=()=>{};
       try{const n=pool(t,'apply').length;if(!n||t===1)return {runs,out};
         for(let k=0;k<n;k++)for(const order of [0,1,2])for(const hinted of [false,true]){
@@ -1720,7 +1722,7 @@ for(const [tag,w,h] of sizes){
     await page.goto(url);
     if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
     const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
-    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===20&&r.v===7,JSON.stringify(r));
+    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===22&&r.v===7,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');
     ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
   }

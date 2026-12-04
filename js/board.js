@@ -89,7 +89,7 @@ function boardHtml(v,o={}){
   if(n&&v.given[i])cls.push('given');else if(n)cls.push('entered');
   if(!v.dim&&v.peers?.has(i))cls.push('peer');
   if(!v.dim&&v.same?.has(i))cls.push('match');
-  if(v.shade.has(i)){cls.push('shade');used.add('shade')}
+  if(v.shade.has(i)){cls.push('shade');if(v.shadeHatch)cls.push('shade-hatch');used.add(v.shadeHatch?'hatch':'shade')}
   if(v.ruled.has(i)){cls.push('scan-blocked');used.add('ruled')}
   if(v.key.has(i)){cls.push('key');used.add('key')}
   const role=v.roles?.get(i);if(role){cls.push('role-'+role);used.add(role)}
@@ -131,10 +131,10 @@ function boardHtml(v,o={}){
  if(v.chains?.some(c=>c[3]==='string'))used.add('string');
  if(v.chains?.some(c=>c[3]==='chain'))used.add('chain');
  const svg=overlay(v);
- const labels={shade:'Row, column and box',ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:v.ghostLabel||'Answer',whatif:'What if',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:'Strong links',pivot:'Pivot',bwing:'Wings',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note',stale:'Out of date',near:'Near miss',markCut:'Mark ruled out',markBad:'Wrong mark',markMissing:'Missing mark'};
- const sw={shade:'shade',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',whatif:'whatif',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',near:'near',markCut:'rose',markBad:'mistaken',markMissing:'missed'};
+ const labels={shade:v.shadeLabel||'Row, column and box',hatch:v.shadeLabel,ruled:'Ruled out',key:v.keyLabel||'Key squares',outline:v.outlineLabel||'Area to look at',answer:'Answer',picked:'Your picks',bad:'Not this one',miss:v.missLabel||'Look here',ghost:v.ghostLabel||'Answer',whatif:'What if',red:'Notes to erase',floor:'Floor',roof:'Roof',wall:'Walls',knot:'Knot',end:'Free ends',string:'Strings',cblue:'Blue',corange:'Orange',chain:v.chainLabel||'Strong links',pivot:'Pivot',bwing:'Wings',link:'Strong link',boxn:'Box squares',marked:'Notes you’re erasing',badNote:'Should stay',missing:'Missing note',stale:'Out of date',near:'Near miss',markCut:'Mark ruled out',markBad:'Wrong mark',markMissing:'Missing mark'};
+ const sw={shade:'shade',hatch:'hatch',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',whatif:'whatif',red:'rose',floor:'floor',roof:'roof',wall:'wall',knot:'gold',end:'roof',string:'wall',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',link:'gold',boxn:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',near:'near',markCut:'rose',markBad:'mistaken',markMissing:'missed'};
  if(v.redLabel)labels.red=v.redLabel;
- const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','ruled','key','floor','wall','roof','knot','string','end','pivot','cblue','corange','chain','bwing','outline','picked','answer','ghost','whatif','red','markCut','marked','stale','bad','badNote','markBad','miss','near','missing','markMissing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
+ const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','hatch','ruled','key','floor','wall','roof','knot','string','end','pivot','link','cblue','corange','chain','bwing','boxn','outline','picked','answer','ghost','whatif','red','markCut','marked','stale','bad','badNote','markBad','miss','near','missing','markMissing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
  return '<div class="board-frame"><div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>'+legend;
 }
 function overlay(v){
@@ -153,8 +153,10 @@ function overlay(v){
  const notePt=(i,d)=>[col(i)+.04+.92*((d-1)%3+.5)/3,row(i)+.04+.92*(Math.floor((d-1)/3)+.5)/3];
  const ghostAt=i=>v.ghost?.[0]===i||!!v.ghosts?.some(g=>g[0]===i);
  const chains=(v.chains||[]).map(([a,b,d,c4])=>{
-  const ga=ghostAt(a),gb=ghostAt(b),[x1,y1]=ga?[col(a)+.5,row(a)+.5]:notePt(a,d),[x2,y2]=gb?[col(b)+.5,row(b)+.5]:notePt(b,d),len=Math.hypot(x2-x1,y2-y1)||1,r=.15,ra=ga?.42:r,rb=gb?.42:r,ux=(x2-x1)/len,uy=(y2-y1)/len,cl=c4?' link-'+c4:'';
-  return '<line class="link-line'+cl+'" x1="'+(x1+ra*ux)+'" y1="'+(y1+ra*uy)+'" x2="'+(x2-rb*ux)+'" y2="'+(y2-rb*uy)+'"/>'+(ga?'':'<circle class="link-end'+cl+'" cx="'+x1+'" cy="'+y1+'" r="'+r+'"/>')+(gb?'':'<circle class="link-end'+cl+'" cx="'+x2+'" cy="'+y2+'" r="'+r+'"/>');
+  // when a ghost digit stands in for one end, both ends anchor at their square's middle (so the line stays straight),
+  // and a note end keeps its ring on the note
+  const ga=ghostAt(a),gb=ghostAt(b),g=ga||gb,[n1,m1]=notePt(a,d),[n2,m2]=notePt(b,d),[x1,y1]=g?[col(a)+.5,row(a)+.5]:[n1,m1],[x2,y2]=g?[col(b)+.5,row(b)+.5]:[n2,m2],len=Math.hypot(x2-x1,y2-y1)||1,r=.15,ra=g?.42:r,rb=g?.42:r,ux=(x2-x1)/len,uy=(y2-y1)/len,cl=c4?' link-'+c4:'';
+  return '<line class="link-line'+cl+'" x1="'+(x1+ra*ux)+'" y1="'+(y1+ra*uy)+'" x2="'+(x2-rb*ux)+'" y2="'+(y2-rb*uy)+'"/>'+(ga?'':'<circle class="link-end'+cl+'" cx="'+n1+'" cy="'+m1+'" r="'+r+'"/>')+(gb?'':'<circle class="link-end'+cl+'" cx="'+n2+'" cy="'+m2+'" r="'+r+'"/>');
  }).join('');
  return '<svg class="scan-overlay" viewBox="0 0 9 9" aria-hidden="true">'+rects+lines+chains+'</svg>';
 }

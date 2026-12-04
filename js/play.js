@@ -12,7 +12,7 @@ const lexicon=['Easy','Medium','Hard','Expert'];
 const PLAY_KEYS=['easy','medium','hard','expert'];
 // What each difficulty needs, and its sticker color
 // (tests/verify-play.mjs checks each line names every technique of its level that its puzzles use)
-const PLAY_LEVELS=[{c:'var(--c3)',needs:'Singles only'},{c:'var(--c4)',needs:'Needs pointing, box/line, pairs, triples or quads'},{c:'var(--c1)',needs:'Needs X-Wing, Swordfish, Skyscraper, Kite or Coloring'},{c:'var(--c0)',needs:'Needs XY-Wing or XYZ-Wing'}];
+const PLAY_LEVELS=[{c:'var(--c3)',needs:'Singles only'},{c:'var(--c4)',needs:'Needs pointing, box/line, pairs, triples or quads'},{c:'var(--c1)',needs:'Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle'},{c:'var(--c0)',needs:'Needs XY-Wing, XYZ-Wing or W-Wing'}];
 // The coach's ladder, one set of words on phones and laptops: which technique, where, show the logic, make the move
 const PLAY_HINTS=['Hint','Where?','Show me','Do it'];
 // toast: a short note that fades (auto-notes refusing an erase); it takes no room, so nothing moves
@@ -84,7 +84,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 function playUses(given){
  const tr=trace(given);if(!tr.done)return null;
  const name=mv=>mv.t===5||mv.t===6?(mv.t===5?'Naked ':'Hidden ')+(['pair','triple','quad'][mv.key.length-2]||'group')
-  :{2:'Naked single',3:'Hidden single',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Kite',16:'Coloring',17:'XYZ-Wing'}[mv.t]||T[mv.t].name;
+  :{2:'Naked single',3:'Hidden single',7:'Pointing',8:'Box/line',9:'X-Wing',10:'Swordfish',11:'XY-Wing',14:'Skyscraper',15:'Kite',16:'Coloring',17:'XYZ-Wing',20:'W-Wing',21:'Empty Rectangle'}[mv.t]||T[mv.t].name;
  const out=new Map();
  for(const mv of tr.steps){const k=name(mv),e=out.get(k)||[k,mv.t,0];e[2]++;out.set(k,e)}
  return [...out.values()].sort((a,b)=>techRank[b[1]]-techRank[a[1]]||b[2]-a[2]);
@@ -205,7 +205,9 @@ const playHintCount=g=>g.data.hints.filter(h=>h.tier===1).length;
 // The choices a new puzzle takes: how (with a coach or on my own) and the difficulty. Shared by the setup view
 // and the New puzzle sheet.
 const playModeHtml=()=>'<div class="play-group play-how"><h3>How</h3><div class="play-seg" role="radiogroup" aria-label="Mode">'+[['coach','With a coach','Hints when you’re stuck'],['free','On my own','No hints']].map(([k,a,b])=>'<button role="radio" aria-checked="'+(playUi.mode===k)+'" data-a="play-mode:'+k+'">'+a+'<small>'+b+'</small></button>').join('')+'</div></div>';
-const playLevelsHtml=()=>'<div class="play-group play-difficulty"><h3>Difficulty</h3><div class="play-levels" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,k)=>'<button class="play-lv" role="radio" aria-checked="'+(k===playUi.pick)+'" data-a="play-pick:'+k+'" style="--lvc:'+PLAY_LEVELS[k].c+'">'+playTag(k)+'<span class="play-lv-text"><b>'+n+'</b><small>'+PLAY_LEVELS[k].needs+'</small></span><span class="play-lv-check" aria-hidden="true"></span></button>').join('')+'</div></div>';
+// a level's needs line, with names like W-Wing and Empty Rectangle never split across lines
+const playNeeds=k=>PLAY_LEVELS[k].needs.replace(/([A-Z]+-Wing|Empty Rectangle)/g,'<span class="play-nw">$1</span>');
+const playLevelsHtml=()=>'<div class="play-group play-difficulty"><h3>Difficulty</h3><div class="play-levels" role="radiogroup" aria-label="Difficulty">'+lexicon.map((n,k)=>'<button class="play-lv" role="radio" aria-checked="'+(k===playUi.pick)+'" data-a="play-pick:'+k+'" style="--lvc:'+PLAY_LEVELS[k].c+'">'+playTag(k)+'<span class="play-lv-text"><b>'+n+'</b><small>'+playNeeds(k)+'</small></span><span class="play-lv-check" aria-hidden="true"></span></button>').join('')+'</div></div>';
 // The big button says what starting does: only one puzzle per difficulty is kept, so a new one replaces the open one.
 function playGoHtml(){
  const pick=playUi.pick,name=lexicon[pick],open=playOpen(pick);
@@ -238,7 +240,7 @@ const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" d
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
  // on my own: just the time and the wrong digits
- const uses=coached?(g.uses??=playUses(g.given))||[]:[],tc=t=>t<=4?'var(--c3)':t<=8?'var(--c4)':t===11||t===17?'var(--c0)':'var(--c1)';
+ const uses=coached?(g.uses??=playUses(g.given))||[]:[],tc=t=>t<=4?'var(--c3)':t<=8?'var(--c4)':t===11||t===17||t===20?'var(--c0)':'var(--c1)';
  const stat=(v,label)=>'<div class="play-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'"><div class="play-scrim play-finish-scrim" data-a="play-hide-done"></div>'+
   '<section class="play-finish" aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+
@@ -317,7 +319,7 @@ function playHtml(){
   :'<button class="'+(P.timer?'play-timer ':'play-pause-solo ')+'play-pause'+(paused?' on':'')+'" data-a="play-pause" aria-label="'+(paused?'Resume':'Pause')+'" title="'+(paused?'Resume':'Pause')+'">'+(paused?PI.play:PI.pause)+(P.timer?t:'')+'</button>';
  return '<h1 class="play-sr">Play</h1><div class="play-bar'+solo+'">'+
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+lexicon[L]+'. Change">'+playTag(L)+lexicon[L]+PI.chev+'</button>'+
-  '<p class="play-needs">'+PLAY_LEVELS[L].needs+'</p>'+
+  '<p class="play-needs">'+playNeeds(L)+'</p>'+
   '<div class="play-right">'+clock+'</div></div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+line+
   padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'note-mode':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>'+

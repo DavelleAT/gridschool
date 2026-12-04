@@ -15,10 +15,10 @@ import path from 'node:path';
 import os from 'node:os';
 import {loadEngine,root} from './engine.mjs';
 
-export const APPLY_TECHS=[7,8,5,6,9,14,15,16,10,11,17];
+export const APPLY_TECHS=[7,8,5,6,9,14,15,21,16,10,11,17,20];
 const PER=5,MIN_E=35,MAX_E=55;
 // skills that hardly ever need two uses on their own get a local search (see climb); steps per search
-const RARE=[6,7,8,10],CLIMB=1000;
+const RARE=[6,7,8,10,20,21],CLIMB=1000;
 const NO_OTHERS=[5,7,8];
 
 // What this position (plain notes) teaches for skill t, or null if the rule fails for t.
@@ -41,7 +41,7 @@ if(isMainThread){
   const outPath=path.join(root,'tools/catalog.json');
   const cat=JSON.parse(fs.readFileSync(outPath,'utf8'));
   const pool=fs.existsSync(poolPath)?JSON.parse(fs.readFileSync(poolPath,'utf8')):{};
-  const names={7:'Pointing',8:'Box/line',5:'Naked groups',6:'Hidden groups',9:'X-Wing',14:'Skyscraper',15:'Kite',16:'Coloring',10:'Swordfish',11:'XY-Wing',17:'XYZ-Wing'};
+  const names={7:'Pointing',8:'Box/line',5:'Naked groups',6:'Hidden groups',9:'X-Wing',14:'Skyscraper',15:'Kite',16:'Coloring',10:'Swordfish',11:'XY-Wing',17:'XYZ-Wing',20:'W-Wing',21:'Empty Rectangle'};
   const good=p=>p.kept||p.uses>=2&&p.uses<=3;
   const empties=s=>[...s].filter(c=>c==='0').length;
   // keep the catalog's Apply boards that meet the rule; their grids stay in use
