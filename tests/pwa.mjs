@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import {root} from '../tools/engine.mjs';
 
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   let f=decodeURIComponent(new URL(req.url,'http://x').pathname);if(f.endsWith('/'))f+='index.html';
   const file=path.join(root,path.normalize(f));
@@ -132,13 +132,17 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     for(const ic of [...man.icons.map(i=>i.src),'icons/apple-touch-icon.png','icons/favicon-32.png']){
       const r=await page.request.get(url+ic);ok('icon loads: '+ic,r.ok()&&r.headers()['content-type']==='image/png');
     }
-    {// sw.js FILES must equal what the loaded page needs (scripts, stylesheets, icons, manifest + its icons) plus './' and index.html, as sw.js caches them
+    {// sw.js FILES must equal what the loaded page needs (scripts, stylesheets, fonts, icons, manifest + its icons) plus './' and index.html, as sw.js caches them
      const swSrc=fs.readFileSync(path.join(root,'sw.js'),'utf8');
      const listed=[...swSrc.match(/const FILES=\[([\s\S]*?)\]/)[1].matchAll(/'([^']*)'/g)].map(m=>m[1]).sort();
      const rel=u=>{const p=new URL(u,url).pathname.slice(new URL(url).pathname.length);return './'+p};
      const hrefs=await q(()=>[...document.scripts].map(e=>e.src).concat([...document.querySelectorAll('link[rel=stylesheet],link[rel~=icon],link[rel=apple-touch-icon],link[rel=manifest]')].map(e=>e.href)).filter(Boolean));
-     const need=[...new Set(['./','./index.html',...hrefs.filter(h=>h.startsWith(url)).map(rel),...man.icons.map(i=>rel(url+i.src))])].sort();
-     ok('sw.js FILES matches what the page loads (scripts, stylesheets, icons, manifest) plus ./ and index.html',JSON.stringify(listed)===JSON.stringify(need),'extra: '+listed.filter(f=>!need.includes(f))+' missing: '+need.filter(f=>!listed.includes(f)))}
+     const fontUrls=await q(async ()=>{
+       await document.fonts.ready;
+       return performance.getEntriesByType('resource').map(e=>e.name).filter(h=>/\.woff2?$/.test(new URL(h).pathname));
+     });
+     const need=[...new Set(['./','./index.html',...[...hrefs,...fontUrls].filter(h=>h.startsWith(url)).map(rel),...man.icons.map(i=>rel(url+i.src))])].sort();
+     ok('sw.js FILES matches what the page loads (scripts, stylesheets, fonts, icons, manifest) plus ./ and index.html',JSON.stringify(listed)===JSON.stringify(need),'extra: '+listed.filter(f=>!need.includes(f))+' missing: '+need.filter(f=>!listed.includes(f)))}
     ok('apple touch icon + title tags',await q(()=>!!document.querySelector('link[rel=apple-touch-icon]')&&document.querySelector('meta[name=apple-mobile-web-app-title]').content==='Gridschool'));
     await page.waitForFunction(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready.then(()=>true),null,{timeout:10000});
     await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
@@ -151,6 +155,10 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await page.click('[data-a="lesson:3"]');
     ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
     ok('works offline: the stylesheet loads',await q(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson Hyperlegible Next')));
+    ok('works offline: the font loads',await q(async ()=>{
+      await document.fonts.ready;
+      return [...document.fonts].some(face=>face.family==='Atkinson Hyperlegible Next'&&face.status==='loaded');
+    }));
     await ctx.setOffline(false);
   }
   ok('no console errors',!errors.length,errors.join(' | '));
