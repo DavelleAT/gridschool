@@ -308,6 +308,7 @@ function action(code){
    if(task.kind==='notesMulti'&&task.cell>=0){const s=task.notesBy[task.cell];s.has(num)?s.delete(num):s.add(num)}
    if(task.kind==='cut'&&task.cell>=0&&task.x.m[task.cell]&bit(num)){const k=task.cell+':'+num;task.cuts.has(k)?task.cuts.delete(k):task.cuts.add(k)}
   }
+  if(task.mode==='drill'&&['choice','pick','pad'].includes(id))persistDrill();
   return render();
  }
  if(page==='play')playAction(id,param,num);
@@ -324,6 +325,7 @@ function clickCell(i){
   if(k==='find'||k==='spot'){if(findOne(task))task.sel=new Set(task.sel.has(i)?[]:[i]);else task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
   if(k==='cut'||k==='notesMulti')task.cell=i;
   if(k==='place')task.cell=i;
+  if(task.mode==='drill')persistDrill();
   return render();
  }
  if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}

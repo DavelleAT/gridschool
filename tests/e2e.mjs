@@ -177,6 +177,27 @@ for(const [tag,w,h] of sizes){
         saved===d&&reloaded.digit===d&&!reloaded.timer,JSON.stringify({saved,expected:d,...reloaded}));
     }finally{await other.close()}
   });
+  await bugHunt(2,async()=>{
+    await skipWarm(0);
+    await click('#app [data-a="lesson:0"]');
+    await pathStep('drill');
+    for(const kind of ['find','explain']){
+      const before=await q(kind=>{
+        session.plan[0]=[0,kind];
+        session.task=buildDrillTask(0,kind,'drill',0,'drill');
+        session.task.qi=0;persistDrill();render();
+        return {id:session.task.x.id,square:session.task.x.move.key[0]};
+      },kind);
+      if(kind==='find')await cell(before.square);
+      else await click('#app [data-a="choice:1"]');
+      await page.reload();
+      const after=await q(({kind,square})=>({id:currentTask()?.x.id,state:currentTask()?.state,
+        selected:kind==='find'?document.querySelector('#app .cell.picked')?.dataset.cell===String(square)
+          :document.querySelector('#app [data-a="choice:1"]')?.getAttribute('aria-checked')==='true'}),{kind,square:before.square});
+      ok('live bug 2: reload keeps an unchecked Practice '+(kind==='find'?'square':'choice'),
+        after.id===before.id&&after.state==='open'&&after.selected,JSON.stringify({kind,...after}));
+    }
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();
