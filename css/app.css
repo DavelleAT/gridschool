@@ -838,6 +838,15 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 :is(.play-board,.use-board) .pad button.on{background:var(--c2);color:var(--onSticker);border-color:var(--edge);box-shadow:3px 3px 0 var(--drop)}
 @media(hover:hover){:is(.play-board,.use-board) .pad button.on:hover{background:var(--c2)}}
 @media(max-width:620px){:is(.play-board,.use-board) .pad button.on{box-shadow:2px 2px 0 var(--drop)}}
+/* Notes on (or Corner or Center): every unlit key looks like a note, a smaller gray digit on paper with a dashed gray
+   border and no shadow; the lit keys stay yellow. Digits are about 72% of each layout's key size. */
+.pad.pad-notes-on button:not(.on){font-size:14px;font-weight:600}
+@media(max-width:620px){.pad.pad-notes-on button:not(.on){font-size:15px}}
+@media(max-width:899px){.play-board .pad.pad-notes-on button:not(.on){font-size:16px}}
+@media(min-width:900px){.numpad-side .pad.pad-notes-on button:not(.on){font-size:20px}}
+.pad.pad-notes-on button:not(.on,.pad-full,.play-held){background:var(--paper);color:var(--notes);border-style:dashed;border-color:color-mix(in srgb,var(--notes) 60%,var(--paper));box-shadow:none}
+.pad.pad-notes-on button:not(.on,.pad-full):disabled{opacity:.55}
+@media(hover:hover){.pad.pad-notes-on button:not(.on,.pad-full,.play-held):enabled:hover{background:var(--wash)}}
 /* grid lines show over the row, column and box tints: a little darker inside a tinted square */
 .board .cell{--gl:var(--grid);border-right-color:var(--gl);border-bottom-color:var(--gl)}
 .board .cell:is(.bx,.peer,.match,.selected,.sel-ring){--gl:var(--gridTint)}
