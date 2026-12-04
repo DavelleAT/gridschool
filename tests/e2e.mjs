@@ -332,6 +332,17 @@ for(const [tag,w,h] of sizes){
         hint.hit?.includes('play-coach-ok')&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
+  await review('E',async()=>{
+    await page.setViewportSize({width:390,height:844});
+    try{
+      await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
+      const old=await q(()=>{for(const i of cells)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}return game.key});
+      await page.locator('#app .play-finish [data-a="play-new"]').press('Enter');
+      const next=await q(()=>({board:game.key,focused:document.activeElement.dataset.a}));
+      ok('review E: New puzzle from mobile Results focuses the difficulty button',
+        next.board!==old&&next.focused==='play-sheet',JSON.stringify(next));
+    }finally{await page.setViewportSize({width:w,height:h})}
+  });
   if(reviewOnly){await ctx.close();continue}
 
   // ---------- Live-site bug hunt ----------

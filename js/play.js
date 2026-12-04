@@ -389,6 +389,7 @@ function playAction(id,param,num){
  if(id==='play-start'||id==='play-go'||id==='play-new'){
   if(id!=='play-new')P.level=playUi.pick;
   if(id==='play-start')P.mode=playUi.mode;
+  if(id==='play-new'&&playFinishOpen())playUi.focus='#app .play-level';
   playUi.sheet=null;startGame(id!=='play-go');window.scrollTo(0,0);return render();
  }
  if(!g)return;
