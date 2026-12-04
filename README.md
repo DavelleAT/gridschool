@@ -53,6 +53,7 @@ GitHub Pages serves `main` from the repo root. Whenever a shipped file changes, 
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline use and install.
 - `tools/`: puzzle generators and icon scripts.
 - `tests/`: the checks above.
+- `.github/workflows/test.yml`: runs the data checks and the browser suites on GitHub for every push.
 
 ## Words used in the code
 
