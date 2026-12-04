@@ -927,6 +927,8 @@ h1,h2{font-family:'Atkinson Hyperlegible Next',sans-serif;font-weight:800;letter
 .top .settings-btn{width:44px;height:44px}
 .top .settings-btn svg{width:22px;height:22px;stroke-width:2.2}
 .top .settings-btn[aria-expanded=true]{background:var(--key);color:var(--onSticker)}
+/* narrow phones (320–374): the header fits with no sideways scroll */
+@media(max-width:374px){.top .wrap{gap:6px;padding:0 6px 0 8px}.brand{font-size:16px;gap:6px}.logo{width:28px;height:28px;padding:3px}.nav{padding:2px}.nav button{padding:5px 7px;font-size:13px}.top .settings-btn{flex-shrink:0;width:40px;height:40px}.top .settings-btn svg{width:20px;height:20px}}
 /* finish card: a sheet over the board on phones, in place of the coach on desktop */
 .play-finish-layer{display:contents}
 .play-finish{position:fixed;z-index:41;left:50%;top:50%;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;translate:-50% -50%;padding:30px 22px 22px;background:var(--paper);border:3px solid var(--edge);border-radius:24px;box-shadow:6px 6px 0 var(--drop);text-align:center;animation:play-pop .5s var(--pop)}

@@ -952,6 +952,9 @@ for(const [tag,w,h] of sizes){
   await calm();
   for(const w of tag==='phone'?[320,375,390]:[0]){
     if(w)await page.setViewportSize({width:w,height:w===390?844:667});
+    if(w===320){const hd=await q(()=>{const wr=document.querySelector('.top .wrap'),cs=getComputedStyle(wr),inner=wr.getBoundingClientRect().right-parseFloat(cs.borderRightWidth)-parseFloat(cs.paddingRight);
+      return {doc:document.documentElement.scrollWidth,inner:Math.round(inner),items:['.brand','.nav','.top .settings-btn'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().right)),set:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().width)}});
+      ok('header at 320: the brand, Learn/Play and Settings all fit (no sideways scroll)',hd.doc===320&&hd.items.every(r=>r<=hd.inner+1)&&hd.set>=40,JSON.stringify(hd))}
     const t=await q(()=>{const g=game;progress.prefs.auto=true;render();const i=cells.find(c=>!g.data.b[c]&&values(logicalNotes(g)[c]).length>1);clickCell(i);g.noteMode=true;action('pad:'+g.solution[i]);
       const el=document.querySelector('#app .play-toast'),r=el.getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),cs=getComputedStyle(el);
       const out={text:el.innerText,top:Math.round(r.top),boardBottom:Math.round(b.bottom),lines:Math.round((el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight))};

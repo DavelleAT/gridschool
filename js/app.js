@@ -34,7 +34,7 @@ function welcomeHtml(){
  return '<section class="welcome-card">'+
   '<div class="welcome-text">'+
    '<h1 class="welcome-title">Learn the '+st(0,-3,'tricks')+' that '+st(3,2,'solve')+' any '+st(4,-2,'sudoku.')+'</h1>'+
-   '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first pencil mark to <span class="welcome-nw">X-Wings</span>.</p>'+
+   '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first note to <span class="welcome-nw">X-Wings</span>.</p>'+
    '<div class="actions welcome-actions">'+btn('Start the first lesson','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
    '<p class="welcome-restore"><button class="link-inline" data-a="restore-open" aria-haspopup="dialog">Restore your progress</button></p>'+
   '</div>'+
