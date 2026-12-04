@@ -81,7 +81,7 @@ const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(.
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
 async function makeBackupCode(){
- const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how}=toStored(readProgress());
+ const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how}=toStored(latestProgress());
  const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed,keep,how}));
  try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{}
  return 'GS0.'+b64(u8);
@@ -103,8 +103,8 @@ let lastPage='';
 const TAB_KEY='gridschool-tab',TAB_REQUEST='gridschool-tab-request';
 const TAB_HANDOFF_MS=250;
 const tabChannel=(()=>{try{return new BroadcastChannel('gridschool')}catch{return null}})();
-let tabClaim='',tabCovered=false,tabRequest=null;
-function storedTabClaim(){try{return localStorage.getItem(TAB_KEY)}catch{return null}}
+let tabClaim='',tabClaimSaved=false,tabCovered=false,tabRequest=null;
+function storedTabClaim(){try{return localStorage.getItem(TAB_KEY)}catch{return undefined}}
 function writeTabSignal(key,value){
  try{localStorage.setItem(key,value);return true}catch{return false}
 }
@@ -112,7 +112,12 @@ const newTabClaim=()=>Date.now()+':'+Math.random().toString(36).slice(2);
 function tabActive(){
  if(!tabClaim||tabCovered)return false;
  const owner=storedTabClaim();
- return !owner||owner===tabClaim;
+ return !tabClaimSaved||!owner||owner===tabClaim;
+}
+function tabCanSave(){
+ if(!tabClaimSaved||!tabClaim||tabCovered)return false;
+ const owner=storedTabClaim();
+ return owner===null||owner===tabClaim;
 }
 const tabCover=document.body.appendChild(document.createElement('div'));
 tabCover.className='tabcover-layer play-scrim';
@@ -126,7 +131,7 @@ function showTabCover(show){
  if(show)tabCoverButton.focus({preventScroll:true});
 }
 function observeTabClaim(claim){
- const owner=storedTabClaim()||claim;
+ const owner=(tabClaimSaved||tabRequest?storedTabClaim():null)||claim;
  if(tabRequest&&owner===tabRequest.to)return activateTab(owner);
  if(!tabClaim||!owner||owner===tabClaim||tabCovered)return;
  tabCovered=true;
@@ -137,9 +142,9 @@ function observeTabClaim(claim){
  showTabCover(true);
 }
 function answerTabRequest(request){
- if(!tabClaim||request?.from!==tabClaim||typeof request.to!=='string'||!tabActive())return;
+ if(!tabClaim||request?.from!==tabClaim||typeof request.to!=='string'||!tabCanSave())return;
  flushPlayForHandoff();
- if(tabActive()&&writeTabSignal(TAB_KEY,request.to)){
+ if(tabCanSave()&&writeTabSignal(TAB_KEY,request.to)){
   observeTabClaim(request.to);
   tabChannel?.postMessage(request.to);
  }
@@ -181,7 +186,7 @@ function activateTab(claim,keepSettings=false){
  const wasCovered=tabCovered;
  clearTimeout(tabRequest?.timer);tabRequest=null;
  tabClaim=claim;
- writeTabSignal(TAB_KEY,claim);
+ tabClaimSaved=storedTabClaim()===claim||writeTabSignal(TAB_KEY,claim);
  tabCovered=false;
  tabChannel?.postMessage(tabClaim);
  progress=loadProgress();
@@ -342,15 +347,19 @@ function action(code){
   if(!v.trim()){backup.msg='Paste a backup code first.';backup.bad=true;return render()}
   // a device with no progress has nothing to lose: restore straight away
   const startedIn=tabClaim,stillActive=()=>tabClaim===startedIn&&tabActive();
-  readBackupCode(v).then(p=>{if(!stillActive())return;backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(readProgress()))action('restore-yes');else render()},()=>{if(!stillActive())return;backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
+  readBackupCode(v).then(p=>{if(!stillActive())return;backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(latestProgress()))action('restore-yes');else render()},()=>{if(!stillActive())return;backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
   return;
  }
  if(id==='restore-no'){backup.pending=null;return render()}
  if(id==='restore-yes'&&backup.pending){
   // Restore replaces the save before re-entering the app and announcing ownership again.
-  progress=backup.pending;progress.welcomed=true;progress.where=page==='play'?'play':'home';save();
+  const restored={...backup.pending,welcomed:true,where:page==='play'?'play':'home'};
+  if(!writeProgress(restored)){
+   backup.pending=null;backup.bad=true;backup.msg='Couldn’t save on this device. Your progress wasn’t changed.';
+   return render();
+  }
   const box=document.querySelector('#restore-input');if(box)box.value='';
-  backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(progress)+' / '+N+' mastered.';
+  backup.pending=null;backup.bad=false;backup.msg='Restored ✓ '+masteredIn(restored)+' / '+N+' mastered.';
   activateTab(newTabClaim(),true);
   makeBackupCode().then(c=>{backup.code=c;render()});return;
  }

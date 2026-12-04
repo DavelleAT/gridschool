@@ -183,6 +183,31 @@ for(const [tag,w,h] of sizes){
         outgoing.writes.length===1&&outgoing.writes[0]===incoming.elapsed,JSON.stringify({before,incoming,outgoing}));
     }finally{await other.close()}
   });
+  await lastReview('5',async()=>{
+    for(const kind of ['access denied','writes denied']){
+      await fresh();
+      await q(kind=>{
+        const denied=()=>{throw new DOMException('Storage is unavailable','SecurityError')};
+        if(kind==='access denied')Object.defineProperty(window,'localStorage',{configurable:true,get:denied});
+        else Storage.prototype.setItem=denied;
+      },kind);
+      await click('#app [data-a="lesson:0"]');await tutReady(0);
+      await click('#app [data-a="tut-step:1"]');
+      await click('#header [data-a="settings"]');await click('#settings-layer [data-a="backup"]');
+      await page.waitForFunction(()=>backup.code.startsWith('GS'));
+      const backupFrame=await q(async ()=> (await readBackupCode(backup.code)).lessons[0].watchFrame);
+      ok('second review 5: the backup includes unsaved Watch progress when '+kind,backupFrame===1,'frame='+backupFrame);
+      const replacement=await q(()=> 'GS0.'+b64(new TextEncoder().encode(JSON.stringify({v:7,welcomed:true,theme:'dark',lessons:{scan:{mastered:true}}}))));
+      await page.locator('#restore-input').fill(replacement);await click('#settings-layer [data-a="restore"]');
+      await page.waitForFunction(()=>backup.pending||backup.msg);
+      if(await page.locator('#settings-layer [data-a="restore-yes"]').isVisible())await click('#settings-layer [data-a="restore-yes"]');
+      const result=await q(()=>({message:document.querySelector('.backup-msg.bad')?.textContent,
+        page,frame:progress.lessons[0].watchFrame,theme:progress.theme,mastered:progress.lessons[0].mastered}));
+      ok('second review 5: failed Restore preserves current progress when '+kind,
+        result.message==='Couldn’t save on this device. Your progress wasn’t changed.'&&result.page==='lesson'&&
+        result.frame===1&&result.theme==='light'&&!result.mastered,JSON.stringify(result));
+    }
+  });
   if(lastOnly){await ctx.close();continue}
 
   // ---------- Review follow-up (node tests/e2e.mjs --review=A) ----------

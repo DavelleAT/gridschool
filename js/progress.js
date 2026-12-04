@@ -140,28 +140,30 @@ function sanitize(raw){
 function toStored(p){
  return {...p,v:VERSION,lessons:Object.fromEntries(IDS.map((id,k)=>[id,p.lessons[k]])),last:p.last?{id:IDS[p.last.t]}:null};
 }
+function decodeProgress(text){try{return JSON.parse(text)}catch{return null}}
 function readProgress(){
- let raw=null;
- try{raw=JSON.parse(localStorage.getItem(STORE)||'null')}catch{raw=null}
- if(!raw){try{raw=JSON.parse(localStorage.getItem(OLD_STORE)||'null')}catch{raw=null}}
+ let raw;
+ try{raw=decodeProgress(localStorage.getItem(STORE))||decodeProgress(localStorage.getItem(OLD_STORE))}
+ catch{return null}
  try{return sanitize(raw)}catch{return freshProgress()}
 }
 function loadProgress(){
  const p=readProgress();
- writeProgress(p,true);
- return p;
+ progressUnsaved=!p||!writeProgress(p,true);
+ return p??freshProgress();
 }
-let progress;
-function save(){writeProgress(progress)}
+let progress,progressUnsaved=false;
+function latestProgress(){return progressUnsaved?progress:readProgress()??progress}
+function save(){progressUnsaved=!writeProgress(progress)}
 function writeProgress(p,migrate=false){
- if(!tabActive())return;
+ if(!tabCanSave())return false;
  try{
   const encoded=JSON.stringify(toStored(p));
-  if(tabActive()){
-   localStorage.setItem(STORE,encoded);
-   if(migrate)localStorage.removeItem(OLD_STORE);
-  }
- }catch{}
+  if(!tabCanSave())return false;
+  localStorage.setItem(STORE,encoded);
+ }catch{return false}
+ if(migrate)try{localStorage.removeItem(OLD_STORE)}catch{}
+ return true;
 }
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
 function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
