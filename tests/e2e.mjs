@@ -2430,7 +2430,7 @@ for(const [tag,w,h] of sizes){
       const fit=await q(async l=>{const still=document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'*{animation:none!important;transition:none!important}'}));
         const bad=[],chk=w=>{scrollTo(0,0);if(document.documentElement.scrollHeight>innerHeight)bad.push(w+' '+document.documentElement.scrollHeight)};
         for(let k=0;k<tut.frames.length;k++){tut.k=k;render();chk('walkthrough step '+(k+1))}
-        action('stage:drill');for(let k=0;k<6&&learn?.task;k++){chk('warm-up '+k);revealTask(learn.task);render();chk('warm-up answered '+k);if(__sg.progress().lessons[l].step>=learn.steps.length-1)break;action('learn-next')}
+        action('stage:drill');for(let k=0;k<6&&warmup?.task;k++){chk('warm-up '+k);revealTask(warmup.task);render();chk('warm-up answered '+k);if(__sg.progress().lessons[l].step>=warmup.steps.length-1)break;action('learn-next')}
         action('warm-done');
         for(const kind of drillPlanBase(l).map(k=>k.replace(/[+-]$/,''))){const t=buildDrillTask(l,kind,'drill',0,'drill');t.qi=0;session.task=t;render();chk(kind);revealTask(t);render();chk(kind+' answered')}
         action('stage:apply');render();chk('use it');

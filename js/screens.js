@@ -38,14 +38,14 @@ function inputHtml(task){
  return '';
 }
 function stepLabel(task){
- if(task.mode==='learn'){const L=progress.lessons[learn.t];return 'Warm-up · '+L.step+' of '+(learn.steps.length-1)}
+ if(task.mode==='learn'){const L=progress.lessons[warmup.t];return 'Warm-up · '+L.step+' of '+(warmup.steps.length-1)}
  const s=session;
  return 'Practice · '+((task.qi??s.i)+1)+' of '+s.plan.length+(task.retry?' · Similar question':'')+(viewing(task)?' · Looking back':'');
 }
 function taskActions(task){
  const learnMode=task.mode==='learn',open=task.state==='open';
  const out=[];
- const lastWarm=learnMode&&progress.lessons[learn.t].step>=learn.steps.length-1;
+ const lastWarm=learnMode&&progress.lessons[warmup.t].step>=warmup.steps.length-1;
  if(open&&!viewing(task)){
   // a plain yes-or-no question gets Yes and No; everything else (Find questions too) gets Check
   if(task.kind==='spot'&&!spotTaps(task.x.t))out.push(btn('Yes','spot-yes'),btn('No','spot-no'));
@@ -63,15 +63,15 @@ function taskActions(task){
   out.push(btn(session.i+1>=session.plan.length?'See results':'Next question','next',missed&&!task.retry?'secondary':''));
  }
  // going back sits on the left, as in the walkthrough
- if(learnMode&&progress.lessons[learn.t].step>1)out.unshift(btn('Back','learn-back','ghost'));
+ if(learnMode&&progress.lessons[warmup.t].step>1)out.unshift(btn('Back','learn-back','ghost'));
  if(!learnMode&&!viewing(task)&&session?.hist.length)out.unshift(btn('Previous question','drill-back','ghost'));
  return '<div class="actions">'+out.join('')+'</div>';
 }
 // Skip warm-up: a quiet link above the card's top-right corner (not once the last step is answered)
 function warmSkipHtml(task){
  if(task.mode!=='learn')return '';
- const L=progress.lessons[learn.t];
- if(L.step>=learn.steps.length-1&&task.state!=='open')return '';
+ const L=progress.lessons[warmup.t];
+ if(L.step>=warmup.steps.length-1&&task.state!=='open')return '';
  return '<button class="warm-skip" data-a="warm-done">Skip warm-up</button>';
 }
 function feedbackHtml(task,{after=''}={}){
@@ -113,7 +113,7 @@ function taskScreen(task){
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLScVneF-C8BpZHcnEYGkV7kSb5VNGIO1JN8nLvPHqJM3uJ0p-g/viewform';
 const feedbackUrl=place=>FEEDBACK_FORM+'?usp=pp_url&entry.682176688='+encodeURIComponent(place);
 function feedbackPlace(){
- if(page==='play')return 'Play: '+(game?lexicon[game.L]+(game.data.finished?' (solved)':''):'New puzzle');
+ if(page==='play')return 'Play: '+(game?PLAY_LEVEL_NAMES[game.L]+(game.data.finished?' (solved)':''):'New puzzle');
  if(page==='lesson'){const st=progress.lessons[lesson].stage;return T[lesson].name+': '+({learn:'Watch',drill:'Practice',apply:'Use it',spot:'Spot practice'}[st]||st)+(st==='apply'&&solve?.done?' (solved)':'')}
  if(page==='keep')return 'Keep sharp';
  if(page==='welcome')return 'Welcome';
@@ -167,7 +167,7 @@ function homeHtml(){
  const r=resumeInfo(),days=streak();
  return '<div class="dash-top">'+continueCard(r.t)+keepCard()+'</div>'+
  '<section class="section"><div class="section-head"><h2 class="map-title"><span>Skill map</span></h2>'+(days>=2?'<div class="map-stats"><span class="stat-chip">'+days+' day streak</span></div>':'')+'</div><div class="skill-groups">'+
- GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=status(k);return '<button class="skill'+(st==='Mastered'?' skill-mastered':'')+'" data-a="lesson:'+k+'"><span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span>'+statusHtml(st)+'</button>'}).join('')+'</div></div>'}).join('')+
+ GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=skillStatus(k);return '<button class="skill'+(st==='Mastered'?' skill-mastered':'')+'" data-a="lesson:'+k+'"><span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span>'+statusHtml(st)+'</button>'}).join('')+'</div></div>'}).join('')+
 '</div></section>';
 }
 // Under the title, one quiet line: the skills it builds on that aren't mastered yet.
@@ -191,11 +191,11 @@ function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
  // on a laptop the back button, title, path and quiet line share one row; on a phone the back button and the path
  // share the first row and a smaller title the second, so the board starts high on the screen
- const warm=L.stage==='drill'&&!warmDone(t)&&learn?.task?warmSkipHtml(learn.task):'';
+ const warm=L.stage==='drill'&&!warmDone(t)&&warmup?.task?warmSkipHtml(warmup.task):'';
  const head='<div class="lesson-top">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+warm+'</div>';
  let body='';
  if(L.stage==='learn')body=introHtml(t);
- if(L.stage==='drill')body=!warmDone(t)&&learn?.task?taskScreen(learn.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
+ if(L.stage==='drill')body=!warmDone(t)&&warmup?.task?taskScreen(warmup.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
  if(L.stage==='apply')body=applyHtml();
  if(L.stage==='spot')body=spotHtml();
  return head+body;
@@ -224,7 +224,7 @@ function introHtml(t){
  const playLabel=T0.playing?'Pause':done?'Play again from the start':'Play on its own';
  const playIcon=T0.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   :done?'<svg class="tut-replay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5 3.5v4.2h4.2"/></svg>'
-  :PI.play;
+  :PLAY_ICONS.play;
  const play='<button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+playLabel+'" title="'+playLabel+'">'+playIcon+'</button>';
  const back='<button class="tut-nav tut-back" data-a="tut-step:-1"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'<span>Back</span></button>';
  const next=done?'<button class="tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span>'+chev(1)+'</button>':'<button class="tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
@@ -316,7 +316,7 @@ function applyHtml(){
  // note says it's already ruled out; with no empty square selected there's nothing to erase, so the keys rest
  const notes=erase&&sel?new Set(values(s.m[s.sel])):null,allowed=erase&&!sel?new Set():null;
  // a refusal from the pad shows as a short note over the tool row that fades (the card under the board says it too)
- const T=useToastState.value,toast=T?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+T.n+'">'+escapeHtml(T.text)+'</p>':'';
+ const toastData=useToastState.value,toast=toastData?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+toastData.n+'">'+escapeHtml(toastData.text)+'</p>':'';
  const tools='<div class="actions tools play-tools use-tools">'+(t===S.SCAN?'':notesToolHtml(erase,false))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
  // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
  const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==S.ELIM&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';

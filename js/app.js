@@ -1,5 +1,6 @@
 // DOM updates (morph), welcome, backup codes, install, render, actions and start-up. Loaded last.
 'use strict';
+let page='home',lesson=S.SCAN,warmup=null,session=null,solve=null,game=null;
 /* ============================================================
    DOM updates: morph the new markup into the page so unchanged nodes stay put
    (animations play once, focus is kept).
@@ -193,7 +194,7 @@ function activateTab(claim,keepSettings=false){
  progress=loadProgress();
  clearTimeout(tutTimer);
  for(const toast of [playToastState,useToastState]){clearTimeout(toast.timer);toast.value=null}
- page='home';lesson=S.SCAN;game=null;session=null;solve=null;learn=null;tut=null;spotRun=null;liveDrills={};
+ page='home';lesson=S.SCAN;game=null;session=null;solve=null;warmup=null;tut=null;spotRun=null;liveDrills={};
  lastPage='';lastRoute='';swapTap=null;coachTap=null;
  Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,reveal:false,opener:null});
  if(!keepSettings){
@@ -206,7 +207,7 @@ function activateTab(claim,keepSettings=false){
   if(w==='play'){page='play';playEnter()}
   else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
   else if(w==='keep'&&keepSkills().length)openKeep();
- }catch{page='home';lesson=S.SCAN;session=null;learn=null;solve=null;game=null}
+ }catch{page='home';lesson=S.SCAN;session=null;warmup=null;solve=null;game=null}
  showTabCover(false);
  render();
  if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
@@ -268,17 +269,17 @@ function bringTaskIntoView(){
    Actions
    ============================================================ */
 function currentTask(){
- if(page==='lesson'){const st=progress.lessons[lesson].stage;if(st==='drill')return !warmDone(lesson)&&learn?.task?learn.task:shownTask(session);if(st==='apply')return solve?.multi??null;if(st==='spot')return spotRun?.task??null}
+ if(page==='lesson'){const st=progress.lessons[lesson].stage;if(st==='drill')return !warmDone(lesson)&&warmup?.task?warmup.task:shownTask(session);if(st==='apply')return solve?.multi??null;if(st==='spot')return spotRun?.task??null}
  if(page==='keep')return spotRun?.task??null;
  return null;
 }
 function enterStage(s){
  const L=progress.lessons[lesson];L.stage=s;
- if(s==='learn')learn=null;
+ if(s==='learn')warmup=null;
  // Practice opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
  if(s==='drill'){
   if(!warmDone(lesson)){L.step=Math.max(1,L.step);startLearn(lesson)}
-  else{learn=null;session=resumeDrill(lesson,s);if(!session)startSession(lesson,s)}
+  else{warmup=null;session=resumeDrill(lesson,s);if(!session)startSession(lesson,s)}
  }
  if(s==='spot'){if(hasSpot(lesson))startSpot(lesson);else{L.stage='learn';startLearn(lesson)}}
  if(s==='apply'){
@@ -380,8 +381,8 @@ function action(code){
  if(id==='lesson'){openLesson(num);return render()}
  if(id==='keep'){openKeep();return render()}
  if(id==='stage'){if(page!=='lesson')openLesson(lesson,param);else{session=null;enterStage(param)}return render()}
- if((id==='learn-next'||id==='learn-back')&&learn){
-  const L=progress.lessons[lesson];L.step=Math.max(1,Math.min(learn.steps.length-1,L.step+(id==='learn-next'?1:-1)));
+ if((id==='learn-next'||id==='learn-back')&&warmup){
+  const L=progress.lessons[lesson];L.step=Math.max(1,Math.min(warmup.steps.length-1,L.step+(id==='learn-next'?1:-1)));
   buildLearnTask();save();render();bringTaskIntoView();return;
  }
  if(id==='warm-done'&&page==='lesson'){progress.lessons[lesson].warm=true;session=null;enterStage('drill');render();bringTaskIntoView();return}
@@ -560,7 +561,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 // Test hook: a read-only view of the current state for the automated checks.
-window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
+window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get warmup(){return warmup},progress:()=>progress};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
 addEventListener('appinstalled',()=>{installEvt=null;render()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{/* The site still works online without an offline cache. */}));

@@ -308,9 +308,9 @@ const sameSet=(set,arr)=>set.size===arr.length&&arr.every(v=>set.has(v));
 function idleShapes(x){
  if(!skillName(x.t,'idle')||!x.m)return [];
  if(x._idle)return x._idle;
- const real=new Set(find(x.b,x.m,x.t).map(mv=>mv.key.join(',')));
+ const real=new Set(findMoves(x.b,x.m,x.t).map(mv=>mv.key.join(',')));
  const out=new Map();
- for(const mv of find(x.b,x.m,x.t,true))if(!mv.put&&!mv.cut.length&&!real.has(mv.key.join(',')))out.set(mv.key.join(','),mv.key);
+ for(const mv of findMoves(x.b,x.m,x.t,true))if(!mv.put&&!mv.cut.length&&!real.has(mv.key.join(',')))out.set(mv.key.join(','),mv.key);
  return x._idle=[...out.values()];
 }
 // Look-alikes by size: the most compact shape first, so it's easy to see on the board.
@@ -356,8 +356,8 @@ function alikeParts(x,k){
   return {cap:on+' too, but '+lineList(ck,cs)+' have no other '+d+'s to erase.',units:cs.map(U),shade:[],circle:circle([d]),only:d}}
  if(t===S.SKYSCRAPER){const sk=skyShape({key:k},m);return seeing(on+' too','both its roof squares',seeAll(sk.roof),d,[...sk.baseU])}
  if(t===S.KITE){const kt=kiteShape({key:k},m,d);return seeing(on+' too','both its free ends',seeAll(kt.ends),d,[kt.rowU,kt.colU])}
- if(t===S.ER){const e=erShape({key:k},m,d);if(!e||!erWide({key:k}))return null;const T=e.target;
-  return {cap:on+' too, but the square it would erase from (shaded) '+(x.b[T]?'is already filled.':'has no '+d+'.'),empty:!!x.b[T],units:[e.boxU,e.linkU],shade:[T],circle:circle([d]),only:d}}
+ if(t===S.ER){const e=erShape({key:k},m,d);if(!e||!erWide({key:k}))return null;const target=e.target;
+  return {cap:on+' too, but the square it would erase from (shaded) '+(x.b[target]?'is already filled.':'has no '+d+'.'),empty:!!x.b[target],units:[e.boxU,e.linkU],shade:[target],circle:circle([d]),only:d}}
  if(t===S.COLORING){const ch=colourChains(x.b,m,d).find(c=>c.cells.length===k.length&&c.cells.every(i=>k.includes(i)));if(!ch)return null;
   const sh=cells.filter(i=>!x.b[i]&&!k.includes(i)&&ch.sides.every(s=>s.some(c=>peers[c].includes(i))));
   return seeing(on+' too','both of its colors',sh,d,[])}
@@ -367,7 +367,7 @@ function alikeParts(x,k){
 function idleDigit(x,key){
  if(!ONE_DIGIT_IDLE_SHAPES.has(x.t))return 0;
  const k=key.join(',');
- return digits.find(d=>key.every(i=>x.m[i]&bit(d))&&find(x.b,x.m.map(v=>v&bit(d)),x.t,true).some(mv=>mv.key.join(',')===k))??0;
+ return digits.find(d=>key.every(i=>x.m[i]&bit(d))&&findMoves(x.b,x.m.map(v=>v&bit(d)),x.t,true).some(mv=>mv.key.join(',')===k))??0;
 }
 const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(skillName(t,'shape',key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
 // A wrong or unfinished pick on a naked or hidden group Find question is judged on the squares picked, never
@@ -668,7 +668,6 @@ function hintText(task){
 /* ============================================================
    Sessions: warm-up, Practice (drill) rounds, Apply (Use it)
    ============================================================ */
-let page='home',lesson=S.SCAN,learn=null,session=null,solve=null,game=null;
 // A round's six questions. 'spot+' is a Find question (always on a board with the pattern); the slot a "none"
 // question took ("Is there one?" with nothing there) is a why question now. The plain yes-or-no questions ('spot')
 // are a yes ('spot+') or a no ('spot-') at random, so neither the order nor the answers can be learned by heart.
@@ -821,18 +820,18 @@ function sessionNext(retry=false){
 function startLearn(t){
  const L=progress.lessons[t],steps=lessonSteps(t);
  L.step=Math.min(Math.max(0,L.step||0),steps.length-1);
- learn={t,steps,task:null};
+ warmup={t,steps,task:null};
  buildLearnTask();
 }
 function buildLearnTask(){
- const L=progress.lessons[learn.t],st=learn.steps[L.step];
+ const L=progress.lessons[warmup.t],st=warmup.steps[L.step];
  // step 0 is the walkthrough; the warm-up is steps 1 and on
- if(st.type==='intro'){learn.task=null;return}
- const t=learn.t,p=pool(t,'ex')[st.example];
+ if(st.type==='intro'){warmup.task=null;return}
+ const t=warmup.t,p=pool(t,'ex')[st.example];
  // examples keep one position across their steps
- const x=learn.cache?.[st.example]??position(t,p,'ex');
- learn.cache??={};learn.cache[st.example]=x;
- learn.task=newTask(st.kind,x,'learn',{example:st.example});
+ const x=warmup.cache?.[st.example]??position(t,p,'ex');
+ warmup.cache??={};warmup.cache[st.example]=x;
+ warmup.task=newTask(st.kind,x,'learn',{example:st.example});
 }
 // Which Apply puzzle is open, and moving between them. An unfinished puzzle is saved in progress.sessions under
 // 'apply:<skill id>:<board key>', so switching puzzles or leaving the page keeps your place in each one.

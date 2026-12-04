@@ -1,4 +1,4 @@
-// Solving engine: board helpers, techniques (find), solver, skill order (GROUPS/ORDER), spot practice board stream.
+// Solving engine: board helpers, techniques (findMoves), solver, skill order (GROUPS/ORDER), spot practice board stream.
 // No DOM: tools/engine.mjs loads this file in Node for the build tools and tests.
 const S={SCAN:0,NOTES:1,NAKED_SINGLE:2,HIDDEN_SINGLE:3,ELIM:4,NAKED_SUBSET:5,HIDDEN_SUBSET:6,POINTING:7,BOXLINE:8,XWING:9,SWORDFISH:10,XYWING:11,TOGETHER:12,STRONG:13,SKYSCRAPER:14,KITE:15,COLORING:16,XYZWING:17,CORNER:18,CENTER:19,WWING:20,ER:21};
 const SPOT_ONE_DIGIT=new Set([S.HIDDEN_SINGLE,S.POINTING,S.BOXLINE,S.XWING,S.SWORDFISH,S.SKYSCRAPER,S.KITE,S.COLORING,S.ER]);
@@ -24,7 +24,7 @@ function* choose(a,k,start=0,sofar=[]){
  for(let i=start;i<=a.length-k;i++)yield* choose(a,k-1,i+1,[...sofar,a[i]]);
 }
 // keepIdle: also return patterns that erase nothing. Off by default, so solving and tests are unchanged.
-function find(b,m,t,keepIdle=false){
+function findMoves(b,m,t,keepIdle=false){
  const moves=[], seen=new Set();
  const has=(i,n)=>Boolean(m[i]&bit(n));
  const add=(key,reason,put=null,cut=[])=>{
@@ -191,7 +191,7 @@ function trace(start,ban=-1,order=logicOrder,initial=null){
  const b=[...start],m=initial?[...initial]:candidates(b),steps=[];
  while(b.includes(0)){
   let move;
-  for(const t of order){if(t===ban)continue;move=find(b,m,t)[0];if(move)break}
+  for(const t of order){if(t===ban)continue;move=findMoves(b,m,t)[0];if(move)break}
   if(!move)break;
   steps.push(move);apply(b,m,move);
  }
@@ -200,7 +200,7 @@ function trace(start,ban=-1,order=logicOrder,initial=null){
 // Merge engine moves that describe the same pattern (same cells, same placement) into one teaching move.
 function movesFor(b,m,t){
  const map=new Map();
- for(const mv of find(b,m,t)){
+ for(const mv of findMoves(b,m,t)){
   const k=JSON.stringify([mv.key,mv.put]),e=map.get(k);
   if(e){for(const c of mv.cut)if(!e.cut.some(x=>x[0]===c[0]&&x[1]===c[1]))e.cut.push(c);e.cut.sort((a,b)=>a[0]-b[0]||a[1]-b[1])}
   else map.set(k,{...mv,cut:[...mv.cut]});

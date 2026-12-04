@@ -276,7 +276,7 @@ function fishShape(move){
 // Skyscraper parts: the two base lines, the floor (the two ends that share a crossing line) and the roof.
 // Kite parts: the row and column (strings), the knot (the two ends in one box), the free ends.
 // true when the only erase square is where the kite's row and column cross
-const mv_crossing=(move,f)=>move.cut.length===1&&row(move.cut[0][0])===f.kite.row&&col(move.cut[0][0])===f.kite.col;
+const kiteCrossingCut=(move,f)=>move.cut.length===1&&row(move.cut[0][0])===f.kite.row&&col(move.cut[0][0])===f.kite.col;
 function kiteShape(move,m,n){
  const {key}=move;
  const r=[...new Set(key.map(row))].find(x=>key.filter(i=>row(i)===x).length===2&&key.filter(i=>row(i)===x).every(i=>key.filter(j=>col(j)===col(i)).length===1));
@@ -621,7 +621,7 @@ function explainSet(x){
   W('Both knot squares must be '+n+', so the box is full of '+n+'s.','The knot squares share '+K+', so at most one of them can be '+n+'.',{});
   W('Every square in the kite is '+n+', so everything near it loses '+n+'.','Each string holds just one '+n+', so not every square in the kite can be '+n+'.',{});
   W('Both free ends are '+n+', so everything near them loses '+n+'.','Nothing says both free ends are '+n+'.',{});
-  W('The square where the kite’s row and column cross always loses its '+n+'.','Where the row and column cross isn’t special on its own.',{},!mv_crossing(move,f));
+  W('The square where the kite’s row and column cross always loses its '+n+'.','Where the row and column cross isn’t special on its own.',{},!kiteCrossingCut(move,f));
  }
  if(t===S.COLORING){
   const c=f.colour;

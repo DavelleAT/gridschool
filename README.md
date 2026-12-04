@@ -71,7 +71,7 @@ The app and the code name some things differently.
 | Practice | the `drill` stage |
 | Use it | the `apply` stage (`solve` is its state object) |
 | Keep sharp | `keep` |
-| warm-up | the `learn` object |
+| warm-up | the `warmup` object |
 
 The save key in localStorage is `stillgrid-training`. That is the app's old name, kept on purpose so existing progress is not lost.
 

@@ -176,7 +176,7 @@ const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
 function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
 function streak(){const d=new Date();if(!progress.days.includes(dayKey(d)))d.setDate(d.getDate()-1);let c=0;while(progress.days.includes(dayKey(d))){c++;d.setDate(d.getDate()-1)}return c}
 function accuracy(t,n=Infinity){const a=progress.lessons[t].attempts.slice(-n);return a.length?Math.round(100*a.filter(x=>x.ok).length/a.length):null}
-function status(t){const L=progress.lessons[t];return L.mastered?'Mastered':L.seen||L.step||L.attempts.length?'Learning':'Not started'}
+function skillStatus(t){const L=progress.lessons[t];return L.mastered?'Mastered':L.seen||L.step||L.attempts.length?'Learning':'Not started'}
 function reviewInterval(t){const L=progress.lessons[t],r=accuracy(t,10)??0;return L.mastered&&r>=80?7:r>=70?3:1}
 function isDue(t){
  const a=progress.lessons[t].attempts,last=a.at(-1);

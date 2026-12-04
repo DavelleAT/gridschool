@@ -272,7 +272,7 @@ function tutFrames0(t,x){
  }
  if(t===S.ER){
   // Empty Rectangle: the box shape on its own, why its digit is in its row or its column, then the link, then the erase
-  const e=f.er,n=f.digit,BX=unitName(e.boxU),R=unitName(e.rowU),C=unitName(e.colU),NL=unitName(e.nearU),FL=unitName(e.farU),LU=unitName(e.linkU),[e1,e2]=e.ends,T=e.target;
+  const e=f.er,n=f.digit,BX=unitName(e.boxU),R=unitName(e.rowU),C=unitName(e.colU),NL=unitName(e.nearU),FL=unitName(e.farU),LU=unitName(e.linkU),[e1,e2]=e.ends,target=e.target;
   const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n));
   digitOnly(n);
   F.push({spot:true,cap:'Look at the '+n+'s in '+BX+' (outlined).',fx:v=>{v.outline=[e.boxU];v.hiNotes=ids(e.box)}});
@@ -285,9 +285,9 @@ function tutFrames0(t,x){
   F.push({spot:true,cap:'The near end sits in '+NL+', in line with the box. The other is the far end.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU]}});
   whyFrame('Either the near end is '+n+'. Then '+NL+' has its '+n+' there, so the box’s '+n+' is in '+FL+'…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.outline=[e.boxU,e.farU]});
   whyFrame('…or the far end is '+n+'.',v=>{v.ghosts=[[e2,n]];v.outline=[e.linkU]});
-  F.push({spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([T]);v.miss=new Set([T]);v.links=[[e2,T],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),T]]}});
+  F.push({spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([target]);v.miss=new Set([target]);v.links=[[e2,target],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),target]]}});
   notesBack();
-  ifFrame('If this square were '+n+', the far end couldn’t be. The near end would be, and the box would have no room for its '+n+'.',T,n,v=>{v.links=[];v.ghosts.push([e1,n]);[e2,...e.box].forEach(i=>v.red.add(i+':'+n));v.outline=[e.boxU]});
+  ifFrame('If this square were '+n+', the far end couldn’t be. The near end would be, and the box would have no room for its '+n+'.',target,n,v=>{v.links=[];v.ghosts.push([e1,n]);[e2,...e.box].forEach(i=>v.red.add(i+':'+n));v.outline=[e.boxU]});
   eraseZone('So the square where '+FL+' meets '+unitName(e.crossU)+' is the erase zone (red).',v=>{v.links=[];v.hiNotes=null;v.miss=new Set();v.outline=[e.farU,e.crossU]});
   poof();
   lookAlike();
