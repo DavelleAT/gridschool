@@ -151,6 +151,10 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await page.click('[data-a="lesson:3"]');
     ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
     ok('works offline: the stylesheet loads',await q(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson Hyperlegible Next')));
+    ok('works offline: the font loads',await q(async ()=>{
+      await document.fonts.ready;
+      return [...document.fonts].some(face=>face.family==='Atkinson Hyperlegible Next'&&face.status==='loaded');
+    }));
     const peer=await ctx.newPage();
     try{
       const covered=p=>p.locator('.tabcover-layer').waitFor({state:'visible',timeout:1200}).then(()=>true,()=>false);
@@ -160,10 +164,6 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
       ok('works offline: service-worker-controlled pages hand off the active tab',
         await peer.evaluate(()=>!!navigator.serviceWorker.controller)&&hadCover&&await covered(peer)&&!(await page.locator('.tabcover-layer').isVisible()));
     }finally{await peer.close()}
-    ok('works offline: the font loads',await q(async ()=>{
-      await document.fonts.ready;
-      return [...document.fonts].some(face=>face.family==='Atkinson Hyperlegible Next'&&face.status==='loaded');
-    }));
     await ctx.setOffline(false);
   }
   ok('no console errors',!errors.length,errors.join(' | '));
