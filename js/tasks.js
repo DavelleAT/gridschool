@@ -30,14 +30,20 @@ function newTask(kind,x,mode,extra={}){
 }
 // Pools of positions, by technique and purpose. Every board appears in exactly one pool.
 const pool=(t,k)=>catalog[t][k];
-function pickPosition(t,k,used,seed){
+// avoid: boards already in this round, never shown twice. used also holds the boards of recent rounds: once those
+// run out, the one seen longest ago comes back first.
+function pickPosition(t,k,used,seed,avoid=new Set()){
  const P=pool(t,k);
  // the last drill board is the worked example on the lesson's intro, so drills skip it
  const order=seededShuffle(P.map((_,i)=>i).filter(i=>k!=='drill'||i<P.length-1),seed);
- const idx=order.find(i=>!used.has(boardKey(t,k,i)))??order[0];
- used.add(boardKey(t,k,idx));
+ const free=order.filter(i=>!avoid.has(boardKey(t,k,i)));
+ const age=[...used];
+ const idx=free.find(i=>!used.has(boardKey(t,k,i)))??free.sort((a,b)=>age.indexOf(boardKey(t,k,a))-age.indexOf(boardKey(t,k,b)))[0]??order[0];
+ used.delete(boardKey(t,k,idx));used.add(boardKey(t,k,idx));
  return {p:P[idx],idx};
 }
+// The boards a round has shown so far (answered ones, similar questions included).
+const roundBoards=s=>new Set((s.hist||[]).map(task=>boardKey(task.src.t,task.src.pk,task.src.idx)));
 
 /* ---------------- prompts ---------------- */
 const spotName={14:'a Skyscraper',15:'a Two-String Kite',16:'a Simple Coloring move',2:'a naked single',3:'a hidden single',5:'a naked pair, triple or quad',6:'a hidden pair, triple or quad',7:'a pointing pair or triple',8:'a box/line reduction',9:'an X-Wing',10:'a Swordfish',11:'an XY-Wing',17:'an XYZ-Wing'};
@@ -48,6 +54,8 @@ const spotTaps=t=>![1,4,12].includes(t);
 // Every instance of the pattern a Find question takes. Scanning and strong links ask about one area: just its move.
 const findInstances=x=>x._inst??=[0,13,18,19].includes(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
 const findTarget=(t,mv)=>mv.put&&[0,2,3].includes(t)?[mv.put[0]]:mv.key;
+// A Find question whose answer is one square: a new tap replaces the pick, so a wrong one never sticks.
+const findOne=task=>!!task.x.move&&(task.kind==='find'||task.kind==='spot'&&spotTaps(task.x.t))&&findInstances(task.x).every(m=>findTarget(task.x.t,m).length===1);
 // What a Find question calls the pattern: groups by their size (a hidden triple), the rest by name. With several
 // on the board, groups go by the family name, as any of them will do.
 function findName(x){
@@ -129,7 +137,7 @@ function marksPrompt(task){
   const U=unitName(x.unit),N=cap(aN(n));
   if(kind==='find')return {title:'Mark it',text:learn&&e===0?'Where can the '+n+' go in '+U+'? The '+n+'s doing the blocking are gold. Tap every square left, then Check.'
    :['Mark where the '+n+' can go in '+U+'. Tap each spot, then Check.','Where can the '+n+' still go in '+U+'? Tap every spot, then Check.','Tap the squares in '+U+' that can still take '+aN(n)+', then Check.'][r]};
-  return {title:'Place it',text:['The '+n+'s in '+U+' have corner marks. '+N+' just landed in '+unitName(f.line)+' (gold). Place the box’s '+n+': tap its square, then '+n+'.',
+  return {title:'Place it',text:['The '+n+'s in '+U+' have corner marks. '+N+' just landed in '+unitName(f.line)+' (gold). Place the box’s '+n+'.',
    'The gold '+n+' just landed and rules out a corner mark. Where does the '+n+' in '+U+' go now? Tap its square, then '+n+'.',
    N+' just landed (gold), and one corner mark is left standing. Place the '+n+' there: tap its square, then '+n+'.'][learn?0:r]};
  }
@@ -140,7 +148,7 @@ function marksPrompt(task){
 }
 /* ---------------- what the board shows for a task ---------------- */
 // Corner and center marks lessons: the board shows marks (v.corner, v.center), never notes.
-function marksView(task){
+function marksView(task,o={}){
  const {kind,x,mode,state}=task,t=x.t,f=x.facts,mv=x.move,learn=mode==='learn',done=state!=='open',ex=learn?task.example:3,place=kind==='place';
  const v=blankView([...x.b],emptyNotes());v.given=x.b;
  Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markBad:new Set()});
@@ -175,8 +183,8 @@ function marksView(task){
   }
  }
  // hints, then the feedback's marks
- if(task.hint>=2&&f)v.outline.push(...f.focus,...(place&&f.line!=null?[f.line]:[]));
- if(task.hint>=3&&mv&&kind!=='notes')(place&&t===18?x.cutAt:mv.key).forEach(i=>v.miss.add(i));
+ if(!o.noHints&&hintHas(task,'area')&&f)v.outline.push(...f.focus,...(place&&f.line!=null?[f.line]:[]));
+ if(!o.noHints)hintMark(v,task);
  const M=task.fb?.marks;
  if(M){
   (M.bad||[]).forEach(i=>v.bad.add(i));(M.miss||[]).forEach(i=>v.miss.add(i));(M.key||[]).forEach(i=>v.key.add(i));
@@ -189,8 +197,8 @@ function marksView(task){
  v.clickable=done?new Set():kind==='find'||kind==='spot'?new Set(cells.filter(i=>!x.b[i])):place?new Set(t===19?[x.cell]:cells.filter(i=>!v.b[i]||i===task.cell)):new Set();
  return v;
 }
-function boardView(task){
- if(task.x.t===18||task.x.t===19)return marksView(task);
+function boardView(task,o={}){
+ if(task.x.t===18||task.x.t===19)return marksView(task,o);
  const {kind,x,mode,state}=task,t=x.t,f=x.facts,mv=x.move,learn=mode==='learn';
  const done=state!=='open';
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.given=x.b;
@@ -250,8 +258,8 @@ function boardView(task){
  if(kind==='notes')v.active=x.cell;
  if(kind==='notesMulti')v.active=task.cell;
  // hints
- if(task.hint>=2&&f)v.outline.push(...f.focus);
- if(task.hint>=3&&mv){mv.key.forEach(i=>v.key.add(i))}
+ if(!o.noHints&&hintHas(task,'area')&&f)v.outline.push(...f.focus);
+ if(!o.noHints)hintMark(v,task);
  // results
  if(done&&mv){
   if(kind==='find'||kind==='spot'&&x.kind!=='none'){if(mv.put&&[0,2,3].includes(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===0&&mv.put)v.ghost=mv.put}
@@ -331,7 +339,7 @@ function alikeParts(x,k){
   const W=k.filter(i=>i!==P),z=digits.find(n=>W.every(i=>has(i,n))&&has(P,n)===(t===17));
   if(!z||size(m[P])!==(t===17?3:2))continue;
   const pd=values(m[P]).filter(n=>n!==z);
-  return {...seeing(name+' too (pivot '+list(t===17?[...pd,z]:pd)+', wings share '+z+')',t===17?'all three':'both wings',seeAll(t===17?k:W),z,[],''),only:0,circle:circle(values(k.reduce((a,i)=>a|m[i],0)))};
+  return {...seeing(name+' too (pivot '+list((t===17?[...pd,z]:pd).sort((a,b)=>a-b))+', wings share '+z+')',t===17?'all three':'both wings',seeAll(t===17?k:W),z,[],''),only:0,circle:circle(values(k.reduce((a,i)=>a|m[i],0)))};
  }
  if(!d)return null;
  const on=name+' on '+d;
@@ -421,7 +429,8 @@ function revealTask(task){
  const x=task.x,mv=x.move;
  task.state='shown';
  const marks={};
- if(mv){marks.miss=mv.put&&([0,2,3].includes(x.t)||[18,19].includes(x.t)&&task.kind==='place')?[mv.put[0]]:mv.key;if(mv.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'))}
+ // the answer itself is drawn by the board (green squares, red notes), so the marks only add the notes to erase
+ if(mv?.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'));
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
  const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==19?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
@@ -477,8 +486,9 @@ function checkTask(task){
   if(!ok){
    const parts=[],key=[];
    for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: there’s already '+aN(d)+' in its '+unitKind(u)+' (gold).')}
-   if(missed.length)parts.push(list(missed)+' '+(missed.length===1?'is':'are')+' missing (dashed). Nothing in the row, column or box blocks '+(missed.length===1?'it':'them')+'.');
-   fb.text=parts.join(' ');fb.marks={key,missingNotes:missed.map(d=>x.cell+':'+d)};
+   // a missing note is only counted, never named: naming it would give the answer away
+   if(missed.length)parts.push((missed.length===1?'One more digit fits':cap(numWord(missed.length))+' more digits fit')+'. Check its row, column and box again.');
+   fb.text=parts.join(' ');fb.marks={key};
   }
  }
  if(kind==='notesMulti'){
@@ -546,12 +556,54 @@ function noMoveText(x){
 }
 
 /* ============================================================
-   Tiered hints for learn steps and Apply
+   Tiered hints for questions (warm-up, Practice, Spot practice)
    ============================================================ */
-// Find questions (every board has the pattern) get "Where to look", then the area outlined; Show me comes next, so
-// finding the squares stays yours to do. Yes-or-no spot questions, and tasks with no move to point at (writing notes
-// in Apply), stop at "Where to look", so no hint is ever blank or gives the answer away.
-const maxHint=task=>!task.x.facts?1:task.kind==='spot'?(task.x.move&&spotTaps(task.x.t)?2:1):3;
+// A question's hint ladder, in order: 'look' (what to look for), 'area' (where: the area outlined), 'one' (one square
+// of the pattern marked). A rung that would only repeat the question, or what the board already shows, is left out,
+// and the last rung never gives the whole answer: "Show me the answer" does that, and Check stays until then.
+// Yes-or-no questions, and tasks with no move to point at (writing notes in Use it), only get 'look'.
+function hintRungs(task){
+ const {kind,x,mode}=task,t=x.t,f=x.facts,learn=mode==='learn';
+ if(!f||kind==='spot'&&!spotTaps(t))return ['look'];
+ if(kind==='place'&&(t===18||t===19))return ['look','area'];
+ const finding=kind==='find'||kind==='spot',ex0=learn&&task.example===0;
+ const out=[];
+ // what to look for: not when the pattern or the square is given, nor on the warm-up's first example, whose question
+ // already says it (unless there's a way to count it, for one digit)
+ const given=kind==='cut'||kind==='explain'||kind==='place'&&learn&&t!==12;
+ if(!given&&!(ex0&&finding&&!LOOK_ONE[t])&&!(ex0&&kind==='notes'))out.push('look');
+ // where to look: not when the board already outlines it (or shades it, on the first notes example)
+ const shown=boardView(task,{noHints:true}).outline;
+ if(f.focus?.length&&!f.focus.every(u=>shown.includes(u))&&!(ex0&&kind==='notes'))out.push('area');
+ if(hintCell(task)>=0)out.push('one');
+ return out;
+}
+const maxHint=task=>hintRungs(task).length;
+// Has the player been given this rung yet (and the question is still open)?
+const hintHas=(task,r)=>task.state==='open'&&hintRungs(task).slice(0,task.hint).includes(r);
+// The one square the last hint marks: a square of the pattern for Find questions (never when the answer is one
+// square, as that would be the answer), a square with a note to erase when the erases span more than one square, a
+// square of the pattern on Order questions. Never on Place questions. Picked per board, so it stays put.
+function hintCell(task){
+ const {kind,x,mode}=task,t=x.t,mv=x.move;
+ if(!mv)return -1;
+ const pick=a=>a.length?a[hash(x.id+'one')%a.length]:-1;
+ if(kind==='find'||kind==='spot'&&spotTaps(t)){const k=findTarget(t,mv);return k.length>1?pick(k.filter(i=>!(mode==='learn'&&task.example===0&&(t===11||t===17)&&i===x.facts.pivot))):-1}
+ // a Place question's square is its answer (a naked single) or the whole find (a hidden single): never marked
+ if(kind==='place')return -1;
+ // a square with a note to erase, unless they're all gold already (hidden groups erase inside the group), and never
+ // when the erase is in one square: that square would be the answer
+ if(kind==='cut'){const sq=[...new Set(mv.cut.map(c=>c[0]))];return sq.length>1?pick(sq.filter(i=>!mv.key.includes(i))):-1}
+ if(kind==='order')return pick(mv.key);
+ return -1;
+}
+// The marked square: gold, or a purple ring where gold already means something else on the board.
+function hintMark(v,task){
+ if(!hintHas(task,'one'))return;
+ const i=hintCell(task);
+ if(task.kind==='cut'||v.key.size&&!v.key.has(i)||v.roles?.size){v.miss.add(i);v.missLabel='Look here'}
+ else{v.key.add(i);v.keyLabel=task.kind==='place'?'This square':'One of its squares'}
+}
 // "Where to look" for naked and hidden groups goes by the group's size (pair, triple, quad), as the question does.
 // A Find question with several groups on the board asks for any of them, so its hint covers them all (LOOK).
 const GROUP_LOOK={
@@ -563,18 +615,25 @@ function lookText(task){
  return GROUP_LOOK[t]&&x.move&&!(finding&&findInstances(x).length>1)?GROUP_LOOK[t](x.move.key.length):LOOK[t];
 }
 function hintText(task){
- const x=task.x,f=x.facts,h=task.hint;
- // naming the technique is fine once the question is how to use it, never when it asks which one
- if(h===1&&task.only&&LOOK_ONE[x.t])return LOOK_ONE[x.t](task.only);
- if(task.kind==='place'&&(x.t===18||x.t===19)){
-  if(h===1)return x.t===18?'Look at the new '+x.digit+' (gold). Which corner mark can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
-  if(h===2)return 'Look in '+list([...f.focus,...(f.line!=null?[f.line]:[])].map(unitName))+' (outlined).';
-  return f.whyPlace;
+ const x=task.x,f=x.facts,r=hintRungs(task)[Math.min(task.hint,maxHint(task))-1];
+ const marks=task.kind==='place'&&(x.t===18||x.t===19);
+ if(r==='look'){
+  // naming the technique is fine once the question is how to use it, never when it asks which one. With one digit
+  // in view (a level-1 Spot board, the warm-up's first example) the hint counts that digit.
+  const one=task.only||task.mode==='learn'&&task.example===0&&task.kind==='find'&&f?.digit;
+  if(one&&LOOK_ONE[x.t])return LOOK_ONE[x.t](one);
+  if(marks)return x.t===18?'Look at the new '+x.digit+' (gold). Which corner mark can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
+  return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  }
- if(h===1)return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
- if(!f)return '';
- if(h===2)return x.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).';
- if(h>=3)return f.why;
+ if(r==='area'){
+  if(marks)return 'Look in '+list([...f.focus,...(f.line!=null?[f.line]:[])].map(unitName))+' (outlined).';
+  return x.t===16?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).';
+ }
+ if(r==='one'){
+  if(task.kind==='cut')return 'One square with a note to erase is marked. Find the rest.';
+  if(task.kind==='order')return 'One square of the pattern is marked.';
+  return 'One of its squares is marked. Find the '+(findTarget(x.t,x.move).length===2?'other one':'rest')+'.';
+ }
  return '';
 }
 
@@ -600,10 +659,11 @@ const drillPlan=(t,seed)=>{const yes=hash('yes'+seed+':'+t)%3;let s=0;return see
 function makeDrillTask(t,kind,s){
  const neg=kind==='spot-',pk=neg?'none':'drill';
  const k=kind.startsWith('spot')?'spot':kind;
- let {p,idx}=pickPosition(t,pk,s.used,s.seed+s.i*31+s.retries*7);
+ const avoid=roundBoards(s);
+ let {p,idx}=pickPosition(t,pk,s.used,s.seed+s.i*31+s.retries*7,avoid);
  // explain for pencil marks needs a digit ruled out by exactly one area
  let x=position(t,p,pk);
- if(t===1&&k==='explain'&&!x.missing.length){for(let a=0;a<pool(t,'drill').length&&!x.missing.length;a++){({p,idx}=pickPosition(t,'drill',s.used,s.seed+a));x=position(t,p,'drill')}}
+ if(t===1&&k==='explain'&&!x.missing.length){for(let a=0;a<pool(t,'drill').length&&!x.missing.length;a++){({p,idx}=pickPosition(t,'drill',s.used,s.seed+a,avoid));x=position(t,p,'drill')}}
  const task=buildDrillTask(t,kind,pk,idx,s.mode);
  task.qi=s.i;
  // the first few Find questions say how to answer
@@ -777,7 +837,7 @@ function startApply(t,fresh=false){
  if(fresh&&progress.sessions[key]){delete progress.sessions[key];save()}
  const m=t===0?emptyNotes():decodeNotes(b,p.d);
  const sol=solutions(b,1)[0];
- solve={t,idx,p,key,b,m,given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,hints:0,shown:null,mistakes:0,done:false,placed:-1,order:[],nudged:new Set()};
+ solve={t,idx,p,key,b,m,given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,hints:0,shown:null,mistakes:0,done:false,placed:-1,order:[],nudged:new Set(),provenCuts:new Set()};
  // carry on where you left this puzzle; anything that doesn't fit the puzzle is dropped
  const o=progress.sessions[key];
  if(o)try{
@@ -786,13 +846,15 @@ function startApply(t,fresh=false){
   const nm=t===0?emptyNotes():decodeNotes(nb,(Array.isArray(o.m)?o.m:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<81&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<512));
   if(t!==0&&nm.some((x,i)=>!nb[i]&&!(x&bit(sol[i]))))throw 0;
   for(const i of cells)if(nb[i])nm[i]=0;
-  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i])});
+  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i]),
+   // erases a move already proved (never the square's answer)
+   provenCuts:new Set((Array.isArray(o.cuts)?o.cuts:[]).filter(c=>{const m=/^(\d+):([1-9])$/.exec(c);return m&&+m[1]<81&&!nb[+m[1]]&&sol[+m[1]]!==+m[2]}))});
  }catch{delete progress.sessions[key];save()}
 }
 function persistApply(){
  const s=solve;if(!s?.key)return;
  if(s.done)delete progress.sessions[s.key];
- else progress.sessions[s.key]={b:s.b.join(''),m:s.t===0?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints};
+ else progress.sessions[s.key]={b:s.b.join(''),m:s.t===0?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints,cuts:[...s.provenCuts]};
  save();
 }
 
@@ -838,6 +900,8 @@ function justified(i,d){
 function solvePut(i,d){
  const s=solve;
  s.b[i]=d;s.m[i]=0;s.order.push(i);
+ // a new digit starts a new step: what the last pattern proved has to be found again
+ s.provenCuts.clear();
  if(!selfTidy(s.t))for(const j of peers[i])s.m[j]&=~bit(d);
  s.placed=i;
 }
@@ -851,23 +915,21 @@ function solvePlace(i,d){
  const s=solve;
  if(s.done||s.given[i]||s.b[i])return;
  s.placed=-1;
- if(d!==s.sol[i]){
+ const bl=blockersOf(s.b,i,d);
+ // wrong for all to see: its row, column or box already has one, or the square's notes ruled it out
+ if(bl.length||s.t!==0&&!(solveNotesClean()[i]&bit(d))){
   s.mistakes++;
-  const bl=blockersOf(s.b,i,d);
   // a digit that only looked possible because its note was never erased
   if(bl.length&&selfTidy(s.t)&&s.m[i]&bit(d)){
    const gold=units[bl[0]].find(j=>j!==i&&s.b[j]===d);
    s.msg={tone:'try',text:d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+' (gold), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',marks:{bad:[i],key:[gold],stale:staleNotes(),keyLabel:'Already placed'}};
   }
-  else s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':s.t!==0&&!(solveNotesClean()[i]&bit(d))?d+' isn’t one of this square’s notes, so it can’t go there.':d+' looks possible there, but it isn’t forced, and it turns out to be wrong. Only place digits you can prove.',marks:{bad:[i]}};
+  else s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':d+' isn’t one of this square’s notes, so it can’t go there.',marks:{bad:[i]}};
   persistApply();
   return;
  }
- if(!justified(i,d)){
-  const mv=solveNextMove();
-  s.msg={tone:'try',text:'That is the right digit, but you can’t prove it yet. '+(mv&&!mv.put?'Something needs erasing first. Try looking for '+aN(solveName(mv))+'.':'Look for a square or digit with only one option.'),marks:{}};
-  return;
- }
+ // anything not proven yet gets the same words, right digit or wrong, so a guess never learns the answer
+ if(!justified(i,d)){s.msg={tone:'try',text:'You can’t prove that one yet.',marks:{}};return}
  solvePut(i,d);
  s.hint=0;s.shown=null;s.msg=null;
  solveFinish();
@@ -875,10 +937,22 @@ function solvePlace(i,d){
 function solveErase(i,d){
  const s=solve;
  if(s.done||s.b[i]||!(s.m[i]&bit(d)))return;
- if(d===s.sol[i]){s.msg={tone:'try',text:'Keep that '+d+': nothing rules it out yet.',marks:{badNotes:[i+':'+d]}};return}
+ // a note goes only when something proves it: the same words for every other note, the answer's included
+ if(!eraseProven(i,d)){s.msg={tone:'try',text:'You can’t rule that one out yet.',marks:{}};return}
  s.m[i]&=~bit(d);s.msg=null;s.hint=0;s.shown=null;
  persistApply();
 }
+// A note is proven out when a placed digit sees it (out of date), or a technique on the board right now erases it.
+// A move's other erases stay proven after its first one, even when erasing that note breaks the pattern on the board,
+// until the next digit goes in.
+function eraseProven(i,d){
+ const s=solve;
+ if(!(candidates(s.b)[i]&bit(d))||s.provenCuts.has(i+':'+d))return true;
+ const m=solveNotesClean();
+ for(const k of logicOrder)for(const mv of movesFor(s.b,m,k))if(mv.cut.some(([j,e])=>j===i&&e===d)){proveCuts(mv);return true}
+ return false;
+}
+function proveCuts(mv){for(const [j,e] of mv?.cut||[])solve.provenCuts.add(j+':'+e)}
 const solveName=mv=>mv.t===16?'Simple Coloring chain':techLabel(mv);
 // The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need
 // skills taught by then, so "later on" is only a safety net.
@@ -911,7 +985,6 @@ function staleBlock(ids){
 function solveHint(){
  const s=solve;
  if(s.done)return;
- s.hints++;
  const mv=s.shown??solveNextMove();
  if(!mv){s.msg={tone:'try',text:'Something on the board doesn’t add up. Check your last few digits.',marks:{}};return}
  const f=facts(mv,s.b,solveNotesClean(),{unit:mv.t===0?units.findIndex((u,k)=>u.includes(mv.put[0])&&mv.key.length):-1});
@@ -924,7 +997,9 @@ function solveHint(){
   const stale=staleNotes(),src=staleSources(stale);
   if(src.some(i=>!s.nudged.has(i))){src.forEach(i=>s.nudged.add(i));s.msg=staleNudge(stale);return}
  }
- s.shown=mv;
+ // one hint per move, however far down the ladder it goes (out-of-date nudges are free), as in Play
+ if(s.hint===0)s.hints++;
+ s.shown=mv;proveCuts(mv);
  s.hint=Math.min(4,s.hint+1);
  if(s.hint===4){
   // making the move also erases the notes a new digit makes out of date in its row, column and box

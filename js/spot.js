@@ -35,7 +35,11 @@ const LOOK_ONE={3:d=>'Pick a box (or row, or column) and count its '+d+' notes. 
  16:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both.'};
 const keepOf=()=>progress.keep??=freshKeep();
 // Skills Keep sharp deals from: finished (path done or mastered) and with Spot practice, in lesson order.
-const keepSkills=()=>ORDER.filter(t=>hasSpot(t)&&lessonFinished(t));
+// Naked singles are spotted at a glance once you know them: two right first time ends their Spot practice, with a
+// short card, and they leave Keep sharp (S.got counts boards right first time, no hint).
+const SPOT_ENOUGH={2:2};
+const spotDone=t=>!!SPOT_ENOUGH[t]&&(progress.lessons[t].spot?.got||0)>=SPOT_ENOUGH[t];
+const keepSkills=()=>ORDER.filter(t=>hasSpot(t)&&lessonFinished(t)&&!spotDone(t));
 // Keep sharp opens once there's a mix: two or more finished skills.
 const keepOpen=()=>keepSkills().length>=2;
 // The skill for Keep sharp board number n: a seeded pick from the list (so a reload deals the same), where a due
@@ -63,7 +67,10 @@ function startSpot(t,mixed=false){
  spotFresh(t,mixed);
  if(mixed)keepOf().sn=spotOf(t).n;
  // a board answered before a reload comes back answered (on the level it was on), so it can't be answered twice
- const S=spotOf(t),K=mixed?keepOf():null,A=mixed?(K.ans?.id===IDS[t]&&K.ans.n===S.n?K.ans:null):S.ans?.n===S.n?S.ans:null,lv=A?A.lv:S.level,B=spotBoard(catalog,t,lv,S.n,S.prev);
+ const S=spotOf(t),K=mixed?keepOf():null,A=mixed?(K.ans?.id===IDS[t]&&K.ans.n===S.n?K.ans:null):S.ans?.n===S.n?S.ans:null,lv=A?A.lv:S.level;
+ // a skill whose Spot practice is done (naked singles, two right): just its card, unless its last board is still up
+ if(!mixed&&!A&&spotDone(t)){spotRun={t,mixed,enough:true};return}
+ const B=spotBoard(catalog,t,lv,S.n,S.prev);
  // an answer saved before every board had its pattern (no find mark), on a board that had none or answered No (or
  // wrong, which only a No or a "no pattern" board could be): go on to the next board
  if(A&&!A.find&&(B.wasNone||A.yes===0||A.st==='wrong')){spotRun={t,board:B,mixed,how:false};spotNext();return}
@@ -103,7 +110,7 @@ function spotScore(task,ok){
  else if(task.state==='right'){
   task.counted=!task.hint&&!task.tries&&S.spent!==S.n;
   if(task.counted){
-   S.streak++;if(K)K.streak++;
+   S.streak++;if(K)K.streak++;S.got=(S.got||0)+1;
    if(S.streak>=SPOT_UP&&S.level<3){S.level++;S.best=Math.max(S.best,S.level);S.streak=0;R.up=S.level}
   }
   S.spent=S.n;
@@ -126,11 +133,15 @@ function spotCheck(task){
  task.issue='';
  spotScore(task,spotJudge(task));
 }
-function spotDots(on,fresh=-1){return '<div class="spot-dots" aria-hidden="true">'+Array.from({length:SPOT_UP},(_,k)=>'<span class="spot-dot'+(k<on?' spot-dot-on':'')+(k===fresh?' spot-dot-new':'')+'"></span>').join('')+'</div>'}
+function spotDots(on,fresh=-1,n=SPOT_UP){return '<div class="spot-dots" aria-hidden="true">'+Array.from({length:n},(_,k)=>'<span class="spot-dot'+(k<on?' spot-dot-on':'')+(k===fresh?' spot-dot-new':'')+'"></span>').join('')+'</div>'}
 function spotStreakHtml(){
  const R=spotRun,S=spotOf(R.t),task=R.task;
  // Keep sharp: a sticker on the card's corner, once there's a streak (it takes no room, so nothing moves when it shows)
  if(R.mixed){const n=keepOf().streak;return n?'<div class="keep-streak'+(task.counted?' keep-streak-new':'')+'" role="status"><b>'+n+'</b> in a row</div>':''}
+ // naked singles end after a couple right, so they count toward that, not a level
+ const E=SPOT_ENOUGH[R.t];
+ if(E){const got=Math.min(S.got||0,E),fresh=task.counted&&task.state==='right'?got-1:-1;
+  return '<div class="spot-streak">'+spotDots(got,fresh,E)+'<p>'+(got>=E?E+' right. Done here.':got?got+' right. '+(E-got)+' more and you’re done.':'Get '+E+' right and you’re done here.')+'</p></div>'}
  let on=Math.min(S.streak,SPOT_UP),fresh=task.counted?on-1:-1,text;
  if(R.up){on=SPOT_UP;fresh=SPOT_UP-1;text=SPOT_UP+' in a row!'}
  else if(S.level>=3)text=!S.streak?'Top level. Keep spotting.':S.streak===1?'Top level. 1 right so far.':'Top level. '+S.streak+' right in a row.';
@@ -140,21 +151,21 @@ function spotStreakHtml(){
 function spotHtml(){
  const R=spotRun;
  if(!R)return '<section class="panel lesson summary-card"><h2>Nothing to practice yet</h2><p>Finish a lesson first.</p><div class="actions">'+btn('Back to skill map','home')+'</div></section>';
+ if(R.enough)return spotEnoughHtml(R.t);
  const t=R.t,S=spotOf(t),task=R.task,x=task.x,B=R.board,mv=x.move,done=task.state!=='open',lv=R.lv;
  const v=boardView(task);
  if(B.only)v.only=B.only;
  v.keyLabel??='Key squares';
  if(done&&mv){mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.ghost=mv.put}
- if(task.state==='shown')v.missLabel='The answer';
  const q=findLine(x);
  const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?cap(spotTap(t))+', then Check.':'';
  // the prompt stays after you answer, so the card (and the board under it on a phone) doesn't move
  const line=only||how?'<p class="prompt">'+[only,how].filter(Boolean).join(' ')+'</p>':'';
- const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Level '+lv+' · '+spotLevelName(t,lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
+ const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Spot practice'+(SPOT_ENOUGH[t]?'':' · Level '+lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
  let resp;
  if(!done){
   const out=[btn(task.tries?'Check again':'Check','check'),
-   task.hint<maxHint(task)?btn(task.hint?'Another hint':'Hint','hint','secondary'):btn('Show me','reveal','secondary')];
+   task.hint<maxHint(task)?btn(task.hint?'Another hint':'Hint','hint','secondary'):btn('Show me the answer','reveal','secondary')];
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions spot-actions">'+out.join('')+'</div></section>';
  }else{
   const note=R.up&&R.mixed?'<p class="spot-note">'+T[t].name+': up to level '+R.up+'</p>'
@@ -162,14 +173,19 @@ function spotHtml(){
    :task.state==='right'&&!task.counted?'<p class="spot-note">'+(task.hint?'Boards with a hint don’t count toward your streak.':'Only right first time counts toward your streak.')+'</p>':'';
   // a level up adds its own card under the answer, with Next board and Stay
   const up=R.up&&!R.mixed?'<section class="panel lesson spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>'+spotUpText(t,R.up)+'</p></div></div><div class="actions">'+btn('Next board','spot-next')+'<button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>':'';
-  resp='<section class="panel lesson practice-response">'+feedbackHtml(task).replace(/<\/div>$/,note+'</div>')+(up?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up;
+  // naked singles, two right: the card that ends their Spot practice takes the place of Next board
+  const enough=!R.mixed&&spotDone(t)?spotEnoughHtml(t):'';
+  resp='<section class="panel lesson practice-response">'+feedbackHtml(task).replace(/<\/div>$/,note+'</div>')+(up||enough?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up+enough;
  }
  return '<div class="studio practice spot-practice" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+'</div><div class="spot-answer">'+resp+'</div></div>';
 }
+// The card that ends a skill's Spot practice (naked singles, after two right), with the way back to the skill map.
+const spotEnoughHtml=t=>'<section class="panel lesson spot-up spot-enough" role="status"><div class="spot-up-head"><div class="spot-badge spot-badge-tick" aria-hidden="true">'+tickSvg+'</div><div><h2>You’ve got this one</h2><p>You’ll meet '+skillRef(t)+' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.</p></div></div><div class="actions">'+btn('Back to skill map','home')+'</div></section>';
 // Spot practice buttons. Returns true when it handled the action.
 function spotAction(id){
  const R=spotRun;
  if(!R||!(page==='keep'&&R.mixed||page==='lesson'&&!R.mixed&&progress.lessons[lesson].stage==='spot'))return false;
+ if(R.enough)return false;
  const task=R.task,S=spotOf(R.t),A=R.mixed?keepOf().ans:S.ans;
  if(id==='spot-next'){spotNext();return true}
  if(id==='spot-stay'&&R.up&&!R.mixed){S.level=R.up-1;R.up=0;if(A)A.up=0;save();return true}

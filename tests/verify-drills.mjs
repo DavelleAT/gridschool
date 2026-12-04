@@ -6,7 +6,7 @@ import {loadEngine,readCatalog} from '../tools/engine.mjs';
 const E=loadEngine();
 const {cells,units,peers,bit,values,size,candidates,trace,solutions,logicOrder,movesFor,applyTools,decodeNotes,row,col,box,strongLinks}=E;
 const catalog=readCatalog();
-const names=['Scanning','Pencil marks','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing','Corner marks','Center marks'];
+const names=['Scanning','Full notes','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing','Corner marks','Center marks'];
 // concept lessons with no move of their own: no Apply puzzle. The two notation lessons have no "no move" boards either.
 const concept=t=>[13,18,19].includes(t),notation=t=>t===18||t===19;
 
