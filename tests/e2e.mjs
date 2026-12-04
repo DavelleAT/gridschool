@@ -25,8 +25,8 @@ const browser=await chromium.launch();
 for(const [tag,w,h] of sizes){
   console.log('\n== '+tag+' ('+w+'px)');
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag==='phone'});
-  // these checks tap far faster than a person: switch off the short pause after a new question (the double-tap guard)
-  await ctx.addInitScript(()=>{window.__tapGuard=0});
+  // these checks tap far faster than a person: switch off the double-tap pause after Next (through the test hook)
+  await ctx.addInitScript(()=>addEventListener('DOMContentLoaded',()=>window.__sg?.tapGuard(0)));
   const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -552,7 +552,7 @@ for(const [tag,w,h] of sizes){
   // ---------- A quick double tap on Next (two taps 60ms apart): the second tap doesn't answer the new question ----------
   {
     await fresh();
-    await q(()=>{window.__tapGuard=350;window.__taps=[];
+    await q(()=>{__sg.tapGuard(350);window.__taps=[];
       const snap=t=>t&&JSON.stringify({s:t.state,sel:[...t.sel],c:t.cell,d:t.digit,n:[...t.notes],x:[...t.cuts],ch:t.choice,y:t.yes,p:t.pick,h:t.hint,tr:t.tries,nb:t.notesBy?Object.values(t.notesBy).map(s=>[...s]):0});
       window.__snap=()=>snap(__sg.task());
       // before each click is handled: what it lands on and the question as it was
@@ -563,7 +563,7 @@ for(const [tag,w,h] of sizes){
     const doubleTap=async(where,next)=>{
       const b=page.locator('#app [data-a="'+next+'"]').first();if(!await b.count())return false;
       await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();
-      await q(()=>__taps.length=0);
+      await page.waitForTimeout(400);await q(()=>__taps.length=0);
       await tapAt(r.x+r.width/2,r.y+r.height/2);await page.waitForTimeout(60);await tapAt(r.x+r.width/2,r.y+r.height/2);await page.waitForTimeout(150);
       const o=await q(()=>({taps:__taps.map(t=>t.hit),pre:__taps[1]?.pre,now:__snap(),state:__sg.task()?.state}));
       if(answerHit.test(o.taps[1]+':'))hits++;
@@ -583,7 +583,22 @@ for(const [tag,w,h] of sizes){
     for(let k=0;k<4;k++){await q(()=>{if(__sg.task()?.state==='open')action('reveal')});if(!await doubleTap('spot #'+(k+1),'spot-next'))break}
     ok('double tap on Next: the second tap lands on the new question at least once (the check reproduces it)',hits>0,'hits='+hits);
     ok('double tap on Next: the new question is left as it was (no answer, square, digit or hint picked)',!bad.length,bad.join(' | '));
-    await q(()=>{window.__tapGuard=0});
+    // only a pointer tap near the Next spot is held back: a tap elsewhere, or a key, goes through straight away
+    await q(()=>{action('lesson:9');action('stage:spot');if(__sg.task()?.state==='open')action('reveal')});
+    {const b=page.locator('#app [data-a="spot-next"]').first();await b.scrollIntoViewIfNeeded();const r=await b.boundingBox(),x0=r.x+r.width/2,y0=r.y+r.height/2;
+     await q(()=>__taps.length=0);const t0=Date.now();await tapAt(x0,y0);
+     const far=await q(([x0,y0])=>{let best=null,d0=0;for(const c of document.querySelectorAll('#app .board [data-cell]')){const r=c.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,d=Math.hypot(x-x0,y-y0);if(r.top>=0&&r.bottom<=innerHeight&&c.getAttribute('aria-disabled')!=='true'&&!c.matches('.given')&&d>d0){d0=d;best={i:+c.dataset.cell,x,y,d}}}return best},[x0,y0]);
+     await tapAt(far.x,far.y);const dt=Date.now()-t0;
+     ok('double tap guard: a tap far from Next right after it still counts',dt<350&&far.d>48&&await q(i=>__sg.task().sel.has(i),far.i),JSON.stringify({dt,far}));}
+    await page.waitForTimeout(400);
+    await q(()=>{progress.lessons[7].warm=true;save();action('lesson:7');action('stage:drill');if(__sg.task()?.state==='open')action('reveal')});
+    {const b=page.locator('#app [data-a="next"]').first();await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();const t0=Date.now();
+     await tapAt(r.x+r.width/2,r.y+r.height/2);await page.focus('#app :is([data-a="hint"],[data-a="reveal"])');await page.keyboard.press('Enter');const dt=Date.now()-t0;
+     ok('double tap guard: Enter on Hint (or Show me the answer) right after Next still counts (keyboard clicks always go through)',dt<350&&await q(()=>__sg.task().hint===1||__sg.task().state==='shown'),'dt='+dt);}
+    await q(()=>{progress.lessons[8].warm=true;save();action('lesson:8');action('stage:drill')});
+    await page.focus('#app :is([data-a="hint"],[data-a="reveal"])');await page.keyboard.press('Enter');
+    ok('double tap guard: Enter on Hint (or Show me the answer) just after opening a round counts',await q(()=>__sg.task().hint===1||__sg.task().state==='shown'));
+    await q(()=>__sg.tapGuard(0));
     noErrors('double tap');
   }
   // ---------- Drills resume where you left off, and you can look back at answered questions ----------
