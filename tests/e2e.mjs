@@ -731,7 +731,7 @@ for(const [tag,w,h] of sizes){
   await click('header [data-a="play"]');
   // nothing open: the Play tab shows the setup view, and no puzzle or clock starts until Start
   const setup=await q(()=>{const s=document.querySelector('#app .play-setup'),t=s?.innerText||'';return {shown:!!s,game:game===null,board:!!document.querySelector('#app .board'),clock:!!document.querySelector('#app .play-timer,#app .play-pause'),
-    has:['How','With a coach','On my own','Difficulty','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs X-Wing, Swordfish, Skyscraper, Kite, Coloring or Empty Rectangle','Expert','Needs XY-Wing, XYZ-Wing or W-Wing','In Play','Show timer','Show mistakes','Auto-notes','Start Easy puzzle'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
+    has:['How','With a coach','On my own','Difficulty','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle','Expert','Needs XY-Wing, XYZ-Wing or W-Wing','In Play','Show timer','Show mistakes','Auto-notes','Start Easy puzzle'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
     tabs:document.querySelector('header [data-a="play"]').classList.contains('current'),sessions:Object.keys(__sg.progress().sessions).filter(k=>k.startsWith('play:')).length}});
   ok('play tab, nothing open: the setup view (how, the four difficulties with what each needs, In Play, Start), no board and no clock',setup.shown&&setup.game&&!setup.board&&!setup.clock&&setup.has&&setup.tabs&&setup.sessions===0,JSON.stringify(setup));
   const fitsAt=async(W,H)=>{await page.setViewportSize({width:W,height:H});await page.waitForTimeout(400);const r=await q(()=>({doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,H:innerHeight,W:innerWidth,go:Math.round(document.querySelector('#app .play-setup .play-primary').getBoundingClientRect().bottom)}));await page.setViewportSize({width:w,height:h});return r};
@@ -875,7 +875,7 @@ for(const [tag,w,h] of sizes){
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
   const lvSheet=await q(()=>({open:!!document.querySelector('.play-sheet[role="dialog"]'),text:document.querySelector('.play-sheet')?.innerText||''}));
-  ok('new puzzle sheet: mode and the four difficulties with what each needs',lvSheet.open&&['With a coach','On my own','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs X-Wing, Swordfish, Skyscraper, Kite, Coloring or Empty Rectangle','Expert','Needs XY-Wing, XYZ-Wing or W-Wing'].every(x=>lvSheet.text.includes(x)),lvSheet.text);
+  ok('new puzzle sheet: mode and the four difficulties with what each needs',lvSheet.open&&['With a coach','On my own','Easy','Singles only','Medium','Needs pointing, box/line, pairs, triples or quads','Hard','Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle','Expert','Needs XY-Wing, XYZ-Wing or W-Wing'].every(x=>lvSheet.text.includes(x)),lvSheet.text);
   await click('.play-sheet [data-a="play-pick:1"]');
   ok('new puzzle sheet: picking another difficulty says Start Medium puzzle, with no small print',await q(()=>/Start Medium puzzle/.test(document.querySelector('.play-sheet .play-primary')?.innerText)&&!document.querySelector('.play-sheet .play-note')&&!/saved|replaces/.test(document.querySelector('.play-sheet').innerText)));
   ok('new puzzle sheet: Tab and Shift+Tab stay inside the sheet',await trap('.play-sheet'));

@@ -6,7 +6,7 @@
 //   hard    X-Wing, Skyscraper, Kite, Empty Rectangle, Coloring, Swordfish   24-30 givens
 //   expert  XY-Wing, W-Wing, XYZ-Wing (11 20 17)                  22-28 givens
 // Each difficulty has a quota per hardest technique so no one technique dominates. Medium and up must keep
-// the solve hard to the end (enforced by tests/verify-play.mjs): the level's techniques are used at least
+// the solve hard to the end (enforced by tests/verify-play.mjs): the level's techniques are needed at least
 // MIN_USES times, and the last step that isn't a single leaves at most LATE empty squares, so a game doesn't
 // turn into a long chain of singles after a couple of hard steps. Expert also prefers ones using more of the
 // other pattern skills. No two puzzles share a solution grid, and no grid from the catalog or the app's
@@ -24,9 +24,9 @@ export const LEVELS=['easy','medium','hard','expert'];
 export const RANGE={easy:[36,42],medium:[28,34],hard:[24,30],expert:[22,28]};
 export const LEVEL_OF={2:'easy',3:'easy',7:'medium',8:'medium',5:'medium',6:'medium',9:'hard',14:'hard',15:'hard',21:'hard',16:'hard',10:'hard',11:'expert',20:'expert',17:'expert'};
 // puzzles wanted per hardest technique (each level adds up to 40)
-export const QUOTA={easy:{2:12,3:28},medium:{7:10,8:10,5:10,6:10},hard:{9:7,14:7,15:7,21:7,16:6,10:6},expert:{11:14,20:13,17:13}};
+export const QUOTA={easy:{2:12,3:28},medium:{7:10,8:10,5:10,6:10},hard:{14:8,15:8,21:8,16:8,10:8},expert:{11:14,20:13,17:13}};
 export const PER_LEVEL=40;
-// Medium and up: the level's techniques at least MIN_USES times, the last non-single step with at most LATE
+// Medium and up: the level's techniques needed at least MIN_USES times, the last non-single step with at most LATE
 // empty squares left after it
 // (15 was the goal, but under 1 in 50 candidates get there; at 25 every level fills its 40 in about an hour, and
 // the medians land at 21-24, against 34-35 before the rule)
@@ -41,15 +41,32 @@ export function grade(E,b){
   const tr=trace(b,-1,logicOrder);
   if(!tr.done)return {done:false};
   const uses={};
-  let hardest=2;
-  for(const s of tr.steps){
-    uses[s.t]=(uses[s.t]||0)+1;
-    if(techRank[s.t]>techRank[hardest]||techRank[s.t]===techRank[hardest]&&logicOrder.indexOf(s.t)>logicOrder.indexOf(hardest))hardest=s.t;
-  }
+  for(const s of tr.steps)uses[s.t]=(uses[s.t]||0)+1;
+  const hardest=hardestOf(E,tr.steps);
   const hardSteps=tr.steps.filter(s=>!SINGLES.includes(s.t)).length;
   const others=Object.keys(uses).map(Number).filter(t=>!SINGLES.includes(t)&&t!==hardest).length;
-  const level=LEVEL_OF[hardest];
-  return {done:true,hardest,level,uses,hardSteps,others,grid:tr.b.join(''),levelUses:levelUses(uses,level),left:lateLeft(b,tr.steps),late:lateCells(b,tr.steps)};
+  const level=LEVEL_OF[hardest],all=levelUses(uses,level);
+  // (needed uses are never more than all uses, so the slower count only runs when it can matter)
+  return {done:true,hardest,level,uses,hardSteps,others,grid:tr.b.join(''),levelUses:all>=MIN_USES&&level!=='easy'?neededUses(E,b,hardest,level):all,left:lateLeft(b,tr.steps),late:lateCells(b,tr.steps)};
+}
+export function hardestOf(E,steps){
+  const {logicOrder,techRank}=E;
+  let hardest=2;
+  for(const s of steps)if(techRank[s.t]>techRank[hardest]||techRank[s.t]===techRank[hardest]&&logicOrder.indexOf(s.t)>logicOrder.indexOf(hardest))hardest=s.t;
+  return hardest;
+}
+// Steps of the level's techniques that the puzzle needs: leave out, one at a time, each of the level's techniques
+// (other than the hardest) whose removal still solves it with the same hardest technique, then count on what's left.
+// (A step a technique takes only because it comes first in the order, when another would do the same job, doesn't count.)
+export function neededUses(E,b,hardest,level){
+  const {trace,logicOrder}=E;
+  let order=logicOrder;
+  for(const t of logicOrder){
+    if(LEVEL_OF[t]!==level||t===hardest)continue;
+    const o2=order.filter(x=>x!==t),tr=trace(b,-1,o2);
+    if(tr.done&&hardestOf(E,tr.steps)===hardest)order=o2;
+  }
+  return trace(b,-1,order).steps.filter(s=>LEVEL_OF[s.t]===level).length;
 }
 // Steps of the level's own techniques.
 export const levelUses=(uses,level)=>Object.entries(uses).filter(([t])=>LEVEL_OF[t]===level).reduce((a,[,n])=>a+n,0);
@@ -101,6 +118,8 @@ if(isMain){
   const pool=fs.existsSync(poolPath)?JSON.parse(fs.readFileSync(poolPath,'utf8')):{};
   for(const k of slots){
     pool[k]=(pool[k]||[]).filter(c=>!used.has(c.g)&&(used.add(c.g),true));
+    // grade again with today's rules (a candidate whose hardest technique changed drops out)
+    pool[k]=pool[k].map(c=>{const r=grade(E,[...c.p].map(Number));return r.done&&r.level+':'+r.hardest===k?{...c,uses:r.uses,others:r.others,hardSteps:r.hardSteps,levelUses:r.levelUses,left:r.left}:null}).filter(Boolean);
   }
   const goodCount=k=>pool[k].filter(good).length;
   // Expert slots also want puzzles that use several other pattern skills, so they keep collecting
