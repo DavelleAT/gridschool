@@ -302,6 +302,22 @@ for(const [tag,w,h] of sizes){
         result.first==='hint'&&result.second==='play-close'&&result.stayed&&result.far==='play-close'&&result.closed,JSON.stringify(result));
     }finally{await page.setViewportSize({width:w,height:h})}
   });
+  await bugHunt(10,async()=>{
+    await q(()=>{for(const t of [3,9])progress.lessons[t].mastered=true;
+      Object.assign(progress.keep,{id:'hiddensingle',sn:0});save();render()});
+    await click('#app [data-a="keep"]');
+    await click('#app [data-a="hint"]');
+    const hint=()=>q(()=>({id:currentTask().x.id,text:document.querySelector('#app .hint-note')?.textContent,
+      button:document.querySelector('#app [data-a="hint"]')?.textContent}));
+    const before=await hint();
+    await page.reload();
+    const after=await hint();
+    const answered=await answer(await taskInfo());
+    const streak=await q(()=>progress.keep.streak);
+    ok('live bug 10: Keep sharp restores the hint and scores the board as hinted',
+      !!before.text&&after.id===before.id&&after.text===before.text&&after.button==='Another hint'&&answered==='right'&&streak===0,
+      JSON.stringify({before,after,answered,streak}));
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();

@@ -88,7 +88,10 @@ function sanitize(raw){
    // boards right first time, no hint (naked singles' Spot practice ends after two)
    if(nat(q.got))L.spot.got=Math.min(nat(q.got),9999);
    // the last board shown, and where (Spot practice or Keep sharp), so the other one doesn't show it again
-   const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv))L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv};
+   const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv)){
+    const hint=Math.min(nat(sn.hint),3);
+    L.spot.seen={n:sn.n,by:sn.by,lv:sn.lv,...(hint?{hint}:{})};
+   }
    // the last board whose first answer went into attempts (Learn side's v6, and v7+), so a board is only counted once
    if(Number.isInteger(q.logged))L.spot.logged=q.logged;
    // the board on screen, if it was answered before a reload (shown answered again, not answered twice)

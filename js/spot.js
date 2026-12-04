@@ -82,7 +82,9 @@ function startSpot(t,mixed=false){
  const task=newTask('spot',x,'spot');task.t=t;task.only=B.only;
  // the first few boards in each place say how to answer
  spotRun={t,board:B,task,lv,up:0,broke:false,mixed,how:progress.how[mixed?'keep':'spot']<HOW_BOARDS};
- S.seen={n:S.n,by:mixed?'keep':'spot',lv};
+ const by=mixed?'keep':'spot';
+ if(S.seen?.n===S.n&&S.seen.by===by&&S.seen.lv===lv)task.hint=S.seen.hint??0;
+ else S.seen={n:S.n,by,lv};
  if(A){
   task.sel=new Set(A.sel);
   if(A.st==='shown')revealTask(task);else spotJudge(task);
@@ -191,7 +193,12 @@ function spotAction(id){
  if(id==='spot-next'){spotNext();return true}
  if(id==='spot-stay'&&R.up&&!R.mixed){S.level=R.up-1;R.up=0;if(A)A.up=0;save();return true}
  if(task.state!=='open')return false;
- if(id==='hint'){S.spent=S.n;save();return false}
+ if(id==='hint'&&task.hint<maxHint(task)){
+  S.spent=S.n;
+  task.hint++;task.fb=null;
+  S.seen.hint=task.hint;
+  save();return true;
+ }
  if(id==='reveal'){revealTask(task);spotScore(task,false);return true}
  return false;
 }
