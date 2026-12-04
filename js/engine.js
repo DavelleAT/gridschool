@@ -228,7 +228,7 @@ function colourChains(b,m,n){
 const techRank={0:1,2:1,3:1,7:2,8:2,5:3,6:4,9:5,14:5.5,15:5.6,21:5.7,16:5.8,10:6,11:7,20:7.2,17:7.5};
 const toolsUpTo=t=>logicOrder.filter(x=>techRank[x]<=techRank[t]);
 // Skill map sections, easiest first. Lesson ids index T.
-const GROUPS=[['Basics','Fill the easy squares',[0,18,19,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[13,14,15,21,16,9,10,11,17,20]],['Final step','Everything on one board',[12]]];
+const GROUPS=[['Basics','Fill the easy squares',[0,18,19,1,2,3,4]],['Intermediate','Patterns in the notes',[5,6,7,8]],['Advanced','Patterns across the board',[13,9,14,15,21,16,10,11,17,20]],['Final step','Everything on one board',[12]]];
 // The order lessons are taken in, as shown on the skill map. Next skill and Continue follow it.
 const ORDER=GROUPS.flatMap(g=>g[2]);
 // Skills an Apply puzzle may use: the solving techniques taught at or before t on the skill map.

@@ -154,7 +154,7 @@ for(const [tag,w,h] of sizes){
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
   ok('home: 22 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===22&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
-  ok('home: Advanced is Strong links, Skyscraper, Kite, Empty Rectangle, Coloring, X-Wing, Swordfish, XY-Wing, XYZ-Wing, W-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:14,lesson:15,lesson:21,lesson:16,lesson:9,lesson:10,lesson:11,lesson:17,lesson:20'));
+  ok('home: Advanced is Strong links, X-Wing, Skyscraper, Kite, Empty Rectangle, Coloring, Swordfish, XY-Wing, XYZ-Wing, W-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:9,lesson:14,lesson:15,lesson:21,lesson:16,lesson:10,lesson:11,lesson:17,lesson:20'));
   ok('home: Basics is Scanning, Corner marks, Center marks, Full notes, Naked singles, Hidden singles, Elimination',await q(()=>[...document.querySelectorAll('.skill-group')[0].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:0,lesson:18,lesson:19,lesson:1,lesson:2,lesson:3,lesson:4'));
   ok('home: Strong links comes first in Advanced',await q(()=>document.querySelectorAll('.skill-group')[2].querySelector('.skill')?.innerText.includes('Strong links')));
   await click('#app [data-a="fold:1"]');
@@ -667,11 +667,11 @@ for(const [tag,w,h] of sizes){
   await fresh();await skipWarm(7);await q(()=>{const L=__sg.progress().lessons[7];L.applyDone=pool(7,'apply').slice(0,3).map(applyKey);save()});
   await click('#app [data-a="lesson:7"]');await pathStep('drill');await runSession('pointing clean',6);
   ok('clean round with Use it done: Skill mastered, Next skill first',await q(()=>{const c=document.querySelector('#app .summary-card');return __sg.progress().lessons[7].mastered&&/Clean round!\s*Skill mastered\./.test(c.innerText)&&c.querySelector('.button').dataset.a.startsWith('lesson:')}));
-  // Strong links has no Use it puzzle: a clean round masters it, and Next skill goes to Skyscraper
+  // Strong links has no Use it puzzle: a clean round masters it, and Next skill goes to X-Wing
   await fresh();await skipWarm(13);await click('#app [data-a="lesson:13"]');await pathStep('drill');
   const sm=await runSession('strong drill',6);
   ok('strong links: a clean round marks it Mastered without Use it',sm===6&&await q(()=>__sg.progress().lessons[13].mastered&&/Clean round!/.test(document.body.innerText)&&!document.querySelector('#app .summary-card [data-a="stage:apply"]')));
-  ok('strong links: Next skill is Skyscraper',await q(()=>document.querySelector('#app .summary-card .button')?.dataset.a==='lesson:14'));
+  ok('strong links: Next skill is X-Wing',await q(()=>document.querySelector('#app .summary-card .button')?.dataset.a==='lesson:9'));
   await click('header [data-a="home"]');
   ok('strong links: skill map shows the tick',await q(()=>!!document.querySelector('.skill[data-a="lesson:13"] .skill-slot .status-mastered')));
   ok('skill map: the status slot is the same width for every state (empty, Learning, tick), so titles never shift',await q(()=>{__sg.progress().lessons[9].seen=true;render();const w=new Set([...document.querySelectorAll('.skill .skill-slot')].map(e=>Math.round(e.getBoundingClientRect().width)));const k=new Set([...document.querySelectorAll('.skill .skill-slot')].map(e=>e.firstElementChild?.classList[1]??'empty'));return w.size===1&&k.has('status-mastered')&&k.has('status-learning')&&k.has('empty')}));
