@@ -198,6 +198,25 @@ for(const [tag,w,h] of sizes){
         after.id===before.id&&after.state==='open'&&after.selected,JSON.stringify({kind,...after}));
     }
   });
+  await bugHunt(3,async()=>{
+    const backup=await q(()=>makeBackupCode());
+    await skipWarm(0);
+    await click('#app [data-a="lesson:0"]');
+    await pathStep('drill');
+    await q(()=>action('reveal'));
+    await advance('#app [data-a="next"]');
+    await click('#header [data-a="settings"]');
+    await click('#settings-layer [data-a="backup"]');
+    await page.locator('#restore-input').fill(backup);
+    await click('#settings-layer [data-a="restore"]');
+    await click('#settings-layer [data-a="restore-yes"]');
+    await click('#settings-layer .settings-close[data-a="settings-close"]');
+    await skipWarm(0);
+    await click('#app [data-a="lesson:0"]');
+    await pathStep('drill');
+    const round=await q(()=>({i:session.i,history:session.hist.length,stored:progress.sessions['drill:scan:drill']?.i}));
+    ok('live bug 3: Restore replaces the previous Practice round',round.i===0&&round.history===0&&round.stored===0,JSON.stringify(round));
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();

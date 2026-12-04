@@ -714,7 +714,7 @@ function buildDrillTask(t,kind,pk,idx,mode){
    the same question. Answered questions go into s.hist; s.view (null = the live question) steps
    back through them. Finished sessions are not resumed: going back to the stage starts a new round. */
 const drillKey=(t,mode)=>'drill:'+IDS[t]+':'+mode;
-const liveDrills={};
+let liveDrills={};
 const keepsDrill=s=>s&&s.mode==='drill';
 const shownTask=s=>s?(s.view!=null?s.hist[s.view]:s.task):null;
 const viewing=task=>!!session&&session.view!=null&&session.hist[session.view]===task;
