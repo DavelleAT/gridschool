@@ -376,6 +376,22 @@ function idleDigit(x,key){
  return digits.find(d=>key.every(i=>x.m[i]&bit(d))&&find(x.b,x.m.map(v=>v&bit(d)),x.t,true).some(mv=>mv.key.join(',')===k))??0;
 }
 const idleText=(t,key,whole)=>(whole?'Those squares do make ':'That square is part of ')+aN(shapeName(t,key.length))+', but it doesn’t erase anything here.'+(whole?' Find one that does.':'');
+// A wrong pick on a naked or hidden group Find question is judged on the squares picked, never against the answer
+// (another group may be the one found, and the answer isn't shown yet).
+function groupPickText(x,sel){
+ const S=[...sel],{b,m}=x,k=S.length,yours=k===1?'your square':'your '+numWord(k)+' squares',Yours=cap(yours),us=commonUnits(S);
+ if(S.some(i=>b[i]))return 'One of your squares is already filled.';
+ if(!us.length)return Yours+' aren’t in one row, column or box. A group’s squares all share one.';
+ if(x.t===5){
+  const D=values(S.reduce((a,i)=>a|m[i],0));
+  if(D.length>k)return Yours+(k===1?' holds ':' hold ')+numWord(D.length)+' digits: '+list(D)+'. A naked group has as many digits as squares.';
+  return 'Those squares don’t make a naked group here.';
+ }
+ // hidden: the digits with no other place than the picked squares, in the area that has the most
+ const {u,H}=us.map(u=>({u,H:digits.filter(d=>S.some(i=>m[i]&bit(d))&&units[u].every(i=>S.includes(i)||!(m[i]&bit(d))))})).sort((a,c)=>c.H.length-a.H.length)[0];
+ if(H.length>=k)return 'Those squares don’t make a hidden group here.';
+ return 'In '+unitName(u)+', '+(H.length?'only the '+list(H)+' '+(H.length===1?'has':'have')+' no other place than '+yours+'. A hidden group needs '+numWord(k)+' digits like that.':'every digit in '+yours+' has another place too. A hidden group needs '+numWord(k)+' digits that fit only in its squares.');
+}
 function whyNotCell(x,i,sel=null){
  const {t,b,m,move,facts:f}=x,n=f?.digit;
  if(sel){const idle=idleShapes(x).find(k=>k.includes(i)&&k.every(j=>sel.has(j)));if(idle)return {text:idleText(t,idle,false),marks:{bad:[i]}}}
@@ -396,13 +412,6 @@ function whyNotCell(x,i,sel=null){
  if(t===2)return {text:'That square has '+numWord(size(m[i]))+' notes ('+list(values(m[i]))+'). Look for one with a single note.',marks:{bad:[i]}};
  if(t===3){
   return {text:'That square isn’t a hidden single: each digit it could be still has another home in its row, column or box. Look for a digit with only one possible square in an area.',marks:{bad:[i]}};
- }
- if(t===5){
-  const D=f.group;
-  if(!m[i])return {text:'That square is already filled.',marks:{bad:[i]}};
-  const extra=values(m[i]).filter(d=>!D.includes(d));
-  if(extra.length)return {text:'That square can also be '+list(extra,'or')+', so it doesn’t fit with the others. A naked group only holds its own digits.',marks:{bad:[i]}};
-  return {text:'That square isn’t in the same row, column or box as the rest of the group.',marks:{bad:[i]}};
  }
  if(t===6)return {text:'That square isn’t part of a hidden group. Look for two, three or four digits that can only go in the same few squares of one row, column or box.',marks:{bad:[i]}};
  if(t===7||t===8){
@@ -464,7 +473,8 @@ function checkTask(task){
   const idle=ok||!extra.length?null:idleShapes(x).find(k=>sameSet(task.sel,k));
   if(idle){fb.text=idleText(t,idle,true);fb.marks={bad:[...task.sel]}}
   else if(!ok){
-   if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
+   if(extra.length&&(t===5||t===6)){fb.text=groupPickText(x,task.sel);fb.marks={bad:[...task.sel]}}
+   else if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
    else if(t===18){fb.text=(missed.length===1?'One more square in '+unitName(x.unit)+' can still take ':cap(numWord(missed.length))+' more squares in '+unitName(x.unit)+' can still take ')+aN(f.digit)+'. Look again at the squares you left out.';fb.marks={}}
    else{fb.text=missed.length===1&&mv.key.length===1?'Not quite. Keep looking.':'You’re on the right track, but the pattern has '+numWord(mv.key.length)+' squares. You’ve found '+numWord(mv.key.length-missed.length)+'.';fb.marks={}}
   }
@@ -628,6 +638,7 @@ const GROUP_LOOK={
  6:k=>'Pick a row, column or box and count where each digit can go. Look for '+numWord(k)+' digits that only fit in the same '+numWord(k)+' squares'+(k===2?'.':'. Each digit doesn’t have to be in all '+numWord(k)+'.')};
 function lookText(task){
  const x=task.x,t=x.t,finding=task.kind==='find'||task.kind==='spot';
+ if((t===9||t===10)&&x.move)return fishLook(t,x.facts.shape.baseKind);
  return GROUP_LOOK[t]&&x.move&&!(finding&&findInstances(x).length>1)?GROUP_LOOK[t](x.move.key.length):LOOK[t];
 }
 function hintText(task){
@@ -638,7 +649,6 @@ function hintText(task){
   // in view (a level-1 Spot board, the warm-up's first example) the hint counts that digit.
   const one=task.only||task.mode==='learn'&&task.example===0&&task.kind==='find'&&f?.digit;
   if(one&&LOOK_ONE[x.t])return LOOK_ONE[x.t](one,x);
- if((t===9||t===10)&&x.move)return fishLook(t,x.facts.shape.baseKind);
   if(marks)return x.t===18?'Look at the new '+x.digit+' (gold). Which corner mark can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
   return (x.move&&x.t===12&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  }

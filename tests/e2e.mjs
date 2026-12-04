@@ -393,6 +393,19 @@ for(const [tag,w,h] of sizes){
       for(const [kind,mode] of [['spot','drill'],['find','drill'],['find','learn']]){const task=newTask(kind,x,mode);task.hint=1;const h=hintText(task);
         if(!h.includes(bk+'s where')||h.includes(other+'s where')||h.includes('(or '))bad.push(t+'/'+pk+'#'+k+' '+bk+': '+h)}});
     return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('naked and hidden group Find: a wrong pick is judged on its own squares, never on the hidden answer',await q(()=>{const bad=[];
+    for(const t of [5,6])for(const pk of ['drill','ex'])pool(t,pk).forEach((p,k)=>{const x0=position(t,p,pk);if(!x0.move)return;
+      const key=x0.move.key,empty=cells.filter(i=>!x0.b[i]),where=t+'/'+pk+'#'+k;
+      // two squares that share no row, column or box; two squares of one row that aren't a group
+      const apart=empty.flatMap(i=>empty.filter(j=>j>i&&!commonUnits([i,j]).length).map(j=>[i,j])).find(s=>s.some(i=>!key.includes(i)));
+      const inRow=empty.flatMap(i=>empty.filter(j=>j>i&&row(i)===row(j)).map(j=>[i,j])).find(s=>s.some(i=>!key.includes(i))&&size(x0.m[s[0]]|x0.m[s[1]])>2);
+      for(const [pick,re] of [[apart,/^Your two squares aren’t in one row, column or box\./],[inRow,t===5?/^Your two squares hold (three|four|five|six|seven|eight|nine) digits: /:/^In the [\w-]+ row, (only the [\d ,and]+ ha(s|ve) no other place than your two squares|every digit in your two squares has another place too)\./]]){
+        if(!pick)continue;
+        const x=position(t,p,pk),task=newTask('find',x,'drill');pick.forEach(i=>task.sel.add(i));checkTask(task);const txt=task.fb?.text||'';
+        const named=(txt.replace(/^In the [\w-]+ row, /,'').match(/\d/g)||[]).map(Number),mine=values(pick.reduce((a,i)=>a|x0.m[i],0));
+        if(task.state==='right'||!re.test(txt)||/can also be|rest of the group/.test(txt)||named.some(d=>!mine.includes(d))||!pick.every(i=>task.fb.marks.bad.includes(i)))bad.push(where+' ['+pick+']: '+txt);
+      }});
+    return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
   ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
     for(const t of [0,2,3,4,5,6,9,11,14,15,17,20,21]){const seen=new Set();
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
