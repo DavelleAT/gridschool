@@ -56,7 +56,7 @@ function taskActions(task){
  }else if(viewing(task)){
   const s=session,last=s.view>=s.hist.length-1;
   out.push(btn('Previous','drill-back','secondary',s.view===0));
-  out.push(btn(!last?'Next':s.task?'Back to current question':'Back to results','drill-fwd'));
+  out.push(btn(!last||s.task?'Next':'Back to results','drill-fwd'));
  }else{
   const missed=task.state!=='right'||task.tries>0;
   if(missed&&!task.retry)out.push(btn('Try a similar one','retry'));
