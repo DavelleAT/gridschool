@@ -256,7 +256,7 @@ const applyTools=t=>logicOrder.filter(x=>ORDER.indexOf(x)<=ORDER.indexOf(t));
 // Notes are stored as differences from the plain candidates of the board.
 const decodeNotes=(b,d=[])=>{const m=candidates(b);for(const [i,mask] of d)m[i]=mask;return m};
 const encodeNotes=(b,m)=>{const c=candidates(b);return cells.filter(i=>!b[i]&&m[i]!==c[i]).map(i=>[i,m[i]])};
-// This search is used exclusively to verify puzzle uniqueness and score optional mistakes.
+// Search for completed grids to verify uniqueness, check moves in Play and Use it, and deal Spot boards.
 function solutions(start,limit=2,shuffle=a=>a){
  const b=[...start],out=[];
  function visit(){
@@ -300,11 +300,11 @@ const spotEmpty=b=>b.filter(x=>!x).length;
 const spotSingles=(b,m)=>movesFor(b,m,S.NAKED_SINGLE).length+movesFor(b,m,S.HIDDEN_SINGLE).length;
 // The one digit a level-1 board shows: the pattern's digit.
 const spotDigitOf=mv=>mv.put?mv.put[1]:mv.cut[0][1];
-// Is this position a fair spot-practice board for skill t? It has exactly one move of the skill and it erases
-// one digit (as the drill boards do); before level 3 it also needs no single first.
 // An Empty Rectangle worth teaching: three or more box notes, so the row and column show as an L or a cross
 // (its key is the box's notes and the link's two ends).
 const erWide=mv=>!!mv&&mv.key.length>=5;
+// Is this position a fair spot-practice board for skill t? It has exactly one move of the skill and it erases
+// one digit (as the drill boards do); before level 3 it also needs no single first.
 function spotFair(t,b,m,early=false){
  const mv=movesFor(b,m,t);
  if(mv.length!==1)return false;

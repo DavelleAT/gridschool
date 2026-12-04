@@ -17,6 +17,7 @@ const freshSpot=()=>({level:1,best:1,streak:0,n:0,prev:'',spent:-1});
 const spotOf=t=>progress.lessons[t].spot??=freshSpot();
 // What each level is. Skills about one digit show only its notes on level 1; the others show every note at every
 // level, so their levels go from late in the game to earlier (more empty squares, more notes).
+// Test-only label for the Spot level assertions in tests/e2e.mjs.
 const spotLevelName=(t,lv)=>lv===1?(spotOneDigit(t)?'one digit’s notes':'late in the game'):lv===2?(spotOneDigit(t)?'all notes':'mid-game'):'earlier in the game';
 // What changes on the level you've just reached, in the level-up card.
 const spotUpText=(t,lv)=>lv===3?'Next boards are from earlier in the game, with more notes.'

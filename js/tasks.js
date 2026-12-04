@@ -271,7 +271,7 @@ function boardView(task,o={}){
   if(kind==='order'){mv.key.forEach(i=>v.key.add(i));mv.cut.forEach(c=>v.red.add(c.join(':')));if(mv.put)v.answer.add(mv.put[0])}
  }
  if(done&&kind==='spot'&&x.kind==='none'&&t===S.TOGETHER&&x.single){v.answer.add(x.single.put[0])}
- // Skyscraper: once the pattern is on the board, color its floor, walls and roof
+ // Simple Coloring: show both colors and outline the conflict when one color clashes.
  if(t===S.COLORING&&f&&(kind==='cut'||kind==='explain'||done&&mv)){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
  if((t===S.XYWING||t===S.XYZWING)&&f&&(kind==='cut'||kind==='explain'||done&&mv)){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  if(t===S.WWING&&f&&(kind==='cut'||kind==='explain'||done&&mv)){wwRoles(v,f.ww);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
@@ -303,7 +303,6 @@ function boardView(task,o={}){
    Checking answers. Every wrong answer gets a specific, highlighted reason.
    ============================================================ */
 const sameSet=(set,arr)=>set.size===arr.length&&arr.every(v=>set.has(v));
-// Pattern names without an article, for "no X here" and "those squares make a X".
 // Real pattern shapes on this board that erase nothing: the learner can tap one of these and be right about the shape.
 function idleShapes(x){
  if(!skillName(x.t,'idle')||!x.m)return [];

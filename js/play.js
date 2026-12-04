@@ -226,14 +226,12 @@ function playEnter(){
  if(playOpen(P.level)){if(game?.key!=='play:'+P.level+':'+P.cur[P.level]||game.data.finished)startGame();if(!game.paused){game.paused=true;persistGame()}}
  else{game=null;playUi.pick=P.level;playUi.mode=P.mode}
 }
-// Phones: the coach talks in a pop-up sheet (a hint, or why a digit is there), the whole message with the board key.
-// A hint offers the next step of the ladder right there; closing it leaves the board's marks in place.
-// the next step of the hint ladder: a paper button with a yellow bulb (yellow on the pad means notes)
 // The tool row's Notes toggle and Hint tool, shared by Play and Use it (a lesson's puzzle), so the two look and work
 // alike. Notes: the pencil alone on phones (its word on a laptop, with the N key). Hint: the ladder's next word.
 const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';
 const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+word+'</span></button>';
 const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
+// The phone Coach shows the message and its board key. Dismissing it keeps the board’s marks.
 const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+
  '<div class="play-coach-acts">'+(g.msgKind==='hint'&&g.shown&&g.hint>0?playHintBtn(g,false,'play-coach-next'):'')+btn('Got it','play-close','secondary play-coach-ok')+'</div></section>';

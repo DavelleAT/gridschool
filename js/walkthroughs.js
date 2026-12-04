@@ -447,7 +447,7 @@ function tutStart(t){
 }
 // How long a frame stays up: at least 10 seconds, more for long captions, frames that ask you
 // to spot something on the board, and the harder techniques.
-function tutDuration(t,fr,k){
+function tutDuration(t,fr){
  let ms=10000+Math.max(0,fr.cap.length-100)*40+(fr.spot?2000:0);
  if(LONG_WALKTHROUGHS.has(t))ms*=1.15;
  return Math.min(16000,Math.round(ms));
@@ -466,7 +466,7 @@ function tutTick(){
  tutTimer=setTimeout(()=>{
   if(!tabActive()||!(page==='lesson'&&lesson===tut.t&&progress.lessons[lesson].stage==='learn')){tut.playing=false;return}
   if(tut.k<tut.frames.length-1){tut.k++;tutRemember();render();tutTick()}else{tut.playing=false;render()}
- },tutDuration(tut.t,tut.frames[tut.k],tut.k));
+ },tutDuration(tut.t,tut.frames[tut.k]));
 }
 // {gold}, {red}, {bwing}… in a caption become small color chips that match the board
 // (each chip is glued to the word after it, so a line never ends on a lone chip)
