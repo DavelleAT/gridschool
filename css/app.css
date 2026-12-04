@@ -240,11 +240,6 @@ button:active:not(:disabled) {
   min-height: 66px;
 }
 
-.skill.learning {
-  border-color: var(--heavy);
-  background: var(--wash);
-}
-
 @media (hover:hover) {
   .skill:not(:disabled):hover {
     border-color: var(--heavy);
@@ -673,10 +668,6 @@ button:active:not(:disabled) {
     line-height: 1.36;
   }
 
-  .practice-brief p+p {
-    margin-top: 6px;
-  }
-
   .practice-response {
     padding: 12px 14px;
   }
@@ -965,14 +956,6 @@ button:active:not(:disabled) {
 .task-card .prompt {
   color: var(--ink);
   font-weight: 600;
-}
-
-.task-card p+p {
-  margin-top: 10px;
-}
-
-.practice .practice-response:empty {
-  display: none;
 }
 
 .radio-choices .choice {
@@ -1604,7 +1587,7 @@ h1,h2 {
   }
 }
 
-.practice-response:has(>.actions:first-child),.practice-response:empty {
+.practice-response:has(>.actions:first-child) {
   border: 0 !important;
   box-shadow: none;
   background: none;
@@ -2455,22 +2438,12 @@ h1,h2 {
 }
 
 @media (max-width:620px) {
-  .practice-brief .apply-tidy {
-    font-size: 14px;
-    margin-top: 6px;
-  }
 
   .apply-nav {
     margin-top: 12px;
   }
 }
 /* Apply: notes you tidy yourself, and moving between puzzles */
-.practice-brief .apply-tidy {
-  margin-top: 8px;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--ink);
-}
 
 .apply-nav {
   display: flex;
@@ -2594,11 +2567,6 @@ h1,h2 {
   height: 76%;
 }
 
-.legend .whatif {
-  background: var(--cutbg);
-  border: 1.5px dashed var(--cut);
-}
-
 .cell.ghost-keep .ghost-digit {
   color: var(--ink);
   font-weight: 800;
@@ -2628,11 +2596,6 @@ h1,h2 {
   color: var(--cut);
   border-color: var(--cut);
   background: transparent;
-}
-
-.legend .near {
-  border: 1.5px dashed var(--accent);
-  background: color-mix(in srgb,var(--c5) 30%,var(--paper));
 }
 
 .studio .board-wrap {
@@ -3120,7 +3083,7 @@ h1,h2 {
   border: 2px solid var(--edge);
 }
 
-.lv-pop .task-card .button:not(.secondary),.dash-continue .button:not(.secondary),.play-coach .button:not(.secondary) {
+.dash-continue .button:not(.secondary) {
   background: var(--c2);
   color: var(--onSticker);
 }
@@ -3566,10 +3529,6 @@ h1,h2 {
 /* the empty rectangle: a quiet gray hatch, apart from the blue box squares */
 .cell.shade.shade-hatch {
   background: repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 13%,var(--paper)) 0 5px,var(--paper) 5px 10px);
-}
-
-.legend .hatch {
-  background: repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 22%,var(--paper)) 0 3px,var(--paper) 3px 6px);
 }
 
 .tut-play svg.tut-replay-icon {
