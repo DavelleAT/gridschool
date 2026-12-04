@@ -1,3 +1,11 @@
+/* Layout breakpoints in CSS pixels
+   Phones up to 620 wide, tablets 621–899, laptops 900 and up.
+   Some layouts also split at 780/781. Narrow phone rules start at 374
+   and tighten at 370, 360, 359, and 340.
+   Short layouts use height limits of 700 or 720. The Apply dots use
+   a 300px container query.
+*/
+
 @font-face {
   font-family: 'Atkinson Hyperlegible Next';
   src: url('../fonts/atkinson-hyperlegible-next.woff2') format('woff2');
