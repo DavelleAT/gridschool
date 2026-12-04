@@ -260,6 +260,24 @@ for(const [tag,w,h] of sizes){
     ok('live bug 7: Escape dismisses Settings from the backup paste box',
       await q(()=>!settingsUi.open&&document.activeElement.matches('#header .settings-btn')));
   });
+  await bugHunt(8,async()=>{
+    await click('#header [data-a="settings"]');
+    const choice=()=>q(()=>{
+      const at=document.activeElement,group=at.closest('[role="radiogroup"]');
+      return {focused:at.dataset.a,checked:at.getAttribute('aria-checked'),
+        tabStops:group?[...group.querySelectorAll('[role="radio"]')].filter(b=>b.tabIndex===0).length:0};
+    });
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowRight');
+    const dark=await choice();
+    ok('live bug 8: Appearance arrows move focus and select Dark',
+      dark.focused==='set-theme:dark'&&dark.checked==='true'&&dark.tabStops===1,JSON.stringify(dark));
+    await page.locator('#settings-layer [data-a="set-marks:full"]').focus();
+    await page.keyboard.press('ArrowUp');
+    const marks=await choice();
+    ok('live bug 8: Note style arrows wrap to Corner & center and select it',
+      marks.focused==='set-marks:marks'&&marks.checked==='true'&&marks.tabStops===1,JSON.stringify(marks));
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();

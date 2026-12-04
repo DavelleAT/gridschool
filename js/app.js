@@ -368,6 +368,16 @@ document.addEventListener('touchend',e=>{
  if(!swipe||!tut)return;const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;swipe=null;
  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)action('tut-step:'+(dx<0?1:-1));
 },{passive:true});
+function radioArrow(e){
+ const step={ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1}[e.key];
+ if(!step||!e.target.matches('[role="radio"]'))return false;
+ const group=e.target.closest('[role="radiogroup"]');if(!group)return false;
+ const radios=[...group.querySelectorAll('[role="radio"]:not([disabled])')];
+ const next=radios[(radios.indexOf(e.target)+step+radios.length)%radios.length];
+ if(!next)return false;
+ e.preventDefault();action(next.dataset.a);next.focus();
+ return true;
+}
 document.addEventListener('keydown',e=>{
  // Play: Ctrl+Z or Cmd+Z undoes, with Shift (or Ctrl+Y) redoes
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
@@ -379,18 +389,13 @@ document.addEventListener('keydown',e=>{
    if(settingsUi.open)action('settings-close');
    else if(playUi.sheet){playCloseSheet();render()}
    else action('play-hide-done');
-  }
+  }else if(settingsUi.open&&settingsLayer.contains(e.target))radioArrow(e);
   return;
  }
  if(e.target.matches('input,textarea,select'))return;
  // a paused game: Escape resumes, and the board takes no keys
  if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
- if(e.target.matches('[role="radio"]')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
-  const g=[...e.target.parentElement.querySelectorAll('[role="radio"]:not([disabled])')];
-  const nx=g[(g.indexOf(e.target)+(['ArrowDown','ArrowRight'].includes(k)?1:-1)+g.length)%g.length];
-  if(nx){e.preventDefault();action(nx.dataset.a);document.querySelector('[data-a="'+nx.dataset.a+'"]')?.focus()}
-  return;
- }
+ if(radioArrow(e))return;
  if(/^[1-9]$/.test(k)&&(currentTask()||page==='play'||page==='lesson'&&solve&&progress.lessons[lesson].stage==='apply')){e.preventDefault();action('pad:'+k)}
  // Apply: arrows move the selection, N switches between placing and erasing, Backspace/Delete switch to erasing
  const s=solve;
