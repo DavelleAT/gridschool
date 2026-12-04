@@ -84,6 +84,49 @@ function tutFrames0(t,x){
   F.push({cap:'Only placed digits rule a digit out. Notes in other squares never do.',fx:v=>{}});
   return F;
  }
+ if(t===18){
+  // Corner marks: scan a box for one digit, mark the two or three spots left, then a digit lands and leaves one
+  const n=x.digit,u=x.unit,U=unitName(u),ev=x.evidence,S=x.open,k=S.length,[[i]]=x.land,r=mv.put[0],cut=x.cutAt,one=cut.length===1;
+  F.push({cap:'Where can the '+n+' go in '+U+'?',fx:v=>{v.outline=[u]}});
+  F.push({cap:(ev.blockers.length===1?'The '+n+' nearby (gold) rules out':'The '+n+'s nearby (gold) rule out')+' most of the box.',fx:v=>{ev.blockers.forEach(j=>v.key.add(j));ev.blocked.forEach(j=>v.ruled.add(j));v.links=[...ev.links]}});
+  F.push({spot:true,cap:cap(numWord(k))+' squares are left. The '+n+' could be in '+(k===2?'either one':'any of them')+'.',fx:v=>{S.forEach(j=>v.miss.add(j))}});
+  F.push({cap:'You can’t place it yet. So write a small '+n+' in a corner of '+(k===2?'both':'all three')+'. These are corner marks.',fx:v=>{S.forEach(j=>{v.corner[j]|=bit(n);v.markNew.add(j+':'+n)})}});
+  F.push({why:true,cap:'Later, '+aN(n)+' lands in '+unitName(f.line)+'.',fx:v=>{v.markNew=new Set();v.key=new Set([i]);v.ruled=new Set();v.links=[];v.b[i]=n;v.pop=i;v.outline=[u,f.line]}});
+  F.push({cap:'It sees '+(one?'one of the corner marks, so that square':'two of the corner marks, so those squares')+' can’t be '+n+' now.',fx:v=>{cut.forEach(j=>{v.markCut.add(j+':'+n);v.miss.delete(j)});v.links=cut.map(j=>[i,j]);v.pop=-1}});
+  F.push({cap:'One corner mark is left. The '+n+' goes here!',fx:v=>{v.ghost=[r,n];v.pop=r;v.miss=new Set();v.outline=[u]}});
+  // the look-alike: a box where the digit still has four or more spots
+  const cand=candidates(x.b),wide=boxes.map((B,w)=>({w:18+w,sp:B.filter(j=>!x.b[j]&&cand[j]&bit(n))})).filter(o=>o.w!==u&&!units[o.w].some(j=>x.b[j]===n)&&o.sp.length>=4).sort((a,c)=>a.sp.length-c.sp.length)[0];
+  if(wide)F.push({aside:true,alike:true,cap:'Careful: in '+unitName(wide.w)+' the '+n+' still has '+numWord(wide.sp.length)+' spots. Too many to mark: wait until it’s down to two or three.',fx:v=>{v.ghost=null;v.b[i]=0;v.key=new Set();v.markCut=new Set();v.links=[];v.pop=-1;v.outline=[wide.w];v.near=new Set(wide.sp)}});
+  inShort('when a digit has just two or three spots left in a box, write it small in their corners.');
+  // the preview: two marks in one line of the box (Pointing builds on it)
+  if(k===2&&(row(S[0])===row(S[1])||col(S[0])===col(S[1]))){
+   const L=row(S[0])===row(S[1])?rowOf(S[0]):colOf(S[0]),LN=unitName(L),rest=units[L].filter(j=>box(j)!==u-18&&!x.b[j]);
+   connects('Both corner marks sit in '+LN+'. So the '+n+' of '+LN+' is in this box.',v=>{v.ghost=null;v.b[i]=0;v.markCut=new Set();v.links=[];v.pop=-1;v.miss=new Set();v.corner=emptyNotes();S.forEach(j=>{v.corner[j]|=bit(n);v.key.add(j)});v.key.delete(i);v.outline=[u,L]});
+   connects('That means the rest of '+LN+' can’t be '+n+'. Pointing builds on this.',v=>{v.shade=new Set(rest)});
+  }
+  return F;
+ }
+ if(t===19){
+  // Center marks: check a square's row, column and box, mark the two or three digits left, then digits land and leave one
+  const i=x.cell,ns=x.notes,L=x.land,ans=mv.put[1],us=unitsOfCell(i),others=ns.filter(d=>d!==ans);
+  F.push({cap:'What can this square be?',fx:v=>{v.miss.add(i)}});
+  F.push({cap:'Check its row, column and box. Every digit already there is out.',fx:v=>{us.forEach(u=>units[u].forEach(j=>j!==i&&v.shade.add(j)))}});
+  F.push({spot:true,cap:'Only '+list(ns)+' are left. Those are all it can be.',fx:v=>{v.outline=us}});
+  F.push({cap:'Write them small in the middle of the square. These are center marks.',fx:v=>{v.outline=[];v.center[i]=maskOf(ns);ns.forEach(d=>v.markNew.add(i+':'+d))}});
+  F.push({why:true,cap:L.length===1?'Later, '+aN(L[0][1])+' lands in its '+sharedKind(L[0][0],i)+'.':'Later, '+aN(L[0][1])+' and '+aN(L[1][1])+' land nearby.',fx:v=>{v.markNew=new Set();v.shade=new Set();L.forEach(([j,d])=>{v.b[j]=d;v.key.add(j)});v.pop=L[0][0]}});
+  F.push({cap:'That rules out the '+list(L.map(l=>l[1]))+' here.',fx:v=>{L.forEach(([,d])=>v.markCut.add(i+':'+d));v.links=L.map(([j])=>[j,i]);v.pop=-1}});
+  F.push({cap:'Only the '+ans+' is left, so it goes in!',fx:v=>{v.ghost=[i,ans];v.pop=i;v.miss=new Set()}});
+  F.push({aside:true,alike:true,cap:'Careful: list every digit that’s left. Leave out the '+ans+', and this square looks like it can only be '+list(others,'or')+'.',fx:v=>{v.ghost=null;L.forEach(([j])=>v.b[j]=0);v.key=new Set();v.links=[];v.markCut=new Set();v.pop=-1;v.center[i]=maskOf(others);v.markMissing=new Set([i+':'+ans]);v.miss=new Set([i])}});
+  inShort('when a square can only be two or three digits, write them all small in its middle.');
+  // the preview: two squares in one area with the same two marks (Naked pairs builds on it)
+  const c=candidates(x.b),p2=ns.length===2?peers[i].find(j=>!x.b[j]&&c[j]===c[i]):undefined;
+  if(p2!=null){
+   const U2=commonUnits([i,p2]).sort((a,b)=>a-b)[0];
+   connects('Another square in '+unitName(U2)+' has the same two marks, '+list(ns)+'.',v=>{v.ghost=null;L.forEach(([j])=>v.b[j]=0);v.links=[];v.markCut=new Set();v.pop=-1;v.miss=new Set();v.center[i]=v.center[p2]=maskOf(ns);v.key=new Set([i,p2]);v.outline=[U2]});
+   connects('Between them, those two squares take the '+ns[0]+' and the '+ns[1]+'. Naked pairs builds on this.',v=>{});
+  }
+  return F;
+ }
  if(t===3){
   // like Scanning, but on a board with notes: the placed digits that rule squares out, then the one square left
   const n=f.digit,u=f.unit,U=unitName(u),i0=mv.put[0],ev=scanEvidence(x.b,u,n);
@@ -124,6 +167,7 @@ function tutFrames0(t,x){
    lookAlike();
    inShort('if {gold}'+K+' squares in an area hold just '+K+' digits, {red}erase those digits from the rest of the area.');
    connects('A naked single is the same idea at its smallest: one square, one digit.');
+   connects('You’ve seen this with center marks: two squares in one area with the same two marks.');
   }else{
    F.push({spot:true,cap:'In '+U+', '+list(D)+' can only go in these '+K+' squares. That’s the group (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i));v.hiNotes=new Set(mv.key.flatMap(i=>D.map(d=>i+':'+d)))}});
    const ws=twoWays(fillings(mv.key,D,x.m)),[e,d]=mv.cut[0];
@@ -152,7 +196,10 @@ function tutFrames0(t,x){
   eraseZone(t===7?'So the rest of '+Ln+', outside the box, is the erase zone (red).':'So the rest of '+Bx+', off the line, is the erase zone (red).');
   poof();
   lookAlike();
-  if(t===7)inShort('if a digit’s {gold}notes in a box all sit on one line, {red}erase it from the rest of that line.');
+  if(t===7){
+   inShort('if a digit’s {gold}notes in a box all sit on one line, {red}erase it from the rest of that line.');
+   connects('You’ve seen this with corner marks: two marks in one row of a box put the box’s digit in that row.');
+  }
   else{
    inShort('if a digit’s {gold}notes on a line all sit in one box, {red}erase it from the rest of that box.');
    connects('It’s pointing in reverse: pointing goes from a box to a line, this goes from a line to a box.');
@@ -343,7 +390,7 @@ function tutStart(t){
 // to spot something on the board, and the harder techniques.
 function tutDuration(t,fr,k){
  let ms=10000+Math.max(0,fr.cap.length-100)*40+(fr.spot?2000:0);
- if(t>=9&&t<=11||t>=14)ms*=1.15;
+ if([9,10,11,14,15,16,17].includes(t))ms*=1.15;
  return Math.min(16000,Math.round(ms));
 }
 // Reaching the last step finishes Watch: its step on the lesson path gets a tick.

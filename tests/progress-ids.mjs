@@ -89,7 +89,7 @@ ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lesson
 
 console.log('== settings and Play');
 const fresh=A.sanitize(null);
-ok('a fresh save is light (v7) with the default settings',fresh.theme==='light'&&fresh.v===7&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
+ok('a fresh save is light (v7) with the default settings',fresh.theme==='light'&&fresh.v===7&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
 ok('an old save with dark keeps dark',A.sanitize({v:4,theme:'dark',lessons:{}}).theme==='dark');
 ok('an old save with light keeps light',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='light'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'light'));
 ok('a save from the settings sheet keeps light',A.sanitize({v:4,theme:'light',prefs:{},lessons:{}}).theme==='light');
@@ -98,7 +98,9 @@ ok('a Play-side v6 save keeps match device and dark',A.sanitize({v:6,theme:'auto
 ok('a save with no theme, or a junk one, is light',A.sanitize({v:5,lessons:{}}).theme==='light'&&A.sanitize({v:6,theme:'pink',lessons:{}}).theme==='light');
 ok('match device round-trips through a save',A.sanitize(JSON.parse(JSON.stringify(A.toStored({...fresh,theme:'auto'})))).theme==='auto');
 const st2=A.sanitize({v:4,theme:'light',prefs:{timer:false,haptics:false,auto:true,match:'yes',junk:true},play:{level:3,mode:'free',n:[4,2,'x',-1],cur:[3,2,0,0],tip:true},lessons:{}});
-ok('settings are kept, junk ones fall back to the default',eq(st2.prefs,{timer:false,mistakes:true,haptics:false,auto:true,match:true,peers:true})&&!('junk' in st2.prefs));
+ok('settings are kept, junk ones fall back to the default',eq(st2.prefs,{timer:false,mistakes:true,haptics:false,auto:true,match:true,peers:true,marks:false})&&!('junk' in st2.prefs));
+const st3=A.sanitize({v:7,prefs:{marks:true},lessons:{}}),st4=A.sanitize({v:7,prefs:{marks:'yes'},lessons:{}});
+ok('the Note style (corner and center marks) is kept and round-trips through a save; junk is full notes',st3.prefs.marks===true&&A.sanitize(JSON.parse(JSON.stringify(A.toStored(st3)))).prefs.marks===true&&st4.prefs.marks===false);
 ok('Play keeps its difficulty, mode, puzzle counts and open puzzles; junk falls back',eq(st2.play,{level:3,mode:'free',n:[4,2,0,0],cur:[3,-1,-1,-1],tip:true}));
 ok('settings and Play round-trip through a save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(st2)))),st2));
 const og=A.sanitize({v:4,lessons:{},sessions:{'coach:0:1':{data:{}},'free:2:0':{data:{}},'play:1:3':{data:{}},'drill:xwing:drill':{}}});

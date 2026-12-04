@@ -338,7 +338,9 @@ document.addEventListener('keydown',e=>{
  }
  if(page==='play'&&game){
   if(k==='Backspace'||k==='Delete'){e.preventDefault();action('erase')}
-  if(k.toLowerCase()==='n')action('note-mode');
+  // N: Notes, or in marks style N for center marks and C for corner marks
+  if(progress.prefs.marks){const m={c:'corner',n:'center'}[k.toLowerCase()];if(m)action('mark-mode:'+m)}
+  else if(k.toLowerCase()==='n')action('note-mode');
   const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
   if(d){e.preventDefault();game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
  }
