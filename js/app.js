@@ -174,7 +174,9 @@ function enterStage(s){
 // A lesson opens where you left it; a mastered skill opens on its Spot practice (the path opens everything else).
 function openLesson(k,st){
  const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k};L.seen=true;session=null;
- enterStage(st??(L.mastered&&hasSpot(k)?'spot':L.stage));
+ // a mastered skill opens on Spot practice, unless that has ended (naked singles): then on Practice
+ const done=spotDone(k);
+ enterStage(st??(L.mastered&&hasSpot(k)&&!done?'spot':L.stage==='spot'&&done?'drill':L.stage));
 }
 function openKeep(){page='keep';session=null;startKeep();save()}
 function readyToCheck(task){
@@ -300,7 +302,8 @@ function clickCell(i){
   const v=boardView(task);if(v.clickable&&!v.clickable.has(i))return;
   task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;
   const k=task.kind;
-  if(k==='find'||k==='spot'){task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
+  // a one-square answer: a new tap moves the pick
+  if(k==='find'||k==='spot'){if(findOne(task))task.sel=new Set(task.sel.has(i)?[]:[i]);else task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
   if(k==='cut'||k==='notesMulti')task.cell=i;
   if(k==='place')task.cell=i;
   return render();

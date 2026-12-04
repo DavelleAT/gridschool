@@ -33,7 +33,7 @@ ok('VERSION is 7',A.VERSION===7);
 
 console.log('== v3 save (real, from commit ebcc2ce)');
 const p=A.sanitize(v3);
-ok('mastered lessons stay on Scanning, Pencil marks, Naked singles',['Scanning','Pencil marks','Naked singles'].every(n=>byName(A,p,n).mastered)&&p.lessons.filter(L=>L.mastered).length===3);
+ok('mastered lessons stay on Scanning, Full notes, Naked singles',['Scanning','Full notes','Naked singles'].every(n=>byName(A,p,n).mastered)&&p.lessons.filter(L=>L.mastered).length===3);
 ok('Pointing keeps passed + Apply stage + its attempt',(L=>L.passed&&!L.mastered&&L.stage==='apply'&&L.attempts.length===1&&!L.attempts[0].ok)(byName(A,p,'Pointing pairs & triples')));
 ok('Elimination, part-way through the old Learn (step 2): Learn done, the warm-up starts at its first step',(L=>L.learned&&L.step===1&&L.stage==='learn')(byName(A,p,'Elimination')));
 ok('a lesson still on the old walkthrough (step 0) is left as it was',p.lessons.filter(L=>!L.learned).every(L=>L.step===0));
@@ -78,6 +78,8 @@ const sp=A.sanitize({v:4,lessons:{xwing:{stage:'spot',spot:{level:2,best:3,strea
 const spX=sp.lessons[A.IDS.indexOf('xwing')],spS=sp.lessons[A.IDS.indexOf('swordfish')];
 ok('level, best, streak and stream position are kept, and the Spot practice stage',spX.stage==='spot'&&eq(spX.spot,{level:2,best:3,streak:2,n:14,prev:'drill:3',spent:13}));
 ok('junk spot values fall back to level 1 and a fresh streak',eq(spS.spot,{level:1,best:1,streak:0,n:0,prev:'',spent:-1})&&!('spot' in sp.lessons[A.IDS.indexOf('pointing')]));
+{const g=A.sanitize({v:7,lessons:{nakedsingle:{spot:{level:1,n:4,got:2}},xwing:{spot:{level:1,got:'x'}}}});const gN=g.lessons[A.IDS.indexOf('nakedsingle')].spot;
+ok('the boards-right count (naked singles end their Spot practice after two) is kept through a save, junk dropped',gN.got===2&&A.sanitize(JSON.parse(JSON.stringify(A.toStored(g)))).lessons[A.IDS.indexOf('nakedsingle')].spot.got===2&&!('got' in g.lessons[A.IDS.indexOf('xwing')].spot))}
 ok('spot progress round-trips through a v4 save',eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(sp)))).lessons[A.IDS.indexOf('xwing')].spot,spX.spot));
 
 const ans={n:14,lv:1,yes:1,sel:[3,40],st:'right',hint:0,tries:0,counted:true,broke:false,up:2};
