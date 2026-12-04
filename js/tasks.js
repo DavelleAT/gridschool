@@ -474,7 +474,10 @@ function checkTask(task){
   const extra=[...task.sel].filter(i=>!mv.key.includes(i)),missed=mv.key.filter(i=>!task.sel.has(i));
   ok=!extra.length&&!missed.length;
   const idle=ok||!extra.length?null:idleShapes(x).find(k=>sameSet(task.sel,k));
-  if(idle){fb.text=idleText(t,idle,true);fb.marks={bad:[...task.sel]}}
+  if(idle){
+   if(t===5||t===6)fb.text='Those squares don’t rule out any notes. Look for a group that does.';
+   else{fb.text=idleText(t,idle,true);fb.marks={bad:[...task.sel]}}
+  }
   else if(!ok){
    if(t===5||t===6){fb.text=groupPickText(x,task.sel);fb.marks={}}
    else if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}

@@ -25,7 +25,7 @@ Run from the repo root. Runtimes are rough and the generators are random, so eac
 
 Then run `npm run test:data` to verify.
 
-Not every run needs every step: for one skill, run step 1 (or 3) for it, then 4 (which injects). Play only changes when you rebuild step 6.
+Not every run needs every step. For one skill, run step 1 (or 3) for it, then 4 (which injects). To update the shipped Play library, run step 7 (`inject-play.mjs`) after regenerating candidates in step 6.
 
 ## Other files
 

@@ -121,7 +121,8 @@ function render(){
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
- if(route!==lastRoute){lastRoute=route;window.scrollTo(0,0)}
+ if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0)}
+ if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
 }
 function showFeedback(){
  requestAnimationFrame(()=>{
@@ -336,16 +337,26 @@ function solveHoldDigit(n){
  const k=document.querySelector('#app .use-board [data-a="pad:'+n+'"]');
  if(k){k.classList.add('play-held');setTimeout(()=>k.classList.remove('play-held'),260)}
 }
-// A quick second tap on Next (Next question, Try a similar one, Next board, the warm-up's Next and Start the round)
-// would land on the new question. So a pointer click within 48px of that tap, within 350 ms of it, is ignored.
-// Keyboard clicks (detail 0) always go through. The automated checks switch this off with __sg.tapGuard(0).
-let swapTap=null,tapGuardMs=350;
+// Ignore a second pointer tap within 48 px of a question or puzzle swap, for 350 ms.
+// Keyboard clicks and controls outside the question or puzzle still work immediately.
+const TAP_GUARD_MS=350;
+const questionSwaps=new Set(['next','retry','spot-next','learn-next','warm-done','drill-fwd']);
+const questionControls=new Set([...questionSwaps,'drill-back','learn-back','apply-go','apply-next',
+ 'choice','pick','pad','spot-yes','spot-no','check','hint','solve-hint','reveal']);
+let swapTap=null;
 document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]'),c=e.target.closest('[data-cell]');
+ const id=a?.dataset.a.split(':')[0];
+ const pointer=e.detail>0&&appEl.contains(e.target)&&!e.target.closest('#settings-layer,.play-sheet,.play-scrim,.play-finish');
  const now=performance.now();
- if(e.detail>0&&swapTap&&now-swapTap.t<tapGuardMs&&Math.hypot(e.clientX-swapTap.x,e.clientY-swapTap.y)<=48)return;
- const a=e.target.closest('[data-a]');
- if(a&&!a.disabled){if(e.detail>0&&/^(next|retry|spot-next|learn-next|warm-done)$/.test(a.dataset.a))swapTap={x:e.clientX,y:e.clientY,t:now};action(a.dataset.a);return}
- const c=e.target.closest('[data-cell]');if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
+ if(pointer&&swapTap&&(c||questionControls.has(id))&&now-swapTap.t<TAP_GUARD_MS&&Math.hypot(e.clientX-swapTap.x,e.clientY-swapTap.y)<=48)return;
+ if(a&&!a.disabled){
+  const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,route=lastRoute;
+  action(a.dataset.a);
+  if(pointer&&route===lastRoute&&(questionSwaps.has(id)||applyNav&&solve?.idx!==before))swapTap={x:e.clientX,y:e.clientY,t:now};
+  return;
+ }
+ if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
 });
 let swipe=null;
 document.addEventListener('touchstart',e=>{swipe=e.target.closest('.tut-screen')&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
@@ -387,8 +398,8 @@ document.addEventListener('keydown',e=>{
   if(d){e.preventDefault();game.hi=null;game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
  }
 });
-// Test hook: a read-only view of the current state for the automated checks (and tapGuard, to switch off the double-tap pause).
-window.__sg={backup,readBackupCode,tapGuard:ms=>{tapGuardMs=ms},get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
+// Test hook: a read-only view of the current state for the automated checks.
+window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get learn(){return learn},progress:()=>progress};
 if(!progress.welcomed)page='welcome';
 // a reload opens where you were: Play (paused), the lesson and stage you were on, or Keep sharp; anything odd, the skill map
 else try{

@@ -2,6 +2,7 @@
 //   node tests/e2e.mjs            (all checks)
 //   node tests/e2e.mjs --quick    (desktop only)
 //   node tests/e2e.mjs --phone    (phone only)
+//   node tests/e2e.mjs --round1-followup  (focused regression checks)
 // Covers: every lesson x stage opens cleanly (path strip, no sideways scroll); every walkthrough (sections,
 // Tip step) and every warm-up step of every lesson; every drill type of every technique (right and wrong,
 // with "similar question"); full Learn -> Practice -> Use it paths, mastery through a clean round; Keep sharp;
@@ -17,6 +18,7 @@ const url='file://'+path.join(root,'index.html');
 const shots=path.join(root,'tests/screenshots');
 fs.mkdirSync(shots,{recursive:true});
 const quick=process.argv.includes('--quick');
+const followupOnly=process.argv.includes('--round1-followup');
 const sizes=quick?[['desktop',1280,900]]:process.argv.includes('--phone')?[['phone',390,844]]:[['desktop',1280,900],['phone',390,844]];
 const results=[];let failed=0;
 const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
@@ -25,8 +27,6 @@ const browser=await chromium.launch();
 for(const [tag,w,h] of sizes){
   console.log('\n== '+tag+' ('+w+'px)');
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag==='phone'});
-  // these checks tap far faster than a person: switch off the double-tap pause after Next (through the test hook)
-  await ctx.addInitScript(()=>addEventListener('DOMContentLoaded',()=>window.__sg?.tapGuard(0)));
   const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -35,6 +35,8 @@ for(const [tag,w,h] of sizes){
   const noErrors=(name)=>{ok(name+': no console errors',!errors.length,errors.join(' | '));errors.length=0};
   const q=(js,arg)=>page.evaluate(js,arg);
   const click=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.click()};
+  // Intentional rapid navigation uses Enter. The double-tap checks below use pointer input.
+  const advance=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.press('Enter')};
   const cell=i=>click('#app .board [data-cell="'+i+'"]');
   const pad=n=>click('#app [data-a="pad:'+n+'"]');
 
@@ -142,10 +144,110 @@ for(const [tag,w,h] of sizes){
       if(!info){ok(name+' task '+(k+1)+' exists',false);return right}
       const state=await answer(info,opts);
       if(state==='right')right++;else ok(name+' '+info.kind+' #'+(k+1)+' accepted the right answer',false,'state='+state+' id='+info.id);
-      await click('#app [data-a="next"]');
+      await advance('#app [data-a="next"]');
     }
     return right;
   }
+
+  await fresh();
+  // ---------- Round 1 follow-up ----------
+  {
+    // Send the delegated handler two pointer clicks at the same coordinates. Target the
+    // second control explicitly so these checks don't depend on the layout after a swap.
+    const pointerPair=steps=>q(steps=>{
+      let point;
+      for(const step of steps){
+        if(!step.startsWith('#')){action(step);continue}
+        const el=document.querySelector(step);
+        if(!el)throw new Error('Missing pointer target: '+step);
+        if(!point){const r=el.getBoundingClientRect();point={clientX:r.x+r.width/2,clientY:r.y+r.height/2}}
+        el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,...point}));
+      }
+    },steps);
+    const appButton=a=>'#app [data-a="'+a+'"]';
+    const next=appButton('next'),hint=appButton('hint')+','+appButton('reveal'),forward=appButton('drill-fwd');
+    const hintWorked=()=>q(()=>__sg.task().hint===1||__sg.task().state==='shown');
+    ok('tap guard: the app exposes no off-switch',await q(()=>!('tapGuard' in __sg)));
+    const practice=l=>q(l=>{progress.lessons[l].warm=true;action('lesson:'+l);action('stage:drill')},l);
+
+    await practice(9);
+    await q(()=>{for(let k=0;k<2;k++){action('reveal');action('next')}action('drill-view')});
+    await pointerPair([forward,forward]);
+    const history=await q(()=>__sg.session.view);
+    ok('tap guard: Practice history Next moves forward only once',history===1,'history index='+history);
+
+    await q(()=>{action('home');action('lesson:0');progress.lessons[0].applyIdx=0;action('stage:apply')});
+    const applyIdx=()=>q(()=>__sg.solve.idx);
+    const puzzleCount=await q(()=>pool(0,'apply').length);
+    const firstPuzzle=()=>q(()=>{action('home');progress.lessons[0].applyIdx=0;action('lesson:0')});
+    for(const direction of [1,-1]){
+      await firstPuzzle();
+      const arrow=appButton('apply-go:'+direction);
+      await pointerPair([arrow,arrow]);
+      const idx=await applyIdx();
+      const expected=(puzzleCount+direction)%puzzleCount;
+      ok('tap guard: Use it '+(direction===1?'Next':'Previous')+' arrow changes puzzles only once',idx===expected,'expected index '+expected+', got '+idx);
+    }
+    await firstPuzzle();
+    if(!await solveApply())throw new Error('Could not solve the first Scanning puzzle');
+    await pointerPair([appButton('apply-next'),appButton('apply-go:1')]);
+    const afterSolved=await applyIdx();
+    ok('tap guard: Use it Next puzzle blocks a second tap on the new puzzle',afterSolved===1,'puzzle index='+afterSolved);
+
+    const prepareNext=async ()=>{
+      await q(()=>action('home'));
+      await page.reload(); // A previous regression scenario may have left a tap pending.
+      await practice(9);
+      await q(()=>{startSession(9,'drill');action('reveal')});
+    };
+    await prepareNext();
+    await pointerPair([next,'#header [data-a="settings"]']);
+    ok('tap guard: tapping Settings near Next still opens it',await q(()=>settingsUi.open));
+    await q(()=>{if(settingsUi.open)action('settings-close')});
+
+    await prepareNext();
+    await pointerPair([next,'settings','#settings-layer .settings-scrim']);
+    ok('tap guard: a Settings scrim tap near Next still closes it',await q(()=>!settingsUi.open));
+    await q(()=>{if(settingsUi.open)action('settings-close')});
+
+    await prepareNext();
+    await pointerPair([next,'settings','settings-close',hint]);
+    ok('tap guard: opening Settings clears a pending tap',await hintWorked(),'the hint or answer stayed hidden');
+
+    await prepareNext();
+    await q(()=>{progress.lessons[7].warm=true});
+    await pointerPair([next,'home','lesson:7','stage:drill',hint]);
+    ok('tap guard: changing screens clears a pending tap',await hintWorked(),'the hint or answer stayed hidden');
+
+    await prepareNext();
+    await pointerPair([next,'play','play-start','play-sheet','#app .play-sheet [data-a="play-mode:free"]']);
+    ok('tap guard: a Play sheet control near Next still works',await q(()=>playUi.sheet==='level'&&playUi.mode==='free'));
+    await prepareNext();
+    await pointerPair([next,'play','play-sheet','#app .play-scrim']);
+    ok('tap guard: a Play scrim tap near Next still closes it',await q(()=>!playUi.sheet));
+
+    for(const [l,name] of [[5,'naked'],[6,'hidden']]){
+      await practice(l);
+      const key=await q(l=>{
+        const boards=pool(l,'drill');
+        for(let k=0;k<boards.length;k++){
+          const task=buildDrillTask(l,'find','drill',k,'drill');
+          const idle=idleShapes(task.x).find(group=>group.some(i=>!task.x.move.key.includes(i)));
+          if(idle){session.task=task;render();return idle}
+        }
+        return null;
+      },l);
+      if(!key)throw new Error('No idle '+name+' group found');
+      for(const i of key)await cell(i);
+      await click(appButton('check'));
+      const feedback=await q(()=>({text:document.querySelector('#app .notice.try p')?.textContent,
+        marked:document.querySelectorAll('#app .board .cell:is(.bad,.miss,.key,.answer)').length}));
+      ok('idle '+name+' group: neutral feedback without square marks',
+        feedback.text==='Those squares don’t rule out any notes. Look for a group that does.'&&feedback.marked===0,JSON.stringify(feedback));
+    }
+    noErrors('Round 1 follow-up');
+  }
+  if(followupOnly){await ctx.close();continue}
 
   await fresh();
   // ---------- Home ----------
@@ -294,7 +396,7 @@ for(const [tag,w,h] of sizes){
       const last=await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)'));
       if(last)break;
       if(steps===1)ok(`learn ${l}: Back sits on the left of Next`,await q(()=>{const b=document.querySelector('#app [data-a="learn-back"]')?.getBoundingClientRect(),n=document.querySelector('#app [data-a="learn-next"]')?.getBoundingClientRect();return !!b&&!!n&&b.right<=n.left+1}));
-      await click('#app [data-a="learn-next"]');
+      await advance('#app [data-a="learn-next"]');
     }
     ok(`learn ${l}: a short warm-up that ends with Start the round`,steps<6&&await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)')&&!document.querySelector('#app .warm-skip')),'steps='+steps);
   }
@@ -354,16 +456,16 @@ for(const [tag,w,h] of sizes){
         // (a naked or hidden group pick is judged as a whole, in words: no square is marked right or wrong)
         ok(`drill ${l}: wrong answer gets a specific hint`,await q(([k,l])=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||[5,6].includes(l)||document.querySelectorAll('#app .cell.bad').length>0),[info.kind,l]));
         if(!(await page.locator('#app [data-a="retry"]').count())){ok(`drill ${l} ${info.kind}: wrong answer offers one help button, not the answer`,await q(()=>!document.querySelector('#app [data-a="retry"]')&&document.querySelectorAll('#app .practice-response .button').length<=2));await revealAnswer()}
-        await click('#app [data-a="retry"]');
+        await advance('#app [data-a="retry"]');
         const again=await taskInfo();
         ok(`drill ${l}: "Try a similar one" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);
         const st2=await answer(again);ok(`drill ${l} ${again.kind} (similar): right answer accepted`,st2==='right');
-        await click('#app [data-a="next"]');continue;
+        await advance('#app [data-a="next"]');continue;
       }
       const st=await answer(info);
       ok(`drill ${l} ${info.kind}${info.kind==='spot'?(info.none?' (no move)':' (move)'):''}: right answer accepted`,st==='right','state='+st+' '+info.id);
       if(l===5&&k===1)await page.screenshot({path:`${shots}/${tag}-drill-cut.png`,fullPage:true});
-      await click('#app [data-a="next"]');
+      await advance('#app [data-a="next"]');
     }
     ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=3);
     ok(`drill ${l}: round end shown, Practice ticked only for a clean round`,await q(l=>{const L=__sg.progress().lessons[l];return !!document.querySelector('#app .summary-card')&&/Round done|Clean round!/.test(document.body.innerText)&&L.drilled&&document.querySelector('#app .path-strip [data-a="stage:drill"]').classList.contains('path-done')===!!(L.passed||L.mastered)},l));
@@ -543,7 +645,7 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="lesson:7"]');await pathStep('drill');await click('#app .warm-skip');
     let info=await taskInfo();
     ok('drill hints: a round starts with no hint showing (the warm-up gave the help)',await q(()=>!document.querySelector('#app .hint-note')&&__sg.task().hint===0));
-    for(let k=0;k<6&&info.kind!=='find';k++){await answer(info);await click('#app [data-a="next"]');info=await taskInfo()}
+    for(let k=0;k<6&&info.kind!=='find';k++){await answer(info);await advance('#app [data-a="next"]');info=await taskInfo()}
     if(info.kind==='find'){
       await answer(info,{wrong:true});
       const fb=await q(()=>document.querySelector('#app .notice.try')?.innerText||'');
@@ -554,7 +656,7 @@ for(const [tag,w,h] of sizes){
       await revealAnswer();
       ok('drill hints: the revealed answer is not shown as an error',await q(()=>!!document.querySelector('#app .notice.shown')&&!document.querySelector('#app .notice.try')));
       ok('drill hints: Show me the answer reveals the squares (one way: the answer color)',await q(()=>__sg.task().state==='shown'&&!!document.querySelector('#app .cell.answer')&&!document.querySelector('#app .cell.miss')));
-      await click('#app [data-a="next"]');
+      await advance('#app [data-a="next"]');
       ok('drill hints: can move on after revealing (the next question, or the round’s end when it was the last)',await q(()=>__sg.task()?.state==='open'||!!document.querySelector('#app .summary-card')));
     }else ok('drill hints: found a find question',false);
     noErrors('drill hints');
@@ -562,7 +664,7 @@ for(const [tag,w,h] of sizes){
   // ---------- A quick double tap on Next (two taps 60ms apart): the second tap doesn't answer the new question ----------
   {
     await fresh();
-    await q(()=>{__sg.tapGuard(350);window.__taps=[];
+    await q(()=>{window.__taps=[];
       const snap=t=>t&&JSON.stringify({s:t.state,sel:[...t.sel],c:t.cell,d:t.digit,n:[...t.notes],x:[...t.cuts],ch:t.choice,y:t.yes,p:t.pick,h:t.hint,tr:t.tries,nb:t.notesBy?Object.values(t.notesBy).map(s=>[...s]):0});
       window.__snap=()=>snap(__sg.task());
       // before each click is handled: what it lands on and the question as it was
@@ -608,7 +710,6 @@ for(const [tag,w,h] of sizes){
     await q(()=>{progress.lessons[8].warm=true;save();action('lesson:8');action('stage:drill')});
     await page.focus('#app :is([data-a="hint"],[data-a="reveal"])');await page.keyboard.press('Enter');
     ok('double tap guard: Enter on Hint (or Show me the answer) just after opening a round counts',await q(()=>__sg.task().hint===1||__sg.task().state==='shown'));
-    await q(()=>__sg.tapGuard(0));
     noErrors('double tap');
   }
   // ---------- Drills resume where you left off, and you can look back at answered questions ----------
@@ -616,7 +717,7 @@ for(const [tag,w,h] of sizes){
     await fresh();
     const label=()=>q(()=>document.querySelector('#app .eyebrow')?.textContent||'');
     await skipWarm(6);await click('#app [data-a="lesson:6"]');await pathStep('drill');
-    for(let k=0;k<2;k++){await answer(await taskInfo());await click('#app [data-a="next"]')}
+    for(let k=0;k<2;k++){await answer(await taskInfo());await advance('#app [data-a="next"]')}
     const cur=(await taskInfo()).id;
     ok('drill resume: on question 3',/3 of 6/.test(await label()),await label());
     await click('header [data-a="home"]');await click('#app [data-a="lesson:6"]');
@@ -626,12 +727,12 @@ for(const [tag,w,h] of sizes){
     ok('drill look back: Previous sits on the left, Next on the right',await q(()=>{const b=document.querySelector('#app [data-a="drill-back"]').getBoundingClientRect(),f=document.querySelector('#app [data-a="drill-fwd"]').getBoundingClientRect();return b.right<=f.left}),await q(()=>[...document.querySelectorAll('#app .actions button')].map(e=>{const r=e.getBoundingClientRect();return e.dataset.a+':'+Math.round(r.left)+'-'+Math.round(r.right)+'@'+Math.round(r.top)}).join(' ')));
     await click('#app [data-a="drill-back"]');
     ok('drill look back: question 1, Previous disabled',/1 of 6/.test(await label())&&await q(()=>document.querySelector('#app [data-a="drill-back"]').disabled));
-    await click('#app [data-a="drill-fwd"]');await click('#app [data-a="drill-fwd"]');
+    await advance('#app [data-a="drill-fwd"]');await advance('#app [data-a="drill-fwd"]');
     ok('drill look back: Next returns to the live question',(await taskInfo()).id===cur&&!/Looking back/.test(await label()));
     await page.reload();
     ok('reload: comes back to the lesson and stage you were on (no skill map)',await q(()=>__sg.page==='lesson'&&__sg.lesson===6&&__sg.progress().lessons[6].stage==='drill'));
     ok('drill resume: survives a page reload',(await taskInfo()).id===cur&&/3 of 6/.test(await label()),await label());
-    for(let k=0;k<4;k++){await answer(await taskInfo());await click('#app [data-a="next"]')}
+    for(let k=0;k<4;k++){await answer(await taskInfo());await advance('#app [data-a="next"]')}
     ok('drill resume: finishing shows the round end',await q(()=>!!document.querySelector('#app .summary-card')));
     await click('#app [data-a="drill-view"]');
     ok('drill look back: from the summary',/1 of 6 · Looking back/.test(await label()));
@@ -653,10 +754,10 @@ for(const [tag,w,h] of sizes){
       if((l===5||l===6)&&info.kind==='find'&&info.key.length===4){
         ok(`path ${l}: the quad example names the quad`,await q(()=>/This one is a quad/.test(document.querySelector('#app .task-card')?.innerText||'')));
       }
-      await answer(info);if((l===5||l===6)&&info.key.length===4&&['find','cut'].includes(info.kind)&&(await taskInfo())?.state==='right')quadDone=true;if(await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)')))break;await click('#app [data-a="learn-next"]')}
+      await answer(info);if((l===5||l===6)&&info.key.length===4&&['find','cut'].includes(info.kind)&&(await taskInfo())?.state==='right')quadDone=true;if(await q(()=>!!document.querySelector('#app .button[data-a="warm-done"]:not(.ghost)')))break;await advance('#app [data-a="learn-next"]')}
     if(l===5||l===6)ok(`path ${l}: the quad example is answered right`,quadDone);
     ok(`path ${l}: after the walkthrough and warm-up, Watch is ticked`,await ticks()==='100');
-    await click('#app .button[data-a="warm-done"]:not(.ghost)');
+    await advance('#app .button[data-a="warm-done"]:not(.ghost)');
     if(l===5||l===6){
       // the first drill question is a "find": swap in a quad board (quads sit first in the drill list)
       await q(l=>{const t=buildDrillTask(l,'find','drill',0,session.mode);t.qi=session.task.qi;session.task=t;render()},l);
@@ -685,7 +786,7 @@ for(const [tag,w,h] of sizes){
     if(l===5)ok(`path ${l}: the solved board drops its selection and tints`,await tintsOn('#app .practice-board')===0&&await q(()=>__sg.solve.sel===-1&&!__sg.solve.msg));
     if(need===3){
       ok(`path ${l}: one puzzle solved says two more to go, with Next puzzle first and Spot practice`,await q(()=>{const r=document.querySelector('#app .use-solved');return /Solve two more to master/.test(r.innerText)&&r.querySelector('.button')?.dataset.a==='apply-next'&&!!r.querySelector('.spot-link[data-a="stage:spot"]')&&/1 of 3\s*solved/.test(r.innerText)&&!/of 5/.test(r.innerText)}));
-      for(let k=0;k<2;k++){await click('#app .use-solved [data-a="apply-next"]');ok(`path ${l}: Use it puzzle ${k+2} solved`,await solveApply());if(k===0)ok(`path ${l}: 2 of 3 is not mastered yet, Use it says 2 of 3`,await q(l=>!__sg.progress().lessons[l].mastered,l)&&/2 of 3$/.test(await useStep()))}
+      for(let k=0;k<2;k++){await advance('#app .use-solved [data-a="apply-next"]');ok(`path ${l}: Use it puzzle ${k+2} solved`,await solveApply());if(k===0)ok(`path ${l}: 2 of 3 is not mastered yet, Use it says 2 of 3`,await q(l=>!__sg.progress().lessons[l].mastered,l)&&/2 of 3$/.test(await useStep()))}
     }
     ok(`path ${l}: mastered, and the done card is short: Skill mastered, Next skill first`,await q(l=>__sg.progress().lessons[l].mastered&&document.querySelector('#app .use-solved-sub')?.innerText.trim()==='Skill mastered.'&&document.querySelector('#app .use-solved .button')?.dataset.a?.startsWith('lesson:'),l));
     await feedbackLink(`path ${l}: the Use it done card`,'#app .use-solved .feedback-link',(await q(l=>T[l].name,l))+': Use it (solved)');
@@ -704,7 +805,7 @@ for(const [tag,w,h] of sizes){
   await runSession('xy clean round',6);
   ok('a clean round before Use it: passed, not mastered, Next: Use it',await q(()=>{const L=__sg.progress().lessons[11];return L.passed&&!L.mastered&&/Clean round!/.test(document.body.innerText)&&document.querySelector('#app .summary-card .button')?.dataset.a==='stage:apply'}));
   await click('#app .button[data-a="stage:apply"]');
-  for(let k=0;k<3;k++){ok('xy: Use it puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3, three ticks only once mastered',await q(()=>!__sg.progress().lessons[11].mastered)&&await ticks()==='110');await click('#app .use-solved [data-a="apply-next"]')}}
+  for(let k=0;k<3;k++){ok('xy: Use it puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3, three ticks only once mastered',await q(()=>!__sg.progress().lessons[11].mastered)&&await ticks()==='110');await advance('#app .use-solved [data-a="apply-next"]')}}
   ok('solving 3 Use it puzzles after a clean round masters the skill',await q(()=>__sg.progress().lessons[11].mastered&&__sg.progress().lessons[11].applyDone.length===3));
   await click('header [data-a="home"]');await click('#app [data-a="lesson:11"]');
   ok('a mastered skill opens on its Spot practice, every path step ticked, none filled',await q(()=>__sg.page==='lesson'&&__sg.lesson===11&&__sg.progress().lessons[11].stage==='spot'&&__sg.task()?.mode==='spot'&&!document.querySelector('#app .path-strip .path-on'))&&await ticks()==='111');
@@ -1409,13 +1510,13 @@ for(const [tag,w,h] of sizes){
   // puzzle switcher: Puzzle 1 of 5, next and back, unfinished puzzles keep their place (also after a reload)
   const left=await q(()=>__sg.solve.b.filter(n=>!n).length);
   ok('apply 9: shows five dots, the first current, and no Puzzle 1 of 5 text',await q(()=>!document.querySelector('#app .apply-count')&&!/Puzzle 1 of 5/.test(document.querySelector('#app .practice-brief').innerText)&&[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 1 of 5,')&&document.querySelectorAll('#app .apply-dot').length===5&&!!document.querySelector('#app .apply-dot.current')));
-  await click('#app [data-a="apply-go:1"]');
+  await advance('#app [data-a="apply-go:1"]');
   ok('apply 9: next shows Puzzle 2 of 5, a fresh board',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===2-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 2 of 5,')&&__sg.solve.idx===1&&__sg.solve.b.every((n,i)=>n===__sg.solve.given[i])));
-  await click('#app [data-a="apply-go:-1"]');
+  await advance('#app [data-a="apply-go:-1"]');
   ok('apply 9: back on puzzle 1, your digits are still there',await q(l=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 1 of 5,')&&__sg.solve.b.filter(n=>!n).length===l,left));
-  await click('#app [data-a="apply-go:-1"]');
+  await advance('#app [data-a="apply-go:-1"]');
   ok('apply 9: previous from puzzle 1 wraps to puzzle 5',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===5-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 5 of 5,')));
-  await click('#app [data-a="apply-go:1"]');
+  await advance('#app [data-a="apply-go:1"]');
   await page.reload();await openApply(9);
   ok('apply 9: after a reload puzzle 1 still has your digits and notes',await q(l=>__sg.solve.idx===0&&__sg.solve.b.filter(n=>!n).length===l&&staleNotes().length>0,left));
   await click('#app [data-a="apply-reset"]');
@@ -1537,7 +1638,7 @@ for(const [tag,w,h] of sizes){
     // the board and the question card stay put when you answer (the prompt stays)
     const spotGeo=()=>q(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {board:r('#app .board-frame').top+scrollY,brief:r('#app .practice-brief').height}});
     const geoA=await spotGeo();
-    let i;for(let k=0;k<3;k++){i=await spotRight();if(k===0){const geoB=await spotGeo();ok('spot: answering doesn’t move the board or resize the question card',Math.abs(geoA.board-geoB.board)<=2&&Math.abs(geoA.brief-geoB.brief)<=2,JSON.stringify([geoA,geoB]))}if(k<2){ok('spot: right answer '+(k+1)+' counts',i.state==='right'&&i.spot.streak===k+1&&i.spot.level===1,JSON.stringify(i.spot));await click('#app [data-a="spot-next"]')}}
+    let i;for(let k=0;k<3;k++){i=await spotRight();if(k===0){const geoB=await spotGeo();ok('spot: answering doesn’t move the board or resize the question card',Math.abs(geoA.board-geoB.board)<=2&&Math.abs(geoA.brief-geoB.brief)<=2,JSON.stringify([geoA,geoB]))}if(k<2){ok('spot: right answer '+(k+1)+' counts',i.state==='right'&&i.spot.streak===k+1&&i.spot.level===1,JSON.stringify(i.spot));await advance('#app [data-a="spot-next"]')}}
     ok('spot: three right in a row moves up to level 2 and shows the level-up card',i.spot.level===2&&i.spot.best===2&&i.spot.streak===0&&await q(()=>/Level up!/.test(document.querySelector('#app .spot-up')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-stay"]')),JSON.stringify(i.spot));
     ok('spot: the level-up card comes after the answer, which says what the outlines are',await q(()=>{const a=document.querySelector('#app .spot-answer');return /^Right!/.test(a?.querySelector('.practice-response')?.innerText||'')&&a.lastElementChild.classList.contains('spot-up')&&/every digit’s notes/.test(a.lastElementChild.innerText)}));
     // the chips and tabs sit in the same place on every tab, and the best level shows after the tabs
@@ -1551,23 +1652,23 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="spot-stay"]');
     ok('spot: "Stay on level 1" keeps you on level 1 (best stays 2)',await q(()=>{const s=__sg.progress().lessons[9].spot;return s.level===1&&s.best===2&&!document.querySelector('#app .spot-up')}));
     await q(()=>{__sg.progress().lessons[9].spot.level=2});
-    await click('#app [data-a="spot-next"]');
+    await advance('#app [data-a="spot-next"]');
     ok('spot: level 2 shows all notes',await q(()=>/^SPOT PRACTICE · LEVEL 2$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText)&&__sg.task().x.m.filter(v=>v&&(v&(v-1))).length>3));
     i=await spotRight();
     ok('spot: a right answer at level 2 starts a streak',i.spot.streak===1&&i.spot.level===2,JSON.stringify(i.spot));
-    await click('#app [data-a="spot-next"]');
+    await advance('#app [data-a="spot-next"]');
     ok('spot: no Skip this board, no No; Check and Hint',await q(()=>!document.querySelector('#app [data-a="spot-skip"]')&&!document.querySelector('#app [data-a="spot-no"]')&&[...document.querySelectorAll('#app .spot-actions .button')].map(b=>b.innerText).join()==='Check,Hint'));
     ok('spot: the tap-and-Check line shows on the first three boards only, then stays gone',await q(()=>{const H=__sg.progress().how;return H.spot===3&&!/then Check/.test(document.querySelector('#app .spot-card').innerText)&&/^Find the X-Wing$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
     // a wrong answer resets the streak, never the level
-    i=await spotRight();await click('#app [data-a="spot-next"]');
+    i=await spotRight();await advance('#app [data-a="spot-next"]');
     i=await spotWrong();
     ok('spot: a wrong square says why, resets the streak, keeps the level, and the board stays open to look again',i.state==='open'&&i.tries===1&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/^Not quite\./.test(document.querySelector('#app .practice-response')?.innerText||'')&&document.querySelectorAll('#app .cell.bad').length>0),JSON.stringify(i));
     i=await q(()=>{const x=__sg.task().x;__sg.task().sel.clear();render();return 0});
     i=await spotRight();
     ok('spot: then right on the second try: answered, doesn’t count, the streak starts again',i.state==='right'&&i.spot.streak===0&&await q(()=>/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
-    await click('#app [data-a="spot-next"]');
+    await advance('#app [data-a="spot-next"]');
     // a hint makes the board not count (and doesn't reset the streak)
-    i=await spotRight();await click('#app [data-a="spot-next"]');
+    i=await spotRight();await advance('#app [data-a="spot-next"]');
     await click('#app [data-a="hint"]');
     ok('spot: Hint shows what to look for, titled by the real ladder',await q(()=>{const h=document.querySelector('#app .hint-note strong')?.innerText.trim(),M=maxHint(__sg.task());return h===(M>1?'Hint 1 of '+M:'Hint')}));
     i=await spotRight();
@@ -1580,7 +1681,7 @@ for(const [tag,w,h] of sizes){
     const after=await q(()=>({stage:__sg.progress().lessons[9].stage,spot:__sg.progress().lessons[9].spot,mode:__sg.task()?.mode,pill:document.querySelector('#app .practice-brief .eyebrow')?.innerText}));
     ok('spot: level and streak saved across reload; the lesson opens on Spot practice',after.mode==='spot'&&after.stage==='spot'&&after.spot.level===before.level&&after.spot.streak===before.streak&&after.spot.best===2&&/^SPOT PRACTICE · LEVEL 2$/i.test(after.pill),JSON.stringify([before,after]));
     ok('spot: a board answered before a reload comes back answered, with Next board',await q(()=>__sg.task().state==='right'&&/^Right!/.test(document.querySelector('#app .practice-response')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-next"]')&&!document.querySelector('#app [data-a="spot-no"]')));
-    await click('#app [data-a="spot-next"]');i=await spotRight();
+    await advance('#app [data-a="spot-next"]');i=await spotRight();
     ok('spot: the board after it counts as usual',i.state==='right'&&i.spot.ans.counted&&(i.spot.streak===before.streak+1||i.spot.level===before.level+1),JSON.stringify([before,i.spot]));
     ok('spot: the best level is still saved',await q(()=>__sg.progress().lessons[9].spot.best>=2));
     ok('spot: practice doesn’t count toward mastery, but each board’s first answer goes into the attempts (once)',await q(()=>{const L=__sg.progress().lessons[9];return !L.passed&&!L.mastered&&L.attempts.length>=5&&L.attempts.length<=L.spot.n+1&&L.spot.logged===L.spot.n}));
@@ -1790,7 +1891,7 @@ for(const [tag,w,h] of sizes){
     const nsRight=async()=>{const p=await q(()=>__sg.task().x.move.put[0]);await cell(p);await click('#app [data-a="check"]')};
     await nsRight();
     ok('naked singles: one right, the card counts toward two, and Next board',await q(()=>/1 right\. 1 more and you’re done\./.test(document.querySelector('#app .spot-card')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-next"]')&&!document.querySelector('#app .spot-enough')));
-    await click('#app [data-a="spot-next"]');await nsRight();
+    await advance('#app [data-a="spot-next"]');await nsRight();
     ok('naked singles: two right shows “You’ve got this one” with Back to skill map, and no Next board',await q(()=>{const c=document.querySelector('#app .spot-enough');return !!c&&/You’ve got this one/.test(c.innerText)&&c.querySelector('.button')?.dataset.a==='home'&&!document.querySelector('#app [data-a="spot-next"]')}));
     ok('naked singles: they leave Keep sharp',await q(()=>!keepSkills().includes(2)&&keepSkills().includes(3)));
     await page.reload();await q(()=>action('lesson:2'));await q(()=>action('stage:spot'));
@@ -1916,9 +2017,18 @@ for(const [tag,w,h] of sizes){
 }
 await browser.close();
 {
+  const guide=fs.readFileSync(path.join(root,'tools/README.md'),'utf8');
+  const steps=new Map([...guide.matchAll(/^(\d+)\. `node (tools\/\S+?\.mjs)\b/gm)].map(([,n,script])=>[n,script]));
+  const note=guide.split('\n').find(line=>line.startsWith('Not every run needs every step'));
+  const play=note?.slice(note.indexOf('Play'));
+  const [,update,build]=play?.match(/step (\d+).*step (\d+)/)??[];
+  ok('tools README: updating shipped Play points to injection after candidate generation',
+    steps.get(update)==='tools/inject-play.mjs'&&steps.get(build)==='tools/build-play.mjs',play);
+}
+{
   const src=['index.html',...fs.readdirSync(path.join(root,'js')).map(f=>'js/'+f)].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
   ok('no "Take the mastery round" (or any mastery round button) left in the app',!/Take the mastery round|Try the mastery round again|mastery round'|stage:mastery/.test(src));
 }
-console.log(results.filter(r=>r.includes('FAIL')).join('\n'));
+console.log(results.filter(r=>followupOnly||r.includes('FAIL')).join('\n'));
 console.log('\n'+(results.length-failed)+' passed, '+failed+' failed');
 process.exit(failed?1:0);
