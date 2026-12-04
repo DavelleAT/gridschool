@@ -141,7 +141,7 @@ function spotStreakHtml(){
  // naked singles end after a couple right, so they count toward that, not a level
  const E=SPOT_ENOUGH[R.t];
  if(E){const got=Math.min(S.got||0,E),fresh=task.counted&&task.state==='right'?got-1:-1;
-  return '<div class="spot-streak">'+spotDots(got,fresh,E)+'<p>'+(got>=E?E+' right. Done here.':got?got+' right. 1 more and you’re done.':'Get '+E+' right and you’re done here.')+'</p></div>'}
+  return '<div class="spot-streak">'+spotDots(got,fresh,E)+'<p>'+(got>=E?E+' right. Done here.':got?got+' right. '+(E-got)+' more and you’re done.':'Get '+E+' right and you’re done here.')+'</p></div>'}
  let on=Math.min(S.streak,SPOT_UP),fresh=task.counted?on-1:-1,text;
  if(R.up){on=SPOT_UP;fresh=SPOT_UP-1;text=SPOT_UP+' in a row!'}
  else if(S.level>=3)text=!S.streak?'Top level. Keep spotting.':S.streak===1?'Top level. 1 right so far.':'Top level. '+S.streak+' right in a row.';
@@ -161,7 +161,7 @@ function spotHtml(){
  const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?cap(spotTap(t))+', then Check.':'';
  // the prompt stays after you answer, so the card (and the board under it on a phone) doesn't move
  const line=only||how?'<p class="prompt">'+[only,how].filter(Boolean).join(' ')+'</p>':'';
- const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name:'Spot practice')+' · Level '+lv+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
+ const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Spot practice'+(SPOT_ENOUGH[t]?'':' · Level '+lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
  let resp;
  if(!done){
   const out=[btn(task.tries?'Check again':'Check','check'),

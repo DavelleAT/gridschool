@@ -425,7 +425,8 @@ for(const [tag,w,h] of sizes){
         if(rungs.includes('one')){task.hint=rungs.length;const v=boardView(task),v0=boardView(task,{noHints:true});
           const added=[...v.key,...v.miss].filter(i=>!v0.key.has(i)&&!v0.miss.has(i));const i=hintCell(task);
           if(added.length!==1||added[0]!==i)out.push(t+'/'+pk+'#'+k+' '+kind+': the last hint should mark one square, marks '+added.join());
-          if(['find','spot'].includes(kind)&&findTarget(t,x.move).length<2)out.push(t+'/'+pk+'#'+k+' '+kind+': a one-square answer got a square marked')}
+          const ans=['find','spot'].includes(kind)?findTarget(t,x.move):kind==='place'?[x.move.put?.[0]]:['cut','explain'].includes(kind)?[...new Set(x.move.cut.map(c=>c[0]))]:x.move.key;
+          if(ans.length<2)out.push(t+'/'+pk+'#'+k+' '+kind+': the marked square is the whole answer')}
         for(let h=1;h<=maxHint(task);h++){task.hint=h;if(!hintText(task).trim())out.push(t+'/'+pk+'#'+k+' '+kind+': hint '+h+' is blank')}
         if(kind==='spot'){task.hint=1;const look=GROUP_LOOK[t]&&x.move&&findInstances(x).length<2?GROUP_LOOK[t](x.move.key.length):LOOK[t];if(hintText(task)!==look)out.push(t+'/'+pk+'#'+k+': spot hint depends on more than the skill (and a group’s size)')}
         if(kind==='order'){task.hint=1;const lab=techLabel(x.move);if(lab&&hintText(task).toLowerCase().includes(lab.toLowerCase()))out.push(t+'/'+pk+'#'+k+': order hint names the answer')}
@@ -705,7 +706,7 @@ for(const [tag,w,h] of sizes){
       P.lessons[9].attempts=[{ok:true,time:now-day/2}];P.lessons[7].attempts=[{ok:false,time:now-day/2}];P.lessons[2].attempts=[{ok:true,time:now-8*day}];save();render()},day);
     ok('due: no review card, page or actions anywhere',await q(()=>!document.querySelector('#app .dash-review,#app [data-a^="review"],#app [data-a^="weak"]')&&typeof reviewHtml==='undefined'&&typeof REVIEW_LEN==='undefined'));
     ok('due: the due skills are the finished Spot skills that need another look',await q(()=>JSON.stringify(dueTechs())===JSON.stringify([2,7])));
-    ok('due: Keep sharp names the skills that are due, and Start',await q(()=>{const c=document.querySelector('#app .dash-keep');return c&&c.querySelector('.keep-due')?.innerText.trim()==='Time to check on naked singles and pointing pairs & triples.'&&c.querySelector('.button').innerText==='Start'}));
+    ok('due: Keep sharp names the skills that are due, and Start',await q(()=>{const c=document.querySelector('#app .dash-keep');return c&&c.querySelector('.keep-due')?.innerText.trim()==='Due: Naked singles, Pointing pairs & triples'&&c.querySelector('.button').innerText==='Start'}));
     ok('due: home card buttons are one size, sized to their label',await q(()=>{const bs=[...document.querySelectorAll('#app .dash-top .button')],h=new Set(bs.map(b=>Math.round(b.getBoundingClientRect().height)));return bs.length===2&&h.size===1&&bs.every(b=>b.getBoundingClientRect().width<b.closest('.dash-card').getBoundingClientRect().width*0.6)}));
     ok('due: a due skill is dealt three times as often, never twice in a row',await q(()=>{const n={};let prev=-1,twice=false;for(let k=0;k<3000;k++){const t=keepDeal(k,prev);if(t===prev)twice=true;n[t]=(n[t]||0)+1;prev=t}
       const w={};for(const t of [2,7,9])w[t]=0;for(let k=0;k<3000;k++)w[keepDeal(k,-1)]++;return !twice&&w[2]>w[9]*2.2&&w[7]>w[9]*2.2}));
@@ -1434,10 +1435,48 @@ for(const [tag,w,h] of sizes){
     await click('#app [data-a="solve-hint"]');
     ok('Use it: the next move’s first hint counts as the second',await q(n=>__sg.solve.hints===n+2,h0));
     ok('Use it: Start over is a quiet link and Hint the main button',await q(()=>{const r=document.querySelector('#app [data-a="apply-reset"]'),h=document.querySelector('#app [data-a="solve-hint"]');return r&&!r.classList.contains('button')&&r.classList.contains('apply-restart')&&h.classList.contains('button')&&!h.classList.contains('secondary')}));
+    // Use it: every puzzle runs to the end on the coach's path, with a move's erases in several orders (first, last and
+    // middle out), straight away or after its hints: no proven step is ever refused
+    // one skill per call, with saving switched off while it runs (each step would write the whole save)
+    const coach={runs:0,out:[]};
+    for(let t=0;t<20;t++){const r=await q(t=>{
+      const out=[],saved=JSON.stringify(progress),realSave=window.save;let runs=0;window.save=()=>{};
+      try{const n=pool(t,'apply').length;if(!n||t===1)return {runs,out};
+        for(let k=0;k<n;k++)for(const order of [0,1,2])for(const hinted of [false,true]){
+          if(hinted&&order)continue;
+          progress.lessons[t].applyIdx=k;startApply(t,true);const s=solve;if(!s||s.empty||s.multi)continue;runs++;
+          let guard=0;const where=T[t].name+' #'+(k+1)+' order '+order+(hinted?' after hints':'');
+          while(!s.done&&guard++<400){
+            const mv=solveNextMove();if(!mv){out.push(where+': the coach finds no move');break}
+            if(hinted){solveHint();if(s.msg&&!s.shown){staleNotes().forEach(id=>{const [i,d]=id.split(':').map(Number);solveErase(i,d)});continue}solveHint()}
+            if(mv.put){solvePlace(mv.put[0],mv.put[1]);if(s.b[mv.put[0]]!==mv.put[1]){out.push(where+': placing '+mv.put[1]+' ('+techLabel(mv)+') was refused: '+(s.msg?.text||''));break}}
+            const cuts=mv.cut.slice();if(order===1)cuts.reverse();if(order===2)cuts.sort((a,b)=>(a[0]*7+a[1])%5-(b[0]*7+b[1])%5);
+            for(const [i,d] of cuts){if(s.b[i]||!(s.m[i]&bit(d)))continue;solveErase(i,d);if(s.m[i]&bit(d)){out.push(where+': erasing the '+d+' in square '+i+' ('+techLabel(mv)+') was refused');guard=999;break}}
+          }
+          if(!s.done&&guard<999)out.push(where+': not solved');
+        }}
+      finally{window.save=realSave;Object.assign(progress,JSON.parse(saved));save()}
+      return {runs,out}},t);coach.runs+=r.runs;coach.out.push(...r.out)}
+    ok(`Use it: every puzzle solves on the coach's path, erases in any order, with or without hints (${coach.runs} runs)`,coach.runs>40&&!coach.out.length,coach.out.slice(0,4).join(' | '));
+    // a short phone (375x667): every Practice question's board and every Use it board fits on the first screen, light and dark
+    await page.setViewportSize({width:375,height:667});
+    for(const th of ['light','dark']){
+      const fit=await q(th=>{progress.theme=th;save();render();const over=[];let n=0;
+        for(const t of ORDER){progress.lessons[t].warm=true;save();action('lesson:'+t);action('stage:drill');
+          // every board of the skill's Practice pool, as each kind of question it can be
+          const kinds=[...new Set(drillPlanBase(t))];
+          pool(t,'drill').forEach((pp,k)=>{for(const kind of kinds){try{session.task=buildDrillTask(t,kind,'drill',k,'drill')}catch(e){continue}if(!session.task)continue;render();scrollTo(0,0);const y=document.querySelector('#app .board-frame').getBoundingClientRect().bottom;n++;if(y>innerHeight)over.push(T[t].name+' '+kind+'#'+k+' '+Math.round(y))}});
+          action('stage:apply');scrollTo(0,0);const y=document.querySelector('#app .board-frame')?.getBoundingClientRect().bottom||0;if(y>innerHeight)over.push(T[t].name+' Use it '+Math.round(y))}
+        progress.theme='light';save();render();return {n,over}},th);
+      ok(`375x667 ${th}: every Practice question (${fit.n}) and every Use it board fits on the first screen`,fit.n>=900&&!fit.over.length,fit.over.slice(0,5).join(', '));
+    }
+    await page.setViewportSize({width:w,height:h});
     // naked singles: Spot practice ends after two right, with the way back to the skill map, and leaves Keep sharp
     await fresh();
     await q(()=>{for(const t of [0,1,2,3,7])__sg.progress().lessons[t].mastered=true;save();render()});
     ok('naked singles: on Keep sharp before their Spot practice ends',await q(()=>keepSkills().includes(2)));
+    ok('naked singles: the Spot practice pill has no level',await q(()=>{action('lesson:2');action('stage:spot');const e=document.querySelector('#app .spot-card .eyebrow')?.innerText.trim();action('home');return /^spot practice$/i.test(e)}));
+    ok('Spot practice dots: filled ink on a colored card, so they show on green',await q(()=>{action('lesson:2');action('stage:spot');__sg.progress().lessons[2].spot.got=1;render();const d=document.querySelector('#app .spot-card .spot-dot-on');const c=d&&getComputedStyle(d).backgroundColor,card=getComputedStyle(document.querySelector('#app .spot-card')).backgroundColor;__sg.progress().lessons[2].spot.got=0;action('home');return !!c&&c!==card&&c===getComputedStyle(document.body).color}));
     await click('#app [data-a="lesson:2"]');await q(()=>action('stage:spot'));
     const nsRight=async()=>{const p=await q(()=>__sg.task().x.move.put[0]);await cell(p);await click('#app [data-a="check"]')};
     await nsRight();
@@ -1449,6 +1488,7 @@ for(const [tag,w,h] of sizes){
     ok('naked singles: after a reload, Spot practice still shows the card (no new board) and Keep sharp still leaves them out',await q(()=>!!document.querySelector('#app .spot-enough')&&!document.querySelector('#app [data-a="spot-next"]')&&__sg.progress().lessons[2].spot.got===2&&!keepSkills().includes(2)));
     await click('#app .spot-enough [data-a="home"]');
     ok('naked singles: Back to skill map goes home',await q(()=>__sg.page==='home'||!!document.querySelector('#app .skill-group')));
+    ok('naked singles, mastered and done: the Continue card offers another skill, and the lesson opens on Practice',await q(()=>{const c=document.querySelector('#app .dash-continue')?.dataset.a;action('lesson:2');const st=__sg.task()?.mode;action('home');return c!=='lesson:2'&&(st==='drill'||st==='learn')}),await q(()=>document.querySelector('#app .dash-continue')?.dataset.a));
     noErrors('lessons round');
   }
 

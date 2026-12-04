@@ -439,8 +439,8 @@ function explainSet(x){
   q='Why can the marked notes be erased?';
   right=['The '+numWord(k)+' gold squares only hold '+list(D)+', so those digits are used up in '+U+'.',cap(numWord(k))+' squares in '+U+' share just '+numWord(k)+' digits, '+list(D)+', so no other square there can be one of them.'];
   W('The gold squares share a note, so that note can’t appear anywhere else in '+U+'.','Sharing a note isn’t enough: squares share notes all the time without ruling anything out.',{});
-  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','Seeing just one gold square isn’t enough to rule a digit out.',{});
-  W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s the hidden-group idea, and the gold squares have no other notes to drop.',{});
+  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','That gold square could end up as a different digit.',{});
+  W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s the hidden-group idea, which isn’t the pattern here.',{});
   W('The gold squares are next to each other, so they share their digits.','Where they sit doesn’t matter: squares side by side don’t share their digits.',{});
  }
  if(t===6){
@@ -462,7 +462,7 @@ function explainSet(x){
   q='Why can the marked '+n+'s be erased?';
   if(t===7){right=pointRight;W(claimRight,'Check '+L+' (outlined): it has '+n+'s outside the box too.',{outline:[f.line]},!onLineAll)}
   else{right=claimRight;W(pointRight,'Check '+B+' (outlined): it has '+n+'s off the line too.',{outline:[f.box]},!inBoxAll)}
-  W('The gold squares share '+aN(n)+', so any square that sees one of them loses its '+n+'.','Seeing one gold square isn’t enough: the '+n+' could be in another one.',{});
+  W('The gold squares share '+aN(n)+', so any square that sees one of them loses its '+n+'.','The '+n+' might be in another gold square.',{});
   W(cap(t===7?B:L)+' already has its '+n+', so the marked squares can’t be '+n+'.','Look again: '+(t===7?B:L)+' has no '+n+' placed yet.',{});
   W('The '+n+'s are close together, so the one in the middle is the answer.','Nothing here says which gold square gets the '+n+'.',{});
  }
@@ -515,7 +515,7 @@ function explainSet(x){
   const [px,py,z]=f.xyz;
   q='Why can the marked '+z+'s be erased?';
   right=['The pivot is '+px+' or '+py+', and either way a wing becomes '+z+', so squares seeing both wings lose '+z+'.','Whichever the pivot is, one wing ends up '+z+'. These squares see both wings, so they can’t be '+z+'.'];
-  W('One wing will be '+z+', so any square that sees either wing can drop its '+z+'.','You don’t know which wing it’ll be, so seeing one wing isn’t enough.',{});
+  W('One wing will be '+z+', so any square that sees either wing can drop its '+z+'.','That wing might not be the '+z+'.',{});
   W('The pivot has two notes, so we can assume it’s '+px+' and follow that.','Never assume: the pivot could just as well be '+py+'.',{});
   W('The pivot and the wings all share '+z+', so the pivot is '+z+'.','Look again: the pivot has no '+z+' note at all.',{});
   W('The two wings share '+z+', so neither wing can actually be '+z+'.','Sharing a note doesn’t rule it out: either wing can still be '+z+'.',{});
@@ -524,7 +524,7 @@ function explainSet(x){
   const [px,py,z]=f.xyz;
   q='Why can the marked '+z+'s be erased?';
   right=['The '+z+' is in the pivot or a wing, and these squares see all three.','Whatever the pivot is, one of the three squares is '+z+', and these squares see all three.'];
-  W('One wing will be '+z+', so any square that sees both wings loses its '+z+'.','The pivot can be '+z+' too, and then neither wing is.',{});
+  W('One wing will be '+z+', so any square that sees both wings loses its '+z+'.','A wing isn’t the only place the '+z+' can be.',{});
   W('The pivot has three notes, so it can’t be '+z+'. Only the wings can.','It can: '+z+' is one of the pivot’s three notes.',{});
   W('The wings share '+z+', so the pivot can drop its '+z+'.','The pivot can still be '+z+'. The wings sharing it doesn’t change that.',{});
   W('All three squares will be '+z+', so everything near them loses '+z+'.','They can’t all be '+z+': the pivot shares an area with each wing.',{});

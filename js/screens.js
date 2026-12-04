@@ -127,7 +127,11 @@ function headerHtml(){
  const cur=page==='lesson'||page==='keep'?'home':page;
  return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+settingsBtnHtml();
 }
-function resumeInfo(){return {t:progress.last?.t??ORDER.find(k=>!progress.lessons[k].mastered)??0}}
+// the last skill opened, unless it's mastered with nothing left to practice (naked singles after Spot practice ends)
+function resumeInfo(){
+ const l=progress.last?.t,over=l!=null&&progress.lessons[l]?.mastered&&spotDone(l);
+ return {t:(over?null:l)??ORDER.find(k=>!progress.lessons[k].mastered)??l??0};
+}
 // Home "Continue" card: the skill's name and tag, a button that says what's next, and the skill's icon.
 function continueCard(t){
  const L=progress.lessons[t];
@@ -139,10 +143,11 @@ function continueCard(t){
 // Keep sharp: one card for mixed Spot practice from every finished skill. Its icon is a dart in a target
 // (no skill uses it). Shown once two or more skills with Spot practice are finished.
 const keepIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="13.5" r="7.5"/><circle cx="10.5" cy="13.5" r="3"/><path d="M10.5 13.5L20 4"/><path d="M16.5 3.5v4h4"/></svg>';
-// The due line names what's due: "Time to check on X-Wing." (by count once there are more than two)
+// The due line names what's due: "Due: Pointing pairs & triples, X-Wing" (by count once there are more than two)
 function dueLine(){
  const ts=dueTechs();
- return 'Time to check on '+(ts.length>2?numWord(ts.length)+' skills':list(ts.map(skillRef)))+'.';
+ // a hyphenated name (X-Wing) never breaks at its hyphen
+ return '<span>Due: '+(ts.length>2?ts.length+' skills':ts.map(t=>T[t].name.replace(/(\S+-\S+)/g,'<span class="keep-due-name">$1</span>')).join(', '))+'</span>';
 }
 function keepCard(){
  if(!keepOpen())return '';const ks=keepSkills(),due=dueCount();

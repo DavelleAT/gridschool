@@ -171,7 +171,9 @@ function enterStage(s){
 // A lesson opens where you left it; a mastered skill opens on its Spot practice (the path opens everything else).
 function openLesson(k,st){
  const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k};L.seen=true;session=null;
- enterStage(st??(L.mastered&&hasSpot(k)?'spot':L.stage));
+ // a mastered skill opens on Spot practice, unless that has ended (naked singles): then on Practice
+ const done=spotDone(k);
+ enterStage(st??(L.mastered&&hasSpot(k)&&!done?'spot':L.stage==='spot'&&done?'drill':L.stage));
 }
 function openKeep(){page='keep';session=null;startKeep();save()}
 function readyToCheck(task){
