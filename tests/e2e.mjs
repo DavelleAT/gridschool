@@ -249,6 +249,17 @@ for(const [tag,w,h] of sizes){
       ok('live bug 6: Escape dismisses results and focuses See results',!dismissed.visible&&dismissed.focused==='play-show-done',JSON.stringify(dismissed));
     }finally{await page.setViewportSize({width:w,height:h})}
   });
+  await bugHunt(7,async()=>{
+    await click('#header [data-a="settings"]');
+    await click('#settings-layer [data-a="backup"]');
+    const input=page.locator('#restore-input');
+    await input.fill('invalid code');
+    await click('#settings-layer [data-a="restore"]');
+    await page.locator('#settings-layer .backup-msg.bad').waitFor();
+    await input.press('Escape');
+    ok('live bug 7: Escape dismisses Settings from the backup paste box',
+      await q(()=>!settingsUi.open&&document.activeElement.matches('#header .settings-btn')));
+  });
   if(bugHuntOnly){await ctx.close();continue}
 
   await fresh();

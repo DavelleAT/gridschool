@@ -371,7 +371,7 @@ document.addEventListener('touchend',e=>{
 document.addEventListener('keydown',e=>{
  // Play: Ctrl+Z or Cmd+Z undoes, with Shift (or Ctrl+Y) redoes
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
- if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
  // An open sheet takes the keys. Escape closes the top sheet.
  if(settingsUi.open||page==='play'&&(playUi.sheet||playFinishOpen())){
@@ -382,6 +382,7 @@ document.addEventListener('keydown',e=>{
   }
   return;
  }
+ if(e.target.matches('input,textarea,select'))return;
  // a paused game: Escape resumes, and the board takes no keys
  if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
  if(e.target.matches('[role="radio"]')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
