@@ -46,6 +46,7 @@ A tab left open on an older version can still write to the same save after an up
 - `css/app.css`: all styles and both themes.
 - `js/core/curriculum.js`: technique IDs and flags, solver ranking and teaching order.
 - `js/core/engine.js`: the solver and every technique.
+- `js/core/spot-stream.js`: board symmetries and the Spot practice puzzle stream.
 - `js/data.js`: generated puzzle data.
 - `js/lessons.js`: the list of techniques and their lesson text.
 - `js/progress.js`: saved progress and migration of old saves.

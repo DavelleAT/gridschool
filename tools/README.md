@@ -29,7 +29,7 @@ Not every run needs every step. For one skill, run step 1 (or 3) for it, then 4 
 
 ## Other files
 
-- `engine.mjs`: loads `js/core/engine.js` for the tools and tests.
+- `engine.mjs`: loads the classic scripts in `js/core/` for tools and tests.
 - `make-icons.mjs`: renders `icons/*.png` (uses Playwright). `node tools/make-icons.mjs`
 - `make-og.mjs`: renders `icons/og.png`, the link preview image. `node tools/make-og.mjs`
 - `catalog.json`, `spot-boards.json`, `play-puzzles.json`: the sources that get injected into `js/data.js`.
