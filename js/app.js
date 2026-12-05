@@ -351,6 +351,12 @@ function pinnedQuestionBar(){
  const bar=appEl.querySelector('.qbar');
  return bar&&getComputedStyle(bar).position==='fixed'?bar:null;
 }
+function scrollAboveQuestionBar(el){
+ const bar=pinnedQuestionBar();
+ if(!el||!bar)return;
+ const r=el.getBoundingClientRect(),below=r.bottom-bar.getBoundingClientRect().top;
+ if(below>0||r.top<0)window.scrollBy(0,below>0?below+2:r.top-2);
+}
 function showFeedback(){
  requestAnimationFrame(()=>{
   // a Spot practice level up: bring its card (with Stay) into view, the answer sits just above it
@@ -569,7 +575,9 @@ function clickCell(i){
   if(k==='place')task.cell=i;
   if(task.mode==='drill')persistDrill();
   if(task.mode==='apply')persistApply();
-  return render();
+  render();
+  if(k==='cut')scrollAboveQuestionBar(appEl.querySelector('.erase-pad'));
+  return;
  }
  if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}
 }
@@ -647,11 +655,7 @@ function moveBoardFocus(e,delta,task,s,g){
  else clickCell(i);
  const target=(board?.isConnected?board:appEl).querySelector('[data-cell="'+i+'"]');
  target?.focus({preventScroll:true});
- const bar=pinnedQuestionBar();
- if(target&&bar){
-  const r=target.getBoundingClientRect(),below=r.bottom-bar.getBoundingClientRect().top;
-  if(below>0||r.top<0)window.scrollBy(0,below>0?below+2:r.top-2);
- }
+ scrollAboveQuestionBar(target);
  return true;
 }
 document.addEventListener('keydown',e=>{

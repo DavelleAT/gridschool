@@ -37,3 +37,21 @@ fixes.set(2,async({p,click,open,ok})=>{
   const cursor=await p.evaluate(()=>({cell:document.activeElement.dataset.cell,bottom:document.activeElement.getBoundingClientRect().bottom,bar:document.querySelector('.qbar').getBoundingClientRect().top}));
   ok('320px warm-up clears the pinned bar with 26px cells and keeps arrow focus above a safe-area bar',initial.board<=initial.bar&&initial.cell>=26&&cursor.cell==='72'&&cursor.bottom<=cursor.bar,JSON.stringify({initial,cursor}));
 });
+fixes.set(3,async({p,click,open,ok})=>{
+  await open();await click('lesson:9');await click('stage:drill');
+  await p.evaluate(()=>{revealTask(currentTask());action('learn-next')});
+  async function selectAndMeasure(){
+    await p.evaluate(()=>scrollTo(0,0));
+    await p.locator('.board .cell[aria-disabled="false"],.board .cell:not([aria-disabled])').last().click();
+    return p.evaluate(()=>{
+      const r=document.querySelector('.erase-pad').getBoundingClientRect(),bar=document.querySelector('.qbar').getBoundingClientRect(),sel=document.querySelector('.board [aria-current="true"]').getBoundingClientRect();
+      return {top:r.top,bottom:r.bottom,bar:bar.top,selected:sel.top,selectedBottom:sel.bottom};
+    });
+  }
+  const warm=await selectAndMeasure();
+  await p.setViewportSize({width:320,height:568});
+  await p.evaluate(()=>{action('warm-done');session.task=buildDrillTask(S.XWING,'cut','drill',0,'drill');render()});
+  const practice=await selectAndMeasure();
+  ok('Selecting an erase square exposes the whole pad above the pinned bar in warm-up and Practice',
+    [warm,practice].every(r=>r.top>=0&&r.bottom<=r.bar&&r.selected>=0&&r.selectedBottom<=r.bar),JSON.stringify({warm,practice}));
+});
