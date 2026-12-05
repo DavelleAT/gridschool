@@ -4612,16 +4612,16 @@ h1,h2 {
   background: var(--key);
   color: var(--onSticker);
 }
-/* tools: Notes, Erase, Undo, a small Redo, and Hint on phones */
+/* tools: Notes, Erase, Undo, Redo, and Hint on phones; each an icon over its word */
 .play-tools {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 44px;
+  grid-template-columns: repeat(4,1fr);
   gap: 8px;
   margin-top: 12px;
 }
 
 .play-tools.coached {
-  grid-template-columns: 1fr 1fr 1fr 44px 1fr;
+  grid-template-columns: repeat(5,1fr);
 }
 
 .play-tools .play-tool {
@@ -4643,19 +4643,6 @@ h1,h2 {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-}
-
-.play-tools .play-redo {
-  padding: 0;
-  color: var(--muted);
-}
-
-.play-redo-label {
-  display: none;
-}
-
-.play-tools .play-redo:enabled {
-  color: var(--ink);
 }
 
 .play-tools .play-tool:disabled {
@@ -4693,16 +4680,7 @@ h1,h2 {
 .play-kbd {
   display: none;
 }
-/* Notes: the pencil alone on phones; on, it's solid yellow with a dark pencil (both themes) */
-.play-notes-word {
-  display: none;
-}
-
-.play-tools .play-notes svg {
-  width: 24px;
-  height: 24px;
-}
-
+/* Notes: the pencil over its word; on, it's solid yellow with a dark pencil (both themes) */
 .play-tools .toggle.play-notes.on {
   background: var(--c2);
   color: var(--onSticker);
@@ -5759,14 +5737,6 @@ h1,h2 {
     font-size: 15px;
   }
 
-  .play-tools .play-redo {
-    padding: 4px 12px;
-  }
-
-  .play-redo-label,.play-notes-word {
-    display: inline;
-  }
-
   .play-tools .play-tool svg {
     width: 17px;
     height: 17px;
@@ -6270,7 +6240,8 @@ h1,h2 {
     font-size: min(12.5px,2.4cqi);
   }
 }
-/* Play in marks style: the Notes slot splits into Corner over Center, same size, so the pad stays put */
+/* Play in marks style: the Notes slot becomes a Corner and Center pair. On phones and tablets the pair takes two
+   slots of the tool row, side by side; on a laptop Corner sits over Center in one slot. */
 .play-tools .marks-split {
   display: grid;
   grid-template-rows: 1fr 1fr;
@@ -6317,15 +6288,55 @@ h1,h2 {
   outline-offset: -4px;
 }
 
-@media (max-width:360px) {
-  .marks-half {
-    font-size: 12px;
-  }
-}
-
 .marks-half span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width:899px) {
+  .play-tools.play-tools-marks {
+    grid-template-columns: repeat(5,1fr);
+  }
+
+  .play-tools.coached.play-tools-marks {
+    grid-template-columns: repeat(6,1fr);
+  }
+
+  .play-tools .marks-split {
+    grid-column: span 2;
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .marks-half {
+    font-size: 13px;
+  }
+
+  .marks-half+.marks-half {
+    border-top: 0;
+    border-left: 2px solid var(--edge);
+  }
+}
+/* narrow phones: the pair takes a little more of the row (the other tools keep room for their words), so Corner and
+   Center stay readable beside a long hint word such as Show me */
+@media (max-width:374px) {
+  .play-tools.play-tools-marks {
+    gap: 6px;
+  }
+
+  .play-tools.coached.play-tools-marks {
+    grid-template-columns: repeat(2,minmax(0,1.2fr)) repeat(4,minmax(min-content,1fr));
+  }
+
+  .play-tools-marks .play-tool {
+    padding-inline: 0;
+    font-size: 12px;
+  }
+
+  .marks-half {
+    padding: 0 1px;
+    font-size: 12px;
+  }
 }
 
 @media (max-width:899px) and (max-height:720px) {

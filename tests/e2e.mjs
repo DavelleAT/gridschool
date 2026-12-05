@@ -1578,7 +1578,7 @@ for(const [tag,w,h] of sizes){
   ok('play: writing a note lights up every placed copy of that digit, and only that digit',await q(()=>{const g=game,c=candidates(g.data.b),i=cells.find(x=>!g.data.b[x]&&values(c[x]).some(d=>g.data.b.includes(d)));const d=values(c[i]).find(d=>g.data.b.includes(d));
     clickCell(i);action('note-mode');action('pad:'+d);const lit=[...document.querySelectorAll('#app .play-board .cell.match')].map(e=>+e.dataset.cell),want=cells.filter(x=>g.data.b[x]===d);action('note-mode');action('undo');
     return lit.length===want.length&&want.every(x=>lit.includes(x))}));
-  // Notes: the pencil alone on phones, solid yellow when on; lit pad keys yellow with dark ink, readable in both themes
+  // Notes: the pencil and its word, solid yellow when on; lit pad keys yellow with dark ink, readable in both themes
   {const n=await q(t=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).length>1);clickCell(i);action('note-mode');const d=values(candidates(g.data.b)[i])[0];action('pad:'+d);
     const probe=document.body.appendChild(document.createElement('i'));probe.style.background='var(--c2)';
     const still=document.head.appendChild(document.createElement('style'));still.textContent='*{transition:none!important}';
@@ -1587,7 +1587,7 @@ for(const [tag,w,h] of sizes){
       out[th]={ratio:+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2),keyYellow:k.backgroundColor===getComputedStyle(probe).backgroundColor,notesYellow:nb.backgroundColor===getComputedStyle(probe).backgroundColor}}
     probe.remove();still.remove();const word=document.querySelector('#app [data-a="note-mode"] .play-notes-word').offsetParent!==null;action('pad:'+d);action('note-mode');render();return {...out,word}},tag);
    ok('play: Notes on is solid yellow, and lit pad keys are yellow with dark ink (4.5:1) in light and dark',['light','dark'].every(t=>n[t].ratio>=4.5&&n[t].keyYellow&&n[t].notesYellow),JSON.stringify(n));
-   ok('play: Notes is '+(tag==='phone'?'the pencil alone on phones':'pencil key and word on desktop'),tag==='phone'?!n.word:n.word)}
+   ok('play: Notes shows its word '+(tag==='phone'?'under the pencil on phones':'beside its key on desktop'),n.word)}
   // Notes on: the whole pad changes; every unlit key looks like a note (paper, smaller gray digit, dashed gray border,
   // flat) and the lit keys stay solid yellow. Notes off, the pad is as it was.
   {const n=await q(()=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).length>1);clickCell(i);const d=values(candidates(g.data.b)[i])[0];
@@ -1643,6 +1643,11 @@ for(const [tag,w,h] of sizes){
       const out={text:el.innerText,top:Math.round(r.top),boardBottom:Math.round(b.bottom),lines:Math.round((el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight))};
       g.noteMode=false;progress.prefs.auto=false;playToastState.value=null;render();return out});
     ok('play'+(w?' at '+w:'')+': the auto-notes note is one short line'+(w?', under the board (never over it)':''),t.text==='Auto-notes only erases notes you can prove.'&&(!w||t.top>=t.boardBottom&&t.lines===1),JSON.stringify(t));
+    // every tool shows its word (Notes and Redo too, like Erase and Undo), inside its button, even the long Show me
+    const tw=await q(()=>{const fit=()=>[...document.querySelectorAll('#app .play-tools .play-tool')].filter(e=>e.offsetParent).map(e=>{const s=e.querySelector('span'),r=e.getBoundingClientRect(),sr=s&&s.offsetParent?s.getBoundingClientRect():null;
+      return {word:sr?s.innerText:'',fits:!!sr&&sr.left>=r.left+2&&sr.right<=r.right-2}});
+      const a=fit(),h=game.hint;game.hint=2;render();const b=fit();game.hint=h;render();return {a,b}});
+    ok('play'+(w?' at '+w:'')+': every tool shows its word (Notes and Redo too) and it fits, even Show me',['Notes','Erase','Undo','Redo'].every(x=>tw.a.some(t=>t.word===x))&&[...tw.a,...tw.b].every(t=>t.fits),JSON.stringify(tw));
   }
   if(tag==='phone')await page.setViewportSize({width:390,height:844});
   await calm();
@@ -1853,6 +1858,20 @@ for(const [tag,w,h] of sizes){
   const halvesFit=()=>q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&s.innerText.length===6&&!b.querySelector('svg')}));
   ok('play, marks style: each half is just its label, and it fits',await halvesFit());
   if(tag==='phone'){await page.setViewportSize({width:320,height:640});await page.waitForTimeout(250);ok('play, marks style: Corner and Center still fit at 320px',await halvesFit());await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
+  // phones: Corner and Center side by side, the pair across two slots of the tool row; big enough to tap at 390 and
+  // 320, with the hint at its longest word (Show me) too
+  if(tag==='phone'){
+    const pair=()=>q(()=>{const sz=()=>{const H=[...document.querySelectorAll('#app .marks-half')].map(e=>e.getBoundingClientRect()),S=document.querySelector('#app .marks-split').getBoundingClientRect(),E=document.querySelector('#app [data-a="erase"]').getBoundingClientRect();
+      return {side:Math.abs(H[0].top-H[1].top)<1&&H[1].left>=H[0].right-1,w:Math.min(S.width/2,...H.map(h=>h.width+2.5)),h:Math.round(S.height),wide:S.width>E.width*1.6}};
+      const a=sz(),h=game.hint,c=game.mode;game.mode='coach';game.hint=2;render();const b=sz();game.hint=h;game.mode=c;render();return [a,b]});
+    for(const [vw,vh,minW,minH] of [[390,844,50,54],[320,568,41,50]]){
+      await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
+      const p=await pair();
+      ok('play, marks style at '+vw+': Corner and Center side by side across two slots, each at least '+minW+'x'+minH,p.every(x=>x.side&&x.wide&&x.w>=minW&&x.h>=minH),JSON.stringify(p));
+      ok('play, marks style at '+vw+': the labels fit',await halvesFit());
+    }
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250);
+  }
   const P2=await q(()=>{const b=game.data.b,c=candidates(b),i=cells.find(i=>!b[i]&&values(c[i]).length>=2);const n=game.solution[i];const j=peers[i].find(j=>!b[j]&&c[j]&bit(n));return {i,j,n,o:values(c[i]).find(d=>d!==n)}});
   await cell(P2.j);await click('#app [data-a="mark-mode:corner"]');await pad(P2.n);
   await click('#app [data-a="mark-mode:center"]');await cell(P2.i);await pad(P2.n);await pad(P2.o);

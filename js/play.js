@@ -227,7 +227,7 @@ function playEnter(){
  else{game=null;playUi.pick=P.level;playUi.mode=P.mode}
 }
 // The tool row's Notes toggle and Hint tool, shared by Play and Use it (a lesson's puzzle), so the two look and work
-// alike. Notes: the pencil alone on phones (its word on a laptop, with the N key). Hint: the ladder's next word.
+// alike. Notes: the pencil and its word (on a laptop the N key in place of the pencil). Hint: the ladder's next word.
 const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';
 const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+word+'</span></button>';
 const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
@@ -297,8 +297,8 @@ function playHtml(){
  // Erase looks off when the square has nothing it can take out
  const sel=g.selected,canErase=sel>=0&&!g.given[sel]&&(b[sel]||!g.auto&&(marks?g.data.corner[sel]||g.data.center[sel]:notes[sel]));
  const mac=/mac|iphone|ipad/i.test(navigator.userAgentData?.platform||navigator.platform||''),undoKey=mac?'⌘Z':'Ctrl+Z',redoKey=mac?'⇧⌘Z':'Ctrl+Y';
- const tools='<div class="actions tools play-tools'+(coached?' coached':'')+'">'+
-  // Notes: the pencil alone on phones (its word on a laptop, with the N key)
+ const tools='<div class="actions tools play-tools'+(coached?' coached':'')+(marks?' play-tools-marks':'')+'">'+
+  // Notes (or the Corner and Center pair), Erase, Undo, Redo, then Hint with a coach: each an icon over its word
   (marks?marksSplitHtml(g,off):notesToolHtml(g.noteMode,off))+
   '<button class="button secondary play-tool" data-a="erase" aria-label="Erase" aria-keyshortcuts="Backspace"'+(off||!canErase?' disabled':'')+'>'+PLAY_ICONS.erase+'<span>Erase</span><kbd class="play-kbd" aria-hidden="true">⌫</kbd></button>'+
   '<button class="button secondary play-tool" data-a="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo ('+undoKey+')"'+(g.undo.length&&!off?'':' disabled')+'>'+PLAY_ICONS.undo+'<span>Undo</span></button>'+
@@ -322,9 +322,9 @@ function playHtml(){
   padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>'+
   (playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend):'');
 }
-// In marks style the Notes slot holds two halves, Corner over Center, in the same space (labels only; the keys show
-// as caps on a laptop). Tapping the one that's on
-// turns it off (back to digits).
+// In marks style the Notes slot holds two halves, Corner and Center (labels only; the keys show as caps on a laptop).
+// On phones and tablets the pair sits side by side across two slots of the row; on a laptop Corner sits over Center
+// in one. Tapping the one that's on turns it off (back to digits).
 const marksSplitHtml=(g,off)=>'<div class="marks-split" role="group" aria-label="Marks">'+[['corner','Corner'],['center','Center']].map(([k,name])=>
  '<button class="marks-half'+(g.markMode===k?' on':'')+'" data-a="mark-mode:'+k+'" aria-label="'+name+' marks" aria-keyshortcuts="'+MARKS_KEYS[k]+'" aria-pressed="'+(g.markMode===k)+'"'+(off?' disabled':'')+'><span>'+name+'</span><kbd class="play-kbd" aria-hidden="true">'+MARKS_KEYS[k]+'</kbd></button>').join('')+'</div>';
 // After a render: the shake on a wrong digit, and focus into a sheet when it opens (back to what opened it when it
