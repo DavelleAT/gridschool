@@ -8100,3 +8100,153 @@ h1,h2 {
     gap: var(--sp-3);
   }
 }
+
+/* =====================================================================================================
+   Question screens on phones: the board comes first. It keeps at least 90% of the width (qFit in screens.js);
+   the rest is tightened around it: a shorter step header, a compact question card, the color key in one small
+   line, a slimmer key tray and bar (taps stay 44px). When it still can't all fit, the page scrolls a little, and
+   the room kept under the docked keys and bar means nothing ends up behind them.
+   ===================================================================================================== */
+@media (max-width:620px) {
+  /* step header: the "Builds on" line steps aside and the skill's sticker is one size down */
+  .lesson-top:has(+.studio.q-screen>.qbar) .lesson-quiet {
+    display: none;
+  }
+
+  .lesson-top:has(+.studio.q-screen>.qbar) .skill-title.compact {
+    font-size: var(--fs-4);
+    margin-top: var(--sp-2);
+  }
+
+  .lesson-top:has(+.studio.q-screen>.qbar) .skill-title.compact span {
+    padding-block: var(--sp-1);
+  }
+
+  .studio.q-screen {
+    row-gap: var(--sp-3);
+  }
+
+  /* the question card: less padding, the step pill runs into the first line of the question */
+  .studio.q-screen>.practice-brief {
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .studio.q-screen>.practice-brief>.eyebrow {
+    display: inline-block;
+    vertical-align: 1px;
+    margin: 0 var(--sp-2) 0 0;
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-1);
+    line-height: 18px;
+  }
+
+  .studio.q-screen>.practice-brief>.eyebrow+:is(.prompt,h2) {
+    display: inline;
+  }
+
+  .studio.q-screen>.practice-brief h2 {
+    font-size: var(--fs-5);
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .studio.q-screen>.practice-brief .prompt {
+    margin: 0;
+    font-size: var(--fs-3);
+    line-height: 1.4;
+  }
+
+  .studio.q-screen>.practice-brief>h2+.prompt {
+    display: block;
+    margin-top: var(--sp-1);
+  }
+
+  /* Spot practice and Keep sharp: the title and the level-up dots share a row, the question under them. The step
+     pill and the dots' sentence stay for screen readers (and the dots keep the sentence as their tooltip). */
+  .studio.q-screen>.spot-card {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "title dots" "prompt prompt";
+    align-items: center;
+    column-gap: var(--sp-3);
+    row-gap: var(--sp-1);
+  }
+
+  .studio.q-screen>.spot-card>.eyebrow,.studio.q-screen>.spot-card .spot-streak p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .studio.q-screen>.spot-card>.task-title {
+    grid-area: title;
+    display: block;
+    font-size: var(--fs-5);
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .studio.q-screen>.spot-card>.prompt {
+    grid-area: prompt;
+    display: block;
+  }
+
+  .studio.q-screen>.spot-card>.spot-streak {
+    grid-area: dots;
+    margin: 0;
+    gap: 0;
+  }
+
+  .studio.q-screen>.spot-card .spot-dots {
+    gap: var(--sp-2);
+  }
+
+  .studio.q-screen>.spot-card .spot-dot {
+    width: 14px;
+    height: 14px;
+    border-width: var(--bw-2);
+  }
+
+  /* the color key: one small line close under the board */
+  .studio.q-screen .practice-board>.legend {
+    margin: var(--sp-2) 0 0;
+    gap: var(--sp-1) var(--sp-4);
+    font-size: var(--fs-1);
+    line-height: 1.3;
+  }
+
+  /* the docked keys: a small label close over the keys */
+  .studio.q-screen .q-keys {
+    padding: var(--sp-2) var(--sp-5) var(--sp-3);
+  }
+
+  .studio.q-screen .q-keys .pad-label,.studio.q-screen .q-keys .erase-head {
+    margin: 0 0 var(--sp-2);
+    font-size: var(--fs-2);
+    line-height: 1.25;
+  }
+
+  .studio.q-screen .q-keys .pad button {
+    min-height: 44px;
+  }
+
+  /* the bar: 44px buttons, still clear of the screen's rounded corners */
+  .studio.q-screen>.qbar,.studio.q-screen>.qbar:is(*) {
+    --qbar-h: 44px;
+    padding-top: var(--sp-2);
+    padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
+  }
+}
+
+/* narrow phones: the Spot practice title keeps to one line beside its dots */
+@media (max-width:374px) {
+  .studio.q-screen>.spot-card>.task-title {
+    font-size: var(--fs-4);
+  }
+}

@@ -350,7 +350,7 @@ function render(){
  if(page!=='welcome'&&progress.where!==page){progress.where=page;save()}
  const theme=themeNow();document.documentElement.dataset.theme=theme;
  // the browser bar follows the theme shown, not the device (every theme-color meta, whatever its media)
- for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#181c32':'#fff6e9';
+ for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#18132d':'#fff2de';
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
  let html='',dialog='';

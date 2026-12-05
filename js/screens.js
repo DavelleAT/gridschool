@@ -407,7 +407,8 @@ function useSvh(){
  return useSvhEl.offsetHeight||innerHeight;
 }
 // Question screens on a phone held upright: the action bar is pinned to the bottom, so the board gives way (to at most
-// 30% smaller, never below 240px) until the question, the whole board and the bar are on the first screen. Measured
+// 10% smaller: it keeps 90% of the width, because it's what you're reading) so the question, the whole board and the
+// bar are on the first screen; when that isn't enough the page scrolls a little instead. Measured
 // with the page at the top, against the small viewport, so it doesn't change while you scroll.
 // The docked keys count too: their height is kept for the question (by its key), so the board doesn't change size
 // when the keys give way to the answer panel.
@@ -426,7 +427,7 @@ function qFit(){
  const lg=st.querySelector('.practice-board>.legend'),end=lg?lg.getBoundingClientRect().bottom+8:f.getBoundingClientRect().bottom+12;
  const full=f.offsetWidth,over=end+scrollY-(H-bar.offsetHeight-qFitMemo.keys);
  // a smaller board scales its digits and notes with it (q-fit), so the notes still fit their squares
- if(over>0&&full>240){f.style.width=Math.round(Math.max(240,full*.7,full-over))+'px';f.classList.add('q-fit')}
+ if(over>0){f.style.width=Math.round(Math.max(full*.9,full-over))+'px';f.classList.add('q-fit')}
 }
 function useFit(){
  qFit();
