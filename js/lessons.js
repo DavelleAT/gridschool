@@ -154,7 +154,7 @@ const fishLook=(t,bk,d)=>{const B=bk?bk+'s':'rows (or columns)',C=bk?(bk==='row'
  return (d?'':'Pick a digit. ')+(t===S.XWING?'Look for '+B+' where '+has+' exactly two notes. Then look for a second '+(bk||'one')+' with the same two '+C+'.'
   :'Look for three '+B+' where '+has+' only two or three notes, all inside the same three '+C+'.')};
 // Hand-written "where to look" tips, shown as the first hint.
-const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three digits between them. Quads are rare: check for them after triples.', 'Pick a row, column or box and count where each digit can go. Two digits that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', fishLook(S.XWING), fishLook(S.SWORDFISH), 'Look for squares with exactly two notes. Pick one as the pivot and check the squares it sees for two wings: each shares one of its digits, and both share one new digit.', 'Start with singles: scan for a square with one note, or a digit with one place. Only when none are left, look for pointing, then pairs, then the bigger patterns.', 'Look only at the digit’s notes inside the outlined area. Count them: a strong link has exactly two.', 'Pick one digit and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.', 'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.', 'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both.', 'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.', 'Pick one digit and one box. Every copy of that digit nearby rules out squares in the box; count the squares left.', 'For one square, go through 1 to 9 and drop any digit already in its row, column or box. Every digit left is a center mark.', 'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those digits, with one end seeing each square.', 'Pick a digit and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that digit, with one end in line with that row or column.'];
+const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three digits between them. Quads are rare: check for them after triples.', 'Pick a row, column or box and count where each digit can go. Two digits that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', fishLook(S.XWING), fishLook(S.SWORDFISH), 'Look for squares with exactly two notes. Pick one as the pivot and check the squares it sees for two wings: each shares one of its digits, and both share one new digit.', 'Start with singles: scan for a square with one note, or a digit with one place. Only when none are left, look for pointing, then pairs, then the bigger patterns.', 'Look only at the digit’s notes inside the outlined area. Count them: a strong link has exactly two.', 'Pick one digit and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.', 'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.', 'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.', 'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.', 'Pick one digit and one box. Every copy of that digit nearby rules out squares in the box; count the squares left.', 'For one square, go through 1 to 9 and drop any digit already in its row, column or box. Every digit left is a center mark.', 'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those digits, with one end seeing each square.', 'Pick a digit and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that digit, with one end in line with that row or column.'];
 const N=T.length;
 // One line icon per skill (24px grid, drawn with the ink color).
 const ICON=[
@@ -398,7 +398,7 @@ function facts(move,b,m,x={}){
  if(t===S.CORNER){
   const u=x.unit,U=unitName(u),k=key.length;
   f.title='Corner marks';f.focus=[u];f.unit=u;
-  f.why='Every other square in '+U+' already sees '+aN(n)+'. That leaves '+numWord(k)+' places, so '+aN(n)+' goes small in the corner of each.';
+  f.why='Every other empty square in '+U+' already sees '+aN(n)+'. That leaves '+numWord(k)+' places, so '+aN(n)+' goes small in the corner of each.';
   if(x.land){const [[i]]=x.land,line=sharedKind(i,x.cutAt[0])==='row'?rowOf(i):colOf(i),more=x.cutAt.length>1;f.line=line;
    f.whyPlace='The new '+n+' rules out the corner '+n+(more?'s':'')+' in '+unitName(line)+'. That leaves one place in '+U+', so the '+n+' goes there.'}
  }
@@ -543,7 +543,7 @@ function explainSet(x){
   right='There’s already '+aN(d)+' in this square’s '+kind+'.';
   const blocker=units[blockersOf(b,i,d)[0]].find(j=>b[j]===d);
   for(const k of ['row','column','box'])if(k!==kind)W('There’s already '+aN(d)+' in this square’s '+k+'.','Check the '+k+' again (outlined): there’s no '+d+' in it.',{outline:[{row:rowOf(i),column:colOf(i),box:boxOf(i)}[k]]});
-  W('A square next to it already has '+d+' as one of its notes.','Notes never rule anything out: they’re only possibilities.',{});
+  W('A square next to it already has '+d+' as one of its notes.','A note on its own doesn’t rule anything out: it’s only a possibility.',{});
  }
  if(t===S.NAKED_SINGLE){
   const i=move.put[0];
@@ -577,8 +577,10 @@ function explainSet(x){
  }
  if(t===S.NAKED_SUBSET){
   const D=f.group,k=move.key.length,U=unitName(f.unit);
+  // the areas the group erases in (a pair in one column and one box uses its digits up in both)
+  const cutIn=commonUnits(move.key).filter(u=>move.cut.some(([j])=>units[u].includes(j))),UA=cutIn.length?list(cutIn.map(unitName)):U;
   q='Why can the marked notes be erased?';
-  right=['The '+numWord(k)+' gold squares only hold '+list(D)+', so those digits are used up in '+U+'.',cap(numWord(k))+' squares in '+U+' share just '+numWord(k)+' digits, '+list(D)+', so no other square there can be one of them.'];
+  right=['The '+numWord(k)+' gold squares only hold '+list(D)+', so those digits are used up in '+UA+'.',cap(numWord(k))+' squares in '+UA+' share just '+numWord(k)+' digits, '+list(D)+', so no other square there can be one of them.'];
   W('The gold squares share a note, so that note can’t appear anywhere else in '+U+'.','Sharing one note isn’t enough: squares share notes all the time. Count how many digits the gold squares hold between them.',{});
   W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','Seeing just one gold square isn’t enough: that square might be a different digit from the one you’d erase. Only a square in '+list(commonUnits(move.key).map(unitName),'or')+' (outlined) sees '+(k===2?'both':'all '+numWord(k))+'.',{outline:commonUnits(move.key)});
   W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s a hidden group. Look again: the gold squares hold only '+list(D)+', and the rest of '+U+' (outlined) still has '+list(D,'or')+' notes.',{outline:[f.unit]});
@@ -636,7 +638,7 @@ function explainSet(x){
   }else{
    right=['One color is all '+n+'s. Whichever it is, these squares see a square of that color.','These squares see both colors, and one color is '+n+', so they can’t be '+n+'.'];
    W('Blue is '+n+', so every square that sees a blue square loses '+n+'.','You don’t know yet which color is '+n+'.',{});
-   W('Every square in the chain is '+n+', so everything near it loses '+n+'.','Only half the chain is '+n+': one color or the other, never both.',{});
+   W('Every square in the chain is '+n+', so everything near it loses '+n+'.','Only one color of the chain is '+n+', never both.',{});
    W(both,bothWhy,{});
   }
  }
@@ -663,7 +665,7 @@ function explainSet(x){
   q='Why can the marked '+z+'s be erased?';
   right=['The '+z+' is in the pivot or a wing, and these squares see all three.','Whatever the pivot is, one of the three squares is '+z+', and these squares see all three.'];
   W('One wing will be '+z+', so any square that sees both wings loses its '+z+'.','The '+z+' could be in the pivot instead: it has '+aN(z)+' note too. A square has to see the pivot as well.',{});
-  W('The pivot has three notes, so it can’t be '+z+'. Only the wings can.','It can: '+z+' is one of the pivot’s three notes.',{});
+  W('The pivot has three notes, so it can’t be '+z+'. Only the wings can.','Three notes alone don’t rule out '+z+': it’s still one of the pivot’s notes.',{});
   W('The wings share '+z+', so the pivot can drop its '+z+'.','The pivot can still be '+z+'. The wings sharing it doesn’t change that.',{});
   W('All three squares will be '+z+', so everything near them loses '+z+'.','They can’t all be '+z+': the pivot shares an area with each wing.',{});
  }
@@ -700,7 +702,7 @@ function explainSet(x){
  if(t===S.CORNER){
   const U=unitName(x.unit),k=move.key.length,K=numWord(k),blank=units[x.unit].filter(j=>!b[j]);
   q='Why mark '+aN(n)+' in these '+K+' squares?';
-  right=['They’re the only squares in '+U+' that can still take '+aN(n)+'.','Every other square in '+U+' already sees '+aN(n)+', so it’s one of these.'];
+  right=['They’re the only squares in '+U+' that can still take '+aN(n)+'.','Every other empty square in '+U+' already sees '+aN(n)+', so it’s one of these.'];
   W('The '+n+' goes in '+(k===2?'both':'all three')+' of them, so each one gets a mark.','A box holds just one '+n+', so it can’t go in '+(k===2?'both':'all three')+'.',{});
   W(cap(U)+' has just '+K+' empty squares left, so they get the marks.','Count again: '+U+' has '+numWord(blank.length)+' empty squares.',{outline:[x.unit]},blank.length>k);
   for(const [w,U2] of [['row',rowOf],['column',colOf]]){const o=blank.filter(j=>!move.key.includes(j)&&!units[U2(j)].some(c=>b[c]===n));

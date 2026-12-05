@@ -88,7 +88,7 @@ function tutFrames0(t,x){
   F.push({cap:'What could this square be? Start with all nine digits.',fx:v=>{v.key.add(i);v.m[i]=511}});
   ['row','column','box'].forEach((w,k)=>F.push({cap:'Check its '+w+': every digit already there is out.',fx:v=>{units[us[k]].forEach(j=>j!==i&&v.shade.add(j));const gone=digits.filter(d=>units[us[k]].some(j=>x.b[j]===d));v.m[i]&=~maskOf(gone)}}));
   F.push({cap:'What’s left are the notes: '+list(x.notes)+'.',fx:v=>{v.pop=i}});
-  F.push({cap:'Only placed digits rule a digit out. Notes in other squares never do.',fx:v=>{}});
+  F.push({cap:'When you write notes, only placed digits rule a digit out. A note in another square doesn’t.',fx:v=>{}});
   return F;
  }
  if(t===S.CORNER){
@@ -238,7 +238,7 @@ function tutFrames0(t,x){
   eraseZone('Any square that sees both wings is the erase zone (red). It can’t be '+z+'.',v=>{v.hiNotes=null});
   poof();
   lookAlike();
-  inShort('a {gold}two-note pivot sees two {bwing}wings that share a digit, so {red}squares that see both wings lose it.');
+  inShort('a {gold}two-note pivot sees two {bwing}wings. Each wing holds a different one of its digits plus a shared third digit, so {red}squares that see both wings lose that third digit.');
   F.push(rotFrame());return F;
  }
  if(t===S.XYZWING){
@@ -256,7 +256,7 @@ function tutFrames0(t,x){
   eraseZone(new Set(mv.cut.map(([i])=>i)).size===1?'Only a square that sees all three is in the erase zone (red). It can’t be '+z+'.':'Only squares that see all three are the erase zone (red). They can’t be '+z+'.');
   poof();
   lookAlike();
-  inShort('a {gold}three-note pivot and two {bwing}wings share a digit, so {red}squares that see all three lose it.');
+  inShort('a {gold}three-note pivot sees two different {bwing}wings, each holding two of its digits. All three share one digit, so {red}squares that see all three lose it.');
   F.push(rotFrame());return F;
  }
  if(t===S.WWING){

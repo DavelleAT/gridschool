@@ -69,7 +69,7 @@ const LOOK_ONE={[S.HIDDEN_SINGLE]:d=>'Pick a box (or row, or column) and count i
  [S.SWORDFISH]:(d,x)=>fishLook(S.SWORDFISH,x?.move&&x.facts?.shape?.baseKind,d),
  [S.SKYSCRAPER]:d=>'Find two rows (or columns) where '+d+' has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
  [S.KITE]:d=>'Find a row and a column with exactly two '+d+' notes each. Check whether one end of each sits in the same box.',
- [S.COLORING]:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both.',
+ [S.COLORING]:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.',
  [S.ER]:d=>'Go box by box. Look for a box whose '+d+' notes all sit in one row and one column. Then find a strong link on '+d+' in line with one of them.'};
 
 const GROUP_LOOK={
@@ -98,7 +98,7 @@ function hintText(task){
   // in view (a level-1 Spot board, the warm-up's first example) the hint counts that digit.
   const one=task.only||task.mode==='learn'&&task.example===0&&task.kind==='find'&&f?.digit;
   if(one&&LOOK_ONE[x.t])return LOOK_ONE[x.t](one,x);
-  if(marks)return x.t===S.CORNER?'Look at the new '+x.digit+' (gold). Which corner mark can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
+  if(marks)return x.t===S.CORNER?'Look at the new '+x.digit+' (gold). Which corner marks can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
   return (x.move&&x.t===S.TOGETHER&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  }
  if(r==='why'){const U=whyFocus(x);

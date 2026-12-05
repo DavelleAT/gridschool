@@ -283,7 +283,8 @@ const orderSection=k=>ORDER_SECTIONS.findIndex(([,ks])=>ks.includes(k));
 // section once this one has nothing); if it comes earlier, which section to go back to.
 function orderNudge(p,live){
  const at=k=>logicOrder.indexOf(k),first=[...live].sort((a,b)=>at(a)-at(b))[0],sp=orderSection(p),sf=orderSection(first);
- const no='There’s no '+skillName(p,'article').replace(/^an? /,'')+' here.',sec=k=>ORDER_SECTIONS[k][0];
+ // a pattern can be on the board and still erase nothing, so a wrong pick says it gives no move, not that it isn't there
+ const name=skillName(p,'article').replace(/^an? /,''),no=sp===0?'There’s no '+name+' here.':'No '+name+' erases anything here.',sec=k=>ORDER_SECTIONS[k][0];
  if(at(p)<at(first)){
   if(sp===sf)return no+' Keep going down the '+sec(sp)+' list.';
   return (sp===0?'Singles first: none here.':no+' Nothing else in '+sec(sp)+' works either.')+' Next, the '+sec(sp+1)+' patterns, top to bottom.';
