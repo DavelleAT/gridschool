@@ -573,8 +573,8 @@ function explainSet(x){
   q='Why can the marked notes be erased?';
   right=['The '+numWord(k)+' gold squares only hold '+list(D)+', so those digits are used up in '+U+'.',cap(numWord(k))+' squares in '+U+' share just '+numWord(k)+' digits, '+list(D)+', so no other square there can be one of them.'];
   W('The gold squares share a note, so that note can’t appear anywhere else in '+U+'.','Sharing one note isn’t enough: squares share notes all the time. Count how many digits the gold squares hold between them.',{});
-  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','Seeing just one gold square isn’t enough: that square might be a different digit from the one you’d erase. Only squares in '+list(commonUnits(move.key).map(unitName),'or')+' (outlined) see '+(k===2?'both':'all '+numWord(k))+'.',{outline:commonUnits(move.key)});
-  W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s a hidden group. Look again: the gold squares hold only '+list(D)+', and other squares in '+U+' (outlined) have '+list(D,'or')+' notes too.',{outline:[f.unit]});
+  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','Seeing just one gold square isn’t enough: that square might be a different digit from the one you’d erase. Only a square in '+list(commonUnits(move.key).map(unitName),'or')+' (outlined) sees '+(k===2?'both':'all '+numWord(k))+'.',{outline:commonUnits(move.key)});
+  W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s a hidden group. Look again: the gold squares hold only '+list(D)+', and the rest of '+U+' (outlined) still has '+list(D,'or')+' notes.',{outline:[f.unit]});
  }
  if(t===S.HIDDEN_SUBSET){
   const D=f.group,k=move.key.length,U=unitName(f.unit);
@@ -638,7 +638,7 @@ function explainSet(x){
   q='Why can the marked '+n+'s be erased?';
   right=['One roof square must be '+n+', and these squares see both of them.',cap(aN(n))+' has to sit on the roof, and these squares see both roof squares.'];
   W('One floor square must be '+n+', and these squares see both of them.','Nothing forces a floor square to be '+n+': both could be other digits.',{});
-  W('The roof squares are both '+n+', so everything near them loses '+n+'.','Nothing says both roof squares are '+n+'.',{});
+  W('The roof squares are both '+n+', so everything near them loses '+n+'.','Not both for sure: one roof square is '+n+', but the other one might not be. So only a square that sees both is safe to erase from.',{});
   W('Each '+sk.baseKind+' has two '+n+'s, so all four squares are '+n+'.','Each '+sk.baseKind+' holds just one '+n+', so only two of the four squares are '+n+'.',{});
   W('The four squares make a rectangle, so it works like an X-Wing.','Look again: it isn’t a rectangle. The roof squares don’t line up.',{});
  }

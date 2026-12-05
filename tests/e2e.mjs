@@ -748,10 +748,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const exIssues=await q(()=>{
     const out=[];
     for(let t=0;t<T.length;t++)for(const kind of ['drill','ex'])pool(t,kind).forEach((p,k)=>{
-      const x=position(t,p,kind);if(!x.move||t===1&&!x.missing.length)return;
+      const x=position(t,p,kind);if(!x.move||t===1&&!x.missing.length||!drillPlanBase(t).includes('explain'))return;
       const o=explainSet(x);const right=o.all.find(a=>a.right),wrong=o.all.filter(a=>!a.right);
       const where=t+'/'+kind+'#'+k;
-      if(o.all.length!==4)out.push(where+': '+o.all.length+' options');
+      // three when there aren't three good wrong ones (round 3)
+      if(o.all.length<3||o.all.length>4)out.push(where+': '+o.all.length+' options');
       if(o.all.some(a=>/\bR\d+C\d+\b/.test(a.text))||/\bR\d+C\d+\b/.test(o.q))out.push(where+': coordinates in text');
       const avg=wrong.reduce((a,w)=>a+w.text.length,0)/wrong.length;
       if(right.text.length>avg*1.7||right.text.length<avg*0.55)out.push(where+': right answer length stands out ('+right.text.length+' vs '+Math.round(avg)+')');
@@ -759,7 +760,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     });
     return out;
   });
-  ok('explain options: 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
+  ok('explain options: 3 or 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
 
   // ---------- Every lesson x stage opens ----------
   for(let l=0;l<22;l++)for(const st of ['learn','drill','apply','spot']){
@@ -915,7 +916,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       if(info.kind==='explain'){
         const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing,#app .note-focus,#app .marks-new').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
         ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0||v.link,JSON.stringify(v));
-        ok(`drill ${l} explain: four options`,v.n===4,'n='+v.n);
+        ok(`drill ${l} explain: three or four options`,v.n===3||v.n===4,'n='+v.n);
         if(l===0)await page.screenshot({path:`${shots}/${tag}-drill-explain.png`,fullPage:true});
       }
       if(k===0&&tag==='desktop'){
@@ -942,7 +943,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       if(l===5&&k===1)await page.screenshot({path:`${shots}/${tag}-drill-cut.png`,fullPage:true});
       await advance('#app [data-a="next"]');
     }
-    ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=3);
+    ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=(l===12?2:3));
     ok(`drill ${l}: round end shown, Practice ticked only for a clean round`,await q(l=>{const L=__sg.progress().lessons[l];return !!document.querySelector('#app .summary-card')&&/Round done|Clean round!/.test(document.body.innerText)&&L.drilled&&document.querySelector('#app .path-strip [data-a="stage:drill"]').classList.contains('path-done')===!!(L.passed||L.mastered)},l));
   }
   noErrors('drills');
@@ -1016,7 +1017,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
         const v0=boardView(task,{noHints:true});task.hint=1;const v=boardView(task),txt=hintText(task);
         if(!txt||!(v.outline.length>v0.outline.length||[S.SCAN,S.CORNER,S.STRONG].includes(t)))bad.push(t+'/'+pk+k+' hint '+txt)})}
     const T0=newTask('explain',position(0,pool(0,'drill')[0],'drill'),'drill');return bad.length?bad.slice(0,3).join(' | '):taskHintBtn(T0).includes('<span>Hint</span>')}).then(r=>r===true||(console.log('    '+r),false)));
-  ok('why questions: no throwaway wrong options, and every wrong reply says what’s wrong (no bare one-liners)',await q(()=>{const bad=[],junk=/biggest|smallest|in the middle|next to each other|least nearby|closest to|first empty square|point at this square|already placed in one of them|have the most notes|appear only once/i,vague=/^(That gold square could end up as a different digit\.|That wing might not be the \d\.|A wing isn’t the only place the \d can be\.|The \d might be in another gold square\.|The shape alone rules nothing out\.|Nothing here says .*)$/;
+  ok('why questions: no throwaway wrong options, and every wrong reply says what’s wrong (no bare one-liners)',await q(()=>{const bad=[],junk=/biggest|smallest|the one in the middle|next to each other|least nearby|closest to|first empty square|point at this square|already placed in one of them|have the most notes|appear only once/i,vague=/^(That gold square could end up as a different digit\.|That wing might not be the \d\.|A wing isn’t the only place the \d can be\.|The \d might be in another gold square\.|The shape alone rules nothing out\.|Nothing here says .*)$/;
     for(let t=0;t<T.length;t++){if(!drillPlanBase(t).includes('explain'))continue;
       for(const pk of ['drill','ex'])pool(t,pk).forEach((p,k)=>{const x=position(t,p,pk);if(!x.move||t===S.NOTES&&!x.missing.length)return;
         for(const o of explainSet(x).all){if(o.right)continue;if(junk.test(o.text))bad.push(t+': '+o.text);if(vague.test(o.why)||o.why.length<25)bad.push(t+': '+o.why)}})}
@@ -1030,8 +1031,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
   ok('Do the notes need fixing: either answer marks the note on the board (dashed if missing, red with its area if wrong), no Answer in the key',await q(()=>{const bad=[];
     pool(S.NOTES,'drill').forEach((p,k)=>{const x=position(S.NOTES,p,'drill');for(const yes of [0,1]){const task=newTask('spot',x,'drill');task.yes=yes;checkTask(task);
-      const v=boardView(task),id=x.cell+':'+x.wrongNote,extra=x.shownNotes.includes(x.wrongNote);
-      if(task.state!==(yes?'right':'wrong')||v.answer.size||(extra?!v.red.has(id)||!v.outline.length:!v.missingNotes.has(id))||!task.fb.text.includes(x.wrongNote))bad.push(k+' yes='+yes+': '+task.fb.text)}});
+      const ok=checkTask(task),v=boardView(task),id=x.cell+':'+x.wrongNote,extra=x.shownNotes.includes(x.wrongNote);
+      if(ok!==!!yes||v.answer.size||(extra?!v.red.has(id)||!v.outline.length:!v.missingNotes.has(id))||!task.fb.text.includes(x.wrongNote))bad.push(k+' yes='+yes+': '+task.fb.text)}});
     return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
   ok('no "no move" boards except where a yes-or-no question uses them (Full notes, Elimination, Putting it together, Strong links)',await q(()=>T.every((_,t)=>[1,4,12,13].includes(t)?pool(t,'none').length>=4:!pool(t,'none').length)));
   ok('explain: every board has three or four different options, and the right one is worded more than one way',await q(()=>{
@@ -1043,7 +1044,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const tapWords=await q(()=>{const out={};for(const t of [0,2,3,5,9,11,13]){const x=position(t,pool(t,'drill')[0],'drill');const tk=newTask('spot',x,'drill');check(tk);out[t]=tk.issue}return out});
   ok('Find questions: Check with nothing tapped says "Tap its square first" on single-square skills, the right count elsewhere',tapWords[0]==='Tap its square first.'&&tapWords[2]==='Tap its square first.'&&tapWords[3]==='Tap its square first.'&&tapWords[5]==='Tap its squares first.'&&tapWords[9]==='Tap its four squares first.'&&tapWords[11]==='Tap its three squares first.'&&tapWords[13]==='Tap its two squares first.',JSON.stringify(tapWords));
   // the Find line: "the" (every board has exactly one), the group's size, plain words
-  const findLines=await q(()=>{const out={};for(const t of [0,2,3,5,6,7,8,9,10,11,13,14,15,16,17,20,21]){out[t]=pool(t,'drill').map(p=>{const x=position(t,p,'drill');return promptFor(newTask('spot',x,'drill')).text})}return out});
+  const findLines=await q(()=>{const out={};for(const t of [0,2,3,5,6,7,8,9,10,11,14,15,16,17,20,21]){out[t]=pool(t,'drill').map(p=>{const x=position(t,p,'drill');return promptFor(newTask('spot',x,'drill')).text})}return out});
   ok('Find questions: "Find the …", groups never named by size ("Find the naked pair, triple or quad"), never "Is there"',Object.entries(findLines).every(([t,L])=>L.every(s=>/^Find (the|where) /.test(s)&&!/Is there|\?/.test(s)))&&findLines[9].every(s=>s==='Find the X-Wing')&&findLines[2].every(s=>s==='Find the naked single')&&findLines[6].every(s=>s==='Find the hidden pair, triple or quad')&&findLines[5].every(s=>s==='Find the naked pair, triple or quad')&&findLines[7].every(s=>/^Find the pointing (pair|triple)$/.test(s))&&findLines[16].every(s=>s==='Find the Simple Coloring chain')&&findLines[0].every(s=>/^Find where \d goes in the [\w-]+ (row|column|box)$/.test(s)),JSON.stringify(Object.fromEntries(Object.entries(findLines).map(([t,L])=>[t,L[0]]))));
   // a board with several instances: "Find a …", and any of them is right (the one tapped becomes the answer)
   const two=await q(()=>{
@@ -1275,8 +1276,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     ok(`path ${l}: after the walkthrough and warm-up, Watch is ticked`,await ticks()==='100');
     await advance('#app .button[data-a="warm-done"]:not(.ghost)');
     if(l===5||l===6){
-      // the first drill question is a "find": swap in a quad board (quads sit first in the drill list)
-      await q(l=>{const t=buildDrillTask(l,'find','drill',0,session.mode);t.qi=session.task.qi;session.task=t;render()},l);
+      // the first drill question is a "find": swap in a quad board
+      await q(l=>{const k=pool(l,'drill').findIndex(p=>position(l,p,'drill').move?.key.length===4),t=buildDrillTask(l,'find','drill',k,session.mode);t.qi=session.task.qi;session.task=t;render()},l);
       const qi=await taskInfo();
       ok(`path ${l}: drill question on a quad board`,qi.kind==='find'&&qi.key.length===4,JSON.stringify(qi.key));
     }

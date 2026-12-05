@@ -94,8 +94,8 @@ function groupPickText(x,sel){
 function strongPickText(x,sel){
  const n=x.digit,picked=[...sel].sort((a,b)=>a-b),none=picked.filter(i=>x.b[i]||!(x.m[i]&bit(n)));
  if(none.length)return {text:'The red '+plural(none.length,'square')+' '+(none.length===1?'has':'have')+' no '+n+' note.',marks:{bad:none}};
- if(picked.length<2)return {text:'A strong link has two squares. Tap both.',marks:{}};
- if(picked.length>2)return {text:'A strong link has just two squares.',marks:{}};
+ if(picked.length<2)return {text:'A strong link is a pair of squares: tap both.',marks:{}};
+ if(picked.length>2)return {text:'A strong link is just a pair of squares.',marks:{}};
  const us=commonUnits(picked);
  if(!us.length)return {text:'Your two squares don’t share a row, column or box, so they can’t be a strong link.',marks:{}};
  const u=us[0],k=units[u].filter(i=>!x.b[i]&&x.m[i]&bit(n)).length;
