@@ -227,4 +227,18 @@ function buildLearnTask(){
  const x=warmup.cache?.[st.example]??position(t,p,'ex');
  warmup.cache??={};warmup.cache[st.example]=x;
  warmup.task=newTask(st.kind,x,'learn',{example:st.example});
+ // the warm-up question on screen, as answered so far (saved under warm:<skill> by persistWarm), comes back after a
+ // reload or Back then Forward; one saved for another step or another board is left alone
+ const o=progress.sessions['warm:'+IDS[t]],task=warmup.task;
+ if(o&&o.step===L.step&&o.h===boardHash(p))try{
+  Object.assign(task,{hint:o.hint||0,tries:o.tries||0,sel:new Set(o.sel),cell:o.cell,digit:o.digit,notes:new Set(o.notes),cuts:new Set(o.cuts),choice:o.choice,yes:o.yes,pick:o.pick});
+  if(o.state==='right'){checkTask(task);task.state='right'}
+  if(o.state==='shown')revealTask(task);
+ }catch{delete progress.sessions['warm:'+IDS[t]]}
+}
+function persistWarm(){
+ const task=warmup?.task;if(!task||task.mode!=='learn')return;
+ const t=warmup.t,p=pool(t,'ex')[task.example];
+ progress.sessions['warm:'+IDS[t]]={step:progress.lessons[t].step,h:boardHash(p),hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick};
+ save();
 }

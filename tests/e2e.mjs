@@ -863,8 +863,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
         const fb=await q(()=>({st:__sg.task().state,text:document.querySelector('#app .notice.try')?.innerText||'',marks:document.querySelectorAll('#app .cell.bad,#app .cell.miss,#app .note-wrong,#app .note-hit,#app .cell.key').length}));
         ok(`learn ${l}: wrong answer gets a gentle correction`,fb.st==='open'&&fb.text.length>20,JSON.stringify(fb));
         if(l===0&&tag==='phone')await page.screenshot({path:`${shots}/${tag}-lesson-correction.png`,fullPage:false});
-        // reset the input by rebuilding the step
-        await q(()=>buildLearnTask());await q(()=>render());
+        // reset the input by rebuilding the step (without the answer saved for it)
+        await q(()=>{delete progress.sessions['warm:'+IDS[warmup.t]];buildLearnTask()});await q(()=>render());
       }
       const st=await answer(await taskInfo());
       ok(`learn ${l} step ${steps+1} (${info.kind}): right answer accepted`,st==='right','state='+st);
@@ -2518,7 +2518,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
           if(!main||main.getBoundingClientRect().bottom>innerHeight||main.getBoundingClientRect().top<0)why.push('main off screen');
           if(!back.matches('.qbar-back')||back.getAttribute('aria-label')?.length<5)why.push('no back first');
           const order=[back,mid,main].filter(Boolean).map(b=>b.getBoundingClientRect().left);if(order.some((x,k)=>k&&x<=order[k-1]))why.push('order');
-          if(Math.abs(rs[rs.length-1].right-(innerWidth-15))>2)why.push('main not rightmost');
+          if(Math.abs(rs[rs.length-1].right-(innerWidth-parseFloat(getComputedStyle(bar).paddingRight)))>2)why.push('main not rightmost');
           out.push(name+': '+kids.map(b=>b.innerText.trim()||'‹').join(' | '));if(why.length)bad.push(name+': '+why.join(', '))};
         for(const t of [S.SCAN,S.NOTES,S.NAKED_SINGLE,S.ELIM,S.HIDDEN_SUBSET,S.CORNER,S.CENTER,S.XWING,S.TOGETHER]){
           progress.lessons[t].warm=true;save();action('lesson:'+t);action('stage:drill');

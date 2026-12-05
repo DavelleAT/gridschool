@@ -68,7 +68,9 @@ function startGame(fresh=false){
  // a game saved before modes were kept per game: coached if it used a hint, otherwise the mode it was being played in
  if(ok)Object.assign(game,{data:q.data,undo:Array.isArray(q.undo)?q.undo:[],redo:Array.isArray(q.redo)?q.redo:[],noteMode:!!q.noteMode,elapsed:Number(q.elapsed)||0,uses:Array.isArray(q.uses)?q.uses:null,
   mode:['coach','free'].includes(q.mode)?q.mode:q.data.hints?.length?'coach':P.mode,paused:q.paused===true&&!q.data.finished,
-  markMode:['corner','center'].includes(q.markMode)?q.markMode:null,lastMark:q.lastMark==='corner'?'corner':'center'});
+  markMode:['corner','center'].includes(q.markMode)?q.markMode:null,lastMark:q.lastMark==='corner'?'corner':'center',
+  // the coach's ladder on the move it was explaining: a reload carries on with the same hint, not a new one
+  hint:!q.data.finished&&Number.isInteger(q.hint)&&q.hint>0&&q.hint<4?q.hint:0});
  if(ok){withMarks(game.data);game.undo.forEach(withMarks);game.redo.forEach(withMarks)}
  // auto-notes and show mistakes are settings now, for every game
  // (auto-notes works with full notes only)
@@ -76,7 +78,7 @@ function startGame(fresh=false){
  if(!ok)persistGame();
  playUi.doneHidden=false;
 }
-function persistGame(){if(!tabActive())return;const {key,data,undo,redo,noteMode,markMode,lastMark,elapsed,uses,mode,paused}=game;progress.sessions[key]={data,undo:undo.slice(-SAVED_UNDO_LIMIT),redo:redo.slice(-SAVED_UNDO_LIMIT),noteMode,markMode,lastMark,elapsed,uses,mode,paused};save()}
+function persistGame(){if(!tabActive())return;const {key,data,undo,redo,noteMode,markMode,lastMark,elapsed,uses,mode,paused,hint}=game;progress.sessions[key]={data,undo:undo.slice(-SAVED_UNDO_LIMIT),redo:redo.slice(-SAVED_UNDO_LIMIT),noteMode,markMode,lastMark,elapsed,uses,mode,paused,hint};save()}
 // The coach can explain a digit you placed, as long as it's the right one
 const playWhy=g=>g.mode==='coach'&&!g.data.finished&&!g.paused&&g.data.b[g.selected]===g.solution[g.selected]&&!g.given[g.selected]?g.data.reasons?.[g.selected]:null;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -226,12 +228,13 @@ function playEnter(){
  if(playOpen(P.level)){if(game?.key!=='play:'+P.level+':'+P.cur[P.level]||game.data.finished)startGame();if(!game.paused){game.paused=true;persistGame()}}
  else{game=null;playUi.pick=P.level;playUi.mode=P.mode}
 }
-// Browser Forward back into Play: a puzzle finished in this visit shows again, solved, with its card closed
-// (See results opens it). Otherwise it's the Play tab as usual.
+// Browser Forward back into Play, or a reload on it: a just-finished puzzle shows again, solved, with its card
+// closed (See results opens it). Otherwise it's the Play tab as usual.
 function playReturn(){
- const P=progress.play;
- if(game?.data.finished&&game.key==='play:'+P.level+':'+P.cur[P.level]){playUi.sheet=null;playUi.doneHidden=true}
- else playEnter();
+ const P=progress.play,key='play:'+P.level+':'+P.cur[P.level];
+ if(game?.data.finished&&game.key===key){playUi.sheet=null;playUi.doneHidden=true;return}
+ if(!game&&playSaved(P.level)?.data?.finished){playUi.sheet=null;startGame();if(game.data.finished){if(!game.uses)game.uses=playUses(game.given);playUi.doneHidden=true;return}}
+ playEnter();
 }
 // The tool row's Notes toggle and Hint tool, shared by Play and Use it (a lesson's puzzle), so the two look and work
 // alike. Notes: the pencil and its word (on a laptop the N key in place of the pencil). Hint: the ladder's next word.
@@ -471,8 +474,9 @@ setInterval(()=>{
  if(++playTicks%PLAY_PERSIST_TICKS===0)persistGame();
 },1000);
 // The game (and its clock) is saved when the page is hidden or closed, and when you leave Play (see render).
+// A finished game was saved when it finished: there's nothing more to keep.
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&page==='play'&&game){tickPlayClock(true);persistGame()}
+ if(document.hidden&&page==='play'&&game&&!game.data.finished){tickPlayClock(true);persistGame()}
  else playTick=Date.now();
 });
-addEventListener('pagehide',()=>{if(page==='play'&&game){tickPlayClock();persistGame()}});
+addEventListener('pagehide',()=>{if(page==='play'&&game&&!game.data.finished){tickPlayClock();persistGame()}});

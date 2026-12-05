@@ -50,7 +50,7 @@ function startApply(t,fresh=false){
   const nm=t===S.SCAN?emptyNotes():decodeNotes(nb,(Array.isArray(o.m)?o.m:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<81&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<512));
   if(t!==S.SCAN&&nm.some((x,i)=>!nb[i]&&!(x&bit(sol[i]))))throw 0;
   for(const i of cells)if(nb[i])nm[i]=0;
-  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i]),
+  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),hint:Math.min(3,Math.max(0,o.hint|0)),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i]),
    // erases a move already proved (never the square's answer)
    provenCuts:new Set((Array.isArray(o.cuts)?o.cuts:[]).filter(c=>{const m=/^(\d+):([1-9])$/.exec(c);return m&&+m[1]<81&&!nb[+m[1]]&&sol[+m[1]]!==+m[2]}))});
  }catch{
@@ -71,7 +71,7 @@ function persistApply(){
  else if(s.multi){
   const {cell,notesBy,hints}=s.multi;
   progress.sessions[s.key]={cell,hints,notesBy:Object.fromEntries(Object.entries(notesBy).map(([i,notes])=>[i,maskOf([...notes])]))};
- }else progress.sessions[s.key]={b:s.b.join(''),m:s.t===S.SCAN?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints,cuts:[...s.provenCuts]};
+ }else progress.sessions[s.key]={b:s.b.join(''),m:s.t===S.SCAN?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints,hint:s.hint<4?s.hint:0,cuts:[...s.provenCuts]};
  save();
 }
 
@@ -211,11 +211,12 @@ function solveHint(){
   const stale=staleNotes(),src=staleSources(stale);
   if(src.some(i=>!s.nudged.has(i))){src.forEach(i=>s.nudged.add(i));s.msg=staleNudge(stale);return}
  }
- // one hint per move, however far down the ladder it goes (out-of-date nudges are free), as in Play
- // (saved straight away, so a reload in the middle of a hint still counts it)
- if(s.hint===0){s.hints++;persistApply()}
+ // one hint per move, however far down the ladder it goes (out-of-date nudges are free), as in Play. The count
+ // and the rung are saved straight away, so a reload in the middle of a hint carries on with the same one.
+ if(s.hint===0)s.hints++;
  s.shown=mv;proveCuts(mv);
  s.hint=Math.min(4,s.hint+1);
+ if(s.hint<4)persistApply();
  if(s.hint===4){
   // making the move also erases the notes a new digit makes out of date in its row, column and box
   let tidied=[];

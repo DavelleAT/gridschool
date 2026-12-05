@@ -59,7 +59,7 @@ const settingsRestoreHtml=()=>'<div class="settings-head"><h2 id="settings-title
 function settingsBackupHtml(){
  const B=backup;
  return '<div class="settings-head"><button class="settings-close settings-back" data-a="settings-main" aria-label="Back to settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button><h2 id="settings-title">Back up or move</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
-  '<div class="settings-group"><h3>Your code</h3><p class="backup-lede">Keep it in a note, or paste it on another device.</p>'+
+  '<div class="settings-group"><h3>Your code</h3><p class="backup-lede">Keep it in a note, or paste it on another device. It saves your lessons and settings. A puzzle you’re partway through stays on this device.</p>'+
    '<textarea class="backup-code" readonly rows="3" aria-label="Your backup code">'+(B.code||'Making your code…')+'</textarea>'+
    '<div class="backup-actions">'+btn(B.copied?'Copied ✓':'Copy code','backup-copy','',!B.code)+(navigator.share?btn('Share…','backup-share','secondary',!B.code):'')+'</div></div>'+
   '<div class="settings-group"><h3>Restore</h3>'+restoreHtml()+'</div>';

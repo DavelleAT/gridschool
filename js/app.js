@@ -124,7 +124,8 @@ addEventListener('popstate',e=>{
  if(screen.page==='lesson'&&progress.lessons[screen.lesson])openLesson(screen.lesson,progress.lessons[screen.lesson].stage);
  else if(screen.page==='keep')openKeep();
  else{
-  page=screen.page;session=null;
+  // Welcome is behind you once it's done: its old entry shows the skill map
+  page=screen.page==='welcome'&&progress.welcomed?'home':screen.page;session=null;
   if(page==='play')playReturn();
  }
  render();
@@ -317,7 +318,7 @@ function activateTab(claim,keepSettings=false){
  if(!progress.welcomed)page='welcome';
  else try{
   const w=progress.where,k=progress.last?.t;
-  if(w==='play'){page='play';playEnter()}
+  if(w==='play'){page='play';playReturn()}
   else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
   else if(w==='keep'&&keepSkills().length)openKeep();
  }catch{page='home';lesson=S.SCAN;session=null;warmup=null;solve=null;game=null}
@@ -452,6 +453,7 @@ function check(task){
  const ok=checkTask(task);
  if(task.mode==='learn'||task.mode==='apply'){
   if(ok){task.state='right';if(task.mode==='apply'){markApplied(task.x.t,task.x.p);persistApply()}else markPractice()}else task.tries++;
+  if(task.mode==='learn')persistWarm();
   return;
  }
  const yesNo=task.kind==='spot'&&!spotTaps(task.x.t);
@@ -504,7 +506,7 @@ function action(code){
  if(id==='fold'&&GROUPS[num]){const g=GROUPS[num][0];progress.folded=progress.folded.includes(g)?progress.folded.filter(x=>x!==g):[...progress.folded,g];save();return render()}
  if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
  // the Play tab never starts the clock: an open puzzle opens paused, otherwise the setup view
- if(id==='play'){if(page!=='play'){page='play';session=null;playEnter()}return render()}
+ if(id==='play'){if(!progress.welcomed){progress.welcomed=true;save()}if(page!=='play'){page='play';session=null;playEnter()}return render()}
  if(id==='lesson'){openLesson(num);return render()}
  if(id==='keep'){openKeep();return render()}
  if(id==='stage'){if(page!=='lesson')openLesson(lesson,param);else{session=null;enterStage(param)}return render()}
@@ -512,7 +514,7 @@ function action(code){
   const L=progress.lessons[lesson];L.step=Math.max(1,Math.min(warmup.steps.length-1,L.step+(id==='learn-next'?1:-1)));
   buildLearnTask();save();render();bringTaskIntoView();return;
  }
- if(id==='warm-done'&&page==='lesson'){progress.lessons[lesson].warm=true;session=null;enterStage('drill');render();bringTaskIntoView();return}
+ if(id==='warm-done'&&page==='lesson'){progress.lessons[lesson].warm=true;delete progress.sessions['warm:'+IDS[lesson]];session=null;enterStage('drill');render();bringTaskIntoView();return}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&(id==='apply-go'||id==='apply-next')){applyGo(lesson,id==='apply-next'?'unsolved':num);render();bringTaskIntoView();return}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty){
   const s=solve,was=s.done;
@@ -541,7 +543,7 @@ function action(code){
  if(task){
   if(viewing(task))return;
   if(id==='reveal'&&task.kind==='notesMulti'){if(task.state==='open')notesMultiAnswer(task);render();showFeedback();return}
-  if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();render();showFeedback();return}
+  if(id==='reveal'){revealTask(task);if(task.mode==='learn')persistWarm();else if(task.mode!=='apply')persistDrill();render();showFeedback();return}
   if(id==='check'){check(task);render();showFeedback();return}
   // a Practice round's plain yes-or-no question: Yes or No answers straight away
   if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&!spotTaps(task.x.t)&&task.state==='open'){task.yes=id==='spot-yes'?1:0;task.fb=null;check(task);render();showFeedback();return}
@@ -550,6 +552,7 @@ function action(code){
    task.hint++;task.fb=null;
    if(task.hint>maxHint(task))revealTask(task);
    if(task.mode==='drill')persistDrill();
+   if(task.mode==='learn')persistWarm();
    render();showFeedback();return;
   }
   if(id==='retry'){sessionNext(true);render();bringTaskIntoView();return}
@@ -565,6 +568,7 @@ function action(code){
    if(task.kind==='cut'&&task.cell>=0&&task.x.m[task.cell]&bit(num)){const k=task.cell+':'+num;task.cuts.has(k)?task.cuts.delete(k):task.cuts.add(k)}
   }
   if(task.mode==='drill'&&['choice','pick','pad'].includes(id))persistDrill();
+  if(task.mode==='learn'&&['choice','pick','pad','spot-yes','spot-no'].includes(id))persistWarm();
   if(task.mode==='apply'&&id==='pad')persistApply();
   return render();
  }
@@ -585,6 +589,7 @@ function clickCell(i){
   if(k==='place')task.cell=i;
   if(task.mode==='drill')persistDrill();
   if(task.mode==='apply')persistApply();
+  if(task.mode==='learn')persistWarm();
   render();
   if(k==='cut')scrollAboveQuestionBar(appEl.querySelector('.erase-pad'));
   return;
