@@ -125,7 +125,7 @@ addEventListener('popstate',e=>{
  else if(screen.page==='keep')openKeep();
  else{
   page=screen.page;session=null;
-  if(page==='play')playEnter();
+  if(page==='play')playReturn();
  }
  render();
 });

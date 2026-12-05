@@ -226,6 +226,13 @@ function playEnter(){
  if(playOpen(P.level)){if(game?.key!=='play:'+P.level+':'+P.cur[P.level]||game.data.finished)startGame();if(!game.paused){game.paused=true;persistGame()}}
  else{game=null;playUi.pick=P.level;playUi.mode=P.mode}
 }
+// Browser Forward back into Play: a puzzle finished in this visit shows again, solved, with its card closed
+// (See results opens it). Otherwise it's the Play tab as usual.
+function playReturn(){
+ const P=progress.play;
+ if(game?.data.finished&&game.key==='play:'+P.level+':'+P.cur[P.level]){playUi.sheet=null;playUi.doneHidden=true}
+ else playEnter();
+}
 // The tool row's Notes toggle and Hint tool, shared by Play and Use it (a lesson's puzzle), so the two look and work
 // alike. Notes: the pencil and its word (on a laptop the N key in place of the pencil). Hint: the ladder's next word.
 const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';

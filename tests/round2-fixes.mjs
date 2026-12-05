@@ -110,3 +110,14 @@ fixes.set(6,async({p,open,ok})=>{
   }
   ok('Question path and pinned controls reflow to fully hittable targets at 195px',!bad.length,JSON.stringify(bad));
 });
+fixes.set(7,async({p,click,open,ok})=>{
+  await open();
+  await p.locator('#header [data-a="play"]').click();await click('play-pick:0');await click('play-start');
+  await p.evaluate(()=>{for(let i=0;i<81;i++)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}render()});
+  const finished=await p.evaluate(()=>!!game.data.finished);
+  await p.goBack();await p.goBack();
+  const map=await p.evaluate(()=>page);
+  await p.goForward();
+  const view=await p.evaluate(()=>({page,finished:!!game?.data.finished,results:!!document.querySelector('#app [data-a="play-show-done"]'),card:playFinishOpen(),setup:!!document.querySelector('.play-setup')}));
+  ok('Play Forward after finishing reopens the solved board with the finish card closed',finished&&map==='home'&&view.page==='play'&&view.finished&&view.results&&!view.card&&!view.setup,JSON.stringify({finished,map,view}));
+});
