@@ -6,7 +6,7 @@
    ============================================================ */
 // A question's hint ladder, in order: 'look' (what to look for), 'area' (where: the area outlined), 'one' (one square
 // of the pattern marked). A rung that would only repeat the question, or what the board already shows, is left out,
-// and the last rung never gives the whole answer: "Show me the answer" does that, and Check stays until then.
+// and the last rung never gives the whole answer: Answer does that, and Check stays until then.
 // Yes-or-no questions, and tasks with no move to point at (writing notes in Use it), only get 'look'.
 function hintRungs(task){
  const {kind,x,mode}=task,t=x.t,f=x.facts,learn=mode==='learn';
@@ -18,9 +18,10 @@ function hintRungs(task){
  // already says it (unless there's a way to count it, for one digit)
  const given=kind==='cut'||kind==='explain'||kind==='place'&&learn&&t!==S.TOGETHER;
  if(!given&&!(ex0&&finding&&!LOOK_ONE[t])&&!(ex0&&kind==='notes'))out.push('look');
- // where to look: not when the board already outlines it (or shades it, on the first notes example)
+ // where to look: not when the board already outlines it (or shades it, on the first notes example). A why question
+ // always gets it: it's that question's one hint before the answer, naming the area to look at.
  const shown=boardView(task,{noHints:true}).outline;
- if(f.focus?.length&&!f.focus.every(u=>shown.includes(u))&&!(ex0&&kind==='notes'))out.push('area');
+ if(f.focus?.length&&(kind==='explain'||!f.focus.every(u=>shown.includes(u)))&&!(ex0&&kind==='notes'))out.push('area');
  if(hintCell(task)>=0)out.push('one');
  return out;
 }

@@ -243,8 +243,10 @@ function showFeedback(){
  requestAnimationFrame(()=>{
   // a Spot practice level up: bring its card (with Next board) into view, the answer sits just above it
   const el=document.querySelector('#app .spot-up')??[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
-  const r=el.getBoundingClientRect();
-  if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
+  // on a phone the question bar is pinned over the bottom of the screen: the card has to clear it (the page's
+  // scroll-padding keeps scrollIntoView above it too)
+  const r=el.getBoundingClientRect(),bar=document.querySelector('#app .qbar'),fixed=bar&&getComputedStyle(bar).position==='fixed';
+  if(r.bottom>(fixed?bar.getBoundingClientRect().top:innerHeight)||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
  });
 }
 // A Use it puzzle just solved: its card (Next puzzle, Spot practice) can sit below the fold on a phone, so it

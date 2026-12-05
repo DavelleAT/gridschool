@@ -42,30 +42,44 @@ function stepLabel(task){
  const s=session;
  return 'Practice · '+((task.qi??s.i)+1)+' of '+s.plan.length+(task.retry?' · Similar question':'')+(viewing(task)?' · Looking back':'');
 }
+// The action bar on every question screen (warm-up, Practice, Spot practice, Keep sharp, the Use it notes puzzle):
+// three slots in a fixed order, the same everywhere. Back (a chevron, always there, off when there's nothing behind),
+// Hint (the gold bulb) or Try another, then the main action (Check, Next...) filling the rest. Pinned to the bottom
+// on phones, under the card on wider screens.
+function qbarHtml({back='',backLabel='Previous question',backOff=false,mid='',main=''}){
+ return '<div class="qbar" role="group" aria-label="Question controls"><button class="button secondary qbar-back"'+(back?' data-a="'+back+'"':'')+' aria-label="'+backLabel+'"'+(backOff||!back?' disabled':'')+'>'+chev(-1)+'</button>'+
+  '<div class="qbar-mid">'+mid+'</div><div class="qbar-main">'+main+'</div></div>';
+}
+// The gold bulb names the next rung of the question's hint ladder: Hint (what to look for), Where? (the area
+// outlined), Show me (one square marked), then Answer.
+const QHINT_WORDS={look:'Hint',area:'Where?',one:'Show me'};
+const qHintBtn=(word,act)=>'<button class="button secondary play-hint-btn qbar-hint" data-a="'+act+'">'+PLAY_ICONS.bulb+'<span>'+word+'</span></button>';
+function taskHintBtn(task){
+ const r=hintRungs(task);
+ return task.hint<r.length?qHintBtn(QHINT_WORDS[r[task.hint]]||'Hint','hint'):qHintBtn('Answer','reveal');
+}
 function taskActions(task){
- const learnMode=task.mode==='learn',open=task.state==='open';
- const out=[];
+ const learnMode=task.mode==='learn',open=task.state==='open',s=session;
  const lastWarm=learnMode&&progress.lessons[warmup.t].step>=warmup.steps.length-1;
+ const bar={back:learnMode?'learn-back':'drill-back',backLabel:learnMode?'Previous step':'Previous question'};
+ if(learnMode)bar.backOff=progress.lessons[warmup.t].step<=1;
+ else if(viewing(task))bar.backOff=s.view===0;
+ else bar.backOff=!s?.hist.length;
  if(open&&!viewing(task)){
-  // a plain yes-or-no question gets Yes and No; everything else (Find questions too) gets Check
-  if(task.kind==='spot'&&!spotTaps(task.x.t))out.push(btn('Yes','spot-yes'),btn('No','spot-no'));
-  else out.push(btn(task.tries?'Check again':'Check','check'));
-  out.push(task.hint<maxHint(task)?btn(task.hint===0?'Hint':'Another hint','hint','secondary'):btn('Show me the answer','reveal','secondary'));
+  bar.mid=taskHintBtn(task);
+  // a plain yes-or-no question splits the main slot into No and Yes; everything else (Find questions too) gets Check
+  bar.main=task.kind==='spot'&&!spotTaps(task.x.t)?btn('No','spot-no')+btn('Yes','spot-yes'):btn('Check','check');
  }else if(learnMode){
-  out.push(lastWarm?btn('Start the round','warm-done'):btn('Next','learn-next'));
+  bar.main=lastWarm?btn('Start the round','warm-done'):btn('Next','learn-next');
  }else if(viewing(task)){
-  const s=session,last=s.view>=s.hist.length-1;
-  out.push(btn('Previous','drill-back','secondary',s.view===0));
-  out.push(btn(!last||s.task?'Next':'Back to results','drill-fwd'));
+  const last=s.view>=s.hist.length-1;
+  bar.main=btn(!last||s.task?'Next':'Results','drill-fwd');
  }else{
   const missed=task.state!=='right'||task.tries>0;
-  if(missed&&!task.retry)out.push(btn('Try a similar one','retry'));
-  out.push(btn(session.i+1>=session.plan.length?'See results':'Next question','next',missed&&!task.retry?'secondary':''));
+  if(missed&&!task.retry)bar.mid=btn('Try another','retry','secondary');
+  bar.main=btn(s.i+1>=s.plan.length?'See results':'Next','next');
  }
- // going back sits on the left, as in the walkthrough
- if(learnMode&&progress.lessons[warmup.t].step>1)out.unshift(btn('Back','learn-back','ghost'));
- if(!learnMode&&!viewing(task)&&session?.hist.length)out.unshift(btn('Previous question','drill-back','ghost'));
- return '<div class="actions">'+out.join('')+'</div>';
+ return qbarHtml(bar);
 }
 // Skip warm-up: a quiet link above the card's top-right corner (not once the last step is answered)
 function warmSkipHtml(task){
@@ -96,13 +110,15 @@ function taskScreen(task){
  const head='<div class="eyebrow">'+stepLabel(task)+'</div>';
  // Find questions (and the plain yes-or-no ones) look like a Spot practice board: the question, how to answer (the
  // first few times), no choices
- if(task.kind==='spot')return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card spot-card" id="task-card">'+head+'<h2 class="task-title">'+escapeHtml(p.text)+'</h2>'+(task.how&&p.how?'<p class="prompt">'+p.how+'</p>':'')+'</section>'+boardCol+'<section class="panel lesson practice-response">'+feedbackHtml(task)+taskActions(task)+'</section></div>';
- if(choiceKind){
-  return '<div class="studio practice" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<h2 class="task-title'+(task.kind==='explain'?' explain-question':'')+'">'+(task.kind==='explain'?p.title:escapeHtml(p.text))+'</h2></section>'+boardCol+'<section class="panel lesson practice-response">'+choicesHtml(task)+feedbackHtml(task)+taskActions(task)+'</section></div>';
- }
- // digit-pad tasks keep the side pad column for the whole task, so the panel doesn't jump once the pad goes after Check
- const padKind=['place','notes','notesMulti','cut'].includes(task.kind);
- return '<div class="studio practice'+(padKind?' numpad-side':'')+'" data-key="'+key+'"><section class="panel lesson practice-brief task-card" id="task-card">'+head+'<p class="prompt">'+escapeHtml(p.text)+'</p></section>'+boardCol+'<section class="panel lesson practice-response">'+feedbackHtml(task)+taskActions(task)+'</section></div>';
+ const brief=task.kind==='spot'?'<section class="panel lesson practice-brief task-card spot-card" id="task-card">'+head+'<h2 class="task-title">'+escapeHtml(p.text)+'</h2>'+(task.how&&p.how?'<p class="prompt">'+p.how+'</p>':'')+'</section>'
+  :choiceKind?'<section class="panel lesson practice-brief task-card" id="task-card">'+head+'<h2 class="task-title'+(task.kind==='explain'?' explain-question':'')+'">'+(task.kind==='explain'?p.title:escapeHtml(p.text))+'</h2></section>'
+  :'<section class="panel lesson practice-brief task-card" id="task-card">'+head+'<p class="prompt">'+escapeHtml(p.text)+'</p></section>';
+ // the answer side: the choices, then the hint and feedback cards. With nothing in it the card stays, hidden, so the
+ // bar after it is never rebuilt (it keeps its focus).
+ const respIn=(choiceKind?choicesHtml(task):'')+feedbackHtml(task);
+ const resp='<section class="panel lesson practice-response'+(respIn?'':' practice-response-empty')+'">'+respIn+'</section>';
+ // one layout for every kind of question (the pad sits under the board), so nothing jumps sideways on a laptop
+ return '<div class="studio practice q-screen" data-key="'+key+'">'+brief+boardCol+resp+taskActions(task)+'</div>';
 }
 
 /* ============================================================
@@ -225,10 +241,11 @@ function introHtml(t){
  const playIcon=T0.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   :done?'<svg class="tut-replay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5 3.5v4.2h4.2"/></svg>'
   :PLAY_ICONS.play;
- const play='<button class="tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+playLabel+'" title="'+playLabel+'">'+playIcon+'</button>';
- const back='<button class="tut-nav tut-back" data-a="tut-step:-1"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'<span>Back</span></button>';
- const next=done?'<button class="tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span>'+chev(1)+'</button>':'<button class="tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
- const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,fr)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+(fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>')+'<span class="tut-text">'+capHtml(fr.cap)+'</span></div><div class="tut-controls">'+back+next+play+'</div>'+bar+'</div>';
+ const play='<button class="button secondary tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+playLabel+'" title="'+playLabel+'">'+playIcon+'</button>';
+ // the question bar's order: back far left (the same chevron button, with its word), play, then Next on the right
+ const back='<button class="button secondary tut-nav tut-back" data-a="tut-step:-1"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'<span>Back</span></button>';
+ const next=done?'<button class="button tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span>'+chev(1)+'</button>':'<button class="button tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
+ const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,fr)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+(fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>')+'<span class="tut-text">'+capHtml(fr.cap)+'</span></div><div class="tut-controls">'+back+play+next+'</div>'+bar+'</div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div></div>';
 }
 // The end of a round. A clean round (5 of 6 right first time, no hints) counts toward mastery.
@@ -240,30 +257,32 @@ function summaryHtml(){
  let title,msg='',next;
  if(s.clean){title='Clean round!';msg=L.mastered?(s.wasMastered?'':'Skill mastered.'):'It counts toward mastering '+skillRef(s.t)+'.'}
  else{title='Round done';if(!L.passed&&!L.mastered)msg=hintOnly(s)?'You used a hint, so this one doesn’t count. Try a round without.':'Get '+MASTERY_PASS+' of '+total+' right first time, no hints, to count it toward mastery.'}
- next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Practice another round','stage:drill','secondary')
-  :L.mastered?nextSkill()+btn('Practice another round','stage:drill','secondary')
-  :btn('Practice another round','stage:drill');
- const back=s.hist?.length?btn('Look back at your answers','drill-view','ghost'):'';
- return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions">'+next+back+'</div>'+feedbackLinkHtml()+'</section>';
+ next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Another round','stage:drill','secondary')
+  :L.mastered?nextSkill()+btn('Another round','stage:drill','secondary')
+  :btn('Another round','stage:drill');
+ // full-width buttons, then a small link to look back
+ const back=s.hist?.length?'<p class="summary-look"><button class="link-inline" data-a="drill-view">See your answers</button></p>':'';
+ return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions summary-actions">'+next+'</div>'+back+feedbackLinkHtml()+'</section>';
 }
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
 // Buttons once a Use it puzzle is solved: whatever is left to master the skill comes first, then Spot practice.
 function applyNext(t){
  const L=progress.lessons[t],more=pool(t,'apply').length>1;
- const another=kind=>more?btn('Next puzzle','apply-next',kind):'';
+ const another=kind=>more?btn('Next','apply-next',kind):'';
  const extra=hasSpot(t)&&!spotDone(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
  if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary')+extra;
  if(!applyMet(t))return another('')+extra;
  return btn('Practice a round','stage:drill')+another('secondary')+extra;
 }
-// Previous and next, and a dot per puzzle that turns green once it's solved (the open one is ringed).
+// Previous and next with "Puzzle 1 of 5" between them, then a dot per puzzle that turns green once it's solved (the
+// open one is ringed).
 function applyNavHtml(t){
  const ps=pool(t,'apply'),n=ps.length,k=applyIndex(t);
  if(n<2)return '';
  const dots=ps.map((p,j)=>'<i class="apply-dot'+(applyIsSolved(t,p)?' solved':'')+(j===k?' current':'')+'"></i>').join('');
  const solved=ps.filter(p=>applyIsSolved(t,p)).length;
- return '<div class="apply-nav"><button class="apply-step" data-a="apply-go:-1" aria-label="Previous puzzle">'+chev(-1)+'</button><button class="apply-step" data-a="apply-go:1" aria-label="Next puzzle">'+chev(1)+'</button><span class="apply-dots" role="img" aria-label="Puzzle '+(k+1)+' of '+n+', '+solved+' solved">'+dots+'</span></div>';
+ return '<div class="apply-nav"><button class="apply-step" data-a="apply-go:-1" aria-label="Previous puzzle">'+chev(-1)+'</button><span class="apply-count">Puzzle '+(k+1)+' of '+n+'</span><button class="apply-step" data-a="apply-go:1" aria-label="Next puzzle">'+chev(1)+'</button><span class="apply-dots" role="img" aria-label="'+solved+' of '+n+' solved">'+dots+'</span></div>';
 }
 // One short line, so the board starts high on a phone.
 function applyIntro(t){
@@ -295,7 +314,9 @@ function applyHtml(){
  if(s.multi){
   const task=s.multi,open=task.state==='open';
   const v=boardView(task);v.keyLabel='Squares to fill in';
-  return '<div class="studio practice'+(open?' numpad-side':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions">'+(open?btn('Check','check'):applyNext(t))+'</div></section></div>';
+  // open: the question bar (Check); solved: what's next on the card
+  const fb=feedbackHtml(task),bar=open?qbarHtml({backOff:true,main:btn('Check','check')}):'';
+  return '<div class="studio practice'+(open?' numpad-side q-screen':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response'+(open&&!fb?' practice-response-empty':'')+'">'+fb+(open?'':'<div class="actions">'+applyNext(t)+'</div>')+'</section>'+bar+'</div>';
  }
  const v=blankView(s.b,t===S.SCAN?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
@@ -340,7 +361,21 @@ function useSvh(){
  if(!useSvhEl){useSvhEl=document.createElement('div');useSvhEl.setAttribute('aria-hidden','true');useSvhEl.style.cssText='position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';document.body.appendChild(useSvhEl)}
  return useSvhEl.offsetHeight||innerHeight;
 }
+// Question screens on a phone held upright: the action bar is pinned to the bottom, so the board gives way (to at most
+// 30% smaller, never below 240px) until the question, the whole board and the bar are on the first screen. Measured
+// with the page at the top, against the small viewport, so it doesn't change while you scroll.
+function qFit(){
+ const st=document.querySelector('#app .studio.q-screen'),f=st?.querySelector('.practice-board>.board-frame'),bar=st?.querySelector(':scope>.qbar');
+ if(!f||!bar)return;
+ f.style.width='';f.classList.remove('q-fit');
+ const H=useSvh();
+ if(getComputedStyle(bar).position!=='fixed'||H<innerWidth)return;
+ const full=f.offsetWidth,over=f.getBoundingClientRect().top+scrollY+f.offsetHeight+12-(H-bar.offsetHeight);
+ // a smaller board scales its digits and notes with it (q-fit), so the notes still fit their squares
+ if(over>0&&full>240){f.style.width=Math.round(Math.max(240,full*.7,full-over))+'px';f.classList.add('q-fit')}
+}
 function useFit(){
+ qFit();
  const w=document.querySelector('#app .use-board'),f=w?.querySelector(':scope>.board-frame');
  if(!f)return;
  f.style.width='';
@@ -353,4 +388,4 @@ function useFit(){
  useFitMemo={key,w:fit};
 }
 // only a change of width re-fits (a phone's address bar changes the height while you scroll)
-addEventListener('resize',()=>{if(innerWidth===useFitW)return;useFitW=innerWidth;if(document.querySelector('#app .use-board'))useFit()});
+addEventListener('resize',()=>{if(innerWidth===useFitW)return;useFitW=innerWidth;if(document.querySelector('#app :is(.use-board,.q-screen)'))useFit()});
