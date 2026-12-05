@@ -7,7 +7,8 @@
 // than singles) are a plain Yes or No.
 const spotTaps=t=>!YES_NO_SKILLS.has(t);
 // Every instance of the pattern a Find question takes. Scanning and strong links ask about one area: just its move.
-const findInstances=x=>x._inst??=FIND_IN_ONE_AREA.has(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
+// Strong links' Find question in Practice (anyLink) names only the digit: every strong link on it, in any area.
+const findInstances=x=>x._inst??=x.anyLink?strongLinks(x.b,x.m,x.digit).map(L=>({t:S.STRONG,key:L.cells,put:null,cut:[],u:L.u})):FIND_IN_ONE_AREA.has(x.t)?[x.move]:movesFor(x.b,x.m,x.t);
 const findTarget=(t,mv)=>mv.put&&SINGLE_SQUARE_ANSWERS.has(t)?[mv.put[0]]:mv.key;
 // A Find question whose answer is one square: a new tap replaces the pick, so a wrong one never sticks.
 const findOne=task=>!!task.x.move&&(task.kind==='find'||task.kind==='spot'&&spotTaps(task.x.t))&&findInstances(task.x).every(m=>findTarget(task.x.t,m).length===1);
@@ -30,7 +31,7 @@ function findLine(x){
 // squares shown are about the one you found.
 function findAdopt(x,sel){
  const mv=findInstances(x).find(m=>sameSet(sel,findTarget(x.t,m)));
- if(mv&&!sameSet(sel,findTarget(x.t,x.move))){x.move=mv;x.facts=facts(mv,x.b,x.m,x)}
+ if(mv&&!sameSet(sel,findTarget(x.t,x.move))){if(mv.u!=null)x.unit=mv.u;x.move=mv;x.facts=facts(mv,x.b,x.m,x)}
 }
 function promptFor(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,learn=mode==='learn';
@@ -41,6 +42,7 @@ function promptFor(task){
   if(t===S.NOTES)return {title:'Spot it',text:'Do the gold square’s notes need fixing?'};
   if(t===S.ELIM)return {title:'Spot it',text:'Does the new '+x.digit+' (gold) leave any notes to erase?'};
   if(t===S.TOGETHER)return {title:'Spot it',text:'Do you need anything beyond singles to make progress here?'};
+  if(t===S.STRONG)return {title:'Spot it',text:'Do the '+x.digit+' notes in '+unitName(x.unit)+' (outlined) make a strong link?'};
   return {title:'Find it',text:findLine(x),how:cap(skillName(t,'spotTap'))+', then Check.'};
  }
  if(kind==='order')return {title:'What’s next?',text:learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'};
@@ -68,7 +70,7 @@ function promptFor(task){
  const ex=learn?e:3;
  if(t===S.SCAN)return {title:'Find it',text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? The '+n+'s doing the blocking are gold, and the squares they rule out are shaded. Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};
  if(t===S.NAKED_SINGLE)return {title:'Find it',text:'Tap the square that has only one note.'};
- if(t===S.STRONG)return {title:'Find it',text:ex===0?'The '+n+' notes in '+unitName(x.unit)+' are circled. Tap the two squares that could be '+n+'.':'Tap the two squares that form a strong link for '+n+' in '+unitName(x.unit)+'.'};
+ if(t===S.STRONG)return {title:'Find it',text:x.anyLink?'Find a strong link on '+n+' and tap its two squares.':ex===0?'The '+n+' notes in '+unitName(x.unit)+' are circled. Tap the two squares that could be '+n+'.':'Tap the two squares that form a strong link for '+n+' in '+unitName(x.unit)+'.'};
  if(t===S.HIDDEN_SINGLE)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', where can '+n+' go? Tap the only square with '+aN(n)+' note.':ex===1?'Somewhere on this board, '+n+' has only one home in a row, column or box. Tap that square.':'Find the hidden single: a digit with just one home in a row, column or box. Tap its square.'};
  if(t===S.NAKED_SUBSET)return {title:'Find it',text:ex===0?'Look in '+unitName(f.unit)+'. Tap the '+numWord(k)+' squares that only hold '+list(f.group)+' between them.':ex===1?'Find '+numWord(k)+' squares in one row, column or box that share just '+numWord(k)+' digits and let you erase a note. Tap them.':learn&&k===4?'This one is a quad: four squares in one row, column or box that share just four digits. Find the one that lets you erase a note and tap its squares.':'Find the naked pair, triple or quad that lets you erase a note, and tap its squares.'};
  if(t===S.HIDDEN_SUBSET)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', '+list(f.group)+' can only go in '+numWord(k)+' squares. Tap them.':ex===1?'In '+unitName(f.unit)+', find '+numWord(k)+' digits that only fit in '+numWord(k)+' squares, where those squares have other notes to erase. Tap them.':learn&&k===4?'This one is a quad: four digits that only fit in four squares of one row, column or box. Find the one that lets you erase a note and tap its squares.':'Find the hidden pair, triple or quad that lets you erase a note, and tap its squares.'};

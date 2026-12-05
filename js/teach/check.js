@@ -90,6 +90,17 @@ function groupPickText(x,sel){
  if(H.length>=k)return 'Those squares don’t make a hidden group here.';
  return 'In '+unitName(u)+', '+(H.length?'only the '+list(H)+' '+(H.length===1?'has':'have')+' no other place than '+yours+'. A hidden group needs '+numWord(k)+' digits like that.':'every digit in '+yours+' has another place too. A hidden group needs '+numWord(k)+' digits that fit only in its squares.');
 }
+// A wrong pick on "Find a strong link on 7" (any area): judged on the squares picked, never against the answer.
+function strongPickText(x,sel){
+ const n=x.digit,picked=[...sel].sort((a,b)=>a-b),none=picked.filter(i=>x.b[i]||!(x.m[i]&bit(n)));
+ if(none.length)return {text:'The red '+plural(none.length,'square')+' '+(none.length===1?'has':'have')+' no '+n+' note.',marks:{bad:none}};
+ if(picked.length<2)return {text:'A strong link has two squares. Tap both.',marks:{}};
+ if(picked.length>2)return {text:'A strong link has just two squares.',marks:{}};
+ const us=commonUnits(picked);
+ if(!us.length)return {text:'Your two squares don’t share a row, column or box, so they can’t be a strong link.',marks:{}};
+ const u=us[0],k=units[u].filter(i=>!x.b[i]&&x.m[i]&bit(n)).length;
+ return {text:cap(unitName(u))+' has '+numWord(k)+' '+n+' notes (outlined), not two. A strong link needs exactly two.',marks:{outline:[u]}};
+}
 function whyNotCell(x,i,sel=null){
  const {t,b,m,move,facts:f}=x,n=f?.digit;
  if(sel){const idle=idleShapes(x).find(k=>k.includes(i)&&k.every(j=>sel.has(j)));if(idle)return {text:idleText(t,idle,false),marks:{bad:[i]}}}
@@ -171,7 +182,7 @@ function revealTask(task){
 function checkTask(task){
  const {kind,x}=task,t=x.t,finding=kind==='find'||kind==='spot'&&spotTaps(t);
  // a Find question takes any instance of the pattern on the board
- if(kind==='spot'&&finding)findAdopt(x,task.sel);
+ if(kind==='spot'&&finding||x.anyLink)findAdopt(x,task.sel);
  const mv=x.move,f=x.facts;
  let ok=false,fb={marks:{}};
  if(finding){
@@ -184,6 +195,7 @@ function checkTask(task){
   }
   else if(!ok){
    if(t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET){fb.text=groupPickText(x,task.sel);fb.marks={}}
+   else if(x.anyLink){const w=strongPickText(x,task.sel);fb.text=w.text;fb.marks=w.marks}
    else if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
    // an unfinished pick: neutral, it doesn't confirm the picks or say how many squares the answer has
    else if(t===S.CORNER){fb.text='Check '+unitName(x.unit)+' again: which squares can still take '+aN(f.digit)+'?';fb.marks={}}
@@ -307,5 +319,6 @@ function noMoveText(x){
  const t=x.t;
  if(t===S.NOTES)return 'These notes are right: they list exactly the digits not already in the square’s row, column or box.';
  if(t===S.ELIM)return 'The notes are already tidy: no square that sees the new '+x.digit+' still has '+aN(x.digit)+' note.';
+ if(t===S.STRONG){const k=units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).length;return 'The '+x.digit+' has '+numWord(k)+' places in '+unitName(x.unit)+' (circled), so it isn’t a strong link. A strong link has exactly two.'}
  return 'There’s still a single here (green). Always take singles first; save patterns for when they run out.';
 }

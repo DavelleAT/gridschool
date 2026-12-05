@@ -709,15 +709,6 @@ function explainSet(x){
   W(D+' are the only digits its row and column don’t have.','Look again: its row and column still leave '+list(rc)+'.',{outline:[rowOf(i),colOf(i)]},boxOnly.length>0);
   W('Center marks list the digits this square can’t be.','It’s the other way round: center marks are what a square can still be.',{});
  }
- if(t===S.TOGETHER){
-  const lab=techLabel(move);
-  q='Why look for '+aN(lab)+' here?';
-  right=['No singles are left, and this pattern gives a safe erase that may open one up.','Singles have run out, so it’s time for a pattern that can erase something.'];
-  W('Hard patterns erase the most notes, so it’s best to check them first.','Easy checks come first: singles are quicker to spot.',{});
-  W('A square with two notes is a coin flip, so try one and see what happens.','Guessing can lead you down a long wrong path.',{});
-  W('Patterns only work once most of the board is filled in.','Patterns work at any stage of a puzzle.',{});
-  W('This pattern places a digit straight away, so it’s quicker than singles.','This pattern doesn’t place a digit: it only erases notes.',{},!move.put);
- }
  // a wording of the right answer and three wrong ones, picked per board so a round can't be learned by heart
  if(Array.isArray(right))right=right[hash(x.id+'r')%right.length];
  // three wrong ones whose lengths keep the right answer from standing out

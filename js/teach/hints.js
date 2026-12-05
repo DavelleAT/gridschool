@@ -79,6 +79,7 @@ const GROUP_LOOK={
 function lookText(task){
  const x=task.x,t=x.t,finding=task.kind==='find'||task.kind==='spot';
  if((t===S.XWING||t===S.SWORDFISH)&&x.move)return fishLook(t,x.facts.shape.baseKind);
+ if(x.anyLink)return 'Pick a row, column or box and count its '+x.digit+' notes. A strong link has exactly two.';
  return GROUP_LOOK[t]&&x.move&&!(finding&&findInstances(x).length>1)?GROUP_LOOK[t](x.move.key.length):LOOK[t];
 }
 // The first gold square whose notes are wrong or missing (in board order), or -1 when they're all right.

@@ -75,7 +75,7 @@ function boardView(task,o={}){
  }
  if(t===S.HIDDEN_SINGLE&&kind==='find'&&ex===0)v.outline.push(f.unit);
  if(t===S.STRONG){
-  v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
+  if(!x.anyLink||done)v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
   if(kind==='find'&&ex===0||kind==='explain'||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
   if(done&&mv)v.chains=[[...mv.key,x.digit]];
  }
