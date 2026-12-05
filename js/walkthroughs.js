@@ -273,7 +273,7 @@ function tutFrames0(t,x){
   eraseZone(new Set(mv.cut.map(([i])=>i)).size===1?'The square that sees both wings is the erase zone (red). It can’t be '+X+'.':'Any square that sees both wings is the erase zone (red). It can’t be '+X+'.',v=>{v.hiNotes=null;v.outline=[]});
   poof();
   lookAlike();
-  inShort('{bwing}wings with the same pair, tied by a {link}strong link, so {red}squares seeing both lose the other digit.');
+  inShort('when a {link}strong link ties two {bwing}wings with the same pair, {red}squares that see both wings lose the other digit.');
   connects('It works like an XY-Wing, with a strong link joining the wings instead of a pivot.');
   F.push(rotFrame());return F;
  }
@@ -283,7 +283,7 @@ function tutFrames0(t,x){
   const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n));
   digitOnly(n);
   F.push({spot:true,cap:'Look at the '+n+'s in '+BX+' (outlined).',fx:v=>{v.outline=[e.boxU];v.hiNotes=ids(e.box)}});
-  F.push({spot:true,cap:'They all sit in one row and one column of the box: '+R+' and '+C+'. These are the box squares (blue).',fx:v=>{v.roles=new Map(e.box.map(i=>[i,'boxn']))}});
+  F.push({spot:true,cap:'They all sit in one row and one column of the box: '+R+' and '+C+'. These are the box’s '+n+'s (blue).',fx:v=>{v.roles=new Map(e.box.map(i=>[i,'boxn']))}});
   F.push({spot:true,cap:'The other four squares of the box have no '+n+'s. That’s the empty rectangle (shaded).',fx:v=>{v.shade=new Set(e.rect);v.shadeHatch=true;v.shadeLabel='Empty rectangle'}});
   whyFrame('The box needs '+aN(n)+'. Either it’s in '+R+'…',v=>{v.shade=new Set();v.shadeHatch=false;v.outline=[e.boxU,e.rowU];v.hiNotes=ids(inLine(e.rowU))});
   whyFrame('…or it’s in '+C+'. There’s nowhere else in the box for it.',v=>{v.shade=new Set();v.outline=[e.boxU,e.colU];v.hiNotes=ids(inLine(e.colU))});
@@ -298,7 +298,7 @@ function tutFrames0(t,x){
   eraseZone('So the square where '+FL+' meets '+unitName(e.crossU)+' is the erase zone (red).',v=>{v.links=[];v.hiNotes=null;v.miss=new Set();v.outline=[e.farU,e.crossU]});
   poof();
   lookAlike();
-  inShort('{boxn}box notes in one row and column, a {link}strong link in line, so {red}erase where the other line meets the far end.');
+  inShort('if a {boxn}box’s notes fit a row and column and a {link}link lines up with one, {red}erase from the other in line with the far end.');
   connects('It’s pointing with a twist: the box points along its row or its column, and either way that square is ruled out.',v=>{v.outline=[e.boxU]});
   F.push(rotFrame());return F;
  }

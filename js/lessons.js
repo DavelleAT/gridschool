@@ -54,7 +54,7 @@ const T=[
  {id:'swordfish',name:'Swordfish',tag:'Three rows, three columns, one digit',
   tip:'Swordfish are rare. Check for them only after pairs, pointing and X-Wings come up empty.'},
  {id:'xywing',name:'XY-Wing',tag:'Follow both choices of a two-note square',
-  tip:'Start from two-note squares: each could be a pivot. Look among the squares it sees for two wings, each with one of its digits and the same new digit.'},
+  tip:'Start from two-note squares: each could be a pivot. Look for two wings it sees, each with one of its digits plus the same new digit.'},
  {id:'together',name:'Putting it together',tag:'Choose what to look for next',
   tip:'Easy checks first, every time. Hard patterns are only worth hunting when the easy ones are gone.'},
  {id:'strong',name:'Strong links',tag:'A digit with exactly two places',
