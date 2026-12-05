@@ -55,3 +55,21 @@ fixes.set(3,async({p,click,open,ok})=>{
   ok('Selecting an erase square exposes the whole pad above the pinned bar in warm-up and Practice',
     [warm,practice].every(r=>r.top>=0&&r.bottom<=r.bar&&r.selected>=0&&r.selectedBottom<=r.bar),JSON.stringify({warm,practice}));
 });
+fixes.set(4,async({p,click,open,ok})=>{
+  await open();await click('lesson:9');await click('stage:drill');
+  await p.evaluate(()=>{for(const i of currentTask().x.move.key)clickCell(i)});
+  const tapPair=()=>p.evaluate(()=>{
+    const main=document.querySelector('.qbar-main button'),r=main.getBoundingClientRect();
+    const event={clientX:r.x+r.width/2,clientY:r.y+r.height/2,detail:1,bubbles:true,cancelable:true};
+    main.dispatchEvent(new MouseEvent('click',event));
+    const second=document.elementFromPoint(event.clientX,event.clientY)?.closest('button');
+    second?.dispatchEvent(new MouseEvent('click',event));
+    return {second:second?.dataset.a,state:currentTask()?.state,step:progress.lessons[lesson].step,issue:currentTask()?.issue};
+  });
+  const check=await tapPair();
+  ok('A pointer double-tap on Check stays on the answered question',check.second==='learn-next'&&check.state==='right'&&check.step===1,JSON.stringify(check));
+  if(check.step!==1)await p.evaluate(()=>{action('learn-back');for(const i of currentTask().x.move.key)clickCell(i);action('check')});
+  await p.waitForTimeout(375);
+  const next=await tapPair();
+  ok('A pointer double-tap on Next does not also submit Check',next.second==='check'&&next.state==='open'&&next.step===2&&!next.issue,JSON.stringify(next));
+});

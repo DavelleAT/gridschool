@@ -620,8 +620,11 @@ document.addEventListener('click',e=>{
  if(a&&!a.disabled){
   const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
   const coachWasOpen=playUi.sheet==='coach';
+  const answer=pointer&&(id==='check'||id==='reveal')&&a.closest('.qbar');
+  const mainAction=()=>appEl.querySelector('.qbar-main [data-a]')?.dataset.a;
+  const beforeAnswer=answer&&mainAction();
   action(a.dataset.a);
-  if(pointer&&route===lastRoute&&(questionSwaps.has(id)||backPosition(id)!==back||applyNav&&solve?.idx!==before))swapTap={x:e.clientX,y:e.clientY,t:now};
+  if(pointer&&route===lastRoute&&(questionSwaps.has(id)||backPosition(id)!==back||applyNav&&solve?.idx!==before||answer&&beforeAnswer!==mainAction()))swapTap={x:e.clientX,y:e.clientY,t:now};
   if(e.detail>0&&page==='play'&&!coachWasOpen&&playUi.sheet==='coach')coachTap={x:e.clientX,y:e.clientY,t:now};
   return;
  }
