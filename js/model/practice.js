@@ -31,7 +31,8 @@ function newTask(kind,x,mode,extra={}){
  return task;
 }
 // Pools of positions, by technique and purpose. Every board appears in exactly one pool.
-const pool=(t,k)=>catalog[t][k];
+// (only the skills with a yes-or-no question have "no move" boards: the rest have an empty pool)
+const pool=(t,k)=>catalog[t][k]??[];
 // avoid: boards already in this round, never shown twice. used also holds the boards of recent rounds: once those
 // run out, the one seen longest ago comes back first.
 function pickPosition(t,k,used,seed,avoid=new Set()){

@@ -1008,6 +1008,32 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       if(part.state==='right'||/right track|pattern has|found|more square/i.test(part.txt)||!group&&/\b(one|two|three|four|five|six)\b/.test(part.txt)||part.marks.bad?.length||part.marks.key?.length)bad.push(t+' unfinished: '+part.txt);
     }
     return bad.length?bad.slice(0,4).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  // Round 3: why questions (#24, #25, #26), What's next (#28), the notes question (#27)
+  ok('why questions: one Hint before Answer, which outlines the area to look at; the button says Hint',await q(()=>{const bad=[];
+    for(let t=0;t<T.length;t++){if(!drillPlanBase(t).includes('explain'))continue;
+      for(const pk of ['drill','ex'])pool(t,pk).forEach((p,k)=>{const x=position(t,p,pk);if(!x.move||t===S.NOTES&&!x.missing.length)return;const task=newTask('explain',x,'drill');
+        const r=hintRungs(task);if(r.join()!=='why'){bad.push(t+'/'+pk+k+' rungs '+r);return}
+        const v0=boardView(task,{noHints:true});task.hint=1;const v=boardView(task),txt=hintText(task);
+        if(!txt||!(v.outline.length>v0.outline.length||[S.SCAN,S.CORNER,S.STRONG].includes(t)))bad.push(t+'/'+pk+k+' hint '+txt)})}
+    const T0=newTask('explain',position(0,pool(0,'drill')[0],'drill'),'drill');return bad.length?bad.slice(0,3).join(' | '):taskHintBtn(T0).includes('<span>Hint</span>')}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('why questions: no throwaway wrong options, and every wrong reply says what’s wrong (no bare one-liners)',await q(()=>{const bad=[],junk=/biggest|smallest|in the middle|next to each other|least nearby|closest to|first empty square|point at this square|already placed in one of them|have the most notes|appear only once/i,vague=/^(That gold square could end up as a different digit\.|That wing might not be the \d\.|A wing isn’t the only place the \d can be\.|The \d might be in another gold square\.|The shape alone rules nothing out\.|Nothing here says .*)$/;
+    for(let t=0;t<T.length;t++){if(!drillPlanBase(t).includes('explain'))continue;
+      for(const pk of ['drill','ex'])pool(t,pk).forEach((p,k)=>{const x=position(t,p,pk);if(!x.move||t===S.NOTES&&!x.missing.length)return;
+        for(const o of explainSet(x).all){if(o.right)continue;if(junk.test(o.text))bad.push(t+': '+o.text);if(vague.test(o.why)||o.why.length<25)bad.push(t+': '+o.why)}})}
+    return bad.length?bad.slice(0,4).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('What’s next: options under Singles, Intermediate and Advanced; a wrong pick says what to check next and never names the answer',await q(()=>{const bad=[];
+    const x0=position(S.TOGETHER,pool(S.TOGETHER,'drill')[0],'drill'),t0=newTask('order',x0,'drill'),h=choicesHtml(t0);
+    if(!/Singles<\/p>.*Intermediate<\/p>.*Advanced<\/p>/.test(h)||(h.match(/data-a="pick:/g)||[]).length!==15)bad.push('grouping');
+    for(const p of pool(S.TOGETHER,'drill')){const x=position(S.TOGETHER,p,'drill'),ans=skillName(x.answer,'article').replace(/^an? /,'').toLowerCase();
+      for(const k of logicOrder){if(k===x.answer)continue;const task=newTask('order',x,'drill');task.pick=k;checkTask(task);const txt=task.fb.text;
+        if(task.state==='right'||!/Next|Keep going|works|top to bottom/.test(txt)||txt.toLowerCase().includes(ans)||/Try another/.test(txt))bad.push(k+'/'+x.answer+': '+txt)}}
+    return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('Do the notes need fixing: either answer marks the note on the board (dashed if missing, red with its area if wrong), no Answer in the key',await q(()=>{const bad=[];
+    pool(S.NOTES,'drill').forEach((p,k)=>{const x=position(S.NOTES,p,'drill');for(const yes of [0,1]){const task=newTask('spot',x,'drill');task.yes=yes;checkTask(task);
+      const v=boardView(task),id=x.cell+':'+x.wrongNote,extra=x.shownNotes.includes(x.wrongNote);
+      if(task.state!==(yes?'right':'wrong')||v.answer.size||(extra?!v.red.has(id)||!v.outline.length:!v.missingNotes.has(id))||!task.fb.text.includes(x.wrongNote))bad.push(k+' yes='+yes+': '+task.fb.text)}});
+    return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('no "no move" boards except where a yes-or-no question uses them (Full notes, Elimination, Putting it together, Strong links)',await q(()=>T.every((_,t)=>[1,4,12,13].includes(t)?pool(t,'none').length>=4:!pool(t,'none').length)));
   ok('explain: every board has three or four different options, and the right one is worded more than one way',await q(()=>{
     for(const t of [0,2,3,4,5,6,9,11,14,15,17,20,21]){const seen=new Set();
       for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x),n=new Set(o.all.map(a=>a.text)).size;if(n!==o.all.length||n<3||n>4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}

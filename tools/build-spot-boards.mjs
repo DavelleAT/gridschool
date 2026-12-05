@@ -11,6 +11,7 @@
 // The result is a list of squares per board (one character each, SPOT_SQ), written to tools/spot-boards.json and
 // merged into the catalog by tools/inject-catalog.mjs (run at the end). Each skill runs in its own process.
 //   node tools/build-spot-boards.mjs            (all skills, a few minutes)
+//   node tools/build-spot-boards.mjs 5,6        (only those skills; the others keep their lists)
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -92,13 +93,13 @@ function forward(t,src,seed){
   }
   return F;
 }
-// The skill's own drill and lesson boards, then (for level 3) other skills' boards, their "no move" ones too,
-// where this skill has exactly one fair move, keyed "skill/kind:k". Taken until level 3 has WANT boards.
+// The skill's own drill and lesson boards, then (for level 3) other skills' drill and lesson boards where this skill
+// has exactly one fair move, keyed "skill/kind:k". Taken until level 3 has WANT boards.
 // (A borrowed board may need no blanks if it is already early enough.)
 const WANT=18,EARLY=8;
 function boards(t,u){
   const C=cat[u],pre=u===t?'':u+'/';
-  return [...C.drill.map((p,k)=>['drill:'+k,p]),...C.ex.map((p,k)=>['ex:'+k,p]),...(u===t?[]:C.none.map((p,k)=>['none:'+k,p]))].map(([key,p])=>{
+  return [...C.drill.map((p,k)=>['drill:'+k,p]),...C.ex.map((p,k)=>['ex:'+k,p])].map(([key,p])=>{
     const b=read(p.b),m=decodeNotes(b,p.d),mv=movesFor(b,m,t);
     if(u!==t&&!(mv.length&&spotFair(t,b,m,true)))return null;
     return {key:pre+key,b,m,own:u===t,e:b.filter(x=>!x).length,g:solutions(b,1)[0],move:mv[0],singles:spotSingles(b,m)};
@@ -106,11 +107,12 @@ function boards(t,u){
 }
 function skill(t){
   const own=boards(t,t),srcs=[...own,...SPOT_SKILLS.filter(u=>u!==t).flatMap(u=>boards(t,u))];
-  // level 3 boards have at least EARLY more empty squares than the skill's catalog boards on average (its drill,
-  // lesson and "no move" boards: the bar these boards were first built to, so they stay the same)
+  // level 3 boards have at least EARLY more empty squares than the skill's catalog boards on average (its drill and
+  // lesson boards)
   // (hidden singles: their level-2 boards are already early, and an earlier board with just one is rare, so 5)
-  const C=cat[t],cb=[...C.drill,...C.ex,...C.none].map(p=>read(p.b).filter(x=>!x).length);
-  const early=Math.round(cb.reduce((a,e)=>a+e,0)/cb.length)+(t===3?5:EARLY);
+  const C=cat[t],cb=[...C.drill,...C.ex].map(p=>read(p.b).filter(x=>!x).length);
+  // (naked groups: 6, the bar they had before round 3 took their "no move" boards and swapped two quads for pairs)
+  const early=Math.round(cb.reduce((a,e)=>a+e,0)/cb.length)+(t===3?5:t===5?6:EARLY);
   const R={1:[],3:[]};let kept=0;
   for(const src of srcs){
     if(!src.own&&kept>=WANT)continue;
@@ -150,7 +152,9 @@ function skill(t){
 const self=fileURLToPath(import.meta.url),one=process.argv.indexOf('--skill');
 if(one>0){process.stdout.write(JSON.stringify(skill(+process.argv[one+1])));process.exit(0)}
 // one process per skill, a few at a time
-const queue=[...SPOT_SKILLS],out={},jobs=Math.max(1,os.cpus().length-1);
+const only=process.argv[2]?process.argv[2].split(',').map(Number):null,spotPath=path.join(root,'tools/spot-boards.json');
+const queue=SPOT_SKILLS.filter(t=>!only||only.includes(t)),jobs=Math.max(1,os.cpus().length-1);
+const out=only&&fs.existsSync(spotPath)?JSON.parse(fs.readFileSync(spotPath,'utf8')):{};
 await Promise.all(Array.from({length:jobs},async()=>{
   while(queue.length){
     const t=queue.shift();
@@ -158,5 +162,5 @@ await Promise.all(Array.from({length:jobs},async()=>{
     const r=JSON.parse(text);out[t]=r.R;console.log(r.line);
   }
 }));
-fs.writeFileSync(path.join(root,'tools/spot-boards.json'),JSON.stringify(Object.fromEntries(SPOT_SKILLS.map(t=>[t,out[t]]))));
+fs.writeFileSync(spotPath,JSON.stringify(Object.fromEntries(SPOT_SKILLS.map(t=>[t,out[t]]))));
 execFileSync('node',[path.join(root,'tools/inject-catalog.mjs')],{stdio:'inherit'});
