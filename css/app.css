@@ -6025,6 +6025,15 @@ h1,h2 {
   flex: 1;
 }
 
+/* phones and tablets: Back up and About open at the main view's height (the bottom sheet keeps its top edge, so the
+   × and the back button stay where they were) */
+@media (max-width:899px) {
+  .settings-sheet.settings-backup:not(.settings-restore) {
+    min-height: min(var(--settings-h,0px),88vh);
+    min-height: min(var(--settings-h,0px),88dvh);
+  }
+}
+
 .settings-backup .settings-group h3 {
   margin-bottom: 8px;
 }

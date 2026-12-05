@@ -1425,6 +1425,15 @@ for(const [tag,w,h] of sizes){
   ok('settings: About opens the maker’s note, with LinkedIn in a new tab, and Back returns',await q(()=>{document.querySelector('.settings-sheet .about-row').click();const sh=document.querySelector('.settings-sheet'),a=sh.querySelector('a.about-link');const fine=/Hi, I’m Davelle\./.test(sh.innerText)&&/addicted to getting good at sudoku/.test(sh.innerText)&&a?.href==='https://www.linkedin.com/in/davelleat/'&&a.target==='_blank'&&/noopener/.test(a.rel)&&document.activeElement?.matches('.settings-back');sh.querySelector('.settings-back').click();return fine&&!!document.querySelector('.settings-sheet .about-row')}));
   if(tag==='desktop')ok('settings on desktop: a popover under the header, at its right edge',sheet.top>sheet.hb&&Math.abs(sheet.right-sheet.hr)<=2&&sheet.bottom<=sheet.H,JSON.stringify(sheet));
   else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
+  // phones: the × and the back button stay at one height across Settings, Back up and About (at 390 and 320 wide)
+  if(tag==='phone')for(const [vw,vh] of [[390,844],[320,568]]){
+    await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(200);
+    const xs=await q(async()=>{const at=()=>{document.getAnimations().forEach(a=>a.finish());const sh=document.querySelector('.settings-sheet'),b=sh.querySelector('.settings-back');
+      return {x:Math.round(sh.querySelector('[data-a="settings-close"]').getBoundingClientRect().top),back:b?Math.round(b.getBoundingClientRect().top):null}};
+      action('settings-main');const main=at();action('backup');await new Promise(r=>setTimeout(r,100));const backup=at();action('settings-main');const again=at();action('about');const about=at();action('settings-main');return {main,backup,again,about}});
+    ok('settings on phone at '+vw+': the × and back button stay at one height in Settings, Back up and About',[xs.backup,xs.again,xs.about].every(v=>v.x===xs.main.x)&&xs.backup.back===xs.main.x&&xs.about.back===xs.main.x,JSON.stringify(xs));
+  }
+  if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200)}
   // Tab and Shift+Tab stay inside the sheet
   const trap=async sel=>{const inside=[];for(let k=0;k<24;k++){await page.keyboard.press('Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}await page.keyboard.press('Shift+Tab');for(let k=0;k<3;k++){await page.keyboard.press('Shift+Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}return inside.every(Boolean)};
   ok('settings: Tab and Shift+Tab stay inside the sheet',await trap('.settings-sheet'));
