@@ -158,3 +158,15 @@ fixes.set(12,async({p,click,open,ok})=>{
   ok('One short-phone height: no 700/760 breakpoints, and the board clears the bar at 390x740, 390x720, 375x667 and 320x568',
     !stray.length&&fit.every(f=>f.clear&&f.builds!==f.short),JSON.stringify({stray,fit}));
 });
+fixes.set(13,async({p,click,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});
+  await open();await p.evaluate(()=>action('set-theme:dark'));await click('lesson:9');await click('stage:apply');
+  await click('note-mode');
+  const d=await p.evaluate(()=>{const s=solve,i=cells.find(c=>!s.b[c]&&s.m[c]);clickCell(i);return [1,2,3,4,5,6,7,8,9].find(n=>!(s.m[i]&bit(n)))});
+  // scroll just enough that the pad is fully on screen, as a player would
+  await p.evaluate(()=>{const r=document.querySelector('#app .use-board .pad, #app .use-board [class*="pad"]').getBoundingClientRect();scrollBy(0,r.bottom-innerHeight+2)});
+  await p.locator('#app [data-a="pad:'+d+'"]').click();
+  await p.waitForTimeout(700);
+  const r=await p.evaluate(()=>{const t=document.querySelector('#app .use-toast'),pad=document.querySelector('#app [data-a="pad:1"]');if(!t)return null;const a=t.getBoundingClientRect(),b=pad.getBoundingClientRect();return {text:t.textContent,top:a.top,bottom:a.bottom,h:innerHeight,padTop:b.top}});
+  ok('320px Use it refusal toast shows inside the viewport with the pad still on screen',!!r&&r.top>=0&&r.bottom<=r.h&&r.padTop>=0,JSON.stringify(r));
+});

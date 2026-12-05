@@ -352,6 +352,13 @@ function applyHtml(){
 const useToastState={value:null,n:0,timer:0};
 function useToastShow(text){
  showToast(useToastState,text,()=>document.querySelector('#app .use-toast'));
+ // on a short phone the tool row can sit just under the screen's edge: bring it up so the note is seen (the pad
+ // above it stays on screen)
+ requestAnimationFrame(()=>{
+  const row=document.querySelector('#app .use-tools');if(!row)return;
+  const over=row.getBoundingClientRect().bottom+8-innerHeight;
+  if(over>0)scrollBy({top:over,behavior:reducedMotion()?'auto':'smooth'});
+ });
 }
 // Phones held upright (one column): the board gives way a little (at most 15%, never below 280px) so the pad and the
 // tool row are on the first screen with it; when that isn't enough the page scrolls. It's measured against the small
