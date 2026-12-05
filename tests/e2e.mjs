@@ -1724,6 +1724,14 @@ for(const [tag,w,h] of sizes){
   await feedbackLink('finish card','#app .play-finish .feedback-link','Play: Easy (solved)');
   ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('#app .play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('#app .play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
+  // phones: the card sits low, so the solved board's top rows show above it; no confetti dots
+  if(tag==='phone')for(const [vw,vh,rows] of [[390,844,4],[375,667,2]]){
+    await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
+    const lo=await q(()=>{document.getAnimations().forEach(a=>a.finish());const f=document.querySelector('#app .play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect();
+      return {rows:+((f.top-b.top)/(b.height/9)).toFixed(1),bottom:Math.round(f.bottom),H:innerHeight,dots:document.querySelectorAll('#app .play-sticker,#app .play-finish [class*="sticker"]').length}});
+    ok('finish card on phone at '+vw+'x'+vh+': sits low, the top '+rows+' rows of the board show above it, no confetti dots',lo.rows>=rows&&lo.bottom<=lo.H&&!lo.dots,JSON.stringify(lo));
+  }
+  if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
   ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
   if(tag==='phone'){
     await click('#app .play-finish-x');
