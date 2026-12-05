@@ -59,8 +59,12 @@ function tutFrames0(t,x){
  const ifFrame=(cap,e,n,fx)=>F.push({aside:true,why:true,breaks:true,cap,fx:v=>{v.ghosts=[[e,n]];v.whatIf=new Set([e]);v.outlineLabel='Where it breaks';v.redLabel='Ruled out by it';v.outline=[];v.hiNotes=null;fx(v)}});
  // after the erase: a real shape elsewhere on this board that erases nothing, with the area it would erase from
  // in focus (outlined or shaded) and its digits circled, so you can see there's nothing there to erase
+ // Coloring's look-alike is colored blue and orange like the real chain, and the squares that see both colors
+ // get the gray hatch, so they read apart from the blue
  const lookAlike=()=>{const k=alikeShape(x);if(!k)return;const a=alikeParts(x,k);
-  F.push({aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(id=>{const [i,d]=id.split(':').map(Number);v.m[i]&=~bit(d)});v.gone=new Set();v.key=new Set();v.roles=null;v.chains=[];v.ghosts=null;v.red=new Set();v.near=new Set(k);v.outline=a.units;v.shade=new Set(a.shade);v.only=a.only;v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase'}})};
+  const ch=t===S.COLORING?colourChains(x.b,x.m,a.only).find(c=>c.cells.length===k.length&&c.cells.every(i=>k.includes(i))):null;
+  F.push({aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(id=>{const [i,d]=id.split(':').map(Number);v.m[i]&=~bit(d)});v.gone=new Set();v.key=new Set();v.roles=null;v.chains=[];v.ghosts=null;v.red=new Set();v.near=new Set(k);v.outline=a.units;v.shade=new Set(a.shade);v.only=a.only;v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';
+   if(ch){colourRoles(v,ch,a.only);v.shadeHatch=true;v.shadeLabel='Sees both colors'}}})};
  // single-digit patterns start on a board that shows just that digit's notes, then bring the rest back
  const digitOnly=n=>F.push({cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});
  const notesBack=()=>F.push({back:true,cap:'All the notes are back. The pattern hasn’t moved.',fx:v=>{v.only=0}});

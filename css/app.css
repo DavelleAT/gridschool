@@ -944,6 +944,10 @@ button:active:not(:disabled) {
   background: var(--wash);
 }
 
+.legend .hatch {
+  background: repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 30%,var(--paper)) 0 2px,var(--paper) 2px 4px);
+}
+
 .legend .outline {
   background: transparent;
   border: 2px solid var(--accent);
