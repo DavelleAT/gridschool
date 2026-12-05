@@ -241,7 +241,7 @@ function render(){
 }
 function showFeedback(){
  requestAnimationFrame(()=>{
-  // a Spot practice level up: bring its card (with Next board) into view, the answer sits just above it
+  // a Spot practice level up: bring its card (with Stay) into view, the answer sits just above it
   const el=document.querySelector('#app .spot-up')??[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
   // on a phone the question bar is pinned over the bottom of the screen: the card has to clear it (the page's
   // scroll-padding keeps scrollIntoView above it too)
@@ -249,7 +249,7 @@ function showFeedback(){
   if(r.bottom>(fixed?bar.getBoundingClientRect().top:innerHeight)||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
  });
 }
-// A Use it puzzle just solved: its card (Next puzzle, Spot practice) can sit below the fold on a phone, so it
+// A Use it puzzle just solved: its card (Next, Spot practice) can sit below the fold on a phone, so it
 // scrolls into view, the nearest way. Worked out from the layout box: the card pops in scaled, so its on-screen
 // box is still too small at this point.
 function showSolved(){

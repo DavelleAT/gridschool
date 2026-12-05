@@ -7109,8 +7109,8 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   min-width: 0;
 }
 /* the main action is purple in both themes, inside a colored card or not; the others are paper */
-.qbar-main .button,.tut-controls .tut-next,.summary-actions .button:not(.secondary),.use-solved .actions .button:not(.secondary),.spot-enough .actions .button,
-[data-theme=dark] :is(.qbar-main,.summary-actions,.use-solved .actions,.spot-enough .actions) .button:not(.secondary):not(.ghost),[data-theme=dark] .tut-controls .tut-next {
+.qbar-main .button,.tut-controls .tut-next,.summary-actions .button:not(.secondary),.use-solved .actions .button:not(.secondary),.spot-enough .actions .button,.practice-response .actions .button:not(.secondary):not(.ghost),
+[data-theme=dark] :is(.qbar-main,.summary-actions,.use-solved .actions,.spot-enough .actions,.practice-response .actions) .button:not(.secondary):not(.ghost),[data-theme=dark] .tut-controls .tut-next {
   background: var(--accent);
   color: var(--accentText);
   border-color: var(--edge);
