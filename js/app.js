@@ -25,7 +25,7 @@ const appEl=document.querySelector('#app'),headerEl=document.querySelector('#hea
 const playLayer=document.body.appendChild(Object.assign(document.createElement('div'),{id:'play-layer'}));
 let lastRoute='';
 /* Browser navigation records screens and dialog openings. Saved progress still owns lesson stages and games. */
-let navEntry=null,navEnd=0,navFloor=0,navLayers=[];
+let navEntry=null,navEnd=0,navFloor=0,navLayers=[],navClosed=[];
 const activeScreen=()=>page==='lesson'?{page,lesson}:{page};
 const sameScreen=(a,b)=>a?.page===b.page&&a.lesson===b.lesson;
 function writeNavigation(entry,replace=false){
@@ -57,7 +57,7 @@ function recordNavigation(){
  if(!sameScreen(navEntry.screen,screen)){
   const prev=navEntry,fromLesson=prev.screen.page==='lesson'||prev.screen.page==='keep';
   const toLesson=screen.page==='lesson'||screen.page==='keep';
-  navLayers=[];
+  navLayers=[];navClosed=[];
   if(fromLesson&&screen.page==='home'){
    // The in-app Skill map button returns to the map already in this visit.
    writeNavigation({index:prev.index,base:prev.map??prev.base,screen,map:null},true);
@@ -77,7 +77,7 @@ function recordNavigation(){
   writeNavigation({...navEntry,index,layer:name});
  }
 }
-// Forward onto a dialog's entry opens that dialog again, when it still makes sense here.
+// Forward onto a dialog's entry opens it again, but only one that Back closed on this same screen.
 function reopenHistoryLayer(name){
  if(name==='results'){if(page!=='play'||!game?.data.finished)return false;playUi.doneHidden=false;playUi.sheet=null;return true}
  if(name.startsWith('play:')){if(page!=='play'||!game||game.data.finished)return false;playUi.sheet=name.slice(5);return true}
@@ -114,6 +114,7 @@ addEventListener('popstate',e=>{
    const closed=navLayers.filter(l=>l.index>next.index);
    if(closed.length){
     closed.reverse().forEach(l=>closeHistoryLayer(l.name));
+    navClosed.push(...closed.map(l=>l.name));
     render();
    }else{
     // A Close button already dismissed this dialog. Skip its entry and the duplicate screen behind it.
@@ -121,14 +122,14 @@ addEventListener('popstate',e=>{
     const previous=(navLayers.at(-1)?.index??from.base)-1;
     history.go(previous-next.index);
    }
-  }else if(next.layer&&reopenHistoryLayer(next.layer)&&modalStack().at(-1)===next.layer){
+  }else if(next.layer&&navClosed.includes(next.layer)&&reopenHistoryLayer(next.layer)&&modalStack().at(-1)===next.layer){
    const names=modalStack();
    navLayers=names.map((name,i)=>({name,index:next.index-(names.length-1-i)}));
    render();
   }else if(next.index<navEnd)history.forward();
   return;
  }
- navLayers=[];
+ navLayers=[];navClosed=[];
  if(settingsUi.open)settingsAction('settings-close');
  playUi.sheet=null;
  playUi.doneHidden=true;
