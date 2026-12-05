@@ -27,15 +27,18 @@ fixes.set(2,async({p,click,open,ok})=>{
   await p.setViewportSize({width:320,height:568});
   await open();await p.evaluate(()=>action('set-theme:dark'));
   await click('lesson:9');await click('stage:drill');
+  // the board keeps 90% of the width (28px squares at 320), and the page scrolls a little rather than shrink it:
+  // scrolled to the end, the board is clear of the pinned bar
   const initial=await p.evaluate(()=>{
+    scrollTo(0,document.documentElement.scrollHeight);
     const board=document.querySelector('.board').getBoundingClientRect(),bar=document.querySelector('.qbar').getBoundingClientRect();
-    return {board:board.bottom,bar:bar.top,cell:document.querySelector('.board .cell').getBoundingClientRect().width};
+    const out={board:board.bottom,bar:bar.top,cell:document.querySelector('.board .cell').getBoundingClientRect().width};scrollTo(0,0);return out;
   });
   await p.addStyleTag({content:'.qbar {padding-bottom:46px !important}'});
   await p.locator('.board [data-cell="0"]').focus();
   for(let i=0;i<8;i++)await p.keyboard.press('ArrowDown');
   const cursor=await p.evaluate(()=>({cell:document.activeElement.dataset.cell,bottom:document.activeElement.getBoundingClientRect().bottom,bar:document.querySelector('.qbar').getBoundingClientRect().top}));
-  ok('320px warm-up clears the pinned bar with 26px cells and keeps arrow focus above a safe-area bar',initial.board<=initial.bar&&initial.cell>=26&&cursor.cell==='72'&&cursor.bottom<=cursor.bar,JSON.stringify({initial,cursor}));
+  ok('320px warm-up keeps 28px squares, ends clear of the pinned bar once scrolled, and keeps arrow focus above a safe-area bar',initial.board<=initial.bar+1&&initial.cell>=28&&cursor.cell==='72'&&cursor.bottom<=cursor.bar,JSON.stringify({initial,cursor}));
 });
 fixes.set(3,async({p,click,open,ok})=>{
   await open();await click('lesson:9');await click('stage:drill');
@@ -152,11 +155,14 @@ fixes.set(12,async({p,click,open,ok})=>{
   await open();await click('lesson:9');await click('stage:drill');
   for(const [w,h] of [[390,740],[390,720],[375,667],[320,568]]){
     await p.setViewportSize({width:w,height:h});await p.evaluate(()=>render());await p.waitForTimeout(100);
-    fit.push(await p.evaluate(([w,h])=>{scrollTo(0,0);const board=document.querySelector('.board').getBoundingClientRect(),bar=document.querySelector('.qbar').getBoundingClientRect(),quiet=document.querySelector('.lesson-quiet');
-      return {size:w+'x'+h,clear:board.bottom<=bar.top+1,builds:!!quiet&&getComputedStyle(quiet).display!=='none',short:h<=720}},[w,h]));
+    // the board keeps 90% of the width; scrolled to the end it clears the bar; the "Builds on" line steps aside on
+    // every phone question screen, whatever its height
+    fit.push(await p.evaluate(([w,h])=>{const st=document.querySelector('#app .studio.q-screen'),cs=getComputedStyle(st),cw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+      scrollTo(0,document.documentElement.scrollHeight);const board=document.querySelector('.board').getBoundingClientRect(),bar=document.querySelector('.qbar').getBoundingClientRect(),quiet=document.querySelector('.lesson-quiet');scrollTo(0,0);
+      return {size:w+'x'+h,share:Math.round(board.width/cw*100),clear:board.bottom<=bar.top+1,builds:!!quiet&&getComputedStyle(quiet).display!=='none'}},[w,h]));
   }
-  ok('One short-phone height: no 700/760 breakpoints, and the board clears the bar at 390x740, 390x720, 375x667 and 320x568',
-    !stray.length&&fit.every(f=>f.clear&&f.builds!==f.short),JSON.stringify({stray,fit}));
+  ok('One short-phone rule: no 700/760 breakpoints; at 390x740, 390x720, 375x667 and 320x568 the board keeps 90% of the width and clears the bar, with "Builds on" aside',
+    !stray.length&&fit.every(f=>f.clear&&f.share>=90&&!f.builds),JSON.stringify({stray,fit}));
 });
 fixes.set(13,async({p,click,open,ok})=>{
   await p.setViewportSize({width:320,height:568});

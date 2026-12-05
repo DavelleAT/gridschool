@@ -8240,7 +8240,7 @@ h1,h2 {
   .studio.q-screen>.qbar,.studio.q-screen>.qbar:is(*) {
     --qbar-h: 44px;
     padding-top: var(--sp-2);
-    padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
   }
 }
 
