@@ -253,7 +253,7 @@ function playFinishHtml(g){
  const stat=(v,label)=>'<div class="play-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'"><div class="play-scrim play-finish-scrim" data-a="play-hide-done"></div>'+
   '<section class="play-finish" '+(playFinishOpen()?'role="dialog" aria-modal="true" ':'')+'aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+
-  '<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+PLAY_LEVEL_NAMES[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
+  burstSvg('l')+burstSvg('r')+'<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+PLAY_LEVEL_NAMES[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
   '<div class="play-stats'+(coached?'':' two')+'">'+stat(playTime(g.elapsed),'time')+stat(mistakes,'wrong '+plural(mistakes,'digit'))+(coached?stat(hints,plural(hints,'hint')):'')+'</div>'+
   (uses.length?'<h3>This puzzle needs</h3><ul class="play-techs">'+uses.map(([name,t])=>'<li style="--tc:'+tc(t)+'">'+name+'</li>').join('')+'</ul>':'')+
   '<div class="actions">'+btn('New '+PLAY_LEVEL_NAMES[g.L]+' puzzle','play-new','play-primary')+'</div>'+feedbackLinkHtml()+'</section></div>';

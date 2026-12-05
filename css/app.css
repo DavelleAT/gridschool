@@ -45,9 +45,9 @@
   --fs-3: 15px;
   --fs-4: 17px;
   --fs-5: 20px;
-  --fs-6: 24px;
-  --fs-7: 30px;
-  --fs-8: 38px;
+  --fs-6: 22px;
+  --fs-7: 28px;
+  --fs-8: 36px;
   --fs-9: 46px;
   --fs-display: clamp(30px,5vw,46px);
   --fs-hero: clamp(38px,7vw,72px);
@@ -67,6 +67,9 @@
   --lift-1: 2px;
   --lift-2: 4px;
   --lift-3: 6px;
+  /* icons: line icons on a 24px grid, and small glyphs (chevrons, ticks, arrows) */
+  --icon-stroke: 2.2;
+  --glyph-stroke: 3;
   /* motion */
   --t-press: .12s;
   --t-state: .22s;
@@ -254,7 +257,7 @@ button:active:not(:disabled) {
   width: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: var(--icon-stroke);
 }
 
 .main {
@@ -397,7 +400,7 @@ button:active:not(:disabled) {
 }
 
 .cell.bad {
-  color: var(--cut);
+  color: var(--cutInk);
   background: var(--cutbg);
 }
 
@@ -889,7 +892,7 @@ button:active:not(:disabled) {
 
 .cell.picked.bad {
   background: var(--cutbg);
-  color: var(--cut);
+  color: var(--cutInk);
   box-shadow: inset 0 0 0 2px var(--cut);
 }
 
@@ -909,7 +912,7 @@ button:active:not(:disabled) {
 
 .notes span.note-marked {
   background: var(--cutbg);
-  color: var(--cut);
+  color: var(--cutInk);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
   font-weight: 800;
@@ -2442,7 +2445,7 @@ h1,h2 {
 .tut-nav svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2538,7 +2541,7 @@ h1,h2 {
   height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2612,7 +2615,7 @@ h1,h2 {
   height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2855,11 +2858,12 @@ h1,h2 {
 }
 
 .brand {
-  font-size: var(--fs-6);
-  letter-spacing: -.04em;
+  font-size: var(--fs-5);
+  letter-spacing: -.02em;
 }
 
 .logo {
+  flex: none;
   width: 38px;
   height: 38px;
   padding: var(--sp-2);
@@ -2876,8 +2880,8 @@ h1,h2 {
 
 .nav {
   gap: var(--sp-1);
-  padding: var(--sp-2);
-  border: var(--bw-3) solid var(--edge);
+  padding: var(--sp-1);
+  border: var(--bw-2) solid var(--edge);
   border-radius: var(--r-pill);
   background: var(--bg);
 }
@@ -3327,7 +3331,7 @@ h1,h2 {
   box-shadow: var(--lift-1) var(--lift-1) 0 var(--drop);
   fill: none;
   stroke: var(--ink);
-  stroke-width: 3;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform .25s var(--pop);
@@ -3623,7 +3627,7 @@ h1,h2 {
 }
 /* walkthrough captions: room for three lines, so Back and Next stay put between steps; chips stay with their word */
 .tut-caption {
-  min-height: calc(4.2em + 28px);
+  min-height: calc(4.2em + 2 * var(--sp-5));
   align-items: center;
 }
 
@@ -3647,7 +3651,7 @@ h1,h2 {
   width: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.6;
+  stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -3979,7 +3983,7 @@ h1,h2 {
   width: 14px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3.4;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -4490,7 +4494,7 @@ h1,h2 {
    never move between steps */
 @media (max-width:899px) {
   .tut-caption {
-    min-height: calc(5.6em + 28px);
+    min-height: calc(5.6em + 2 * var(--sp-5));
   }
 }
 /* Skill map status slot: one status per tile, in a slot as wide as the Learning pill so titles never shift */
@@ -4524,7 +4528,7 @@ h1,h2 {
   height: 13px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3.6;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -4571,7 +4575,7 @@ h1,h2 {
 .play-bar svg,.play-tools svg,.play-sheet svg,.settings-sheet svg,.settings-btn svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -4610,7 +4614,7 @@ h1,h2 {
   width: 14px;
   height: 14px;
   margin-left: var(--sp-1);
-  stroke-width: 2.6;
+  stroke-width: var(--icon-stroke);
 }
 
 .play-tag {
@@ -4668,7 +4672,7 @@ h1,h2 {
   width: 16px;
   height: 16px;
   color: var(--muted);
-  stroke-width: 2.6;
+  stroke-width: var(--icon-stroke);
 }
 /* the clock is the pause button: a pause icon while it runs, a play icon (on a gold chip) while paused */
 .play-pause {
@@ -4708,7 +4712,7 @@ h1,h2 {
 .play-pause-solo svg {
   width: 18px;
   height: 18px;
-  stroke-width: 2.6;
+  stroke-width: var(--icon-stroke);
 }
 /* pad: a digit with all nine placed goes quiet (dashed, flat), no counts */
 .pad button.pad-full,.pad button.pad-full:disabled {
@@ -4777,7 +4781,7 @@ h1,h2 {
 :is(.play-tools,.play-sheet,.play-coach) .play-hint-btn svg {
   fill: var(--c2);
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -4945,8 +4949,9 @@ h1,h2 {
   top: 0;
   z-index: 5;
   margin: 0;
-  padding: var(--sp-3) var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-3);
+  font-size: var(--fs-2);
   background: var(--play-toast-bg);
   color: var(--paper) !important;
   font-weight: 700;
@@ -5068,7 +5073,7 @@ h1,h2 {
 /* board: a wrong digit is red, with a little shake */
 .play-board .cell.bad {
   background: var(--cutbg);
-  color: var(--cut) !important;
+  color: var(--cutInk) !important;
   box-shadow: inset 0 0 0 3px var(--play-error-ring);
 }
 
@@ -5444,7 +5449,7 @@ h1,h2 {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  stroke-width: 2.6;
+  stroke-width: var(--glyph-stroke);
 }
 /* About: the maker's note, under Send feedback */
 .about-hi {
@@ -5505,7 +5510,7 @@ h1,h2 {
 .top .settings-btn svg {
   width: 22px;
   height: 22px;
-  stroke-width: 2.2;
+  stroke-width: var(--icon-stroke);
 }
 
 .top .settings-btn[aria-expanded=true] {
@@ -5515,13 +5520,13 @@ h1,h2 {
 /* narrow phones (320–374): the header fits with no sideways scroll */
 @media (max-width:374px) {
   .top .wrap {
-    gap: var(--sp-3);
+    gap: var(--sp-2);
     padding: 0 var(--sp-3) 0 var(--sp-3);
   }
 
   .brand {
-    font-size: var(--fs-4);
-    gap: var(--sp-3);
+    font-size: var(--fs-3);
+    gap: var(--sp-2);
   }
 
   .logo {
@@ -5554,7 +5559,7 @@ h1,h2 {
    (screen readers still hear it), so the header fits with no sideways scroll */
 @media (max-width:299px) {
   .top {
-    padding-inline: var(--sp-3);
+    padding-inline: var(--sp-2);
   }
 
   .top .wrap {
@@ -5573,7 +5578,7 @@ h1,h2 {
   }
 
   .nav button {
-    padding-inline: var(--sp-3);
+    padding-inline: var(--sp-2);
   }
   /* and the skill map, the welcome screen and Play let their parts shrink rather than push the page sideways */
   :is(.dash-top,.skill-grid,.play-setup,.play-tools,.lv-toggle,.play-levels,.play-lv,.pad)>* {
@@ -6112,7 +6117,7 @@ h1,h2 {
   }
 
   .play-setup {
-    padding: var(--sp-5) var(--sp-5) var(--sp-5);
+    padding: var(--sp-4) var(--sp-5) var(--sp-4);
     border-radius: var(--r-4);
     box-shadow: var(--lift-2) var(--lift-2) 0 var(--drop);
   }
@@ -6206,7 +6211,7 @@ h1,h2 {
 .settings-back svg {
   width: 18px;
   height: 18px;
-  stroke-width: 2.6;
+  stroke-width: var(--glyph-stroke);
 }
 
 .settings-head:has(.settings-back) h2 {
@@ -6628,7 +6633,7 @@ h1,h2 {
 .settings-chev.feedback-out {
   width: 17px;
   height: 17px;
-  stroke-width: 2.2;
+  stroke-width: var(--icon-stroke);
 }
 /* ===== Night theme: the same stickers after dark =====
    Every component is the same as in the day theme; only the tokens change. The page is a deep violet (never black),
@@ -6731,11 +6736,11 @@ h1,h2 {
 }
 
 [data-theme=dark] :is(.cell.role-floor,.cell.role-corange,.legend :is(.floor,.corange),.chip-floor,.chip-corange) {
-  background: var(--c1);
+  background-color: var(--c1);
 }
 
 [data-theme=dark] :is(.cell.role-roof,.cell.role-end,.legend .roof,.chip-roof,.chip-end) {
-  background: var(--c3);
+  background-color: var(--c3);
 }
 
 [data-theme=dark] :is(.cell.role-bwing,.cell.role-boxn,.cell.role-cblue,.legend :is(.bwing,.cblue),.chip-bwing,.chip-boxn,.chip-cblue) {
@@ -6872,7 +6877,7 @@ h1,h2 {
 
   .lesson-top .page-title.skill-title {
     grid-area: title;
-    font-size: var(--fs-6);
+    font-size: var(--fs-5);
     margin: var(--sp-3) 0 0;
     line-height: 1.5;
   }
@@ -6935,7 +6940,7 @@ h1,h2 {
   height: 30px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3.4;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -7190,7 +7195,7 @@ h1,h2 {
   height: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.6;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -7220,7 +7225,7 @@ h1,h2 {
   flex: none;
   fill: var(--c2);
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -7680,7 +7685,7 @@ h1,h2 {
   height: 24px;
   fill: none;
   stroke: var(--ink);
-  stroke-width: 3.4;
+  stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -7803,6 +7808,15 @@ h1,h2 {
   letter-spacing: -.01em;
 }
 
+/* Rubik runs a little wider than Atkinson: the welcome line keeps its two lines on a small phone */
+.welcome-title {
+  letter-spacing: -.035em;
+}
+
+.welcome-title b {
+  letter-spacing: -.02em;
+}
+
 .button,.nav button {
   font-weight: 700;
   letter-spacing: .005em;
@@ -7826,4 +7840,199 @@ h1,h2 {
   --raise: #332c51;
   --ink: #f6f2ff;
   --muted: #c0bdda;
+}
+
+/* =====================================================================================================
+   Board states that read without color: a right square has a tick in its corner, a wrong one a cross; of the two
+   roles that differ by orange and green, the floor has a bar along its bottom and the roof (and the Kite's ends)
+   one along its top, on the board and in the legend and caption chips alike.
+   ===================================================================================================== */
+.cell.answer::after,.cell.bad::after {
+  content: '';
+  position: absolute;
+  top: 5%;
+  right: 5%;
+  width: 26%;
+  aspect-ratio: 1;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4 5.2-5.6' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4 5.2-5.6' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  pointer-events: none;
+}
+
+.cell.bad::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3l-6 6' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3l-6 6' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+:is(.cell.role-floor,.legend .floor,.chip-floor) {
+  background-image: linear-gradient(var(--onSticker),var(--onSticker));
+  background-repeat: no-repeat;
+  background-size: 100% 16%;
+  background-position: bottom;
+}
+
+:is(.cell.role-roof,.cell.role-end,.legend .roof,.chip-roof,.chip-end) {
+  background-image: linear-gradient(var(--onSticker),var(--onSticker));
+  background-repeat: no-repeat;
+  background-size: 100% 16%;
+  background-position: top;
+}
+
+/* =====================================================================================================
+   Art: die-cut stickers for finishing, mastering and empty pages (js/screens.js burstSvg, emptyArtSvg,
+   masteredStickerHtml). Flat sticker colors with an ink outline; they never cover words or buttons.
+   ===================================================================================================== */
+:is(.use-solved,.summary-card.celebrate) {
+  position: relative;
+}
+
+.art-burst {
+  position: absolute;
+  top: var(--sp-3);
+  width: 64px;
+  height: 56px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.art-burst-l {
+  left: var(--sp-4);
+}
+
+.art-burst-r {
+  right: var(--sp-4);
+}
+
+.play-finish .art-burst-r {
+  right: 56px;
+}
+
+.art-burst :is(path,rect,circle),.art-empty :is(path,rect) {
+  stroke: var(--edge);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.art-c0 { fill: var(--c0); }
+.art-c1 { fill: none; stroke: var(--c1) !important; stroke-width: 4 !important; }
+.art-c2 { fill: var(--c2); }
+.art-c3 { fill: var(--c3); }
+.art-c4 { fill: var(--c4); }
+.art-c5 { fill: var(--c5); }
+.art-line { fill: none; stroke-width: 3 !important; }
+
+.art-burst > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: art-pop var(--t-party) var(--pop) both;
+}
+
+.art-burst > :nth-child(2) { animation-delay: .08s; }
+.art-burst > :nth-child(3) { animation-delay: .16s; }
+.art-burst > :nth-child(4) { animation-delay: .24s; }
+
+@keyframes art-pop {
+  from { opacity: 0; scale: .3; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .art-burst > * { animation: none; }
+}
+
+/* a narrow card keeps the art clear of the title */
+@media (max-width:374px) {
+  .art-burst { width: 48px; height: 42px; }
+}
+
+.summary-empty {
+  text-align: center;
+}
+
+.art-empty {
+  display: block;
+  width: 132px;
+  height: auto;
+  margin: 0 auto var(--sp-4);
+  overflow: visible;
+}
+
+.art-sheet { fill: var(--paper); filter: drop-shadow(var(--lift-2) var(--lift-2) 0 var(--drop)); }
+.art-slot { fill: none; stroke-dasharray: 5 5; stroke: var(--muted) !important; }
+.art-peel { fill: var(--paper); }
+
+/* Mastered: the skill's own icon as a die-cut sticker, a tick badge on its corner */
+.mastered-sticker {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-4);
+  padding: 5px;
+  background: var(--paper);
+  rotate: -6deg;
+  box-shadow: var(--shadow);
+}
+
+.mastered-sticker-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-3);
+  background: var(--c2);
+  color: var(--onSticker);
+}
+
+.mastered-sticker-face svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mastered-badge {
+  position: absolute;
+  right: -10px;
+  bottom: -8px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c3);
+  border: var(--bw-2) solid var(--edge);
+  rotate: 6deg;
+}
+
+.mastered-badge svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--onSticker);
+  stroke-width: var(--glyph-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mastered-sticker {
+  animation: art-slap var(--t-party) var(--pop) both;
+}
+
+@keyframes art-slap {
+  from { opacity: 0; scale: 1.6; rotate: -18deg; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .mastered-sticker { animation: none; }
+}
+
+/* phones: the welcome line sized to the width, so it is always two lines (Rubik runs wider than Atkinson) */
+@media (max-width:780px) {
+  .welcome-title,.welcome-title:is(*) {
+    font-size: clamp(25px,8vw,var(--fs-8));
+  }
 }

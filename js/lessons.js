@@ -156,33 +156,54 @@ const fishLook=(t,bk,d)=>{const B=bk?bk+'s':'rows (or columns)',C=bk?(bk==='row'
 // Hand-written "where to look" tips, shown as the first hint.
 const LOOK=['Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.', 'For one square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.', 'Run your eye over the notes and look for a square with only one small digit in it.', 'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.', 'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.', 'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three digits between them. Quads are rare: check for them after triples.', 'Pick a row, column or box and count where each digit can go. Two digits that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.', 'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.', 'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.', fishLook(S.XWING), fishLook(S.SWORDFISH), 'Look for squares with exactly two notes. Pick one as the pivot and check the squares it sees for two wings: each shares one of its digits, and both share one new digit.', 'Start with singles: scan for a square with one note, or a digit with one place. Only when none are left, look for pointing, then pairs, then the bigger patterns.', 'Look only at the digit’s notes inside the outlined area. Count them: a strong link has exactly two.', 'Pick one digit and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.', 'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.', 'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.', 'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.', 'Pick one digit and one box. Every copy of that digit nearby rules out squares in the box; count the squares left.', 'For one square, go through 1 to 9 and drop any digit already in its row, column or box. Every digit left is a center mark.', 'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those digits, with one end seeing each square.', 'Pick a digit and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that digit, with one end in line with that row or column.'];
 const N=T.length;
-// One line icon per skill (24px grid, drawn with the ink color).
+// One line icon per skill. One set of rules: a 24px grid with everything inside 3 to 21, a 2px round stroke in the
+// ink color, outer frames with 4px corners and inner shapes with 1.5px, and a filled shape always means the key
+// square (the pivot, the single, the pair). The four "inside a square" skills each get their own silhouette.
 const ICON=[
- '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
+ // Scanning: a magnifier
+ '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20.5 20.5"/>',
+ // Full notes: a pencil
  '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>',
- '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>',
- '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
- '<path d="M5 15.5l8-8 5 5-6.5 6.5H8z"/><path d="M10 10.5l5 5"/><path d="M12 19h8"/>',
- '<rect x="3.5" y="6" width="17" height="12" rx="3"/><circle cx="9" cy="12" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/>',
+ // Naked singles: a square's notes, all gone but one
+ '<circle cx="5" cy="5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="5" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="19" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="19" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>',
+ // Hidden singles: a target
+ '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+ // Elimination: an eraser
+ '<path d="M5 15.5l8-8 5 5-6.5 6.5H8.5z"/><path d="M10 10.5l5 5"/><path d="M13 19h7"/>',
+ // Naked pairs: two notes in one pill
+ '<rect x="3" y="6.5" width="18" height="11" rx="5.5"/><circle cx="9" cy="12" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/>',
+ // Hidden pairs: two circles that overlap
  '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
- '<rect x="3" y="4" width="9" height="9" rx="2"/><path d="M7.5 8.5H21"/><circle cx="7.5" cy="8.5" r="1.3" fill="currentColor"/>',
- '<path d="M2.5 12h19"/><rect x="8" y="6" width="8" height="12" rx="2"/>',
- '<path d="M6 6l12 12M18 6L6 18"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="5" cy="19" r="1.6" fill="currentColor"/><circle cx="19" cy="19" r="1.6" fill="currentColor"/>',
- '<path d="M3 12c3.5-5 10-6 14 0-4 6-10.5 5-14 0z"/><path d="M17 12l4-3.5v7z"/><circle cx="7.5" cy="11" r=".9" fill="currentColor"/>',
- '<path d="M12 13v7M12 13L6 5M12 13l6-8"/><circle cx="12" cy="20" r="1.8" fill="currentColor"/><circle cx="6" cy="5" r="1.8" fill="currentColor"/><circle cx="18" cy="5" r="1.8" fill="currentColor"/>',
- '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/>',
+ // Pointing: a box whose digit points along a line
+ '<rect x="3" y="4" width="9" height="9" rx="1.5"/><path d="M7.5 8.5H21"/><path d="M18 5.5l3 3-3 3"/><circle cx="7.5" cy="8.5" r="1.5" fill="currentColor"/>',
+ // Box/line: a line that stays in one box
+ '<path d="M3 12h18"/><rect x="8" y="5.5" width="8" height="13" rx="1.5"/>',
+ // X-Wing: four corners crossed
+ '<path d="M6 6l12 12M18 6L6 18"/><circle cx="5" cy="5" r="2" fill="currentColor"/><circle cx="19" cy="5" r="2" fill="currentColor"/><circle cx="5" cy="19" r="2" fill="currentColor"/><circle cx="19" cy="19" r="2" fill="currentColor"/>',
+ // Swordfish: a fish
+ '<path d="M3 12c3.5-5 10-6 14 0-4 6-10.5 5-14 0z"/><path d="M17 12l4-3.5v7z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/>',
+ // XY-Wing: a filled pivot and its two wings
+ '<path d="M10.4 8.8L6.6 15.2M13.6 8.8l3.8 6.4"/><circle cx="12" cy="6" r="3" fill="currentColor"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/>',
+ // Putting it together: four squares, one picked
+ '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5" fill="currentColor"/>',
+ // Strong links: two ends, one link
  '<path d="M8.2 15.8l7.6-7.6"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="6" r="3" fill="currentColor"/>',
- '<path d="M3 21h18"/><rect x="5" y="9" width="5" height="12" rx="1"/><rect x="14" y="4" width="5" height="17" rx="1"/><path d="M10 9l4-5"/>',
+ // Skyscraper: two towers on one floor
+ '<path d="M3 21h18"/><rect x="5" y="9" width="5" height="12" rx="1.5"/><rect x="14" y="4" width="5" height="17" rx="1.5"/><path d="M10 9l4-5"/>',
+ // Two-String Kite: a kite and its string
  '<path d="M12 3l6 6-6 6-6-6z"/><path d="M12 15c0 3-2 3-2 6M12 15c0 2 2 2.5 2 5"/>',
+ // Simple Coloring: a chain in two colors
  '<circle cx="6" cy="6.5" r="3" fill="currentColor"/><circle cx="18" cy="6.5" r="3"/><circle cx="12" cy="17.5" r="3" fill="currentColor"/><path d="M9 6.5h6M16.4 9.1l-2.8 5.8"/>',
- '<path d="M12 14.5L6 7M12 14.5L18 7"/><rect x="8" y="14" width="8" height="7" rx="2" fill="currentColor"/><circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/>',
- // a square with a small digit in its corner, and one with two small digits across its middle
- '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path stroke-width="1.7" d="M7.2 8.1a1.6 1.6 0 0 1 3.1.4c0 1.3-3.1 2.2-3.1 3.5h3.3"/>',
- '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path stroke-width="1.6" d="M6.3 10.3l1.3-.9v5.2M16.9 14.6V9.4l-2.8 3.4h3.8"/>',
+ // XYZ-Wing: a filled three-note pivot and two wings
+ '<path d="M12 14L6.5 7.5M12 14l5.5-6.5"/><rect x="8" y="14" width="8" height="7" rx="1.5" fill="currentColor"/><circle cx="5" cy="5.5" r="2.5"/><circle cx="19" cy="5.5" r="2.5"/>',
+ // Corner marks: a square with a small digit in its corner
+ '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8.3a1.7 1.7 0 0 1 3.3.4c0 1.4-3.3 2.2-3.3 3.6h3.5"/>',
+ // Center marks: a square with two small digits across its middle
+ '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M6.7 10.4l1.4-1v5.2M17.2 14.6V9.4l-2.9 3.4h3.9"/>',
  // W-Wing: a W whose two outer tips are the wings
- '<path d="M4.5 7l3.5 11 4-8 4 8 3.5-11"/><circle cx="4.5" cy="5.5" r="2.2" fill="currentColor"/><circle cx="19.5" cy="5.5" r="2.2" fill="currentColor"/>',
- // Empty Rectangle: a box with one row and one column of notes, the rest empty
- '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M9.5 3.5v17M3.5 9.5h17"/><circle cx="9.5" cy="9.5" r="2" fill="currentColor"/>'
+ '<path d="M4.5 8l3.5 10 4-7.5 4 7.5 3.5-10"/><circle cx="4.5" cy="5.5" r="2.2" fill="currentColor"/><circle cx="19.5" cy="5.5" r="2.2" fill="currentColor"/>',
+ // Empty Rectangle: one row and one column of a box, the rest of it empty (a dashed edge)
+ '<rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="3 3.2"/><path d="M9 3v18M3 9h18"/><circle cx="9" cy="9" r="2.4" fill="currentColor"/>'
 ];
 const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
 const lvColor=t=>'var(--c'+[3,4,5,0][Math.max(0,GROUPS.findIndex(g=>g[2].includes(t)))]+')';

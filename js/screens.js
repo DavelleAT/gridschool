@@ -177,6 +177,16 @@ function keepCard(){
   (due?'<p class="keep-due">'+dueLine()+'</p>':'')+'</div>'+btn(started?'Continue':'Start','keep','secondary')+'</section>';
 }
 const tickSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// Art for the moments that earn it (finishing, mastering, an empty page), drawn from the app's own pieces: flat
+// sticker colors, an ink outline, a hard shadow. Never on a question screen: there the board is the picture.
+// A cluster of die-cut stickers (a star, a dot, a square, a squiggle) for a finish card; side 'l' or 'r'.
+const burstSvg=side=>'<svg class="art-burst art-burst-'+side+'" viewBox="0 0 64 56" aria-hidden="true">'+(side==='l'
+ ?'<path class="art-c2" d="M22 6l4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L22 27.6l-8.4 4.4 1.6-9.4-6.8-6.6 9.4-1.4z"/><circle class="art-c0" cx="50" cy="38" r="6"/><rect class="art-c4" x="10" y="40" width="11" height="11" rx="2.5" transform="rotate(-18 15.5 45.5)"/>'
+ :'<rect class="art-c3" x="36" y="6" width="13" height="13" rx="3" transform="rotate(16 42.5 12.5)"/><path class="art-line" d="M8 30q5-7 10 0t10 0 10 0"/><circle class="art-c5" cx="48" cy="42" r="5"/><path class="art-c1" d="M18 44l3.5 3.5 6-7"/>')+'</svg>';
+// An empty sticker sheet: one dashed slot, and a sticker peeling up beside it
+const emptyArtSvg='<svg class="art-empty" viewBox="0 0 120 72" aria-hidden="true"><rect class="art-sheet" x="6" y="8" width="108" height="58" rx="10"/><rect class="art-slot" x="20" y="20" width="34" height="34" rx="7"/><g transform="rotate(8 82 37)"><rect class="art-c2" x="65" y="20" width="34" height="34" rx="7"/><path class="art-peel" d="M88 54l11-11v4a7 7 0 0 1-7 7z"/></g></svg>';
+// A mastered skill: its icon as a die-cut sticker (paper rim, a tilt, a hard shadow) with a tick badge
+const masteredStickerHtml=t=>'<span class="mastered-tick mastered-sticker" aria-hidden="true"><span class="mastered-sticker-face">'+iconSvg(t)+'</span><span class="mastered-badge">'+tickSvg+'</span></span>';
 // One status per skill tile, in a slot of steady width on the right (so names never shift): the Learning pill, or a
 // green circle with a tick (mastered). A skill not started yet leaves the slot empty.
 function statusHtml(st){
@@ -236,7 +246,7 @@ function masteredHtml(t){
  const facts=(n?'<li><b>'+applySolved(t)+' of '+n+'</b> puzzles solved</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
  const back=[['Watch again','stage:learn'],['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
  return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+'">'+
-  '<div class="mastered-head"><span class="mastered-tick" aria-hidden="true">'+tickSvg+'</span><div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+skillRef(t)+'.</h2></div></div>'+
+  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+skillRef(t)+'.</h2></div></div>'+
   '<div class="mastered-recap"><div class="mastered-board" aria-hidden="true" inert>'+boardHtml(v,{legend:false})+'</div><p class="mastered-short"><span class="mastered-label">'+(F[k].short?'In short':'Tip')+'</span>'+capHtml(recap)+'</p></div>'+
   (facts?'<ul class="mastered-facts">'+facts+'</ul>':'')+
   '<div class="actions mastered-actions">'+btn('Next skill','lesson:'+nextLesson(t))+'</div>'+
@@ -289,7 +299,7 @@ function summaryHtml(){
   :btn('Another round','stage:drill');
  // full-width buttons, then a small link to look back
  const back=s.hist?.length?'<p class="summary-look"><button class="link-inline" data-a="drill-view">See your answers</button></p>':'';
- return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions summary-actions">'+next+'</div>'+back+feedbackLinkHtml()+'</section>';
+ return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'">'+(s.clean?burstSvg('l')+burstSvg('r'):'')+'<div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions summary-actions">'+next+'</div>'+back+feedbackLinkHtml()+'</section>';
 }
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
@@ -331,14 +341,14 @@ function useSolvedHtml(t,s){
  const count=L.mastered?done+' of '+pool(t,'apply').length:Math.min(done,need)+' of '+need;
  const sub=L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practice round.';
  const stat=(v,label)=>'<div class="use-stat"><b>'+v+'</b><span>'+label+'</span></div>';
- return '<section class="panel lesson use-solved" role="status"><span class="use-sticker s1"></span><span class="use-sticker s2"></span><span class="use-sticker s3"></span>'+
+ return '<section class="panel lesson use-solved" role="status">'+burstSvg('l')+burstSvg('r')+
   '<h2 class="use-solved-title">Solved!</h2>'+(sub?'<p class="use-solved-sub">'+sub+'</p>':'')+
   '<div class="use-stats">'+stat(s.mistakes,'wrong '+plural(s.mistakes,'digit'))+stat(s.hints,plural(s.hints,'hint'))+stat(count,'solved')+'</div>'+
   '<div class="actions">'+applyNext(t)+'</div>'+feedbackLinkHtml()+'</section>';
 }
 function applyHtml(){
  const s=solve,t=lesson;
- if(s.empty)return '<section class="panel lesson summary-card"><h2>No puzzle here yet</h2><div class="actions">'+btn('Practice a round','stage:drill')+'</div></section>';
+ if(s.empty)return '<section class="panel lesson summary-card summary-empty">'+emptyArtSvg+'<h2>No puzzle here yet</h2><div class="actions">'+btn('Practice a round','stage:drill')+'</div></section>';
  if(s.multi){
   const task=s.multi,open=task.state==='open';
   const v=boardView(task);v.keyLabel='Squares to fill in';
