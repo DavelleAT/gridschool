@@ -9,13 +9,13 @@ Scripts that build the puzzle data and the icons. They load the app's own solver
 Run from the repo root. Runtimes are rough and the generators are random, so each run can differ.
 
 1. `node tools/build-catalog.mjs [minutes] [skills]`
-   Lesson, drill and "no move" boards for every technique, plus Apply boards for the skills it handles, into `catalog.json`. It skips the two marks lessons (Corner marks and Center marks; step 3 rebuilds both) and leaves the W-Wing and Empty Rectangle Apply boards to step 2. Time-boxed: default 12 minutes. Pass skill numbers (for example `20,21`) to fill only those.
+   Lesson, drill and "no move" boards for every technique, plus Apply boards for the skills it handles, into `catalog.json`. Only the skills with a yes-or-no Practice question (Full notes, Elimination, Putting it together, Strong links) have "no move" boards. Some pools keep a mix (naked and hidden groups: about 6 pairs, 6 triples, 2 quads; Putting it together: two boards at most per technique): a board over its share is replaced in place. It skips the two marks lessons (Corner marks and Center marks; step 3 rebuilds both) and leaves the W-Wing and Empty Rectangle Apply boards to step 2. Time-boxed: default 12 minutes. Pass skill numbers (for example `20,21`) to fill only those.
 2. `node tools/build-apply.mjs [minutes] [poolFile]`
    The Apply puzzles for the pattern skills (each needs its own technique at least twice). Time-boxed: default 30 minutes. Keeps a pool of candidates between runs and writes 5 per skill into `catalog.json` once every skill has 5. If time runs out it can write fewer than 5 for a skill (it prints a NOTE), and a skill that never finds a second use falls back to puzzles with one use of the technique.
 3. `node tools/build-marks.mjs [seed]`
    Boards for Corner marks and Center marks, into `catalog.json`. Seconds to a minute.
 4. `node tools/build-spot-boards.mjs`
-   Spot practice boards (the rewound and fast-forwarded drill boards), into `spot-boards.json`. A few minutes; each skill runs in its own process. When it finishes it runs `inject-catalog.mjs` itself.
+   Spot practice boards (the rewound and fast-forwarded drill boards), into `spot-boards.json`. A few minutes; each skill runs in its own process. `node tools/build-spot-boards.mjs 5,6` remakes only those skills' lists. When it finishes it runs `inject-catalog.mjs` itself.
 5. `node tools/inject-catalog.mjs`
    Writes `catalog.json` and `spot-boards.json` into `js/data.js` (between the `CATALOG` markers). Instant. Run it by hand after steps 1 to 3 (step 4 already does).
 6. `node tools/build-play.mjs [minutes] [poolFile]`

@@ -19,6 +19,8 @@ function newTask(kind,x,mode,extra={}){
  if(task.kind==='place'&&(mode==='learn'&&x.t!==S.TOGETHER&&x.t!==S.CORNER||x.t===S.CENTER))task.cell=x.move.put[0];
  if(task.kind==='notes')task.cell=x.cell;
  if(kind==='explain')task.opts=explainSet(x);
+ // Strong links' Find question in Practice names only the digit: any area where it has two notes is a right answer
+ if(kind==='find'&&x.t===S.STRONG&&mode!=='learn')x.anyLink=true;
  if(task.kind==='spot'&&x.t===S.NOTES){
   if(x.kind==='none')x.shownNotes=x.notes;
   else{const extra=digits.filter(d=>!x.notes.includes(d));const r=hash(x.id)%2;
@@ -29,7 +31,8 @@ function newTask(kind,x,mode,extra={}){
  return task;
 }
 // Pools of positions, by technique and purpose. Every board appears in exactly one pool.
-const pool=(t,k)=>catalog[t][k];
+// (only the skills with a yes-or-no question have "no move" boards: the rest have an empty pool)
+const pool=(t,k)=>catalog[t][k]??[];
 // avoid: boards already in this round, never shown twice. used also holds the boards of recent rounds: once those
 // run out, the one seen longest ago comes back first.
 function pickPosition(t,k,used,seed,avoid=new Set()){
@@ -51,16 +54,19 @@ const roundBoards=s=>new Set((s.hist||[]).map(task=>boardKey(task.src.t,task.src
 // A round's six questions. 'spot+' is a Find question (always on a board with the pattern); the slot a "none"
 // question took ("Is there one?" with nothing there) is a why question now. The plain yes-or-no questions ('spot')
 // are a yes ('spot+') or a no ('spot-') at random, so neither the order nor the answers can be learned by heart.
-// A Find question asks what a 'find' one does, so a round has at most two of them (MAX_FINDS): the rest are why
-// questions, and erasing notes where the skill has it.
+// A Find question asks what a 'find' one does, so a round has at most two of them (maxFinds; Scanning, whose why
+// question is always the same idea, has three): the rest are why questions, and erasing notes where the skill has it.
 const MAX_FINDS=2;
+const maxFinds=t=>t===S.SCAN?3:MAX_FINDS;
 const findLike=(t,k)=>k==='find'||spotTaps(t)&&k.startsWith('spot');
 const findSwap=t=>lessonKinds(t).includes('cut')?'cut':'explain';
-const drillPlanBase=t=>t===S.CORNER?['find','place','explain','find','place','explain']:t===S.CENTER?['notes','place','explain','notes','place','explain']:t===S.SCAN||t===S.STRONG?['find','explain','spot+','explain','explain','explain']:t===S.NOTES?['notes','explain','spot','notes','spot','explain']:t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?['place','explain','spot+','place','explain','explain']:t===S.ELIM?['cut','explain','spot','cut','spot','explain']:t===S.TOGETHER?['order','explain','spot','order','spot','explain']:['find','cut','explain','spot+','cut','explain'];
+// Scanning: three Find questions and three why. Strong links: "Find a strong link on 7" (any area), "Is this a
+// strong link?" (yes or no) and why, two of each. Putting it together: "What's next?" on four boards, two yes or no.
+const drillPlanBase=t=>t===S.CORNER?['find','place','explain','find','place','explain']:t===S.CENTER?['notes','place','explain','notes','place','explain']:t===S.SCAN?['find','explain','spot+','explain','spot+','explain']:t===S.STRONG?['find','spot','explain','find','spot','explain']:t===S.NOTES?['notes','explain','spot','notes','spot','explain']:t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?['place','explain','spot+','place','explain','explain']:t===S.ELIM?['cut','explain','spot','cut','spot','explain']:t===S.TOGETHER?['order','spot','order','spot','order','order']:['find','cut','explain','spot+','cut','explain'];
 // A saved round from before MAX_FINDS: Find questions past the cap that are still to come take findSwap instead.
 function capFinds(plan,from){
  let n=0;
- return plan.map(([t,k],j)=>findLike(t,k)&&++n>MAX_FINDS&&j>from?[t,findSwap(t)]:[t,k]);
+ return plan.map(([t,k],j)=>findLike(t,k)&&++n>maxFinds(t)&&j>from?[t,findSwap(t)]:[t,k]);
 }
 const drillPlan=(t,seed)=>{const yes=hash('yes'+seed+':'+t)%3;let s=0;return seededShuffle(drillPlanBase(t).map(k=>k==='spot'?(s++<yes?'spot+':'spot-'):k),hash(seed+':plan'+t))};
 function makeDrillTask(t,kind,s){
@@ -92,17 +98,26 @@ const keepsDrill=s=>s&&s.mode==='drill';
 const shownTask=s=>s?(s.view!=null?s.hist[s.view]:s.task):null;
 const viewing=task=>!!session&&session.view!=null&&session.hist[session.view]===task;
 const setArr=v=>[...v];
+// Saved rounds name each question's board by pool and index, and (since round 3) by the board itself (h), so a
+// board that changes in a later catalog is never answered with an old answer. ROUND_FORMAT marks those rounds.
+const ROUND_FORMAT=3;
+const boardHash=p=>hash(p.b).toString(36);
+// Skills whose rounds or boards changed in round 3 (questions, pools): a round saved before that starts again.
+const ROUND3_REMADE=new Set([S.SCAN,S.STRONG,S.TOGETHER,S.NAKED_SUBSET,S.HIDDEN_SUBSET]);
 function serTask(task){
  if(!task)return null;
  const {t,...src}=task.src;
- return {src:{...src,id:IDS[t]},qi:task.qi,retry:!!task.retry,counted:!!task.counted,hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
+ return {src:{...src,id:IDS[t],h:boardHash(pool(t,src.pk)[src.idx])},qi:task.qi,retry:!!task.retry,counted:!!task.counted,hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
   notesBy:task.notesBy?Object.fromEntries(Object.entries(task.notesBy).map(([k,v])=>[k,setArr(v)])):null};
 }
 function unserTask(o,mode){
- const {id,kind,pk,idx}=o.src,t=tIndex(id);
- if(t<0||!pool(t,pk)?.[idx])throw new Error('stale');
+ const {id,kind,pk,idx,h}=o.src,t=tIndex(id);
+ if(t<0||!pool(t,pk)?.[idx]||h&&h!==boardHash(pool(t,pk)[idx]))throw new Error('stale');
  const task=buildDrillTask(t,kind,pk,idx,mode);
  Object.assign(task,{qi:o.qi,retry:o.retry,counted:!!o.counted,hint:o.hint||0,tries:o.tries||0,sel:new Set(o.sel),cell:o.cell,digit:o.digit,notes:new Set(o.notes),cuts:new Set(o.cuts),choice:o.choice,yes:o.yes,pick:o.pick});
+ // a why question saved before round 3 changed the options: its choice points at the same kind of answer it was
+ if(task.kind==='explain'&&!h&&o.state!=='open'){const all=task.opts.all,right=all.findIndex(a=>a.right);
+  if(o.state==='right')task.choice=right;else if(o.state==='wrong'&&(task.choice===right||!all[task.choice]))task.choice=all.findIndex(a=>!a.right)}
  if(o.notesBy)task.notesBy=Object.fromEntries(Object.entries(o.notesBy).map(([k,v])=>[k,new Set(v)]));
  if(task.kind==='spot'&&spotTaps(t))task.how=progress.how.drill<HOW_BOARDS;
  if(o.state==='right'||o.state==='wrong'){checkTask(task);task.state=o.state}
@@ -113,7 +128,7 @@ function persistDrill(){
  const s=session;if(!keepsDrill(s))return;
  const key=drillKey(s.t,s.mode);
  if(!s.task){delete progress.sessions[key];delete liveDrills[key]}
- else progress.sessions[key]={plan:s.plan.map(([t,k])=>[IDS[t],k]),i:s.i,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task)};
+ else progress.sessions[key]={r:ROUND_FORMAT,plan:s.plan.map(([t,k])=>[IDS[t],k]),i:s.i,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task)};
  save();
 }
 function resumeDrill(t,mode){
@@ -125,7 +140,7 @@ function resumeDrill(t,mode){
   // rounds saved before every Find question had its pattern: a "none" one still to come is a why question now, one
   // on screen gives way to a new question (the next board); a round that already answered one starts again
   const old=h=>!!h&&spotTaps(tIndex(h.src.id))&&h.src.kind.startsWith('spot')&&(h.src.pk==='none'||h.yes===0);
-  if(o.hist.some(old))throw new Error('stale');
+  if(o.hist.some(old)||o.r!==ROUND_FORMAT&&ROUND3_REMADE.has(t))throw new Error('stale');
   const s={t,mode,plan:capFinds(o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,spotTaps(tt)&&k==='spot-'?'explain':k]}),o.i),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
   s.hist=o.hist.map(h=>unserTask(h,mode));s.task=old(o.cur)?makeDrillTask(...s.plan[s.i],s):unserTask(o.cur,mode);
   return liveDrills[key]=s;

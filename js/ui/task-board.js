@@ -75,7 +75,7 @@ function boardView(task,o={}){
  }
  if(t===S.HIDDEN_SINGLE&&kind==='find'&&ex===0)v.outline.push(f.unit);
  if(t===S.STRONG){
-  v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
+  if(!x.anyLink||done)v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
   if(kind==='find'&&ex===0||kind==='explain'||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
   if(done&&mv)v.chains=[[...mv.key,x.digit]];
  }
@@ -115,12 +115,12 @@ function boardView(task,o={}){
  if(kind==='notes')v.active=x.cell;
  if(kind==='notesMulti')v.active=task.cell;
  // hints
- if(!o.noHints&&hintHas(task,'area')&&f)v.outline.push(...f.focus);
+ if(!o.noHints&&hintHas(task,'area')&&f)v.outline.push(...(kind==='explain'?whyFocus(x):f.focus));
  if(!o.noHints&&kind==='notesMulti'&&hintHas(task,'area')){const i=notesMultiTarget(task);if(i>=0)v.outline.push(...cellUnits(i))}
  if(!o.noHints)hintMark(v,task);
  // results
  if(done&&mv){
-  if(kind==='find'||kind==='spot'&&x.kind!=='none'){if(mv.put&&SINGLE_SQUARE_ANSWERS.has(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===S.SCAN&&mv.put)v.ghost=mv.put}
+  if(kind==='find'||kind==='spot'&&x.kind!=='none'&&t!==S.NOTES){if(mv.put&&SINGLE_SQUARE_ANSWERS.has(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===S.SCAN&&mv.put)v.ghost=mv.put}
   if(kind==='cut'){mv.cut.forEach(c=>v.red.add(c.join(':')));v.marked.clear()}
   if(kind==='place'){v.b[mv.put[0]]=mv.put[1];v.m[mv.put[0]]=0;v.answer.add(mv.put[0]);v.placed=state==='right'?mv.put[0]:-1}
   if(kind==='explain'&&mv.put){v.ghost=null;v.b[mv.put[0]]=mv.put[1];v.answer.add(mv.put[0])}

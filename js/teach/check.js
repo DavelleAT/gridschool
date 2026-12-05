@@ -90,6 +90,17 @@ function groupPickText(x,sel){
  if(H.length>=k)return 'Those squares don’t make a hidden group here.';
  return 'In '+unitName(u)+', '+(H.length?'only the '+list(H)+' '+(H.length===1?'has':'have')+' no other place than '+yours+'. A hidden group needs '+numWord(k)+' digits like that.':'every digit in '+yours+' has another place too. A hidden group needs '+numWord(k)+' digits that fit only in its squares.');
 }
+// A wrong pick on "Find a strong link on 7" (any area): judged on the squares picked, never against the answer.
+function strongPickText(x,sel){
+ const n=x.digit,picked=[...sel].sort((a,b)=>a-b),none=picked.filter(i=>x.b[i]||!(x.m[i]&bit(n)));
+ if(none.length)return {text:'The red '+plural(none.length,'square')+' '+(none.length===1?'has':'have')+' no '+n+' note.',marks:{bad:none}};
+ if(picked.length<2)return {text:'A strong link is a pair of squares: tap both.',marks:{}};
+ if(picked.length>2)return {text:'A strong link is just a pair of squares.',marks:{}};
+ const us=commonUnits(picked);
+ if(!us.length)return {text:'Your two squares don’t share a row, column or box, so they can’t be a strong link.',marks:{}};
+ const u=us[0],k=units[u].filter(i=>!x.b[i]&&x.m[i]&bit(n)).length;
+ return {text:cap(unitName(u))+' has '+numWord(k)+' '+n+' notes (outlined), not two. A strong link needs exactly two.',marks:{outline:[u]}};
+}
 function whyNotCell(x,i,sel=null){
  const {t,b,m,move,facts:f}=x,n=f?.digit;
  if(sel){const idle=idleShapes(x).find(k=>k.includes(i)&&k.every(j=>sel.has(j)));if(idle)return {text:idleText(t,idle,false),marks:{bad:[i]}}}
@@ -148,6 +159,14 @@ function whyKeepNote(x,i,d){
  if(t===S.XYWING)why=!need?'the wings force '+aN(f.digit)+', not '+aN(d):move.key.includes(i)?'that square is part of the wing itself':'that square doesn’t see both wings';
  return {text:'Keep the '+d+' in the red-outlined square: '+why+'.',marks:{badNotes:[id]}};
 }
+// "Do the gold square's notes need fixing?" on a board where they do: the wrong note (red, to erase, with the digit
+// that rules it out in gold and its area outlined) or the missing one (dashed).
+function notesFix(x){
+ const d=x.wrongNote,i=x.cell;
+ if(x.shownNotes.includes(d)){const u=blockersOf(x.b,i,d)[0];
+  return {text:d+' shouldn’t be there: '+unitName(u)+' already has '+aN(d)+' (gold).',marks:{missNotes:[i+':'+d],key:[units[u].find(j=>x.b[j]===d)],outline:[u]}}}
+ return {text:d+' is missing (dashed): there’s no '+d+' in its row, column or box.',marks:{missingNotes:[i+':'+d]}};
+}
 function revealTask(task){
  const x=task.x,mv=x.move;
  task.state='shown';
@@ -156,13 +175,14 @@ function revealTask(task){
  if(mv?.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'));
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
+ if(task.kind==='spot'&&x.t===S.NOTES&&x.kind!=='none'){const w=notesFix(x);task.fb={ok:false,title:'Here’s the answer',text:'They need fixing. '+w.text,marks:w.marks};return}
  const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==S.CENTER?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
 function checkTask(task){
  const {kind,x}=task,t=x.t,finding=kind==='find'||kind==='spot'&&spotTaps(t);
  // a Find question takes any instance of the pattern on the board
- if(kind==='spot'&&finding)findAdopt(x,task.sel);
+ if(kind==='spot'&&finding||x.anyLink)findAdopt(x,task.sel);
  const mv=x.move,f=x.facts;
  let ok=false,fb={marks:{}};
  if(finding){
@@ -175,6 +195,7 @@ function checkTask(task){
   }
   else if(!ok){
    if(t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET){fb.text=groupPickText(x,task.sel);fb.marks={}}
+   else if(x.anyLink){const w=strongPickText(x,task.sel);fb.text=w.text;fb.marks=w.marks}
    else if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
    // an unfinished pick: neutral, it doesn't confirm the picks or say how many squares the answer has
    else if(t===S.CORNER){fb.text='Check '+unitName(x.unit)+' again: which squares can still take '+aN(f.digit)+'?';fb.marks={}}
@@ -185,7 +206,9 @@ function checkTask(task){
  if(kind==='spot'&&!finding){
   const has=x.kind!=='none'&&!!mv;
   ok=(task.yes===1)===has;
-  fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===S.NOTES?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===S.TOGETHER?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
+  // the notes question: either way, the board marks the note to fix and the text names it
+  if(has&&t===S.NOTES){const w=notesFix(x);task.fb={ok,title:ok?pickPraise(task):pickNudge(task),text:(ok?'Yes. ':'They do need fixing. ')+w.text,marks:w.marks};return ok}
+  fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===S.TOGETHER?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
  }
  if(kind==='place'&&(t===S.CORNER||t===S.CENTER)){const r=marksCheck(task);ok=r.ok;fb=r.fb}
  else if(kind==='place'){
@@ -242,7 +265,7 @@ function checkTask(task){
  if(kind==='order'){
   const live=logicOrder.filter(k=>movesFor(x.b,x.m,k).length);
   ok=live.includes(task.pick);
-  if(!ok)fb.text='“'+skillName(task.pick,'family')+'” doesn’t give a move here. Try another.';
+  if(!ok)fb.text=orderNudge(task.pick,live);
  }
  if(ok)fb={text:finding||kind==='explain'||kind==='order'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
@@ -251,6 +274,22 @@ function checkTask(task){
  if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?aN(techLabel(x.move))+' is the only thing that works here.':'that gives a move.')+' '+f.why;
  task.fb={ok,title:ok?pickPraise(task):pickNudge(task),...fb};
  return ok;
+}
+// "What's next?" choices come in three sections, checked in this order (logicOrder runs easiest first).
+const ORDER_SECTIONS=[['Singles',[S.NAKED_SINGLE,S.HIDDEN_SINGLE]],['Intermediate',[S.POINTING,S.BOXLINE,S.NAKED_SUBSET,S.HIDDEN_SUBSET]],['Advanced',[S.XWING,S.SKYSCRAPER,S.KITE,S.ER,S.COLORING,S.SWORDFISH,S.XYWING,S.WWING,S.XYZWING]]];
+const orderSection=k=>ORDER_SECTIONS.findIndex(([,ks])=>ks.includes(k));
+// A wrong "What's next?" pick says what to check next, in order, and never names the technique that works: the
+// picked one gives nothing; if the one that works comes later, where to go on (the rest of this section, or the next
+// section once this one has nothing); if it comes earlier, which section to go back to.
+function orderNudge(p,live){
+ const at=k=>logicOrder.indexOf(k),first=[...live].sort((a,b)=>at(a)-at(b))[0],sp=orderSection(p),sf=orderSection(first);
+ const no='There’s no '+skillName(p,'article').replace(/^an? /,'')+' here.',sec=k=>ORDER_SECTIONS[k][0];
+ if(at(p)<at(first)){
+  if(sp===sf)return no+' Keep going down the '+sec(sp)+' list.';
+  return (sp===0?'Singles first: none here.':no+' Nothing else in '+sec(sp)+' works either.')+' Next, the '+sec(sp+1)+' patterns, top to bottom.';
+ }
+ if(sp===sf)return no+' Something higher up the '+sec(sp)+' list works. Go top to bottom.';
+ return no+' Go in order, easiest first: something in '+sec(sf)+' works.';
 }
 // Placing the digit a landing leaves (Corner and Center marks). The digit is named in the corner question, so a wrong
 // one is only a nudge; a wrong square says what rules it out. In the center question the square is given.
@@ -280,5 +319,6 @@ function noMoveText(x){
  const t=x.t;
  if(t===S.NOTES)return 'These notes are right: they list exactly the digits not already in the square’s row, column or box.';
  if(t===S.ELIM)return 'The notes are already tidy: no square that sees the new '+x.digit+' still has '+aN(x.digit)+' note.';
+ if(t===S.STRONG){const k=units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).length;return 'The '+x.digit+' has '+numWord(k)+' places in '+unitName(x.unit)+' (circled), so it isn’t a strong link. A strong link has exactly two.'}
  return 'There’s still a single here (green). Always take singles first; save patterns for when they run out.';
 }

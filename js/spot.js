@@ -11,6 +11,12 @@
    times as often. It shows one shared streak, keeps its own place in progress.keep, and never ends.
    ============================================================ */
 const SPOT_UP=3;
+// An answered board is saved with its board (h), so if a later catalog changes the board at that place in the
+// stream, the old answer is never shown on the new board: it moves on to the next board instead. Answers saved
+// before round 3 have no h; the skills whose streams changed then (naked and hidden groups, and those that borrowed
+// "no move" boards, which are gone) move on the same way.
+const spotHash=B=>hash(B.b.join('')+'|'+B.m.join(',')).toString(36);
+const SPOT_REMADE=new Set([S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.POINTING,S.BOXLINE,S.XYWING,S.COLORING,S.WWING,S.ER]);
 let spotRun=null;
 const hasSpot=t=>SPOT_SKILLS.includes(t);
 const freshSpot=()=>({level:1,best:1,streak:0,n:0,prev:'',spent:-1});
@@ -64,6 +70,8 @@ function startSpot(t,mixed=false){
  // an answer saved before every board had its pattern (no find mark), on a board that had none or answered No (or
  // wrong, which only a No or a "no pattern" board could be): go on to the next board
  if(A&&!A.find&&(B.wasNone||A.yes===0||A.st==='wrong')){spotRun={t,board:B,mixed,how:false};spotNext();return}
+ // an answer on a board that has changed since (see spotHash): go on to the next board
+ if(A&&(A.h?A.h!==spotHash(B):SPOT_REMADE.has(t))){spotRun={t,board:B,mixed,how:false};spotNext();return}
  // level 1 on one-digit skills: the board only has that digit's notes, so feedback matches what's shown
  // (hidden singles keep every note: a lone note would read as a naked single to the engine; the view hides the rest)
  const m=B.only&&t!==S.HIDDEN_SINGLE?B.m.map(v=>v&bit(B.only)):B.m;
@@ -106,7 +114,7 @@ function spotScore(task,ok){
   }
   S.spent=S.n;
  }
- if(task.state!=='open'){const a={n:S.n,lv:R.lv,find:true,sel:[...task.sel],st:task.state,hint:task.hint,tries:task.tries,counted:!!task.counted,broke:R.broke,up:R.up};if(K)K.ans={id:IDS[R.t],...a};else S.ans=a}
+ if(task.state!=='open'){const a={n:S.n,lv:R.lv,find:true,h:spotHash(R.board),sel:[...task.sel],st:task.state,hint:task.hint,tries:task.tries,counted:!!task.counted,broke:R.broke,up:R.up};if(K)K.ans={id:IDS[R.t],...a};else S.ans=a}
  markPractice();save();
 }
 // Judge the answer and write the feedback (no scoring: a reload uses this to show an answered board again).

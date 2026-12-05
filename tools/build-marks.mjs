@@ -117,7 +117,7 @@ while([18,19].some(t=>slots(t).length)&&Date.now()-t0<20*60000){
 }
 for(const t of [18,19]){
   if(slots(t).length)throw new Error('could not fill lesson '+t);
-  cat[t]={ex:want[t].ex,drill:want[t].drill,none:[],apply:[]};
+  cat[t]={ex:want[t].ex,drill:want[t].drill,apply:[]};
 }
 fs.writeFileSync(outPath,JSON.stringify(cat));
 console.log('done after '+puzzles+' puzzles: corner '+cat[18].drill.length+'+'+cat[18].ex.length+', center '+cat[19].drill.length+'+'+cat[19].ex.length);

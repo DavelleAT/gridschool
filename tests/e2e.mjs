@@ -70,7 +70,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       else for(const i of info.key)await cell(i);
     }
     if(kind==='spot'){
-      if([1,4,12].includes(t)){const has=!info.none,say=wrong?!has:has;await click('#app [data-a="spot-'+(say?'yes':'no')+'"]')}
+      if([1,4,12,13].includes(t)){const has=!info.none,say=wrong?!has:has;await click('#app [data-a="spot-'+(say?'yes':'no')+'"]')}
       else{
         // a Find question: tap its squares (a wrong answer: an empty square that isn't one of them)
         const target=info.put&&[0,2,3].includes(t)?[info.put[0]]:info.key;
@@ -748,10 +748,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const exIssues=await q(()=>{
     const out=[];
     for(let t=0;t<T.length;t++)for(const kind of ['drill','ex'])pool(t,kind).forEach((p,k)=>{
-      const x=position(t,p,kind);if(!x.move||t===1&&!x.missing.length)return;
+      const x=position(t,p,kind);if(!x.move||t===1&&!x.missing.length||!drillPlanBase(t).includes('explain'))return;
       const o=explainSet(x);const right=o.all.find(a=>a.right),wrong=o.all.filter(a=>!a.right);
       const where=t+'/'+kind+'#'+k;
-      if(o.all.length!==4)out.push(where+': '+o.all.length+' options');
+      // three when there aren't three good wrong ones (round 3)
+      if(o.all.length<3||o.all.length>4)out.push(where+': '+o.all.length+' options');
       if(o.all.some(a=>/\bR\d+C\d+\b/.test(a.text))||/\bR\d+C\d+\b/.test(o.q))out.push(where+': coordinates in text');
       const avg=wrong.reduce((a,w)=>a+w.text.length,0)/wrong.length;
       if(right.text.length>avg*1.7||right.text.length<avg*0.55)out.push(where+': right answer length stands out ('+right.text.length+' vs '+Math.round(avg)+')');
@@ -759,7 +760,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     });
     return out;
   });
-  ok('explain options: 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
+  ok('explain options: 3 or 4 believable options with corrections on every board',!exIssues.length,exIssues.slice(0,8).join('; '));
 
   // ---------- Every lesson x stage opens ----------
   for(let l=0;l<22;l++)for(const st of ['learn','drill','apply','spot']){
@@ -958,25 +959,25 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const kinds=new Set();
     for(let k=0;k<6;k++){
       const info=await taskInfo();kinds.add(info.kind+(info.kind==='spot'?(info.none?'-':'+'):''));
-      if(info.kind==='spot'&&![1,4,12].includes(l))ok(`drill ${l}: the Find question has its pattern, says Find, and has no No button`,!info.none&&await q(()=>/^Find /.test(document.querySelector('#app .spot-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!document.querySelector('#app [data-a="spot-yes"]')&&!/tap No|If there is/.test(document.querySelector('#app .studio')?.innerText||'')));
+      if(info.kind==='spot'&&![1,4,12,13].includes(l))ok(`drill ${l}: the Find question has its pattern, says Find, and has no No button`,!info.none&&await q(()=>/^Find /.test(document.querySelector('#app .spot-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!document.querySelector('#app [data-a="spot-yes"]')&&!/tap No|If there is/.test(document.querySelector('#app .studio')?.innerText||'')));
       if(info.kind==='explain'){
         const v=await q(()=>({ghost:!!document.querySelector('#app .ghost-cell'),marked:document.querySelectorAll('#app .note-hit,#app .note-missing,#app .note-focus,#app .marks-new').length,link:!!document.querySelector('#app .link-line')&&document.querySelectorAll('#app .cell.key').length===2,q:document.querySelector('#app .explain-question')?.innerText,n:document.querySelectorAll('#app .radio-choices .choice').length}));
         ok(`drill ${l} explain: shows the specific move`,v.ghost||v.marked>0||v.link,JSON.stringify(v));
-        ok(`drill ${l} explain: four options`,v.n===4,'n='+v.n);
+        ok(`drill ${l} explain: three or four options`,v.n===3||v.n===4,'n='+v.n);
         if(l===0)await page.screenshot({path:`${shots}/${tag}-drill-explain.png`,fullPage:true});
       }
       if(k===0&&tag==='desktop'){
         const before=info.id;
         const st=await answer(info,{wrong:true});
         const tries=await q(()=>__sg.task().tries);
-        const yesNo=info.kind==='spot'&&[1,4,12].includes(l);
+        const yesNo=info.kind==='spot'&&[1,4,12,13].includes(l);
         ok(`drill ${l} ${info.kind}: wrong answer is not accepted`,yesNo?st==='wrong':st==='open'&&tries===1,'state='+st);
         if(!yesNo)ok(`drill ${l} ${info.kind}: wrong answer does not give the answer away`,await q(()=>{
           // an explain correction may point at other squares ("Look here"), never at the answer square
           const task=__sg.task(),x=task.x,ans=new Set(x.move?.put&&[0,2,3].includes(x.t)?[x.move.put[0]]:x.move?.key||[]);
           return !document.querySelector('#app .note-miss')&&![...document.querySelectorAll('#app .cell.miss')].some(c=>task.kind!=='explain'||ans.has(+c.dataset.cell))}));
         // (a naked or hidden group pick is judged as a whole, in words: no square is marked right or wrong)
-        ok(`drill ${l}: wrong answer gets a specific hint`,await q(([k,l])=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||[5,6].includes(l)||document.querySelectorAll('#app .cell.bad').length>0),[info.kind,l]));
+        ok(`drill ${l}: wrong answer gets a specific hint`,await q(([k,l])=>document.querySelector('#app .notice.try')?.innerText.length>20&&(!['find'].includes(k)||[5,6,13].includes(l)||document.querySelectorAll('#app .cell.bad').length>0),[info.kind,l]));
         if(!(await page.locator('#app [data-a="retry"]').count())){ok(`drill ${l} ${info.kind}: wrong answer offers one help button, not the answer`,await q(()=>!document.querySelector('#app [data-a="retry"]')&&document.querySelectorAll('#app .practice-response .button').length<=2));await revealAnswer()}
         await advance('#app [data-a="retry"]');
         const again=await taskInfo();
@@ -989,7 +990,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       if(l===5&&k===1)await page.screenshot({path:`${shots}/${tag}-drill-cut.png`,fullPage:true});
       await advance('#app [data-a="next"]');
     }
-    ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=3);
+    ok(`drill ${l}: covered ${[...kinds].join(', ')}`,kinds.size>=(l===12?2:3));
     ok(`drill ${l}: round end shown, Practice ticked only for a clean round`,await q(l=>{const L=__sg.progress().lessons[l];return !!document.querySelector('#app .summary-card')&&/Round done|Clean round!/.test(document.body.innerText)&&L.drilled&&document.querySelector('#app .path-strip [data-a="stage:drill"]').classList.contains('path-done')===!!(L.passed||L.mastered)},l));
   }
   noErrors('drills');
@@ -998,12 +999,27 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const yes=plans.map(p=>p.split(',').filter(k=>k==='spot+').length);
     return new Set(plans).size>10&&new Set(yes).size===3&&plans.every(p=>p.split(',').length===6);
   }));
-  ok('drill rounds: every round of a Find skill has six questions, one Find question with its pattern, no "none" question',await q(()=>{
-    for(let t=0;t<T.length;t++){if(!spotTaps(t)||!drillPlanBase(t).includes('spot'))continue; // (Corner and Center marks have no Find it question)
-      for(let i=0;i<20;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>k==='spot+').length!==1||p.includes('spot-')||p.includes('spot'))return false}}
+  ok('drill rounds: every round of a Find skill has six questions, one Find question with its pattern (Scanning two), no "none" question',await q(()=>{
+    for(let t=0;t<T.length;t++){if(!spotTaps(t)||!drillPlanBase(t).some(k=>k.startsWith('spot')))continue; // (Corner and Center marks have no Find it question)
+      for(let i=0;i<20;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>k==='spot+').length!==(t===S.SCAN?2:1)||p.includes('spot-')||p.includes('spot'))return false}}
     return true}));
-  ok('drill rounds: no round has more than two Find questions (find or Find it), every skill, many seeds',await q(()=>{
-    for(let t=0;t<T.length;t++)for(let i=0;i<60;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>findLike(t,k)).length>MAX_FINDS)return false}
+  ok('drill rounds: no round has more than two Find questions (find or Find it), Scanning three, every skill, many seeds',await q(()=>{
+    for(let t=0;t<T.length;t++)for(let i=0;i<60;i++){const p=drillPlan(t,1000+i*977);if(p.length!==6||p.filter(k=>findLike(t,k)).length>maxFinds(t))return false}
+    return true}));
+  // Round 3 (#23): no round asks the same question four times
+  ok('drill rounds: Scanning is three Find and three why; Strong links two Find a strong link, two yes-or-no "strong link?" and two why; Putting it together four What’s next and no why',await q(()=>{
+    const count=(p,k)=>p.filter(c=>c===k||c.startsWith(k)&&k==='spot').length;
+    for(let i=0;i<30;i++){const sc=drillPlan(S.SCAN,1000+i*977),sl=drillPlan(S.STRONG,1000+i*977),pt=drillPlan(S.TOGETHER,1000+i*977);
+      if(count(sc,'find')+count(sc,'spot')!==3||count(sc,'explain')!==3)return false;
+      if(count(sl,'find')!==2||count(sl,'spot')!==2||count(sl,'explain')!==2||spotTaps(S.STRONG))return false;
+      if(count(pt,'order')!==4||count(pt,'explain')||count(pt,'spot')!==2)return false}
+    // "Find a strong link on 7": any area's link on that digit is right; the question names no area and the board outlines none
+    for(const p of pool(S.STRONG,'drill')){const x=position(S.STRONG,p,'drill'),task=newTask('find',x,'drill');
+      if(!/^Find a strong link on \d and tap its two squares\.$/.test(promptFor(task).text)||boardView(task).outline.length)return false;
+      for(const L of strongLinks(x.b,x.m,x.digit)){const x2=position(S.STRONG,p,'drill'),t2=newTask('find',x2,'drill');L.cells.forEach(i=>t2.sel.add(i));if(!checkTask(t2))return false}}
+    // "Do the 7 notes in the 3rd row make a strong link?": yes on two notes, no on three
+    for(const [pk,want] of [['drill',true],['none',false]])for(const p of pool(S.STRONG,pk)){const x=position(S.STRONG,p,pk),n=units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).length;
+      if(n!==(want?2:3)||!!x.move!==want)return false;const task=newTask('spot',x,'drill');task.yes=want?1:0;if(!checkTask(task)||!/make a strong link\?$/.test(promptFor(task).text))return false}
     return true}));
   ok('group hints: the first hint names the same size as the question (pair, triple, quad)',await q(()=>{
     for(const t of [5,6])for(const pk of ['drill','ex'])for(const p of pool(t,pk)){const x=position(t,p,pk);if(!x.move)continue;
@@ -1040,17 +1056,43 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       if(part.state==='right'||/right track|pattern has|found|more square/i.test(part.txt)||!group&&/\b(one|two|three|four|five|six)\b/.test(part.txt)||part.marks.bad?.length||part.marks.key?.length)bad.push(t+' unfinished: '+part.txt);
     }
     return bad.length?bad.slice(0,4).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
-  ok('explain: every board has four different options, and the right one is worded more than one way',await q(()=>{
+  // Round 3: why questions (#24, #25, #26), What's next (#28), the notes question (#27)
+  ok('why questions: one Hint before Answer, which outlines the area to look at; the button says Hint',await q(()=>{const bad=[];
+    for(let t=0;t<T.length;t++){if(!drillPlanBase(t).includes('explain'))continue;
+      for(const pk of ['drill','ex'])pool(t,pk).forEach((p,k)=>{const x=position(t,p,pk);if(!x.move||t===S.NOTES&&!x.missing.length)return;const task=newTask('explain',x,'drill');
+        const r=hintRungs(task);if(r.join()!=='why'){bad.push(t+'/'+pk+k+' rungs '+r);return}
+        const v0=boardView(task,{noHints:true});task.hint=1;const v=boardView(task),txt=hintText(task);
+        if(!txt||!(v.outline.length>v0.outline.length||[S.SCAN,S.CORNER,S.STRONG].includes(t)))bad.push(t+'/'+pk+k+' hint '+txt)})}
+    const T0=newTask('explain',position(0,pool(0,'drill')[0],'drill'),'drill');return bad.length?bad.slice(0,3).join(' | '):taskHintBtn(T0).includes('<span>Hint</span>')}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('why questions: no throwaway wrong options, and every wrong reply says what’s wrong (no bare one-liners)',await q(()=>{const bad=[],junk=/biggest|smallest|the one in the middle|next to each other|least nearby|closest to|first empty square|point at this square|already placed in one of them|have the most notes|appear only once/i,vague=/^(That gold square could end up as a different digit\.|That wing might not be the \d\.|A wing isn’t the only place the \d can be\.|The \d might be in another gold square\.|The shape alone rules nothing out\.|Nothing here says .*)$/;
+    for(let t=0;t<T.length;t++){if(!drillPlanBase(t).includes('explain'))continue;
+      for(const pk of ['drill','ex'])pool(t,pk).forEach((p,k)=>{const x=position(t,p,pk);if(!x.move||t===S.NOTES&&!x.missing.length)return;
+        for(const o of explainSet(x).all){if(o.right)continue;if(junk.test(o.text))bad.push(t+': '+o.text);if(vague.test(o.why)||o.why.length<25)bad.push(t+': '+o.why)}})}
+    return bad.length?bad.slice(0,4).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('What’s next: options under Singles, Intermediate and Advanced; a wrong pick says what to check next and never names the answer',await q(()=>{const bad=[];
+    const x0=position(S.TOGETHER,pool(S.TOGETHER,'drill')[0],'drill'),t0=newTask('order',x0,'drill'),h=choicesHtml(t0);
+    if(!/Singles<\/p>.*Intermediate<\/p>.*Advanced<\/p>/.test(h)||(h.match(/data-a="pick:/g)||[]).length!==15)bad.push('grouping');
+    for(const p of pool(S.TOGETHER,'drill')){const x=position(S.TOGETHER,p,'drill'),ans=skillName(x.answer,'article').replace(/^an? /,'').toLowerCase();
+      for(const k of logicOrder){if(k===x.answer)continue;const task=newTask('order',x,'drill');task.pick=k;checkTask(task);const txt=task.fb.text;
+        if(task.state==='right'||!/Next|Keep going|works|top to bottom/.test(txt)||txt.toLowerCase().includes(ans)||/Try another/.test(txt))bad.push(k+'/'+x.answer+': '+txt)}}
+    return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('Do the notes need fixing: either answer marks the note on the board (dashed if missing, red with its area if wrong), no Answer in the key',await q(()=>{const bad=[];
+    pool(S.NOTES,'drill').forEach((p,k)=>{const x=position(S.NOTES,p,'drill');for(const yes of [0,1]){const task=newTask('spot',x,'drill');task.yes=yes;checkTask(task);
+      const ok=checkTask(task),v=boardView(task),id=x.cell+':'+x.wrongNote,extra=x.shownNotes.includes(x.wrongNote);
+      if(ok!==!!yes||v.answer.size||(extra?!v.red.has(id)||!v.outline.length:!v.missingNotes.has(id))||!task.fb.text.includes(x.wrongNote))bad.push(k+' yes='+yes+': '+task.fb.text)}});
+    return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
+  ok('no "no move" boards except where a yes-or-no question uses them (Full notes, Elimination, Putting it together, Strong links)',await q(()=>T.every((_,t)=>[1,4,12,13].includes(t)?pool(t,'none').length>=4:!pool(t,'none').length)));
+  ok('explain: every board has three or four different options, and the right one is worded more than one way',await q(()=>{
     for(const t of [0,2,3,4,5,6,9,11,14,15,17,20,21]){const seen=new Set();
-      for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x);if(new Set(o.all.map(a=>a.text)).size!==4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
+      for(const pp of pool(t,'drill')){const x=position(t,pp,'drill');const o=explainSet(x),n=new Set(o.all.map(a=>a.text)).size;if(n!==o.all.length||n<3||n>4)return false;seen.add(o.all.find(a=>a.right).text.replace(/\d/g,'#').slice(0,20))}
       if(seen.size<2)return false}
     return true}));
   // a Find question with nothing tapped: the nudge names how many squares, "square" for a one-square skill
   const tapWords=await q(()=>{const out={};for(const t of [0,2,3,5,9,11,13]){const x=position(t,pool(t,'drill')[0],'drill');const tk=newTask('spot',x,'drill');check(tk);out[t]=tk.issue}return out});
   ok('Find questions: Check with nothing tapped says "Tap its square first" on single-square skills, the right count elsewhere',tapWords[0]==='Tap its square first.'&&tapWords[2]==='Tap its square first.'&&tapWords[3]==='Tap its square first.'&&tapWords[5]==='Tap its squares first.'&&tapWords[9]==='Tap its four squares first.'&&tapWords[11]==='Tap its three squares first.'&&tapWords[13]==='Tap its two squares first.',JSON.stringify(tapWords));
   // the Find line: "the" (every board has exactly one), the group's size, plain words
-  const findLines=await q(()=>{const out={};for(const t of [0,2,3,5,6,7,8,9,10,11,13,14,15,16,17,20,21]){out[t]=pool(t,'drill').map(p=>{const x=position(t,p,'drill');return promptFor(newTask('spot',x,'drill')).text})}return out});
-  ok('Find questions: "Find the …", named by size for groups, never "Is there"',Object.entries(findLines).every(([t,L])=>L.every(s=>/^Find (the|where) /.test(s)&&!/Is there|\?/.test(s)))&&findLines[9].every(s=>s==='Find the X-Wing')&&findLines[2].every(s=>s==='Find the naked single')&&findLines[6].every(s=>/^Find the hidden (pair|triple|quad)$/.test(s))&&findLines[7].every(s=>/^Find the pointing (pair|triple)$/.test(s))&&findLines[16].every(s=>s==='Find the Simple Coloring chain')&&findLines[0].every(s=>/^Find where \d goes in the [\w-]+ (row|column|box)$/.test(s)),JSON.stringify(Object.fromEntries(Object.entries(findLines).map(([t,L])=>[t,L[0]]))));
+  const findLines=await q(()=>{const out={};for(const t of [0,2,3,5,6,7,8,9,10,11,14,15,16,17,20,21]){out[t]=pool(t,'drill').map(p=>{const x=position(t,p,'drill');return promptFor(newTask('spot',x,'drill')).text})}return out});
+  ok('Find questions: "Find the …", groups never named by size ("Find the naked pair, triple or quad"), never "Is there"',Object.entries(findLines).every(([t,L])=>L.every(s=>/^Find (the|where) /.test(s)&&!/Is there|\?/.test(s)))&&findLines[9].every(s=>s==='Find the X-Wing')&&findLines[2].every(s=>s==='Find the naked single')&&findLines[6].every(s=>s==='Find the hidden pair, triple or quad')&&findLines[5].every(s=>s==='Find the naked pair, triple or quad')&&findLines[7].every(s=>/^Find the pointing (pair|triple)$/.test(s))&&findLines[16].every(s=>s==='Find the Simple Coloring chain')&&findLines[0].every(s=>/^Find where \d goes in the [\w-]+ (row|column|box)$/.test(s)),JSON.stringify(Object.fromEntries(Object.entries(findLines).map(([t,L])=>[t,L[0]]))));
   // a board with several instances: "Find a …", and any of them is right (the one tapped becomes the answer)
   const two=await q(()=>{
     for(const u of [2,3,4,0])for(const p of pool(u,'apply')){
@@ -1281,8 +1323,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     ok(`path ${l}: after the walkthrough and warm-up, Watch is ticked`,await ticks()==='100');
     await advance('#app .button[data-a="warm-done"]:not(.ghost)');
     if(l===5||l===6){
-      // the first drill question is a "find": swap in a quad board (quads sit first in the drill list)
-      await q(l=>{const t=buildDrillTask(l,'find','drill',0,session.mode);t.qi=session.task.qi;session.task=t;render()},l);
+      // the first drill question is a "find": swap in a quad board
+      await q(l=>{const k=pool(l,'drill').findIndex(p=>position(l,p,'drill').move?.key.length===4),t=buildDrillTask(l,'find','drill',k,session.mode);t.qi=session.task.qi;session.task=t;render()},l);
       const qi=await taskInfo();
       ok(`path ${l}: drill question on a quad board`,qi.kind==='find'&&qi.key.length===4,JSON.stringify(qi.key));
     }

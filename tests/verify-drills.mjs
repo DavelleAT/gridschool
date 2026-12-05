@@ -9,6 +9,9 @@ const catalog=readCatalog();
 const names=['Scanning','Full notes','Naked singles','Hidden singles','Elimination','Naked pairs, triples & quads','Hidden pairs, triples & quads','Pointing','Box/line','X-Wing','Swordfish','XY-Wing','Putting it together','Strong links','Skyscraper','Two-String Kite','Simple Coloring','XYZ-Wing','Corner marks','Center marks','W-Wing','Empty Rectangle'];
 // concept lessons with no move of their own: no Apply puzzle. The two notation lessons have no "no move" boards either.
 const concept=t=>[13,18,19].includes(t),notation=t=>t===18||t===19;
+// "No move" boards are kept only where a yes-or-no Practice question uses them (Full notes, Elimination, Putting it
+// together, Strong links); every other skill has none (round 3: Practice never showed them).
+const NONE_SKILLS=[1,4,12,13];
 
 // skills whose Apply puzzle is a full mixed solve
 const PATTERN=[7,8,5,6,9,14,15,21,16,10,11,17,20];
@@ -21,20 +24,25 @@ const grids=new Map();
 const boardsSeen=new Map();
 
 {const C=catalog[16];if(C&&!C.ex.some(p=>{const b=read(p.b),m=decodeNotes(b,p.d),mv=movesFor(b,m,16)[0];return mv&&mv.cut.every(([i])=>mv.key.includes(i))}))fail('Simple Coloring','no lesson example shows the same-color rule')}
-// Quads: each group lesson ends its examples with a quad and has 3+ quad drill boards.
+// Groups: each group lesson ends its examples with a quad, and its drill boards are about 6 pairs, 6 triples and
+// 2 quads (quads are rare in real puzzles).
 for(const t of [5,6]){const C=catalog[t];if(!C)continue;const sz=p=>{const b=read(p.b);return movesFor(b,decodeNotes(b,p.d),t)[0]?.key.length};
   if(sz(C.ex[C.ex.length-1])!==4)fail(names[t],'the last lesson example is not a quad');
   if(sz(C.drill[C.drill.length-1])!==2)fail(names[t],'the walkthrough board (last drill board) is not a pair');
-  const q=C.drill.filter(p=>sz(p)===4).length;if(q<3)fail(names[t],'only '+q+' quad drill boards (need 3+)')}
+  const n=k=>C.drill.filter(p=>sz(p)===k).length;if(Math.abs(n(2)-6)>1||Math.abs(n(3)-6)>1||n(4)<1||n(4)>3)fail(names[t],'drill boards are '+n(2)+' pairs, '+n(3)+' triples, '+n(4)+' quads (want about 6, 6, 2)')}
+// Putting it together: What's next? boards spread across the techniques, two at most of any
+{const C=catalog[12],by={};C.drill.forEach(p=>by[p.a]=(by[p.a]||0)+1);
+  if(Object.values(by).some(n=>n>2)||Object.keys(by).length<10)fail(names[12],'drill boards by technique '+JSON.stringify(by)+' (two at most of any, ten techniques or more)')}
 for(let t=0;t<names.length;t++){
   const C=catalog[t];
   if(!C){fail(names[t],'missing from catalog');continue}
   if(C.drill.length<12)fail(names[t],'only '+C.drill.length+' drill boards (need 12+)');
-  if(notation(t)?C.none.length:C.none.length<4)fail(names[t],notation(t)?'should have no "no move" boards':'only '+C.none.length+' "no move" boards (need 4+)');
+  const nn=C.none?.length??0;
+  if(NONE_SKILLS.includes(t)?nn<4:nn)fail(names[t],NONE_SKILLS.includes(t)?'only '+nn+' "no move" boards (need 4+)':'should have no "no move" boards (no question uses them)');
   if(C.ex.length<3)fail(names[t],'only '+C.ex.length+' lesson examples (need 3)');
   // Strong links, Corner marks and Center marks are concept lessons: no move, so no Apply puzzle
   if(concept(t)?C.apply.length:C.apply.length<1)fail(names[t],concept(t)?'should have no Apply position':'no Apply position');
-  for(const kind of ['ex','drill','none','apply'])C[kind].forEach((p,k)=>{
+  for(const kind of ['ex','drill','none','apply'])(C[kind]??[]).forEach((p,k)=>{
     const where=names[t]+' '+kind+' #'+k;
     const b=read(p.b);
     // one solution, and every board's grid appears exactly once in the whole catalog
@@ -132,7 +140,7 @@ for(let t=0;t<names.length;t++){
       if(u.filter(i=>!b[i]).length<4)fail(where,'area has fewer than 4 empty squares');
       const link=strongLinks(b,m,p.n).some(L=>L.u===p.u);
       if(positive&&(open.length!==2||!link))fail(where,'expected a strong link (2 notes), found '+open.length+' notes');
-      if(!positive&&(open.length<3||open.length>4||link))fail(where,'"no" board should have 3 or 4 notes, found '+open.length);
+      if(!positive&&(open.length!==3||link))fail(where,'"no" board ("Is this a strong link?") should have 3 notes, found '+open.length);
       if(open.length&&!open.some(i=>sols[0][i]===p.n))fail(where,'none of the notes is the real '+p.n);
     }
     // Corner marks: in box u the digit n has two or three spots, and they really are the only ones: every other empty
@@ -182,7 +190,7 @@ for(let t=0;t<names.length;t++){
 let spotChecked=0;
 for(const t of E.SPOT_SKILLS)for(const lv of ['1','3'])for(const [key,sq] of catalog[t].spot?.[lv]??[]){
   const where=names[t]+' spot L'+lv+' '+key;spotChecked++;
-  if(/^none:/.test(key)){fail(where,'a "no move" board in a Spot practice list');continue}
+  if(/(^|\/)none:/.test(key)){fail(where,'a "no move" board in a Spot practice list');continue}
   const [u,k]=key.includes('/')?key.split('/'):[t,key],[kind,n]=k.split(':'),p=catalog[u]?.[kind]?.[n];
   if(!p){fail(where,'source board missing');continue}
   const b0=read(p.b),m0=decodeNotes(b0,p.d),list=Array.from(sq,c=>E.SPOT_SQ.indexOf(c));
@@ -192,6 +200,6 @@ for(const t of E.SPOT_SKILLS)for(const lv of ['1','3'])for(const [key,sq] of cat
   if(t===21&&mv===1&&!E.erWide(movesFor(b,m,t)[0]))fail(where,'the box has just two notes (needs three or more, an L or a cross)');
 }
 if(spotChecked<200)fail('Spot practice lists','only '+spotChecked+' boards');
-const total=Object.values(catalog).reduce((a,C)=>a+C.ex.length+C.drill.length+C.none.length+C.apply.length,0);
+const total=Object.values(catalog).reduce((a,C)=>a+C.ex.length+C.drill.length+(C.none?.length??0)+C.apply.length,0);
 if(failures.length){console.log('FAILED ('+failures.length+'):\n - '+failures.join('\n - '));process.exit(1)}
 console.log('All '+total+' boards verified: unique solutions, distinct puzzles, intended move present and unique, "no move" boards have no move, Apply positions require their technique. All '+spotChecked+' Spot practice list boards have their pattern, exactly once, and none is a "no move" board.');
