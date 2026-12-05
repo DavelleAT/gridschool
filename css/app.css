@@ -6558,10 +6558,10 @@ h1,h2 {
   }
 
   .marks-half {
-    gap: var(--sp-3);
+    gap: var(--sp-2);
     font-size: var(--fs-3);
     justify-content: flex-start;
-    padding: 0 var(--sp-3);
+    padding: 0 var(--sp-2);
   }
 
   .marks-half .play-kbd {
