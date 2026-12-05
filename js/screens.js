@@ -137,7 +137,7 @@ function resumeInfo(){
 function continueCard(t){
  const L=progress.lessons[t];
  const started=L.seen||L.step>0||L.attempts.length||L.stage!=='learn';
- const label=L.mastered?'Practice again':started?'Jump back in':'Let’s go';
+ const label=L.mastered?'Practice':started?'Continue':'Start';
  return '<section class="panel dash-card dash-continue" data-a="lesson:'+t+'" style="--hue:'+lvColor(t)+'"><div class="continue-text"><h2>'+T[t].name+'</h2>'+
   '<p class="continue-tag">'+T[t].tag+'</p>'+btn(label,'lesson:'+t)+'</div><span class="continue-icon" aria-hidden="true">'+iconSvg(t)+'</span></section>';
 }
@@ -154,7 +154,7 @@ function keepCard(){
  if(!keepOpen())return '';const ks=keepSkills(),due=dueCount();
  const started=keepOf().n>0||!!keepOf().id;
  return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from '+numWord(ks.length)+' skills you’ve finished.</p>'+
-  (due?'<p class="keep-due">'+dueLine()+'</p>':'')+'</div>'+btn(started?'Carry on':'Start','keep','secondary')+'</section>';
+  (due?'<p class="keep-due">'+dueLine()+'</p>':'')+'</div>'+btn(started?'Continue':'Start','keep','secondary')+'</section>';
 }
 const tickSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 // One status per skill tile, in a slot of steady width on the right (so names never shift): the Learning pill, or a

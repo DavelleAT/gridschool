@@ -708,7 +708,7 @@ for(const [tag,w,h] of sizes){
 
   await fresh();
   // ---------- Home ----------
-  ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&/Let’s go/.test(document.querySelector('#app .dash-continue').innerText)&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
+  ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&document.querySelector('#app .dash-continue .button').innerText==='Start'&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
@@ -1363,7 +1363,7 @@ for(const [tag,w,h] of sizes){
     ok('due: Keep sharp answers go into the attempts, and right first time makes a skill fresh',!done.due.length&&done.n.some(n=>n>1),JSON.stringify(done));
     ok('due: no end screen: Keep sharp just goes on',await q(()=>__sg.page==='keep'&&!!__sg.task()&&!/complete|caught up/i.test(document.body.innerText)));
     await click('header [data-a="home"]');
-    ok('due: nothing due, so no due line, and the button says Carry on',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Carry on'}));
+    ok('due: nothing due, so no due line, and the button says Continue',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Continue'}));
     // a hint, or a miss, counts as not right first time, and only once per board
     await click('#app .dash-keep .button');
     const miss=await q(()=>{const t=__sg.task().t,A=__sg.progress().lessons[t].attempts,n=A.length;action('hint');const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');return {added:A.length-n,ok:A.at(-1).ok,due:isDue(t)}});
