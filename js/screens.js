@@ -21,7 +21,9 @@ function choicesHtml(task){
  }
  return '';
 }
-function inputHtml(task){
+// The keys for a question (digits, notes, erase), in one wrapper: on a phone it docks above the pinned bar (q-keys).
+function inputHtml(task){const h=inputHtml0(task);return h?'<div class="q-keys">'+h+'</div>':''}
+function inputHtml0(task){
  const {kind,x,state}=task;
  if(state!=='open')return '';
  if(kind==='place'){
@@ -34,7 +36,7 @@ function inputHtml(task){
   const i=task.cell,ns=i>=0?values(x.m[i]):[];
   if(i<0||!ns.length)return '<div class="erase-sheet erase-empty">Tap a square that has notes.</div>';
   const on=new Set(ns.filter(d=>task.cuts.has(i+':'+d)));
-  return '<div class="erase-sheet" role="group" aria-label="Erase notes"><div class="erase-head"><strong>Erase from the selected square</strong><span>'+task.cuts.size+' marked in total</span></div>'+padHtml({digits:ns,on,cls:'erase-pad',label:'Notes in this square'})+'</div>';
+  return '<div class="erase-sheet" role="group" aria-label="Erase notes"><div class="erase-head"><strong>Erase from this square</strong><span>'+task.cuts.size+' marked in total</span></div>'+padHtml({digits:ns,on,cls:'erase-pad',label:'Notes in this square'})+'</div>';
  }
  return '';
 }
@@ -96,7 +98,8 @@ function feedbackHtml(task,{after=''}={}){
  if(task.hint>0&&task.state==='open'){const M=maxHint(task);h+='<div class="notice hint-note" role="status"><strong>'+(M>1?'Hint '+Math.min(task.hint,M)+' of '+M:'Hint')+'</strong><p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>'}
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p>'+(!fb?after:'')+'</div>';
  if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+after+'</div>';
- return h;
+ // one wrapper: on a phone it's the answer panel, joined to the pinned bar (q-fb)
+ return h?'<div class="q-fb">'+h+'</div>':'';
 }
 function taskScreen(task){
  const v=boardView(task),p=promptFor(task);
@@ -373,13 +376,22 @@ function useSvh(){
 // Question screens on a phone held upright: the action bar is pinned to the bottom, so the board gives way (to at most
 // 30% smaller, never below 240px) until the question, the whole board and the bar are on the first screen. Measured
 // with the page at the top, against the small viewport, so it doesn't change while you scroll.
+// The docked keys count too: their height is kept for the question (by its key), so the board doesn't change size
+// when the keys give way to the answer panel.
+let qFitMemo={key:'',keys:0};
 function qFit(){
  const st=document.querySelector('#app .studio.q-screen'),f=st?.querySelector('.practice-board>.board-frame'),bar=st?.querySelector(':scope>.qbar');
  if(!f||!bar)return;
  f.style.width='';f.classList.remove('q-fit');
  const H=useSvh();
  if(getComputedStyle(bar).position!=='fixed'||H<innerWidth)return;
- const full=f.offsetWidth,over=f.getBoundingClientRect().top+scrollY+f.offsetHeight+12-(H-bar.offsetHeight);
+ const k=st.querySelector('.q-keys'),key=st.dataset.key||'';
+ const keys=k&&getComputedStyle(k).position==='fixed'?k.offsetHeight:0;
+ if(qFitMemo.key!==key)qFitMemo={key,keys:0};
+ qFitMemo.keys=Math.max(qFitMemo.keys,keys);
+ // the board's color key under it counts as part of the board
+ const lg=st.querySelector('.practice-board>.legend'),end=lg?lg.getBoundingClientRect().bottom+8:f.getBoundingClientRect().bottom+12;
+ const full=f.offsetWidth,over=end+scrollY-(H-bar.offsetHeight-qFitMemo.keys);
  // a smaller board scales its digits and notes with it (q-fit), so the notes still fit their squares
  if(over>0&&full>240){f.style.width=Math.round(Math.max(240,full*.7,full-over))+'px';f.classList.add('q-fit')}
 }

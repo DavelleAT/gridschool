@@ -277,3 +277,90 @@ fixes.set(30,async({p,click,open,ok})=>{
   const r=await p.evaluate(()=>{const n=document.querySelector('.qbar-main .button').getBoundingClientRect(),b=document.querySelector('.qbar-back').getBoundingClientRect();return {right:innerWidth-n.right,bottom:innerHeight-n.bottom,left:b.left}});
   ok('Phone question bar keeps its buttons clear of rounded screen corners (18px sides, 18px or more below)',r.right>=18&&r.bottom>=18&&r.left>=18,JSON.stringify(r));
 });
+// The answer panel and docked keys, swept: every lesson's question kinds at four phone heights (Safari and Chrome on
+// a 402px iPhone, the SE, the smallest), light and dark. On the question, after a hint and after the answer is shown:
+// the keys and the panel are whole on screen, the board and its key end above them (when they fit at all), nothing
+// scrolls sideways, no button label is cut, and the end of the page can be scrolled clear of the dock.
+fixes.set(31,async({p,open,ok})=>{
+  const bad=[];let seen=0;
+  await open();
+  for(const [w,h] of [[402,760],[402,700],[375,667],[320,568]])for(const theme of ['light','dark']){
+    await p.setViewportSize({width:w,height:h});
+    const r=await p.evaluate(async([w,h,theme])=>{
+      const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      action('set-theme:'+theme);
+      const out=[];let n=0;
+      const look=(name)=>{
+        const bar=document.querySelector('.studio.q-screen>.qbar');if(!bar||getComputedStyle(bar).position!=='fixed')return;
+        n++;const why=[];
+        const fixedEls=[...document.querySelectorAll('.studio.q-screen :is(.q-keys,.q-fb)')].filter(e=>getComputedStyle(e).position==='fixed');
+        for(const e of fixedEls){const x=e.getBoundingClientRect();if(x.top<-1||x.bottom>bar.getBoundingClientRect().top+1)why.push(e.className+' off screen');
+          // everything in the tray or panel sits inside its edges, with room (no text against or past a side)
+          if([...e.querySelectorAll('*')].some(c=>{const y=c.getBoundingClientRect();return y.width&&(y.left<x.left+8||y.right>x.right-8)}))why.push(e.className+' content at the edge');
+          if([...e.querySelectorAll('span,strong,p,b')].some(c=>c.scrollWidth>c.clientWidth+1&&getComputedStyle(c).overflow!=='visible'))why.push(e.className+' text cut');
+          // an outlined box holding text keeps space inside its outline (buttons have their own)
+          if([...e.querySelectorAll('div,section,p')].some(c=>{const cs=getComputedStyle(c);return parseFloat(cs.borderLeftWidth)>0&&cs.borderLeftStyle!=='none'&&c.textContent.trim()&&(parseFloat(cs.paddingLeft)<6||parseFloat(cs.paddingRight)<6)}))why.push(e.className+' text against an outline')}
+        const top=Math.min(bar.getBoundingClientRect().top,...fixedEls.map(e=>e.getBoundingClientRect().top));
+        const lg=document.querySelector('.studio.q-screen .practice-board>.legend')??document.querySelector('.studio.q-screen .practice-board>.board-frame');
+        const fr=document.querySelector('.studio.q-screen .practice-board>.board-frame').getBoundingClientRect();
+        if(!/ (open|square picked)$/.test(name)&&fr.height+(lg.getBoundingClientRect().bottom-fr.bottom)+8<=top&&lg.getBoundingClientRect().bottom>top+1)why.push('board behind the dock');
+        // after a hint or the answer, the answer itself is on screen without a scroll (docked or in the page)
+        const fbEl=document.querySelector('.studio.q-screen .q-fb')??[...document.querySelectorAll('.studio.q-screen .notice')].pop();
+        if(/ (hint|shown)$/.test(name)&&fbEl){const x=fbEl.getBoundingClientRect(),docked=getComputedStyle(fbEl).position==='fixed';
+          if(x.top<-1||(docked?x.bottom>bar.getBoundingClientRect().top+1:x.bottom>top+1))why.push('answer not on screen')}
+        if(document.documentElement.scrollWidth>innerWidth+1)why.push('sideways');
+        if([...document.querySelectorAll('.studio.q-screen :is(.qbar,.q-keys,.q-fb) .button')].some(b=>b.scrollWidth>b.clientWidth+1))why.push('label cut');
+        const y=scrollY;scrollTo(0,document.documentElement.scrollHeight);
+        const last=[...document.querySelectorAll('.studio.q-screen>*:not(.qbar)')].filter(e=>e.offsetHeight&&getComputedStyle(e).position!=='fixed').pop();
+        if(last&&last.getBoundingClientRect().bottom>top+1)why.push('page end under the dock');
+        scrollTo(0,y);
+        if(why.length)out.push(name+': '+why.join(', '));
+      };
+      for(let t=0;t<T.length;t++)for(const kind of [...new Set([...lessonKinds(t),'explain'])]){
+        let task;try{action('lesson:'+t);progress.lessons[t].warm=true;enterStage('drill');task=buildDrillTask(t,kind,'drill',0,'drill');task.qi=session.i;session.task=task;render()}catch{continue}
+        const tag=T[t].name+' '+task.kind;
+        scrollTo(0,0);look(tag+' open');
+        if(task.kind==='place'&&task.x.move?.put){clickCell(task.x.move.put[0]);look(tag+' square picked')}
+        if(task.kind==='cut'&&task.x.move?.cut?.length){clickCell(task.x.move.cut[0][0]);look(tag+' square picked')}
+        action('hint');await tick();look(tag+' hint');
+        action('reveal');await tick();look(tag+' shown');
+      }
+      return {n,out:out.map(s=>w+'x'+h+' '+theme+' '+s)};
+    },[w,h,theme]);
+    seen+=r.n;bad.push(...r.out);
+  }
+  ok('Answer panel and docked keys: whole on screen, board kept in view, nothing cut or sideways, on every question kind ('+seen+' screens)',seen>300&&!bad.length,bad.slice(0,12).join(' | ')+(bad.length>12?' …+'+(bad.length-12):''));
+});
+// The same, with animations on as on a phone (cards slide in, scrolls are smooth): after a hint and after the answer
+// is shown, the answer is on screen and the board ends above it, at the iPhone 18 Pro size.
+fixes.set(32,async({p,url,ok})=>{
+  // on WebKit, the engine of every iPhone browser (Safari and Chrome alike), when it's installed
+  const {webkit}=await import('playwright');
+  const wk=await webkit.launch().catch(()=>null);
+  const ctx=await (wk??p.context().browser()).newContext({viewport:{width:402,height:760},hasTouch:true,isMobile:true,reducedMotion:'no-preference'});
+  const bad=[];let n=0;
+  try{
+    const q=await ctx.newPage();q.setDefaultTimeout(6000);
+    await q.goto(url);await q.locator('[data-a="welcome-skip"]:visible').click();
+    for(let t=0;t<22;t++)for(const kind of ['find','cut','place','notes','explain']){
+      const made=await q.evaluate(([t,kind])=>{try{if(!lessonKinds(t).includes(kind)&&kind!=='explain')return false;action('lesson:'+t);progress.lessons[t].warm=true;enterStage('drill');const task=buildDrillTask(t,kind,'drill',0,'drill');task.qi=session.i;session.task=task;render();scrollTo(0,0);return true}catch{return false}},[t,kind]);
+      if(!made)continue;
+      for(const step of ['hint','reveal']){
+        await q.evaluate(step=>action(step),step);await q.waitForTimeout(900);n++;
+        const why=await q.evaluate(()=>{
+          const bar=document.querySelector('.studio.q-screen>.qbar').getBoundingClientRect();
+          const fixed=[...document.querySelectorAll('.studio.q-screen :is(.q-keys,.q-fb)')].filter(e=>getComputedStyle(e).position==='fixed');
+          const top=Math.min(bar.top,...fixed.map(e=>e.getBoundingClientRect().top));
+          const fb=document.querySelector('.studio.q-screen .q-fb')??[...document.querySelectorAll('.studio.q-screen .notice')].pop();
+          const out=[];
+          if(fb){const x=fb.getBoundingClientRect(),docked=getComputedStyle(fb).position==='fixed';if(x.top<-1||(docked?x.bottom>bar.top+1:x.bottom>top+1))out.push('answer not on screen')}
+          const lg=(document.querySelector('.studio.q-screen .practice-board>.legend')??document.querySelector('.studio.q-screen .practice-board>.board-frame')).getBoundingClientRect(),fr=document.querySelector('.studio.q-screen .practice-board>.board-frame').getBoundingClientRect();
+          if(lg.bottom-fr.top+8<=top&&lg.bottom>top+1)out.push('board behind the dock');
+          return out.join(', ')});
+        if(why)bad.push(T_NAME(t)+' '+kind+' '+step+': '+why);
+      }
+    }
+  }finally{await ctx.close();await wk?.close()}
+  ok('With animations on (402x760'+(wk?', WebKit':'')+'): after a hint or the answer, the answer is on screen and the board above it ('+n+' screens)',n>60&&!bad.length,bad.slice(0,10).join(' | ')+(bad.length>10?' …+'+(bad.length-10):''));
+});
+const T_NAME=t=>'skill '+t;

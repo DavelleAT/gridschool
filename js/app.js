@@ -348,7 +348,7 @@ function render(){
  if(page==='keep')html=keepHtml();
  morph(appEl,html);
  morph(playLayer,dialog);updateModalInert();
- renderSettings();playAfterRender();useFit();
+ renderSettings();playAfterRender();useFit();qDock();
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
  if(page==='welcome')welcomeDemo();
@@ -360,6 +360,35 @@ function pinnedQuestionBar(){
  const bar=appEl.querySelector('.qbar');
  return bar&&getComputedStyle(bar).position==='fixed'?bar:null;
 }
+// Phones: the keys and the answer panel dock above the pinned bar (css: q-keys, q-fb). Their heights go to the page,
+// so each sits right above the one below it and the page keeps room for all of them under its last card.
+function qDock(){
+ const root=document.documentElement,bar=pinnedQuestionBar();
+ const docked=el=>el&&getComputedStyle(el).position==='fixed'?el.offsetHeight:0;
+ if(!bar){for(const v of ['--qbar-px','--qkeys-px','--qbar-room'])root.style.removeProperty(v);return}
+ const keys=docked(appEl.querySelector('.q-screen .q-keys')),fb=docked(appEl.querySelector('.q-screen .q-fb'));
+ root.style.setProperty('--qbar-px',bar.offsetHeight+'px');
+ root.style.setProperty('--qkeys-px',keys+'px');
+ root.style.setProperty('--qbar-room',bar.offsetHeight+keys+fb+12+'px');
+}
+addEventListener('resize',()=>qDock());
+document.fonts?.ready.then(()=>qDock());
+// The top of what's docked at the bottom (the answer panel, the keys, the bar), from their heights: the panel slides
+// up as it opens, so its on-screen box isn't where it will be yet.
+function dockTop(){
+ const bar=pinnedQuestionBar();if(!bar)return innerHeight;
+ const above=[appEl.querySelector('.q-screen .q-keys'),appEl.querySelector('.q-screen .q-fb')].filter(e=>e&&getComputedStyle(e).position==='fixed').reduce((a,e)=>a+e.offsetHeight,0);
+ return bar.getBoundingClientRect().top-above;
+}
+// After an answer, a hint or picking a square: the whole board and its key stay in view above the dock (one scroll,
+// only when something is hidden). Measured from the board, which doesn't animate.
+function keepBoardInView(){
+ const st=appEl.querySelector('.studio.q-screen');if(!st||!pinnedQuestionBar())return false;
+ const b=st.querySelector('.practice-board>.legend')??st.querySelector('.practice-board>.board-frame');if(!b)return false;
+ const r=b.getBoundingClientRect(),below=r.bottom+8-dockTop();
+ if(below>0)window.scrollBy({top:below,behavior:reducedMotion()?'auto':'smooth'});
+ return true;
+}
 function scrollAboveQuestionBar(el){
  const bar=pinnedQuestionBar();
  if(!el||!bar)return;
@@ -368,6 +397,8 @@ function scrollAboveQuestionBar(el){
 }
 function showFeedback(){
  requestAnimationFrame(()=>{
+  // a phone's answer panel is always on screen: only the board is kept in view above it (a level-up card is in the page)
+  if(!document.querySelector('#app .spot-up')&&keepBoardInView())return;
   // a Spot practice level up: bring its card (with Stay) into view, the answer sits just above it
   const el=document.querySelector('#app .spot-up')??[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
   // on a phone the question bar is pinned over the bottom of the screen: the card has to clear it (the page's
@@ -591,7 +622,7 @@ function clickCell(i){
   if(task.mode==='apply')persistApply();
   if(task.mode==='learn')persistWarm();
   render();
-  if(k==='cut')scrollAboveQuestionBar(appEl.querySelector('.erase-pad'));
+  if(k==='cut'&&!keepBoardInView())scrollAboveQuestionBar(appEl.querySelector('.erase-pad'));
   return;
  }
  if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}

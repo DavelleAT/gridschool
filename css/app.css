@@ -1096,6 +1096,7 @@ button:active:not(:disabled) {
 .erase-head span {
   color: var(--muted);
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .pad.erase-pad {
@@ -3461,12 +3462,12 @@ h1,h2 {
     grid-row: 4;
   }
 
-  .numpad-side>.board-wrap>:is(.tools,.pad-label,.pad,.erase-sheet) {
+  :is(.numpad-side>.board-wrap,.numpad-side>.board-wrap>.q-keys)>:is(.tools,.pad-label,.pad,.erase-sheet) {
     grid-column: 2;
     margin: 0;
   }
 
-  .numpad-side>.board-wrap>:is(.tools,.pad-label) {
+  :is(.numpad-side>.board-wrap,.numpad-side>.board-wrap>.q-keys)>:is(.tools,.pad-label) {
     order: -1;
   }
 
@@ -3487,12 +3488,12 @@ h1,h2 {
     margin: 0;
   }
 
-  .numpad-side>.board-wrap>.pad-label {
+  :is(.numpad-side>.board-wrap,.numpad-side>.board-wrap>.q-keys)>.pad-label {
     margin-bottom: 8px;
     line-height: 1.35;
   }
 
-  .numpad-side>.board-wrap>.pad {
+  :is(.numpad-side>.board-wrap,.numpad-side>.board-wrap>.q-keys)>.pad {
     grid-template-columns: repeat(3,1fr);
     gap: 12px;
   }
@@ -3504,7 +3505,7 @@ h1,h2 {
     border-radius: 14px;
   }
 
-  .numpad-side>.board-wrap>.erase-sheet {
+  :is(.numpad-side>.board-wrap,.numpad-side>.board-wrap>.q-keys)>.erase-sheet {
     padding: 12px 10px;
   }
 
@@ -7599,3 +7600,140 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
 .eyebrow .step-count {
   white-space: nowrap;
 }
+
+/* =====================================================================================================
+   The answer panel and docked keys (phones, question screens with the pinned bar). The keys (q-keys) sit right
+   above the bar; the answer or hint (q-fb) slides up above them and joins the bar as one piece, in the answer's
+   color (green right, orange not yet, gold hint or shown), so it's always on screen without a scroll. Wider
+   screens keep the card in the page: both wrappers are display: contents there.
+   ===================================================================================================== */
+.q-keys,.q-fb {
+  display: contents;
+}
+
+@media (max-width:620px) {
+  .studio.q-screen .q-keys {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--qbar-px,78px);
+    z-index: 39;
+    padding: 10px 18px 10px;
+    background: var(--bg);
+    border-top: 2.5px solid var(--edge);
+  }
+
+  .studio.q-screen .q-keys .pad-label {
+    margin: 0 0 8px;
+  }
+
+  /* in the tray the erase keys are the tray's own content: no second outline (the shared card border is !important) */
+  .studio.q-screen .q-keys .erase-sheet {
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .studio.q-screen .q-keys .erase-sheet.erase-empty {
+    padding: 8px 0;
+  }
+
+  .studio.q-screen .q-keys+.legend,.studio.q-screen .practice-board:has(.q-keys)>.legend {
+    margin-bottom: 0;
+  }
+
+  .studio.q-screen .q-fb {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--qbar-px,78px) + var(--qkeys-px,0px));
+    z-index: 39;
+    max-height: 40vh;
+    max-height: 40svh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 16px 22px 8px;
+    background: var(--fb);
+    border-top: 2.5px solid var(--edge);
+    border-radius: 24px 24px 0 0;
+    animation: q-fb-up .3s var(--pop) both;
+  }
+
+  .studio.q-screen .q-fb .notice {
+    animation: none;
+  }
+
+  /* keys above the bar, the panel above the keys: the panel's own bottom joins them */
+  .studio.q-screen:has(.q-keys) .q-fb {
+    border-radius: 24px 24px 0 0;
+  }
+
+  @keyframes q-fb-up {
+    from {
+      transform: translateY(48px);
+      opacity: .4;
+    }
+  }
+
+  /* the card in the page keeps only what isn't the answer (a why question's choices); with nothing else, it goes */
+  .studio.q-screen .practice-response:has(>.q-fb:only-child) {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    min-height: 0;
+  }
+
+  .studio.q-screen .practice-response:has(>.q-fb:only-child)::before {
+    display: none;
+  }
+
+  /* the bar takes the panel's color, so the two read as one */
+  .studio.q-screen:has(.q-fb) {
+    --fbbar: var(--c2);
+  }
+
+  .studio.q-screen:has(.q-fb .notice.try) {
+    --fbbar: var(--c1);
+  }
+
+  .studio.q-screen:has(.q-fb .notice.good) {
+    --fbbar: var(--c3);
+  }
+
+  .studio.q-screen:has(.q-fb):not(:has(.q-keys))>.qbar {
+    background: var(--fbbar);
+    border-top-color: transparent;
+  }
+
+  .studio.q-screen:has(.q-fb):not(:has(.q-keys))>.qbar .qbar-back:disabled {
+    background: color-mix(in srgb,var(--paper) 35%,transparent);
+  }
+
+  [data-theme=dark] .studio.q-screen .q-fb {
+    background: var(--paper);
+  }
+
+  [data-theme=dark] .studio.q-screen .q-fb::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 7px;
+    background: var(--fbbar);
+    border-radius: 21.5px 21.5px 0 0;
+    pointer-events: none;
+  }
+
+  [data-theme=dark] .studio.q-screen:has(.q-fb):not(:has(.q-keys))>.qbar {
+    background: var(--paper);
+  }
+}
+
