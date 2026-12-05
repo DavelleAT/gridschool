@@ -7462,3 +7462,75 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
 .apply-nav .apply-dots {
   margin-left: 6px;
 }
+
+/* Phone zoom: keep the lesson path and fixed question controls inside the narrow viewport. */
+@media (max-width:300px) {
+  .lesson-top:has(+.q-screen>.qbar):not(.keep-top) {
+    grid-template-columns: auto minmax(0,1fr);
+    grid-template-areas: "back title" "path path" "quiet quiet" "skip skip";
+  }
+
+  .lesson-top:has(+.q-screen>.qbar) .path-strip {
+    display: flex;
+    gap: 2px;
+  }
+
+  .lesson-top:has(+.q-screen>.qbar) .path-strip li {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .lesson-top:has(+.q-screen>.qbar) .path-strip li::before {
+    display: none;
+  }
+
+  .lesson-top:has(+.q-screen>.qbar) .path-step {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2px 0;
+    min-width: 44px;
+    white-space: normal;
+  }
+
+  .lesson-top:has(+.q-screen>.qbar) .warm-skip {
+    justify-self: start;
+  }
+
+  .q-screen .apply-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  html:has(.q-screen>.qbar) {
+    --qbar-room: 144px;
+  }
+
+  .studio.q-screen>.qbar {
+    display: grid;
+    grid-template-columns: var(--qbar-h) minmax(0,1fr);
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .qbar:not(:has(.qbar-mid:empty)) .qbar-main {
+    grid-column: 1 / -1;
+  }
+
+  .qbar-mid .button,.qbar-main .button {
+    min-width: 44px;
+    padding-inline: 4px;
+    white-space: normal;
+  }
+
+  .practice .apply-brief {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+/* Question counter: the "1 of 6" part never splits across lines. */
+.eyebrow .step-count {
+  white-space: nowrap;
+}

@@ -94,3 +94,19 @@ fixes.set(5,async({p,url,click,ok})=>{
     ok(mode+' Restore Back skips all routes from before the restored save',map&&left,JSON.stringify({map,left,url:p.url()}));
   }
 });
+fixes.set(6,async({p,open,ok})=>{
+  await p.setViewportSize({width:195,height:422});await open();
+  const bad=[];
+  for(const [name,actions] of [['Warm-up',['lesson:9','stage:drill']],['Practice',['warm-done']],['Spot',['stage:spot']],['Full notes',['lesson:1','stage:apply']]]){
+    const fit=await p.evaluate(actions=>{
+      actions.forEach(action);scrollTo(0,0);
+      const controls=[...document.querySelectorAll('.path-step,.qbar button')].map(b=>{
+        const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return {name:b.textContent.trim()||b.getAttribute('aria-label'),fits:r.left>=0&&r.right<=innerWidth&&r.width>=44&&r.height>=44&&b.scrollWidth<=b.clientWidth+1&&b.contains(hit)};
+      });
+      return {width:document.documentElement.scrollWidth,controls:controls.filter(b=>!b.fits)};
+    },actions);
+    if(fit.width>195||fit.controls.length)bad.push({name,...fit});
+  }
+  ok('Question path and pinned controls reflow to fully hittable targets at 195px',!bad.length,JSON.stringify(bad));
+});
