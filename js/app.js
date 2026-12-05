@@ -623,6 +623,8 @@ document.addEventListener('click',e=>{
  const id=a?.dataset.a.split(':')[0];
  const pointer=e.detail>0&&appEl.contains(e.target)&&!e.target.closest('#settings-layer,.play-sheet,.play-scrim,.play-finish');
  const now=performance.now();
+ // a keyboard press moves on deliberately, so the double-tap guard has nothing left to protect
+ if(e.detail===0)swapTap=null;
  if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
  // The second tap of a double tap on Hint can land on the backdrop, or on the Coach's own next-step button, as soon
  // as the Coach opens: ignore it there.
