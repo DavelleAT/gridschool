@@ -422,7 +422,9 @@ function tutFrames0(t,x){
  const ss=sentences(f.why);
  F.push({cap:'Here’s a puzzle, halfway solved.',fx:v=>{}});
  if(t===S.TOGETHER)F.push({cap:'No singles are left. So try the patterns in turn: pointing and box/line, then pairs, then the bigger ones.',fx:v=>{}});
- F.push({spot:true,cap:'Look closely at '+areaList(f.focus)+'.',fx:v=>{v.outline=[...f.focus]}});
+ const tried=t===S.TOGETHER?togetherChecks(x):[];
+ tried.forEach(c=>F.push(c));
+ F.push({spot:true,cap:(tried.length?cap(skillName(mv.t,'move',mv.key.length))+'? Yes. ':'')+'Look closely at '+areaList(f.focus)+'.',fx:v=>{v.near=new Set();v.hiNotes=null;v.only=0;v.outline=[...f.focus]}});
  if(f.pivot>=0&&f.xyz){
   // a wing in a real puzzle: one idea per step, with the pivot gold and the wings blue as in the XY-Wing walkthrough
   const [px,py,z]=f.xyz,[w1,w2]=f.wings,P=f.pivot,three=mv.t===S.XYZWING;
@@ -443,6 +445,33 @@ function tutFrames0(t,x){
   if(t===S.TOGETHER)F.push({cap:'Now go back to singles. One erased note often opens up a placement.',fx:v=>{}});
  }
  return F;
+}
+/* Putting it together: before the move, the checks that come first, in the order they're taught, each answered
+   No on this board. A check is shown only when the engine finds no move for it here, and only for skills tried
+   before the move's own. Where the board has a shape for it that erases nothing, that shape is marked (dashed,
+   its area outlined, its digits circled), so you can see why the answer is No. */
+function togetherChecks(x){
+ const mv=x.move,b=x.b,m=x.m;if(!mv)return [];
+ const at=tt=>logicOrder.indexOf(tt),out=[];
+ const idle=tt=>{const y={t:tt,b,m},k=idleShapes(y).sort(compactFirst).find(k=>alikeParts(y,k));return k?{k,a:alikeParts(y,k)}:null};
+ const checks=[
+  [[S.POINTING,S.BOXLINE],'Pointing',()=>{const s=idle(S.POINTING);if(!s)return [null];
+   const d=s.a.only,k=s.k,bx=boxOf(k[0]),ln=k.every(i=>row(i)===row(k[0]))?rowOf(k[0]):colOf(k[0]);
+   return [s,'The '+d+'s in '+unitName(bx)+' all sit in '+unitName(ln)+', but the rest of that '+unitKind(ln)+' has no '+d+'s.']}],
+  [[S.NAKED_SUBSET,S.HIDDEN_SUBSET],'Pairs',()=>{const s=idle(S.NAKED_SUBSET);if(!s)return [null];
+   const k=s.k,D=values(k.reduce((a,i)=>a|m[i],0));
+   return [s,'These '+numWord(k.length)+' squares hold just '+list(D)+', but nothing else in '+list(commonUnits(k).map(unitName),'or')+' has '+list(D,'or')+' notes.']}],
+  [[S.XWING],'X-Wing',()=>{const s=idle(S.XWING);if(!s)return [null];
+   const d=s.a.only,k=s.k,ck=s.a.units[0]<9?'row':'column',bk=ck==='row'?'column':'row',base=bk==='row'?row:col;
+   return [s,'The '+d+'s in '+lineList(bk,[...new Set(k.map(base))].sort((p,q)=>p-q))+' line up in '+lineList(ck,s.a.units.map(u=>u%9))+', but those '+ck+'s have no other '+d+'s.']}],
+ ];
+ for(const [ts,name,look] of checks){
+  if(!ts.every(tt=>at(tt)<at(mv.t)))break;
+  if(ts.some(tt=>movesFor(b,m,tt).length))break;
+  const [s,why]=look();
+  out.push({cap:name+'? '+(s?why:'Nothing to erase.')+' No.',fx:v=>{v.near=new Set(s?s.k:[]);v.outline=s?[...s.a.units]:[];v.hiNotes=s?new Set(s.a.circle):null;v.only=s?s.a.only:0}});
+ }
+ return out;
 }
 function tutStart(t){
  const p=pool(t,'drill')[pool(t,'drill').length-1];
