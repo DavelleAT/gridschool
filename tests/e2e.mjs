@@ -49,7 +49,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   const cell=i=>click('#app .board [data-cell="'+i+'"]');
   const pad=n=>click('#app [data-a="pad:'+n+'"]');
 
-  // Step through Hint / Another hint until "Show me the answer" is offered, then reveal.
+  // Step through the hint ladder (Hint, Where?, Show me) until Answer is offered, then reveal.
   const revealAnswer=async()=>{for(let k=0;k<4&&!(await page.locator('#app [data-a="reveal"]').count());k++)await click('#app [data-a="hint"]');await click('#app [data-a="reveal"]')};
   // Reads what the correct answer to the current task is (the test knows the answer, the UI doesn't show it).
   const taskInfo=()=>q(()=>{
@@ -219,7 +219,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     try{
       await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
       await page.locator('#app .play-hint-tool').scrollIntoViewIfNeeded();
-      // Dispatch at the actual hit point so both clicks and the deliberate dismissal
+      // Dispatch at the actual hit point so both clicks and the deliberate dismissal (the sheet's ×)
       // happen in one browser task, within the guard window.
       const result=await q(()=>{
         const hint=document.querySelector('#app .play-hint-tool').getBoundingClientRect();
@@ -232,15 +232,14 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
         const x=hint.x+hint.width/2,y=hint.y+hint.height/2;
         tap(x,y);const repeat=tap(x,y);
         const stayed=playUi.sheet==='coach'&&game.hint===1;
-        const gotIt=document.querySelector('.play-coach-ok')?.getBoundingClientRect();
-        const dx=gotIt?.right-4,dy=gotIt&&Math.max(gotIt.top+4,Math.min(y,gotIt.bottom-4));
-        const deliberate=gotIt&&tap(dx,dy);
-        return {repeat,stayed,deliberate,distance:Math.hypot(x-dx,y-dy),closed:!playUi.sheet};
+        const x2=document.querySelector('.play-coach-sheet .play-close')?.getBoundingClientRect();
+        const deliberate=x2&&tap(x2.x+x2.width/2,x2.y+x2.height/2);
+        return {repeat,stayed,deliberate,closed:!playUi.sheet,gotIt:!!document.querySelector('.play-coach-ok')};
       });
-      ok('second review 6: a repeated Hint tap misses Coach controls and leaves the sheet open',
-        result.stayed&&(!result.repeat||result.repeat.includes('play-scrim-clear')),JSON.stringify(result));
-      ok('second review 6: an immediate deliberate Got it pointer tap closes Coach',
-        result.deliberate?.includes('play-coach-ok')&&result.distance<=48&&result.closed,JSON.stringify(result));
+      ok('second review 6: a repeated Hint tap at 320 neither closes the Coach nor takes its next step',
+        result.stayed&&(!result.repeat||/play-scrim-clear|play-coach-next/.test(result.repeat)),JSON.stringify(result));
+      ok('second review 6: an immediate deliberate tap on the Coach’s × closes it',
+        result.deliberate?.includes('play-close')&&result.closed,JSON.stringify(result));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   if(lastOnly){await ctx.close();continue}
@@ -410,7 +409,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
       await tapAt(x,y);
       const hit=await q(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-a]')?.className,[x,y]);
       await tapAt(x,y);
-      return {hit,sheet:await q(()=>playUi.sheet)};
+      return {hit,sheet:await q(()=>playUi.sheet),hint:await q(()=>game?.hint)};
     };
     await page.emulateMedia({reducedMotion:'reduce'});
     try{
@@ -424,9 +423,9 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
       await page.setViewportSize({width:320,height:568});
       await q(()=>{if(playUi.sheet)action('play-close');action('play-new')});
       const hint=await pair('#app .play-hint-tool');
-      if(hint.sheet==='coach')await page.locator('.play-coach-ok').press('Enter');
-      ok('review D: the narrow Coach stays open after repeated Hint and accepts Enter',
-        (!hint.hit||hint.hit.includes('play-scrim-clear'))&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
+      if(hint.sheet==='coach')await page.locator('.play-coach-sheet .play-close').press('Enter');
+      ok('review D: the narrow Coach stays open after repeated Hint, doesn’t take the next step, and its × accepts Enter',
+        (!hint.hit||/play-scrim-clear|play-coach-next/.test(hint.hit))&&hint.sheet==='coach'&&hint.hint===1&&await q(()=>!playUi.sheet),JSON.stringify(hint));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   await review('E',async()=>{
@@ -599,14 +598,14 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     await click('#app [data-a="keep"]');
     await click('#app [data-a="hint"]');
     const hint=()=>q(()=>({id:currentTask().x.id,text:document.querySelector('#app .hint-note')?.textContent,
-      button:document.querySelector('#app [data-a="hint"]')?.textContent}));
+      button:document.querySelector('#app .qbar-hint')?.textContent}));
     const before=await hint();
     await page.reload();
     const after=await hint();
     const answered=await answer(await taskInfo());
     const streak=await q(()=>progress.keep.streak);
     ok('live bug 10: Keep sharp restores the hint and scores the board as hinted',
-      !!before.text&&after.id===before.id&&after.text===before.text&&after.button==='Another hint'&&answered==='right'&&streak===0,
+      !!before.text&&after.id===before.id&&after.text===before.text&&after.button===before.button&&/^(Where\?|Show me|Answer)$/.test(after.button)&&answered==='right'&&streak===0,
       JSON.stringify({before,after,answered,streak}));
   });
   if(bugHuntOnly){await ctx.close();continue}
@@ -713,8 +712,18 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
 
   await fresh();
   // ---------- Home ----------
-  ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&/Let’s go/.test(document.querySelector('#app .dash-continue').innerText)&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
+  ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&document.querySelector('#app .dash-continue .button').innerText==='Start'&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
+  // 200% zoom on a phone (about 195px wide): the header fits (the brand keeps its logo, the word is for screen
+  // readers only) and the skill map doesn't push the page sideways
+  if(tag==='phone'){
+    await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
+    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),
+      word:document.querySelector('.brand .brand-word').getBoundingClientRect().width,name:document.querySelector('.brand').innerText.trim()||document.querySelector('.brand .brand-word').textContent}));
+    ok('home at 200% zoom (195px): the header fits, no sideways scroll; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200);
+    ok('home at 390: the brand shows its word',await q(()=>document.querySelector('.brand .brand-word').getBoundingClientRect().width>40));
+  }
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
   ok('home: 22 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===22&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
@@ -867,9 +876,9 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   await q(()=>{__sg.progress().lessons[9].step=1;buildLearnTask();render()});
   {const titles=[];for(let k=0;k<4&&await page.locator('#app [data-a="hint"]').count();k++){await click('#app [data-a="hint"]');titles.push(await q(()=>document.querySelector('#app .hint-note strong')?.innerText.trim()))}
   const M=await q(()=>maxHint(__sg.task()));
-  ok('learn hints: each hint is titled by the real ladder (Hint 1 of N …), then the hint button makes way for Show me the answer',titles.length===M&&titles.every((x,k)=>x===(M>1?'Hint '+(k+1)+' of '+M:'Hint'))&&await q(()=>!document.querySelector('#app [data-a="hint"]')&&/^Show me the answer$/.test(document.querySelector('#app [data-a="reveal"]')?.innerText.trim()||'')),JSON.stringify(titles))}
+  ok('learn hints: each hint is titled by the real ladder (Hint 1 of N …), then the gold bulb in the bar says Answer',titles.length===M&&titles.every((x,k)=>x===(M>1?'Hint '+(k+1)+' of '+M:'Hint'))&&await q(()=>!document.querySelector('#app [data-a="hint"]')&&/^Answer$/.test(document.querySelector('#app .qbar-mid .qbar-hint[data-a="reveal"]')?.innerText.trim()||'')),JSON.stringify(titles))}
   await click('#app [data-a="reveal"]');
-  ok('learn hints: Show me the answer shows the move',await q(()=>__sg.task().state==='shown'&&/Here’s the answer/.test(document.body.innerText)));
+  ok('learn hints: Answer shows the move',await q(()=>__sg.task().state==='shown'&&/Here’s the answer/.test(document.body.innerText)));
   // Skip warm-up: a small link at the top right, outside the question card, that goes straight to the round
   ok('warm-up: Skip warm-up is a quiet link in the header, not a button in the card',await q(()=>{const a=document.querySelector('#app .warm-skip[data-a="warm-done"]');return !!a&&!a.classList.contains('button')&&!!a.closest('.lesson-top')&&!document.querySelector('#app .task-card [data-a="warm-done"],#app .practice-response .button[data-a="warm-done"]')&&a.innerText.trim()==='Skip warm-up'&&a.getBoundingClientRect().right>innerWidth*0.6}));
   await click('#app .warm-skip');
@@ -920,7 +929,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
         if(!(await page.locator('#app [data-a="retry"]').count())){ok(`drill ${l} ${info.kind}: wrong answer offers one help button, not the answer`,await q(()=>!document.querySelector('#app [data-a="retry"]')&&document.querySelectorAll('#app .practice-response .button').length<=2));await revealAnswer()}
         await advance('#app [data-a="retry"]');
         const again=await taskInfo();
-        ok(`drill ${l}: "Try a similar one" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);
+        ok(`drill ${l}: "Try another" gives a new board of the same type`,again.id!==before&&again.kind===info.kind,before+' -> '+again.id);
         const st2=await answer(again);ok(`drill ${l} ${again.kind} (similar): right answer accepted`,st2==='right');
         await advance('#app [data-a="next"]');continue;
       }
@@ -1089,12 +1098,12 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     const key=await q(k=>{const x=position(7,pool(7,'drill')[k],'drill');session.task=buildDrillTask(7,'spot+','drill',k,'drill');render();return idleShapes(x)[0]},idleBoards[7]);
     ok('idle pattern Find: the question is a plain "Find the pointing pair/triple", with Check and no No',await q(()=>/^Find the pointing (pair|triple)$/.test(document.querySelector('#app .task-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!!document.querySelector('#app [data-a="check"]')));
     await click('#app [data-a="hint"]');
-    ok('idle pattern Find: the first hint is titled Hint 1 of 3 and says what to look for, then Another hint',await q(()=>/^Hint 1 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&/Another hint/.test(document.querySelector('#app [data-a="hint"]')?.innerText||'')));
+    ok('idle pattern Find: the first hint is titled Hint 1 of 3 and says what to look for, then the bulb says Where?',await q(()=>/^Hint 1 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&document.querySelector('#app [data-a="hint"]')?.innerText.trim()==='Where?'));
     await click('#app [data-a="hint"]');
-    ok('idle pattern Find: the second hint outlines where to look, then Another hint',await q(()=>__sg.task().hint===2&&/^Hint 2 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&/outlined/.test(document.querySelector('#app .hint-note')?.innerText||'')&&!!document.querySelector('#app [data-a="hint"]')));
+    ok('idle pattern Find: the second hint outlines where to look, then the bulb says Show me',await q(()=>__sg.task().hint===2&&/^Hint 2 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&/outlined/.test(document.querySelector('#app .hint-note')?.innerText||'')&&document.querySelector('#app [data-a="hint"]')?.innerText.trim()==='Show me'));
     await click('#app [data-a="hint"]');
-    ok('idle pattern Find: hint 3 marks one square of the pattern (gold), the button becomes Show me the answer, Check stays',await q(()=>{const T_=__sg.task(),i=hintCell(T_);const gold=[...document.querySelectorAll('#app .board .cell.key')].map(c=>+c.dataset.cell);
-      return T_.hint===3&&/^Hint 3 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&gold.length===1&&gold[0]===i&&findTarget(T_.x.t,T_.x.move).includes(i)&&!document.querySelector('#app [data-a="hint"]')&&document.querySelector('#app [data-a="reveal"]')?.innerText.trim()==='Show me the answer'&&!!document.querySelector('#app [data-a="check"]')}));
+    ok('idle pattern Find: hint 3 marks one square of the pattern (gold), the bulb becomes Answer, Check stays',await q(()=>{const T_=__sg.task(),i=hintCell(T_);const gold=[...document.querySelectorAll('#app .board .cell.key')].map(c=>+c.dataset.cell);
+      return T_.hint===3&&/^Hint 3 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&gold.length===1&&gold[0]===i&&findTarget(T_.x.t,T_.x.move).includes(i)&&!document.querySelector('#app [data-a="hint"]')&&document.querySelector('#app [data-a="reveal"]')?.innerText.trim()==='Answer'&&!!document.querySelector('#app [data-a="check"]')}));
     for(const i of key)await cell(i);await click('#app [data-a="check"]');
     const r=await q(()=>({fb:document.querySelector('#app .notice.try')?.innerText||'',st:__sg.task().state,tries:__sg.task().tries,bad:document.querySelectorAll('#app .cell.bad').length}));
     ok('idle pattern Find: tapping the look-alike says it erases nothing, and you can look again',/do make an? .*, but it doesn’t erase anything here\. Find one that does\./.test(r.fb)&&r.st==='open'&&r.tries===1&&r.bad>0,JSON.stringify(r));
@@ -1117,7 +1126,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
       ok('drill hints: Hint shows where to look',await q(()=>!!document.querySelector('#app .hint-note')));
       await revealAnswer();
       ok('drill hints: the revealed answer is not shown as an error',await q(()=>!!document.querySelector('#app .notice.shown')&&!document.querySelector('#app .notice.try')));
-      ok('drill hints: Show me the answer reveals the squares (one way: the answer color)',await q(()=>__sg.task().state==='shown'&&!!document.querySelector('#app .cell.answer')&&!document.querySelector('#app .cell.miss')));
+      ok('drill hints: Answer reveals the squares (one way: the answer color)',await q(()=>__sg.task().state==='shown'&&!!document.querySelector('#app .cell.answer')&&!document.querySelector('#app .cell.miss')));
       await advance('#app [data-a="next"]');
       ok('drill hints: can move on after revealing (the next question, or the round’s end when it was the last)',await q(()=>__sg.task()?.state==='open'||!!document.querySelector('#app .summary-card')));
     }else ok('drill hints: found a find question',false);
@@ -1159,7 +1168,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     ok('double tap on Next: the new question is left as it was (no answer, square, digit or hint picked)',!bad.length,bad.join(' | '));
     // only a pointer tap near the Next spot is held back: a tap elsewhere, or a key, goes through straight away
     await q(()=>{action('lesson:9');action('stage:spot');if(__sg.task()?.state==='open')action('reveal')});
-    {const b=page.locator('#app [data-a="spot-next"]').first();await b.scrollIntoViewIfNeeded();const r=await b.boundingBox(),x0=r.x+r.width/2,y0=r.y+r.height/2;
+    {await q(()=>scrollTo(0,0));await page.waitForTimeout(400);const b=page.locator('#app [data-a="spot-next"]').first();await b.scrollIntoViewIfNeeded();const r=await b.boundingBox(),x0=r.x+r.width/2,y0=r.y+r.height/2;
      await q(()=>__taps.length=0);const t0=Date.now();await tapAt(x0,y0);
      const far=await q(([x0,y0])=>{let best=null,d0=0;for(const c of document.querySelectorAll('#app .board [data-cell]')){const r=c.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,d=Math.hypot(x-x0,y-y0);if(r.top>=0&&r.bottom<=innerHeight&&c.getAttribute('aria-disabled')!=='true'&&!c.matches('.given')&&d>d0){d0=d;best={i:+c.dataset.cell,x,y,d}}}return best},[x0,y0]);
      await tapAt(far.x,far.y);const dt=Date.now()-t0;
@@ -1323,7 +1332,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     // a level up in the mix is one quiet line, with no card and no Stay
     await q(()=>action('spot-next'));
     const lv=await q(()=>{const t=__sg.task().t,S=__sg.progress().lessons[t].spot;S.level=1;S.streak=2;S.spent=-1;render();const x=__sg.task().x,mv=x.move;for(const i of mv.key)clickCell(i);action('check');
-      return {t,name:T[t].name,up:!!document.querySelector('#app .spot-up'),stay:!!document.querySelector('#app [data-a="spot-stay"]'),next:!!document.querySelector('#app .practice-response [data-a="spot-next"]'),txt:document.querySelector('#app .practice-response').innerText,level:S.level}});
+      return {t,name:T[t].name,up:!!document.querySelector('#app .spot-up'),stay:!!document.querySelector('#app [data-a="spot-stay"]'),next:!!document.querySelector('#app .qbar-main [data-a="spot-next"]'),txt:document.querySelector('#app .practice-response').innerText,level:S.level}});
     ok('keep sharp: a level up is a quiet line ("X-Wing: up to level 2"), no card, no Stay',!lv.up&&!lv.stay&&lv.next&&lv.txt.includes(lv.name+': up to level 2')&&lv.level===2,JSON.stringify(lv));
     if(tag==='desktop')await page.screenshot({path:`${shots}/${tag}-keep-level.png`,fullPage:true});
     // the first Keep sharp board is never the board just seen in Spot practice, and the other way round
@@ -1368,7 +1377,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     ok('due: Keep sharp answers go into the attempts, and right first time makes a skill fresh',!done.due.length&&done.n.some(n=>n>1),JSON.stringify(done));
     ok('due: no end screen: Keep sharp just goes on',await q(()=>__sg.page==='keep'&&!!__sg.task()&&!/complete|caught up/i.test(document.body.innerText)));
     await click('header [data-a="home"]');
-    ok('due: nothing due, so no due line, and the button says Carry on',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Carry on'}));
+    ok('due: nothing due, so no due line, and the button says Continue',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Continue'}));
     // a hint, or a miss, counts as not right first time, and only once per board
     await click('#app .dash-keep .button');
     const miss=await q(()=>{const t=__sg.task().t,A=__sg.progress().lessons[t].attempts,n=A.length;action('hint');const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');return {added:A.length-n,ok:A.at(-1).ok,due:isDue(t)}});
@@ -1431,6 +1440,15 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   ok('settings: About opens the maker’s note, with LinkedIn in a new tab, and Back returns',await q(()=>{document.querySelector('.settings-sheet .about-row').click();const sh=document.querySelector('.settings-sheet'),a=sh.querySelector('a.about-link');const fine=/Hi, I’m Davelle\./.test(sh.innerText)&&/addicted to getting good at sudoku/.test(sh.innerText)&&a?.href==='https://www.linkedin.com/in/davelleat/'&&a.target==='_blank'&&/noopener/.test(a.rel)&&document.activeElement?.matches('.settings-back');sh.querySelector('.settings-back').click();return fine&&!!document.querySelector('.settings-sheet .about-row')}));
   if(tag==='desktop')ok('settings on desktop: a popover under the header, at its right edge',sheet.top>sheet.hb&&Math.abs(sheet.right-sheet.hr)<=2&&sheet.bottom<=sheet.H,JSON.stringify(sheet));
   else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
+  // phones: the × and the back button stay at one height across Settings, Back up and About (at 390 and 320 wide)
+  if(tag==='phone')for(const [vw,vh] of [[390,844],[320,568]]){
+    await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(200);
+    const xs=await q(async()=>{const at=()=>{document.getAnimations().forEach(a=>a.finish());const sh=document.querySelector('.settings-sheet'),b=sh.querySelector('.settings-back');
+      return {x:Math.round(sh.querySelector('[data-a="settings-close"]').getBoundingClientRect().top),back:b?Math.round(b.getBoundingClientRect().top):null}};
+      action('settings-main');const main=at();action('backup');await new Promise(r=>setTimeout(r,100));const backup=at();action('settings-main');const again=at();action('about');const about=at();action('settings-main');return {main,backup,again,about}});
+    ok('settings on phone at '+vw+': the × and back button stay at one height in Settings, Back up and About',[xs.backup,xs.again,xs.about].every(v=>v.x===xs.main.x)&&xs.backup.back===xs.main.x&&xs.about.back===xs.main.x,JSON.stringify(xs));
+  }
+  if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200)}
   // Tab and Shift+Tab stay inside the sheet
   const trap=async sel=>{const inside=[];for(let k=0;k<24;k++){await page.keyboard.press('Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}await page.keyboard.press('Shift+Tab');for(let k=0;k<3;k++){await page.keyboard.press('Shift+Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}return inside.every(Boolean)};
   ok('settings: Tab and Shift+Tab stay inside the sheet',await trap('.settings-sheet'));
@@ -1486,16 +1504,20 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     seen.placed=await geo();
     const whyRight=await q(()=>/Why is this digit here/.test(document.querySelector('#app .play-line').innerText));
     await click('#app .play-line [data-a="why"]');
-    ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and Got it only',await q(()=>{const s=document.querySelector('.play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!!s.querySelector('.play-coach-ok')}));
-    await advance('.play-coach-ok');
+    ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and only the × to close it',await q(()=>{const s=document.querySelector('.play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!s.querySelector('.play-coach-ok,.play-coach-acts')&&!!s.querySelector('.play-close')}));
+    await advance('.play-coach-sheet .play-close');
     await click('#app .play-hint-tool');
     const h1=await q(()=>{const s=document.querySelector('.play-coach-sheet');return {open:!!s,text:s?.querySelector('.play-coach-text').innerText,msg:game.message,next:s?.querySelector('[data-a="hint"]')?.innerText.trim()}});
     ok('play on phone: Hint opens the Coach sheet with the hint, and the next step (Where?) right there',h1.open&&h1.text===h1.msg&&/^Look for/.test(h1.msg)&&h1.next==='Where?',JSON.stringify(h1));
+    // no Got it: the × and a tap outside close the sheet; the next step is the one full-width button
+    const acts=await q(()=>{const s=document.querySelector('.play-coach-sheet'),b=[...s.querySelectorAll('.play-coach-acts .button')],t=s.querySelector('.play-coach-text').getBoundingClientRect();
+      return {n:b.length,gotIt:!!s.querySelector('.play-coach-ok')||/Got it/.test(s.innerText),w:Math.round(b[0]?.getBoundingClientRect().width),text:Math.round(t.width)}});
+    ok('play on phone: the Coach sheet has no Got it, and its next-step button is full width',acts.n===1&&!acts.gotIt&&acts.w>=acts.text-1,JSON.stringify(acts));
     await shut();seen.hint1=await geo();
     await q(()=>{action('hint');action('hint')});
     const h3=await q(()=>{const s=document.querySelector('.play-coach-sheet'),t=s?.querySelector('.play-coach-text');return {open:!!s,whole:!!t&&t.innerText===game.message&&t.scrollHeight<=t.clientHeight+1&&getComputedStyle(t).webkitLineClamp!=='2',legend:!!s?.querySelector('.legend'),next:s?.querySelector('[data-a="hint"]')?.innerText.trim(),more:!!document.querySelector('#app .play-strip-more')}});
     ok('play on phone: Show me reads whole in the sheet (no More, no second tap), with the board key and Do it',h3.open&&h3.whole&&h3.legend&&h3.next==='Do it'&&!h3.more,JSON.stringify(h3));
-    await advance('.play-coach-ok');
+    await advance('.play-coach-sheet .play-close');
     ok('play on phone: closing the sheet keeps the coach’s marks on the board, and the line offers the hint again',await q(()=>!document.querySelector('.play-sheet')&&document.querySelectorAll('#app .play-board .cell.key,#app .play-board .scan-overlay rect').length>0&&!!document.querySelector('#app .play-line [data-a="play-coach"]')));
     seen.hint3=await geo();
     const wrong=await q(()=>{const g=game,m=candidates(g.data.b),i=cells.find(c=>!g.data.b[c]&&values(m[c]).length>1);clickCell(i);action('pad:'+values(m[i]).find(n=>n!==g.solution[i]));return i});
@@ -1509,6 +1531,12 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     ok('play at 375x667: board, line, pad and tools fit without scrolling',se.doc<=se.H&&se.tools<=se.H&&se.w<=375,JSON.stringify(se));
     await page.setViewportSize({width:w,height:h});
   }
+  // laptop: the coach's words come under Hint, so a second click in the same place still lands on Hint
+  if(tag==='desktop'){
+    const still=await q(()=>{if(game.data.finished||game.mode!=='coach')return null;game.hint=0;game.shown=null;game.marks={};game.message='';render();const top=()=>Math.round(document.querySelector('#app .play-coach [data-a="hint"]').getBoundingClientRect().top);
+      const a=top();action('hint');const b=top(),said=!!document.querySelector('#app .play-coach .play-coach-msg');action('hint');const c=top();return {a,b,c,said}});
+    ok('coach card on desktop: Hint stays put when the coach’s message appears',!!still&&still.said&&still.a===still.b&&still.b===still.c,JSON.stringify(still));
+  }
   // hints never get stuck (the coach talks in the side card on desktop, in the Coach sheet on phones)
   let stuck=false;
   for(let k=0;k<60;k++){
@@ -1519,8 +1547,8 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   }
   ok('free play: coach hints run without getting stuck',!stuck,stuck);
   await q(()=>{playCloseSheet();render()});
-  if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card above the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
-    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().bottom<=b.getBoundingClientRect().top)}));
+  if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card under the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
+    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().top>=b.getBoundingClientRect().bottom)}));
   if(tag==='phone')ok('play on phone: a hint shows in the Coach sheet, not on the page',await q(()=>{action('hint');const s=document.querySelector('.play-coach-sheet');const r=!!s&&!!game.message&&s.querySelector('.play-coach-text').innerText===game.message&&!document.querySelector('#app .play-strip');playCloseSheet();render();return r}));
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
@@ -1583,7 +1611,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   ok('play: writing a note lights up every placed copy of that digit, and only that digit',await q(()=>{const g=game,c=candidates(g.data.b),i=cells.find(x=>!g.data.b[x]&&values(c[x]).some(d=>g.data.b.includes(d)));const d=values(c[i]).find(d=>g.data.b.includes(d));
     clickCell(i);action('note-mode');action('pad:'+d);const lit=[...document.querySelectorAll('#app .play-board .cell.match')].map(e=>+e.dataset.cell),want=cells.filter(x=>g.data.b[x]===d);action('note-mode');action('undo');
     return lit.length===want.length&&want.every(x=>lit.includes(x))}));
-  // Notes: the pencil alone on phones, solid yellow when on; lit pad keys yellow with dark ink, readable in both themes
+  // Notes: the pencil and its word, solid yellow when on; lit pad keys yellow with dark ink, readable in both themes
   {const n=await q(t=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).length>1);clickCell(i);action('note-mode');const d=values(candidates(g.data.b)[i])[0];action('pad:'+d);
     const probe=document.body.appendChild(document.createElement('i'));probe.style.background='var(--c2)';
     const still=document.head.appendChild(document.createElement('style'));still.textContent='*{transition:none!important}';
@@ -1592,7 +1620,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
       out[th]={ratio:+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2),keyYellow:k.backgroundColor===getComputedStyle(probe).backgroundColor,notesYellow:nb.backgroundColor===getComputedStyle(probe).backgroundColor}}
     probe.remove();still.remove();const word=document.querySelector('#app [data-a="note-mode"] .play-notes-word').offsetParent!==null;action('pad:'+d);action('note-mode');render();return {...out,word}},tag);
    ok('play: Notes on is solid yellow, and lit pad keys are yellow with dark ink (4.5:1) in light and dark',['light','dark'].every(t=>n[t].ratio>=4.5&&n[t].keyYellow&&n[t].notesYellow),JSON.stringify(n));
-   ok('play: Notes is '+(tag==='phone'?'the pencil alone on phones':'pencil key and word on desktop'),tag==='phone'?!n.word:n.word)}
+   ok('play: Notes shows its word '+(tag==='phone'?'under the pencil on phones':'beside its key on desktop'),n.word)}
   // Notes on: the whole pad changes; every unlit key looks like a note (paper, smaller gray digit, dashed gray border,
   // flat) and the lit keys stay solid yellow. Notes off, the pad is as it was.
   {const n=await q(()=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).length>1);clickCell(i);const d=values(candidates(g.data.b)[i])[0];
@@ -1648,6 +1676,16 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
       const out={text:el.innerText,top:Math.round(r.top),boardBottom:Math.round(b.bottom),lines:Math.round((el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight))};
       g.noteMode=false;progress.prefs.auto=false;playToastState.value=null;render();return out});
     ok('play'+(w?' at '+w:'')+': the auto-notes note is one short line'+(w?', under the board (never over it)':''),t.text==='Auto-notes only erases notes you can prove.'&&(!w||t.top>=t.boardBottom&&t.lines===1),JSON.stringify(t));
+    // every tool shows its word (Notes and Redo too, like Erase and Undo), inside its button, even the long Show me
+    const tw=await q(()=>{const fit=()=>[...document.querySelectorAll('#app .play-tools .play-tool')].filter(e=>e.offsetParent).map(e=>{const s=e.querySelector('span'),r=e.getBoundingClientRect(),sr=s&&s.offsetParent?s.getBoundingClientRect():null;
+      return {word:sr?s.innerText:'',fits:!!sr&&sr.left>=r.left+2&&sr.right<=r.right-2}});
+      const a=fit(),h=game.hint;game.hint=2;render();const b=fit();game.hint=h;render();return {a,b}});
+    ok('play'+(w?' at '+w:'')+': every tool shows its word (Notes and Redo too) and it fits, even Show me',['Notes','Erase','Undo','Redo'].every(x=>tw.a.some(t=>t.word===x))&&[...tw.a,...tw.b].every(t=>t.fits),JSON.stringify(tw));
+  }
+  if(tag==='phone'){
+    await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
+    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right)}));
+    ok('play at 200% zoom (195px): the header and the game fit, no sideways scroll',z.doc<=195&&z.gear<=195,JSON.stringify(z));
   }
   if(tag==='phone')await page.setViewportSize({width:390,height:844});
   await calm();
@@ -1669,9 +1707,9 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     ok('play: widening to a laptop closes the Coach sheet',await q(()=>playUi.sheet!=='coach'&&!document.querySelector('.play-coach-sheet')));
     await page.setViewportSize({width:390,height:844});await calm();
     // focus goes back to what opened the sheet
-    await click('#app .play-hint-tool');await advance('.play-coach-ok');
+    await click('#app .play-hint-tool');await advance('.play-coach-sheet .play-close');
     const f1=await q(()=>document.activeElement?.matches('#app .play-hint-tool'));
-    await click('#app .play-line [data-a="play-coach"]');await advance('.play-coach-ok');
+    await click('#app .play-line [data-a="play-coach"]');await advance('.play-coach-sheet .play-close');
     const f2=await q(()=>document.activeElement?.matches('#app .play-line [data-a="play-coach"]'));
     ok('play on phone: closing the Coach sheet hands focus back to what opened it (Hint, or Read the hint)',f1&&f2,JSON.stringify({f1,f2}));
     await calm();
@@ -1706,6 +1744,14 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   await feedbackLink('finish card','.play-finish .feedback-link','Play: Easy (solved)');
   ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('.play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('.play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
+  // phones: the card sits low, so the solved board's top rows show above it; no confetti dots
+  if(tag==='phone')for(const [vw,vh,rows] of [[390,844,4],[375,667,2]]){
+    await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
+    const lo=await q(()=>{document.getAnimations().forEach(a=>a.finish());const f=document.querySelector('.play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect();
+      return {rows:+((f.top-b.top)/(b.height/9)).toFixed(1),bottom:Math.round(f.bottom),H:innerHeight,dots:document.querySelectorAll('.play-sticker,.play-finish [class*="sticker"]').length}});
+    ok('finish card on phone at '+vw+'x'+vh+': sits low, the top '+rows+' rows of the board show above it, no confetti dots',lo.rows>=rows&&lo.bottom<=lo.H&&!lo.dots,JSON.stringify(lo));
+  }
+  if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
   ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
   if(tag==='phone'){
     await click('.play-finish-x');
@@ -1859,6 +1905,20 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   const halvesFit=()=>q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&s.innerText.length===6&&!b.querySelector('svg')}));
   ok('play, marks style: each half is just its label, and it fits',await halvesFit());
   if(tag==='phone'){await page.setViewportSize({width:320,height:640});await page.waitForTimeout(250);ok('play, marks style: Corner and Center still fit at 320px',await halvesFit());await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
+  // phones: Corner and Center side by side, the pair across two slots of the tool row; big enough to tap at 390 and
+  // 320, with the hint at its longest word (Show me) too
+  if(tag==='phone'){
+    const pair=()=>q(()=>{const sz=()=>{const H=[...document.querySelectorAll('#app .marks-half')].map(e=>e.getBoundingClientRect()),S=document.querySelector('#app .marks-split').getBoundingClientRect(),E=document.querySelector('#app [data-a="erase"]').getBoundingClientRect();
+      return {side:Math.abs(H[0].top-H[1].top)<1&&H[1].left>=H[0].right-1,w:Math.min(S.width/2,...H.map(h=>h.width+2.5)),h:Math.round(S.height),wide:S.width>E.width*1.6}};
+      const a=sz(),h=game.hint,c=game.mode;game.mode='coach';game.hint=2;render();const b=sz();game.hint=h;game.mode=c;render();return [a,b]});
+    for(const [vw,vh,minW,minH] of [[390,844,50,54],[320,568,41,50]]){
+      await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
+      const p=await pair();
+      ok('play, marks style at '+vw+': Corner and Center side by side across two slots, each at least '+minW+'x'+minH,p.every(x=>x.side&&x.wide&&x.w>=minW&&x.h>=minH),JSON.stringify(p));
+      ok('play, marks style at '+vw+': the labels fit',await halvesFit());
+    }
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250);
+  }
   const P2=await q(()=>{const b=game.data.b,c=candidates(b),i=cells.find(i=>!b[i]&&values(c[i]).length>=2);const n=game.solution[i];const j=peers[i].find(j=>!b[j]&&c[j]&bit(n));return {i,j,n,o:values(c[i]).find(d=>d!==n)}});
   await cell(P2.j);await click('#app [data-a="mark-mode:corner"]');await pad(P2.n);
   await click('#app [data-a="mark-mode:center"]');await cell(P2.i);await pad(P2.n);await pad(P2.o);
@@ -1972,13 +2032,13 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
   await page.screenshot({path:`${shots}/${tag}-apply-stale.png`,fullPage:true});
   // puzzle switcher: Puzzle 1 of 5, next and back, unfinished puzzles keep their place (also after a reload)
   const left=await q(()=>__sg.solve.b.filter(n=>!n).length);
-  ok('apply 9: shows five dots, the first current, and no Puzzle 1 of 5 text',await q(()=>!document.querySelector('#app .apply-count')&&!/Puzzle 1 of 5/.test(document.querySelector('#app .practice-brief').innerText)&&[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 1 of 5,')&&document.querySelectorAll('#app .apply-dot').length===5&&!!document.querySelector('#app .apply-dot.current')));
+  ok('apply 9: Puzzle 1 of 5 sits between the two arrows, then five dots, the first current',await q(()=>{const [a,c,b]=['[data-a="apply-go:-1"]','.apply-count','[data-a="apply-go:1"]'].map(s=>document.querySelector('#app .apply-nav '+s).getBoundingClientRect());return a.right<=c.left&&c.right<=b.left&&/ solved$/.test(document.querySelector('#app .apply-dots').getAttribute('aria-label'))&&!/Puzzle 1 of 5/.test(document.querySelector('#app .practice-brief').innerText)&&[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-count')?.innerText.trim()==='Puzzle 1 of 5'&&document.querySelectorAll('#app .apply-dot').length===5&&!!document.querySelector('#app .apply-dot.current')}));
   await advance('#app [data-a="apply-go:1"]');
-  ok('apply 9: next shows Puzzle 2 of 5, a fresh board',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===2-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 2 of 5,')&&__sg.solve.idx===1&&__sg.solve.b.every((n,i)=>n===__sg.solve.given[i])));
+  ok('apply 9: next shows Puzzle 2 of 5, a fresh board',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===2-1&&document.querySelector('#app .apply-count')?.innerText.trim()==='Puzzle 2 of 5'&&__sg.solve.idx===1&&__sg.solve.b.every((n,i)=>n===__sg.solve.given[i])));
   await advance('#app [data-a="apply-go:-1"]');
-  ok('apply 9: back on puzzle 1, your digits are still there',await q(l=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 1 of 5,')&&__sg.solve.b.filter(n=>!n).length===l,left));
+  ok('apply 9: back on puzzle 1, your digits are still there',await q(l=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===1-1&&document.querySelector('#app .apply-count')?.innerText.trim()==='Puzzle 1 of 5'&&__sg.solve.b.filter(n=>!n).length===l,left));
   await advance('#app [data-a="apply-go:-1"]');
-  ok('apply 9: previous from puzzle 1 wraps to puzzle 5',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===5-1&&document.querySelector('#app .apply-dots').getAttribute('aria-label').startsWith('Puzzle 5 of 5,')));
+  ok('apply 9: previous from puzzle 1 wraps to puzzle 5',await q(()=>[...document.querySelectorAll('#app .apply-dot')].findIndex(d=>d.classList.contains('current'))===5-1&&document.querySelector('#app .apply-count')?.innerText.trim()==='Puzzle 5 of 5'));
   await advance('#app [data-a="apply-go:1"]');
   await page.reload();await openApply(9);
   ok('apply 9: after a reload puzzle 1 still has your digits and notes',await q(l=>__sg.solve.idx===0&&__sg.solve.b.filter(n=>!n).length===l&&staleNotes().length>0,left));
@@ -2120,7 +2180,7 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     i=await spotRight();
     ok('spot: a right answer at level 2 starts a streak',i.spot.streak===1&&i.spot.level===2,JSON.stringify(i.spot));
     await advance('#app [data-a="spot-next"]');
-    ok('spot: no Skip this board, no No; Check and Hint',await q(()=>!document.querySelector('#app [data-a="spot-skip"]')&&!document.querySelector('#app [data-a="spot-no"]')&&[...document.querySelectorAll('#app .spot-actions .button')].map(b=>b.innerText).join()==='Check,Hint'));
+    ok('spot: no Skip this board, no No; the bar holds back (resting), Hint, Check',await q(()=>!document.querySelector('#app [data-a="spot-skip"]')&&!document.querySelector('#app [data-a="spot-no"]')&&[...document.querySelectorAll('#app .qbar .button')].map(b=>b.innerText.trim()||(b.disabled?'off':'on')).join()==='off,Hint,Check'));
     ok('spot: the tap-and-Check line shows on the first three boards only, then stays gone',await q(()=>{const H=__sg.progress().how;return H.spot===3&&!/then Check/.test(document.querySelector('#app .spot-card').innerText)&&/^Find the X-Wing$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
     // a wrong answer resets the streak, never the level
     i=await spotRight();await advance('#app [data-a="spot-next"]');
@@ -2331,18 +2391,89 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
       finally{window.save=realSave;Object.assign(progress,JSON.parse(saved));save()}
       return {runs,out}},t);coach.runs+=r.runs;coach.out.push(...r.out)}
     ok(`Use it: every puzzle solves on the coach's path, erases in any order, with or without hints (${coach.runs} runs)`,coach.runs>40&&!coach.out.length,coach.out.slice(0,4).join(' | '));
-    // a short phone (375x667): every Practice question's board and every Use it board fits on the first screen, light and dark
+    // a short phone (375x667): every Practice question's board and every Use it board fits on the first screen, light and
+    // dark. A question's action bar is pinned to the bottom, so its board has to end above the bar (the board gives
+    // way a little to fit, never below 240px), and the bar is whole on the screen with Check in it.
     await page.setViewportSize({width:375,height:667});
     for(const th of ['light','dark']){
-      const fit=await q(th=>{progress.theme=th;save();render();const over=[];let n=0;
+      const fit=await q(th=>{progress.theme=th;save();render();const over=[];let n=0,small=999;
         for(const t of ORDER){progress.lessons[t].warm=true;save();action('lesson:'+t);action('stage:drill');
           // every board of the skill's Practice pool, as each kind of question it can be
           const kinds=[...new Set(drillPlanBase(t))];
-          pool(t,'drill').forEach((pp,k)=>{for(const kind of kinds){try{session.task=buildDrillTask(t,kind,'drill',k,'drill')}catch(e){continue}if(!session.task)continue;render();scrollTo(0,0);const y=document.querySelector('#app .board-frame').getBoundingClientRect().bottom;n++;if(y>innerHeight)over.push(T[t].name+' '+kind+'#'+k+' '+Math.round(y))}});
+          pool(t,'drill').forEach((pp,k)=>{for(const kind of kinds){try{session.task=buildDrillTask(t,kind,'drill',k,'drill')}catch(e){continue}if(!session.task)continue;render();scrollTo(0,0);
+            const f=document.querySelector('#app .board-frame'),y=f.getBoundingClientRect().bottom,bar=document.querySelector('#app .qbar').getBoundingClientRect(),main=document.querySelector('#app .qbar-main .button').getBoundingClientRect();n++;small=Math.min(small,f.offsetWidth);
+            if(y>bar.top||bar.bottom>innerHeight||main.bottom>innerHeight||main.top<bar.top)over.push(T[t].name+' '+kind+'#'+k+' board '+Math.round(y)+' bar '+Math.round(bar.top))}});
           action('stage:apply');scrollTo(0,0);const y=Math.max(...['.board-frame','.use-tools'].map(s=>document.querySelector('#app '+s)?.getBoundingClientRect().bottom||0));if(y>innerHeight)over.push(T[t].name+' Use it '+Math.round(y))}
-        progress.theme='light';save();render();return {n,over}},th);
-      ok(`375x667 ${th}: every Practice question (${fit.n}) and every Use it board (with its pad and tool row) fits on the first screen`,fit.n>=900&&!fit.over.length,fit.over.slice(0,5).join(', '));
+        progress.theme='light';save();render();return {n,over,small}},th);
+      ok(`375x667 ${th}: every Practice question (${fit.n}) has its whole board above the action bar, and every Use it board (with its pad and tool row) fits on the first screen`,fit.n>=900&&!fit.over.length&&fit.small>=240,'smallest board '+fit.small+'; '+fit.over.slice(0,5).join(', '));
     }
+    // the action bar on every question screen: on a phone pinned to the bottom, one row that never wraps, the main
+    // button (Check, Next...) whole on the screen; back, then Hint (or Try another), then the main action, everywhere
+    for(const [bw,bh] of [[320,568],[375,667],[390,844]]){
+      await page.setViewportSize({width:bw,height:bh});await page.waitForTimeout(100);
+      const bars=await q(()=>{const out=[],bad=[];
+        const look=name=>{render();scrollTo(0,0);const bar=document.querySelector('#app .qbar');if(!bar){bad.push(name+': no bar');return}
+          const r=bar.getBoundingClientRect(),kids=[...bar.querySelectorAll('.button')],rs=kids.map(b=>b.getBoundingClientRect());
+          const back=bar.firstElementChild,main=bar.querySelector('.qbar-main .button'),mid=bar.querySelector('.qbar-mid .button');
+          const why=[];
+          if(getComputedStyle(bar).position!=='fixed'||Math.abs(r.bottom-innerHeight)>1||r.left!==0||Math.abs(r.right-innerWidth)>1)why.push('not pinned');
+          if(rs.some(x=>Math.abs(x.top-rs[0].top)>1))why.push('wraps');
+          if(kids.some(b=>b.scrollWidth>b.clientWidth+1))why.push('label cut');
+          if(!main||main.getBoundingClientRect().bottom>innerHeight||main.getBoundingClientRect().top<0)why.push('main off screen');
+          if(!back.matches('.qbar-back')||back.getAttribute('aria-label')?.length<5)why.push('no back first');
+          const order=[back,mid,main].filter(Boolean).map(b=>b.getBoundingClientRect().left);if(order.some((x,k)=>k&&x<=order[k-1]))why.push('order');
+          if(Math.abs(rs[rs.length-1].right-(innerWidth-15))>2)why.push('main not rightmost');
+          out.push(name+': '+kids.map(b=>b.innerText.trim()||'‹').join(' | '));if(why.length)bad.push(name+': '+why.join(', '))};
+        for(const t of [S.SCAN,S.NOTES,S.NAKED_SINGLE,S.ELIM,S.HIDDEN_SUBSET,S.CORNER,S.CENTER,S.XWING,S.TOGETHER]){
+          progress.lessons[t].warm=true;save();action('lesson:'+t);action('stage:drill');
+          for(const kind of [...new Set(drillPlanBase(t))]){let task;try{task=session.task=buildDrillTask(t,kind,'drill',0,'drill')}catch(e){continue}
+            look(T[t].name+' '+kind);
+            task.hint=maxHint(task);look(T[t].name+' '+kind+' at Answer');task.hint=0;
+            revealTask(task);task.tries=1;look(T[t].name+' '+kind+' shown after a miss');}
+        }
+        // the last question: See results; looking back: Results
+        session.i=session.plan.length-1;look('last question shown');session.i=0;
+        sessionNext();session.view=0;look('looking back');session.view=null;
+        // the warm-up, first and last step
+        {const L=progress.lessons[S.KITE];Object.assign(L,{warm:false,drilled:false,passed:false,mastered:false,attempts:[],step:1});delete progress.sessions[drillKey(S.KITE,'drill')];delete liveDrills[drillKey(S.KITE,'drill')];save();action('lesson:'+S.KITE);action('stage:drill');look('warm-up step 1');
+          L.step=warmup.steps.length-1;buildLearnTask();revealTask(warmup.task);look('warm-up last step answered');L.warm=true;save()}
+        // Spot practice and Keep sharp, open and answered
+        progress.lessons[S.XWING].mastered=progress.lessons[S.POINTING].mastered=true;save();
+        action('lesson:'+S.XWING);action('stage:spot');look('spot');revealTask(spotRun.task);look('spot answered');
+        action('keep');look('keep sharp');
+        // Use it's notes puzzle (Check)
+        action('lesson:'+S.NOTES);action('stage:apply');look('Use it notes puzzle');
+        return {out,bad}});
+      ok(`action bar at ${bw}x${bh}: pinned to the bottom, one row, back first and the main button whole on the right, on every question screen (${bars.out.length})`,bars.out.length>=40&&!bars.bad.length,bars.bad.slice(0,6).join(' / '));
+      if(bw===390){
+        ok('action bar: the words follow the approved set (Check, Next, See results, Results, Start the round, Try another, No | Yes; Hint, Where?, Show me, Answer)',bars.out.every(s=>s.split(': ').slice(1).join(': ').split(' | ').every(w=>['‹','Check','Next','See results','Results','Start the round','Try another','No','Yes','Hint','Where?','Show me','Answer','Back to skill map'].includes(w))),bars.out.filter(s=>!/: (‹)( \| (Check|Next|See results|Results|Start the round|Try another|No|Yes|Hint|Where\?|Show me|Answer))+$/.test(s)).slice(0,4).join(' / '));
+        // the bar never covers a card: the page keeps room under the last one, and a feedback card scrolls clear of it
+        ok('action bar: a hint card scrolls clear of the bar, and the page has room under it',await q(()=>{progress.lessons[S.XWING].warm=true;action('lesson:'+S.XWING);action('stage:drill');session.task=buildDrillTask(S.XWING,'find','drill',0,'drill');render();scrollTo(0,document.body.scrollHeight);
+          const bar=document.querySelector('#app .qbar').getBoundingClientRect(),last=[...document.querySelectorAll('#app .studio>:not(.qbar)')].filter(e=>e.offsetParent).pop().getBoundingClientRect();return last.bottom<=bar.top}));
+        await q(()=>{scrollTo(0,0);action('hint')});await q(()=>showFeedback());await page.waitForTimeout(700);
+        ok('action bar: after Hint, its card sits above the bar',await q(()=>{const n=document.querySelector('#app .hint-note').getBoundingClientRect(),bar=document.querySelector('#app .qbar').getBoundingClientRect();return n.bottom<=bar.top+1&&n.top>=0}));
+      }
+    }
+    // the double-tap guard covers the bar: a second tap where Next was lands on Check and is held back; back moves once
+    await page.setViewportSize({width:390,height:844});
+    {const tapTwice=sel=>q(sel=>{const el=document.querySelector(sel),r=el.getBoundingClientRect(),p={clientX:r.x+r.width/2,clientY:r.y+r.height/2,bubbles:true,cancelable:true,detail:1};
+       el.dispatchEvent(new MouseEvent('click',p));document.elementFromPoint(p.clientX,p.clientY).dispatchEvent(new MouseEvent('click',p));},sel);
+     await q(()=>{action('home');progress.lessons[S.XWING].warm=true;action('lesson:'+S.XWING);action('stage:drill');startSession(S.XWING,'drill');action('reveal');render()});
+     await page.waitForTimeout(400);await tapTwice('#app .qbar-main [data-a="next"]');
+     ok('tap guard: Next then a quick second tap on Check (same slot in the bar) only moves on',await q(()=>__sg.session.i===1&&__sg.task().state==='open'&&!__sg.task().issue&&!__sg.task().tries));
+     await page.waitForTimeout(400);await q(()=>{action('reveal');action('next');render()});await page.waitForTimeout(400);
+     await tapTwice('#app .qbar-back');
+     ok('tap guard: a quick double tap on the bar’s back goes back one question',await q(()=>__sg.session.view===1),String(await q(()=>__sg.session.view)));
+     await page.waitForTimeout(400);}
+    // laptops: the bar sits under the card, not pinned, in the same order; every kind of question keeps one card width
+    await page.setViewportSize({width:1440,height:900});
+    {const lap=await q(()=>{const seen=new Set(),bad=[];progress.lessons[S.XWING].warm=true;action('lesson:'+S.XWING);action('stage:drill');
+       for(const kind of [...new Set(drillPlanBase(S.XWING))]){session.task=buildDrillTask(S.XWING,kind,'drill',0,'drill');render();scrollTo(0,0);
+         const c=document.querySelector('#app .practice-brief').getBoundingClientRect(),bar=document.querySelector('#app .qbar'),r=bar.getBoundingClientRect(),resp=document.querySelector('#app .practice-response').getBoundingClientRect();
+         seen.add(Math.round(c.left)+':'+Math.round(c.width));
+         if(getComputedStyle(bar).position==='fixed'||r.top<c.bottom||r.left!==c.left||[...bar.querySelectorAll('.button')].some((b,k,a)=>Math.abs(b.getBoundingClientRect().top-a[0].getBoundingClientRect().top)>1))bad.push(kind)}
+       return {seen:[...seen],bad}});
+     ok('laptop: the action bar sits under the card in one row, and every kind of question has the same card place and width',lap.seen.length===1&&!lap.bad.length,JSON.stringify(lap));}
     await page.setViewportSize({width:w,height:h});
     // naked singles: Spot practice ends after two right, with the way back to the skill map, and leaves Keep sharp
     await fresh();
@@ -2355,11 +2486,11 @@ for(const [tag,w,h] of accessibilityOnly?[]:sizes){
     await nsRight();
     ok('naked singles: one right, the card counts toward two, and Next board',await q(()=>/1 right\. 1 more and you’re done\./.test(document.querySelector('#app .spot-card')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-next"]')&&!document.querySelector('#app .spot-enough')));
     await advance('#app [data-a="spot-next"]');await nsRight();
-    ok('naked singles: two right shows “You’ve got this one” with Back to skill map, and no Next board',await q(()=>{const c=document.querySelector('#app .spot-enough');return !!c&&/You’ve got this one/.test(c.innerText)&&c.querySelector('.button')?.dataset.a==='home'&&!document.querySelector('#app [data-a="spot-next"]')}));
+    ok('naked singles: two right shows “You’ve got this one” with Back to skill map in the bar, and no Next',await q(()=>{const c=document.querySelector('#app .spot-enough');return !!c&&/You’ve got this one/.test(c.innerText)&&!c.querySelector('.button')&&document.querySelector('#app .qbar-main .button')?.dataset.a==='home'&&!document.querySelector('#app [data-a="spot-next"]')}));
     ok('naked singles: they leave Keep sharp',await q(()=>!keepSkills().includes(2)&&keepSkills().includes(3)));
     await page.reload();await q(()=>action('lesson:2'));await q(()=>action('stage:spot'));
     ok('naked singles: after a reload, Spot practice still shows the card (no new board) and Keep sharp still leaves them out',await q(()=>!!document.querySelector('#app .spot-enough')&&!document.querySelector('#app [data-a="spot-next"]')&&__sg.progress().lessons[2].spot.got===2&&!keepSkills().includes(2)));
-    await click('#app .spot-enough [data-a="home"]');
+    await click('#app :is(.spot-enough,.qbar-main) [data-a="home"]');
     ok('naked singles: Back to skill map goes home',await q(()=>__sg.page==='home'||!!document.querySelector('#app .skill-group')));
     ok('naked singles, mastered and done: the Continue card offers another skill, and the lesson opens on Practice',await q(()=>{const c=document.querySelector('#app .dash-continue')?.dataset.a;action('lesson:2');const st=__sg.task()?.mode;action('home');return c!=='lesson:2'&&(st==='drill'||st==='learn')}),await q(()=>document.querySelector('#app .dash-continue')?.dataset.a));
     noErrors('lessons round');

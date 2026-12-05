@@ -21,8 +21,26 @@ export async function checkAccessibility(browser,url,ok){
     await act('welcome-skip');await measure('Skill map');
     await act('lesson:9');await p.waitForSelector('.tut-controls');await measure('Watch');
     await act('stage:drill');await measure('Warm-up');
-    await act('warm-done');await measure('Practice');
-    await act('stage:apply');await measure('Use it');
+    await act('warm-done');
+    await p.evaluate(()=>{
+      const task=buildDrillTask(S.XWING,'find','drill',0,'drill');
+      task.qi=session.i;session.task=task;render();
+    });
+    await measure('Practice');
+    await p.locator('.board [tabindex="0"]').focus();
+    await p.keyboard.press('ArrowRight');
+    const arrowStayedOnBoard=await p.evaluate(()=>document.activeElement.matches('.board [tabindex="0"]'));
+    await p.keyboard.press('Tab');
+    const tabReachedBar=await p.evaluate(()=>document.activeElement.matches('.qbar button'));
+    const length=await p.evaluate(()=>history.length);
+    await act('reveal','next');await measure('Practice with previous question');
+    await p.locator('.qbar-back').press('Enter');
+    const previousQuestion=await p.evaluate(length=>__sg.page==='lesson'&&session.view===0&&history.length===length,length);
+    await p.goBack();
+    const backToMap=await p.evaluate(()=>__sg.page==='home');
+    ok('Question bar keyboard navigation and browser Back at '+width+'px',arrowStayedOnBoard&&tabReachedBar&&previousQuestion&&backToMap);
+    await act('lesson:1','stage:apply');await measure('Use it notes question');
+    await act('lesson:9','stage:apply');await measure('Use it');
     await act('solve-hint');await measure('Use it (hint)');
     await act('stage:spot');await measure('Spot');
     await p.evaluate(()=>{progress.lessons[9].mastered=progress.lessons[7].mastered=true});await act('home','keep');await measure('Keep sharp');
@@ -33,11 +51,14 @@ export async function checkAccessibility(browser,url,ok){
       clickCell(i);action('pad:'+game.solution[i]);
     });
     await measure('Play with a placed digit');
+    await p.evaluate(()=>{game.hint=2;render()});
+    await measure('Play with the longest hint label');
+    await p.evaluate(()=>{game.hint=0;render()});
     await act('play-sheet');await measure('New puzzle');
     await act('play-close','hint');await measure('Coach');
     await act('play-close');await measure('Play with hint');
     await p.evaluate(()=>{
-      progress.prefs.marks=true;render();
+      progress.prefs.marks=true;game.hint=2;render();
     });
     await measure('Play with marks');
     await p.evaluate(()=>{

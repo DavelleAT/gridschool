@@ -153,25 +153,29 @@ function spotHtml(){
  // the prompt stays after you answer, so the card (and the board under it on a phone) doesn't move
  const line=only||how?'<p class="prompt">'+[only,how].filter(Boolean).join(' ')+'</p>':'';
  const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Spot practice'+(SPOT_ENOUGH[t]?'':' · Level '+lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
+ // the question bar: nothing to go back to here, so the chevron rests
+ const bar={backLabel:'Previous board',backOff:true};
  let resp;
  if(!done){
-  const out=[btn(task.tries?'Check again':'Check','check'),
-   task.hint<maxHint(task)?btn(task.hint?'Another hint':'Hint','hint','secondary'):btn('Show me the answer','reveal','secondary')];
-  resp='<section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions spot-actions">'+out.join('')+'</div></section>';
+  const fb=feedbackHtml(task);
+  bar.mid=taskHintBtn(task);bar.main=btn('Check','check');
+  resp='<section class="panel lesson practice-response'+(fb?'':' practice-response-empty')+'">'+fb+'</section>';
  }else{
   const note=R.up&&R.mixed?'<p class="spot-note">'+T[t].name+': up to level '+R.up+'</p>'
    :R.broke?'<p class="spot-note">Your streak starts again.'+(R.mixed?'':' You stay on level '+S.level+'.')+'</p>'
    :task.state==='right'&&!task.counted?'<p class="spot-note">'+(task.hint?'Boards with a hint don’t count toward your streak.':'Only right first time counts toward your streak.')+'</p>':'';
-  // a level up adds its own card under the answer, with Next board and Stay
-  const up=R.up&&!R.mixed?'<section class="panel lesson spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>'+spotUpText(t,R.up)+'</p></div></div><div class="actions">'+btn('Next board','spot-next')+'<button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>':'';
-  // naked singles, two right: the card that ends their Spot practice takes the place of Next board
-  const enough=!R.mixed&&spotDone(t)?spotEnoughHtml(t):'';
-  resp='<section class="panel lesson practice-response">'+feedbackHtml(task,{after:note})+(up||enough?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up+enough;
+  // a level up adds its own card under the answer, with Stay (Next is in the bar)
+  const up=R.up&&!R.mixed?'<section class="panel lesson spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>'+spotUpText(t,R.up)+'</p></div></div><div class="actions"><button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>':'';
+  // naked singles, two right: the card that ends their Spot practice, and the bar's main button goes back to the skill map
+  const enough=!R.mixed&&spotDone(t)?spotEnoughHtml(t,false):'';
+  bar.main=enough?btn('Back to skill map','home'):btn('Next','spot-next');
+  resp='<section class="panel lesson practice-response">'+feedbackHtml(task,{after:note})+'</section>'+up+enough;
  }
- return '<div class="studio practice spot-practice" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v,{task})+'</div><div class="spot-answer">'+resp+'</div></div>';
+ return '<div class="studio practice spot-practice q-screen" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v,{task})+'</div><div class="spot-answer">'+resp+'</div>'+qbarHtml(bar)+'</div>';
 }
-// The card that ends a skill's Spot practice (naked singles, after two right), with the way back to the skill map.
-const spotEnoughHtml=t=>'<section class="panel lesson spot-up spot-enough" role="status"><div class="spot-up-head"><div class="spot-badge spot-badge-tick" aria-hidden="true">'+tickSvg+'</div><div><h2>You’ve got this one</h2><p>You’ll meet '+skillRef(t)+' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.</p></div></div><div class="actions">'+btn('Back to skill map','home')+'</div></section>';
+// The card that ends a skill's Spot practice (naked singles, after two right), with the way back to the skill map
+// (in the question bar while its last board is still up).
+const spotEnoughHtml=(t,own=true)=>'<section class="panel lesson spot-up spot-enough" role="status"><div class="spot-up-head"><div class="spot-badge spot-badge-tick" aria-hidden="true">'+tickSvg+'</div><div><h2>You’ve got this one</h2><p>You’ll meet '+skillRef(t)+' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.</p></div></div>'+(own?'<div class="actions">'+btn('Back to skill map','home')+'</div>':'')+'</section>';
 // Spot practice buttons. Returns true when it handled the action.
 function spotAction(id){
  const R=spotRun;

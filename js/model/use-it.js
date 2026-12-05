@@ -217,5 +217,6 @@ function solveHint(){
   solveFinish();
   return;
  }
- s.msg={tone:'',text:s.hint===1?solveLook(mv):s.hint===2?'Look in '+list(f.focus.map(unitName))+' (outlined).':f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
+ // the second hint reads as it does in Play and Practice (Simple Coloring names its digit)
+ s.msg={tone:'',text:s.hint===1?solveLook(mv):s.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).'):f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
 }

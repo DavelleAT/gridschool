@@ -349,13 +349,15 @@ function render(){
 }
 function showFeedback(){
  requestAnimationFrame(()=>{
-  // a Spot practice level up: bring its card (with Next board) into view, the answer sits just above it
+  // a Spot practice level up: bring its card (with Stay) into view, the answer sits just above it
   const el=document.querySelector('#app .spot-up')??[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
-  const r=el.getBoundingClientRect();
-  if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
+  // on a phone the question bar is pinned over the bottom of the screen: the card has to clear it (the page's
+  // scroll-padding keeps scrollIntoView above it too)
+  const r=el.getBoundingClientRect(),bar=document.querySelector('#app .qbar'),fixed=bar&&getComputedStyle(bar).position==='fixed';
+  if(r.bottom>(fixed?bar.getBoundingClientRect().top:innerHeight)||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
  });
 }
-// A Use it puzzle just solved: its card (Next puzzle, Spot practice) can sit below the fold on a phone, so it
+// A Use it puzzle just solved: its card (Next, Spot practice) can sit below the fold on a phone, so it
 // scrolls into view, the nearest way. Worked out from the layout box: the card pops in scaled, so its on-screen
 // box is still too small at this point.
 function showSolved(){
@@ -598,8 +600,9 @@ document.addEventListener('click',e=>{
  const pointer=e.detail>0&&appEl.contains(e.target)&&!e.target.closest('#settings-layer,.play-sheet,.play-scrim,.play-finish');
  const now=performance.now();
  if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
- // The second tap can land on the backdrop as soon as the Coach opens.
- if(e.detail>0&&e.target.closest('.play-scrim-clear')&&nearTap(coachTap,e,now))return;
+ // The second tap of a double tap on Hint can land on the backdrop, or on the Coach's own next-step button, as soon
+ // as the Coach opens: ignore it there.
+ if(e.detail>0&&e.target.closest('.play-scrim-clear,.play-coach-sheet')&&nearTap(coachTap,e,now))return;
  if(a&&!a.disabled){
   const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
   const coachWasOpen=playUi.sheet==='coach';

@@ -2,7 +2,8 @@
 // a popover under the gear on desktop. Appearance, what Play shows and does, and backup (a second view
 // in the sheet). Saved in progress (theme, prefs), so backup codes carry them.
 'use strict';
-const settingsUi={open:false,focus:false,view:'main',back:''};
+// mainH: the main view's height as last drawn as a phone sheet, so Back up and About open at the same height
+const settingsUi={open:false,focus:false,view:'main',back:'',mainH:0};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
 // The theme on screen: light unless chosen otherwise; "match device" follows the device, live.
 const themeNow=()=>progress.theme==='auto'?(darkQuery.matches?'dark':'light'):progress.theme==='dark'?'dark':'light';
@@ -108,11 +109,15 @@ function renderSettings(){
  if(settingsUi.open){
   // desktop: a popover under the gear (its place is worked out from the gear on screen)
   const g=document.querySelector('header .settings-btn')?.getBoundingClientRect(),bar=document.querySelector('header .wrap')?.getBoundingClientRect();
-  at=g&&bar?' style="--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px;--settings-max:'+Math.max(320,Math.round(innerHeight-bar.bottom-30))+'px"':'';
+  const vars=(g&&bar?'--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px;--settings-max:'+Math.max(320,Math.round(innerHeight-bar.bottom-30))+'px;':'')+
+   // phones: Back up and About keep the main view's height, so the × and the back button don't jump between views
+   ((settingsUi.view==='backup'||settingsUi.view==='about')&&settingsUi.mainH?'--settings-h:'+settingsUi.mainH+'px':'');
+  at=vars?' style="'+vars+'"':'';
  }
  morph(settingsLayer,settingsHtml(at));
  const sheet=settingsLayer.querySelector('.settings-sheet');
  if(sheet&&settingsUi.shown!==settingsUi.view)sheet.scrollTop=0;
+ if(sheet&&settingsUi.view==='main')settingsUi.mainH=sheet.offsetHeight;
  settingsUi.shown=settingsUi.open?settingsUi.view:'';
  document.documentElement.classList.toggle('settings-on',settingsUi.open);
  if(settingsUi.focus){settingsUi.focus=false;(settingsUi.open?settingsLayer.querySelector('.settings-close'):settingsUi.back&&document.querySelector(settingsUi.back)||document.querySelector('header .settings-btn'))?.focus({preventScroll:true})}
