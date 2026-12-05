@@ -82,7 +82,7 @@ function sanitize(raw){
   if(!s||typeof s!=='object')return;
   const L=p.lessons[k];
   // the mastery round is gone: a clean Practice round counts instead, so a save on it opens Practice
-  if(['learn','drill','apply','spot'].includes(s.stage))L.stage=s.stage;else if(s.stage==='mastery')L.stage='drill';
+  if(['learn','drill','apply','spot'].includes(s.stage)||s.stage==='done'&&s.mastered)L.stage=s.stage;else if(s.stage==='mastery')L.stage='drill';
   // the lesson path: walkthrough seen to the end, a Practice round finished, the warm-up done (kept only once set)
   for(const k of ['learned','drilled','warm'])if(s[k])L[k]=true;
   // Spot practice: level (1-3), best level reached, streak, and where the board stream is

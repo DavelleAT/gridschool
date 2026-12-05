@@ -7737,3 +7737,148 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   }
 }
 
+/* =====================================================================================================
+   The Mastered screen: a mastered lesson opens on it. The card takes the lesson's color (task-card: a strip on
+   navy in dark mode); the tick, recap, numbers and the ways back in sit on it as paper stickers.
+   ===================================================================================================== */
+.mastered-card {
+  padding: 22px 20px 20px;
+  max-width: 680px;
+}
+
+.mastered-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.mastered-tick {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  border: 2.5px solid var(--edge);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  box-shadow: 3px 3px 0 var(--drop);
+  rotate: -4deg;
+}
+
+.mastered-tick svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mastered-card h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  margin: 2px 0 0;
+}
+
+.mastered-recap {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 14px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 12px;
+  border: 2.5px solid var(--edge);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--drop);
+}
+
+/* the lesson's board drawn at its usual size, then scaled down whole, so digits and notes keep their proportions */
+.mastered-board {
+  width: 132px;
+  height: 132px;
+  pointer-events: none;
+}
+
+.mastered-board>* {
+  width: 352px;
+  max-width: none;
+  margin: 0;
+  transform: scale(.375);
+  transform-origin: 0 0;
+}
+
+.mastered-short {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink) !important;
+}
+
+.mastered-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.mastered-facts {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mastered-facts li {
+  border: 2px solid var(--edge);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 14px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.mastered-actions {
+  margin-top: 18px;
+}
+
+.mastered-actions .button {
+  width: 100%;
+}
+
+.mastered-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.mastered-more .button {
+  min-height: 48px;
+  font-size: 15px;
+  padding: 0 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+[data-theme=dark] .mastered-card h2 {
+  color: var(--ink);
+}
+
+@media (max-width:359px) {
+  .mastered-recap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .mastered-more {
+    grid-template-columns: 1fr;
+  }
+}
+

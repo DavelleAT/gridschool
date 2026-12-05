@@ -1372,7 +1372,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   for(let k=0;k<3;k++){ok('xy: Use it puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3, three ticks only once mastered',await q(()=>!__sg.progress().lessons[11].mastered)&&await ticks()==='110');await advance('#app .use-solved [data-a="apply-next"]')}}
   ok('solving 3 Use it puzzles after a clean round masters the skill',await q(()=>__sg.progress().lessons[11].mastered&&__sg.progress().lessons[11].applyDone.length===3));
   await click('header [data-a="home"]');await click('#app [data-a="lesson:11"]');
-  ok('a mastered skill opens on its Spot practice, every path step ticked, none filled',await q(()=>__sg.page==='lesson'&&__sg.lesson===11&&__sg.progress().lessons[11].stage==='spot'&&__sg.task()?.mode==='spot'&&!document.querySelector('#app .path-strip .path-on'))&&await ticks()==='111');
+  ok('a mastered skill opens on its Mastered screen, every path step ticked, none filled',await q(()=>__sg.page==='lesson'&&__sg.lesson===11&&__sg.progress().lessons[11].stage==='done'&&!!document.querySelector('#app .mastered-card [data-a="stage:spot"]')&&!document.querySelector('#app .path-strip .path-on'))&&await ticks()==='111');
   await pathStep('apply');
   ok('a mastered skill: the path still opens Use it',await q(()=>__sg.progress().lessons[11].stage==='apply'&&!!__sg.solve));
   // a clean round on a skill whose Use it puzzles are done masters it there and then
@@ -2588,7 +2588,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     ok('naked singles: after a reload, Spot practice still shows the card (no new board) and Keep sharp still leaves them out',await q(()=>!!document.querySelector('#app .spot-enough')&&!document.querySelector('#app [data-a="spot-next"]')&&__sg.progress().lessons[2].spot.got===2&&!keepSkills().includes(2)));
     await click('#app :is(.spot-enough,.qbar-main) [data-a="home"]');
     ok('naked singles: Back to skill map goes home',await q(()=>__sg.page==='home'||!!document.querySelector('#app .skill-group')));
-    ok('naked singles, mastered and done: the Continue card offers another skill, and the lesson opens on Practice',await q(()=>{const c=document.querySelector('#app .dash-continue')?.dataset.a;action('lesson:2');const st=__sg.task()?.mode;action('home');return c!=='lesson:2'&&(st==='drill'||st==='learn')}),await q(()=>document.querySelector('#app .dash-continue')?.dataset.a));
+    ok('naked singles, mastered and done: the Continue card offers another skill, and the lesson opens on its Mastered screen',await q(()=>{const c=document.querySelector('#app .dash-continue')?.dataset.a;action('lesson:2');const m=!!document.querySelector('#app .mastered-card');action('home');return c!=='lesson:2'&&m}),await q(()=>document.querySelector('#app .dash-continue')?.dataset.a));
     noErrors('lessons round');
   }
 

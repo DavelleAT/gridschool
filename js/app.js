@@ -434,7 +434,11 @@ function currentTask(){
  return null;
 }
 function enterStage(s){
- const L=progress.lessons[lesson];L.stage=s;
+ const L=progress.lessons[lesson];
+ // the Mastered screen is only for a mastered lesson
+ if(s==='done'&&!L.mastered)s='drill';
+ L.stage=s;
+ if(s==='done'){warmup=null;session=null}
  if(s==='learn')warmup=null;
  // Practice opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
  if(s==='drill'){
@@ -455,12 +459,12 @@ function enterStage(s){
  }
  save();
 }
-// A lesson opens where you left it; a mastered skill opens on its Spot practice (the path opens everything else).
+// A lesson opens where you left it; a mastered skill opens on its Mastered screen, with the ways back in (the path
+// opens everything else too).
 function openLesson(k,st){
  const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k};L.seen=true;session=null;
- // a mastered skill opens on Spot practice, unless that has ended (naked singles): then on Practice
  const done=spotDone(k);
- enterStage(st??(L.mastered&&hasSpot(k)&&!done?'spot':L.stage==='spot'&&done?'drill':L.stage));
+ enterStage(st??(L.mastered?'done':L.stage==='spot'&&done?'drill':L.stage));
 }
 function openKeep(){page='keep';session=null;startKeep();save()}
 function readyToCheck(task){

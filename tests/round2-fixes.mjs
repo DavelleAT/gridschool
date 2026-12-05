@@ -364,3 +364,25 @@ fixes.set(32,async({p,url,ok})=>{
   ok('With animations on (402x760'+(wk?', WebKit':'')+'): after a hint or the answer, the answer is on screen and the board above it ('+n+' screens)',n>60&&!bad.length,bad.slice(0,10).join(' | ')+(bad.length>10?' …+'+(bad.length-10):''));
 });
 const T_NAME=t=>'skill '+t;
+// A mastered lesson opens on its Mastered screen: the lesson's color, its recap, Next skill and the ways back in, each
+// going where it says; it stays after a reload; it fits every width; a lesson not yet mastered never opens on it.
+fixes.set(33,async({p,open,ok})=>{
+  await open();
+  const r=await p.evaluate(()=>{
+    const t=S.XWING,L=progress.lessons[t];L.learned=L.drilled=L.passed=true;pool(t,'apply').slice(0,applyNeed(t)).forEach(x=>markApplied(t,x));checkMastered(t);save();
+    action('home');action('lesson:'+t);
+    const c=document.querySelector('#app .mastered-card');
+    const ways=[...document.querySelectorAll('#app .mastered-more [data-a]')].map(b=>b.dataset.a);
+    const goes=ways.map(a=>{action(a);const st=progress.lessons[t].stage;action('lesson:'+t);return a.split(':')[1]===st});
+    action('lesson:'+S.SWORDFISH);const notMastered=progress.lessons[S.SWORDFISH].stage!=='done'&&!document.querySelector('#app .mastered-card');
+    action('lesson:'+t);
+    return {card:!!c,stage:L.stage,next:c?.querySelector('.mastered-actions [data-a]')?.dataset.a,ways,goes,notMastered,focus:[...c.querySelectorAll('.mastered-board *')].some(e=>e.matches(':focus-visible'))};
+  });
+  await p.reload();
+  const kept=await p.evaluate(()=>!!document.querySelector('#app .mastered-card')&&progress.lessons[S.XWING].stage==='done');
+  const fit=[];
+  for(const [w,h] of [[320,568],[402,760],[1280,900]]){await p.setViewportSize({width:w,height:h});await p.evaluate(()=>render());
+    fit.push(await p.evaluate(w=>{const c=document.querySelector('#app .mastered-card').getBoundingClientRect();return {w,ok:document.documentElement.scrollWidth<=innerWidth&&c.width<=681&&[...document.querySelectorAll('#app .mastered-card .button')].every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().height>=44)}},w))}
+  ok('A mastered lesson opens on its Mastered screen; its buttons go where they say; it survives a reload and fits every width',
+    r.card&&r.stage==='done'&&r.next==='lesson:'+await p.evaluate(()=>nextLesson(S.XWING))&&r.ways.length===4&&r.goes.every(Boolean)&&r.notMastered&&kept&&fit.every(f=>f.ok),JSON.stringify({r,kept,fit}));
+});

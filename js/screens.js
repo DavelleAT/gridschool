@@ -134,7 +134,7 @@ const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLScVneF-C8BpZHcnEYG
 const feedbackUrl=place=>FEEDBACK_FORM+'?usp=pp_url&entry.682176688='+encodeURIComponent(place);
 function feedbackPlace(){
  if(page==='play')return 'Play: '+(game?PLAY_LEVEL_NAMES[game.L]+(game.data.finished?' (solved)':''):'New puzzle');
- if(page==='lesson'){const st=progress.lessons[lesson].stage;return T[lesson].name+': '+({learn:'Watch',drill:'Practice',apply:'Use it',spot:'Spot practice'}[st]||st)+(st==='apply'&&solve?.done?' (solved)':'')}
+ if(page==='lesson'){const st=progress.lessons[lesson].stage;return T[lesson].name+': '+({learn:'Watch',drill:'Practice',apply:'Use it',spot:'Spot practice',done:'Mastered'}[st]||st)+(st==='apply'&&solve?.done?' (solved)':'')}
  if(page==='keep')return 'Keep sharp';
  if(page==='welcome')return 'Welcome';
  return 'Skill map';
@@ -218,7 +218,30 @@ function lessonHtml(){
  if(L.stage==='drill')body=!warmDone(t)&&warmup?.task?taskScreen(warmup.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
  if(L.stage==='apply')body=applyHtml();
  if(L.stage==='spot')body=spotHtml();
+ if(L.stage==='done')body=masteredHtml(t);
  return head+body;
+}
+// A mastered lesson: what it was in one line, on the lesson's own board as the walkthrough ends (its In short step,
+// or its Tip when it has none), what you did (at most two numbers), Next skill, and the ways back in.
+function masteredHtml(t){
+ const x=position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),F=tutFrames(t,x);
+ let k=F.findIndex(f=>f.short);if(k<0)k=F.length-1;
+ const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
+ if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
+ for(let i=0;i<=k;i++)F[i].fx(v);
+ if(F[k].rot)turnView(v);
+ v.dim=F[k].dim??true;
+ const cap=F[k].cap.replace(/^In short: /,''),recap=cap.charAt(0).toUpperCase()+cap.slice(1);
+ const n=pool(t,'apply').length,best=progress.lessons[t].spot?.best;
+ const facts=(n?'<li><b>'+applySolved(t)+' of '+n+'</b> puzzles solved</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
+ const back=[['Watch again','stage:learn'],['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
+ return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+'">'+
+  '<div class="mastered-head"><span class="mastered-tick" aria-hidden="true">'+tickSvg+'</span><div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+skillRef(t)+'.</h2></div></div>'+
+  '<div class="mastered-recap"><div class="mastered-board" aria-hidden="true" inert>'+boardHtml(v,{legend:false})+'</div><p class="mastered-short"><span class="mastered-label">'+(F[k].short?'In short':'Tip')+'</span>'+capHtml(recap)+'</p></div>'+
+  (facts?'<ul class="mastered-facts">'+facts+'</ul>':'')+
+  '<div class="actions mastered-actions">'+btn('Next skill','lesson:'+nextLesson(t))+'</div>'+
+  '<div class="mastered-more" role="group" aria-label="Go back to this lesson">'+back.map(([l,a])=>'<button class="button secondary" data-a="'+a+'">'+l+'</button>').join('')+'</div>'+
+ '</section>';
 }
 // Keep sharp: mixed Spot practice from the skill map.
 function keepHtml(){
