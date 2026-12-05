@@ -195,8 +195,6 @@ function movesFor(b,m,t){
  }
  return [...map.values()];
 }
-// Strong links: a digit with exactly two notes in a row, column or box. One of the two squares must be that digit.
-// Returns [{u,n,cells:[a,b]}] for one digit, or for every digit when n is left out.
 // Look for a move on these notes that erases this candidate.
 function canProveErase(b,m,i,d,onProof){
  for(const t of logicOrder)for(const mv of movesFor(b,m,t)){
@@ -205,6 +203,8 @@ function canProveErase(b,m,i,d,onProof){
  return false;
 }
 
+// Strong links: a digit with exactly two notes in a row, column or box. One of the two squares must be that digit.
+// Returns [{u,n,cells:[a,b]}] for one digit, or for every digit when n is left out.
 function strongLinks(b,m,n=0){
  const out=[];
  for(const d of n?[n]:digits)for(let u=0;u<27;u++){
