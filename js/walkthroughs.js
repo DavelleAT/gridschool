@@ -59,8 +59,12 @@ function tutFrames0(t,x){
  const ifFrame=(cap,e,n,fx)=>F.push({aside:true,why:true,breaks:true,cap,fx:v=>{v.ghosts=[[e,n]];v.whatIf=new Set([e]);v.outlineLabel='Where it breaks';v.redLabel='Ruled out by it';v.outline=[];v.hiNotes=null;fx(v)}});
  // after the erase: a real shape elsewhere on this board that erases nothing, with the area it would erase from
  // in focus (outlined or shaded) and its digits circled, so you can see there's nothing there to erase
+ // Coloring's look-alike is colored blue and orange like the real chain, and the squares that see both colors
+ // get the gray hatch, so they read apart from the blue
  const lookAlike=()=>{const k=alikeShape(x);if(!k)return;const a=alikeParts(x,k);
-  F.push({aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(id=>{const [i,d]=id.split(':').map(Number);v.m[i]&=~bit(d)});v.gone=new Set();v.key=new Set();v.roles=null;v.chains=[];v.ghosts=null;v.red=new Set();v.near=new Set(k);v.outline=a.units;v.shade=new Set(a.shade);v.only=a.only;v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase'}})};
+  const ch=t===S.COLORING?colourChains(x.b,x.m,a.only).find(c=>c.cells.length===k.length&&c.cells.every(i=>k.includes(i))):null;
+  F.push({aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(id=>{const [i,d]=id.split(':').map(Number);v.m[i]&=~bit(d)});v.gone=new Set();v.key=new Set();v.roles=null;v.chains=[];v.ghosts=null;v.red=new Set();v.near=new Set(k);v.outline=a.units;v.shade=new Set(a.shade);v.only=a.only;v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';
+   if(ch){colourRoles(v,ch,a.only);v.shadeHatch=true;v.shadeLabel='Sees both colors'}}})};
  // single-digit patterns start on a board that shows just that digit's notes, then bring the rest back
  const digitOnly=n=>F.push({cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});
  const notesBack=()=>F.push({back:true,cap:'All the notes are back. The pattern hasn’t moved.',fx:v=>{v.only=0}});
@@ -68,9 +72,12 @@ function tutFrames0(t,x){
  const inShort=cap=>F.push({short:true,cap:'In short: '+cap,fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
  const connects=(cap,fx=()=>{})=>F.push({conn:true,cap,fx});
  if(t===S.SCAN){
-  const ev=x.evidence,n=x.digit;
-  F.push({cap:'Mission: find a home for the '+n+' in '+unitName(x.unit)+'.',fx:v=>{v.outline=[x.unit]}});
-  ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk),one=ls.length===1;F.push({cap:k===0?'See this '+n+'? It blocks '+(one?'a square':'squares')+' in its line and box.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out!',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
+  const ev=x.evidence,n=x.digit,b0=ev.blockers[0];
+  // the rule of sudoku first, shown on one of the digit's own squares: its row, column and box
+  F.push({cap:'Every row, column and box holds 1 to 9, once each. So '+aN(n)+' rules out the rest of its row, column and box.',fx:v=>{v.key.add(b0);v.outline=unitsOfCell(b0);unitsOfCell(b0).forEach(u=>units[u].forEach(j=>j!==b0&&!x.b[j]&&v.shade.add(j)))}});
+  F.push({cap:'Mission: find where the '+n+' goes in '+unitName(x.unit)+'.',fx:v=>{v.key=new Set();v.shade=new Set();v.outline=[x.unit]}});
+  // each blocker rules squares out through its row, its column or its box: name the ones it uses here
+  ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk),one=ls.length===1,via=[...new Set(ls.map(([a,c])=>sharedKind(a,c)))].sort((p,q)=>['row','column','box'].indexOf(p)-['row','column','box'].indexOf(q));F.push({cap:k===0?'See this '+n+'? It blocks '+(one?'a square':'squares')+' in its '+list(via)+'.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out!',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
   F.push({spot:true,cap:'Only one square is left standing.',fx:v=>{v.answer.add(mv.put[0])}});
   F.push({cap:'The '+n+' goes right here!',fx:v=>{v.ghost=mv.put;v.pop=mv.put[0]}});
   if(F.length<8)F.push(rotFrame());
@@ -96,8 +103,8 @@ function tutFrames0(t,x){
   F.push({cap:'One corner mark is left. The '+n+' goes here!',fx:v=>{v.ghost=[r,n];v.pop=r;v.miss=new Set();v.outline=[u]}});
   // the look-alike: a box where the digit still has four or more spots
   const cand=candidates(x.b),wide=boxes.map((B,w)=>({w:18+w,sp:B.filter(j=>!x.b[j]&&cand[j]&bit(n))})).filter(o=>o.w!==u&&!units[o.w].some(j=>x.b[j]===n)&&o.sp.length>=4).sort((a,c)=>a.sp.length-c.sp.length)[0];
-  if(wide)F.push({aside:true,alike:true,cap:'Careful: in '+unitName(wide.w)+' the '+n+' still has '+numWord(wide.sp.length)+' spots. Too many to mark: wait until it’s down to two or three.',fx:v=>{v.ghost=null;v.b[i]=0;v.key=new Set();v.markCut=new Set();v.links=[];v.pop=-1;v.outline=[wide.w];v.near=new Set(wide.sp)}});
-  inShort('when a digit has just two or three spots left in a box, write it small in their corners.');
+  if(wide)F.push({aside:true,alike:true,cap:'Careful: in '+unitName(wide.w)+' the '+n+' still has '+numWord(wide.sp.length)+' places. Too many to mark: wait until it’s down to two or three.',fx:v=>{v.ghost=null;v.b[i]=0;v.key=new Set();v.markCut=new Set();v.links=[];v.pop=-1;v.outline=[wide.w];v.near=new Set(wide.sp)}});
+  inShort('when a digit has just two or three places left in a box, write it small in their corners.');
   // the preview: two marks in one line of the box (Pointing builds on it)
   if(k===2&&(row(S[0])===row(S[1])||col(S[0])===col(S[1]))){
    const L=row(S[0])===row(S[1])?rowOf(S[0]):colOf(S[0]),LN=unitName(L),rest=units[L].filter(j=>box(j)!==u-18&&!x.b[j]);
@@ -202,7 +209,7 @@ function tutFrames0(t,x){
   digitOnly(n);
   F.push({spot:true,cap:t===S.POINTING?'Look at the '+n+' notes in '+Bx+' (outlined).':'Look at the '+n+' notes on '+Ln+' (outlined).',fx:v=>{v.outline=[start];v.hiNotes=new Set(units[start].filter(i=>x.m[i]&bit(n)).map(i=>i+':'+n))}});
   F.push({spot:true,cap:t===S.POINTING?'They all sit on one line: '+Ln+'.':'They all sit inside one box: '+Bx+'.',fx:v=>{v.outline=[f.box,f.line]}});
-  F.push({spot:true,cap:t===S.POINTING?'These are the pointing squares (gold).':'These are the key squares (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
+  F.push({spot:true,cap:'Call these the gold squares.',fx:v=>{mv.key.forEach(i=>v.key.add(i));v.keyLabel='The gold squares'}});
   mv.key.forEach((i,j)=>whyFrame(j===0?'Either the '+n+' goes here…':j===mv.key.length-1?'…or it goes here.':'…or it goes here…',v=>{v.ghosts=[[i,n]]}));
   notesBack();
   F.push({cap:t===S.POINTING?'The box needs '+aN(n)+', and it has to land on '+Ln+'.':cap(Ln)+' needs '+aN(n)+', and it has to land inside '+Bx+'.',fx:v=>{}});
@@ -266,7 +273,7 @@ function tutFrames0(t,x){
   eraseZone(new Set(mv.cut.map(([i])=>i)).size===1?'The square that sees both wings is the erase zone (red). It can’t be '+X+'.':'Any square that sees both wings is the erase zone (red). It can’t be '+X+'.',v=>{v.hiNotes=null;v.outline=[]});
   poof();
   lookAlike();
-  inShort('{bwing}wings with the same pair, tied by a {link}strong link, so {red}squares seeing both lose the other digit.');
+  inShort('when a {link}strong link ties two {bwing}wings with the same pair, {red}squares that see both wings lose the other digit.');
   connects('It works like an XY-Wing, with a strong link joining the wings instead of a pivot.');
   F.push(rotFrame());return F;
  }
@@ -276,7 +283,7 @@ function tutFrames0(t,x){
   const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n));
   digitOnly(n);
   F.push({spot:true,cap:'Look at the '+n+'s in '+BX+' (outlined).',fx:v=>{v.outline=[e.boxU];v.hiNotes=ids(e.box)}});
-  F.push({spot:true,cap:'They all sit in one row and one column of the box: '+R+' and '+C+'. These are the box squares (blue).',fx:v=>{v.roles=new Map(e.box.map(i=>[i,'boxn']))}});
+  F.push({spot:true,cap:'They all sit in one row and one column of the box: '+R+' and '+C+'. These are the box’s '+n+'s (blue).',fx:v=>{v.roles=new Map(e.box.map(i=>[i,'boxn']))}});
   F.push({spot:true,cap:'The other four squares of the box have no '+n+'s. That’s the empty rectangle (shaded).',fx:v=>{v.shade=new Set(e.rect);v.shadeHatch=true;v.shadeLabel='Empty rectangle'}});
   whyFrame('The box needs '+aN(n)+'. Either it’s in '+R+'…',v=>{v.shade=new Set();v.shadeHatch=false;v.outline=[e.boxU,e.rowU];v.hiNotes=ids(inLine(e.rowU))});
   whyFrame('…or it’s in '+C+'. There’s nowhere else in the box for it.',v=>{v.shade=new Set();v.outline=[e.boxU,e.colU];v.hiNotes=ids(inLine(e.colU))});
@@ -291,7 +298,7 @@ function tutFrames0(t,x){
   eraseZone('So the square where '+FL+' meets '+unitName(e.crossU)+' is the erase zone (red).',v=>{v.links=[];v.hiNotes=null;v.miss=new Set();v.outline=[e.farU,e.crossU]});
   poof();
   lookAlike();
-  inShort('{boxn}box notes in one row and column, a {link}strong link in line, so {red}erase where the other line meets the far end.');
+  inShort('if a {boxn}box’s notes fit a row and column and a {link}link lines up with one, {red}erase from the other in line with the far end.');
   connects('It’s pointing with a twist: the box points along its row or its column, and either way that square is ruled out.',v=>{v.outline=[e.boxU]});
   F.push(rotFrame());return F;
  }
@@ -309,7 +316,7 @@ function tutFrames0(t,x){
   F.push({cap:'Each base '+bk+' needs '+aN(n)+' in one of '+(t===S.XWING?'its corners':'these squares')+'.',fx:v=>{}});
   F.push({cap:'The '+K+' '+n+'s can’t share a '+ck+', so they fill '+Cr+', one each.',fx:v=>{}});
   {const e=mv.cut[0][0],cx=crossOf(e),rest=sh.crosses.filter(c=>c!==cx).map(crossU);
-   ifFrame(t===S.XWING?'If this square were '+n+', no corner in '+unitName(crossU(cx))+' could be '+n+'. Both '+bk+'s would need '+unitName(rest[0])+', and '+aN(ck)+' holds only one '+n+'.':'If this square were '+n+', no gold square in '+unitName(crossU(cx))+' could be '+n+'. Then three '+bk+'s would have two '+ck+'s for three '+n+'s.',e,n,v=>{v.outline=rest;mv.key.filter(i=>crossOf(i)===cx).forEach(i=>v.red.add(i+':'+n))})}
+   ifFrame(t===S.XWING?'If this square were '+n+', no corner in '+lineName(crossU(cx))+' could be '+n+'. Both '+bk+'s would need '+lineName(rest[0])+', and '+aN(ck)+' holds only one '+n+'.':'If this square were '+n+', no gold square in '+lineName(crossU(cx))+' could be '+n+'. Then three '+bk+'s would have two '+ck+'s for three '+n+'s.',e,n,v=>{v.outline=rest;mv.key.filter(i=>crossOf(i)===cx).forEach(i=>v.red.add(i+':'+n))})}
   eraseZone('Everything else in '+Cr+' is the erase zone (red): none of it can be '+n+'.',v=>{v.outline=[...sh.crossU]});
   poof();
   lookAlike();
@@ -327,9 +334,9 @@ function tutFrames0(t,x){
   const k=f.kite,n=f.digit,R=unitName(k.rowU),C=unitName(k.colU),K=unitName(k.knotBox);
   digitOnly(n);
   F.push({spot:true,cap:'In '+R+' and in '+C+' (outlined), the '+n+' has just two places each.',fx:v=>{v.outline=[k.rowU,k.colU];v.hiNotes=new Set(k.strings.flat().map(i=>i+':'+n))}});
-  F.push({cap:'Each one is a strong link. These are the two strings (blue).',fx:v=>{v.chains=k.strings.map(([a,b])=>[a,b,n,'string'])}});
+  F.push({cap:'Each one is a strong link. These are the two strings.',fx:v=>{v.chains=k.strings.map(([a,b])=>[a,b,n,'string'])}});
   F.push({spot:true,cap:'One end of each sits in '+K+'. That’s the knot (gold).',fx:v=>{v.outline=[k.rowU,k.colU,k.knotBox];v.roles=new Map(k.knot.map(i=>[i,'knot']))}});
-  F.push({spot:true,cap:'The other two are the free ends (purple).',fx:v=>{k.ends.forEach(i=>v.roles.set(i,'end'))}});
+  F.push({spot:true,cap:'The other two are the free ends (green).',fx:v=>{k.ends.forEach(i=>v.roles.set(i,'end'))}});
   notesBack();
   F.push({cap:'The knot squares share a box, so only one of them can be '+n+'.',fx:v=>{}});
   whyFrame('Either this knot square is '+n+', so the other string’s '+n+' is on its free end…',v=>{v.ghosts=[[k.knot[0],n],[k.ends[1],n]];v.ghostKeep=true});
@@ -376,12 +383,12 @@ function tutFrames0(t,x){
   F.push(rotFrame());return F;
  }
  if(t===S.SKYSCRAPER){
-  const sk=f.sky,n=f.digit,B=lineList(sk.baseKind,sk.bases),Fl=unitName(sk.floorU);
+  const sk=f.sky,n=f.digit,B=lineList(sk.baseKind,sk.bases),Fl=lineName(sk.floorU);
   digitOnly(n);
   F.push({spot:true,cap:'In '+B+' (outlined), the '+n+' has just two places each.',fx:v=>{v.outline=[...sk.baseU];v.hiNotes=new Set(sk.ends.flat().map(i=>i+':'+n))}});
-  F.push({cap:'Each '+sk.baseKind+' is a strong link. These are the walls (blue).',fx:v=>{v.chains=sk.ends.map(([a,b])=>[a,b,n,'wall'])}});
+  F.push({cap:'Each '+sk.baseKind+' is a strong link. These are the walls.',fx:v=>{v.chains=sk.ends.map(([a,b])=>[a,b,n,'wall'])}});
   F.push({spot:true,cap:'Two ends line up in '+Fl+'. That’s the floor (orange).',fx:v=>{v.roles=new Map(sk.floor.map(i=>[i,'floor']))}});
-  F.push({spot:true,cap:'The other two ends don’t line up. That’s the roof (purple).',fx:v=>{sk.roof.forEach(i=>v.roles.set(i,'roof'))}});
+  F.push({spot:true,cap:'The other two ends don’t line up. That’s the roof (green).',fx:v=>{sk.roof.forEach(i=>v.roles.set(i,'roof'))}});
   notesBack();
   F.push({cap:'The floor squares share '+Fl+', so only one of them can be '+n+'.',fx:v=>{v.outline=[...sk.baseU,sk.floorU]}});
   const fl=j=>sk.ends[j].find(i=>sk.floor.includes(i)),rf=j=>sk.ends[j].find(i=>sk.roof.includes(i));
@@ -399,7 +406,7 @@ function tutFrames0(t,x){
  if(t===S.STRONG){
   const n=x.digit,U=unitName(x.unit),[a,c]=mv.key,ids=cells.filter(i=>!x.b[i]&&x.m[i]&bit(n)).map(i=>i+':'+n);
   F.push({spot:true,cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n;v.hiNotes=new Set(ids)}});
-  F.push({spot:true,cap:'Now pick one area: '+U+' (outlined).',fx:v=>{v.outline=[x.unit];v.hiNotes=new Set([...v.hiNotes].filter(id=>units[x.unit].includes(+id.split(':')[0])))}});
+  F.push({spot:true,cap:'An area is a row, column or box. Pick one: '+U+' (outlined).',fx:v=>{v.outline=[x.unit];v.hiNotes=new Set([...v.hiNotes].filter(id=>units[x.unit].includes(+id.split(':')[0])))}});
   F.push({spot:true,cap:'Count the '+n+' notes in '+U+'. There are just two.',fx:v=>{}});
   F.push({spot:true,cap:'These two squares are the ends (gold).',fx:v=>{v.key.add(a);v.key.add(c)}});
   notesBack();
@@ -415,7 +422,9 @@ function tutFrames0(t,x){
  const ss=sentences(f.why);
  F.push({cap:'Here’s a puzzle, halfway solved.',fx:v=>{}});
  if(t===S.TOGETHER)F.push({cap:'No singles are left. So try the patterns in turn: pointing and box/line, then pairs, then the bigger ones.',fx:v=>{}});
- F.push({spot:true,cap:'Look closely at '+list(f.focus.map(unitName))+'.',fx:v=>{v.outline=[...f.focus]}});
+ const tried=t===S.TOGETHER?togetherChecks(x):[];
+ tried.forEach(c=>F.push(c));
+ F.push({spot:true,cap:(tried.length?cap(skillName(mv.t,'move',mv.key.length))+'? Yes. ':'')+'Look closely at '+areaList(f.focus)+'.',fx:v=>{v.near=new Set();v.hiNotes=null;v.only=0;v.outline=[...f.focus]}});
  if(f.pivot>=0&&f.xyz){
   // a wing in a real puzzle: one idea per step, with the pivot gold and the wings blue as in the XY-Wing walkthrough
   const [px,py,z]=f.xyz,[w1,w2]=f.wings,P=f.pivot,three=mv.t===S.XYZWING;
@@ -436,6 +445,33 @@ function tutFrames0(t,x){
   if(t===S.TOGETHER)F.push({cap:'Now go back to singles. One erased note often opens up a placement.',fx:v=>{}});
  }
  return F;
+}
+/* Putting it together: before the move, the checks that come first, in the order they're taught, each answered
+   No on this board. A check is shown only when the engine finds no move for it here, and only for skills tried
+   before the move's own. Where the board has a shape for it that erases nothing, that shape is marked (dashed,
+   its area outlined, its digits circled), so you can see why the answer is No. */
+function togetherChecks(x){
+ const mv=x.move,b=x.b,m=x.m;if(!mv)return [];
+ const at=tt=>logicOrder.indexOf(tt),out=[];
+ const idle=tt=>{const y={t:tt,b,m},k=idleShapes(y).sort(compactFirst).find(k=>alikeParts(y,k));return k?{k,a:alikeParts(y,k)}:null};
+ const checks=[
+  [[S.POINTING,S.BOXLINE],'Pointing',()=>{const s=idle(S.POINTING);if(!s)return [null];
+   const d=s.a.only,k=s.k,bx=boxOf(k[0]),ln=k.every(i=>row(i)===row(k[0]))?rowOf(k[0]):colOf(k[0]);
+   return [s,'The '+d+'s in '+unitName(bx)+' all sit in '+unitName(ln)+', but the rest of that '+unitKind(ln)+' has no '+d+'s.']}],
+  [[S.NAKED_SUBSET,S.HIDDEN_SUBSET],'Pairs',()=>{const s=idle(S.NAKED_SUBSET);if(!s)return [null];
+   const k=s.k,D=values(k.reduce((a,i)=>a|m[i],0));
+   return [s,'These '+numWord(k.length)+' squares hold just '+list(D)+', but nothing else in '+list(commonUnits(k).map(unitName),'or')+' has '+list(D,'or')+' notes.']}],
+  [[S.XWING],'X-Wing',()=>{const s=idle(S.XWING);if(!s)return [null];
+   const d=s.a.only,k=s.k,ck=s.a.units[0]<9?'row':'column',bk=ck==='row'?'column':'row',base=bk==='row'?row:col;
+   return [s,'The '+d+'s in '+lineList(bk,[...new Set(k.map(base))].sort((p,q)=>p-q))+' line up in '+lineList(ck,s.a.units.map(u=>u%9))+', but those '+ck+'s have no other '+d+'s.']}],
+ ];
+ for(const [ts,name,look] of checks){
+  if(!ts.every(tt=>at(tt)<at(mv.t)))break;
+  if(ts.some(tt=>movesFor(b,m,tt).length))break;
+  const [s,why]=look();
+  out.push({cap:name+'? '+(s?why:'Nothing to erase.')+' No.',fx:v=>{v.near=new Set(s?s.k:[]);v.outline=s?[...s.a.units]:[];v.hiNotes=s?new Set(s.a.circle):null;v.only=s?s.a.only:0}});
+ }
+ return out;
 }
 function tutStart(t){
  const p=pool(t,'drill')[pool(t,'drill').length-1];

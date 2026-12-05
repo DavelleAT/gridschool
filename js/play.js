@@ -177,7 +177,7 @@ function giveHint(){
   return;
  }
  g.hint++;g.data.hints.push({t:mv.t,tier:g.hint});
- g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).'):f.why;
+ g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):f.why;
  g.marks=g.hint===2?{outline:f.focus}:g.hint===3?{key:mv.key,red:mv.cut.map(c=>c.join(':')),answer:mv.put&&!mv.key.includes(mv.put[0])?[mv.put[0]]:[],outline:f.focus}:{};
  persistGame();
 }

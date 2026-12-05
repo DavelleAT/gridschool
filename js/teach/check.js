@@ -109,7 +109,7 @@ function whyNotCell(x,i,sel=null){
  }
  if(t===S.NAKED_SINGLE)return {text:'That square has '+numWord(size(m[i]))+' notes ('+list(values(m[i]))+'). Look for one with a single note.',marks:{bad:[i]}};
  if(t===S.HIDDEN_SINGLE){
-  return {text:'That square isn’t a hidden single: each digit it could be still has another home in its row, column or box. Look for a digit with only one possible square in an area.',marks:{bad:[i]}};
+  return {text:'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. Look for a digit with only one possible square in an area.',marks:{bad:[i]}};
  }
  if(t===S.HIDDEN_SUBSET)return {text:'That square isn’t part of a hidden group. Look for two, three or four digits that can only go in the same few squares of one row, column or box.',marks:{bad:[i]}};
  if(t===S.POINTING||t===S.BOXLINE){

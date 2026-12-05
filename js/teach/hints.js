@@ -96,7 +96,7 @@ function hintText(task){
  }
  if(r==='area'){
   if(marks)return 'Look in '+list([...f.focus,...(f.line!=null?[f.line]:[])].map(unitName))+' (outlined).';
-  return x.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).';
+  return x.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).';
  }
  if(r==='one'){
   if(task.kind==='cut')return 'One square with a note to erase is marked. Find the rest.';
