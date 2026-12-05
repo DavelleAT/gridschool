@@ -253,7 +253,7 @@ function checkTask(task){
  if(kind==='order'){
   const live=logicOrder.filter(k=>movesFor(x.b,x.m,k).length);
   ok=live.includes(task.pick);
-  if(!ok)fb.text='“'+skillName(task.pick,'family')+'” doesn’t give a move here. Try another.';
+  if(!ok)fb.text=orderNudge(task.pick,live);
  }
  if(ok)fb={text:finding||kind==='explain'||kind==='order'||kind==='place'||kind==='cut'?(f?.why??fb.text):fb.text,marks:{}};
  if(ok&&kind==='notes')fb.text=f.why;
@@ -262,6 +262,22 @@ function checkTask(task){
  if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?aN(techLabel(x.move))+' is the only thing that works here.':'that gives a move.')+' '+f.why;
  task.fb={ok,title:ok?pickPraise(task):pickNudge(task),...fb};
  return ok;
+}
+// "What's next?" choices come in three sections, checked in this order (logicOrder runs easiest first).
+const ORDER_SECTIONS=[['Singles',[S.NAKED_SINGLE,S.HIDDEN_SINGLE]],['Intermediate',[S.POINTING,S.BOXLINE,S.NAKED_SUBSET,S.HIDDEN_SUBSET]],['Advanced',[S.XWING,S.SKYSCRAPER,S.KITE,S.ER,S.COLORING,S.SWORDFISH,S.XYWING,S.WWING,S.XYZWING]]];
+const orderSection=k=>ORDER_SECTIONS.findIndex(([,ks])=>ks.includes(k));
+// A wrong "What's next?" pick says what to check next, in order, and never names the technique that works: the
+// picked one gives nothing; if the one that works comes later, where to go on (the rest of this section, or the next
+// section once this one has nothing); if it comes earlier, which section to go back to.
+function orderNudge(p,live){
+ const at=k=>logicOrder.indexOf(k),first=[...live].sort((a,b)=>at(a)-at(b))[0],sp=orderSection(p),sf=orderSection(first);
+ const no='There’s no '+skillName(p,'article').replace(/^an? /,'')+' here.',sec=k=>ORDER_SECTIONS[k][0];
+ if(at(p)<at(first)){
+  if(sp===sf)return no+' Keep going down the '+sec(sp)+' list.';
+  return (sp===0?'Singles first: none here.':no+' Nothing else in '+sec(sp)+' works either.')+' Next, the '+sec(sp+1)+' patterns, top to bottom.';
+ }
+ if(sp===sf)return no+' Something higher up the '+sec(sp)+' list works. Go top to bottom.';
+ return no+' Go in order, easiest first: something in '+sec(sf)+' works.';
 }
 // Placing the digit a landing leaves (Corner and Center marks). The digit is named in the corner question, so a wrong
 // one is only a nudge; a wrong square says what rules it out. In the center question the square is given.

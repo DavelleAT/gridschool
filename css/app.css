@@ -1019,6 +1019,20 @@ button:active:not(:disabled) {
   gap: 8px;
 }
 
+.tech-grid .tech-group-head {
+  grid-column: 1/-1;
+  margin: 6px 0 -2px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tech-grid .tech-group-head:first-child {
+  margin-top: 0;
+}
+
 .tech-grid .choice {
   display: flex;
   align-items: center;

@@ -13,10 +13,11 @@ function choicesHtml(task){
  if(task.kind==='explain')return radio(task.opts.all.map((o,k)=>[k,escapeHtml(o.text),o.right]),'choice',task.choice,'Choose a reason');
  if(task.kind==='order'){
   const live=logicOrder.filter(k=>movesFor(task.x.b,task.x.m,k).length);
-  return '<div class="choices tech-grid" role="radiogroup" aria-label="Choose a technique">'+logicOrder.map(k=>{
+  // in three sections (Singles, Intermediate, Advanced), each under a short heading, in the order you'd check them
+  return '<div class="choices tech-grid" role="radiogroup" aria-label="Choose a technique">'+ORDER_SECTIONS.map(([name,ks])=>'<p class="tech-group-head">'+name+'</p>'+ks.map(k=>{
    const on=task.pick===k,right=locked&&live.includes(k);
    return '<button class="choice tech-choice'+(on?' on':'')+(right?' correct-choice':locked&&on?' wrong-choice':'')+'" role="radio" aria-checked="'+on+'" data-a="pick:'+k+'"'+(locked?' disabled':'')+'><span class="radio-mark" aria-hidden="true"></span><span>'+skillName(k,'family')+'</span></button>';
-  }).join('')+'</div>';
+  }).join('')).join('')+'</div>';
  }
  return '';
 }
