@@ -214,7 +214,7 @@ for(const [tag,w,h] of sizes){
     try{
       await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
       await page.locator('#app .play-hint-tool').scrollIntoViewIfNeeded();
-      // Dispatch at the actual hit point so both clicks and the deliberate dismissal
+      // Dispatch at the actual hit point so both clicks and the deliberate dismissal (the sheet's ×)
       // happen in one browser task, within the guard window.
       const result=await q(()=>{
         const hint=document.querySelector('#app .play-hint-tool').getBoundingClientRect();
@@ -227,15 +227,14 @@ for(const [tag,w,h] of sizes){
         const x=hint.x+hint.width/2,y=hint.y+hint.height/2;
         tap(x,y);const repeat=tap(x,y);
         const stayed=playUi.sheet==='coach'&&game.hint===1;
-        const gotIt=document.querySelector('#app .play-coach-ok')?.getBoundingClientRect();
-        const dx=gotIt?.right-4,dy=gotIt&&Math.max(gotIt.top+4,Math.min(y,gotIt.bottom-4));
-        const deliberate=gotIt&&tap(dx,dy);
-        return {repeat,stayed,deliberate,distance:Math.hypot(x-dx,y-dy),closed:!playUi.sheet};
+        const x2=document.querySelector('#app .play-coach-sheet .play-close')?.getBoundingClientRect();
+        const deliberate=x2&&tap(x2.x+x2.width/2,x2.y+x2.height/2);
+        return {repeat,stayed,deliberate,closed:!playUi.sheet,gotIt:!!document.querySelector('#app .play-coach-ok')};
       });
-      ok('second review 6: a repeated Hint tap misses Coach controls and leaves the sheet open',
-        result.stayed&&(!result.repeat||result.repeat.includes('play-scrim-clear')),JSON.stringify(result));
-      ok('second review 6: an immediate deliberate Got it pointer tap closes Coach',
-        result.deliberate?.includes('play-coach-ok')&&result.distance<=48&&result.closed,JSON.stringify(result));
+      ok('second review 6: a repeated Hint tap at 320 neither closes the Coach nor takes its next step',
+        result.stayed&&(!result.repeat||/play-scrim-clear|play-coach-next/.test(result.repeat)),JSON.stringify(result));
+      ok('second review 6: an immediate deliberate tap on the Coach’s × closes it',
+        result.deliberate?.includes('play-close')&&result.closed,JSON.stringify(result));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   if(lastOnly){await ctx.close();continue}
@@ -419,7 +418,7 @@ for(const [tag,w,h] of sizes){
       await page.setViewportSize({width:320,height:568});
       await q(()=>{if(playUi.sheet)action('play-close');action('play-new')});
       const hint=await pair('#app .play-hint-tool');
-      if(hint.sheet==='coach')await page.locator('#app .play-coach-ok').press('Enter');
+      if(hint.sheet==='coach')await page.locator('#app .play-coach-sheet .play-close').press('Enter');
       ok('review D: the narrow Coach stays open after repeated Hint and accepts Enter',
         (!hint.hit||hint.hit.includes('play-scrim-clear'))&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
@@ -1481,16 +1480,20 @@ for(const [tag,w,h] of sizes){
     seen.placed=await geo();
     const whyRight=await q(()=>/Why is this digit here/.test(document.querySelector('#app .play-line').innerText));
     await click('#app .play-line [data-a="why"]');
-    ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and Got it only',await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!!s.querySelector('.play-coach-ok')}));
-    await advance('#app .play-coach-ok');
+    ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and only the × to close it',await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!s.querySelector('.play-coach-ok,.play-coach-acts')&&!!s.querySelector('.play-close')}));
+    await advance('#app .play-coach-sheet .play-close');
     await click('#app .play-hint-tool');
     const h1=await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return {open:!!s,text:s?.querySelector('.play-coach-text').innerText,msg:game.message,next:s?.querySelector('[data-a="hint"]')?.innerText.trim()}});
     ok('play on phone: Hint opens the Coach sheet with the hint, and the next step (Where?) right there',h1.open&&h1.text===h1.msg&&/^Look for/.test(h1.msg)&&h1.next==='Where?',JSON.stringify(h1));
+    // no Got it: the × and a tap outside close the sheet; the next step is the one full-width button
+    const acts=await q(()=>{const s=document.querySelector('#app .play-coach-sheet'),b=[...s.querySelectorAll('.play-coach-acts .button')],t=s.querySelector('.play-coach-text').getBoundingClientRect();
+      return {n:b.length,gotIt:!!s.querySelector('.play-coach-ok')||/Got it/.test(s.innerText),w:Math.round(b[0]?.getBoundingClientRect().width),text:Math.round(t.width)}});
+    ok('play on phone: the Coach sheet has no Got it, and its next-step button is full width',acts.n===1&&!acts.gotIt&&acts.w>=acts.text-1,JSON.stringify(acts));
     await shut();seen.hint1=await geo();
     await q(()=>{action('hint');action('hint')});
     const h3=await q(()=>{const s=document.querySelector('#app .play-coach-sheet'),t=s?.querySelector('.play-coach-text');return {open:!!s,whole:!!t&&t.innerText===game.message&&t.scrollHeight<=t.clientHeight+1&&getComputedStyle(t).webkitLineClamp!=='2',legend:!!s?.querySelector('.legend'),next:s?.querySelector('[data-a="hint"]')?.innerText.trim(),more:!!document.querySelector('#app .play-strip-more')}});
     ok('play on phone: Show me reads whole in the sheet (no More, no second tap), with the board key and Do it',h3.open&&h3.whole&&h3.legend&&h3.next==='Do it'&&!h3.more,JSON.stringify(h3));
-    await advance('#app .play-coach-ok');
+    await advance('#app .play-coach-sheet .play-close');
     ok('play on phone: closing the sheet keeps the coach’s marks on the board, and the line offers the hint again',await q(()=>!document.querySelector('#app .play-sheet')&&document.querySelectorAll('#app .play-board .cell.key,#app .play-board .scan-overlay rect').length>0&&!!document.querySelector('#app .play-line [data-a="play-coach"]')));
     seen.hint3=await geo();
     const wrong=await q(()=>{const g=game,m=candidates(g.data.b),i=cells.find(c=>!g.data.b[c]&&values(m[c]).length>1);clickCell(i);action('pad:'+values(m[i]).find(n=>n!==g.solution[i]));return i});
@@ -1669,9 +1672,9 @@ for(const [tag,w,h] of sizes){
     ok('play: widening to a laptop closes the Coach sheet',await q(()=>playUi.sheet!=='coach'&&!document.querySelector('#app .play-coach-sheet')));
     await page.setViewportSize({width:390,height:844});await calm();
     // focus goes back to what opened the sheet
-    await click('#app .play-hint-tool');await advance('#app .play-coach-ok');
+    await click('#app .play-hint-tool');await advance('#app .play-coach-sheet .play-close');
     const f1=await q(()=>document.activeElement?.matches('#app .play-hint-tool'));
-    await click('#app .play-line [data-a="play-coach"]');await advance('#app .play-coach-ok');
+    await click('#app .play-line [data-a="play-coach"]');await advance('#app .play-coach-sheet .play-close');
     const f2=await q(()=>document.activeElement?.matches('#app .play-line [data-a="play-coach"]'));
     ok('play on phone: closing the Coach sheet hands focus back to what opened it (Hint, or Read the hint)',f1&&f2,JSON.stringify({f1,f2}));
     await calm();

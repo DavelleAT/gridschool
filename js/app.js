@@ -490,8 +490,9 @@ document.addEventListener('click',e=>{
  const pointer=e.detail>0&&appEl.contains(e.target)&&!e.target.closest('#settings-layer,.play-sheet,.play-scrim,.play-finish');
  const now=performance.now();
  if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
- // The second tap can land on the backdrop as soon as the Coach opens.
- if(e.detail>0&&e.target.closest('.play-scrim-clear')&&nearTap(coachTap,e,now))return;
+ // The second tap of a double tap on Hint can land on the backdrop, or on the Coach's own next-step button, as soon
+ // as the Coach opens: ignore it there.
+ if(e.detail>0&&e.target.closest('.play-scrim-clear,.play-coach-sheet')&&nearTap(coachTap,e,now))return;
  if(a&&!a.disabled){
   const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
   const coachWasOpen=playUi.sheet==='coach';

@@ -231,10 +231,11 @@ function playEnter(){
 const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';
 const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+word+'</span></button>';
 const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
-// The phone Coach shows the message and its board key. Dismissing it keeps the board’s marks.
+// The phone Coach shows the message, its board key and the hint ladder's next step (full width). The × and a tap
+// outside close it, as on every sheet. Dismissing it keeps the board’s marks.
 const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+
- '<div class="play-coach-acts">'+(g.msgKind==='hint'&&g.shown&&g.hint>0?playHintBtn(g,false,'play-coach-next'):'')+btn('Got it','play-close','secondary play-coach-ok')+'</div></section>';
+ (g.msgKind==='hint'&&g.shown&&g.hint>0?'<div class="play-coach-acts">'+playHintBtn(g,false,'play-coach-next')+'</div>':'')+'</section>';
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
  // on my own: just the time and the wrong digits

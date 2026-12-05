@@ -4864,10 +4864,9 @@ h1,h2 {
     font-size: 12.5px;
   }
 }
-/* the coach sheet on phones: the next step of the hint ladder, and Got it */
+/* the coach sheet on phones: the next step of the hint ladder, full width (the × and a tap outside close it) */
 .play-coach-acts {
   display: flex;
-  gap: 10px;
   margin-top: 14px;
 }
 
@@ -4875,13 +4874,6 @@ h1,h2 {
   flex: 1;
   min-height: 46px;
   margin: 0;
-}
-
-/* On narrow phones, leave the Hint tool's corner clear when the Coach opens. */
-@media (max-width: 374px) {
-  .play-coach-acts {
-    width: 80%;
-  }
 }
 
 .play-coach-text {
