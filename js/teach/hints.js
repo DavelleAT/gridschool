@@ -7,13 +7,16 @@
 // A question's hint ladder, in order: 'look' (what to look for), 'area' (where: the area outlined), 'one' (one square
 // of the pattern marked). A rung that would only repeat the question, or what the board already shows, is left out,
 // and the last rung never gives the whole answer: Answer does that, and Check stays until then.
-// Yes-or-no questions, and tasks with no move to point at (writing notes in Use it), only get 'look'.
+// Yes-or-no questions, and tasks with no move to point at (writing notes in Use it), only get 'look'. A why question
+// gets one rung, 'why': a plain Hint that names and outlines the area to look at (it counts as 'area' on the board).
+// Its button says Hint, as it's the only one.
 function hintRungs(task){
  const {kind,x,mode}=task,t=x.t,f=x.facts,learn=mode==='learn';
  // writing every gold square's notes: how to work one out, then the next square to fix (outlined)
  if(kind==='notesMulti')return ['look','area'];
  if(!f||kind==='spot'&&!spotTaps(t))return ['look'];
  if(kind==='place'&&(t===S.CORNER||t===S.CENTER))return ['look','area'];
+ if(kind==='explain')return whyFocus(x).length?['why']:[];
  const finding=kind==='find'||kind==='spot',ex0=learn&&task.example===0;
  const out=[];
  // what to look for: not when the pattern or the square is given, nor on the warm-up's first example, whose question
@@ -29,7 +32,10 @@ function hintRungs(task){
 }
 const maxHint=task=>hintRungs(task).length;
 // Has the player been given this rung yet (and the question is still open)?
-const hintHas=(task,r)=>task.state==='open'&&hintRungs(task).slice(0,task.hint).includes(r);
+const hintHas=(task,r)=>task.state==='open'&&hintRungs(task).slice(0,task.hint).some(h=>h===r||r==='area'&&h==='why');
+// The areas a why question's hint outlines: the pattern's areas; for a naked single, its row, column and box (the
+// reason is all three together).
+const whyFocus=x=>x.t===S.NAKED_SINGLE&&x.move?unitsOfCell(x.move.put[0]):x.facts?.focus??[];
 // The one square the last hint marks: a square of the pattern for Find questions (never when the answer is one
 // square, as that would be the answer), a square with a note to erase when the erases span more than one square, a
 // square of the pattern on Order questions. Never on Place questions. Picked per board, so it stays put.
@@ -94,6 +100,11 @@ function hintText(task){
   if(marks)return x.t===S.CORNER?'Look at the new '+x.digit+' (gold). Which corner mark can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
   return (x.move&&x.t===S.TOGETHER&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  }
+ if(r==='why'){const U=whyFocus(x);
+  // the board already outlines the area on these: say what to check in it
+  if(x.t===S.SCAN||x.t===S.CORNER)return 'Check the other empty squares in '+unitName(x.unit)+' one by one. What stops each of them from being '+aN(x.digit)+'?';
+  if(x.t===S.STRONG)return 'Count the '+x.digit+' notes in '+unitName(x.unit)+' (outlined).';
+  return x.t===S.COLORING?'Follow the chain’s strong links through the outlined areas.':U.length>3?'Look in the outlined areas.':'Look in '+list(U.map(unitName))+' (outlined).'}
  if(r==='area'){
   if(marks)return 'Look in '+list([...f.focus,...(f.line!=null?[f.line]:[])].map(unitName))+' (outlined).';
   return x.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+list(f.focus.map(unitName))+' (outlined).';
