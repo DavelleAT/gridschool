@@ -144,3 +144,17 @@ fixes.set(11,async({p,click,open,ok})=>{
   const c=await p.evaluate(()=>{const n=document.querySelector('.tut-controls .tut-next'),q=document.createElement('div');q.className='qbar-main';q.innerHTML='<button class="button">x</button>';document.body.append(q);const want=getComputedStyle(q.firstChild).backgroundColor;q.remove();return {next:getComputedStyle(n).backgroundColor,want}});
   ok('Dark walkthrough Next is purple like the other main actions',c.next===c.want,JSON.stringify(c));
 });
+fixes.set(12,async({p,click,open,ok})=>{
+  const fs=await import('node:fs');
+  const css=fs.readFileSync(new URL('../css/app.css',import.meta.url),'utf8');
+  const stray=[...css.matchAll(/@media[^{]*?(max|min)-height:\s*(\d+)px/g)].map(m=>m[2]).filter(h=>h!=='720');
+  const fit=[];
+  await open();await click('lesson:9');await click('stage:drill');
+  for(const [w,h] of [[390,740],[390,720],[375,667],[320,568]]){
+    await p.setViewportSize({width:w,height:h});await p.evaluate(()=>render());await p.waitForTimeout(100);
+    fit.push(await p.evaluate(([w,h])=>{scrollTo(0,0);const board=document.querySelector('.board').getBoundingClientRect(),bar=document.querySelector('.qbar').getBoundingClientRect(),quiet=document.querySelector('.lesson-quiet');
+      return {size:w+'x'+h,clear:board.bottom<=bar.top+1,builds:!!quiet&&getComputedStyle(quiet).display!=='none',short:h<=720}},[w,h]));
+  }
+  ok('One short-phone height: no 700/760 breakpoints, and the board clears the bar at 390x740, 390x720, 375x667 and 320x568',
+    !stray.length&&fit.every(f=>f.clear&&f.builds!==f.short),JSON.stringify({stray,fit}));
+});

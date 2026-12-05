@@ -7156,7 +7156,7 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
 }
 
 /* Keep both Welcome actions above the fold with the taller demo controls. */
-@media (max-width: 340px) and (max-height: 700px) {
+@media (max-width:340px) and (max-height:720px) {
   .main:has(.welcome-card) {
     padding-top: 20px;
   }
@@ -7314,7 +7314,7 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
 }
 /* short phones: the question card is a little tighter and the "Builds on" line steps aside (as it does in Use it), so
    the board keeps more of its size */
-@media (max-width:620px) and (max-height:760px) {
+@media (max-width:620px) and (max-height:720px) {
   .lesson-top:has(+.studio.q-screen>.qbar) .lesson-quiet {
     display: none;
   }
