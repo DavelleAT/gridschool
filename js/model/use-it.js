@@ -31,6 +31,7 @@ function startApply(t,fresh=false){
   const x={t,p,kind:'apply',b,m:emptyNotes(),cells:cellsInBox,id:p.b+'|apply'};
   const multi=newTask('notesMulti',x,'apply'),saved=progress.sessions[key];
   if(cellsInBox.includes(saved?.cell))multi.cell=saved.cell;
+  multi.hints=Math.max(0,saved?.hints|0);
   for(const i of cellsInBox){
    const mask=saved?.notesBy?.[i];
    if(Number.isInteger(mask)&&mask>=0&&mask<512)multi.notesBy[i]=new Set(values(mask));
@@ -57,12 +58,19 @@ function startApply(t,fresh=false){
   delete progress.sessions[key];save();
  }
 }
+// Full notes' Answer: the next square to fix gets its right notes, and the ladder starts again for the one after.
+function notesMultiAnswer(task){
+ const i=notesMultiTarget(task);
+ if(i>=0){task.notesBy[i]=new Set(values(candidates(task.x.b)[i]));task.cell=i}
+ task.hint=0;task.fb=null;task.issue='';
+ persistApply();
+}
 function persistApply(){
  const s=solve;if(!s?.key)return;
  if(s.done||s.multi?.state==='right')delete progress.sessions[s.key];
  else if(s.multi){
-  const {cell,notesBy}=s.multi;
-  progress.sessions[s.key]={cell,notesBy:Object.fromEntries(Object.entries(notesBy).map(([i,notes])=>[i,maskOf([...notes])]))};
+  const {cell,notesBy,hints}=s.multi;
+  progress.sessions[s.key]={cell,hints,notesBy:Object.fromEntries(Object.entries(notesBy).map(([i,notes])=>[i,maskOf([...notes])]))};
  }else progress.sessions[s.key]={b:s.b.join(''),m:s.t===S.SCAN?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints,cuts:[...s.provenCuts]};
  save();
 }

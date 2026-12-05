@@ -540,11 +540,13 @@ function action(code){
  const task=currentTask();
  if(task){
   if(viewing(task))return;
+  if(id==='reveal'&&task.kind==='notesMulti'){if(task.state==='open')notesMultiAnswer(task);render();showFeedback();return}
   if(id==='reveal'){revealTask(task);if(task.mode!=='learn'&&task.mode!=='apply')persistDrill();render();showFeedback();return}
   if(id==='check'){check(task);render();showFeedback();return}
   // a Practice round's plain yes-or-no question: Yes or No answers straight away
   if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&!spotTaps(task.x.t)&&task.state==='open'){task.yes=id==='spot-yes'?1:0;task.fb=null;check(task);render();showFeedback();return}
   if(id==='hint'){
+   if(task.kind==='notesMulti'){if(task.state!=='open')return;if(task.hint===0)task.hints++;task.hint=Math.min(task.hint+1,maxHint(task));task.fb=null;persistApply();render();showFeedback();return}
    task.hint++;task.fb=null;
    if(task.hint>maxHint(task))revealTask(task);
    if(task.mode==='drill')persistDrill();

@@ -116,6 +116,7 @@ function boardView(task,o={}){
  if(kind==='notesMulti')v.active=task.cell;
  // hints
  if(!o.noHints&&hintHas(task,'area')&&f)v.outline.push(...f.focus);
+ if(!o.noHints&&kind==='notesMulti'&&hintHas(task,'area')){const i=notesMultiTarget(task);if(i>=0)v.outline.push(...cellUnits(i))}
  if(!o.noHints)hintMark(v,task);
  // results
  if(done&&mv){

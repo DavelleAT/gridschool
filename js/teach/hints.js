@@ -10,6 +10,8 @@
 // Yes-or-no questions, and tasks with no move to point at (writing notes in Use it), only get 'look'.
 function hintRungs(task){
  const {kind,x,mode}=task,t=x.t,f=x.facts,learn=mode==='learn';
+ // writing every gold square's notes: how to work one out, then the next square to fix (outlined)
+ if(kind==='notesMulti')return ['look','area'];
  if(!f||kind==='spot'&&!spotTaps(t))return ['look'];
  if(kind==='place'&&(t===S.CORNER||t===S.CENTER))return ['look','area'];
  const finding=kind==='find'||kind==='spot',ex0=learn&&task.example===0;
@@ -73,8 +75,16 @@ function lookText(task){
  if((t===S.XWING||t===S.SWORDFISH)&&x.move)return fishLook(t,x.facts.shape.baseKind);
  return GROUP_LOOK[t]&&x.move&&!(finding&&findInstances(x).length>1)?GROUP_LOOK[t](x.move.key.length):LOOK[t];
 }
+// The first gold square whose notes are wrong or missing (in board order), or -1 when they're all right.
+const notesMultiTarget=task=>{const m=candidates(task.x.b);return task.cells.find(i=>!sameSet(task.notesBy[i],values(m[i])))??-1};
+const cellUnits=i=>[Math.floor(i/9),9+i%9,18+Math.floor(i/27)*3+Math.floor(i%9/3)];
 function hintText(task){
  const x=task.x,f=x.facts,r=hintRungs(task)[Math.min(task.hint,maxHint(task))-1];
+ if(task.kind==='notesMulti'){
+  if(r==='look')return 'For the gold square, go through 1 to 9 and drop any digit already in its row, column or box.';
+  const i=notesMultiTarget(task);
+  return i<0?'All the notes are right. Check them.':'Look in '+list(cellUnits(i).map(unitName))+' (outlined).';
+ }
  const marks=task.kind==='place'&&(x.t===S.CORNER||x.t===S.CENTER);
  if(r==='look'){
   // naming the technique is fine once the question is how to use it, never when it asks which one. With one digit

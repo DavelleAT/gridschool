@@ -121,3 +121,21 @@ fixes.set(7,async({p,click,open,ok})=>{
   const view=await p.evaluate(()=>({page,finished:!!game?.data.finished,results:!!document.querySelector('#app [data-a="play-show-done"]'),card:playFinishOpen(),setup:!!document.querySelector('.play-setup')}));
   ok('Play Forward after finishing reopens the solved board with the finish card closed',finished&&map==='home'&&view.page==='play'&&view.finished&&view.results&&!view.card&&!view.setup,JSON.stringify({finished,map,view}));
 });
+fixes.set(8,async({p,click,open,ok})=>{
+  await open();await click('lesson:1');await click('stage:apply');
+  const bar=()=>p.evaluate(()=>[...document.querySelectorAll('.qbar .qbar-mid button')].map(b=>b.textContent.trim()));
+  const first=await bar();
+  await p.locator('.qbar [data-a="hint"]').click();
+  const look=await p.evaluate(()=>document.querySelector('.hint-note p')?.textContent);
+  const second=await bar();
+  await p.locator('.qbar [data-a="hint"]').click();
+  const where=await p.evaluate(()=>{const t=solve.multi,i=notesMultiTarget(t);return {i,outline:JSON.stringify(boardView(t).outline)===JSON.stringify(cellUnits(i)),units:cellUnits(i),text:document.querySelector('.hint-note p')?.textContent}});
+  const third=await bar();
+  await p.locator('.qbar [data-a="reveal"]').click();
+  const after=await p.evaluate(i=>{const t=solve.multi,m=candidates(t.x.b);return {filled:sameSet(t.notesBy[i],values(m[i])),others:t.cells.filter(c=>c!==i).every(c=>t.notesBy[c].size===0),next:notesMultiTarget(t),hint:t.hint,hints:t.hints,bar:[...document.querySelectorAll('.qbar .qbar-mid button')].map(b=>b.textContent.trim())}},where.i);
+  await p.reload();
+  const kept=await p.evaluate(i=>({hints:solve.multi.hints,filled:solve.multi.notesBy[i].size>0}),where.i);
+  ok('Full notes Use it has the gold Hint: Hint, Where? (outlined), then Answer fills one square',
+    first.join()==='Hint'&&look==='For the gold square, go through 1 to 9 and drop any digit already in its row, column or box.'&&second.join()==='Where?'&&where.i>=0&&where.outline&&/\(outlined\)\.$/.test(where.text)&&third.join()==='Answer'&&after.filled&&after.others&&after.next!==where.i&&after.hint===0&&after.hints===1&&after.bar.join()==='Hint'&&kept.hints===1&&kept.filled,
+    JSON.stringify({first,look,second,where,third,after,kept}));
+});

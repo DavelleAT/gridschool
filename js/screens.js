@@ -315,7 +315,7 @@ function applyHtml(){
   const task=s.multi,open=task.state==='open';
   const v=boardView(task);v.keyLabel='Squares to fill in';
   // open: the question bar (Check); solved: what's next on the card
-  const fb=feedbackHtml(task),bar=open?qbarHtml({backOff:true,main:btn('Check','check')}):'';
+  const fb=feedbackHtml(task),bar=open?qbarHtml({backOff:true,mid:taskHintBtn(task),main:btn('Check','check')}):'';
   return '<div class="studio practice'+(open?' numpad-side q-screen':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v,{task})+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response'+(open&&!fb?' practice-response-empty':'')+'">'+fb+(open?'':'<div class="actions">'+applyNext(t)+'</div>')+'</section>'+bar+'</div>';
  }
  const v=blankView(s.b,t===S.SCAN?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
