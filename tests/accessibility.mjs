@@ -10,7 +10,9 @@ export async function checkAccessibility(browser,url,ok){
         if(el.matches('.board [data-cell]')||!el.checkVisibility())return [];
         // Nine 44px keys cannot fit across either phone. Keep the intended one-row pad and check key height.
         const padKey=el.matches('.pad button[data-a^="pad:"]');
-        const {width,height}=el.getBoundingClientRect();
+        // A small pill can take a bigger invisible tap area (::after): measure that when it's larger.
+        const box=el.getBoundingClientRect(),hit=getComputedStyle(el,'::after'),hitOn=hit.content!=='none'&&hit.position==='absolute';
+        const width=Math.max(box.width,hitOn?parseFloat(hit.width)||0:0),height=Math.max(box.height,hitOn?parseFloat(hit.height)||0:0);
         return (padKey||width>=44)&&height>=44?[]:[(el.getAttribute('aria-label')||el.dataset.a||el.textContent.trim())+' '+width.toFixed(1)+'×'+height.toFixed(1)];
       }));
       if(small.length)bad.push(screen+': '+small.join(', '));

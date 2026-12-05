@@ -184,7 +184,7 @@ function homeHtml(){
  const r=resumeInfo(),days=streak();
  return '<div class="dash-top">'+continueCard(r.t)+keepCard()+'</div>'+
  '<section class="section"><div class="section-head"><h2 class="map-title"><span>Skill map</span></h2>'+(days>=2?'<div class="map-stats"><span class="stat-chip">'+days+' day streak</span></div>':'')+'</div><div class="skill-groups">'+
- GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=skillStatus(k);return '<button class="skill'+(st==='Mastered'?' skill-mastered':'')+'" data-a="lesson:'+k+'"><span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong><small>'+x.tag+'</small></span>'+statusHtml(st)+'</button>'}).join('')+'</div></div>'}).join('')+
+ GROUPS.map(([name,blurb,ks],g)=>{const done=ks.filter(k=>progress.lessons[k].mastered).length;const shut=progress.folded.includes(name);return '<div class="skill-group lv-'+g+(shut?' folded':'')+'"><h3 class="group-title"><button class="lv-toggle" data-a="fold:'+g+'" aria-expanded="'+!shut+'"><b class="lv-num" aria-hidden="true">'+(g+1)+'</b><span class="lv-name"><strong>'+name+'</strong><small>'+blurb+'</small></span><i class="lv-count">'+done+' / '+ks.length+'</i><svg class="lv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="skills skill-grid"'+(shut?' hidden':'')+'>'+ks.map(k=>{const x=T[k],st=skillStatus(k);return '<button class="skill'+(st==='Mastered'?' skill-mastered':'')+'" data-a="lesson:'+k+'"><span class="skill-icon">'+iconSvg(k)+'</span><span class="skill-text"><strong>'+x.name+'</strong></span>'+statusHtml(st)+'</button>'}).join('')+'</div></div>'}).join('')+
 '</div></section>';
 }
 // Under the title, one quiet line: the skills it builds on that aren't mastered yet.
@@ -268,8 +268,9 @@ function summaryHtml(){
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
 // Buttons once a Use it puzzle is solved: whatever is left to master the skill comes first, then Spot practice.
+// Next is there while another puzzle is still unsolved (the arrows above the board replay a solved one).
 function applyNext(t){
- const L=progress.lessons[t],more=pool(t,'apply').length>1;
+ const L=progress.lessons[t],k=applyIndex(t),more=pool(t,'apply').some((p,j)=>j!==k&&!applyIsSolved(t,p));
  const another=kind=>more?btn('Next','apply-next',kind):'';
  const extra=hasSpot(t)&&!spotDone(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
  if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary')+extra;

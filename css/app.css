@@ -261,7 +261,8 @@ button:active:not(:disabled) {
   width: 100%;
   padding: 10px 13px;
   gap: 13px;
-  min-height: 66px;
+  /* one height for every card: a name on two lines fits it too */
+  min-height: 72px;
 }
 
 @media (hover:hover) {
@@ -1987,6 +1988,19 @@ h1,h2 {
   padding: 5px 12px;
   box-shadow: 2px 2px 0 var(--drop);
   transition: background .3s,transform .2s;
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* the scene chips stay small pills; an invisible margin makes each one thumb-sized to tap */
+.welcome-picks button::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 @media (hover:hover) {
@@ -2285,8 +2299,11 @@ h1,h2 {
     margin-bottom: 8px;
   }
 
+  /* the board as big as the height allows with both buttons still on the first screen (140px at the least) */
   .welcome-stage {
-    max-width: 140px;
+    max-width: clamp(140px, calc(100vh - 425px), 250px);
+    max-width: clamp(140px, calc(100svh - 425px), 250px);
+    container-type: inline-size;
   }
 
   .welcome-sticker,.welcome-sticker.s5 {
@@ -2307,13 +2324,13 @@ h1,h2 {
   }
 
   .welcome-board>div {
-    font-size: 10px;
+    font-size: clamp(10px, 5.2cqw, 13px);
     line-height: 1;
     min-height: 0;
   }
 
   .welcome-notes {
-    font-size: 4px;
+    font-size: clamp(4px, 2cqw, 5px);
   }
 
   .welcome-picks {
@@ -4452,6 +4469,23 @@ h1,h2 {
 @media (max-width:620px) {
   .skill-slot {
     width: 68px;
+  }
+}
+
+/* narrow phones: a little less around the name, so the longest ones still take two lines */
+@media (max-width:359px) {
+  .skill {
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .skill .skill-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .skill strong {
+    font-size: 14px;
   }
 }
 /* ===== Play rebuild =====
@@ -7147,7 +7181,6 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
 
 /* Keep quiet links and icon controls thumb-sized on phones. */
 @media (max-width: 620px) {
-  .welcome-picks button,
   .lv-toggle,
   .tsec-bar button,
   .lesson-top :is(.back-btn,.warm-skip),
@@ -7310,17 +7343,18 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
     right: 0;
     bottom: 0;
     z-index: 40;
-    padding: 10px 15px calc(12px + env(safe-area-inset-bottom));
+    /* clear of the screen's rounded corners (and the browser's), so Next and its shadow keep their corners */
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
     background: var(--bg);
     border-top: 2.5px solid var(--edge);
   }
 
   .main:has(.q-screen>.qbar) {
-    padding-bottom: calc(var(--qbar-room,86px) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--qbar-room,94px) + env(safe-area-inset-bottom));
   }
 
   html:has(.q-screen>.qbar) {
-    scroll-padding-bottom: calc(var(--qbar-room,86px) + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--qbar-room,94px) + env(safe-area-inset-bottom));
   }
 }
 /* a board made smaller to fit (qFit in screens.js): centered, digits and notes scaled to its width */
@@ -7341,6 +7375,13 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
 @media (max-width:620px) and (max-height:720px) {
   .lesson-top:has(+.studio.q-screen>.qbar) .lesson-quiet {
     display: none;
+  }
+
+  /* short phones: a slimmer bar (48px buttons, less above and below), still clear of the screen's corners */
+  .studio.q-screen>.qbar {
+    --qbar-h: 48px;
+    padding-top: 6px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
   }
 
   .studio.q-screen>.practice-brief {
@@ -7527,7 +7568,7 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   }
 
   html:has(.q-screen>.qbar) {
-    --qbar-room: 144px;
+    --qbar-room: 152px;
   }
 
   .studio.q-screen>.qbar {

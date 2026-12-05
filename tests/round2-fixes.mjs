@@ -170,3 +170,110 @@ fixes.set(13,async({p,click,open,ok})=>{
   const r=await p.evaluate(()=>{const t=document.querySelector('#app .use-toast'),pad=document.querySelector('#app [data-a="pad:1"]');if(!t)return null;const a=t.getBoundingClientRect(),b=pad.getBoundingClientRect();return {text:t.textContent,top:a.top,bottom:a.bottom,h:innerHeight,padTop:b.top}});
   ok('320px Use it refusal toast shows inside the viewport with the pad still on screen',!!r&&r.top>=0&&r.bottom<=r.h&&r.padTop>=0,JSON.stringify(r));
 });
+// Live bug hunt (after Round 3): reloads and history keep what the player did.
+fixes.set(21,async({p,click,open,ok})=>{
+  await open();
+  await p.locator('#header [data-a="play"]').click();await click('play-pick:0');await click('play-start');
+  await p.evaluate(()=>{for(let i=0;i<81;i++)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}render()});
+  const card=await p.evaluate(()=>playFinishOpen());
+  await p.reload();
+  const view=await p.evaluate(()=>({page,finished:!!game?.data.finished,results:!!document.querySelector('#app [data-a="play-show-done"]'),card:playFinishOpen(),setup:!!document.querySelector('.play-setup')}));
+  await click('play-show-done');
+  const shown=await p.evaluate(()=>playFinishOpen()&&!!document.querySelector('[data-a="play-new"]'));
+  ok('Reload after finishing a Play puzzle keeps the solved board, with See results opening the card',card&&view.page==='play'&&view.finished&&view.results&&!view.card&&!view.setup&&shown,JSON.stringify({card,view,shown}));
+});
+fixes.set(22,async({p,click,open,ok})=>{
+  await open();await click('lesson:9');await click('stage:drill');
+  await p.evaluate(()=>{for(const i of currentTask().x.move.key)clickCell(i);action('check')});
+  const state=()=>p.evaluate(()=>({step:progress.lessons[lesson].step,state:currentTask()?.state,next:!!document.querySelector('.qbar [data-a="learn-next"]')}));
+  const checked=await state();
+  await p.reload();
+  const reloaded=await state();
+  await p.goBack();await p.goForward();
+  const forward=await state();
+  await p.evaluate(()=>action('learn-next'));
+  const step2=await state();
+  ok('A checked warm-up answer survives reload and Back then Forward, and the next step starts fresh',
+    [checked,reloaded,forward].every(s=>s.step===1&&s.state==='right'&&s.next)&&step2.step===2&&step2.state==='open',JSON.stringify({checked,reloaded,forward,step2}));
+});
+fixes.set(23,async({p,click,open,ok})=>{
+  await open();
+  await p.locator('#header [data-a="play"]').click();await click('play-mode:coach');await click('play-pick:0');await click('play-start');
+  await p.evaluate(()=>action('hint'));
+  const first=await p.evaluate(()=>({hint:game.hint,count:playHintCount(game)}));
+  await p.reload();
+  await p.evaluate(()=>{action('play-resume');action('hint')});
+  const second=await p.evaluate(()=>({hint:game.hint,count:playHintCount(game)}));
+  ok('Play: Hint, reload, Hint goes on to the next rung of the same hint and counts it once',first.hint===1&&first.count===1&&second.hint===2&&second.count===1,JSON.stringify({first,second}));
+});
+fixes.set(24,async({p,click,open,ok})=>{
+  await open();await click('lesson:0');await click('stage:apply');
+  await p.evaluate(()=>action('solve-hint'));
+  const first=await p.evaluate(()=>({hint:solve.hint,hints:solve.hints}));
+  await p.reload();
+  await p.evaluate(()=>action('solve-hint'));
+  const second=await p.evaluate(()=>({hint:solve.hint,hints:solve.hints}));
+  ok('Use it: Hint, reload, Hint goes on to the next rung of the same hint and counts it once',first.hint===1&&first.hints===1&&second.hint===2&&second.hints===1,JSON.stringify({first,second}));
+});
+fixes.set(25,async({p,url,click,ok})=>{
+  await p.goto(url);
+  await p.locator('#header [data-a="play"]').click();await click('play-pick:0');await click('play-start');
+  await p.reload();
+  const play=await p.evaluate(()=>page);
+  const ctx=await p.context().browser().newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  let back;
+  try{
+    const q=await ctx.newPage();q.setDefaultTimeout(4000);
+    await q.goto(url);
+    await q.locator('[data-a="welcome-start"]:visible').click();await q.locator('[data-a="stage:drill"]:visible').first().click();
+    await q.goBack();await q.goBack();
+    back=await q.evaluate(()=>({page,welcome:!!document.querySelector('.welcome-card')}));
+  }finally{await ctx.close()}
+  ok('Welcome stays behind you: Play from Welcome then reload opens Play, and Back past the first lesson shows the skill map',play==='play'&&back.page==='home'&&!back.welcome,JSON.stringify({play,back}));
+});
+fixes.set(26,async({p,url,ok})=>{
+  const bad=[];
+  for(const [w,h] of [[414,700],[390,660],[320,568]]){
+    await p.setViewportSize({width:w,height:h});await p.goto(url);
+    const r=await p.evaluate(()=>[...document.querySelectorAll('.welcome-picks button')].map(b=>{
+      const range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect().width,box=b.getBoundingClientRect(),hit=getComputedStyle(b,'::after');
+      return {name:b.textContent,fits:box.width>=text+8,pill:box.height<40,tap:hit.content!=='none'&&parseFloat(hit.height)>=44}}));
+    r.filter(c=>!(c.fits&&c.pill&&c.tap)).forEach(c=>bad.push({size:w+'x'+h,...c}));
+  }
+  ok('Welcome scene chips stay small pills with their whole name, and are thumb-sized to tap',!bad.length,JSON.stringify(bad));
+});
+fixes.set(27,async({p,url,ok})=>{
+  const out=[];
+  for(const [w,h,min] of [[414,710,230],[390,700,230],[390,660,220],[375,667,220],[320,568,138]]){
+    await p.setViewportSize({width:w,height:h});await p.goto(url);
+    out.push(await p.evaluate(([w,h,min])=>{const b=document.querySelector('.welcome-board').getBoundingClientRect(),a=document.querySelector('.welcome-actions').getBoundingClientRect();
+      return {size:w+'x'+h,board:Math.round(b.width),buttons:Math.round(a.bottom),ok:b.width>=min&&a.bottom<=innerHeight}},[w,h,min]));
+  }
+  ok('Welcome board is as big as the height allows on short phones, with both buttons on the first screen',out.every(o=>o.ok),JSON.stringify(out));
+});
+fixes.set(28,async({p,click,open,ok})=>{
+  await open();await click('lesson:0');await click('stage:apply');
+  const r=await p.evaluate(()=>{
+    const ps=pool(S.SCAN,'apply'),next=()=>!!document.querySelector('#app [data-a="apply-next"]');
+    markApplied(S.SCAN,ps[0]);solve.done=true;render();const first=next();
+    action('apply-next');const second={idx:solve.idx,done:!!solve.done};
+    markApplied(S.SCAN,ps[1]);solve.done=true;render();
+    return {first,second,last:next(),stillDone:!!solve.done,idx:solve.idx};
+  });
+  ok('Use it: Next goes to the unsolved puzzle, and once every puzzle is solved there is no Next back to a blank one',r.first&&r.second.idx===1&&!r.second.done&&!r.last&&r.stillDone,JSON.stringify(r));
+});
+fixes.set(29,async({p,open,ok})=>{
+  const out=[];
+  await open();
+  for(const [w,h] of [[414,710],[320,568]]){
+    await p.setViewportSize({width:w,height:h});await p.evaluate(()=>render());
+    out.push(await p.evaluate(w=>{const cards=[...document.querySelectorAll('.skill')];const hs=new Set(cards.map(b=>Math.round(b.getBoundingClientRect().height)));
+      return {w,heights:[...hs],subs:document.querySelectorAll('.skill small').length}},w));
+  }
+  ok('Skill map cards: no descriptions, one height at 414 and 320',out.every(o=>o.heights.length===1&&o.subs===0),JSON.stringify(out));
+});
+fixes.set(30,async({p,click,open,ok})=>{
+  await p.setViewportSize({width:414,height:710});await open();await click('lesson:0');await click('stage:drill');
+  const r=await p.evaluate(()=>{const n=document.querySelector('.qbar-main .button').getBoundingClientRect(),b=document.querySelector('.qbar-back').getBoundingClientRect();return {right:innerWidth-n.right,bottom:innerHeight-n.bottom,left:b.left}});
+  ok('Phone question bar keeps its buttons clear of rounded screen corners (18px sides, 18px or more below)',r.right>=18&&r.bottom>=18&&r.left>=18,JSON.stringify(r));
+});
