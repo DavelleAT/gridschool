@@ -522,7 +522,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await tutReady(0);
     const after=await frame();
     ok('live bug 5: reload keeps the walkthrough on the displayed frame',
-      before.step==='2/7'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
+      before.step==='2/8'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
   });
   await bugHunt(6,async()=>{
     await page.setViewportSize({width:390,height:844});
@@ -888,6 +888,53 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('#app .warm-skip');
   ok('warm-up: Skip warm-up starts the round',await q(()=>__sg.task()?.mode==='drill'&&__sg.progress().lessons[9].warm&&/^Practice · 1 of 6$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText||'')));
   noErrors('learn steps');
+
+  // ---------- Round 3 lessons: the rule of sudoku, the choosing, one strong-link style, role colors ----------
+  {
+    const openLearn=async l=>{await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('learn');await tutReady(l)};
+    await openLearn(0);
+    ok('scanning: the first step states the rule of sudoku, on one of the digit’s squares with its row, column and box marked, then the mission',await q(()=>{const F=tut.frames,n=tut.x.digit;tut.k=0;render();const P=document.querySelector('#app .tut-player');
+      const key=[...P.querySelectorAll('.cell.key')].map(c=>+c.dataset.cell),r=key.length===1&&tut.x.b[key[0]]===n&&P.querySelectorAll('.scan-overlay rect').length===3&&P.querySelectorAll('.cell.shade').length>0;
+      tut.k=0;render();return r&&/^Every row, column and box holds 1 to 9, once each\. So an? \d rules out the rest of its row, column and box\.$/.test(F[0].cap)&&/^Mission: /.test(F[1].cap)&&!F.some(f=>/\bline\b/.test(f.cap))}));
+    await openLearn(12);
+    const ch=await q(()=>{const F=tut.frames,x=tut.x,mv=x.move,at=t=>logicOrder.indexOf(t),out={caps:[],marked:0,engine:true,order:true,yes:-1};
+      const asked={Pointing:[S.POINTING,S.BOXLINE],Pairs:[S.NAKED_SUBSET,S.HIDDEN_SUBSET],'X-Wing':[S.XWING]};
+      F.forEach((f,k)=>{const m=/^(Pointing|Pairs|X-Wing)\? .* No\.$/.exec(f.cap);if(!m)return;out.caps.push(m[1]);
+        if(asked[m[1]].some(t=>movesFor(x.b,x.m,t).length||at(t)>=at(mv.t)))out.engine=false;
+        tut.k=k;render();if(document.querySelectorAll('#app .tut-player .cell.near-miss').length)out.marked++});
+      out.yes=F.findIndex(f=>/\? Yes\. Look closely at /.test(f.cap));
+      out.order=out.caps.join()==='Pointing,Pairs,X-Wing'.split(',').slice(0,out.caps.length).join()&&F.findIndex(f=>/ No\.$/.test(f.cap))>F.findIndex(f=>/^No singles are left/.test(f.cap))&&out.yes>F.findLastIndex(f=>/ No\.$/.test(f.cap));
+      tut.k=0;render();return out});
+    ok('putting it together: before the move, Pointing? Pairs? X-Wing? each answered No in order, true by the engine, each on a marked shape, then “Yes”',ch.caps.length>=2&&ch.engine&&ch.order&&ch.marked===ch.caps.length&&ch.yes>0,JSON.stringify(ch));
+    // one strong-link style: every link on every lesson board is the same ink line, and the key says Strong link(s)
+    const links=[];
+    for(const l of [13,14,15,16,20,21,9]){await openLearn(l);
+      links.push(await q(l=>{const seen=new Set(),keys=new Set();let n=0;for(let k=0;k<tut.frames.length;k++){tut.k=k;render();
+        document.querySelectorAll('#app .tut-player .scan-overlay line.link-line').forEach(e=>{n++;seen.add(e.getAttribute('class')+' '+getComputedStyle(e).stroke)});
+}
+        tut.k=0;render();
+        // walkthrough boards draw no key: the key a Practice board of the same pattern draws
+        const x=position(l,pool(l,'drill')[0],'drill'),f=x.facts,v=blankView(x.b,x.m);
+        if(l===14)skyRoles(v,f.sky,f.digit);else if(l===15)kiteRoles(v,f.kite,f.digit);else if(l===16)colourRoles(v,f.colour,f.digit);else if(l===20)wwRoles(v,f.ww);else if(l===21)erRoles(v,f.er,f.digit);else v.chains=[[...x.move.key.slice(0,2),f.digit]];
+        const box=document.createElement('div');box.innerHTML=boardHtml(v);box.querySelectorAll('.legend span').forEach(s=>{if(s.querySelector('.chainline')||/^Strong links?$/.test(s.textContent.trim()))keys.add(s.textContent.trim());if(/^(Walls|Strings)$/.test(s.textContent.trim()))keys.add('bad:'+s.textContent.trim())});
+        return {l,n,seen:[...seen],keys:[...keys]}},l))}
+    ok('strong links: one line style in Strong links, Skyscraper, Kite, Coloring, W-Wing, Empty Rectangle and X-Wing, keyed Strong link(s), never Walls or Strings',links.every(r=>r.n>0)&&new Set(links.flatMap(r=>r.seen)).size===1&&links.every(r=>r.keys.length&&r.keys.every(k=>/^Strong links?$/.test(k))),JSON.stringify(links));
+    // the Skyscraper roof and the Kite's free ends are green, not purple ("look here"), in both themes
+    for(const theme of ['light','dark']){
+      await q(t=>{progress.theme=t;save();render()},theme);
+      const roles=[];
+      for(const [l,role] of [[14,'roof'],[15,'end']]){await openLearn(l);
+        roles.push(await q(role=>{const still=document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'*{animation:none!important;transition:none!important}'}));const k=tut.frames.findIndex(f=>/\(green\)\.$/.test(f.cap));tut.k=k;render();const c=document.querySelector('#app .tut-player .cell.role-'+role);
+          const rgb=c&&getComputedStyle(c).backgroundColor.match(/[\d.]+/g).map(Number);tut.k=0;render();still.remove();return {role,k,rgb,green:!!rgb&&rgb[1]>rgb[0]&&rgb[1]>rgb[2]}},role))}
+      ok('skyscraper roof and kite free ends: green in '+theme+', and the caption says green',roles.every(r=>r.k>0&&r.green),JSON.stringify(roles));
+    }
+    await q(()=>{progress.theme='light';save();render()});
+    // Coloring's Careful step: the look-alike chain in blue and orange, the squares that see both in a gray hatch
+    await openLearn(16);
+    ok('coloring: the Careful step colors the look-alike chain blue and orange and hatches the squares that see both',await q(()=>{const k=tut.frames.findIndex(f=>f.alike);tut.k=k;render();const P=document.querySelector('#app .tut-player');
+      const near=[...P.querySelectorAll('.cell.near-miss')],r=near.length>1&&near.every(c=>/role-c(blue|orange)/.test(c.className))&&P.querySelectorAll('.cell.near-miss.role-cblue').length>0&&P.querySelectorAll('.cell.near-miss.role-corange').length>0&&[...P.querySelectorAll('.cell.shade')].every(c=>c.classList.contains('shade-hatch'));tut.k=0;render();return r}));
+    noErrors('round 3 lessons');
+  }
 
   // ---------- Opening a walkthrough on a laptop screen: board, caption and Next all fit without scrolling ----------
   if(tag==='desktop'){
@@ -1749,11 +1796,12 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('.play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('.play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
   // phones: the card sits low, so the solved board's top rows show above it; no confetti dots
-  if(tag==='phone')for(const [vw,vh,rows] of [[390,844,4],[375,667,2]]){
+  // (at 320x568 the card's details scroll inside it, and New puzzle stays in view at its foot)
+  if(tag==='phone')for(const [vw,vh,rows] of [[390,844,4],[375,667,2],[320,568,2]]){
     await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
-    const lo=await q(()=>{document.getAnimations().forEach(a=>a.finish());const f=document.querySelector('.play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect();
-      return {rows:+((f.top-b.top)/(b.height/9)).toFixed(1),bottom:Math.round(f.bottom),H:innerHeight,dots:document.querySelectorAll('.play-sticker,.play-finish [class*="sticker"]').length}});
-    ok('finish card on phone at '+vw+'x'+vh+': sits low, the top '+rows+' rows of the board show above it, no confetti dots',lo.rows>=rows&&lo.bottom<=lo.H&&!lo.dots,JSON.stringify(lo));
+    const lo=await q(()=>{document.getAnimations().forEach(a=>a.finish());const f=document.querySelector('.play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),n=document.querySelector('.play-finish .play-primary').getBoundingClientRect();
+      return {rows:+((f.top-b.top)/(b.height/9)).toFixed(1),bottom:Math.round(f.bottom),H:innerHeight,btn:n.top>=f.top&&n.bottom<=f.bottom,dots:document.querySelectorAll('.play-sticker,.play-finish [class*="sticker"]').length}});
+    ok('finish card on phone at '+vw+'x'+vh+': sits low, the top '+rows+' rows of the board show above it, New puzzle in view, no confetti dots',lo.rows>=rows&&lo.bottom<=lo.H&&lo.btn&&!lo.dots,JSON.stringify(lo));
   }
   if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
   ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
