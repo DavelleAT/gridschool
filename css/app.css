@@ -4985,15 +4985,16 @@ h1,h2 {
   margin: 0;
 }
 
+/* laptops: Hint (and Why is this digit here?) first, the coach's words under them, so Hint stays put when they come */
 .play-coach .play-coach-msg {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   font-size: 17px;
   line-height: 1.5;
   animation: play-fade .25s;
 }
 
 .play-coach .actions {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 /* sheets: bottom sheets on phones; on desktop the New puzzle sheet is a dialog and Settings a popover */
 .play-scrim,.settings-scrim {
