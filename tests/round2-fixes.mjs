@@ -139,3 +139,8 @@ fixes.set(8,async({p,click,open,ok})=>{
     first.join()==='Hint'&&look==='For the gold square, go through 1 to 9 and drop any digit already in its row, column or box.'&&second.join()==='Where?'&&where.i>=0&&where.outline&&/\(outlined\)\.$/.test(where.text)&&third.join()==='Answer'&&after.filled&&after.others&&after.next!==where.i&&after.hint===0&&after.hints===1&&after.bar.join()==='Hint'&&kept.hints===1&&kept.filled,
     JSON.stringify({first,look,second,where,third,after,kept}));
 });
+fixes.set(11,async({p,click,open,ok})=>{
+  await open();await p.evaluate(()=>action('set-theme:dark'));await click('lesson:1');await click('stage:learn');
+  const c=await p.evaluate(()=>{const n=document.querySelector('.tut-controls .tut-next'),q=document.createElement('div');q.className='qbar-main';q.innerHTML='<button class="button">x</button>';document.body.append(q);const want=getComputedStyle(q.firstChild).backgroundColor;q.remove();return {next:getComputedStyle(n).backgroundColor,want}});
+  ok('Dark walkthrough Next is purple like the other main actions',c.next===c.want,JSON.stringify(c));
+});
