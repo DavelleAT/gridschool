@@ -18,9 +18,11 @@ function findName(x){
  return skillName(x.t,'find',findInstances(x).length<2?x.move.key.length:undefined);
 }
 // The question: "Find the X-Wing" when the board has just one (every Spot practice and Practice board does),
-// "Find an X-Wing" when it has several.
+// "Find an X-Wing" when it has several. Naked and hidden groups never say their size: "Find the naked pair, triple
+// or quad" (the size would be a free hint).
 function findLine(x){
  const t=x.t;
+ if(SUBSET_SKILLS.has(t))return 'Find '+(findInstances(x).length>1?'a ':'the ')+skillName(t,'find');
  if(t===S.SCAN)return 'Find where '+x.digit+' goes in '+unitName(x.unit);
  if(t===S.STRONG)return 'Find the strong link for '+x.digit+' in '+unitName(x.unit);
  if(t===S.CORNER)return 'Find every spot for the '+x.digit+' in '+unitName(x.unit);
