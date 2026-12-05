@@ -524,10 +524,9 @@ function explainSet(x){
   if(u>=18){
    const notByRow=blank.filter(j=>!units[rowOf(j)].some(k=>b[k]===n));
    W('Every other empty square in '+U+' has '+aN(n)+' somewhere in its row.','Not all of them: the outlined '+plural(notByRow.length,'square')+' '+(notByRow.length===1?'has':'have')+' no '+n+' in '+(notByRow.length===1?'its':'their')+' row.',{miss:notByRow},notByRow.length>0);
+   const notByCol=blank.filter(j=>!units[colOf(j)].some(k=>b[k]===n));
+   W('Every other empty square in '+U+' has '+aN(n)+' somewhere in its column.','Not all of them: the outlined '+plural(notByCol.length,'square')+' '+(notByCol.length===1?'has':'have')+' no '+n+' in '+(notByCol.length===1?'its':'their')+' column.',{miss:notByCol},notByCol.length>0);
   }else W('Every other empty square in '+U+' has '+aN(n)+' somewhere in its box.','Not all of them: the outlined '+plural(boxNotByBox.length,'square')+' '+(boxNotByBox.length===1?'has':'have')+' no '+n+' in '+(boxNotByBox.length===1?'its':'their')+' box.',{miss:boxNotByBox},boxNotByBox.length>0);
-  const firstBlank=units[u].find(j=>!b[j]);
-  W(cap(U)+' still needs '+aN(n)+', and this is the first empty square in it.','Order doesn’t matter: being first in '+U+' says nothing about where the '+n+' goes.',{},firstBlank!==i);
-  W('The '+n+'s around '+U+' all point at this square, so this is where it goes.','A placed '+n+' doesn’t point at anything, so it can’t pick a square.',{});
  }
  if(t===S.NOTES){
   const i=x.cell,d=x.missing[hash(x.id)%x.missing.length];
@@ -547,7 +546,6 @@ function explainSet(x){
   W(n+' is the only digit missing from this square’s row.','Look again: the row alone is still missing '+list(rowMissing)+'.',{outline:[rowOf(i)]},rowMissing.length>1);
   const others=units[boxOf(i)].filter(j=>j!==i&&m[j]&bit(n));
   W('No other square in its box has '+aN(n)+' note, so the '+n+' goes here.','Look again: other squares in the box have '+n+' notes too (outlined).',{miss:others},others.length>0);
-  W('Squares around it have '+n+' as a note, so the '+n+' must be nearby.','Notes in other squares don’t place anything.',{});
   const colMissing=digits.filter(d=>!units[colOf(i)].some(j=>b[j]===d));
   W(n+' is the only digit missing from this square’s column.','Look again: the column alone is still missing '+list(colMissing)+'.',{outline:[colOf(i)]},colMissing.length>1);
   W('Its box is missing only one digit, and that digit is '+n+'.','The box has '+numWord(units[boxOf(i)].filter(j=>!b[j]).length)+' empty squares, so it’s missing more than one digit.',{outline:[boxOf(i)]},units[boxOf(i)].filter(j=>!b[j]).length>1);
@@ -559,8 +557,6 @@ function explainSet(x){
   W('This square has only one note left, so '+n+' is all that fits.','Look again: this square still has '+list(ns)+'.',{},ns.length>1);
   W(cap(U)+' is missing only one digit, and that digit is '+n+'.',cap(U)+' has '+numWord(units[u].filter(j=>!b[j]).length)+' empty squares, so it’s missing more than one digit.',{outline:[u]},units[u].filter(j=>!b[j]).length>1);
   W('Its row, column and box already contain every digit except '+n+'.','That would make it a naked single, but this square still has '+list(ns)+' as notes.',{outline:[u]},ns.length>1);
-  W(n+' is the smallest note in this square, so it’s placed first.','The size of a digit never matters.',{},Math.min(...ns)===n);
-  W(n+' is the biggest note in this square, so it’s placed first.','The size of a digit never matters.',{},Math.max(...ns)===n&&Math.min(...ns)!==n);
   const elsewhere=unitsOfCell(i).filter(v=>v!==u&&units[v].filter(j=>m[j]&bit(n)).length>1);
   W('In every row, column and box through this square, '+n+' has just this one home.','Not every one: in '+unitName(elsewhere[0])+' the '+n+' has other homes too (outlined).',{outline:[elsewhere[0]]},elsewhere.length>0);
  }
@@ -576,18 +572,16 @@ function explainSet(x){
   const D=f.group,k=move.key.length,U=unitName(f.unit);
   q='Why can the marked notes be erased?';
   right=['The '+numWord(k)+' gold squares only hold '+list(D)+', so those digits are used up in '+U+'.',cap(numWord(k))+' squares in '+U+' share just '+numWord(k)+' digits, '+list(D)+', so no other square there can be one of them.'];
-  W('The gold squares share a note, so that note can’t appear anywhere else in '+U+'.','Sharing a note isn’t enough: squares share notes all the time without ruling anything out.',{});
-  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','That gold square could end up as a different digit.',{});
-  W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s the hidden-group idea, which isn’t the pattern here.',{});
-  W('The gold squares are next to each other, so they share their digits.','Where they sit doesn’t matter: squares side by side don’t share their digits.',{});
+  W('The gold squares share a note, so that note can’t appear anywhere else in '+U+'.','Sharing one note isn’t enough: squares share notes all the time. Count how many digits the gold squares hold between them.',{});
+  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','Seeing just one gold square isn’t enough: that square might be a different digit from the one you’d erase. Only squares in '+list(commonUnits(move.key).map(unitName),'or')+' (outlined) see all '+numWord(k)+'.',{outline:commonUnits(move.key)});
+  W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s a hidden group. Look again: the gold squares hold only '+list(D)+', and other squares in '+U+' (outlined) have '+list(D,'or')+' notes too.',{outline:[f.unit]});
  }
  if(t===S.HIDDEN_SUBSET){
   const D=f.group,k=move.key.length,U=unitName(f.unit);
   q='Why can the marked notes be erased?';
   right=['In '+U+', '+list(D)+' only fit in the gold squares, so those squares must be '+list(D)+'.',list(D)+' have no other home in '+U+', so the gold squares are taken by them and lose their other notes.'];
   W('The gold squares hold only '+list(D)+', so those digits can go from the rest of '+U+'.','Look again: the gold squares have other notes too, not only '+list(D)+'.',{});
-  W('The marked notes appear only once in '+U+', so they can’t be placed.','A digit with just one spot in an area has to go there, not be erased.',{});
-  W('The gold squares have the most notes in '+U+', so their extras can go.','The number of notes in a square doesn’t matter.',{},(()=>{const most=Math.max(...units[f.unit].filter(i=>!b[i]).map(i=>size(m[i])));return !move.key.every(i=>size(m[i])===most)})());
+  W('In '+U+', '+list(D)+' only fit in the gold squares, so the other squares in '+U+' lose their '+list(D,'and')+' notes.','Look again: no other square in '+U+' (outlined) has '+list(D,'or')+' notes. The notes to erase (red) are in the gold squares.',{outline:[f.unit]});
   W('Every other square in '+U+' is full, so the gold squares keep only '+list(D)+'.','Look again: other squares in '+U+' are still empty.',{},units[f.unit].some(i=>!b[i]&&!move.key.includes(i)));
  }
  if(t===S.POINTING||t===S.BOXLINE){
@@ -600,9 +594,8 @@ function explainSet(x){
   q='Why can the marked '+n+'s be erased?';
   if(t===S.POINTING){right=pointRight;W(claimRight,'Check '+L+' (outlined): it has '+n+'s outside the box too.',{outline:[f.line]},!onLineAll)}
   else{right=claimRight;W(pointRight,'Check '+B+' (outlined): it has '+n+'s off the line too.',{outline:[f.box]},!inBoxAll)}
-  W('The gold squares share '+aN(n)+', so any square that sees one of them loses its '+n+'.','The '+n+' might be in another gold square.',{});
+  W('The gold squares share '+aN(n)+', so any square that sees one of them loses its '+n+'.','Seeing one gold square isn’t enough: the '+n+' might be in another gold square. Only squares that see every gold square can lose it.',{outline:[t===S.POINTING?f.line:f.box]});
   W(cap(t===S.POINTING?B:L)+' already has its '+n+', so the marked squares can’t be '+n+'.','Look again: '+(t===S.POINTING?B:L)+' has no '+n+' placed yet.',{});
-  W('The '+n+'s are close together, so the one in the middle is the answer.','Nothing here says which gold square gets the '+n+'.',{});
  }
  if(t===S.XWING||t===S.SWORDFISH){
   const s=f.shape,B=lineList(s.baseKind,s.bases),C=lineList(s.crossKind,s.crosses);
@@ -610,7 +603,7 @@ function explainSet(x){
   right=[cap(B)+' must put their '+n+'s in '+C+', so the rest of '+C+' can’t be '+n+'.','Between them, '+B+' fill '+C+' with one '+n+' each, so there’s no room for another '+n+' there.'];
   const crossAlso=s.crossU.every(u=>units[u].filter(i=>m[i]&bit(n)).every(i=>move.key.includes(i)));
   W(cap(C)+' must put their '+n+'s in '+B+', so the rest of '+B+' can’t be '+n+'.','Check '+C+' (outlined): they have '+n+'s outside the gold squares too.',{outline:s.crossU},!crossAlso);
-  W('The gold squares form a '+(t===S.XWING?'rectangle':'grid')+', so any '+n+' inside it can be erased.','The shape alone rules nothing out.',{});
+  W('The gold squares form a '+(t===S.XWING?'rectangle':'grid')+', so any '+n+' inside it can be erased.','The shape alone rules nothing out. Look at where '+B+' (outlined) can put their '+n+'s.',{outline:s.baseU});
   W('Each of '+B+' has more than one '+n+', so those '+n+'s can all go.','If every '+n+' there went, those '+s.baseKind+'s would have nowhere left for the '+n+'.',{});
   W('The '+n+'s in '+B+' are in the same boxes, so the boxes can drop the rest.','Boxes aren’t part of this pattern.',{});
  }
@@ -620,7 +613,7 @@ function explainSet(x){
   right=['One free end must be '+n+', and these squares see both free ends.','The knot box holds at most one '+n+', so a free end is '+n+'. These squares see both free ends.'];
   W('Both knot squares must be '+n+', so the box is full of '+n+'s.','The knot squares share '+K+', so at most one of them can be '+n+'.',{});
   W('Every square in the kite is '+n+', so everything near it loses '+n+'.','Each string holds just one '+n+', so not every square in the kite can be '+n+'.',{});
-  W('Both free ends are '+n+', so everything near them loses '+n+'.','Nothing says both free ends are '+n+'.',{});
+  W('Both free ends are '+n+', so everything near them loses '+n+'.','Not both for sure: one free end is '+n+', but the other one might not be. So only a square that sees both is safe to erase from.',{});
   W('The square where the kite’s row and column cross always loses its '+n+'.','Where the row and column cross isn’t special on its own.',{},!kiteCrossingCut(move,f));
  }
  if(t===S.COLORING){
@@ -653,7 +646,7 @@ function explainSet(x){
   const [px,py,z]=f.xyz;
   q='Why can the marked '+z+'s be erased?';
   right=['The pivot is '+px+' or '+py+', and either way a wing becomes '+z+', so squares seeing both wings lose '+z+'.','Whichever the pivot is, one wing ends up '+z+'. These squares see both wings, so they can’t be '+z+'.'];
-  W('One wing will be '+z+', so any square that sees either wing can drop its '+z+'.','That wing might not be the '+z+'.',{});
+  W('One wing will be '+z+', so any square that sees either wing can drop its '+z+'.','Seeing one wing isn’t enough: that wing might be its other digit, with the '+z+' in the other wing. A square has to see both.',{});
   W('The pivot has two notes, so we can assume it’s '+px+' and follow that.','Never assume: the pivot could just as well be '+py+'.',{});
   W('The pivot and the wings all share '+z+', so the pivot is '+z+'.','Look again: the pivot has no '+z+' note at all.',{});
   W('The two wings share '+z+', so neither wing can actually be '+z+'.','Sharing a note doesn’t rule it out: either wing can still be '+z+'.',{});
@@ -662,7 +655,7 @@ function explainSet(x){
   const [px,py,z]=f.xyz;
   q='Why can the marked '+z+'s be erased?';
   right=['The '+z+' is in the pivot or a wing, and these squares see all three.','Whatever the pivot is, one of the three squares is '+z+', and these squares see all three.'];
-  W('One wing will be '+z+', so any square that sees both wings loses its '+z+'.','A wing isn’t the only place the '+z+' can be.',{});
+  W('One wing will be '+z+', so any square that sees both wings loses its '+z+'.','The '+z+' could be in the pivot instead: it has '+aN(z)+' note too. A square has to see the pivot as well.',{});
   W('The pivot has three notes, so it can’t be '+z+'. Only the wings can.','It can: '+z+' is one of the pivot’s three notes.',{});
   W('The wings share '+z+', so the pivot can drop its '+z+'.','The pivot can still be '+z+'. The wings sharing it doesn’t change that.',{});
   W('All three squares will be '+z+', so everything near them loses '+z+'.','They can’t all be '+z+': the pivot shares an area with each wing.',{});
@@ -693,7 +686,8 @@ function explainSet(x){
   right=['The '+n+' has no other place to go in '+U+'.','Only these two squares in '+U+' can be '+n+'.'];
   W('Both squares have exactly two notes each.','Count the notes: '+list(values(m[a]))+' in one, '+list(values(m[c]))+' in the other.',{},!both);
   W('Both squares will end up as '+n+'.','They share '+U+', so they can’t both be '+n+'.',{});
-  W('The '+n+' is already placed in one of them.','Look again: neither square is filled yet.',{});
+  for(const v of commonUnits(move.key).filter(v=>v!==x.unit)){const o=units[v].filter(i=>!b[i]&&m[i]&bit(n));
+   W('Only these two squares in '+unitName(v)+' can be '+n+'.','Not in '+unitName(v)+': it has '+numWord(o.length)+' '+n+' notes (outlined). Count them in '+U+'.',{outline:[v]},o.length>2&&!units[v].some(i=>b[i]===n))}
   W('No other square on the board can be '+n+'.','Other squares on the board can still be '+n+'.',{});
  }
  if(t===S.CORNER){
@@ -702,9 +696,9 @@ function explainSet(x){
   right=['They’re the only squares in '+U+' that can still take '+aN(n)+'.','Every other square in '+U+' already sees '+aN(n)+', so it’s one of these.'];
   W('The '+n+' goes in '+(k===2?'both':'all three')+' of them, so each one gets a mark.','A box holds just one '+n+', so it can’t go in '+(k===2?'both':'all three')+'.',{});
   W(cap(U)+' has just '+K+' empty squares left, so they get the marks.','Count again: '+U+' has '+numWord(blank.length)+' empty squares.',{outline:[x.unit]},blank.length>k);
-  W('The '+n+'s nearby line up with these squares, so they get the marks.','Lining up with a nearby '+n+' doesn’t make a square a spot for it.',{});
+  for(const [w,U2] of [['row',rowOf],['column',colOf]]){const o=blank.filter(j=>!move.key.includes(j)&&!units[U2(j)].some(c=>b[c]===n));
+   W('They’re the only squares in '+U+' with no '+n+' in their '+w+'.','Not the only ones: the outlined '+plural(o.length,'square')+' '+(o.length===1?'has':'have')+' no '+n+' in '+(o.length===1?'its':'their')+' '+w+' either. '+(o.length===1?'It’s':'They’re')+' blocked by '+aN(n)+' in '+(o.length===1?'its':'their')+' '+(w==='row'?'column':'row')+'.',{miss:o},o.length>0)}
   W('Every square on the board that could be '+aN(n)+' gets a corner mark.','Only a box that’s down to two or three spots gets marks. More than that is just clutter.',{});
-  W('These squares sit closest to the '+n+'s nearby.','Distance doesn’t matter.',{});
  }
  if(t===S.CENTER){
   const i=x.cell,ns=x.notes,D=list(ns),missing=u=>digits.filter(d=>!units[u].some(j=>b[j]===d));
@@ -713,9 +707,7 @@ function explainSet(x){
   for(const [u,w] of [[rowOf(i),'row'],[colOf(i),'column'],[boxOf(i),'box']]){const M=missing(u);W(D+' are the only digits missing from its '+w+'.','Look again: its '+w+' alone is still missing '+list(M)+'.',{outline:[u]},M.length>ns.length)}
   const rc=digits.filter(d=>![rowOf(i),colOf(i)].some(u=>units[u].some(j=>b[j]===d))),boxOnly=rc.filter(d=>!ns.includes(d));
   W(D+' are the only digits its row and column don’t have.','Look again: its row and column still leave '+list(rc)+'.',{outline:[rowOf(i),colOf(i)]},boxOnly.length>0);
-  W('Center marks list the smallest digits that still fit.','The size of a digit never matters.',{});
   W('Center marks list the digits this square can’t be.','It’s the other way round: center marks are what a square can still be.',{});
-  W(D+' are the digits that show up least nearby.','How often a digit shows up nearby doesn’t matter.',{});
  }
  if(t===S.TOGETHER){
   const lab=techLabel(move);
