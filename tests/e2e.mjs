@@ -1507,6 +1507,12 @@ for(const [tag,w,h] of sizes){
     ok('play at 375x667: board, line, pad and tools fit without scrolling',se.doc<=se.H&&se.tools<=se.H&&se.w<=375,JSON.stringify(se));
     await page.setViewportSize({width:w,height:h});
   }
+  // laptop: the coach's words come under Hint, so a second click in the same place still lands on Hint
+  if(tag==='desktop'){
+    const still=await q(()=>{if(game.data.finished||game.mode!=='coach')return null;game.hint=0;game.shown=null;game.marks={};game.message='';render();const top=()=>Math.round(document.querySelector('#app .play-coach [data-a="hint"]').getBoundingClientRect().top);
+      const a=top();action('hint');const b=top(),said=!!document.querySelector('#app .play-coach .play-coach-msg');action('hint');const c=top();return {a,b,c,said}});
+    ok('coach card on desktop: Hint stays put when the coach’s message appears',!!still&&still.said&&still.a===still.b&&still.b===still.c,JSON.stringify(still));
+  }
   // hints never get stuck (the coach talks in the side card on desktop, in the Coach sheet on phones)
   let stuck=false;
   for(let k=0;k<60;k++){
@@ -1519,12 +1525,6 @@ for(const [tag,w,h] of sizes){
   await q(()=>{playCloseSheet();render()});
   if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card under the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
     return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().top>=b.getBoundingClientRect().bottom)}));
-  // laptop: the coach's words come under Hint, so a second click in the same place still lands on Hint
-  if(tag==='desktop'){
-    const still=await q(()=>{if(game.data.finished)return null;game.hint=0;game.shown=null;game.marks={};game.message='';render();const top=()=>Math.round(document.querySelector('#app .play-coach [data-a="hint"]').getBoundingClientRect().top);
-      const a=top();action('hint');const b=top(),said=!!document.querySelector('#app .play-coach .play-coach-msg');action('hint');const c=top();return {a,b,c,said}});
-    ok('coach card on desktop: Hint stays put when the coach’s message appears',!still||still.said&&still.a===still.b&&still.b===still.c,JSON.stringify(still));
-  }
   if(tag==='phone')ok('play on phone: a hint shows in the Coach sheet, not on the page',await q(()=>{action('hint');const s=document.querySelector('#app .play-coach-sheet');const r=!!s&&!!game.message&&s.querySelector('.play-coach-text').innerText===game.message&&!document.querySelector('#app .play-strip');playCloseSheet();render();return r}));
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
