@@ -7337,6 +7337,42 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   }
 }
 
+/* Short, narrow phones need room for a 26px square even with the warm-up header and fixed controls. */
+@media (max-width:360px) and (max-height:720px) {
+  .top:has(~.main .q-screen>.qbar) {
+    padding-top: 0;
+  }
+
+  .main:has(.q-screen>.qbar) {
+    padding-top: 0;
+  }
+
+  .lesson-top:has(+.q-screen>.qbar) {
+    margin-bottom: 0;
+  }
+
+  .lesson-top:has(+.q-screen>.qbar) :is(.skill-title,.warm-skip) {
+    margin-top: 0;
+  }
+
+  .studio.q-screen {
+    row-gap: 2px;
+  }
+
+  .studio.q-screen>.practice-brief {
+    padding-block: 4px;
+  }
+
+  .studio.q-screen>.practice-brief .eyebrow {
+    padding-block: 0;
+  }
+
+  .studio.q-screen>.practice-brief .prompt {
+    margin-top: 2px;
+    line-height: 1.2;
+  }
+}
+
 @media (max-width:360px) {
   .qbar {
     gap: 8px;

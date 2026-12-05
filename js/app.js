@@ -347,14 +347,18 @@ function render(){
  if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
  if(settingsUi.open||page!=='play'||playUi.sheet!=='coach')coachTap=null;
 }
+function pinnedQuestionBar(){
+ const bar=appEl.querySelector('.qbar');
+ return bar&&getComputedStyle(bar).position==='fixed'?bar:null;
+}
 function showFeedback(){
  requestAnimationFrame(()=>{
   // a Spot practice level up: bring its card (with Stay) into view, the answer sits just above it
   const el=document.querySelector('#app .spot-up')??[...document.querySelectorAll('#app .notice')].pop();if(!el)return;
   // on a phone the question bar is pinned over the bottom of the screen: the card has to clear it (the page's
   // scroll-padding keeps scrollIntoView above it too)
-  const r=el.getBoundingClientRect(),bar=document.querySelector('#app .qbar'),fixed=bar&&getComputedStyle(bar).position==='fixed';
-  if(r.bottom>(fixed?bar.getBoundingClientRect().top:innerHeight)||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
+  const r=el.getBoundingClientRect(),bar=pinnedQuestionBar();
+  if(r.bottom>(bar?.getBoundingClientRect().top??innerHeight)||r.top<0)el.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
  });
 }
 // A Use it puzzle just solved: its card (Next, Spot practice) can sit below the fold on a phone, so it
@@ -641,7 +645,13 @@ function moveBoardFocus(e,delta,task,s,g){
  e.preventDefault();
  if(task){task.cursor=i;render()}
  else clickCell(i);
- (board?.isConnected?board:appEl).querySelector('[data-cell="'+i+'"]')?.focus({preventScroll:true});
+ const target=(board?.isConnected?board:appEl).querySelector('[data-cell="'+i+'"]');
+ target?.focus({preventScroll:true});
+ const bar=pinnedQuestionBar();
+ if(target&&bar){
+  const r=target.getBoundingClientRect(),below=r.bottom-bar.getBoundingClientRect().top;
+  if(below>0||r.top<0)window.scrollBy(0,below>0?below+2:r.top-2);
+ }
  return true;
 }
 document.addEventListener('keydown',e=>{

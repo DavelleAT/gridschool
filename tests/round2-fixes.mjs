@@ -23,3 +23,17 @@ fixes.set(1,async({p,click,open,ok})=>{
   await p.reload();
   ok('Full notes Use it keeps a real pad entry after Back, Forward and reload',entered&&forward&&await hasEntry(),JSON.stringify({entered,forward}));
 });
+fixes.set(2,async({p,click,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});
+  await open();await p.evaluate(()=>action('set-theme:dark'));
+  await click('lesson:9');await click('stage:drill');
+  const initial=await p.evaluate(()=>{
+    const board=document.querySelector('.board').getBoundingClientRect(),bar=document.querySelector('.qbar').getBoundingClientRect();
+    return {board:board.bottom,bar:bar.top,cell:document.querySelector('.board .cell').getBoundingClientRect().width};
+  });
+  await p.addStyleTag({content:'.qbar {padding-bottom:46px !important}'});
+  await p.locator('.board [data-cell="0"]').focus();
+  for(let i=0;i<8;i++)await p.keyboard.press('ArrowDown');
+  const cursor=await p.evaluate(()=>({cell:document.activeElement.dataset.cell,bottom:document.activeElement.getBoundingClientRect().bottom,bar:document.querySelector('.qbar').getBoundingClientRect().top}));
+  ok('320px warm-up clears the pinned bar with 26px cells and keeps arrow focus above a safe-area bar',initial.board<=initial.bar&&initial.cell>=26&&cursor.cell==='72'&&cursor.bottom<=cursor.bar,JSON.stringify({initial,cursor}));
+});
