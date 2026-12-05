@@ -126,7 +126,7 @@ const feedbackNewTab='target="_blank" rel="noopener"';
 const feedbackLinkHtml=()=>'<p class="feedback-line"><a class="feedback-link" href="'+feedbackHref()+'" '+feedbackNewTab+'>Send feedback<span class="sr"> (opens in a new tab)</span></a></p>';
 function headerHtml(){
  const cur=page==='lesson'||page==='keep'?'home':page;
- return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>Gridschool</button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+settingsBtnHtml();
+ return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span><span class="brand-word">Gridschool</span></button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+settingsBtnHtml();
 }
 // the last skill opened, unless it's mastered with nothing left to practice (naked singles after Spot practice ends)
 function resumeInfo(){

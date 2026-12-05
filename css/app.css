@@ -5441,6 +5441,50 @@ h1,h2 {
     height: 20px;
   }
 }
+/* very narrow windows (a phone at 200% zoom is about 195px wide): the brand keeps its logo and the word goes
+   (screen readers still hear it), so the header fits with no sideways scroll */
+@media (max-width:299px) {
+  .top {
+    padding-inline: 6px;
+  }
+
+  .top .wrap {
+    gap: 4px;
+    padding: 0 4px 0 6px;
+    justify-content: space-between;
+  }
+
+  .brand .brand-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .nav button {
+    padding-inline: 6px;
+  }
+  /* and the skill map, the welcome screen and Play let their parts shrink rather than push the page sideways */
+  :is(.dash-top,.skill-grid,.play-setup,.play-tools,.lv-toggle,.play-levels,.play-lv,.pad)>* {
+    min-width: 0;
+  }
+
+  .lv-toggle {
+    gap: 6px;
+  }
+
+  .welcome-picks {
+    flex-wrap: wrap;
+    margin-inline: 0;
+  }
+
+  .welcome-sticker {
+    display: none;
+  }
+}
+
 /* finish card: a card over the board on phones (at the bottom of the screen, so the solved board's top rows show
    above it), in place of the coach on desktop */
 .play-finish-layer {

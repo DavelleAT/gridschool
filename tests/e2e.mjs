@@ -404,7 +404,7 @@ for(const [tag,w,h] of sizes){
       await tapAt(x,y);
       const hit=await q(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-a]')?.className,[x,y]);
       await tapAt(x,y);
-      return {hit,sheet:await q(()=>playUi.sheet)};
+      return {hit,sheet:await q(()=>playUi.sheet),hint:await q(()=>game?.hint)};
     };
     await page.emulateMedia({reducedMotion:'reduce'});
     try{
@@ -419,8 +419,8 @@ for(const [tag,w,h] of sizes){
       await q(()=>{if(playUi.sheet)action('play-close');action('play-new')});
       const hint=await pair('#app .play-hint-tool');
       if(hint.sheet==='coach')await page.locator('#app .play-coach-sheet .play-close').press('Enter');
-      ok('review D: the narrow Coach stays open after repeated Hint and accepts Enter',
-        (!hint.hit||hint.hit.includes('play-scrim-clear'))&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
+      ok('review D: the narrow Coach stays open after repeated Hint, doesn’t take the next step, and its × accepts Enter',
+        (!hint.hit||/play-scrim-clear|play-coach-next/.test(hint.hit))&&hint.sheet==='coach'&&hint.hint===1&&await q(()=>!playUi.sheet),JSON.stringify(hint));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   await review('E',async()=>{
@@ -709,6 +709,16 @@ for(const [tag,w,h] of sizes){
   // ---------- Home ----------
   ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&document.querySelector('#app .dash-continue .button').innerText==='Start'&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
+  // 200% zoom on a phone (about 195px wide): the header fits (the brand keeps its logo, the word is for screen
+  // readers only) and the skill map doesn't push the page sideways
+  if(tag==='phone'){
+    await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
+    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),
+      word:document.querySelector('.brand .brand-word').getBoundingClientRect().width,name:document.querySelector('.brand').innerText.trim()||document.querySelector('.brand .brand-word').textContent}));
+    ok('home at 200% zoom (195px): the header fits, no sideways scroll; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200);
+    ok('home at 390: the brand shows its word',await q(()=>document.querySelector('.brand .brand-word').getBoundingClientRect().width>40));
+  }
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
   ok('home: 22 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===22&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
@@ -1666,6 +1676,11 @@ for(const [tag,w,h] of sizes){
       return {word:sr?s.innerText:'',fits:!!sr&&sr.left>=r.left+2&&sr.right<=r.right-2}});
       const a=fit(),h=game.hint;game.hint=2;render();const b=fit();game.hint=h;render();return {a,b}});
     ok('play'+(w?' at '+w:'')+': every tool shows its word (Notes and Redo too) and it fits, even Show me',['Notes','Erase','Undo','Redo'].every(x=>tw.a.some(t=>t.word===x))&&[...tw.a,...tw.b].every(t=>t.fits),JSON.stringify(tw));
+  }
+  if(tag==='phone'){
+    await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
+    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right)}));
+    ok('play at 200% zoom (195px): the header and the game fit, no sideways scroll',z.doc<=195&&z.gear<=195,JSON.stringify(z));
   }
   if(tag==='phone')await page.setViewportSize({width:390,height:844});
   await calm();
