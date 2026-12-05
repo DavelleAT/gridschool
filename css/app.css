@@ -2138,27 +2138,29 @@ h1,h2 {
     display: contents;
   }
 
+  /* phones: the title, then the lede under it, then the board with its scene chips, then the buttons, so the chips
+     belong to the board and never read as part of the sentence */
   .welcome-title {
     order: 1;
     font-size: 34px;
-    margin: 0 0 26px;
-  }
-
-  .welcome-stage {
-    order: 2;
-    max-width: 250px;
-    margin: 4px auto 0;
+    margin: 0 0 12px;
   }
 
   .welcome-lede {
-    order: 3;
+    order: 2;
     font-size: 16px;
-    margin-top: 22px;
+    margin-bottom: 34px;
+  }
+
+  .welcome-stage {
+    order: 3;
+    max-width: 250px;
+    margin: 0 auto;
   }
 
   .welcome-actions {
     order: 4;
-    margin-top: 16px;
+    margin-top: 24px;
   }
 
   .welcome-restore {
@@ -2269,7 +2271,7 @@ h1,h2 {
 @media (max-width:780px) and (max-height:700px) {
   .welcome-title {
     font-size: 28px;
-    margin-bottom: 14px;
+    margin-bottom: 8px;
   }
 
   .welcome-stage {
@@ -2310,11 +2312,11 @@ h1,h2 {
   .welcome-lede {
     font-size: 15px;
     line-height: 1.4;
-    margin-top: 10px;
+    margin-bottom: 24px;
   }
 
   .welcome-actions {
-    margin-top: 10px;
+    margin-top: 14px;
   }
 
   .welcome-restore {
@@ -2326,6 +2328,14 @@ h1,h2 {
   .welcome-picks {
     margin-left: -75px;
     margin-right: -75px;
+  }
+
+  .welcome-lede {
+    margin-bottom: 20px;
+  }
+
+  .welcome-actions {
+    margin-top: 10px;
   }
 }
 
