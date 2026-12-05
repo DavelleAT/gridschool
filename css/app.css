@@ -6225,7 +6225,7 @@ h1,h2 {
    moves them (Linux draws text a little wider) */
 @media (max-width:359px) {
   .settings-head:has(.settings-back) h2 {
-    font-size: var(--fs-5);
+    font-size: var(--fs-4);
   }
 }
 
@@ -7832,7 +7832,7 @@ h1,h2 {
 
 /* Night: a solid sticker card is a little piece of day. Its paper parts (chips, second buttons, the tick) are light
    paper with ink, as in the day theme; boards on it keep the night colors. */
-[data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm,.mastered-card,.studio.q-screen .q-fb,.studio.q-screen:has(.q-fb):not(:has(.q-keys))>.qbar) {
+[data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm,.mastered-card,.studio.q-screen .q-fb) {
   --paper: #f7f2ff;
   --raise: #f7f2ff;
   --ink: #120c22;
@@ -8051,7 +8051,7 @@ h1,h2 {
 
 /* Night: on a solid sticker card the main button is the day purple with a white label, so it never sits purple on
    purple (an Advanced skill's card is purple) */
-[data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm,.mastered-card,.studio.q-screen .q-fb,.studio.q-screen:has(.q-fb):not(:has(.q-keys))>.qbar) {
+[data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm,.mastered-card,.studio.q-screen .q-fb) {
   --accent: #5a3ff0;
   --accentText: #ffffff;
 }
@@ -8059,4 +8059,21 @@ h1,h2 {
 /* titles break into even lines; a skill's name never splits at its hyphen */
 :is(.mastered-card,.summary-card,.use-solved,.spot-up,.dash-continue) h2 {
   text-wrap: balance;
+}
+
+/* Night, phones: the pinned bar joins the answer panel, so it is part of the same piece of day */
+@media (max-width:620px) {
+  [data-theme=dark] .studio.q-screen:has(.q-fb):not(:has(.q-keys))>.qbar {
+    --paper: #f7f2ff;
+    --raise: #f7f2ff;
+    --ink: #120c22;
+    --muted: #3a3152;
+    --accent: #5a3ff0;
+    --accentText: #ffffff;
+  }
+}
+
+/* the welcome line's word stickers keep a little air from the words beside them */
+.welcome-title b {
+  margin-inline: .04em;
 }
