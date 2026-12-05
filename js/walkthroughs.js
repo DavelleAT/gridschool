@@ -238,7 +238,7 @@ function tutFrames0(t,x){
   eraseZone('Any square that sees both wings is the erase zone (red). It can’t be '+z+'.',v=>{v.hiNotes=null});
   poof();
   lookAlike();
-  inShort('a {gold}two-note pivot sees two {bwing}wings. Each wing holds a different one of its digits plus a shared third digit, so {red}squares that see both wings lose that third digit.');
+  inShort('each {bwing}wing holds a different {gold}pivot digit plus a shared one. {red}Squares that see both wings lose that one.');
   F.push(rotFrame());return F;
  }
  if(t===S.XYZWING){
@@ -256,7 +256,7 @@ function tutFrames0(t,x){
   eraseZone(new Set(mv.cut.map(([i])=>i)).size===1?'Only a square that sees all three is in the erase zone (red). It can’t be '+z+'.':'Only squares that see all three are the erase zone (red). They can’t be '+z+'.');
   poof();
   lookAlike();
-  inShort('a {gold}three-note pivot sees two different {bwing}wings, each holding two of its digits. All three share one digit, so {red}squares that see all three lose it.');
+  inShort('the {gold}pivot holds three digits, each {bwing}wing two of them. {red}Squares that see all three lose the one they share.');
   F.push(rotFrame());return F;
  }
  if(t===S.WWING){
