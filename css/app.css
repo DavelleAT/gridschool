@@ -5179,7 +5179,7 @@ h1,h2 {
 
 .play-sheet-head h2,.settings-head h2 {
   margin: 0;
-  font-size: var(--fs-6);
+  font-size: var(--fs-5);
   font-weight: 800;
 }
 
@@ -5586,7 +5586,11 @@ h1,h2 {
   }
 
   .lv-toggle {
-    gap: var(--sp-3);
+    gap: var(--sp-2);
+  }
+
+  .group-title .lv-name strong {
+    font-size: var(--fs-4);
   }
 
   .welcome-picks {
@@ -7810,7 +7814,7 @@ h1,h2 {
 
 /* Rubik runs a little wider than Atkinson: the welcome line keeps its two lines on a small phone */
 .welcome-title {
-  letter-spacing: -.035em;
+  letter-spacing: -.025em;
 }
 
 .welcome-title b {
@@ -8035,4 +8039,24 @@ h1,h2 {
   .welcome-title,.welcome-title:is(*) {
     font-size: clamp(25px,8vw,var(--fs-8));
   }
+}
+
+/* Night: the walkthrough caption is a raised card, not a white slab */
+[data-theme=dark] .tut-caption {
+  background: var(--raise);
+  color: var(--ink);
+  border: var(--bw-2) solid var(--edge);
+  box-shadow: var(--shadow);
+}
+
+/* Night: on a solid sticker card the main button is the day purple with a white label, so it never sits purple on
+   purple (an Advanced skill's card is purple) */
+[data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm,.mastered-card,.studio.q-screen .q-fb,.studio.q-screen:has(.q-fb):not(:has(.q-keys))>.qbar) {
+  --accent: #5a3ff0;
+  --accentText: #ffffff;
+}
+
+/* titles break into even lines; a skill's name never splits at its hyphen */
+:is(.mastered-card,.summary-card,.use-solved,.spot-up,.dash-continue) h2 {
+  text-wrap: balance;
 }
