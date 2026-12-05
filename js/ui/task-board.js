@@ -120,7 +120,7 @@ function boardView(task,o={}){
  if(!o.noHints)hintMark(v,task);
  // results
  if(done&&mv){
-  if(kind==='find'||kind==='spot'&&x.kind!=='none'){if(mv.put&&SINGLE_SQUARE_ANSWERS.has(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===S.SCAN&&mv.put)v.ghost=mv.put}
+  if(kind==='find'||kind==='spot'&&x.kind!=='none'&&t!==S.NOTES){if(mv.put&&SINGLE_SQUARE_ANSWERS.has(t)){v.answer.add(mv.put[0])}else mv.key.forEach(i=>v.answer.add(i));v.picked.clear();if(t===S.SCAN&&mv.put)v.ghost=mv.put}
   if(kind==='cut'){mv.cut.forEach(c=>v.red.add(c.join(':')));v.marked.clear()}
   if(kind==='place'){v.b[mv.put[0]]=mv.put[1];v.m[mv.put[0]]=0;v.answer.add(mv.put[0]);v.placed=state==='right'?mv.put[0]:-1}
   if(kind==='explain'&&mv.put){v.ghost=null;v.b[mv.put[0]]=mv.put[1];v.answer.add(mv.put[0])}

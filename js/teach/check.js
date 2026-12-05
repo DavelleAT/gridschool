@@ -148,6 +148,14 @@ function whyKeepNote(x,i,d){
  if(t===S.XYWING)why=!need?'the wings force '+aN(f.digit)+', not '+aN(d):move.key.includes(i)?'that square is part of the wing itself':'that square doesn’t see both wings';
  return {text:'Keep the '+d+' in the red-outlined square: '+why+'.',marks:{badNotes:[id]}};
 }
+// "Do the gold square's notes need fixing?" on a board where they do: the wrong note (red, to erase, with the digit
+// that rules it out in gold and its area outlined) or the missing one (dashed).
+function notesFix(x){
+ const d=x.wrongNote,i=x.cell;
+ if(x.shownNotes.includes(d)){const u=blockersOf(x.b,i,d)[0];
+  return {text:d+' shouldn’t be there: '+unitName(u)+' already has '+aN(d)+' (gold).',marks:{missNotes:[i+':'+d],key:[units[u].find(j=>x.b[j]===d)],outline:[u]}}}
+ return {text:d+' is missing (dashed): there’s no '+d+' in its row, column or box.',marks:{missingNotes:[i+':'+d]}};
+}
 function revealTask(task){
  const x=task.x,mv=x.move;
  task.state='shown';
@@ -156,6 +164,7 @@ function revealTask(task){
  if(mv?.cut?.length&&['cut','explain','spot'].includes(task.kind))marks.missNotes=mv.cut.map(c=>c.join(':'));
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
+ if(task.kind==='spot'&&x.t===S.NOTES&&x.kind!=='none'){const w=notesFix(x);task.fb={ok:false,title:'Here’s the answer',text:'They need fixing. '+w.text,marks:w.marks};return}
  const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==S.CENTER?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
@@ -185,7 +194,9 @@ function checkTask(task){
  if(kind==='spot'&&!finding){
   const has=x.kind!=='none'&&!!mv;
   ok=(task.yes===1)===has;
-  fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===S.NOTES?'They do need fixing: '+(x.shownNotes.includes(x.wrongNote)?x.wrongNote+' shouldn’t be there.':x.wrongNote+' is missing.'):t===S.TOGETHER?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
+  // the notes question: either way, the board marks the note to fix and the text names it
+  if(has&&t===S.NOTES){const w=notesFix(x);task.fb={ok,title:ok?pickPraise(task):pickNudge(task),text:(ok?'Yes. ':'They do need fixing. ')+w.text,marks:w.marks};return ok}
+  fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===S.TOGETHER?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
  }
  if(kind==='place'&&(t===S.CORNER||t===S.CENTER)){const r=marksCheck(task);ok=r.ok;fb=r.fb}
  else if(kind==='place'){
