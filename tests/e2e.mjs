@@ -2369,7 +2369,7 @@ for(const [tag,w,h] of sizes){
         session.i=session.plan.length-1;look('last question shown');session.i=0;
         sessionNext();session.view=0;look('looking back');session.view=null;
         // the warm-up, first and last step
-        {const L=progress.lessons[S.KITE];L.warm=false;L.step=1;save();action('lesson:'+S.KITE);action('stage:drill');look('warm-up step 1');
+        {const L=progress.lessons[S.KITE];Object.assign(L,{warm:false,drilled:false,passed:false,mastered:false,attempts:[],step:1});delete progress.sessions[drillKey(S.KITE,'drill')];delete liveDrills[drillKey(S.KITE,'drill')];save();action('lesson:'+S.KITE);action('stage:drill');look('warm-up step 1');
           L.step=warmup.steps.length-1;buildLearnTask();revealTask(warmup.task);look('warm-up last step answered');L.warm=true;save()}
         // Spot practice and Keep sharp, open and answered
         progress.lessons[S.XWING].mastered=progress.lessons[S.POINTING].mastered=true;save();
