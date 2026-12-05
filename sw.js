@@ -1,6 +1,6 @@
 // Offline support. Network first (so updates show up right away), falling back to the saved copy
 // when there is no connection. Bump CACHE when the list of files changes.
-const CACHE='gridschool-v28';
+const CACHE='gridschool-v29';
 const NETWORK_TIMEOUT_MS=4000;
 const FILES=['./','./index.html','./css/app.css','./js/core/curriculum.js','./js/core/engine.js','./js/core/spot-stream.js','./js/data.js','./js/lessons.js','./js/progress.js','./js/model/practice.js','./js/teach/prompts.js','./js/ui/task-board.js','./js/teach/check.js','./js/teach/hints.js','./js/model/use-it.js','./js/board.js',
   './js/walkthroughs.js','./js/screens.js','./js/spot.js','./js/play.js','./js/settings.js','./js/app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
