@@ -62,7 +62,7 @@ function recordNavigation(){
    // The in-app Skill map button returns to the map already in this visit.
    writeNavigation({index:prev.index,base:prev.map??prev.base,screen,map:null},true);
   }else if(fromLesson&&toLesson){
-   writeNavigation({...prev,screen},true);
+   writeNavigation({...prev,screen,layer:null},true);
   }else{
    const index=prev.index+1;
    writeNavigation({index,base:index,screen,map:toLesson&&prev.screen.page==='home'?prev.base:null});
@@ -74,8 +74,16 @@ function recordNavigation(){
  for(const name of names.slice(navLayers.length)){
   const index=navEntry.index+1;
   navLayers.push({name,index});
-  writeNavigation({...navEntry,index});
+  writeNavigation({...navEntry,index,layer:name});
  }
+}
+// Forward onto a dialog's entry opens that dialog again, when it still makes sense here.
+function reopenHistoryLayer(name){
+ if(name==='results'){if(page!=='play'||!game?.data.finished)return false;playUi.doneHidden=false;playUi.sheet=null;return true}
+ if(name.startsWith('play:')){if(page!=='play'||!game||game.data.finished)return false;playUi.sheet=name.slice(5);return true}
+ if(name==='settings:main'){settingsUi.open=true;settingsUi.view='main';settingsUi.focus=true;return true}
+ if(name.startsWith('settings:'))return settingsAction(name.slice(9)==='restore'?'restore-open':name.slice(9));
+ return false;
 }
 function closeHistoryLayer(name){
  if(name.startsWith('settings:')){
@@ -113,6 +121,10 @@ addEventListener('popstate',e=>{
     const previous=(navLayers.at(-1)?.index??from.base)-1;
     history.go(previous-next.index);
    }
+  }else if(next.layer&&reopenHistoryLayer(next.layer)&&modalStack().at(-1)===next.layer){
+   const names=modalStack();
+   navLayers=names.map((name,i)=>({name,index:next.index-(names.length-1-i)}));
+   render();
   }else if(next.index<navEnd)history.forward();
   return;
  }

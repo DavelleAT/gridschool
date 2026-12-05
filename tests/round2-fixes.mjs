@@ -386,3 +386,22 @@ fixes.set(33,async({p,open,ok})=>{
   ok('A mastered lesson opens on its Mastered screen; its buttons go where they say; it survives a reload and fits every width',
     r.card&&r.stage==='done'&&r.next==='lesson:'+await p.evaluate(()=>nextLesson(S.XWING))&&r.ways.length===4&&r.goes.every(Boolean)&&r.notMastered&&kept&&fit.every(f=>f.ok),JSON.stringify({r,kept,fit}));
 });
+fixes.set(34,async({p,click,open,ok})=>{
+  await open();
+  const view=()=>p.evaluate(()=>settingsUi.open?settingsUi.view:'closed');
+  const seen=[];
+  for(const id of ['about','backup']){
+    await p.evaluate(()=>{action('settings');render()});await p.evaluate(id=>{action(id);render()},id);
+    seen.push(await view());
+    await p.goBack();seen.push(await view());
+    await p.goForward();seen.push(await view());
+    await p.goBack();await p.goBack();seen.push(await view());
+  }
+  await p.locator('#header [data-a="play"]').click();await click('play-pick:0');await click('play-start');
+  await p.evaluate(()=>{for(let i=0;i<81;i++)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}render()});
+  const card=[await p.evaluate(()=>playFinishOpen())];
+  await p.goBack();card.push(await p.evaluate(()=>playFinishOpen()));
+  await p.goForward();card.push(await p.evaluate(()=>playFinishOpen()));
+  ok('Forward reopens the dialog Back closed: About, Back up, and the Play results card',
+    seen.join()==='about,main,about,closed,backup,main,backup,closed'&&card.join()==='true,false,true',JSON.stringify({seen,card}));
+});
