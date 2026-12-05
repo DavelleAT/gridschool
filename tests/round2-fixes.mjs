@@ -73,3 +73,24 @@ fixes.set(4,async({p,click,open,ok})=>{
   const next=await tapPair();
   ok('A pointer double-tap on Next does not also submit Check',next.second==='check'&&next.state==='open'&&next.step===2&&!next.issue,JSON.stringify(next));
 });
+fixes.set(5,async({p,url,click,ok})=>{
+  const previous='data:text/html,Previous%20page';
+  for(const mode of ['Settings','Welcome']){
+    if(mode==='Welcome'){await p.goto(url);await p.evaluate(()=>localStorage.clear())}
+    await p.goto(previous);await p.goto(url);
+    const code=await p.evaluate(()=> 'GS0.'+b64(new TextEncoder().encode(JSON.stringify({v:7,theme:'dark',lessons:{scan:{seen:true}}}))));
+    if(mode==='Settings'){
+      await click('welcome-skip');await click('lesson:1');await click('stage:apply');
+      await click('settings');await click('backup');
+    }else await click('restore-open');
+    await p.locator('#restore-input').fill(code);await click('restore');
+    if(mode==='Settings')await click('restore-yes');
+    await p.locator('.backup-msg').getByText(/Restored/).waitFor();
+    if(mode==='Settings')await p.goBack();
+    await p.goBack();
+    const map=await p.evaluate(()=>window.__sg?.page==='home'&&!document.querySelector('.settings-sheet')&&progress.theme==='dark');
+    await p.goBack();
+    const left=await p.waitForURL(previous,{timeout:1200}).then(()=>true,()=>false);
+    ok(mode+' Restore Back skips all routes from before the restored save',map&&left,JSON.stringify({map,left,url:p.url()}));
+  }
+});

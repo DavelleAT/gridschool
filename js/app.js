@@ -25,19 +25,20 @@ const appEl=document.querySelector('#app'),headerEl=document.querySelector('#hea
 const playLayer=document.body.appendChild(Object.assign(document.createElement('div'),{id:'play-layer'}));
 let lastRoute='';
 /* Browser navigation records screens and dialog openings. Saved progress still owns lesson stages and games. */
-let navEntry=null,navEnd=0,navLayers=[];
+let navEntry=null,navEnd=0,navFloor=0,navLayers=[];
 const activeScreen=()=>page==='lesson'?{page,lesson}:{page};
 const sameScreen=(a,b)=>a?.page===b.page&&a.lesson===b.lesson;
 function writeNavigation(entry,replace=false){
- history[replace?'replaceState':'pushState']({gridschool:entry},'');
- navEntry=entry;
+ navEntry={...entry,floor:navFloor};
+ history[replace?'replaceState':'pushState']({gridschool:navEntry},'');
  navEnd=replace?Math.max(navEnd,entry.index):entry.index;
 }
-function startNavigation(){
+function startNavigation(restored=false){
  const saved=history.state?.gridschool,index=saved?.index??0,screen=activeScreen();
- const base=sameScreen(saved?.screen,screen)?saved.base:index;
+ navFloor=restored?index:(saved?.floor??0);
+ const base=!restored&&sameScreen(saved?.screen,screen)?saved.base:index;
  navLayers=[];
- writeNavigation({index,base,screen,map:base===saved?.base?saved.map:null},true);
+ writeNavigation({index,base,screen,map:!restored&&base===saved?.base?saved.map:null},true);
 }
 function modalStack(){
  const layers=[];
@@ -91,6 +92,13 @@ addEventListener('popstate',e=>{
  const next=e.state?.gridschool;
  if(!next||!navEntry)return;
  const from=navEntry,back=next.index<from.index;
+ if(back&&next.index<navFloor){
+  // Restore replaced progress. Bypass the old app entries in one traversal, or return to the restored entry
+  // if Gridschool was the first document in the tab.
+  navEntry={...from,index:next.index};
+  history.go(history.length>navEnd+1?-next.index-1:navFloor-next.index);
+  return;
+ }
  navEntry=next;
  navEnd=Math.max(navEnd,next.index);
  if(from.base===next.base||back&&from.base<=next.index&&from.screen.page==='home'){
@@ -314,7 +322,7 @@ function activateTab(claim,keepSettings=false){
   else if(w==='keep'&&keepSkills().length)openKeep();
  }catch{page='home';lesson=S.SCAN;session=null;warmup=null;solve=null;game=null}
  showTabCover(false);
- if(!keepSettings||!sameScreen(navEntry?.screen,activeScreen()))startNavigation();
+ startNavigation(keepSettings);
  render();
  if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
 }
