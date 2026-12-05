@@ -214,7 +214,7 @@ for(const [tag,w,h] of sizes){
     try{
       await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
       await page.locator('#app .play-hint-tool').scrollIntoViewIfNeeded();
-      // Dispatch at the actual hit point so both clicks and the deliberate dismissal
+      // Dispatch at the actual hit point so both clicks and the deliberate dismissal (the sheet's ×)
       // happen in one browser task, within the guard window.
       const result=await q(()=>{
         const hint=document.querySelector('#app .play-hint-tool').getBoundingClientRect();
@@ -227,15 +227,14 @@ for(const [tag,w,h] of sizes){
         const x=hint.x+hint.width/2,y=hint.y+hint.height/2;
         tap(x,y);const repeat=tap(x,y);
         const stayed=playUi.sheet==='coach'&&game.hint===1;
-        const gotIt=document.querySelector('#app .play-coach-ok')?.getBoundingClientRect();
-        const dx=gotIt?.right-4,dy=gotIt&&Math.max(gotIt.top+4,Math.min(y,gotIt.bottom-4));
-        const deliberate=gotIt&&tap(dx,dy);
-        return {repeat,stayed,deliberate,distance:Math.hypot(x-dx,y-dy),closed:!playUi.sheet};
+        const x2=document.querySelector('#app .play-coach-sheet .play-close')?.getBoundingClientRect();
+        const deliberate=x2&&tap(x2.x+x2.width/2,x2.y+x2.height/2);
+        return {repeat,stayed,deliberate,closed:!playUi.sheet,gotIt:!!document.querySelector('#app .play-coach-ok')};
       });
-      ok('second review 6: a repeated Hint tap misses Coach controls and leaves the sheet open',
-        result.stayed&&(!result.repeat||result.repeat.includes('play-scrim-clear')),JSON.stringify(result));
-      ok('second review 6: an immediate deliberate Got it pointer tap closes Coach',
-        result.deliberate?.includes('play-coach-ok')&&result.distance<=48&&result.closed,JSON.stringify(result));
+      ok('second review 6: a repeated Hint tap at 320 neither closes the Coach nor takes its next step',
+        result.stayed&&(!result.repeat||/play-scrim-clear|play-coach-next/.test(result.repeat)),JSON.stringify(result));
+      ok('second review 6: an immediate deliberate tap on the Coach’s × closes it',
+        result.deliberate?.includes('play-close')&&result.closed,JSON.stringify(result));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   if(lastOnly){await ctx.close();continue}
@@ -405,7 +404,7 @@ for(const [tag,w,h] of sizes){
       await tapAt(x,y);
       const hit=await q(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-a]')?.className,[x,y]);
       await tapAt(x,y);
-      return {hit,sheet:await q(()=>playUi.sheet)};
+      return {hit,sheet:await q(()=>playUi.sheet),hint:await q(()=>game?.hint)};
     };
     await page.emulateMedia({reducedMotion:'reduce'});
     try{
@@ -419,9 +418,9 @@ for(const [tag,w,h] of sizes){
       await page.setViewportSize({width:320,height:568});
       await q(()=>{if(playUi.sheet)action('play-close');action('play-new')});
       const hint=await pair('#app .play-hint-tool');
-      if(hint.sheet==='coach')await page.locator('#app .play-coach-ok').press('Enter');
-      ok('review D: the narrow Coach stays open after repeated Hint and accepts Enter',
-        (!hint.hit||hint.hit.includes('play-scrim-clear'))&&hint.sheet==='coach'&&await q(()=>!playUi.sheet),JSON.stringify(hint));
+      if(hint.sheet==='coach')await page.locator('#app .play-coach-sheet .play-close').press('Enter');
+      ok('review D: the narrow Coach stays open after repeated Hint, doesn’t take the next step, and its × accepts Enter',
+        (!hint.hit||/play-scrim-clear|play-coach-next/.test(hint.hit))&&hint.sheet==='coach'&&hint.hint===1&&await q(()=>!playUi.sheet),JSON.stringify(hint));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   await review('E',async()=>{
@@ -708,8 +707,18 @@ for(const [tag,w,h] of sizes){
 
   await fresh();
   // ---------- Home ----------
-  ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&/Let’s go/.test(document.querySelector('#app .dash-continue').innerText)&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
+  ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&document.querySelector('#app .dash-continue .button').innerText==='Start'&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
   ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
+  // 200% zoom on a phone (about 195px wide): the header fits (the brand keeps its logo, the word is for screen
+  // readers only) and the skill map doesn't push the page sideways
+  if(tag==='phone'){
+    await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
+    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),
+      word:document.querySelector('.brand .brand-word').getBoundingClientRect().width,name:document.querySelector('.brand').innerText.trim()||document.querySelector('.brand .brand-word').textContent}));
+    ok('home at 200% zoom (195px): the header fits, no sideways scroll; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200);
+    ok('home at 390: the brand shows its word',await q(()=>document.querySelector('.brand .brand-word').getBoundingClientRect().width>40));
+  }
   ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
   ok('home: 22 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===22&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
@@ -1363,7 +1372,7 @@ for(const [tag,w,h] of sizes){
     ok('due: Keep sharp answers go into the attempts, and right first time makes a skill fresh',!done.due.length&&done.n.some(n=>n>1),JSON.stringify(done));
     ok('due: no end screen: Keep sharp just goes on',await q(()=>__sg.page==='keep'&&!!__sg.task()&&!/complete|caught up/i.test(document.body.innerText)));
     await click('header [data-a="home"]');
-    ok('due: nothing due, so no due line, and the button says Carry on',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Carry on'}));
+    ok('due: nothing due, so no due line, and the button says Continue',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Continue'}));
     // a hint, or a miss, counts as not right first time, and only once per board
     await click('#app .dash-keep .button');
     const miss=await q(()=>{const t=__sg.task().t,A=__sg.progress().lessons[t].attempts,n=A.length;action('hint');const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');return {added:A.length-n,ok:A.at(-1).ok,due:isDue(t)}});
@@ -1426,6 +1435,15 @@ for(const [tag,w,h] of sizes){
   ok('settings: About opens the maker’s note, with LinkedIn in a new tab, and Back returns',await q(()=>{document.querySelector('.settings-sheet .about-row').click();const sh=document.querySelector('.settings-sheet'),a=sh.querySelector('a.about-link');const fine=/Hi, I’m Davelle\./.test(sh.innerText)&&/addicted to getting good at sudoku/.test(sh.innerText)&&a?.href==='https://www.linkedin.com/in/davelleat/'&&a.target==='_blank'&&/noopener/.test(a.rel)&&document.activeElement?.matches('.settings-back');sh.querySelector('.settings-back').click();return fine&&!!document.querySelector('.settings-sheet .about-row')}));
   if(tag==='desktop')ok('settings on desktop: a popover under the header, at its right edge',sheet.top>sheet.hb&&Math.abs(sheet.right-sheet.hr)<=2&&sheet.bottom<=sheet.H,JSON.stringify(sheet));
   else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
+  // phones: the × and the back button stay at one height across Settings, Back up and About (at 390 and 320 wide)
+  if(tag==='phone')for(const [vw,vh] of [[390,844],[320,568]]){
+    await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(200);
+    const xs=await q(async()=>{const at=()=>{document.getAnimations().forEach(a=>a.finish());const sh=document.querySelector('.settings-sheet'),b=sh.querySelector('.settings-back');
+      return {x:Math.round(sh.querySelector('[data-a="settings-close"]').getBoundingClientRect().top),back:b?Math.round(b.getBoundingClientRect().top):null}};
+      action('settings-main');const main=at();action('backup');await new Promise(r=>setTimeout(r,100));const backup=at();action('settings-main');const again=at();action('about');const about=at();action('settings-main');return {main,backup,again,about}});
+    ok('settings on phone at '+vw+': the × and back button stay at one height in Settings, Back up and About',[xs.backup,xs.again,xs.about].every(v=>v.x===xs.main.x)&&xs.backup.back===xs.main.x&&xs.about.back===xs.main.x,JSON.stringify(xs));
+  }
+  if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200)}
   // Tab and Shift+Tab stay inside the sheet
   const trap=async sel=>{const inside=[];for(let k=0;k<24;k++){await page.keyboard.press('Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}await page.keyboard.press('Shift+Tab');for(let k=0;k<3;k++){await page.keyboard.press('Shift+Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}return inside.every(Boolean)};
   ok('settings: Tab and Shift+Tab stay inside the sheet',await trap('.settings-sheet'));
@@ -1481,16 +1499,20 @@ for(const [tag,w,h] of sizes){
     seen.placed=await geo();
     const whyRight=await q(()=>/Why is this digit here/.test(document.querySelector('#app .play-line').innerText));
     await click('#app .play-line [data-a="why"]');
-    ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and Got it only',await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!!s.querySelector('.play-coach-ok')}));
-    await advance('#app .play-coach-ok');
+    ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and only the × to close it',await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!s.querySelector('.play-coach-ok,.play-coach-acts')&&!!s.querySelector('.play-close')}));
+    await advance('#app .play-coach-sheet .play-close');
     await click('#app .play-hint-tool');
     const h1=await q(()=>{const s=document.querySelector('#app .play-coach-sheet');return {open:!!s,text:s?.querySelector('.play-coach-text').innerText,msg:game.message,next:s?.querySelector('[data-a="hint"]')?.innerText.trim()}});
     ok('play on phone: Hint opens the Coach sheet with the hint, and the next step (Where?) right there',h1.open&&h1.text===h1.msg&&/^Look for/.test(h1.msg)&&h1.next==='Where?',JSON.stringify(h1));
+    // no Got it: the × and a tap outside close the sheet; the next step is the one full-width button
+    const acts=await q(()=>{const s=document.querySelector('#app .play-coach-sheet'),b=[...s.querySelectorAll('.play-coach-acts .button')],t=s.querySelector('.play-coach-text').getBoundingClientRect();
+      return {n:b.length,gotIt:!!s.querySelector('.play-coach-ok')||/Got it/.test(s.innerText),w:Math.round(b[0]?.getBoundingClientRect().width),text:Math.round(t.width)}});
+    ok('play on phone: the Coach sheet has no Got it, and its next-step button is full width',acts.n===1&&!acts.gotIt&&acts.w>=acts.text-1,JSON.stringify(acts));
     await shut();seen.hint1=await geo();
     await q(()=>{action('hint');action('hint')});
     const h3=await q(()=>{const s=document.querySelector('#app .play-coach-sheet'),t=s?.querySelector('.play-coach-text');return {open:!!s,whole:!!t&&t.innerText===game.message&&t.scrollHeight<=t.clientHeight+1&&getComputedStyle(t).webkitLineClamp!=='2',legend:!!s?.querySelector('.legend'),next:s?.querySelector('[data-a="hint"]')?.innerText.trim(),more:!!document.querySelector('#app .play-strip-more')}});
     ok('play on phone: Show me reads whole in the sheet (no More, no second tap), with the board key and Do it',h3.open&&h3.whole&&h3.legend&&h3.next==='Do it'&&!h3.more,JSON.stringify(h3));
-    await advance('#app .play-coach-ok');
+    await advance('#app .play-coach-sheet .play-close');
     ok('play on phone: closing the sheet keeps the coach’s marks on the board, and the line offers the hint again',await q(()=>!document.querySelector('#app .play-sheet')&&document.querySelectorAll('#app .play-board .cell.key,#app .play-board .scan-overlay rect').length>0&&!!document.querySelector('#app .play-line [data-a="play-coach"]')));
     seen.hint3=await geo();
     const wrong=await q(()=>{const g=game,m=candidates(g.data.b),i=cells.find(c=>!g.data.b[c]&&values(m[c]).length>1);clickCell(i);action('pad:'+values(m[i]).find(n=>n!==g.solution[i]));return i});
@@ -1504,6 +1526,12 @@ for(const [tag,w,h] of sizes){
     ok('play at 375x667: board, line, pad and tools fit without scrolling',se.doc<=se.H&&se.tools<=se.H&&se.w<=375,JSON.stringify(se));
     await page.setViewportSize({width:w,height:h});
   }
+  // laptop: the coach's words come under Hint, so a second click in the same place still lands on Hint
+  if(tag==='desktop'){
+    const still=await q(()=>{if(game.data.finished||game.mode!=='coach')return null;game.hint=0;game.shown=null;game.marks={};game.message='';render();const top=()=>Math.round(document.querySelector('#app .play-coach [data-a="hint"]').getBoundingClientRect().top);
+      const a=top();action('hint');const b=top(),said=!!document.querySelector('#app .play-coach .play-coach-msg');action('hint');const c=top();return {a,b,c,said}});
+    ok('coach card on desktop: Hint stays put when the coach’s message appears',!!still&&still.said&&still.a===still.b&&still.b===still.c,JSON.stringify(still));
+  }
   // hints never get stuck (the coach talks in the side card on desktop, in the Coach sheet on phones)
   let stuck=false;
   for(let k=0;k<60;k++){
@@ -1514,8 +1542,8 @@ for(const [tag,w,h] of sizes){
   }
   ok('free play: coach hints run without getting stuck',!stuck,stuck);
   await q(()=>{playCloseSheet();render()});
-  if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card above the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
-    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().bottom<=b.getBoundingClientRect().top)}));
+  if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card under the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
+    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().top>=b.getBoundingClientRect().bottom)}));
   if(tag==='phone')ok('play on phone: a hint shows in the Coach sheet, not on the page',await q(()=>{action('hint');const s=document.querySelector('#app .play-coach-sheet');const r=!!s&&!!game.message&&s.querySelector('.play-coach-text').innerText===game.message&&!document.querySelector('#app .play-strip');playCloseSheet();render();return r}));
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
@@ -1578,7 +1606,7 @@ for(const [tag,w,h] of sizes){
   ok('play: writing a note lights up every placed copy of that digit, and only that digit',await q(()=>{const g=game,c=candidates(g.data.b),i=cells.find(x=>!g.data.b[x]&&values(c[x]).some(d=>g.data.b.includes(d)));const d=values(c[i]).find(d=>g.data.b.includes(d));
     clickCell(i);action('note-mode');action('pad:'+d);const lit=[...document.querySelectorAll('#app .play-board .cell.match')].map(e=>+e.dataset.cell),want=cells.filter(x=>g.data.b[x]===d);action('note-mode');action('undo');
     return lit.length===want.length&&want.every(x=>lit.includes(x))}));
-  // Notes: the pencil alone on phones, solid yellow when on; lit pad keys yellow with dark ink, readable in both themes
+  // Notes: the pencil and its word, solid yellow when on; lit pad keys yellow with dark ink, readable in both themes
   {const n=await q(t=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).length>1);clickCell(i);action('note-mode');const d=values(candidates(g.data.b)[i])[0];action('pad:'+d);
     const probe=document.body.appendChild(document.createElement('i'));probe.style.background='var(--c2)';
     const still=document.head.appendChild(document.createElement('style'));still.textContent='*{transition:none!important}';
@@ -1587,7 +1615,7 @@ for(const [tag,w,h] of sizes){
       out[th]={ratio:+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2),keyYellow:k.backgroundColor===getComputedStyle(probe).backgroundColor,notesYellow:nb.backgroundColor===getComputedStyle(probe).backgroundColor}}
     probe.remove();still.remove();const word=document.querySelector('#app [data-a="note-mode"] .play-notes-word').offsetParent!==null;action('pad:'+d);action('note-mode');render();return {...out,word}},tag);
    ok('play: Notes on is solid yellow, and lit pad keys are yellow with dark ink (4.5:1) in light and dark',['light','dark'].every(t=>n[t].ratio>=4.5&&n[t].keyYellow&&n[t].notesYellow),JSON.stringify(n));
-   ok('play: Notes is '+(tag==='phone'?'the pencil alone on phones':'pencil key and word on desktop'),tag==='phone'?!n.word:n.word)}
+   ok('play: Notes shows its word '+(tag==='phone'?'under the pencil on phones':'beside its key on desktop'),n.word)}
   // Notes on: the whole pad changes; every unlit key looks like a note (paper, smaller gray digit, dashed gray border,
   // flat) and the lit keys stay solid yellow. Notes off, the pad is as it was.
   {const n=await q(()=>{const g=game,i=cells.find(c=>!g.data.b[c]&&values(candidates(g.data.b)[c]).length>1);clickCell(i);const d=values(candidates(g.data.b)[i])[0];
@@ -1643,6 +1671,16 @@ for(const [tag,w,h] of sizes){
       const out={text:el.innerText,top:Math.round(r.top),boardBottom:Math.round(b.bottom),lines:Math.round((el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight))};
       g.noteMode=false;progress.prefs.auto=false;playToastState.value=null;render();return out});
     ok('play'+(w?' at '+w:'')+': the auto-notes note is one short line'+(w?', under the board (never over it)':''),t.text==='Auto-notes only erases notes you can prove.'&&(!w||t.top>=t.boardBottom&&t.lines===1),JSON.stringify(t));
+    // every tool shows its word (Notes and Redo too, like Erase and Undo), inside its button, even the long Show me
+    const tw=await q(()=>{const fit=()=>[...document.querySelectorAll('#app .play-tools .play-tool')].filter(e=>e.offsetParent).map(e=>{const s=e.querySelector('span'),r=e.getBoundingClientRect(),sr=s&&s.offsetParent?s.getBoundingClientRect():null;
+      return {word:sr?s.innerText:'',fits:!!sr&&sr.left>=r.left+2&&sr.right<=r.right-2}});
+      const a=fit(),h=game.hint;game.hint=2;render();const b=fit();game.hint=h;render();return {a,b}});
+    ok('play'+(w?' at '+w:'')+': every tool shows its word (Notes and Redo too) and it fits, even Show me',['Notes','Erase','Undo','Redo'].every(x=>tw.a.some(t=>t.word===x))&&[...tw.a,...tw.b].every(t=>t.fits),JSON.stringify(tw));
+  }
+  if(tag==='phone'){
+    await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
+    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right)}));
+    ok('play at 200% zoom (195px): the header and the game fit, no sideways scroll',z.doc<=195&&z.gear<=195,JSON.stringify(z));
   }
   if(tag==='phone')await page.setViewportSize({width:390,height:844});
   await calm();
@@ -1664,9 +1702,9 @@ for(const [tag,w,h] of sizes){
     ok('play: widening to a laptop closes the Coach sheet',await q(()=>playUi.sheet!=='coach'&&!document.querySelector('#app .play-coach-sheet')));
     await page.setViewportSize({width:390,height:844});await calm();
     // focus goes back to what opened the sheet
-    await click('#app .play-hint-tool');await advance('#app .play-coach-ok');
+    await click('#app .play-hint-tool');await advance('#app .play-coach-sheet .play-close');
     const f1=await q(()=>document.activeElement?.matches('#app .play-hint-tool'));
-    await click('#app .play-line [data-a="play-coach"]');await advance('#app .play-coach-ok');
+    await click('#app .play-line [data-a="play-coach"]');await advance('#app .play-coach-sheet .play-close');
     const f2=await q(()=>document.activeElement?.matches('#app .play-line [data-a="play-coach"]'));
     ok('play on phone: closing the Coach sheet hands focus back to what opened it (Hint, or Read the hint)',f1&&f2,JSON.stringify({f1,f2}));
     await calm();
@@ -1701,6 +1739,14 @@ for(const [tag,w,h] of sizes){
   await feedbackLink('finish card','#app .play-finish .feedback-link','Play: Easy (solved)');
   ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('#app .play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('#app .play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
+  // phones: the card sits low, so the solved board's top rows show above it; no confetti dots
+  if(tag==='phone')for(const [vw,vh,rows] of [[390,844,4],[375,667,2]]){
+    await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
+    const lo=await q(()=>{document.getAnimations().forEach(a=>a.finish());const f=document.querySelector('#app .play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect();
+      return {rows:+((f.top-b.top)/(b.height/9)).toFixed(1),bottom:Math.round(f.bottom),H:innerHeight,dots:document.querySelectorAll('#app .play-sticker,#app .play-finish [class*="sticker"]').length}});
+    ok('finish card on phone at '+vw+'x'+vh+': sits low, the top '+rows+' rows of the board show above it, no confetti dots',lo.rows>=rows&&lo.bottom<=lo.H&&!lo.dots,JSON.stringify(lo));
+  }
+  if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
   ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
   if(tag==='phone'){
     await click('#app .play-finish-x');
@@ -1853,6 +1899,20 @@ for(const [tag,w,h] of sizes){
   const halvesFit=()=>q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&s.innerText.length===6&&!b.querySelector('svg')}));
   ok('play, marks style: each half is just its label, and it fits',await halvesFit());
   if(tag==='phone'){await page.setViewportSize({width:320,height:640});await page.waitForTimeout(250);ok('play, marks style: Corner and Center still fit at 320px',await halvesFit());await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
+  // phones: Corner and Center side by side, the pair across two slots of the tool row; big enough to tap at 390 and
+  // 320, with the hint at its longest word (Show me) too
+  if(tag==='phone'){
+    const pair=()=>q(()=>{const sz=()=>{const H=[...document.querySelectorAll('#app .marks-half')].map(e=>e.getBoundingClientRect()),S=document.querySelector('#app .marks-split').getBoundingClientRect(),E=document.querySelector('#app [data-a="erase"]').getBoundingClientRect();
+      return {side:Math.abs(H[0].top-H[1].top)<1&&H[1].left>=H[0].right-1,w:Math.min(S.width/2,...H.map(h=>h.width+2.5)),h:Math.round(S.height),wide:S.width>E.width*1.6}};
+      const a=sz(),h=game.hint,c=game.mode;game.mode='coach';game.hint=2;render();const b=sz();game.hint=h;game.mode=c;render();return [a,b]});
+    for(const [vw,vh,minW,minH] of [[390,844,50,54],[320,568,41,50]]){
+      await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
+      const p=await pair();
+      ok('play, marks style at '+vw+': Corner and Center side by side across two slots, each at least '+minW+'x'+minH,p.every(x=>x.side&&x.wide&&x.w>=minW&&x.h>=minH),JSON.stringify(p));
+      ok('play, marks style at '+vw+': the labels fit',await halvesFit());
+    }
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250);
+  }
   const P2=await q(()=>{const b=game.data.b,c=candidates(b),i=cells.find(i=>!b[i]&&values(c[i]).length>=2);const n=game.solution[i];const j=peers[i].find(j=>!b[j]&&c[j]&bit(n));return {i,j,n,o:values(c[i]).find(d=>d!==n)}});
   await cell(P2.j);await click('#app [data-a="mark-mode:corner"]');await pad(P2.n);
   await click('#app [data-a="mark-mode:center"]');await cell(P2.i);await pad(P2.n);await pad(P2.o);

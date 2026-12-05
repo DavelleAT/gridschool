@@ -1,9 +1,12 @@
-/* Layout breakpoints in CSS pixels
-   Phones up to 620 wide, tablets 621–899, laptops 900 and up.
-   Some layouts also split at 780/781. Narrow phone rules start at 374
-   and tighten at 370, 360, 359, and 340.
-   Short layouts use height limits of 700 or 720. The Apply dots use
-   a 300px container query.
+/* Layout breakpoints in CSS pixels (one set; use these and nothing else)
+   Width:  phones up to 620, tablets 621–899, laptops 900 and up (js/play.js playPhone uses 899 and
+           js/screens.js useFit uses 620, the same lines).
+           Some layouts (page padding, the header, the welcome screen, the skill map, the question boards)
+           also split at 780/781.
+           Narrow phones: 374 and down (tightening at 370, 360/359 and 340).
+           Very narrow, a phone at 200% zoom: 299 and down.
+   Height: short phones (an iPhone SE, 375x667, up to a 390x720 window): 720 and down, always as max-height:720px.
+   The Apply dots use a 300px container query.
 */
 
 /* See fonts/OFL.txt for the typeface license. */
@@ -21,7 +24,7 @@
   --muted: #6a6183;
   --line: #2a2140;
   --accent: #6b4cf6;
-  --accentText: #fff;
+  --accentText: var(--paper);
   --key: #ffd84a;
   --cut: #e8364a;
   --cutbg: #ffdde2;
@@ -56,23 +59,23 @@
   --padDoneInk: color-mix(in srgb,var(--ink) 58%,var(--bg));
   --gridTint: color-mix(in srgb,var(--ink) 14%,transparent);
   /* Component colors */
-  --boxTint: color-mix(in srgb,var(--c4) 15%,#fff);
+  --boxTint: color-mix(in srgb,var(--c4) 15%,var(--paper));
   --skill-icon-ink: var(--ink);
-  --mastered-tick-ink: #fff;
+  --mastered-tick-ink: var(--onSticker);
   --keep-icon-bg: var(--paper);
   --keep-icon-ink: var(--ink);
   --play-paused-bg: color-mix(in srgb,var(--paper) 94%,transparent);
   --play-toast-bg: var(--ink);
   --apply-restart-ink: var(--onSticker);
-  --settings-checked-thumb-bg: #fff;
+  --settings-checked-thumb-bg: var(--paper);
   --backup-message-ink: var(--answerInk);
   --play-level-check-bg: var(--ink);
   --play-level-selected-edge: var(--edge);
   --play-level-check-ink: var(--paper);
   --play-error-ring: var(--cut);
-  --spot-dot-bg: color-mix(in srgb,#fff 70%,transparent);
-  --apply-dot-bg: color-mix(in srgb,#fff 75%,transparent);
-  --streak-badge-bg: #fff;
+  --spot-dot-bg: color-mix(in srgb,var(--paper) 70%,transparent);
+  --apply-dot-bg: color-mix(in srgb,var(--paper) 75%,transparent);
+  --streak-badge-bg: var(--paper);
 }
 
 * {
@@ -1120,6 +1123,10 @@ button:active:not(:disabled) {
 .skill-text {
   min-width: 0;
 }
+/* skill names and their lines break evenly: no word left alone on a line */
+.skill-text :is(strong,small),.lv-name small,.continue-text :is(h2,.continue-tag),.keep-text p {
+  text-wrap: balance;
+}
 
 .skill-status {
   margin-left: auto;
@@ -1393,8 +1400,8 @@ h1,h2 {
 }
 
 .notes span.note-hit {
-  background: var(--cut);
-  color: #fff;
+  background: var(--c0);
+  color: var(--onSticker);
   text-decoration: none;
   border-radius: 50%;
   animation: wiggle .5s ease-in-out 2;
@@ -1803,7 +1810,7 @@ h1,h2 {
   left: 22px;
   z-index: 3;
   background: var(--accent);
-  color: var(--accentText,#fff);
+  color: var(--accentText);
   font-weight: 800;
   border: 2.5px solid var(--edge);
   border-radius: 999px;
@@ -1869,8 +1876,8 @@ h1,h2 {
 }
 
 .welcome-notes span.hit {
-  background: var(--cut);
-  color: #fff;
+  background: var(--c0);
+  color: var(--onSticker);
   animation: wiggle .5s ease-in-out 2;
 }
 
@@ -2138,27 +2145,29 @@ h1,h2 {
     display: contents;
   }
 
+  /* phones: the title, then the lede under it, then the board with its scene chips, then the buttons, so the chips
+     belong to the board and never read as part of the sentence */
   .welcome-title {
     order: 1;
     font-size: 34px;
-    margin: 0 0 26px;
-  }
-
-  .welcome-stage {
-    order: 2;
-    max-width: 250px;
-    margin: 4px auto 0;
+    margin: 0 0 12px;
   }
 
   .welcome-lede {
-    order: 3;
+    order: 2;
     font-size: 16px;
-    margin-top: 22px;
+    margin-bottom: 34px;
+  }
+
+  .welcome-stage {
+    order: 3;
+    max-width: 250px;
+    margin: 0 auto;
   }
 
   .welcome-actions {
     order: 4;
-    margin-top: 16px;
+    margin-top: 24px;
   }
 
   .welcome-restore {
@@ -2266,10 +2275,10 @@ h1,h2 {
   }
 }
 /* short phones: a smaller board and less space between parts, so both buttons are on the first screen */
-@media (max-width:780px) and (max-height:700px) {
+@media (max-width:780px) and (max-height:720px) {
   .welcome-title {
     font-size: 28px;
-    margin-bottom: 14px;
+    margin-bottom: 8px;
   }
 
   .welcome-stage {
@@ -2310,11 +2319,11 @@ h1,h2 {
   .welcome-lede {
     font-size: 15px;
     line-height: 1.4;
-    margin-top: 10px;
+    margin-bottom: 24px;
   }
 
   .welcome-actions {
-    margin-top: 10px;
+    margin-top: 14px;
   }
 
   .welcome-restore {
@@ -2322,10 +2331,18 @@ h1,h2 {
   }
 }
 
-@media (max-width:340px) and (max-height:700px) {
+@media (max-width:340px) and (max-height:720px) {
   .welcome-picks {
     margin-left: -75px;
     margin-right: -75px;
+  }
+
+  .welcome-lede {
+    margin-bottom: 20px;
+  }
+
+  .welcome-actions {
+    margin-top: 10px;
   }
 }
 
@@ -3698,7 +3715,7 @@ h1,h2 {
 }
 
 .spot-up .button {
-  background: #fff;
+  background: var(--paper);
   color: var(--onSticker);
   border-color: var(--edge);
   box-shadow: 4px 4px 0 var(--drop);
@@ -4504,6 +4521,7 @@ h1,h2 {
   border: 2.5px solid var(--edge);
   border-radius: 9px;
   background: var(--lvc);
+  color: var(--onSticker);
   rotate: -6deg;
 }
 
@@ -4612,16 +4630,16 @@ h1,h2 {
   background: var(--key);
   color: var(--onSticker);
 }
-/* tools: Notes, Erase, Undo, a small Redo, and Hint on phones */
+/* tools: Notes, Erase, Undo, Redo, and Hint on phones; each an icon over its word */
 .play-tools {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 44px;
+  grid-template-columns: repeat(4,1fr);
   gap: 8px;
   margin-top: 12px;
 }
 
 .play-tools.coached {
-  grid-template-columns: 1fr 1fr 1fr 44px 1fr;
+  grid-template-columns: repeat(5,1fr);
 }
 
 .play-tools .play-tool {
@@ -4643,19 +4661,6 @@ h1,h2 {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-}
-
-.play-tools .play-redo {
-  padding: 0;
-  color: var(--muted);
-}
-
-.play-redo-label {
-  display: none;
-}
-
-.play-tools .play-redo:enabled {
-  color: var(--ink);
 }
 
 .play-tools .play-tool:disabled {
@@ -4693,16 +4698,7 @@ h1,h2 {
 .play-kbd {
   display: none;
 }
-/* Notes: the pencil alone on phones; on, it's solid yellow with a dark pencil (both themes) */
-.play-notes-word {
-  display: none;
-}
-
-.play-tools .play-notes svg {
-  width: 24px;
-  height: 24px;
-}
-
+/* Notes: the pencil over its word; on, it's solid yellow with a dark pencil (both themes) */
 .play-tools .toggle.play-notes.on {
   background: var(--c2);
   color: var(--onSticker);
@@ -4886,10 +4882,9 @@ h1,h2 {
     font-size: 12.5px;
   }
 }
-/* the coach sheet on phones: the next step of the hint ladder, and Got it */
+/* the coach sheet on phones: the next step of the hint ladder, full width (the × and a tap outside close it) */
 .play-coach-acts {
   display: flex;
-  gap: 10px;
   margin-top: 14px;
 }
 
@@ -4897,13 +4892,6 @@ h1,h2 {
   flex: 1;
   min-height: 46px;
   margin: 0;
-}
-
-/* On narrow phones, leave the Hint tool's corner clear when the Coach opens. */
-@media (max-width: 374px) {
-  .play-coach-acts {
-    width: 80%;
-  }
 }
 
 .play-coach-text {
@@ -5015,15 +5003,16 @@ h1,h2 {
   margin: 0;
 }
 
+/* laptops: Hint (and Why is this digit here?) first, the coach's words under them, so Hint stays put when they come */
 .play-coach .play-coach-msg {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   font-size: 17px;
   line-height: 1.5;
   animation: play-fade .25s;
 }
 
 .play-coach .actions {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 /* sheets: bottom sheets on phones; on desktop the New puzzle sheet is a dialog and Settings a popover */
 .play-scrim,.settings-scrim {
@@ -5460,7 +5449,52 @@ h1,h2 {
     height: 20px;
   }
 }
-/* finish card: a sheet over the board on phones, in place of the coach on desktop */
+/* very narrow windows (a phone at 200% zoom is about 195px wide): the brand keeps its logo and the word goes
+   (screen readers still hear it), so the header fits with no sideways scroll */
+@media (max-width:299px) {
+  .top {
+    padding-inline: 6px;
+  }
+
+  .top .wrap {
+    gap: 4px;
+    padding: 0 4px 0 6px;
+    justify-content: space-between;
+  }
+
+  .brand .brand-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .nav button {
+    padding-inline: 6px;
+  }
+  /* and the skill map, the welcome screen and Play let their parts shrink rather than push the page sideways */
+  :is(.dash-top,.skill-grid,.play-setup,.play-tools,.lv-toggle,.play-levels,.play-lv,.pad)>* {
+    min-width: 0;
+  }
+
+  .lv-toggle {
+    gap: 6px;
+  }
+
+  .welcome-picks {
+    flex-wrap: wrap;
+    margin-inline: 0;
+  }
+
+  .welcome-sticker {
+    display: none;
+  }
+}
+
+/* finish card: a card over the board on phones (at the bottom of the screen, so the solved board's top rows show
+   above it), in place of the coach on desktop */
 .play-finish-layer {
   display: contents;
 }
@@ -5485,6 +5519,61 @@ h1,h2 {
 
 .play-finish-closed {
   display: none;
+}
+
+@media (max-width:899px) {
+  .play-finish {
+    top: auto;
+    bottom: max(12px,env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 24px);
+    translate: -50% 0;
+  }
+}
+/* short phones: a more compact card, so the top rows still show above it */
+@media (max-width:899px) and (max-height:720px) {
+  .play-finish {
+    padding: 18px 16px 14px;
+  }
+
+  .play-finish .play-finish-x {
+    top: 8px;
+    right: 8px;
+  }
+
+  .play-finish-title {
+    padding: 2px 14px 4px;
+    font-size: 30px;
+  }
+
+  .play-finish-sub {
+    margin: 8px 0 12px;
+  }
+
+  .play-finish .play-stats {
+    margin-bottom: 12px;
+  }
+
+  .play-finish .play-stat {
+    padding: 6px 4px 5px;
+  }
+
+  .play-finish .play-stat b {
+    font-size: 20px;
+  }
+
+  .play-finish .play-techs {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .play-finish .play-techs li {
+    padding: 3px 10px;
+    font-size: 13px;
+  }
+
+  .play-finish .actions .button {
+    min-height: 46px;
+  }
 }
 
 @keyframes play-pop {
@@ -5520,50 +5609,6 @@ h1,h2 {
   margin: 12px 0 18px;
   color: var(--muted);
   font-size: 15px;
-}
-
-.play-sticker {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border: 2.5px solid var(--edge);
-  border-radius: 5px;
-}
-
-.play-sticker.s1 {
-  background: var(--c0);
-  left: 14%;
-  top: 26px;
-  rotate: -16deg;
-}
-
-.play-sticker.s2 {
-  background: var(--c2);
-  right: 25%;
-  top: 18px;
-  rotate: 14deg;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-}
-
-.play-sticker.s3 {
-  background: var(--c4);
-  right: 9%;
-  top: 70px;
-  rotate: 28deg;
-  width: 12px;
-  height: 12px;
-}
-
-.play-sticker.s4 {
-  background: var(--c5);
-  left: 9%;
-  top: 76px;
-  rotate: 10deg;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
 }
 
 .play-stats {
@@ -5757,14 +5802,6 @@ h1,h2 {
     min-height: 48px;
     padding: 4px 12px;
     font-size: 15px;
-  }
-
-  .play-tools .play-redo {
-    padding: 4px 12px;
-  }
-
-  .play-redo-label,.play-notes-word {
-    display: inline;
   }
 
   .play-tools .play-tool svg {
@@ -5993,7 +6030,7 @@ h1,h2 {
   }
 }
 /* short phones (iPhone SE, 375x667): Start stays on screen, stuck to the bottom on the paper with a thin rule */
-@media (max-height:700px) and (max-width:899px) {
+@media (max-height:720px) and (max-width:899px) {
   .play-setup .play-sheet-foot {
     position: sticky;
     bottom: 0;
@@ -6060,6 +6097,15 @@ h1,h2 {
 
 .settings-head:has(.settings-back) h2 {
   flex: 1;
+}
+
+/* phones and tablets: Back up and About open at the main view's height (the bottom sheet keeps its top edge, so the
+   × and the back button stay where they were) */
+@media (max-width:899px) {
+  .settings-sheet.settings-backup:not(.settings-restore) {
+    min-height: min(var(--settings-h,0px),88vh);
+    min-height: min(var(--settings-h,0px),88dvh);
+  }
 }
 
 .settings-backup .settings-group h3 {
@@ -6235,8 +6281,8 @@ h1,h2 {
 .marks b.marks-cut {
   min-width: 1.2em;
   height: 1.2em;
-  background: var(--cut);
-  color: #fff;
+  background: var(--c0);
+  color: var(--onSticker);
   animation: wiggle .5s ease-in-out 2;
 }
 
@@ -6270,7 +6316,8 @@ h1,h2 {
     font-size: min(12.5px,2.4cqi);
   }
 }
-/* Play in marks style: the Notes slot splits into Corner over Center, same size, so the pad stays put */
+/* Play in marks style: the Notes slot becomes a Corner and Center pair. On phones and tablets the pair takes two
+   slots of the tool row, side by side; on a laptop Corner sits over Center in one slot. */
 .play-tools .marks-split {
   display: grid;
   grid-template-rows: 1fr 1fr;
@@ -6317,15 +6364,55 @@ h1,h2 {
   outline-offset: -4px;
 }
 
-@media (max-width:360px) {
-  .marks-half {
-    font-size: 12px;
-  }
-}
-
 .marks-half span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width:899px) {
+  .play-tools.play-tools-marks {
+    grid-template-columns: repeat(5,1fr);
+  }
+
+  .play-tools.coached.play-tools-marks {
+    grid-template-columns: repeat(6,1fr);
+  }
+
+  .play-tools .marks-split {
+    grid-column: span 2;
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .marks-half {
+    font-size: 13px;
+  }
+
+  .marks-half+.marks-half {
+    border-top: 0;
+    border-left: 2px solid var(--edge);
+  }
+}
+/* narrow phones: the pair takes a little more of the row (the other tools keep room for their words), so Corner and
+   Center stay readable beside a long hint word such as Show me */
+@media (max-width:374px) {
+  .play-tools.play-tools-marks {
+    gap: 6px;
+  }
+
+  .play-tools.coached.play-tools-marks {
+    grid-template-columns: repeat(2,minmax(0,1.2fr)) repeat(4,minmax(min-content,1fr));
+  }
+
+  .play-tools-marks .play-tool {
+    padding-inline: 0;
+    font-size: 12px;
+  }
+
+  .marks-half {
+    padding: 0 1px;
+    font-size: 12px;
+  }
 }
 
 @media (max-width:899px) and (max-height:720px) {
@@ -6470,7 +6557,6 @@ h1,h2 {
   /* Component colors */
   --boxTint: color-mix(in srgb,var(--c4) 5%,var(--paper));
   --skill-icon-ink: var(--onSticker);
-  --mastered-tick-ink: var(--onSticker);
   --keep-icon-bg: var(--c1);
   --keep-icon-ink: var(--onSticker);
   --play-paused-bg: var(--paper);
@@ -6499,10 +6585,23 @@ h1,h2 {
 [data-theme=dark] :is(.play-scrim,.settings-scrim) {
   background: rgba(0,0,0,.55);
 }
-/* big cards: a navy surface with a colored strip along the top */
+/* big cards: a navy surface with a colored strip along the top. The strip is the card's own rounded shape cut to its
+   top few pixels, so at the corners it stops at the curve (an inset shadow ran on down the rounded sides). */
 [data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm) {
+  position: relative;
   background: var(--paper);
-  box-shadow: inset 0 7px 0 var(--strip),var(--shadow);
+  box-shadow: var(--shadow);
+}
+
+[data-theme=dark] :is(.dash-continue,.dash-keep,.lv-pop .task-card,.practice-response:has(.notice),.play-coach,.spot-up,.backup-confirm)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* the card's 18px corner less its 2.5px border */
+  border-radius: 15.5px;
+  background: var(--strip);
+  clip-path: inset(0 0 calc(100% - var(--strip-h,7px)) 0);
+  pointer-events: none;
 }
 
 [data-theme=dark] .dash-continue {
@@ -6618,11 +6717,6 @@ h1,h2 {
 
 [data-theme=dark] .cell.scan-blocked {
   background: repeating-linear-gradient(45deg,var(--cutbg) 0 5px,var(--paper) 5px 10px);
-}
-
-[data-theme=dark] :is(.notes span.note-hit,.welcome-notes span.hit,.marks b.marks-cut) {
-  color: var(--onSticker);
-  background: var(--c0);
 }
 
 [data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) .marks {
@@ -6864,7 +6958,7 @@ h1,h2 {
   }
 }
 /* short phones (iPhone SE): a tighter question card, so the board still fits under it */
-@media (max-width:620px) and (max-height:700px) {
+@media (max-width:620px) and (max-height:720px) {
   .lesson-top {
     margin-bottom: 4px;
   }
@@ -6950,7 +7044,7 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   }
 }
 
-@media (max-width:620px) and (max-height:700px) {
+@media (max-width:620px) and (max-height:720px) {
   .lesson-top .page-title.skill-title {
     margin-top: 6px;
   }
@@ -6960,7 +7054,7 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   white-space: nowrap;
 }
 /* short phones: a slightly smaller prompt, and in dark a thinner stripe, so every question's board fits under its card */
-@media (max-width:620px) and (max-height:700px) {
+@media (max-width:620px) and (max-height:720px) {
   .practice .task-card:not(.apply-brief) .prompt {
     font-size: 15px;
     line-height: 1.32;
@@ -6969,7 +7063,7 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   [data-theme=dark] .lv-pop .practice .task-card:not(.apply-brief) {
     padding-top: 13px;
     padding-bottom: 8px;
-    box-shadow: inset 0 5px 0 var(--strip),var(--shadow);
+    --strip-h: 5px;
   }
 }
 /* Use it: Play's tool row (Notes and Hint; no Erase, Undo or Redo here) under the pad, and Play's lit keys. On a

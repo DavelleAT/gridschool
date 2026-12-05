@@ -44,7 +44,7 @@ const playMarks=()=>progress.prefs.marks;
 // a save from before marks: empty marks (and the same for each undo step)
 const withMarks=d=>{if(d&&!Array.isArray(d.corner))d.corner=emptyNotes();if(d&&!Array.isArray(d.center))d.center=emptyNotes();return d};
 // the difficulty sticker: four bars, as many filled as the level
-const playTag=L=>'<span class="play-tag" style="--lvc:'+PLAY_LEVELS[L].c+'"><svg viewBox="0 0 20 20" aria-hidden="true">'+[0,1,2,3].map(k=>'<rect x="'+(1.5+k*4.6)+'" y="'+(14-k*3.6)+'" width="3" height="'+(4.5+k*3.6)+'" rx="1" fill="'+(k<=L?'#2a2140':'none')+'" stroke="#2a2140" stroke-width="1.4"/>').join('')+'</svg></span>';
+const playTag=L=>'<span class="play-tag" style="--lvc:'+PLAY_LEVELS[L].c+'"><svg viewBox="0 0 20 20" aria-hidden="true">'+[0,1,2,3].map(k=>'<rect x="'+(1.5+k*4.6)+'" y="'+(14-k*3.6)+'" width="3" height="'+(4.5+k*3.6)+'" rx="1" fill="'+(k<=L?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.4"/>').join('')+'</svg></span>';
 const playTime=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+x};
 
 // The s-th puzzle started at difficulty L: the library in order, then round again, each time with its own shuffle.
@@ -227,14 +227,15 @@ function playEnter(){
  else{game=null;playUi.pick=P.level;playUi.mode=P.mode}
 }
 // The tool row's Notes toggle and Hint tool, shared by Play and Use it (a lesson's puzzle), so the two look and work
-// alike. Notes: the pencil alone on phones (its word on a laptop, with the N key). Hint: the ladder's next word.
+// alike. Notes: the pencil and its word (on a laptop the N key in place of the pencil). Hint: the ladder's next word.
 const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';
 const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+word+'</span></button>';
 const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
-// The phone Coach shows the message and its board key. Dismissing it keeps the board’s marks.
+// The phone Coach shows the message, its board key and the hint ladder's next step (full width). The × and a tap
+// outside close it, as on every sheet. Dismissing it keeps the board’s marks.
 const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+
- '<div class="play-coach-acts">'+(g.msgKind==='hint'&&g.shown&&g.hint>0?playHintBtn(g,false,'play-coach-next'):'')+btn('Got it','play-close','secondary play-coach-ok')+'</div></section>';
+ (g.msgKind==='hint'&&g.shown&&g.hint>0?'<div class="play-coach-acts">'+playHintBtn(g,false,'play-coach-next')+'</div>':'')+'</section>';
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
  // on my own: just the time and the wrong digits
@@ -242,7 +243,6 @@ function playFinishHtml(g){
  const stat=(v,label)=>'<div class="play-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'"><div class="play-scrim play-finish-scrim" data-a="play-hide-done"></div>'+
   '<section class="play-finish" '+(playFinishOpen()?'role="dialog" aria-modal="true" ':'')+'aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+
-  '<span class="play-sticker s1"></span><span class="play-sticker s2"></span><span class="play-sticker s3"></span><span class="play-sticker s4"></span>'+
   '<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+PLAY_LEVEL_NAMES[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
   '<div class="play-stats'+(coached?'':' two')+'">'+stat(playTime(g.elapsed),'time')+stat(mistakes,'wrong '+plural(mistakes,'digit'))+(coached?stat(hints,plural(hints,'hint')):'')+'</div>'+
   (uses.length?'<h3>This puzzle needs</h3><ul class="play-techs">'+uses.map(([name,t])=>'<li style="--tc:'+tc(t)+'">'+name+'</li>').join('')+'</ul>':'')+
@@ -297,18 +297,18 @@ function playHtml(){
  // Erase looks off when the square has nothing it can take out
  const sel=g.selected,canErase=sel>=0&&!g.given[sel]&&(b[sel]||!g.auto&&(marks?g.data.corner[sel]||g.data.center[sel]:notes[sel]));
  const mac=/mac|iphone|ipad/i.test(navigator.userAgentData?.platform||navigator.platform||''),undoKey=mac?'⌘Z':'Ctrl+Z',redoKey=mac?'⇧⌘Z':'Ctrl+Y';
- const tools='<div class="actions tools play-tools'+(coached?' coached':'')+'">'+
-  // Notes: the pencil alone on phones (its word on a laptop, with the N key)
+ const tools='<div class="actions tools play-tools'+(coached?' coached':'')+(marks?' play-tools-marks':'')+'">'+
+  // Notes (or the Corner and Center pair), Erase, Undo, Redo, then Hint with a coach: each an icon over its word
   (marks?marksSplitHtml(g,off):notesToolHtml(g.noteMode,off))+
   '<button class="button secondary play-tool" data-a="erase" aria-label="Erase" aria-keyshortcuts="Backspace"'+(off||!canErase?' disabled':'')+'>'+PLAY_ICONS.erase+'<span>Erase</span><kbd class="play-kbd" aria-hidden="true">⌫</kbd></button>'+
   '<button class="button secondary play-tool" data-a="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo ('+undoKey+')"'+(g.undo.length&&!off?'':' disabled')+'>'+PLAY_ICONS.undo+'<span>Undo</span></button>'+
   '<button class="button secondary play-tool play-redo" data-a="redo" aria-label="Redo" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Redo ('+redoKey+')"'+(g.redo.length&&!off?'':' disabled')+'>'+PLAY_ICONS.redo+'<span class="play-redo-label">Redo</span></button>'+
   (coached?hintToolHtml(PLAY_HINTS[g.hint],'hint',off,' play-hint-tool'):'')+
  '</div>';
- // laptops: the coach talks straight on its card, with the hint button under it. On my own there's no card
- // (the board and pad sit in the middle).
+ // laptops: the coach talks straight on its card, under the hint button (so the button never moves). On my own
+ // there's no card (the board and pad sit in the middle).
  const side=finished?playFinishHtml(g)
-  :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'<div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div></section>':'';
+  :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div><div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'</section>':'';
  const solo=!coached&&!finished?' play-solo':'';
  // the clock: tap it to pause. With the timer hidden, a small pause button takes its place.
  const t='<span class="play-timer-t">'+playTime(g.elapsed)+'</span>';
@@ -322,9 +322,9 @@ function playHtml(){
   padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>'+
   (playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend):'');
 }
-// In marks style the Notes slot holds two halves, Corner over Center, in the same space (labels only; the keys show
-// as caps on a laptop). Tapping the one that's on
-// turns it off (back to digits).
+// In marks style the Notes slot holds two halves, Corner and Center (labels only; the keys show as caps on a laptop).
+// On phones and tablets the pair sits side by side across two slots of the row; on a laptop Corner sits over Center
+// in one. Tapping the one that's on turns it off (back to digits).
 const marksSplitHtml=(g,off)=>'<div class="marks-split" role="group" aria-label="Marks">'+[['corner','Corner'],['center','Center']].map(([k,name])=>
  '<button class="marks-half'+(g.markMode===k?' on':'')+'" data-a="mark-mode:'+k+'" aria-label="'+name+' marks" aria-keyshortcuts="'+MARKS_KEYS[k]+'" aria-pressed="'+(g.markMode===k)+'"'+(off?' disabled':'')+'><span>'+name+'</span><kbd class="play-kbd" aria-hidden="true">'+MARKS_KEYS[k]+'</kbd></button>').join('')+'</div>';
 // After a render: the shake on a wrong digit, and focus into a sheet when it opens (back to what opened it when it
