@@ -21,7 +21,7 @@
   --muted: #6a6183;
   --line: #2a2140;
   --accent: #6b4cf6;
-  --accentText: #fff;
+  --accentText: var(--paper);
   --key: #ffd84a;
   --cut: #e8364a;
   --cutbg: #ffdde2;
@@ -56,23 +56,23 @@
   --padDoneInk: color-mix(in srgb,var(--ink) 58%,var(--bg));
   --gridTint: color-mix(in srgb,var(--ink) 14%,transparent);
   /* Component colors */
-  --boxTint: color-mix(in srgb,var(--c4) 15%,#fff);
+  --boxTint: color-mix(in srgb,var(--c4) 15%,var(--paper));
   --skill-icon-ink: var(--ink);
-  --mastered-tick-ink: #fff;
+  --mastered-tick-ink: var(--onSticker);
   --keep-icon-bg: var(--paper);
   --keep-icon-ink: var(--ink);
   --play-paused-bg: color-mix(in srgb,var(--paper) 94%,transparent);
   --play-toast-bg: var(--ink);
   --apply-restart-ink: var(--onSticker);
-  --settings-checked-thumb-bg: #fff;
+  --settings-checked-thumb-bg: var(--paper);
   --backup-message-ink: var(--answerInk);
   --play-level-check-bg: var(--ink);
   --play-level-selected-edge: var(--edge);
   --play-level-check-ink: var(--paper);
   --play-error-ring: var(--cut);
-  --spot-dot-bg: color-mix(in srgb,#fff 70%,transparent);
-  --apply-dot-bg: color-mix(in srgb,#fff 75%,transparent);
-  --streak-badge-bg: #fff;
+  --spot-dot-bg: color-mix(in srgb,var(--paper) 70%,transparent);
+  --apply-dot-bg: color-mix(in srgb,var(--paper) 75%,transparent);
+  --streak-badge-bg: var(--paper);
 }
 
 * {
@@ -1397,8 +1397,8 @@ h1,h2 {
 }
 
 .notes span.note-hit {
-  background: var(--cut);
-  color: #fff;
+  background: var(--c0);
+  color: var(--onSticker);
   text-decoration: none;
   border-radius: 50%;
   animation: wiggle .5s ease-in-out 2;
@@ -1807,7 +1807,7 @@ h1,h2 {
   left: 22px;
   z-index: 3;
   background: var(--accent);
-  color: var(--accentText,#fff);
+  color: var(--accentText);
   font-weight: 800;
   border: 2.5px solid var(--edge);
   border-radius: 999px;
@@ -1873,8 +1873,8 @@ h1,h2 {
 }
 
 .welcome-notes span.hit {
-  background: var(--cut);
-  color: #fff;
+  background: var(--c0);
+  color: var(--onSticker);
   animation: wiggle .5s ease-in-out 2;
 }
 
@@ -3712,7 +3712,7 @@ h1,h2 {
 }
 
 .spot-up .button {
-  background: #fff;
+  background: var(--paper);
   color: var(--onSticker);
   border-color: var(--edge);
   box-shadow: 4px 4px 0 var(--drop);
@@ -4518,6 +4518,7 @@ h1,h2 {
   border: 2.5px solid var(--edge);
   border-radius: 9px;
   background: var(--lvc);
+  color: var(--onSticker);
   rotate: -6deg;
 }
 
@@ -6277,8 +6278,8 @@ h1,h2 {
 .marks b.marks-cut {
   min-width: 1.2em;
   height: 1.2em;
-  background: var(--cut);
-  color: #fff;
+  background: var(--c0);
+  color: var(--onSticker);
   animation: wiggle .5s ease-in-out 2;
 }
 
@@ -6553,7 +6554,6 @@ h1,h2 {
   /* Component colors */
   --boxTint: color-mix(in srgb,var(--c4) 5%,var(--paper));
   --skill-icon-ink: var(--onSticker);
-  --mastered-tick-ink: var(--onSticker);
   --keep-icon-bg: var(--c1);
   --keep-icon-ink: var(--onSticker);
   --play-paused-bg: var(--paper);
@@ -6714,11 +6714,6 @@ h1,h2 {
 
 [data-theme=dark] .cell.scan-blocked {
   background: repeating-linear-gradient(45deg,var(--cutbg) 0 5px,var(--paper) 5px 10px);
-}
-
-[data-theme=dark] :is(.notes span.note-hit,.welcome-notes span.hit,.marks b.marks-cut) {
-  color: var(--onSticker);
-  background: var(--c0);
 }
 
 [data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) .marks {
