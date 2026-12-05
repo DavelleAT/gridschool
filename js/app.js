@@ -22,7 +22,106 @@ function syncChildren(a,b){
 }
 function morph(el,html){if(el._html===html)return;el._html=html;const tpl=document.createElement('template');tpl.innerHTML=html;syncChildren(el,tpl.content)}
 const appEl=document.querySelector('#app'),headerEl=document.querySelector('#header');
+const playLayer=document.body.appendChild(Object.assign(document.createElement('div'),{id:'play-layer'}));
 let lastRoute='';
+/* Browser navigation records screens and dialog openings. Saved progress still owns lesson stages and games. */
+let navEntry=null,navEnd=0,navLayers=[];
+const activeScreen=()=>page==='lesson'?{page,lesson}:{page};
+const sameScreen=(a,b)=>a?.page===b.page&&a.lesson===b.lesson;
+function writeNavigation(entry,replace=false){
+ history[replace?'replaceState':'pushState']({gridschool:entry},'');
+ navEntry=entry;
+ navEnd=replace?Math.max(navEnd,entry.index):entry.index;
+}
+function startNavigation(){
+ const saved=history.state?.gridschool,index=saved?.index??0,screen=activeScreen();
+ const base=sameScreen(saved?.screen,screen)?saved.base:index;
+ navLayers=[];
+ writeNavigation({index,base,screen,map:base===saved?.base?saved.map:null},true);
+}
+function modalStack(){
+ const layers=[];
+ if(page==='play'){
+  if(playFinishOpen())layers.push('results');
+  if(playUi.sheet)layers.push('play:'+playUi.sheet);
+ }
+ if(settingsUi.open){
+  if(settingsUi.view!=='restore')layers.push('settings:main');
+  if(settingsUi.view!=='main')layers.push('settings:'+settingsUi.view);
+ }
+ return layers;
+}
+function recordNavigation(){
+ const screen=activeScreen();
+ if(!sameScreen(navEntry.screen,screen)){
+  const prev=navEntry,fromLesson=prev.screen.page==='lesson'||prev.screen.page==='keep';
+  const toLesson=screen.page==='lesson'||screen.page==='keep';
+  navLayers=[];
+  if(fromLesson&&screen.page==='home'){
+   // The in-app Skill map button returns to the map already in this visit.
+   writeNavigation({index:prev.index,base:prev.map??prev.base,screen,map:null},true);
+  }else if(fromLesson&&toLesson){
+   writeNavigation({...prev,screen},true);
+  }else{
+   const index=prev.index+1;
+   writeNavigation({index,base:index,screen,map:toLesson&&prev.screen.page==='home'?prev.base:null});
+  }
+ }
+ const names=modalStack();
+ const common=navLayers.findIndex((l,i)=>l.name!==names[i]);
+ if(common>=0)navLayers.length=common;
+ for(const name of names.slice(navLayers.length)){
+  const index=navEntry.index+1;
+  navLayers.push({name,index});
+  writeNavigation({...navEntry,index});
+ }
+}
+function closeHistoryLayer(name){
+ if(name.startsWith('settings:')){
+  if(name==='settings:main'||name==='settings:restore')settingsAction('settings-close');
+  else settingsAction('settings-main');
+ }else if(name.startsWith('play:'))playCloseSheet();
+ else{
+  playUi.doneHidden=true;
+  playUi.focus='#app [data-a="play-show-done"]';
+ }
+}
+addEventListener('popstate',e=>{
+ if(!tabActive())return;
+ const next=e.state?.gridschool;
+ if(!next||!navEntry)return;
+ const from=navEntry,back=next.index<from.index;
+ navEntry=next;
+ navEnd=Math.max(navEnd,next.index);
+ if(from.base===next.base||back&&from.base<=next.index&&from.screen.page==='home'){
+  if(back){
+   const closed=navLayers.filter(l=>l.index>next.index);
+   if(closed.length){
+    closed.reverse().forEach(l=>closeHistoryLayer(l.name));
+    render();
+   }else{
+    // A Close button already dismissed this dialog. Skip its entry and the duplicate screen behind it.
+    navEntry={...from,index:next.index};
+    const previous=(navLayers.at(-1)?.index??from.base)-1;
+    history.go(previous-next.index);
+   }
+  }else if(next.index<navEnd)history.forward();
+  return;
+ }
+ navLayers=[];
+ if(settingsUi.open)settingsAction('settings-close');
+ playUi.sheet=null;
+ playUi.doneHidden=true;
+ const screen=next.screen;
+ if(screen.page==='lesson'&&progress.lessons[screen.lesson])openLesson(screen.lesson,progress.lessons[screen.lesson].stage);
+ else if(screen.page==='keep')openKeep();
+ else{
+  page=screen.page;session=null;
+  if(page==='play')playEnter();
+ }
+ render();
+});
+
 /* ============================================================
    Welcome (first visit), backup / restore, install
    ============================================================ */
@@ -129,8 +228,14 @@ tabCover.innerHTML='<section class="tabcover-card play-paused" role="dialog" ari
 const tabCoverButton=tabCover.querySelector('button');
 function showTabCover(show){
  tabCover.style.display=show?'grid':'none';
- for(const el of [headerEl.parentElement,appEl,settingsLayer])el.inert=show;
+ updateModalInert();
  if(show)tabCoverButton.focus({preventScroll:true});
+}
+function updateModalInert(){
+ const playDialog=page==='play'&&!!playLayer.firstElementChild;
+ headerEl.inert=headerEl.parentElement.inert=appEl.inert=tabCovered||settingsUi.open||playDialog;
+ playLayer.inert=tabCovered||settingsUi.open;
+ settingsLayer.inert=tabCovered;
 }
 function observeTabClaim(claim){
  const owner=(tabClaimSaved||tabRequest?storedTabClaim():null)||claim;
@@ -209,11 +314,13 @@ function activateTab(claim,keepSettings=false){
   else if(w==='keep'&&keepSkills().length)openKeep();
  }catch{page='home';lesson=S.SCAN;session=null;warmup=null;solve=null;game=null}
  showTabCover(false);
+ if(!keepSettings||!sameScreen(navEntry?.screen,activeScreen()))startNavigation();
  render();
  if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
 }
 function render(){
  if(!tabActive())return;
+ recordNavigation();
  // leaving Play: save the game, so its clock comes back as it was
  if(lastPage==='play'&&page!=='play'&&game)persistGame();
  lastPage=page;
@@ -224,13 +331,14 @@ function render(){
  for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#181c32':'#fff6e9';
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
- let html='';
+ let html='',dialog='';
  if(page==='home')html=homeHtml();
  if(page==='lesson')html=lessonHtml();
- if(page==='play')html=playHtml();
+ if(page==='play')({content:html,dialog}=playHtml());
  if(page==='welcome')html=welcomeHtml();
  if(page==='keep')html=keepHtml();
  morph(appEl,html);
+ morph(playLayer,dialog);updateModalInert();
  renderSettings();playAfterRender();useFit();
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
@@ -344,7 +452,7 @@ function action(code){
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
  if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
  if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
- if(id==='welcome-start'){progress.welcomed=true;save();openLesson(S.SCAN);return render()}
+ if(id==='welcome-start'){progress.welcomed=true;save();page='home';recordNavigation();openLesson(S.SCAN);return render()}
  if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
  if(id==='backup-copy'){navigator.clipboard?.writeText(backup.code).then(()=>{backup.copied=true;render()},()=>{document.querySelector('.settings-sheet .backup-code')?.select()});return}
@@ -447,7 +555,7 @@ function clickCell(i){
   if(task.state!=='open'||viewing(task))return;
   const v=boardView(task);if(v.clickable&&!v.clickable.has(i))return;
   task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;
-  const k=task.kind;
+  const k=task.kind;task.cursor=i;
   // a one-square answer: a new tap moves the pick
   if(k==='find'||k==='spot'){if(findOne(task))task.sel=new Set(task.sel.has(i)?[]:[i]);else task.sel.has(i)?task.sel.delete(i):task.sel.add(i)}
   if(k==='cut'||k==='notesMulti')task.cell=i;
@@ -518,6 +626,19 @@ function radioArrow(e){
  e.preventDefault();action(next.dataset.a);next.focus();
  return true;
 }
+function moveBoardFocus(e,delta,task,s,g){
+ const board=e.target.closest('.board');
+ const cell=e.target.closest('[data-cell]');
+ if(task&&!cell)return false;
+ const start=cell?.dataset.cell??(s?.sel>=0?s.sel:g?.selected>=0?g.selected:null);
+ const i=start===null?Number(appEl.querySelector('.board [tabindex="0"]')?.dataset.cell):(+start+delta+81)%81;
+ if(!Number.isInteger(i))return false;
+ e.preventDefault();
+ if(task){task.cursor=i;render()}
+ else clickCell(i);
+ (board?.isConnected?board:appEl).querySelector('[data-cell="'+i+'"]')?.focus({preventScroll:true});
+ return true;
+}
 document.addEventListener('keydown',e=>{
  if(!tabActive()){
   if(tabCovered&&e.key==='Tab'){e.preventDefault();tabCoverButton.focus()}
@@ -541,13 +662,15 @@ document.addEventListener('keydown',e=>{
  if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
  if(radioArrow(e))return;
  if(/^[1-9]$/.test(k)&&(currentTask()||page==='play'||page==='lesson'&&solve&&progress.lessons[lesson].stage==='apply')){e.preventDefault();action('pad:'+k)}
+ const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
+ const task=currentTask();
+ const s=page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty&&!solve.done?solve:null;
+ const g=page==='play'&&game&&!game.data.finished?game:null;
+ if(delta&&(task||s||g)&&moveBoardFocus(e,delta,task,s,g))return;
  // Apply: arrows move the selection, N switches between placing and erasing, Backspace/Delete switch to erasing
- const s=solve;
- if(page==='lesson'&&s&&!s.multi&&!s.empty&&!s.done&&progress.lessons[lesson].stage==='apply'&&!currentTask()){
+ if(s){
   if(s.t!==S.SCAN&&k.toLowerCase()==='n'){action('solve-mode:'+(s.mode==='erase'?'place':'erase'));return}
   if(s.t!==S.SCAN&&(k==='Backspace'||k==='Delete')){e.preventDefault();if(s.mode!=='erase')action('solve-mode:erase');return}
-  const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
-  if(d&&!e.target.matches('[role="radio"]')){e.preventDefault();s.sel=((s.sel<0?0:s.sel)+d+81)%81;s.placed=-1;render();appEl.querySelector('[data-cell="'+s.sel+'"]')?.focus({preventScroll:true})}
   return;
  }
  if(page==='play'&&game){
@@ -555,8 +678,6 @@ document.addEventListener('keydown',e=>{
   // N: Notes, or in marks style N for center marks and C for corner marks
   if(progress.prefs.marks){const m={c:'corner',n:'center'}[k.toLowerCase()];if(m)action('mark-mode:'+m)}
   else if(k.toLowerCase()==='n')action('note-mode');
-  const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
-  if(d){e.preventDefault();game.hi=null;game.selected=((game.selected<0?0:game.selected)+d+81)%81;render();appEl.querySelector('[data-cell="'+game.selected+'"]')?.focus({preventScroll:true})}
  }
 });
 // Test hook: a read-only view of the current state for the automated checks.

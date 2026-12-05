@@ -92,7 +92,7 @@ function taskScreen(task){
  if(t===S.WWING&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Wings';
  const choiceKind=['explain','order'].includes(task.kind);
  const key='task-'+hash(task.x.id+task.kind+(task.retry?'r':''));
- const boardCol='<div class="board-wrap practice-board">'+boardHtml(v)+inputHtml(task)+'</div>';
+ const boardCol='<div class="board-wrap practice-board">'+boardHtml(v,{task})+inputHtml(task)+'</div>';
  const head='<div class="eyebrow">'+stepLabel(task)+'</div>';
  // Find questions (and the plain yes-or-no ones) look like a Spot practice board: the question, how to answer (the
  // first few times), no choices
@@ -295,7 +295,7 @@ function applyHtml(){
  if(s.multi){
   const task=s.multi,open=task.state==='open';
   const v=boardView(task);v.keyLabel='Squares to fill in';
-  return '<div class="studio practice'+(open?' numpad-side':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v)+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions">'+(open?btn('Check','check'):applyNext(t))+'</div></section></div>';
+  return '<div class="studio practice'+(open?' numpad-side':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v,{task})+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+feedbackHtml(task)+'<div class="actions">'+(open?btn('Check','check'):applyNext(t))+'</div></section></div>';
  }
  const v=blankView(s.b,t===S.SCAN?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;

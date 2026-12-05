@@ -249,7 +249,7 @@ function playFinishHtml(g){
   '<div class="actions">'+btn('New '+PLAY_LEVEL_NAMES[g.L]+' puzzle','play-new','play-primary')+'</div>'+feedbackLinkHtml()+'</section></div>';
 }
 function playHtml(){
- if(!game)return playSetupHtml();
+ if(!game)return {content:playSetupHtml(),dialog:''};
  const g=game,{b,notes,finished}=g.data,P=progress.prefs,coached=g.mode==='coach',L=g.L,paused=g.paused&&!finished;
  // Show me (hint 3) fills in the notes of the move's own squares only, so the player's notes (or marks) everywhere
  // else stay as they were.
@@ -307,20 +307,21 @@ function playHtml(){
  '</div>';
  // laptops: the coach talks straight on its card, with the hint button under it. On my own there's no card
  // (the board and pad sit in the middle).
- const side=finished?playFinishHtml(g)
+ const side=finished?(playPhone()?'':playFinishHtml(g))
   :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'<div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div></section>':'';
  const solo=!coached&&!finished?' play-solo':'';
  // the clock: tap it to pause. With the timer hidden, a small pause button takes its place.
  const t='<span class="play-timer-t">'+playTime(g.elapsed)+'</span>';
  const clock=finished?(P.timer?'<span class="play-timer" role="timer" aria-label="Time">'+PLAY_ICONS.clock+t+'</span>':'')
-  :'<button class="'+(P.timer?'play-timer ':'play-pause-solo ')+'play-pause'+(paused?' on':'')+'" data-a="play-pause" aria-label="'+(paused?'Resume':'Pause')+'" title="'+(paused?'Resume':'Pause')+'">'+(paused?PLAY_ICONS.play:PLAY_ICONS.pause)+(P.timer?t:'')+'</button>';
- return '<h1 class="play-sr">Play</h1><div class="play-bar'+solo+'">'+
+  :'<button class="'+(P.timer?'play-timer ':'play-pause-solo ')+'play-pause'+(paused?' on':'')+'" data-a="play-pause" aria-label="'+playTimerLabel(g)+'" title="'+(paused?'Resume':'Pause')+'">'+(paused?PLAY_ICONS.play:PLAY_ICONS.pause)+(P.timer?t:'')+'</button>';
+ const content='<h1 class="play-sr">Play</h1><div class="play-bar'+solo+'">'+
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+PLAY_LEVEL_NAMES[L]+'. Change">'+playTag(L)+PLAY_LEVEL_NAMES[L]+PLAY_ICONS.chev+'</button>'+
   '<p class="play-needs">'+playNeeds(L)+'</p>'+
   '<div class="play-right">'+clock+'</div></div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+legend+line+
-  padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>'+
-  (playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend):'');
+  padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>';
+ const dialog=playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend):playFinishOpen()?playFinishHtml(g):'';
+ return {content,dialog};
 }
 // In marks style the Notes slot holds two halves, Corner over Center, in the same space (labels only; the keys show
 // as caps on a laptop). Tapping the one that's on
@@ -337,7 +338,7 @@ function playAfterRender(){
  }
  if(playUi.focus){for(const f of [playUi.focus].flat()){const el=f&&document.querySelector(f);if(el){el.focus({preventScroll:true});break}}playUi.focus=null}
  if(playFinishOpen()&&!settingsUi.open&&!playUi.sheet){
-  const finish=appEl.querySelector('.play-finish');
+  const finish=playLayer.querySelector('.play-finish');
   if(!finish.contains(document.activeElement))finish.querySelector('.play-finish-x').focus({preventScroll:true});
  }
  playRevealMove();
@@ -345,7 +346,7 @@ function playAfterRender(){
 // Phones: the coach sheet covers the bottom of the screen. Room is made under the page for it, and when it opens the
 // page scrolls just enough that the squares the coach is talking about sit above it.
 function playRevealMove(){
- const sh=document.querySelector('#app .play-coach-sheet'),h=sh?sh.offsetHeight:0;
+ const sh=playLayer.querySelector('.play-coach-sheet'),h=sh?sh.offsetHeight:0;
  document.body.classList.toggle('play-coach-open',!!sh);document.documentElement.style.setProperty('--play-sheet-h',h+'px');
  if(!sh||!playUi.reveal)return;playUi.reveal=false;
  const g=game,M=g.marks||{},at=new Set([...(M.key||[]),...(M.answer||[]),...(M.red||[])]);
@@ -371,7 +372,7 @@ function playOpener(){
 function playCoachOpen(){
  const g=game;
  if(!playPhone())return;
- if(g.message){const was=playUi.sheet==='coach';playUi.sheet='coach';playUi.reveal=true;playUi.focus=was&&g.shown&&g.hint>0?'#app .play-sheet .play-coach-next':'#app .play-sheet .play-close'}
+ if(g.message){const was=playUi.sheet==='coach';playUi.sheet='coach';playUi.reveal=true;playUi.focus=was&&g.shown&&g.hint>0?'#play-layer .play-sheet .play-coach-next':'#play-layer .play-sheet .play-close'}
  else if(playUi.sheet==='coach'){playUi.sheet=null;playUi.focus=[playUi.opener,'#app .play-hint-tool']}
 }
 function playAction(id,param,num){
@@ -387,8 +388,8 @@ function playAction(id,param,num){
   playUi.sheet=null;startGame(id!=='play-go');window.scrollTo(0,0);return render();
  }
  if(!g)return;
- if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#app .play-sheet .play-close';return render()}
- if(id==='play-coach'){if(g.message){playOpener();playUi.sheet='coach';playUi.reveal=true;playUi.focus='#app .play-sheet .play-close'}return render()}
+ if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#play-layer .play-sheet .play-close';return render()}
+ if(id==='play-coach'){if(g.message){playOpener();playUi.sheet='coach';playUi.reveal=true;playUi.focus='#play-layer .play-sheet .play-close'}return render()}
  if(id==='play-close'){playCloseSheet();return render()}
  if(id==='play-hide-done'){playUi.doneHidden=true;playUi.focus='#app [data-a="play-show-done"]';return render()}
  if(id==='play-show-done'){playUi.doneHidden=false;return render()}
@@ -437,6 +438,11 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#app :is(.play-
 
 /* ---------- The timer counts while Play is on screen, the puzzle is open and not paused ---------- */
 const PLAY_PERSIST_TICKS=15;
+function playTimerLabel(g){
+ // Keep the visual clock ticking every second without changing its accessible name every second.
+ if(g.namedElapsed===undefined||g.elapsed-g.namedElapsed>=60000)g.namedElapsed=g.elapsed;
+ return (g.paused?'Resume':'Pause')+', '+playTime(g.namedElapsed);
+}
 let playTick=Date.now(),playTicks=0;
 function tickPlayClock(hiding=false){
  const now=Date.now(),dt=Math.max(0,Math.min(now-playTick,5000));playTick=now;
@@ -453,6 +459,8 @@ function flushPlayForHandoff(){
 setInterval(()=>{
  if(!tickPlayClock())return;
  const el=document.querySelector('#app .play-timer-t');if(el)el.textContent=playTime(game.elapsed);
+ const button=appEl.querySelector('.play-pause'),label=playTimerLabel(game);
+ if(button&&button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
  if(++playTicks%PLAY_PERSIST_TICKS===0)persistGame();
 },1000);
 // The game (and its clock) is saved when the page is hidden or closed, and when you leave Play (see render).

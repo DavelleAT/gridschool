@@ -168,7 +168,7 @@ function spotHtml(){
   const enough=!R.mixed&&spotDone(t)?spotEnoughHtml(t):'';
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task,{after:note})+(up||enough?'':'<div class="actions">'+btn('Next board','spot-next')+'</div>')+'</section>'+up+enough;
  }
- return '<div class="studio practice spot-practice" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v)+'</div><div class="spot-answer">'+resp+'</div></div>';
+ return '<div class="studio practice spot-practice" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v,{task})+'</div><div class="spot-answer">'+resp+'</div></div>';
 }
 // The card that ends a skill's Spot practice (naked singles, after two right), with the way back to the skill map.
 const spotEnoughHtml=t=>'<section class="panel lesson spot-up spot-enough" role="status"><div class="spot-up-head"><div class="spot-badge spot-badge-tick" aria-hidden="true">'+tickSvg+'</div><div><h2>You’ve got this one</h2><p>You’ll meet '+skillRef(t)+' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.</p></div></div><div class="actions">'+btn('Back to skill map','home')+'</div></section>';

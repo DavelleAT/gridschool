@@ -7026,3 +7026,33 @@ html:not([data-theme=dark]) .lv-pop .task-card .spot-dot.spot-dot-on {
   line-height: 1.25;
   margin-bottom: 18px;
 }
+
+/* Keep quiet links and icon controls thumb-sized on phones. */
+@media (max-width: 620px) {
+  .top :is(.brand,.nav button,.settings-btn),
+  .welcome-picks button,
+  .lv-toggle,
+  .tsec-bar button,
+  .lesson-top :is(.back-btn,.warm-skip),
+  .apply-step,
+  .apply-restart,
+  .play-coach-sheet .play-close,
+  .play-line .link-inline,
+  .feedback-link,
+  .play-tools .marks-half {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Keep both Welcome actions above the fold with the taller demo controls. */
+@media (max-width: 340px) and (max-height: 700px) {
+  .main:has(.welcome-card) {
+    padding-top: 20px;
+  }
+}
+
+/* The keyboard cursor stays visible even inside a board with clipped edges. */
+.board .cell:focus-visible {
+  outline-offset: -3px;
+}

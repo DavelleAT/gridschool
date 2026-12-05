@@ -122,7 +122,7 @@ addEventListener('resize',()=>{if(settingsUi.open)renderSettings()});
 document.addEventListener('keydown',e=>{
  if(e.key!=='Tab')return;
  const box=settingsUi.open?settingsLayer.querySelector('.settings-sheet'):
-  document.querySelector('#app .play-sheet')??(playFinishOpen()?document.querySelector('#app .play-finish'):null);
+  playLayer.querySelector('[role="dialog"]');
  if(!box||!tabActive())return;
  const f=[...box.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);
  if(!f.length)return;

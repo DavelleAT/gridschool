@@ -79,6 +79,10 @@ function focusCells(v){
 function boardHtml(v,o={}){
  const used=new Set();
  const out=[];
+ const canPick=i=>v.clickable===null||v.clickable.has(i);
+ const canNavigate=o.task||!o.cover&&(v.clickable===null||v.clickable.size);
+ const picked=v.active>=0?v.active:v.picked.values().next().value;
+ const stop=canNavigate?(o.task?.cursor??picked??cells.find(i=>!v.b[i]&&canPick(i))??cells.find(i=>!v.b[i])??0):-1;
  // v.dim fades every square outside the step's focus; v.only shows just that digit's notes
  const focus=v.dim?focusCells(v):null,dim=!!focus?.size;
  for(const i of cells){
@@ -121,10 +125,10 @@ function boardHtml(v,o={}){
    if(missing||forgot){c.push('note-missing');used.add('missing')}
    return '<span class="'+c.join(' ')+'">'+(notes.includes(d)||forgot?d:missing?'?':'')+'</span>';
   }).join('')+'</span>';
-  const click=v.clickable===null||v.clickable.has(i);
+  const click=canPick(i);
   const cm=values(v.corner?.[i]||0),ce=values(v.center?.[i]||0);
   const label=cellName(i)+(ghost?', proposed '+ghost:n?', '+n:notes.length?', notes '+notes.join(' '):marks?(cm.length?', corner marks '+cm.join(' '):'')+(ce.length?', center marks '+ce.join(' '):''):', empty');
-  out.push('<button class="'+cls.join(' ')+'" data-cell="'+i+'" aria-label="'+label+'"'+(click?'':' tabindex="-1" aria-disabled="true"')+'>'+inner+'</button>');
+  out.push('<button class="'+cls.join(' ')+'" data-cell="'+i+'" aria-label="'+label+'"'+' tabindex="'+(i===stop?0:-1)+'"'+(click?'':' aria-disabled="true"')+(v.active===i||v.picked.has(i)?' aria-current="true"':'')+'>'+inner+'</button>');
  }
  if(v.outline.length)used.add('outline');
  if(v.chains?.some(c=>c[3]==='wall'))used.add('wall');

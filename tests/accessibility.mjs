@@ -1,0 +1,180 @@
+export async function checkAccessibility(browser,url,ok){
+  for(const width of [390,320]){
+    const ctx=await browser.newContext({viewport:{width,height:width===390?844:568},hasTouch:true,reducedMotion:'reduce'});
+    const p=await ctx.newPage();
+    const act=(...actions)=>p.evaluate(actions=>actions.forEach(action),actions);
+    const bad=[];
+    async function measure(screen){
+      const small=await p.evaluate(()=>[...document.querySelectorAll('button,a[href]')].flatMap(el=>{
+        // Board cells follow the grid. Decorative, non-interactive chips are absent from the selector.
+        if(el.matches('.board [data-cell]')||!el.checkVisibility())return [];
+        // Nine 44px keys cannot fit across either phone. Keep the intended one-row pad and check key height.
+        const padKey=el.matches('.pad button[data-a^="pad:"]');
+        const {width,height}=el.getBoundingClientRect();
+        return (padKey||width>=44)&&height>=44?[]:[(el.getAttribute('aria-label')||el.dataset.a||el.textContent.trim())+' '+width.toFixed(1)+'×'+height.toFixed(1)];
+      }));
+      if(small.length)bad.push(screen+': '+small.join(', '));
+    }
+    await p.goto(url);
+    await p.waitForSelector('.welcome-card');
+    await measure('Welcome');
+    await act('welcome-skip');await measure('Skill map');
+    await act('lesson:9');await p.waitForSelector('.tut-controls');await measure('Watch');
+    await act('stage:drill');await measure('Warm-up');
+    await act('warm-done');await measure('Practice');
+    await act('stage:apply');await measure('Use it');
+    await act('solve-hint');await measure('Use it (hint)');
+    await act('stage:spot');await measure('Spot');
+    await p.evaluate(()=>{progress.lessons[9].mastered=progress.lessons[7].mastered=true});await act('home','keep');await measure('Keep sharp');
+    await act('play');await measure('Play setup');
+    await act('play-start');await measure('Play game');
+    await p.evaluate(()=>{
+      const i=available(game).find(m=>m.put).put[0];
+      clickCell(i);action('pad:'+game.solution[i]);
+    });
+    await measure('Play with a placed digit');
+    await act('play-sheet');await measure('New puzzle');
+    await act('play-close','hint');await measure('Coach');
+    await act('play-close');await measure('Play with hint');
+    await p.evaluate(()=>{
+      progress.prefs.marks=true;render();
+    });
+    await measure('Play with marks');
+    await p.evaluate(()=>{
+      editGame(d=>{d.b=[...game.solution]});render();
+    });
+    await measure('Play results');
+    await act('play-hide-done');await measure('Solved board');
+    await act('settings');await measure('Settings');
+    await act('about');await measure('About');
+    await act('settings-main','backup');await measure('Backup');
+    ok('tap targets ≥44×44 at '+width+'px',!bad.length,bad.join(' | '));
+    await ctx.close();
+  }
+
+  const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  const p=await ctx.newPage();
+  p.setDefaultTimeout(5000);
+  const click=a=>p.locator('[data-a="'+a+'"]:visible').first().click();
+  const act=(...actions)=>p.evaluate(actions=>actions.forEach(action),actions);
+  const open=async()=>{
+    await p.goto('about:blank');
+    await p.goto(url);
+    await p.waitForFunction(()=>window.__sg&&document.querySelector('#header button'));
+  };
+  await open();
+  await click('welcome-skip');await click('lesson:0');await act('stage:drill');
+  const board=p.locator('#app .board');
+  async function keyboard(name){
+    const selected=board.locator('[data-cell][tabindex="0"]');
+    const n=await board.locator('[data-cell]').evaluateAll(cells=>cells.filter(c=>c.tabIndex===0).length);
+    if(n!==1){ok(name+' has one board tab stop with arrows and Tab exit',false,'tab stops: '+n);return}
+    await selected.focus();
+    const i=Number(await selected.getAttribute('data-cell'));
+    await p.keyboard.press('ArrowRight');
+    const moved=await p.evaluate(()=>document.activeElement.dataset.cell);
+    const stops=await board.locator('[data-cell]').evaluateAll(cells=>cells.filter(c=>c.tabIndex===0).length);
+    const next=await selected.getAttribute('data-cell');
+    await p.keyboard.press('Tab');
+    const left=await p.evaluate(()=>!document.activeElement.closest('.board'));
+    ok(name+' has one board tab stop with arrows and Tab exit',stops===1&&Number(moved)===(i+1)%81&&next===moved&&left,JSON.stringify({i,moved,stops,next,left}));
+  }
+  await keyboard('Warm-up');await act('lesson:9','stage:drill','warm-done');
+  await p.evaluate(()=>{
+    const task=buildDrillTask(9,'find','drill',0,'drill');
+    task.qi=session.i;session.task=task;render();
+  });
+  await keyboard('Practice');
+  const pick=board.locator('[data-cell]:not([aria-disabled="true"])').first();
+  await pick.press('Enter');
+  ok('Practice announces a picked square',await board.locator('[aria-current="true"]').count()===1);
+  await act('stage:apply');await keyboard('Use it');
+  await act('stage:spot');await keyboard('Spot');
+  await p.evaluate(()=>{progress.lessons[9].mastered=progress.lessons[7].mastered=true});await act('home','keep');await keyboard('Keep sharp');
+  await act('play','play-start');await keyboard('Play');
+  const label=()=>p.locator('[data-a="play-pause"]').getAttribute('aria-label');
+  await p.evaluate(()=>{game.elapsed=151000;render()});
+  const time=await label();
+  await p.waitForTimeout(1200);
+  ok('Play pause exposes time with a stable accessible name',/^Pause, 0?2:31$/.test(time)&&await label()===time,time);
+
+  const inert=()=>p.evaluate(()=>['#app','#header'].every(s=>document.querySelector(s).inert));
+  for(const [name,opener,closer,dialog] of [
+    ['Settings','settings','settings-close','.settings-sheet'],
+    ['New puzzle','play-sheet','play-close','.play-sheet'],
+    ['Coach','hint','play-close','.play-coach-sheet'],
+    ['Results',null,'play-hide-done','.play-finish']
+  ]){
+    if(opener)await act(opener);
+    else await p.evaluate(()=>{editGame(d=>{d.b=[...game.solution]});render()});
+    const visible=await p.locator(dialog).isVisible();
+    const background=await inert();
+    const usable=await p.locator(dialog).evaluate(el=>!el.closest('[inert]'));
+    await act(closer);
+    ok(name+' makes the background inert and restores it on close',visible&&background&&usable&&!await inert());
+  }
+
+  async function backTo(expected){
+    await p.goBack({waitUntil:'domcontentloaded'});
+    return p.evaluate(expected=>window.__sg?.page===expected,expected).catch(()=>false);
+  }
+  for(const [name,stage] of [['Watch','learn'],['Practice','drill'],['Use it','apply']]){
+    await open();
+    await p.evaluate(()=>{localStorage.removeItem('stillgrid-training')});await p.reload();
+    await click('welcome-skip');await click('lesson:9');await act('stage:'+stage);
+    ok('Browser Back from '+name+' returns to the skill map',await backTo('home'));
+  }
+  await open();
+  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  await click('settings');await click('about');
+  const settingsBack=await backTo('home')&&await p.locator('.settings-sheet').isVisible()&&await p.locator('#settings-title').innerText()==='Settings';
+  ok('Browser Back from a Settings sub-view returns to Settings',settingsBack);
+  ok('Browser Back closes Settings on the same screen',settingsBack&&await backTo('home')&&!await p.locator('.settings-sheet').isVisible());
+  if(settingsBack){
+    await click('settings');await click('about');await click('settings-main');await click('backup');
+    await p.goBack();
+    await p.locator('#settings-title:text-is("Settings")').waitFor();
+    await p.goBack();
+    await p.locator('.settings-sheet').waitFor({state:'hidden'});
+    ok('Browser Back skips a Settings sub-view dismissed with its in-app Back button',
+      await p.evaluate(()=>window.__sg?.page==='home'));
+  }
+  await open();
+  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  await act('home');await click('play');await click('play-start');await click('play-sheet');
+  ok('Browser Back closes New puzzle on the Play screen',await backTo('play')&&!await p.locator('.play-sheet').isVisible());
+  ok('Browser Back from Play returns to where it opened',await backTo('home'));
+  await p.goForward();
+  const reopened=await p.evaluate(()=>window.__sg?.page==='play'&&!!game);
+  await p.goForward();
+  ok('Browser Forward reopens Play without stale sheets',reopened&&await p.evaluate(()=>window.__sg?.page==='play'&&!document.querySelector('.play-sheet')));
+  await open();
+  ok('Browser Back from the first screen leaves the site',!await backTo('home')&&p.url()==='about:blank');
+  await open();
+  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  await act('home','lesson:9','stage:drill','warm-done');
+  const historyBefore=await p.evaluate(()=>history.length);
+  await p.evaluate(()=>{revealTask(__sg.task());render();action('next')});
+  const historyAfter=await p.evaluate(()=>history.length);
+  ok('Answering a question creates no history entry',historyBefore===historyAfter&&await backTo('home'));
+
+  await open();
+  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  await act('home');
+  await click('lesson:9');
+  await click('play');
+  const other=await ctx.newPage();
+  await other.goto(url);
+  await p.waitForSelector('.tabcover-card');
+  const coverInert=await inert();
+  const stillOnPlay=await backTo('play');
+  ok('Another-tab cover makes the background inert and ignores popstate',
+    coverInert&&stillOnPlay&&await p.locator('.tabcover-card').isVisible()&&await inert());
+  const covered=await p.locator('.tabcover-card').isVisible();
+  if(covered){
+    await click('use-this-tab');
+    await p.waitForSelector('.tabcover-card',{state:'hidden'});
+  }
+  ok('Taking over clears the another-tab cover and restores interaction',covered&&!await inert());
+  await ctx.close();
+}
