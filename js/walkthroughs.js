@@ -103,8 +103,8 @@ function tutFrames0(t,x){
   F.push({cap:'One corner mark is left. The '+n+' goes here!',fx:v=>{v.ghost=[r,n];v.pop=r;v.miss=new Set();v.outline=[u]}});
   // the look-alike: a box where the digit still has four or more spots
   const cand=candidates(x.b),wide=boxes.map((B,w)=>({w:18+w,sp:B.filter(j=>!x.b[j]&&cand[j]&bit(n))})).filter(o=>o.w!==u&&!units[o.w].some(j=>x.b[j]===n)&&o.sp.length>=4).sort((a,c)=>a.sp.length-c.sp.length)[0];
-  if(wide)F.push({aside:true,alike:true,cap:'Careful: in '+unitName(wide.w)+' the '+n+' still has '+numWord(wide.sp.length)+' spots. Too many to mark: wait until it’s down to two or three.',fx:v=>{v.ghost=null;v.b[i]=0;v.key=new Set();v.markCut=new Set();v.links=[];v.pop=-1;v.outline=[wide.w];v.near=new Set(wide.sp)}});
-  inShort('when a digit has just two or three spots left in a box, write it small in their corners.');
+  if(wide)F.push({aside:true,alike:true,cap:'Careful: in '+unitName(wide.w)+' the '+n+' still has '+numWord(wide.sp.length)+' places. Too many to mark: wait until it’s down to two or three.',fx:v=>{v.ghost=null;v.b[i]=0;v.key=new Set();v.markCut=new Set();v.links=[];v.pop=-1;v.outline=[wide.w];v.near=new Set(wide.sp)}});
+  inShort('when a digit has just two or three places left in a box, write it small in their corners.');
   // the preview: two marks in one line of the box (Pointing builds on it)
   if(k===2&&(row(S[0])===row(S[1])||col(S[0])===col(S[1]))){
    const L=row(S[0])===row(S[1])?rowOf(S[0]):colOf(S[0]),LN=unitName(L),rest=units[L].filter(j=>box(j)!==u-18&&!x.b[j]);
@@ -209,7 +209,7 @@ function tutFrames0(t,x){
   digitOnly(n);
   F.push({spot:true,cap:t===S.POINTING?'Look at the '+n+' notes in '+Bx+' (outlined).':'Look at the '+n+' notes on '+Ln+' (outlined).',fx:v=>{v.outline=[start];v.hiNotes=new Set(units[start].filter(i=>x.m[i]&bit(n)).map(i=>i+':'+n))}});
   F.push({spot:true,cap:t===S.POINTING?'They all sit on one line: '+Ln+'.':'They all sit inside one box: '+Bx+'.',fx:v=>{v.outline=[f.box,f.line]}});
-  F.push({spot:true,cap:t===S.POINTING?'These are the pointing squares (gold).':'These are the key squares (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
+  F.push({spot:true,cap:'Call these the gold squares.',fx:v=>{mv.key.forEach(i=>v.key.add(i));v.keyLabel='The gold squares'}});
   mv.key.forEach((i,j)=>whyFrame(j===0?'Either the '+n+' goes here…':j===mv.key.length-1?'…or it goes here.':'…or it goes here…',v=>{v.ghosts=[[i,n]]}));
   notesBack();
   F.push({cap:t===S.POINTING?'The box needs '+aN(n)+', and it has to land on '+Ln+'.':cap(Ln)+' needs '+aN(n)+', and it has to land inside '+Bx+'.',fx:v=>{}});
@@ -316,7 +316,7 @@ function tutFrames0(t,x){
   F.push({cap:'Each base '+bk+' needs '+aN(n)+' in one of '+(t===S.XWING?'its corners':'these squares')+'.',fx:v=>{}});
   F.push({cap:'The '+K+' '+n+'s can’t share a '+ck+', so they fill '+Cr+', one each.',fx:v=>{}});
   {const e=mv.cut[0][0],cx=crossOf(e),rest=sh.crosses.filter(c=>c!==cx).map(crossU);
-   ifFrame(t===S.XWING?'If this square were '+n+', no corner in '+unitName(crossU(cx))+' could be '+n+'. Both '+bk+'s would need '+unitName(rest[0])+', and '+aN(ck)+' holds only one '+n+'.':'If this square were '+n+', no gold square in '+unitName(crossU(cx))+' could be '+n+'. Then three '+bk+'s would have two '+ck+'s for three '+n+'s.',e,n,v=>{v.outline=rest;mv.key.filter(i=>crossOf(i)===cx).forEach(i=>v.red.add(i+':'+n))})}
+   ifFrame(t===S.XWING?'If this square were '+n+', no corner in '+lineName(crossU(cx))+' could be '+n+'. Both '+bk+'s would need '+lineName(rest[0])+', and '+aN(ck)+' holds only one '+n+'.':'If this square were '+n+', no gold square in '+lineName(crossU(cx))+' could be '+n+'. Then three '+bk+'s would have two '+ck+'s for three '+n+'s.',e,n,v=>{v.outline=rest;mv.key.filter(i=>crossOf(i)===cx).forEach(i=>v.red.add(i+':'+n))})}
   eraseZone('Everything else in '+Cr+' is the erase zone (red): none of it can be '+n+'.',v=>{v.outline=[...sh.crossU]});
   poof();
   lookAlike();
@@ -383,7 +383,7 @@ function tutFrames0(t,x){
   F.push(rotFrame());return F;
  }
  if(t===S.SKYSCRAPER){
-  const sk=f.sky,n=f.digit,B=lineList(sk.baseKind,sk.bases),Fl=unitName(sk.floorU);
+  const sk=f.sky,n=f.digit,B=lineList(sk.baseKind,sk.bases),Fl=lineName(sk.floorU);
   digitOnly(n);
   F.push({spot:true,cap:'In '+B+' (outlined), the '+n+' has just two places each.',fx:v=>{v.outline=[...sk.baseU];v.hiNotes=new Set(sk.ends.flat().map(i=>i+':'+n))}});
   F.push({cap:'Each '+sk.baseKind+' is a strong link. These are the walls.',fx:v=>{v.chains=sk.ends.map(([a,b])=>[a,b,n,'wall'])}});
@@ -406,7 +406,7 @@ function tutFrames0(t,x){
  if(t===S.STRONG){
   const n=x.digit,U=unitName(x.unit),[a,c]=mv.key,ids=cells.filter(i=>!x.b[i]&&x.m[i]&bit(n)).map(i=>i+':'+n);
   F.push({spot:true,cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n;v.hiNotes=new Set(ids)}});
-  F.push({spot:true,cap:'Now pick one area: '+U+' (outlined).',fx:v=>{v.outline=[x.unit];v.hiNotes=new Set([...v.hiNotes].filter(id=>units[x.unit].includes(+id.split(':')[0])))}});
+  F.push({spot:true,cap:'An area is a row, column or box. Pick one: '+U+' (outlined).',fx:v=>{v.outline=[x.unit];v.hiNotes=new Set([...v.hiNotes].filter(id=>units[x.unit].includes(+id.split(':')[0])))}});
   F.push({spot:true,cap:'Count the '+n+' notes in '+U+'. There are just two.',fx:v=>{}});
   F.push({spot:true,cap:'These two squares are the ends (gold).',fx:v=>{v.key.add(a);v.key.add(c)}});
   notesBack();
@@ -422,7 +422,7 @@ function tutFrames0(t,x){
  const ss=sentences(f.why);
  F.push({cap:'Here’s a puzzle, halfway solved.',fx:v=>{}});
  if(t===S.TOGETHER)F.push({cap:'No singles are left. So try the patterns in turn: pointing and box/line, then pairs, then the bigger ones.',fx:v=>{}});
- F.push({spot:true,cap:'Look closely at '+list(f.focus.map(unitName))+'.',fx:v=>{v.outline=[...f.focus]}});
+ F.push({spot:true,cap:'Look closely at '+areaList(f.focus)+'.',fx:v=>{v.outline=[...f.focus]}});
  if(f.pivot>=0&&f.xyz){
   // a wing in a real puzzle: one idea per step, with the pivot gold and the wings blue as in the XY-Wing walkthrough
   const [px,py,z]=f.xyz,[w1,w2]=f.wings,P=f.pivot,three=mv.t===S.XYZWING;
