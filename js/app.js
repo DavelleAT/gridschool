@@ -433,7 +433,7 @@ function check(task){
  // A wrong square gets an explanation and another try, as in Spot practice.
  const ok=checkTask(task);
  if(task.mode==='learn'||task.mode==='apply'){
-  if(ok){task.state='right';if(task.mode==='apply')markApplied(task.x.t,task.x.p);else markPractice()}else task.tries++;
+  if(ok){task.state='right';if(task.mode==='apply'){markApplied(task.x.t,task.x.p);persistApply()}else markPractice()}else task.tries++;
   return;
  }
  const yesNo=task.kind==='spot'&&!spotTaps(task.x.t);
@@ -545,6 +545,7 @@ function action(code){
    if(task.kind==='cut'&&task.cell>=0&&task.x.m[task.cell]&bit(num)){const k=task.cell+':'+num;task.cuts.has(k)?task.cuts.delete(k):task.cuts.add(k)}
   }
   if(task.mode==='drill'&&['choice','pick','pad'].includes(id))persistDrill();
+  if(task.mode==='apply'&&id==='pad')persistApply();
   return render();
  }
  if(page==='play')playAction(id,param,num);
@@ -563,6 +564,7 @@ function clickCell(i){
   if(k==='cut'||k==='notesMulti')task.cell=i;
   if(k==='place')task.cell=i;
   if(task.mode==='drill')persistDrill();
+  if(task.mode==='apply')persistApply();
   return render();
  }
  if(page==='play'&&game&&!game.paused){if(game.selected!==i)game.hi=null;game.selected=i;game.placed=-1;render()}

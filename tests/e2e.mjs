@@ -14,6 +14,7 @@ import {chromium} from 'playwright';
 import path from 'node:path';
 import fs from 'node:fs';
 import {checkAccessibility} from './accessibility.mjs';
+import {checkRound2Fixes} from './round2-fixes.mjs';
 import {root} from '../tools/engine.mjs';
 
 const url='file://'+path.join(root,'index.html');
@@ -30,10 +31,13 @@ const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' â
 
 const browser=await chromium.launch();
 const accessibilityOnly=process.argv.includes('--accessibility');
-if(accessibilityOnly||!quick&&!followupOnly&&!bugHuntOnly&&!reviewOnly&&!lastOnly){
+const round2Fix=Number(process.argv.find(arg=>arg.startsWith('--round2-fix='))?.split('=')[1])||0;
+if(!round2Fix&&(accessibilityOnly||!quick&&!followupOnly&&!bugHuntOnly&&!reviewOnly&&!lastOnly)){
   await checkAccessibility(browser,url,ok);
+  await checkRound2Fixes(browser,url,ok);
 }
-for(const [tag,w,h] of accessibilityOnly?[]:sizes){
+if(round2Fix)await checkRound2Fixes(browser,url,ok,round2Fix);
+for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   console.log('\n== '+tag+' ('+w+'px)');
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag==='phone'});
   const page=await ctx.newPage();
@@ -2625,6 +2629,6 @@ await browser.close();
   const src=[html,...scripts].join('\n');
   ok('no "Take the mastery round" (or any mastery round button) left in the app',!/Take the mastery round|Try the mastery round again|mastery round'|stage:mastery/.test(src));
 }
-console.log(results.filter(r=>accessibilityOnly||followupOnly||bugHuntOnly||reviewOnly||lastOnly||r.includes('FAIL')).join('\n'));
+console.log(results.filter(r=>accessibilityOnly||round2Fix||followupOnly||bugHuntOnly||reviewOnly||lastOnly||r.includes('FAIL')).join('\n'));
 console.log('\n'+(results.length-failed)+' passed, '+failed+' failed');
 process.exit(failed?1:0);
