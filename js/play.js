@@ -305,8 +305,8 @@ function playHtml(){
   '<button class="button secondary play-tool play-redo" data-a="redo" aria-label="Redo" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Redo ('+redoKey+')"'+(g.redo.length&&!off?'':' disabled')+'>'+PLAY_ICONS.redo+'<span class="play-redo-label">Redo</span></button>'+
   (coached?hintToolHtml(PLAY_HINTS[g.hint],'hint',off,' play-hint-tool'):'')+
  '</div>';
- // laptops: the coach talks straight on its card, under the hint button (so the button never moves). On my own there's no card
- // (the board and pad sit in the middle).
+ // laptops: the coach talks straight on its card, under the hint button (so the button never moves). On my own
+ // there's no card (the board and pad sit in the middle).
  const side=finished?playFinishHtml(g)
   :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div><div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'</section>':'';
  const solo=!coached&&!finished?' play-solo':'';
