@@ -5541,7 +5541,7 @@ h1,h2 {
   }
 
   .nav button {
-    padding: var(--sp-2) var(--sp-3);
+    padding: var(--sp-2) var(--sp-2);
     font-size: var(--fs-2);
   }
 
@@ -8077,4 +8077,26 @@ h1,h2 {
 /* the welcome line's word stickers keep a little air from the words beside them */
 .welcome-title b {
   margin-inline: .04em;
+}
+
+/* a level's count ("0 / 7") never breaks across lines */
+.lv-count {
+  white-space: nowrap;
+}
+
+/* the level name gives way to its count and chevron, so a narrow phone never scrolls sideways */
+.group-title .lv-name {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* phones 375–399 wide: the brand word steps down one size so it clears Learn and Play */
+@media (min-width:375px) and (max-width:399px) {
+  .brand {
+    font-size: var(--fs-4);
+  }
+
+  .top .wrap {
+    gap: var(--sp-3);
+  }
 }
