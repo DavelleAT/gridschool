@@ -327,9 +327,9 @@ function tutFrames0(t,x){
   const k=f.kite,n=f.digit,R=unitName(k.rowU),C=unitName(k.colU),K=unitName(k.knotBox);
   digitOnly(n);
   F.push({spot:true,cap:'In '+R+' and in '+C+' (outlined), the '+n+' has just two places each.',fx:v=>{v.outline=[k.rowU,k.colU];v.hiNotes=new Set(k.strings.flat().map(i=>i+':'+n))}});
-  F.push({cap:'Each one is a strong link. These are the two strings (blue).',fx:v=>{v.chains=k.strings.map(([a,b])=>[a,b,n,'string'])}});
+  F.push({cap:'Each one is a strong link. These are the two strings.',fx:v=>{v.chains=k.strings.map(([a,b])=>[a,b,n,'string'])}});
   F.push({spot:true,cap:'One end of each sits in '+K+'. That’s the knot (gold).',fx:v=>{v.outline=[k.rowU,k.colU,k.knotBox];v.roles=new Map(k.knot.map(i=>[i,'knot']))}});
-  F.push({spot:true,cap:'The other two are the free ends (purple).',fx:v=>{k.ends.forEach(i=>v.roles.set(i,'end'))}});
+  F.push({spot:true,cap:'The other two are the free ends (green).',fx:v=>{k.ends.forEach(i=>v.roles.set(i,'end'))}});
   notesBack();
   F.push({cap:'The knot squares share a box, so only one of them can be '+n+'.',fx:v=>{}});
   whyFrame('Either this knot square is '+n+', so the other string’s '+n+' is on its free end…',v=>{v.ghosts=[[k.knot[0],n],[k.ends[1],n]];v.ghostKeep=true});
@@ -379,9 +379,9 @@ function tutFrames0(t,x){
   const sk=f.sky,n=f.digit,B=lineList(sk.baseKind,sk.bases),Fl=unitName(sk.floorU);
   digitOnly(n);
   F.push({spot:true,cap:'In '+B+' (outlined), the '+n+' has just two places each.',fx:v=>{v.outline=[...sk.baseU];v.hiNotes=new Set(sk.ends.flat().map(i=>i+':'+n))}});
-  F.push({cap:'Each '+sk.baseKind+' is a strong link. These are the walls (blue).',fx:v=>{v.chains=sk.ends.map(([a,b])=>[a,b,n,'wall'])}});
+  F.push({cap:'Each '+sk.baseKind+' is a strong link. These are the walls.',fx:v=>{v.chains=sk.ends.map(([a,b])=>[a,b,n,'wall'])}});
   F.push({spot:true,cap:'Two ends line up in '+Fl+'. That’s the floor (orange).',fx:v=>{v.roles=new Map(sk.floor.map(i=>[i,'floor']))}});
-  F.push({spot:true,cap:'The other two ends don’t line up. That’s the roof (purple).',fx:v=>{sk.roof.forEach(i=>v.roles.set(i,'roof'))}});
+  F.push({spot:true,cap:'The other two ends don’t line up. That’s the roof (green).',fx:v=>{sk.roof.forEach(i=>v.roles.set(i,'roof'))}});
   notesBack();
   F.push({cap:'The floor squares share '+Fl+', so only one of them can be '+n+'.',fx:v=>{v.outline=[...sk.baseU,sk.floorU]}});
   const fl=j=>sk.ends[j].find(i=>sk.floor.includes(i)),rf=j=>sk.ends[j].find(i=>sk.roof.includes(i));

@@ -871,7 +871,7 @@ button:active:not(:disabled) {
 }
 
 .scan-overlay line.link-line {
-  stroke: var(--accent);
+  stroke: var(--ink);
   stroke-width: .06;
   stroke-dasharray: none;
   opacity: .95;
@@ -880,24 +880,17 @@ button:active:not(:disabled) {
 
 .scan-overlay circle.link-end {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--ink);
   stroke-width: .045;
 }
-/* Skyscraper roles: floor (orange), walls (blue links), roof (purple) */
+/* Skyscraper roles: floor (orange), roof (green); the Kite's free ends are green too. Purple stays "look here".
+   Their strong links (walls, strings) are drawn like every other strong link: an ink line */
 .cell.role-floor {
   background: color-mix(in srgb,var(--c1) 45%,var(--paper));
 }
 
 .cell.role-roof {
-  background: color-mix(in srgb,var(--c5) 45%,var(--paper));
-}
-
-.scan-overlay line.link-wall,.scan-overlay line.link-string {
-  stroke: var(--c4);
-}
-
-.scan-overlay circle.link-wall,.scan-overlay circle.link-string {
-  stroke: var(--c4);
+  background: color-mix(in srgb,var(--c3) 45%,var(--paper));
 }
 
 .cell.role-knot,.cell.role-pivot,.cell.role-link {
@@ -913,7 +906,7 @@ button:active:not(:disabled) {
 }
 
 .cell.role-end {
-  background: color-mix(in srgb,var(--c5) 45%,var(--paper));
+  background: color-mix(in srgb,var(--c3) 45%,var(--paper));
 }
 
 .legend .floor {
@@ -921,14 +914,7 @@ button:active:not(:disabled) {
 }
 
 .legend .roof {
-  background: color-mix(in srgb,var(--c5) 45%,var(--paper));
-}
-
-.legend .wall {
-  background: var(--c4);
-  height: 3px;
-  border: none;
-  border-radius: 2px;
+  background: color-mix(in srgb,var(--c3) 45%,var(--paper));
 }
 
 .scan-overlay rect {
@@ -3387,15 +3373,15 @@ h1,h2 {
 }
 
 .chip-roof,.chip-end {
-  background: color-mix(in srgb,var(--c5) 50%,var(--paper));
+  background: color-mix(in srgb,var(--c3) 45%,var(--paper));
 }
-
-.chip-wall,.chip-string {
+/* a strong link in a caption: a line in the caption's own ink, like the one on the board */
+.chip-wall,.chip-string,.chip-chain {
   width: 1.05em;
   height: .32em;
   border: 0;
   border-radius: 3px;
-  background: var(--c4);
+  background: currentColor;
   vertical-align: .2em;
 }
 /* desktop number pad: a 3x3 column between the board and the side panel, mode controls on top.
@@ -6721,7 +6707,7 @@ h1,h2 {
 }
 
 [data-theme=dark] :is(.cell.role-roof,.cell.role-end,.legend .roof,.chip-roof,.chip-end) {
-  background: var(--c5);
+  background: var(--c3);
 }
 
 [data-theme=dark] :is(.cell.role-bwing,.cell.role-boxn,.cell.role-cblue,.legend :is(.bwing,.cblue),.chip-bwing,.chip-boxn,.chip-cblue) {

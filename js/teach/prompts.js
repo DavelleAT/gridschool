@@ -56,10 +56,10 @@ function promptFor(task){
   if(t===S.TOGETHER)return {title:'Make the move',text:'The pattern is gold. Tap a square, then tap the notes it rules out.'};
   if(t===S.COLORING&&learn)return {title:'Erase the notes',text:'Now erase what this chain rules out. Tap a square, then tap the notes to erase.'};
  if(t===S.COLORING&&!learn)return {title:'Erase the notes',text:'The chain on '+x.facts.digit+' is colored blue and orange. Erase every note it rules out: tap a square, then its notes.'};
- if(t===S.KITE&&!learn)return {title:'Erase the notes',text:'The kite is marked: the knot in gold, the free ends in purple. Erase every note it rules out: tap a square, then its notes.'};
+ if(t===S.KITE&&!learn)return {title:'Erase the notes',text:'The kite is marked: the knot in gold, the free ends in green. Erase every note it rules out: tap a square, then its notes.'};
   if(t===S.XYWING&&!learn)return {title:'Erase the notes',text:'The XY-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
   if(t===S.XYZWING&&!learn)return {title:'Erase the notes',text:'The XYZ-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
-  if(t===S.SKYSCRAPER&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: floor in orange, roof in purple. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===S.SKYSCRAPER&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: floor in orange, roof in green. Erase every note it rules out: tap a square, then its notes.'};
   if(t===S.WWING&&!learn)return {title:'Erase the notes',text:'The W-Wing is marked: the wings in blue, the strong link in gold. Erase every note it rules out: tap a square, then its notes.'};
   if(t===S.ER&&!learn)return {title:'Erase the notes',text:'The Empty Rectangle is marked: box squares blue, strong link gold. Erase the note it rules out.'};
   return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is gold. Erase every note it rules out: tap a square, then its notes.'};
