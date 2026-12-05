@@ -72,9 +72,12 @@ function tutFrames0(t,x){
  const inShort=cap=>F.push({short:true,cap:'In short: '+cap,fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
  const connects=(cap,fx=()=>{})=>F.push({conn:true,cap,fx});
  if(t===S.SCAN){
-  const ev=x.evidence,n=x.digit;
-  F.push({cap:'Mission: find a home for the '+n+' in '+unitName(x.unit)+'.',fx:v=>{v.outline=[x.unit]}});
-  ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk),one=ls.length===1;F.push({cap:k===0?'See this '+n+'? It blocks '+(one?'a square':'squares')+' in its line and box.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out!',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
+  const ev=x.evidence,n=x.digit,b0=ev.blockers[0];
+  // the rule of sudoku first, shown on one of the digit's own squares: its row, column and box
+  F.push({cap:'Every row, column and box holds 1 to 9, once each. So '+aN(n)+' rules out the rest of its row, column and box.',fx:v=>{v.key.add(b0);v.outline=unitsOfCell(b0);unitsOfCell(b0).forEach(u=>units[u].forEach(j=>j!==b0&&!x.b[j]&&v.shade.add(j)))}});
+  F.push({cap:'Mission: find where the '+n+' goes in '+unitName(x.unit)+'.',fx:v=>{v.key=new Set();v.shade=new Set();v.outline=[x.unit]}});
+  // each blocker rules squares out through its row, its column or its box: name the ones it uses here
+  ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk),one=ls.length===1,via=[...new Set(ls.map(([a,c])=>sharedKind(a,c)))].sort((p,q)=>['row','column','box'].indexOf(p)-['row','column','box'].indexOf(q));F.push({cap:k===0?'See this '+n+'? It blocks '+(one?'a square':'squares')+' in its '+list(via)+'.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out!',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
   F.push({spot:true,cap:'Only one square is left standing.',fx:v=>{v.answer.add(mv.put[0])}});
   F.push({cap:'The '+n+' goes right here!',fx:v=>{v.ghost=mv.put;v.pop=mv.put[0]}});
   if(F.length<8)F.push(rotFrame());

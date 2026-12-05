@@ -372,6 +372,8 @@ function skyShape(move,m){
  const ends=bases.map(b=>key.filter(i=>base(i)===b));
  return {baseKind:kind,crossKind,bases,baseU:bases.map(x=>byRow?x:9+x),floor,roof,floorU:byRow?9+fc:fc,ends};
 }
+// Scanning: what can block a square of area u (the area itself can't: it has no copy of the digit yet)
+const scanVia=u=>u<9?'column or box':u<18?'row or box':'row or column';
 const lineList=(kind,ids)=>'the '+list(ids.map(x=>ORD[x]))+' '+kind+'s';
 function facts(move,b,m,x={}){
  const {t,key,put,cut}=move;
@@ -381,7 +383,7 @@ function facts(move,b,m,x={}){
  if(t===S.SCAN){
   const u=x.unit>=0?x.unit:units.findIndex(u=>units[u]?.includes(put[0]));
   f.title='Scanning';f.focus=[u];
-  f.why='Every other empty square in '+unitName(u)+' already sees '+aN(n)+' in its own row, column or box. That leaves just this one square for the '+n+'.';
+  f.why='Every other empty square in '+unitName(u)+' already sees '+aN(n)+' in its '+scanVia(u)+'. That leaves just this one square for the '+n+'.';
  }
  if(t===S.STRONG){
   const U=unitName(x.unit),n=f.digit=x.digit;
@@ -513,7 +515,7 @@ function explainSet(x){
   const u=x.unit,U=unitName(u),i=move.put[0];
   const blank=units[u].filter(j=>!b[j]&&j!==i);
   q='Why must '+n+' go here?';
-  right=['Every other empty square in '+U+' already sees '+aN(n)+' in its row, column or box.','Each other empty square in '+U+' is blocked by '+aN(n)+' in its row, column or box, so only this one is left.'];
+  right=['Every other empty square in '+U+' already sees '+aN(n)+' in its '+scanVia(u)+'.','Each other empty square in '+U+' is blocked by '+aN(n)+' in its '+scanVia(u)+', so only this one is left.'];
   W(cap(U)+' has only one empty square left, so the '+n+' has to go there.','Count again: '+U+' has '+numWord(blank.length+1)+' empty squares, not just this one.',{outline:[u]});
   const lineKind=u<9?'column':'row',lineOf=u<9?col:row;
   const notByLine=blank.filter(j=>!b.some((v,k)=>v===n&&lineOf(k)===lineOf(j)));
@@ -569,7 +571,7 @@ function explainSet(x){
   right=['Each one shares a row, column or box with the '+n+' that was just placed.','They can all see the new '+n+', and no row, column or box can hold two '+n+'s.'];
   W('Every note in a square next to a new digit has to be cleared.','A new '+n+' says nothing about the other digits, so they stay.',{});
   W(cap(aN(n))+' appears once on the whole board, so every other '+n+' note goes.','There are nine '+n+'s on a finished board, not just one.',{});
-  W('They’re out of date only where a square shares both a line and a box.','Look again: some of the marked '+n+'s share only one of those with the new '+n+'.',{},move.cut.some(([j])=>!(box(j)===box(move.key[0])&&(row(j)===row(move.key[0])||col(j)===col(move.key[0])))));
+  W('They’re out of date only where a square shares both a box and a row or column.','Look again: some of the marked '+n+'s share only one of those with the new '+n+'.',{},move.cut.some(([j])=>!(box(j)===box(move.key[0])&&(row(j)===row(move.key[0])||col(j)===col(move.key[0])))));
   W('Only the '+n+' notes in the same box as the new '+n+' need to go.','Look again: some of the marked '+n+'s are outside its box.',{},move.cut.some(([j])=>box(j)!==box(move.key[0])));
  }
  if(t===S.NAKED_SUBSET){
@@ -584,7 +586,7 @@ function explainSet(x){
  if(t===S.HIDDEN_SUBSET){
   const D=f.group,k=move.key.length,U=unitName(f.unit);
   q='Why can the marked notes be erased?';
-  right=['In '+U+', '+list(D)+' only fit in the gold squares, so those squares must be '+list(D)+'.',list(D)+' have no other home in '+U+', so the gold squares are taken by them and lose their other notes.'];
+  right=['In '+U+', '+list(D)+' only fit in the gold squares, so those squares must hold '+list(D)+'.',list(D)+' have no other home in '+U+', so the gold squares are taken by them and lose their other notes.'];
   W('The gold squares hold only '+list(D)+', so those digits can go from the rest of '+U+'.','Look again: the gold squares have other notes too, not only '+list(D)+'.',{});
   W('The marked notes appear only once in '+U+', so they can’t be placed.','A digit with just one spot in an area has to go there, not be erased.',{});
   W('The gold squares have the most notes in '+U+', so their extras can go.','The number of notes in a square doesn’t matter.',{},(()=>{const most=Math.max(...units[f.unit].filter(i=>!b[i]).map(i=>size(m[i])));return !move.key.every(i=>size(m[i])===most)})());
