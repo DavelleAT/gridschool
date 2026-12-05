@@ -573,7 +573,7 @@ function explainSet(x){
   q='Why can the marked notes be erased?';
   right=['The '+numWord(k)+' gold squares only hold '+list(D)+', so those digits are used up in '+U+'.',cap(numWord(k))+' squares in '+U+' share just '+numWord(k)+' digits, '+list(D)+', so no other square there can be one of them.'];
   W('The gold squares share a note, so that note can’t appear anywhere else in '+U+'.','Sharing one note isn’t enough: squares share notes all the time. Count how many digits the gold squares hold between them.',{});
-  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','Seeing just one gold square isn’t enough: that square might be a different digit from the one you’d erase. Only squares in '+list(commonUnits(move.key).map(unitName),'or')+' (outlined) see all '+numWord(k)+'.',{outline:commonUnits(move.key)});
+  W('The gold squares need '+list(D)+', so any square that sees one of them can drop those digits.','Seeing just one gold square isn’t enough: that square might be a different digit from the one you’d erase. Only squares in '+list(commonUnits(move.key).map(unitName),'or')+' (outlined) see '+(k===2?'both':'all '+numWord(k))+'.',{outline:commonUnits(move.key)});
   W(list(D)+' have nowhere else to go in '+U+', so the gold squares drop their other notes.','That’s a hidden group. Look again: the gold squares hold only '+list(D)+', and other squares in '+U+' (outlined) have '+list(D,'or')+' notes too.',{outline:[f.unit]});
  }
  if(t===S.HIDDEN_SUBSET){
