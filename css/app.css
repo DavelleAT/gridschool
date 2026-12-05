@@ -1120,6 +1120,10 @@ button:active:not(:disabled) {
 .skill-text {
   min-width: 0;
 }
+/* skill names and their lines break evenly: no word left alone on a line */
+.skill-text :is(strong,small),.lv-name small,.continue-text :is(h2,.continue-tag),.keep-text p {
+  text-wrap: balance;
+}
 
 .skill-status {
   margin-left: auto;
