@@ -6098,6 +6098,13 @@ h1,h2 {
 .settings-head:has(.settings-back) h2 {
   flex: 1;
 }
+/* the narrowest phones: a sub-view title between the back button and the × keeps spare room, so it never wraps and
+   moves them (Linux draws text a little wider) */
+@media (max-width:359px) {
+  .settings-head:has(.settings-back) h2 {
+    font-size: 19px;
+  }
+}
 
 /* phones and tablets: Back up and About open at the main view's height (the bottom sheet keeps its top edge, so the
    × and the back button stay where they were) */

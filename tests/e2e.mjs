@@ -1450,6 +1450,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const xs=await q(async()=>{const at=()=>{document.getAnimations().forEach(a=>a.finish());const sh=document.querySelector('.settings-sheet'),b=sh.querySelector('.settings-back');
       return {x:Math.round(sh.querySelector('[data-a="settings-close"]').getBoundingClientRect().top),back:b?Math.round(b.getBoundingClientRect().top):null}};
       action('settings-main');const main=at();action('backup');await new Promise(r=>setTimeout(r,100));const backup=at();action('settings-main');const again=at();action('about');const about=at();action('settings-main');return {main,backup,again,about}});
+    const spare=await q(async()=>{action('backup');await new Promise(r=>setTimeout(r,100));const h=document.querySelector('.settings-head h2'),r=document.createRange();r.selectNodeContents(h);const w=h.getBoundingClientRect().width-r.getBoundingClientRect().width;action('settings-main');return Math.round(w)});
+    ok('settings on phone at '+vw+': the Back up title has room to spare (it never wraps on wider-text systems)',spare>=12,'spare '+spare+'px');
     ok('settings on phone at '+vw+': the × and back button stay at one height in Settings, Back up and About',[xs.backup,xs.again,xs.about].every(v=>v.x===xs.main.x)&&xs.backup.back===xs.main.x&&xs.about.back===xs.main.x,JSON.stringify(xs));
   }
   if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200)}
