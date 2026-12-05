@@ -3062,7 +3062,8 @@ h1,h2 {
 }
 
 .skill .skill-icon {
-  background: color-mix(in srgb,var(--lv) 45%,var(--paper));
+  background: var(--lv);
+  color: var(--onSticker);
 }
 
 .skill-status.status-learning {
