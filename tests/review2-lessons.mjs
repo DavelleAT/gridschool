@@ -51,6 +51,30 @@ checks.set('D18',async({p})=>{
   ok('D18: solved Use it shows Next skill and Next puzzle',r.join('|')==='Next skill|Next puzzle',r.join('|'));
 });
 
+// D13: a wrong answer's title fits it (Not quite first, Close only for a partial pick, never on yes-or-no), and
+// the reply never starts with "Look again:" or "Count again:".
+checks.set('D13',async({p})=>{
+  const r=await p.evaluate(()=>{const bad=[],titles=new Set();let n=0;
+    for(const t of ORDER)for(let idx=0;idx<pool(t,'drill').length-1;idx++){if(!drillPlanBase(t).includes('explain'))break;
+      const task=buildDrillTask(t,'explain','drill',idx,'drill');
+      task.opts.all.forEach((o,k)=>{if(o.right)return;const c={...task,choice:k,tries:0,fb:null};checkTask(c);n++;titles.add(c.fb.title);if(/^(Look|Count) again/.test(c.fb.text))bad.push(T[t].name+': '+c.fb.text)})}
+    const yn=buildDrillTask(S.ELIM,'spot+','drill',0,'drill');yn.yes=0;checkTask(yn);
+    const fish=buildDrillTask(S.XWING,'find','drill',0,'drill');fish.x.move.key.slice(0,2).forEach(i=>fish.sel.add(i));checkTask(fish);
+    const off=buildDrillTask(S.XWING,'find','drill',0,'drill');off.sel.add(cells.find(i=>!off.x.b[i]&&!off.x.move.key.includes(i)));checkTask(off);
+    off.tries=1;off.state='open';checkTask(off);
+    return {n,bad:bad.slice(0,4),titles:[...titles],yesNo:yn.fb.title,partial:fish.fb.title,miss:off.fb.title}});
+  ok('D13: no wrong-answer reply starts with "Look again:" or "Count again:" ('+r.n+' wrong why-answers)',r.n>100&&!r.bad.length,r.bad.join(' / '));
+  ok('D13: a first wrong why-answer and a wrong yes-or-no answer are "Not quite."',r.titles.join()==='Not quite.'&&r.yesNo==='Not quite.',JSON.stringify(r));
+  ok('D13: half an X-Wing picked is "Close, but not yet."; a second wrong try is "Let’s look again."',r.partial==='Close, but not yet.'&&r.miss==='Let’s look again.',JSON.stringify(r));
+});
+// D28: a wrong "What's next?" pick from Singles, when an Intermediate pattern works, names what to try next.
+checks.set('D28',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.TOGETHER;
+    for(let idx=0;idx<pool(t,'drill').length;idx++){const task=buildDrillTask(t,'order','drill',idx,'drill');const live=logicOrder.filter(k=>movesFor(task.x.b,task.x.m,k).length);
+      if(!live.every(k=>orderSection(k)===1))continue;task.pick=S.NAKED_SINGLE;checkTask(task);return task.fb.text}
+    return null});
+  ok('D28: Singles pick says "Singles first: none here. Next try pointing, box/line, then pairs."',r==='Singles first: none here. Next try pointing, box/line, then pairs.',r);
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

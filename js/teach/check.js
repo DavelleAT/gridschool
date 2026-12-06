@@ -272,7 +272,7 @@ function checkTask(task){
  if(ok&&kind==='place'&&f?.whyPlace)fb.text=f.whyPlace;
  if(ok&&kind==='notesMulti')fb.text='All the notes are right. That’s the groundwork for every other technique.';
  if(ok&&kind==='order')fb.text='Yes: '+(x.answer===task.pick?aN(techLabel(x.move))+' is the only thing that works here.':'that gives a move.')+' '+f.why;
- task.fb={ok,title:ok?pickPraise(task):pickNudge(task),...fb};
+ task.fb={ok,title:ok?pickPraise(task):pickNudge(task,nearMiss(task)),...fb};
  return ok;
 }
 // "What's next?" choices come in three sections, checked in this order (logicOrder runs easiest first).
@@ -287,7 +287,7 @@ function orderNudge(p,live){
  const name=skillName(p,'article').replace(/^an? /,''),no=sp===0?'There’s no '+name+' here.':'No '+name+' erases anything here.',sec=k=>ORDER_SECTIONS[k][0];
  if(at(p)<at(first)){
   if(sp===sf)return no+' Keep going down the '+sec(sp)+' list.';
-  return (sp===0?'Singles first: none here.':no+' Nothing else in '+sec(sp)+' works either.')+' Next, the '+sec(sp+1)+' patterns, top to bottom.';
+  return (sp===0?'Singles first: none here.':no+' Nothing else in '+sec(sp)+' works either.')+(sp===0?' Next try pointing, box/line, then pairs.':' Next, the '+sec(sp+1)+' patterns, in the order they’re listed.');
  }
  if(sp===sf)return no+' Something higher up the '+sec(sp)+' list works. Go top to bottom.';
  return no+' Go in order, easiest first: something in '+sec(sf)+' works.';
@@ -312,9 +312,17 @@ function marksCheck(task){
  return {ok:false,fb:{text:d+' can’t go there: '+unitName(u)+' already has '+aN(d)+' (gold).',marks:{key:[units[u].find(j=>x.b[j]===d)]}}};
 }
 const praise=['Yes, exactly.','That’s it.','Nice work.','Spot on.','Right.'];
-const nudges=['Not quite.','Close, but not yet.','Let’s look again.'];
 const pickPraise=task=>praise[hash(task.x.id+task.kind)%praise.length];
-const pickNudge=task=>nudges[(hash(task.x.id)+task.tries)%nudges.length];
+// A wrong answer's title: Not quite on the first try, Close when the pick got part of the answer (some of the
+// pattern's squares, some of the notes to erase, only right notes), and Let's look again on a later try.
+const pickNudge=(task,close=false)=>close?'Close, but not yet.':task.tries>0?'Let’s look again.':'Not quite.';
+function nearMiss(task){
+ const {kind,x}=task,mv=x.move;if(!mv)return false;
+ if(kind==='find'||kind==='spot'&&spotTaps(x.t)){if(SUBSET_SKILLS.has(x.t))return false;const k=findTarget(x.t,mv);return k.length>1&&k.some(i=>task.sel.has(i))}
+ if(kind==='cut')return mv.cut.some(c=>task.cuts.has(c.join(':')));
+ if(kind==='notes')return task.notes.size>0&&[...task.notes].every(d=>x.notes.includes(d));
+ return false;
+}
 // The answer on a plain yes-or-no question's "no" board.
 function noMoveText(x){
  const t=x.t;
