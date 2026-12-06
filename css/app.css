@@ -199,7 +199,6 @@
   --padDoneInk: color-mix(in srgb,var(--ink) 58%,var(--bg));
   --gridTint: color-mix(in srgb,var(--ink) 14%,transparent);
   /* Component colors */
-  --boxTint: color-mix(in srgb,var(--blue) 13%,var(--bd-bg));
   --skill-icon-ink: var(--ink);
   --mastered-tick-ink: var(--onSticker);
   --keep-icon-bg: var(--paper);
@@ -3166,10 +3165,6 @@ h1,h2 {
   }
 }
 
-.cell:where(.bx) {
-  background: var(--boxTint);
-}
-
 .cell.selected {
   background: var(--sel);
   box-shadow: inset 0 0 0 3px var(--selRing);
@@ -5002,7 +4997,7 @@ h1,h2 {
   border-bottom-color: var(--gl);
 }
 
-.board .cell:is(.bx,.peer,.match,.selected,.sel-ring) {
+.board .cell:is(.peer,.match,.selected,.sel-ring) {
   --gl: var(--gridTint);
 }
 /* under the board: one quiet line of fixed height (Solved, a way back to the hint, Why is this digit here?, or the
@@ -6859,7 +6854,6 @@ h1,h2 {
   --strip: transparent;
   --gridTint: color-mix(in srgb,#000 45%,transparent);
   /* Component colors */
-  --boxTint: color-mix(in srgb,#5a8cff 20%,var(--bd-bg));
   --skill-icon-ink: var(--onSticker);
   --keep-icon-bg: var(--c1);
   --keep-icon-ink: var(--onSticker);
