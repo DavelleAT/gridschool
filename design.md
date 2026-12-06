@@ -1,5 +1,7 @@
 # Gridschool redesign: the design system
 
+> **Vision 2, Round 1 (branch `DavelleAT/v2-build`).** The tokens, fonts, depth and motion below are the vision 2 foundation (spec: `gridschool-review/vision2/HANDOFF.md`). The sections after "Choices, and why" describe the earlier redesign and still hold for layouts; where they mention ink outlines, Rubik or hard down-right shadows, those are gone.
+
 Branch `DavelleAT/redesign`. Today vs new, light and dark, at three sizes: open `comparison.html` (the shots are in `mock/`, made by `mock/shots.mjs`; `mock/build-comparison.mjs` rebuilds the page).
 
 ## What changed, in one breath
@@ -48,149 +50,165 @@ Before: 31 fixed sizes, including half pixels (11.5, 12.5, 13.5, 14.5). Board di
 
 Weights: Atkinson 400 / 700 / 800; Rubik 700 (buttons, eyebrows) and 900 (titles). The twelve `font-weight: 900` rules that rendered as 800 are now 800, and real 900 comes from Rubik.
 
-### Corners, outlines, depth
+### Corners, depth (vision 2)
 
 | Token | Value | Use |
 |---|---|---|
 | `--r-1` | 4px | legend chips, logo dots |
 | `--r-2` | 8px | board squares, small keys |
-| `--r-3` | 14px | buttons, small cards, icon tiles |
-| `--r-4` | 20px | cards, sheets |
+| `--r-3` | 14px | tools, icon buttons, small cards |
+| `--r-key` | 15px | number keys |
+| `--r-btn` | 18px | buttons |
+| `--r-board` | 18px | the board |
+| `--r-4` | 24px | cards, sheets |
 | `--r-pill` | 999px | pills, the nav |
-| `--bw-1` | 1px | grid lines, dividers |
-| `--bw-2` | 2px | chips, keys, small parts |
-| `--bw-3` | 3px | cards, buttons, title stickers, rings |
-| `--lift-1` | 2px | chips, small stickers |
-| `--lift-2` | 4px | cards, buttons (`--shadow`) |
-| `--lift-3` | 6px | hover lift, celebration |
+| `--bw-1..3` | 1 / 2 / 3px | grid lines; small parts; borders that keep their room |
+| `--lift-1..3` | 2 / 4 / 6px | lip heights: chips and small tools; keys, tiles, rows; the board and hero |
 
-Before: 26 corner radii and outlines of 1, 1.5, 2, 2.5 and 3px. The main sticker outline went from 2.5 to 3px: it is the bolder look, and it renders as a whole pixel. Shadows are always a hard offset in the ink color (`--drop`), never blurred.
+- **No ink outlines.** `--edge` is `transparent`: every `border: … var(--edge)` keeps its width (so nothing moves) and shows the part's own fill.
+- **Pressable things sit on a lip**, straight down, in their own shade: `box-shadow: 0 <lip> 0 var(--lip)`. `--lip` is set where each part gets its fill (`--c0-d` … `--c5-d`, `--grape-d` for the main button, `--sun-d`, `--line` for paper parts) and is registered with `@property … inherits: false`, so a card's lip never leaks into its children; anything that sets none falls back to `--line`. Buttons have a 5px lip, number keys 4px, rows and tiles 4px, small tools 2px, the board 6px in `--bd-box`.
+- **Press:** down onto the lip in `--t-press` (90ms, `--e-out`), back in `--t-release` (260ms, the spring). Buttons go `translateY(lip − 1px) scale(.985)` with a 1px lip; number keys `translateY(3px) scale(.96)`. `js/app.js` adds `.is-pressed` on `pointerdown` (iOS Safari doesn't run `:active` without a touch listener) and clears it on release, cancel and blur.
+- **Cards are not pressable:** `--card-shadow` (day `0 2px 0 rgba(28,24,56,.06), 0 10px 24px -14px rgba(28,24,56,.35)`, night a darker one). Hover lifts are straight up, never diagonal.
+- **Tilt** only on badges and stickers (level numbers, the streak and Spot badges, the play level tag, Mastered's sticker and tick, the welcome stickers). Titles, the Continue icon and the avatar sit straight.
+- **Focus:** one 3px `--blue` ring, 3px outside, `:focus-visible` only (board squares draw it inside).
 
-Icons: `--icon-stroke: 2.2` for line icons on a 24px grid, `--glyph-stroke: 3` for chevrons, ticks and arrows. Skill icons draw at 2 on their 24px grid.
+Icons: `--icon-stroke: 2.2` for line icons on a 24px grid, `--glyph-stroke: 3` for chevrons, ticks and arrows.
 
-Motion: `--t-press` 120ms (a press), `--t-state` 220ms (a change), `--t-party` 450ms (celebrations only). Every animation stays off under reduced motion.
+### Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `--t-press` | 90ms | press down (`--e-out` `cubic-bezier(.2,.8,.2,1)`) |
+| `--t-release` | 260ms | spring back (`--e-spring` `cubic-bezier(.3,1.5,.5,1)`) |
+| `--t-micro` | 160ms | color, note, selection |
+| `--t-ui` | 240ms | tabs, toggles, dots (`--t-state` points here) |
+| `--t-screen` / `--t-screen-out` | 340 / 160ms | screen in / out (`--e-in` `cubic-bezier(.4,0,1,1)` out) |
+| `--t-teach` | 480ms | band sweep, line draw |
+| `--t-panel` | 420ms | panel rise (spring) |
+| `--t-shake` | 420ms | wrong shake |
+| `--e-bounce` | `cubic-bezier(.34,1.9,.5,1)` | square and sticker pops (`--pop` points here) |
+| `--t-party` | 450ms | celebrations |
+
+**Reduced motion** comes from the phone's setting or the **Motion** switch in Settings (Appearance). `progress.prefs.motion` (default on; old saves load with it on). When the phone asks for less motion the switch shows off and can't be turned on. `reducedMotion()` in `js/app.js` reads both, so JS animations obey it, and `render()` puts `gs-still` on `<html>`, which turns off every CSS animation and transition, the same as the phone's media query.
 
 ### Fonts
 
-- **Rubik** (OFL, `fonts/rubik-latin.woff2`, 35 KB, weights 300 to 900) for titles, buttons, the brand, eyebrows and big numbers. It has the rounded corners and the weight of a sticker, and it goes to 900, where Atkinson stops at 800.
-- **Atkinson Hyperlegible Next** (as before) for reading text and every digit on the board: legibility wins where people read and count.
-- Both are embedded in `css/app.css` as data URLs, as Atkinson already was. A font file linked from CSS is blocked when the app runs from `file://`, and embedding keeps it working offline with no change to `sw.js`. The woff2 and its license (`fonts/OFL-Rubik.txt`) sit in `fonts/` as the source.
+- **Gabarito** (OFL, `fonts/gabarito-latin.woff2`, 34 KB, weights 400 to 900) for titles, buttons, labels, numbers, the board's digits and notes (`--font-display`). It has `× – ’ … ·` and the digits; the few glyphs it lacks (⌘, ✓, arrows) fall back to Atkinson.
+- **Atkinson Hyperlegible Next** for every sentence (`--font-body`).
+- Both are embedded in `css/app.css` as data URLs: a font file linked from CSS is blocked under `file://`, and embedding keeps them offline with nothing extra in `sw.js` (its `CACHE` is bumped so installed copies pick the new CSS up). The woff2 files and licenses (`fonts/OFL.txt`, `fonts/OFL-Gabarito.txt`) sit in `fonts/` as the source. Rubik is gone.
 
-## Color
+## Color (vision 2)
 
-### Day
+Seven stickers, day and night. Night lifts them a little to glow on violet; fills that carry white text keep the day blue and grape (`--blue-fill`, `--grape-fill`).
 
-| Token | Hex | Role |
+| Token | Day | Night | Shade (lip) | Text on it |
+|---|---|---|---|---|
+| `--sun` (`--c2`) | #ffcd2e | #ffd23f | #d9a400 | ink |
+| `--grape` / `--grape-fill` (`--c5`) | #7b4cff | #9566ff marks / #7b4cff fills | #5530d1 | white |
+| `--mint` (`--c3`) | #22c46c | #2fd47b | #139250 | ink |
+| `--blue` / `--blue-fill` (`--c4`) | #2f6df6 | #4a82ff marks / #2f6df6 fills | #1a4cc2 | white |
+| `--tomato` (`--c0`) | #ff5a47 | #ff6553 | #d43a29 | ink |
+| `--tang` (`--c1`) | #ff9a1f | #ffa733 | #d27108 | ink |
+| `--pink` | #ff6fb1 | #ff7cbb | #db4790 | ink |
+
+`--c0`…`--c5` keep their old jobs (levels, stickers) and now point at the stickers above; `--c0-d`…`--c5-d` are their shades and `--on-c0`…`--on-c5` the text on each. A skill's level color comes with its text color (`lvColor(t)` and `lvOn(t)` in `js/lessons.js`, `--lv` and `--lv-on`), so the Mastered card, the lesson's title sticker and the level badges are white on blue and grape and ink on the rest. A level-colored card's main button is sun.
+
+| Token | Day | Night |
 |---|---|---|
-| `--bg` | #fff2de | page (warm paper) |
-| `--paper` | #fffaf2 | cards, board squares |
-| `--ink` | #1d1433 | text, outlines, shadows |
-| `--muted` | #564c6d | secondary text |
-| `--accent` | #5a3ff0 | main button (white label), rings |
-| `--accentInk` | #4a2fd6 | your digits, purple text |
-| `--key` | #ffd23f | gold key squares |
-| `--cut` / `--cutInk` / `--cutbg` | #e5243b / #b3122a / #ffd6dc | wrong: ring / text / fill |
-| `--answer` / `--answerInk` | #a8f0c6 / #0a6436 | right square |
-| `--notes` | #4d4466 | pencil notes |
-| `--c0`…`--c5` | #ff5c5c #ff9a2e #ffd23f #3ccf5e #2f9bff #a487ff | stickers: coral, orange, yellow, green, blue, purple |
+| `--bg` | #fff3e3 | #15122c |
+| `--surface` (`--paper`) | #fffdf8 | #241f4d |
+| `--surface-2` (`--raise`) | #fff7ec | #2c2760 |
+| `--line` (plain lips, dividers) | #f0e1cb | #3a3474 |
+| `--ink` | #1c1838 | #f8f5ff |
+| `--muted` | #6c6788 | #b7b1df |
+| `--hint-ink` (switch off, quiet marks) | #8d88a8 | #8b85bb |
+| `--accent` (main button) | #7b4cff, white label | #7b4cff, white label |
 
-### Night
+Board (`--bd-*`; the old names `--grid`, `--heavy`, `--entered`, `--notes`, `--sel`, `--peer`, `--match` now point at these):
 
-| Token | Hex | Role |
+| Token | Day | Night |
 |---|---|---|
-| `--bg` | #18132d | page: deep violet, never black |
-| `--paper` | #262041 | cards, board squares (one step up) |
-| `--raise` | #332c51 | raised parts (two steps up) |
-| `--ink` | #f6f2ff | text |
-| `--muted` | #c0bdda | secondary text |
-| `--edge` / `--drop` | #030109 | outlines and hard shadows: still ink, still dark |
-| `--accent` | #a98dff | main button (near-black label) |
-| `--accentInk` | #c4b2ff | purple text |
-| `--onSticker` | #120c22 | text on every sticker fill |
-| `--cutInk` / `--cutbg` | #ff9aa2 / #4d1d33 | wrong text / fill |
-| `--entered` | #8fd0ff | your digits |
-| `--notes` | #cdc7e6 | pencil notes |
-| `--heavy` | #8580a8 | board box lines |
-| `--c0`…`--c5` | #ff6b6b #ffa13d #ffd23f #47d86a #46a8ff #a98dff | the same bright stickers as day |
+| `--bd-bg` | #ffffff | #262152 |
+| `--bd-line` | #dcd2ea | #3a3474 |
+| `--bd-box` (box lines, outline, lip) | #2b2752 | #b4acf0 |
+| `--bd-given` | #1c1838 | #f8f5ff |
+| `--bd-mine` (your digits) | #1d55d8 | #7fa8ff |
+| `--bd-note` | #5c5779 | #c4bfe8 |
+| `--bd-sel` / ring | #ffe98a / #a87e00 | sun, ink digits / white |
+| `--bd-peer` | #fff6cf | #332c5e |
+| `--match` (matching digits) | #ece4ff | #3c2e7f |
+| `--bd-cut-ink` (`--cutInk`) | #c8261a | #ff8a7d |
 
-A solid sticker card at night (Continue, a lesson's question card, the answer panel, the coach, Mastered, Spot's level-up, the backup check) is "a piece of day": inside it, paper, ink, muted and the main button take their day values (`#f7f2ff`, `#120c22`, `#3a3152`, and the day purple button), so chips and second buttons are light paper with dark text, as in day mode. A board on such a card keeps its night colors.
+The rest of `--bd-*` (bands, key, ok and cut tints) are defined for Round 2's board states and not drawn yet.
+
+A solid sticker card at night (Continue, Mastered, the answer panel, the coach…) is still "a piece of day" inside: paper, ink and muted take day values so chips and second buttons read as on paper.
 
 ### Measured contrast
 
-WCAG 2 ratios, computed from the hex values (mixed tints resolved in sRGB, as the browser does). Text needs 4.5:1; large text and parts of controls need 3:1. Every pair below passes; the lowest text pair is 5.24:1.
+WCAG 2 ratios from the hex values (bands mixed over the board as the browser does). Text needs 4.5:1; parts of controls 3:1. Every text pair passes; the lowest is 4.53:1 (white on the blue fill). An in-browser audit of every visible text element on Home, Practice (with and without the number keys), Right, Not quite, Play (and its coach), Settings, Mastered (blue and grape skills), Watch, Spot practice, Keep sharp and Welcome, light and dark at 402×874, finds none under the bar.
 
 | Theme | Text or part | On | Hex | Ratio | Needs | Where |
 |---|---|---|---|---|---|---|
-| Day | ink | bg | #1d1433 on #fff2de | 15.84 | 4.5:1 | all text |
-| Day | muted | bg | #564c6d on #fff2de | 7.17 | 4.5:1 | secondary text |
-| Day | ink | paper | #1d1433 on #fffaf2 | 16.84 | 4.5:1 | all text |
-| Day | muted | paper | #564c6d on #fffaf2 | 7.62 | 4.5:1 | secondary text |
-| Day | ink | hero | #1d1433 on #ffe0ad | 13.76 | 4.5:1 | hero card |
-| Day | ink | c0 | #1d1433 on #ff5c5c | 5.78 | 4.5:1 | text on sticker fills and solid cards |
-| Day | ink | c1 | #1d1433 on #ff9a2e | 8.26 | 4.5:1 | text on sticker fills and solid cards |
-| Day | ink | c2 | #1d1433 on #ffd23f | 12.12 | 4.5:1 | text on sticker fills and solid cards |
-| Day | ink | c3 | #1d1433 on #3ccf5e | 8.56 | 4.5:1 | text on sticker fills and solid cards |
-| Day | ink | c4 | #1d1433 on #2f9bff | 6.04 | 4.5:1 | text on sticker fills and solid cards |
-| Day | ink | c5 | #1d1433 on #a487ff | 6.24 | 4.5:1 | text on sticker fills and solid cards |
-| Day | accentText | accent | #ffffff on #5a3ff0 | 6.17 | 4.5:1 | main button label |
-| Day | entered (accentInk) | paper | #4a2fd6 on #fffaf2 | 7.57 | 4.5:1 | your digits on the board |
-| Day | entered (accentInk) | key | #4a2fd6 on #ffd23f | 5.45 | 4.5:1 | your digits on the board |
-| Day | entered (accentInk) | sel | #4a2fd6 on #ffe490 | 6.28 | 4.5:1 | your digits on the board |
-| Day | entered (accentInk) | match | #4a2fd6 on #e4d7f6 | 5.75 | 4.5:1 | your digits on the board |
-| Day | entered (accentInk) | peer | #4a2fd6 on #fff0c7 | 6.95 | 4.5:1 | your digits on the board |
-| Day | entered (accentInk) | boxTint | #4a2fd6 on #e0ecf4 | 6.55 | 4.5:1 | your digits on the board |
-| Day | notes | paper | #4d4466 on #fffaf2 | 8.66 | 4.5:1 | pencil notes |
-| Day | notes | key | #4d4466 on #ffd23f | 6.23 | 4.5:1 | pencil notes |
-| Day | notes | sel | #4d4466 on #ffe490 | 7.18 | 4.5:1 | pencil notes |
-| Day | notes | match | #4d4466 on #e4d7f6 | 6.58 | 4.5:1 | pencil notes |
-| Day | notes | peer | #4d4466 on #fff0c7 | 7.94 | 4.5:1 | pencil notes |
-| Day | notes | boxTint | #4d4466 on #e0ecf4 | 7.49 | 4.5:1 | pencil notes |
-| Day | cutInk | paper | #b3122a on #fffaf2 | 6.65 | 4.5:1 | wrong digits, crossed-out notes |
-| Day | cutInk | cutbg | #b3122a on #ffd6dc | 5.24 | 4.5:1 | wrong digits, crossed-out notes |
-| Day | answerInk | answer | #0a6436 on #a8f0c6 | 5.52 | 4.5:1 | right square |
-| Day | cut (ring) | paper | #e5243b on #fffaf2 | 4.35 | 3:1 | wrong-square ring (UI) |
-| Day | accent (ring) | paper | #5a3ff0 on #fffaf2 | 5.94 | 3:1 | picked-square ring (UI) |
-| Day | ink (outline) | paper | #1d1433 on #fffaf2 | 16.84 | 3:1 | sticker outlines (UI) |
-| Night | ink | bg | #f6f2ff on #18132d | 16.30 | 4.5:1 | all text |
-| Night | muted | bg | #c0bdda on #18132d | 9.86 | 4.5:1 | secondary text |
-| Night | ink | paper | #f6f2ff on #262041 | 13.96 | 4.5:1 | all text |
-| Night | muted | paper | #c0bdda on #262041 | 8.45 | 4.5:1 | secondary text |
-| Night | ink | raise | #f6f2ff on #332c51 | 11.77 | 4.5:1 | all text |
-| Night | muted | raise | #c0bdda on #332c51 | 7.12 | 4.5:1 | secondary text |
-| Night | onSticker | c0 | #120c22 on #ff6b6b | 6.87 | 4.5:1 | text on sticker fills and solid cards |
-| Night | onSticker | c1 | #120c22 on #ffa13d | 9.46 | 4.5:1 | text on sticker fills and solid cards |
-| Night | onSticker | c2 | #120c22 on #ffd23f | 13.20 | 4.5:1 | text on sticker fills and solid cards |
-| Night | onSticker | c3 | #120c22 on #47d86a | 10.26 | 4.5:1 | text on sticker fills and solid cards |
-| Night | onSticker | c4 | #120c22 on #46a8ff | 7.54 | 4.5:1 | text on sticker fills and solid cards |
-| Night | onSticker | c5 | #120c22 on #a98dff | 7.21 | 4.5:1 | text on sticker fills and solid cards |
-| Night | c0 fill | bg | #ff6b6b on #18132d | 6.47 | 3:1 | sticker fill against the page (UI) |
-| Night | c1 fill | bg | #ffa13d on #18132d | 8.90 | 3:1 | sticker fill against the page (UI) |
-| Night | c2 fill | bg | #ffd23f on #18132d | 12.43 | 3:1 | sticker fill against the page (UI) |
-| Night | c3 fill | bg | #47d86a on #18132d | 9.66 | 3:1 | sticker fill against the page (UI) |
-| Night | c4 fill | bg | #46a8ff on #18132d | 7.10 | 3:1 | sticker fill against the page (UI) |
-| Night | c5 fill | bg | #a98dff on #18132d | 6.79 | 3:1 | sticker fill against the page (UI) |
-| Night | onSticker | accent | #120c22 on #a98dff | 7.21 | 4.5:1 | main button label |
-| Night | accentInk | paper | #c4b2ff on #262041 | 8.17 | 4.5:1 | purple text |
-| Night | entered | paper | #8fd0ff on #262041 | 9.25 | 4.5:1 | your digits on the board |
-| Night | entered | sel | #8fd0ff on #3f3478 | 6.40 | 4.5:1 | your digits on the board |
-| Night | entered | match | #8fd0ff on #4a3b8c | 5.50 | 4.5:1 | your digits on the board |
-| Night | entered | peer | #8fd0ff on #2f2858 | 8.07 | 4.5:1 | your digits on the board |
-| Night | entered | boxTint | #8fd0ff on #2b2450 | 8.59 | 4.5:1 | your digits on the board |
-| Night | notes | paper | #cdc7e6 on #262041 | 9.45 | 4.5:1 | pencil notes |
-| Night | notes | sel | #cdc7e6 on #3f3478 | 6.54 | 4.5:1 | pencil notes |
-| Night | notes | match | #cdc7e6 on #4a3b8c | 5.62 | 4.5:1 | pencil notes |
-| Night | notes | peer | #cdc7e6 on #2f2858 | 8.25 | 4.5:1 | pencil notes |
-| Night | notes | boxTint | #cdc7e6 on #2b2450 | 8.78 | 4.5:1 | pencil notes |
-| Night | cutInk | paper | #ff9aa2 on #262041 | 7.61 | 4.5:1 | wrong digits, crossed-out notes |
-| Night | cutInk | cutbg | #ff9aa2 on #4d1d33 | 6.75 | 4.5:1 | wrong digits, crossed-out notes |
-| Night | ink | island paper | #120c22 on #f7f2ff | 17.34 | 4.5:1 | chips and second buttons on a solid card |
-| Night | muted | island paper | #3a3152 on #f7f2ff | 10.97 | 4.5:1 | small text on a chip on a solid card |
-| Night | heavy (box lines) | paper | #8580a8 on #262041 | 4.14 | 3:1 | board box lines (UI) |
-| Night | selRing (c2) | paper | #ffd23f on #262041 | 10.65 | 3:1 | selected-square ring (UI) |
-| Night | accent (ring) | paper | #a98dff on #262041 | 5.82 | 3:1 | picked-square ring (UI) |
-| Night | paper (card) | bg | #262041 on #18132d | 1.17 | 1:1 | card vs page: the outline and shadow carry the edge |
+| Day | ink | bg | #1c1838 on #fff3e3 | 15.50 | 4.5:1 | all text |
+| Day | muted | bg | #6c6788 on #fff3e3 | 4.88 | 4.5:1 | secondary text |
+| Day | muted | surface | #6c6788 on #fffdf8 | 5.25 | 4.5:1 | secondary text on cards |
+| Day | ink | surface-2 | #1c1838 on #fff7ec | 15.98 | 4.5:1 | raised parts |
+| Day | white | grape | #ffffff on #7b4cff | 4.86 | 4.5:1 | main button, Advanced fills |
+| Day | white | blue | #ffffff on #2f6df6 | 4.53 | 4.5:1 | coach, Intermediate fills |
+| Day | ink | mint | #1c1838 on #22c46c | 7.42 | 4.5:1 | Basics fills, right |
+| Day | ink | sun | #1c1838 on #ffcd2e | 11.34 | 4.5:1 | selected, sun buttons |
+| Day | ink | tang | #1c1838 on #ff9a1f | 8.00 | 4.5:1 | not quite, Keep sharp |
+| Day | ink | tomato | #1c1838 on #ff5a47 | 5.50 | 4.5:1 | Final step fills |
+| Day | ink | pink | #1c1838 on #ff6fb1 | 6.60 | 4.5:1 | celebration |
+| Day | accentInk | surface | #5530d1 on #fffdf8 | 7.57 | 4.5:1 | purple text |
+| Day | bd-given | bd-bg | #1c1838 on #ffffff | 16.97 | 4.5:1 | givens |
+| Day | bd-mine | bd-bg | #1d55d8 on #ffffff | 6.28 | 4.5:1 | your digits |
+| Day | bd-mine | bd-sel | #1d55d8 on #ffe98a | 5.17 | 4.5:1 | your digit, selected |
+| Day | bd-mine | bd-peer | #1d55d8 on #fff6cf | 5.78 | 4.5:1 | your digit, peer |
+| Day | bd-mine | key-tint | #1d55d8 on #ece4ff | 5.12 | 4.5:1 | your digit, matching |
+| Day | bd-mine | band | #1d55d8 on #e4ecfe | 5.30 | 4.5:1 | your digit, area band |
+| Day | ink | sun (key) | #1c1838 on #ffcd2e | 11.34 | 4.5:1 | any digit on a gold key square (your digits turn ink there) |
+| Day | bd-note | bd-bg | #5c5779 on #ffffff | 6.79 | 4.5:1 | notes |
+| Day | bd-note | bd-sel | #5c5779 on #ffe98a | 5.58 | 4.5:1 | notes, selected |
+| Day | bd-note | sun (key) | #5c5779 on #ffcd2e | 4.53 | 4.5:1 | notes on a key square |
+| Day | bd-note | band | #5c5779 on #e4ecfe | 5.73 | 4.5:1 | notes, area band |
+| Day | bd-cut-ink | bd-bg | #c8261a on #ffffff | 5.60 | 4.5:1 | wrong digits, struck notes |
+| Day | bd-cut-ink | cut-tint | #c8261a on #ffe3de | 4.61 | 4.5:1 | wrong digit on its tint |
+| Day | answerInk | answer | #0a6436 on #bff0d4 | 5.76 | 4.5:1 | right square |
+| Day | bd-box | bd-bg | #2b2752 on #ffffff | 13.86 | 3:1 | box lines, board outline (UI) |
+| Day | bd-line | bd-bg | #dcd2ea on #ffffff | 1.45 | — | cell lines (quiet on purpose; box lines carry the grid) |
+| Day | focus (blue) | bg | #2f6df6 on #fff3e3 | 4.13 | 3:1 | focus ring (UI) |
+| Day | switch off (hint-ink) | surface | #8d88a8 on #fffdf8 | 3.32 | 3:1 | switch track (UI) |
+| Day | sel ring | bd-bg | #a87e00 on #ffffff | 3.72 | 3:1 | selected-square ring (UI); the designer's #d9a400 measured 2.27, so it is one step darker |
+| Night | ink | bg | #f8f5ff on #15122c | 16.88 | 4.5:1 | all text |
+| Night | muted | bg | #b7b1df on #15122c | 8.98 | 4.5:1 | secondary text |
+| Night | muted | surface | #b7b1df on #241f4d | 7.52 | 4.5:1 | secondary text on cards |
+| Night | ink | surface-2 | #f8f5ff on #2c2760 | 12.45 | 4.5:1 | raised parts |
+| Night | white | grape-fill | #ffffff on #7b4cff | 4.86 | 4.5:1 | main button, Advanced fills |
+| Night | white | blue-fill | #ffffff on #2f6df6 | 4.53 | 4.5:1 | coach, Intermediate fills |
+| Night | ink-fixed | mint | #1c1838 on #2fd47b | 8.75 | 4.5:1 | Basics fills, right |
+| Night | ink-fixed | sun | #1c1838 on #ffd23f | 11.75 | 4.5:1 | selected square, sun buttons |
+| Night | ink-fixed | tang | #1c1838 on #ffa733 | 8.75 | 4.5:1 | Keep sharp |
+| Night | ink-fixed | tomato | #1c1838 on #ff6553 | 5.85 | 4.5:1 | Final step fills |
+| Night | accentInk | surface | #c4b2ff on #241f4d | 8.10 | 4.5:1 | purple text |
+| Night | bd-given | bd-bg | #f8f5ff on #262152 | 13.71 | 4.5:1 | givens |
+| Night | bd-mine | bd-bg | #7fa8ff on #262152 | 6.29 | 4.5:1 | your digits |
+| Night | bd-mine | bd-peer | #7fa8ff on #332c5e | 5.38 | 4.5:1 | your digit, peer |
+| Night | bd-mine | match | #7fa8ff on #3c2e7f | 4.74 | 4.5:1 | your digit, matching digits (darker than the designer's #45348f, which measured 4.18) |
+| Night | bd-mine | band | #7fa8ff on #303675 | 4.68 | 4.5:1 | your digit, area band |
+| Night | ink-fixed | sun (sel) | #1c1838 on #ffd23f | 11.75 | 4.5:1 | any digit on the selected square |
+| Night | bd-note | bd-bg | #c4bfe8 on #262152 | 8.42 | 4.5:1 | notes |
+| Night | bd-note | match | #c4bfe8 on #3c2e7f | 6.33 | 4.5:1 | notes, matching digits |
+| Night | bd-note | band | #c4bfe8 on #303675 | 6.26 | 4.5:1 | notes, area band |
+| Night | bd-cut-ink | bd-bg | #ff8a7d on #262152 | 6.46 | 4.5:1 | wrong digits, struck notes |
+| Night | bd-cut-ink | cut-tint | #ff8a7d on #5a2c48 | 4.86 | 4.5:1 | wrong digit on its tint |
+| Night | bd-box | bd-bg | #b4acf0 on #262152 | 7.10 | 3:1 | box lines, board outline (UI) |
+| Night | focus (blue) | bg | #4a82ff on #15122c | 5.13 | 3:1 | focus ring (UI) |
+| Night | switch off (hint-ink) | surface | #8b85bb on #241f4d | 4.48 | 3:1 | switch track (UI) |
+| Night | sel ring | sun | #ffffff on #ffd23f | 1.44 | — | white ring on the sun square (the fill itself is 12.6:1 on the board) |
 
-Not in the table, and why that's fine: night cards are only 1.17:1 against the page on fill alone, so their edge comes from the 3px near-black outline and the hard shadow (the same way day cards rely on their ink outline). Disabled keys and Play's finished digits are exempt from contrast rules, and they keep a dashed outline as a second cue.
+Not in the table: the cell lines (#dcd2ea, 1.45:1) are quiet on purpose, as the designer drew them; the box lines and outline carry the grid at 13.9:1 (7.1:1 at night). Cards sit on the page by their soft shadow, not an outline (#fffdf8 on #fff3e3 is 1.06:1). Disabled controls are exempt.
+
 
 ## Choices, and why
 
