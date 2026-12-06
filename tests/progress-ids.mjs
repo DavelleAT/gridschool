@@ -182,14 +182,15 @@ ok('a migrated save played on: counts and match device survive the reload',(()=>
 console.log('== kind streak (vision 2: saved apart, rest days never break it)');
 {
   const day=(base,k)=>{const d=new Date(base);d.setDate(d.getDate()-k);return A.localDay(d)};
-  const sun=new Date(2026,11,6,15),at=(...ks)=>({streak:{days:ks.map(k=>day(sun,k)).sort(),did:{day:'',k:[]}}});
+  const sun=new Date(2026,11,6,15),at=(...ks)=>({streak:{days:ks.map(k=>day(sun,k)).sort(),did:{}}});
   // an old save (v7, before the streak) with years of practice days: loads, the streak starts at 0
   const old=A.sanitize({v:7,theme:'light',days:['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'],lessons:{scan:{mastered:true,stage:'done'}},how:{spot:0,keep:0,drill:0}});
-  ok('an old save loads with an empty kind streak and the streak at 0',eq(old.streak,{days:[],did:{day:'',k:[]}})&&A.kindStreakOf(old,sun)===0&&old.lessons[0].mastered&&old.days.length===6);
+  ok('an old save loads with an empty kind streak and the streak at 0',eq(old.streak,{days:[],did:{}})&&A.kindStreakOf(old,sun)===0&&old.lessons[0].mastered&&old.days.length===6);
   ok('an old save keeps its old days list as it was',eq(old.days,['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06']));
   ok('the week of an old save has no practiced days',A.weekOf(old,sun).every(d=>d.st!=='on'&&!d.done));
   ok('junk streak data gives an empty streak',[null,5,'x',[],{days:'x'},{days:[1,'nope','2026-13-99x']}].every(q=>eq(A.sanitize({v:7,lessons:{},streak:q}).streak.days,[])));
-  ok('streak days are kept sorted, once each; today\'s list keeps known kinds only',(q=>eq(q.days,['2026-12-01','2026-12-02'])&&eq(q.did,{day:'2026-12-02',k:['keep','play']}))(A.sanitize({v:7,lessons:{},streak:{days:['2026-12-02','2026-12-01','2026-12-02'],did:{day:'2026-12-02',k:['keep','x','play','keep']}}}).streak));
+  // Codex 4: what was done is kept per day now; Round 4's first one-day record ({day,k}) moves over
+  ok('streak days are kept sorted, once each; a one-day record moves to the per-day list, known kinds only',(q=>eq(q.days,['2026-12-01','2026-12-02'])&&eq(q.did,{'2026-12-02':['keep','play']}))(A.sanitize({v:7,lessons:{},streak:{days:['2026-12-02','2026-12-01','2026-12-02'],did:{day:'2026-12-02',k:['keep','x','play','keep']}}}).streak));
   ok('the streak survives a save and a reload',(q=>eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(q)))).streak,q.streak))(A.sanitize({v:7,lessons:{},streak:{days:['2026-12-05','2026-12-06'],did:{day:'2026-12-06',k:['lesson']}}})));
   ok('practice days in a row count, today included',A.kindStreakOf(at(0,1,2),sun)===3);
   ok('today not practiced yet breaks nothing',A.kindStreakOf(at(1,2,3),sun)===3);
@@ -203,6 +204,24 @@ console.log('== kind streak (vision 2: saved apart, rest days never break it)');
   ok('the week marks practice, a rest day and today',wk.map(d=>d.st).join()==='on,on,on,rest,on,on,today'&&wk[6].done,wk.map(d=>d.st).join());
   const gap=A.weekOf(at(0,4,5,6),sun);
   ok('three days off in a row are not rest days',gap.map(d=>d.st).join()==='on,on,off,off,off,on,today'||gap.map(d=>d.st).join()==='on,on,on,off,off,off,today',gap.map(d=>d.st).join());
+  // Codex 4: days recorded out of order (a clock set back) still count from the earliest
+  ok('Codex 4: a day recorded out of order (Tuesday first, then Monday) counts right away',A.kindStreakOf({streak:{days:['2026-12-08','2026-12-07'],did:{}}},new Date(2026,11,7,12))===1&&A.kindStreakOf({streak:{days:['2026-12-08','2026-12-07'],did:{}}},new Date(2026,11,8,12))===2);
+  ok('Codex 4: each day keeps its own ticks',(q=>eq(q.did,{'2026-12-06':['play'],'2026-12-07':['keep','lesson']}))(A.sanitize({v:7,lessons:{},streak:{days:['2026-12-06','2026-12-07'],did:{'2026-12-06':['play'],'2026-12-07':['keep','lesson']}}}).streak));
+  // Codex 5: impossible dates go; ticks only on practice days
+  const bad=A.sanitize({v:7,lessons:{},streak:{days:['2026-02-30','2026-13-99','2026-12-07','2027-01-05'],did:{day:'2026-12-08',k:['play','spot','junk']}}}).streak;
+  ok('Codex 5: Feb 30 and month 13 are dropped, a date ahead of the clock stays',eq(bad.days,['2026-12-07','2027-01-05']),JSON.stringify(bad.days));
+  ok('Codex 5: ticks on a day that isn\'t a practice day are dropped',eq(bad.did,{}),JSON.stringify(bad.did));
+  ok('Codex 5: leap day 2028-02-29 is a real date',eq(A.sanitize({v:7,lessons:{},streak:{days:['2028-02-29']}}).streak.days,['2028-02-29']));
+  // Codex 12: 401 days in a row read 401 (the run is never trimmed), old runs beyond 400 go
+  {const runDays=n=>Array.from({length:n},(_,k)=>day(sun,k)).sort();
+   const long=A.sanitize({v:7,lessons:{},streak:{days:runDays(401)}}).streak;
+   ok('Codex 12: an unbroken 401-day streak reads 401',long.days.length===401&&A.kindStreakOf({streak:long},sun)===401,long.days.length+' days, streak '+A.kindStreakOf({streak:long},sun));
+   const split=A.sanitize({v:7,lessons:{},streak:{days:[...runDays(500).slice(0,450).map(d=>d.replace(/^2026|^2025/,y=>String(+y-3))),...runDays(10)]}}).streak;
+   ok('Codex 12: an old run past the limit is trimmed to 400 days, the current run kept',split.days.length===400&&A.kindStreakOf({streak:split},sun)===10,split.days.length+' days');}
+  // Codex 2: Up next is saved with the last skill opened
+  {const q=A.sanitize({v:7,lessons:{},last:{id:'xwing',up:'scan'}});
+   ok('Codex 2: the last skill opened and Up next are saved apart, and survive a reload',q.last.t===A.IDS.indexOf('xwing')&&q.last.up===A.IDS.indexOf('scan')&&eq(A.toStored(q).last,{id:'xwing',up:'scan'})&&eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(q)))).last,q.last));
+   ok('Codex 2: an older save (no up) loads as before',eq(A.sanitize({v:7,lessons:{},last:{id:'xwing'}}).last,{t:A.IDS.indexOf('xwing')}));}
   const mid=A.weekOf(at(5,6),new Date(2026,11,2,9));
   ok('mid-week, later days are still to come',mid.map(d=>d.st).join()==='on,on,today,later,later,later,later',mid.map(d=>d.st).join());
 }
