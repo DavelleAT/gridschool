@@ -143,7 +143,7 @@
 :is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell) :is(.notes,.marks) { color: var(--bd-note); }
 
 :is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell)::after {
-  box-shadow: inset 0 0 0 3px var(--bd-ok);
+  box-shadow: inset 0 0 0 3px var(--bd-ok-line);
   animation: v2-frame-pop 420ms var(--e-bounce) both;
 }
 
@@ -173,7 +173,7 @@
 
 /* a square with notes to erase: dashed tomato frame; once they're gone, a solid mint one */
 :is(#app,#play-layer) .board>.cell.cut-target::after { inset: 2px; border: 2.5px dashed var(--bd-cut); }
-:is(#app,#play-layer) .board>.cell.cut-done::after { inset: 1px; border: 2.5px solid var(--bd-ok); animation: v2-frame-pop 420ms var(--e-bounce) both; }
+:is(#app,#play-layer) .board>.cell.cut-done::after { inset: 1px; border: 2.5px solid var(--bd-ok-line); animation: v2-frame-pop 420ms var(--e-bounce) both; }
 
 /* ---------- Notes ---------- */
 /* the digit asked about: a sun badge behind it, the other notes quieter */
@@ -296,7 +296,7 @@
 
 /* ---------- The board key (legend): the same colors ---------- */
 .legend :is(.gold,.picked) { background: var(--bd-key-tint); border: 2px solid var(--bd-key); }
-.legend .green { background: var(--bd-ok-tint); border: 2px solid var(--bd-ok); }
+.legend .green { background: var(--bd-ok-tint); border: 2px solid var(--bd-ok-line); }
 .legend .mistaken { background: var(--bd-cut-tint); border: 2px solid var(--bd-cut); }
 .legend :is(.rose,.marked) { background: transparent; border: 2px dashed var(--bd-cut); }
 .legend .missed { background: transparent; border: 2px dashed var(--bd-sel-ring); }
@@ -757,4 +757,22 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
 /* laptops: the gear lives at the foot of the rail, so Settings opens beside it, pinned to the window */
 @media (min-width: 900px) {
   #settings-layer .settings-sheet { position: fixed; top: auto; right: auto; left: calc(var(--rail-w) + 14px); bottom: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
+}
+
+/* the right-square frame: the deep mint by day (4.0:1 on a white square; the UI bar is 3:1), the bright mint at night */
+:root { --bd-ok-line: var(--mint-d); }
+[data-theme=dark] { --bd-ok-line: var(--bd-ok); }
+
+/* laptops: the walkthrough caption sits in the column, phone-wide, so it keeps the phones' four-line room and
+   Back and Next never move between steps */
+@media (min-width: 900px) {
+  #app.main:has(>.studio.intro) .tut-caption { min-height: calc(5.6em + 2 * var(--sp-5)); }
+}
+
+/* tablets: the walkthrough in one column, centered, its board as wide as the height leaves room for (the rail took
+   the width the old half-column had); the caption is as wide as the board, so it keeps to four lines */
+@media (min-width: 700px) and (max-width: 899px) {
+  #app .studio.practice.intro { display: block; }
+  #app .studio.practice.intro>.board-wrap { width: min(100%, max(440px, calc(100svh - 540px))); max-width: none; margin: 0 auto; }
+  #app .studio.practice.intro .tut-player { width: 100%; }
 }
