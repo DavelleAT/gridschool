@@ -8769,19 +8769,7 @@ h1,h2 {
   .pip, .pip * { animation: none !important; }
 }
 
-/* the answer panel (feedbackHtml): top right, the title and words wrap beside it. Bigger on the wide card. */
-.pip-panel {
-  float: right;
-  margin: -4px -2px 4px var(--sp-4);
-}
-
-/* wider screens: the panel is a card in the page with 16px padding. 58px (not the mock's 64) keeps a laptop lesson
-   at 1280x800 from scrolling; the negative bottom margin lets Pip hang into the card's padding (never past it) so it
-   adds no height of its own. */
-@media (min-width:621px) {
-  .q-fb { --pip-w: 58px; }
-  .pip-panel { margin: 6px -2px -14px var(--sp-4); }
-}
+/* the answer panel: placed by its slot, .q-fb-pip (css/v2-board.css), peeking over the panel's top edge */
 
 /* the Play coach: the laptop card's top right corner; on a phone, the sheet's title row (no taller for it) */
 .play-coach .pip-coach {

@@ -44,23 +44,29 @@ const inspect=()=>{
   // the card it sits in: the nearest of these with a box of its own (on a wide screen the answer panel's wrapper has none)
   const host=[...function*(){for(let e=pip.parentElement;e;e=e.parentElement)yield e}()].find(e=>e.matches('.q-fb,.practice-response,.play-coach,.play-coach-sheet,.play-finish,.mastered-card,.summary-empty')&&getComputedStyle(e).display!=='contents');
   const hr=host.getBoundingClientRect();
-  const inside=r.left>=hr.left-1&&r.right<=hr.right+1&&r.top>=hr.top-1&&r.bottom<=hr.bottom+1;
+  // the answer panel's Pip peeks over the panel's (or wide card's) top edge (HANDOFF 3.8, 3.11): its top may sit above
+  // the card, by less than its own height, so it still stands on the card. Every other spot sits wholly inside.
+  const peek=pip.matches('.q-fb-pip>.pip');
+  const inside=r.left>=hr.left-1&&r.right<=hr.right+1&&r.bottom<=hr.bottom+1&&(peek?r.bottom>hr.top+4&&r.top>=hr.top-r.height:r.top>=hr.top-1);
   // a fixed card (the phone's answer panel, the coach sheet, the finish card) covers the page under it by design:
   // only what's in that card counts there. Otherwise everything on the page counts.
+  // A peek over a fixed panel's top edge is over the page, so there the whole page counts for the part above the panel.
   const fixedHost=(()=>{for(let e=host;e;e=e.parentElement)if(getComputedStyle(e).position==='fixed')return e;return null})();
-  const scope=fixedHost||document.body;
-  const hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+  const ft=fixedHost&&fixedHost.getBoundingClientRect().top;
+  const scope=fixedHost&&r.top>=ft-1?fixedHost:document.body;
+  const hit=(a,b,e)=>{const t=fixedHost&&scope===document.body&&!(e&&fixedHost.contains(e))?{top:a.top,bottom:Math.min(a.bottom,ft),left:a.left,right:a.right}:a;
+    return t.left<b.right-1&&b.left<t.right-1&&t.top<b.bottom-1&&b.top<t.bottom-1};
   const seen=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true});
   const hits=[];
   const name=e=>e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).join('.'):'');
   for(const e of scope.querySelectorAll('.board,.mastered-board,#task-card,.task-title,.prompt,.play-bar,button,.button,a,input,[role=button],[role=radio]'))
-    if(!pip.contains(e)&&seen(e)&&hit(r,e.getBoundingClientRect()))hits.push(name(e));
+    if(!pip.contains(e)&&seen(e)&&hit(r,e.getBoundingClientRect(),e))hits.push(name(e));
   // words: every visible text node's own boxes
   const walk=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
   for(let n;(n=walk.nextNode());){
     if(!n.nodeValue.trim()||pip.contains(n)||!seen(n.parentElement))continue;
     const rg=document.createRange();rg.selectNodeContents(n);
-    if([...rg.getClientRects()].some(b=>b.width>0&&hit(r,b)))hits.push('"'+n.nodeValue.trim().slice(0,30)+'"');
+    if([...rg.getClientRects()].some(b=>b.width>0&&hit(r,b,n.parentElement)))hits.push('"'+n.nodeValue.trim().slice(0,30)+'"');
   }
   return {count:1,mood:pip.dataset.mood,cls:pip.className,w:Math.round(r.width),hidden:pip.getAttribute('aria-hidden'),
     focusable:pip.tabIndex>=0||!!pip.querySelector('[tabindex]')||svg.getAttribute('focusable')!=='false',
@@ -88,7 +94,7 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(con
     const size=w<=620?s.size[0]:s.size[1];
     ok(tag+': Pip is '+s.mood+', '+size+'px wide',p.mood===s.mood&&Math.abs(p.w-size)<=1&&p.cls.includes('pip-'+s.mood),JSON.stringify({mood:p.mood,w:p.w}));
     ok(tag+': hidden from screen readers, never focusable',p.hidden==='true'&&!p.focusable);
-    ok(tag+': sits inside its card',p.inside,p.host);
+    ok(tag+': sits inside its card (the answer panel\'s Pip peeking over its top edge)',p.inside,p.host);
     ok(tag+': covers no board, question, button or words',!p.hits.length,p.hits.join(', '));
     ok(tag+': nothing moves once Pip is there',before===await page.evaluate(layout));
   }

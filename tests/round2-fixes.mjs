@@ -71,7 +71,7 @@ fixes.set(233,async({p,open,ok})=>{
     await p.setViewportSize({width,height:760});
     results.push(await p.evaluate(()=>{
       action('play');if(!game)action('play-start');else action('play-resume');
-      const measure=()=>[...document.querySelectorAll('#app .pad button')].map(el=>{const r=el.getBoundingClientRect();return Math.min(r.width,r.height)});
+      const measure=()=>[...document.querySelectorAll('#app .pad button[data-a^="pad:"]')].map(el=>{const r=el.getBoundingClientRect();return Math.min(r.width,r.height)});
       const play=measure();openLesson(S.SCAN,'apply');render();return {play,use:measure(),width:document.documentElement.scrollWidth};
     }));
   }
@@ -406,7 +406,7 @@ fixes.set(8,async({p,click,open,ok})=>{
   await p.reload();
   const kept=await p.evaluate(i=>({hints:solve.multi.hints,filled:solve.multi.notesBy[i].size>0}),where.i);
   ok('Full notes Use it has the gold Hint: Hint, Where? (outlined), then Answer fills one square',
-    first.join()==='Hint'&&look==='For the gold square, go through 1 to 9 and drop any digit already in its row, column or box.'&&second.join()==='Where?'&&where.i>=0&&where.outline&&/\(outlined\)\.$/.test(where.text)&&third.join()==='Answer'&&after.filled&&after.others&&after.next!==where.i&&after.hint===0&&after.hints===1&&after.bar.join()==='Hint'&&kept.hints===1&&kept.filled,
+    first.join()==='Hint'&&look==='For the purple square, go through 1 to 9 and drop any digit already in its row, column or box.'&&second.join()==='Where?'&&where.i>=0&&where.outline&&/\(outlined\)\.$/.test(where.text)&&third.join()==='Answer'&&after.filled&&after.others&&after.next!==where.i&&after.hint===0&&after.hints===1&&after.bar.join()==='Hint'&&kept.hints===1&&kept.filled,
     JSON.stringify({first,look,second,where,third,after,kept}));
 });
 fixes.set(11,async({p,click,open,ok})=>{

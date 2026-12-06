@@ -108,12 +108,12 @@ function whyNotCell(x,i,sel=null,d=0){
  if(t===S.SCAN){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined '+unitKind(x.unit)+'.',marks:{bad:[i]}};
   const bl=peers[i].filter(j=>b[j]===n);
-  if(bl.length){const k=bl[0];const kind=sharedKind(k,i);return {text:'That square can’t be '+n+': there’s already '+aN(n)+' in its '+kind+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
+  if(bl.length){const k=bl[0];const kind=sharedKind(k,i);return {text:'That square can’t be '+n+': there’s already '+aN(n)+' in its '+kind+' (purple).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
  }
  if(t===S.CORNER){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined box.',marks:{bad:[i]}};
   const k=peers[i].find(j=>b[j]===n);
-  if(k>=0)return {text:'That square can’t be '+n+': '+unitName(sharedKind(k,i)==='row'?rowOf(i):sharedKind(k,i)==='column'?colOf(i):boxOf(i))+' already has '+aN(n)+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}};
+  if(k>=0)return {text:'That square can’t be '+n+': '+unitName(sharedKind(k,i)==='row'?rowOf(i):sharedKind(k,i)==='column'?colOf(i):boxOf(i))+' already has '+aN(n)+' (purple).',marks:{bad:[i],key:[k],links:[[k,i]]}};
  }
  if(t===S.STRONG){
   if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined '+unitKind(x.unit)+'.',marks:{bad:[i]}};
@@ -147,7 +147,7 @@ function whyKeepNote(x,i,d){
  let why='this pattern doesn’t rule it out';
  if(t===S.ELIM)why=!peers[first].includes(i)?'that square doesn’t share a row, column or box with the new '+x.digit:'only '+x.digit+' notes go; other digits stay';
  if(t===S.NAKED_SUBSET)why=move.key.includes(i)?'that square is part of the group, so it keeps its own digits':!f.group.includes(d)?'the group only uses '+list(f.group)+'':'that square isn’t in the same row, column or box as the group';
- if(t===S.HIDDEN_SUBSET)why=move.key.includes(i)?d+' is one of the digits the group needs':'the erasing happens inside the gold squares only';
+ if(t===S.HIDDEN_SUBSET)why=move.key.includes(i)?d+' is one of the digits the group needs':'the erasing happens inside the purple squares only';
  if(t===S.POINTING)why=box(i)===box(first)?'that square is inside the box, where the '+d+' might still go':!need?'the pattern is about '+f.digit+'s':'that square is off the line';
  if(t===S.BOXLINE)why=box(i)!==box(first)?'that square is outside the box':!need?'the pattern is about '+f.digit+'s':'that square is on the line, where the '+d+' might still go';
  if(t===S.XWING||t===S.SWORDFISH)why=move.key.includes(i)?'that square is one of the '+(t===S.XWING?'corners':'pattern squares')+', where the '+d+' might still go':!need?'the pattern is about '+f.digit+'s':'that square isn’t on one of the '+f.shape.crossKind+'s the pattern covers';
@@ -160,12 +160,12 @@ function whyKeepNote(x,i,d){
  if(t===S.XYWING)why=!need?'the wings force '+aN(f.digit)+', not '+aN(d):move.key.includes(i)?'that square is part of the wing itself':'that square doesn’t see both wings';
  return {text:'Keep the '+d+' in the red-outlined square: '+why+'.',marks:{badNotes:[id]}};
 }
-// "Do the gold square's notes need fixing?" on a board where they do: the wrong note (red, to erase, with the digit
-// that rules it out in gold and its area outlined) or the missing one (dashed).
+// "Do the purple square's notes need fixing?" on a board where they do: the wrong note (red, to erase, with the digit
+// that rules it out in purple and its area outlined) or the missing one (dashed).
 function notesFix(x){
  const d=x.wrongNote,i=x.cell;
  if(x.shownNotes.includes(d)){const u=blockersOf(x.b,i,d)[0];
-  return {text:d+' shouldn’t be there: '+unitName(u)+' already has '+aN(d)+' (gold).',marks:{missNotes:[i+':'+d],key:[units[u].find(j=>x.b[j]===d)],outline:[u]}}}
+  return {text:d+' shouldn’t be there: '+unitName(u)+' already has '+aN(d)+' (purple).',marks:{missNotes:[i+':'+d],key:[units[u].find(j=>x.b[j]===d)],outline:[u]}}}
  return {text:d+' is missing (dashed): there’s no '+d+' in its row, column or box.',marks:{missingNotes:[i+':'+d]}};
 }
 function revealTask(task){
@@ -217,7 +217,7 @@ function checkTask(task){
   if(task.cell!==i){ok=false;const w=whyNotCell(x,task.cell);fb.text=w.text;fb.marks=w.marks}
   else if(task.digit!==n){
    ok=false;const bl=blockersOf(x.b,i,task.digit);
-   fb.text=bl.length?task.digit+' can’t go there: there’s already '+aN(task.digit)+' in its '+unitKind(bl[0])+' (gold).':task.digit+' is possible there, but it isn’t forced. Which digit has no other choice?';
+   fb.text=bl.length?task.digit+' can’t go there: there’s already '+aN(task.digit)+' in its '+unitKind(bl[0])+' (purple).':task.digit+' is possible there, but it isn’t forced. Which digit has no other choice?';
    if(bl.length)fb.marks={key:[units[bl[0]].find(j=>x.b[j]===task.digit)]};
   }else ok=true;
  }
@@ -227,7 +227,7 @@ function checkTask(task){
   ok=!extra.length&&!missed.length;
   if(!ok){
    const parts=[],key=[];
-   for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: '+unitName(u)+' already has '+aN(d)+' (gold).')}
+   for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: '+unitName(u)+' already has '+aN(d)+' (purple).')}
    if(missed.length)parts.push((missed.length===1?'One more digit fits':cap(numWord(missed.length))+' more digits fit')+'. Check its row, column and box again.');
    fb.text=parts.join(' ');fb.marks={key,markBad:extra.map(d=>x.cell+':'+d)};
   }
@@ -237,7 +237,7 @@ function checkTask(task){
   ok=!extra.length&&!missed.length;
   if(!ok){
    const parts=[],key=[];
-   for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: there’s already '+aN(d)+' in its '+unitKind(u)+' (gold).')}
+   for(const d of extra){const u=blockersOf(x.b,x.cell,d)[0];key.push(units[u].find(j=>x.b[j]===d));parts.push(d+' is out: there’s already '+aN(d)+' in its '+unitKind(u)+' (purple).')}
    // a missing note is only counted, never named: naming it would give the answer away
    if(missed.length)parts.push((missed.length===1?'One more digit fits':cap(numWord(missed.length))+' more digits fit')+'. Check its row, column and box again.');
    fb.text=parts.join(' ');fb.marks={key};
@@ -301,16 +301,16 @@ function marksCheck(task){
   if(task.digit!==n)return {ok:false,fb:{text:'This question is about the '+n+'. Tap its square, then '+n+'.',marks:{}}};
   if(task.cell===r)return {ok:true,fb:{marks:{}}};
   const i=task.cell,[[j]]=x.land;
-  if(x.cutAt.includes(i))return {ok:false,fb:{text:'The red square can’t be '+n+' now: the new '+n+' (gold) shares its '+sharedKind(j,i)+'.',marks:{bad:[i],key:[j],links:[[j,i]]}}};
+  if(x.cutAt.includes(i))return {ok:false,fb:{text:'The red square can’t be '+n+' now: the new '+n+' (purple) shares its '+sharedKind(j,i)+'.',marks:{bad:[i],key:[j],links:[[j,i]]}}};
   const w=whyNotCell(x,i);
   return {ok:false,fb:{text:w.text.replace(/^That square/,'The red square'),marks:w.marks}};
  }
  const d=task.digit,i=x.cell;
  if(d===n)return {ok:true,fb:{marks:{}}};
  const L=x.land.find(l=>l[1]===d);
- if(L){const u=sharedKind(L[0],i)==='row'?rowOf(i):sharedKind(L[0],i)==='column'?colOf(i):boxOf(i);return {ok:false,fb:{text:d+' is out now: '+unitName(u)+' has '+aN(d)+' (gold).',marks:{key:[L[0]],outline:[u]}}}}
+ if(L){const u=sharedKind(L[0],i)==='row'?rowOf(i):sharedKind(L[0],i)==='column'?colOf(i):boxOf(i);return {ok:false,fb:{text:d+' is out now: '+unitName(u)+' has '+aN(d)+' (purple).',marks:{key:[L[0]],outline:[u]}}}}
  const u=blockersOf(x.b,i,d)[0];
- return {ok:false,fb:{text:d+' can’t go there: '+unitName(u)+' already has '+aN(d)+' (gold).',marks:{key:[units[u].find(j=>x.b[j]===d)]}}};
+ return {ok:false,fb:{text:d+' can’t go there: '+unitName(u)+' already has '+aN(d)+' (purple).',marks:{key:[units[u].find(j=>x.b[j]===d)]}}};
 }
 const praise=['Yes, exactly.','That’s it.','Nice work.','Spot on.','Right.'];
 const pickPraise=task=>praise[hash(task.x.id+task.kind)%praise.length];

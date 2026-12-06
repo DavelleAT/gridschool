@@ -12,7 +12,7 @@
 // Its button says Hint, as it's the only one.
 function hintRungs(task){
  const {kind,x,mode}=task,t=x.t,f=x.facts,learn=mode==='learn';
- // writing every gold square's notes: how to work one out, then the next square to fix (outlined)
+ // writing every purple square's notes: how to work one out, then the next square to fix (outlined)
  if(kind==='notesMulti')return ['look','area'];
  if(!f||kind==='spot'&&!spotTaps(t))return ['look'];
  if(kind==='place'&&(t===S.CORNER||t===S.CENTER))return ['look','area'];
@@ -51,13 +51,13 @@ function hintCell(task){
  if(kind==='find'||kind==='spot'&&spotTaps(t)){const k=findTarget(t,mv);return k.length>1?pick(k.filter(i=>!(mode==='learn'&&task.example===0&&((t===S.XYWING||t===S.XYZWING)&&i===x.facts.pivot||t===S.WWING&&x.facts.ww?.wings.includes(i))))):-1}
  // a Place question's square is its answer (a naked single) or the whole find (a hidden single): never marked
  if(kind==='place')return -1;
- // a square with a note to erase, unless they're all gold already (hidden groups erase inside the group), and never
+ // a square with a note to erase, unless they're all purple already (hidden groups erase inside the group), and never
  // when the erase is in one square: that square would be the answer
  if(kind==='cut'){const sq=[...new Set(mv.cut.map(c=>c[0]))];return sq.length>1?pick(sq.filter(i=>!mv.key.includes(i))):-1}
  if(kind==='order')return pick(mv.key);
  return -1;
 }
-// The marked square: gold, or a purple ring where gold already means something else on the board.
+// The marked square: purple, or a purple ring where purple already means something else on the board.
 function hintMark(v,task){
  if(!hintHas(task,'one'))return;
  const i=hintCell(task);
@@ -120,18 +120,18 @@ function namedLook(task){
 // An Erase question's one hint: where the pattern's erases can be.
 function cutLook(task){
  const x=task.x,t=x.t,f=x.facts;
- if(t===S.HIDDEN_SUBSET)return 'The gold squares have to hold '+list(f.group)+'. Which of their notes are something else?';
+ if(t===S.HIDDEN_SUBSET)return 'The purple squares have to hold '+list(f.group)+'. Which of their notes are something else?';
  if(t===S.XYZWING)return 'Only a square that sees the pivot and both wings can lose its '+f.digit+'. Which squares see all three?';
  if(t===S.XYWING)return 'Only a square that sees both wings can lose its '+f.digit+'. Which squares see both?';
  return 'Which notes does the pattern rule out? Check every square it reaches.';
 }
-// The first gold square whose notes are wrong or missing (in board order), or -1 when they're all right.
+// The first purple square whose notes are wrong or missing (in board order), or -1 when they're all right.
 const notesMultiTarget=task=>{const m=candidates(task.x.b);return task.cells.find(i=>!sameSet(task.notesBy[i],values(m[i])))??-1};
 const cellUnits=i=>[Math.floor(i/9),9+i%9,18+Math.floor(i/27)*3+Math.floor(i%9/3)];
 function hintText(task){
  const x=task.x,f=x.facts,r=hintRungs(task)[Math.min(task.hint,maxHint(task))-1];
  if(task.kind==='notesMulti'){
-  if(r==='look')return 'For the gold square, go through 1 to 9 and drop any digit already in its row, column or box.';
+  if(r==='look')return 'For the purple square, go through 1 to 9 and drop any digit already in its row, column or box.';
   const i=notesMultiTarget(task);
   return i<0?'All the notes are right. Check them.':'Look in '+list(cellUnits(i).map(unitName))+' (outlined).';
  }
@@ -144,7 +144,7 @@ function hintText(task){
   const named=namedLook(task);if(named)return named;
   const one=namedDigit(task);
   if(one&&LOOK_ONE[x.t])return LOOK_ONE[x.t](one,x);
-  if(marks)return x.t===S.CORNER?'Look at the new '+x.digit+' (gold). Which corner marks can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
+  if(marks)return x.t===S.CORNER?'Look at the new '+x.digit+' (purple). Which corner marks can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (purple). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
   return (x.move&&x.t===S.TOGETHER&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);
  }
  if(r==='why'){const U=whyFocus(x);

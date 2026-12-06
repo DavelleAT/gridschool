@@ -1,0 +1,896 @@
+/* =====================================================================================================
+   Vision 2, Round 2: the board, its keys and the answer panel (spec: gridschool-review/vision2/HANDOFF.md 3.5–3.11).
+   Loaded after app.css. Board rules are scoped to boards in the app (#app) and in Play's sheets (#play-layer), so
+   they win over the older layers without !important (which would freeze the animations).
+   One meaning per color on the board: sun = selected or the digit asked about, grape = look here, mint = right,
+   tomato = wrong or erase, blue band = the area to look at.
+   ===================================================================================================== */
+
+/* ---------- Motion ---------- */
+@keyframes v2-cell-pop { 0% { transform: scale(.8); } }
+@keyframes v2-frame-pop { 0% { transform: scale(.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes v2-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px) rotate(-3deg); } 40% { transform: translateX(5px) rotate(3deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes v2-strike { from { transform: rotate(-35deg) scaleX(0); } to { transform: rotate(-35deg) scaleX(1); } }
+@keyframes v2-gone-seq { 0% { color: var(--bd-note); transform: scale(1); opacity: 1; animation-timing-function: var(--e-out); } 12% { color: var(--bd-cut-ink); transform: scale(1.15); } 40% { color: var(--bd-cut-ink); transform: scale(1.15); opacity: 1; animation-timing-function: var(--e-in); } 58% { transform: scale(1.4); opacity: .9; } 100% { color: var(--bd-cut-ink); transform: scale(.15) translateY(-8px); opacity: 0; } }
+@keyframes v2-digit-in { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes v2-draw { from { stroke-dashoffset: 10; } to { stroke-dashoffset: 0; } }
+@keyframes v2-fade-in { from { opacity: 0; } }
+@keyframes v2-panel-up { from { transform: translateY(100%); } }
+@keyframes v2-in-pop { from { transform: scale(.6) rotate(-8deg); opacity: 0; } }
+@keyframes v2-confetti { 0% { transform: translate(0, 0) rotate(0) scale(.4); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); opacity: 0; } }
+@keyframes v2-key-pop { 0% { transform: scale(.4); } }
+
+/* ---------- The board: digits and notes scale with the square ---------- */
+:is(#app,#play-layer) .board {
+  position: relative;
+  container-type: inline-size;
+  --sq: calc(100cqw / 9);
+}
+
+:is(#app,#play-layer) .board>.cell {
+  z-index: auto;
+  font-family: var(--font-display);
+  font-size: calc(var(--sq) * .62);
+  font-weight: 650;
+  color: var(--bd-given);
+  background-color: var(--bd-bg);
+  box-shadow: none;
+  outline: none;
+  transition: background-color var(--t-micro) var(--e-out);
+}
+
+:is(#app,#play-layer) .board>.cell.entered { color: var(--bd-mine); font-weight: 800; }
+:is(#app,#play-layer) .board>.cell.given { color: var(--bd-given); font-weight: 650; }
+
+/* the digit, notes and marks sit above the bands and lines; frames sit above them all */
+:is(#app,#play-layer) .board>.cell>:is(.cell-v,.notes,.ghost-digit) { position: relative; z-index: 3; }
+/* the marks keep their own absolute box (corner slots sit in it): only lifted above the bands */
+:is(#app,#play-layer) .board>.cell>.marks { z-index: 3; }
+:is(#app,#play-layer) .board>.cell>.cell-v { display: block; }
+
+:is(#app,#play-layer) .board .notes {
+  width: 92%;
+  height: 92%;
+  font-family: var(--font-display);
+  font-size: max(9px, calc(var(--sq) * .27));
+  font-weight: 700;
+  color: var(--bd-note);
+}
+
+:is(#app,#play-layer) .board .notes span { position: relative; border-radius: 6px; transition: opacity var(--t-micro) var(--e-out); }
+
+/* ---------- Selection ---------- */
+:is(#app,#play-layer) .board>.cell.peer { background-color: var(--bd-peer); }
+:is(#app,#play-layer) .board>.cell.match { background-color: var(--match); }
+:is(#app,#play-layer) .board>.cell.selected { background-color: var(--bd-sel); }
+
+:is(#app,#play-layer) .board>.cell:is(.selected,.sel-ring)::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2.5px var(--bd-sel-ring);
+  z-index: 4;
+  pointer-events: none;
+}
+
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected,
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected :is(.notes,.marks) { color: var(--ink-fixed); }
+
+/* ---------- One frame per state, on ::after (the old tick and cross glyphs are gone) ---------- */
+:is(#app,#play-layer) .board>.cell::after {
+  content: none;
+  -webkit-mask: none;
+  mask: none;
+  background: none;
+}
+
+:is(#app,#play-layer) .board>.cell:is(.key,.picked,.role-knot,.role-link,.role-bwing,.answer,.ghost-cell,.bad,.cut-target,.cut-done,.miss)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* look here: grape tint and frame */
+:is(#app,#play-layer) .board>.cell:is(.key,.picked,.role-knot,.role-link,.role-bwing) {
+  background-color: var(--bd-key-tint);
+  color: var(--bd-given);
+  animation: v2-cell-pop 380ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell.entered:is(.key,.picked,.role-knot,.role-link,.role-bwing) { color: var(--bd-mine); }
+
+:is(#app,#play-layer) .board>.cell:is(.key,.picked,.role-knot,.role-link,.role-bwing)::after {
+  box-shadow: inset 0 0 0 3px var(--bd-key);
+  animation: v2-frame-pop 380ms var(--e-bounce) both;
+}
+
+/* the pivot (and the Kite's free ends): solid grape, white digits and notes */
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) {
+  background-color: var(--grape-fill, #7b4cff);
+  color: #fff;
+  animation: v2-cell-pop 380ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) :is(.notes,.marks) { color: #fff; }
+
+/* Skyscraper: the floor has a grape bar along its bottom, the roof one along its top (as today, in grape) */
+:is(#app,#play-layer) .board>.cell:is(.role-floor,.role-roof) {
+  background-color: var(--bd-key-tint);
+  background-image: none;
+  animation: v2-cell-pop 380ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell.role-floor { box-shadow: inset 0 -5px 0 var(--bd-key); }
+:is(#app,#play-layer) .board>.cell.role-roof { box-shadow: inset 0 5px 0 var(--bd-key); }
+
+/* Coloring's two colors: blue (plain) and tangerine (striped, so they differ without color) */
+:is(#app,#play-layer) .board>.cell.role-cblue { background-color: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); background-image: none; }
+:is(#app,#play-layer) .board>.cell.role-corange {
+  background-color: color-mix(in srgb, var(--tang) 22%, var(--bd-bg));
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tang) 40%, var(--bd-bg)) 0 4px, transparent 4px 8px);
+}
+
+/* the Empty Rectangle's box squares: an area, so a blue band */
+:is(#app,#play-layer) .board>.cell.role-boxn { background-color: color-mix(in srgb, var(--blue) 22%, var(--bd-bg)); }
+
+/* right: mint tint and frame, no glyph */
+:is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell) { background-color: var(--bd-ok-tint); color: var(--bd-given); }
+:is(#app,#play-layer) .board>.cell.entered.answer { color: var(--bd-mine); }
+:is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell) :is(.notes,.marks) { color: var(--bd-note); }
+
+:is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell)::after {
+  box-shadow: inset 0 0 0 3px var(--bd-ok-line);
+  animation: v2-frame-pop 420ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell.answer.placed>.cell-v { animation: v2-digit-in 460ms var(--e-bounce) both; }
+
+/* wrong: tomato tint and frame, the digit in the darker red, one shake; no glyph */
+:is(#app,#play-layer) .board>.cell.bad {
+  background-color: var(--bd-cut-tint);
+  color: var(--bd-cut-ink);
+  animation: v2-shake var(--t-shake) var(--e-out) both;
+}
+
+:is(#app,#play-layer) .board>.cell.bad::after { box-shadow: inset 0 0 0 3px var(--bd-cut); }
+
+/* Play (Show mistakes): the wrong or clashing digit is red on a tomato tint and shakes once (play.js), no frame */
+:is(#app,#play-layer) .play-board .board>.cell.bad { animation: none; }
+:is(#app,#play-layer) .play-board .board>.cell.bad::after { content: none; }
+
+:is(#app,#play-layer) .board>.cell.play-shake { animation: v2-shake var(--t-shake) var(--e-out) both; }
+
+/* look here, the first time: a dashed frame in the selection's sun */
+:is(#app,#play-layer) .board>.cell.miss::after { inset: 2px; border: 2.5px dashed var(--bd-sel-ring); }
+:is(#app,#play-layer) .board>.cell.bad.miss::after { border-color: var(--bd-cut); }
+
+/* blocked ("already sees a 7"): a tomato tint only */
+:is(#app,#play-layer) .board>.cell:is(.scan-blocked,.shade,.shade-hatch) { background-color: var(--bd-cut-tint); background-image: none; }
+
+/* a square with notes to erase: dashed tomato frame; once they're gone, a solid mint one */
+:is(#app,#play-layer) .board>.cell.cut-target::after { inset: 2px; border: 2.5px dashed var(--bd-cut); }
+:is(#app,#play-layer) .board>.cell.cut-done::after { inset: 1px; border: 2.5px solid var(--bd-ok-line); animation: v2-frame-pop 420ms var(--e-bounce) both; }
+
+/* ---------- Notes ---------- */
+/* the digit asked about: a sun badge behind it, the other notes quieter */
+:is(#app,#play-layer) .board.board-ask .notes span:not(:empty) { opacity: .28; }
+[data-theme=dark] :is(#app,#play-layer) .board.board-ask .notes span:not(:empty) { opacity: .34; }
+
+:is(#app,#play-layer) .board .notes span:is(.note-ask,.note-hit,.note-marked,.note-wrong,.note-focus,.note-stale,.note-missing,.note-gone) { opacity: 1; }
+
+:is(#app,#play-layer) .board .notes span.note-ask {
+  color: var(--ink-fixed);
+  font-weight: 900;
+  background: var(--sun);
+  border-radius: 6px;
+  margin: 1px;
+}
+
+/* on a solid purple square the asked digit keeps its sun badge with an ink digit (12:1; the badge is 3.4:1 on the
+   purple), day and night: a white ring there was too faint to read */
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .notes span.note-ask { background: var(--sun); color: var(--ink-fixed); box-shadow: none; border-radius: 6px; }
+
+/* a note to erase: the darker red, bold */
+:is(#app,#play-layer) .board .notes span.note-hit {
+  background: transparent;
+  color: var(--bd-cut-ink);
+  font-weight: 900;
+  animation: none;
+}
+
+/* a note you marked to erase: red with a diagonal strike drawn through it */
+:is(#app,#play-layer) .board .notes span.note-marked {
+  background: transparent;
+  color: var(--bd-cut-ink);
+  font-weight: 900;
+  text-decoration: none;
+}
+
+:is(#app,#play-layer) .board .notes span.note-marked::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 2.5px;
+  margin-top: -1.25px;
+  border-radius: 2px;
+  background: var(--bd-cut-ink);
+  transform: rotate(-35deg);
+  transform-origin: 0 50%;
+  animation: v2-strike 200ms var(--e-out) both;
+}
+
+/* an erased note: red, swells, then puffs away (ends gone, so a still board shows it gone too) */
+:is(#app,#play-layer) .board .notes span.note-gone {
+  background: transparent;
+  color: var(--bd-cut-ink);
+  opacity: 0;
+  animation: v2-gone-seq 680ms both;
+}
+
+/* a note that should have stayed: a tomato ring */
+:is(#app,#play-layer) .board .notes span.note-wrong { outline: none; box-shadow: inset 0 0 0 1.5px var(--bd-cut); border-radius: 50%; }
+
+/* circled notes (the digit to look at): a grape ring */
+:is(#app,#play-layer) .board .notes span.note-focus {
+  color: var(--bd-given);
+  font-weight: 900;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--bd-key);
+  border-radius: 50%;
+}
+
+/* out of date: quiet --soft ring; missing: a sun one */
+:is(#app,#play-layer) .board .notes span.note-stale { color: var(--bd-given); background: transparent; box-shadow: inset 0 0 0 2px var(--hint-ink); border-radius: 50%; }
+:is(#app,#play-layer) .board .notes span.note-missing { color: var(--bd-given); outline: none; box-shadow: inset 0 0 0 1.5px var(--bd-sel-ring); border-radius: 50%; }
+
+/* ---------- Corner and center marks (yours, so your digits' blue) ---------- */
+:is(#app,#play-layer) .board .marks { color: var(--bd-mine); font-family: var(--font-display); font-weight: 700; }
+:is(#app,#play-layer) .board .marks-corner { font-size: max(8px, calc(var(--sq) * .24)); }
+:is(#app,#play-layer) .board .marks-center { font-size: max(9px, calc(var(--sq) * .27)); }
+:is(#app,#play-layer) .board .marks-center:is(.marks-wrap) { font-size: max(8px, calc(var(--sq) * .22)); }
+:is(#app,#play-layer) .board .marks b.marks-cut { color: var(--bd-cut-ink); }
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .marks { color: #fff; }
+
+/* ---------- Overlay: bands behind the digits, lines between pattern squares ---------- */
+:is(#app,#play-layer) .board>.scan-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* an area to look at: a blue band across the row, column or box */
+:is(#app,#play-layer) .board>.scan-overlay rect {
+  fill: var(--bd-band);
+  stroke: none;
+  animation: v2-fade-in var(--t-teach) var(--e-out) both;
+}
+
+/* blockers' lines (Scanning): dotted tomato */
+:is(#app,#play-layer) .board>.scan-overlay line:not(.link-line) {
+  stroke: var(--bd-cut);
+  stroke-width: .09;
+  stroke-dasharray: .25 .22;
+  opacity: 1;
+  animation: v2-fade-in 300ms var(--e-out) both;
+}
+
+/* strong links: grape at 70%, a tenth of a square wide, drawn in */
+:is(#app,#play-layer) .board>.scan-overlay line.link-line {
+  stroke: var(--bd-key);
+  stroke-width: .1;
+  opacity: .7;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 0;
+  animation: v2-draw 420ms var(--e-out) both;
+}
+
+:is(#app,#play-layer) .board>.scan-overlay circle.link-end { stroke: var(--bd-key); stroke-width: .06; fill: none; }
+
+/* ---------- The board key (legend): the same colors ---------- */
+.legend :is(.gold,.picked) { background: var(--bd-key-tint); border: 2px solid var(--bd-key); }
+.legend .green { background: var(--bd-ok-tint); border: 2px solid var(--bd-ok-line); }
+.legend .mistaken { background: var(--bd-cut-tint); border: 2px solid var(--bd-cut); }
+.legend :is(.rose,.marked) { background: transparent; border: 2px dashed var(--bd-cut); }
+.legend .missed { background: transparent; border: 2px dashed var(--bd-sel-ring); }
+.legend :is(.ruled,.shade,.hatch) { background: var(--bd-cut-tint); border-color: var(--bd-cut-tint); }
+.legend .outline { background: var(--bd-band-strong); border-color: transparent; }
+.legend .floor { background: var(--bd-key-tint); box-shadow: inset 0 -3px 0 var(--bd-key); border-color: var(--bd-key-tint); }
+.legend .roof { background: var(--bd-key-tint); box-shadow: inset 0 3px 0 var(--bd-key); border-color: var(--bd-key-tint); }
+.legend .cblue { background: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); }
+.legend .corange { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tang) 40%, var(--bd-bg)) 0 3px, color-mix(in srgb, var(--tang) 22%, var(--bd-bg)) 3px 6px); }
+.legend .bwing { background: var(--bd-key-tint); border: 2px solid var(--bd-key); }
+.legend .chainline { background: var(--bd-key); opacity: .7; }
+.legend .stale { border-color: var(--hint-ink); background: transparent; }
+[data-theme=dark] .legend :is(.floor,.roof,.cblue,.corange,.bwing) { background-color: var(--bd-key-tint); }
+[data-theme=dark] .legend .cblue { background: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); }
+
+/* ---------- Night: areas and frames, not solid stickers (the old night rules made key squares solid) ---------- */
+[data-theme=dark] :is(#app,#play-layer) .board>.cell:is(.key,.picked,.answer,.ghost-cell,.role-knot,.role-link,.role-bwing,.role-floor,.role-roof,.role-cblue,.role-corange,.role-boxn) :is(.notes,.marks) { color: var(--bd-note); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell:is(.key,.picked,.answer,.ghost-cell,.role-knot,.role-link,.role-bwing,.role-floor,.role-roof,.role-cblue,.role-corange,.role-boxn) .marks { color: var(--bd-mine); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.scan-blocked { background: var(--bd-cut-tint); }
+
+/* ---------- The question line: the asked digit in a tilted sun badge, a dash per square to tap ---------- */
+.q-ask {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  padding: 0 .3em;
+  border-radius: 8px;
+  background: var(--sun);
+  color: var(--ink-fixed);
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(-3deg) translateY(-1px);
+  box-shadow: 0 2px 0 var(--sun-d);
+}
+
+.q-count { display: flex; gap: 5px; margin-top: 10px; }
+.q-count i { width: 22px; height: 8px; border-radius: 4px; background: var(--line); }
+.q-count i.on { background: var(--bd-key); animation: v2-key-pop 300ms var(--e-bounce) both; }
+
+/* =====================================================================================================
+   The answer panel: mint Right, tang Not quite, sun Hint, blue Here it is. Phones: it rises out of the dock (the
+   pinned bar) with a spring and the bar takes its color, so the two read as one piece; it never moves the board.
+   Wider screens: a card in the right-hand column that pops in.
+   ===================================================================================================== */
+.studio :is(.q-fb,.practice-response) .notice { position: relative; }
+.studio .notice .pf-head { display: flex; align-items: center; gap: 12px; min-height: 30px; padding-right: 56px; }
+.studio .notice .pf-head strong { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -.015em; line-height: 1.1; }
+.studio .notice>p { font-family: var(--font-body); font-size: 16.5px; font-weight: 500; line-height: 1.4; margin-top: 8px; }
+.studio .notice.try:not(:has(.pf-head))>p { margin-top: 0; }
+.studio .notice .pf-steps { display: flex; gap: 5px; margin-left: auto; }
+.studio .notice .pf-steps i { width: 9px; height: 9px; border-radius: 50%; background: rgba(28,24,56,.22); }
+.studio .notice .pf-steps i.on { background: var(--ink-fixed); }
+/* Pip (js/pip.js), once per panel: a slot that is the panel's first child, outside the notes (q-fb-in), so on a phone,
+   where the notes scroll, the peek is never clipped. It peeks over the panel's top edge on a phone, and sits on the
+   card's top-right corner on wider screens, its feet in the card's padding: never over the words or a button. */
+.q-fb-in { display: contents; }
+.studio :has(>.q-fb) { position: relative; }
+.studio .q-fb-pip { position: absolute; z-index: 3; top: calc(-1 * var(--pip-peek, 30px)); right: 14px; line-height: 0; pointer-events: none; }
+.studio .q-fb-pip .pip-panel { display: block; float: none; margin: 0; }
+
+/* the panel colors, day and night (full color at night too; blue keeps the fill that carries white text) */
+.studio .notice.good { --pf: var(--mint); --pf-d: var(--mint-d); --pf-ink: var(--ink-fixed); }
+.studio .notice.try { --pf: var(--tang); --pf-d: var(--tang-d); --pf-ink: var(--ink-fixed); }
+.studio .notice.hint-note { --pf: var(--sun); --pf-d: var(--sun-d); --pf-ink: var(--ink-fixed); }
+.studio .notice.shown { --pf: var(--blue-fill); --pf-d: var(--blue-d); --pf-ink: #fff; }
+.studio .notice:is(.good,.try,.hint-note,.shown) { background: var(--pf); color: var(--pf-ink); border-color: transparent; }
+.studio .notice:is(.good,.try,.hint-note,.shown) :is(p,strong) { color: var(--pf-ink); }
+.studio .notice.shown .pf-steps i { background: rgba(255,255,255,.35); }
+.studio .notice.shown .pf-steps i.on { background: #fff; }
+
+/* confetti: right answers only, about 20 pieces from the top edge */
+.pf-confetti { position: absolute; left: 50%; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.pf-bit { position: absolute; width: 10px; height: 10px; border-radius: 2px; background: var(--c); opacity: 0; animation: v2-confetti 1100ms var(--e-out) both; animation-delay: var(--d, 0ms); }
+.pf-bit.pf-dot { border-radius: 50%; }
+.pf-bit.pf-tri { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid var(--c); }
+.gs-still .pf-confetti { display: none; }
+@media (prefers-reduced-motion: reduce) { .pf-confetti { display: none; } }
+
+/* phones: the panel and the bar under it are one piece in the answer's color */
+@media (max-width: 620px) {
+  .studio.q-screen .q-fb {
+    padding: 20px 18px 6px;
+    border-top: 0;
+    border-radius: 30px 30px 0 0;
+    background: var(--fbp, var(--sun));
+    box-shadow: 0 -10px 30px -18px rgba(0,0,0,.5);
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    animation: v2-panel-up var(--t-panel) var(--e-spring) both;
+  }
+  /* the notes scroll inside the panel (its max-height stays on q-fb); Pip, outside them, peeks over the top edge */
+  .studio.q-screen .q-fb-in { display: block; flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .studio.q-screen .q-fb { --pip-peek: 30px; }
+  .studio.q-screen .q-fb .notice { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+  .studio.q-screen .q-fb .notice+.notice { margin-top: 14px; }
+  .studio.q-screen:has(.q-fb) { --fbp: var(--sun); --fbbar: var(--sun); }
+  .studio.q-screen:has(.q-fb .notice.try) { --fbp: var(--tang); --fbbar: var(--tang); }
+  .studio.q-screen:has(.q-fb .notice.good) { --fbp: var(--mint); --fbbar: var(--mint); }
+  .studio.q-screen:has(.q-fb .notice.shown) { --fbp: var(--blue-fill); --fbbar: var(--blue-fill); }
+  .studio.q-screen:has(.q-fb .notice.hint-note):not(:has(.q-fb .notice:is(.good,.try,.shown))) { --fbp: var(--sun); --fbbar: var(--sun); }
+  .studio.q-screen:has(.q-fb)>.qbar { background: var(--fbbar); border-top-color: transparent; padding-top: 8px; }
+  .studio.q-screen:has(.q-fb .notice.shown) .q-fb { color: #fff; }
+}
+
+/* the panel's buttons: the main one is ink, the others paper (on any panel color, day and night) */
+.studio.q-screen:has(.q-fb)>.qbar .qbar-main .button:not(.secondary) {
+  background: var(--ink-fixed);
+  color: #fff;
+  --lip: #000;
+}
+.studio.q-screen:has(.q-fb)>.qbar .button.secondary {
+  background: #fffdf8;
+  color: var(--ink-fixed);
+  --lip: rgba(28,24,56,.28);
+}
+.studio.q-screen:has(.q-fb)>.qbar .qbar-back:disabled { background: rgba(255,255,255,.35); color: rgba(28,24,56,.5); --lip: transparent; box-shadow: none; }
+
+/* wider screens: the answer card in the column takes the panel's color (radius 26 on a 6px lip in its shade) and pops in */
+.studio .practice-response:has(.notice) { --fb: var(--sun); --fb-d: var(--sun-d); --fb-ink: var(--ink-fixed); }
+.studio .practice-response:has(.notice.try) { --fb: var(--tang); --fb-d: var(--tang-d); }
+.studio .practice-response:has(.notice.good) { --fb: var(--mint); --fb-d: var(--mint-d); }
+.studio .practice-response:has(.notice.shown) { --fb: var(--blue-fill); --fb-d: var(--blue-d); --fb-ink: #fff; }
+.studio .practice-response:has(.notice.shown) :is(.notice p,.notice strong) { color: #fff; }
+@media (min-width: 621px) {
+  .studio .practice-response:has(.notice) {
+    border: 0;
+    border-radius: 26px;
+    padding: 20px 20px 22px;
+    box-shadow: 0 6px 0 var(--fb-d);
+    animation: v2-in-pop var(--t-panel) var(--e-spring) both;
+  }
+  /* the card's top-right corner, its feet 10px into the card's padding (12px on a choices card), clear of the
+     first choice. 58px, not 3.11's 64: at 64 the room above the card would push a laptop lesson at 1280x800 past
+     the window (lesson 6's answered why-question has the least room). The card keeps that room above it all the time
+     (a choices card before it's answered too), so nothing moves when the answer comes in, and Pip never reaches the
+     question above. */
+  .studio .q-fb { --pip-w: 58px; --pip-peek: 54px; }
+  .studio .q-fb-pip { right: 18px; }
+  #app#app.main .studio.q-screen .practice-response:is(:has(.choices),:has(.q-fb)) { margin-top: 58px; }
+}
+
+/* =====================================================================================================
+   The question line (3.7): on the page, not a colored card. 19/750 Gabarito, the asked digit in a tilted sun
+   badge, a dash per square to tap. The step ("Practice · 1 of 6") stays as a quiet line above it.
+   ===================================================================================================== */
+#app .studio .task-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 4px 0;
+  border-radius: 0;
+}
+#app .studio .task-card::before { display: none; }
+#app .studio .task-card :is(.prompt,.task-title) {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  margin-top: 4px;
+}
+#app .studio .task-card :is(p:not(.prompt),.spot-streak p) { color: var(--muted); }
+#app .studio .task-card .eyebrow {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+/* night: the plain line is on the page, so it keeps the page's own ink (not a "piece of day") */
+html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c2760; --ink: #f8f5ff; --muted: #b7b1df; --line: #3a3474; }
+#app .studio .task-card .spot-dot { background: var(--line); border-color: transparent; }
+#app .studio .task-card .spot-dot.spot-dot-on { background: var(--bd-key); }
+
+/* =====================================================================================================
+   Number keys (3.7): digit only (no counts, no dimming), 52 tall, radius 15, Gabarito 25/750 on the surface with
+   a 4px lip. Two rows of five: 1–5, then 6–9 and the eraser. Notes mode: smaller blue digits. A lit key is sun
+   (the digit in the selected square); in the erase keys a marked note is tomato. Tools: 46 tall, radius 14.
+   ===================================================================================================== */
+#app .pad {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+#app .pad.erase-pad { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#app .pad>button {
+  --lip: var(--line);
+  min-height: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1;
+  box-shadow: 0 4px 0 var(--lip);
+  opacity: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: transform var(--t-release) var(--e-spring), box-shadow var(--t-release) var(--e-spring), background-color var(--t-micro) var(--e-out), color var(--t-micro) var(--e-out);
+}
+#app .pad>button:is(:active,.is-pressed):not(:disabled) {
+  transform: translateY(3px) scale(.96);
+  box-shadow: 0 1px 0 var(--lip);
+  transition-duration: var(--t-press);
+  transition-timing-function: var(--e-out);
+}
+/* finished or waiting keys keep their look (no dimming); they just don't press */
+#app .pad>button:disabled,#app .pad>button.pad-full { opacity: 1; border: 0; background: var(--surface); color: var(--ink); box-shadow: 0 4px 0 var(--lip); cursor: default; }
+#app .pad>button.on { --lip: var(--sun-d); background: var(--sun); color: var(--ink-fixed); }
+#app .pad.erase-pad>button.on { --lip: var(--tomato-d); background: var(--tomato); color: var(--ink-fixed); }
+#app .pad.pad-notes-on>button:not(.on,.pad-clear) { font-size: 18px; color: var(--bd-mine); border: 0; background: var(--surface); }
+#app .pad>button.pad-clear svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#app .pad>button.play-held { --lip: var(--sun-d); background: var(--sun); color: var(--ink-fixed); }
+
+/* tools: Notes, Erase, Undo, Redo, Hint */
+#app .play-tools { display: flex; gap: 8px; }
+#app .play-tools .play-tool {
+  --lip: var(--line);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--lip);
+}
+#app .play-tools .play-tool svg { width: 19px; height: 19px; }
+#app .play-tools .play-tool.on { --lip: var(--blue-d); background: var(--blue-fill); color: #fff; }
+#app .play-tools .play-tool.on svg { fill: none; stroke: #fff; }
+#app .play-tools .play-tool:disabled { background: var(--surface); color: var(--hint-ink); opacity: 1; }
+/* the ON pill on a tool that's on */
+#app .play-tools .play-tool.on .play-notes-word::after {
+  content: 'ON';
+  margin-left: 6px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: rgba(255,255,255,.3);
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+
+/* caption chips (walkthroughs): the same marks as the board */
+.tut-chip:is(.chip-gold,.chip-knot,.chip-link,.chip-bwing) { background: var(--bd-key-tint); border-color: var(--bd-key); }
+.tut-chip:is(.chip-pivot,.chip-end) { background: var(--grape-fill); border-color: var(--grape-fill); }
+.tut-chip.chip-floor { background: var(--bd-key-tint); border-color: var(--bd-key-tint); box-shadow: inset 0 -.2em 0 var(--bd-key); }
+.tut-chip.chip-roof { background: var(--bd-key-tint); border-color: var(--bd-key-tint); box-shadow: inset 0 .2em 0 var(--bd-key); }
+.tut-chip.chip-boxn { background: color-mix(in srgb, var(--blue) 22%, var(--bd-bg)); border-color: var(--blue); }
+.tut-chip.chip-cblue { background: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); border-color: var(--blue); }
+.tut-chip.chip-corange { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tang) 40%, var(--bd-bg)) 0 2px, color-mix(in srgb, var(--tang) 22%, var(--bd-bg)) 2px 4px); border-color: var(--tang); }
+.tut-chip.chip-red { background: var(--bd-cut-ink); border-color: var(--bd-cut-ink); }
+.tut-chip:is(.chip-wall,.chip-string,.chip-chain) { background: var(--bd-key); }
+#app .studio.q-screen>.spot-card .spot-level { color: var(--ink); }
+
+/* narrow phones: five tools in a row keep 44px each */
+@media (max-width: 374px) {
+  #app .play-tools { gap: 4px; }
+  #app .pad { gap: 6px; }
+}
+/* short phones (an iPhone SE): keys and tools a little shorter, so Play's tools stay on the first screen */
+@media (max-height: 700px) and (max-width: 620px) {
+  #app .pad>button { min-height: 44px; height: 44px; font-size: 22px; }
+  #app .pad { gap: 6px; }
+  #app .play-tools .play-tool { min-height: 44px; }
+}
+/* tools: icon beside the word, 46 tall; where five don't fit that way, the icon sits over a smaller word */
+#app .play-tools .play-tool { height: 46px; padding: 0 8px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
+@media (max-width: 480px) {
+  #app .play-tools:not(.use-tools) .play-tool { flex-direction: column; gap: 2px; padding: 0 2px; font-size: 12px; }
+  #app .play-tools:not(.use-tools) .play-tool svg { width: 18px; height: 18px; }
+  #app .play-tools:not(.use-tools) .play-tool.on .play-notes-word::after { display: none; }
+}
+@media (max-height: 700px) and (max-width: 620px) {
+  #app .play-tools .play-tool { height: 44px; }
+}
+
+/* =====================================================================================================
+   Wide screens (3.11). Under 700px: the phone layout. 700–899 (tablet): a left rail replaces the top bar, one
+   column up to 720px: the board on top, then the question, the panel, the keys in one row of nine.
+   900 and up (laptop): the rail plus two panes: the board on the left as big as the height allows, a right-hand
+   column with the lesson header, the question, the panel or coach as a card, then the tools and keys.
+   ===================================================================================================== */
+.nav-ico { display: none; }
+@media (min-width: 700px) {
+  :root { --rail-w: 84px; }
+  body { padding-left: var(--rail-w); }
+  header.top { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w); padding: 0; z-index: 60; background: var(--bg); border-right: 2px solid var(--line); }
+  header.top .wrap { height: 100%; min-height: 0; max-width: none; margin: 0; padding: 22px 0 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: transparent; border: 0; box-shadow: none; border-radius: 0; overflow: visible; }
+  header.top .brand { flex-direction: column; margin: 0 0 14px; padding: 0; }
+  /* hidden from sight only: it stays the button's name for screen readers (the logo is aria-hidden) */
+  header.top .brand-word { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+  header.top .logo { width: 48px; height: 48px; border-radius: 15px; }
+  header.top .nav { flex-direction: column; gap: 10px; background: none; padding: 0; border: 0; box-shadow: none; margin: 0; }
+  header.top .nav button { width: 68px; min-height: 64px; height: auto; padding: 10px 0 8px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-family: var(--font-display); font-size: 13px; font-weight: 800; color: var(--muted); background: transparent; box-shadow: none; }
+  header.top .nav button .nav-ico { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  header.top .nav button.current { background: var(--sun); color: var(--ink-fixed); box-shadow: 0 3px 0 var(--sun-d); }
+  header.top .settings-btn { margin-top: auto; }
+  .main { padding-top: 28px; }
+}
+@media (min-width: 900px) { :root { --rail-w: 96px; } header.top .nav button { width: 76px; } }
+@media (hover: hover) and (min-width: 700px) { header.top .nav button:not(.current):hover { background: var(--surface); color: var(--ink); } }
+
+/* ---------- Laptop: two panes ---------- */
+@media (min-width: 900px) {
+  :root { --bdw: min(calc(100vh - 120px), calc(100vw - var(--rail-w) - 76px - 36px - 380px), 720px); }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) {
+    display: grid;
+    grid-template-columns: var(--bdw) minmax(380px, 460px);
+    grid-template-rows: repeat(12, auto) 1fr;
+    grid-auto-flow: row;
+    column-gap: 36px;
+    align-content: start;
+    justify-content: start;
+    max-width: none;
+    margin: 0;
+    padding: 28px 40px 28px 36px;
+  }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) :is(.studio,.studio>.board-wrap,.studio .q-keys,.studio>.spot-answer,.studio .tut-player) { display: contents; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) :is(>*,.studio>*,.studio>.board-wrap>*,.studio .q-keys>*,.studio>.spot-answer>*,.studio .tut-player>*) {
+    grid-column: 2;
+    grid-row: auto;
+    grid-area: auto / 2;
+    width: auto;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    min-width: 0;
+  }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.board-wrap>.board-frame,.tut-player>.tut-screen) {
+    grid-area: 1 / 1 / 14 / 2;
+    width: var(--bdw);
+    align-self: start;
+  }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio .tut-screen>.board-frame { width: 100%; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio>.board-wrap>.legend { order: 6; margin-top: 14px; }
+  /* the column: header, question, the card (panel, coach, caption), then the tools and keys */
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.practice-response,.tut-caption) { order: 2; margin-top: 18px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.qbar,.tut-controls) { order: 3; margin-top: 14px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.play-tools,.pad-label,.erase-sheet) { order: 4; margin-top: 18px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio .pad { order: 5; margin-top: 12px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.apply-nav,.tsec-bar,.use-toast) { order: 6; margin-top: 14px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio .task-card { order: 1; margin-top: 18px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro))>.lesson-top { order: 0; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 0; }
+
+  /* Play: the bar (level, clock) heads the column, then the coach card, the line, the tools and keys */
+  #app.main:has(>.play-studio) {
+    display: grid;
+    grid-template-columns: var(--bdw) minmax(380px, 460px);
+    grid-template-rows: repeat(12, auto) 1fr;
+    column-gap: 36px;
+    align-content: start;
+    justify-content: start;
+    max-width: none;
+    margin: 0;
+    padding: 28px 40px 28px 36px;
+  }
+  #app.main:has(>.play-studio) :is(.play-studio,.play-studio>.board-wrap) { display: contents; }
+  #app.main:has(>.play-studio) :is(>*,.play-studio>*,.play-studio>.board-wrap>*) { grid-area: auto / 2; width: auto; max-width: none; margin-left: 0; margin-right: 0; min-width: 0; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.board-frame { grid-area: 1 / 1 / 14 / 2; width: var(--bdw); align-self: start; }
+  #app.main:has(>.play-studio)>.play-bar { order: 0; }
+  #app.main:has(>.play-studio) .play-studio>.play-coach { order: 1; margin-top: 18px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.legend { order: 2; margin-top: 12px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-line { order: 3; margin-top: 12px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-tools { order: 4; margin-top: 18px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.pad { order: 5; margin-top: 12px; }
+
+  /* the laptop pad: 3x3, 62px keys, digits 28; the eraser takes the row under them */
+  #app .pad { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  #app .pad>button { height: 62px; min-height: 62px; font-size: 28px; }
+  #app .pad.pad-notes-on>button:not(.on,.pad-clear) { font-size: 20px; }
+  #app .pad>button.pad-clear { grid-column: 1 / -1; height: 50px; min-height: 50px; }
+  #app .pad.erase-pad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  #app .pad>button { aspect-ratio: auto; width: auto; max-width: none; }
+  #app .pad { width: 100%; max-width: none; justify-content: stretch; }
+  /* the bar fills the column in both modes (On my own's old centered max-width doesn't apply here) */
+  #app.main:has(>.play-studio)>.play-bar { flex-wrap: wrap; gap: 8px 12px; grid-column: 2; width: auto; max-width: none; margin-left: 0; margin-right: 0; }
+  #app.main:has(>.play-studio)>.play-bar .play-needs { flex-basis: 100%; order: 3; margin: 0; }
+}
+
+/* ---------- Tablet: one column, the board on top at the column's width, the keys in one row ---------- */
+@media (min-width: 700px) and (max-width: 899px) {
+  #app.main { max-width: 720px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  #app .studio:is(.q-screen,.numpad-side) { display: flex; flex-direction: column; gap: 0; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side)>* { grid-area: auto; width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+  #app .studio:is(.q-screen,.numpad-side)>.board-wrap { order: -1; display: flex; flex-direction: column; }
+  #app .studio:is(.q-screen,.numpad-side)>.board-wrap>* { width: 100%; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side) .board-frame { width: 100%; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side)>.task-card { margin-top: 18px; }
+  #app .studio:is(.q-screen,.numpad-side)>:is(.practice-response,.spot-answer,.play-coach) { margin-top: 16px; }
+  #app .studio:is(.q-screen,.numpad-side)>.qbar { margin-top: 14px; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side) :is(.play-tools,.pad-label,.erase-sheet,.q-keys) { margin-top: 14px; }
+  #app .pad { grid-template-columns: repeat(10, minmax(0, 1fr)); margin-top: 10px; }
+  #app .pad>button { height: 56px; min-height: 56px; aspect-ratio: auto; width: auto; }
+  #app .pad.erase-pad { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}
+
+/* ---------- Key hints: small keycaps after a label, on laptops with a pointer only ---------- */
+.v2-kbd,.v2-keys-legend { display: none; }
+@media (min-width: 900px) and (hover: hover) {
+  .v2-kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    margin-left: 8px;
+    border-radius: 7px;
+    font: 800 12px/1 var(--font-display);
+    background: rgba(28,24,56,.1);
+    color: inherit;
+    box-shadow: inset 0 -2px 0 rgba(28,24,56,.14);
+    vertical-align: middle;
+    flex: none;
+  }
+  [data-theme=dark] .v2-kbd { background: rgba(255,255,255,.12); box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
+  :is(.qbar-main .button:not(.secondary),.studio.q-screen:has(.q-fb) .qbar-main .button) .v2-kbd { background: rgba(255,255,255,.18); box-shadow: inset 0 -2px 0 rgba(0,0,0,.2); }
+  #app .v2-keys-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; order: 9; margin: 18px 0 0; color: var(--muted); font: 600 13px/1 var(--font-body); }
+  #app .v2-keys-legend .v2-kbd { margin: 0 4px 0 10px; }
+  #app .v2-keys-legend .v2-kbd:first-child { margin-left: 0; }
+}
+
+/* ---------- Hover (pointer devices only): keys, tools and rows lift 2px onto --surface-2; never a new color ---------- */
+@media (hover: hover) {
+  #app .pad>button:not(:disabled,.on,.is-pressed):hover,#app .play-tools .play-tool:not(:disabled,.on,.is-pressed):hover { transform: translateY(-2px); background: var(--surface-2); }
+  #app .studio .button:not(:disabled,.is-pressed):hover { transform: translateY(-1px); }
+  :is(#app,#play-layer) .board>.cell:not([aria-disabled="true"],.selected,.key,.picked,.answer,.bad):hover { background-color: var(--bd-peer); filter: none; }
+}
+
+/* contrast: a tool that's off keeps 4.5:1 words; on the night's solid sun selection a struck note is a deep red;
+   a pencilled digit on a solid purple square is white */
+#app .play-tools .play-tool:disabled { color: var(--muted); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected .notes span:is(.note-marked,.note-hit) { color: #a0170d; }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected .notes span.note-marked::after { background: #a0170d; }
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .ghost-digit { color: #fff; border-color: #fff; background: transparent; }
+
+/* =====================================================================================================
+   Short phones (3.10, 375×667 and 320×568): the panel and its bar together stay within 40% of the height (the
+   panel scrolls inside), with padding 16, 15px text and 48px buttons; the question is a size smaller. The board
+   keeps its width; keepBoardInView() scrolls the pattern rows clear when they'd sit under the panel.
+   ===================================================================================================== */
+@media (max-width: 620px) and (max-height: 700px) {
+  .studio.q-screen .q-fb { padding: 16px 16px 4px; max-height: calc(40svh - var(--qbar-px, 66px)); }
+  .studio.q-screen .q-fb .notice .pf-head { min-height: 24px; }
+  .studio.q-screen .q-fb .notice .pf-head strong { font-size: 20px; }
+  .studio.q-screen .q-fb .notice>p { font-size: 15px; line-height: 1.35; margin-top: 4px; }
+  .studio.q-screen>.qbar { --qbar-h: 48px; padding-top: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #app .studio .task-card :is(.prompt,.task-title) { font-size: 16px; line-height: 1.25; }
+  #app .studio .task-card .q-count { margin-top: 6px; }
+}
+.v2-kbd::before { content: attr(data-k); }
+/* the hint's step count for screen readers ("Hint 2 of 3"): hidden by a clip, so it never reads as cut-off text */
+.pf-sr { position: absolute; width: 1px; height: 1px; overflow: visible; clip-path: inset(50%); white-space: nowrap; }
+
+/* laptops: the gear lives at the foot of the rail, so Settings opens beside it, pinned to the window */
+@media (min-width: 900px) {
+  #settings-layer .settings-sheet { position: fixed; top: auto; right: auto; left: calc(var(--rail-w) + 14px); bottom: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
+}
+
+/* the right-square frame: the deep mint by day (4.0:1 on a white square; the UI bar is 3:1), the bright mint at night */
+:root { --bd-ok-line: var(--mint-d); }
+[data-theme=dark] { --bd-ok-line: var(--bd-ok); }
+
+/* laptops: the walkthrough caption sits in the column, phone-wide, so it keeps the phones' four-line room and
+   Back and Next never move between steps */
+@media (min-width: 900px) {
+  #app.main:has(>.studio.intro) .tut-caption { min-height: calc(5.6em + 2 * var(--sp-5)); }
+}
+
+/* tablets: the walkthrough in one column, centered, its board as wide as the height leaves room for (the rail took
+   the width the old half-column had); the caption is as wide as the board, so it keeps to four lines */
+@media (min-width: 700px) and (max-width: 899px) {
+  #app .studio.practice.intro { display: block; }
+  #app .studio.practice.intro>.board-wrap { width: min(100%, max(440px, calc(100svh - 540px))); max-width: none; margin: 0 auto; }
+  #app .studio.practice.intro .tut-player { width: 100%; }
+}
+
+/* =====================================================================================================
+   The press on every other button (3.4: down in --t-press, back on the spring in --t-release, which they already
+   have). Ones without a lip sink a touch; rows sink less; ones with a lip go down onto it.
+   ===================================================================================================== */
+:is(header.top .brand,header.top .nav button,.lv-toggle,.text-button,.path-step,.apply-restart,.play-pause,[data-a^="set-theme"],[data-a^="set-marks"],[data-a^="play-mode"]):is(:active,.is-pressed):not(:disabled) {
+  transform: scale(.95);
+  transition: transform var(--t-press) var(--e-out),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
+}
+.settings-row:is(:active,.is-pressed):not(:disabled) {
+  transform: scale(.985);
+  transition: transform var(--t-press) var(--e-out),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
+}
+:is(.tsec,.play-lv,header.top .nav button.current):is(:active,.is-pressed):not(:disabled) {
+  transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
+}
+.tsec:is(:active,.is-pressed):not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
+.play-lv:is(:active,.is-pressed):not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--lip,var(--line)); }
+header.top .nav button.current:is(:active,.is-pressed):not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sun-d); }
+
+/* lesson role walk fixes: an "If this square were…" digit is the wrong look (tomato frame), never a right one;
+   a right (ghost) digit on a pivot or free end reads like any right digit; at night a missed square is sun-dashed */
+:is(#app,#play-layer) .board>.cell.ghost-cell.ghost-whatif::after { box-shadow: inset 0 0 0 3px var(--bd-cut); animation: none; }
+:is(#app,#play-layer) .board>.cell.ghost-cell:is(.role-pivot,.role-end) .ghost-digit { color: inherit; border-color: currentColor; }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.miss:not(.bad)::after,[data-theme=dark] .legend .missed { border-color: var(--sun); }
+/* on a solid purple square (pivot, free end) a note to erase is a white digit on a deep red dot (5.6:1) and the
+   dashed erase frame is a pale tomato (3.2:1 on the purple): red on purple was 1.5:1 */
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .notes span:is(.note-hit,.note-marked) { color: #fff; background: #c8261a; border-radius: 50%; }
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end).cut-target::after { border-color: #ffc2ba; }
+/* contrast: an "If this square were…" digit in the deeper red (tomato on its tint was 2.5:1); at night a pencilled
+   digit in a light purple (the fill purple was 3.1:1 on the night card) */
+:is(#app,#play-layer) .board>.cell.ghost-pencil.ghost-whatif .ghost-digit { color: var(--bd-cut-ink); border-color: var(--bd-cut-ink); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.ghost-pencil:not(.role-pivot,.role-end,.ghost-whatif) .ghost-digit { color: #c4b0ff; border-color: #c4b0ff; }
+/* a band keeps a thin blue edge, so the words that call an area "outlined" stay true */
+:is(#app,#play-layer) .board>.scan-overlay rect { stroke: var(--bd-band-edge); stroke-width: .045; stroke-dasharray: none; }
+:root { --bd-band-edge: rgba(47,109,246,.55); }
+[data-theme=dark] { --bd-band-edge: rgba(122,162,255,.7); }
+.legend .outline { border: 1.5px solid var(--bd-band-edge); }
+
+/* laptops: Play's tools two by two, so each has room for its icon, word and key hint */
+@media (min-width: 900px) {
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-tools>* { width: auto; min-width: 0; margin: 0; }
+}
+
+/* laptops: the board's key and the keys line sit under the board (the column keeps its height for the question,
+   the card and the bar); "Builds on" stays on the Watch page, off the question screens */
+@media (min-width: 900px) {
+  #app.main:has(>.studio:is(.q-screen,.numpad-side)) .studio>.board-wrap>.legend,
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.legend { position: absolute; grid-area: 1 / 1 / 14 / 2; top: calc(var(--bdw) + 16px); left: 0; margin: 0; width: var(--bdw); }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side)) .studio .v2-keys-legend.v2-keys-legend,
+  #app.main:has(>.play-studio) .play-studio .v2-keys-legend.v2-keys-legend { position: absolute; grid-area: 1 / 1 / 14 / 2; top: calc(var(--bdw) + 46px); left: 0; margin: 0; width: var(--bdw); }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side)),#app.main:has(>.play-studio) { position: relative; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side))>.lesson-top .lesson-quiet { display: none; }
+  /* a choice question takes no digits or arrows: no keys line */
+  #app.main:has(.radio-choices) .v2-keys-legend.v2-keys-legend { display: none; }
+  /* question screens: a tighter column, so a choice question and its answer card fit 800px */
+  #app.main:has(>.studio.q-screen) .studio .task-card { margin-top: 10px; }
+  #app.main:has(>.studio.q-screen) .studio .practice-response { margin-top: 12px; }
+  #app.main:has(>.studio.q-screen) .radio-choices .choice { padding-top: 8px; padding-bottom: 8px; min-height: 48px; }
+  /* Use it on a laptop: a tighter column, and on short windows 56px keys, so the puzzle nav stays on screen */
+  #app.main:has(>.studio.numpad-side) .studio .task-card { margin-top: 10px; }
+  #app.main:has(>.studio.numpad-side) .studio .practice-response { margin-top: 12px; }
+  #app.main:has(>.studio.numpad-side) .studio :is(.play-tools,.pad-label) { margin-top: 12px; }
+  #app.main:has(>.studio.numpad-side) .studio :is(.apply-nav,.tsec-bar,.use-toast) { margin-top: 10px; }
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  #app.main:has(>.studio.numpad-side) .pad>button:not(.pad-clear) { height: 56px; min-height: 56px; }
+}
+/* laptops: the auto-notes toast floats over the line again (the old desktop layout set it in the flow) */
+@media (min-width: 900px) {
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-line { position: relative; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-line .play-toast { position: absolute; left: 0; right: 0; top: 0; }
+}
+/* laptops, Use it: the column is the window's height; the message card takes the room between the question and the
+   keys (scrolling inside when long), so the hint ladder or a mistake never moves the tools, keys or puzzle nav */
+@media (min-width: 900px) {
+  #app#app.main:has(>.studio.numpad-side) { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; }
+  #app#app.main:has(>.studio.numpad-side)>.lesson-top { grid-row: 1; }
+  #app#app.main:has(>.studio.numpad-side) .studio .task-card { grid-row: 2; }
+  #app#app.main:has(>.studio.numpad-side) .studio .practice-response { grid-row: 3; align-self: start; max-height: calc(100% - 12px); min-height: 0; overflow: auto; }
+  #app#app.main:has(>.studio.numpad-side) .studio :is(.play-tools,.pad-label,.erase-sheet) { grid-row: 4; }
+  #app#app.main:has(>.studio.numpad-side) .studio .pad { grid-row: 5; }
+  #app#app.main:has(>.studio.numpad-side) .studio :is(.apply-nav,.tsec-bar,.use-toast) { grid-row: 6; }
+  #app#app.main:has(>.studio.numpad-side) .studio .board-wrap>.board-frame { grid-area: 1 / 1 / 7 / 2; }
+}
+/* Corner and Center take two tool slots, at the tools' own 46px (each half still a 44px tap), so switching note
+   style never moves the keys */
+#app .play-tools .marks-split { flex: 2 1 0; min-width: 0; min-height: 46px; height: 46px; box-sizing: border-box; }
+/* short laptop windows: choice questions a little tighter, so four three-line choices and the answer fit 800px */
+@media (min-width: 900px) and (max-height: 860px) {
+  #app.main:has(>.studio.q-screen) .practice-response:has(.radio-choices) { padding: 12px 18px; }
+  #app.main:has(>.studio.q-screen) .radio-choices { gap: 6px; }
+  #app.main:has(>.studio.q-screen) .radio-choices .choice { font-size: 14px; line-height: 19px; padding-top: 6px; padding-bottom: 6px; min-height: 44px; }
+}
+/* short phones: the pair at the tools' 44px too */
+@media (max-height: 700px) and (max-width: 620px) { #app .play-tools .marks-split { min-height: 44px; height: 44px; } }
