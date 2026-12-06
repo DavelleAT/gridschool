@@ -381,13 +381,36 @@ function render(){
  if(page==='keep')html=keepHtml();
  morph(appEl,html);
  morph(playLayer,dialog);updateModalInert();
- renderSettings();playAfterRender();useFit();qDock();drawLearnTrail();
+ renderSettings();playAfterRender();useFit();qDock();drawLearnTrail();bgLayer();
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv){appEl.style.setProperty('--lv',lv);appEl.style.setProperty('--lv-on',lv.replace('--c','--on-c'))}else{appEl.style.removeProperty('--lv');appEl.style.removeProperty('--lv-on')}
  if(page==='welcome')welcomeDemo();
  if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0);if(page==='learn')learnScroll()}
  if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
  if(settingsUi.open||page!=='play'||playUi.sheet!=='coach')coachTap=null;
+}
+// The page background (BG-A, peeking stickers): four soft shapes cut by the screen edges, in a fixed layer behind
+// everything (index.html, css: .bg-stickers). Which shapes show, and where, goes by the kind of screen: Today, Learn,
+// other pages, or a question screen, where only one faint corner circle shows above the header and only if it stays
+// clear of the board, the question, the answer panel and the keys. Full color screens (Mastered) get none.
+const bgEl=document.querySelector('.bg-stickers');
+function bgKind(){
+ if(page==='home')return 'today';
+ if(page==='learn')return 'learn';
+ if(page==='welcome'||appEl.querySelector('.mastered-card'))return 'off';
+ return appEl.querySelector('.board-wrap,.board-frame')?'question':'page';
+}
+function bgLayer(){
+ if(!bgEl)return;
+ let k=bgKind();
+ if(bgEl.dataset.bg!==k)bgEl.dataset.bg=k;
+ if(k!=='question')return;
+ // the corner circle scrolls with the page (css), so compare page positions; its drift moves it up to 16px
+ const c=bgEl.querySelector('.bg-s1'),cr={left:c.offsetLeft-16,top:c.offsetTop-16,right:c.offsetLeft+c.offsetWidth+16,bottom:c.offsetTop+c.offsetHeight+16};
+ const hit=[...appEl.querySelectorAll('.board-frame,.practice-brief,.practice-response,.task-card,.q-keys,.q-fb,.qbar,.pad,.play-coach')].some(e=>{
+  const r=e.getBoundingClientRect(),fixed=getComputedStyle(e).position==='fixed',y=fixed?0:scrollY,x=fixed?0:scrollX;
+  return r.width&&r.height&&r.left+x<cr.right+8&&r.right+x>cr.left-8&&r.top+y<cr.bottom+8&&r.bottom+y>cr.top-8});
+ if(hit)bgEl.dataset.bg='off';
 }
 function pinnedQuestionBar(){
  const bar=appEl.querySelector('.qbar');
@@ -404,7 +427,7 @@ function qDock(){
  root.style.setProperty('--qkeys-px',keys+'px');
  root.style.setProperty('--qbar-room',bar.offsetHeight+keys+fb+12+'px');
 }
-addEventListener('resize',()=>{qDock();drawLearnTrail()});
+addEventListener('resize',()=>{qDock();drawLearnTrail();bgLayer()});
 document.fonts?.ready.then(()=>qDock());
 // The top of what's docked at the bottom (the answer panel, the keys, the bar), from their heights: the panel slides
 // up as it opens, so its on-screen box isn't where it will be yet.

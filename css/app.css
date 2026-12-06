@@ -10386,3 +10386,189 @@ h1,h2 {
     display: flex;
   }
 }
+
+/* ===== Page background (vision 2, BG-A "peeking stickers") =====
+   One fixed layer behind everything (index.html; js/app.js bgLayer sets data-bg per screen): four big flat shapes a
+   shade off the page color, each cut by a screen edge, drifting slowly. It sits at z-index -1 (above the page color,
+   under every card and bar) so no new stacking context is needed: the tab bar, docks and dialogs keep their order. */
+.bg-stickers {
+  --k: 1;
+  --rail: 0px;
+  --bg-k1: 13%;
+  --bg-k2: 22%;
+  --bg-k3: 10%;
+  --bg-k4: 12%;
+  --bg-kq: 10.4%;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+
+[data-theme=dark] .bg-stickers {
+  --bg-k1: 16%;
+  --bg-k2: 12%;
+  --bg-k3: 18%;
+  --bg-k4: 14%;
+  --bg-kq: 12.8%;
+}
+
+.bg-s {
+  position: absolute;
+  display: block;
+  width: var(--sz);
+  height: var(--sz);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Today (the defaults): pink top right, sun square on the left, blue bottom right, mint squiggle along the bottom */
+.bg-s1 {
+  --sz: min(calc(240px * var(--k)),60vw);
+  left: calc(98% - var(--sz) / 2);
+  top: calc(14% - var(--sz) / 2);
+  border-radius: 50%;
+  background: #f6e2f1;
+  background: color-mix(in srgb,var(--pink) var(--bg-k1),var(--bg));
+  animation: bg-drift-a 38s ease-in-out infinite;
+}
+
+.bg-s2 {
+  --sz: min(calc(190px * var(--k)),60vw);
+  left: calc(var(--rail) - 17vw);
+  top: 38%;
+  border-radius: 28%;
+  background: #f7ebce;
+  background: color-mix(in srgb,var(--sun) var(--bg-k2),var(--bg));
+  rotate: -14deg;
+  animation: bg-drift-b 46s ease-in-out -12s infinite;
+}
+
+.bg-s3 {
+  --sz: min(calc(176px * var(--k)),60vw);
+  left: calc(94% - var(--sz) / 2);
+  top: calc(73% - var(--sz) / 2);
+  border-radius: 50%;
+  background: #e1e6fb;
+  background: color-mix(in srgb,var(--blue) var(--bg-k3),var(--bg));
+  animation: bg-drift-a 42s ease-in-out -20s infinite reverse;
+}
+
+.bg-s4 {
+  --sz: min(calc(280px * var(--k)),80vw);
+  left: calc(var(--rail) + 2vw);
+  top: auto;
+  bottom: 2%;
+  height: calc(var(--sz) * 80 / 280);
+  overflow: visible;
+  animation: bg-drift-b 52s ease-in-out -30s infinite;
+}
+
+.bg-s4 path {
+  fill: none;
+  stroke: #dcedea;
+  stroke: color-mix(in srgb,var(--mint) var(--bg-k4),var(--bg));
+  stroke-width: 26;
+  stroke-linecap: round;
+}
+
+/* Learn: a smaller sun square, the blue circle higher, no squiggle (the path is the line) */
+.bg-stickers[data-bg=learn] .bg-s2 {
+  --sz: min(calc(150px * var(--k)),60vw);
+  left: calc(var(--rail) - 20vw);
+  top: 30%;
+}
+
+.bg-stickers[data-bg=learn] .bg-s3 {
+  top: calc(58% - var(--sz) / 2);
+}
+
+/* other pages: a smaller pink circle top right and a blue one bottom left */
+.bg-stickers[data-bg=page] .bg-s1 {
+  --sz: min(calc(200px * var(--k)),60vw);
+}
+
+.bg-stickers[data-bg=page] .bg-s3 {
+  --sz: min(calc(150px * var(--k)),60vw);
+  left: calc(var(--rail) - 8vw - var(--sz) / 2);
+  top: calc(80% - var(--sz) / 2);
+}
+
+/* question screens: one faint corner circle behind the status bar and header; it scrolls away with them */
+.bg-stickers[data-bg=question] {
+  position: absolute;
+  height: 100vh;
+}
+
+.bg-stickers[data-bg=question] .bg-s1 {
+  --sz: min(calc(184px * var(--k)),60vw);
+  top: calc(-10px - var(--sz) / 2);
+  background: color-mix(in srgb,var(--pink) var(--bg-kq),var(--bg));
+  animation-duration: 60s;
+}
+
+.bg-stickers:is([data-bg=learn],[data-bg=page],[data-bg=question],[data-bg=off]) .bg-s4,
+.bg-stickers:is([data-bg=page],[data-bg=question],[data-bg=off]) .bg-s2,
+.bg-stickers:is([data-bg=question],[data-bg=off]) .bg-s3,
+.bg-stickers[data-bg=off] .bg-s1 {
+  display: none;
+}
+
+@keyframes bg-drift-a {
+  50% {
+    transform: translate(-12px,10px) rotate(2deg);
+  }
+}
+
+@keyframes bg-drift-b {
+  50% {
+    transform: translate(14px,-8px) rotate(-3deg);
+  }
+}
+
+/* Motion off and reduce motion: the shapes sit at rest (.gs-still * already stops them); a hidden tab pauses them */
+.gs-hidden .bg-s {
+  animation-play-state: paused;
+}
+
+.gs-still .bg-s {
+  animation: none;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .bg-s {
+    animation: none;
+  }
+}
+
+/* tablets: 1.2x, laptops: 1.4x, the left shapes tucked behind the rail so they peek out beside it */
+@media (min-width:621px) {
+  .bg-stickers {
+    --k: 1.2;
+  }
+
+  .gs-tabs .bg-stickers {
+    --rail: 84px;
+  }
+}
+
+@media (min-width:900px) {
+  .bg-stickers {
+    --k: 1.4;
+  }
+
+  .gs-tabs .bg-stickers {
+    --rail: 96px;
+  }
+
+  .bg-s2 {
+    left: calc(var(--rail) - var(--sz) * .55);
+    top: 40%;
+  }
+
+  .bg-stickers[data-bg=learn] .bg-s2 {
+    left: calc(var(--rail) - var(--sz) * .55);
+  }
+}

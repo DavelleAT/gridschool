@@ -140,5 +140,64 @@ console.log('== Motion off');
   ok('phone set to reduce motion: Today’s loops are still',await q2.evaluate(()=>getComputedStyle(document.querySelector('#app .today-hero-tile')).animationName==='none'));
   await c2.close();
 }
+
+console.log('== page background (BG-A)');
+{
+  const c=await browser.newContext({viewport:{width:402,height:874},hasTouch:true});const q=await c.newPage();
+  const errs=[];q.on('pageerror',e=>errs.push(e.message));
+  await open(q,'mid');
+  const kind=()=>q.evaluate(()=>document.querySelector('.bg-stickers').dataset.bg);
+  const shown=()=>q.evaluate(()=>[...document.querySelectorAll('.bg-s')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.classList[1]).join(','));
+  const layer=await q.evaluate(()=>{const l=document.querySelector('.bg-stickers');return {first:document.body.firstElementChild===l,hidden:l.getAttribute('aria-hidden')==='true',pe:[l,...l.querySelectorAll('*')].every(e=>getComputedStyle(e).pointerEvents==='none'),inApp:!!l.closest('#app'),text:l.textContent.trim(),focus:l.querySelectorAll('a,button,input,[tabindex]').length}});
+  ok('background: one layer, the first thing in the page, hidden from screen readers, no taps, outside #app, no text or focus',layer.first&&layer.hidden&&layer.pe&&!layer.inApp&&!layer.text&&!layer.focus,JSON.stringify(layer));
+  ok('background: taps go straight through it (the hit test finds the page, not a shape)',await q.evaluate(()=>{const r=document.querySelector('.bg-s1').getBoundingClientRect();const e=document.elementFromPoint(Math.min(innerWidth-2,r.left+r.width/2),Math.max(2,r.top+r.height/2));return !!e&&!e.closest('.bg-stickers')}));
+  ok('background: Today shows all four shapes',await kind()==='today'&&await shown()==='bg-s1,bg-s2,bg-s3,bg-s4',await shown());
+  await q.evaluate(()=>action('learn'));
+  ok('background: Learn shows three (no squiggle)',await kind()==='learn'&&await shown()==='bg-s1,bg-s2,bg-s3',await shown());
+  await q.evaluate(()=>action('settings'));
+  ok('background: with Settings open the layer stays',await q.evaluate(()=>settingsUi.open)&&await kind()==='learn');
+  await q.evaluate(()=>action('settings'));
+  await q.evaluate(()=>action('play'));
+  ok('background: another page (Play\u2019s picker) shows two',await kind()==='page'&&await shown()==='bg-s1,bg-s3',await shown());
+  await q.evaluate(()=>{action('lesson:'+S.XWING);action('stage:drill')});
+  ok('background: a question screen shows only the corner circle',await kind()==='question'&&await shown()==='bg-s1',await shown());
+  await q.evaluate(()=>{action('home');action('lesson:'+S.SCAN)});
+  ok('background: a full color screen (Mastered) shows none',await q.evaluate(()=>!!document.querySelector('#app .mastered-card'))&&await kind()==='off'&&await shown()==='');
+  ok('background: no errors',!errs.length,errs.join(' | '));
+  await c.close();
+  // question screens: nothing of the layer under the board, the question, the answer panel or the keys
+  const screens=[['Watch',()=>{action('lesson:'+S.XWING);action('stage:learn')}],['Practice',()=>{action('lesson:'+S.XWING);action('stage:drill')}],['Spot',()=>{action('lesson:'+S.SCAN);action('stage:spot')}],['Use it',()=>{action('lesson:'+S.XWING);action('stage:apply')}],['Keep sharp',()=>action('keep')],['Play',()=>{action('play');action('play-start')}]];
+  for(const [w,h] of [[402,874],[390,664],[320,568],[1280,800]]){
+    const c2=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<700});const q2=await c2.newPage();
+    await open(q2,'mid');const bad=[],kinds=[];
+    for(const [name,go] of screens){
+      await q2.evaluate(go);await q2.waitForTimeout(80);
+      for(const y of [0,99999]){
+        await q2.evaluate(y=>scrollTo(0,y),y);await q2.waitForTimeout(30);
+        const r=await q2.evaluate(()=>{const l=document.querySelector('.bg-stickers'),fixedL=getComputedStyle(l).position==='fixed';
+          const shapes=[...l.querySelectorAll('.bg-s')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.getBoundingClientRect());
+          const parts=[...document.querySelectorAll('#app :is(.board-frame,.practice-brief,.practice-response,.task-card,.q-keys,.q-fb,.qbar,.pad)')].filter(e=>e.getBoundingClientRect().height).map(e=>[e.className.split(' ')[0],e.getBoundingClientRect()]);
+          const hits=[];for(const s of shapes)for(const [n,b] of parts)if(s.left<b.right&&s.right>b.left&&s.top<b.bottom&&s.bottom>b.top)hits.push(n);
+          return {kind:l.dataset.bg,hits,board:!!document.querySelector('#app .board-frame')}});
+        kinds.push(r.kind);if(r.hits.length)bad.push(name+'@'+y+': '+r.hits.join(','));if(!r.board)bad.push(name+': no board');
+      }
+      await q2.evaluate(()=>action('home'));
+    }
+    ok(`background ${w}x${h}: on question screens (Watch, Practice, Spot, Use it, Keep sharp, Play) nothing of it is under the board, the question, the panel or the keys, top or scrolled`,!bad.length&&kinds.every(k=>k==='question'||k==='off'),JSON.stringify({bad,kinds}));
+    await c2.close();
+  }
+  // Motion off and the phone's reduce motion: the shapes don't drift; a hidden tab pauses them
+  const c3=await browser.newContext({viewport:{width:402,height:874}});const q3=await c3.newPage();
+  await open(q3,'mid');
+  ok('background: the shapes drift by default',await q3.evaluate(()=>[...document.querySelectorAll('.bg-s')].filter(e=>getComputedStyle(e).display!=='none').every(e=>e.getAnimations().some(a=>a.playState==='running'))));
+  ok('background: a hidden tab pauses the drift',await q3.evaluate(()=>{document.documentElement.classList.add('gs-hidden');const r=[...document.querySelectorAll('.bg-s1,.bg-s2')].every(e=>getComputedStyle(e).animationPlayState==='paused');document.documentElement.classList.remove('gs-hidden');return r}));
+  await q3.evaluate(()=>{progress.prefs.motion=false;save();render()});
+  ok('background: Motion off, no drift',await q3.evaluate(()=>[...document.querySelectorAll('.bg-s')].every(e=>!e.getAnimations().some(a=>a.playState==='running'))));
+  await c3.close();
+  const c4=await browser.newContext({viewport:{width:402,height:874},reducedMotion:'reduce'});const q4=await c4.newPage();
+  await open(q4,'mid');
+  ok('background: phone set to reduce motion, no drift',await q4.evaluate(()=>[...document.querySelectorAll('.bg-s')].every(e=>!e.getAnimations().some(a=>a.playState==='running'))));
+  await c4.close();
+}
 await browser.close();
 console.log('\n'+passed+' passed, '+failed+' failed');process.exit(failed?1:0);
