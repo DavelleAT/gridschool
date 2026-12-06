@@ -104,9 +104,25 @@ function feedbackHtml(task,{after=''}={}){
  // one wrapper: on a phone it's the answer panel, joined to the pinned bar (q-fb)
  return h?'<div class="q-fb">'+h+'</div>':'';
 }
+// The digit a question asks about, when its words name it ("Find the X-Wing on 2"): a sun badge on its notes and in
+// the question, the other notes quieter (Practice and the warm-up; Spot practice and Use it keep full notes).
+function askDigit(task,text){
+ if(!['drill','learn'].includes(task.mode)||task.kind==='spot')return 0;
+ const d=task.x.facts?.digit??task.x.digit;
+ return d>=1&&d<=9&&new RegExp('(^|[^\\w])'+d+'(?![\\w])').test(text)?d:0;
+}
+function askText(text,d){return d?escapeHtml(text).replace(new RegExp('(^|[^\\w;&#])('+d+')(?![\\w])','g'),'$1<em class="q-ask">$2</em>'):escapeHtml(text)}
+// Find questions with a set number of squares: one dash per square, filled as you tap (the question line's counter)
+function tapCount(task){
+ if(task.kind!=='find'||task.state!=='open'||!task.x.move||findOne(task))return '';
+ const ns=new Set(findInstances(task.x).map(m=>findTarget(task.x.t,m).length)),n=ns.size===1?[...ns][0]:0;
+ if(!(n>=2&&n<=6))return '';
+ return '<div class="q-count" aria-hidden="true">'+Array.from({length:n},(_,k)=>'<i'+(k<task.sel.size?' class="on"':'')+'></i>').join('')+'</div>';
+}
 function taskScreen(task){
  const v=boardView(task),p=promptFor(task);
  const t=task.x.t;
+ v.ask=askDigit(task,p.text);
  v.keyLabel??=t===S.SCAN?'Blocking digits':t===S.NOTES||t===S.ELIM?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
  if(task.kind==='place'&&task.mode==='learn')v.missLabel='This square';
  if((t===S.XYWING||t===S.XYZWING)&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
@@ -119,7 +135,7 @@ function taskScreen(task){
  // first few times), no choices
  const brief=task.kind==='spot'?'<section class="panel lesson practice-brief task-card spot-card" id="task-card">'+head+'<h2 class="task-title">'+escapeHtml(p.text)+'</h2>'+(task.how&&p.how?'<p class="prompt">'+p.how+'</p>':'')+'</section>'
   :choiceKind?'<section class="panel lesson practice-brief task-card" id="task-card">'+head+'<h2 class="task-title'+(task.kind==='explain'?' explain-question':'')+'">'+(task.kind==='explain'?p.title:escapeHtml(p.text))+'</h2></section>'
-  :'<section class="panel lesson practice-brief task-card" id="task-card">'+head+'<p class="prompt">'+escapeHtml(p.text)+'</p></section>';
+  :'<section class="panel lesson practice-brief task-card" id="task-card">'+head+'<p class="prompt">'+askText(p.text,v.ask)+'</p>'+tapCount(task)+'</section>';
  // the answer side: the choices, then the hint and feedback cards. With nothing in it the card stays, hidden, so the
  // bar after it is never rebuilt (it keeps its focus).
  const respIn=(choiceKind?choicesHtml(task):'')+feedbackHtml(task);

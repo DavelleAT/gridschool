@@ -1,0 +1,340 @@
+/* =====================================================================================================
+   Vision 2, Round 2: the board, its keys and the answer panel (spec: gridschool-review/vision2/HANDOFF.md 3.5–3.11).
+   Loaded after app.css. Board rules are scoped to boards in the app (#app) and in Play's sheets (#play-layer), so
+   they win over the older layers without !important (which would freeze the animations).
+   One meaning per color on the board: sun = selected or the digit asked about, grape = look here, mint = right,
+   tomato = wrong or erase, blue band = the area to look at.
+   ===================================================================================================== */
+
+/* ---------- Motion ---------- */
+@keyframes v2-cell-pop { 0% { transform: scale(.8); } }
+@keyframes v2-frame-pop { 0% { transform: scale(.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes v2-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px) rotate(-3deg); } 40% { transform: translateX(5px) rotate(3deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes v2-strike { from { transform: rotate(-35deg) scaleX(0); } to { transform: rotate(-35deg) scaleX(1); } }
+@keyframes v2-gone-seq { 0% { color: var(--bd-note); transform: scale(1); opacity: 1; animation-timing-function: var(--e-out); } 12% { color: var(--bd-cut-ink); transform: scale(1.15); } 40% { color: var(--bd-cut-ink); transform: scale(1.15); opacity: 1; animation-timing-function: var(--e-in); } 58% { transform: scale(1.4); opacity: .9; } 100% { color: var(--bd-cut-ink); transform: scale(.15) translateY(-8px); opacity: 0; } }
+@keyframes v2-digit-in { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes v2-draw { from { stroke-dashoffset: 10; } to { stroke-dashoffset: 0; } }
+@keyframes v2-fade-in { from { opacity: 0; } }
+@keyframes v2-panel-up { from { transform: translateY(100%); } }
+@keyframes v2-in-pop { from { transform: scale(.6) rotate(-8deg); opacity: 0; } }
+@keyframes v2-confetti { 0% { transform: translate(0, 0) rotate(0) scale(.4); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); opacity: 0; } }
+@keyframes v2-key-pop { 0% { transform: scale(.4); } }
+
+/* ---------- The board: digits and notes scale with the square ---------- */
+:is(#app,#play-layer) .board {
+  position: relative;
+  container-type: inline-size;
+  --sq: calc(100cqw / 9);
+}
+
+:is(#app,#play-layer) .board>.cell {
+  z-index: auto;
+  font-family: var(--font-display);
+  font-size: calc(var(--sq) * .62);
+  font-weight: 650;
+  color: var(--bd-given);
+  background-color: var(--bd-bg);
+  box-shadow: none;
+  outline: none;
+  transition: background-color var(--t-micro) var(--e-out);
+}
+
+:is(#app,#play-layer) .board>.cell.entered { color: var(--bd-mine); font-weight: 800; }
+:is(#app,#play-layer) .board>.cell.given { color: var(--bd-given); font-weight: 650; }
+
+/* the digit, notes and marks sit above the bands and lines; frames sit above them all */
+:is(#app,#play-layer) .board>.cell>:is(.cell-v,.notes,.marks,.ghost-digit) { position: relative; z-index: 3; }
+:is(#app,#play-layer) .board>.cell>.cell-v { display: block; }
+
+:is(#app,#play-layer) .board .notes {
+  width: 92%;
+  height: 92%;
+  font-family: var(--font-display);
+  font-size: max(9px, calc(var(--sq) * .27));
+  font-weight: 700;
+  color: var(--bd-note);
+}
+
+:is(#app,#play-layer) .board .notes span { position: relative; border-radius: 6px; transition: opacity var(--t-micro) var(--e-out); }
+
+/* ---------- Selection ---------- */
+:is(#app,#play-layer) .board>.cell.peer { background-color: var(--bd-peer); }
+:is(#app,#play-layer) .board>.cell.match { background-color: var(--match); }
+:is(#app,#play-layer) .board>.cell.selected { background-color: var(--bd-sel); }
+
+:is(#app,#play-layer) .board>.cell:is(.selected,.sel-ring)::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2.5px var(--bd-sel-ring);
+  z-index: 4;
+  pointer-events: none;
+}
+
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected,
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected :is(.notes,.marks) { color: var(--ink-fixed); }
+
+/* ---------- One frame per state, on ::after (the old tick and cross glyphs are gone) ---------- */
+:is(#app,#play-layer) .board>.cell::after {
+  content: none;
+  -webkit-mask: none;
+  mask: none;
+  background: none;
+}
+
+:is(#app,#play-layer) .board>.cell:is(.key,.picked,.role-knot,.role-link,.role-bwing,.answer,.ghost-cell,.bad,.cut-target,.cut-done,.miss)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* look here: grape tint and frame */
+:is(#app,#play-layer) .board>.cell:is(.key,.picked,.role-knot,.role-link,.role-bwing) {
+  background-color: var(--bd-key-tint);
+  color: var(--bd-given);
+  animation: v2-cell-pop 380ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell.entered:is(.key,.picked,.role-knot,.role-link,.role-bwing) { color: var(--bd-mine); }
+
+:is(#app,#play-layer) .board>.cell:is(.key,.picked,.role-knot,.role-link,.role-bwing)::after {
+  box-shadow: inset 0 0 0 3px var(--bd-key);
+  animation: v2-frame-pop 380ms var(--e-bounce) both;
+}
+
+/* the pivot (and the Kite's free ends): solid grape, white digits and notes */
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) {
+  background-color: var(--grape-fill, #7b4cff);
+  color: #fff;
+  animation: v2-cell-pop 380ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) :is(.notes,.marks) { color: #fff; }
+
+/* Skyscraper: the floor has a grape bar along its bottom, the roof one along its top (as today, in grape) */
+:is(#app,#play-layer) .board>.cell:is(.role-floor,.role-roof) {
+  background-color: var(--bd-key-tint);
+  background-image: none;
+  animation: v2-cell-pop 380ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell.role-floor { box-shadow: inset 0 -5px 0 var(--bd-key); }
+:is(#app,#play-layer) .board>.cell.role-roof { box-shadow: inset 0 5px 0 var(--bd-key); }
+
+/* Coloring's two colors: blue (plain) and tangerine (striped, so they differ without color) */
+:is(#app,#play-layer) .board>.cell.role-cblue { background-color: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); background-image: none; }
+:is(#app,#play-layer) .board>.cell.role-corange {
+  background-color: color-mix(in srgb, var(--tang) 22%, var(--bd-bg));
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tang) 40%, var(--bd-bg)) 0 4px, transparent 4px 8px);
+}
+
+/* the Empty Rectangle's box squares: an area, so a blue band */
+:is(#app,#play-layer) .board>.cell.role-boxn { background-color: color-mix(in srgb, var(--blue) 22%, var(--bd-bg)); }
+
+/* right: mint tint and frame, no glyph */
+:is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell) { background-color: var(--bd-ok-tint); color: var(--bd-given); }
+:is(#app,#play-layer) .board>.cell.entered.answer { color: var(--bd-mine); }
+:is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell) :is(.notes,.marks) { color: var(--bd-note); }
+
+:is(#app,#play-layer) .board>.cell:is(.answer,.ghost-cell)::after {
+  box-shadow: inset 0 0 0 3px var(--bd-ok);
+  animation: v2-frame-pop 420ms var(--e-bounce) both;
+}
+
+:is(#app,#play-layer) .board>.cell.answer.placed>.cell-v { animation: v2-digit-in 460ms var(--e-bounce) both; }
+
+/* wrong: tomato tint and frame, the digit in the darker red, one shake; no glyph */
+:is(#app,#play-layer) .board>.cell.bad {
+  background-color: var(--bd-cut-tint);
+  color: var(--bd-cut-ink);
+  animation: v2-shake var(--t-shake) var(--e-out) both;
+}
+
+:is(#app,#play-layer) .board>.cell.bad::after { box-shadow: inset 0 0 0 3px var(--bd-cut); }
+
+/* Play (Show mistakes): the wrong or clashing digit is red on a tomato tint and shakes once (play.js), no frame */
+:is(#app,#play-layer) .play-board .board>.cell.bad { animation: none; }
+:is(#app,#play-layer) .play-board .board>.cell.bad::after { content: none; }
+
+:is(#app,#play-layer) .board>.cell.play-shake { animation: v2-shake var(--t-shake) var(--e-out) both; }
+
+/* look here, the first time: a dashed frame in the selection's sun */
+:is(#app,#play-layer) .board>.cell.miss::after { inset: 2px; border: 2.5px dashed var(--bd-sel-ring); }
+:is(#app,#play-layer) .board>.cell.bad.miss::after { border-color: var(--bd-cut); }
+
+/* blocked ("already sees a 7"): a tomato tint only */
+:is(#app,#play-layer) .board>.cell:is(.scan-blocked,.shade,.shade-hatch) { background-color: var(--bd-cut-tint); background-image: none; }
+
+/* a square with notes to erase: dashed tomato frame; once they're gone, a solid mint one */
+:is(#app,#play-layer) .board>.cell.cut-target::after { inset: 2px; border: 2.5px dashed var(--bd-cut); }
+:is(#app,#play-layer) .board>.cell.cut-done::after { inset: 1px; border: 2.5px solid var(--bd-ok); animation: v2-frame-pop 420ms var(--e-bounce) both; }
+
+/* ---------- Notes ---------- */
+/* the digit asked about: a sun badge behind it, the other notes quieter */
+:is(#app,#play-layer) .board.board-ask .notes span:not(:empty) { opacity: .28; }
+[data-theme=dark] :is(#app,#play-layer) .board.board-ask .notes span:not(:empty) { opacity: .34; }
+
+:is(#app,#play-layer) .board .notes span:is(.note-ask,.note-hit,.note-marked,.note-wrong,.note-focus,.note-stale,.note-missing,.note-gone) { opacity: 1; }
+
+:is(#app,#play-layer) .board .notes span.note-ask {
+  color: var(--ink-fixed);
+  font-weight: 900;
+  background: var(--sun);
+  border-radius: 6px;
+  margin: 1px;
+}
+
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .notes span.note-ask { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #fff; border-radius: 50%; }
+
+/* a note to erase: the darker red, bold */
+:is(#app,#play-layer) .board .notes span.note-hit {
+  background: transparent;
+  color: var(--bd-cut-ink);
+  font-weight: 900;
+  animation: none;
+}
+
+/* a note you marked to erase: red with a diagonal strike drawn through it */
+:is(#app,#play-layer) .board .notes span.note-marked {
+  background: transparent;
+  color: var(--bd-cut-ink);
+  font-weight: 900;
+  text-decoration: none;
+}
+
+:is(#app,#play-layer) .board .notes span.note-marked::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 2.5px;
+  margin-top: -1.25px;
+  border-radius: 2px;
+  background: var(--bd-cut-ink);
+  transform: rotate(-35deg);
+  transform-origin: 0 50%;
+  animation: v2-strike 200ms var(--e-out) both;
+}
+
+/* an erased note: red, swells, then puffs away (ends gone, so a still board shows it gone too) */
+:is(#app,#play-layer) .board .notes span.note-gone {
+  background: transparent;
+  color: var(--bd-cut-ink);
+  opacity: 0;
+  animation: v2-gone-seq 680ms both;
+}
+
+/* a note that should have stayed: a tomato ring */
+:is(#app,#play-layer) .board .notes span.note-wrong { outline: none; box-shadow: inset 0 0 0 1.5px var(--bd-cut); border-radius: 50%; }
+
+/* circled notes (the digit to look at): a grape ring */
+:is(#app,#play-layer) .board .notes span.note-focus {
+  color: var(--bd-given);
+  font-weight: 900;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--bd-key);
+  border-radius: 50%;
+}
+
+/* out of date: quiet --soft ring; missing: a sun one */
+:is(#app,#play-layer) .board .notes span.note-stale { color: var(--bd-given); background: transparent; box-shadow: inset 0 0 0 2px var(--hint-ink); border-radius: 50%; }
+:is(#app,#play-layer) .board .notes span.note-missing { color: var(--bd-given); outline: none; box-shadow: inset 0 0 0 1.5px var(--bd-sel-ring); border-radius: 50%; }
+
+/* ---------- Corner and center marks (yours, so your digits' blue) ---------- */
+:is(#app,#play-layer) .board .marks { color: var(--bd-mine); font-family: var(--font-display); font-weight: 700; }
+:is(#app,#play-layer) .board .marks-corner { font-size: max(8px, calc(var(--sq) * .24)); }
+:is(#app,#play-layer) .board .marks-center { font-size: max(9px, calc(var(--sq) * .27)); }
+:is(#app,#play-layer) .board .marks-center:is(.marks-wrap) { font-size: max(8px, calc(var(--sq) * .22)); }
+:is(#app,#play-layer) .board .marks b.marks-cut { color: var(--bd-cut-ink); }
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .marks { color: #fff; }
+
+/* ---------- Overlay: bands behind the digits, lines between pattern squares ---------- */
+:is(#app,#play-layer) .board>.scan-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* an area to look at: a blue band across the row, column or box */
+:is(#app,#play-layer) .board>.scan-overlay rect {
+  fill: var(--bd-band);
+  stroke: none;
+  animation: v2-fade-in var(--t-teach) var(--e-out) both;
+}
+
+/* blockers' lines (Scanning): dotted tomato */
+:is(#app,#play-layer) .board>.scan-overlay line:not(.link-line) {
+  stroke: var(--bd-cut);
+  stroke-width: .09;
+  stroke-dasharray: .25 .22;
+  opacity: 1;
+  animation: v2-fade-in 300ms var(--e-out) both;
+}
+
+/* strong links: grape at 70%, a tenth of a square wide, drawn in */
+:is(#app,#play-layer) .board>.scan-overlay line.link-line {
+  stroke: var(--bd-key);
+  stroke-width: .1;
+  opacity: .7;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 0;
+  animation: v2-draw 420ms var(--e-out) both;
+}
+
+:is(#app,#play-layer) .board>.scan-overlay circle.link-end { stroke: var(--bd-key); stroke-width: .06; fill: none; }
+
+/* ---------- The board key (legend): the same colors ---------- */
+.legend :is(.gold,.picked) { background: var(--bd-key-tint); border: 2px solid var(--bd-key); }
+.legend .green { background: var(--bd-ok-tint); border: 2px solid var(--bd-ok); }
+.legend .mistaken { background: var(--bd-cut-tint); border: 2px solid var(--bd-cut); }
+.legend :is(.rose,.marked) { background: transparent; border: 2px dashed var(--bd-cut); }
+.legend .missed { background: transparent; border: 2px dashed var(--bd-sel-ring); }
+.legend :is(.ruled,.shade,.hatch) { background: var(--bd-cut-tint); border-color: var(--bd-cut-tint); }
+.legend .outline { background: var(--bd-band-strong); border-color: transparent; }
+.legend .floor { background: var(--bd-key-tint); box-shadow: inset 0 -3px 0 var(--bd-key); border-color: var(--bd-key-tint); }
+.legend .roof { background: var(--bd-key-tint); box-shadow: inset 0 3px 0 var(--bd-key); border-color: var(--bd-key-tint); }
+.legend .cblue { background: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); }
+.legend .corange { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tang) 40%, var(--bd-bg)) 0 3px, color-mix(in srgb, var(--tang) 22%, var(--bd-bg)) 3px 6px); }
+.legend .bwing { background: var(--bd-key-tint); border: 2px solid var(--bd-key); }
+.legend .chainline { background: var(--bd-key); opacity: .7; }
+.legend .stale { border-color: var(--hint-ink); background: transparent; }
+[data-theme=dark] .legend :is(.floor,.roof,.cblue,.corange,.bwing) { background-color: var(--bd-key-tint); }
+[data-theme=dark] .legend .cblue { background: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); }
+
+/* ---------- Night: areas and frames, not solid stickers (the old night rules made key squares solid) ---------- */
+[data-theme=dark] :is(#app,#play-layer) .board>.cell:is(.key,.picked,.answer,.ghost-cell,.role-knot,.role-link,.role-bwing,.role-floor,.role-roof,.role-cblue,.role-corange,.role-boxn) :is(.notes,.marks) { color: var(--bd-note); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell:is(.key,.picked,.answer,.ghost-cell,.role-knot,.role-link,.role-bwing,.role-floor,.role-roof,.role-cblue,.role-corange,.role-boxn) .marks { color: var(--bd-mine); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.scan-blocked { background: var(--bd-cut-tint); }
+
+/* ---------- The question line: the asked digit in a tilted sun badge, a dash per square to tap ---------- */
+.q-ask {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  padding: 0 .3em;
+  border-radius: 8px;
+  background: var(--sun);
+  color: var(--ink-fixed);
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(-3deg) translateY(-1px);
+  box-shadow: 0 2px 0 var(--sun-d);
+}
+
+.q-count { display: flex; gap: 5px; margin-top: 10px; }
+.q-count i { width: 22px; height: 8px; border-radius: 4px; background: var(--line); }
+.q-count i.on { background: var(--bd-key); animation: v2-key-pop 300ms var(--e-bounce) both; }

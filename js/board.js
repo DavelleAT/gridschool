@@ -101,6 +101,8 @@ function boardHtml(v,o={}){
   if(v.miss.has(i)){cls.push('miss');used.add('miss')}
   if(v.near?.has(i)){cls.push('near-miss');used.add('near')}
   if(v.active===i)cls.push(v.quietSel?'sel-ring':'selected');
+  // a square with notes to erase: a dashed tomato frame (solid mint once they're gone)
+  if(!n&&[...(v.red||[])].some(id=>+id.split(':')[0]===i))cls.push(v.cutDone?'cut-done':'cut-target');
   if(v.placed===i||v.pop===i)cls.push('placed');
   const ghost=v.ghost&&v.ghost[0]===i?v.ghost[1]:v.ghosts?.find(g=>g[0]===i)?.[1]??0;
   if(ghost&&v.pencil&&!v.whatIf?.has(i)){cls.push('ghost-keep','ghost-pencil');used.add('ghost')}
@@ -108,7 +110,7 @@ function boardHtml(v,o={}){
   const notes=values(v.m[i]||0).filter(d=>(!v.only||d===v.only)&&(!v.onlySet||v.onlySet.includes(d)));
   let inner='',marks='';
   if(ghost)inner='<span class="ghost-digit">'+ghost+'</span>';
-  else if(n)inner=String(n);
+  else if(n)inner='<span class="cell-v">'+n+'</span>';
   else if(!notes.length&&(marks=marksHtml(v,i,used)))inner=marks;
   else if(notes.length||v.ghostMissing?.[0]===i||[...(v.missingNotes||[])].some(id=>id.startsWith(i+':')))inner='<span class="notes">'+digits.map(d=>{
    const id=i+':'+d,c=[];
@@ -116,6 +118,7 @@ function boardHtml(v,o={}){
    if(v.marked.has(id)){c.push('note-marked');used.add('marked')}
    if(v.badNotes.has(id)){c.push('note-wrong');used.add('badNote')}
    if(v.hiNotes?.has(id))c.push('note-focus');
+   if(v.ask&&d===v.ask&&notes.includes(d))c.push('note-ask');
    if(v.stale?.has(id)){c.push('note-stale');used.add('stale')}
    if(v.gone?.has(id))c.push('note-gone');
    const missing=v.ghostMissing?.[0]===i&&v.ghostMissing[1]===d;
@@ -136,7 +139,7 @@ function boardHtml(v,o={}){
  const sw={shade:'shade',hatch:'hatch',ruled:'ruled',key:'gold',outline:'outline',answer:'green',picked:'picked',bad:'mistaken',miss:'missed',ghost:'green',red:'rose',floor:'floor',roof:'roof',knot:'gold',end:'roof',cblue:'cblue',corange:'corange',chain:'chainline',pivot:'gold',bwing:'bwing',link:'gold',boxn:'bwing',marked:'marked',badNote:'mistaken',missing:'missed',stale:'stale',markCut:'rose',markBad:'mistaken',markMissing:'missed'};
  if(v.redLabel)labels.red=v.redLabel;
  const legend=o.legend===false||!used.size?'':'<div class="legend" aria-label="Board key">'+[...new Set(['shade','hatch','ruled','key','floor','roof','knot','end','pivot','link','cblue','corange','chain','bwing','boxn','outline','picked','answer','ghost','red','markCut','marked','stale','bad','badNote','markBad','miss','missing','markMissing'])].filter(k=>used.has(k)).filter((k,_,a)=>a.find(j=>labels[j]===labels[k])===k).map(k=>'<span><i class="'+sw[k]+'"></i>'+labels[k]+'</span>').join('')+'</div>';
- const board='<div class="board-frame">'+(o.cover??'')+'<div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+'</div>'+svg+'</div>';
+ const board='<div class="board-frame">'+(o.cover??'')+'<div class="board'+(o.cls?' '+o.cls:'')+(dim?' dim':'')+(v.ask?' board-ask':'')+'" role="group" aria-label="Sudoku board">'+out.join('')+svg+'</div></div>';
  return o.legendApart?{board,legend}:board+legend;
 }
 function overlay(v){
