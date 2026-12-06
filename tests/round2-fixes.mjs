@@ -1,4 +1,39 @@
 const fixes=new Map();
+fixes.set(106,async({p,click,open,ok})=>{
+  await open();
+  await p.evaluate(()=>{action('play');action('play-start');for(let i=0;i<3;i++)action('hint')});
+  const playHint=()=>p.evaluate(()=>({text:game.message,marks:game.marks,count:playHintCount(game),rung:game.hint}));
+  const before=await playHint();await p.reload();await click('play-resume');
+  const reading=await p.locator('[data-a="play-coach"]').count();
+  const after=await playHint();
+  ok('B6 Play reload restores Show me, its marks, and Read the hint without counting it again',reading===1&&before.text&&JSON.stringify(before)===JSON.stringify(after),JSON.stringify({reading,before,after}));
+  await p.evaluate(()=>{openLesson(S.POINTING,'apply');render();for(let i=0;i<3;i++)action('solve-hint')});
+  const useHint=()=>p.evaluate(()=>({message:solve.msg,move:solve.shown,count:solve.hints,rung:solve.hint}));
+  const useBefore=await useHint();await p.reload();const useAfter=await useHint();
+  ok('B6 Use it reload restores Show me, its marks, and the original count',useBefore.message&&JSON.stringify(useBefore)===JSON.stringify(useAfter),JSON.stringify({useBefore,useAfter}));
+});
+fixes.set(107,async({p,open,ok})=>{
+  await open();
+  await p.evaluate(()=>{openLesson(S.NOTES,'apply');render();action('hint');action('hint')});
+  await p.reload();
+  const before=await p.evaluate(()=>({rung:solve.multi.hint,count:solve.multi.hints,text:document.querySelector('.hint-note')?.textContent}));
+  await p.evaluate(()=>action('hint'));
+  const after=await p.evaluate(()=>solve.multi.hints);
+  ok('B7 Full notes keeps Where? and counts the same ladder only once',before.rung===2&&before.count===1&&before.text?.includes('Hint 2 of 2')&&after===1,JSON.stringify({before,after}));
+});
+fixes.set(108,async({p,open,ok})=>{
+  await p.clock.install();
+  await open();
+  await p.clock.runFor(100);
+  await p.evaluate(()=>{action('play');action('play-start')});
+  for(let i=0;i<6;i++){
+    await p.clock.runFor(700);await p.evaluate(()=>action('play-pause'));
+    await p.clock.runFor(300);await p.evaluate(()=>action('play-resume'));
+  }
+  await p.evaluate(()=>action('play-pause'));
+  const elapsed=await p.evaluate(()=>game.elapsed);
+  ok('B8 Six subsecond solving intervals count, while pauses do not',elapsed>=4100&&elapsed<=4450,String(elapsed));
+});
 fixes.set(103,async({p,open,ok})=>{
   await open();
   await p.evaluate(()=>{openLesson(S.SCAN,'drill');action('warm-done');while(session.task){revealTask(session.task);action('next')}});

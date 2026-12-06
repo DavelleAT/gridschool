@@ -36,6 +36,7 @@ function startApply(t,fresh=false){
    const mask=saved?.notesBy?.[i];
    if(Number.isInteger(mask)&&mask>=0&&mask<512)multi.notesBy[i]=new Set(values(mask));
   }
+  multi.hint=Math.max(0,Math.min(maxHint(multi),saved?.hint|0));
   solve={t,idx,p,key,multi};
   return;
  }
@@ -53,6 +54,11 @@ function startApply(t,fresh=false){
   Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),hint:Math.min(3,Math.max(0,o.hint|0)),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i]),
    // erases a move already proved (never the square's answer)
    provenCuts:new Set((Array.isArray(o.cuts)?o.cuts:[]).filter(c=>{const m=/^(\d+):([1-9])$/.exec(c);return m&&+m[1]<81&&!nb[+m[1]]&&sol[+m[1]]!==+m[2]}))});
+   if(solve.hint){
+   solve.shown=solveNextMove();
+   if(solve.shown)showSolveHint(solve.shown,solveHintFacts(solve.shown));
+   else solve.hint=0;
+  }
  }catch{
   // Keep the fresh board above and discard the incompatible saved moves.
   delete progress.sessions[key];save();
@@ -69,8 +75,8 @@ function persistApply(){
  const s=solve;if(!s?.key)return;
  if(s.done||s.multi?.state==='right')delete progress.sessions[s.key];
  else if(s.multi){
-  const {cell,notesBy,hints}=s.multi;
-  progress.sessions[s.key]={cell,hints,notesBy:Object.fromEntries(Object.entries(notesBy).map(([i,notes])=>[i,maskOf([...notes])]))};
+  const {cell,notesBy,hints,hint}=s.multi;
+  progress.sessions[s.key]={cell,hints,hint,notesBy:Object.fromEntries(Object.entries(notesBy).map(([i,notes])=>[i,maskOf([...notes])]))};
  }else progress.sessions[s.key]={b:s.b.join(''),m:s.t===S.SCAN?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints,hint:s.hint<4?s.hint:0,cuts:[...s.provenCuts]};
  save();
 }
@@ -196,13 +202,17 @@ function staleBlock(ids){
  const what='the outlined '+list(ds)+(ids.length>1?' notes':' note');
  return {tone:'',text:'Some notes are out of date, and the next step needs them gone. '+gold+' placed, so '+what+' can go.',marks:{key:src,stale:ids,keyLabel:'Placed digit'}};
 }
+function solveHintFacts(mv){
+ const s=solve,m=solveNotesClean();
+ const unit=mv.t===S.SCAN?unitsOfCell(mv.put[0]).find(u=>units[u].filter(j=>!s.b[j]&&m[j]&bit(mv.put[1])).length===1):-1;
+ return facts(mv,s.b,m,{unit});
+}
 function solveHint(){
  const s=solve;
  if(s.done)return;
  const mv=s.shown??solveNextMove();
  if(!mv){s.msg={tone:'try',text:'Something on the board doesn’t add up. Check your last few digits.',marks:{}};return}
- const f=facts(mv,s.b,solveNotesClean(),{unit:mv.t===S.SCAN?units.findIndex((u,k)=>u.includes(mv.put[0])&&mv.key.length):-1});
- if(mv.t===S.SCAN){const u=unitsOfCell(mv.put[0]).find(u=>units[u].filter(j=>!s.b[j]&&candidates(s.b)[j]&bit(mv.put[1])).length===1);f.focus=[u];f.why=facts(mv,s.b,null,{unit:u}).why}
+ const f=solveHintFacts(mv);
  // the hint never describes notes the player can't see gone: out-of-date notes it depends on are pointed out first
  const block=staleFor(mv,f);
  if(block.length){s.msg=staleBlock(block);return}
@@ -234,6 +244,10 @@ function solveHint(){
   solveFinish();
   return;
  }
+ showSolveHint(mv,f);
+}
+function showSolveHint(mv,f){
+ const s=solve;
  // the second hint reads as it does in Play and Practice (Simple Coloring names its digit)
  s.msg={tone:'',text:s.hint===1?solveLook(mv):s.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):f.why,marks:s.hint===1?{}:s.hint===2?{outline:f.focus}:{key:mv.key,red:mv.cut.map(c=>c.join(':')),outline:f.focus}};
 }

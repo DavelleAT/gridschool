@@ -75,6 +75,11 @@ function startGame(fresh=false){
  // auto-notes and show mistakes are settings now, for every game
  // (auto-notes works with full notes only)
  Object.defineProperties(game,{auto:{get:()=>progress.prefs.auto&&!progress.prefs.marks},check:{get:()=>progress.prefs.mistakes}});
+ if(game.hint){
+  game.shown=available(game)[0];
+  if(game.shown)showPlayHint(game);
+  else game.hint=0;
+ }
  if(!ok)persistGame();
  playUi.doneHidden=false;
 }
@@ -166,11 +171,11 @@ function giveHint(){
  if(wrong.length){g.message=(wrong.length===1?'One of your digits isn’t right':numWord(wrong.length)+' of your digits aren’t right')+' (red). Fix '+(wrong.length===1?'it':'them')+' and the coach can help again.';g.message=cap(g.message);g.marks={bad:wrong};return}
  g.shown??=available(g)[0];
  if(!g.shown){g.message=playMarks()?'The coach can’t find a step it can explain from here.':'Your notes have hidden a possibility. Turn on auto-notes in Settings to let the coach see the full picture.';return}
- const mv=g.shown,f=facts(mv,g.data.b,logicalNotes(g));
- f.why=coachWhy(g,mv,f);
+ const mv=g.shown;
  if(g.hint===3){
+  const why=coachWhy(g,mv,facts(mv,g.data.b,logicalNotes(g)));
   editGame(s=>{
-   if(mv.put){const [i,n]=mv.put;s.b[i]=n;s.notes[i]=s.corner[i]=s.center[i]=0;for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}g.selected=i;s.reasons[i]={cell:i,text:f.why}}
+   if(mv.put){const [i,n]=mv.put;s.b[i]=n;s.notes[i]=s.corner[i]=s.center[i]=0;for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}g.selected=i;s.reasons[i]={cell:i,text:why}}
    for(const [i,n] of mv.cut){s.removed[i]|=bit(n);s.notes[i]&=~bit(n)}
    s.log.push(mv.t);s.hints.push({t:mv.t,tier:4});
   });
@@ -179,9 +184,14 @@ function giveHint(){
   return;
  }
  g.hint++;g.data.hints.push({t:mv.t,tier:g.hint});
- g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):f.why;
- g.marks=g.hint===2?{outline:f.focus}:g.hint===3?{key:mv.key,red:mv.cut.map(c=>c.join(':')),answer:mv.put&&!mv.key.includes(mv.put[0])?[mv.put[0]]:[],outline:f.focus}:{};
+ showPlayHint(g);
  persistGame();
+}
+function showPlayHint(g){
+ const mv=g.shown,f=facts(mv,g.data.b,logicalNotes(g));
+ g.msgKind='hint';
+ g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):coachWhy(g,mv,f);
+ g.marks=g.hint===2?{outline:f.focus}:g.hint===3?{key:mv.key,red:mv.cut.map(c=>c.join(':')),answer:mv.put&&!mv.key.includes(mv.put[0])?[mv.put[0]]:[],outline:f.focus}:{};
 }
 // The coach's reasons in marks style: no "notes" the player never wrote.
 function marksWhy(mv,f){
@@ -455,7 +465,7 @@ function playTimerLabel(g){
 }
 let playTick=Date.now(),playTicks=0;
 function tickPlayClock(hiding=false){
- const now=Date.now(),dt=Math.max(0,Math.min(now-playTick,5000));playTick=now;
+ const now=Date.now(),dt=Math.max(0,now-playTick);playTick=now;
  // stopped while paused, and while the New puzzle sheet or Settings is open (it keeps going while the coach talks)
  if(page!=='play'||!game||game.data.finished||game.paused||playUi.sheet==='level'||settingsUi.open||document.hidden&&!hiding||!tabActive())return false;
  game.elapsed+=dt;

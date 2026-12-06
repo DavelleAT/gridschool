@@ -99,6 +99,7 @@ addEventListener('popstate',e=>{
  if(!tabActive())return;
  const next=e.state?.gridschool;
  if(!next||!navEntry)return;
+ tickPlayClock();
  const from=navEntry,back=next.index<from.index;
  if(back&&next.index<navFloor){
   // Restore replaced progress. Bypass the old app entries in one traversal, or return to the restored entry
@@ -516,6 +517,8 @@ function check(task){
 function action(code){
  if(code==='use-this-tab'&&tabCovered)return requestTab();
  if(!tabActive())return;
+ // Settle the current interval before an action can pause, leave, or replace the game.
+ tickPlayClock();
  const [id,param]=code.split(':'),num=Number(param);
  if(settingsAction(id,param))return render();
  if(id==='tut-play'||id==='tut-replay'){if(id==='tut-replay'){tut.k=0;tutRemember()}tut.playing=true;tutTick();return render()}
