@@ -10,7 +10,8 @@ function marksView(task,o={}){
  if(t===S.CORNER){
   const n=x.digit;
   v.outline.push(x.unit);v.outlineLabel='The box';v.keyLabel='Blocking digits';
-  if(kind==='find'&&(ex===0||done)||kind==='explain'){const ev=x.evidence;ev.blockers.forEach(i=>v.key.add(i));ev.blocked.forEach(i=>v.ruled.add(i));v.links=[...ev.links]}
+  // a why question starts with just the marks and the box: the blockers are its hint, and part of the answer
+  if(kind==='find'&&(ex===0||done)||kind==='explain'&&(done||!o.noHints&&hintHas(task,'area'))){const ev=x.evidence;ev.blockers.forEach(i=>v.key.add(i));ev.blocked.forEach(i=>v.ruled.add(i));v.links=[...ev.links]}
   if(kind==='explain'||place)mv.key.forEach(i=>{v.corner[i]|=bit(n);if(kind==='explain')v.markNew.add(i+':'+n)});
   if(kind==='find'||kind==='spot'){task.sel.forEach(i=>v.picked.add(i));if(done&&mv){mv.key.forEach(i=>{v.answer.add(i);v.corner[i]|=bit(n);v.markNew.add(i+':'+n)});v.picked.clear()}}
   if(place){
@@ -60,7 +61,8 @@ function boardView(task,o={}){
  const ex=learn?task.example:3;
  // scaffolding
  if(t===S.SCAN&&(kind==='find'||kind==='spot'||kind==='explain'))v.outline.push(x.unit);
- if(t===S.SCAN&&(kind==='find'&&ex===0||done&&mv||kind==='explain')){
+ // a why question starts with the digit and its area: the blockers (the reason) come with its hint, and the answer
+ if(t===S.SCAN&&(kind==='find'&&ex===0||done&&mv||kind==='explain'&&!o.noHints&&hintHas(task,'area'))){
   const ev=x.evidence;ev.blockers.forEach(i=>v.key.add(i));ev.blocked.forEach(i=>v.ruled.add(i));v.links=ev.links;
  }
  if(t===S.SCAN&&kind==='spot'&&done){const ev=x.evidence;ev.blockers.forEach(i=>v.key.add(i));ev.blocked.forEach(i=>v.ruled.add(i));v.links=ev.links}
@@ -76,7 +78,7 @@ function boardView(task,o={}){
  if(t===S.HIDDEN_SINGLE&&kind==='find'&&ex===0)v.outline.push(f.unit);
  if(t===S.STRONG){
   if(!x.anyLink||done)v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
-  if(kind==='find'&&ex===0||kind==='explain'||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
+  if(kind==='find'&&ex===0||kind==='explain'&&!o.noHints&&hintHas(task,'area')||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
   if(done&&mv)v.chains=[[...mv.key,x.digit]];
  }
  if(t===S.NAKED_SINGLE&&kind==='find'&&ex===0)v.outline.push(f.focus[0]);

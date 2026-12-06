@@ -141,6 +141,16 @@ checks.set('D5',async({p})=>{
   ok('D26: every Erase question in the warm-ups and Practice has at least one hint',!r.cutNone.length,r.cutNone.join(', '));
   ok('D27: a naked single’s warm-up Place hint points at the square’s notes',r.place.length===2&&r.place.every(s=>s==='look: Look at the outlined square’s notes. Only one is left.'),r.place.join(' / '));
 });
+// D8: a why question doesn't draw its own answer: Scanning and Corner marks show the blockers, and Strong links
+// circles the notes, only with the hint (and in the answer).
+checks.set('D8',async({p})=>{
+  const r=await p.evaluate(()=>{const out={};
+    for(const t of [S.SCAN,S.CORNER,S.STRONG]){const task=buildDrillTask(t,'explain','drill',0,'drill'),drawn=v=>t===S.STRONG?v.hiNotes?.size||0:v.key.size+v.ruled.size+v.links.length;
+      const a=drawn(boardView(task));task.hint=1;const b=drawn(boardView(task));task.hint=0;revealTask(task);const c=drawn(boardView(task));out[T[t].name]=[a,b,c]}
+    return out});
+  ok('D8: Scanning, Corner marks and Strong links why questions start without the reason drawn, and show it with the hint and the answer',
+    Object.values(r).every(([a,b,c])=>a===0&&b>0&&c>0),JSON.stringify(r));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();
