@@ -270,7 +270,7 @@ p {
 }
 
 button {
-  transition: background .16s,color .16s,transform .16s;
+  transition: background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out),transform var(--t-release) var(--e-spring);
 }
 
 button:active:not(:disabled) {
@@ -1437,7 +1437,7 @@ h1,h2 {
   border-radius: var(--r-3);
   box-shadow: var(--shadow);
   font-weight: 800;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -1472,7 +1472,7 @@ h1,h2 {
 }
 
 .skill {
-  transition: transform .18s var(--pop),box-shadow .18s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -1577,7 +1577,7 @@ h1,h2 {
 }
 
 .choice {
-  transition: transform .15s var(--pop);
+  transition: transform var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -1615,7 +1615,7 @@ h1,h2 {
   border-radius: var(--r-3);
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   font-weight: 800;
-  transition: transform .12s var(--pop);
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
 }
 
 .pad button:active:not(:disabled) {
@@ -1996,7 +1996,7 @@ h1,h2 {
   border-bottom: var(--bw-1) solid var(--grid);
   font-weight: 800;
   font-size: clamp(14px,2.2vw,24px);
-  transition: background .35s;
+  transition: background-color var(--t-screen) var(--e-out);
 }
 
 .welcome-board>div:nth-child(9n+3),.welcome-board>div:nth-child(9n+6) {
@@ -2137,7 +2137,7 @@ h1,h2 {
   font-size: var(--fs-2);
   padding: var(--sp-2) var(--sp-4);
   box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
-  transition: background .3s,transform .2s;
+  transition: background-color var(--t-ui) var(--e-out),transform var(--t-release) var(--e-spring);
   position: relative;
   flex-shrink: 0;
 }
@@ -2670,7 +2670,7 @@ h1,h2 {
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -2892,7 +2892,7 @@ h1,h2 {
 
 .dash-continue {
   cursor: pointer;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -3433,7 +3433,7 @@ h1,h2 {
   stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform .25s var(--pop);
+  transition: transform var(--t-ui) var(--e-spring);
 }
 
 .skill-group.folded .lv-chev {
@@ -3519,7 +3519,7 @@ h1,h2 {
 .board.dim .cell.dimmed {
   background: var(--dimBg);
   color: var(--dimInk);
-  transition: background .3s,color .3s;
+  transition: background-color var(--t-ui) var(--e-out),color var(--t-ui) var(--e-out);
 }
 
 .board.dim .cell.dimmed .notes {
@@ -4267,7 +4267,7 @@ h1,h2 {
   gap: var(--sp-5);
   background: var(--c1);
   cursor: pointer;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -4712,7 +4712,7 @@ h1,h2 {
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   font-weight: 800;
   font-size: var(--fs-4);
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -4790,7 +4790,7 @@ h1,h2 {
 .play-pause {
   color: var(--ink);
   cursor: pointer;
-  transition: background .16s,transform .15s var(--pop);
+  transition: background-color var(--t-micro) var(--e-out),transform var(--t-release) var(--e-spring);
 }
 
 .play-pause:active {
@@ -4925,7 +4925,7 @@ h1,h2 {
 }
 /* lit pad keys (the selected square's notes): yellow with dark ink in both themes, steady on tap */
 :is(.play-board,.use-board) .pad button {
-  transition: transform .12s var(--pop);
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
 }
 
 :is(.play-board,.use-board) .pad button.on {
@@ -5424,7 +5424,7 @@ h1,h2 {
   border-radius: var(--r-3);
   background: var(--paper);
   text-align: left;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 .play-lv .play-tag {
@@ -5574,7 +5574,7 @@ h1,h2 {
   border-radius: 50%;
   background: var(--paper);
   box-sizing: border-box;
-  transition: transform .2s var(--pop);
+  transition: transform var(--t-ui) var(--e-spring);
 }
 
 .settings-row[aria-checked=true] .settings-switch {
