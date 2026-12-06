@@ -9828,7 +9828,7 @@ h1,h2 {
   animation: lp-grow 700ms var(--e-out) 200ms both;
 }
 
-/* the path: tiles on two lanes (23% and 77% of the width), the trail drawn by js (drawLearnTrail) */
+/* the path: tiles on two lanes, the trail drawn by js (drawLearnTrail) */
 .lp-path {
   position: relative;
   height: var(--h);
@@ -9872,7 +9872,8 @@ h1,h2 {
 
 .lp-node {
   position: absolute;
-  left: calc(22.9% + 54.2% * var(--lane));
+  /* two lanes either side of the middle: 23% and 77% of a phone, never further apart than path-v2's 218px */
+  left: calc(50% + (2 * var(--lane) - 1) * min(27.1%,109px));
   top: var(--y);
   transform: translate(-50%,-50%);
   animation: lp-pop 420ms var(--e-bounce) both;

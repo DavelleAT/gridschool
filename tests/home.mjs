@@ -76,11 +76,14 @@ ok('a Keep sharp board today ticks its row: 1 of 3 done',await p.evaluate(()=>!!
 console.log('== Learn');
 await open(p,'mid');
 await p.click('header [data-a="learn"]');
-r=await p.evaluate(()=>({page,cards:[...document.querySelectorAll('#app .lp-level-done')].map(c=>c.querySelector('strong').textContent+': '+c.querySelector('small').textContent),hidden:!document.querySelector('#app [data-a="lesson:'+S.SCAN+'"]'),cur:document.querySelector('#app .lp-current h2')?.textContent,now:document.querySelector('#app .lp-now [data-a]')?.dataset.a,nodes:document.querySelectorAll('#app .lp-node').length,more:document.querySelector('#app .lp-more')?.textContent,learned:document.querySelector('#app .home-learned').textContent}));
+r=await p.evaluate(()=>({page,cards:[...document.querySelectorAll('#app .lp-level-done')].map(c=>c.querySelector('strong').textContent+': '+c.querySelector('small').textContent),hidden:!document.querySelector('#app [data-a="lesson:'+S.SCAN+'"]'),cur:document.querySelector('#app .lp-current h2')?.textContent,now:document.querySelector('#app .lp-now [data-a]')?.dataset.a,nodes:document.querySelectorAll('#app .lp-node-btn').length,later:[...document.querySelectorAll('#app .lp-level-later')].map(c=>c.querySelector('strong').textContent+': '+c.querySelector('small').textContent),end:document.querySelector('#app .lp-end-name')?.textContent,next:document.querySelector('#app .lp-next')?.innerText.replace(/\s+/g,' ').trim(),learned:document.querySelector('#app .home-learned').textContent}));
 ok('Learn: Basics and Intermediate fold into one solid card each, their skills hidden',r.page==='learn'&&r.cards.join('|')==='Basics: All 7 learned|Intermediate: All 4 learned'&&r.hidden,JSON.stringify(r));
-ok('Learn: the current level (Advanced) is the path, X-Wing up next; then the rest; 12 of 22 learned',r.cur==='Advanced'&&r.now==='lesson:'+9&&r.nodes===10&&r.more==='Then 1 more'&&r.learned==='12 of 22 learned',JSON.stringify(r));
+ok('Learn: the current level (Advanced) is one path of its 10 skills, X-Wing up next, to an end marker; 12 of 22 learned',r.cur==='Advanced'&&r.now==='lesson:'+9&&r.nodes===10&&r.end==='Advanced doneThen Final step'&&r.learned==='12 of 22 learned',JSON.stringify(r));
+ok('Learn: the Up next card names the skill and its step, with one sun button',/^UP NEXT X-Wing .+ Keep going$/i.test(r.next)&&!/minute/i.test(r.next),r.next);
+ok('Learn: the later level folds under the path, pale, and says when it comes (nothing locked)',r.later.join('|')==='Final step: One last skill · after Advanced'&&!/lock/i.test(r.later.join()),JSON.stringify(r.later));
+ok('Learn: the done part of the trail is solid up to X-Wing, the rest dotted',await p.evaluate(()=>{const d=document.querySelector('#app .lp-trail-done'),a=document.querySelector('#app .lp-trail-all');return d.getTotalLength()>100&&a.getTotalLength()>d.getTotalLength()*3}));
 await p.click('#app [data-a="level:0"]');
-ok('Learn: a folded level opens on tap, with its 7 skills',await p.evaluate(()=>document.querySelector('#app [data-a="level:0"]').getAttribute('aria-expanded')==='true'&&document.querySelectorAll('#app #lp-grid-0 [data-a^="lesson:"]').length===7));
+ok('Learn: a folded level opens on tap, with its 7 skills',await p.evaluate(()=>document.querySelector('#app [data-a="level:0"]').getAttribute('aria-expanded')==='true'&&document.querySelectorAll('#app #lp-open-0 [data-a^="lesson:"]').length===7));
 await p.click('#app [data-a="lesson:'+0+'"]');
 ok('Learn: a skill opens its lesson, and its back button returns to Learn',await p.evaluate(()=>page==='lesson'&&document.querySelector('#app .back-btn').dataset.a==='learn'));
 await p.click('#app .back-btn');
@@ -88,7 +91,9 @@ ok('Learn: back lands on Learn',await p.evaluate(()=>page==='learn'));
 await open(p,'done');await p.click('header [data-a="learn"]');
 ok('Learn, finished save: every level is a solid card, no path',await p.evaluate(()=>document.querySelectorAll('#app .lp-level-done').length===4&&!document.querySelector('#app .lp-path')));
 await open(p,'fresh');await p.click('header [data-a="learn"]');
-ok('Learn, fresh save: Basics is the path, Scanning up next, then 15 more in three cards',await p.evaluate(()=>document.querySelector('#app .lp-current h2').textContent==='Basics'&&document.querySelector('#app .lp-now [data-a]').dataset.a==='lesson:0'&&document.querySelector('#app .lp-more').textContent==='Then 15 more'&&document.querySelectorAll('#app .lp-level').length===3));
+ok('Learn, fresh save: Basics is the path, Scanning to start (Start here, Let’s go), no done trail, the other three levels pale under it',await p.evaluate(()=>document.querySelector('#app .lp-current h2').textContent==='Basics'&&document.querySelector('#app .lp-now [data-a]').dataset.a==='lesson:0'&&/^Start here$/i.test(document.querySelector('#app .lp-next-eyebrow').textContent)&&document.querySelector('#app .lp-next-go').textContent==='Let’s go'&&!document.querySelector('#app .lp-trail-done').getAttribute('d')&&document.querySelectorAll('#app .lp-level-later').length===3&&!document.querySelector('#app .lp-level-done')));
+await p.click('#app [data-a="level:3"]');
+ok('Learn: a later level unfolds on tap too, and its skill opens',await p.evaluate(()=>document.querySelector('#app [data-a="level:3"]').getAttribute('aria-expanded')==='true'&&!!document.querySelector('#app #lp-open-3 [data-a="lesson:'+GROUPS[3][2][0]+'"]')));
 await ctx.close();
 
 console.log('== nothing under the tab bar or rail, no sideways scroll, 44px taps');
@@ -107,9 +112,14 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(con
       const items=[...document.querySelectorAll('#app button,#app p,#app h1,#app h2,#app li,#app .today-hero,#app .lp-node')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height);
       const under=items.filter(e=>{const r=e.getBoundingClientRect();return rail?r.left<top.right-1:r.bottom>br.top+1&&r.top<br.bottom&&r.right>br.left&&r.left<br.right}).map(e=>e.className||e.tagName);
       const small=[...document.querySelectorAll('#app button,header button')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(r=>r.width<44||r.height<44).length;
-      return {rail,under:under.slice(0,4),side:document.documentElement.scrollWidth>innerWidth,small};
+      // the path: no name or Up next card on the trail (path-v2's __audit), and the card inside the window
+      const onTrail=[],t=document.querySelector('#app .lp-trail-all');
+      if(t){const sv=t.ownerSVGElement.getBoundingClientRect(),L=t.getTotalLength(),boxes=[...document.querySelectorAll('#app .lp-name,#app .lp-next')].map(e=>[e,e.getBoundingClientRect()]);
+        for(let l=0;l<L;l+=4){const p=t.getPointAtLength(l),x=sv.left+p.x,y=sv.top+p.y;for(const [e,r] of boxes)if(x>r.left-6&&x<r.right+6&&y>r.top-6&&y<r.bottom+6)onTrail.push(e.textContent.trim().slice(0,16))}
+        const c=document.querySelector('#app .lp-next')?.getBoundingClientRect();if(c&&(c.left<0||c.right>innerWidth))onTrail.push('card off screen')}
+      return {rail,under:under.slice(0,4),side:document.documentElement.scrollWidth>innerWidth,small,onTrail:[...new Set(onTrail)]};
     });
-    ok(`${w}x${h} ${theme} ${save} ${pg==='home'?'Today':'Learn'}: nothing under the ${m.rail?'rail':'tab bar'}, no sideways scroll, taps ≥ 44px`,!m.under.length&&!m.side&&!m.small,JSON.stringify(m));
+    ok(`${w}x${h} ${theme} ${save} ${pg==='home'?'Today':'Learn'}: nothing under the ${m.rail?'rail':'tab bar'}, no sideways scroll, taps ≥ 44px`,!m.under.length&&!m.side&&!m.small&&!m.onTrail.length,JSON.stringify(m));
   }
   ok(`${w}x${h} ${theme}: no page errors`,!errs.length,errs.join(' | '));
   await c.close();
@@ -121,8 +131,9 @@ console.log('== Motion off');
   await open(q,'mid');await q.evaluate(()=>{progress.prefs.motion=false;save();render()});
   const still=await q.evaluate(()=>[...document.querySelectorAll('#app .today-hero-tile,#app .today-week-today,.gs-tab.current')].every(e=>getComputedStyle(e).animationName==='none'&&getComputedStyle(e,'::after').animationName==='none'));
   await q.evaluate(()=>action('learn'));
-  const still2=await q.evaluate(()=>[...document.querySelectorAll('#app .lp-now .skill-tile,#app .lp-ring')].every(e=>getComputedStyle(e).animationName==='none'));
-  ok('Motion off: the Up next sticker, today’s ring, the tab and the path’s float and pulse are still',still&&still2);
+  const still2=await q.evaluate(()=>{const els=[...document.querySelectorAll('#app .lp-now .lp-tile,#app .lp-node,#app .lp-next,#app .lp-bar i,#app .lp-trail-done')];return els.length>=5&&els.every(e=>getComputedStyle(e).animationName==='none')&&getComputedStyle(document.querySelector('#app .lp-ring')).display==='none'});
+  ok('Motion off: the Up next sticker, today’s ring, the tab and the whole path (pop-in, draw, float, pulse) are still',still&&still2);
+  ok('Motion off: the done part of the trail is drawn all the way, not waiting on its animation',await q.evaluate(()=>{const c=getComputedStyle(document.querySelector('#app .lp-trail-done'));return c.strokeDasharray==='none'&&parseFloat(c.strokeDashoffset)===0}));
   await c.close();
   const c2=await browser.newContext({viewport:{width:402,height:874},reducedMotion:'reduce'});const q2=await c2.newPage();
   await open(q2,'mid');

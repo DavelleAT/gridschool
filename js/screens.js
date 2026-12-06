@@ -311,8 +311,9 @@ function homeHtml(){
    marker, with the Up next card beside the current tile; later levels folded under it in the pale "not started yet"
    look. Nothing is locked: every card unfolds and every skill opens. */
 const learnOpen=new Set();
-// path geometry (path-v2): two lanes at 23% and 77% of the width, 136px apart, 74px more around the current skill
-const PATH_LANES=[.229,.771],PATH_STEP=136,PATH_ROOM=74,PATH_TOP=70;
+// path geometry (path-v2): two lanes at 23% and 77% of a phone's width (never more than 218px apart), 136px apart
+// down the page, 74px more around the current skill
+const PATH_HALF=.271,PATH_STEP=136,PATH_ROOM=74,PATH_TOP=70;
 const lvInk=k=>[3,0].includes(k);
 const levelVars=g=>lvStyle(GROUPS[g][2][0]);
 function foldGridHtml(g){
@@ -367,13 +368,10 @@ function learnHtml(){
 // enters a tile straight down, control points 55% of the gap), solid in the level color up to the current skill.
 function drawLearnTrail(){
  const path=appEl.querySelector('.lp-path');if(!path)return;
- const W=path.clientWidth,lane=k=>Math.round(W*PATH_LANES[k]);
- const nodes=[...path.querySelectorAll('.lp-node')],pts=nodes.map(n=>{const end=n.classList.contains('lp-end'),x=end?Math.round(W/2):lane(+getComputedStyle(n).getPropertyValue('--lane')||0),y=parseFloat(getComputedStyle(n).getPropertyValue('--y'));n.style.left=x+'px';return [x,y]});
- // the Up next card never runs off the side: it takes the room beside the tile, up to 212px
- const card=path.querySelector('.lp-next');
- if(card){const ni=+path.dataset.now,x=pts[ni][0],room=card.classList.contains('lp-in-r')?W-x-42-22-8:x-42-22-8;card.style.width=Math.min(212,room)+'px'}
- const all=[[pts[0][0],0],...pts],seg=(a,b)=>{const h=(b[1]-a[1])*.55;return 'C '+a[0]+' '+(a[1]+h).toFixed(1)+', '+b[0]+' '+(b[1]-h).toFixed(1)+', '+b[0]+' '+b[1]};
- const d=ps=>ps.map((p,i)=>i?seg(ps[i-1],p):'M '+p[0]+' '+p[1]).join(' ');
+ const W=path.clientWidth,lane=k=>W/2+(2*k-1)*Math.min(W*PATH_HALF,109);
+ const nodes=[...path.querySelectorAll('.lp-node')],pts=nodes.map(n=>{const end=n.classList.contains('lp-end'),x=end?W/2:lane(+getComputedStyle(n).getPropertyValue('--lane')||0),y=parseFloat(getComputedStyle(n).getPropertyValue('--y'));return [x,y]});
+ const all=[[pts[0][0],0],...pts],seg=(a,b)=>{const h=(b[1]-a[1])*.55;return 'C '+a[0].toFixed(1)+' '+(a[1]+h).toFixed(1)+', '+b[0].toFixed(1)+' '+(b[1]-h).toFixed(1)+', '+b[0].toFixed(1)+' '+b[1]};
+ const d=ps=>ps.map((p,i)=>i?seg(ps[i-1],p):'M '+p[0].toFixed(1)+' '+p[1]).join(' ');
  const svg=path.querySelector('.lp-trail'),done=svg.querySelector('.lp-trail-done'),ni=+path.dataset.now;
  svg.setAttribute('viewBox','0 0 '+W+' '+path.clientHeight);
  svg.querySelector('.lp-trail-all').setAttribute('d',d(all));

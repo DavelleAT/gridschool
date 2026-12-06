@@ -148,7 +148,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await page.click('header [data-a="learn"]');
     await ctx.setOffline(true);
     await page.reload();
-    ok('works offline: Learn renders the path (Advanced, where X-Wing is, 10 skills) and the three other levels',(await page.locator('#app .lp-node').count())===10&&(await page.locator('#app .lp-level').count())===3);
+    ok('works offline: Learn renders the path (Advanced, where X-Wing is, 10 skills) and the three other levels',(await page.locator('#app .lp-node-btn').count())===10&&(await page.locator('#app .lp-level').count())===3);
     await page.click('#app [data-a="level:0"]');await page.click('#app [data-a="lesson:3"]');
     ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
     ok('works offline: the stylesheet loads',await q(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson Hyperlegible Next')));
