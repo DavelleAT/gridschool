@@ -576,3 +576,155 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
 @media (max-height: 700px) and (max-width: 620px) {
   #app .play-tools .play-tool { height: 44px; }
 }
+
+/* =====================================================================================================
+   Wide screens (3.11). Under 700px: the phone layout. 700–899 (tablet): a left rail replaces the top bar, one
+   column up to 720px: the board on top, then the question, the panel, the keys in one row of nine.
+   900 and up (laptop): the rail plus two panes: the board on the left as big as the height allows, a right-hand
+   column with the lesson header, the question, the panel or coach as a card, then the tools and keys.
+   ===================================================================================================== */
+.nav-ico { display: none; }
+@media (min-width: 700px) {
+  :root { --rail-w: 84px; }
+  body { padding-left: var(--rail-w); }
+  header.top { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w); padding: 0; z-index: 60; background: var(--bg); border-right: 2px solid var(--line); }
+  header.top .wrap { height: 100%; min-height: 0; max-width: none; margin: 0; padding: 22px 0 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: transparent; border: 0; box-shadow: none; border-radius: 0; overflow: visible; }
+  header.top .brand { flex-direction: column; margin: 0 0 14px; padding: 0; }
+  header.top .brand-word { display: none; }
+  header.top .logo { width: 48px; height: 48px; border-radius: 15px; }
+  header.top .nav { flex-direction: column; gap: 10px; background: none; padding: 0; border: 0; box-shadow: none; margin: 0; }
+  header.top .nav button { width: 68px; min-height: 64px; height: auto; padding: 10px 0 8px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-family: var(--font-display); font-size: 13px; font-weight: 800; color: var(--muted); background: transparent; box-shadow: none; }
+  header.top .nav button .nav-ico { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  header.top .nav button.current { background: var(--sun); color: var(--ink-fixed); box-shadow: 0 3px 0 var(--sun-d); }
+  header.top .settings-btn { margin-top: auto; }
+  .main { padding-top: 28px; }
+}
+@media (min-width: 900px) { :root { --rail-w: 96px; } header.top .nav button { width: 76px; } }
+@media (hover: hover) and (min-width: 700px) { header.top .nav button:not(.current):hover { background: var(--surface); color: var(--ink); } }
+
+/* ---------- Laptop: two panes ---------- */
+@media (min-width: 900px) {
+  :root { --bdw: min(calc(100vh - 120px), calc(100vw - var(--rail-w) - 76px - 36px - 380px), 720px); }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) {
+    display: grid;
+    grid-template-columns: var(--bdw) minmax(380px, 460px);
+    grid-template-rows: repeat(12, auto) 1fr;
+    grid-auto-flow: row;
+    column-gap: 36px;
+    align-content: start;
+    justify-content: start;
+    max-width: none;
+    margin: 0;
+    padding: 28px 40px 28px 36px;
+  }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) :is(.studio,.studio>.board-wrap,.studio .q-keys,.studio>.spot-answer,.studio .tut-player) { display: contents; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) :is(>*,.studio>*,.studio>.board-wrap>*,.studio .q-keys>*,.studio>.spot-answer>*,.studio .tut-player>*) {
+    grid-column: 2;
+    grid-row: auto;
+    grid-area: auto / 2;
+    width: auto;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    min-width: 0;
+  }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.board-wrap>.board-frame,.tut-player>.tut-screen) {
+    grid-area: 1 / 1 / 14 / 2;
+    width: var(--bdw);
+    align-self: start;
+  }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio .tut-screen>.board-frame { width: 100%; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio>.board-wrap>.legend { order: 6; margin-top: 14px; }
+  /* the column: header, question, the card (panel, coach, caption), then the tools and keys */
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.practice-response,.tut-caption) { order: 2; margin-top: 18px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.qbar,.tut-controls) { order: 3; margin-top: 14px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.play-tools,.pad-label,.erase-sheet) { order: 4; margin-top: 18px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio .pad { order: 5; margin-top: 12px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio :is(.apply-nav,.tsec-bar,.use-toast) { order: 6; margin-top: 14px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro)) .studio .task-card { order: 1; margin-top: 18px; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side,.intro))>.lesson-top { order: 0; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 0; }
+
+  /* Play: the bar (level, clock) heads the column, then the coach card, the line, the tools and keys */
+  #app.main:has(>.play-studio) {
+    display: grid;
+    grid-template-columns: var(--bdw) minmax(380px, 460px);
+    grid-template-rows: repeat(12, auto) 1fr;
+    column-gap: 36px;
+    align-content: start;
+    justify-content: start;
+    max-width: none;
+    margin: 0;
+    padding: 28px 40px 28px 36px;
+  }
+  #app.main:has(>.play-studio) :is(.play-studio,.play-studio>.board-wrap) { display: contents; }
+  #app.main:has(>.play-studio) :is(>*,.play-studio>*,.play-studio>.board-wrap>*) { grid-area: auto / 2; width: auto; max-width: none; margin-left: 0; margin-right: 0; min-width: 0; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.board-frame { grid-area: 1 / 1 / 14 / 2; width: var(--bdw); align-self: start; }
+  #app.main:has(>.play-studio)>.play-bar { order: 0; }
+  #app.main:has(>.play-studio) .play-studio>.play-coach { order: 1; margin-top: 18px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.legend { order: 2; margin-top: 12px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-line { order: 3; margin-top: 12px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-tools { order: 4; margin-top: 18px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.pad { order: 5; margin-top: 12px; }
+
+  /* the laptop pad: 3x3, 62px keys, digits 28; the eraser takes the row under them */
+  #app .pad { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  #app .pad>button { height: 62px; min-height: 62px; font-size: 28px; }
+  #app .pad.pad-notes-on>button:not(.on,.pad-clear) { font-size: 20px; }
+  #app .pad>button.pad-clear { grid-column: 1 / -1; height: 50px; min-height: 50px; }
+  #app .pad.erase-pad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  #app .pad>button { aspect-ratio: auto; width: auto; max-width: none; }
+  #app .pad { width: 100%; max-width: none; justify-content: stretch; }
+  #app.main:has(>.play-studio)>.play-bar { flex-wrap: wrap; gap: 8px 12px; }
+  #app.main:has(>.play-studio)>.play-bar .play-needs { flex-basis: 100%; order: 3; margin: 0; }
+}
+
+/* ---------- Tablet: one column, the board on top at the column's width, the keys in one row ---------- */
+@media (min-width: 700px) and (max-width: 899px) {
+  #app.main { max-width: 720px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  #app .studio:is(.q-screen,.numpad-side) { display: flex; flex-direction: column; gap: 0; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side)>* { grid-area: auto; width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+  #app .studio:is(.q-screen,.numpad-side)>.board-wrap { order: -1; display: flex; flex-direction: column; }
+  #app .studio:is(.q-screen,.numpad-side)>.board-wrap>* { width: 100%; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side) .board-frame { width: 100%; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side)>.task-card { margin-top: 18px; }
+  #app .studio:is(.q-screen,.numpad-side)>:is(.practice-response,.spot-answer,.play-coach) { margin-top: 16px; }
+  #app .studio:is(.q-screen,.numpad-side)>.qbar { margin-top: 14px; max-width: none; }
+  #app .studio:is(.q-screen,.numpad-side) :is(.play-tools,.pad-label,.erase-sheet,.q-keys) { margin-top: 14px; }
+  #app .pad { grid-template-columns: repeat(10, minmax(0, 1fr)); margin-top: 10px; }
+  #app .pad>button { height: 56px; min-height: 56px; aspect-ratio: auto; width: auto; }
+  #app .pad.erase-pad { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}
+
+/* ---------- Key hints: small keycaps after a label, on laptops with a pointer only ---------- */
+.v2-kbd,.v2-keys-legend { display: none; }
+@media (min-width: 900px) and (hover: hover) {
+  .v2-kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    margin-left: 8px;
+    border-radius: 7px;
+    font: 800 12px/1 var(--font-display);
+    background: rgba(28,24,56,.1);
+    color: inherit;
+    box-shadow: inset 0 -2px 0 rgba(28,24,56,.14);
+    vertical-align: middle;
+    flex: none;
+  }
+  [data-theme=dark] .v2-kbd { background: rgba(255,255,255,.12); box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
+  :is(.qbar-main .button:not(.secondary),.studio.q-screen:has(.q-fb) .qbar-main .button) .v2-kbd { background: rgba(255,255,255,.18); box-shadow: inset 0 -2px 0 rgba(0,0,0,.2); }
+  #app .v2-keys-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; order: 9; margin: 18px 0 0; color: var(--muted); font: 600 13px/1 var(--font-body); }
+  #app .v2-keys-legend .v2-kbd { margin: 0 4px 0 10px; }
+  #app .v2-keys-legend .v2-kbd:first-child { margin-left: 0; }
+}
+
+/* ---------- Hover (pointer devices only): keys, tools and rows lift 2px onto --surface-2; never a new color ---------- */
+@media (hover: hover) {
+  #app .pad>button:not(:disabled,.on,.is-pressed):hover,#app .play-tools .play-tool:not(:disabled,.on,.is-pressed):hover { transform: translateY(-2px); background: var(--surface-2); }
+  #app .studio .button:not(:disabled,.is-pressed):hover { transform: translateY(-1px); }
+  :is(#app,#play-layer) .board>.cell:not([aria-disabled="true"],.selected,.key,.picked,.answer,.bad):hover { background-color: var(--bd-peer); filter: none; }
+}

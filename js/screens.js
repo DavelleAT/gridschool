@@ -52,8 +52,10 @@ function stepLabel(task){
 // three slots in a fixed order, the same everywhere. Back (a chevron, always there, off when there's nothing behind),
 // Hint (the purple bulb) or Try another, then the main action (Check, Next...) filling the rest. Pinned to the bottom
 // on phones, under the card on wider screens.
+// Laptops with a pointer: one quiet line of keys under the column (css hides it everywhere else)
+const keysLegendHtml=(play=false)=>'<p class="v2-keys-legend" aria-hidden="true">'+kbdHint('1–9')+'digit '+kbdHint('←↑→↓')+'move '+(play?kbdHint('Space')+'pause '+kbdHint('Esc')+'close':kbdHint('H')+'hint '+kbdHint('Esc')+'back')+'</p>';
 function qbarHtml({back='',backLabel='Previous question',backOff=false,mid='',main=''}){
- return '<div class="qbar" role="group" aria-label="Question controls"><button class="button secondary qbar-back"'+(back?' data-a="'+back+'"':'')+' aria-label="'+backLabel+'"'+(backOff||!back?' disabled':'')+'>'+chev(-1)+'</button>'+
+ return keysLegendHtml()+'<div class="qbar" role="group" aria-label="Question controls"><button class="button secondary qbar-back"'+(back?' data-a="'+back+'"':'')+' aria-label="'+backLabel+'"'+(backOff||!back?' disabled':'')+'>'+chev(-1)+'</button>'+
   '<div class="qbar-mid">'+mid+'</div><div class="qbar-main">'+((main.match(/<button/g)||[]).length>1?main:main.replace(/^<button class="button"([^>]*)>([^<]*)<\/button>/,'<button class="button"$1 aria-keyshortcuts="Enter">$2'+kbdHint('⏎')+'</button>'))+'</div></div>';
 }
 // The purple bulb names the next rung of the question's hint ladder: Hint (what to look for), Where? (the area
@@ -192,9 +194,11 @@ const feedbackHref=()=>feedbackUrl(feedbackPlace()).replace(/&/g,'&amp;');
 const feedbackNewTab='target="_blank" rel="noopener"';
 // the quiet line under a finish card's buttons
 const feedbackLinkHtml=()=>'<p class="feedback-line"><a class="feedback-link" href="'+feedbackHref()+'" '+feedbackNewTab+'>Send feedback<span class="sr"> (opens in a new tab)</span></a></p>';
+// the rail's icons (tablets and laptops; phones show the words only)
+const NAV_ICONS={home:'<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M7.8 15.6c3-1 2.6-6.2 8.4-7.4"/></svg>',play:'<svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></svg>'};
 function headerHtml(){
  const cur=page==='lesson'||page==='keep'?'home':page;
- return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span><span class="brand-word">Gridschool</span></button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+name+'</button>').join('')+'</nav>'+settingsBtnHtml();
+ return '<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span><span class="brand-word">Gridschool</span></button><nav class="nav" aria-label="Main">'+[['home','Learn'],['play','Play']].map(([id,name])=>'<button data-a="'+id+'" class="'+(cur===id?'current':'')+'"'+(cur===id?' aria-current="page"':'')+'>'+NAV_ICONS[id]+'<span>'+name+'</span></button>').join('')+'</nav>'+settingsBtnHtml();
 }
 // the last skill opened, unless it's mastered with nothing left to practice (naked singles after Spot practice ends)
 function resumeInfo(){
