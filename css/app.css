@@ -9228,6 +9228,7 @@ h1,h2 {
 .today-tasks {
   /* one height: when a line wraps (Keep sharp's due skills), every row grows with it */
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: 1fr;
   gap: 10px;
   margin-top: var(--sp-4);
