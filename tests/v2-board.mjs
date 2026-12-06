@@ -113,7 +113,8 @@ for(const theme of ['light','dark']){
   L=await layout();
   ok(`${theme}: Play: the board left, the bar, coach and a 3x3 pad in the column`,L.board.w>=600&&L.board.b<=L.vh&&[L.play,L.coach,L.pad].every(x=>x&&x.x>=L.board.r+20)&&L.play.y<L.coach.y&&L.coach.y<L.pad.y,JSON.stringify(L));
   const pad=await page.evaluate(()=>{const ks=[...document.querySelectorAll('#app .pad button[data-a^="pad:"]')];return {rows:new Set(ks.map(k=>Math.round(k.getBoundingClientRect().top))).size,h:Math.round(ks[0].getBoundingClientRect().height)}});
-  ok(`${theme}: Play: the pad is 3x3 with 62px keys`,pad.rows===3&&pad.h===62,JSON.stringify(pad));
+  // 62px keys; 56px on windows under 860px tall, so the column (bar, coach, tools, pad) fits 800px
+  ok(`${theme}: Play: the pad is 3x3 with 62px keys (56px under 860px tall)`,pad.rows===3&&pad.h===(page.viewportSize().height<860?56:62),JSON.stringify(pad));
   ok(`${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
   await ctx.close();
 }
