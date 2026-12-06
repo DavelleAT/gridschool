@@ -84,7 +84,7 @@ function startSpot(t,mixed=false){
  else spot.seen={n:spot.n,by,lv};
  if(A){
   task.sel=new Set(A.sel);
-  if(A.st==='shown')revealTask(task);else spotJudge(task);
+  if(A.st==='shown')revealTask(task);else if(A.st!=='open'||A.correction)spotJudge(task);
   Object.assign(task,{hint:A.hint,tries:A.tries,counted:A.counted});
   Object.assign(spotRun,{up:A.up,broke:A.broke});
  }
@@ -114,8 +114,14 @@ function spotScore(task,ok){
   }
   S.spent=S.n;
  }
- if(task.state!=='open'){const a={n:S.n,lv:R.lv,find:true,h:spotHash(R.board),sel:[...task.sel],st:task.state,hint:task.hint,tries:task.tries,counted:!!task.counted,broke:R.broke,up:R.up};if(K)K.ans={id:IDS[R.t],...a};else S.ans=a}
- markPractice();save();
+ markPractice();persistSpot();
+}
+function persistSpot(){
+ const R=spotRun,S=spotOf(R.t),task=R.task;
+ const a={n:S.n,lv:R.lv,find:true,h:spotHash(R.board),sel:[...task.sel],st:task.state,
+  correction:task.state==='open'&&task.fb?.ok===false,hint:task.hint,tries:task.tries,counted:!!task.counted,broke:R.broke,up:R.up};
+ if(R.mixed)keepOf().ans={id:IDS[R.t],...a};else S.ans=a;
+ save();
 }
 // Judge the answer and write the feedback (no scoring: a reload uses this to show an answered board again).
 // Checked like a find question (any instance of the pattern counts), so a wrong square gets its reason.
@@ -197,7 +203,7 @@ function spotAction(id){
   S.spent=S.n;
   task.hint++;task.fb=null;
   S.seen.hint=task.hint;
-  save();return true;
+  persistSpot();return true;
  }
  if(id==='reveal'){revealTask(task);spotScore(task,false);return true}
  return false;

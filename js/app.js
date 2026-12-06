@@ -548,16 +548,26 @@ function action(code){
   activateTab(newTabClaim(),true);
   makeBackupCode().then(c=>{backup.code=c;render()});return;
  }
- if(id==='drill-back'&&session?.hist?.length){session.view=session.view==null?session.hist.length-1:Math.max(0,session.view-1);render();bringTaskIntoView();return}
- if(id==='drill-fwd'&&session?.view!=null){session.view++;if(session.view>=session.hist.length)session.view=null;render();bringTaskIntoView();return}
- if(id==='drill-view'&&session?.hist?.length){session.view=0;render();bringTaskIntoView();return}
+ if(id==='drill-back'&&session?.hist?.length){session.view=session.view==null?session.hist.length-1:Math.max(0,session.view-1);persistDrill();render();bringTaskIntoView();return}
+ if(id==='drill-fwd'&&session?.view!=null){session.view++;if(session.view>=session.hist.length)session.view=null;persistDrill();render();bringTaskIntoView();return}
+ if(id==='drill-view'&&session?.hist?.length){session.view=0;persistDrill();render();bringTaskIntoView();return}
  if(id==='fold'&&GROUPS[num]){const g=GROUPS[num][0];progress.folded=progress.folded.includes(g)?progress.folded.filter(x=>x!==g):[...progress.folded,g];save();return render()}
  if(id==='home'){if(!progress.welcomed){progress.welcomed=true;save()}page='home';session=null;return render()}
  // the Play tab never starts the clock: an open puzzle opens paused, otherwise the setup view
  if(id==='play'){if(!progress.welcomed){progress.welcomed=true;save()}if(page!=='play'){page='play';session=null;playEnter()}return render()}
  if(id==='lesson'){openLesson(num);return render()}
  if(id==='keep'){openKeep();return render()}
- if(id==='stage'){if(page!=='lesson')openLesson(lesson,param);else{session=null;enterStage(param)}return render()}
+ if(id==='drill-again'&&page==='lesson'&&session&&!session.task){startSession(lesson,'drill');render();bringTaskIntoView();return}
+ if(id==='stage'){
+  if(page!=='lesson')openLesson(lesson,param);
+  else{
+   if(param!=='drill'&&keepsDrill(session)&&!session.task&&session.view==null){
+    const key=drillKey(lesson,'drill');delete progress.sessions[key];delete liveDrills[key];
+   }
+   session=null;enterStage(param);
+  }
+  return render();
+ }
  if((id==='learn-next'||id==='learn-back')&&warmup){
   const L=progress.lessons[lesson];L.step=Math.max(1,Math.min(warmup.steps.length-1,L.step+(id==='learn-next'?1:-1)));
   buildLearnTask();save();render();bringTaskIntoView();return;
@@ -638,6 +648,7 @@ function clickCell(i){
   if(task.mode==='drill')persistDrill();
   if(task.mode==='apply')persistApply();
   if(task.mode==='learn')persistWarm();
+  if(task.mode==='spot')persistSpot();
   render();
   if(k==='cut'&&!keepBoardInView())scrollAboveQuestionBar(appEl.querySelector('.erase-pad'));
   return;

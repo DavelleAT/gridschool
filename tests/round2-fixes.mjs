@@ -1,4 +1,47 @@
 const fixes=new Map();
+fixes.set(103,async({p,open,ok})=>{
+  await open();
+  await p.evaluate(()=>{openLesson(S.SCAN,'drill');action('warm-done');while(session.task){revealTask(session.task);action('next')}});
+  await p.reload();
+  const results=await p.locator('.summary-card').count();
+  await p.evaluate(()=>{action('drill-view');action('drill-fwd')});
+  await p.reload();
+  const review=await p.evaluate(()=>session.view===1&&currentTask()===session.hist[1]);
+  await p.evaluate(()=>{while(session.view!=null)action('drill-fwd');document.querySelector('.summary-actions button:last-child')?.click();
+    if(session.task?.kind!=='explain'){
+      session.task=buildDrillTask(S.SCAN,'explain','drill',0,'drill');render()
+    }
+    action('choice:'+currentTask().opts.all.findIndex(o=>!o.right));action('check')});
+  const before=await p.evaluate(()=>({fb:currentTask().fb?.text,choice:currentTask().choice,tries:currentTask().tries}));
+  await p.reload();
+  const after=await p.evaluate(()=>({fb:currentTask().fb?.text,choice:currentTask().choice,tries:currentTask().tries}));
+  ok('B3 Practice keeps results, review position, and an open question’s correction',results===1&&review&&before.fb&&JSON.stringify(before)===JSON.stringify(after),JSON.stringify({results,review,before,after}));
+});
+fixes.set(104,async({p,open,ok})=>{
+  await open();
+  const got=await p.evaluate(()=>{
+    openLesson(S.SCAN,'drill');render();
+    currentTask().x.move.key.forEach(clickCell);action('check');action('learn-next');
+    const i=currentTask().x.move.key[0];clickCell(i);action('learn-back');
+    const right=currentTask().state;action('learn-next');
+    return {right,picked:currentTask().sel.has(i)};
+  });
+  ok('B4 Back keeps the checked warm-up answer and Next keeps later taps',got.right==='right'&&got.picked,JSON.stringify(got));
+});
+fixes.set(105,async({p,open,ok})=>{
+  await open();
+  for(const mixed of [false,true]){
+    await p.evaluate(mixed=>{
+      if(mixed){progress.lessons[S.POINTING].mastered=true;progress.lessons[S.XWING].mastered=true;action('keep')}
+      else{openLesson(S.POINTING,'spot');render()}
+      const t=currentTask(),i=cells.find(i=>boardView(t).clickable?.has(i)&&!t.x.move.key.includes(i));
+      clickCell(i);action('check');
+    },mixed);
+    const read=()=>p.evaluate(()=>{const t=currentTask();return {sel:[...t.sel],fb:t.fb?.text,tries:t.tries,spent:spotOf(t.t).spent}});
+    const before=await read();await p.reload();const after=await read();
+    ok('B5 '+(mixed?'Keep sharp':'Spot practice')+' keeps open picks, correction, and attempt status',before.fb&&before.sel.length&&JSON.stringify(before)===JSON.stringify(after),JSON.stringify({before,after}));
+  }
+});
 export async function checkRound2Fixes(browser,url,ok,only){
   for(const [id,test] of fixes){
     if(only&&only!==id)continue;

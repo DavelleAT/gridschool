@@ -294,9 +294,9 @@ function summaryHtml(){
  let title,msg='',next;
  if(s.clean){title='Clean round!';msg=L.mastered?(s.wasMastered?'':'Skill mastered.'):'It counts toward mastering '+skillRef(s.t)+'.'}
  else{title='Round done';if(!L.passed&&!L.mastered)msg=hintOnly(s)?'You used a hint, so this one doesn’t count. Try a round without.':'Get '+MASTERY_PASS+' of '+total+' right first time, no hints, to count it toward mastery.'}
- next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Another round','stage:drill','secondary')
-  :L.mastered?nextSkill()+btn('Another round','stage:drill','secondary')
-  :btn('Another round','stage:drill');
+ next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Another round','drill-again','secondary')
+  :L.mastered?nextSkill()+btn('Another round','drill-again','secondary')
+  :btn('Another round','drill-again');
  // full-width buttons, then a small link to look back
  const back=s.hist?.length?'<p class="summary-look"><button class="link-inline" data-a="drill-view">See your answers</button></p>':'';
  return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'">'+(s.clean?burstSvg('l')+burstSvg('r'):'')+'<div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions summary-actions">'+next+'</div>'+back+feedbackLinkHtml()+'</section>';

@@ -51,9 +51,9 @@ function migrateSessions(o){
 // yes (0 for a "No") and 'wrong' say whether spot.js skips them, so the save version stays the same. h names the
 // board it was answered on (spot.js skips an answer whose board has changed since).
 function spotAnswer(a,n){
- if(!(a&&typeof a==='object'&&a.n===n&&[1,2,3].includes(a.lv)&&['right','wrong','shown'].includes(a.st)&&Array.isArray(a.sel)))return null;
+ if(!(a&&typeof a==='object'&&a.n===n&&[1,2,3].includes(a.lv)&&['right','wrong','shown','open'].includes(a.st)&&Array.isArray(a.sel)))return null;
  const nat=v=>Number.isInteger(v)&&v>=0?v:0;
- return {n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0,...(a.find===true?{find:true}:{}),...(typeof a.h==='string'&&a.h.length<16?{h:a.h}:{})};
+ return {n:a.n,lv:a.lv,yes:a.yes===0||a.yes===1?a.yes:null,sel:a.sel.filter(i=>Number.isInteger(i)&&i>=0&&i<81).slice(0,81),st:a.st,correction:a.correction===true,hint:nat(a.hint)>3?3:nat(a.hint),tries:Math.min(nat(a.tries),99),counted:!!a.counted,broke:!!a.broke,up:[2,3].includes(a.up)?a.up:0,...(a.find===true?{find:true}:{}),...(typeof a.h==='string'&&a.h.length<16?{h:a.h}:{})};
 }
 // Use it puzzles replaced when X-Wing moved before Skyscraper: old board key to the key of the board in its place.
 // A solve of the old board counts for the new one; an unfinished old one is dropped (that board is gone).

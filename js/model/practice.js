@@ -91,7 +91,7 @@ function buildDrillTask(t,kind,pk,idx,mode){
 }
 /* Practice rounds are kept per lesson and saved, so leaving and coming back resumes
    the same question. Answered questions go into s.hist; s.view (null = the live question) steps
-   back through them. Finished sessions are not resumed: going back to the stage starts a new round. */
+   back through them. A finished round remains available until the learner starts another round. */
 const drillKey=(t,mode)=>'drill:'+IDS[t]+':'+mode;
 let liveDrills={};
 const keepsDrill=s=>s&&s.mode==='drill';
@@ -107,7 +107,7 @@ const ROUND3_REMADE=new Set([S.SCAN,S.STRONG,S.TOGETHER,S.NAKED_SUBSET,S.HIDDEN_
 function serTask(task){
  if(!task)return null;
  const {t,...src}=task.src;
- return {src:{...src,id:IDS[t],h:boardHash(pool(t,src.pk)[src.idx])},qi:task.qi,retry:!!task.retry,counted:!!task.counted,hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
+ return {src:{...src,id:IDS[t],h:boardHash(pool(t,src.pk)[src.idx])},qi:task.qi,retry:!!task.retry,counted:!!task.counted,hint:task.hint,state:task.state,correction:task.state==='open'&&task.fb?.ok===false,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick,
   notesBy:task.notesBy?Object.fromEntries(Object.entries(task.notesBy).map(([k,v])=>[k,setArr(v)])):null};
 }
 function unserTask(o,mode){
@@ -120,29 +120,31 @@ function unserTask(o,mode){
   if(o.state==='right')task.choice=right;else if(o.state==='wrong'&&(task.choice===right||!all[task.choice]))task.choice=all.findIndex(a=>!a.right)}
  if(o.notesBy)task.notesBy=Object.fromEntries(Object.entries(o.notesBy).map(([k,v])=>[k,new Set(v)]));
  if(task.kind==='spot'&&spotTaps(t))task.how=progress.how.drill<HOW_BOARDS;
- if(o.state==='right'||o.state==='wrong'){checkTask(task);task.state=o.state}
+ if(o.state==='right'||o.state==='wrong'||o.correction){checkTask(task);task.state=o.state}
  if(o.state==='shown')revealTask(task);
  return task;
 }
 function persistDrill(){
  const s=session;if(!keepsDrill(s))return;
  const key=drillKey(s.t,s.mode);
- if(!s.task){delete progress.sessions[key];delete liveDrills[key]}
- else progress.sessions[key]={r:ROUND_FORMAT,plan:s.plan.map(([t,k])=>[IDS[t],k]),i:s.i,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task)};
+ progress.sessions[key]={r:ROUND_FORMAT,plan:s.plan.map(([t,k])=>[IDS[t],k]),i:s.i,retries:s.retries,seed:s.seed,used:[...s.used],hist:s.hist.map(serTask),cur:serTask(s.task),view:s.view,clean:s.clean,wasMastered:s.wasMastered};
  save();
 }
 function resumeDrill(t,mode){
  const key=drillKey(t,mode),live=liveDrills[key];
- if(live?.task){live.view=null;return live}
+ if(live)return live;
  const o=progress.sessions[key];
- if(!o?.cur)return null;
+ if(!o?.cur&&!(o?.i===o?.plan?.length&&o?.hist?.length))return null;
  try{
   // rounds saved before every Find question had its pattern: a "none" one still to come is a why question now, one
   // on screen gives way to a new question (the next board); a round that already answered one starts again
   const old=h=>!!h&&spotTaps(tIndex(h.src.id))&&h.src.kind.startsWith('spot')&&(h.src.pk==='none'||h.yes===0);
   if(o.hist.some(old)||o.r!==ROUND_FORMAT&&ROUND3_REMADE.has(t))throw new Error('stale');
   const s={t,mode,plan:capFinds(o.plan.map(([id,k])=>{const tt=tIndex(id);if(tt<0)throw new Error('stale');return [tt,spotTaps(tt)&&k==='spot-'?'explain':k]}),o.i),i:o.i,retries:o.retries,seed:o.seed,used:new Set(o.used),view:null};
-  s.hist=o.hist.map(h=>unserTask(h,mode));s.task=old(o.cur)?makeDrillTask(...s.plan[s.i],s):unserTask(o.cur,mode);
+  s.hist=o.hist.map(h=>unserTask(h,mode));
+  s.task=o.cur?(old(o.cur)?makeDrillTask(...s.plan[s.i],s):unserTask(o.cur,mode)):null;
+  s.view=Number.isInteger(o.view)&&o.view>=0&&o.view<s.hist.length?o.view:null;
+  if(!s.task){s.clean=!!o.clean;s.wasMastered=!!o.wasMastered}
   return liveDrills[key]=s;
  }catch{
   // A stale or corrupt round can be rebuilt from the catalog.
@@ -227,18 +229,21 @@ function buildLearnTask(){
  const x=warmup.cache?.[st.example]??position(t,p,'ex');
  warmup.cache??={};warmup.cache[st.example]=x;
  warmup.task=newTask(st.kind,x,'learn',{example:st.example});
- // the warm-up question on screen, as answered so far (saved under warm:<skill> by persistWarm), comes back after a
- // reload or Back then Forward; one saved for another step or another board is left alone
- const o=progress.sessions['warm:'+IDS[t]],task=warmup.task;
+ // The older save held one step per skill. Use it if this step has no newer save.
+ const key='warm:'+IDS[t],saved=progress.sessions[key];
+ const o=saved?.steps?.[L.step]??saved,task=warmup.task;
  if(o&&o.step===L.step&&o.h===boardHash(p))try{
   Object.assign(task,{hint:o.hint||0,tries:o.tries||0,sel:new Set(o.sel),cell:o.cell,digit:o.digit,notes:new Set(o.notes),cuts:new Set(o.cuts),choice:o.choice,yes:o.yes,pick:o.pick});
   if(o.state==='right'){checkTask(task);task.state='right'}
   if(o.state==='shown')revealTask(task);
- }catch{delete progress.sessions['warm:'+IDS[t]]}
+ }catch{delete progress.sessions[key]}
 }
 function persistWarm(){
  const task=warmup?.task;if(!task||task.mode!=='learn')return;
  const t=warmup.t,p=pool(t,'ex')[task.example];
- progress.sessions['warm:'+IDS[t]]={step:progress.lessons[t].step,h:boardHash(p),hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick};
+ const step=progress.lessons[t].step,key='warm:'+IDS[t],saved=progress.sessions[key];
+ const steps=saved?.steps??(Number.isInteger(saved?.step)?{[saved.step]:saved}:{});
+ steps[step]={step,h:boardHash(p),hint:task.hint,state:task.state,tries:task.tries,sel:setArr(task.sel),cell:task.cell,digit:task.digit,notes:setArr(task.notes),cuts:setArr(task.cuts),choice:task.choice,yes:task.yes,pick:task.pick};
+ progress.sessions[key]={steps};
  save();
 }
