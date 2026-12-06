@@ -44,7 +44,7 @@ const playMarks=()=>progress.prefs.marks;
 // a save from before marks: empty marks (and the same for each undo step)
 const withMarks=d=>{if(d&&!Array.isArray(d.corner))d.corner=emptyNotes();if(d&&!Array.isArray(d.center))d.center=emptyNotes();return d};
 // the difficulty sticker: four bars, as many filled as the level
-const playTag=L=>'<span class="play-tag" style="--lvc:'+PLAY_LEVELS[L].c+'"><svg viewBox="0 0 20 20" aria-hidden="true">'+[0,1,2,3].map(k=>'<rect x="'+(1.5+k*4.6)+'" y="'+(14-k*3.6)+'" width="3" height="'+(4.5+k*3.6)+'" rx="1" fill="'+(k<=L?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.4"/>').join('')+'</svg></span>';
+const playTag=L=>'<span class="play-tag" style="--lvc:'+PLAY_LEVELS[L].c+';--lvc-on:'+PLAY_LEVELS[L].c.replace('--c','--on-c')+'"><svg viewBox="0 0 20 20" aria-hidden="true">'+[0,1,2,3].map(k=>'<rect x="'+(1.5+k*4.6)+'" y="'+(14-k*3.6)+'" width="3" height="'+(4.5+k*3.6)+'" rx="1" fill="'+(k<=L?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.4"/>').join('')+'</svg></span>';
 const playTime=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+x};
 
 // The s-th puzzle started at difficulty L: the library in order, then round again, each time with its own shuffle.

@@ -161,7 +161,7 @@ function continueCard(t){
  const L=progress.lessons[t];
  const started=L.seen||L.step>0||L.attempts.length||L.stage!=='learn';
  const label=L.mastered?'Practice':started?'Continue':'Start';
- return '<section class="panel dash-card dash-continue" data-a="lesson:'+t+'" style="--hue:'+lvColor(t)+'"><div class="continue-text"><h2>'+T[t].name+'</h2>'+
+ return '<section class="panel dash-card dash-continue" data-a="lesson:'+t+'" style="--hue:'+lvColor(t)+';--lv-on:'+lvOn(t)+'"><div class="continue-text"><h2>'+T[t].name+'</h2>'+
   '<p class="continue-tag">'+T[t].tag+'</p>'+btn(label,'lesson:'+t)+'</div><span class="continue-icon" aria-hidden="true">'+iconSvg(t)+'</span></section>';
 }
 // Keep sharp: one card for mixed Spot practice from every finished skill. Its icon is a dart in a target
@@ -225,7 +225,7 @@ function lessonHtml(){
  // on a laptop the back button, title, path and quiet line share one row; on a phone the back button and the path
  // share the first row and a smaller title the second, so the board starts high on the screen
  const warm=L.stage==='drill'&&!warmDone(t)&&warmup?.task?warmSkipHtml(warmup.task):'';
- const head='<div class="lesson-top'+(SUBSET_SKILLS.has(t)?' subset-lesson-top':'')+'">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+warm+'</div>';
+ const head='<div class="lesson-top'+(SUBSET_SKILLS.has(t)?' subset-lesson-top':'')+'">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+';--lv-on:'+lvOn(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+warm+'</div>';
  let body='';
  if(L.stage==='learn')body=introHtml(t);
  if(L.stage==='drill')body=!warmDone(t)&&warmup?.task?taskScreen(warmup.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
@@ -248,7 +248,7 @@ function masteredHtml(t){
  const n=pool(t,'apply').length,best=progress.lessons[t].spot?.best;
  const got=applySolved(t),facts=(n&&got?'<li>Solved <b>'+got+'</b> Use it '+plural(got,'puzzle')+'</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
  const back=[['Watch again','stage:learn'],['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
- return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+'">'+
+ return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+';--lv-on:'+lvOn(t)+'">'+
   '<div class="mastered-head">'+masteredStickerHtml(t)+'<div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+T[t].name+'.</h2></div></div>'+
   '<div class="mastered-recap"><div class="mastered-board" aria-hidden="true" inert>'+boardHtml(v,{legend:false})+'</div><p class="mastered-short"><span class="mastered-label">'+(F[k].short?'In short':'Tip')+'</span>'+capHtml(recap)+'</p></div>'+
   (facts?'<ul class="mastered-facts">'+facts+'</ul>':'')+

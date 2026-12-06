@@ -368,7 +368,7 @@ function render(){
  morph(playLayer,dialog);updateModalInert();
  renderSettings();playAfterRender();useFit();qDock();
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
- appEl.classList.toggle('lv-pop',!!lv);if(lv)appEl.style.setProperty('--lv',lv);else appEl.style.removeProperty('--lv');
+ appEl.classList.toggle('lv-pop',!!lv);if(lv){appEl.style.setProperty('--lv',lv);appEl.style.setProperty('--lv-on',lv.replace('--c','--on-c'))}else{appEl.style.removeProperty('--lv');appEl.style.removeProperty('--lv-on')}
  if(page==='welcome')welcomeDemo();
  if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0)}
  if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;

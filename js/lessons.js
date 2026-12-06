@@ -206,7 +206,10 @@ const ICON=[
  '<rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="3 3.2"/><path d="M9 3v18M3 9h18"/><circle cx="9" cy="9" r="2.4" fill="currentColor"/>'
 ];
 const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
-const lvColor=t=>'var(--c'+[3,4,5,0][Math.max(0,GROUPS.findIndex(g=>g[2].includes(t)))]+')';
+// a skill's level color, and the text that goes on it (white on blue and grape, ink on the rest)
+const lvIndex=t=>[3,4,5,0][Math.max(0,GROUPS.findIndex(g=>g[2].includes(t)))];
+const lvColor=t=>'var(--c'+lvIndex(t)+')';
+const lvOn=t=>'var(--on-c'+lvIndex(t)+')';
 // GROUPS (the skill map sections) and ORDER (the order lessons are taken in) live in js/core/curriculum.js.
 const nextLesson=t=>ORDER[ORDER.indexOf(t)+1]??t;
 
