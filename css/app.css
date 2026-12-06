@@ -8608,7 +8608,22 @@ h1,h2 {
 }
 
 /* other pressable parts with a lip: the same press, scaled to their lip */
-:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.welcome-picks button,.settings-close,.skill,.dash-continue,.dash-keep):is(:active,.is-pressed):not(:disabled) {
+/* they press onto their lip: down lip − 1px, the lip shrinks to 1px (cards without a lip just sink 2px) */
+:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.toggle,.welcome-picks button) {
+  --lip-h: 2px;
+}
+
+:is(.skill,.play-level,.play-tools .play-tool) {
+  --lip-h: 4px;
+}
+
+:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.welcome-picks button,.skill):is(:active,.is-pressed):not(:disabled) {
+  transform: translateY(calc(var(--lip-h) - 1px));
+  box-shadow: 0 1px 0 var(--lip,var(--line));
+  transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out);
+}
+
+:is(.settings-close,.dash-continue,.dash-keep):is(:active,.is-pressed):not(:disabled) {
   transform: translateY(2px);
   transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out);
 }
