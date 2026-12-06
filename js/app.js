@@ -812,7 +812,7 @@ document.addEventListener('keydown',e=>{
 });
 // Keys from the wide-screen table (HANDOFF 3.11): H hint, S Show me, Enter the main button, Space pause, Esc closes
 // the panel then goes back, Home/End along the row. Letters and Space only when focus isn't on a text control.
-const onControl=e=>!!e.target.closest?.('button,a,[role="radio"],[role="switch"],summary');
+const onControl=e=>!!e.target.closest?.('button:not([data-cell]),a,[role="radio"],[role="switch"],summary');
 function clickVisible(sel){
  const b=[...appEl.querySelectorAll(sel)].find(b=>!b.disabled&&b.offsetParent!==null);
  if(!b)return false;b.click();return true;
