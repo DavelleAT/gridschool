@@ -20,7 +20,8 @@ export async function checkAccessibility(browser,url,ok){
     await p.goto(url);
     await p.waitForSelector('.welcome-card');
     await measure('Welcome');
-    await act('welcome-skip');await measure('Skill map');
+    await act('welcome-skip');await measure('Today');
+    await act('learn','level:1','level:2','level:3');await measure('Learn');
     await act('lesson:9');await p.waitForSelector('.tut-controls');await measure('Watch');
     await act('stage:drill');await measure('Warm-up');
     await act('warm-done');
@@ -39,7 +40,8 @@ export async function checkAccessibility(browser,url,ok){
     await p.locator('.qbar-back').press('Enter');
     const previousQuestion=await p.evaluate(length=>__sg.page==='lesson'&&session.view===0&&history.length===length,length);
     await p.goBack();
-    const backToMap=await p.evaluate(()=>__sg.page==='home');
+    // vision 2: the lesson was opened from Learn, so Back lands there (was the skill map)
+    const backToMap=await p.evaluate(()=>__sg.page==='learn');
     ok('Question bar keyboard navigation and browser Back at '+width+'px',arrowStayedOnBoard&&tabReachedBar&&previousQuestion&&backToMap);
     await act('lesson:1','stage:apply');await measure('Use it notes question');
     await act('lesson:9','stage:apply');await measure('Use it');
@@ -144,15 +146,18 @@ export async function checkAccessibility(browser,url,ok){
   for(const [name,stage] of [['Watch','learn'],['Practice','drill'],['Use it','apply']]){
     await open();
     await p.evaluate(()=>{localStorage.removeItem('stillgrid-training')});await p.reload();
-    await click('welcome-skip');await click('lesson:9');await act('stage:'+stage);
-    ok('Browser Back from '+name+' returns to the skill map',await backTo('home'));
+    // vision 2: skills open from Learn (X-Wing's level is a card on a fresh save)
+    await click('welcome-skip');await click('learn');await click('level:2');await click('lesson:9');await act('stage:'+stage);
+    ok('Browser Back from '+name+' returns to Learn',await backTo('learn'));
   }
   await open();
   if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
   await click('settings');await click('about');
-  const settingsBack=await backTo('home')&&await p.locator('.settings-sheet').isVisible()&&await p.locator('#settings-title').innerText()==='Settings';
+  // the screen under Settings is wherever the reload opened (Learn, after the Back checks above)
+  const under=await p.evaluate(()=>__sg.page);
+  const settingsBack=await backTo(under)&&await p.locator('.settings-sheet').isVisible()&&await p.locator('#settings-title').innerText()==='Settings';
   ok('Browser Back from a Settings sub-view returns to Settings',settingsBack);
-  ok('Browser Back closes Settings on the same screen',settingsBack&&await backTo('home')&&!await p.locator('.settings-sheet').isVisible());
+  ok('Browser Back closes Settings on the same screen',settingsBack&&await backTo(under)&&!await p.locator('.settings-sheet').isVisible());
   if(settingsBack){
     await click('settings');await click('about');await click('settings-main');await click('backup');
     await p.goBack();

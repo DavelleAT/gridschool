@@ -8779,11 +8779,6 @@ h1,h2 {
   display: none;
 }
 
-/* Learn has no gear on a phone (Today and the rail have it) */
-html.gs-tabs:has(.learn-page) .top .settings-btn {
-  display: none;
-}
-
 .gs-tabs .main {
   padding-top: var(--sp-5);
   /* room for the floating tab bar: nothing sits under it */
@@ -9520,10 +9515,13 @@ html.gs-tabs:has(.learn-page) .top .settings-btn {
 
 .learn-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-4);
+  gap: var(--sp-3) var(--sp-4);
   min-height: 60px;
+  /* the gear (in the header) sits at this row's right end on a phone */
+  padding-right: 56px;
 }
 
 .learn-title {
@@ -9823,6 +9821,40 @@ html.gs-tabs:has(.learn-page) .top .settings-btn {
   transform: rotate(-4deg);
 }
 
+/* narrow phones and 200% zoom: the tab bar and the greeting shrink to fit */
+@media (max-width:374px) {
+  .gs-tabbar .gs-tab {
+    min-width: 76px;
+    padding: 0 10px;
+  }
+
+  .today-title {
+    font-size: 30px;
+  }
+}
+
+@media (max-width:299px) {
+  .gs-tabbar.nav {
+    left: 8px;
+    right: 8px;
+    translate: none;
+  }
+
+  .gs-tabbar .gs-tab {
+    flex: 1;
+    min-width: 0;
+    padding: 0 4px;
+  }
+
+  .today-title {
+    font-size: 26px;
+  }
+
+  .today-hello {
+    flex-basis: 100%;
+  }
+}
+
 /* ---- tablets and laptops: the left rail instead of the tab bar ---- */
 @media (min-width:621px) {
   .gs-tabs .top {
@@ -9904,7 +9936,7 @@ html.gs-tabs:has(.learn-page) .top .settings-btn {
     }
   }
 
-  .gs-tabs .top .settings-btn,html.gs-tabs:has(.learn-page) .top .settings-btn {
+  .gs-tabs .top .settings-btn {
     position: static;
     display: flex;
     flex-direction: column;
@@ -9938,7 +9970,7 @@ html.gs-tabs:has(.learn-page) .top .settings-btn {
     padding: 28px 30px 40px;
   }
 
-  .today-top {
+  .today-top,.learn-top {
     padding-right: 0;
   }
 
@@ -9993,7 +10025,7 @@ html.gs-tabs:has(.learn-page) .top .settings-btn {
     padding: 34px 40px 40px;
   }
 
-  .gs-tabbar .gs-tab,[data-theme=dark] .gs-tabbar .gs-tab,.gs-tabs .top .settings-btn,html.gs-tabs:has(.learn-page) .top .settings-btn {
+  .gs-tabbar .gs-tab,[data-theme=dark] .gs-tabbar .gs-tab,.gs-tabs .top .settings-btn {
     width: 76px;
   }
 

@@ -47,7 +47,14 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const fresh=async()=>{await page.goto(url);await page.evaluate(()=>{page='home';game=null;localStorage.clear()});await page.goto(url);await page.click('[data-a="welcome-skip"]')};
   const noErrors=(name)=>{ok(name+': no console errors',!errors.length,errors.join(' | '));errors.length=0};
   const q=(js,arg)=>page.evaluate(js,arg);
-  const click=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.click()};
+  const click=async sel=>{
+    // vision 2: skills open from Learn (the path, or their level's card): get there when the tile isn't on screen
+    const m=/#app \[data-a="lesson:(\d+)"\]/.exec(sel);
+    if(m&&!await page.locator(sel).first().isVisible().catch(()=>false)){
+      if(!await q(()=>page==='learn'))await page.locator('header [data-a="learn"]').first().click();
+      if(!await page.locator(sel).first().isVisible()){const g=await q(t=>GROUPS.findIndex(x=>x[2].includes(t)),+m[1]);await page.locator('#app [data-a="level:'+g+'"]').click()}
+    }
+    const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.click()};
   // Intentional rapid navigation uses Enter. The double-tap checks below use pointer input.
   const advance=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.press('Enter')};
   const cell=i=>click('#app .board [data-cell="'+i+'"]');
@@ -715,32 +722,35 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   if(followupOnly){await ctx.close();continue}
 
   await fresh();
-  // ---------- Home ----------
-  ok('home: new player sees Continue (no Continue chip, no digit blobs), no review card, no stat chips yet',await q(()=>!!document.querySelector('#app .dash-continue .button')&&document.querySelector('#app .dash-continue .button').innerText==='Start'&&!document.querySelector('#app .dash-continue .eyebrow,#app .blob,#app .dash-review,#app .dash-keep,#app .stat-chip')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
-  ok('home: skills grouped Basics / Intermediate / Advanced / Final step',await q(()=>[...document.querySelectorAll('.group-title')].map(h=>h.querySelector('.lv-name strong').textContent.trim()).join(',')==='Basics,Intermediate,Advanced,Final step'));
-  // 200% zoom on a phone (about 195px wide): the header fits (the brand keeps its logo, the word is for screen
-  // readers only) and the skill map doesn't push the page sideways
+  // ---------- Home (vision 2: Today and Learn; these replace the skill map checks) ----------
+  ok('today: new player sees Up next Scanning with Start; no Keep sharp, no streak chip, no review yet',await q(()=>__sg.page==='home'&&document.querySelector('#app .today-hero-title')?.textContent==='Scanning'&&document.querySelector('#app .today-hero-go')?.innerText==='Start'&&!document.querySelector('#app .today-streak,#app [data-a="keep"],#app .blob,#app .dash-review')&&!/review|mastered|day streak/i.test(document.querySelector('#app').innerText)));
+  await click('header [data-a="learn"]');
+  ok('learn: Basics is the path; Intermediate, Advanced and Final step wait as cards',await q(()=>document.querySelector('#app .lp-current h2').textContent==='Basics'&&[...document.querySelectorAll('#app .lp-level strong')].map(e=>e.textContent).join()==='Intermediate,Advanced,Final step'));
+  // 200% zoom on a phone (about 195px wide): Today's tab bar and gear fit with no sideways scroll; on a lesson the
+  // header fits (the brand keeps its logo, the word is for screen readers only)
   if(tag==='phone'){
     await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
-    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),
-      word:document.querySelector('.brand .brand-word').getBoundingClientRect().width,name:document.querySelector('.brand').innerText.trim()||document.querySelector('.brand .brand-word').textContent}));
-    ok('home at 200% zoom (195px): the header fits, no sideways scroll; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
+    const t=await q(()=>{action('home');return {doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),bar:Math.round(document.querySelector('.gs-tabbar').getBoundingClientRect().right),left:Math.round(document.querySelector('.gs-tabbar').getBoundingClientRect().left)}});
+    ok('today at 200% zoom (195px): the tab bar and gear fit, no sideways scroll',t.doc<=195&&t.gear<=195&&t.bar<=195&&t.left>=0,JSON.stringify(t));
+    const z=await q(()=>{action('lesson:0');return {doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),
+      word:document.querySelector('.brand .brand-word').getBoundingClientRect().width,name:document.querySelector('.brand').innerText.trim()||document.querySelector('.brand .brand-word').textContent}});
+    ok('lesson at 200% zoom (195px): the header fits, no sideways scroll; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
     await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200);
-    ok('home at 390: the brand shows its word',await q(()=>document.querySelector('.brand .brand-word').getBoundingClientRect().width>40));
+    ok('lesson at 390: the brand shows its word',await q(()=>document.querySelector('.brand .brand-word').getBoundingClientRect().width>40));
+    await q(()=>{action('learn')});
   }
-  ok('nav: just Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Learn,Play'));
+  ok('nav on Learn: Today, Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Today,Learn,Play'));
   ok('home: no marketing hero',await q(()=>!/Think in grids/.test(document.body.innerText)));
-  ok('home: 22 skills, none started: each status slot empty (no dashed circles), no Up next, no ring',await q(()=>{const sk=[...document.querySelectorAll('#app .skill')];return sk.length===22&&sk.every(b=>b.querySelector('.skill-slot')&&!b.querySelector('.skill-slot').children.length)&&!document.querySelector('#app .skill-next,#app .skill.learning,#app .status-new')&&sk.every(b=>getComputedStyle(b).outlineStyle==='none')}));
-  ok('home: Advanced is Strong links, X-Wing, Skyscraper, Kite, Empty Rectangle, Coloring, Swordfish, XY-Wing, XYZ-Wing, W-Wing',await q(()=>[...document.querySelectorAll('.skill-group')[2].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:13,lesson:9,lesson:14,lesson:15,lesson:21,lesson:16,lesson:10,lesson:11,lesson:17,lesson:20'));
-  ok('home: Basics is Scanning, Corner marks, Center marks, Full notes, Elimination, Naked singles, Hidden singles',await q(()=>[...document.querySelectorAll('.skill-group')[0].querySelectorAll('.skill')].map(b=>b.dataset.a).join()==='lesson:0,lesson:18,lesson:19,lesson:1,lesson:4,lesson:2,lesson:3'));
-  ok('home: Strong links comes first in Advanced',await q(()=>document.querySelectorAll('.skill-group')[2].querySelector('.skill')?.innerText.includes('Strong links')));
-  await click('#app [data-a="fold:1"]');
-  ok('home: tapping a level folds it',await q(()=>{const g=document.querySelectorAll('.skill-group')[1];return g.classList.contains('folded')&&g.querySelector('.skill-grid').hidden&&g.querySelector('.lv-toggle').getAttribute('aria-expanded')==='false'}));
-  await page.reload();
-  ok('home: a folded level stays folded after reload',await q(()=>document.querySelectorAll('.skill-group')[1].classList.contains('folded')));
-  await click('#app [data-a="fold:1"]');
-  ok('home: tapping again opens it',await q(()=>!document.querySelectorAll('.skill-group')[1].classList.contains('folded')&&!document.querySelectorAll('.skill-group')[1].querySelector('.skill-grid').hidden));
+  for(const g of [1,2,3])await click('#app [data-a="level:'+g+'"]');
+  ok('learn: every level open, 22 skills, none started (paper tiles), nothing locked',await q(()=>{const sk=[...document.querySelectorAll('#app [data-a^="lesson:"]')];return sk.length===22&&new Set(sk.map(b=>b.dataset.a)).size===22&&sk.every(b=>b.querySelector('.skill-tile-new'))&&!document.querySelector('#app .skill-tile-tick')}));
+  ok('learn: Advanced is Strong links, X-Wing, Skyscraper, Kite, Empty Rectangle, Coloring, Swordfish, XY-Wing, XYZ-Wing, W-Wing',await q(()=>[...document.querySelectorAll('#lp-grid-2 [data-a]')].map(b=>b.dataset.a).join()==='lesson:13,lesson:9,lesson:14,lesson:15,lesson:21,lesson:16,lesson:10,lesson:11,lesson:17,lesson:20'));
+  ok('learn: Basics is Scanning, Corner marks, Center marks, Full notes, Elimination, Naked singles, Hidden singles',await q(()=>[...document.querySelectorAll('#app .lp-node [data-a]')].map(b=>b.dataset.a).join()==='lesson:0,lesson:18,lesson:19,lesson:1,lesson:4,lesson:2,lesson:3'));
+  await click('#app [data-a="level:1"]');
+  ok('learn: tapping an open level folds it',await q(()=>!document.querySelector('#lp-grid-1')&&document.querySelector('#app [data-a="level:1"]').getAttribute('aria-expanded')==='false'));
+  await click('#app [data-a="level:1"]');
+  ok('learn: tapping again opens it',await q(()=>!!document.querySelector('#lp-grid-1')&&document.querySelector('#app [data-a="level:1"]').getAttribute('aria-expanded')==='true'));
   ok('home: nothing locked',await q(()=>!document.querySelector('#app button:disabled')&&!/lock/i.test(document.body.innerText)));
+  await click('header [data-a="home"]');
   await page.screenshot({path:`${shots}/${tag}-home.png`,fullPage:true});
   noErrors('home');
 
@@ -1363,7 +1373,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     if(need===3)ok(`path ${l}: mastered, the card counts every puzzle (3 of 5 solved)`,await q(()=>/3 of 5\s*solved/.test(document.querySelector('#app .use-solved').innerText)));
     ok(`path ${l}: every path step ticked, and no Mastered chip under the title`,await ticks()==='111'&&await q(()=>!/Mastered/.test(document.querySelector('#app .lesson-top').innerText)&&!document.querySelector('#app .mastered-mark')));
     await click('header [data-a="home"]');
-    ok(`path ${l}: skill map shows one status, a green tick circle labeled Mastered, in the status slot; the icon stays clean; no Keep sharp button on the tile`,await q(l=>{const b=document.querySelector('.skill[data-a="lesson:'+l+'"]'),st=b.querySelectorAll('.skill-slot>.skill-status');return st.length===1&&st[0].classList.contains('status-mastered')&&st[0].getAttribute('aria-label')==='Mastered'&&!!st[0].querySelector('svg')&&!b.querySelector('.skill-icon i,.skill-tick')&&!document.querySelector('.skill-keep')},l));
+    // vision 2: the skill's tile on Learn (was the skill map's status slot)
+    ok(`path ${l}: on Learn its tile is learned, with one tick, and says so to screen readers; no Keep sharp button on it`,await q(l=>{const tileOf=l=>{action('learn');if(!document.querySelector('#app [data-a="lesson:'+l+'"]'))action('level:'+GROUPS.findIndex(x=>x[2].includes(l)));return document.querySelector('#app [data-a="lesson:'+l+'"]')};const b=tileOf(l);return !!b&&b.querySelectorAll('.skill-tile-done .skill-tile-tick').length===1&&/\(learned\)/.test(b.querySelector('.sr').textContent)&&!b.querySelector('[data-a="keep"]')},l));
   }
   // a round with a hint doesn't count; a clean round before Use it doesn't master it; three puzzles then do
   await fresh();await skipWarm(11);await click('#app [data-a="lesson:11"]');await pathStep('drill');
@@ -1391,22 +1402,23 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   ok('strong links: a clean round marks it Mastered without Use it',sm===6&&await q(()=>__sg.progress().lessons[13].mastered&&/Clean round!/.test(document.body.innerText)&&!document.querySelector('#app .summary-card [data-a="stage:apply"]')));
   ok('strong links: Next skill is X-Wing',await q(()=>document.querySelector('#app .summary-card .button')?.dataset.a==='lesson:9'));
   await click('header [data-a="home"]');
-  ok('strong links: skill map shows the tick',await q(()=>!!document.querySelector('.skill[data-a="lesson:13"] .skill-slot .status-mastered')));
-  ok('skill map: the status slot is the same width for every state (empty, Learning, tick), so titles never shift',await q(()=>{__sg.progress().lessons[9].seen=true;render();const w=new Set([...document.querySelectorAll('.skill .skill-slot')].map(e=>Math.round(e.getBoundingClientRect().width)));const k=new Set([...document.querySelectorAll('.skill .skill-slot')].map(e=>e.firstElementChild?.classList[1]??'empty'));return w.size===1&&k.has('status-mastered')&&k.has('status-learning')&&k.has('empty')}));
+  ok('strong links: its tile on Learn has the tick',await q(()=>{const tileOf=l=>{action('learn');if(!document.querySelector('#app [data-a="lesson:'+l+'"]'))action('level:'+GROUPS.findIndex(x=>x[2].includes(l)));return document.querySelector('#app [data-a="lesson:'+l+'"]')};return !!tileOf(13)?.querySelector('.skill-tile-done .skill-tile-tick')}));
+
   ok('no "mastery round" anywhere on the page',await q(()=>!/mastery round|Take the mastery|Mastery check/i.test(document.body.innerText)));
   noErrors('learning paths');
 
   // ---------- Keep sharp: mixed Spot practice from finished skills ----------
   {
     await fresh();
-    ok('keep sharp: hidden until a lesson is finished',await q(()=>!document.querySelector('#app .dash-keep')));
+    ok('keep sharp: hidden until a lesson is finished',await q(()=>!document.querySelector('#app [data-a="keep"]')));
     // finish X-Wing by its path (walkthrough, a round, a puzzle) and Pointing by mastery
     await q(()=>{const P=__sg.progress(),X=P.lessons[9];Object.assign(X,{learned:true,drilled:true,warm:true,seen:true,applyDone:[applyKey(pool(9,'apply')[0])]});X.attempts=[{ok:true,time:Date.now()}];save();render()});
-    ok('keep sharp: still hidden with one finished skill (no mix yet)',await q(()=>lessonFinished(9)&&!document.querySelector('#app .dash-keep')));
+    ok('keep sharp: still hidden with one finished skill (no mix yet)',await q(()=>lessonFinished(9)&&!document.querySelector('#app [data-a="keep"]')));
     await q(()=>{const Pt=__sg.progress().lessons[7];Object.assign(Pt,{mastered:true,passed:true,seen:true});save();render()});
-    ok('keep sharp: one card under Continue once a lesson is finished, with its own icon',await q(()=>{const c=document.querySelector('#app .dash-keep'),cont=document.querySelector('#app .dash-continue');if(!c)return false;const icon=c.querySelector('.keep-icon svg').innerHTML;return /Keep sharp/.test(c.innerText)&&/Mixed boards from the skills you’ve finished\./.test(c.innerText)&&!/\b(one|two|three) skills?\b/.test(c.innerText)&&!ICON.some(i=>icon.includes(i))&&c.getBoundingClientRect().top>=cont.getBoundingClientRect().top}));
+    // vision 2: a row in Today's three, under Up next (was a card under Continue)
+    ok('keep sharp: a row in Today’s three once two skills are finished, under Up next, with its own icon',await q(()=>{const c=document.querySelector('#app .today-task[data-a="keep"]'),hero=document.querySelector('#app .today-hero');if(!c)return false;const icon=c.querySelector('.today-task-tile svg').innerHTML;return c.querySelector('strong').textContent==='Keep sharp'&&c.querySelector('small').textContent==='Mixed boards from finished skills'&&!ICON.some(i=>icon.includes(i))&&c.getBoundingClientRect().top>=hero.getBoundingClientRect().bottom}));
     await page.screenshot({path:`${shots}/${tag}-home-keep.png`,fullPage:true});
-    await click('#app .dash-keep .button');
+    await click('#app .today-task[data-a="keep"]');
     const deal=[];
     for(let k=0;k<6;k++){
       const b=await q(()=>({t:__sg.task().t,page:__sg.page,q:document.querySelector('#app .spot-card .task-title')?.innerText,no:!!document.querySelector('#app [data-a="spot-no"]'),mv:!!__sg.task().x.move,pill:document.querySelector('#app .spot-card .eyebrow')?.innerText,lv:__sg.progress().lessons[__sg.task().t].spot?.level??1}));deal.push(b);
@@ -1466,19 +1478,19 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       P.lessons[9].attempts=[{ok:true,time:now-day/2}];P.lessons[7].attempts=[{ok:false,time:now-day/2}];P.lessons[2].attempts=[{ok:true,time:now-8*day}];save();render()},day);
     ok('due: no review card, page or actions anywhere',await q(()=>!document.querySelector('#app .dash-review,#app [data-a^="review"],#app [data-a^="weak"]')&&typeof reviewHtml==='undefined'&&typeof REVIEW_LEN==='undefined'));
     ok('due: the due skills are the finished Spot skills that need another look',await q(()=>JSON.stringify(dueTechs())===JSON.stringify([2,7])));
-    ok('due: Keep sharp names the skills that are due, and Start',await q(()=>{const c=document.querySelector('#app .dash-keep');return c&&c.querySelector('.keep-due')?.innerText.trim()==='Due: Naked singles, Pointing pairs & triples'&&c.querySelector('.button').innerText==='Start'}));
-    ok('due: home card buttons are one size, sized to their label',await q(()=>{const bs=[...document.querySelectorAll('#app .dash-top .button')],h=new Set(bs.map(b=>Math.round(b.getBoundingClientRect().height)));return bs.length===2&&h.size===1&&bs.every(b=>b.getBoundingClientRect().width<b.closest('.dash-card').getBoundingClientRect().width*0.6)}));
+    ok('due: Keep sharp’s row names the skills that are due',await q(()=>document.querySelector('#app .today-task[data-a="keep"] small')?.textContent==='Due: Naked singles, Pointing pairs & triples'));
+    ok('due: Today’s rows are one height',await q(()=>{const h=new Set([...document.querySelectorAll('#app .today-task')].map(b=>Math.round(b.getBoundingClientRect().height)));return h.size===1}));
     ok('due: a due skill is dealt three times as often, never twice in a row',await q(()=>{const n={};let prev=-1,twice=false;for(let k=0;k<3000;k++){const t=keepDeal(k,prev);if(t===prev)twice=true;n[t]=(n[t]||0)+1;prev=t}
       const w={};for(const t of [2,7,9])w[t]=0;for(let k=0;k<3000;k++)w[keepDeal(k,-1)]++;return !twice&&w[2]>w[9]*2.2&&w[7]>w[9]*2.2}));
-    await click('#app .dash-keep .button');
+    await click('#app .today-task[data-a="keep"]');
     // answer boards right first time until Naked singles and Pointing are fresh again
     const done=await q(()=>{for(let g=0;g<40&&dueTechs().length;g++){const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');action('spot-next')}return {due:dueTechs(),n:[2,7,9].map(t=>__sg.progress().lessons[t].attempts.length)}});
     ok('due: Keep sharp answers go into the attempts, and right first time makes a skill fresh',!done.due.length&&done.n.some(n=>n>1),JSON.stringify(done));
     ok('due: no end screen: Keep sharp just goes on',await q(()=>__sg.page==='keep'&&!!__sg.task()&&!/complete|caught up/i.test(document.body.innerText)));
     await click('header [data-a="home"]');
-    ok('due: nothing due, so no due line, and the button says Continue',await q(()=>{const c=document.querySelector('#app .dash-keep');return !c.querySelector('.keep-due')&&c.querySelector('.button').innerText==='Continue'}));
+    ok('due: nothing due, so no due line',await q(()=>document.querySelector('#app .today-task[data-a="keep"] small').textContent==='Mixed boards from finished skills'));
     // a hint, or a miss, counts as not right first time, and only once per board
-    await click('#app .dash-keep .button');
+    await click('#app .today-task[data-a="keep"]');
     const miss=await q(()=>{const t=__sg.task().t,A=__sg.progress().lessons[t].attempts,n=A.length;action('hint');const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');return {added:A.length-n,ok:A.at(-1).ok,due:isDue(t)}});
     ok('due: a board answered after a hint adds one attempt, not right first time, and the skill is due again',miss.added===1&&!miss.ok&&miss.due,JSON.stringify(miss));
     noErrors('keep sharp due');
@@ -2602,9 +2614,9 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     ok('naked singles: they leave Keep sharp',await q(()=>!keepSkills().includes(2)&&keepSkills().includes(3)));
     await page.reload();await q(()=>action('lesson:2'));await q(()=>action('stage:spot'));
     ok('naked singles: after a reload, Spot practice still shows the card (no new board) and Keep sharp still leaves them out',await q(()=>!!document.querySelector('#app .spot-enough')&&!document.querySelector('#app [data-a="spot-next"]')&&__sg.progress().lessons[2].spot.got===2&&!keepSkills().includes(2)));
-    await click('#app :is(.spot-enough,.qbar-main) [data-a="home"]');
-    ok('naked singles: Back to skill map goes home',await q(()=>__sg.page==='home'||!!document.querySelector('#app .skill-group')));
-    ok('naked singles, mastered and done: the Continue card offers another skill, and the lesson opens on its Mastered screen',await q(()=>{const c=document.querySelector('#app .dash-continue')?.dataset.a;action('lesson:2');const m=!!document.querySelector('#app .mastered-card');action('home');return c!=='lesson:2'&&m}),await q(()=>document.querySelector('#app .dash-continue')?.dataset.a));
+    await click('#app :is(.spot-enough,.qbar-main) [data-a="learn"]');
+    ok('naked singles: Back to Learn goes to Learn',await q(()=>__sg.page==='learn'));
+    ok('naked singles, mastered and done: Up next on Today is another skill, and the lesson opens on its Mastered screen',await q(()=>{action('home');const c=document.querySelector('#app .today-hero-go')?.dataset.a;action('lesson:2');const m=!!document.querySelector('#app .mastered-card');action('home');return c!=='lesson:2'&&m}),await q(()=>document.querySelector('#app .today-hero-go')?.dataset.a));
     noErrors('lessons round');
   }
 
@@ -2616,7 +2628,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('header [data-a="home"]');await click('#app [data-a="lesson:10"]');
   ok('old save: a lesson saved on the mastery round opens on Practice, with no warm-up',await q(()=>__sg.progress().lessons[10].stage==='drill'&&__sg.task()?.mode==='drill'&&!/mastery/i.test(document.body.innerText)));
   await click('header [data-a="home"]');
-  ok('old save: a mastered skill stays mastered',await q(()=>__sg.progress().lessons[3].mastered&&!!document.querySelector('.skill[data-a="lesson:3"] .skill-slot .status-mastered')));
+  ok('old save: a mastered skill stays mastered',await q(()=>{const tileOf=l=>{action('learn');if(!document.querySelector('#app [data-a="lesson:'+l+'"]'))action('level:'+GROUPS.findIndex(x=>x[2].includes(l)));return document.querySelector('#app [data-a="lesson:'+l+'"]')};return __sg.progress().lessons[3].mastered&&!!tileOf(3)?.querySelector('.skill-tile-done')}));
   await click('#app [data-a="lesson:4"]');
   ok('old save: part-way through the old Learn (Elimination, step 2), Watch is ticked',await q(()=>__sg.progress().lessons[4].learned&&document.querySelector('#app .path-strip [data-a="stage:learn"]').classList.contains('path-done')));
   await pathStep('drill');
@@ -2628,7 +2640,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const R=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/round1-apply-save.json'),'utf8'));
     await page.evaluate(s=>{page='home';game=null;localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify(s))},R.save);
     await page.goto(url);
-    ok('round 1 save: Simple Coloring still has 3 solves and its Use it tick, X-Wing 1 and stays in Keep sharp',await q(()=>applySolved(16)===3&&applyMet(16)&&__sg.progress().lessons[16].mastered&&applySolved(9)===1&&keepSkills().includes(9)&&!!document.querySelector('.skill[data-a="lesson:16"] .skill-slot .status-mastered')));
+    ok('round 1 save: Simple Coloring still has 3 solves and its Use it tick, X-Wing 1 and stays in Keep sharp',await q(()=>applySolved(16)===3&&applyMet(16)&&__sg.progress().lessons[16].mastered&&applySolved(9)===1&&keepSkills().includes(9)&&(()=>{const tileOf=l=>{action('learn');if(!document.querySelector('#app [data-a="lesson:'+l+'"]'))action('level:'+GROUPS.findIndex(x=>x[2].includes(l)));return document.querySelector('#app [data-a="lesson:'+l+'"]')};return !!tileOf(16)?.querySelector('.skill-tile-done')})()));
     // the unfinished Empty Rectangle puzzle was on a retired board: Use it opens the board now in its place, fresh
     await click('#app [data-a="lesson:21"]');
     ok('round 1 save: Empty Rectangle Use it opens puzzle 2 fresh, on the new board, no leftover',await q(()=>{const s=__sg.solve;return s&&s.t===21&&s.idx===1&&s.p.b===pool(21,'apply')[1].b&&s.b.every((n,i)=>n===s.given[i])&&s.mistakes===0&&document.querySelectorAll('#app .board .cell').length===81&&!Object.keys(__sg.progress().sessions).some(k=>k.startsWith('apply:er:nyyluu'))}));
@@ -2669,8 +2681,9 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await page.evaluate(j=>{page='home';game=null;localStorage.clear();localStorage.setItem('stillgrid-training-v1',j);localStorage.setItem('stillgrid-training',j)},junk);
     await page.goto(url);
     if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
-    const r=await q(()=>({skills:document.querySelectorAll('.skill').length,v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
-    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.skills===22&&r.v===7,JSON.stringify(r));
+    // vision 2: Today with Up next, and all 22 skills on Learn (was the skill map's 22)
+    const r=await q(()=>({hero:!!document.querySelector('#app .today-hero'),skills:(action('learn'),[1,2,3].forEach(g=>action('level:'+g)),document.querySelectorAll('#app [data-a^="lesson:"]').length),v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
+    ok('saved data '+junk.slice(0,24)+'…: app recovers',r.hero&&r.skills===22&&r.v===7,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');
     ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
   }
