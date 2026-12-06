@@ -1301,7 +1301,10 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await click('#app [data-a="drill-view"]');
     ok('drill look back: from the summary',/1 of 6 · Looking back/.test(await label()));
     await click('header [data-a="home"]');await click('#app [data-a="lesson:6"]');
-    ok('drill resume: a finished drill starts a new round next time',/1 of 6/.test(await label())&&!/Looking back/.test(await label())&&(await taskInfo()).state==='open',await label());
+    ok('drill resume: a finished drill keeps the answer in review when you come back',/1 of 6 · Looking back/.test(await label())&&(await taskInfo())?.state==='right',await label());
+    for(let k=0;k<6;k++)await advance('#app [data-a="drill-fwd"]');
+    await click('#app .summary-card [data-a="drill-again"]');
+    ok('drill resume: Another round opens a fresh question 1',/1 of 6/.test(await label())&&!/Looking back/.test(await label())&&(await taskInfo())?.state==='open',await label());
     ok('no arrows in button labels',await q(()=>![...document.querySelectorAll('button')].some(b=>/[→←]/.test(b.innerText))));
     noErrors('drill resume');
   }
