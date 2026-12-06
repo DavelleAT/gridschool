@@ -60,12 +60,14 @@ checks.set('D13',async({p})=>{
       task.opts.all.forEach((o,k)=>{if(o.right)return;const c={...task,choice:k,tries:0,fb:null};checkTask(c);n++;titles.add(c.fb.title);if(/^(Look|Count) again/.test(c.fb.text))bad.push(T[t].name+': '+c.fb.text)})}
     const yn=buildDrillTask(S.ELIM,'spot+','drill',0,'drill');yn.yes=0;checkTask(yn);
     const fish=buildDrillTask(S.XWING,'find','drill',0,'drill');fish.x.move.key.slice(0,2).forEach(i=>fish.sel.add(i));checkTask(fish);
+    const firstPartial=fish.fb.title;fish.tries=1;checkTask(fish);
     const off=buildDrillTask(S.XWING,'find','drill',0,'drill');off.sel.add(cells.find(i=>!off.x.b[i]&&!off.x.move.key.includes(i)));checkTask(off);
     off.tries=1;off.state='open';checkTask(off);
-    return {n,bad:bad.slice(0,4),titles:[...titles],yesNo:yn.fb.title,partial:fish.fb.title,miss:off.fb.title}});
+    return {n,bad:bad.slice(0,4),titles:[...titles],yesNo:yn.fb.title,firstPartial,laterPartial:fish.fb.title,miss:off.fb.title}});
   ok('D13: no wrong-answer reply starts with "Look again:" or "Count again:" ('+r.n+' wrong why-answers)',r.n>100&&!r.bad.length,r.bad.join(' / '));
   ok('D13: a first wrong why-answer and a wrong yes-or-no answer are "Not quite."',r.titles.join()==='Not quite.'&&r.yesNo==='Not quite.',JSON.stringify(r));
-  ok('D13: half an X-Wing picked is "Close, but not yet."; a second wrong try is "Let’s look again."',r.partial==='Close, but not yet.'&&r.miss==='Let’s look again.',JSON.stringify(r));
+  ok('D13: a first partial pick is "Not quite."; a later partial pick is "Close, but not yet."',
+    r.firstPartial==='Not quite.'&&r.laterPartial==='Close, but not yet.'&&r.miss==='Let’s look again.',JSON.stringify(r));
 });
 // D28: a wrong "What's next?" pick from Singles, when an Intermediate pattern works, names what to try next.
 checks.set('D28',async({p})=>{

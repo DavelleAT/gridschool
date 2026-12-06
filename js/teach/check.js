@@ -316,7 +316,7 @@ const praise=['Yes, exactly.','That’s it.','Nice work.','Spot on.','Right.'];
 const pickPraise=task=>praise[hash(task.x.id+task.kind)%praise.length];
 // A wrong answer's title: Not quite on the first try, Close when the pick got part of the answer (some of the
 // pattern's squares, some of the notes to erase, only right notes), and Let's look again on a later try.
-const pickNudge=(task,close=false)=>close?'Close, but not yet.':task.tries>0?'Let’s look again.':'Not quite.';
+const pickNudge=(task,close=false)=>task.tries===0?'Not quite.':close?'Close, but not yet.':'Let’s look again.';
 function nearMiss(task){
  const {kind,x}=task,mv=x.move;if(!mv)return false;
  if(kind==='find'||kind==='spot'&&spotTaps(x.t)){if(SUBSET_SKILLS.has(x.t))return false;const k=findTarget(x.t,mv);return k.length>1&&k.some(i=>task.sel.has(i))}
