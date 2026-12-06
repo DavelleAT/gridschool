@@ -162,7 +162,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 let installEvt=null;
 const WELCOME_SCENES=[[S.HIDDEN_SINGLE,'Hidden single'],[S.POINTING,'Pointing pair'],[S.XWING,'X-Wing'],[S.SKYSCRAPER,'Skyscraper']];
 function welcomeHtml(){
- const st=(h,r,w)=>'<b style="--h:var(--c'+h+');--r:'+r+'deg">'+w+'</b>';
+ const st=(h,r,w)=>'<b style="--h:var(--c'+h+');--hd:var(--c'+h+'-d);--r:'+r+'deg">'+w+'</b>';
  return '<section class="welcome-card">'+
   '<div class="welcome-text">'+
    '<h1 class="welcome-title">Learn the '+st(0,-3,'tricks')+' that '+st(3,2,'solve')+' any '+st(4,-2,'sudoku.')+'</h1>'+
