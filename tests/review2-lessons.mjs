@@ -151,6 +151,19 @@ checks.set('D8',async({p})=>{
   ok('D8: Scanning, Corner marks and Strong links why questions start without the reason drawn, and show it with the hint and the answer',
     Object.values(r).every(([a,b,c])=>a===0&&b>0&&c>0),JSON.stringify(r));
 });
+// D21: one name for each thing: the button that opens a "Similar question" says "Try a similar one" (whole, at 320
+// too), and an empty Check on a Find question says the same in Practice as in Spot practice.
+checks.set('D21',async({p})=>{
+  const out=[];
+  for(const [w,h] of [[320,568],[402,760]]){await p.setViewportSize({width:w,height:h});
+    out.push(await p.evaluate(()=>{const t=S.XWING;Object.assign(progress.lessons[t],{learned:true,warm:true,drilled:true,passed:true});save();action('lesson:'+t);action('stage:drill');
+      session.task=buildDrillTask(t,'find','drill',0,'drill');render();action('check');const empty=session.task.issue;
+      action('reveal');render();const b=document.querySelector('#app .qbar [data-a="retry"]');const fit=b&&b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().right<=innerWidth;
+      const word=b?.textContent;action('retry');render();const label=document.querySelector('#app .eyebrow').textContent;
+      action('stage:spot');render();action('check');return {empty,word,fit,label,spot:spotRun.task.issue}}));}
+  ok('D21: the retry button says "Try a similar one" and fits at 320 and 402',out.every(o=>o.word==='Try a similar one'&&o.fit&&/Similar question/.test(o.label)),JSON.stringify(out));
+  ok('D21: an empty Check says the same in Practice and Spot practice ("Tap its four squares first.")',out.every(o=>o.empty==='Tap its four squares first.'&&o.spot===o.empty),JSON.stringify(out));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();
