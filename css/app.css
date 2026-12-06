@@ -8945,6 +8945,8 @@ h1,h2 {
 
 .today-week-days {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -8953,6 +8955,9 @@ h1,h2 {
 
 .today-week-day {
   position: relative;
+  /* 30px; at 200% zoom (about 195px wide) the seven days shrink to fit, never below 18px */
+  flex: 0 1 30px;
+  min-width: 18px;
   width: 30px;
   height: 36px;
   border-radius: 10px;

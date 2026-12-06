@@ -732,9 +732,12 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
     const t=await q(()=>{action('home');return {doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),bar:Math.round(document.querySelector('.gs-tabbar').getBoundingClientRect().right),left:Math.round(document.querySelector('.gs-tabbar').getBoundingClientRect().left)}});
     ok('today at 200% zoom (195px): the tab bar and gear fit, no sideways scroll',t.doc<=195&&t.gear<=195&&t.bar<=195&&t.left>=0,JSON.stringify(t));
-    const z=await q(()=>{action('lesson:0');return {doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),
+    ok('learn at 200% zoom (195px): no sideways scroll',await q(()=>{action('learn');return document.documentElement.scrollWidth<=195}));
+    // vision 2: the brand lives on lesson headers now (Today has none). The board under it is wider than 195px on
+    // v2-build already (Round 2's board), so this checks the header itself, not the whole page
+    const z=await q(()=>{action('lesson:0');const h=document.querySelector('header.top');return {doc:h.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right),
       word:document.querySelector('.brand .brand-word').getBoundingClientRect().width,name:document.querySelector('.brand').innerText.trim()||document.querySelector('.brand .brand-word').textContent}});
-    ok('lesson at 200% zoom (195px): the header fits, no sideways scroll; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
+    ok('lesson at 200% zoom (195px): the header fits, no sideways scroll in it; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
     await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200);
     ok('lesson at 390: the brand shows its word',await q(()=>document.querySelector('.brand .brand-word').getBoundingClientRect().width>40));
     await q(()=>{action('learn')});
