@@ -182,7 +182,7 @@ checks.set('D6',async({p})=>{
       const end=F.findLastIndex((f,k)=>k<tip&&!f.aside&&!f.conn&&!f.rot),a=view(end),b=view(last);
       const same=a.b.join()===b.b.join()&&[...a.gone,...a.red].sort().join()===[...b.red].sort().join();if(!same)bad.push(T[t].name+': In short shows a different board');
       // a placed digit taken back off the board is announced
-      F.forEach((f,k)=>{if(!k)return;const p=view(k-1),q=view(k);if(cells.some(i=>p.b[i]&&!q.b[i])&&!/^Back to before/.test(f.cap)&&!f.why&&!f.aside)rew.push(T[t].name+' step '+(k+1)+': '+f.cap.slice(0,50))});
+      F.forEach((f,k)=>{if(!k)return;const p=view(k-1),q=view(k);const has=(v,i)=>v.b[i]||v.ghost?.[0]===i;if(cells.some(i=>p.b[i]&&!has(q,i))&&!/^Back to before/.test(f.cap)&&!f.why&&!f.aside)rew.push(T[t].name+' step '+(k+1)+': '+f.cap.slice(0,50))});
     }
     return {bad,rew,corner:tutFrames(S.CORNER,position(S.CORNER,pool(S.CORNER,'drill').at(-1),'drill')).map(f=>f.sec+': '+f.cap.slice(0,30))}});
   ok('D6: every lesson ends extra examples → Tip → In short, and In short shows the board the lesson ended on',!r.bad.length,r.bad.slice(0,6).join(' / '));
@@ -197,6 +197,15 @@ checks.set('D16',async({p})=>{
     return {D,at:shown(at),back:back>at?shown(back):[]}});
   ok('D16: on "… can only go in these squares", only the group’s digits are showing',r.at.length>0&&r.at.every(d=>r.D.includes(d)),JSON.stringify(r).slice(0,300));
   ok('D16: then "All the notes are back" shows the rest',r.back.some(d=>!r.D.includes(d)),JSON.stringify(r).slice(0,300));
+});
+// D17: Hidden singles shows one in a box too (the Tip says boxes are easiest), and it's a true hidden single.
+checks.set('D17',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.HIDDEN_SINGLE,x=position(t,pool(t,'drill').at(-1),'drill'),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes work the same way/.test(f.cap)),tip=F.findIndex(f=>f.tip);
+    if(k<0)return {k,tip};
+    const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);
+    const [j]=v.answer,d=v.only,u=v.outline[0],sp=units[u].filter(c=>!v.b[c]&&v.m[c]&bit(d)),sol=solutions(x.b,2)[0];
+    return {k,tip,box:u>=18,one:sp.length===1&&sp[0]===j,right:sol[j]===d,cap:F[k].cap}});
+  ok('D17: a box example comes before the Tip, with one square left for its digit, and the right one',r.k>0&&r.k<r.tip&&r.box&&r.one&&r.right,JSON.stringify(r));
 });
 // ---- end of checks ----
 

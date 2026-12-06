@@ -13,9 +13,13 @@ const putView=(v,s)=>{for(const k in v)if(k!=='_pre'&&!(k in s))delete v[k];Obje
 // then In short. The extras used to follow In short, so they move up; Tip and In short show the board as the lesson
 // left it (_pre), not as the last extra did.
 function shortLast(F){
- const at=F.findIndex(f=>f.short);if(at<0||at===F.length-1)return F;
- const short=F[at],extra=F.slice(at+1),fx0=extra[0].fx;
- return [...F.slice(0,at),{...extra[0],fx:v=>{v._pre=snapView(v);fx0(v)}},...extra.slice(1),{...short,fx:v=>{if(v._pre)putView(v,v._pre);short.fx(v)}}];
+ const at=F.findIndex(f=>f.short);if(at<0)return F;
+ const short=F[at],G=[...F.slice(0,at),...F.slice(at+1)],side=f=>f.conn||f.rot||f.aside;
+ // the extras at the end (asides between them included); the board is saved as the first of them starts
+ let s=G.length;while(s>0&&side(G[s-1]))s--;
+ const e=G.findIndex((f,k)=>k>=s&&(f.conn||f.rot));if(e<0)return [...G,short];
+ const fx0=G[e].fx;G[e]={...G[e],fx:v=>{v._pre=snapView(v);fx0(v)}};
+ return [...G,{...short,fx:v=>{if(v._pre)putView(v,v._pre);short.fx(v)}}];
 }
 function linkAsides(F){
  return F.map(fr=>{const fx=fr.fx;return {...fr,fx:fr.aside?v=>{const s=v._save||snapView(v);putView(v,s);v._save=s;v.ghostLabel='Could be';v.pencil=true;fx(v)}:v=>{if(v._save)putView(v,v._save);fx(v)}}});
@@ -173,6 +177,15 @@ function tutFrames0(t,x){
   F.push({back:true,cap:'All the notes are back. This square has other notes too.',fx:v=>{v.only=0}});
   F.push({cap:'That doesn’t matter. Nowhere else in '+U+' can take the '+n+'.',fx:v=>{}});
   F.push({cap:'So the '+n+' goes here!',fx:v=>{v.hiNotes=null;v.ghost=mv.put;v.pop=i0}});
+  // a second, quick example in a box (the tip says boxes are the easiest place): with the digit in and its notes
+  // tidied, a box where some digit has one square left
+  const b2=x.b.slice(),m2=x.m.slice();b2[i0]=n;m2[i0]=0;peers[i0].forEach(j=>m2[j]&=~bit(n));
+  let bx=null;
+  for(let w=18;w<27&&!bx;w++)for(const d of digits){if(units[w].some(j=>b2[j]===d))continue;const sp=units[w].filter(j=>!b2[j]&&m2[j]&bit(d));if(sp.length===1){bx={w,d,j:sp[0]};break}}
+  if(bx){
+   connects('Boxes work the same way. With the '+n+' in, only one square in '+unitName(bx.w)+' still has '+aN(bx.d)+' note.',v=>{v.ghost=null;v.pop=-1;v.b[i0]=n;v.m=m2.slice();v.key=new Set();v.ruled=new Set();v.links=[];v.answer=new Set([bx.j]);v.outline=[bx.w];v.only=bx.d;v.hiNotes=new Set([bx.j+':'+bx.d])});
+   connects('So the '+bx.d+' goes there.',v=>{v.hiNotes=null;v.ghost=[bx.j,bx.d];v.pop=bx.j});
+  }
   inShort('when a digit fits in just one square of an area, it goes there, whatever other notes that square has.');
   return F;
  }
