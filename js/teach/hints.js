@@ -74,7 +74,7 @@ const LOOK_ONE={[S.HIDDEN_SINGLE]:d=>'Pick a box (or row, or column) and count i
  [S.SWORDFISH]:(d,x)=>fishLook(S.SWORDFISH,x?.move&&x.facts?.shape?.baseKind,d),
  [S.SKYSCRAPER]:d=>'Find two rows (or columns) where '+d+' has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
  [S.KITE]:d=>'Find a row and a column with exactly two '+d+' notes each. Check whether one end of each sits in the same box.',
- [S.COLORING]:d=>'Follow the strong links of '+d+', color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.',
+ [S.COLORING]:d=>'Look for a strong link on '+d+'. Find a row, column or box with exactly two '+d+' notes, then follow the links from those squares.',
  [S.ER]:d=>'Go box by box. Look for a box whose '+d+' notes all sit in one row and one column. Then find a strong link on '+d+' in line with one of them.'};
 
 const GROUP_LOOK={
@@ -87,9 +87,9 @@ function lookText(task){
  if(x.anyLink)return 'Pick a row, column or box and count its '+x.digit+' notes. A strong link has exactly two.';
  return GROUP_LOOK[t]&&x.move&&!(finding&&findInstances(x).length>1)?GROUP_LOOK[t](x.move.key.length):LOOK[t];
 }
-// The digit a Find question already names: a level-1 Spot board (only its notes show), and the warm-up's one-digit
-// questions ("Find the X-Wing on the 6s").
-const namedDigit=task=>task.only||task.mode==='learn'&&task.kind==='find'&&task.example<=1&&SPOT_ONE_DIGIT.has(task.x.t)&&task.x.facts?.digit||0;
+// Find names a digit in Simple Coloring, on level-1 Spot boards, and in some warm-up examples.
+const namedDigit=task=>task.only||(task.kind==='find'&&(task.x.t===S.COLORING||
+ task.mode==='learn'&&task.example<=1&&SPOT_ONE_DIGIT.has(task.x.t))?task.x.facts?.digit:0)||0;
 // The lines that cross an area, where the digits that rule its squares out sit.
 const crossers=u=>u<9?'columns and boxes':u<18?'rows and boxes':'rows and columns';
 // The first hint when the question already names the digit, the area or both: it starts from them instead of

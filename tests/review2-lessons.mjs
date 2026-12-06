@@ -290,6 +290,17 @@ checks.set('F2',async({p})=>{
   ok('F2: Why boards start with the prompt targets and add the pattern with Hint and Answer',
     r.length>=10&&!bad.length,JSON.stringify(bad.slice(0,3)));
 });
+checks.set('F3',async({p})=>{
+  const r=await p.evaluate(()=>pool(S.COLORING,'drill').map((_,i)=>{
+    const task=buildDrillTask(S.COLORING,'find','drill',i,'drill');
+    task.hint=1;
+    return {prompt:promptFor(task).text,digit:task.x.facts.digit,hint:hintText(task)};
+  }));
+  const bad=r.filter(({prompt,digit,hint})=>!prompt.includes('chain on the '+digit+'s')||
+    !hint.startsWith('Look for a strong link on '+digit+'.'));
+  ok('F3: Simple Coloring Practice starts its Find hint with a strong link on the digit in the prompt',
+    r.length>1&&!bad.length,JSON.stringify(bad.slice(0,2)));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();
