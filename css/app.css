@@ -8776,12 +8776,15 @@ h1,h2 {
   margin: -4px -2px 4px var(--sp-4);
 }
 
+/* wider screens: the panel is a card in the page with 16px padding. 58px (not the mock's 64) keeps a laptop lesson
+   at 1280x800 from scrolling; the negative bottom margin lets Pip hang into the card's padding (never past it) so it
+   adds no height of its own. */
 @media (min-width:621px) {
-  .q-fb { --pip-w: 64px; }
+  .q-fb { --pip-w: 58px; }
 }
 
 @media (min-width:621px) {
-  .pip-panel { margin-top: var(--sp-2); }
+  .pip-panel { margin: 6px -2px -14px var(--sp-4); }
 }
 
 /* the Play coach: the laptop card's top right corner; on a phone, the sheet's title row (no taller for it) */

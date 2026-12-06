@@ -22,10 +22,10 @@ const answer=right=>`(()=>{const t=__sg.task(),x=t.x,tap=i=>document.querySelect
 const spots=[];
 for(const kind of ['explain','find']){
   spots.push(
-    {name:'right ('+kind+')',mood:'cheer',size:[52,64],go:[drill(kind),answer(true)]},
-    {name:'not quite ('+kind+')',mood:'oops',size:[52,64],go:[drill(kind),answer(false)]},
-    {name:'hint ('+kind+')',mood:'think',size:[52,64],go:[drill(kind),`action('hint')`]},
-    {name:'here it is ('+kind+')',mood:'wave',size:[52,64],go:[drill(kind),`(()=>{for(let k=0;k<5&&!document.querySelector('#app [data-a="reveal"]');k++)action('hint');action('reveal')})()`]});
+    {name:'right ('+kind+')',mood:'cheer',size:[52,58],go:[drill(kind),answer(true)]},
+    {name:'not quite ('+kind+')',mood:'oops',size:[52,58],go:[drill(kind),answer(false)]},
+    {name:'hint ('+kind+')',mood:'think',size:[52,58],go:[drill(kind),`action('hint')`]},
+    {name:'here it is ('+kind+')',mood:'wave',size:[52,58],go:[drill(kind),`(()=>{for(let k=0;k<5&&!document.querySelector('#app [data-a="reveal"]');k++)action('hint');action('reveal')})()`]});
 }
 const play=`(()=>{action('home');action('play');if(!game){playUi.mode='coach';action('play-start')}})()`;
 spots.push(
