@@ -75,6 +75,20 @@ checks.set('D28',async({p})=>{
     return null});
   ok('D28: Singles pick says "Singles first: none here. Next try pointing, box/line, then pairs."',r==='Singles first: none here. Next try pointing, box/line, then pairs.',r);
 });
+// D9: the right answer choice reads without color: a tick in its radio, a cross on a wrong pick, and the answer
+// panel quotes it instead of "It's the one in green". A yes-or-no answer doesn't point at green either.
+checks.set('D9',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.SCAN;Object.assign(progress.lessons[t],{learned:true,warm:true});save();action('lesson:'+t);action('stage:drill');
+    const task=session.task=buildDrillTask(t,'explain','drill',0,'drill');render();
+    const wrong=task.opts.all.findIndex(o=>!o.right),right=task.opts.all.find(o=>o.right).text;
+    action('choice:'+wrong);action('check');action('reveal');render();
+    const mark=sel=>{const el=document.querySelector('#app '+sel+' .radio-mark');if(!el)return '';const m=getComputedStyle(el,'::after');return (m.maskImage||m.webkitMaskImage||'')+' '+m.opacity};
+    const yn=buildDrillTask(S.ELIM,'spot+','drill',0,'drill');yn.yes=0;checkTask(yn);
+    return {text:task.fb.text,right,tick:mark('.correct-choice'),cross:mark('.wrong-choice'),yn:yn.fb.text}});
+  ok('D9: the answer panel quotes the right choice',r.text===r.right,JSON.stringify(r));
+  ok('D9: the right choice has a tick and the wrong pick a cross in their radios',/M2\.2 6\.4/.test(r.tick)&&/ 1$/.test(r.tick)&&/M3 3l6 6/.test(r.cross)&&/ 1$/.test(r.cross),JSON.stringify(r));
+  ok('D9: a missed yes-or-no answer doesn’t say "shown in green"',!/green/.test(r.yn),r.yn);
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();
