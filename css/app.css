@@ -8827,3 +8827,7 @@ h1,h2 {
   display: block;
   margin: 0 auto var(--sp-4);
 }
+
+/* in the answer panel the cheer hop is smaller, so even mid-hop Pip stays clear of the choice above it */
+.pip-panel.pip-cheer .pip-body { animation-name: pip-hop-small; }
+@keyframes pip-hop-small { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-5%) scale(.97, 1.03); } 60% { transform: translateY(0) scale(1.04, .96); } }
