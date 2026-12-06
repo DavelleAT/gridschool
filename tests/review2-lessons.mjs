@@ -286,9 +286,10 @@ checks.set('F2',async({p})=>{
     return out;
   });
   const bad=r.filter(({strong,cuts,ends,open,hint,answer})=>open.red!==cuts||
-    open.gold.join()!==(strong?ends:'')||open.roles||open.chains||
+    open.gold.join()!==(strong?ends:'')||open.roles||(!strong&&open.chains)||
     (!strong&&open.area)||hint.red!==cuts||answer.red!==cuts||
     (strong?!hint.chains||!answer.chains:!(hint.gold.length||hint.roles)||!(answer.gold.length||answer.roles)));
+  // Strong links: the question is about the link itself, so its line shows from the start.
   ok('F2: Why boards start with the prompt targets and add the pattern with Hint and Answer',
     r.length>=10&&!bad.length,JSON.stringify(bad.slice(0,3)));
 });
