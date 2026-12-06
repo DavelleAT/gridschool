@@ -105,7 +105,7 @@ function whyNotCell(x,i,sel=null){
  const {t,b,m,move,facts:f}=x,n=f?.digit;
  if(sel){const idle=idleShapes(x).find(k=>k.includes(i)&&k.every(j=>sel.has(j)));if(idle)return {text:idleText(t,idle,false),marks:{bad:[i]}}}
  if(t===S.SCAN){
-  if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined area.',marks:{bad:[i]}};
+  if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined '+unitKind(x.unit)+'.',marks:{bad:[i]}};
   const bl=peers[i].filter(j=>b[j]===n);
   if(bl.length){const k=bl[0];const kind=sharedKind(k,i);return {text:'That square can’t be '+n+': there’s already '+aN(n)+' in its '+kind+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}}}
  }
@@ -115,7 +115,7 @@ function whyNotCell(x,i,sel=null){
   if(k>=0)return {text:'That square can’t be '+n+': '+unitName(sharedKind(k,i)==='row'?rowOf(i):sharedKind(k,i)==='column'?colOf(i):boxOf(i))+' already has '+aN(n)+' (gold).',marks:{bad:[i],key:[k],links:[[k,i]]}};
  }
  if(t===S.STRONG){
-  if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined area.',marks:{bad:[i]}};
+  if(!units[x.unit].includes(i))return {text:'That square isn’t in '+unitName(x.unit)+'. Stay inside the outlined '+unitKind(x.unit)+'.',marks:{bad:[i]}};
   if(!(m[i]&bit(n)))return {text:'That square has no '+n+' note, so the '+n+' can’t go there.',marks:{bad:[i]}};
  }
  if(t===S.NAKED_SINGLE)return {text:'That square has '+numWord(size(m[i]))+' notes ('+list(values(m[i]))+'). Look for one with a single note.',marks:{bad:[i]}};

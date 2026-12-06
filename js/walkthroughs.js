@@ -74,7 +74,7 @@ function tutFrames0(t,x){
  if(t===S.SCAN){
   const ev=x.evidence,n=x.digit,b0=ev.blockers[0];
   // the rule of sudoku first, shown on one of the digit's own squares: its row, column and box
-  F.push({cap:'Every row, column and box holds 1 to 9, once each. So '+aN(n)+' rules out the rest of its row, column and box.',fx:v=>{v.key.add(b0);v.outline=unitsOfCell(b0);unitsOfCell(b0).forEach(u=>units[u].forEach(j=>j!==b0&&!x.b[j]&&v.shade.add(j)))}});
+  F.push({cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' rules out the rest of its row, column and box.',fx:v=>{v.key.add(b0);v.outline=unitsOfCell(b0);unitsOfCell(b0).forEach(u=>units[u].forEach(j=>j!==b0&&!x.b[j]&&v.shade.add(j)))}});
   F.push({cap:'Mission: find where the '+n+' goes in '+unitName(x.unit)+'.',fx:v=>{v.key=new Set();v.shade=new Set();v.outline=[x.unit]}});
   // each blocker rules squares out through its row, its column or its box: name the ones it uses here
   ev.blockers.forEach((bk,k)=>{const ls=ev.links.filter(l=>l[0]===bk),one=ls.length===1,via=[...new Set(ls.map(([a,c])=>sharedKind(a,c)))].sort((p,q)=>['row','column','box'].indexOf(p)-['row','column','box'].indexOf(q));F.push({cap:k===0?'See this '+n+'? It blocks '+(one?'a square':'squares')+' in its '+list(via)+'.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out!',fx:v=>{v.key.add(bk);ls.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})}})});
@@ -233,7 +233,7 @@ function tutFrames0(t,x){
   F.push({spot:true,cap:'It sees two wings (blue). One has '+px+' and '+z+', the other '+py+' and '+z+'.',fx:v=>{v.roles.set(w1,'bwing');v.roles.set(w2,'bwing');v.outline=[...f.focus]}});
   whyFrame('If the pivot is '+px+', the wing with '+px+' and '+z+' can’t be '+px+' too. So it’s '+z+'.',v=>{v.ghosts=[[P,px],[w1,z]]});
   whyFrame('If the pivot is '+py+', the other wing can’t be '+py+'. So it’s '+z+'.',v=>{v.ghosts=[[P,py],[w2,z]]});
-  F.push({cap:'Either way, one of the wings is '+z+'. We just don’t know which.',fx:v=>{v.ghosts=null;v.hiNotes=new Set([w1,w2].map(i=>i+':'+z))}});
+  F.push({cap:'Either way, at least one wing is '+z+'. We just don’t know which.',fx:v=>{v.ghosts=null;v.hiNotes=new Set([w1,w2].map(i=>i+':'+z))}});
   ifFrame('If this square were '+z+', neither wing could be '+z+'. They’d be '+px+' and '+py+', and the pivot would have nothing left.',mv.cut[0][0],z,v=>{v.ghosts.push([w1,px],[w2,py]);[px,py].forEach(d=>v.red.add(P+':'+d))});
   eraseZone('Any square that sees both wings is the erase zone (red). It can’t be '+z+'.',v=>{v.hiNotes=null});
   poof();
@@ -249,7 +249,7 @@ function tutFrames0(t,x){
   whyFrame('If the pivot is '+px+', the wing with '+px+' and '+z+' can’t be '+px+' too. So it’s '+z+'.',v=>{v.hiNotes=new Set();v.ghosts=[[P,px],[w1,z]]});
   whyFrame('If the pivot is '+py+', the other wing can’t be '+py+'. So it’s '+z+'.',v=>{v.hiNotes=new Set();v.ghosts=[[P,py],[w2,z]]});
   whyFrame('And if the pivot is '+z+', the '+z+' is right there in the pivot.',v=>{v.hiNotes=new Set();v.ghosts=[[P,z]]});
-  F.push({cap:'Every way round, one of the three squares is '+z+'. We just don’t know which one.',fx:v=>{v.ghosts=null;v.hiNotes=new Set(all.map(i=>i+':'+z))}});
+  F.push({cap:'Every way round, at least one of the three squares is '+z+'. We just don’t know which.',fx:v=>{v.ghosts=null;v.hiNotes=new Set(all.map(i=>i+':'+z))}});
   connects('Here’s the difference from an XY-Wing: the '+z+' might be in the pivot.');
   F.push({cap:'So a square has to see the pivot too, not just the two wings.',fx:v=>{v.outline=[...f.focus]}});
   ifFrame('If this square were '+z+', the wings would be '+px+' and '+py+'. The pivot sees this square and both wings, so '+list([px,py,z].sort((a,b)=>a-b))+' are all gone.',mv.cut[0][0],z,v=>{v.ghosts.push([w1,px],[w2,py]);[px,py,z].forEach(d=>v.red.add(P+':'+d))});
@@ -268,7 +268,7 @@ function tutFrames0(t,x){
   F.push({spot:true,cap:'One end sees one wing. The other end sees the other wing.',fx:v=>{v.links=[[ea,a],[ec,c]]}});
   whyFrame('Either this end is '+Y+'. Then the wing it sees can’t be '+Y+', so it’s '+X+'…',v=>{v.hiNotes=null;v.ghosts=[[ea,Y],[a,X]]});
   whyFrame('…or the other end is '+Y+', and the other wing is '+X+'.',v=>{v.hiNotes=null;v.ghosts=[[ec,Y],[c,X]]});
-  F.push({cap:'Either way, one of the wings is '+X+'. We just don’t know which.',fx:v=>{v.links=[];v.hiNotes=new Set([a,c].map(i=>i+':'+X))}});
+  F.push({cap:'Either way, at least one wing is '+X+'. We just don’t know which.',fx:v=>{v.links=[];v.hiNotes=new Set([a,c].map(i=>i+':'+X))}});
   ifFrame('If this square were '+X+', both wings would be '+Y+'. Then neither end of the link could be '+Y+'.',e,X,v=>{v.ghosts.push([a,Y],[c,Y]);[ea,ec].forEach(i=>v.red.add(i+':'+Y));v.outline=[w.linkU]});
   eraseZone(new Set(mv.cut.map(([i])=>i)).size===1?'The square that sees both wings is the erase zone (red). It can’t be '+X+'.':'Any square that sees both wings is the erase zone (red). It can’t be '+X+'.',v=>{v.hiNotes=null;v.outline=[]});
   poof();
@@ -341,7 +341,7 @@ function tutFrames0(t,x){
   F.push({cap:'The knot squares share a box, so only one of them can be '+n+'.',fx:v=>{}});
   whyFrame('Either this knot square is '+n+', so the other string’s '+n+' is on its free end…',v=>{v.ghosts=[[k.knot[0],n],[k.ends[1],n]];v.ghostKeep=true});
   whyFrame('…or it isn’t, so this string’s '+n+' is on its free end.',v=>{v.ghosts=[[k.ends[0],n]];v.ghostKeep=true});
-  F.push({cap:'That means one free end is always '+n+'.',fx:v=>{v.outline=[k.rowU,k.colU]}});
+  F.push({cap:'That means at least one free end is '+n+'. Both can be.',fx:v=>{v.outline=[k.rowU,k.colU]}});
   ifFrame('If this square were '+n+', neither free end could be '+n+'. Both knot squares would be '+n+', and they share '+K+'.',mv.cut[0][0],n,v=>{v.outline=[k.knotBox];k.ends.forEach(i=>v.red.add(i+':'+n))});
   eraseZone('Any square that sees both free ends is the erase zone (red).');
   poof();
@@ -394,7 +394,7 @@ function tutFrames0(t,x){
   const fl=j=>sk.ends[j].find(i=>sk.floor.includes(i)),rf=j=>sk.ends[j].find(i=>sk.roof.includes(i));
   whyFrame('Either this floor square is '+n+', so the other wall’s '+n+' goes up to its roof…',v=>{v.ghosts=[[fl(0),n],[rf(1),n]];v.ghostKeep=true});
   whyFrame('…or it isn’t, so this wall’s '+n+' goes up to its roof.',v=>{v.ghosts=[[rf(0),n]];v.ghostKeep=true});
-  F.push({cap:'So one roof square is always '+n+'.',fx:v=>{v.outline=[...sk.baseU]}});
+  F.push({cap:'So at least one roof square is '+n+'. Both can be.',fx:v=>{v.outline=[...sk.baseU]}});
   ifFrame('If this square were '+n+', neither roof square could be '+n+'. Both floor squares would be '+n+', and they share '+Fl+'.',mv.cut[0][0],n,v=>{v.outline=[sk.floorU];sk.roof.forEach(i=>v.red.add(i+':'+n))});
   eraseZone('Any square that sees both roof squares is the erase zone (red).');
   poof();
