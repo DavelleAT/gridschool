@@ -40,6 +40,7 @@ function fishWays(key,base,cross,bases){
  const out=[],go=(j,used,acc)=>{if(out.length>40)return;if(j===bases.length){out.push(acc);return}for(const i of key)if(base(i)===bases[j]&&!used.has(cross(i)))go(j+1,new Set([...used,cross(i)]),[...acc,i])};
  go(0,new Set(),[]);return out;
 }
+const sameLine=([p,q])=>row(p)===row(q)||col(p)===col(q)?1:0;
 function tutFrames(t,x){return addSections(t,linkAsides(shortLast(tutFrames0(t,x))))}
 /* Sections, for the labeled step groups under a walkthrough. The lesson's tip becomes its own step, just
    before "In short" (or last when there is none). Then each step gets a section by one rule for every lesson:
@@ -447,8 +448,14 @@ function tutFrames0(t,x){
   F.push({breaks:true,aside:true,why:true,cap:'If neither end were '+n+', '+U+' would have nowhere left for '+n+'.',fx:v=>{v.outlineLabel='Where it breaks';v.redLabel='Ruled out';[a,c].forEach(i=>v.red.add(i+':'+n))}});
   F.push({cap:'So one of the two ends is always '+n+'.',fx:v=>{}});
   F.push({cap:'On its own a link doesn’t place anything. The next techniques join links together to make moves.',fx:v=>{}});
+  // the closing example is a link inside a box (the Kite, Empty Rectangle and Coloring lean on those): the same
+  // digit if it can, but first a box whose two places don't share a row or column (so it's a box link only)
+  const twoIn=d=>boxes.map((B,w)=>({w:18+w,d,ps:B.filter(j=>!x.b[j]&&x.m[j]&bit(d))})).filter(o=>o.ps.length===2&&o.w!==x.unit);
+  const bl=[n,...digits.filter(d=>d!==n)].flatMap(twoIn).sort((p,q)=>sameLine(p.ps)-sameLine(q.ps)||(p.d!==n)-(q.d!==n))[0];
+  if(bl)connects('Boxes have strong links too. In '+unitName(bl.w)+', the '+bl.d+' has just two places, so one of them is always '+bl.d+'.',v=>{v.only=bl.d;v.outline=[bl.w];v.key=new Set(bl.ps);v.chains=[[...bl.ps,bl.d]];v.hiNotes=new Set(bl.ps.map(j=>j+':'+bl.d))});
+  else F.push(rotFrame());
   inShort('when a digit has just {gold}two places in an area, one of them is always that digit.');
-  F.push(rotFrame());return F;
+  return F;
  }
  const ss=sentences(f.why);
  F.push({cap:'Here’s a puzzle, halfway solved.',fx:v=>{}});

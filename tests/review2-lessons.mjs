@@ -207,6 +207,15 @@ checks.set('D17',async({p})=>{
     return {k,tip,box:u>=18,one:sp.length===1&&sp[0]===j,right:sol[j]===d,cap:F[k].cap}});
   ok('D17: a box example comes before the Tip, with one square left for its digit, and the right one',r.k>0&&r.k<r.tip&&r.box&&r.one&&r.right,JSON.stringify(r));
 });
+// D30: Strong links shows a link inside a box, and it's a true one (the digit has just two places in that box).
+checks.set('D30',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.STRONG,x=position(t,pool(t,'drill').at(-1),'drill'),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes have strong links too/.test(f.cap));
+    if(k<0)return {k};
+    const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);
+    const u=v.outline[0],[[a,c,d]]=v.chains,sp=units[u].filter(i=>!x.b[i]&&x.m[i]&bit(d));
+    return {k,tip:F.findIndex(f=>f.tip),box:u>=18,two:sp.length===2&&sp.includes(a)&&sp.includes(c)&&row(a)!==row(c)&&col(a)!==col(c),rot:F.some(f=>f.rot),cap:F[k].cap}});
+  ok('D30: Strong links’ closing example is a link inside a box, before the Tip, in place of "turned on its side"',r.k>0&&r.k<r.tip&&r.box&&r.two&&!r.rot,JSON.stringify(r));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();
