@@ -31,7 +31,7 @@ function inputHtml0(task){
  if(state!=='open')return '';
  if(kind==='place'){
   const ready=task.cell>=0;
-  return '<div class="pad-label">'+(ready?'Choose the digit for the selected square':'Tap a square first')+'</div>'+padHtml({on:new Set(task.digit?[task.digit]:[]),allowed:ready?null:new Set()});
+  return '<div class="pad-label">'+(ready?'Choose the digit for the selected square':'Tap a square first')+'</div>'+padHtml({on:new Set(task.digit?[task.digit]:[]),allowed:ready?null:new Set(),clear:'pad:0',clearOff:!ready||!task.digit});
  }
  if(kind==='notes')return x.t===S.CENTER?'<div class="pad-label">Center marks for the gold square</div>'+padHtml({on:task.notes,label:'Center marks'}):'<div class="pad-label">Notes for the gold square</div>'+padHtml({on:task.notes,label:'Notes'});
  if(kind==='notesMulti')return '<div class="pad-label">Notes for the selected square</div>'+padHtml({on:task.notesBy[task.cell],label:'Notes'});

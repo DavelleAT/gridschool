@@ -426,3 +426,119 @@
   }
   .studio .practice-response .notice .q-fb-pip { top: -54px; right: -10px; width: 64px; height: 64px; }
 }
+
+/* =====================================================================================================
+   The question line (3.7): on the page, not a colored card. 19/750 Gabarito, the asked digit in a tilted sun
+   badge, a dash per square to tap. The step ("Practice · 1 of 6") stays as a quiet line above it.
+   ===================================================================================================== */
+#app .studio .task-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 4px 0;
+  border-radius: 0;
+}
+#app .studio .task-card::before { display: none; }
+#app .studio .task-card :is(.prompt,.task-title) {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  margin-top: 4px;
+}
+#app .studio .task-card :is(p:not(.prompt),.spot-streak p) { color: var(--muted); }
+#app .studio .task-card .eyebrow {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+/* night: the plain line is on the page, so it keeps the page's own ink (not a "piece of day") */
+html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c2760; --ink: #f8f5ff; --muted: #b7b1df; --line: #3a3474; }
+#app .studio .task-card .spot-dot { background: var(--line); border-color: transparent; }
+#app .studio .task-card .spot-dot.spot-dot-on { background: var(--bd-key); }
+
+/* =====================================================================================================
+   Number keys (3.7): digit only (no counts, no dimming), 52 tall, radius 15, Gabarito 25/750 on the surface with
+   a 4px lip. Two rows of five: 1–5, then 6–9 and the eraser. Notes mode: smaller blue digits. A lit key is sun
+   (the digit in the selected square); in the erase keys a marked note is tomato. Tools: 46 tall, radius 14.
+   ===================================================================================================== */
+#app .pad {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+#app .pad.erase-pad { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#app .pad>button {
+  --lip: var(--line);
+  min-height: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1;
+  box-shadow: 0 4px 0 var(--lip);
+  opacity: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: transform var(--t-release) var(--e-spring), box-shadow var(--t-release) var(--e-spring), background-color var(--t-micro) var(--e-out), color var(--t-micro) var(--e-out);
+}
+#app .pad>button:is(:active,.is-pressed):not(:disabled) {
+  transform: translateY(3px) scale(.96);
+  box-shadow: 0 1px 0 var(--lip);
+  transition-duration: var(--t-press);
+  transition-timing-function: var(--e-out);
+}
+/* finished or waiting keys keep their look (no dimming); they just don't press */
+#app .pad>button:disabled,#app .pad>button.pad-full { opacity: 1; border: 0; background: var(--surface); color: var(--ink); box-shadow: 0 4px 0 var(--lip); cursor: default; }
+#app .pad>button.on { --lip: var(--sun-d); background: var(--sun); color: var(--ink-fixed); }
+#app .pad.erase-pad>button.on { --lip: var(--tomato-d); background: var(--tomato); color: var(--ink-fixed); }
+#app .pad.pad-notes-on>button:not(.on,.pad-clear) { font-size: 18px; color: var(--bd-mine); border: 0; background: var(--surface); }
+#app .pad>button.pad-clear svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#app .pad>button.play-held { --lip: var(--sun-d); background: var(--sun); color: var(--ink-fixed); }
+
+/* tools: Notes, Erase, Undo, Redo, Hint */
+#app .play-tools { display: flex; gap: 8px; }
+#app .play-tools .play-tool {
+  --lip: var(--line);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--lip);
+}
+#app .play-tools .play-tool svg { width: 19px; height: 19px; }
+#app .play-tools .play-tool.on { --lip: var(--blue-d); background: var(--blue-fill); color: #fff; }
+#app .play-tools .play-tool.on svg { fill: none; stroke: #fff; }
+#app .play-tools .play-tool:disabled { background: var(--surface); color: var(--hint-ink); opacity: 1; }
+/* the ON pill on a tool that's on */
+#app .play-tools .play-tool.on .play-notes-word::after {
+  content: 'ON';
+  margin-left: 6px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: rgba(255,255,255,.3);
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: 1px;
+}

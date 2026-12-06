@@ -342,7 +342,7 @@ function playHtml(){
   '<p class="play-needs">'+playNeeds(L)+'</p>'+
   '<div class="play-right">'+clock+'</div></div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+legend+line+
-  padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>';
+  tools+padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null,clear:'erase',clearOff:off||!canErase})+'</div>'+side+'</div>';
  const dialog=playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend,boardHtml({...v,clickable:new Set()},{legend:false})):playFinishOpen()?playFinishHtml(g):'';
  return {content,dialog};
 }
