@@ -71,7 +71,7 @@ fixes.set(233,async({p,open,ok})=>{
     await p.setViewportSize({width,height:760});
     results.push(await p.evaluate(()=>{
       action('play');if(!game)action('play-start');else action('play-resume');
-      const measure=()=>[...document.querySelectorAll('#app .pad button')].map(el=>{const r=el.getBoundingClientRect();return Math.min(r.width,r.height)});
+      const measure=()=>[...document.querySelectorAll('#app .pad button[data-a^="pad:"]')].map(el=>{const r=el.getBoundingClientRect();return Math.min(r.width,r.height)});
       const play=measure();openLesson(S.SCAN,'apply');render();return {play,use:measure(),width:document.documentElement.scrollWidth};
     }));
   }

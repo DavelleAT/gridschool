@@ -107,7 +107,7 @@ function staleNudge(ids){
  const mine=ids.map(id=>id.split(':').map(Number)).filter(([j,d])=>d===n&&peers[p].includes(j));
  const where=['row','column','box'].filter(k=>mine.some(([j])=>kind(j)===k));
  const more=ids.length>mine.length;
- return {tone:'',text:'Some notes are out of date. The gold '+n+' is placed, so the outlined '+n+(mine.length===1?'':'s')+' in its '+list(where)+' can go.'+(more?' Other old notes are outlined too.':''),marks:{key:[p],stale:ids,keyLabel:'Placed digit'}};
+ return {tone:'',text:'Some notes are out of date. The purple '+n+' is placed, so the outlined '+n+(mine.length===1?'':'s')+' in its '+list(where)+' can go.'+(more?' Other old notes are outlined too.':''),marks:{key:[p],stale:ids,keyLabel:'Placed digit'}};
 }
 function solveNextMove(){
  const m=solveNotesClean();
@@ -144,8 +144,8 @@ function solvePlace(i,d){
   s.mistakes++;
   // a digit that only looked possible because its note was never erased
   if(bl.length&&selfTidy(s.t)&&s.m[i]&bit(d)){
-   const gold=units[bl[0]].find(j=>j!==i&&s.b[j]===d);
-   s.msg={tone:'try',text:d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+' (gold), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',marks:{bad:[i],key:[gold],stale:staleNotes(),keyLabel:'Already placed'}};
+   const purple=units[bl[0]].find(j=>j!==i&&s.b[j]===d);
+   s.msg={tone:'try',text:d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+' (purple), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',marks:{bad:[i],key:[purple],stale:staleNotes(),keyLabel:'Already placed'}};
   }
   else s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':d+' isn’t one of this square’s notes, so it can’t go there.',marks:{bad:[i]}};
   persistApply();
@@ -200,9 +200,9 @@ function staleBlock(ids){
  const s=solve,src=staleSources(ids),ds=[...new Set(src.map(i=>s.b[i]))].sort((a,b)=>a-b),one=ds.length===1;
  staleSources(staleNotes()).forEach(i=>s.nudged.add(i));
  const many=d=>src.filter(i=>s.b[i]===d).length>1;
- const gold=one?'The gold '+ds[0]+(many(ds[0])?'s are':' is'):'The gold '+list(ds.map(d=>d+(many(d)?'s':'')))+' are';
+ const purple=one?'The purple '+ds[0]+(many(ds[0])?'s are':' is'):'The purple '+list(ds.map(d=>d+(many(d)?'s':'')))+' are';
  const what='the outlined '+list(ds)+(ids.length>1?' notes':' note');
- return {tone:'',text:'Some notes are out of date, and the next step needs them gone. '+gold+' placed, so '+what+' can go.',marks:{key:src,stale:ids,keyLabel:'Placed digit'}};
+ return {tone:'',text:'Some notes are out of date, and the next step needs them gone. '+purple+' placed, so '+what+' can go.',marks:{key:src,stale:ids,keyLabel:'Placed digit'}};
 }
 function solveHintFacts(mv){
  const s=solve,m=solveNotesClean();

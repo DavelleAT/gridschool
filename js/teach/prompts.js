@@ -41,36 +41,36 @@ function promptFor(task){
  if(kind==='explain')return {title:task.opts.q,text:''};
  if((t===S.CORNER||t===S.CENTER)&&kind!=='spot')return marksPrompt(task);
  if(kind==='spot'){
-  if(t===S.NOTES)return {title:'Spot it',text:'Do the gold square’s notes need fixing?'};
-  if(t===S.ELIM)return {title:'Spot it',text:'Does the new '+x.digit+' (gold) leave any notes to erase?'};
+  if(t===S.NOTES)return {title:'Spot it',text:'Do the purple square’s notes need fixing?'};
+  if(t===S.ELIM)return {title:'Spot it',text:'Does the new '+x.digit+' (purple) leave any notes to erase?'};
   if(t===S.TOGETHER)return {title:'Spot it',text:'Do you need anything beyond singles to make progress here?'};
   if(t===S.STRONG)return {title:'Spot it',text:'Do the '+x.digit+' notes in '+unitName(x.unit)+' (outlined) make a strong link?'};
   return {title:'Find it',text:findLine(x),how:cap(skillName(t,'spotTap'))+', then Check.'};
  }
  if(kind==='order')return {title:'What’s next?',text:learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'};
- if(kind==='notes')return {title:'Write the notes',text:learn&&e===0?'Tap every digit the gold square could still be. Its row, column and box are shaded to help.':'Tap every digit the gold square could still be.'};
- if(kind==='notesMulti')return {title:'Write the notes',text:'Write the notes for each gold square. Tap a square, then tap its digits. Check when all of them are done.'};
+ if(kind==='notes')return {title:'Write the notes',text:learn&&e===0?'Tap every digit the purple square could still be. Its row, column and box are shaded to help.':'Tap every digit the purple square could still be.'};
+ if(kind==='notesMulti')return {title:'Write the notes',text:'Write the notes for each purple square. Tap a square, then tap its digits. Check when all of them are done.'};
  if(kind==='place'){
   if(t===S.TOGETHER)return {title:'Make the move',text:'Tap the square and choose its digit.'};
   if(learn)return {title:'Place it',text:'Which digit goes in the outlined square? Tap it on the pad.'};
   return {title:'Place it',text:t===S.NAKED_SINGLE?'Find the naked single: tap its square, then choose the digit.':'Find the hidden single: tap its square, then choose the digit.'};
  }
  if(kind==='cut'){
-  if(t===S.ELIM)return {title:'Tidy the notes',text:learn?cap(aN(x.digit))+' was just placed (gold). Tap each square with an out-of-date '+x.digit+' note, then erase it.':'Erase every note the new '+x.digit+' (gold) rules out. Tap a square, then the note.'};
-  if(t===S.TOGETHER)return {title:'Make the move',text:'The pattern is gold. Tap a square, then tap the notes it rules out.'};
+  if(t===S.ELIM)return {title:'Tidy the notes',text:learn?cap(aN(x.digit))+' was just placed (purple). Tap each square with an out-of-date '+x.digit+' note, then erase it.':'Erase every note the new '+x.digit+' (purple) rules out. Tap a square, then the note.'};
+  if(t===S.TOGETHER)return {title:'Make the move',text:'The pattern is purple. Tap a square, then tap the notes it rules out.'};
   if(t===S.COLORING&&learn)return {title:'Erase the notes',text:'Now erase what this chain rules out. Tap a square, then tap the notes to erase.'};
  if(t===S.COLORING&&!learn)return {title:'Erase the notes',text:'The chain on '+x.facts.digit+' is colored blue and orange. Erase every note it rules out: tap a square, then its notes.'};
- if(t===S.KITE&&!learn)return {title:'Erase the notes',text:'The kite is marked: the knot in gold, the free ends in green. Erase every note it rules out: tap a square, then its notes.'};
-  if(t===S.XYWING&&!learn)return {title:'Erase the notes',text:'The XY-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
-  if(t===S.XYZWING&&!learn)return {title:'Erase the notes',text:'The XYZ-Wing is marked: the pivot in gold, the wings in blue. Erase every note it rules out: tap a square, then its notes.'};
-  if(t===S.SKYSCRAPER&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: floor in orange, roof in green. Erase every note it rules out: tap a square, then its notes.'};
-  if(t===S.WWING&&!learn)return {title:'Erase the notes',text:'The W-Wing is marked: the wings in blue, the strong link in gold. Erase every note it rules out: tap a square, then its notes.'};
-  if(t===S.ER&&!learn)return {title:'Erase the notes',text:'The Empty Rectangle is marked: box squares blue, strong link gold. Erase the note it rules out.'};
-  return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is gold. Erase every note it rules out: tap a square, then its notes.'};
+ if(t===S.KITE&&!learn)return {title:'Erase the notes',text:'The kite is marked: the knot in purple, the free ends solid purple. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===S.XYWING&&!learn)return {title:'Erase the notes',text:'The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===S.XYZWING&&!learn)return {title:'Erase the notes',text:'The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===S.SKYSCRAPER&&!learn)return {title:'Erase the notes',text:'The Skyscraper is marked: the floor with a bar along its bottom, the roof with one along its top. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===S.WWING&&!learn)return {title:'Erase the notes',text:'The W-Wing is marked: the wings and the strong link in purple. Erase every note it rules out: tap a square, then its notes.'};
+  if(t===S.ER&&!learn)return {title:'Erase the notes',text:'The Empty Rectangle is marked: box squares blue, strong link purple. Erase the note it rules out.'};
+  return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is purple. Erase every note it rules out: tap a square, then its notes.'};
  }
  // find
  const ex=learn?e:3;
- if(t===S.SCAN)return {title:'Find it',text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? The '+n+'s doing the blocking are gold, and the squares they rule out are shaded. Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};
+ if(t===S.SCAN)return {title:'Find it',text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? The '+n+'s doing the blocking are purple, and the squares they rule out are shaded. Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};
  if(t===S.NAKED_SINGLE)return {title:'Find it',text:'Tap the square that has only one note.'};
  if(t===S.STRONG)return {title:'Find it',text:x.anyLink?'Find a strong link on '+n+' and tap its two squares.':ex===0?'The '+n+' notes in '+unitName(x.unit)+' are circled. Tap the two squares that could be '+n+'.':'Tap the two squares that form a strong link for '+n+' in '+unitName(x.unit)+'.'};
  if(t===S.HIDDEN_SINGLE)return {title:'Find it',text:ex===0?'In '+unitName(f.unit)+', where can '+n+' go? Tap the only square with '+aN(n)+' note.':ex===1?'Somewhere on this board, '+n+' has only one place in a row, column or box. Tap that square.':'Find the hidden single: a digit with just one place in a row, column or box. Tap its square.'};
@@ -95,14 +95,14 @@ function marksPrompt(task){
  const {kind,x,mode,example:e}=task,t=x.t,f=x.facts,n=f.digit,learn=mode==='learn',r=hash(x.id+kind)%3;
  if(t===S.CORNER){
   const U=unitName(x.unit),N=cap(aN(n));
-  if(kind==='find')return {title:'Mark it',text:learn&&e===0?'Where can the '+n+' go in '+U+'? The '+n+'s doing the blocking are gold. Tap every square left, then Check.'
+  if(kind==='find')return {title:'Mark it',text:learn&&e===0?'Where can the '+n+' go in '+U+'? The '+n+'s doing the blocking are purple. Tap every square left, then Check.'
    :['Mark where the '+n+' can go in '+U+'. Tap each square, then Check.','Where can the '+n+' still go in '+U+'? Tap every square, then Check.','Tap the squares in '+U+' that can still take '+aN(n)+', then Check.'][r]};
-  return {title:'Place it',text:['The '+n+'s in '+U+' have corner marks. '+N+' just landed in '+unitName(f.line)+' (gold). Place the box’s '+n+'.',
-   'The gold '+n+' just landed and rules out a corner mark. Where does the '+n+' in '+U+' go now? Tap its square, then '+n+'.',
-   N+' just landed (gold), and one corner mark is left standing. Place the '+n+' there: tap its square, then '+n+'.'][learn?0:r]};
+  return {title:'Place it',text:['The '+n+'s in '+U+' have corner marks. '+N+' just landed in '+unitName(f.line)+' (purple). Place the box’s '+n+'.',
+   'The purple '+n+' just landed and rules out a corner mark. Where does the '+n+' in '+U+' go now? Tap its square, then '+n+'.',
+   N+' just landed (purple), and one corner mark is left standing. Place the '+n+' there: tap its square, then '+n+'.'][learn?0:r]};
  }
- if(kind==='notes')return {title:'Center marks',text:learn&&e===0?'Which digits can go in the gold square? Tap them all, then Check. Its row, column and box are shaded to help.'
-  :['Which digits can go in the gold square? Tap them all, then Check.','Write the center marks for the gold square: tap every digit it can still be.','What can the gold square still be? Tap every digit that fits, then Check.'][r]};
- const L=x.land,i=x.cell,came=L.length===1?cap(aN(L[0][1]))+' just landed in its '+sharedKind(L[0][0],i)+' (gold).':cap(aN(L[0][1]))+' and '+aN(L[1][1])+' just landed (gold).';
+ if(kind==='notes')return {title:'Center marks',text:learn&&e===0?'Which digits can go in the purple square? Tap them all, then Check. Its row, column and box are shaded to help.'
+  :['Which digits can go in the purple square? Tap them all, then Check.','Write the center marks for the purple square: tap every digit it can still be.','What can the purple square still be? Tap every digit that fits, then Check.'][r]};
+ const L=x.land,i=x.cell,came=L.length===1?cap(aN(L[0][1]))+' just landed in its '+sharedKind(L[0][0],i)+' (purple).':cap(aN(L[0][1]))+' and '+aN(L[1][1])+' just landed (purple).';
  return {title:'Place it',text:came+' '+['Which digit goes in the square with center marks now?','What’s left for the square with center marks? Tap it on the pad.','Place the last digit in the square with center marks.'][learn?0:r]};
 }

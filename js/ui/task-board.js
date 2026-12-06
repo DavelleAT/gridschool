@@ -93,7 +93,7 @@ function boardView(task,o={}){
  if(FISH_SKILLS.has(t)&&kind==='find'&&ex===0)v.outline.push(...f.shape.baseU);
  if(FISH_SKILLS.has(t)&&f){v.keyLabel=t===S.XWING?'Corners':'Pattern squares';v.outlineLabel='Base '+f.shape.baseKind+'s'}
  // named roles in the legend
- if(f&&ERASE_ZONE_SKILLS.has(t)){v.redLabel='Erase zone';v.keyLabel??=({[S.NAKED_SUBSET]:'The group',[S.HIDDEN_SUBSET]:'The group',[S.POINTING]:'The gold squares',[S.BOXLINE]:'The gold squares',[S.XYWING]:'Pivot and wings',[S.XYZWING]:'Pivot and wings',[S.WWING]:'Wings and link',[S.ER]:'Box and link'})[t]}
+ if(f&&ERASE_ZONE_SKILLS.has(t)){v.redLabel='Erase zone';v.keyLabel??=({[S.NAKED_SUBSET]:'The group',[S.HIDDEN_SUBSET]:'The group',[S.POINTING]:'The purple squares',[S.BOXLINE]:'The purple squares',[S.XYWING]:'Pivot and wings',[S.XYZWING]:'Pivot and wings',[S.WWING]:'Wings and link',[S.ER]:'Box and link'})[t]}
  if((t===S.XYWING||t===S.XYZWING)&&kind==='find'&&ex===0)v.miss.add(f.pivot);
  if(t===S.WWING&&kind==='find'&&ex===0)f.ww.wings.forEach(i=>v.miss.add(i));
  if(t===S.ER&&kind==='find'&&ex===0){v.outline.push(f.er.boxU);v.outlineLabel='The box';v.hiNotes=new Set(f.er.box.map(i=>i+':'+f.digit))}

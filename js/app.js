@@ -638,7 +638,7 @@ function action(code){
   if(id==='hint'){
    task.issue='';
    if(task.kind==='notesMulti'){if(task.state!=='open')return;if(task.hint===0)task.hints++;task.hint=Math.min(task.hint+1,maxHint(task));task.fb=null;persistApply();render();showFeedback();return}
-   task.hint++;task.fb=null;
+   task.hint++;task.fb=null;task.hintHidden=false;
    if(task.hint>maxHint(task))revealTask(task);
    if(task.mode==='drill')persistDrill();
    if(task.mode==='learn')persistWarm();
@@ -722,8 +722,8 @@ document.addEventListener('click',e=>{
  if(e.detail===0)swapTap=null;
  if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
  // The second tap of a double tap on Hint can land on the backdrop, or on the Coach's own next-step button, as soon
- // as the Coach opens: ignore it there.
- if(e.detail>0&&e.target.closest('.play-scrim-clear,.play-coach-sheet')&&nearTap(coachTap,e,now))return;
+ // as the Coach opens: ignore it there. The × is a small, deliberate target, so it always closes.
+ if(e.detail>0&&e.target.closest('.play-scrim-clear,.play-coach-sheet')&&!e.target.closest('.play-close')&&nearTap(coachTap,e,now))return;
  if(a&&!a.disabled){
   const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
   const coachWasOpen=playUi.sheet==='coach';
@@ -787,8 +787,9 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(e.target.matches('input,textarea,select'))return;
- // a paused game: Escape resumes, and the board takes no keys
- if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape')action('play-resume');return}
+ // a paused game: Escape (or Space) resumes, and the board takes no keys
+ if(page==='play'&&game?.paused&&!game.data.finished){if(k==='Escape'||k===' '&&!onControl(e)){e.preventDefault();action('play-resume')}return}
+ if(wideKeys(e,k))return;
  if(radioArrow(e))return;
  if(/^[1-9]$/.test(k)&&(currentTask()||page==='play'||page==='lesson'&&solve&&progress.lessons[lesson].stage==='apply')){e.preventDefault();action('pad:'+k)}
  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];
@@ -809,6 +810,49 @@ document.addEventListener('keydown',e=>{
   else if(k.toLowerCase()==='n')action('note-mode');
  }
 });
+// Keys from the wide-screen table (HANDOFF 3.11): H hint, S Show me, Enter the main button, Space pause, Esc closes
+// the panel then goes back, Home/End along the row. Letters and Space only when focus isn't on a text control.
+const onControl=e=>!!e.target.closest?.('button,a,[role="radio"],[role="switch"],summary');
+function clickVisible(sel){
+ const b=[...appEl.querySelectorAll(sel)].find(b=>!b.disabled&&b.offsetParent!==null);
+ if(!b)return false;b.click();return true;
+}
+function wideKeys(e,k){
+ const lk=k.length===1?k.toLowerCase():k;
+ if(lk==='h'){
+  // the hint ladder's button wherever the screen has one (question bar, Use it, Play's coach)
+  if(clickVisible('.qbar-hint,[data-a="solve-hint"],.play-board [data-a="hint"],.play-coach [data-a="hint"]')){e.preventDefault();return true}
+  return false;
+ }
+ if(lk==='s'){
+  // Show me: only when a coach or hint offers it
+  const b=[...appEl.querySelectorAll('button[data-a]')].find(b=>!b.disabled&&b.offsetParent!==null&&/^\s*Show me\b/.test(b.textContent));
+  if(b){e.preventDefault();b.click();return true}
+  return false;
+ }
+ if(k===' '&&page==='play'&&game&&!game.data.finished&&!onControl(e)){e.preventDefault();action('play-pause');return true}
+ if(k==='Enter'&&!onControl(e)){
+  // a plain yes-or-no question has two main buttons: Enter picks neither
+  const main=[...appEl.querySelectorAll('.qbar-main:not(:has(>[data-a]~[data-a])) [data-a],.tut-controls .tut-next')].find(b=>!b.disabled&&b.offsetParent!==null);
+  if(!main)return false;
+  // never a half-done answer by accident: Check only once the question has its taps
+  const task=currentTask();
+  if(main.dataset.a==='check'&&(!task||!readyToCheck(task))){e.preventDefault();return true}
+  e.preventDefault();main.click();return true;
+ }
+ if(k==='Escape'){
+  const task=currentTask();
+  // first the panel (a hint or a "not quite"), then back to the skill map
+  if(task&&task.state==='open'&&(task.fb||task.issue||task.hint>0&&!task.hintHidden)){e.preventDefault();task.fb=null;task.issue='';if(task.hint>0)task.hintHidden=true;render();return true}
+  if(page==='lesson'||page==='keep'){e.preventDefault();action('home');return true}
+  return false;
+ }
+ if((k==='Home'||k==='End')&&e.target.closest?.('.board [data-cell]')){
+  const i=+e.target.closest('[data-cell]').dataset.cell,r=row(i);
+  return moveBoardFocus(e,(k==='Home'?r*9:r*9+8)-i,currentTask(),page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty&&!solve.done?solve:null,page==='play'&&game&&!game.data.finished?game:null);
+ }
+ return false;
+}
 // Test hook: a read-only view of the current state for the automated checks.
 window.__sg={backup,readBackupCode,get page(){return page},get lesson(){return lesson},task:()=>currentTask(),get session(){return session},get solve(){return solve},get warmup(){return warmup},progress:()=>progress};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});

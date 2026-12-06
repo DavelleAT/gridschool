@@ -33,7 +33,7 @@ function inputHtml0(task){
   const ready=task.cell>=0;
   return '<div class="pad-label">'+(ready?'Choose the digit for the selected square':'Tap a square first')+'</div>'+padHtml({on:new Set(task.digit?[task.digit]:[]),allowed:ready?null:new Set(),clear:'pad:0',clearOff:!ready||!task.digit});
  }
- if(kind==='notes')return x.t===S.CENTER?'<div class="pad-label">Center marks for the gold square</div>'+padHtml({on:task.notes,label:'Center marks'}):'<div class="pad-label">Notes for the gold square</div>'+padHtml({on:task.notes,label:'Notes'});
+ if(kind==='notes')return x.t===S.CENTER?'<div class="pad-label">Center marks for the purple square</div>'+padHtml({on:task.notes,label:'Center marks'}):'<div class="pad-label">Notes for the purple square</div>'+padHtml({on:task.notes,label:'Notes'});
  if(kind==='notesMulti')return '<div class="pad-label">Notes for the selected square</div>'+padHtml({on:task.notesBy[task.cell],label:'Notes'});
  if(kind==='cut'){
   const i=task.cell,ns=i>=0?values(x.m[i]):[];
@@ -50,16 +50,18 @@ function stepLabel(task){
 }
 // The action bar on every question screen (warm-up, Practice, Spot practice, Keep sharp, the Use it notes puzzle):
 // three slots in a fixed order, the same everywhere. Back (a chevron, always there, off when there's nothing behind),
-// Hint (the gold bulb) or Try another, then the main action (Check, Next...) filling the rest. Pinned to the bottom
+// Hint (the purple bulb) or Try another, then the main action (Check, Next...) filling the rest. Pinned to the bottom
 // on phones, under the card on wider screens.
 function qbarHtml({back='',backLabel='Previous question',backOff=false,mid='',main=''}){
  return '<div class="qbar" role="group" aria-label="Question controls"><button class="button secondary qbar-back"'+(back?' data-a="'+back+'"':'')+' aria-label="'+backLabel+'"'+(backOff||!back?' disabled':'')+'>'+chev(-1)+'</button>'+
-  '<div class="qbar-mid">'+mid+'</div><div class="qbar-main">'+main+'</div></div>';
+  '<div class="qbar-mid">'+mid+'</div><div class="qbar-main">'+((main.match(/<button/g)||[]).length>1?main:main.replace(/^<button class="button"([^>]*)>([^<]*)<\/button>/,'<button class="button"$1 aria-keyshortcuts="Enter">$2'+kbdHint('⏎')+'</button>'))+'</div></div>';
 }
-// The gold bulb names the next rung of the question's hint ladder: Hint (what to look for), Where? (the area
+// The purple bulb names the next rung of the question's hint ladder: Hint (what to look for), Where? (the area
 // outlined), Show me (one square marked), then Answer.
 const QHINT_WORDS={look:'Hint',area:'Where?',one:'Show me'};
-const qHintBtn=(word,act)=>'<button class="button secondary play-hint-btn qbar-hint" data-a="'+act+'">'+PLAY_ICONS.bulb+'<span>'+word+'</span></button>';
+// a key hint after a label: a small keycap, shown on laptops with a pointer only (css: .v2-kbd)
+const kbdHint=k=>'<kbd class="v2-kbd" aria-hidden="true">'+k+'</kbd>';
+const qHintBtn=(word,act)=>'<button class="button secondary play-hint-btn qbar-hint" data-a="'+act+'" aria-keyshortcuts="H">'+PLAY_ICONS.bulb+'<span>'+word+'</span>'+kbdHint('H')+'</button>';
 function taskHintBtn(task){
  const r=hintRungs(task);
  return task.hint<r.length?qHintBtn(QHINT_WORDS[r[task.hint]]||'Hint','hint'):qHintBtn('Answer','reveal');
@@ -115,13 +117,13 @@ function confettiHtml(seed=0){
 const PANEL_PIP='<span class="q-fb-pip" aria-hidden="true"></span>';
 function hintDots(task){
  const M=maxHint(task);if(M<2)return '';
- return '<span class="pf-steps" aria-label="Hint '+Math.min(task.hint,M)+' of '+M+'">'+Array.from({length:M},(_,k)=>'<i'+(k<task.hint?' class="on"':'')+'></i>').join('')+'</span>';
+ return '<span class="pf-steps" aria-hidden="true">'+Array.from({length:M},(_,k)=>'<i'+(k<task.hint?' class="on"':'')+'></i>').join('')+'</span>';
 }
 function feedbackHtml(task,{after=''}={}){
  const fb=task.fb;
  let h='';
  // a hint: "Hint", with a dot per step of the question's ladder
- if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><div class="pf-head"><strong>Hint</strong>'+hintDots(task)+'</div>'+PANEL_PIP+'<p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>';
+ if(task.hint>0&&task.state==='open'&&!task.hintHidden)h+='<div class="notice hint-note" role="status"><div class="pf-head"><strong>Hint'+(maxHint(task)>1?'<span class="sr"> '+Math.min(task.hint,maxHint(task))+' of '+maxHint(task)+'</span>':'')+'</strong>'+hintDots(task)+'</div>'+PANEL_PIP+'<p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>';
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p>'+(!fb?after:'')+'</div>';
  if(fb){
   const kind=fb.ok?'good':task.state==='shown'?'shown':'try';
@@ -150,7 +152,7 @@ function taskScreen(task){
  const v=boardView(task),p=promptFor(task);
  const t=task.x.t;
  v.ask=askDigit(task,p.text);
- v.keyLabel??=t===S.SCAN?'Blocking digits':t===S.NOTES||t===S.ELIM?'Gold square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
+ v.keyLabel??=t===S.SCAN?'Blocking digits':t===S.NOTES||t===S.ELIM?'Purple square':['cut','explain'].includes(task.kind)?'The pattern':'Key squares';
  if(task.kind==='place'&&task.mode==='learn')v.missLabel='This square';
  if((t===S.XYWING||t===S.XYZWING)&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Pivot';
  if(t===S.WWING&&task.kind==='find'&&task.mode==='learn'&&task.example===0)v.missLabel='Wings';
@@ -400,12 +402,12 @@ function applyHtml(){
   const v=boardView(task);v.keyLabel='Squares to fill in';
   // open: the question bar (Check); solved: what's next on the card
   const fb=feedbackHtml(task),bar=open?qbarHtml({backOff:true,mid:taskHintBtn(task),main:btn('Check','check')}):'';
-  return '<div class="studio practice'+(open?' numpad-side q-screen':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every gold square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v,{task})+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response'+(open&&!fb?' practice-response-empty':'')+'">'+fb+(open?'':'<div class="actions">'+applyNext(t)+'</div>')+'</section>'+bar+'</div>';
+  return '<div class="studio practice'+(open?' numpad-side q-screen':'')+'" data-key="apply-'+t+'-'+s.idx+'"><section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">Write the notes for every purple square, then Check.</p></section><div class="board-wrap practice-board">'+boardHtml(v,{task})+(open?inputHtml(task):'')+applyNavHtml(t)+'</div><section class="panel lesson practice-response'+(open&&!fb?' practice-response-empty':'')+'">'+fb+(open?'':'<div class="actions">'+applyNext(t)+'</div>')+'</section>'+bar+'</div>';
  }
  const v=blankView(s.b,t===S.SCAN?emptyNotes():s.m.map((x,i)=>s.b[i]?0:x));
  v.given=s.given;v.active=s.sel;v.placed=s.placed;v.clickable=s.done?new Set():null;
  const M=s.msg?.marks||{};
- // while the coach points at a gold (or green) square, the selection's tints step aside so that color stands out
+ // while the coach points at a purple (or green) square, the selection's tints step aside so that color stands out
  if(M.key?.length||M.answer?.length)v.quietSel=true;
  else if(s.sel>=0){v.peers=new Set(peers[s.sel]);if(s.b[s.sel])v.same=new Set(cells.filter(i=>s.b[i]===s.b[s.sel]))}
  markView(v,M);

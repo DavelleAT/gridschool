@@ -542,3 +542,37 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
   font-weight: 800;
   vertical-align: 1px;
 }
+
+/* caption chips (walkthroughs): the same marks as the board */
+.tut-chip:is(.chip-gold,.chip-knot,.chip-link,.chip-bwing) { background: var(--bd-key-tint); border-color: var(--bd-key); }
+.tut-chip:is(.chip-pivot,.chip-end) { background: var(--grape-fill); border-color: var(--grape-fill); }
+.tut-chip.chip-floor { background: var(--bd-key-tint); border-color: var(--bd-key-tint); box-shadow: inset 0 -.2em 0 var(--bd-key); }
+.tut-chip.chip-roof { background: var(--bd-key-tint); border-color: var(--bd-key-tint); box-shadow: inset 0 .2em 0 var(--bd-key); }
+.tut-chip.chip-boxn { background: color-mix(in srgb, var(--blue) 22%, var(--bd-bg)); border-color: var(--blue); }
+.tut-chip.chip-cblue { background: color-mix(in srgb, var(--blue) 30%, var(--bd-bg)); border-color: var(--blue); }
+.tut-chip.chip-corange { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tang) 40%, var(--bd-bg)) 0 2px, color-mix(in srgb, var(--tang) 22%, var(--bd-bg)) 2px 4px); border-color: var(--tang); }
+.tut-chip.chip-red { background: var(--bd-cut-ink); border-color: var(--bd-cut-ink); }
+.tut-chip:is(.chip-wall,.chip-string,.chip-chain) { background: var(--bd-key); }
+#app .studio.q-screen>.spot-card .spot-level { color: var(--ink); }
+
+/* narrow phones: five tools in a row keep 44px each */
+@media (max-width: 374px) {
+  #app .play-tools { gap: 4px; }
+  #app .pad { gap: 6px; }
+}
+/* short phones (an iPhone SE): keys and tools a little shorter, so Play's tools stay on the first screen */
+@media (max-height: 700px) and (max-width: 620px) {
+  #app .pad>button { min-height: 44px; height: 44px; font-size: 22px; }
+  #app .pad { gap: 6px; }
+  #app .play-tools .play-tool { min-height: 44px; }
+}
+/* tools: icon beside the word, 46 tall; where five don't fit that way, the icon sits over a smaller word */
+#app .play-tools .play-tool { height: 46px; padding: 0 8px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
+@media (max-width: 480px) {
+  #app .play-tools:not(.use-tools) .play-tool { flex-direction: column; gap: 2px; padding: 0 2px; font-size: 12px; }
+  #app .play-tools:not(.use-tools) .play-tool svg { width: 18px; height: 18px; }
+  #app .play-tools:not(.use-tools) .play-tool.on .play-notes-word::after { display: none; }
+}
+@media (max-height: 700px) and (max-width: 620px) {
+  #app .play-tools .play-tool { height: 44px; }
+}
