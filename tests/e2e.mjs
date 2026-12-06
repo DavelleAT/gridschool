@@ -522,7 +522,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await tutReady(0);
     const after=await frame();
     ok('live bug 5: reload keeps the walkthrough on the displayed frame',
-      before.step==='2/8'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
+      before.step==='2/9'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
   });
   await bugHunt(6,async()=>{
     await page.setViewportSize({width:390,height:844});
@@ -1077,7 +1077,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     if(!/Singles<\/p>.*Intermediate<\/p>.*Advanced<\/p>/.test(h)||(h.match(/data-a="pick:/g)||[]).length!==15)bad.push('grouping');
     for(const p of pool(S.TOGETHER,'drill')){const x=position(S.TOGETHER,p,'drill'),ans=skillName(x.answer,'article').replace(/^an? /,'').toLowerCase();
       for(const k of logicOrder){if(k===x.answer)continue;const task=newTask('order',x,'drill');task.pick=k;checkTask(task);const txt=task.fb.text;
-        if(task.state==='right'||!/Next|Keep going|works|top to bottom/.test(txt)||txt.toLowerCase().includes(ans)||/Try a similar one/.test(txt))bad.push(k+'/'+x.answer+': '+txt)}}
+        if(task.state==='right'||!/Next|Keep going|works|top to bottom/.test(txt)||txt.toLowerCase().includes(ans)||/Try another/.test(txt))bad.push(k+'/'+x.answer+': '+txt)}}
     return bad.length?bad.slice(0,3).join(' | '):true}).then(r=>r===true||(console.log('    '+r),false)));
   ok('Do the notes need fixing: either answer marks the note on the board (dashed if missing, red with its area if wrong), no Answer in the key',await q(()=>{const bad=[];
     pool(S.NOTES,'drill').forEach((p,k)=>{const x=position(S.NOTES,p,'drill');for(const yes of [0,1]){const task=newTask('spot',x,'drill');task.yes=yes;checkTask(task);
@@ -1947,7 +1947,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
         if(P.querySelector(shape+' .marks-new'))seen.write=true;
         if(P.querySelector('.marks-cut'))seen.cut=true;
         if(P.querySelector('.ghost-cell')&&f.sec==='why')seen.ghost=true;
-        if(f.alike&&/^Careful:/.test(f.cap))seen.careful=true;
+        if(f.alike&&/^(Back to before [^.]*\. )?Careful:/.test(f.cap))seen.careful=true;
         if(f.conn&&/builds on this/.test(f.cap))seen.preview=true;
         if(/\bR\d|C\d\b|row \d|column \d/.test(f.cap))seen.rows=false}
       tut.k=0;render();return seen},[l,shape]);
@@ -2098,7 +2098,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     return null;
   });
   const notesOf=(n,cellsList)=>q(([n,cs])=>cs.filter(j=>__sg.solve.m[j]&bit(n)).length,[n,cellsList]);
-  for(const [l,tidies] of [[3,true],[4,false],[9,false]]){
+  // Elimination comes before the singles, so from Hidden singles on you tidy notes yourself
+  for(const [l,tidies] of [[3,false],[4,false],[9,false]]){
     await openApply(l);
     const [i,n]=await nextPut();
     const ps=await q(i=>peers[i].filter(j=>!__sg.solve.b[j]),i);
@@ -2507,7 +2508,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       ok(`375x667 ${th}: every Practice question (${fit.n}) has its whole board above the action bar, and every Use it board (with its pad and tool row) fits on the first screen`,fit.n>=900&&!fit.over.length&&fit.small>=240,'smallest board '+fit.small+'; '+fit.over.slice(0,5).join(', '));
     }
     // the action bar on every question screen: on a phone pinned to the bottom, one row that never wraps, the main
-    // button (Check, Next...) whole on the screen; back, then Hint (or Try a similar one), then the main action, everywhere
+    // button (Check, Next...) whole on the screen; back, then Hint (or Try another), then the main action, everywhere
     for(const [bw,bh] of [[320,568],[375,667],[390,844]]){
       await page.setViewportSize({width:bw,height:bh});await page.waitForTimeout(100);
       const bars=await q(()=>{const out=[],bad=[];
@@ -2545,7 +2546,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
         return {out,bad}});
       ok(`action bar at ${bw}x${bh}: pinned to the bottom, one row, back first and the main button whole on the right, on every question screen (${bars.out.length})`,bars.out.length>=40&&!bars.bad.length,bars.bad.slice(0,6).join(' / '));
       if(bw===390){
-        ok('action bar: the words follow the approved set (Check, Next, See results, Results, Start the round, Try a similar one, No | Yes; Hint, Where?, Show me, Answer)',bars.out.every(s=>s.split(': ').slice(1).join(': ').split(' | ').every(w=>['‹','Check','Next','See results','Results','Start the round','Try a similar one','No','Yes','Hint','Where?','Show me','Answer','Back to skill map'].includes(w))),bars.out.filter(s=>!/: (‹)( \| (Check|Next|See results|Results|Start the round|Try a similar one|No|Yes|Hint|Where\?|Show me|Answer))+$/.test(s)).slice(0,4).join(' / '));
+        ok('action bar: the words follow the approved set (Check, Next, See results, Results, Start the round, Try another, No | Yes; Hint, Where?, Show me, Answer)',bars.out.every(s=>s.split(': ').slice(1).join(': ').split(' | ').every(w=>['‹','Check','Next','See results','Results','Start the round','Try another','No','Yes','Hint','Where?','Show me','Answer','Back to skill map'].includes(w))),bars.out.filter(s=>!/: (‹)( \| (Check|Next|See results|Results|Start the round|Try another|No|Yes|Hint|Where\?|Show me|Answer))+$/.test(s)).slice(0,4).join(' / '));
         // the bar never covers a card: the page keeps room under the last one, and a feedback card scrolls clear of it
         ok('action bar: a hint card scrolls clear of the bar, and the page has room under it',await q(()=>{progress.lessons[S.XWING].warm=true;action('lesson:'+S.XWING);action('stage:drill');session.task=buildDrillTask(S.XWING,'find','drill',0,'drill');render();scrollTo(0,document.body.scrollHeight);
           const bar=document.querySelector('#app .qbar').getBoundingClientRect(),last=[...document.querySelectorAll('#app .studio>:not(.qbar)')].filter(e=>e.offsetParent).pop().getBoundingClientRect();return last.bottom<=bar.top}));

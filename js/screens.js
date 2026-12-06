@@ -43,11 +43,11 @@ function inputHtml0(task){
 function stepLabel(task){
  if(task.mode==='learn'){const L=progress.lessons[warmup.t];return 'Warm-up · <span class="step-count">'+L.step+' of '+(warmup.steps.length-1)+'</span>'}
  const s=session;
- return 'Practice · <span class="step-count">'+((task.qi??s.i)+1)+' of '+s.plan.length+'</span>'+(task.retry?' · Similar question':'')+(viewing(task)?' · Looking back':'');
+ return 'Practice · <span class="step-count">'+((task.qi??s.i)+1)+' of '+s.plan.length+'</span>'+(task.retry?' · Another question':'')+(viewing(task)?' · Looking back':'');
 }
 // The action bar on every question screen (warm-up, Practice, Spot practice, Keep sharp, the Use it notes puzzle):
 // three slots in a fixed order, the same everywhere. Back (a chevron, always there, off when there's nothing behind),
-// Hint (the gold bulb) or Try a similar one, then the main action (Check, Next...) filling the rest. Pinned to the bottom
+// Hint (the gold bulb) or Try another, then the main action (Check, Next...) filling the rest. Pinned to the bottom
 // on phones, under the card on wider screens.
 function qbarHtml({back='',backLabel='Previous question',backOff=false,mid='',main=''}){
  return '<div class="qbar" role="group" aria-label="Question controls"><button class="button secondary qbar-back"'+(back?' data-a="'+back+'"':'')+' aria-label="'+backLabel+'"'+(backOff||!back?' disabled':'')+'>'+chev(-1)+'</button>'+
@@ -79,7 +79,7 @@ function taskActions(task){
   bar.main=btn(!last||s.task?'Next':'Results','drill-fwd');
  }else{
   const missed=task.state!=='right'||task.tries>0;
-  if(missed&&!task.retry)bar.mid=btn('Try a similar one','retry','secondary');
+  if(missed&&!task.retry)bar.mid=btn('Try another','retry','secondary');
   bar.main=btn(s.i+1>=s.plan.length?'See results':'Next','next');
  }
  return qbarHtml(bar);
