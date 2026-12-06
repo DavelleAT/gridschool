@@ -151,7 +151,9 @@ function spotStreakHtml(){
  if(R.up){on=SPOT_UP;fresh=SPOT_UP-1;text=SPOT_UP+' in a row!'}
  else if(S.level>=3)text=!S.streak?'Top level. Keep spotting.':S.streak===1?'Top level. 1 right so far.':'Top level. '+S.streak+' right in a row.';
  else{const left=SPOT_UP-S.streak;text=!S.streak?'Get '+SPOT_UP+' right in a row to level up.':(S.streak===1?'1 right. ':S.streak+' in a row. ')+left+' more to level up.'}
- return '<div class="spot-streak">'+(S.level>=3&&!R.up?'':spotDots(on,fresh))+'<p>'+text+'</p></div>';
+ const top=S.level>=3&&!R.up;
+ return '<div class="spot-streak'+(top?' spot-top-streak':'')+'"><span class="spot-level">Level '+R.lv+'</span>'+
+  (top?'':spotDots(on,fresh))+'<p>'+text+'</p></div>';
 }
 function spotHtml(){
  const R=spotRun;

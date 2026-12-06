@@ -1,4 +1,56 @@
 const fixes=new Map();
+fixes.set(109,async({p,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});await open();
+  const states=await p.evaluate(()=>{
+    openLesson(S.POINTING,'apply');
+    markApplied(S.POINTING,solve.p);solve.done=true;render();
+    const fit=()=>{
+      const el=document.querySelector('.path-count'),r=el.getBoundingClientRect();
+      return {width:document.documentElement.scrollWidth,end:r.right,text:el.textContent};
+    };
+    const out=[fit()];for(const stage of ['spot','learn','drill']){action('stage:'+stage);out.push(fit())}
+    return out;
+  });
+  ok('B9 Saved puzzle count fits at 320px on Solved, Spot, Watch, and Practice',states.every(s=>s.width<=320&&s.end<=320&&s.text==='1 of 3'),JSON.stringify(states));
+});
+fixes.set(110,async({p,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});await open();
+  const states=await p.evaluate(()=>{
+    openLesson(S.XWING,'spot');render();
+    const visible=el=>el&&el.offsetWidth>1&&getComputedStyle(el).clipPath==='none';
+    const read=()=>{const box=document.querySelector('.spot-streak');return [...box.children].filter(visible).map(e=>e.textContent.trim())};
+    const first=read();
+    for(let i=0;i<8;i++){
+      currentTask().x.move.key.forEach(clickCell);action('check');action('spot-next');
+    }
+    return {first,top:read(),dots:document.querySelectorAll('.spot-dot').length};
+  });
+  ok('B10 Top-level Spot practice keeps Level 3 and the streak visible at 320px',states.top.some(s=>s.includes('Level 3'))&&states.top.some(s=>s.includes('2 right in a row'))&&states.dots===0,JSON.stringify(states));
+  ok('D24 Spot practice shows Level 1 alongside the dots',states.first.some(s=>s.includes('Level 1')),JSON.stringify(states));
+});
+fixes.set(223,async({p,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});await open();
+  const r=await p.evaluate(()=>{
+    openLesson(S.NAKED_SUBSET,'drill');render();
+    const title=document.querySelector('.lesson-top h1 span'),rects=title.getClientRects();
+    const skip=document.querySelector('.warm-skip').getBoundingClientRect();
+    return {lines:rects.length,titleEnd:rects[0].right,skipStart:skip.left,font:getComputedStyle(title).fontSize,width:title.parentElement.offsetWidth,skipWidth:skip.width};
+  });
+  ok('D23 The Naked pairs, triples & quads title is a single sticker clear of Skip warm-up',r.lines===1&&r.titleEnd<=r.skipStart,JSON.stringify(r));
+});
+fixes.set(233,async({p,open,ok})=>{
+  await open();
+  const results=[];
+  for(const width of [402,320]){
+    await p.setViewportSize({width,height:760});
+    results.push(await p.evaluate(()=>{
+      action('play');if(!game)action('play-start');else action('play-resume');
+      const measure=()=>[...document.querySelectorAll('#app .pad button')].map(el=>{const r=el.getBoundingClientRect();return Math.min(r.width,r.height)});
+      const play=measure();openLesson(S.SCAN,'apply');render();return {play,use:measure(),width:document.documentElement.scrollWidth};
+    }));
+  }
+  ok('D33 Every number key in Play and Use it offers a 44px target on phones',results.every((r,i)=>r.width<=[402,320][i]&&r.play.length===9&&r.use.length===9&&[...r.play,...r.use].every(n=>n>=44)),JSON.stringify(results));
+});
 fixes.set(201,async({p,open,ok})=>{
   await open();
   const samples=await p.evaluate(()=>{

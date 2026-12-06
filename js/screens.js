@@ -218,7 +218,7 @@ function pathHtml(t){
  const at=steps.findIndex(x=>x[0]===cur);
  return '<ol class="path-strip" aria-label="Lesson path">'+steps.map(([st,name],n)=>{const on=st===cur,done=pathDone(t,st);
   const count=st==='apply'&&!done&&solved?'<span class="path-count">'+solved+' of '+applyNeed(t)+'</span>':'';
-  return '<li'+(n&&n<=at?' class="path-reached"':'')+'><button class="path-step'+(on?' path-on':'')+(done?' path-done':'')+'" data-a="stage:'+st+'"'+(on?' aria-current="step"':'')+'><span class="path-num">'+(done?tickSvg:n+1)+'</span>'+name+count+(done?'<span class="sr"> (done)</span>':'')+'</button></li>'}).join('')+'</ol>';
+  return '<li'+(n&&n<=at?' class="path-reached"':'')+'><button class="path-step'+(on?' path-on':'')+(done?' path-done':'')+'" data-a="stage:'+st+'"'+(on?' aria-current="step"':'')+'><span class="path-num">'+(done?tickSvg:n+1)+'</span><span class="path-step-label">'+name+count+'</span>'+(done?'<span class="sr"> (done)</span>':'')+'</button></li>'}).join('')+'</ol>';
 }
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];

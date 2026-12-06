@@ -3726,6 +3726,10 @@ h1,h2 {
   margin-top: var(--sp-5);
 }
 
+.spot-level {
+  display: none;
+}
+
 .spot-dots {
   display: flex;
   gap: var(--sp-3);
@@ -8245,7 +8249,37 @@ h1,h2 {
   .studio.q-screen>.spot-card>.spot-streak {
     grid-area: dots;
     margin: 0;
-    gap: 0;
+    gap: var(--sp-2);
+  }
+
+  .studio.q-screen>.spot-card .spot-level {
+    display: block;
+    font-size: var(--fs-2);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .studio.q-screen>.spot-card:has(.spot-top-streak) {
+    grid-template-areas: "title dots" "prompt prompt" "streak streak";
+  }
+
+  .studio.q-screen>.spot-card>.spot-top-streak {
+    display: contents;
+  }
+
+  .studio.q-screen>.spot-card .spot-top-streak .spot-level {
+    grid-area: dots;
+  }
+
+  .studio.q-screen>.spot-card .spot-top-streak p {
+    grid-area: streak;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-size: var(--fs-2);
   }
 
   .studio.q-screen>.spot-card .spot-dots {
@@ -8293,5 +8327,39 @@ h1,h2 {
 @media (max-width:374px) {
   .studio.q-screen>.spot-card>.task-title {
     font-size: var(--fs-4);
+  }
+}
+
+@media (max-width:360px) {
+  .lesson-top .path-strip .path-count {
+    display: table;
+    margin: 3px auto 0;
+  }
+
+  .lesson-top:has(+.studio.q-screen>.qbar) .skill-title.compact:has(~.warm-skip) {
+    font-size: clamp(13px,4.25vw,16px);
+    letter-spacing: -.035em;
+  }
+
+  .lesson-top:has(+.studio.q-screen>.qbar) .warm-skip {
+    font-size: var(--fs-1);
+    padding-inline: 2px;
+  }
+}
+
+@media (max-width:465px) {
+  :is(.play-board,.use-board,.q-keys) .pad:not(.erase-pad) {
+    grid-template-columns: repeat(5,minmax(44px,1fr));
+    gap: 2px;
+  }
+
+  :is(.play-board,.use-board,.q-keys) .pad button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width:275px) {
+  :is(.play-board,.use-board,.q-keys) .pad:not(.erase-pad) {
+    grid-template-columns: repeat(auto-fit,minmax(44px,1fr));
   }
 }
