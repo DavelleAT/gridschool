@@ -236,9 +236,9 @@ fixes.set(103,async({p,open,ok})=>{
       session.task=buildDrillTask(S.SCAN,'explain','drill',0,'drill');render()
     }
     action('choice:'+currentTask().opts.all.findIndex(o=>!o.right));action('check')});
-  const before=await p.evaluate(()=>({fb:currentTask().fb?.text,choice:currentTask().choice,tries:currentTask().tries}));
+  const before=await p.evaluate(()=>({fb:currentTask().fb,choice:currentTask().choice,tries:currentTask().tries}));
   await p.reload();
-  const after=await p.evaluate(()=>({fb:currentTask().fb?.text,choice:currentTask().choice,tries:currentTask().tries}));
+  const after=await p.evaluate(()=>({fb:currentTask().fb,choice:currentTask().choice,tries:currentTask().tries}));
   ok('B3 Practice keeps results, review position, and an open question’s correction',results===1&&review&&before.fb&&JSON.stringify(before)===JSON.stringify(after),JSON.stringify({results,review,before,after}));
 });
 fixes.set(104,async({p,open,ok})=>{

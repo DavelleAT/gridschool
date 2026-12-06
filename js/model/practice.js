@@ -120,7 +120,12 @@ function unserTask(o,mode){
   if(o.state==='right')task.choice=right;else if(o.state==='wrong'&&(task.choice===right||!all[task.choice]))task.choice=all.findIndex(a=>!a.right)}
  if(o.notesBy)task.notesBy=Object.fromEntries(Object.entries(o.notesBy).map(([k,v])=>[k,new Set(v)]));
  if(task.kind==='spot'&&spotTaps(t))task.how=progress.how.drill<HOW_BOARDS;
- if(o.state==='right'||o.state==='wrong'||o.correction){checkTask(task);task.state=o.state}
+ if(o.state==='right'||o.state==='wrong'||o.correction){
+  const tries=task.tries;
+  if(o.correction&&tries>0)task.tries--;
+  checkTask(task);
+  task.tries=tries;task.state=o.state;
+ }
  if(o.state==='shown')revealTask(task);
  return task;
 }
