@@ -19,6 +19,7 @@ function shortLast(F){
  let s=G.length;while(s>0&&side(G[s-1]))s--;
  const e=G.findIndex((f,k)=>k>=s&&(f.conn||f.rot));if(e<0)return [...G,short];
  const fx0=G[e].fx;G[e]={...G[e],fx:v=>{v._pre=snapView(v);fx0(v)}};
+ for(let k=e;k<G.length;k++)if(G[k].conn||G[k].rot)G[k]={...G[k],extra:true};
  return [...G,{...short,fx:v=>{if(v._pre)putView(v,v._pre);short.fx(v)}}];
 }
 function linkAsides(F){
@@ -57,7 +58,7 @@ function addSections(t,F){
   if(f.tip)sec='tip';
   else if(f.short)sec='short';
   else if(f.alike)sec='careful';
-  else if(f.conn||f.rot)sec='more';
+  else if(f.extra)sec='more';
   else if(sec==='what'&&k>0&&(f.why||f.back))sec='why';
   return {...f,sec};
  });
