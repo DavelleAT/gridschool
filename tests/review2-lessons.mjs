@@ -248,6 +248,25 @@ checks.set('D14',async({p})=>{
   const tri=r['Naked pairs, triples & quads']?.res[0]?.shape.split(' ')??[];
   ok('D14: the naked triple is two digits in each square, no square with all three',tri.length===3&&tri.every(s=>s.length===2),tri.join(' '));
 });
+checks.set('F1',async({p})=>{
+  await p.setViewportSize({width:320,height:568});
+  await p.evaluate(async()=>{
+    history.scrollRestoration='manual';
+    action('set-theme:dark');openLesson(S.SCAN,'drill');action('warm-done');
+    session.task=buildDrillTask(S.SCAN,'explain','drill',0,'drill');
+    action('hint');action('reveal');
+    await new Promise(requestAnimationFrame);
+  });
+  await p.reload();
+  const r=await p.evaluate(async()=>{
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const tick=document.querySelector('.correct-choice')?.getBoundingClientRect();
+    return {top:tick?.top,bottom:tick?.bottom,dock:dockTop()};
+  });
+  ok('F1: the restored Why answer shows its tick above the dock without browser scroll restoration',
+    r.top>=0&&r.bottom<=r.dock,JSON.stringify(r));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

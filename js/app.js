@@ -339,7 +339,10 @@ function activateTab(claim,keepSettings=false){
  showTabCover(false);
  startNavigation(keepSettings);
  render();
- if(page==='lesson'&&solve?.hint&&solve.msg&&!settingsUi.open)showFeedback();
+ if(page==='lesson'&&!settingsUi.open){
+  if(appEl.querySelector('.choices .correct-choice'))showFeedback(true);
+  else if(solve?.hint&&solve.msg)showFeedback();
+ }
  if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
 }
 function render(){
