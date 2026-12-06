@@ -157,7 +157,7 @@ function spotStreakHtml(){
 }
 function spotHtml(){
  const R=spotRun;
- if(!R)return '<section class="panel lesson summary-card summary-empty">'+emptyArtSvg+'<h2>Nothing to practice yet</h2><p>Finish a lesson first.</p><div class="actions">'+btn('Back to skill map','home')+'</div></section>';
+ if(!R)return '<section class="panel lesson summary-card summary-empty">'+emptyArtHtml()+'<h2>Nothing to practice yet</h2><p>Finish a lesson first.</p><div class="actions">'+btn('Back to skill map','home')+'</div></section>';
  if(R.enough)return spotEnoughHtml(R.t);
  const t=R.t,S=spotOf(t),task=R.task,x=task.x,B=R.board,mv=x.move,done=task.state!=='open',lv=R.lv;
  const v=boardView(task);

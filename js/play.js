@@ -257,7 +257,7 @@ const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hin
 // The phone Coach shows the message, its board key and the hint ladder's next step (full width). The × and a tap
 // outside close it, as on every sheet. Dismissing it keeps the board’s marks.
 const playCoachSheet=(g,msg,legend,board)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><div class="play-coach-dialog" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-coach-review" role="region" aria-label="Sudoku board, scroll to see all squares" tabindex="0" hidden>'+board+'</div><section class="play-sheet play-coach-sheet"><div class="play-grab" aria-hidden="true"></div>'+
- '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div><div class="play-coach-explanation"><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+'</div>'+
+ '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2>'+pipHtml('think',46,'pip-coach')+'<button class="play-close" data-a="play-close" aria-label="Close">×</button></div><div class="play-coach-explanation"><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+'</div>'+
  (g.msgKind==='hint'&&g.shown&&g.hint>0?'<div class="play-coach-acts">'+playHintBtn(g,false,'play-coach-next')+'</div>':'')+'</section></div>';
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
@@ -266,7 +266,7 @@ function playFinishHtml(g){
  const stat=(v,label)=>'<div class="play-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'"><div class="play-scrim play-finish-scrim" data-a="play-hide-done"></div>'+
   '<section class="play-finish" '+(playFinishOpen()?'role="dialog" aria-modal="true" ':'')+'aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+
-  burstSvg('l')+burstSvg('r')+'<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+PLAY_LEVEL_NAMES[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
+  pipHtml('cheer',80,'pip-finish')+'<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+PLAY_LEVEL_NAMES[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
   '<div class="play-stats'+(coached?'':' two')+'">'+stat(playTime(g.elapsed),'time')+stat(mistakes,'wrong '+plural(mistakes,'digit'))+(coached?stat(hints,plural(hints,'hint')):'')+'</div>'+
   (uses.length?'<h3>This puzzle needs</h3><ul class="play-techs">'+uses.map(([name,t])=>'<li style="--tc:'+tc(t)+'">'+name+'</li>').join('')+'</ul>':'')+
   '<div class="actions">'+btn('New '+PLAY_LEVEL_NAMES[g.L]+' puzzle','play-new','play-primary')+'</div>'+feedbackLinkHtml()+'</section></div>';
@@ -331,7 +331,7 @@ function playHtml(){
  // laptops: the coach talks straight on its card, under the hint button (so the button never moves). On my own
  // there's no card (the board and pad sit in the middle).
  const side=finished?(playPhone()?'':playFinishHtml(g))
-  :coached?'<section class="panel lesson play-coach"><div class="eyebrow">Coach</div><div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'</section>':'';
+  :coached?'<section class="panel lesson play-coach">'+pipHtml('think',46,'pip-coach')+'<div class="eyebrow">Coach</div><div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'</section>':'';
  const solo=!coached&&!finished?' play-solo':'';
  // the clock: tap it to pause. With the timer hidden, a small pause button takes its place.
  const t='<span class="play-timer-t">'+playTime(g.elapsed)+'</span>';

@@ -101,8 +101,10 @@ function feedbackHtml(task,{after=''}={}){
  if(task.hint>0&&task.state==='open'){const M=maxHint(task);h+='<div class="notice hint-note" role="status"><strong>'+(M>1?'Hint '+Math.min(task.hint,M)+' of '+M:'Hint')+'</strong><p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>'}
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p>'+(!fb?after:'')+'</div>';
  if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+after+'</div>';
- // one wrapper: on a phone it's the answer panel, joined to the pinned bar (q-fb)
- return h?'<div class="q-fb">'+h+'</div>':'';
+ // one wrapper: on a phone it's the answer panel, joined to the pinned bar (q-fb). Pip sits in its top corner:
+ // cheer when right, wave on the answer shown, oops when not quite, think on a hint.
+ const mood=fb?(fb.ok?'cheer':task.state==='shown'?'wave':'oops'):task.issue?'oops':'think';
+ return h?'<div class="q-fb">'+pipHtml(mood,52,'pip-panel')+h+'</div>':'';
 }
 function taskScreen(task){
  const v=boardView(task),p=promptFor(task);
@@ -186,8 +188,8 @@ const tickSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 
 const burstSvg=side=>'<svg class="art-burst art-burst-'+side+'" viewBox="0 0 64 56" aria-hidden="true">'+(side==='l'
  ?'<path class="art-c2" d="M22 6l4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L22 27.6l-8.4 4.4 1.6-9.4-6.8-6.6 9.4-1.4z"/><circle class="art-c0" cx="50" cy="38" r="6"/><rect class="art-c4" x="10" y="40" width="11" height="11" rx="2.5" transform="rotate(-18 15.5 45.5)"/>'
  :'<rect class="art-c3" x="36" y="6" width="13" height="13" rx="3" transform="rotate(16 42.5 12.5)"/><path class="art-line" d="M8 30q5-7 10 0t10 0 10 0"/><circle class="art-c5" cx="48" cy="42" r="5"/><path class="art-c1" d="M18 44l3.5 3.5 6-7"/>')+'</svg>';
-// An empty sticker sheet: one dashed slot, and a sticker peeling up beside it
-const emptyArtSvg='<svg class="art-empty" viewBox="0 0 120 72" aria-hidden="true"><rect class="art-sheet" x="6" y="8" width="108" height="58" rx="10"/><rect class="art-slot" x="20" y="20" width="34" height="34" rx="7"/><g transform="rotate(8 82 37)"><rect class="art-c2" x="65" y="20" width="34" height="34" rx="7"/><path class="art-peel" d="M88 54l11-11v4a7 7 0 0 1-7 7z"/></g></svg>';
+// An empty page: Pip napping
+const emptyArtHtml=()=>pipHtml('nap',140,'pip-empty');
 // A mastered skill: its icon as a die-cut sticker (paper rim, a tilt, a hard shadow) with a tick badge
 const masteredStickerHtml=t=>'<span class="mastered-tick mastered-sticker" aria-hidden="true"><span class="mastered-sticker-face">'+iconSvg(t)+'</span><span class="mastered-badge">'+tickSvg+'</span></span>';
 // One status per skill tile, in a slot of steady width on the right (so names never shift): the Learning pill, or a
@@ -249,7 +251,7 @@ function masteredHtml(t){
  const got=applySolved(t),facts=(n&&got?'<li>Solved <b>'+got+'</b> Use it '+plural(got,'puzzle')+'</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
  const back=[['Watch again','stage:learn'],['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
  return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+';--lv-on:'+lvOn(t)+'">'+
-  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+T[t].name+'.</h2></div></div>'+
+  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div>'+pipHtml('cheer',80,'pip-mastered')+'<div class="eyebrow">Mastered</div><h2>You’ve mastered '+T[t].name+'.</h2></div></div>'+
   '<div class="mastered-recap"><div class="mastered-board" aria-hidden="true" inert>'+boardHtml(v,{legend:false})+'</div><p class="mastered-short"><span class="mastered-label">'+(F[k].short?'In short':'Tip')+'</span>'+capHtml(recap)+'</p></div>'+
   (facts?'<ul class="mastered-facts">'+facts+'</ul>':'')+
   '<div class="actions mastered-actions">'+btn('Next skill','lesson:'+nextLesson(t))+'</div>'+
@@ -351,7 +353,7 @@ function useSolvedHtml(t,s){
 }
 function applyHtml(){
  const s=solve,t=lesson;
- if(s.empty)return '<section class="panel lesson summary-card summary-empty">'+emptyArtSvg+'<h2>No puzzle here yet</h2><div class="actions">'+btn('Practice a round','stage:drill')+'</div></section>';
+ if(s.empty)return '<section class="panel lesson summary-card summary-empty">'+emptyArtHtml()+'<h2>No puzzle here yet</h2><div class="actions">'+btn('Practice a round','stage:drill')+'</div></section>';
  if(s.multi){
   const task=s.multi,open=task.state==='open';
   const v=boardView(task);v.keyLabel='Squares to fill in';

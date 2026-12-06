@@ -375,7 +375,7 @@ function render(){
  if(page==='keep')html=keepHtml();
  morph(appEl,html);
  morph(playLayer,dialog);updateModalInert();
- renderSettings();playAfterRender();useFit();qDock();
+ renderSettings();playAfterRender();useFit();qDock();pipWatch();
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv){appEl.style.setProperty('--lv',lv);appEl.style.setProperty('--lv-on',lv.replace('--c','--on-c'))}else{appEl.style.removeProperty('--lv');appEl.style.removeProperty('--lv-on')}
  if(page==='welcome')welcomeDemo();

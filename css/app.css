@@ -8078,8 +8078,8 @@ h1,h2 {
 }
 
 /* =====================================================================================================
-   Art: die-cut stickers for finishing, mastering and empty pages (js/screens.js burstSvg, emptyArtSvg,
-   masteredStickerHtml). Flat sticker colors with an ink outline; they never cover words or buttons.
+   Art: die-cut stickers for finishing and mastering (js/screens.js burstSvg, masteredStickerHtml; an empty page
+   has Pip napping, see "Pip"). Flat sticker colors with an ink outline; they never cover words or buttons.
    ===================================================================================================== */
 :is(.use-solved,.summary-card.celebrate) {
   position: relative;
@@ -8113,11 +8113,7 @@ h1,h2 {
   right: 53px;
 }
 
-.play-finish .art-burst-r {
-  right: 56px;
-}
-
-.art-burst :is(path,rect,circle),.art-empty :is(path,rect) {
+.art-burst :is(path,rect,circle) {
   stroke: var(--edge);
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -8159,17 +8155,6 @@ h1,h2 {
   text-align: center;
 }
 
-.art-empty {
-  display: block;
-  width: 132px;
-  height: auto;
-  margin: 0 auto var(--sp-4);
-  overflow: visible;
-}
-
-.art-sheet { fill: var(--paper); filter: drop-shadow(0 var(--lift-2) 0 var(--line)); }
-.art-slot { fill: none; stroke-dasharray: 5 5; stroke: var(--muted) !important; }
-.art-peel { fill: var(--paper); }
 
 /* Mastered: the skill's own icon as a die-cut sticker, a tick badge on its corner */
 .mastered-sticker {
@@ -8727,4 +8712,115 @@ h1,h2 {
 /* a gold key square: your digit on it is ink (blue on sun is under 4.5:1) */
 :root:not([data-theme=dark]) .cell.key {
   --entered: var(--ink-fixed);
+}
+
+/* =====================================================================================================
+   Pip (js/pip.js): the buddy, drawn in its own sun yellow day and night. Decorative: no taps, no focus. Its loops
+   run only while it's on screen (js pauses them otherwise) and stop under reduced motion. Each spot places it
+   inside its own card, beside the words, never over the board, the question or a button.
+   ===================================================================================================== */
+.pip {
+  display: inline-block;
+  flex: none;
+  width: var(--pip-w,var(--pip));
+  height: calc(var(--pip-w,var(--pip)) * 1.1);
+  line-height: 0;
+  color: var(--muted);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pip-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pip-bob 2.6s ease-in-out infinite;
+}
+
+.pip-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: pip-blink 4.2s infinite;
+}
+
+.pip-cheer .pip-body { animation: pip-hop 900ms var(--e-bounce) infinite; }
+.pip-nap .pip-body { animation: pip-breathe 3.6s ease-in-out infinite; }
+
+.pip-zz text {
+  transform-box: fill-box;
+  animation: pip-zz 3s ease-in-out infinite;
+}
+
+.pip-zz text + text { animation-delay: 1s; }
+
+@keyframes pip-bob { 50% { transform: translateY(-3%) rotate(-2deg); } }
+@keyframes pip-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes pip-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-14%) scale(.96, 1.05); } 60% { transform: translateY(0) scale(1.06, .94); } }
+@keyframes pip-breathe { 50% { transform: scale(1.03, .97); } }
+@keyframes pip-zz { 0% { opacity: 0; transform: translate(0, 4px) scale(.8); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -16px) scale(1.1); } }
+
+@media (prefers-reduced-motion:reduce) {
+  .pip, .pip * { animation: none !important; }
+}
+
+/* the answer panel (feedbackHtml): top right, the title and words wrap beside it. Bigger on the wide card. */
+.pip-panel {
+  float: right;
+  margin: -4px -2px 4px var(--sp-4);
+}
+
+@media (min-width:621px) {
+  .q-fb { --pip-w: 64px; }
+}
+
+@media (min-width:621px) {
+  .pip-panel { margin-top: var(--sp-2); }
+}
+
+/* the Play coach: the laptop card's top right corner; on a phone, the sheet's title row (no taller for it) */
+.play-coach .pip-coach {
+  float: right;
+  margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) var(--sp-2) var(--sp-3);
+}
+
+.play-sheet-head .pip-coach {
+  margin: -14px auto -14px 0;
+}
+
+/* Mastered: at the card's right edge, beside the title, which wraps around it */
+.mastered-head>div:has(>.pip-mastered) {
+  flex: 1;
+  min-width: 0;
+}
+
+.pip-mastered {
+  float: right;
+  margin: calc(-1 * var(--sp-3)) 0 var(--sp-2) var(--sp-3);
+}
+
+/* a narrow card: the sticker and Pip share the top row, the words get the full width under them */
+@media (max-width:374px) {
+  .mastered-head { flex-wrap: wrap; row-gap: var(--sp-3); }
+  .mastered-head>div:has(>.pip-mastered) { display: contents; }
+  .mastered-head .pip-mastered { float: none; margin: 0 0 0 auto; }
+  .mastered-head>:is(.eyebrow,h2) { flex-basis: 100%; margin: 0; }
+}
+
+/* the Play finish card: beside Solved! (in place of the sticker bursts), its height kept to the title's so the card is no taller */
+.pip-finish {
+  vertical-align: middle;
+  margin: -16px var(--sp-3) calc(var(--sp-3) - 16px) 0;
+}
+
+/* an empty page: Pip napping over the words */
+.pip-empty {
+  display: block;
+  margin: 0 auto var(--sp-4);
 }
