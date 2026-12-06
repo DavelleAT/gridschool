@@ -159,6 +159,7 @@ const HOME_ICONS={
  check:homeSv('<path d="M5 12.5l4.5 4.5L19 7.5"/>',3.4),
  chev:homeSv('<path d="M9 5l7 7-7 7"/>',3),
  down:homeSv('<path d="M6 9l6 6 6-6"/>',3),
+ star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.6l-5.6 3.2 1.3-6.2L3 9.3l6.3-.7z"/></svg>',
 };
 const homeTabs=()=>page==='home'||page==='learn';
 function headerHtml(){
@@ -305,54 +306,84 @@ function homeHtml(){
   '<aside class="today-side" aria-label="Your path"><div class="today-pip">'+homePip('wave',96)+'<p class="today-bubble">'+bubble+'</p></div>'+todayPathCard()+'</aside>'+
  '</div>';
 }
-/* Learn: your path. Finished levels fold into one solid card each (tap to see their skills); the current level is a
-   winding path of tiles (the one you're on bigger, floating, with a pulse ring); later levels wait under "Then N
-   more", each a quiet card that opens. Every skill stays one tap away: nothing is locked. */
+/* Learn: your path (vision 2, path-v2). Top to bottom: finished levels folded into one solid card each (tap to see
+   their skills); the current level's header and one winding path through all its skills, from a stub to an end
+   marker, with the Up next card beside the current tile; later levels folded under it in the pale "not started yet"
+   look. Nothing is locked: every card unfolds and every skill opens. */
 const learnOpen=new Set();
-const PATH_X=[28,70,34,72,30,66,36,74,28,64];
-function levelGridHtml(g){
- return '<div class="lp-grid" id="lp-grid-'+g+'">'+GROUPS[g][2].map(k=>'<button class="lp-mini" data-a="lesson:'+k+'">'+skillTileHtml(k)+'<span>'+T[k].name+'</span><span class="sr">'+skillSr(k)+'</span></button>').join('')+'</div>';
+// path geometry (path-v2): two lanes at 23% and 77% of the width, 136px apart, 74px more around the current skill
+const PATH_LANES=[.229,.771],PATH_STEP=136,PATH_ROOM=74,PATH_TOP=70;
+const lvInk=k=>[3,0].includes(k);
+const levelVars=g=>lvStyle(GROUPS[g][2][0]);
+function foldGridHtml(g){
+ return '<div class="lp-open" id="lp-open-'+g+'">'+GROUPS[g][2].map(k=>{const L=progress.lessons[k],st=L.mastered?'done':lessonStarted(k)?'started':'new';
+  return '<button class="lp-mini" data-a="lesson:'+k+'"><span class="lp-tile lp-tile-'+st+'" aria-hidden="true">'+glyphSvg(k)+(st==='done'?'<span class="lp-tick">'+HOME_ICONS.check+'</span>':'')+'</span><span>'+T[k].name+'</span><span class="sr">'+skillSr(k)+'</span></button>'}).join('')+'</div>';
 }
 function levelCardHtml(g){
- const [name,,ks]=GROUPS[g],done=levelDone(g),n=ks.filter(k=>progress.lessons[k].mastered).length,open=learnOpen.has(g);
- const sub=done?'All '+ks.length+' learned':n?n+' of '+ks.length+' learned':ks.length+' '+plural(ks.length,'skill');
- return '<div class="lp-level'+(done?' lp-level-done':'')+(open?' lp-level-open':'')+'" style="'+lvStyle(ks[0])+'"><button class="lp-level-card" data-a="level:'+g+'" aria-expanded="'+open+'" aria-controls="lp-grid-'+g+'">'+
-  '<span class="lp-level-tile" aria-hidden="true">'+(done?glyphSvg(ks[0]):'<b>'+(g+1)+'</b>')+'</span><span class="lp-level-text"><strong>'+name+'</strong><small>'+sub+'</small></span>'+
-  '<span class="lp-level-mark" aria-hidden="true">'+(done?HOME_ICONS.check:HOME_ICONS.down)+'</span></button>'+(open?levelGridHtml(g):'')+'</div>';
+ const [name,,ks]=GROUPS[g],done=levelDone(g),n=ks.filter(k=>progress.lessons[k].mastered).length,open=learnOpen.has(g),cur=pathLevel();
+ if(done)return '<div class="lp-level lp-level-done'+(lvInk(g)?' lp-level-ink':'')+'" style="'+levelVars(g)+'"><button class="lp-fold" data-a="level:'+g+'" aria-expanded="'+open+'" aria-controls="lp-open-'+g+'">'+
+  '<span class="lp-fold-icon" aria-hidden="true">'+HOME_ICONS.check+'</span><span class="lp-fold-text"><strong>'+name+'</strong><small>All '+ks.length+' learned</small><span class="lp-fold-strip" aria-hidden="true">'+ks.map(k=>'<i>'+glyphSvg(k)+'</i>').join('')+'</span></span>'+
+  '<span class="lp-fold-chev" aria-hidden="true">'+HOME_ICONS.down+'</span></button>'+(open?foldGridHtml(g):'')+'</div>';
+ // a later level (or an earlier one not finished): pale, with the level's dot
+ const after=g>0?GROUPS[cur>=0&&g>cur?g-1:g-1][0]:'';
+ const sub=n?n+' of '+ks.length+' learned':(ks.length===1?'One last skill':ks.length+' skills')+(cur>=0&&g>cur&&after?' · after '+after:'');
+ return '<div class="lp-level lp-level-later" style="'+levelVars(g)+'"><button class="lp-fold" data-a="level:'+g+'" aria-expanded="'+open+'" aria-controls="lp-open-'+g+'">'+
+  '<span class="lp-fold-icon" aria-hidden="true">'+glyphSvg(ks[0])+'</span><span class="lp-fold-text"><strong>'+name+'</strong><small>'+sub+'</small></span><span class="lp-fold-dot" aria-hidden="true"></span></button>'+(open?foldGridHtml(g):'')+'</div>';
 }
+// The current level: its header, then the path. x comes as a lane (0 or 1); drawLearnPath places it in pixels.
 function learnPathHtml(g){
- const ks=GROUPS[g][2],now=pathNow(g);
- let y=0,bubble='';
- const nodes=ks.map((k,j)=>{
-  const big=k===now,x=PATH_X[j%PATH_X.length],top=y;y+=big?150:118;
-  if(big)bubble='<p class="lp-bubble '+(x<50?'lp-bubble-r':'lp-bubble-l')+'" style="--y:'+(top+18)+'px">'+homePip('wave',54)+(lessonStarted(k)?'<span><b>'+T[k].name+'</b> is where you left off.</span>':'<span>Ready for <b>'+T[k].name+'</b>?</span>')+'</p>';
-  return '<li class="lp-node'+(big?' lp-now':'')+'" style="--x:'+x+'%;--y:'+top+'px"><button class="lp-node-btn" data-a="lesson:'+k+'"'+(big?' aria-current="step"':'')+'>'+(big?'<span class="lp-ring" aria-hidden="true"></span>':'')+skillTileHtml(k)+'<span class="lp-node-name">'+T[k].name+'</span><span class="sr">'+skillSr(k)+(big?' (up next)':'')+'</span></button></li>';
+ const ks=GROUPS[g][2],now=pathNow(g),ni=ks.indexOf(now),n=ks.filter(k=>progress.lessons[k].mastered).length,fresh=masteredCount()===0&&!ORDER.some(lessonStarted);
+ const gap=i=>i===ni||i-1===ni?PATH_STEP+PATH_ROOM:PATH_STEP;
+ const ys=[];ks.forEach((_,i)=>ys.push(i?ys[i-1]+gap(i):PATH_TOP+(ni===0?30:0)));
+ const endY=(ys.at(-1)??PATH_TOP)+gap(ks.length)+10,H=endY+120;
+ const nodes=ks.map((k,i)=>{
+  const L=progress.lessons[k],st=k===now?'now':L.mastered?'done':lessonStarted(k)?'started':'new',side=i%2?'lp-in-l':'lp-in-r';
+  const tile='<span class="lp-tile lp-tile-'+st+'" aria-hidden="true">'+(st==='now'?'<span class="lp-ring"></span>':'')+glyphSvg(k)+(st==='done'?'<span class="lp-tick">'+HOME_ICONS.check+'</span>':'')+'</span>';
+  if(st==='now'){
+   const steps=['learn','drill',...(hasApply(k)?['apply']:[])],sd=steps.filter(x=>pathDone(k,x)).length,started=lessonStarted(k);
+   const line=started?(STAGE_NAMES[L.stage]||'Watch')+', '+sd+' of '+steps.length+' steps':steps.length+' short steps';
+   return '<li class="lp-node lp-now" style="--lane:'+(i%2)+';--y:'+ys[i]+'px;--d:'+(120+i*45)+'ms"><button class="lp-node-btn" data-a="lesson:'+k+'" aria-current="step" aria-describedby="lp-next">'+tile+'<span class="sr">'+T[k].name+skillSr(k)+'</span></button>'+
+    '<div class="lp-next '+side+'" id="lp-next">'+homePip('wave',48)+'<p class="lp-next-eyebrow">'+(fresh?'Start here':'Up next')+'</p><h3>'+T[k].name+'</h3><p class="lp-next-line">'+line+'</p>'+
+    '<button class="lp-next-go" data-a="lesson:'+k+'" tabindex="-1" aria-hidden="true">'+(fresh?'Let’s go':started?'Keep going':'Start')+'</button></div></li>';
+  }
+  return '<li class="lp-node lp-node-'+st+'" style="--lane:'+(i%2)+';--y:'+ys[i]+'px;--d:'+(120+i*45)+'ms"><button class="lp-node-btn" data-a="lesson:'+k+'">'+tile+'<span class="lp-name '+side+'">'+T[k].name+(st==='done'?'<small>Done</small>':st==='started'?'<small>Started</small>':'')+'</span><span class="sr">'+skillSr(k)+'</span></button></li>';
  }).join('');
- const n=ks.filter(k=>progress.lessons[k].mastered).length;
- return '<section class="lp-current" aria-labelledby="lp-current-title" style="'+lvStyle(ks[0])+'"><div class="lp-current-head"><div><p class="lp-eyebrow">Level '+(g+1)+'</p><h2 id="lp-current-title">'+GROUPS[g][0]+'</h2></div><span>'+n+' of '+ks.length+'</span></div>'+
-  '<div class="lp-path" style="--h:'+(y+24)+'px"><svg class="lp-trail" aria-hidden="true"><path class="lp-trail-all"/><path class="lp-trail-done"/></svg><ol class="lp-nodes">'+nodes+'</ol>'+bubble+'</div></section>';
+ const next=GROUPS[g+1];
+ const end='<li class="lp-node lp-end" style="--y:'+endY+'px;--d:'+(120+ks.length*45)+'ms" aria-hidden="true"><span class="lp-tile lp-tile-new lp-tile-end">'+HOME_ICONS.star+'</span><span class="lp-name lp-end-name">'+GROUPS[g][0]+' done'+(next?'<small>Then '+next[0]+'</small>':'')+'</span></li>';
+ return '<section class="lp-current" aria-labelledby="lp-current-title" style="'+levelVars(g)+'"><p class="lp-eyebrow">Level '+(g+1)+'</p><div class="lp-current-head"><h2 id="lp-current-title">'+GROUPS[g][0]+'</h2><span>'+n+' of '+ks.length+'</span></div>'+
+  '<div class="lp-bar" role="progressbar" aria-label="'+GROUPS[g][0]+' learned" aria-valuemin="0" aria-valuemax="'+ks.length+'" aria-valuenow="'+n+'"><i style="--f:'+Math.max(.03,n/ks.length).toFixed(3)+'"></i></div>'+
+  '<div class="lp-path" style="--h:'+H+'px" data-now="'+ni+'"><svg class="lp-trail" aria-hidden="true"><path class="lp-trail-all"/><path class="lp-trail-done"/></svg><ol class="lp-nodes">'+nodes+end+'</ol></div></section>';
 }
 function learnHtml(){
- const g=pathLevel(),later=g<0?[]:GROUPS.map((_,k)=>k).filter(k=>k>g&&!levelDone(k));
- const before=GROUPS.map((_,k)=>k).filter(k=>g<0||k<g||k>g&&levelDone(k));
- const more=later.reduce((a,k)=>a+GROUPS[k][2].filter(t=>!progress.lessons[t].mastered).length,0);
+ const g=pathLevel();
+ const top=GROUPS.map((_,k)=>k).filter(k=>g<0||k<g),below=g<0?[]:GROUPS.map((_,k)=>k).filter(k=>k>g);
  return '<div class="learn-page"><div class="learn-top"><h1 class="learn-title">Your path</h1><span class="home-learned">'+masteredCount()+' of '+N+' learned</span></div>'+
-  (before.length?'<div class="lp-levels">'+before.map(levelCardHtml).join('')+'</div>':'')+
+  (top.length?'<div class="lp-levels">'+top.map(levelCardHtml).join('')+'</div>':'')+
   (g>=0?learnPathHtml(g):'')+
-  (later.length?'<p class="lp-more">Then '+more+' more</p><div class="lp-levels">'+later.map(levelCardHtml).join('')+'</div>':'')+
+  (below.length?'<div class="lp-levels lp-levels-later">'+below.map(levelCardHtml).join('')+'</div>':'')+
  '</div>';
 }
-// After a render: draw the trail through the path's tiles (a dotted line, solid in the level color up to the one
-// you're on). It's measured, so it follows the tiles at every width.
+// After a render: place the path's tiles on their lanes and draw the trail through them (each curve leaves and
+// enters a tile straight down, control points 55% of the gap), solid in the level color up to the current skill.
 function drawLearnTrail(){
  const path=appEl.querySelector('.lp-path');if(!path)return;
- const svg=path.querySelector('.lp-trail'),box=path.getBoundingClientRect();
- const pts=[...path.querySelectorAll('.lp-node .skill-tile')].map(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2-box.left,r.top+r.height/2-box.top]});
- const now=[...path.querySelectorAll('.lp-node')].findIndex(n=>n.classList.contains('lp-now'));
- const d=ps=>ps.map((p,k)=>k?'C '+ps[k-1][0].toFixed(1)+' '+(ps[k-1][1]+50).toFixed(1)+', '+p[0].toFixed(1)+' '+(p[1]-50).toFixed(1)+', '+p[0].toFixed(1)+' '+p[1].toFixed(1):'M '+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
- svg.setAttribute('viewBox','0 0 '+Math.round(box.width)+' '+Math.round(box.height));
- svg.querySelector('.lp-trail-all').setAttribute('d',pts.length>1?d(pts):'');
- svg.querySelector('.lp-trail-done').setAttribute('d',now>0?d(pts.slice(0,now+1)):'');
+ const W=path.clientWidth,lane=k=>Math.round(W*PATH_LANES[k]);
+ const nodes=[...path.querySelectorAll('.lp-node')],pts=nodes.map(n=>{const end=n.classList.contains('lp-end'),x=end?Math.round(W/2):lane(+getComputedStyle(n).getPropertyValue('--lane')||0),y=parseFloat(getComputedStyle(n).getPropertyValue('--y'));n.style.left=x+'px';return [x,y]});
+ // the Up next card never runs off the side: it takes the room beside the tile, up to 212px
+ const card=path.querySelector('.lp-next');
+ if(card){const ni=+path.dataset.now,x=pts[ni][0],room=card.classList.contains('lp-in-r')?W-x-42-22-8:x-42-22-8;card.style.width=Math.min(212,room)+'px'}
+ const all=[[pts[0][0],0],...pts],seg=(a,b)=>{const h=(b[1]-a[1])*.55;return 'C '+a[0]+' '+(a[1]+h).toFixed(1)+', '+b[0]+' '+(b[1]-h).toFixed(1)+', '+b[0]+' '+b[1]};
+ const d=ps=>ps.map((p,i)=>i?seg(ps[i-1],p):'M '+p[0]+' '+p[1]).join(' ');
+ const svg=path.querySelector('.lp-trail'),done=svg.querySelector('.lp-trail-done'),ni=+path.dataset.now;
+ svg.setAttribute('viewBox','0 0 '+W+' '+path.clientHeight);
+ svg.querySelector('.lp-trail-all').setAttribute('d',d(all));
+ if(ni>0){done.setAttribute('d',d(all.slice(0,ni+2)));done.style.setProperty('--len',Math.ceil(done.getTotalLength()))}else done.removeAttribute('d');
+}
+// Learn opens scrolled so the current tile sits a little above the middle of the page
+function learnScroll(){
+ const now=appEl.querySelector('.lp-now .lp-tile');if(!now)return;
+ const r=now.getBoundingClientRect(),bar=document.querySelector('.gs-tabs .gs-tabbar'),foot=bar&&getComputedStyle(bar).position==='fixed'?innerHeight-bar.getBoundingClientRect().top:0;
+ scrollTo(0,Math.max(0,r.top+scrollY-(innerHeight-foot)*.42));
 }
 // Under the title, one quiet line: the skills it builds on that aren't mastered yet.
 function quietHtml(t){

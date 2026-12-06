@@ -369,7 +369,7 @@ function render(){
  for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#15122c':'#f5f3fb';
  document.documentElement.classList.toggle('gs-still',reducedMotion());
  // Today and Learn: the tab bar (phones) or the left rail (tablets, laptops) instead of the top bar
- document.documentElement.classList.toggle('gs-tabs',homeTabs());
+ document.documentElement.classList.toggle('gs-tabs',homeTabs());document.documentElement.classList.toggle('gs-learn',page==='learn');
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
  let html='',dialog='';
@@ -385,7 +385,7 @@ function render(){
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv){appEl.style.setProperty('--lv',lv);appEl.style.setProperty('--lv-on',lv.replace('--c','--on-c'))}else{appEl.style.removeProperty('--lv');appEl.style.removeProperty('--lv-on')}
  if(page==='welcome')welcomeDemo();
- if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0)}
+ if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0);if(page==='learn')learnScroll()}
  if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
  if(settingsUi.open||page!=='play'||playUi.sheet!=='coach')coachTap=null;
 }

@@ -206,53 +206,53 @@ const ICON=[
  '<rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="3 3.2"/><path d="M9 3v18M3 9h18"/><circle cx="9" cy="9" r="2.4" fill="currentColor"/>'
 ];
 const iconSvg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';
-// Vision 2 skill glyphs: white line art on a level-colored tile (from the vision 2 prototype, one per skill, in
-// T order). Each is [stroke width, inner SVG]; a width of 0 means the glyph draws its own fills and strokes.
+// Vision 2 skill glyphs (approved path-v2 sheet): each drawn as what it's named for, white line art on a level
+// colored tile, in T order. Each is [stroke width, inner SVG]; text in them is Gabarito.
 const GLYPH=[
- // Scanning
- [2.2,'<path d="M3 12h18" stroke-dasharray="1 3.6"/><circle cx="15" cy="12" r="3.4" fill="currentColor" stroke="none"/><rect x="3" y="3" width="18" height="18" rx="4" opacity=".5"/>'],
- // Full notes
- [2.2,'<circle cx="6" cy="6" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="6" r="1.9" fill="currentColor" stroke="none"/><circle cx="18" cy="6" r="1.9" fill="currentColor" stroke="none"/><circle cx="6" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="6" cy="18" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.9" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.9" fill="currentColor" stroke="none"/>'],
- // Naked singles
- [2.2,'<rect x="3" y="3" width="18" height="18" rx="4" opacity=".5"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>'],
- // Hidden singles
- [2.2,'<rect x="3" y="3" width="18" height="18" rx="4" opacity=".5"/><path d="M3 12h18M12 3v18" opacity=".5"/><circle cx="16.5" cy="16.5" r="3.2" fill="currentColor" stroke="none"/>'],
- // Elimination
- [3,'<path d="M6 6l12 12M18 6L6 18"/>'],
- // Naked pairs
- [2.6,'<path d="M4 7v10M20 7v10"/><circle cx="9" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="3" fill="currentColor" stroke="none"/>'],
- // Hidden pairs
- [2.2,'<rect x="3" y="7" width="18" height="10" rx="4" opacity=".5"/><circle cx="8.5" cy="12" r="2.8" fill="currentColor" stroke="none"/><circle cx="15.5" cy="12" r="2.8" fill="currentColor" stroke="none"/>'],
- // Pointing
- [2.4,'<rect x="3" y="3" width="10" height="10" rx="3" opacity=".55"/><circle cx="6.5" cy="8" r="2.4" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="2.4" fill="currentColor" stroke="none"/><path d="M14 8h7"/>'],
- // Box/line
- [2.4,'<path d="M3 8h18"/><rect x="8" y="3" width="10" height="10" rx="3" opacity=".55"/><circle cx="11" cy="8" r="2.4" fill="currentColor" stroke="none"/><circle cx="15" cy="8" r="2.4" fill="currentColor" stroke="none"/>'],
- // X-Wing
- [2.6,'<rect x="5" y="5" width="14" height="14" rx="1"/><circle cx="5" cy="5" r="3" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="3" fill="currentColor" stroke="none"/><circle cx="5" cy="19" r="3" fill="currentColor" stroke="none"/><circle cx="19" cy="19" r="3" fill="currentColor" stroke="none"/>'],
- // Swordfish
- [2.4,'<path d="M4 5h16M4 12h16M4 19h16" opacity=".5"/><circle cx="6" cy="5" r="2.6" fill="currentColor" stroke="none"/><circle cx="18" cy="5" r="2.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="2.6" fill="currentColor" stroke="none"/><circle cx="6" cy="19" r="2.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.6" fill="currentColor" stroke="none"/>'],
- // XY-Wing
- [2.6,'<path d="M6 6h12M6 6v12"/><circle cx="6" cy="6" r="3.2" fill="currentColor" stroke="none"/><circle cx="18" cy="6" r="2.8" fill="currentColor" stroke="none"/><circle cx="6" cy="18" r="2.8" fill="currentColor" stroke="none"/>'],
- // Putting it together
- [0,'<path fill="currentColor" d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.6l-5.6 3.2 1.3-6.2L3 9.3l6.3-.7z"/>'],
- // Strong links
- [3,'<path d="M6 12h12"/><circle cx="6" cy="12" r="3.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="3.4" fill="currentColor" stroke="none"/>'],
- // Skyscraper
- [2.6,'<path d="M6 21V8M18 21V3M6 8h12" /><circle cx="6" cy="8" r="2.8" fill="currentColor" stroke="none"/><circle cx="18" cy="3.8" r="2.8" fill="currentColor" stroke="none"/><circle cx="6" cy="21" r="2.4" fill="currentColor" stroke="none"/><circle cx="18" cy="21" r="2.4" fill="currentColor" stroke="none"/>'],
- // Two-String Kite
- [2.6,'<path d="M5 6h9M14 6v13" /><circle cx="5" cy="6" r="2.8" fill="currentColor" stroke="none"/><circle cx="14" cy="19" r="2.8" fill="currentColor" stroke="none"/><circle cx="14" cy="6" r="2.2" fill="currentColor" stroke="none"/><rect x="10" y="2.5" width="11" height="8" rx="2.5" opacity=".5"/>'],
- // Simple Coloring
- [0,'<path d="M5 6l14 0M19 6L7 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="5" cy="6" r="3.4" fill="currentColor"/><circle cx="19" cy="6" r="3.4" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="7" cy="18" r="3.4" fill="currentColor"/>'],
- // XYZ-Wing
- [2.4,'<path d="M6 6h12M6 6v12M6 6l9 9"/><circle cx="6" cy="6" r="3.2" fill="currentColor" stroke="none"/><circle cx="18" cy="6" r="2.6" fill="currentColor" stroke="none"/><circle cx="6" cy="18" r="2.6" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="2.6" fill="currentColor" stroke="none"/>'],
- // Corner marks
- [2.2,'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="7.5" cy="7.5" r="1.8" fill="currentColor" stroke="none"/><circle cx="16.5" cy="7.5" r="1.8" fill="currentColor" stroke="none"/><circle cx="7.5" cy="16.5" r="1.8" fill="currentColor" stroke="none"/>'],
- // Center marks
- [2.2,'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/>'],
- // W-Wing
- [2.6,'<path d="M5 18V8q0-3 3-3h8q3 0 3 3v10"/><circle cx="5" cy="18" r="2.8" fill="currentColor" stroke="none"/><circle cx="19" cy="18" r="2.8" fill="currentColor" stroke="none"/>'],
- // Empty Rectangle
- [2.4,'<rect x="3" y="3" width="11" height="11" rx="3" opacity=".5"/><path d="M8.5 3v11M3 8.5h11"/><path d="M14 8.5h6v11" /><circle cx="20" cy="19.5" r="2.6" fill="currentColor" stroke="none"/>']
+ // Scanning: a magnifier over a 5
+ [2.6,'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><text x="10.5" y="13.6" font-family="Gabarito,sans-serif" font-size="9" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none">5</text>'],
+ // Full notes: a pencil
+ [2.3,'<path d="M5 19.5l1-4.2L15.6 5.7a2 2 0 012.8 0l.1.1a2 2 0 010 2.8L8.9 18.2 5 19.5z"/><path d="M13.8 7.5l2.9 2.9"/>'],
+ // Naked singles: a square with a big 5
+ [2.2,'<rect x="3" y="3" width="18" height="18" rx="4.5"/><text x="12" y="17.2" font-family="Gabarito,sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none">5</text>'],
+ // Hidden singles: a box with one filled cell
+ [2,'<rect x="3" y="3" width="18" height="18" rx="4" opacity=".55"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18" opacity=".55" stroke-width="1.6"/><rect x="14.6" y="14.6" width="6.4" height="6.4" rx="1.6" fill="currentColor" stroke="none"/>'],
+ // Elimination: a struck-out 7
+ [2.6,'<text x="11" y="18.5" font-family="Gabarito,sans-serif" font-size="17" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none">7</text><path d="M4.5 20L19.5 4"/>'],
+ // Naked pairs: two cells with two dots each
+ [2.2,'<rect x="2.5" y="6" width="8.5" height="12" rx="2.5"/><rect x="13" y="6" width="8.5" height="12" rx="2.5"/><circle cx="6.75" cy="9.8" r="1.6" fill="currentColor" stroke="none"/><circle cx="6.75" cy="14.2" r="1.6" fill="currentColor" stroke="none"/><circle cx="17.25" cy="9.8" r="1.6" fill="currentColor" stroke="none"/><circle cx="17.25" cy="14.2" r="1.6" fill="currentColor" stroke="none"/>'],
+ // Hidden pairs: two filled cells in a dashed row
+ [2,'<rect x="1.5" y="5" width="21" height="14" rx="4" stroke-dasharray="2 2.6" opacity=".7" stroke-width="1.8"/><rect x="5" y="8.5" width="5.5" height="7" rx="1.8" fill="currentColor" stroke="none"/><rect x="13.5" y="8.5" width="5.5" height="7" rx="1.8" fill="currentColor" stroke="none"/>'],
+ // Pointing: two dots in a box, an arrow out along the row
+ [2.3,'<rect x="2.5" y="2.5" width="11" height="11" rx="3" opacity=".6"/><circle cx="6" cy="8" r="2.4" fill="currentColor" stroke="none"/><circle cx="10.5" cy="8" r="2.4" fill="currentColor" stroke="none"/><path d="M15.5 8h6M18.8 5.2L21.6 8l-2.8 2.8"/>'],
+ // Box/line: two dots on a line in a box, an arrow down into it
+ [2.3,'<rect x="6" y="3" width="12" height="18" rx="3" opacity=".6"/><path d="M1.5 8h21"/><circle cx="10" cy="8" r="2.4" fill="currentColor" stroke="none"/><circle cx="14" cy="8" r="2.4" fill="currentColor" stroke="none"/><path d="M12 12.5v5.5M9.8 15.8L12 18l2.2-2.2"/>'],
+ // X-Wing: four corner dots and an X
+ [2.4,'<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/><circle cx="5.5" cy="5.5" r="3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="5.5" r="3" fill="currentColor" stroke="none"/><circle cx="5.5" cy="18.5" r="3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="18.5" r="3" fill="currentColor" stroke="none"/>'],
+ // Swordfish: a fish with a sword nose
+ [2.2,'<path d="M5 12c3.2-5.2 9-5.2 12.5 0-3.5 5.2-9.3 5.2-12.5 0z"/><path d="M17.5 12l4-4v8z" fill="currentColor"/><path d="M5 12H1.5"/><circle cx="8.6" cy="11" r="1.3" fill="currentColor" stroke="none"/>'],
+ // XY-Wing: a V with a solid pivot
+ [2.4,'<path d="M5 5l7 13 7-13"/><circle cx="5" cy="5" r="2.8" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2.8" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="3.4" fill="currentColor" stroke="none"/>'],
+ // Putting it together: a puzzle piece
+ [2,'<path d="M4 7.5h4.2a2.6 2.6 0 115 0h4.3v4.3a2.6 2.6 0 110 5V21H13.3a2.6 2.6 0 10-5 0H4v-4.2a2.6 2.6 0 100-5z" fill="currentColor" stroke="none"/>'],
+ // Strong links: a chain link
+ [2.5,'<rect x="2" y="8" width="11.5" height="8" rx="4"/><rect x="10.5" y="8" width="11.5" height="8" rx="4"/>'],
+ // Skyscraper: two towers
+ [2.2,'<rect x="4" y="9" width="6.5" height="12" rx="1.5"/><rect x="13.5" y="3" width="6.5" height="18" rx="1.5"/><path d="M2 21h20"/><circle cx="7.25" cy="13" r="1.1" fill="currentColor" stroke="none"/><circle cx="7.25" cy="17" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.75" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.75" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.75" cy="15" r="1.1" fill="currentColor" stroke="none"/>'],
+ // Two-String Kite: a kite
+ [2.2,'<path d="M12 2L19 9.5 12 16.5 5 9.5z"/><path d="M12 2v14.5M5 9.5h14" opacity=".55" stroke-width="1.6"/><path d="M12 16.5c-1.5 1.6 1.5 2.4 0 4M12 20.5c1 .4 1.8.3 2.6-.2"/>'],
+ // Simple Coloring: a paintbrush
+ [2.3,'<path d="M19.5 3.5l-8.2 8.2"/><path d="M11.3 11.7c-2.6-.5-5 1.2-5.2 4-.2 2.2-1.2 3.4-3 4.3 3.9.8 8.2-.3 8.9-3.9.3-1.5 0-3.1-.7-4.4z" fill="currentColor"/>'],
+ // XYZ-Wing: the V and a middle stem
+ [2.3,'<path d="M5 5l7 13 7-13M12 4v14"/><circle cx="5" cy="5" r="2.6" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="2.6" fill="currentColor" stroke="none"/><circle cx="12" cy="4" r="2.6" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="3.4" fill="currentColor" stroke="none"/>'],
+ // Corner marks: 1, 4 and 7 in a square’s corners
+ [2.2,'<rect x="3" y="3" width="18" height="18" rx="4.5"/><text x="7.6" y="10" font-family="Gabarito,sans-serif" font-size="6.2" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">1</text><text x="16.4" y="10" font-family="Gabarito,sans-serif" font-size="6.2" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">4</text><text x="7.6" y="18.6" font-family="Gabarito,sans-serif" font-size="6.2" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">7</text>'],
+ // Center marks: 26 in a square’s middle
+ [2.2,'<rect x="3" y="3" width="18" height="18" rx="4.5"/><text x="12" y="14.4" font-family="Gabarito,sans-serif" font-size="7.4" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">26</text>'],
+ // W-Wing: a W
+ [2.5,'<path d="M3 5l4.5 14L12 9l4.5 10L21 5"/><circle cx="3" cy="5" r="2.6" fill="currentColor" stroke="none"/><circle cx="21" cy="5" r="2.6" fill="currentColor" stroke="none"/>'],
+ // Empty Rectangle: a box with an empty dashed corner
+ [2.2,'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 3v18M3 9h18"/><rect x="12.3" y="12.3" width="6.2" height="6.2" rx="1.4" stroke-dasharray="2 2" stroke-width="1.7"/>']
 ];
 const glyphSvg=k=>{const [w,g]=GLYPH[k];return '<svg class="skill-glyph" viewBox="0 0 24 24"'+(w?' fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"':'')+' aria-hidden="true">'+g+'</svg>'};
 // a skill's level color, and the text that goes on it (white on blue and grape, ink on the rest)
