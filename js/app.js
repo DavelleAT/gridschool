@@ -819,6 +819,8 @@ function clickVisible(sel){
 }
 function wideKeys(e,k){
  const lk=k.length===1?k.toLowerCase():k;
+ // Enter and Space on a focused square pick it (the square is a button), never the bar's buttons
+ const onCell=!!e.target.closest?.('.board [data-cell]');
  if(lk==='h'){
   // the hint ladder's button wherever the screen has one (question bar, Use it, Play's coach)
   if(clickVisible('.qbar-hint,[data-a="solve-hint"],.play-board [data-a="hint"],.play-coach [data-a="hint"]')){e.preventDefault();return true}
@@ -830,8 +832,8 @@ function wideKeys(e,k){
   if(b){e.preventDefault();b.click();return true}
   return false;
  }
- if(k===' '&&page==='play'&&game&&!game.data.finished&&!onControl(e)){e.preventDefault();action('play-pause');return true}
- if(k==='Enter'&&!onControl(e)){
+ if(k===' '&&page==='play'&&game&&!game.data.finished&&!onControl(e)&&!onCell){e.preventDefault();action('play-pause');return true}
+ if(k==='Enter'&&!onControl(e)&&!onCell){
   // a plain yes-or-no question has two main buttons: Enter picks neither
   const main=[...appEl.querySelectorAll('.qbar-main:not(:has(>[data-a]~[data-a])) [data-a],.tut-controls .tut-next')].find(b=>!b.disabled&&b.offsetParent!==null);
   if(!main)return false;

@@ -753,3 +753,8 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
 .v2-kbd::before { content: attr(data-k); }
 /* the hint's step count for screen readers ("Hint 2 of 3"): hidden by a clip, so it never reads as cut-off text */
 .pf-sr { position: absolute; width: 1px; height: 1px; overflow: visible; clip-path: inset(50%); white-space: nowrap; }
+
+/* laptops: the gear lives at the foot of the rail, so Settings opens beside it, pinned to the window */
+@media (min-width: 900px) {
+  #settings-layer .settings-sheet { position: fixed; top: auto; right: auto; left: calc(var(--rail-w) + 14px); bottom: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
+}
