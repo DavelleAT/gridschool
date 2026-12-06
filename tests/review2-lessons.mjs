@@ -375,6 +375,24 @@ checks.set('F6',async({p})=>{
   ok('F6: each Watch frame has a unique ID within its lesson, and reload prefers it over the numeric position',
     !!migrated&&r.step===migrated&&r.tip&&r.next==='in-short'&&!r.bad.length,JSON.stringify({migrated,...r}));
 });
+checks.set('F7',async({p})=>{
+  const time=Date.UTC(2026,0,1);
+  await p.clock.install({time});
+  await p.clock.pauseAt(time+1000);
+  await p.reload();
+  await p.evaluate(()=>{
+    action('play');action('play-pick:0');action('play-start');
+    const last=game.given.findIndex(n=>!n);
+    game.data.b=game.solution.map((n,i)=>i===last?0:n);
+    clickCell(last);action('note-mode');
+    document.querySelector('.play-board [data-a="pad:'+game.solution[last]+'"]').dispatchEvent(
+      new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));
+  });
+  await p.clock.runFor(400);
+  const r=await p.evaluate(()=>({elapsed:game.elapsed,saved:progress.sessions[game.key].elapsed,finished:!!game.data.finished}));
+  ok('F7: placing the last digit with a hold saves the 400ms before the next clock tick',
+    r.finished&&r.elapsed===400&&r.saved===400,JSON.stringify(r));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

@@ -97,7 +97,10 @@ function playUses(given){
 function editGame(change){
  const g=game;g.undo.push(clone(g.data));if(g.undo.length>UNDO_LIMIT)g.undo.shift();g.redo=[];g.placed=-1;
  change(g.data);g.hint=0;g.shown=null;g.message='';g.marks={};
- if(g.data.b.every((n,i)=>n===g.solution[i])&&!g.data.finished){g.data.finished=Date.now();g.selected=-1;g.uses=playUses(g.given);progress.play.tip=true;playUi.doneHidden=false;markPractice()}
+ if(g.data.b.every((n,i)=>n===g.solution[i])&&!g.data.finished){
+  tickPlayClock();
+  g.data.finished=Date.now();g.selected=-1;g.uses=playUses(g.given);progress.play.tip=true;playUi.doneHidden=false;markPractice();
+ }
  persistGame();
 }
 const validBoard=b=>!b.some((n,i)=>n&&peers[i].some(j=>b[j]===n));
