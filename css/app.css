@@ -1503,11 +1503,11 @@ h1,h2 {
 }
 
 .cell:nth-child(3n):not(:nth-child(9n)) {
-  border-right: var(--bw-3) solid var(--edge);
+  border-right: 2.5px solid var(--bd-box);
 }
 
 .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54) {
-  border-bottom: var(--bw-3) solid var(--edge);
+  border-bottom: 2.5px solid var(--bd-box);
 }
 
 .cell.given {
@@ -2002,11 +2002,11 @@ h1,h2 {
 }
 
 .welcome-board>div:nth-child(9n+3),.welcome-board>div:nth-child(9n+6) {
-  border-right: var(--bw-2) solid var(--edge);
+  border-right: var(--bw-2) solid var(--bd-box);
 }
 
 .welcome-board>div:nth-child(n+19):nth-child(-n+27),.welcome-board>div:nth-child(n+46):nth-child(-n+54) {
-  border-bottom: var(--bw-2) solid var(--edge);
+  border-bottom: var(--bw-2) solid var(--bd-box);
 }
 
 .welcome-notes {
@@ -8646,7 +8646,7 @@ h1,h2 {
 }
 
 /* the board: its box lines and outline in --bd-box, on a 6px lip of the same; squares on --bd-bg */
-.board {
+.board,.welcome-board {
   border-color: var(--bd-box);
   border-radius: var(--r-board);
 }
