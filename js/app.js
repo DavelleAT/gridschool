@@ -339,6 +339,7 @@ function activateTab(claim,keepSettings=false){
  showTabCover(false);
  startNavigation(keepSettings);
  render();
+ if(page==='lesson'&&solve?.hint&&solve.msg&&!settingsUi.open)showFeedback();
  if(wasCovered)(appEl.querySelector('button:not([disabled])')||headerEl.querySelector('button'))?.focus({preventScroll:true});
 }
 function render(){
@@ -768,7 +769,7 @@ document.addEventListener('keydown',e=>{
  if(settingsUi.open||page==='play'&&(playUi.sheet||playFinishOpen())){
   if(k==='Escape'){
    if(settingsUi.open)action('settings-close');
-   else if(playUi.sheet){playCloseSheet();render()}
+   else if(playUi.sheet)action('play-close');
    else action('play-hide-done');
   }else if(settingsUi.open&&settingsLayer.contains(e.target))radioArrow(e);
   return;

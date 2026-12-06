@@ -203,7 +203,12 @@ fixes.set(108,async({p,open,ok})=>{
   }
   await p.evaluate(()=>action('play-pause'));
   const elapsed=await p.evaluate(()=>game.elapsed);
-  ok('B8 Six subsecond solving intervals count, while pauses do not',elapsed>=4100&&elapsed<=4450,String(elapsed));
+  await p.evaluate(()=>{action('play-resume');action('play-sheet')});
+  await p.clock.runFor(2000);
+  await p.keyboard.press('Escape');
+  await p.clock.runFor(700);
+  const after=await p.evaluate(()=>{action('play-pause');return game.elapsed});
+  ok('B8 Subsecond solving intervals count, while pauses and the New puzzle sheet do not',elapsed>=4100&&elapsed<=4450&&after-elapsed>=650&&after-elapsed<=850,JSON.stringify({elapsed,after}));
 });
 fixes.set(103,async({p,open,ok})=>{
   await open();
