@@ -83,7 +83,7 @@ function boardHtml(v,o={}){
  const canNavigate=o.task||!o.cover&&(v.clickable===null||v.clickable.size);
  const picked=v.active>=0?v.active:v.picked.values().next().value;
  const stop=canNavigate?(o.task?.cursor??picked??cells.find(i=>!v.b[i]&&canPick(i))??cells.find(i=>!v.b[i])??0):-1;
- // v.dim fades every square outside the step's focus; v.only shows just that digit's notes
+ // v.dim fades every square outside the step's focus; v.only shows just that digit's notes, v.onlySet just those digits'
  const focus=v.dim?focusCells(v):null,dim=!!focus?.size;
  for(const i of cells){
   const n=v.b[i],cls=['cell'];
@@ -107,7 +107,7 @@ function boardHtml(v,o={}){
   const ghost=v.ghost&&v.ghost[0]===i?v.ghost[1]:v.ghosts?.find(g=>g[0]===i)?.[1]??0;
   if(ghost&&v.pencil&&!v.whatIf?.has(i)){cls.push('ghost-keep','ghost-pencil');used.add('ghost')}
   else if(ghost&&v.ghostKeep&&!v.whatIf?.has(i))cls.push('ghost-keep');else if(ghost){if(v.pencil)cls.push('ghost-pencil');cls.push('ghost-cell');if(v.whatIf?.has(i)){cls.push('ghost-whatif');used.add('whatif')}else used.add('ghost')}
-  const notes=values(v.m[i]||0).filter(d=>!v.only||d===v.only);
+  const notes=values(v.m[i]||0).filter(d=>(!v.only||d===v.only)&&(!v.onlySet||v.onlySet.includes(d)));
   let inner='',marks='';
   if(ghost)inner='<span class="ghost-digit">'+ghost+'</span>';
   else if(n)inner=String(n);

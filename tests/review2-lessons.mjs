@@ -189,6 +189,15 @@ checks.set('D6',async({p})=>{
   ok('D6: a step that takes a placed digit back off says "Back to before…"',!r.rew.length,r.rew.slice(0,6).join(' / '));
   ok('D6: Corner marks’ look-alike keeps the landed 2 on the board (no silent rewind)',/^careful: Careful/.test(r.corner.find(s=>s.startsWith('careful'))),r.corner.join(' | '));
 });
+// D16: Hidden pairs shows only the group's digits while it asks you to see where they go, then brings the rest back.
+checks.set('D16',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.HIDDEN_SUBSET;action('lesson:'+t);tutStart(t);const F=tut.frames,D=tut.x.facts.group.map(String);
+    const shown=k=>{action('tut-go:'+k);render();return [...document.querySelectorAll('#app .tut-player .cell .notes')].flatMap(e=>[...e.children].map(c=>c.textContent.trim()).filter(Boolean))};
+    const at=F.findIndex(f=>/can only go in these/.test(f.cap)),back=F.findIndex(f=>f.back);
+    return {D,at:shown(at),back:back>at?shown(back):[]}});
+  ok('D16: on "… can only go in these squares", only the group’s digits are showing',r.at.length>0&&r.at.every(d=>r.D.includes(d)),JSON.stringify(r).slice(0,300));
+  ok('D16: then "All the notes are back" shows the rest',r.back.some(d=>!r.D.includes(d)),JSON.stringify(r).slice(0,300));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

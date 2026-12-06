@@ -205,9 +205,12 @@ function tutFrames0(t,x){
    connects('A naked single is the same idea at its smallest: one square, one digit.');
    connects('You’ve seen this with center marks: two squares in one area with the same two marks.');
   }else{
+   // just the group's digits first, so "only these squares" can be checked at a glance; then the rest come back
+   F.push({cap:'Pick '+list(D)+'. For now, only their notes are showing.',fx:v=>{v.onlySet=D}});
    F.push({spot:true,cap:'In '+U+', '+list(D)+' can only go in these '+K+' squares. That’s the group (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i));v.hiNotes=new Set(mv.key.flatMap(i=>D.map(d=>i+':'+d)))}});
    const ws=twoWays(fillings(mv.key,D,x.m)),[e,d]=mv.cut[0];
    if(ws.length===2){whyFrame(k===2?'Either the '+ws[0][0][1]+' goes here and the '+ws[0][1][1]+' here…':'The '+list(D)+' could go like this…',v=>{v.ghosts=ws[0];v.hiNotes=null});whyFrame(k===2?'…or the other way round.':'…or like this.',v=>{v.ghosts=ws[1];v.hiNotes=null})}
+   F.push({back:true,cap:'All the notes are back. The group squares have other notes too.',fx:v=>{v.onlySet=null}});
    F.push({cap:'The group has to hold '+list(D)+', so there’s no room for anything else in it.',fx:v=>{}});
    ifFrame(k===2?'If this square were '+d+', the '+D[0]+' and the '+D[1]+' would both need the one group square left. One would have nowhere to go.':'If this square were '+d+', the '+list(D)+' would have just '+numWord(k-1)+' group squares left. One would have nowhere to go.',e,d,v=>{v.outline=[f.unit];v.hiNotes=new Set(mv.key.filter(i=>i!==e).flatMap(i=>D.filter(z=>x.m[i]&bit(z)).map(z=>i+':'+z)))});
    eraseZone(mv.cut.length===1?'Its other note is the erase zone (red).':'Its other notes are the erase zone (red).');
