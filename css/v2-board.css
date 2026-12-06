@@ -680,7 +680,8 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
 @media (min-width: 900px) {
   #app .pad>button { aspect-ratio: auto; width: auto; max-width: none; }
   #app .pad { width: 100%; max-width: none; justify-content: stretch; }
-  #app.main:has(>.play-studio)>.play-bar { flex-wrap: wrap; gap: 8px 12px; }
+  /* the bar fills the column in both modes (On my own's old centered max-width doesn't apply here) */
+  #app.main:has(>.play-studio)>.play-bar { flex-wrap: wrap; gap: 8px 12px; grid-column: 2; width: auto; max-width: none; margin-left: 0; margin-right: 0; }
   #app.main:has(>.play-studio)>.play-bar .play-needs { flex-basis: 100%; order: 3; margin: 0; }
 }
 
@@ -866,12 +867,14 @@ header.top .nav button.current:is(:active,.is-pressed):not(:disabled) { transfor
   #app#app.main:has(>.studio.numpad-side) .studio :is(.apply-nav,.tsec-bar,.use-toast) { grid-row: 6; }
   #app#app.main:has(>.studio.numpad-side) .studio .board-wrap>.board-frame { grid-area: 1 / 1 / 7 / 2; }
 }
-/* Corner and Center share the Notes slot at the tools' own 46px (each half still a 44px tap), so switching note
+/* Corner and Center take two tool slots, at the tools' own 46px (each half still a 44px tap), so switching note
    style never moves the keys */
-#app .play-tools .marks-split { min-height: 46px; height: 46px; box-sizing: border-box; }
+#app .play-tools .marks-split { flex: 2 1 0; min-width: 0; min-height: 46px; height: 46px; box-sizing: border-box; }
 /* short laptop windows: choice questions a little tighter, so four three-line choices and the answer fit 800px */
 @media (min-width: 900px) and (max-height: 860px) {
   #app.main:has(>.studio.q-screen) .practice-response:has(.radio-choices) { padding: 12px 18px; }
   #app.main:has(>.studio.q-screen) .radio-choices { gap: 6px; }
   #app.main:has(>.studio.q-screen) .radio-choices .choice { font-size: 14px; line-height: 19px; padding-top: 6px; padding-bottom: 6px; min-height: 44px; }
 }
+/* short phones: the pair at the tools' 44px too */
+@media (max-height: 700px) and (max-width: 620px) { #app .play-tools .marks-split { min-height: 44px; height: 44px; } }
