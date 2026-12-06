@@ -26,7 +26,78 @@ const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:fal
 const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
 // theme: 'light' (the default), 'dark', or 'auto' to follow the device
 // where: the page you were on (home, play, lesson or keep), so a reload opens it again
-const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow(),where:'home'});
+// streak: the kind streak (Today's chip and week strip), new in vision 2 and saved apart from the old days list, so
+// every older save starts it at 0. days: the days you practiced, in order; did: for each recent practice day, what
+// you finished that day (Today's three ticks), so going back to a day (a clock change, travel) finds its ticks.
+const freshStreak=()=>({days:[],did:{}});
+const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow(),where:'home',streak:freshStreak()});
+/* The kind streak counts the days you practiced. A day off is a rest day, and up to two rest days in a row never
+   break it; the third day off in a row ends it (the next practice day starts a new one). Today doesn't count
+   against you before it's over. Days are local dates, 'YYYY-MM-DD'. */
+const REST_DAYS=2,STREAK_DAY_LIMIT=400,STREAK_DID_LIMIT=60,STREAK_KINDS=['lesson','spot','keep','play'];
+const dayNum=x=>Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10))/86400000;
+// a real calendar date (no Feb 30, no month 13); dates ahead of the clock are kept for when it catches up
+const isDayKey=x=>{
+ if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))return false;
+ const d=new Date(dayNum(x)*86400000);return d.toISOString().slice(0,10)===x;
+};
+const localDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayShift=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+// past the history limit, drop the oldest days, but never the run the streak is on now (it can grow past 400)
+function trimDays(days){
+ if(days.length<=STREAK_DAY_LIMIT)return days;
+ let i=days.length-1;
+ while(i>0&&dayNum(days[i])-dayNum(days[i-1])-1<=REST_DAYS)i--;
+ return days.slice(Math.min(i,days.length-STREAK_DAY_LIMIT));
+}
+// what was done on each day: only practice days, only known kinds, the most recent STREAK_DID_LIMIT days
+function trimDid(did,days){
+ const has=new Set(days),out={};
+ for(const day of Object.keys(did).filter(d=>has.has(d)).sort().slice(-STREAK_DID_LIMIT)){
+  const k=[...new Set(did[day].filter(x=>STREAK_KINDS.includes(x)))];if(k.length)out[day]=k;
+ }
+ return out;
+}
+function sanitizeStreak(q){
+ const s=freshStreak();if(!q||typeof q!=='object'||Array.isArray(q))return s;
+ if(Array.isArray(q.days))s.days=trimDays([...new Set(q.days.filter(isDayKey))].sort());
+ const d=q.did,raw={};
+ // Round 4's first saves kept one day: {day, k}
+ if(d&&typeof d==='object'&&!Array.isArray(d)){
+  if('day' in d||'k' in d){if(isDayKey(d.day)&&Array.isArray(d.k))raw[d.day]=d.k}
+  else for(const [day,k] of Object.entries(d))if(isDayKey(day)&&Array.isArray(k))raw[day]=k;
+ }
+ s.did=trimDid(raw,s.days);
+ return s;
+}
+const firstDay=days=>days.reduce((a,b)=>a<b?a:b,days[0]||'');
+// the streak on a given day: practice days back from today (or yesterday, if today has none yet), through rest days
+function kindStreakOf(p,now=new Date()){
+ const has=new Set(p.streak?.days||[]),first=firstDay(p.streak?.days||[]);if(!first)return 0;
+ let d=has.has(localDay(now))?now:dayShift(now,-1),count=0,off=0;
+ while(localDay(d)>=first){
+  if(has.has(localDay(d))){count++;off=0}else if(++off>REST_DAYS)break;
+  d=dayShift(d,-1);
+ }
+ return count;
+}
+// This week, Monday to Sunday: each day practiced ('on'), a rest day inside a streak ('rest'), a day off that isn't
+// one ('off'), today ('today', with done when practiced) or still to come ('later').
+function weekOf(p,now=new Date()){
+ const days=p.streak?.days||[],has=new Set(days),first=firstDay(days),today=localDay(now),monday=dayShift(now,-((now.getDay()+6)%7));
+ // a past day off is a rest day when its run of days off has practice before it and is at most REST_DAYS long
+ // (a run still open up to today counts what it has so far)
+ const rest=d=>{
+  let a=0,b=0;
+  for(;;){const x=localDay(dayShift(d,-(a+1)));if(has.has(x))break;if(x<first||a>=REST_DAYS)return false;a++}
+  for(;;){const x=localDay(dayShift(d,b+1));if(x>=today||has.has(x))break;if(b>=REST_DAYS)return false;b++}
+  return a+b+1<=REST_DAYS;
+ };
+ return Array.from({length:7},(_,k)=>{
+  const d=dayShift(monday,k),key=localDay(d),done=has.has(key);
+  return {key,st:key===today?'today':key>today?'later':done?'on':first&&key>first&&rest(d)?'rest':'off',done};
+ });
+}
 function sanitizePlay(q){
  const p=freshPlay();if(!q||typeof q!=='object')return p;
  if([0,1,2,3].includes(q.level))p.level=q.level;
@@ -72,7 +143,7 @@ function sanitize(raw){
  if(raw.theme==='dark'||raw.theme==='light'||raw.theme==='auto'&&(raw.v>=7||raw.v===6&&!learnV6))p.theme=raw.theme;
  if(raw.prefs&&typeof raw.prefs==='object')for(const k in p.prefs)if(typeof raw.prefs[k]==='boolean')p.prefs[k]=raw.prefs[k];
  p.play=sanitizePlay(raw.play);
- if(['home','play','lesson','keep'].includes(raw.where))p.where=raw.where;
+ if(['home','learn','play','lesson','keep'].includes(raw.where))p.where=raw.where;
  if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
  if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-DAY_HISTORY_LIMIT);
  const src={};
@@ -114,6 +185,9 @@ function sanitize(raw){
  });
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
  if(last>=0)p.last={t:last};
+ // up: Up next, the last skill opened that wasn't learned yet (Spot practice on a learned skill doesn't move it)
+ const up=byId&&raw.last&&typeof raw.last==='object'?tIndex(raw.last.up):-1;
+ if(last>=0&&up>=0)p.last.up=up;
  if(raw.sessions&&typeof raw.sessions==='object'&&!Array.isArray(raw.sessions)){if(raw.v>=4)p.sessions=raw.sessions;else if(raw.v===3)p.sessions=migrateSessions(raw.sessions)}
  // games from the old free play library (keys like 'coach:0:1'): that library is gone, so they can't be resumed;
  // mastery rounds are gone too (a clean Practice round counts instead)
@@ -138,11 +212,12 @@ function sanitize(raw){
   p.how.spot=cap(p.lessons.reduce((a,L)=>a+(L.spot?.n||0),0));
   p.how.keep=cap(p.keep.n);
  }
+ p.streak=sanitizeStreak(raw.streak);
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
 }
 function toStored(p){
- return {...p,v:VERSION,lessons:Object.fromEntries(IDS.map((id,k)=>[id,p.lessons[k]])),last:p.last?{id:IDS[p.last.t]}:null};
+ return {...p,v:VERSION,lessons:Object.fromEntries(IDS.map((id,k)=>[id,p.lessons[k]])),last:p.last?{id:IDS[p.last.t],...(p.last.up!=null?{up:IDS[p.last.up]}:{})}:null};
 }
 function decodeProgress(text){try{return JSON.parse(text)}catch{return null}}
 function readProgress(){
@@ -176,8 +251,23 @@ function logAttempt(t,ok){
  if(attempts.length>ATTEMPT_LIMIT)attempts.shift();
 }
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
-function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
-function streak(){const d=new Date();if(!progress.days.includes(dayKey(d)))d.setDate(d.getDate()-1);let c=0;while(progress.days.includes(dayKey(d))){c++;d.setDate(d.getDate()-1)}return c}
+// Practice: today is a practice day (the old days list and the kind streak). Every intentional answer, a "Show me",
+// a finished Watch, a solved puzzle counts. finished: this event also finishes a board (answered right) or a puzzle,
+// which ticks its row in Today's three (Keep sharp, Spot practice, the puzzle). One clock reading per event.
+function markPractice(finished=true){
+ const d=new Date(),now=localDay(d),k=dayKey(d),S=progress.streak;
+ if(!progress.days.includes(k))progress.days.push(k);
+ if(!S.days.includes(now)){S.days.push(now);S.days.sort();S.days=trimDays(S.days)}
+ if(finished){
+  const kind=page==='keep'?'keep':page==='play'?'play':page==='lesson'&&progress.lessons[lesson]?.stage==='spot'?'spot':'lesson';
+  const list=S.did[now]||(S.did[now]=[]);
+  if(!list.includes(kind))list.push(kind);
+  S.did=trimDid(S.did,S.days);
+ }
+ save();
+}
+const kindStreak=(now=new Date())=>kindStreakOf(progress,now);
+const didToday=(kind,now=new Date())=>(progress.streak.did[localDay(now)]||[]).includes(kind);
 function accuracy(t,n=Infinity){const a=progress.lessons[t].attempts.slice(-n);return a.length?Math.round(100*a.filter(x=>x.ok).length/a.length):null}
 function skillStatus(t){const L=progress.lessons[t];return L.mastered?'Mastered':L.seen||L.step||L.attempts.length?'Learning':'Not started'}
 function reviewInterval(t){const L=progress.lessons[t],r=accuracy(t,10)??0;return L.mastered&&r>=80?7:r>=70?3:1}

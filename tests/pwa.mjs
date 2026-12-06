@@ -115,7 +115,8 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await q(j=>{localStorage.clear();localStorage.setItem('stillgrid-training',j)},JSON.stringify(fx.save));await page.reload();
     ok('v3 save: the same 3 skills are mastered',await q(()=>{const P=__sg.progress().lessons;return P[0].mastered&&P[1].mastered&&P[2].mastered&&P.filter(L=>L.mastered).length===3&&P[7].passed&&P[4].step===1&&P[4].learned}));
     ok('v3 save: stored again keyed by id',await q(()=>{const s=JSON.parse(localStorage.getItem('stillgrid-training'));return s.v===7&&s.lessons.scan.mastered&&s.lessons.pointing.passed&&s.last.id==='xwing'&&!!s.sessions['drill:xwing:drill']}));
-    await page.click('.dash-continue[data-a="lesson:9"]');
+    // Today's Up next is the lesson last open (vision 2 Home: the hero card's button, was the Continue card)
+    await page.click('#app .today-hero-go[data-a="lesson:9"]');
     ok('v3 save: X-Wing drill resumes on the same question',await q(src=>__sg.page==='lesson'&&__sg.lesson===9&&__sg.session?.mode==='drill'&&JSON.stringify(__sg.session.task.src)===JSON.stringify(src),fx.openQuestion));
     // Old backup codes (v3 JSON, both formats)
     const old={v:3,theme:fx.save.theme,lessons:fx.save.lessons,days:fx.save.days,last:fx.save.last,welcomed:true},raw=Buffer.from(JSON.stringify(old));
@@ -143,12 +144,12 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await page.waitForFunction(()=>navigator.serviceWorker.controller||navigator.serviceWorker.ready.then(()=>true),null,{timeout:10000});
     await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
     ok('service worker is active',await q(()=>!!navigator.serviceWorker.controller));
-    // a reload opens where you were (the lesson above), so go to the skill map first
-    await page.click('header [data-a="home"]');
+    // a reload opens where you were (the lesson above), so go to Learn first (vision 2: the path, was the skill map)
+    await page.click('header [data-a="learn"]');
     await ctx.setOffline(true);
     await page.reload();
-    ok('works offline: home renders 22 skills',(await page.locator('.skill').count())===22);
-    await page.click('[data-a="lesson:3"]');
+    ok('works offline: Learn renders the path (Advanced, where X-Wing is, 10 skills) and the three other levels',(await page.locator('#app .lp-node-btn').count())===10&&(await page.locator('#app .lp-level').count())===3);
+    await page.click('#app [data-a="level:0"]');await page.click('#app [data-a="lesson:3"]');
     ok('works offline: a lesson opens with its board',(await page.locator('#app .board [data-cell]').count())===81);
     ok('works offline: the stylesheet loads',await q(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson Hyperlegible Next')));
     ok('works offline: the font loads',await q(async ()=>{

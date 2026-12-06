@@ -272,7 +272,14 @@ export async function checkRound2Fixes(browser,url,ok,only){
     const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
     try{
       const p=await ctx.newPage();p.setDefaultTimeout(4000);
-      const click=a=>p.locator('[data-a="'+a+'"]:visible').first().click();
+      const click=async a=>{
+        // vision 2: a skill opens from Learn, in its level (a card until it's opened) when it isn't on screen already
+        const m=/^lesson:(\d+)$/.exec(a);
+        if(m&&!await p.locator('[data-a="'+a+'"]:visible').count()){
+          if(!await p.evaluate(()=>page==='learn'))await p.locator('[data-a="learn"]:visible').first().click();
+          if(!await p.locator('[data-a="'+a+'"]:visible').count()){const g=await p.evaluate(t=>GROUPS.findIndex(x=>x[2].includes(t)),+m[1]);await p.locator('[data-a="level:'+g+'"]:visible').click()}
+        }
+        await p.locator('[data-a="'+a+'"]:visible').first().click()};
       const open=async()=>{await p.goto(url);await click('welcome-skip')};
       await test({p,url,click,open,ok});
     }finally{await ctx.close()}
@@ -536,14 +543,15 @@ fixes.set(28,async({p,click,open,ok})=>{
   ok('Use it: Next goes to the unsolved puzzle, and once every puzzle is solved there is no Next back to a blank one',r.first&&r.second.idx===1&&!r.second.done&&!r.last&&r.stillDone,JSON.stringify(r));
 });
 fixes.set(29,async({p,open,ok})=>{
+  // vision 2: the skill map is gone; Learn's level cards (path-v2: .lp-level, was .lp-level-card) keep the rule (one height, no descriptions) at 414 and 320
   const out=[];
-  await open();
+  await open();await p.evaluate(()=>action('learn'));
   for(const [w,h] of [[414,710],[320,568]]){
     await p.setViewportSize({width:w,height:h});await p.evaluate(()=>render());
-    out.push(await p.evaluate(w=>{const cards=[...document.querySelectorAll('.skill')];const hs=new Set(cards.map(b=>Math.round(b.getBoundingClientRect().height)));
-      return {w,heights:[...hs],subs:document.querySelectorAll('.skill small').length}},w));
+    out.push(await p.evaluate(w=>{const cards=[...document.querySelectorAll('#app .lp-level>.lp-fold')];const hs=new Set(cards.map(b=>Math.round(b.getBoundingClientRect().height)));
+      return {w,n:cards.length,heights:[...hs],subs:document.querySelectorAll('#app .lp-level>.lp-fold small').length-cards.length}},w));
   }
-  ok('Skill map cards: no descriptions, one height at 414 and 320',out.every(o=>o.heights.length===1&&o.subs===0),JSON.stringify(out));
+  ok('Learn level cards: one line under the name, one height at 414 and 320',out.every(o=>o.n>0&&o.heights.length===1&&o.subs===0),JSON.stringify(out));
 });
 fixes.set(30,async({p,click,open,ok})=>{
   await p.setViewportSize({width:414,height:710});await open();await click('lesson:0');await click('stage:drill');

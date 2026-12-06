@@ -68,3 +68,5 @@ function pipWatch(){
  }
 }
 document.addEventListener('visibilitychange',pipWatch);
+// Round 4's hook: Today (wave, 96, beside its bubble) and the Learn path's Up next card draw Pip through gsPip.
+window.gsPip=(mood,size)=>pipHtml(mood,size,'pip-home');

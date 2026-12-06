@@ -8806,6 +8806,12 @@ h1,h2 {
   margin: -16px var(--sp-3) calc(var(--sp-3) - 16px) 0;
 }
 
+/* Today's Pip (laptops, beside its bubble) and the Learn path's Up next card (peeking over its top-right corner,
+   inside the card's width, its feet in the padding beside the short eyebrow) */
+.home-pip { line-height: 0; flex: none; }
+.lp-next .home-pip { position: absolute; z-index: 1; top: -34px; right: 10px; pointer-events: none; }
+.lp-next .home-pip .pip { display: block; }
+
 /* an empty page: Pip napping over the words */
 .pip-empty {
   display: block;
@@ -8819,4 +8825,1757 @@ h1,h2 {
 /* a finished digit's key goes quiet at once (no fade from its old fill) */
 :is(.play-board,.use-board) .pad button.pad-full,.pad button.pad-full {
   transition: none;
+}
+
+/* =====================================================================================================
+   Vision 2 Home (Round 4): Today, the Learn page, the tab bar (phones) and the left rail (tablets, laptops).
+   html.gs-tabs is set by js/app.js render on Today and Learn only; every other screen keeps the top bar.
+   Breakpoints are the app's: phones to 620, tablets 621–899, laptops 900 and up.
+   ===================================================================================================== */
+/* ---- phones (under 700, where the rail starts): no top bar. The tab bar floats at the bottom; the gear sits at the top right of Today ---- */
+@media (max-width:699px) {
+  .gs-tabs .top {
+    position: relative;
+    padding: 0;
+    height: 0;
+  }
+
+  .gs-tabs .top .wrap {
+    position: static;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .gs-tabs .top .brand {
+    display: none;
+  }
+
+  .gs-tabs .top .settings-btn {
+    --lip-h: 3px;
+    position: absolute;
+    z-index: 5;
+    top: 22px;
+    right: max(16px,env(safe-area-inset-right));
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 var(--lip-h) 0 var(--line);
+  }
+
+  .gs-rail-label {
+    display: none;
+  }
+
+  .gs-tabs .main {
+    padding-top: var(--sp-5);
+    /* room for the floating tab bar: nothing sits under it */
+    padding-bottom: calc(64px + max(16px,env(safe-area-inset-bottom)) + 28px);
+  }
+
+  .gs-tabbar.nav {
+    position: fixed;
+    z-index: 40;
+    left: 50%;
+    bottom: max(16px,env(safe-area-inset-bottom));
+    translate: -50% 0;
+    margin: 0;
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border: 0;
+    border-radius: 26px;
+    background: var(--ink-fixed);
+    box-shadow: 0 12px 30px -10px rgba(28,24,56,.55);
+  }
+
+  [data-theme=dark] .gs-tabbar.nav {
+    background: #f8f5ff;
+    box-shadow: 0 12px 30px -10px rgba(0,0,0,.8);
+  }
+
+  .gs-tabbar .gs-tab {
+    --lip-h: 3px;
+    min-width: 84px;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    color: #c9c4ea;
+    font: 800 12px/1 var(--font-display);
+    box-shadow: none;
+    transition: transform var(--t-release) var(--e-spring),background-color var(--t-ui) var(--e-out),color var(--t-ui) var(--e-out);
+  }
+
+  [data-theme=dark] .gs-tabbar .gs-tab {
+    color: #5c5779;
+  }
+
+  .gs-tabbar .gs-tab svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .gs-tabbar .gs-tab.current,[data-theme=dark] .gs-tabbar .gs-tab.current {
+    background: var(--sun);
+    color: var(--ink-fixed);
+    border: 0;
+    box-shadow: 0 var(--lip-h) 0 var(--sun-d);
+    animation: gs-tab-on 420ms var(--e-spring) both;
+  }
+
+  @keyframes gs-tab-on {
+    from {
+      transform: scale(.88);
+    }
+  }
+
+  @media (hover:hover) {
+    .gs-tabbar .gs-tab:hover:not(.current) {
+      background: rgba(255,255,255,.1);
+      color: #fff;
+    }
+
+    [data-theme=dark] .gs-tabbar .gs-tab:hover:not(.current) {
+      background: rgba(28,24,56,.08);
+      color: var(--ink-fixed);
+    }
+  }
+
+  .gs-tabbar .gs-tab:is(:active,.is-pressed),.gs-tabs .top .settings-btn:is(:active,.is-pressed) {
+    transform: translateY(calc(var(--lip-h) - 1px));
+    transition: transform var(--t-press) var(--e-out);
+  }
+
+  .gs-tabbar .gs-tab .nav-ico {
+    display: block;
+  }
+
+  /* the bar along the top on other screens: Learn and Play (the brand goes to Today) */
+  .top .nav:not(.gs-tabbar) .nav-today {
+    display: none;
+  }
+}
+
+/* ---- Today ---- */
+.today-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.today-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.today-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  /* the gear (in the header) sits at this row's right end on a phone */
+  padding-right: 56px;
+  min-height: 60px;
+}
+
+.today-hello {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+/* narrow phones: the streak chip drops under the greeting rather than over it */
+.today-top {
+  flex-wrap: wrap;
+  row-gap: var(--sp-3);
+}
+
+.today-day {
+  margin: 0;
+  color: var(--muted);
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.today-title {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font: 900 34px/1.05 var(--font-display);
+  letter-spacing: -.03em;
+}
+
+.today-streak {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--tang);
+  color: var(--ink-fixed);
+  box-shadow: 0 2px 0 var(--tang-d);
+  font: 800 15px/1 var(--font-display);
+  white-space: nowrap;
+  transform: rotate(-4deg);
+}
+
+.today-streak svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* the week: Monday to Sunday */
+.today-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: var(--sp-5);
+}
+
+.today-week-days {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-week-day {
+  position: relative;
+  /* 30px; at 200% zoom (about 195px wide) the seven days shrink to fit, never below 18px */
+  flex: 0 1 30px;
+  min-width: 18px;
+  width: 30px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: 0 2px 0 var(--line);
+  font: 800 12px/1 var(--font-display);
+}
+
+.today-week-on {
+  background: var(--tang);
+  color: var(--ink-fixed);
+  box-shadow: 0 2px 0 var(--tang-d);
+}
+
+/* a rest day: hollow, no letter */
+.today-week-rest {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--hint-ink);
+}
+
+/* today: a tang ring that breathes until you practice; then it fills */
+.today-week-today {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2.5px var(--tang-d);
+}
+
+[data-theme=dark] .today-week-today {
+  box-shadow: inset 0 0 0 2.5px var(--tang);
+}
+
+.today-week-today::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 2px var(--tang);
+  opacity: 0;
+  animation: today-breathe 1.8s var(--e-out) infinite;
+}
+
+.today-week-today.today-week-done {
+  background: var(--tang);
+  color: var(--ink-fixed);
+  box-shadow: 0 2px 0 var(--tang-d),inset 0 0 0 2.5px var(--ink-fixed);
+}
+
+.today-week-today.today-week-done::after {
+  content: none;
+}
+
+@keyframes today-breathe {
+  0% {
+    transform: scale(.9);
+    opacity: .9;
+  }
+
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.today-week-note {
+  flex: 1 1 100px;
+  margin: 0;
+  color: var(--muted);
+  font: 500 15px/1.3 var(--font-body);
+}
+
+/* Up next: the hero card, in the skill's level color, full color at night too */
+.today-hero {
+  position: relative;
+  overflow: hidden;
+  margin-top: var(--sp-6);
+  padding: 20px;
+  border-radius: 30px;
+  background: var(--lv);
+  color: var(--lv-on);
+  box-shadow: 0 6px 0 var(--lv-d);
+  isolation: isolate;
+}
+
+.today-hero-deco {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  pointer-events: none;
+}
+
+.today-hero-deco-a {
+  width: 120px;
+  height: 120px;
+  right: -30px;
+  top: -34px;
+  border-radius: 24px;
+  transform: rotate(18deg);
+}
+
+.today-hero-deco-b {
+  width: 70px;
+  height: 70px;
+  right: 70px;
+  bottom: -30px;
+}
+
+.today-hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.today-hero-tile {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--sun);
+  color: var(--ink-fixed);
+  box-shadow: 0 4px 0 var(--sun-d);
+  transform: rotate(-4deg);
+  animation: today-float 3.2s ease-in-out infinite;
+}
+
+.today-hero-tile svg {
+  width: 62%;
+  height: 62%;
+}
+
+@keyframes today-float {
+  50% {
+    transform: translateY(-5px) rotate(-6deg);
+  }
+}
+
+.today-hero-head {
+  flex: 1;
+  min-width: 0;
+}
+
+.today-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  background: var(--lv-d);
+  color: var(--lv-on);
+  font: 800 13px/1.2 var(--font-display);
+}
+
+/* ink-text levels (mint, tang, tomato): the chip is a paler patch, ink on the shade would be under 4.5:1 */
+.today-hero-ink .today-hero-chip {
+  background: rgba(255,255,255,.42);
+}
+
+.today-hero-ink .today-hero-bar {
+  background: rgba(28,24,56,.16);
+}
+
+.today-hero-title {
+  margin: 8px 0 0;
+  color: inherit;
+  font: 900 30px/1.08 var(--font-display);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+.today-hero-line {
+  margin: 6px 0 0;
+  color: inherit;
+  font: 600 16px/1.35 var(--font-body);
+}
+
+.today-hero-step {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin: 18px 0 8px;
+  font: 800 15px/1.2 var(--font-display);
+}
+
+.today-hero-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255,255,255,.3);
+  overflow: hidden;
+}
+
+.today-hero-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--lv-on);
+  transform: scaleX(var(--f));
+  transform-origin: 0 50%;
+  animation: today-bar 800ms var(--e-out) 200ms both;
+}
+
+@keyframes today-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.today-hero-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.today-hero .today-hero-go {
+  --lip: rgba(28,24,56,.28);
+  flex: 1 1 200px;
+  min-height: 56px;
+  border: 0;
+  background: #fffdf8;
+  color: var(--ink-fixed);
+  font: 800 18px/1 var(--font-display);
+}
+
+.today-hero .today-hero-again {
+  flex: 0 1 auto;
+  min-height: 56px;
+  padding: 0 24px;
+  border: 0;
+  background: transparent;
+  color: var(--lv-on);
+  box-shadow: inset 0 0 0 2.5px var(--lv-on);
+  font: 800 18px/1 var(--font-display);
+  /* a phone has room for one button: Watch it again is on the lesson's path */
+  display: none;
+}
+
+.today-hero .today-hero-again:is(:active,.is-pressed) {
+  transform: scale(.97);
+  box-shadow: inset 0 0 0 2.5px var(--lv-on);
+}
+
+/* Today's three */
+.today-three-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-top: var(--sp-8);
+}
+
+.today-three-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 22px/1.15 var(--font-display);
+  letter-spacing: -.015em;
+}
+
+.today-three-head span {
+  color: var(--muted);
+  font: 600 15px/1.2 var(--font-display);
+  white-space: nowrap;
+}
+
+.today-tasks {
+  /* one height: when a line wraps (Keep sharp's due skills), every row grows with it */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  margin-top: var(--sp-4);
+}
+
+.today-task {
+  --lip-h: 3px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 14px 12px 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 var(--lip-h) 0 var(--line);
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring),background-color var(--t-micro) var(--e-out);
+}
+
+.today-task:is(:active,.is-pressed) {
+  transform: translateY(calc(var(--lip-h) - 1px));
+  box-shadow: 0 1px 0 var(--line);
+  transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out);
+}
+
+@media (hover:hover) {
+  .today-task:hover:not(:active,.is-pressed) {
+    transform: translateY(-2px);
+    background: var(--surface-2);
+  }
+}
+
+.today-task-tile {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: var(--lv);
+  color: var(--lv-on);
+  box-shadow: 0 3px 0 var(--lv-d);
+}
+
+.today-task-tile svg {
+  width: 62%;
+  height: 62%;
+}
+
+/* Keep sharp's dart is a line icon of the app's own set */
+.today-task-tile svg:not(.skill-glyph),.today-hero-tile svg:not(.skill-glyph) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.today-task-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.today-task-text strong {
+  font: 750 17px/1.2 var(--font-display);
+  letter-spacing: -.01em;
+}
+
+.today-task-text small {
+  color: var(--muted);
+  font: 500 15px/1.3 var(--font-body);
+}
+
+.today-task-go {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--hint-ink);
+  box-shadow: inset 0 0 0 2.5px var(--line);
+}
+
+.today-task-go svg {
+  width: 16px;
+  height: 16px;
+}
+
+.today-task-done .today-task-text strong {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.today-task-done .today-task-go {
+  background: var(--mint);
+  color: var(--ink-fixed);
+  box-shadow: none;
+}
+
+/* the side column (laptops and tablets): Pip with a bubble, then your path in a card */
+.today-side {
+  display: none;
+}
+
+.today-pip {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.today-bubble {
+  margin: 0 0 28px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--line);
+  font: 600 15px/1.35 var(--font-body);
+}
+
+.today-bubble b {
+  font-weight: 800;
+}
+
+.today-path {
+  margin-top: 8px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.today-path-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.today-path-head h2 {
+  margin: 0;
+  font: 800 22px/1.15 var(--font-display);
+  letter-spacing: -.015em;
+}
+
+.home-learned {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--mint);
+  color: var(--ink-fixed);
+  box-shadow: 0 2px 0 var(--mint-d);
+  font: 800 13px/1 var(--font-display);
+  white-space: nowrap;
+  transform: rotate(3deg);
+}
+
+.today-path-pills {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.today-path-pill {
+  --lip-h: 4px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--lv);
+  color: var(--lv-on);
+  box-shadow: 0 var(--lip-h) 0 var(--lv-d);
+  font: 750 17px/1.1 var(--font-display);
+}
+
+.today-path-pill svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.today-path-level {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.today-path-grid {
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: 14px 6px;
+  margin-top: 12px;
+}
+
+.today-path-skill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-align: center;
+  font: 700 12px/1.15 var(--font-display);
+}
+
+.today-path-skill .skill-tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+.today-path-now {
+  color: var(--ink);
+}
+
+.today-path-now .skill-tile {
+  box-shadow: 0 4px 0 var(--lv-d),0 0 0 4px var(--surface),0 0 0 7px var(--sun);
+}
+
+/* A skill as a tile (Today's path card, the Learn page): level color once started, paper before; a tick once learned.
+   The glyphs are placeholders until the approved glyph sheet (path-v2) lands. */
+.skill-tile {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--lv);
+  color: var(--lv-on);
+  box-shadow: 0 4px 0 var(--lv-d);
+}
+
+.skill-tile svg.skill-glyph {
+  width: 62%;
+  height: 62%;
+}
+
+.skill-tile-new {
+  background: var(--surface);
+  color: var(--hint-ink);
+  box-shadow: 0 4px 0 var(--line),inset 0 0 0 2px var(--line);
+}
+
+.skill-tile-tick {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--bg);
+  border: 2.5px solid var(--bg);
+}
+
+.skill-tile-tick svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---- Learn: your path (path-v2, HANDOFF 3.9). Finished levels fold into solid cards on top, the current level is one
+   winding path, later levels fold under it in the pale "not started yet" look. Nothing is locked. ---- */
+.learn-page {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.learn-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+  min-height: 60px;
+  /* the gear (in the header) sits at this row's right end on a phone */
+  padding-right: 56px;
+}
+
+.learn-title {
+  margin: 0;
+  font: 850 30px/1.1 var(--font-display);
+  letter-spacing: -.025em;
+}
+
+.learn-top .home-learned {
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 14px;
+  transform: rotate(2.5deg);
+}
+
+/* small text in the level color, one step darker in light and lighter in dark, so it keeps 4.5:1 */
+.lp-current {
+  --lv-ink: color-mix(in srgb,var(--lv-d) 70%,var(--ink));
+}
+
+[data-theme=dark] .lp-current {
+  --lv-ink: color-mix(in srgb,var(--lv) 55%,#fff);
+}
+
+.lp-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--sp-5);
+}
+
+.lp-levels-later {
+  margin-top: 0;
+}
+
+.lp-fold {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--lv);
+  color: var(--lv-on);
+  box-shadow: 0 4px 0 var(--lv-d);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 90ms var(--e-out),box-shadow 90ms var(--e-out);
+}
+
+.lp-fold:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--lv-d);
+}
+
+.lp-fold-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / .3);
+}
+
+.lp-fold-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.lp-fold-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lp-fold-text strong {
+  display: block;
+  font: 800 17px/1.1 var(--font-display);
+}
+
+.lp-fold-text small {
+  display: block;
+  margin-top: 3px;
+  font: 600 13.5px/1.2 var(--font-body);
+}
+
+.lp-fold-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.lp-fold-strip i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / .35);
+}
+
+.lp-fold-strip svg {
+  width: 11px;
+  height: 11px;
+}
+
+.lp-fold-chev {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / .3);
+  transition: transform 240ms var(--e-out);
+}
+
+.lp-fold-chev svg {
+  width: 14px;
+  height: 14px;
+}
+
+.lp-fold[aria-expanded=true] .lp-fold-chev {
+  transform: rotate(180deg);
+}
+
+/* a later level: pale paper card, its number on a pale tile, a dot in its color */
+.lp-level-later .lp-fold {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--line);
+}
+
+.lp-level-later .lp-fold:active {
+  box-shadow: 0 1px 0 var(--line);
+}
+/* 320px phones: "One last skill · after Advanced" stays on one line, like the other cards */
+@media (max-width: 360px) {
+  .lp-level-later .lp-fold { gap: 10px; }
+  .lp-level-later .lp-fold-text small { font-size: 13px; }
+}
+
+.lp-level-later .lp-fold-icon {
+  background: var(--surface-2,var(--paper));
+  color: var(--hint-ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.lp-level-later .lp-fold-icon svg {
+  width: 22px;
+  height: 22px;
+  opacity: .75;
+}
+
+.lp-level-later .lp-fold-text small {
+  color: var(--muted);
+}
+
+.lp-fold-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--lv);
+}
+
+.lp-open {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 12px 4px;
+  padding: 14px 4px 4px;
+  animation: lp-in-up 300ms var(--e-out) both;
+}
+
+.lp-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: center;
+  font: 700 12.5px/1.15 var(--font-display);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.lp-mini .lp-tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+/* a skill's tile: level color once learned (glyph in the level's on-color), sun-ringed and bigger for the current
+   one, pale paper before; a tick once learned. */
+.lp-tile {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--lv);
+  color: var(--lv-on);
+  box-shadow: 0 4px 0 var(--lv-d);
+  transition: transform 90ms var(--e-out),box-shadow 90ms var(--e-out);
+}
+
+.lp-tile svg.skill-glyph {
+  width: 60%;
+  height: 60%;
+}
+
+:is(.lp-node-btn,.lp-mini):active .lp-tile {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--lv-d);
+}
+
+.lp-tile:is(.lp-tile-new,.lp-tile-started) {
+  background: var(--surface);
+  color: var(--hint-ink);
+  box-shadow: 0 4px 0 var(--line),inset 0 0 0 2px var(--line);
+}
+
+.lp-tile:is(.lp-tile-new,.lp-tile-started) svg {
+  opacity: .75;
+}
+
+/* started (not the current one): its ring in the level color */
+.lp-tile.lp-tile-started {
+  box-shadow: 0 4px 0 var(--line),inset 0 0 0 3px var(--lv);
+}
+
+.lp-tick {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--bg);
+  border: 2.5px solid var(--bg);
+}
+
+.lp-tick svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* the current level: eyebrow, name and count, a progress bar, then the path */
+.lp-current {
+  margin-top: 26px;
+}
+
+.lp-eyebrow {
+  margin: 0;
+  color: var(--lv-ink,var(--lv));
+  font: 800 12px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.lp-current-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: 6px;
+}
+
+.lp-current-head h2 {
+  margin: 0;
+  font: 800 24px/1.1 var(--font-display);
+  letter-spacing: -.015em;
+}
+
+.lp-current-head>span {
+  flex: none;
+  color: var(--muted);
+  font: 700 14px/1 var(--font-display);
+}
+
+.lp-bar {
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.lp-bar i {
+  display: block;
+  width: calc(var(--f) * 100%);
+  height: 100%;
+  border-radius: 4px;
+  background: var(--lv);
+  transform-origin: 0 50%;
+  animation: lp-grow 700ms var(--e-out) 200ms both;
+}
+
+/* the path: tiles on two lanes, the trail drawn by js (drawLearnTrail) */
+.lp-path {
+  position: relative;
+  height: var(--h);
+  margin-top: 8px;
+  container-type: inline-size;
+}
+
+.lp-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lp-trail path {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.lp-trail-all {
+  stroke: var(--line);
+  stroke-dasharray: .1 17;
+}
+
+.lp-trail-done {
+  stroke: var(--lv);
+  opacity: .9;
+  stroke-dasharray: var(--len) var(--len);
+  stroke-dashoffset: var(--len);
+  animation: lp-draw 900ms var(--e-out) 250ms forwards;
+}
+
+.lp-nodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-node {
+  position: absolute;
+  /* two lanes either side of the middle: 23% and 77% of a phone, never further apart than path-v2's 218px */
+  left: calc(50% + (2 * var(--lane) - 1) * min(27.1%,109px));
+  top: var(--y);
+  transform: translate(-50%,-50%);
+  animation: lp-pop 420ms var(--e-bounce) both;
+  animation-delay: var(--d,0ms);
+}
+
+.lp-node-btn {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.lp-name {
+  position: absolute;
+  top: 50%;
+  width: min(150px,calc(77.1cqw - 48px));
+  transform: translateY(-50%);
+  font: 750 15px/1.15 var(--font-display);
+  letter-spacing: -.01em;
+  text-align: left;
+}
+
+.lp-name small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 600 12.5px/1.2 var(--font-body);
+  letter-spacing: 0;
+}
+
+.lp-in-r {
+  left: calc(100% + 16px);
+}
+
+.lp-in-l {
+  right: calc(100% + 16px);
+  text-align: right;
+}
+
+.lp-node-new .lp-name {
+  color: var(--muted);
+}
+
+/* the current skill: 84px, a sun ring past a page-colored gap, floats; its ring pulses */
+.lp-now .lp-tile {
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  box-shadow: 0 6px 0 var(--lv-d),0 0 0 5px var(--bg),0 0 0 9px var(--sun);
+  animation: lp-float 2.8s ease-in-out 900ms infinite;
+}
+
+.lp-now .lp-tile.lp-tile-new,.lp-now .lp-tile.lp-tile-started {
+  box-shadow: 0 6px 0 var(--line),inset 0 0 0 2px var(--line),0 0 0 5px var(--bg),0 0 0 9px var(--sun);
+}
+
+.lp-now .lp-tile svg {
+  opacity: 1;
+}
+
+.lp-ring {
+  position: absolute;
+  inset: -14px;
+  border-radius: 34px;
+  box-shadow: 0 0 0 4px var(--sun);
+  opacity: 0;
+  pointer-events: none;
+  animation: lp-ring 2.2s var(--e-out) 900ms infinite;
+}
+
+/* Up next: beside the current tile, on the side the path doesn't use, never wider than the room there */
+.lp-next {
+  position: absolute;
+  top: 50%;
+  width: min(212px,calc(77.1cqw - 72px));
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow,0 10px 24px -14px rgb(40 30 90 / .38)),0 3px 0 var(--line);
+  color: var(--ink);
+  text-align: left;
+  transform: translateY(-50%);
+  animation: lp-card 460ms var(--e-spring) 700ms both;
+}
+
+.lp-next.lp-in-r {
+  left: calc(100% + 22px);
+}
+
+.lp-next.lp-in-l {
+  right: calc(100% + 22px);
+}
+
+.lp-next::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.lp-next.lp-in-r::before {
+  left: -6px;
+}
+
+.lp-next.lp-in-l::before {
+  right: -6px;
+}
+
+.lp-next-eyebrow {
+  position: relative;
+  margin: 0;
+  color: var(--lv-ink,var(--lv));
+  font: 800 11.5px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.lp-next h3 {
+  margin: 5px 0 0;
+  padding-right: 30px;
+  font: 800 19px/1.1 var(--font-display);
+  letter-spacing: -.015em;
+}
+
+.lp-next-line {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font: 500 14px/1.3 var(--font-body);
+}
+
+.lp-next-go {
+  width: 100%;
+  height: 44px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--sun);
+  color: var(--ink-fixed);
+  box-shadow: 0 4px 0 var(--sun-d);
+  font: 800 16px/1 var(--font-display);
+  cursor: pointer;
+  transition: transform 90ms var(--e-out),box-shadow 90ms var(--e-out);
+}
+
+.lp-next-go:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--sun-d);
+}
+
+/* Pip (when it lands through window.gsPip) sits on the card's outer top corner */
+.lp-next>.pip,.lp-next>[class*=pip] {
+  position: absolute;
+  top: -26px;
+  right: -8px;
+  width: 48px;
+  height: 53px;
+}
+
+/* the end of the level: a star circle, pale until the level is done */
+.lp-end {
+  left: 50%;
+}
+
+.lp-end .lp-tile {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.lp-end .lp-tile svg {
+  width: 50%;
+  height: 50%;
+}
+
+.lp-end-name {
+  top: calc(100% + 12px);
+  left: 50%;
+  width: 200px;
+  transform: translateX(-50%);
+  text-align: center;
+  color: var(--muted);
+}
+
+@keyframes lp-pop {
+  from {
+    transform: translate(-50%,-50%) scale(.5);
+    opacity: 0;
+  }
+}
+
+@keyframes lp-card {
+  from {
+    transform: translateY(-50%) scale(.85);
+    opacity: 0;
+  }
+}
+
+@keyframes lp-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lp-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes lp-float {
+  50% {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+}
+
+@keyframes lp-ring {
+  0% {
+    transform: scale(.85);
+    opacity: .9;
+  }
+
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes lp-in-up {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+/* Motion off: everything in place, the done trail drawn, no ring */
+.gs-still .lp-trail-done {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+
+.gs-still .lp-ring {
+  display: none;
+}
+
+/* on a phone the path runs edge to edge, and the tab bar sits in its own solid strip so the page ends above it */
+@media (max-width:620px) {
+  .lp-path {
+    margin-inline: calc(-1 * var(--sp-5));
+  }
+
+  .gs-learn .top::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 39;
+    height: calc(64px + max(16px,env(safe-area-inset-bottom)) + 24px);
+    background: var(--bg);
+    box-shadow: 0 -2px 0 var(--line);
+  }
+}
+
+/* the endless loops stop while the tab is hidden (js/app.js sets gs-hidden); Motion off (gs-still) stops all */
+.gs-hidden :is(.today-hero-tile,.lp-now .lp-tile,.lp-ring),.gs-hidden .today-week-today::after {
+  animation-play-state: paused;
+}
+
+.gs-still .today-hero-tile {
+  transform: rotate(-4deg);
+}
+
+/* phones: the header's 44px minimum for its buttons (.top .nav button) must not shrink the tabs below 84px */
+@media (max-width:699px) {
+  .top .gs-tabbar .gs-tab {
+    min-width: 84px;
+    min-height: 52px;
+  }
+}
+
+/* narrow phones and 200% zoom: the tab bar and the greeting shrink to fit */
+@media (max-width:374px) {
+  .top .gs-tabbar .gs-tab {
+    min-width: 76px;
+    padding: 0 10px;
+  }
+
+  .today-title {
+    font-size: 30px;
+  }
+}
+
+@media (max-width:299px) {
+  .gs-tabbar.nav {
+    left: 8px;
+    right: 8px;
+    translate: none;
+  }
+
+  .top .gs-tabbar .gs-tab {
+    flex: 1;
+    min-width: 0;
+    padding: 0 4px;
+  }
+
+  .today-title {
+    font-size: 26px;
+  }
+
+  .today-hello {
+    flex-basis: 100%;
+  }
+}
+
+/* ---- tablets and laptops: the left rail is Round 2's, on every screen (css/v2-board.css, 700 and up). Today and
+   Learn only widen the page. 621-699 keeps the phone tab bar, with the bigger Today type below. ---- */
+@media (min-width:700px) {
+  .gs-tabs .main {
+    max-width: none;
+    padding: 28px 30px 40px;
+  }
+}
+
+@media (min-width:621px) {
+
+  .today-top,.learn-top {
+    padding-right: 0;
+  }
+
+  .today-title {
+    font-size: 36px;
+  }
+
+  .today-hero {
+    padding: 26px;
+  }
+
+  .today-hero-tile {
+    width: 88px;
+    height: 88px;
+    border-radius: 26px;
+  }
+
+  .today-hero-title {
+    font-size: 38px;
+  }
+
+  .today-hero .today-hero-go {
+    flex: 0 1 260px;
+  }
+
+  .today-hero .today-hero-again {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* tablet: the path card drops under Today (Pip's bubble hidden, one row of five) */
+  .today-side {
+    display: block;
+  }
+
+  .today-pip {
+    display: none;
+  }
+
+  .today-path-far {
+    display: none;
+  }
+}
+
+@media (min-width:900px) {
+  .gs-tabs .main {
+    padding: 34px 40px 40px;
+  }
+
+  .today-page {
+    display: grid;
+    grid-template-columns: minmax(0,1.25fr) minmax(0,1fr);
+    align-items: start;
+    gap: 32px;
+    max-width: 1280px;
+  }
+
+  .today-pip {
+    display: flex;
+  }
+
+  .today-path-far {
+    display: flex;
+  }
+}
+
+/* ===== Page background (vision 2, BG-A "peeking stickers") =====
+   One fixed layer behind everything (index.html; js/app.js bgLayer sets data-bg per screen): four big flat shapes a
+   shade off the page color, each cut by a screen edge, drifting slowly. It sits at z-index -1 (above the page color,
+   under every card and bar) so no new stacking context is needed: the tab bar, docks and dialogs keep their order. */
+.bg-stickers {
+  --k: 1;
+  --rail: 0px;
+  --bg-k1: 13%;
+  --bg-k2: 22%;
+  --bg-k3: 10%;
+  --bg-k4: 12%;
+  --bg-kq: 10.4%;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+
+[data-theme=dark] .bg-stickers {
+  --bg-k1: 16%;
+  --bg-k2: 12%;
+  --bg-k3: 18%;
+  --bg-k4: 14%;
+  --bg-kq: 12.8%;
+}
+
+.bg-s {
+  position: absolute;
+  display: block;
+  width: var(--sz);
+  height: var(--sz);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Today (the defaults): pink top right, sun square on the left, blue bottom right, mint squiggle along the bottom */
+.bg-s1 {
+  --sz: min(calc(240px * var(--k)),60vw);
+  left: calc(98% - var(--sz) / 2);
+  top: calc(14% - var(--sz) / 2);
+  border-radius: 50%;
+  background: #f6e2f1;
+  background: color-mix(in srgb,var(--pink) var(--bg-k1),var(--bg));
+  animation: bg-drift-a 38s ease-in-out infinite;
+}
+
+.bg-s2 {
+  --sz: min(calc(190px * var(--k)),60vw);
+  left: calc(var(--rail) - 17vw);
+  top: 38%;
+  border-radius: 28%;
+  background: #f7ebce;
+  background: color-mix(in srgb,var(--sun) var(--bg-k2),var(--bg));
+  rotate: -14deg;
+  animation: bg-drift-b 46s ease-in-out -12s infinite;
+}
+
+.bg-s3 {
+  --sz: min(calc(176px * var(--k)),60vw);
+  left: calc(94% - var(--sz) / 2);
+  top: calc(73% - var(--sz) / 2);
+  border-radius: 50%;
+  background: #e1e6fb;
+  background: color-mix(in srgb,var(--blue) var(--bg-k3),var(--bg));
+  animation: bg-drift-a 42s ease-in-out -20s infinite reverse;
+}
+
+.bg-s4 {
+  --sz: min(calc(280px * var(--k)),80vw);
+  left: calc(var(--rail) + 2vw);
+  top: auto;
+  bottom: 2%;
+  height: calc(var(--sz) * 80 / 280);
+  overflow: visible;
+  animation: bg-drift-b 52s ease-in-out -30s infinite;
+}
+
+.bg-s4 path {
+  fill: none;
+  stroke: #dcedea;
+  stroke: color-mix(in srgb,var(--mint) var(--bg-k4),var(--bg));
+  stroke-width: 26;
+  stroke-linecap: round;
+}
+
+/* Learn: a smaller sun square, the blue circle higher, no squiggle (the path is the line) */
+.bg-stickers[data-bg=learn] .bg-s2 {
+  --sz: min(calc(150px * var(--k)),60vw);
+  left: calc(var(--rail) - 20vw);
+  top: 30%;
+}
+
+.bg-stickers[data-bg=learn] .bg-s3 {
+  top: calc(58% - var(--sz) / 2);
+}
+
+/* other pages: a smaller pink circle top right and a blue one bottom left */
+.bg-stickers[data-bg=page] .bg-s1 {
+  --sz: min(calc(200px * var(--k)),60vw);
+}
+
+.bg-stickers[data-bg=page] .bg-s3 {
+  --sz: min(calc(150px * var(--k)),60vw);
+  left: calc(var(--rail) - 8vw - var(--sz) / 2);
+  top: calc(80% - var(--sz) / 2);
+}
+
+/* question screens: one faint corner circle behind the status bar and header; it scrolls away with them */
+.bg-stickers[data-bg=question] {
+  position: absolute;
+  height: 100vh;
+}
+
+.bg-stickers[data-bg=question] .bg-s1 {
+  --sz: min(calc(184px * var(--k)),60vw);
+  top: calc(-10px - var(--sz) / 2);
+  background: color-mix(in srgb,var(--pink) var(--bg-kq),var(--bg));
+  animation-duration: 60s;
+}
+
+.bg-stickers:is([data-bg=learn],[data-bg=page],[data-bg=question],[data-bg=off]) .bg-s4,
+.bg-stickers:is([data-bg=page],[data-bg=question],[data-bg=off]) .bg-s2,
+.bg-stickers:is([data-bg=question],[data-bg=off]) .bg-s3,
+.bg-stickers[data-bg=off] .bg-s1 {
+  display: none;
+}
+
+@keyframes bg-drift-a {
+  50% {
+    transform: translate(-12px,10px) rotate(2deg);
+  }
+}
+
+@keyframes bg-drift-b {
+  50% {
+    transform: translate(14px,-8px) rotate(-3deg);
+  }
+}
+
+/* Motion off and reduce motion: the shapes sit at rest (.gs-still * already stops them); a hidden tab pauses them */
+.gs-hidden .bg-s {
+  animation-play-state: paused;
+}
+
+.gs-still .bg-s {
+  animation: none;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .bg-s {
+    animation: none;
+  }
+}
+
+/* tablets: 1.2x, laptops: 1.4x, the left shapes tucked behind the rail so they peek out beside it */
+@media (min-width:621px) {
+  .bg-stickers {
+    --k: 1.2;
+  }
+}
+
+/* the rail (700 and up, every screen) */
+@media (min-width:700px) {
+  .bg-stickers {
+    --rail: 84px;
+  }
+}
+
+@media (min-width:900px) {
+  .bg-stickers {
+    --k: 1.4;
+  }
+
+  .bg-stickers {
+    --rail: 96px;
+  }
+
+  .bg-s2 {
+    left: calc(var(--rail) - var(--sz) * .55);
+    top: 40%;
+  }
+
+  .bg-stickers[data-bg=learn] .bg-s2 {
+    left: calc(var(--rail) - var(--sz) * .55);
+  }
 }

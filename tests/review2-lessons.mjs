@@ -31,8 +31,9 @@ checks.set('D31',async({p})=>{
 // D29: Keep sharp doesn't count the skills (it counted only those with Spot practice).
 checks.set('D29',async({p})=>{
   const r=await p.evaluate(()=>{for(const t of ORDER.slice(0,12))Object.assign(progress.lessons[t],{learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});save();action('home');render();
-    return document.querySelector('#app .dash-keep p')?.textContent});
-  ok('D29: Keep sharp says "Mixed boards from the skills you’ve finished."',r==='Mixed boards from the skills you’ve finished.',r);
+    return document.querySelector('#app .today-task[data-a="keep"] small')?.textContent});
+  // vision 2: Keep sharp is a row in Today's three now, with a shorter line (was a card on the skill map)
+  ok('D29: Keep sharp says "Mixed boards from finished skills", no count',r==='Mixed boards from finished skills',r);
 });
 // D32 and D19: the Mastered card says how many Use it puzzles were solved, and names the skill as the map does.
 checks.set('D32',async({p})=>{

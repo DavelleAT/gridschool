@@ -620,6 +620,8 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
   .main { padding-top: 28px; }
 }
 @media (min-width: 900px) { :root { --rail-w: 96px; } header.top .nav button { width: 76px; } }
+/* tablets: the bottom sheets (Settings, Play's) start beside the rail, which sits above them (on laptops they're popovers) */
+@media (min-width: 700px) and (max-width: 899px) { :is(.play-sheet,.settings-sheet,.play-scrim,.settings-scrim) { left: var(--rail-w); } }
 @media (hover: hover) and (min-width: 700px) { header.top .nav button:not(.current):hover { background: var(--surface); color: var(--ink); } }
 
 /* ---------- Laptop: two panes ---------- */
