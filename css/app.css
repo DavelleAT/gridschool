@@ -3194,8 +3194,6 @@ h1,h2 {
   padding: 0 .22em .04em;
   border: var(--bw-3) solid var(--edge);
   border-radius: .28em;
-  --lip: color-mix(in srgb,var(--lv,var(--c2)) 74%,#1c1838);
-  box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   line-height: 1.5;
@@ -3208,8 +3206,15 @@ h1,h2 {
 }
 
 .map-title {
-  --lv: var(--c2);
   rotate: 0deg;
+}
+
+/* headings are not pressable: no lip. The lesson title keeps its level sticker until the Round 4 header; the
+   Skill map title is plain ink, as vision 2's screen titles are. */
+.map-title>span {
+  background: none;
+  color: var(--ink);
+  padding: 0;
 }
 
 .section-head {
@@ -3250,7 +3255,6 @@ h1,h2 {
 @media (max-width:620px) {
   .page-title>span,.map-title>span {
     border-width: var(--bw-3);
-    box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   }
 }
 /* solid pops: one solid card per screen */
