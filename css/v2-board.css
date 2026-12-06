@@ -776,3 +776,22 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
   #app .studio.practice.intro>.board-wrap { width: min(100%, max(440px, calc(100svh - 540px))); max-width: none; margin: 0 auto; }
   #app .studio.practice.intro .tut-player { width: 100%; }
 }
+
+/* =====================================================================================================
+   The press on every other button (3.4: down in --t-press, back on the spring in --t-release, which they already
+   have). Ones without a lip sink a touch; rows sink less; ones with a lip go down onto it.
+   ===================================================================================================== */
+:is(header.top .brand,header.top .nav button,.lv-toggle,.text-button,.path-step,.apply-restart,.play-pause,[data-a^="set-theme"],[data-a^="set-marks"],[data-a^="play-mode"]):is(:active,.is-pressed):not(:disabled) {
+  transform: scale(.95);
+  transition: transform var(--t-press) var(--e-out),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
+}
+.settings-row:is(:active,.is-pressed):not(:disabled) {
+  transform: scale(.985);
+  transition: transform var(--t-press) var(--e-out),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
+}
+:is(.tsec,.play-lv,header.top .nav button.current):is(:active,.is-pressed):not(:disabled) {
+  transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
+}
+.tsec:is(:active,.is-pressed):not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
+.play-lv:is(:active,.is-pressed):not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--lip,var(--line)); }
+header.top .nav button.current:is(:active,.is-pressed):not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sun-d); }
