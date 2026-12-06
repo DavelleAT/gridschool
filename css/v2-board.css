@@ -728,3 +728,28 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
   #app .studio .button:not(:disabled,.is-pressed):hover { transform: translateY(-1px); }
   :is(#app,#play-layer) .board>.cell:not([aria-disabled="true"],.selected,.key,.picked,.answer,.bad):hover { background-color: var(--bd-peer); filter: none; }
 }
+
+/* contrast: a tool that's off keeps 4.5:1 words; on the night's solid sun selection a struck note is a deep red;
+   a pencilled digit on a solid purple square is white */
+#app .play-tools .play-tool:disabled { color: var(--muted); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected .notes span:is(.note-marked,.note-hit) { color: #a0170d; }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.selected .notes span.note-marked::after { background: #a0170d; }
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .ghost-digit { color: #fff; border-color: #fff; background: transparent; }
+
+/* =====================================================================================================
+   Short phones (3.10, 375×667 and 320×568): the panel and its bar together stay within 40% of the height (the
+   panel scrolls inside), with padding 16, 15px text and 48px buttons; the question is a size smaller. The board
+   keeps its width; keepBoardInView() scrolls the pattern rows clear when they'd sit under the panel.
+   ===================================================================================================== */
+@media (max-width: 620px) and (max-height: 700px) {
+  .studio.q-screen .q-fb { padding: 16px 16px 4px; max-height: calc(40svh - var(--qbar-px, 66px)); }
+  .studio.q-screen .q-fb .notice .pf-head { min-height: 24px; }
+  .studio.q-screen .q-fb .notice .pf-head strong { font-size: 20px; }
+  .studio.q-screen .q-fb .notice>p { font-size: 15px; line-height: 1.35; margin-top: 4px; }
+  .studio.q-screen>.qbar { --qbar-h: 48px; padding-top: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #app .studio .task-card :is(.prompt,.task-title) { font-size: 16px; line-height: 1.25; }
+  #app .studio .task-card .q-count { margin-top: 6px; }
+}
+.v2-kbd::before { content: attr(data-k); }
+/* the hint's step count for screen readers ("Hint 2 of 3"): hidden by a clip, so it never reads as cut-off text */
+.pf-sr { position: absolute; width: 1px; height: 1px; overflow: visible; clip-path: inset(50%); white-space: nowrap; }

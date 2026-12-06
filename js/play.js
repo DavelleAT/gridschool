@@ -252,7 +252,7 @@ function playReturn(){
 // The tool row's Notes toggle and Hint tool, shared by Play and Use it (a lesson's puzzle), so the two look and work
 // alike. Notes: the pencil and its word (on a laptop the N key in place of the pencil). Hint: the ladder's next word.
 const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';
-const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'" aria-keyshortcuts="H"'+(off?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+word+'</span><kbd class="v2-kbd" aria-hidden="true">H</kbd></button>';
+const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'" aria-keyshortcuts="H"'+(off?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+word+'</span><kbd class="v2-kbd" data-k="H" aria-hidden="true"></kbd></button>';
 const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
 // The phone Coach shows the message, its board key and the hint ladder's next step (full width). The × and a tap
 // outside close it, as on every sheet. Dismissing it keeps the board’s marks.
@@ -324,7 +324,7 @@ function playHtml(){
   // Notes (or the Corner and Center pair), Erase, Undo, Redo, then Hint with a coach: each an icon over its word
   (marks?marksSplitHtml(g,off):notesToolHtml(g.noteMode,off))+
   '<button class="button secondary play-tool" data-a="erase" aria-label="Erase" aria-keyshortcuts="Backspace"'+(off||!canErase?' disabled':'')+'>'+PLAY_ICONS.erase+'<span>Erase</span><kbd class="play-kbd" aria-hidden="true">⌫</kbd></button>'+
-  '<button class="button secondary play-tool" data-a="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo ('+undoKey+')"'+(g.undo.length&&!off?'':' disabled')+'>'+PLAY_ICONS.undo+'<span>Undo</span><kbd class="v2-kbd" aria-hidden="true">'+(mac?'⌘Z':'Ctrl Z')+'</kbd></button>'+
+  '<button class="button secondary play-tool" data-a="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo ('+undoKey+')"'+(g.undo.length&&!off?'':' disabled')+'>'+PLAY_ICONS.undo+'<span>Undo</span><kbd class="v2-kbd" data-k="'+(mac?'⌘Z':'Ctrl Z')+'" aria-hidden="true"></kbd></button>'+
   '<button class="button secondary play-tool play-redo" data-a="redo" aria-label="Redo" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Redo ('+redoKey+')"'+(g.redo.length&&!off?'':' disabled')+'>'+PLAY_ICONS.redo+'<span class="play-redo-label">Redo</span></button>'+
   (coached?hintToolHtml(PLAY_HINTS[g.hint],'hint',off,' play-hint-tool'):'')+
  '</div>';

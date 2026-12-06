@@ -62,7 +62,7 @@ function qbarHtml({back='',backLabel='Previous question',backOff=false,mid='',ma
 // outlined), Show me (one square marked), then Answer.
 const QHINT_WORDS={look:'Hint',area:'Where?',one:'Show me'};
 // a key hint after a label: a small keycap, shown on laptops with a pointer only (css: .v2-kbd)
-const kbdHint=k=>'<kbd class="v2-kbd" aria-hidden="true">'+k+'</kbd>';
+const kbdHint=k=>'<kbd class="v2-kbd" data-k="'+k+'" aria-hidden="true"></kbd>';
 const qHintBtn=(word,act)=>'<button class="button secondary play-hint-btn qbar-hint" data-a="'+act+'" aria-keyshortcuts="H">'+PLAY_ICONS.bulb+'<span>'+word+'</span>'+kbdHint('H')+'</button>';
 function taskHintBtn(task){
  const r=hintRungs(task);
@@ -125,7 +125,7 @@ function feedbackHtml(task,{after=''}={}){
  const fb=task.fb;
  let h='';
  // a hint: "Hint", with a dot per step of the question's ladder
- if(task.hint>0&&task.state==='open'&&!task.hintHidden)h+='<div class="notice hint-note" role="status"><div class="pf-head"><strong>Hint'+(maxHint(task)>1?'<span class="sr"> '+Math.min(task.hint,maxHint(task))+' of '+maxHint(task)+'</span>':'')+'</strong>'+hintDots(task)+'</div>'+PANEL_PIP+'<p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>';
+ if(task.hint>0&&task.state==='open'&&!task.hintHidden)h+='<div class="notice hint-note" role="status"><div class="pf-head"><strong>Hint'+(maxHint(task)>1?'<span class="pf-sr"> '+Math.min(task.hint,maxHint(task))+' of '+maxHint(task)+'</span>':'')+'</strong>'+hintDots(task)+'</div>'+PANEL_PIP+'<p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>';
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p>'+(!fb?after:'')+'</div>';
  if(fb){
   const kind=fb.ok?'good':task.state==='shown'?'shown':'try';
