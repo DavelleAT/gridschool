@@ -225,7 +225,7 @@ function lessonHtml(){
  // on a laptop the back button, title, path and quiet line share one row; on a phone the back button and the path
  // share the first row and a smaller title the second, so the board starts high on the screen
  const warm=L.stage==='drill'&&!warmDone(t)&&warmup?.task?warmSkipHtml(warmup.task):'';
- const head='<div class="lesson-top">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+warm+'</div>';
+ const head='<div class="lesson-top'+(SUBSET_SKILLS.has(t)?' subset-lesson-top':'')+'">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+warm+'</div>';
  let body='';
  if(L.stage==='learn')body=introHtml(t);
  if(L.stage==='drill')body=!warmDone(t)&&warmup?.task?taskScreen(warmup.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();

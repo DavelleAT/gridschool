@@ -8372,6 +8372,17 @@ h1,h2 {
   }
 }
 
+@media (min-width:320px) and (max-width:360px) {
+  .subset-lesson-top.lesson-top .skill-title.compact {
+    font-size: 17px;
+  }
+
+  .lesson-top.subset-lesson-top:has(~.studio.q-screen>.qbar) .skill-title.compact:has(~.warm-skip) {
+    font-size: 13px;
+    letter-spacing: -.035em;
+  }
+}
+
 @media (max-width:465px) {
   :is(.play-board,.use-board,.q-keys) .pad:not(.erase-pad) {
     grid-template-columns: repeat(5,minmax(44px,1fr));

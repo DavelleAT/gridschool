@@ -303,6 +303,28 @@ checks.set('F3',async({p})=>{
   ok('F3: Simple Coloring Practice starts its Find hint with a strong link on the digit in the prompt',
     r.length>1&&!bad.length,JSON.stringify(bad.slice(0,2)));
 });
+checks.set('F5',async({p})=>{
+  await p.setViewportSize({width:320,height:568});
+  await p.evaluate(()=>document.fonts.ready);
+  const r=await p.evaluate(()=>{
+    const out=[];
+    for(const t of SUBSET_SKILLS){
+      for(const stage of ['learn','apply','spot','drill']){
+        openLesson(t,stage);render();
+        const title=document.querySelector('.lesson-top h1 span'),rects=title.getClientRects();
+        const skip=document.querySelector('.warm-skip')?.getBoundingClientRect();
+        const conflicts=skip&&Array.from(rects).some(box=>box.bottom>skip.top&&box.top<skip.bottom&&box.right>skip.left);
+        out.push({skill:T[t].name,stage,lines:rects.length,right:rects[0].right,skip:skip?.left,
+          fits:[...rects].every(box=>box.left>=0&&box.right<=innerWidth)&&document.documentElement.scrollWidth<=innerWidth,
+          clear:!conflicts&&(!skip||skip.width>=44&&skip.height>=44)});
+      }
+    }
+    return out;
+  });
+  const bad=r.filter(o=>o.lines!==1||!o.fits||!o.clear);
+  ok('F5: both group titles use one sticker at 320px across stages and leave room for Skip warm-up',
+    r.length===8&&!bad.length,JSON.stringify(bad));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();
