@@ -16,17 +16,20 @@ fixes.set(109,async({p,open,ok})=>{
 fixes.set(110,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
   const states=await p.evaluate(()=>{
+    action('set-theme:dark');
     openLesson(S.XWING,'spot');render();
     const visible=el=>el&&el.offsetWidth>1&&getComputedStyle(el).clipPath==='none';
     const read=()=>{const box=document.querySelector('.spot-streak');return [...box.children].filter(visible).map(e=>e.textContent.trim())};
-    const first=read();
+    const first=read(),dotsAtStart=document.querySelectorAll('.spot-dot').length;
+    const label=document.querySelector('.spot-level');
+    const color=label?getComputedStyle(label).color:null,ink=getComputedStyle(document.querySelector('.spot-card .prompt')).color;
     for(let i=0;i<8;i++){
       currentTask().x.move.key.forEach(clickCell);action('check');action('spot-next');
     }
-    return {first,top:read(),dots:document.querySelectorAll('.spot-dot').length};
+    return {first,top:read(),dotsAtStart,color,ink,dots:document.querySelectorAll('.spot-dot').length};
   });
   ok('B10 Top-level Spot practice keeps Level 3 and the streak visible at 320px',states.top.some(s=>s.includes('Level 3'))&&states.top.some(s=>s.includes('2 right in a row'))&&states.dots===0,JSON.stringify(states));
-  ok('D24 Spot practice shows Level 1 alongside the dots',states.first.some(s=>s.includes('Level 1')),JSON.stringify(states));
+  ok('D24 Spot practice shows Level 1 alongside the dots',states.first.some(s=>s.includes('Level 1'))&&states.dotsAtStart===3&&states.color===states.ink,JSON.stringify(states));
 });
 fixes.set(210,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();

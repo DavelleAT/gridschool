@@ -8278,6 +8278,7 @@ h1,h2 {
 
   .studio.q-screen>.spot-card .spot-level {
     display: block;
+    color: var(--onSticker);
     font-size: var(--fs-2);
     font-weight: 800;
     white-space: nowrap;
