@@ -4,19 +4,22 @@
    Task screen (warm-up, Practice rounds)
    ============================================================ */
 function choicesHtml(task){
- const locked=task.state!=='open';
+ const locked=task.state!=='open',missed=task.fb?.ok===false;
+ const mark=(right,wrong)=>'<span class="radio-mark" aria-hidden="true">'+(right?'✓':wrong?'✕':'')+'</span>';
+ const verdict=(right,wrong)=>right?'<span class="sr"> (correct)</span>':wrong?'<span class="sr"> (incorrect)</span>':'';
  const radio=(items,action,active,label)=>'<div class="choices radio-choices" role="radiogroup" aria-label="'+label+'">'+items.map(([val,txt,right])=>{
   const on=active===val;
-  const st=locked&&right?' correct-choice':locked&&on?' wrong-choice':'';
-  return '<button class="choice'+(on?' on':'')+st+'" role="radio" aria-checked="'+on+'" data-a="'+action+':'+val+'"'+(locked?' disabled':'')+'><span class="radio-mark" aria-hidden="true"></span><span>'+txt+'</span></button>';
+  const correct=locked&&right,wrong=on&&!correct&&(locked||missed);
+  const st=correct?' correct-choice':wrong?' wrong-choice':'';
+  return '<button class="choice'+(on?' on':'')+st+'" role="radio" aria-checked="'+on+'" data-a="'+action+':'+val+'"'+(locked?' disabled':'')+'>'+mark(correct,wrong)+'<span>'+txt+verdict(correct,wrong)+'</span></button>';
  }).join('')+'</div>';
  if(task.kind==='explain')return radio(task.opts.all.map((o,k)=>[k,escapeHtml(o.text),o.right]),'choice',task.choice,'Choose a reason');
  if(task.kind==='order'){
   const live=logicOrder.filter(k=>movesFor(task.x.b,task.x.m,k).length);
   // in three sections (Singles, Intermediate, Advanced), each under a short heading, in the order you'd check them
   return '<div class="choices tech-grid" role="radiogroup" aria-label="Choose a technique">'+ORDER_SECTIONS.map(([name,ks])=>'<p class="tech-group-head">'+name+'</p>'+ks.map(k=>{
-   const on=task.pick===k,right=locked&&live.includes(k);
-   return '<button class="choice tech-choice'+(on?' on':'')+(right?' correct-choice':locked&&on?' wrong-choice':'')+'" role="radio" aria-checked="'+on+'" data-a="pick:'+k+'"'+(locked?' disabled':'')+'><span class="radio-mark" aria-hidden="true"></span><span>'+skillName(k,'family')+'</span></button>';
+   const on=task.pick===k,right=locked&&live.includes(k),wrong=on&&!right&&(locked||missed);
+   return '<button class="choice tech-choice'+(on?' on':'')+(right?' correct-choice':wrong?' wrong-choice':'')+'" role="radio" aria-checked="'+on+'" data-a="pick:'+k+'"'+(locked?' disabled':'')+'>'+mark(right,wrong)+'<span>'+skillName(k,'family')+verdict(right,wrong)+'</span></button>';
   }).join('')).join('')+'</div>';
  }
  return '';
@@ -381,7 +384,7 @@ function applyHtml(){
  const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==S.ELIM&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
  // the board key goes on the message card with the words it explains, so nothing under the board moves
  const {board,legend}=boardHtml(v,{legendApart:true});
- const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
+ const msg=s.msg?'<div class="notice use-hint-message '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
  // Start over: a quiet link on the message card, on every card color
  const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
  return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';

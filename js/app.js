@@ -409,8 +409,22 @@ function scrollAboveQuestionBar(el){
  const r=el.getBoundingClientRect(),below=r.bottom-bar.getBoundingClientRect().top;
  if(below>0||r.top<0)window.scrollBy(0,below>0?below+2:r.top-2);
 }
-function showFeedback(){
+function showFeedback(answered=false){
  requestAnimationFrame(()=>{
+  const hint=appEl.querySelector('.use-hint-message');
+  if(hint){
+   const r=hint.getBoundingClientRect(),dy=r.bottom+14-innerHeight;
+   if(dy>0||r.top<12)window.scrollBy(0,r.height+26>innerHeight||dy<=0?r.top-12:dy);
+   return;
+  }
+  const choices=answered&&pinnedQuestionBar()&&appEl.querySelector('.choices');
+  if(choices){
+   const limit=dockTop()-8,group=choices.getBoundingClientRect();
+   const target=choices.querySelector('.correct-choice')??choices.querySelector('.choice.on');
+   const r=group.height<=limit-8?group:target?.getBoundingClientRect();
+   if(r&&(r.bottom>limit||r.top<8))window.scrollBy(0,r.bottom>limit?r.bottom-limit:r.top-8);
+   return;
+  }
   // a phone's answer panel is always on screen: only the board is kept in view above it (a level-up card is in the page)
   if(!document.querySelector('#app .spot-up')&&keepBoardInView())return;
   // a Spot practice level up: bring its card (with Stay) into view, the answer sits just above it
@@ -604,11 +618,12 @@ function action(code){
  if(task){
   if(viewing(task))return;
   if(id==='reveal'&&task.kind==='notesMulti'){if(task.state==='open')notesMultiAnswer(task);render();showFeedback();return}
-  if(id==='reveal'){revealTask(task);if(task.mode==='learn')persistWarm();else if(task.mode!=='apply')persistDrill();render();showFeedback();return}
-  if(id==='check'){check(task);render();showFeedback();return}
+  if(id==='reveal'){task.issue='';revealTask(task);if(task.mode==='learn')persistWarm();else if(task.mode!=='apply')persistDrill();render();showFeedback(true);return}
+  if(id==='check'){check(task);render();if(!task.issue)showFeedback(true);return}
   // a Practice round's plain yes-or-no question: Yes or No answers straight away
   if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&!spotTaps(task.x.t)&&task.state==='open'){task.yes=id==='spot-yes'?1:0;task.fb=null;check(task);render();showFeedback();return}
   if(id==='hint'){
+   task.issue='';
    if(task.kind==='notesMulti'){if(task.state!=='open')return;if(task.hint===0)task.hints++;task.hint=Math.min(task.hint+1,maxHint(task));task.fb=null;persistApply();render();showFeedback();return}
    task.hint++;task.fb=null;
    if(task.hint>maxHint(task))revealTask(task);

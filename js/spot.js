@@ -201,10 +201,10 @@ function spotAction(id){
  if(task.state!=='open')return false;
  if(id==='hint'&&task.hint<maxHint(task)){
   S.spent=S.n;
-  task.hint++;task.fb=null;
+  task.hint++;task.fb=null;task.issue='';
   S.seen.hint=task.hint;
   persistSpot();return true;
  }
- if(id==='reveal'){revealTask(task);spotScore(task,false);return true}
+ if(id==='reveal'){task.issue='';revealTask(task);spotScore(task,false);return true}
  return false;
 }

@@ -3250,6 +3250,31 @@ h1,h2 {
 
 .practice-response:has(.notice) .choice {
   background: var(--paper);
+  color: var(--ink);
+}
+
+.practice-response:has(.notice) .correct-choice {
+  background: #a8f0c6;
+  color: #0a6436;
+  border-color: currentColor;
+}
+
+.practice-response:has(.notice) .wrong-choice {
+  background: #ffd6dc;
+  color: #a2162b;
+  border-color: currentColor;
+}
+
+.choice:is(.correct-choice,.wrong-choice) .radio-mark {
+  display: grid;
+  place-items: center;
+  border: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.choice:is(.correct-choice,.wrong-choice) .radio-mark::after {
+  display: none;
 }
 
 .practice-response:has(.notice) .button:not(.secondary) {

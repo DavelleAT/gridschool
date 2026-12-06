@@ -1,4 +1,79 @@
 const fixes=new Map();
+fixes.set(201,async({p,open,ok})=>{
+  await open();
+  const samples=await p.evaluate(()=>{
+    const contrast=el=>{
+      const s=getComputedStyle(el),lum=c=>{
+        return c.match(/[\d.]+/g).slice(0,3).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
+          .reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+      };
+      const l=[lum(s.color),lum(s.backgroundColor)].sort((a,b)=>b-a);return (l[0]+.05)/(l[1]+.05);
+    };
+    action('set-theme:dark');
+    const results=[];
+    for(const [t,k] of [[S.SCAN,'explain'],[S.TOGETHER,'order']]){
+      openLesson(t,'drill');action('warm-done');
+      const task=session.task=buildDrillTask(t,k,'drill',0,'drill');render();action('hint');
+      const take=()=>Math.min(...[...document.querySelectorAll('.choice')].map(contrast));
+      results.push(take());
+      if(k==='explain')action('choice:'+task.opts.all.findIndex(o=>!o.right));
+      else action('pick:'+logicOrder.find(x=>!movesFor(task.x.b,task.x.m,x).length));
+      action('check');results.push(take());action('reveal');results.push(take());
+    }
+    return results;
+  });
+  ok('D1 Dark why and technique choices keep 4.5:1 contrast through hint, wrong check, and answer',samples.every(c=>c>=4.5),JSON.stringify(samples));
+});
+fixes.set(202,async({p,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});await open();
+  await p.evaluate(()=>{
+    openLesson(S.SCAN,'drill');action('warm-done');
+    const task=session.task=buildDrillTask(S.SCAN,'explain','drill',0,'drill');render();
+    action('reveal');
+  });
+  await p.evaluate(()=>new Promise(requestAnimationFrame));
+  const result=await p.evaluate(()=>{
+    const el=document.querySelector('.correct-choice'),r=el.getBoundingClientRect();
+    return {visible:r.top>=0&&r.bottom<=dockTop(),quoted:document.querySelector('.q-fb').textContent.includes(currentTask().opts.all.find(o=>o.right).text)};
+  });
+  ok('D2 Revealing a why answer brings the choice over the dock and names it in feedback',result.visible&&result.quoted,JSON.stringify(result));
+});
+fixes.set(203,async({p,open,ok})=>{
+  await open();
+  const messages=await p.evaluate(()=>{
+    const out=[];
+    for(const [t,stage] of [[S.SCAN,'drill'],[S.POINTING,'spot']]){
+      openLesson(t,stage);render();
+      for(const id of ['hint','reveal']){action('check');action(id);out.push({id,issue:currentTask().issue,visible:!!document.querySelector('.q-fb .try')})}
+    }
+    return out;
+  });
+  ok('D3 Empty Check instructions clear on Hint and Answer in warm-up and Spot',messages.every(x=>!x.issue&&!x.visible),JSON.stringify(messages));
+});
+fixes.set(204,async({p,open,ok})=>{
+  await p.setViewportSize({width:402,height:760});await open();
+  await p.evaluate(()=>{openLesson(S.POINTING,'apply');render();for(let i=0;i<3;i++)action('solve-hint')});
+  await p.evaluate(()=>new Promise(requestAnimationFrame));
+  const result=await p.evaluate(()=>{const r=document.querySelector('.use-hint-message,.practice-response .notice').getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:innerHeight}});
+  ok('D4 Use it Show me keeps its whole message and bottom margin on screen',result.top>=0&&result.bottom<=result.height-12,JSON.stringify(result));
+});
+fixes.set(209,async({p,open,ok})=>{
+  await open();
+  const marks=await p.evaluate(()=>{
+    openLesson(S.SCAN,'drill');action('warm-done');
+    const task=session.task=buildDrillTask(S.SCAN,'explain','drill',0,'drill');render();
+    action('choice:'+task.opts.all.findIndex(o=>!o.right));action('check');action('reveal');
+    return [...document.querySelectorAll('.choice:is(.correct-choice,.wrong-choice)')].map(b=>b.querySelector('.radio-mark').textContent).sort();
+  });
+  ok('D9 Answer choices have both a correct tick and an incorrect cross',marks.join(',')==='✓,✕',JSON.stringify(marks));
+});
+fixes.set(225,async({p,open,ok})=>{
+  await p.setViewportSize({width:402,height:760});await open();
+  await p.evaluate(()=>{openLesson(S.SCAN,'drill');render();revealTask(currentTask());action('learn-next');scrollTo(0,0);action('check')});
+  await p.evaluate(()=>new Promise(requestAnimationFrame));
+  const result=await p.evaluate(()=>({y:scrollY,issue:!!document.querySelector('.q-fb .try')}));
+  ok('D25 Checking an empty answer shows the instruction without scrolling',result.issue&&result.y===0,JSON.stringify(result));
+});
 fixes.set(102,async({p,open,ok})=>{
   await open();
   for(const [width,height] of [[402,760],[320,568]]){
