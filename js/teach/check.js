@@ -177,7 +177,7 @@ function revealTask(task){
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
  if(task.kind==='spot'&&x.t===S.NOTES&&x.kind!=='none'){const w=notesFix(x);task.fb={ok:false,title:'Here’s the answer',text:'They need fixing. '+w.text,marks:w.marks};return}
- const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?right:task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==S.CENTER?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
+ const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'It’s the one in green.':task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==S.CENTER?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
 function checkTask(task){
@@ -209,7 +209,7 @@ function checkTask(task){
   ok=(task.yes===1)===has;
   // the notes question: either way, the board marks the note to fix and the text names it
   if(has&&t===S.NOTES){const w=notesFix(x);task.fb={ok,title:ok?pickPraise(task):pickNudge(task),text:(ok?'Yes. ':'They do need fixing. ')+w.text,marks:w.marks};return ok}
-  fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===S.TOGETHER?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s marked on the board. '+f.why):noMoveText(x);
+  fb.text=ok?(has?f?.why??'':noMoveText(x)):has?(t===S.TOGETHER?'There are no singles left, so yes: it’s time for a pattern. Here’s the one that works.':'There is one. It’s shown in green. '+f.why):noMoveText(x);
  }
  if(kind==='place'&&(t===S.CORNER||t===S.CENTER)){const r=marksCheck(task);ok=r.ok;fb=r.fb}
  else if(kind==='place'){
