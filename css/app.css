@@ -173,7 +173,7 @@
   --bd-mine: #1d55d8;
   --bd-note: #5c5779;
   --bd-sel: #ffe98a;
-  --bd-sel-ring: #d9a400;
+  --bd-sel-ring: #a87e00;
   --bd-peer: #fff6cf;
   --bd-band: rgba(47,109,246,.13);
   --bd-band-strong: rgba(47,109,246,.22);
@@ -6863,6 +6863,7 @@ h1,h2 {
   --bd-band-strong: rgba(90,140,255,.32);
   --bd-key: #9566ff;
   --bd-key-tint: #45348f;
+  --match: #3c2e7f;
   --bd-ok: #2fd47b;
   --bd-ok-tint: #1f5148;
   --bd-cut: #ff6553;
@@ -8721,4 +8722,9 @@ h1,h2 {
 /* the coach card is blue: its own words are white (the chips and buttons on it keep their paper and ink) */
 .play-coach>p,.play-coach .play-coach-text,.play-coach .play-coach-msg {
   color: var(--on-c4);
+}
+
+/* a gold key square: your digit on it is ink (blue on sun is under 4.5:1) */
+:root:not([data-theme=dark]) .cell.key {
+  --entered: var(--ink-fixed);
 }
