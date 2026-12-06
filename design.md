@@ -6,7 +6,7 @@ Branch `DavelleAT/redesign`. Today vs new, light and dark, at three sizes: open 
 
 ## What changed, in one breath
 
-The same app and the same layouts, on a new visual system. Every size in `css/app.css` now comes from one set of scales. Day mode has punchier stickers and a deeper ink. Night mode is rebuilt: it uses the same bright stickers as day mode, with near-black outlines and hard shadows, on a deep violet page. Titles and buttons are set in Rubik, a heavier rounded display face; reading text and the board stay in Atkinson Hyperlegible. The 22 skill icons follow one set of drawing rules. Right and wrong squares carry a shape, not only a color. Finishing, mastering and empty pages get small sticker art.
+*(History, before vision 2.)* The same app and the same layouts, on a new visual system. Every size in `css/app.css` now comes from one set of scales. Day mode has punchier stickers and a deeper ink. Night mode is rebuilt: it uses the same bright stickers as day mode, with near-black outlines and hard shadows, on a deep violet page. Titles and buttons are set in Rubik, a heavier rounded display face; reading text and the board stay in Atkinson Hyperlegible. The 22 skill icons follow one set of drawing rules. Right and wrong squares carry a shape, not only a color. Finishing, mastering and empty pages get small sticker art.
 
 I kept the page layouts, the copy and the phone question dock as they are. They are tuned and tested for the owner's phone (the pinned bar, the docked keys, boards that fit above them), and a new look shouldn't cost any of that.
 
@@ -48,7 +48,7 @@ Before: 40 different values from 1 to 94px. Every plain padding, margin and gap 
 
 Before: 31 fixed sizes, including half pixels (11.5, 12.5, 13.5, 14.5). Board digits and notes are still fitted to the square (they scale with the board), so they are not on this list. Line heights: 1.1 to 1.2 for display, 1.4 to 1.55 for reading.
 
-Weights: Atkinson 400 / 700 / 800; Rubik 700 (buttons, eyebrows) and 900 (titles). The twelve `font-weight: 900` rules that rendered as 800 are now 800, and real 900 comes from Rubik.
+*(History, before vision 2.)* Weights: Atkinson 400 / 700 / 800; Rubik 700 (buttons, eyebrows) and 900 (titles). The twelve `font-weight: 900` rules that rendered as 800 are now 800, and real 900 comes from Rubik.
 
 ### Corners, depth (vision 2)
 
@@ -65,9 +65,12 @@ Weights: Atkinson 400 / 700 / 800; Rubik 700 (buttons, eyebrows) and 900 (titles
 | `--bw-1..3` | 1 / 2 / 3px | grid lines; small parts; borders that keep their room |
 | `--lift-1..3` | 2 / 4 / 6px | lip heights: chips and small tools; keys, tiles, rows; the board and hero |
 
-- **No ink outlines.** `--edge` is `transparent`: every `border: … var(--edge)` keeps its width (so nothing moves) and shows the part's own fill.
+- **No ink outlines.** `--edge` is `transparent`: every `border: … var(--edge)` keeps its width (so nothing moves) and shows the part's own fill. Anything a border used to *show* has its own color instead: the board's 3×3 box lines (2.5px `--bd-box`), the lesson path's connectors (`--line`, grape once reached) and step circles, radio rings and the backup box (`--hint-ink`, 3:1), dividers and the dock's top edge (`--line`), the Use it dots (hint-ink ring, the current one ringed in grape). `tests/board-size.mjs` checks the box lines at phone and laptop sizes, light and dark.
+- **The page is plain** (`body { background: var(--bg) }`), no pattern; the header has no rainbow stripe. `tests/board-size.mjs` checks that the page has no background image.
+- **Headings have no lip.** The lesson title keeps its level sticker until the Round 4 header; the Skill map title is plain ink.
+- **Boards are plain white**: no checker tint (the old `.bx` tint and `--boxTint` are gone); the box lines carry the boxes.
 - **Pressable things sit on a lip**, straight down, in their own shade: `box-shadow: 0 <lip> 0 var(--lip)`. `--lip` is set where each part gets its fill (`--c0-d` … `--c5-d`, `--grape-d` for the main button, `--sun-d`, `--line` for paper parts) and is registered with `@property … inherits: false`, so a card's lip never leaks into its children; anything that sets none falls back to `--line`. Buttons have a 5px lip, number keys 4px, rows and tiles 4px, small tools 2px, the board 6px in `--bd-box`.
-- **Press:** down onto the lip in `--t-press` (90ms, `--e-out`), back in `--t-release` (260ms, the spring). Buttons go `translateY(lip − 1px) scale(.985)` with a 1px lip; number keys `translateY(3px) scale(.96)`. `js/app.js` adds `.is-pressed` on `pointerdown` (iOS Safari doesn't run `:active` without a touch listener) and clears it on release, cancel and blur.
+- **Press:** every pressable part goes down onto its lip (`--lip-h`: down lip − 1px, lip to 1px) in `--t-press` (90ms, `--e-out`), back in `--t-release` (260ms, the spring). Buttons go `translateY(lip − 1px) scale(.985)` with a 1px lip; number keys `translateY(3px) scale(.96)`. `js/app.js` adds `.is-pressed` on `pointerdown` (iOS Safari doesn't run `:active` without a touch listener) and clears it on release, cancel and blur.
 - **Cards are not pressable:** `--card-shadow` (day `0 2px 0 rgba(40,30,90,.07), 0 10px 24px -14px rgba(40,30,90,.38)`, night a darker one). Hover lifts are straight up, never diagonal.
 - **Tilt** only on badges and stickers (level numbers, the streak and Spot badges, the play level tag, Mastered's sticker and tick, the welcome stickers). Titles, the Continue icon and the avatar sit straight.
 - **Focus:** one 3px `--blue` ring, 3px outside, `:focus-visible` only (board squares draw it inside).
@@ -213,11 +216,11 @@ Not in the table: the cell lines (#dcd2ea, 1.45:1) are quiet on purpose, as the 
 ## Choices, and why
 
 1. **Night uses the same stickers as day.** The old night theme turned big cards into navy slabs with a 7px colored strip, softened every sticker by about 30% chroma, and drew grey outlines. That is why it read as flat: the color was there, just muted and in thin lines. Now every component is the same in both themes and only tokens change. Bright fills with near-black text measure 6.7 to 12.9:1, so they are readable and lively, and the near-black outline keeps the cut-sticker edge.
-2. **Outlines and shadows stay dark at night.** Grey outlines on bright fills looked muddy (the B mock's problem). A near-black ink outline on a sticker reads crisp on a deep violet page, and it is the same object in both themes: ink edges, a hard shadow. The page is a lighter violet (#18132d, not black), so the dark outline and shadow still separate from it.
+2. *(History, before vision 2.)* **Outlines and shadows stay dark at night.** Grey outlines on bright fills looked muddy (the B mock's problem). A near-black ink outline on a sticker reads crisp on a deep violet page, and it is the same object in both themes: ink edges, a hard shadow. The page is a lighter violet (#18132d, not black), so the dark outline and shadow still separate from it.
 3. **Comfort at night.** The page and most surfaces stay dark; color comes in stickers, buttons, icon tiles and one solid card per screen. Large bright areas are capped at that one card, following Apple's guidance about bright objects on very dark pages.
 4. **Purple.** Purple stays the main button in day and night, and the "look here" color on the board. On a night sticker card the button takes the day purple, so it never sits purple on purple (the Mastered card of an Advanced skill is purple).
-5. **Display type.** Rubik 900 for titles gives the "bolder" the owner asked for without changing the reading face. Rubik is a little wider than Atkinson, so a few places were resized to keep their lines: the phone lesson title is 20px (it was 22, and "Hidden pairs, triples & quads" still fits on one line), the welcome line is sized to the screen width so it is always two lines, and the sheet titles are 22px.
-6. **No gradients**, as before. The dotted paper texture stays; it is part of the brand.
+5. *(History, before vision 2.)* **Display type.** Rubik 900 for titles gives the "bolder" the owner asked for without changing the reading face. Rubik is a little wider than Atkinson, so a few places were resized to keep their lines: the phone lesson title is 20px (it was 22, and "Hidden pairs, triples & quads" still fits on one line), the welcome line is sized to the screen width so it is always two lines, and the sheet titles are 22px.
+6. **No gradients and a plain page** (vision 2): the old dotted paper texture and the rainbow header stripe are gone.
 
 ## Icons
 
@@ -285,7 +288,7 @@ Four changes:
 Everything else still passes unchanged: the redesign keeps the layouts, the copy and the behavior the tests pin down. Several checks caught real problems along the way and were fixed in the CSS, not the tests:
 
 - The walkthrough caption reserved room for 14px padding; it is now `2 × --sp-5`.
-- Rubik is wider than Atkinson, so the phone lesson title, the welcome line, the sheet titles and the header at 320px and at 200% zoom were resized to keep their lines and fit (see Choices, 5).
+- *(History, before vision 2.)* Rubik is wider than Atkinson, so the phone lesson title, the welcome line, the sheet titles and the header at 320px and at 200% zoom were resized to keep their lines and fit (see Choices, 5).
 - The Play toast is 13px so "Auto-notes only erases notes you can prove." stays on one line at 375px.
 - The Play setup card at 390×844 lost 8px of padding to fit without scrolling.
 

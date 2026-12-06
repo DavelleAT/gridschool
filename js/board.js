@@ -88,8 +88,6 @@ function boardHtml(v,o={}){
  for(const i of cells){
   const n=v.b[i],cls=['cell'];
   if(dim&&!focus.has(i))cls.push('dimmed');
-  // walkthrough boards (which dim) drop the box tint and row/column highlights, so only the step's colors show
-  if(!v.dim&&(Math.floor(i/27)*3+Math.floor(i%9/3))%2)cls.push('bx');
   if(n&&v.given[i])cls.push('given');else if(n)cls.push('entered');
   if(!v.dim&&v.peers?.has(i))cls.push('peer');
   if(!v.dim&&v.same?.has(i))cls.push('match');

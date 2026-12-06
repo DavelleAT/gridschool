@@ -89,6 +89,7 @@
   --t-teach: 480ms;
   --t-panel: 420ms;
   --t-shake: 420ms;
+  /* old names, kept as aliases so branches built on them keep working */
   --t-state: var(--t-ui);
   --t-party: 450ms;
 }
@@ -163,8 +164,6 @@
   --cutbg: #ffe3de;
   --answer: #bff0d4;
   --answerInk: #0a6436;
-  --hero: #ffe6bd;
-  --dot: color-mix(in srgb,var(--grape) 14%,transparent);
   /* board */
   --bd-bg: #ffffff;
   --bd-line: #dcd2ea;
@@ -200,10 +199,10 @@
   --padDoneInk: color-mix(in srgb,var(--ink) 58%,var(--bg));
   --gridTint: color-mix(in srgb,var(--ink) 14%,transparent);
   /* Component colors */
-  --boxTint: color-mix(in srgb,var(--blue) 13%,var(--bd-bg));
   --skill-icon-ink: var(--ink);
   --mastered-tick-ink: var(--onSticker);
   --keep-icon-bg: var(--paper);
+  --keep-icon-lip: var(--line);
   --keep-icon-ink: var(--ink);
   --play-paused-bg: color-mix(in srgb,var(--paper) 94%,transparent);
   --play-toast-bg: var(--ink);
@@ -215,8 +214,9 @@
   --play-level-check-ink: var(--paper);
   --play-error-ring: var(--cut);
   --spot-dot-bg: color-mix(in srgb,var(--paper) 70%,transparent);
-  --apply-dot-bg: color-mix(in srgb,var(--paper) 75%,transparent);
+  --apply-dot-bg: var(--line);
   --streak-badge-bg: var(--paper);
+  --streak-badge-lip: var(--line);
 }
 
 * {
@@ -272,7 +272,7 @@ p {
 }
 
 button {
-  transition: background .16s,color .16s,transform .16s;
+  transition: background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out),transform var(--t-release) var(--e-spring);
 }
 
 button:active:not(:disabled) {
@@ -1383,7 +1383,7 @@ button:active:not(:disabled) {
 }
 /* ================= PLAYFUL THEME ================= */
 body {
-  background: var(--bg) radial-gradient(circle at 1px 1px,var(--dot) 1.5px,transparent 0) 0 0/26px 26px;
+  background: var(--bg);
 }
 
 h1,h2 {
@@ -1439,7 +1439,7 @@ h1,h2 {
   border-radius: var(--r-3);
   box-shadow: var(--shadow);
   font-weight: 800;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -1474,7 +1474,7 @@ h1,h2 {
 }
 
 .skill {
-  transition: transform .18s var(--pop),box-shadow .18s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -1503,11 +1503,11 @@ h1,h2 {
 }
 
 .cell:nth-child(3n):not(:nth-child(9n)) {
-  border-right: var(--bw-3) solid var(--edge);
+  border-right: 2.5px solid var(--bd-box);
 }
 
 .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54) {
-  border-bottom: var(--bw-3) solid var(--edge);
+  border-bottom: 2.5px solid var(--bd-box);
 }
 
 .cell.given {
@@ -1579,7 +1579,7 @@ h1,h2 {
 }
 
 .choice {
-  transition: transform .15s var(--pop);
+  transition: transform var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -1594,7 +1594,7 @@ h1,h2 {
 }
 
 .radio-mark {
-  border: var(--bw-3) solid var(--edge);
+  border: var(--bw-3) solid var(--hint-ink);
 }
 
 .notice {
@@ -1617,7 +1617,7 @@ h1,h2 {
   border-radius: var(--r-3);
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   font-weight: 800;
-  transition: transform .12s var(--pop);
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
 }
 
 .pad button:active:not(:disabled) {
@@ -1653,7 +1653,7 @@ h1,h2 {
   top: -10px;
   left: 40px;
   border: 10px solid transparent;
-  border-bottom-color: var(--edge);
+  border-bottom-color: var(--ink);
   border-top: 0;
 }
 
@@ -1917,7 +1917,7 @@ h1,h2 {
   border: var(--bw-3) solid var(--edge);
   border-radius: var(--r-3);
   padding: 0 .14em .04em;
-  --lip: color-mix(in srgb,var(--h) 74%,#1c1838);
+  --lip: var(--hd);
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   rotate: var(--r);
   animation: boing .6s var(--pop) both;
@@ -1998,15 +1998,15 @@ h1,h2 {
   border-bottom: var(--bw-1) solid var(--grid);
   font-weight: 800;
   font-size: clamp(14px,2.2vw,24px);
-  transition: background .35s;
+  transition: background-color var(--t-screen) var(--e-out);
 }
 
 .welcome-board>div:nth-child(9n+3),.welcome-board>div:nth-child(9n+6) {
-  border-right: var(--bw-2) solid var(--edge);
+  border-right: var(--bw-2) solid var(--bd-box);
 }
 
 .welcome-board>div:nth-child(n+19):nth-child(-n+27),.welcome-board>div:nth-child(n+46):nth-child(-n+54) {
-  border-bottom: var(--bw-2) solid var(--edge);
+  border-bottom: var(--bw-2) solid var(--bd-box);
 }
 
 .welcome-notes {
@@ -2139,7 +2139,7 @@ h1,h2 {
   font-size: var(--fs-2);
   padding: var(--sp-2) var(--sp-4);
   box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
-  transition: background .3s,transform .2s;
+  transition: background-color var(--t-ui) var(--e-out),transform var(--t-release) var(--e-spring);
   position: relative;
   flex-shrink: 0;
 }
@@ -2170,16 +2170,6 @@ h1,h2 {
 .top {
   position: relative;
   border-bottom: 0;
-}
-
-.top::after {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -6px;
-  height: 6px;
-  z-index: 1;
-  background: linear-gradient(90deg,var(--c0) 0 16.6%,var(--c1) 0 33.3%,var(--c2) 0 50%,var(--c3) 0 66.6%,var(--c4) 0 83.3%,var(--c5) 0);
 }
 
 .top .logo i {
@@ -2246,7 +2236,7 @@ h1,h2 {
   width: 100%;
   font: 13px/1.4 ui-monospace,Menlo,monospace;
   padding: var(--sp-3) var(--sp-4);
-  border: var(--bw-3) solid var(--edge);
+  border: var(--bw-3) solid var(--hint-ink);
   border-radius: var(--r-3);
   background: var(--bg);
   color: var(--ink);
@@ -2682,7 +2672,7 @@ h1,h2 {
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -2717,17 +2707,18 @@ h1,h2 {
 .apply-dot {
   width: 12px;
   height: 12px;
-  border: var(--bw-2) solid var(--edge);
+  border: var(--bw-2) solid var(--hint-ink);
   border-radius: 50%;
   background: var(--apply-dot-bg);
 }
 
 .apply-dot.solved {
   background: var(--c3);
+  border-color: var(--c3-d);
 }
 
 .apply-dot.current {
-  outline: 2px solid var(--edge);
+  outline: 2px solid var(--grape);
   outline-offset: 2px;
 }
 
@@ -2779,7 +2770,7 @@ h1,h2 {
   color: var(--ink);
   font-weight: 800;
   font-size: 1.15em;
-  border: var(--bw-2) dashed color-mix(in srgb,var(--edge) 45%,transparent);
+  border: var(--bw-2) dashed color-mix(in srgb,var(--ink) 45%,transparent);
   border-radius: var(--r-1);
   width: 76%;
   height: 76%;
@@ -2903,7 +2894,7 @@ h1,h2 {
 
 .dash-continue {
   cursor: pointer;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -2932,16 +2923,6 @@ h1,h2 {
   border-radius: var(--r-4);
   box-shadow: var(--card-shadow);
   overflow: hidden;
-}
-
-.top .wrap::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 5px;
-  background: linear-gradient(90deg,var(--c0) 0 16.6%,var(--c1) 0 33.3%,var(--c2) 0 50%,var(--c3) 0 66.6%,var(--c4) 0 83.3%,var(--c5) 0);
 }
 
 .brand {
@@ -3065,16 +3046,19 @@ h1,h2 {
 
 .skill-group.lv-1 {
   --lv: var(--c4);
+  --lv-d: var(--c4-d);
   --lv-on: var(--on-c4);
 }
 
 .skill-group.lv-2 {
   --lv: var(--c5);
+  --lv-d: var(--c5-d);
   --lv-on: var(--on-c5);
 }
 
 .skill-group.lv-3 {
   --lv: var(--c0);
+  --lv-d: var(--c0-d);
 }
 
 .skill-group+.skill-group {
@@ -3087,7 +3071,7 @@ h1,h2 {
   left: 42px;
   top: -36px;
   height: 34px;
-  border-left: var(--bw-3) dashed var(--edge);
+  border-left: var(--bw-3) dashed var(--hint-ink);
 }
 
 .group-title {
@@ -3108,7 +3092,7 @@ h1,h2 {
   background: var(--lv);
   color: var(--lv-on,var(--onSticker));
   font-size: var(--fs-6);
-  --lip: color-mix(in srgb,var(--lv) 74%,#1c1838);
+  --lip: var(--lv-d,var(--c3-d));
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   rotate: -4deg;
 }
@@ -3187,10 +3171,6 @@ h1,h2 {
   }
 }
 
-.cell:where(.bx) {
-  background: var(--boxTint);
-}
-
 .cell.selected {
   background: var(--sel);
   box-shadow: inset 0 0 0 3px var(--selRing);
@@ -3215,8 +3195,6 @@ h1,h2 {
   padding: 0 .22em .04em;
   border: var(--bw-3) solid var(--edge);
   border-radius: .28em;
-  --lip: color-mix(in srgb,var(--lv,var(--c2)) 74%,#1c1838);
-  box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   line-height: 1.5;
@@ -3229,8 +3207,15 @@ h1,h2 {
 }
 
 .map-title {
-  --lv: var(--c2);
   rotate: 0deg;
+}
+
+/* headings are not pressable: no lip. The lesson title keeps its level sticker until the Round 4 header; the
+   Skill map title is plain ink, as vision 2's screen titles are. */
+.map-title>span {
+  background: none;
+  color: var(--ink);
+  padding: 0;
 }
 
 .section-head {
@@ -3271,7 +3256,6 @@ h1,h2 {
 @media (max-width:620px) {
   .page-title>span,.map-title>span {
     border-width: var(--bw-3);
-    box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   }
 }
 /* solid pops: one solid card per screen */
@@ -3454,7 +3438,7 @@ h1,h2 {
   stroke-width: var(--glyph-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform .25s var(--pop);
+  transition: transform var(--t-ui) var(--e-spring);
 }
 
 .skill-group.folded .lv-chev {
@@ -3540,7 +3524,7 @@ h1,h2 {
 .board.dim .cell.dimmed {
   background: var(--dimBg);
   color: var(--dimInk);
-  transition: background .3s,color .3s;
+  transition: background-color var(--t-ui) var(--e-out),color var(--t-ui) var(--e-out);
 }
 
 .board.dim .cell.dimmed .notes {
@@ -3569,7 +3553,7 @@ h1,h2 {
   width: .78em;
   height: .78em;
   margin: 0 .28em 0 .06em;
-  border: var(--bw-2) solid currentColor;
+  border: var(--bw-2) solid transparent;
   border-radius: var(--r-1);
   vertical-align: -.04em;
 }
@@ -3892,7 +3876,7 @@ h1,h2 {
   border-radius: var(--r-3);
   background: var(--streak-badge-bg);
   color: var(--onSticker);
-  --lip: color-mix(in srgb,var(--streak-badge-bg) 74%,#1c1838);
+  --lip: var(--streak-badge-lip);
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   font-weight: 800;
   font-size: var(--fs-7);
@@ -4062,13 +4046,13 @@ h1,h2 {
   content: '';
   width: 28px;
   height: 0;
-  border-top: var(--bw-3) solid color-mix(in srgb,var(--edge) 30%,transparent);
+  border-top: var(--bw-3) solid var(--line);
   margin: 0 var(--sp-3) 0 var(--sp-1);
   border-radius: var(--r-1);
 }
 
 .path-strip li.path-reached::before {
-  border-top-color: var(--edge);
+  border-top-color: var(--grape);
 }
 
 .path-step {
@@ -4098,7 +4082,7 @@ h1,h2 {
   flex: none;
   display: grid;
   place-items: center;
-  border: var(--bw-2) solid color-mix(in srgb,var(--edge) 40%,transparent);
+  border: var(--bw-2) solid var(--hint-ink);
   border-radius: 50%;
   background: var(--paper);
   font-size: var(--fs-2);
@@ -4121,7 +4105,7 @@ h1,h2 {
 
 .path-step.path-done .path-num {
   background: var(--c3);
-  border-color: var(--edge);
+  border-color: var(--c3);
   color: var(--onSticker);
 }
 
@@ -4132,7 +4116,7 @@ h1,h2 {
 
 .path-step.path-on .path-num {
   background: var(--accent);
-  border-color: var(--edge);
+  border-color: var(--accent);
   color: var(--accentText);
   --lip: var(--grape-d);
   box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
@@ -4140,6 +4124,7 @@ h1,h2 {
 
 .path-step.path-on.path-done .path-num {
   background: var(--c3);
+  border-color: var(--c3);
   color: var(--onSticker);
 }
 /* walkthrough sections: one tappable group per section, its steps as dots */
@@ -4288,7 +4273,7 @@ h1,h2 {
   gap: var(--sp-5);
   background: var(--c1);
   cursor: pointer;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -4347,7 +4332,7 @@ h1,h2 {
   border-radius: var(--r-3);
   background: var(--keep-icon-bg);
   color: var(--keep-icon-ink);
-  --lip: color-mix(in srgb,var(--keep-icon-bg) 74%,#1c1838);
+  --lip: var(--keep-icon-lip);
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   rotate: 0deg;
 }
@@ -4398,7 +4383,7 @@ h1,h2 {
   font-weight: 800;
   line-height: 1.3;
   white-space: nowrap;
-  --lip: color-mix(in srgb,var(--streak-badge-bg) 74%,#1c1838);
+  --lip: var(--streak-badge-lip);
   box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
   rotate: 3deg;
 }
@@ -4733,7 +4718,7 @@ h1,h2 {
   box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
   font-weight: 800;
   font-size: var(--fs-4);
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 @media (hover:hover) {
@@ -4811,7 +4796,7 @@ h1,h2 {
 .play-pause {
   color: var(--ink);
   cursor: pointer;
-  transition: background .16s,transform .15s var(--pop);
+  transition: background-color var(--t-micro) var(--e-out),transform var(--t-release) var(--e-spring);
 }
 
 .play-pause:active {
@@ -4946,7 +4931,7 @@ h1,h2 {
 }
 /* lit pad keys (the selected square's notes): yellow with dark ink in both themes, steady on tap */
 :is(.play-board,.use-board) .pad button {
-  transition: transform .12s var(--pop);
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
 }
 
 :is(.play-board,.use-board) .pad button.on {
@@ -5019,7 +5004,7 @@ h1,h2 {
   border-bottom-color: var(--gl);
 }
 
-.board .cell:is(.bx,.peer,.match,.selected,.sel-ring) {
+.board .cell:is(.peer,.match,.selected,.sel-ring) {
   --gl: var(--gridTint);
 }
 /* under the board: one quiet line of fixed height (Solved, a way back to the hint, Why is this digit here?, or the
@@ -5420,7 +5405,7 @@ h1,h2 {
 }
 
 .play-seg button+button,.settings-seg button+button {
-  border-left: var(--bw-3) solid var(--edge);
+  border-left: var(--bw-3) solid var(--line);
 }
 
 .play-seg button[aria-checked=true],.settings-seg button[aria-checked=true] {
@@ -5445,7 +5430,7 @@ h1,h2 {
   border-radius: var(--r-3);
   background: var(--paper);
   text-align: left;
-  transition: transform .15s var(--pop),box-shadow .15s;
+  transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring);
 }
 
 .play-lv .play-tag {
@@ -5547,7 +5532,7 @@ h1,h2 {
 }
 
 .settings-row+.settings-row {
-  border-top: var(--bw-2) solid color-mix(in srgb,var(--edge) 14%,transparent);
+  border-top: var(--bw-2) solid var(--line);
 }
 
 .settings-row:disabled {
@@ -5595,7 +5580,7 @@ h1,h2 {
   border-radius: 50%;
   background: var(--paper);
   box-sizing: border-box;
-  transition: transform .2s var(--pop);
+  transition: transform var(--t-ui) var(--e-spring);
 }
 
 .settings-row[aria-checked=true] .settings-switch {
@@ -6337,7 +6322,7 @@ h1,h2 {
     margin: var(--sp-4) -14px -16px;
     padding: var(--sp-3) var(--sp-5) var(--sp-5);
     background: var(--paper);
-    border-top: var(--bw-1) solid color-mix(in srgb,var(--edge) 18%,transparent);
+    border-top: var(--bw-1) solid var(--line);
     border-radius: 0 0 var(--r-4) var(--r-4);
   }
 
@@ -6655,7 +6640,7 @@ h1,h2 {
 }
 
 .marks-half+.marks-half {
-  border-top: var(--bw-2) solid var(--edge);
+  border-top: var(--bw-2) solid var(--line);
 }
 
 .marks-half.on {
@@ -6697,7 +6682,7 @@ h1,h2 {
 
   .marks-half+.marks-half {
     border-top: 0;
-    border-left: var(--bw-2) solid var(--edge);
+    border-left: var(--bw-2) solid var(--line);
   }
 }
 /* narrow phones: the pair takes a little more of the row (the other tools keep room for their words), so Corner and
@@ -6842,8 +6827,6 @@ h1,h2 {
   --accent: var(--grape-fill);
   --accentText: #ffffff;
   --accentInk: #c4b2ff;
-  --hero: var(--surface);
-  --dot: color-mix(in srgb,var(--ink) 7%,transparent);
   --cut: #ff6553;
   --cutInk: #ff8a7d;
   --cutbg: #5a2c48;
@@ -6877,9 +6860,9 @@ h1,h2 {
   --strip: transparent;
   --gridTint: color-mix(in srgb,#000 45%,transparent);
   /* Component colors */
-  --boxTint: color-mix(in srgb,#5a8cff 20%,var(--bd-bg));
   --skill-icon-ink: var(--onSticker);
   --keep-icon-bg: var(--c1);
+  --keep-icon-lip: var(--c1-d);
   --keep-icon-ink: var(--onSticker);
   --play-paused-bg: var(--paper);
   --play-toast-bg: var(--raise);
@@ -6892,6 +6875,7 @@ h1,h2 {
   --spot-dot-bg: var(--raise);
   --apply-dot-bg: var(--raise);
   --streak-badge-bg: var(--c2);
+  --streak-badge-lip: var(--c2-d);
 }
 
 [data-theme=dark] :is(.play-scrim,.settings-scrim) {
@@ -7477,7 +7461,7 @@ h1,h2 {
     /* clear of the screen's rounded corners (and the browser's), so Next and its shadow keep their corners */
     padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
     background: var(--bg);
-    border-top: var(--bw-3) solid var(--edge);
+    border-top: var(--bw-3) solid var(--line);
   }
 
   .main:has(.q-screen>.qbar) {
@@ -7751,7 +7735,7 @@ h1,h2 {
     z-index: 39;
     padding: var(--sp-3) var(--sp-5) var(--sp-3);
     background: var(--bg);
-    border-top: var(--bw-3) solid var(--edge);
+    border-top: var(--bw-3) solid var(--line);
   }
 
   .studio.q-screen .q-keys .pad-label {
@@ -8616,7 +8600,22 @@ h1,h2 {
 }
 
 /* other pressable parts with a lip: the same press, scaled to their lip */
-:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.welcome-picks button,.settings-close,.skill,.dash-continue,.dash-keep):is(:active,.is-pressed):not(:disabled) {
+/* they press onto their lip: down lip − 1px, the lip shrinks to 1px (cards without a lip just sink 2px) */
+:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.toggle,.welcome-picks button) {
+  --lip-h: 2px;
+}
+
+:is(.skill,.play-level,.play-tools .play-tool) {
+  --lip-h: 4px;
+}
+
+:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.welcome-picks button,.skill):is(:active,.is-pressed):not(:disabled) {
+  transform: translateY(calc(var(--lip-h) - 1px));
+  box-shadow: 0 1px 0 var(--lip,var(--line));
+  transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out);
+}
+
+:is(.settings-close,.dash-continue,.dash-keep):is(:active,.is-pressed):not(:disabled) {
   transform: translateY(2px);
   transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out);
 }
@@ -8631,7 +8630,7 @@ h1,h2 {
 }
 
 /* the board: its box lines and outline in --bd-box, on a 6px lip of the same; squares on --bd-bg */
-.board {
+.board,.welcome-board {
   border-color: var(--bd-box);
   border-radius: var(--r-board);
 }
@@ -8831,3 +8830,8 @@ h1,h2 {
 /* in the answer panel the cheer hop is smaller, so even mid-hop Pip stays clear of the choice above it */
 .pip-panel.pip-cheer .pip-body { animation-name: pip-hop-small; }
 @keyframes pip-hop-small { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-5%) scale(.97, 1.03); } 60% { transform: translateY(0) scale(1.04, .96); } }
+
+/* a finished digit's key goes quiet at once (no fade from its old fill) */
+:is(.play-board,.use-board) .pad button.pad-full,.pad button.pad-full {
+  transition: none;
+}
