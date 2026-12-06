@@ -164,7 +164,6 @@
   --answer: #bff0d4;
   --answerInk: #0a6436;
   --hero: #ffe6bd;
-  --dot: color-mix(in srgb,var(--grape) 14%,transparent);
   /* board */
   --bd-bg: #ffffff;
   --bd-line: #dcd2ea;
@@ -1383,7 +1382,7 @@ button:active:not(:disabled) {
 }
 /* ================= PLAYFUL THEME ================= */
 body {
-  background: var(--bg) radial-gradient(circle at 1px 1px,var(--dot) 1.5px,transparent 0) 0 0/26px 26px;
+  background: var(--bg);
 }
 
 h1,h2 {
@@ -6843,7 +6842,6 @@ h1,h2 {
   --accentText: #ffffff;
   --accentInk: #c4b2ff;
   --hero: var(--surface);
-  --dot: color-mix(in srgb,var(--ink) 7%,transparent);
   --cut: #ff6553;
   --cutInk: #ff8a7d;
   --cutbg: #5a2c48;
