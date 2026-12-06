@@ -869,3 +869,9 @@ header.top .nav button.current:is(:active,.is-pressed):not(:disabled) { transfor
 /* Corner and Center share the Notes slot at the tools' own 46px (each half still a 44px tap), so switching note
    style never moves the keys */
 #app .play-tools .marks-split { min-height: 46px; height: 46px; box-sizing: border-box; }
+/* short laptop windows: choice questions a little tighter, so four three-line choices and the answer fit 800px */
+@media (min-width: 900px) and (max-height: 860px) {
+  #app.main:has(>.studio.q-screen) .practice-response:has(.radio-choices) { padding: 12px 18px; }
+  #app.main:has(>.studio.q-screen) .radio-choices { gap: 6px; }
+  #app.main:has(>.studio.q-screen) .radio-choices .choice { font-size: 14px; line-height: 19px; padding-top: 6px; padding-bottom: 6px; min-height: 44px; }
+}
