@@ -228,9 +228,9 @@ function playGoHtml(){
 }
 const playLevelSheet=()=>'<div class="play-scrim" data-a="play-close"></div><section class="play-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">New puzzle</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div>'+playModeHtml()+playLevelsHtml()+playGoHtml()+'</section>';
-// No puzzle open: set up first (how, difficulty and the In Play settings), then Start. Nothing runs until then.
-const playSetupHtml=()=>'<section class="play-setup" aria-labelledby="play-setup-title"><h1 class="play-setup-title" id="play-setup-title">New puzzle</h1>'+playModeHtml()+playLevelsHtml()+
- '<div class="play-group play-prefs"><h3>In Play</h3><div class="settings-rows">'+prefRow('timer','Show timer')+prefRow('mistakes','Show mistakes')+autoRow(false)+'</div></div>'+playGoHtml()+'</section>';
+// No puzzle open: choose how to play and the difficulty. In Play settings are below Start.
+const playSetupHtml=()=>'<section class="play-setup" aria-labelledby="play-setup-title"><h1 class="play-setup-title" id="play-setup-title">New puzzle</h1>'+playModeHtml()+playLevelsHtml()+playGoHtml()+
+ '<div class="play-group play-prefs"><h3>In Play</h3><div class="settings-rows">'+prefRow('timer','Show timer')+prefRow('mistakes','Show mistakes')+autoRow(false)+'</div></div></section>';
 // The Play tab: the open puzzle of the last difficulty, paused, or the setup view when there isn't one.
 // The game still in memory is that puzzle as last played (its clock included), so it's kept, not read back.
 function playEnter(){

@@ -1,19 +1,4 @@
 const fixes=new Map();
-fixes.set(210,async({p,open,ok})=>{
-  await p.setViewportSize({width:320,height:568});await open();
-  const r=await p.evaluate(()=>{
-    openLesson(S.SCAN,'drill');action('warm-done');
-    while(session.task){session.task.state='right';action('next')}
-    const rect=s=>document.querySelector(s).getBoundingClientRect();
-    const badge=rect('.summary-card .eyebrow'),title=rect('.summary-card h2'),art=rect('.summary-card .art-burst-l');
-    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-    const review=getComputedStyle(document.querySelector('.summary-look button'));
-    const send=getComputedStyle(document.querySelector('.summary-card .feedback-link'));
-    return {badge:overlaps(art,badge),title:overlaps(art,title),positions:{art:art.toJSON(),badge:badge.toJSON(),title:title.toJSON()},review:review.paddingLeft,send:send.paddingLeft};
-  });
-  ok('D10 Clean round art clears both the badge and title',!r.badge&&!r.title,JSON.stringify(r));
-  ok('D22 Round summary links start at the same text inset',r.review===r.send,JSON.stringify(r));
-});
 fixes.set(109,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
   const states=await p.evaluate(()=>{
@@ -42,6 +27,29 @@ fixes.set(110,async({p,open,ok})=>{
   });
   ok('B10 Top-level Spot practice keeps Level 3 and the streak visible at 320px',states.top.some(s=>s.includes('Level 3'))&&states.top.some(s=>s.includes('2 right in a row'))&&states.dots===0,JSON.stringify(states));
   ok('D24 Spot practice shows Level 1 alongside the dots',states.first.some(s=>s.includes('Level 1')),JSON.stringify(states));
+});
+fixes.set(210,async({p,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});await open();
+  const r=await p.evaluate(()=>{
+    openLesson(S.SCAN,'drill');action('warm-done');
+    while(session.task){session.task.state='right';action('next')}
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const badge=rect('.summary-card .eyebrow'),title=rect('.summary-card h2'),art=rect('.summary-card .art-burst-l');
+    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    const review=getComputedStyle(document.querySelector('.summary-look button'));
+    const send=getComputedStyle(document.querySelector('.summary-card .feedback-link'));
+    return {badge:overlaps(art,badge),title:overlaps(art,title),positions:{art:art.toJSON(),badge:badge.toJSON(),title:title.toJSON()},review:review.paddingLeft,send:send.paddingLeft};
+  });
+  ok('D10 Clean round art clears both the badge and title',!r.badge&&!r.title,JSON.stringify(r));
+  ok('D22 Round summary links start at the same text inset',r.review===r.send,JSON.stringify(r));
+});
+fixes.set(211,async({p,open,ok})=>{
+  await p.setViewportSize({width:402,height:760});await open();
+  const r=await p.evaluate(()=>{
+    action('play');const button=document.querySelector('.play-setup [data-a="play-start"]'),r=button.getBoundingClientRect();
+    return {top:r.top,bottom:r.bottom,height:innerHeight,hit:button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+  });
+  ok('D11 The first Play setup shows the whole Start button without scrolling',r.top>=0&&r.bottom<=r.height&&r.hit,JSON.stringify(r));
 });
 fixes.set(223,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
