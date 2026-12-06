@@ -57,7 +57,7 @@ await p.evaluate(()=>{localStorage.clear();const d=k=>{const x=new Date();x.setD
   localStorage.setItem('stillgrid-training',JSON.stringify({v:7,theme:'light',welcomed:true,days:[d(3),d(2),d(1),d(0)],lessons:{scan:{mastered:true,stage:'done',seen:true}},how:{spot:0,keep:0,drill:0},where:'home'}))});
 errors.length=0;await p.goto(url);
 r=await p.evaluate(()=>({page,streak:kindStreak(),chip:!!document.querySelector('#app .today-streak'),on:document.querySelectorAll('#app .today-week-on').length,scan:progress.lessons[S.SCAN].mastered,days:progress.days.length,stored:JSON.parse(localStorage.getItem('stillgrid-training')).streak}));
-ok('an old save loads on Today with the streak at 0, no chip, no practiced days in the week, progress unchanged',r.page==='home'&&r.streak===0&&!r.chip&&r.on===0&&r.scan&&r.days===4&&JSON.stringify(r.stored)==='{"days":[],"did":{"day":"","k":[]}}',JSON.stringify(r));
+ok('an old save loads on Today with the streak at 0, no chip, no practiced days in the week, progress unchanged',r.page==='home'&&r.streak===0&&!r.chip&&r.on===0&&r.scan&&r.days===4&&JSON.stringify(r.stored)==='{"days":[],"did":{}}',JSON.stringify(r));
 ok('an old save: no console errors',!errors.length,errors.join(' | '));
 // practice today: the streak starts at 1
 await p.evaluate(()=>{action('lesson:'+S.HIDDEN_SINGLE);markPractice();action('home')});
@@ -198,6 +198,117 @@ console.log('== page background (BG-A)');
   await open(q4,'mid');
   ok('background: phone set to reduce motion, no drift',await q4.evaluate(()=>[...document.querySelectorAll('.bg-s')].every(e=>!e.getAnimations().some(a=>a.playState==='running'))));
   await c4.close();
+}
+console.log('== Codex audit fixes');
+{
+  const cx=await browser.newContext({viewport:{width:402,height:874},hasTouch:true});const c=await cx.newPage();
+  c.on('pageerror',e=>errors.push(e.message));errors.length=0;
+  const ev=(f,a)=>c.evaluate(f,a);
+  // 1: a backup carries the streak; an older code restores with it at 0
+  await open(c,'mid',{days:[0,1]});
+  let r=await ev(async()=>{const d=localDay(new Date());progress.streak.did[d]=['lesson','play'];save();
+    const back=await readBackupCode(await makeBackupCode());
+    const raw=toStored(progress);delete raw.streak;const older=await readBackupCode('GS0.'+b64(new TextEncoder().encode(JSON.stringify(raw))));
+    backup.pending=back;action('restore-yes');
+    return {days:back.streak.days.length,did:back.streak.did[d],older:older.streak.days.length,stored:JSON.parse(localStorage.getItem('stillgrid-training')).streak.days.length,live:kindStreak()}});
+  ok('Codex 1: a backup keeps the streak days and today’s ticks, and restoring it writes them; an older code starts at 0',r.days===2&&JSON.stringify(r.did)==='["lesson","play"]'&&r.older===0&&r.stored===2&&r.live===2,JSON.stringify(r));
+  // 2: Spot practice on a learned skill doesn't take over Up next
+  await open(c,'fresh');
+  r=await ev(()=>{Object.assign(progress.lessons[S.XWING],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,applied:true,stage:'done'});
+    Object.assign(progress.lessons[S.STRONG],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,applied:true,stage:'done'});save();
+    action('lesson:'+S.SCAN);action('home');action('spot:'+S.XWING);const onSpot=progress.lessons[S.XWING].stage==='spot';action('home');
+    const h=document.querySelector('#app .today-hero');action('learn');const now=document.querySelector('#app .lp-now .lp-node-btn')?.dataset.a;action('home');
+    return {onSpot,title:h.querySelector('.today-hero-title').textContent,go:h.querySelector('.today-hero-go').dataset.a,now,spot:!!document.querySelector('#app .today-task[data-a="spot:'+S.XWING+'"]')}});
+  ok('Codex 2: after X-Wing’s Spot practice, Up next is still Scanning on Today and on Learn, and the X-Wing Spot row stays',r.onSpot&&r.title==='Scanning'&&r.go==='lesson:'+0&&r.now==='lesson:0'&&r.spot,JSON.stringify(r));
+  await cx.close();
+
+  // 3: Today follows the date past midnight, and on coming back to the app
+  const nyc=await browser.newContext({viewport:{width:402,height:874},timezoneId:'America/New_York'});
+  await nyc.clock.install({time:new Date('2026-12-06T23:59:55-05:00')});
+  const n=await nyc.newPage();
+  await open(n,'mid');
+  await n.evaluate(()=>{const d=localDay(new Date());progress.streak.days=[d];progress.streak.did[d]=['play'];save();render()});
+  const shot=()=>n.evaluate(()=>({day:document.querySelector('#app .today-day').textContent,play:!!document.querySelector('#app .today-task-done[data-a="play"]'),today:document.querySelector('#app .today-week-today span[aria-hidden]')?.textContent}));
+  r={before:await shot()};
+  await nyc.clock.runFor(10000);r.after=await shot();
+  ok('Codex 3: at local midnight Today turns to Monday by itself: new day, new week spot, the puzzle row unticked',r.before.day==='Sunday'&&r.before.play&&r.after.day==='Monday'&&!r.after.play&&r.after.today==='M',JSON.stringify(r));
+  await n.evaluate(()=>{const d=localDay(new Date());progress.streak.did[d]=['play'];progress.streak.days.push(d);save();render()});
+  await nyc.clock.setSystemTime(new Date('2026-12-08T09:00:00-05:00'));
+  await n.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  r=await shot();
+  ok('Codex 3: back in the app on a later day (no timer), Today shows that day',r.day==='Tuesday'&&!r.play,JSON.stringify(r));
+  // 4: going back and forth across days keeps each day's ticks; a day recorded out of order counts at once
+  r=await n.evaluate(()=>{progress.streak={days:[],did:{}};save();return 1});
+  await nyc.clock.setSystemTime(new Date('2026-12-06T12:00:00-05:00'));await n.evaluate(()=>{page='play';markPractice();page='home'});
+  await nyc.clock.setSystemTime(new Date('2026-12-07T12:00:00-05:00'));await n.evaluate(()=>{page='keep';markPractice();page='home'});
+  await nyc.clock.setSystemTime(new Date('2026-12-06T13:00:00-05:00'));await n.evaluate(()=>{page='lesson';markPractice(false);page='home'});
+  const sun=await n.evaluate(()=>didToday('play'));
+  await nyc.clock.setSystemTime(new Date('2026-12-07T13:00:00-05:00'));
+  const mon=await n.evaluate(()=>didToday('keep'));
+  ok('Codex 4: Sunday’s puzzle tick and Monday’s Keep sharp tick both survive going back to Sunday and forward again',sun&&mon,JSON.stringify({sun,mon}));
+  await n.evaluate(()=>{progress.streak={days:['2026-12-08'],did:{}};save()});
+  r=await n.evaluate(()=>{page='lesson';markPractice(false);page='home';return {live:kindStreak(),days:progress.streak.days.join()}});
+  ok('Codex 4: with only Tuesday saved, practicing on Monday counts at once (streak 1), and the days stay in order',r.live===1&&r.days==='2026-12-07,2026-12-08',JSON.stringify(r));
+  await nyc.close();
+
+  const cy=await browser.newContext({viewport:{width:402,height:874},hasTouch:true});const d=await cy.newPage();
+  d.on('pageerror',e=>errors.push(e.message));
+  const raw=async save=>{await d.goto(url);await d.evaluate(s=>{localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify(s))},save);await d.goto(url)};
+  // 5: junk ticks on a day without practice don't tick a row
+  await raw({v:7,welcomed:true,lessons:{},streak:{days:['2026-02-30','2026-13-99'],did:{[new Date().toLocaleDateString('en-CA')]:['play','spot','junk']}}});
+  r=await d.evaluate(()=>({play:!!document.querySelector('#app .today-task-done'),streak:kindStreak(),days:progress.streak.days.length}));
+  ok('Codex 5: impossible dates and ticks on an unpracticed day are dropped: nothing ticked, streak 0',!r.play&&r.streak===0&&r.days===0,JSON.stringify(r));
+  // 6: a saved Use it step on a skill without Use it: the card and its button both mean Practice
+  await raw({v:7,welcomed:true,last:{id:'corner'},lessons:{corner:{stage:'apply',seen:true,learned:true}}});
+  r=await d.evaluate(()=>{const h=document.querySelector('#app .today-hero');const step=h.querySelector('.today-hero-step span').textContent;h.querySelector('.today-hero-go').click();
+    return {step,page,stage:progress.lessons[S.CORNER].stage,solve:!!solve?.empty}});
+  ok('Codex 6: Corner marks saved on Use it: Up next says Practice and Keep going opens Practice, not an empty Use it',r.step==='Practice'&&r.page==='lesson'&&r.stage==='drill'&&!r.solve,JSON.stringify(r));
+  // 7: one rule for practice credit: finishing Watch and Show me count for the streak; a shown or wrong board doesn't tick its row
+  await open(d,'fresh');
+  r=await d.evaluate(()=>{action('lesson:'+S.SCAN);tutStart(S.SCAN);tut.k=tut.frames.length-1;tutRemember();return {streak:kindStreak(),learned:progress.lessons[S.SCAN].learned}});
+  ok('Codex 7: reaching the end of Watch starts the streak',r.streak===1&&r.learned,JSON.stringify(r));
+  await open(d,'mid');
+  r=await d.evaluate(()=>{action('lesson:'+S.XWING);const t=currentTask();const open=t?.state==='open';action('reveal');return {open,streak:kindStreak(),page,stage:progress.lessons[S.XWING].stage}});
+  ok('Codex 7: Show me on a Practice round board counts for the streak',r.open&&r.streak===1,JSON.stringify(r));
+  await open(d,'mid');
+  r=await d.evaluate(()=>{action('keep');const t=currentTask();const open=t?.state==='open';action('reveal');const a={open,streak:kindStreak(),keep:didToday('keep')};action('home');a.row=!!document.querySelector('#app .today-task-done[data-a="keep"]');return a});
+  ok('Codex 7: Show me in Keep sharp counts for the streak but doesn’t tick the Keep sharp row',r.open&&r.streak===1&&!r.keep&&!r.row,JSON.stringify(r));
+  await open(d,'mid');
+  r=await d.evaluate(()=>{action('keep');spotScore(spotRun.task,false);return {streak:kindStreak(),keep:didToday('keep'),open:spotRun.task.state!=='right'}});
+  ok('Codex 7: a wrong Keep sharp answer counts for the streak, the row stays unticked while the board is open',r.streak===1&&!r.keep&&r.open,JSON.stringify(r));
+  // 8: Up next on Use it doesn't hide the same skill's Spot practice row
+  await open(d,'fresh');
+  r=await d.evaluate(()=>{const L=progress.lessons[S.XWING];Object.assign(L,{seen:true,learned:true,warm:true,drilled:true,passed:true,stage:'apply'});markApplied(S.XWING,pool(S.XWING,'apply')[0]);
+    progress.last={t:S.XWING,up:S.XWING};save();action('home');
+    return {mastered:L.mastered,keep:keepSkills().includes(S.XWING),step:document.querySelector('#app .today-hero-step span').textContent,spot:!!document.querySelector('#app .today-task[data-a="spot:'+S.XWING+'"]')}});
+  ok('Codex 8: X-Wing on Use it (1 of 3 solved): Up next is Use it and the X-Wing Spot practice row is there',!r.mastered&&r.keep&&r.step==='Use it'&&r.spot,JSON.stringify(r));
+  // 9: the puzzle row says "Pick up" only for a game Play can open
+  await open(d,'fresh');
+  r=await d.evaluate(()=>{progress.play.cur[0]=3;save();action('home');const stale=document.querySelector('#app .today-task[data-a="play"] small').textContent;
+    progress.sessions['play:0:3']={data:{finished:Date.now()}};save();render();const fin=document.querySelector('#app .today-task[data-a="play"] small').textContent;
+    progress.sessions['play:0:3']={data:{}};save();render();return {stale,fin,open:document.querySelector('#app .today-task[data-a="play"] small').textContent}});
+  ok('Codex 9: a stale or finished puzzle isn’t offered as "Pick up where you left off"; an open one is',r.stale!=='Pick up where you left off'&&r.fin!=='Pick up where you left off'&&r.open==='Pick up where you left off',JSON.stringify(r));
+  // 10: opening a later skill doesn't paint the skipped ones as done
+  await open(d,'fresh');
+  r=await d.evaluate(()=>{action('learn');action('level:2');action('lesson:'+S.XWING);action('learn');const p=document.querySelector('#app .lp-path');
+    return {now:document.querySelector('#app .lp-now .lp-node-btn')?.dataset.a==='lesson:'+S.XWING,solid:p.dataset.solid,d:p.querySelector('.lp-trail-done').getAttribute('d'),count:document.querySelector('#app .lp-current-head span').textContent}});
+  ok('Codex 10: X-Wing opened first: it is ringed, Advanced reads 0 of 10, and no solid trail runs through Strong links',r.now&&r.count==='0 of 10'&&r.solid==='0'&&!r.d,JSON.stringify(r));
+  // 11: a level finished while unfolded starts folded
+  await open(d,'mid');
+  r=await d.evaluate(()=>{action('learn');action('level:3');const was=!!document.querySelector('#lp-open-3');
+    Object.assign(progress.lessons[S.TOGETHER],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,applied:true,stage:'done'});save();action('learn');
+    const b=document.querySelector('#app [data-a="level:3"]');const a={was,done:/All 1 learned/.test(b.innerText),exp:b.getAttribute('aria-expanded'),grid:!!document.querySelector('#lp-open-3')};
+    action('level:3');a.reopen=!!document.querySelector('#lp-open-3');return a});
+  ok('Codex 11: Final step unfolded, then finished: its card is folded (aria-expanded false) and a tap unfolds it',r.was&&r.done&&r.exp==='false'&&!r.grid&&r.reopen,JSON.stringify(r));
+  // 13: the end marker names a level still to do, or none
+  r=await d.evaluate(()=>{action('learn');return document.querySelector('#app .lp-end-name')?.innerText.replace(/\s+/g,' ')});
+  ok('Codex 13: with Final step finished early, the Advanced end marker doesn’t send you to it',!/Final step/.test(r||''),r);
+  // 14: all learned, nothing due: the Keep sharp hero promises finished skills, not every skill
+  await open(d,'done');
+  r=await d.evaluate(()=>document.querySelector('#app .today-hero .today-hero-line')?.textContent);
+  ok('Codex 14: all learned: Keep sharp says "Mixed boards from finished skills."',r==='Mixed boards from finished skills.'||/^Due: /.test(r||''),r);
+  ok('Codex fixes: no page errors',!errors.length,errors.join(' | '));
+  await cy.close();
 }
 await browser.close();
 console.log('\n'+passed+' passed, '+failed+' failed');process.exit(failed?1:0);

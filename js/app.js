@@ -215,8 +215,9 @@ const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(.
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer())}
 async function makeBackupCode(){
- const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how}=toStored(latestProgress());
- const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed,keep,how}));
+ // the kind streak goes too (vision 2); older codes have none and restore with the streak at 0
+ const {v,theme,prefs,play,lessons,days,last,welcomed,keep,how,streak}=toStored(latestProgress());
+ const u8=new TextEncoder().encode(JSON.stringify({v,theme,prefs,play,lessons,days,last,welcomed,keep,how,streak}));
  try{if(window.CompressionStream)return 'GS1.'+b64(await pipe(u8,CompressionStream))}catch{/* Use the uncompressed backup format when compression fails. */}
  return 'GS0.'+b64(u8);
 }
@@ -330,6 +331,8 @@ function activateTab(claim,keepSettings=false){
  tabCovered=false;
  tabChannel?.postMessage(tabClaim);
  progress=loadProgress();
+ // a saved step the skill doesn't have (Use it on Corner marks, say) becomes Practice, as Up next shows it
+ for(const t of ORDER){const L=progress.lessons[t];if(L.stage==='apply'&&!hasApply(t)||L.stage==='spot'&&!hasSpot(t))L.stage='drill'}
  clearTimeout(tutTimer);
  for(const toast of [playToastState,useToastState]){clearTimeout(toast.timer);toast.value=null}
  page='home';lesson=S.SCAN;game=null;session=null;solve=null;warmup=null;tut=null;spotRun=null;liveDrills={};
@@ -388,7 +391,20 @@ function render(){
  if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0);if(page==='learn')learnScroll()}
  if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
  if(settingsUi.open||page!=='play'||playUi.sheet!=='coach')coachTap=null;
+ watchDay();
 }
+// Today follows the date: it draws itself again just after local midnight, and on coming back to the app (a phone
+// waking up, the tab shown again, the page restored) when the day changed while it was away.
+let dayShown='',dayTimer=0;
+function watchDay(){
+ clearTimeout(dayTimer);
+ if(page!=='home'){dayShown='';return}
+ const now=new Date();dayShown=localDay(now);
+ dayTimer=setTimeout(()=>{if(tabActive()&&page==='home')render()},new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,1)-now);
+}
+const dayCheck=()=>{if(!document.hidden&&dayShown&&page==='home'&&tabActive()&&localDay(new Date())!==dayShown)render()};
+for(const ev of ['focus','pageshow'])addEventListener(ev,dayCheck);
+document.addEventListener('visibilitychange',dayCheck);
 // The page background (BG-A, peeking stickers): four soft shapes cut by the screen edges, in a fixed layer behind
 // everything (index.html, css: .bg-stickers). Which shapes show, and where, goes by the kind of screen: Today, Learn,
 // other pages, or a question screen, where only one faint corner circle shows above the header and only if it stays
@@ -532,9 +548,8 @@ function enterStage(s){
 // A lesson opens where you left it; a mastered skill opens on its Mastered screen, with the ways back in (the path
 // opens everything else too).
 function openLesson(k,st){
- const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k};L.seen=true;session=null;
- const done=spotDone(k);
- enterStage(st??(L.mastered?'done':L.stage==='spot'&&done?'drill':L.stage));
+ const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k,up:L.mastered?progress.last?.up:k};if(progress.last.up==null)delete progress.last.up;L.seen=true;session=null;
+ enterStage(st??(L.mastered?'done':stageFor(k)));
 }
 function openKeep(){page='keep';session=null;startKeep();save()}
 function readyToCheck(task){
@@ -557,7 +572,8 @@ function check(task){
  // A wrong square gets an explanation and another try, as in Spot practice.
  const ok=checkTask(task);
  if(task.mode==='learn'||task.mode==='apply'){
-  if(ok){task.state='right';if(task.mode==='apply'){markApplied(task.x.t,task.x.p);persistApply()}else markPractice()}else task.tries++;
+  // every answer checked counts as practice for the streak (a right one in Use it through markApplied)
+  if(ok){task.state='right';if(task.mode==='apply'){markApplied(task.x.t,task.x.p);persistApply()}else markPractice()}else{task.tries++;markPractice(false)}
   if(task.mode==='learn')persistWarm();
   return;
  }
@@ -568,7 +584,7 @@ function check(task){
  }
  // yes/no questions only have one other answer, so a wrong one is explained right away
  if(ok)task.state='right';else if(yesNo)task.state='wrong';else task.tries++;
- markPractice();persistDrill();save();
+ markPractice(task.state==='right');persistDrill();save();
 }
 function action(code){
  if(code==='use-this-tab'&&tabCovered)return requestTab();
@@ -611,7 +627,7 @@ function action(code){
  if(id==='drill-fwd'&&session?.view!=null){session.view++;if(session.view>=session.hist.length)session.view=null;persistDrill();render();bringTaskIntoView();return}
  if(id==='drill-view'&&session?.hist?.length){session.view=0;persistDrill();render();bringTaskIntoView();return}
  // a level card on the path opens (or folds) its skills; for this visit only
- if(id==='level'&&GROUPS[num]){learnOpen.has(num)?learnOpen.delete(num):learnOpen.add(num);return render()}
+ if(id==='level'&&GROUPS[num]){levelOpen(num)?learnOpen.delete(num):learnOpen.set(num,levelDone(num));return render()}
  if(id==='home'||id==='learn'){if(!progress.welcomed){progress.welcomed=true;save()}page=id;session=null;return render()}
  // Today: Watch it again on Up next, and Spot practice on a finished skill
  if(id==='watch'&&T[num]){openLesson(num,'learn');return render()}
@@ -663,8 +679,9 @@ function action(code){
  const task=currentTask();
  if(task){
   if(viewing(task))return;
-  if(id==='reveal'&&task.kind==='notesMulti'){if(task.state==='open')notesMultiAnswer(task);render();showFeedback();return}
-  if(id==='reveal'){task.issue='';revealTask(task);if(task.mode==='learn')persistWarm();else if(task.mode!=='apply')persistDrill();render();showFeedback(true);return}
+  // Show me counts as practice for the streak, like a checked answer (it doesn't finish a board for Today's three)
+  if(id==='reveal'&&task.kind==='notesMulti'){if(task.state==='open'){notesMultiAnswer(task);markPractice(false)}render();showFeedback();return}
+  if(id==='reveal'){task.issue='';if(task.state==='open')markPractice(false);revealTask(task);if(task.mode==='learn')persistWarm();else if(task.mode!=='apply')persistDrill();render();showFeedback(true);return}
   if(id==='check'){check(task);render();if(!task.issue)showFeedback(true);return}
   // a Practice round's plain yes-or-no question: Yes or No answers straight away
   if((id==='spot-no'||id==='spot-yes')&&task.kind==='spot'&&!spotTaps(task.x.t)&&task.state==='open'){task.yes=id==='spot-yes'?1:0;task.fb=null;check(task);render();showFeedback();return}

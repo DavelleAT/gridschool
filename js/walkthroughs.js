@@ -578,7 +578,8 @@ function tutRemember(){
  if(L.watchStep===id&&(L.watchFrame??0)===tut.k&&(!finished||L.learned))return;
  L.watchStep=id;
  if(tut.k)L.watchFrame=tut.k;else delete L.watchFrame;
- if(finished)L.learned=true;
+ // reaching the end of Watch the first time counts as practice for the streak (markPractice saves)
+ if(finished&&!L.learned){L.learned=true;markPractice(false);return}
  save();
 }
 function tutTick(){

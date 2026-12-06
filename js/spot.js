@@ -114,7 +114,8 @@ function spotScore(task,ok){
   }
   S.spent=S.n;
  }
- markPractice();persistSpot();
+ // practice for the streak either way; the board is finished (its row in Today's three ticks) only when it's right
+ markPractice(!!ok&&task.state==='right');persistSpot();
 }
 function persistSpot(){
  const R=spotRun,S=spotOf(R.t),task=R.task;
