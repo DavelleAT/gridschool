@@ -217,7 +217,7 @@ function upNextHero(){
   // every skill learned: Keep sharp is up next (Play, if there's no mix to keep sharp on)
   if(keepOpen()){
    const due=dueTechs(),started=keepOf().n>0||!!keepOf().id;
-   return {k:'keep',html:'<section class="today-hero today-hero-all" style="--lv:var(--c1);--lv-on:var(--on-c1);--lv-d:var(--c1-d)" aria-labelledby="today-hero-title">'+heroDeco()+
+   return {k:'keep',html:'<section class="today-hero today-hero-all today-hero-ink" style="--lv:var(--c1);--lv-on:var(--on-c1);--lv-d:var(--c1-d)" aria-labelledby="today-hero-title">'+heroDeco()+
     '<div class="today-hero-top"><span class="today-hero-tile" aria-hidden="true">'+keepIcon+'</span><div class="today-hero-head"><span class="today-hero-chip">All '+N+' learned</span><h2 class="today-hero-title" id="today-hero-title">Keep sharp</h2>'+
     '<p class="today-hero-line">'+(due.length?escapeHtml(dueWords(due)):'Mixed boards from every skill.')+'</p></div></div>'+
     '<div class="today-hero-acts"><button class="button today-hero-go" data-a="keep">'+(started?'Keep going':'Start')+'</button></div></section>'};
@@ -231,7 +231,7 @@ function upNextHero(){
  const stage=L.mastered?'Mastered':STAGE_NAMES[L.stage]||'Watch';
  const label=L.mastered?'Practice':lessonStarted(t)?'Keep going':'Start';
  const again=learnDone(t)&&L.stage!=='learn'?'<button class="button today-hero-again" data-a="watch:'+t+'">Watch it again</button>':'';
- return {k:'lesson',t,html:'<section class="today-hero" style="'+lvStyle(t)+'" aria-labelledby="today-hero-title">'+heroDeco()+
+ return {k:'lesson',t,html:'<section class="today-hero'+(lvIndex(t)<4?' today-hero-ink':'')+'" style="'+lvStyle(t)+'" aria-labelledby="today-hero-title">'+heroDeco()+
   '<div class="today-hero-top"><span class="today-hero-tile" aria-hidden="true">'+glyphSvg(t)+'</span><div class="today-hero-head"><span class="today-hero-chip">Up next · '+GROUPS[g][0]+'</span><h2 class="today-hero-title" id="today-hero-title">'+T[t].name+'</h2></div></div>'+
   '<div class="today-hero-step"><span>'+stage+'</span><span class="today-hero-count">'+done+' of '+steps.length+' steps</span></div>'+
   '<div class="today-hero-bar" role="progressbar" aria-label="'+T[t].name+' steps done" aria-valuemin="0" aria-valuemax="'+steps.length+'" aria-valuenow="'+done+'"><i style="--f:'+(done/steps.length).toFixed(3)+'"></i></div>'+
