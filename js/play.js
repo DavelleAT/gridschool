@@ -186,7 +186,7 @@ function giveHint(){
 // The coach's reasons in marks style: no "notes" the player never wrote.
 function marksWhy(mv,f){
  const n=f.digit;
- if(mv.t===S.NAKED_SINGLE)return 'This square’s row, column and box already use every digit except '+n+'. Only one digit fits: '+n+'.';
+ if(mv.t===S.NAKED_SINGLE)return f.whyDigits??'This square’s row, column and box already use every digit except '+n+'. Only one digit fits: '+n+'.';
  if(mv.t===S.HIDDEN_SINGLE)return cap(unitName(f.focus[0]))+' needs '+aN(n)+', and this is the only square in it that can still take one. So the '+n+' goes here.';
  return f.why.replace(/any other notes in them can be erased/,'no other digit can go in them').replace(/\bnotes\b/g,'possible digits').replace(/\bnote\b/g,'possible digit');
 }

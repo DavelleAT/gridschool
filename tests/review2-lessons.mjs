@@ -89,6 +89,35 @@ checks.set('D9',async({p})=>{
   ok('D9: the right choice has a tick and the wrong pick a cross in their radios',/M2\.2 6\.4/.test(r.tick)&&/ 1$/.test(r.tick)&&/M3 3l6 6/.test(r.cross)&&/ 1$/.test(r.cross),JSON.stringify(r));
   ok('D9: a missed yes-or-no answer doesn’t say "shown in green"',!/green/.test(r.yn),r.yn);
 });
+// B1: when an earlier move erased one of its digits, a naked single's reason says so (the coach in Play and Use it
+// read the board with those notes gone), in the notes wording and in the digits wording.
+checks.set('B1',async({p})=>{
+  const r=await p.evaluate(()=>{const P=pool(S.HIDDEN_SINGLE,'drill')[0],b=readBoard(P.b),c=candidates(b);
+    const i=cells.find(j=>!b[j]&&size(c[j])===2),[n,o]=values(c[i]),m=c.slice();m[i]&=~bit(o);
+    const mv=movesFor(b,m,S.NAKED_SINGLE).find(v=>v.put[0]===i),f=facts(mv,b,m);
+    const q=pool(S.NAKED_SINGLE,'drill')[0],qb=readBoard(q.b),qm=decodeNotes(qb,q.d),clean=facts(movesFor(qb,qm,S.NAKED_SINGLE)[0],qb,qm);
+    return {why:f.why,digits:marksWhy(mv,f),o,n,cleanWhy:clean.why}});
+  ok('B1: the reason names the digit an earlier move ruled out',r.why.includes('An earlier move ruled out the '+r.o+'.')&&!r.why.includes('already use every digit except'),r.why);
+  ok('B1: the digits wording (marks style or notes off) says it too',r.digits.includes('An earlier move ruled out the '+r.o+'.')&&r.digits.endsWith('Only one digit fits: '+r.n+'.'),r.digits);
+  ok('B1: with nothing erased earlier, the reason stays as it was',/already use every digit except/.test(r.cleanWhy),r.cleanWhy);
+});
+// D12: "area" is said from Scanning's first step on, and Scanning's off-area reply names the row, column or box.
+checks.set('D12',async({p})=>{
+  const r=await p.evaluate(()=>{const x=position(S.SCAN,pool(S.SCAN,'drill').at(-1),'drill'),first=tutFrames(S.SCAN,x)[0].cap;
+    const task=buildDrillTask(S.SCAN,'find','drill',0,'drill'),out=cells.find(i=>!task.x.b[i]&&!units[task.x.unit].includes(i));
+    return {first,reply:whyNotCell(task.x,out).text,kind:unitKind(task.x.unit)}});
+  ok('D12: Scanning’s first Watch step says what an area is',/^Every area \(a row, column or box\) holds 1 to 9/.test(r.first),r.first);
+  ok('D12: Scanning’s off-area reply says "Stay inside the outlined '+r.kind+'."',r.reply.endsWith('Stay inside the outlined '+r.kind+'.'),r.reply);
+});
+// B11: Skyscraper (and the Kite) say at least one roof square (free end) holds the digit: both can.
+checks.set('B11',async({p})=>{
+  const r=await p.evaluate(()=>{const caps=t=>tutFrames(t,position(t,pool(t,'drill').at(-1),'drill')).map(f=>f.cap).join(' | ');
+    const ex=t=>{const o=[];for(let i=0;i<pool(t,'drill').length-1;i++)buildDrillTask(t,'explain','drill',i,'drill').opts.all.forEach(a=>o.push(a.text+' '+(a.why||'')));return o.join(' | ')};
+    return {sky:caps(S.SKYSCRAPER),kite:caps(S.KITE),skyEx:ex(S.SKYSCRAPER),kiteEx:ex(S.KITE)}});
+  ok('B11: Skyscraper Watch says "So at least one roof square is n. Both can be."',/So at least one roof square is \d\. Both can be\./.test(r.sky)&&!/one roof square is always/.test(r.sky),r.sky.slice(0,200));
+  ok('B11: Two-String Kite Watch says at least one free end',/at least one free end is \d\. Both can be\./.test(r.kite)&&!/one free end is always/.test(r.kite));
+  ok('B11: their why answers say at least one too',!/(^|\| |: )(One roof square must|One free end must|one roof square is \d|one free end is \d)/.test(r.skyEx+' | '+r.kiteEx)&&/At least one roof square must be/.test(r.skyEx),r.skyEx.slice(0,300));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

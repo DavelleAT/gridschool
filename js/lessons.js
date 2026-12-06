@@ -437,6 +437,10 @@ function facts(move,b,m,x={}){
  if(t===S.NAKED_SINGLE){
   const i=put[0];f.title='Naked single';f.focus=[boxOf(i)];
   f.why='This square’s row, column and box already use every digit except '+n+'. With only one note left, '+n+' is the only thing that fits.';
+  // in a puzzle, earlier moves may have ruled out digits its row, column and box still allow: say so
+  const raw=values(candidates(b)[i]),gone=raw.filter(d=>d!==n);
+  if(m&&gone.length){const by=gone.length===1?'An earlier move ruled out the '+gone[0]+'.':'Earlier moves ruled out the '+list(gone)+'.',rule='This square’s row, column and box rule out every digit except '+list(raw)+'. '+by;
+   f.why=rule+' With only one note left, '+n+' is the only thing that fits.';f.whyDigits=rule+' Only one digit fits: '+n+'.'}
  }
  if(t===S.HIDDEN_SINGLE){
   const i=put[0];
@@ -483,7 +487,7 @@ function facts(move,b,m,x={}){
   const k=kiteShape(move,m,n);
   f.title='Two-String Kite';f.focus=[k.rowU,k.colU];f.kite=k;
   const R=unitName(k.rowU),C=unitName(k.colU),K=unitName(k.knotBox);
-  f.why='In '+R+' and '+C+', the '+n+' has only two places each. One end of each sits in '+K+', so only one of them can be '+n+'. That means a free end is '+n+', so any square that sees both free ends can’t be '+n+'.';
+  f.why='In '+R+' and '+C+', the '+n+' has only two places each. One end of each sits in '+K+', so only one of them can be '+n+'. That means at least one free end is '+n+', so any square that sees both free ends can’t be '+n+'.';
  }
  if(t===S.COLORING){
   const c=colourShape(move,b,m,n);
@@ -494,7 +498,7 @@ function facts(move,b,m,x={}){
   const sky=skyShape(move,m);
   f.title='Skyscraper';f.focus=sky.baseU;f.sky=sky;
   const B=lineList(sky.baseKind,sky.bases),F=lineName(sky.floorU);
-  f.why='In '+B+', the '+n+' has only two places each. Their floor squares share '+F+', so only one of them can be '+n+'. That means a roof square is '+n+', so any square that sees both roof squares can’t be '+n+'.';
+  f.why='In '+B+', the '+n+' has only two places each. Their floor squares share '+F+', so only one of them can be '+n+'. That means at least one roof square is '+n+', so any square that sees both roof squares can’t be '+n+'.';
  }
  if(t===S.XYZWING){
   const pivot=key.find(i=>size(m[i])===3),wings=key.filter(i=>i!==pivot);
@@ -640,10 +644,10 @@ function explainSet(x){
  if(t===S.KITE){
   const K=unitName(f.kite.knotBox);
   q='Why can the marked '+n+'s be erased?';
-  right=['One free end must be '+n+', and these squares see both free ends.','The knot box holds at most one '+n+', so a free end is '+n+'. These squares see both free ends.'];
+  right=['At least one free end must be '+n+', and these squares see both free ends.','The knot box holds at most one '+n+', so a free end is '+n+'. These squares see both free ends.'];
   W('Both knot squares must be '+n+', so the box is full of '+n+'s.','The knot squares share '+K+', so at most one of them can be '+n+'.',{});
   W('Every square in the kite is '+n+', so everything near it loses '+n+'.','Each string holds just one '+n+', so not every square in the kite can be '+n+'.',{});
-  W('Both free ends are '+n+', so everything near them loses '+n+'.','Not both for sure: one free end is '+n+', but the other one might not be. So only a square that sees both is safe to erase from.',{});
+  W('Both free ends are '+n+', so everything near them loses '+n+'.','Not both for sure: at least one free end is '+n+', but the other one might not be. So only a square that sees both is safe to erase from.',{});
   W('The square where the kite’s row and column cross always loses its '+n+'.','Where the row and column cross isn’t special on its own.',{},!kiteCrossingCut(move,f));
  }
  if(t===S.COLORING){
@@ -666,9 +670,9 @@ function explainSet(x){
  if(t===S.SKYSCRAPER){
   const sk=f.sky,F=unitName(sk.floorU);
   q='Why can the marked '+n+'s be erased?';
-  right=['One roof square must be '+n+', and these squares see both of them.',cap(aN(n))+' has to sit on the roof, and these squares see both roof squares.'];
+  right=['At least one roof square must be '+n+', and these squares see both of them.',cap(aN(n))+' has to sit on the roof, and these squares see both roof squares.'];
   W('One floor square must be '+n+', and these squares see both of them.','Nothing forces a floor square to be '+n+': both could be other digits.',{});
-  W('The roof squares are both '+n+', so everything near them loses '+n+'.','Not both for sure: one roof square is '+n+', but the other one might not be. So only a square that sees both is safe to erase from.',{});
+  W('The roof squares are both '+n+', so everything near them loses '+n+'.','Not both for sure: at least one roof square is '+n+', but the other one might not be. So only a square that sees both is safe to erase from.',{});
   W('Each '+sk.baseKind+' has two '+n+'s, so all four squares are '+n+'.','Each '+sk.baseKind+' holds just one '+n+', so only two of the four squares are '+n+'.',{});
   W('The four squares make a rectangle, so it works like an X-Wing.','It isn’t a rectangle. The roof squares don’t line up.',{});
  }
