@@ -21,7 +21,7 @@ function loadStorage(insert=null){
   const mem={};
   const ctx={localStorage:{getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]}}};
   vm.createContext(ctx);
-  vm.runInContext(tSrc+'\nconst N=T.length;\n'+store+'\nthis.S={T,IDS,sanitize,toStored,VERSION,APPLY_SWAPS,mem:'+'null};',ctx);
+  vm.runInContext(tSrc+'\nconst N=T.length;\n'+store+'\nthis.S={T,IDS,sanitize,toStored,VERSION,APPLY_SWAPS,kindStreakOf,weekOf,localDay,mem:'+'null};',ctx);
   ctx.S.mem=mem;return ctx.S;
 }
 const A=loadStorage();
@@ -177,6 +177,35 @@ const v5auto=A.sanitize({v:5,theme:'auto',keep:{n:1,id:'xwing',sn:0,streak:0},le
 ok('a v5 save on match device: light and counts, then stable',v5auto.theme==='light'&&eq(v5auto.how,{spot:2,keep:1,drill:0})&&eq(rt(v5auto),v5auto));
 ok('both migrations are idempotent for every kind of save',[p,learn6,play6,v5auto,h6,old5,live,both].every(q=>eq(rt(q),q)&&eq(rt(rt(q)),q)&&A.toStored(q).v===7));
 ok('a migrated save played on: counts and match device survive the reload',(()=>{const q=rt(play6);q.how.spot=3;q.how.keep=3;q.theme='auto';const r=rt(q);return r.theme==='auto'&&eq(r.how,{spot:3,keep:3,drill:0})})());
+
+
+console.log('== kind streak (vision 2: saved apart, rest days never break it)');
+{
+  const day=(base,k)=>{const d=new Date(base);d.setDate(d.getDate()-k);return A.localDay(d)};
+  const sun=new Date(2026,11,6,15),at=(...ks)=>({streak:{days:ks.map(k=>day(sun,k)).sort(),did:{day:'',k:[]}}});
+  // an old save (v7, before the streak) with years of practice days: loads, the streak starts at 0
+  const old=A.sanitize({v:7,theme:'light',days:['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'],lessons:{scan:{mastered:true,stage:'done'}},how:{spot:0,keep:0,drill:0}});
+  ok('an old save loads with an empty kind streak and the streak at 0',eq(old.streak,{days:[],did:{day:'',k:[]}})&&A.kindStreakOf(old,sun)===0&&old.lessons[0].mastered&&old.days.length===6);
+  ok('an old save keeps its old days list as it was',eq(old.days,['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06']));
+  ok('the week of an old save has no practiced days',A.weekOf(old,sun).every(d=>d.st!=='on'&&!d.done));
+  ok('junk streak data gives an empty streak',[null,5,'x',[],{days:'x'},{days:[1,'nope','2026-13-99x']}].every(q=>eq(A.sanitize({v:7,lessons:{},streak:q}).streak.days,[])));
+  ok('streak days are kept sorted, once each; today\'s list keeps known kinds only',(q=>eq(q.days,['2026-12-01','2026-12-02'])&&eq(q.did,{day:'2026-12-02',k:['keep','play']}))(A.sanitize({v:7,lessons:{},streak:{days:['2026-12-02','2026-12-01','2026-12-02'],did:{day:'2026-12-02',k:['keep','x','play','keep']}}}).streak));
+  ok('the streak survives a save and a reload',(q=>eq(A.sanitize(JSON.parse(JSON.stringify(A.toStored(q)))).streak,q.streak))(A.sanitize({v:7,lessons:{},streak:{days:['2026-12-05','2026-12-06'],did:{day:'2026-12-06',k:['lesson']}}})));
+  ok('practice days in a row count, today included',A.kindStreakOf(at(0,1,2),sun)===3);
+  ok('today not practiced yet breaks nothing',A.kindStreakOf(at(1,2,3),sun)===3);
+  ok('a rest day keeps the streak (it counts practice days only)',A.kindStreakOf(at(0,2,3),sun)===3);
+  ok('two rest days in a row keep it',A.kindStreakOf(at(0,3,4),sun)===3);
+  ok('a third day off in a row ends it',A.kindStreakOf(at(0,4,5),sun)===1);
+  ok('two days off so far, today not yet practiced: still on',A.kindStreakOf(at(3,4),sun)===2);
+  ok('three days off, today not yet practiced: over',A.kindStreakOf(at(4,5),sun)===0);
+  const wk=A.weekOf(at(0,1,2,4,5,6),sun);
+  ok('the week runs Monday to Sunday',wk.length===7&&wk[0].key==='2026-11-30'&&wk[6].key==='2026-12-06');
+  ok('the week marks practice, a rest day and today',wk.map(d=>d.st).join()==='on,on,on,rest,on,on,today'&&wk[6].done,wk.map(d=>d.st).join());
+  const gap=A.weekOf(at(0,4,5,6),sun);
+  ok('three days off in a row are not rest days',gap.map(d=>d.st).join()==='on,on,off,off,off,on,today'||gap.map(d=>d.st).join()==='on,on,on,off,off,off,today',gap.map(d=>d.st).join());
+  const mid=A.weekOf(at(5,6),new Date(2026,11,2,9));
+  ok('mid-week, later days are still to come',mid.map(d=>d.st).join()==='on,on,today,later,later,later,later',mid.map(d=>d.st).join());
+}
 
 console.log('== unknown and junk data');
 const extra=A.sanitize({v:4,lessons:{gone:{mastered:true},__proto__:{mastered:true},scan:{mastered:true}},last:{id:'gone'}});

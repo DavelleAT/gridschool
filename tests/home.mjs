@@ -1,0 +1,133 @@
+// Vision 2 Home (Round 4): Today and the Learn page.
+//   node tests/home.mjs
+// Today's Up next for a fresh, a mid-way and a finished save; an old save (before the kind streak) loads with the
+// streak at 0 and no errors; a rest day keeps the streak; Learn folds finished levels; nothing sits under the tab
+// bar (phones) or the rail (tablets, laptops) at 402x874, 375x667, 320x568, 768x1024 and 1280x800, light and dark,
+// with no sideways scroll and 44px taps; Motion off stills the loops.
+import {chromium} from 'playwright';
+import path from 'node:path';
+import {root} from '../tools/engine.mjs';
+
+let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
+const url='file://'+path.join(root,'index.html');
+const browser=await chromium.launch();
+
+// Saves, built in the page from the app's own fresh save
+const SAVES={
+  fresh:()=>{},
+  mid:()=>{
+    for(const t of [...GROUPS[0][2],...GROUPS[1][2],S.STRONG])Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,applied:true,stage:'done'});
+    Object.assign(progress.lessons[S.XWING],{seen:true,learned:true,warm:true,stage:'drill'});progress.last={t:S.XWING};
+  },
+  done:()=>{for(const t of ORDER)Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'})},
+};
+async function open(p,save,{theme='light',days=null}={}){
+  await p.goto(url);await p.evaluate(()=>localStorage.clear());await p.goto(url);
+  await p.evaluate(([src,theme,days])=>{progress.welcomed=true;progress.theme=theme;(0,eval)('('+src+')')();
+    if(days){const at=k=>{const d=new Date();d.setDate(d.getDate()-k);return localDay(d)};progress.streak.days=days.map(at).sort()}
+    save();},[SAVES[save].toString(),theme,days]);
+  await p.goto(url);
+}
+const errors=[];
+const ctx=await browser.newContext({viewport:{width:402,height:874},hasTouch:true});
+const p=await ctx.newPage();
+p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+
+console.log('== Up next');
+await open(p,'fresh');
+let r=await p.evaluate(()=>{const h=document.querySelector('#app .today-hero');return {page,title:h?.querySelector('.today-hero-title')?.textContent,chip:h?.querySelector('.today-hero-chip')?.textContent,go:h?.querySelector('.today-hero-go')?.textContent,a:h?.querySelector('.today-hero-go')?.dataset.a,rows:[...document.querySelectorAll('#app .today-task strong')].map(e=>e.textContent),head:document.querySelector('#app .today-three-head h2').textContent,streak:!!document.querySelector('#app .today-streak')}});
+ok('fresh: Today opens with Up next Scanning (Basics), Start',r.page==='home'&&r.title==='Scanning'&&r.chip==='Up next · Basics'&&r.go==='Start'&&r.a==='lesson:'+0,JSON.stringify(r));
+ok('fresh: no Keep sharp or Spot practice yet, one puzzle row under "Also today"; no streak chip',r.rows.join()==='An easy puzzle'&&r.head==='Also today'&&!r.streak,JSON.stringify(r));
+await p.click('#app .today-hero-go');
+ok('fresh: Start opens Scanning',await p.evaluate(()=>page==='lesson'&&lesson===S.SCAN));
+await open(p,'mid');
+r=await p.evaluate(()=>{const h=document.querySelector('#app .today-hero');return {title:h.querySelector('.today-hero-title').textContent,chip:h.querySelector('.today-hero-chip').textContent,go:h.querySelector('.today-hero-go').textContent,step:h.querySelector('.today-hero-step').innerText.replace(/\s+/g,' '),bg:getComputedStyle(h).backgroundColor,rows:[...document.querySelectorAll('#app .today-task')].map(e=>e.dataset.a),head:document.querySelector('#app .today-three-head h2').textContent}});
+ok('mid-way: Up next is X-Wing (Advanced, grape), Keep going, on Practice with 1 of 3 steps done',r.title==='X-Wing'&&r.chip==='Up next · Advanced'&&r.go==='Keep going'&&r.step==='Practice 1 of 3 steps'&&r.bg==='rgb(123, 76, 255)',JSON.stringify(r));
+ok('mid-way: Today’s three is Keep sharp, Spot practice on a finished skill, a puzzle',r.head==='Today’s three'&&r.rows[0]==='keep'&&/^spot:\d+$/.test(r.rows[1])&&r.rows[2]==='play',JSON.stringify(r));
+await p.click('#app .today-task[data-a^="spot:"]');
+ok('mid-way: the Spot practice row opens that skill’s Spot practice',await p.evaluate(()=>page==='lesson'&&progress.lessons[lesson].stage==='spot'));
+await open(p,'done');
+r=await p.evaluate(()=>{const h=document.querySelector('#app .today-hero');return {title:h.querySelector('.today-hero-title').textContent,chip:h.querySelector('.today-hero-chip').textContent,a:h.querySelector('.today-hero-go').dataset.a,rows:[...document.querySelectorAll('#app .today-task')].map(e=>e.dataset.a)}});
+ok('finished: Up next is Keep sharp, All 22 learned, and it isn’t repeated in the rows',r.title==='Keep sharp'&&r.chip==='All 22 learned'&&r.a==='keep'&&!r.rows.includes('keep')&&r.rows.includes('play'),JSON.stringify(r));
+
+console.log('== kind streak');
+// an old save: v7, with the old days list and no streak key
+await p.goto(url);
+await p.evaluate(()=>{localStorage.clear();const d=k=>{const x=new Date();x.setDate(x.getDate()-k);return x.toLocaleDateString('en-CA')};
+  localStorage.setItem('stillgrid-training',JSON.stringify({v:7,theme:'light',welcomed:true,days:[d(3),d(2),d(1),d(0)],lessons:{scan:{mastered:true,stage:'done',seen:true}},how:{spot:0,keep:0,drill:0},where:'home'}))});
+errors.length=0;await p.goto(url);
+r=await p.evaluate(()=>({page,streak:kindStreak(),chip:!!document.querySelector('#app .today-streak'),on:document.querySelectorAll('#app .today-week-on').length,scan:progress.lessons[S.SCAN].mastered,days:progress.days.length,stored:JSON.parse(localStorage.getItem('stillgrid-training')).streak}));
+ok('an old save loads on Today with the streak at 0, no chip, no practiced days in the week, progress unchanged',r.page==='home'&&r.streak===0&&!r.chip&&r.on===0&&r.scan&&r.days===4&&JSON.stringify(r.stored)==='{"days":[],"did":{"day":"","k":[]}}',JSON.stringify(r));
+ok('an old save: no console errors',!errors.length,errors.join(' | '));
+// practice today: the streak starts at 1
+await p.evaluate(()=>{action('lesson:'+S.HIDDEN_SINGLE);markPractice();action('home')});
+r=await p.evaluate(()=>({streak:kindStreak(),chip:document.querySelector('#app .today-streak')?.getAttribute('aria-label'),done:!!document.querySelector('#app .today-week-today.today-week-done')}));
+ok('practicing today starts the streak: "1-day streak", today filled in',r.streak===1&&r.chip==='1-day streak'&&r.done,JSON.stringify(r));
+await open(p,'mid',{days:[0,1,3,4]});
+r=await p.evaluate(()=>({streak:kindStreak(),chip:document.querySelector('#app .today-streak')?.innerText.trim()}));
+ok('a rest day keeps the streak: 4 days across it',r.streak===4&&r.chip==='4 days',JSON.stringify(r));
+await open(p,'mid',{days:[0,4,5]});
+ok('three days off in a row end it: 1 day',await p.evaluate(()=>kindStreak()===1));
+// what you did today ticks its row
+await open(p,'mid');
+await p.evaluate(()=>{page='keep';markPractice();page='home';render()});
+ok('a Keep sharp board today ticks its row: 1 of 3 done',await p.evaluate(()=>!!document.querySelector('#app .today-task-done[data-a="keep"]')&&document.querySelector('#app .today-three-head span').textContent==='1 of 3 done'));
+
+console.log('== Learn');
+await open(p,'mid');
+await p.click('header [data-a="learn"]');
+r=await p.evaluate(()=>({page,cards:[...document.querySelectorAll('#app .lp-level-done')].map(c=>c.querySelector('strong').textContent+': '+c.querySelector('small').textContent),hidden:!document.querySelector('#app [data-a="lesson:'+S.SCAN+'"]'),cur:document.querySelector('#app .lp-current h2')?.textContent,now:document.querySelector('#app .lp-now [data-a]')?.dataset.a,nodes:document.querySelectorAll('#app .lp-node').length,more:document.querySelector('#app .lp-more')?.textContent,learned:document.querySelector('#app .home-learned').textContent}));
+ok('Learn: Basics and Intermediate fold into one solid card each, their skills hidden',r.page==='learn'&&r.cards.join('|')==='Basics: All 7 learned|Intermediate: All 4 learned'&&r.hidden,JSON.stringify(r));
+ok('Learn: the current level (Advanced) is the path, X-Wing up next; then the rest; 12 of 22 learned',r.cur==='Advanced'&&r.now==='lesson:'+9&&r.nodes===10&&r.more==='Then 1 more'&&r.learned==='12 of 22 learned',JSON.stringify(r));
+await p.click('#app [data-a="level:0"]');
+ok('Learn: a folded level opens on tap, with its 7 skills',await p.evaluate(()=>document.querySelector('#app [data-a="level:0"]').getAttribute('aria-expanded')==='true'&&document.querySelectorAll('#app #lp-grid-0 [data-a^="lesson:"]').length===7));
+await p.click('#app [data-a="lesson:'+0+'"]');
+ok('Learn: a skill opens its lesson, and its back button returns to Learn',await p.evaluate(()=>page==='lesson'&&document.querySelector('#app .back-btn').dataset.a==='learn'));
+await p.click('#app .back-btn');
+ok('Learn: back lands on Learn',await p.evaluate(()=>page==='learn'));
+await open(p,'done');await p.click('header [data-a="learn"]');
+ok('Learn, finished save: every level is a solid card, no path',await p.evaluate(()=>document.querySelectorAll('#app .lp-level-done').length===4&&!document.querySelector('#app .lp-path')));
+await open(p,'fresh');await p.click('header [data-a="learn"]');
+ok('Learn, fresh save: Basics is the path, Scanning up next, then 15 more in three cards',await p.evaluate(()=>document.querySelector('#app .lp-current h2').textContent==='Basics'&&document.querySelector('#app .lp-now [data-a]').dataset.a==='lesson:0'&&document.querySelector('#app .lp-more').textContent==='Then 15 more'&&document.querySelectorAll('#app .lp-level').length===3));
+await ctx.close();
+
+console.log('== nothing under the tab bar or rail, no sideways scroll, 44px taps');
+for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(const theme of ['light','dark']){
+  const c=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<700});const q=await c.newPage();
+  const errs=[];q.on('pageerror',e=>errs.push(e.message));
+  for(const save of ['fresh','mid','done'])for(const pg of ['home','learn']){
+    await open(q,save,{theme,days:[0,1,3]});
+    if(pg==='learn')await q.evaluate(()=>action('learn'));
+    await q.evaluate(()=>{document.getAnimations().forEach(a=>{try{a.finish()}catch{}});scrollTo(0,document.documentElement.scrollHeight)});
+    await q.waitForTimeout(60);
+    const m=await q.evaluate(()=>{
+      const bar=document.querySelector('header .gs-tabbar'),br=bar.getBoundingClientRect(),rail=getComputedStyle(bar).position!=='fixed';
+      const railR=document.querySelector('header .top,.top')?.getBoundingClientRect?.()||null;
+      const top=document.querySelector('header.top').getBoundingClientRect();
+      const items=[...document.querySelectorAll('#app button,#app p,#app h1,#app h2,#app li,#app .today-hero,#app .lp-node')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height);
+      const under=items.filter(e=>{const r=e.getBoundingClientRect();return rail?r.left<top.right-1:r.bottom>br.top+1&&r.top<br.bottom&&r.right>br.left&&r.left<br.right}).map(e=>e.className||e.tagName);
+      const small=[...document.querySelectorAll('#app button,header button')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(r=>r.width<44||r.height<44).length;
+      return {rail,under:under.slice(0,4),side:document.documentElement.scrollWidth>innerWidth,small};
+    });
+    ok(`${w}x${h} ${theme} ${save} ${pg==='home'?'Today':'Learn'}: nothing under the ${m.rail?'rail':'tab bar'}, no sideways scroll, taps ≥ 44px`,!m.under.length&&!m.side&&!m.small,JSON.stringify(m));
+  }
+  ok(`${w}x${h} ${theme}: no page errors`,!errs.length,errs.join(' | '));
+  await c.close();
+}
+
+console.log('== Motion off');
+{
+  const c=await browser.newContext({viewport:{width:402,height:874}});const q=await c.newPage();
+  await open(q,'mid');await q.evaluate(()=>{progress.prefs.motion=false;save();render()});
+  const still=await q.evaluate(()=>[...document.querySelectorAll('#app .today-hero-tile,#app .today-week-today,.gs-tab.current')].every(e=>getComputedStyle(e).animationName==='none'&&getComputedStyle(e,'::after').animationName==='none'));
+  await q.evaluate(()=>action('learn'));
+  const still2=await q.evaluate(()=>[...document.querySelectorAll('#app .lp-now .skill-tile,#app .lp-ring')].every(e=>getComputedStyle(e).animationName==='none'));
+  ok('Motion off: the Up next sticker, today’s ring, the tab and the path’s float and pulse are still',still&&still2);
+  await c.close();
+  const c2=await browser.newContext({viewport:{width:402,height:874},reducedMotion:'reduce'});const q2=await c2.newPage();
+  await open(q2,'mid');
+  ok('phone set to reduce motion: Today’s loops are still',await q2.evaluate(()=>getComputedStyle(document.querySelector('#app .today-hero-tile')).animationName==='none'));
+  await c2.close();
+}
+await browser.close();
+console.log('\n'+passed+' passed, '+failed+' failed');process.exit(failed?1:0);
