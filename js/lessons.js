@@ -267,6 +267,18 @@ function position(t,p,kind='drill'){
  if(x.move)x.facts=facts(x.move,x.b,x.m,x);
  return x;
 }
+// The Watch board: the last Practice board, which Practice never asks. The Skyscraper is taught upright, so its
+// board is turned to match: walls in columns, the floor below the roof. A sudoku stays a sudoku (and the pattern
+// the same pattern) when it's mirrored on its diagonal or turned upside down.
+function watchPosition(t){
+ const P=pool(t,'drill')[pool(t,'drill').length-1],x=position(t,P,'drill');
+ if(t!==S.SKYSCRAPER||!x.move)return x;
+ const sky=x.facts.sky,tr=sky.baseKind==='row',to=i=>tr?col(i)*9+row(i):i;
+ const fr=row(to(sky.floor[0])),flip=fr<row(to(sky.roof[0])),at=i=>{const j=to(i);return flip?(8-row(j))*9+col(j):j};
+ const b=Array(81).fill(0),m=Array(81).fill(0);
+ cells.forEach(i=>{b[at(i)]=x.b[i];m[at(i)]=x.m[i]});
+ return position(t,{...P,b:b.join(''),d:encodeNotes(b,m)},'drill');
+}
 function scanEvidence(b,u,n){
  const blank=units[u].filter(i=>!b[i]);
  const links=[];

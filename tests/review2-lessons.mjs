@@ -173,7 +173,7 @@ checks.set('D7',async({p})=>{
 // In short show the board the lesson ended on, and a step that goes back in time says so.
 checks.set('D6',async({p})=>{
   const r=await p.evaluate(()=>{const bad=[],rew=[];
-    for(const t of ORDER){const x=position(t,pool(t,'drill').at(-1),'drill'),F=tutFrames(t,x),last=F.length-1,tip=F.findIndex(f=>f.tip);
+    for(const t of ORDER){const x=(typeof watchPosition==='function'?watchPosition:t=>position(t,pool(t,'drill').at(-1),'drill'))(t),F=tutFrames(t,x),last=F.length-1,tip=F.findIndex(f=>f.tip);
       const view=k=>{const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});for(let j=0;j<=k;j++)F[j].fx(v);return v};
       if(!F[last].short)bad.push(T[t].name+': last step is "'+F[last].cap.slice(0,40)+'"');
       if(tip!==last-1)bad.push(T[t].name+': Tip is step '+(tip+1)+' of '+F.length);
@@ -200,7 +200,7 @@ checks.set('D16',async({p})=>{
 });
 // D17: Hidden singles shows one in a box too (the Tip says boxes are easiest), and it's a true hidden single.
 checks.set('D17',async({p})=>{
-  const r=await p.evaluate(()=>{const t=S.HIDDEN_SINGLE,x=position(t,pool(t,'drill').at(-1),'drill'),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes work the same way/.test(f.cap)),tip=F.findIndex(f=>f.tip);
+  const r=await p.evaluate(()=>{const t=S.HIDDEN_SINGLE,x=watchPosition(t),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes work the same way/.test(f.cap)),tip=F.findIndex(f=>f.tip);
     if(k<0)return {k,tip};
     const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);
     const [j]=v.answer,d=v.only,u=v.outline[0],sp=units[u].filter(c=>!v.b[c]&&v.m[c]&bit(d)),sol=solutions(x.b,2)[0];
@@ -209,12 +209,21 @@ checks.set('D17',async({p})=>{
 });
 // D30: Strong links shows a link inside a box, and it's a true one (the digit has just two places in that box).
 checks.set('D30',async({p})=>{
-  const r=await p.evaluate(()=>{const t=S.STRONG,x=position(t,pool(t,'drill').at(-1),'drill'),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes have strong links too/.test(f.cap));
+  const r=await p.evaluate(()=>{const t=S.STRONG,x=watchPosition(t),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes have strong links too/.test(f.cap));
     if(k<0)return {k};
     const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);
     const u=v.outline[0],[[a,c,d]]=v.chains,sp=units[u].filter(i=>!x.b[i]&&x.m[i]&bit(d));
     return {k,tip:F.findIndex(f=>f.tip),box:u>=18,two:sp.length===2&&sp.includes(a)&&sp.includes(c)&&row(a)!==row(c)&&col(a)!==col(c),rot:F.some(f=>f.rot),cap:F[k].cap}});
   ok('D30: Strong links’ closing example is a link inside a box, before the Tip, in place of "turned on its side"',r.k>0&&r.k<r.tip&&r.box&&r.two&&!r.rot,JSON.stringify(r));
+});
+// D15: the Skyscraper is taught upright (walls are columns, floor below the roof), then shown sideways at the end.
+checks.set('D15',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.SKYSCRAPER;action('lesson:'+t);tutStart(t);const x=tut.x,s=x.facts.sky,F=tut.frames;
+    return {kind:s.baseKind,below:s.floor.every(i=>s.roof.every(j=>row(i)>row(j))),one:solutions(x.b,2).length,moves:movesFor(x.b,x.m,t).length,
+      rot:F.findIndex(f=>f.rot),tip:F.findIndex(f=>f.tip),walls:F.filter(f=>/wall/.test(f.cap)).map(f=>f.cap).slice(0,2)}});
+  ok('D15: Skyscraper Watch has its walls in columns and the floor below the roof',r.kind==='column'&&r.below,JSON.stringify(r));
+  ok('D15: the turned board is still a one-solution sudoku with the Skyscraper on it',r.one===1&&r.moves>=1,JSON.stringify(r));
+  ok('D15: the sideways view comes at the end, before the Tip',r.rot>0&&r.rot<r.tip,JSON.stringify(r));
 });
 // ---- end of checks ----
 

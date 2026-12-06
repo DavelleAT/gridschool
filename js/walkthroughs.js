@@ -513,8 +513,7 @@ function togetherChecks(x){
  return out;
 }
 function tutStart(t){
- const p=pool(t,'drill')[pool(t,'drill').length-1];
- const x=position(t,p,'drill');
+ const x=watchPosition(t);
  const frames=tutFrames(t,x);
  // Resume the last frame paused. Next steps through and Play runs it on its own.
  const k=Math.min(progress.lessons[t].watchFrame??0,frames.length-1);

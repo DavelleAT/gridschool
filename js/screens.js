@@ -234,7 +234,7 @@ function lessonHtml(){
 // A mastered lesson: what it was in one line, on the lesson's own board as the walkthrough ends (its In short step,
 // or its Tip when it has none), what you did (at most two numbers), Next skill, and the ways back in.
 function masteredHtml(t){
- const x=position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),F=tutFrames(t,x);
+ const x=watchPosition(t),F=tutFrames(t,x);
  let k=F.findIndex(f=>f.short);if(k<0)k=F.length-1;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
  if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
@@ -260,7 +260,7 @@ function keepHtml(){
 // Back to the skill map: a pill with its name, a round button on a phone (the name stays for screen readers)
 const backBtnHtml=()=>'<div class="lesson-head"><button class="back-btn" data-a="home" aria-label="Skill map">'+chev(-1)+'<span class="back-label">Skill map</span></button></div>';
 function introHtml(t){
- const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
+ const T0=tut&&tut.t===t?tut:{x:watchPosition(t),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
  if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
