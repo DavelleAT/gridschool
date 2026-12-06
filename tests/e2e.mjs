@@ -881,11 +881,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // hints in a warm-up step go through four tiers without getting stuck
   await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');await pathStep('drill');
   await q(()=>{__sg.progress().lessons[9].step=1;delete progress.sessions['warm:'+IDS[9]];buildLearnTask();render()});
-  {const titles=[];for(let k=0;k<4&&await page.locator('#app [data-a="hint"]').count();k++){await click('#app [data-a="hint"]');titles.push(await q(()=>document.querySelector('#app .hint-note strong')?.innerText.trim()))}
+  {const titles=[];for(let k=0;k<4&&await page.locator('#app [data-a="hint"]').count();k++){await click('#app [data-a="hint"]');titles.push(await q(()=>document.querySelector('#app .hint-note strong')?.textContent.replace(/\s+/g,' ').trim()))}
   const M=await q(()=>maxHint(__sg.task()));
   ok('learn hints: each hint is titled by the real ladder (Hint 1 of N …), then the gold bulb in the bar says Answer',titles.length===M&&titles.every((x,k)=>x===(M>1?'Hint '+(k+1)+' of '+M:'Hint'))&&await q(()=>!document.querySelector('#app [data-a="hint"]')&&/^Answer$/.test(document.querySelector('#app .qbar-mid .qbar-hint[data-a="reveal"]')?.innerText.trim()||'')),JSON.stringify(titles))}
   await click('#app [data-a="reveal"]');
-  ok('learn hints: Answer shows the move',await q(()=>__sg.task().state==='shown'&&/Here’s the answer/.test(document.body.innerText)));
+  ok('learn hints: Answer shows the move (the blue panel, titled Here it is)',await q(()=>__sg.task().state==='shown'&&/Here it is/.test(document.body.innerText)));
   // Skip warm-up: a small link at the top right, outside the question card, that goes straight to the round
   ok('warm-up: Skip warm-up is a quiet link in the header, not a button in the card',await q(()=>{const a=document.querySelector('#app .warm-skip[data-a="warm-done"]');return !!a&&!a.classList.contains('button')&&!!a.closest('.lesson-top')&&!document.querySelector('#app .task-card [data-a="warm-done"],#app .practice-response .button[data-a="warm-done"]')&&a.innerText.trim()==='Skip warm-up'&&a.getBoundingClientRect().right>innerWidth*0.6}));
   await click('#app .warm-skip');
@@ -1194,12 +1194,12 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const key=await q(k=>{const x=position(7,pool(7,'drill')[k],'drill');session.task=buildDrillTask(7,'spot+','drill',k,'drill');render();return idleShapes(x)[0]},idleBoards[7]);
     ok('idle pattern Find: the question is a plain "Find the pointing pair/triple", with Check and no No',await q(()=>/^Find the pointing (pair|triple)$/.test(document.querySelector('#app .task-card .task-title')?.innerText||'')&&!document.querySelector('#app [data-a="spot-no"]')&&!!document.querySelector('#app [data-a="check"]')));
     await click('#app [data-a="hint"]');
-    ok('idle pattern Find: the first hint is titled Hint 1 of 3 and says what to look for, then the bulb says Where?',await q(()=>/^Hint 1 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&document.querySelector('#app [data-a="hint"]')?.innerText.trim()==='Where?'));
+    ok('idle pattern Find: the first hint is titled Hint 1 of 3 and says what to look for, then the bulb says Where?',await q(()=>/^Hint 1 of 3\b/.test((document.querySelector('#app .hint-note')?.textContent||'').replace(/\s+/g,' ').trim())&&(e=>e&&[...e.childNodes].filter(n=>n.nodeName!=='KBD').map(n=>n.textContent).join('').trim())(document.querySelector('#app [data-a="hint"]'))==='Where?'));
     await click('#app [data-a="hint"]');
-    ok('idle pattern Find: the second hint outlines where to look, then the bulb says Show me',await q(()=>__sg.task().hint===2&&/^Hint 2 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&/outlined/.test(document.querySelector('#app .hint-note')?.innerText||'')&&document.querySelector('#app [data-a="hint"]')?.innerText.trim()==='Show me'));
+    ok('idle pattern Find: the second hint outlines where to look, then the bulb says Show me',await q(()=>__sg.task().hint===2&&/^Hint 2 of 3\b/.test((document.querySelector('#app .hint-note')?.textContent||'').replace(/\s+/g,' ').trim())&&/outlined/.test((document.querySelector('#app .hint-note')?.textContent||'').replace(/\s+/g,' ').trim())&&(e=>e&&[...e.childNodes].filter(n=>n.nodeName!=='KBD').map(n=>n.textContent).join('').trim())(document.querySelector('#app [data-a="hint"]'))==='Show me'));
     await click('#app [data-a="hint"]');
     ok('idle pattern Find: hint 3 marks one square of the pattern (gold), the bulb becomes Answer, Check stays',await q(()=>{const T_=__sg.task(),i=hintCell(T_);const gold=[...document.querySelectorAll('#app .board .cell.key')].map(c=>+c.dataset.cell);
-      return T_.hint===3&&/^Hint 3 of 3\b/.test(document.querySelector('#app .hint-note')?.innerText||'')&&gold.length===1&&gold[0]===i&&findTarget(T_.x.t,T_.x.move).includes(i)&&!document.querySelector('#app [data-a="hint"]')&&document.querySelector('#app [data-a="reveal"]')?.innerText.trim()==='Answer'&&!!document.querySelector('#app [data-a="check"]')}));
+      return T_.hint===3&&/^Hint 3 of 3\b/.test((document.querySelector('#app .hint-note')?.textContent||'').replace(/\s+/g,' ').trim())&&gold.length===1&&gold[0]===i&&findTarget(T_.x.t,T_.x.move).includes(i)&&!document.querySelector('#app [data-a="hint"]')&&(e=>e&&[...e.childNodes].filter(n=>n.nodeName!=='KBD').map(n=>n.textContent).join('').trim())(document.querySelector('#app [data-a="reveal"]'))==='Answer'&&!!document.querySelector('#app [data-a="check"]')}));
     for(const i of key)await cell(i);await click('#app [data-a="check"]');
     const r=await q(()=>({fb:document.querySelector('#app .notice.try')?.innerText||'',st:__sg.task().state,tries:__sg.task().tries,bad:document.querySelectorAll('#app .cell.bad').length}));
     ok('idle pattern Find: tapping the look-alike says it erases nothing, and you can look again',/do make an? .*, but it doesn’t erase anything here\. Find one that does\./.test(r.fb)&&r.st==='open'&&r.tries===1&&r.bad>0,JSON.stringify(r));
@@ -1246,7 +1246,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       await tapAt(r.x+r.width/2,r.y+r.height/2);await page.waitForTimeout(60);await tapAt(r.x+r.width/2,r.y+r.height/2);await page.waitForTimeout(150);
       const o=await q(()=>({taps:__taps.map(t=>t.hit),pre:__taps[1]?.pre,now:__snap(),state:__sg.task()?.state}));
       if(answerHit.test(o.taps[1]+':'))hits++;
-      if(o.taps[0]!==next||o.pre!==o.now||o.state!=='open')bad.push(where+' '+JSON.stringify(o));
+      // a second tap on something that takes no click (a disabled Check) changes nothing, so there's no snapshot to compare
+      if(o.taps[0]!==next||(o.pre??o.now)!==o.now||o.state!=='open')bad.push(where+' '+JSON.stringify(o));
       return true;
     };
     // Practice: a round of Naked singles (choices and the pad), and Hidden singles

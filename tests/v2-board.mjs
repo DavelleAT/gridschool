@@ -5,6 +5,7 @@
 //   - laptop (1280x800): rail, the board left and the column right, the panel a card in the column
 //   - tablet (768x1024): rail, one column with the board on top and the keys in one row
 //   - every key in HANDOFF 3.11's table, in Play and in a lesson
+//   - the asked digit's sun badge: ink digit at 4.5:1 or more on every square, solid purple ones included
 //   node tests/v2-board.mjs
 import {chromium} from 'playwright';
 import path from 'node:path';
@@ -208,6 +209,31 @@ for(const theme of ['light','dark']){
   const main=await (async()=>{await drill(page,'X-Wing','find');return q(()=>document.querySelector('#app .qbar-main [data-a]')?.getAttribute('aria-keyshortcuts')+' '+document.querySelector('#app .qbar-hint')?.getAttribute('aria-keyshortcuts'))})();
   ok('lesson: the main button and Hint carry aria-keyshortcuts (Enter, H)',main==='Enter H',main);
   ok('keyboard: no page errors',!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+
+// ---------- the asked digit's sun badge stays readable everywhere, solid purple squares included ----------
+for(const theme of ['light','dark']){
+  console.log(`\n== the asked digit's badge, 402x874 ${theme}`);
+  const {ctx,page,errors}=await start({width:402,height:874},{colorScheme:theme});
+  await page.evaluate(th=>{progress.theme=th;save();render()},theme);
+  const r=await page.evaluate(()=>{
+    const rgb=s=>{const m=s.match(/[\d.]+/g).map(Number);return s.startsWith('color(srgb')?[m[0]*255,m[1]*255,m[2]*255,m[3]??1]:[m[0],m[1],m[2],m[3]??1]};
+    const lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
+    const ratio=(a,b)=>{const x=lum(a),y=lum(b);return +((Math.max(x,y)+.05)/(Math.min(x,y)+.05)).toFixed(2)};
+    // a board with the digit 2 asked about: a plain square, a purple pattern square, a pivot and a free end (solid purple)
+    const b=Array(81).fill(0),m=Array(81).fill(0).map(()=>bit(2)|bit(5)|bit(7));
+    const v=blankView(b,m);v.ask=2;v.key=new Set([1]);v.roles=new Map([[2,'pivot'],[3,'end']]);
+    const host=document.createElement('div');host.innerHTML=boardHtml(v,{legend:false});document.querySelector('#app').appendChild(host);
+    const out={};
+    for(const [i,name] of [[0,'plain'],[1,'pattern'],[2,'pivot'],[3,'free end']]){
+      const n=host.querySelector('[data-cell="'+i+'"] .note-ask');if(!n){out[name]=null;continue}
+      const cs=getComputedStyle(n),bg=rgb(cs.backgroundColor),cell=rgb(getComputedStyle(n.closest('.cell')).backgroundColor);
+      out[name]={filled:bg[3]===1,digit:ratio(rgb(cs.color),bg),badge:ratio(bg,cell),bg:cs.backgroundColor};
+    }
+    host.remove();return out});
+  for(const [name,x] of Object.entries(r))ok(`${theme}: on a ${name} square the asked digit is ink on its sun badge (4.5:1 or more) and the badge stands out (3:1)`,!!x&&x.filled&&x.digit>=4.5&&(name==='plain'||name==='pattern'||x.badge>=3),JSON.stringify(x));
+  ok(`${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
   await ctx.close();
 }
 

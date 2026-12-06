@@ -190,7 +190,9 @@
   margin: 1px;
 }
 
-:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .notes span.note-ask { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #fff; border-radius: 50%; }
+/* on a solid purple square the asked digit keeps its sun badge with an ink digit (12:1; the badge is 3.4:1 on the
+   purple), day and night: a white ring there was too faint to read */
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .notes span.note-ask { background: var(--sun); color: var(--ink-fixed); box-shadow: none; border-radius: 6px; }
 
 /* a note to erase: the darker red, bold */
 :is(#app,#play-layer) .board .notes span.note-hit {
@@ -795,3 +797,22 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
 .tsec:is(:active,.is-pressed):not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
 .play-lv:is(:active,.is-pressed):not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--lip,var(--line)); }
 header.top .nav button.current:is(:active,.is-pressed):not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sun-d); }
+
+/* lesson role walk fixes: an "If this square were…" digit is the wrong look (tomato frame), never a right one;
+   a right (ghost) digit on a pivot or free end reads like any right digit; at night a missed square is sun-dashed */
+:is(#app,#play-layer) .board>.cell.ghost-cell.ghost-whatif::after { box-shadow: inset 0 0 0 3px var(--bd-cut); animation: none; }
+:is(#app,#play-layer) .board>.cell.ghost-cell:is(.role-pivot,.role-end) .ghost-digit { color: inherit; border-color: currentColor; }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.miss:not(.bad)::after,[data-theme=dark] .legend .missed { border-color: var(--sun); }
+/* on a solid purple square (pivot, free end) a note to erase is a white digit on a deep red dot (5.6:1) and the
+   dashed erase frame is a pale tomato (3.2:1 on the purple): red on purple was 1.5:1 */
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end) .notes span:is(.note-hit,.note-marked) { color: #fff; background: #c8261a; border-radius: 50%; }
+:is(#app,#play-layer) .board>.cell:is(.role-pivot,.role-end).cut-target::after { border-color: #ffc2ba; }
+/* contrast: an "If this square were…" digit in the deeper red (tomato on its tint was 2.5:1); at night a pencilled
+   digit in a light purple (the fill purple was 3.1:1 on the night card) */
+:is(#app,#play-layer) .board>.cell.ghost-pencil.ghost-whatif .ghost-digit { color: var(--bd-cut-ink); border-color: var(--bd-cut-ink); }
+[data-theme=dark] :is(#app,#play-layer) .board>.cell.ghost-pencil:not(.role-pivot,.role-end,.ghost-whatif) .ghost-digit { color: #c4b0ff; border-color: #c4b0ff; }
+/* a band keeps a thin blue edge, so the words that call an area "outlined" stay true */
+:is(#app,#play-layer) .board>.scan-overlay rect { stroke: var(--bd-band-edge); stroke-width: .045; stroke-dasharray: none; }
+:root { --bd-band-edge: rgba(47,109,246,.55); }
+[data-theme=dark] { --bd-band-edge: rgba(122,162,255,.7); }
+.legend .outline { border: 1.5px solid var(--bd-band-edge); }
