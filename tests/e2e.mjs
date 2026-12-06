@@ -878,7 +878,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   }
   // hints in a warm-up step go through four tiers without getting stuck
   await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');await pathStep('drill');
-  await q(()=>{__sg.progress().lessons[9].step=1;buildLearnTask();render()});
+  await q(()=>{__sg.progress().lessons[9].step=1;delete progress.sessions['warm:'+IDS[9]];buildLearnTask();render()});
   {const titles=[];for(let k=0;k<4&&await page.locator('#app [data-a="hint"]').count();k++){await click('#app [data-a="hint"]');titles.push(await q(()=>document.querySelector('#app .hint-note strong')?.innerText.trim()))}
   const M=await q(()=>maxHint(__sg.task()));
   ok('learn hints: each hint is titled by the real ladder (Hint 1 of N …), then the gold bulb in the bar says Answer',titles.length===M&&titles.every((x,k)=>x===(M>1?'Hint '+(k+1)+' of '+M:'Hint'))&&await q(()=>!document.querySelector('#app [data-a="hint"]')&&/^Answer$/.test(document.querySelector('#app .qbar-mid .qbar-hint[data-a="reveal"]')?.innerText.trim()||'')),JSON.stringify(titles))}
@@ -1365,7 +1365,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await runSession('xy drill with a hint',6);
   ok('a round with a hint: Round done, not counted, the hinted answer is not right first time, and it says why',await q(()=>{const L=__sg.progress().lessons[11],c=document.querySelector('#app .summary-card').innerText;return !L.passed&&L.drilled&&/Round done/.test(c)&&/^5 of 6 right first time$/i.test(document.querySelector('#app .summary-card .eyebrow').innerText)&&/You used a hint, so this one doesn’t count\. Try a round without\./.test(c)&&!/Get 5 of 6/.test(c)&&document.querySelector('#app .summary-card .button').innerText==='Next: Use it'}),await q(()=>document.querySelector('#app .summary-card').innerText));
   if(tag==='phone')await page.screenshot({path:`${shots}/${tag}-round-not-clean.png`,fullPage:true});
-  await click('#app .summary-card .button[data-a="stage:drill"]');
+  await click('#app .summary-card .button[data-a="drill-again"]');
   await runSession('xy clean round',6);
   ok('a clean round before Use it: passed, not mastered, Next: Use it',await q(()=>{const L=__sg.progress().lessons[11];return L.passed&&!L.mastered&&/Clean round!/.test(document.body.innerText)&&document.querySelector('#app .summary-card .button')?.dataset.a==='stage:apply'}));
   await click('#app .button[data-a="stage:apply"]');
