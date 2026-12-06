@@ -89,6 +89,7 @@
   --t-teach: 480ms;
   --t-panel: 420ms;
   --t-shake: 420ms;
+  /* old names, kept as aliases so branches built on them keep working */
   --t-state: var(--t-ui);
   --t-party: 450ms;
 }
@@ -163,7 +164,6 @@
   --cutbg: #ffe3de;
   --answer: #bff0d4;
   --answerInk: #0a6436;
-  --hero: #ffe6bd;
   /* board */
   --bd-bg: #ffffff;
   --bd-line: #dcd2ea;
@@ -6826,7 +6826,6 @@ h1,h2 {
   --accent: var(--grape-fill);
   --accentText: #ffffff;
   --accentInk: #c4b2ff;
-  --hero: var(--surface);
   --cut: #ff6553;
   --cutInk: #ff8a7d;
   --cutbg: #5a2c48;
