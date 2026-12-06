@@ -18,8 +18,9 @@ Needs Node 20 or newer and Playwright (`npm ci`, then `npx playwright install ch
   - `tests/verify-play.mjs` re-checks every Play puzzle: one solution, difficulty, and that the solve stays hard to the end.
   - `tests/spot-stream.mjs` checks the boards Spot practice and Keep sharp would show.
   - `tests/progress-ids.mjs` checks that saved progress is keyed by technique id and old saves migrate.
-- `npm run test:e2e` runs the two browser suites:
+- `npm run test:e2e` runs the browser suites:
   - `tests/e2e.mjs` drives the app at desktop and phone sizes (every lesson and stage, every drill type, Play, Settings). About 10 to 15 minutes. `node tests/e2e.mjs --quick` does desktop only, `--phone` phone only.
+  - `tests/review2-lessons.mjs` checks the lesson and copy fixes from the second review, one check per finding (`node tests/review2-lessons.mjs D7` runs one).
   - `tests/pwa.mjs` checks the welcome screen, backup and restore, the manifest and icons, the service worker file list and offline play.
 
 Quick check while working: `npm run test:data && node tests/e2e.mjs --quick`.
