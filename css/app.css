@@ -6658,7 +6658,7 @@ h1,h2 {
 }
 
 .summary-card .feedback-link {
-  padding-inline: var(--sp-6);
+  padding-inline: 0;
 }
 
 @media (hover:hover) {
@@ -7956,6 +7956,17 @@ h1,h2 {
 
 .art-burst-r {
   right: var(--sp-4);
+}
+
+.summary-card.celebrate .art-burst {
+  top: 0;
+  width: 36px;
+  height: 33px;
+}
+
+.summary-card.celebrate .art-burst-l {
+  left: auto;
+  right: 53px;
 }
 
 .play-finish .art-burst-r {

@@ -1,4 +1,19 @@
 const fixes=new Map();
+fixes.set(210,async({p,open,ok})=>{
+  await p.setViewportSize({width:320,height:568});await open();
+  const r=await p.evaluate(()=>{
+    openLesson(S.SCAN,'drill');action('warm-done');
+    while(session.task){session.task.state='right';action('next')}
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const badge=rect('.summary-card .eyebrow'),title=rect('.summary-card h2'),art=rect('.summary-card .art-burst-l');
+    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    const review=getComputedStyle(document.querySelector('.summary-look button'));
+    const send=getComputedStyle(document.querySelector('.summary-card .feedback-link'));
+    return {badge:overlaps(art,badge),title:overlaps(art,title),positions:{art:art.toJSON(),badge:badge.toJSON(),title:title.toJSON()},review:review.paddingLeft,send:send.paddingLeft};
+  });
+  ok('D10 Clean round art clears both the badge and title',!r.badge&&!r.title,JSON.stringify(r));
+  ok('D22 Round summary links start at the same text inset',r.review===r.send,JSON.stringify(r));
+});
 fixes.set(109,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
   const states=await p.evaluate(()=>{
