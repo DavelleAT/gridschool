@@ -118,6 +118,29 @@ checks.set('B11',async({p})=>{
   ok('B11: Two-String Kite Watch says at least one free end',/at least one free end is \d\. Both can be\./.test(r.kite)&&!/one free end is always/.test(r.kite));
   ok('B11: their why answers say at least one too',!/(^|\| |: )(One roof square must|One free end must|one roof square is \d|one free end is \d)/.test(r.skyEx+' | '+r.kiteEx)&&/At least one roof square must be/.test(r.skyEx),r.skyEx.slice(0,300));
 });
+// D5, D26, D27: the hint ladders. The first hint starts from the digit and area a question already names; a wrong
+// pick's advice does too; every Erase question has a hint; a naked single's Place hint points at its notes.
+checks.set('D5',async({p})=>{
+  const r=await p.evaluate(()=>{const all=[];
+    const look=task=>{const rs=hintRungs(task),k=rs.indexOf('look');if(k<0)return null;task.hint=k+1;const s=hintText(task);task.hint=0;return s};
+    for(const t of ORDER){const cache={};
+      lessonSteps(t).forEach((st,k)=>{if(st.type!=='task')return;const x=cache[st.example]??=position(t,pool(t,'ex')[st.example],'ex');all.push({t,where:'warm'+k,task:newTask(st.kind,x,'learn',{example:st.example})})});
+      for(const kind of new Set(drillPlanBase(t))){const pk=kind==='spot-'?'none':'drill';if(pool(t,pk).length)all.push({t,where:kind,task:buildDrillTask(t,kind,pk,0,'drill')})}}
+    const bad=[],named=[],cutNone=[],place=[];
+    for(const {t,where,task} of all){const x=task.x,s=look(task),d=task.mode==='learn'&&task.kind==='find'&&task.example<=1&&SPOT_ONE_DIGIT.has(t)?x.facts.digit:0;
+      if((t===S.SCAN||t===S.CORNER)&&['find','spot'].includes(task.kind)&&s!==null){named.push(s);if(!s?.startsWith('Find the '+x.digit+'s in the '))bad.push(T[t].name+' '+where+': '+s)}
+      if(d&&s){named.push(s);if(/Pick (a|one) digit|Pick a digit/.test(s)||!s.includes(String(d)))bad.push(T[t].name+' '+where+': '+s)}
+      if(task.mode==='learn'&&task.example===0&&task.kind==='find'&&s&&/^(Go box by box|Pick a box|Look for (columns|rows))/.test(s))bad.push(T[t].name+' '+where+' names its area: '+s);
+      if(task.kind==='cut'&&!hintRungs(task).length)cutNone.push(T[t].name+' '+where);
+      if(t===S.NAKED_SINGLE&&task.kind==='place'&&task.mode==='learn')place.push(hintRungs(task).join()+': '+s)}
+    const fish=all.find(a=>a.t===S.XWING&&a.where==='warm3').task,stray=cells.find(i=>!fish.x.b[i]&&!fish.x.move.key.includes(i)&&!idleShapes(fish.x).some(k=>k.includes(i)));
+    fish.sel.add(stray);checkTask(fish);
+    return {bad,named:named.length,cutNone,place,reply:fish.fb.text,d:fish.x.facts.digit}});
+  ok('D5: the first hint starts from the digit and area the question names ('+r.named+' hints)',r.named>=20&&!r.bad.length,r.bad.slice(0,4).join(' / '));
+  ok('D5: a wrong pick on "Find the X-Wing on the '+r.d+'s" looks for the '+r.d+'s, not "a digit"',r.reply.includes('where the '+r.d+' has only two notes')&&!/a digit/.test(r.reply),r.reply);
+  ok('D26: every Erase question in the warm-ups and Practice has at least one hint',!r.cutNone.length,r.cutNone.join(', '));
+  ok('D27: a naked single’s warm-up Place hint points at the square’s notes',r.place.length===2&&r.place.every(s=>s==='look: Look at the outlined square’s notes. Only one is left.'),r.place.join(' / '));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

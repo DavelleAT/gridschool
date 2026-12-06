@@ -101,7 +101,8 @@ function strongPickText(x,sel){
  const u=us[0],k=units[u].filter(i=>!x.b[i]&&x.m[i]&bit(n)).length;
  return {text:cap(unitName(u))+' has '+numWord(k)+' '+n+' notes (outlined), not two. A strong link needs exactly two.',marks:{outline:[u]}};
 }
-function whyNotCell(x,i,sel=null){
+// d: the digit the question already names (namedDigit), so the advice looks for it rather than "a digit"
+function whyNotCell(x,i,sel=null,d=0){
  const {t,b,m,move,facts:f}=x,n=f?.digit;
  if(sel){const idle=idleShapes(x).find(k=>k.includes(i)&&k.every(j=>sel.has(j)));if(idle)return {text:idleText(t,idle,false),marks:{bad:[i]}}}
  if(t===S.SCAN){
@@ -120,22 +121,22 @@ function whyNotCell(x,i,sel=null){
  }
  if(t===S.NAKED_SINGLE)return {text:'That square has '+numWord(size(m[i]))+' notes ('+list(values(m[i]))+'). Look for one with a single note.',marks:{bad:[i]}};
  if(t===S.HIDDEN_SINGLE){
-  return {text:'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. Look for a digit with only one possible square in an area.',marks:{bad:[i]}};
+  return {text:'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. '+(d?'Look for a row, column or box where the '+d+' has just one place.':'Look for a digit with only one possible square in an area.'),marks:{bad:[i]}};
  }
  if(t===S.HIDDEN_SUBSET)return {text:'That square isn’t part of a hidden group. Look for two, three or four digits that can only go in the same few squares of one row, column or box.',marks:{bad:[i]}};
  if(t===S.POINTING||t===S.BOXLINE){
-  return {text:t===S.POINTING?'That square isn’t part of a pointing group. Look for a box where every note for one digit sits in a single row or column.':'That square isn’t part of a box/line group. Look for a row or column where every note for one digit sits inside one box.',marks:{bad:[i]}};
+  return {text:t===S.POINTING?'That square isn’t part of a pointing group. Look for a box where every '+(d?d+' note':'note for one digit')+' sits in a single row or column.':'That square isn’t part of a box/line group. Look for a row or column where every '+(d?d+' note':'note for one digit')+' sits inside one box.',marks:{bad:[i]}};
  }
  if(t===S.XWING||t===S.SWORDFISH){
-  return {text:'That square isn’t one of the '+(t===S.XWING?'corners':'pattern squares')+'. Look for a digit with only '+(t===S.XWING?'two':'two or three')+' notes in each of '+(t===S.XWING?'two':'three')+' rows (or columns), all lining up.',marks:{bad:[i]}};
+  return {text:'That square isn’t one of the '+(t===S.XWING?'corners':'pattern squares')+'. '+(d?'Look for '+(t===S.XWING?'two':'three')+' rows (or columns) where the '+d+' has only '+(t===S.XWING?'two':'two or three')+' notes, all lining up.':'Look for a digit with only '+(t===S.XWING?'two':'two or three')+' notes in each of '+(t===S.XWING?'two':'three')+' rows (or columns), all lining up.'),marks:{bad:[i]}};
  }
  if(t===S.COLORING)return {text:'That square isn’t in the chain. Start from a square whose '+x.facts.digit+' has a strong link, and keep following links until they run out.',marks:{bad:[i]}};
- if(t===S.KITE)return {text:'That square isn’t part of the kite. Look for a digit with exactly two notes in a row and two in a column, where one end of each sits in the same box.',marks:{bad:[i]}};
+ if(t===S.KITE)return {text:'That square isn’t part of the kite. Look for '+(d?'a row and a column with exactly two '+d+' notes each':'a digit with exactly two notes in a row and two in a column')+', where one end of each sits in the same box.',marks:{bad:[i]}};
  if(t===S.SKYSCRAPER){
-  return {text:'That square isn’t part of the Skyscraper. Look for a digit with exactly two notes in each of two rows (or columns), where one end of each lines up and the other doesn’t.',marks:{bad:[i]}};
+  return {text:'That square isn’t part of the Skyscraper. Look for '+(d?'two rows (or columns) with exactly two '+d+' notes each':'a digit with exactly two notes in each of two rows (or columns)')+', where one end of each lines up and the other doesn’t.',marks:{bad:[i]}};
  }
  if(t===S.WWING)return {text:'That square isn’t part of the W-Wing. Look for two squares with the same two notes that don’t see each other, and a strong link on one of those digits with one end seeing each.',marks:{bad:[i]}};
- if(t===S.ER)return {text:'That square isn’t part of the Empty Rectangle. Look for a box whose notes for one digit sit in one row and one column, and a strong link on that digit in line with one of them.',marks:{bad:[i]}};
+ if(t===S.ER)return {text:'That square isn’t part of the Empty Rectangle. Look for a box whose '+(d?d+' notes':'notes for one digit')+' sit in one row and one column, and a strong link on '+(d||'that digit')+' in line with one of them.',marks:{bad:[i]}};
  if(t===S.XYZWING)return {text:'That square isn’t part of this wing. Look for a pivot with three notes, and two squares it sees with two notes each, both made from the pivot’s digits.',marks:{bad:[i]}};
  if(t===S.XYWING)return {text:'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third digit.',marks:{bad:[i]}};
  return {text:'That square isn’t part of this move.',marks:{bad:[i]}};
@@ -196,7 +197,7 @@ function checkTask(task){
   else if(!ok){
    if(t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET){fb.text=groupPickText(x,task.sel);fb.marks={}}
    else if(x.anyLink){const w=strongPickText(x,task.sel);fb.text=w.text;fb.marks=w.marks}
-   else if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel);fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
+   else if(extra.length){const first=[...extra].sort((a,b)=>a-b)[0],w=whyNotCell(x,first,task.sel,namedDigit(task));fb.text=extra.length>1?cap(numWord(extra.length))+' of your squares (red) aren’t part of it. '+w.text.replace(/^That square/,'The top one').replace(/^That (\d)/,'The $1 in the top one'):w.text.replace(/^That square/,'The red square').replace(/^That (\d)/,'The $1 in the red square');fb.marks=w.marks;extra.forEach(i=>fb.marks.bad.includes(i)||fb.marks.bad.push(i))}
    // an unfinished pick: neutral, it doesn't confirm the picks or say how many squares the answer has
    else if(t===S.CORNER){fb.text='Check '+unitName(x.unit)+' again: which squares can still take '+aN(f.digit)+'?';fb.marks={}}
    else{fb.text=mv.key.length===1?'Not quite. Keep looking.':'Check each square you picked against the pattern, and look for any you left out.';fb.marks={}}
