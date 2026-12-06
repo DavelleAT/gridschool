@@ -1,0 +1,159 @@
+/* =====================================================================================================
+   Vision 2, Round 5: lessons. The lesson header and stage pills (3.9, 3.7), Watch's docked caption and teaching
+   motion (3.4), Spot practice (timer ring, flame), Keep sharp (the quietest screen), Mastered (seal, rays,
+   confetti). Every class here starts with ls- (or keeps the app's old name where tests and the press read it).
+   Loaded after v2-board.css; #app in front so these win over the older lesson-top rules in app.css.
+   ===================================================================================================== */
+
+/* phones: lesson screens have their own header (back, name, progress), so the app's top bar steps aside */
+@media (max-width: 699px) {
+  html.gs-lesson header.top { display: none; }
+  html.gs-lesson #app.main { padding-top: max(12px, env(safe-area-inset-top)); }
+}
+
+/* ---------- The lesson header ---------- */
+#app .lesson-top.ls-head { display: block; margin: 0 0 12px; padding: 0; position: relative; }
+#app .ls-bar { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+#app .ls-back {
+  width: 44px; height: 44px; min-height: 44px; padding: 0; flex: none; display: grid; place-items: center;
+  border-radius: 14px; border: 0; background: var(--surface); color: var(--ink); box-shadow: 0 3px 0 var(--line);
+}
+#app .ls-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#app .ls-ttl { flex: 1; min-width: 0; }
+#app .ls-name { margin: 0; font: 800 17px/1.2 var(--font-display); letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .ls-segs { display: flex; gap: 3px; margin-top: 7px; }
+#app .ls-segs i { height: 6px; flex: 1; border-radius: 3px; background: var(--line); }
+#app .ls-segs i.ls-seg-on, #app .ls-segs i.ls-seg-now { background: var(--lv); }
+#app .ls-segs i.ls-seg-now { animation: ls-seg-pulse 1.4s ease-in-out infinite; }
+@keyframes ls-seg-pulse { 50% { opacity: .4; } }
+.gs-hidden #app .ls-segs i.ls-seg-now { animation-play-state: paused; }
+#app .ls-tile {
+  width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center;
+  background: var(--lv); color: var(--lv-on); box-shadow: 0 3px 0 var(--lv-d);
+}
+#app .ls-tile svg { width: 62%; height: 62%; }
+
+/* ---------- Stage pills: Watch / Practice / Spot / Use it (3.7) ---------- */
+#app .lesson-top .path-strip.ls-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; min-width: 0; }
+#app .ls-pills li { display: block; margin: 0; padding: 0; }
+#app .ls-pills li::before, #app .ls-pills li + li::before { content: none; display: none; }
+#app .ls-pills .path-step.ls-pill {
+  position: relative; height: 28px; min-height: 28px; padding: 0 11px; margin: 0; border: 0; border-radius: 99px;
+  display: inline-flex; align-items: center; gap: 5px; font: 800 13px/1 var(--font-display); letter-spacing: 0;
+  color: var(--muted); background: transparent; box-shadow: inset 0 0 0 2px var(--line); white-space: nowrap;
+  transition: background-color var(--t-ui) var(--e-out), color var(--t-ui) var(--e-out);
+}
+/* a 44px tap round the 28px pill */
+#app .ls-pills .path-step.ls-pill::after { content: ""; position: absolute; left: -3px; right: -3px; top: -8px; bottom: -8px; }
+#app .ls-pills .path-step.ls-pill.path-done { color: var(--ink); }
+#app .ls-pills .path-step.ls-pill.path-on { background: var(--lv); color: var(--lv-on); box-shadow: 0 2px 0 var(--lv-d); }
+#app .ls-pill-tick { display: inline-grid; }
+#app .ls-pill-tick svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+#app .ls-pills .path-count { font-weight: 700; opacity: .85; margin-left: 2px; }
+#app .ls-pills .path-step-label { display: inline; }
+@media (hover: hover) { #app .ls-pills .path-step.ls-pill:not(.path-on):hover { background: var(--surface); color: var(--ink); } }
+#app .ls-pills .path-step.ls-pill:is(:active,.is-pressed):not(.path-on) { transform: scale(.95); }
+#app .ls-pills .path-step.ls-pill.path-on:is(:active,.is-pressed) { transform: translateY(1px); box-shadow: 0 1px 0 var(--lv-d); }
+
+/* the quiet "Builds on" line (Watch only) and the warm-up's Skip sit under the pills */
+#app .lesson-top.ls-head .lesson-quiet { margin: 10px 0 0; }
+#app .lesson-top.ls-head .warm-skip { position: static; display: inline-flex; margin: 8px 0 0; }
+
+/* short phones (3.10): the pill row steps aside on screens with a board, so the board and the dock fit */
+@media (max-width: 699px) and (max-height: 700px) {
+  #app .lesson-top.ls-head:has(+ .studio) .path-strip.ls-pills { display: none; }
+  #app .lesson-top.ls-head:has(+ .studio) .lesson-quiet { display: none; }
+}
+
+/* laptops: the header heads the right column (v2-board.css puts it there); tablets keep it on top */
+@media (min-width: 900px) {
+  #app.main:has(>.studio) > .lesson-top.ls-head { margin: 0; }
+}
+
+/* =====================================================================================================
+   Watch: the caption card docked at the bottom (3.9). Phones: the page fills the screen and the card sits at its
+   foot (sticky, so on a short phone it stays on screen while the board scrolls under the header).
+   ===================================================================================================== */
+#app .tut-caption.ls-cap {
+  display: block; position: relative; overflow: visible; min-height: 0; margin: 14px 0 0;
+  padding: 22px 16px 14px; border: 0; border-radius: 24px; background: var(--surface); color: var(--ink);
+  box-shadow: var(--card-shadow); font: 600 17px/1.4 var(--font-body); animation: none;
+}
+#app .tut-caption.ls-cap::before { content: none; }
+#app .ls-cap-body { position: relative; min-height: calc(4 * 1.4em); }
+#app .ls-cap .tut-step {
+  position: absolute; left: 0; top: -36px; margin: 0; display: inline-flex; align-items: center; height: 28px; padding: 0 12px;
+  border-radius: 99px; border: 0; background: var(--grape-fill, var(--grape)); color: #fff; box-shadow: 0 2px 0 var(--grape-d);
+  font: 800 13px/1 var(--font-display); letter-spacing: 0; text-transform: none; rotate: none;
+}
+#app .ls-cap .tut-step.tut-tipmark { left: auto; right: 0; background: var(--sun); color: var(--ink-fixed); box-shadow: 0 2px 0 var(--sun-d); rotate: 3deg; }
+#app .ls-cap .tut-text { display: block; text-wrap: pretty; }
+#app .ls-cap .tut-text b { font-weight: 800; }
+#app .ls-tag { display: inline; padding: 1px 5px; border-radius: 6px; background: var(--bd-band-strong); font-weight: 800; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#app .ls-cap .tut-timer { top: auto; bottom: -14px; left: -16px; width: calc(100% + 32px); height: 3px; border-radius: 0 0 24px 24px; background: var(--grape); }
+#app .ls-cap-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+#app .ls-dots { display: flex; gap: 6px; align-items: center; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+#app .ls-dots i { width: 8px; height: 8px; flex: none; border-radius: 4px; background: var(--line); transition: width var(--t-ui) var(--e-spring), background-color var(--t-ui) var(--e-out); }
+#app .ls-dots i.ls-dot-on { width: 22px; background: var(--grape); }
+#app .ls-dots i.ls-dot-done { background: var(--soft); }
+#app .ls-cap .tut-controls { display: flex; gap: 8px; align-items: center; flex: none; margin: 0; }
+#app .ls-cap .tut-controls .tut-back, #app .ls-cap .tut-controls .tut-play {
+  width: 44px; height: 44px; min-height: 44px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 14px;
+  background: var(--surface-2); color: var(--ink); border: 0; box-shadow: 0 3px 0 var(--line);
+}
+#app .ls-cap .tut-controls .tut-back:disabled { opacity: .4; box-shadow: none; transform: translateY(3px); }
+#app .ls-cap .tut-controls .tut-next { flex: none; min-height: 48px; height: 48px; padding: 0 22px; border-radius: 18px; font: 800 18px/1 var(--font-display); }
+#app .ls-cap .tut-controls svg { width: 20px; height: 20px; }
+/* the sections, under the card: quiet text tabs */
+#app .ls-dock > .tsec-bar { margin: 8px 0 0; }
+
+@media (max-width: 699px) {
+  #app.main:has(> .studio.intro) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding-bottom: 0; }
+  #app.main > .studio.intro, #app .studio.intro > .board-wrap, #app .studio.intro .tut-player { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0; }
+  #app .studio.intro .ls-dock {
+    margin-top: auto; position: sticky; bottom: 0; z-index: 5; padding: 26px 0 max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, transparent, var(--bg) 28px);
+  }
+  #app .studio.intro .ls-dock .tut-caption.ls-cap { margin: 0; }
+}
+@media (max-width: 380px) {
+  #app .tut-caption.ls-cap { font-size: 16px; padding: 20px 14px 12px; }
+  #app .ls-cap .tut-controls .tut-next { padding: 0 16px; }
+}
+/* tablets: one column, the card under the board */
+@media (min-width: 700px) and (max-width: 899px) {
+  #app .studio.intro .ls-dock { margin-top: 30px; }
+}
+/* laptops: the card is the column's card, under the header */
+@media (min-width: 900px) {
+  #app.main:has(> .studio.intro) .studio .ls-dock { order: 2; margin-top: 44px; }
+  #app.main:has(> .studio.intro) .tut-caption.ls-cap { min-height: 0; margin: 0; }
+}
+
+/* ---------- Watch's teaching motion (3.4): bands sweep in, lines draw, pattern squares pop ---------- */
+#app .studio.intro .board > .scan-overlay rect.band-row { transform-box: fill-box; transform-origin: left center; animation: ls-sweep-x var(--t-teach) var(--e-out) both; }
+#app .studio.intro .board > .scan-overlay rect.band-col { transform-box: fill-box; transform-origin: center top; animation: ls-sweep-y var(--t-teach) var(--e-out) both; }
+#app .studio.intro .board > .scan-overlay rect.band-box { transform-box: fill-box; transform-origin: center; animation: ls-sweep-box var(--t-teach) var(--e-out) both; }
+@keyframes ls-sweep-x { from { transform: scaleX(0); } }
+@keyframes ls-sweep-y { from { transform: scaleY(0); } }
+@keyframes ls-sweep-box { from { transform: scale(.4); opacity: 0; } }
+/* strong-link lines already draw in (v2-board.css, 420ms) */
+#app .studio.intro .board > .cell:is(.key,.role-key,.role-pivot,.role-end,.role-link,.role-knot,.role-bwing,.picked) { animation: ls-pop 460ms var(--e-bounce) both; }
+@keyframes ls-pop { 0% { transform: scale(.8); } }
+
+/* the sections under the card: one row on phones */
+@media (max-width: 699px) {
+  #app .ls-dock > .tsec-bar { flex-wrap: nowrap; justify-content: space-between; gap: 2px; margin-top: 6px; }
+  #app .ls-dock > .tsec-bar .tsec { flex: 1 1 0; min-width: 0; align-items: center; padding: 4px 2px; min-height: 44px; }
+  #app .ls-dock > .tsec-bar .tsec-name { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+}
+/* short phones: three lines of room for the words, a thinner fade over the board */
+@media (max-width: 699px) and (max-height: 700px) {
+  #app .studio.intro .ls-dock { padding-top: 16px; background: linear-gradient(to bottom, transparent, var(--bg) 16px); }
+  #app .ls-cap-body { min-height: calc(3 * 1.4em); }
+  #app .tut-caption.ls-cap { padding-top: 20px; padding-bottom: 10px; }
+  #app .ls-cap-row { margin-top: 8px; }
+}
+@media (max-width: 380px) {
+  #app .ls-dock > .tsec-bar .tsec-name { font-size: 11px; letter-spacing: -.01em; }
+}

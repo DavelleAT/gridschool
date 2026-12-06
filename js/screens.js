@@ -457,29 +457,50 @@ function quietHtml(t){
  if(!pre.length)return '';
  return '<p class="lesson-quiet"><span>Builds on '+list(pre.map(k=>'<button class="text-button" data-a="lesson:'+k+'">'+T[k].name+'</button>'))+'</span></p>';
 }
-// The lesson path: 1 Watch, 2 Practice, 3 Use it. The current step is filled and each one opens. A step gets its tick
-// once it has done what mastery needs (pathDone), so every step ticked means mastered; on the way, Use it counts its
-// puzzles ("1 of 3").
+// The stage pills under the lesson header (vision 2, 3.7): Watch, Practice, Spot, Use it, in that order, each one
+// opens its step. The current one is filled in the level color; a step that has done what it needs carries a tick
+// (pathDone: so Watch, Practice and Use it all ticked is the same as mastered; Spot practice isn't needed to master a
+// skill, and ticks once you've moved up a level there). Use it counts its puzzles ("1 of 3") until it's done.
+// Classes keep the old path's names (path-strip, path-step, path-on, path-done) for the tests and the press.
+const spotPillDone=t=>hasSpot(t)&&(spotDone(t)||(progress.lessons[t].spot?.best||1)>1);
 function pathHtml(t){
  const cur=progress.lessons[t].stage,solved=applySolved(t);
- const steps=[['learn','Watch'],['drill','Practice'],...(hasApply(t)?[['apply','Use it']]:[])];
- const at=steps.findIndex(x=>x[0]===cur);
- return '<ol class="path-strip" aria-label="Lesson path">'+steps.map(([st,name],n)=>{const on=st===cur,done=pathDone(t,st);
+ const steps=[['learn','Watch'],['drill','Practice'],...(hasSpot(t)&&!spotDone(t)?[['spot','Spot']]:[]),...(hasApply(t)?[['apply','Use it']]:[])];
+ return '<ol class="path-strip ls-pills" aria-label="Lesson steps">'+steps.map(([st,name])=>{const on=st===cur,done=st==='spot'?spotPillDone(t):pathDone(t,st);
   const count=st==='apply'&&!done&&solved?' <span class="path-count">'+solved+' of '+applyNeed(t)+'</span>':'';
-  return '<li'+(n&&n<=at?' class="path-reached"':'')+'><button class="path-step'+(on?' path-on':'')+(done?' path-done':'')+'" data-a="stage:'+st+'"'+(on?' aria-current="step"':'')+'><span class="path-num">'+(done?tickSvg:n+1)+'</span><span class="path-step-label">'+name+count+'</span>'+(done?'<span class="sr"> (done)</span>':'')+'</button></li>'}).join('')+'</ol>';
+  return '<li><button class="path-step ls-pill'+(on?' path-on':'')+(done?' path-done':'')+'" data-a="stage:'+st+'"'+(on?' aria-current="step"':'')+'>'+(done&&!on?'<span class="ls-pill-tick">'+tickSvg+'</span>':'')+'<span class="path-step-label">'+name+count+'</span>'+(done?'<span class="sr"> (done)</span>':'')+'</button></li>'}).join('')+'</ol>';
+}
+// The header's ten segments: the whole lesson. Watch 2, Practice 5 and Use it 3 (no Use it: Watch 3, Practice 7);
+// each fills as far as that step has gone (the walkthrough's step, the round's question, the puzzles solved). The
+// first empty segment is where you are, and pulses.
+function lessonSegs(t){
+ const L=progress.lessons[t];if(L.mastered)return {done:10,now:-1};
+ const ap=hasApply(t),[w,d]=ap?[2,5]:[3,7],a=10-w-d;
+ const wf=learnDone(t)?1:L.stage==='learn'&&tut?.t===t?tut.k/Math.max(1,tut.frames.length):0;
+ const df=pathDone(t,'drill')?1:L.stage==='drill'&&session?.t===t&&session.plan?.length?Math.min(1,(session.i||0)/session.plan.length):0;
+ const af=ap?Math.min(1,applySolved(t)/Math.max(1,applyNeed(t))):0;
+ const done=Math.min(10,Math.floor(w*wf)+Math.floor(d*df)+Math.floor(a*af));
+ return {done,now:done<10?done:-1};
+}
+// The lesson header (3.9): back, the skill's name over its ten segments in the level color, the skill's tile.
+function lessonHeadHtml(t,{back='learn',name=T[t].name,segs=lessonSegs(t),tile=true}={}){
+ const sg=Array.from({length:10},(_,k)=>'<i class="'+(k<segs.done?'ls-seg-on':k===segs.now?'ls-seg-now':'')+'"></i>').join('');
+ const backName=back==='learn'?'Learn':'Today';
+ return '<div class="ls-bar"><button class="back-btn ls-back" data-a="'+back+'" aria-label="'+backName+'">'+chev(-1)+'</button>'+
+  '<div class="ls-ttl"><h1 class="ls-name">'+name+'</h1><div class="ls-segs" role="img" aria-label="'+segs.done+' of 10 done">'+sg+'</div></div>'+
+  (tile?'<span class="ls-tile" aria-hidden="true">'+glyphSvg(t)+'</span>':'')+'</div>';
 }
 function lessonHtml(){
  const t=lesson,L=progress.lessons[t];
- // on a laptop the back button, title, path and quiet line share one row; on a phone the back button and the path
- // share the first row and a smaller title the second, so the board starts high on the screen
+ // Mastered fills the screen, and Spot practice has its own header (close, title and level, the streak flame)
+ if(L.stage==='done')return masteredHtml(t);
+ if(L.stage==='spot')return spotHtml();
  const warm=L.stage==='drill'&&!warmDone(t)&&warmup?.task?warmSkipHtml(warmup.task):'';
- const head='<div class="lesson-top'+(SUBSET_SKILLS.has(t)?' subset-lesson-top':'')+'">'+backBtnHtml()+'<h1 class="page-title skill-title compact" style="--lv:'+lvColor(t)+';--lv-on:'+lvOn(t)+'"><span>'+T[t].name+'</span></h1>'+quietHtml(t)+pathHtml(t)+warm+'</div>';
+ const head='<div class="lesson-top ls-head'+(SUBSET_SKILLS.has(t)?' subset-lesson-top':'')+'" style="'+lvStyle(t)+'">'+lessonHeadHtml(t)+pathHtml(t)+(L.stage==='learn'?quietHtml(t):'')+warm+'</div>';
  let body='';
  if(L.stage==='learn')body=introHtml(t);
  if(L.stage==='drill')body=!warmDone(t)&&warmup?.task?taskScreen(warmup.task):shownTask(session)?taskScreen(shownTask(session)):summaryHtml();
  if(L.stage==='apply')body=applyHtml();
- if(L.stage==='spot')body=spotHtml();
- if(L.stage==='done')body=masteredHtml(t);
  return head+body;
 }
 // A mastered lesson: what it was in one line, on the lesson's own board as the walkthrough ends (its In short step,
@@ -511,6 +532,9 @@ function keepHtml(){
 // Back to your path (a lesson) or Today (Keep sharp): a pill with its name, a round button on a phone (the name
 // stays for screen readers)
 const backBtnHtml=(to='learn')=>{const name=to==='learn'?'Learn':'Today';return '<div class="lesson-head"><button class="back-btn" data-a="'+to+'" aria-label="'+name+'">'+chev(-1)+'<span class="back-label">'+name+'</span></button></div>'};
+// Watch captions: the rows and columns they name get a blue tag, like the band on the board
+const LINE_WORD='(?:top|bottom|left|right|middle|1st|2nd|3rd|[4-9]th)';
+const lineTags=h=>h.replace(new RegExp('\\b(the '+LINE_WORD+'(?: and '+LINE_WORD+')? (?:rows?|columns?))\\b','g'),'<span class="ls-tag">$1</span>');
 function introHtml(t){
  const T0=tut&&tut.t===t?tut:{x:watchPosition(t),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
@@ -531,10 +555,16 @@ function introHtml(t){
   :done?'<svg class="tut-replay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5 3.5v4.2h4.2"/></svg>'
   :PLAY_ICONS.play;
  const play='<button class="button secondary tut-play" data-a="'+(T0.playing?'tut-pause':done?'tut-replay':'tut-play')+'" aria-label="'+playLabel+'" title="'+playLabel+'">'+playIcon+'</button>';
- // the question bar's order: back far left (the same chevron button, with its word), play, then Next on the right
- const back='<button class="button secondary tut-nav tut-back" data-a="tut-step:-1"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'<span>Back</span></button>';
- const next=done?'<button class="button tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span>'+chev(1)+'</button>':'<button class="button tut-nav tut-next" data-a="tut-step:1"><span>Next</span>'+chev(1)+'</button>';
- const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="tut-caption'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" data-key="cap-'+T0.k+(T0.playing?'p':'')+'" style="--dur:'+tutDuration(t,fr)+'ms">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+(fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step">'+(T0.k+1)+'/'+T0.frames.length+'</span>')+'<span class="tut-text">'+capHtml(fr.cap)+'</span></div><div class="tut-controls">'+back+play+next+'</div>'+bar+'</div>';
+ // the caption card, docked at the bottom on phones (3.9): the step chip on its top edge, the words (rows and columns
+ // in blue tags), then the dots (the steps of this section) with back, play and Next on the right
+ const back='<button class="button secondary tut-nav tut-back" data-a="tut-step:-1" aria-label="Back"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'</button>';
+ const next=done?'<button class="button tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span></button>':'<button class="button tut-nav tut-next" data-a="tut-step:1"><span>Next</span></button>';
+ const sec=secs.find(g=>g.ks.includes(T0.k)),ks=sec?sec.ks:T0.frames.map((_,k)=>k);
+ const dots=ks.length>1&&ks.length<=12?'<span class="ls-dots" aria-hidden="true">'+ks.map(k=>'<i class="'+(k===T0.k?'ls-dot-on':k<T0.k?'ls-dot-done':'')+'"></i>').join('')+'</span>':'<span class="ls-dots"></span>';
+ const chip=fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step">Step '+(T0.k+1)+' of '+T0.frames.length+'</span>';
+ // the words swap whole each step (data-key), the buttons stay put so focus stays on Next
+ const caption='<div class="tut-caption ls-cap'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" style="--dur:'+tutDuration(t,fr)+'ms"><div class="ls-cap-body" data-key="cap-'+T0.k+(T0.playing?'p':'')+'">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+chip+'<span class="tut-text">'+lineTags(capHtml(fr.cap))+'</span></div><div class="ls-cap-row">'+dots+'<div class="tut-controls">'+back+play+next+'</div></div></div>';
+ const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="ls-dock">'+caption+bar+'</div></div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div></div>';
 }
 // The end of a round. A clean round (5 of 6 right first time, no hints) counts toward mastery.
