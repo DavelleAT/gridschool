@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://localhost:'+server.address().port+'/';
-const shots=path.join(root,'tests/screenshots');fs.mkdirSync(shots,{recursive:true});
+const shots=process.env.TEST_SCREENSHOT_DIR||path.join(root,'tests/screenshots');fs.mkdirSync(shots,{recursive:true});
 let failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));if(!c)failed++};
 
 const browser=await chromium.launch();
