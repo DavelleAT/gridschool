@@ -1592,7 +1592,7 @@ h1,h2 {
 }
 
 .radio-mark {
-  border: var(--bw-3) solid var(--edge);
+  border: var(--bw-3) solid var(--hint-ink);
 }
 
 .notice {
@@ -1651,7 +1651,7 @@ h1,h2 {
   top: -10px;
   left: 40px;
   border: 10px solid transparent;
-  border-bottom-color: var(--edge);
+  border-bottom-color: var(--ink);
   border-top: 0;
 }
 
@@ -2234,7 +2234,7 @@ h1,h2 {
   width: 100%;
   font: 13px/1.4 ui-monospace,Menlo,monospace;
   padding: var(--sp-3) var(--sp-4);
-  border: var(--bw-3) solid var(--edge);
+  border: var(--bw-3) solid var(--hint-ink);
   border-radius: var(--r-3);
   background: var(--bg);
   color: var(--ink);
@@ -2768,7 +2768,7 @@ h1,h2 {
   color: var(--ink);
   font-weight: 800;
   font-size: 1.15em;
-  border: var(--bw-2) dashed color-mix(in srgb,var(--edge) 45%,transparent);
+  border: var(--bw-2) dashed color-mix(in srgb,var(--ink) 45%,transparent);
   border-radius: var(--r-1);
   width: 76%;
   height: 76%;
@@ -3066,7 +3066,7 @@ h1,h2 {
   left: 42px;
   top: -36px;
   height: 34px;
-  border-left: var(--bw-3) dashed var(--edge);
+  border-left: var(--bw-3) dashed var(--hint-ink);
 }
 
 .group-title {
@@ -4041,13 +4041,13 @@ h1,h2 {
   content: '';
   width: 28px;
   height: 0;
-  border-top: var(--bw-3) solid color-mix(in srgb,var(--edge) 30%,transparent);
+  border-top: var(--bw-3) solid var(--line);
   margin: 0 var(--sp-3) 0 var(--sp-1);
   border-radius: var(--r-1);
 }
 
 .path-strip li.path-reached::before {
-  border-top-color: var(--edge);
+  border-top-color: var(--grape);
 }
 
 .path-step {
@@ -4077,7 +4077,7 @@ h1,h2 {
   flex: none;
   display: grid;
   place-items: center;
-  border: var(--bw-2) solid color-mix(in srgb,var(--edge) 40%,transparent);
+  border: var(--bw-2) solid var(--hint-ink);
   border-radius: 50%;
   background: var(--paper);
   font-size: var(--fs-2);
@@ -4100,7 +4100,7 @@ h1,h2 {
 
 .path-step.path-done .path-num {
   background: var(--c3);
-  border-color: var(--edge);
+  border-color: var(--c3);
   color: var(--onSticker);
 }
 
@@ -4111,7 +4111,7 @@ h1,h2 {
 
 .path-step.path-on .path-num {
   background: var(--accent);
-  border-color: var(--edge);
+  border-color: var(--accent);
   color: var(--accentText);
   --lip: var(--grape-d);
   box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
@@ -5399,7 +5399,7 @@ h1,h2 {
 }
 
 .play-seg button+button,.settings-seg button+button {
-  border-left: var(--bw-3) solid var(--edge);
+  border-left: var(--bw-3) solid var(--line);
 }
 
 .play-seg button[aria-checked=true],.settings-seg button[aria-checked=true] {
@@ -5526,7 +5526,7 @@ h1,h2 {
 }
 
 .settings-row+.settings-row {
-  border-top: var(--bw-2) solid color-mix(in srgb,var(--edge) 14%,transparent);
+  border-top: var(--bw-2) solid var(--line);
 }
 
 .settings-row:disabled {
@@ -6316,7 +6316,7 @@ h1,h2 {
     margin: var(--sp-4) -14px -16px;
     padding: var(--sp-3) var(--sp-5) var(--sp-5);
     background: var(--paper);
-    border-top: var(--bw-1) solid color-mix(in srgb,var(--edge) 18%,transparent);
+    border-top: var(--bw-1) solid var(--line);
     border-radius: 0 0 var(--r-4) var(--r-4);
   }
 
@@ -6634,7 +6634,7 @@ h1,h2 {
 }
 
 .marks-half+.marks-half {
-  border-top: var(--bw-2) solid var(--edge);
+  border-top: var(--bw-2) solid var(--line);
 }
 
 .marks-half.on {
@@ -6676,7 +6676,7 @@ h1,h2 {
 
   .marks-half+.marks-half {
     border-top: 0;
-    border-left: var(--bw-2) solid var(--edge);
+    border-left: var(--bw-2) solid var(--line);
   }
 }
 /* narrow phones: the pair takes a little more of the row (the other tools keep room for their words), so Corner and
@@ -7454,7 +7454,7 @@ h1,h2 {
     /* clear of the screen's rounded corners (and the browser's), so Next and its shadow keep their corners */
     padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
     background: var(--bg);
-    border-top: var(--bw-3) solid var(--edge);
+    border-top: var(--bw-3) solid var(--line);
   }
 
   .main:has(.q-screen>.qbar) {
@@ -7728,7 +7728,7 @@ h1,h2 {
     z-index: 39;
     padding: var(--sp-3) var(--sp-5) var(--sp-3);
     background: var(--bg);
-    border-top: var(--bw-3) solid var(--edge);
+    border-top: var(--bw-3) solid var(--line);
   }
 
   .studio.q-screen .q-keys .pad-label {
