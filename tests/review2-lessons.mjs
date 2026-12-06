@@ -169,6 +169,26 @@ checks.set('D7',async({p})=>{
     return {intro:applyIntro(t),texts:[...out]}});
   ok('D7: Elimination’s Use it never says "naked single" or "hidden single" or "singles"',h.texts.length>3&&!/single/i.test(h.intro+h.texts.join(' ')),h.intro+' / '+h.texts.filter(x=>/single/i.test(x)).slice(0,3).join(' / '));
 });
+// D6: every lesson has one shape: the extra examples come before the Tip, In short is the last step, the Tip and
+// In short show the board the lesson ended on, and a step that goes back in time says so.
+checks.set('D6',async({p})=>{
+  const r=await p.evaluate(()=>{const bad=[],rew=[];
+    for(const t of ORDER){const x=position(t,pool(t,'drill').at(-1),'drill'),F=tutFrames(t,x),last=F.length-1,tip=F.findIndex(f=>f.tip);
+      const view=k=>{const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});for(let j=0;j<=k;j++)F[j].fx(v);return v};
+      if(!F[last].short)bad.push(T[t].name+': last step is "'+F[last].cap.slice(0,40)+'"');
+      if(tip!==last-1)bad.push(T[t].name+': Tip is step '+(tip+1)+' of '+F.length);
+      const ex=F.map((f,k)=>f.conn||f.rot?k:-1).filter(k=>k>=0);if(ex.some(k=>k>tip))bad.push(T[t].name+': an extra example after the Tip');
+      // the board on In short = the board on the lesson's last ordinary step (with its erased notes in red)
+      const end=F.findLastIndex((f,k)=>k<tip&&!f.aside&&!f.conn&&!f.rot),a=view(end),b=view(last);
+      const same=a.b.join()===b.b.join()&&[...a.gone,...a.red].sort().join()===[...b.red].sort().join();if(!same)bad.push(T[t].name+': In short shows a different board');
+      // a placed digit taken back off the board is announced
+      F.forEach((f,k)=>{if(!k)return;const p=view(k-1),q=view(k);if(cells.some(i=>p.b[i]&&!q.b[i])&&!/^Back to before/.test(f.cap)&&!f.why&&!f.aside)rew.push(T[t].name+' step '+(k+1)+': '+f.cap.slice(0,50))});
+    }
+    return {bad,rew,corner:tutFrames(S.CORNER,position(S.CORNER,pool(S.CORNER,'drill').at(-1),'drill')).map(f=>f.sec+': '+f.cap.slice(0,30))}});
+  ok('D6: every lesson ends extra examples → Tip → In short, and In short shows the board the lesson ended on',!r.bad.length,r.bad.slice(0,6).join(' / '));
+  ok('D6: a step that takes a placed digit back off says "Back to before…"',!r.rew.length,r.rew.slice(0,6).join(' / '));
+  ok('D6: Corner marks’ look-alike keeps the landed 2 on the board (no silent rewind)',/^careful: Careful/.test(r.corner.find(s=>s.startsWith('careful'))),r.corner.join(' | '));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

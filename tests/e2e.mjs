@@ -828,7 +828,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     if(l===12)ok('learn 12: the pivot and wings named in a step are marked gold and blue',await q(()=>{let seen=0;for(let k=0;k<tut.frames.length;k++){tut.k=k;render();const c=tut.frames[k].cap;if(/pivot/.test(c)){seen++;if(document.querySelectorAll('#app .tut-player .cell.role-pivot').length!==1)return false}if(/wing/.test(c)&&document.querySelectorAll('#app .tut-player .cell.role-bwing').length!==2)return false}tut.k=0;render();return seen>0}));
     // sections: labeled buttons (no step dots), by one rule; tapping one goes to its first step
     const sec=await q(l=>{
-      const F=tut.frames,groups=tutSections(F),want=['what','why','careful','tip','short'];
+      const F=tut.frames,groups=tutSections(F),want=['what','why','careful','more','tip','short'];
       const order=groups.map(g=>g.sec).every((s,k,a)=>!k||want.indexOf(s)>want.indexOf(a[k-1]));
       const bar=[...document.querySelectorAll('#app .tsec')];
       const labels=bar.map(b=>getComputedStyle(b.querySelector('.tsec-label-long')).display!=='none'?b.querySelector('.tsec-label-long').textContent:b.querySelector('.tsec-label-short').textContent);

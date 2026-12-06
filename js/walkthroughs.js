@@ -7,8 +7,16 @@ const sentences=s=>s.match(/[^.!?]+[.!?]+/g)?.map(x=>x.trim())??[s];
 // that off). {gold}-style tokens in a caption become color chips.
 // Why frames ("Either… or…", "If this square were…") and look-alikes are asides: each starts from the board
 // as it was before them, and the next ordinary step puts that board back.
-const snapView=v=>{const o={};for(const k in v){if(k==='_save')continue;const x=v[k];o[k]=x instanceof Set?new Set(x):x instanceof Map?new Map(x):Array.isArray(x)?x.map(y=>Array.isArray(y)?[...y]:y):x}return o};
-const putView=(v,s)=>{for(const k in v)if(!(k in s))delete v[k];Object.assign(v,snapView(s))};
+const snapView=v=>{const o={};for(const k in v){if(k[0]==='_')continue;const x=v[k];o[k]=x instanceof Set?new Set(x):x instanceof Map?new Map(x):Array.isArray(x)?x.map(y=>Array.isArray(y)?[...y]:y):x}return o};
+const putView=(v,s)=>{for(const k in v)if(k!=='_pre'&&!(k in s))delete v[k];Object.assign(v,snapView(s))};
+// Every lesson ends the same way: the extra examples ("You've seen this with…", "turned on its side"), then the Tip,
+// then In short. The extras used to follow In short, so they move up; Tip and In short show the board as the lesson
+// left it (_pre), not as the last extra did.
+function shortLast(F){
+ const at=F.findIndex(f=>f.short);if(at<0||at===F.length-1)return F;
+ const short=F[at],extra=F.slice(at+1),fx0=extra[0].fx;
+ return [...F.slice(0,at),{...extra[0],fx:v=>{v._pre=snapView(v);fx0(v)}},...extra.slice(1),{...short,fx:v=>{if(v._pre)putView(v,v._pre);short.fx(v)}}];
+}
 function linkAsides(F){
  return F.map(fr=>{const fx=fr.fx;return {...fr,fx:fr.aside?v=>{const s=v._save||snapView(v);putView(v,s);v._save=s;v.ghostLabel='Could be';v.pencil=true;fx(v)}:v=>{if(v._save)putView(v,v._save);fx(v)}}});
 }
@@ -28,21 +36,23 @@ function fishWays(key,base,cross,bases){
  const out=[],go=(j,used,acc)=>{if(out.length>40)return;if(j===bases.length){out.push(acc);return}for(const i of key)if(base(i)===bases[j]&&!used.has(cross(i)))go(j+1,new Set([...used,cross(i)]),[...acc,i])};
  go(0,new Set(),[]);return out;
 }
-function tutFrames(t,x){return addSections(t,linkAsides(tutFrames0(t,x)))}
+function tutFrames(t,x){return addSections(t,linkAsides(shortLast(tutFrames0(t,x))))}
 /* Sections, for the labeled step groups under a walkthrough. The lesson's tip becomes its own step, just
    before "In short" (or last when there is none). Then each step gets a section by one rule for every lesson:
    What it is from the start; Why it works from the first either/or aside or the "notes are back" step;
-   Careful for the look-alike; Tip; In short for the In short step and everything after it.
+   Careful for the look-alike; More for the extra examples ("You've seen this with…", "turned on its side"); Tip;
+   In short, always the last step.
    A lesson without one of these just doesn't show it. */
-const TUT_SECS={what:['What it is','What'],why:['Why it works','Why'],careful:['Careful','Careful'],tip:['Tip','Tip'],short:['In short','In short']};
+const TUT_SECS={what:['What it is','What'],why:['Why it works','Why'],careful:['Careful','Careful'],more:['More examples','More'],tip:['Tip','Tip'],short:['In short','In short']};
 function addSections(t,F){
  let at=F.findIndex(f=>f.short);if(at<0)at=F.length;
- const G=T[t].tip?[...F.slice(0,at),{tip:true,cap:T[t].tip,fx:v=>{if(v._save)putView(v,v._save)}},...F.slice(at)]:F;
+ const G=T[t].tip?[...F.slice(0,at),{tip:true,cap:T[t].tip,fx:v=>{if(v._save)putView(v,v._save);if(v._pre)putView(v,v._pre)}},...F.slice(at)]:F;
  let sec='what';
  return G.map((f,k)=>{
   if(f.tip)sec='tip';
   else if(f.short)sec='short';
   else if(f.alike)sec='careful';
+  else if(f.conn||f.rot)sec='more';
   else if(sec==='what'&&k>0&&(f.why||f.back))sec='why';
   return {...f,sec};
  });
@@ -81,6 +91,7 @@ function tutFrames0(t,x){
   F.push({spot:true,cap:'Only one square is left standing.',fx:v=>{v.answer.add(mv.put[0])}});
   F.push({cap:'The '+n+' goes right here!',fx:v=>{v.ghost=mv.put;v.pop=mv.put[0]}});
   if(F.length<8)F.push(rotFrame());
+  inShort('when every square but one in an area is ruled out for a digit, the digit goes in that one.');
   return F;
  }
  if(t===S.NOTES){
@@ -89,6 +100,7 @@ function tutFrames0(t,x){
   ['row','column','box'].forEach((w,k)=>F.push({cap:'Check its '+w+': every digit already there is out.',fx:v=>{units[us[k]].forEach(j=>j!==i&&v.shade.add(j));const gone=digits.filter(d=>units[us[k]].some(j=>x.b[j]===d));v.m[i]&=~maskOf(gone)}}));
   F.push({cap:'What’s left are the notes: '+list(x.notes)+'.',fx:v=>{v.pop=i}});
   F.push({cap:'When you write notes, only placed digits rule a digit out. A note in another square doesn’t.',fx:v=>{}});
+  inShort('a square’s notes are the digits its row, column and box don’t have yet.');
   return F;
  }
  if(t===S.CORNER){
@@ -102,13 +114,14 @@ function tutFrames0(t,x){
   F.push({cap:'It sees '+(one?'one of the corner marks, so that square':'two of the corner marks, so those squares')+' can’t be '+n+' now.',fx:v=>{cut.forEach(j=>{v.markCut.add(j+':'+n);v.miss.delete(j)});v.links=cut.map(j=>[i,j]);v.pop=-1}});
   F.push({cap:'One corner mark is left. The '+n+' goes here!',fx:v=>{v.ghost=[r,n];v.pop=r;v.miss=new Set();v.outline=[u]}});
   // the look-alike: a box where the digit still has four or more spots
-  const cand=candidates(x.b),wide=boxes.map((B,w)=>({w:18+w,sp:B.filter(j=>!x.b[j]&&cand[j]&bit(n))})).filter(o=>o.w!==u&&!units[o.w].some(j=>x.b[j]===n)&&o.sp.length>=4).sort((a,c)=>a.sp.length-c.sp.length)[0];
-  if(wide)F.push({aside:true,alike:true,cap:'Careful: in '+unitName(wide.w)+' the '+n+' still has '+numWord(wide.sp.length)+' places. Too many to mark: wait until it’s down to two or three.',fx:v=>{v.ghost=null;v.b[i]=0;v.key=new Set();v.markCut=new Set();v.links=[];v.pop=-1;v.outline=[wide.w];v.near=new Set(wide.sp)}});
+  const b2=x.b.slice();b2[i]=n;
+  const cand=candidates(b2),wide=boxes.map((B,w)=>({w:18+w,sp:B.filter(j=>!b2[j]&&cand[j]&bit(n))})).filter(o=>o.w!==u&&!units[o.w].some(j=>b2[j]===n)&&o.sp.length>=4).sort((a,c)=>a.sp.length-c.sp.length)[0];
+  if(wide)F.push({aside:true,alike:true,cap:'Careful: in '+unitName(wide.w)+' the '+n+' still has '+numWord(wide.sp.length)+' places. Too many to mark: wait until it’s down to two or three.',fx:v=>{v.ghost=null;v.key=new Set();v.markCut=new Set();v.links=[];v.pop=-1;v.outline=[wide.w];v.near=new Set(wide.sp)}});
   inShort('when a digit has just two or three places left in a box, write it small in their corners.');
   // the preview: two marks in one line of the box (Pointing builds on it)
   if(k===2&&(row(S[0])===row(S[1])||col(S[0])===col(S[1]))){
    const L=row(S[0])===row(S[1])?rowOf(S[0]):colOf(S[0]),LN=unitName(L),rest=units[L].filter(j=>box(j)!==u-18&&!x.b[j]);
-   connects('Both corner marks sit in '+LN+'. So the '+n+' of '+LN+' is in this box.',v=>{v.ghost=null;v.b[i]=0;v.markCut=new Set();v.links=[];v.pop=-1;v.miss=new Set();v.corner=emptyNotes();S.forEach(j=>{v.corner[j]|=bit(n);v.key.add(j)});v.key.delete(i);v.outline=[u,L]});
+   connects('Back to before the '+n+' landed. Both corner marks sit in '+LN+'. So the '+n+' of '+LN+' is in this box.',v=>{v.ghost=null;v.b[i]=0;v.markCut=new Set();v.links=[];v.pop=-1;v.miss=new Set();v.corner=emptyNotes();S.forEach(j=>{v.corner[j]|=bit(n);v.key.add(j)});v.key.delete(i);v.outline=[u,L]});
    connects('That means the rest of '+LN+' can’t be '+n+'. Pointing builds on this.',v=>{v.shade=new Set(rest)});
   }
   return F;
@@ -123,13 +136,13 @@ function tutFrames0(t,x){
   F.push({why:true,cap:L.length===1?'Later, '+aN(L[0][1])+' lands in its '+sharedKind(L[0][0],i)+'.':'Later, '+aN(L[0][1])+' and '+aN(L[1][1])+' land nearby.',fx:v=>{v.markNew=new Set();v.shade=new Set();L.forEach(([j,d])=>{v.b[j]=d;v.key.add(j)});v.pop=L[0][0]}});
   F.push({cap:'That rules out the '+list(L.map(l=>l[1]))+' here.',fx:v=>{L.forEach(([,d])=>v.markCut.add(i+':'+d));v.links=L.map(([j])=>[j,i]);v.pop=-1}});
   F.push({cap:'Only the '+ans+' is left, so it goes in!',fx:v=>{v.ghost=[i,ans];v.pop=i;v.miss=new Set()}});
-  F.push({aside:true,alike:true,cap:'Careful: list every digit that’s left. Leave out the '+ans+', and this square looks like it can only be '+list(others,'or')+'.',fx:v=>{v.ghost=null;L.forEach(([j])=>v.b[j]=0);v.key=new Set();v.links=[];v.markCut=new Set();v.pop=-1;v.center[i]=maskOf(others);v.markMissing=new Set([i+':'+ans]);v.miss=new Set([i])}});
+  F.push({aside:true,alike:true,cap:'Back to before the '+list(L.map(l=>l[1]))+' landed. Careful: list every digit that’s left. Leave out the '+ans+', and this square looks like it can only be '+list(others,'or')+'.',fx:v=>{v.ghost=null;L.forEach(([j])=>v.b[j]=0);v.key=new Set();v.links=[];v.markCut=new Set();v.pop=-1;v.center[i]=maskOf(others);v.markMissing=new Set([i+':'+ans]);v.miss=new Set([i])}});
   inShort('when a square can only be two or three digits, write them all small in its middle.');
   // the preview: two squares in one area with the same two marks (Naked pairs builds on it)
   const c=candidates(x.b),p2=ns.length===2?peers[i].find(j=>!x.b[j]&&c[j]===c[i]):undefined;
   if(p2!=null){
    const U2=commonUnits([i,p2]).sort((a,b)=>a-b)[0];
-   connects('Another square in '+unitName(U2)+' has the same two marks, '+list(ns)+'.',v=>{v.ghost=null;L.forEach(([j])=>v.b[j]=0);v.links=[];v.markCut=new Set();v.pop=-1;v.miss=new Set();v.center[i]=v.center[p2]=maskOf(ns);v.key=new Set([i,p2]);v.outline=[U2]});
+   connects('Back to before the '+list(L.map(l=>l[1]))+' landed. Another square in '+unitName(U2)+' has the same two marks, '+list(ns)+'.',v=>{v.ghost=null;L.forEach(([j])=>v.b[j]=0);v.links=[];v.markCut=new Set();v.pop=-1;v.miss=new Set();v.center[i]=v.center[p2]=maskOf(ns);v.key=new Set([i,p2]);v.outline=[U2]});
    connects('Between them, those two squares take the '+ns[0]+' and the '+ns[1]+'. Naked pairs builds on this.',v=>{});
   }
   return F;
@@ -160,6 +173,7 @@ function tutFrames0(t,x){
   F.push({back:true,cap:'All the notes are back. This square has other notes too.',fx:v=>{v.only=0}});
   F.push({cap:'That doesn’t matter. Nowhere else in '+U+' can take the '+n+'.',fx:v=>{}});
   F.push({cap:'So the '+n+' goes here!',fx:v=>{v.hiNotes=null;v.ghost=mv.put;v.pop=i0}});
+  inShort('when a digit fits in just one square of an area, it goes there, whatever other notes that square has.');
   return F;
  }
  if(t===S.ELIM){
@@ -169,6 +183,7 @@ function tutFrames0(t,x){
   F.push({cap:mv.cut.length===1?'…so this '+n+' note is out of date.':'…so these '+n+' notes are out of date.',fx:v=>{mv.cut.forEach(c=>v.red.add(c.join(':')))}});
   F.push({cap:'Poof! Notes tidied.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
   F.push({cap:'Only the '+n+' notes go. Other digits stay put.',fx:v=>{}});
+  inShort('when a digit lands, {red}erase its notes from the rest of its row, column and box.');
   return F;
  }
  const eraseZone=(cap,fx=()=>{})=>F.push({cap,fx:v=>{fx(v);mv.cut.forEach(c=>v.red.add(c.join(':')))}});
@@ -200,7 +215,7 @@ function tutFrames0(t,x){
    F.push({cap:'Same with three digits in three squares (a triple), or four (a quad).',fx:v=>{}});
    lookAlike();
    inShort('if '+K+' digits fit only in {gold}'+K+' squares of an area, {red}erase every other note from those squares.');
-   connects('With its extra notes gone, the group holds just '+list(D)+'. Now it’s a naked '+groupWord(k)+' too.',v=>{v.gone=new Set([...v.red]);v.red.clear()});
+   connects('With its extra notes gone, the group holds just '+list(D)+'. Now it’s a naked '+groupWord(k)+' too.',v=>{v.red.forEach(id=>v.gone.add(id));v.red.clear()});
   }
   F.push(rotFrame());return F;
  }
@@ -444,6 +459,7 @@ function tutFrames0(t,x){
   F.push({cap:'Poof! '+mv.cut.length+' '+plural(mv.cut.length,'note')+' erased. The board just got simpler.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
   if(t===S.TOGETHER)F.push({cap:'Now go back to singles. One erased note often opens up a placement.',fx:v=>{}});
  }
+ if(t===S.TOGETHER)inShort('singles first. When none are left, try the patterns, easiest first, then go back to singles.');
  return F;
 }
 /* Putting it together: before the move, the checks that come first, in the order they're taught, each answered
