@@ -9662,6 +9662,11 @@ h1,h2 {
 .lp-level-later .lp-fold:active {
   box-shadow: 0 1px 0 var(--line);
 }
+/* 320px phones: "One last skill · after Advanced" stays on one line, like the other cards */
+@media (max-width: 360px) {
+  .lp-level-later .lp-fold { gap: 10px; }
+  .lp-level-later .lp-fold-text small { font-size: 13px; }
+}
 
 .lp-level-later .lp-fold-icon {
   background: var(--surface-2,var(--paper));

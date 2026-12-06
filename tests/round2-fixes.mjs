@@ -543,13 +543,13 @@ fixes.set(28,async({p,click,open,ok})=>{
   ok('Use it: Next goes to the unsolved puzzle, and once every puzzle is solved there is no Next back to a blank one',r.first&&r.second.idx===1&&!r.second.done&&!r.last&&r.stillDone,JSON.stringify(r));
 });
 fixes.set(29,async({p,open,ok})=>{
-  // vision 2: the skill map is gone; Learn's level cards keep the rule (one height, no descriptions) at 414 and 320
+  // vision 2: the skill map is gone; Learn's level cards (path-v2: .lp-level, was .lp-level-card) keep the rule (one height, no descriptions) at 414 and 320
   const out=[];
   await open();await p.evaluate(()=>action('learn'));
   for(const [w,h] of [[414,710],[320,568]]){
     await p.setViewportSize({width:w,height:h});await p.evaluate(()=>render());
-    out.push(await p.evaluate(w=>{const cards=[...document.querySelectorAll('#app .lp-level-card')];const hs=new Set(cards.map(b=>Math.round(b.getBoundingClientRect().height)));
-      return {w,n:cards.length,heights:[...hs],subs:document.querySelectorAll('#app .lp-level-card small').length-cards.length}},w));
+    out.push(await p.evaluate(w=>{const cards=[...document.querySelectorAll('#app .lp-level>.lp-fold')];const hs=new Set(cards.map(b=>Math.round(b.getBoundingClientRect().height)));
+      return {w,n:cards.length,heights:[...hs],subs:document.querySelectorAll('#app .lp-level>.lp-fold small').length-cards.length}},w));
   }
   ok('Learn level cards: one line under the name, one height at 414 and 320',out.every(o=>o.n>0&&o.heights.length===1&&o.subs===0),JSON.stringify(out));
 });

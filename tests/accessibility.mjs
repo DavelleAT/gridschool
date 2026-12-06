@@ -164,8 +164,9 @@ export async function checkAccessibility(browser,url,ok){
     await p.locator('#settings-title:text-is("Settings")').waitFor();
     await p.goBack();
     await p.locator('.settings-sheet').waitFor({state:'hidden'});
+    // vision 2: Settings closes on the screen it opened over (Learn here), not always Home
     ok('Browser Back skips a Settings sub-view dismissed with its in-app Back button',
-      await p.evaluate(()=>window.__sg?.page==='home'));
+      await p.evaluate(under=>window.__sg?.page===under,under));
   }
   await open();
   if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
