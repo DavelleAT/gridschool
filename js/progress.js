@@ -26,7 +26,50 @@ const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:fal
 const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
 // theme: 'light' (the default), 'dark', or 'auto' to follow the device
 // where: the page you were on (home, play, lesson or keep), so a reload opens it again
-const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow(),where:'home'});
+// streak: the kind streak (Today's chip and week strip), new in vision 2 and saved apart from the old days list, so
+// every older save starts it at 0. days: the days you practiced; did: what you did today (Today's three ticks).
+const freshStreak=()=>({days:[],did:{day:'',k:[]}});
+const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow(),where:'home',streak:freshStreak()});
+/* The kind streak counts the days you practiced. A day off is a rest day, and up to two rest days in a row never
+   break it; the third day off in a row ends it (the next practice day starts a new one). Today doesn't count
+   against you before it's over. Days are local dates, 'YYYY-MM-DD'. */
+const REST_DAYS=2,STREAK_DAY_LIMIT=400,STREAK_KINDS=['lesson','spot','keep','play'];
+const isDayKey=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
+const localDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayShift=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+function sanitizeStreak(q){
+ const s=freshStreak();if(!q||typeof q!=='object'||Array.isArray(q))return s;
+ if(Array.isArray(q.days))s.days=[...new Set(q.days.filter(isDayKey))].sort().slice(-STREAK_DAY_LIMIT);
+ const d=q.did;if(d&&typeof d==='object'&&isDayKey(d.day)&&Array.isArray(d.k))s.did={day:d.day,k:[...new Set(d.k.filter(k=>STREAK_KINDS.includes(k)))]};
+ return s;
+}
+// the streak on a given day: practice days back from today (or yesterday, if today has none yet), through rest days
+function kindStreakOf(p,now=new Date()){
+ const has=new Set(p.streak?.days||[]),first=p.streak?.days?.[0];if(!first)return 0;
+ let d=has.has(localDay(now))?now:dayShift(now,-1),count=0,off=0;
+ while(localDay(d)>=first){
+  if(has.has(localDay(d))){count++;off=0}else if(++off>REST_DAYS)break;
+  d=dayShift(d,-1);
+ }
+ return count;
+}
+// This week, Monday to Sunday: each day practiced ('on'), a rest day inside a streak ('rest'), a day off that isn't
+// one ('off'), today ('today', with done when practiced) or still to come ('later').
+function weekOf(p,now=new Date()){
+ const days=p.streak?.days||[],has=new Set(days),first=days[0]||'',today=localDay(now),monday=dayShift(now,-((now.getDay()+6)%7));
+ // a past day off is a rest day when its run of days off has practice before it and is at most REST_DAYS long
+ // (a run still open up to today counts what it has so far)
+ const rest=d=>{
+  let a=0,b=0;
+  for(;;){const x=localDay(dayShift(d,-(a+1)));if(has.has(x))break;if(x<first||a>=REST_DAYS)return false;a++}
+  for(;;){const x=localDay(dayShift(d,b+1));if(x>=today||has.has(x))break;if(b>=REST_DAYS)return false;b++}
+  return a+b+1<=REST_DAYS;
+ };
+ return Array.from({length:7},(_,k)=>{
+  const d=dayShift(monday,k),key=localDay(d),done=has.has(key);
+  return {key,st:key===today?'today':key>today?'later':done?'on':first&&key>first&&rest(d)?'rest':'off',done};
+ });
+}
 function sanitizePlay(q){
  const p=freshPlay();if(!q||typeof q!=='object')return p;
  if([0,1,2,3].includes(q.level))p.level=q.level;
@@ -72,7 +115,7 @@ function sanitize(raw){
  if(raw.theme==='dark'||raw.theme==='light'||raw.theme==='auto'&&(raw.v>=7||raw.v===6&&!learnV6))p.theme=raw.theme;
  if(raw.prefs&&typeof raw.prefs==='object')for(const k in p.prefs)if(typeof raw.prefs[k]==='boolean')p.prefs[k]=raw.prefs[k];
  p.play=sanitizePlay(raw.play);
- if(['home','play','lesson','keep'].includes(raw.where))p.where=raw.where;
+ if(['home','learn','play','lesson','keep'].includes(raw.where))p.where=raw.where;
  if(Array.isArray(raw.folded))p.folded=raw.folded.filter(x=>GROUPS.some(g=>g[0]===x));
  if(Array.isArray(raw.days))p.days=raw.days.filter(d=>typeof d==='string').slice(-DAY_HISTORY_LIMIT);
  const src={};
@@ -138,6 +181,7 @@ function sanitize(raw){
   p.how.spot=cap(p.lessons.reduce((a,L)=>a+(L.spot?.n||0),0));
   p.how.keep=cap(p.keep.n);
  }
+ p.streak=sanitizeStreak(raw.streak);
  p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
 }
@@ -176,8 +220,19 @@ function logAttempt(t,ok){
  if(attempts.length>ATTEMPT_LIMIT)attempts.shift();
 }
 const dayKey=(d=new Date())=>d.toLocaleDateString('en-CA');
-function markPractice(){const k=dayKey();if(!progress.days.includes(k))progress.days.push(k);save()}
-function streak(){const d=new Date();if(!progress.days.includes(dayKey(d)))d.setDate(d.getDate()-1);let c=0;while(progress.days.includes(dayKey(d))){c++;d.setDate(d.getDate()-1)}return c}
+// A right answer, a counted board or a finished puzzle: today is a practice day (the old days list and the kind
+// streak), and what kind of practice it was goes into today's list for Today's three.
+function markPractice(){
+ const k=dayKey(),now=localDay(new Date()),S=progress.streak;
+ if(!progress.days.includes(k))progress.days.push(k);
+ if(!S.days.includes(now)){S.days.push(now);if(S.days.length>STREAK_DAY_LIMIT)S.days.shift()}
+ const kind=page==='keep'?'keep':page==='play'?'play':page==='lesson'&&progress.lessons[lesson]?.stage==='spot'?'spot':'lesson';
+ if(S.did.day!==now)S.did={day:now,k:[]};
+ if(!S.did.k.includes(kind))S.did.k.push(kind);
+ save();
+}
+const kindStreak=()=>kindStreakOf(progress);
+const didToday=kind=>progress.streak.did.day===localDay(new Date())&&progress.streak.did.k.includes(kind);
 function accuracy(t,n=Infinity){const a=progress.lessons[t].attempts.slice(-n);return a.length?Math.round(100*a.filter(x=>x.ok).length/a.length):null}
 function skillStatus(t){const L=progress.lessons[t];return L.mastered?'Mastered':L.seen||L.step||L.attempts.length?'Learning':'Not started'}
 function reviewInterval(t){const L=progress.lessons[t],r=accuracy(t,10)??0;return L.mastered&&r>=80?7:r>=70?3:1}

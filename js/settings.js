@@ -110,7 +110,10 @@ function renderSettings(){
  if(settingsUi.open){
   // desktop: a popover under the gear (its place is worked out from the gear on screen)
   const g=document.querySelector('header .settings-btn')?.getBoundingClientRect(),bar=document.querySelector('header .wrap')?.getBoundingClientRect();
-  const vars=(g&&bar?'--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px;--settings-max:'+Math.max(320,Math.round(innerHeight-bar.bottom-30))+'px;':'')+
+  // Today and Learn on a laptop: the gear is at the foot of the left rail, so the popover opens beside the rail
+  const rail=g&&bar&&document.documentElement.classList.contains('gs-tabs')&&bar.height>innerHeight/2;
+  const vars=(rail?'--settings-top:'+Math.round(scrollY+16)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right-16-400))+'px;--settings-max:'+Math.round(innerHeight-32)+'px;'
+   :g&&bar?'--settings-top:'+Math.round(bar.bottom+scrollY+14)+'px;--settings-right:'+Math.max(12,Math.round(document.documentElement.clientWidth-bar.right))+'px;--settings-max:'+Math.max(320,Math.round(innerHeight-bar.bottom-30))+'px;':'')+
    // phones: Back up and About keep the main view's height, so the × and the back button don't jump between views
    ((settingsUi.view==='backup'||settingsUi.view==='about')&&settingsUi.mainH?'--settings-h:'+settingsUi.mainH+'px':'');
   at=vars?' style="'+vars+'"':'';

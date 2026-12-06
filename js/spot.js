@@ -157,7 +157,7 @@ function spotStreakHtml(){
 }
 function spotHtml(){
  const R=spotRun;
- if(!R)return '<section class="panel lesson summary-card summary-empty">'+emptyArtSvg+'<h2>Nothing to practice yet</h2><p>Finish a lesson first.</p><div class="actions">'+btn('Back to skill map','home')+'</div></section>';
+ if(!R)return '<section class="panel lesson summary-card summary-empty">'+emptyArtSvg+'<h2>Nothing to practice yet</h2><p>Finish a lesson first.</p><div class="actions">'+btn('Back to Learn','learn')+'</div></section>';
  if(R.enough)return spotEnoughHtml(R.t);
  const t=R.t,S=spotOf(t),task=R.task,x=task.x,B=R.board,mv=x.move,done=task.state!=='open',lv=R.lv;
  const v=boardView(task);
@@ -184,14 +184,14 @@ function spotHtml(){
   const up=R.up&&!R.mixed?'<section class="panel lesson spot-up" role="status"><div class="spot-up-head"><div class="spot-badge"><span><small>Level</small>'+R.up+'</span></div><div><h2>Level up!</h2><p>'+spotUpText(t,R.up)+'</p></div></div><div class="actions"><button class="spot-stay" data-a="spot-stay">Stay on level '+(R.up-1)+'</button></div></section>':'';
   // naked singles, two right: the card that ends their Spot practice, and the bar's main button goes back to the skill map
   const enough=!R.mixed&&spotDone(t)?spotEnoughHtml(t,false):'';
-  bar.main=enough?btn('Back to skill map','home'):btn('Next','spot-next');
+  bar.main=enough?btn('Back to Learn','learn'):btn('Next','spot-next');
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task,{after:note})+'</section>'+up+enough;
  }
  return '<div class="studio practice spot-practice q-screen" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v,{task})+'</div><div class="spot-answer">'+resp+'</div>'+qbarHtml(bar)+'</div>';
 }
 // The card that ends a skill's Spot practice (naked singles, after two right), with the way back to the skill map
 // (in the question bar while its last board is still up).
-const spotEnoughHtml=(t,own=true)=>'<section class="panel lesson spot-up spot-enough" role="status"><div class="spot-up-head"><div class="spot-badge spot-badge-tick" aria-hidden="true">'+tickSvg+'</div><div><h2>You’ve got this one</h2><p>You’ll meet '+skillRef(t)+' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.</p></div></div>'+(own?'<div class="actions">'+btn('Back to skill map','home')+'</div>':'')+'</section>';
+const spotEnoughHtml=(t,own=true)=>'<section class="panel lesson spot-up spot-enough" role="status"><div class="spot-up-head"><div class="spot-badge spot-badge-tick" aria-hidden="true">'+tickSvg+'</div><div><h2>You’ve got this one</h2><p>You’ll meet '+skillRef(t)+' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.</p></div></div>'+(own?'<div class="actions">'+btn('Back to Learn','learn')+'</div>':'')+'</section>';
 // Spot practice buttons. Returns true when it handled the action.
 function spotAction(id){
  const R=spotRun;
