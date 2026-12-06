@@ -5087,7 +5087,20 @@ h1,h2 {
 }
 
 .play-coach-review:not([hidden])+.play-coach-sheet {
-  max-height: 55dvh;
+  display: flex;
+  flex-direction: column;
+  max-height: 65dvh;
+  overflow: hidden;
+}
+
+.play-coach-review:not([hidden])+.play-coach-sheet .play-coach-explanation {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.play-coach-review:not([hidden])+.play-coach-sheet :is(.play-grab,.play-sheet-head,.play-coach-acts) {
+  flex: none;
 }
 /* paused: a paper cover over the board (digits and notes are hidden under it); tap it to carry on */
 .play-paused {
@@ -8370,6 +8383,13 @@ h1,h2 {
 }
 
 @media (max-width:275px) {
+  .studio.q-screen .q-keys {
+    position: static;
+    margin-top: var(--sp-3);
+    padding-inline: 0;
+    border: 0;
+  }
+
   :is(.play-board,.use-board,.q-keys) .pad:not(.erase-pad) {
     grid-template-columns: repeat(auto-fit,minmax(44px,1fr));
   }

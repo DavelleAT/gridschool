@@ -384,10 +384,10 @@ function applyHtml(){
  const tidy=!s.msg&&!s.order.length&&selfTidy(t)&&t!==S.ELIM&&!tidyKnown()?'<div class="notice apply-tidy" role="status"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>':'';
  // the board key goes on the message card with the words it explains, so nothing under the board moves
  const {board,legend}=boardHtml(v,{legendApart:true});
- const msg=s.msg?'<div class="notice use-hint-message '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
+ const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
  // Start over: a quiet link on the message card, on every card color
  const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response">'+msg+'<div class="actions">'+actions+'</div></section></div>';
+ return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response'+(s.msg?' use-hint-message':'')+'">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
 // A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
 const useToastState={value:null,n:0,timer:0};

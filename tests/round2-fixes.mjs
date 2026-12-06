@@ -165,9 +165,11 @@ fixes.set(102,async({p,open,ok})=>{
         if(preview)preview.scrollTop+=cell.getBoundingClientRect().top-area.top-8;
         const r=cell.getBoundingClientRect();return r.top>=area.top&&r.bottom<=area.bottom;
       });
-      return {step:game.data.log.length,red:game.marks.red,visible};
+      const button=document.querySelector('.play-coach-next'),r=button.getBoundingClientRect();
+      const doIt=r.bottom<=innerHeight&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      return {step:game.data.log.length,red:game.marks.red,visible,doIt};
     });
-    ok('B2 The Coach exposes both erasures on '+width+'×'+height+' while Show me is open',result.step===18&&result.red?.length===2&&result.visible.every(Boolean),JSON.stringify(result));
+    ok('B2 The Coach exposes both erasures on '+width+'×'+height+' while Show me is open',result.step===18&&result.red?.length===2&&result.visible.every(Boolean)&&result.doIt,JSON.stringify(result));
   }
 });
 fixes.set(106,async({p,click,open,ok})=>{
