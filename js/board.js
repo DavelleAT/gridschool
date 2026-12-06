@@ -54,7 +54,7 @@ function turnView(v){
  return v;
 }
 // The last walkthrough step: the same pattern on the board turned on its side (notes shown before erasing).
-const rotFrame=()=>({rot:true,cap:'Same pattern, turned on its side. It works just the same.',fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
+const rotFrame=()=>({id:'turned-board',rot:true,cap:'Same pattern, turned on its side. It works just the same.',fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});
 function blankView(b,m){return {b,m,given:b,corner:null,center:null,key:new Set(),answer:new Set(),picked:new Set(),outline:[],links:[],ruled:new Set(),red:new Set(),marked:new Set(),bad:new Set(),miss:new Set(),badNotes:new Set(),ghost:null,active:-1,clickable:null,placed:-1,shade:new Set()}}
 // The coach's marks (Use it and Play): the squares, notes and areas it points at.
 function markView(v,M){

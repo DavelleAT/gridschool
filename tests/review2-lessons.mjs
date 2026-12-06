@@ -325,6 +325,56 @@ checks.set('F5',async({p})=>{
   ok('F5: both group titles use one sticker at 320px across stages and leave room for Skip warm-up',
     r.length===8&&!bad.length,JSON.stringify(bad));
 });
+checks.set('F6',async({p})=>{
+  const legacy=[
+    ['corner',8,'tip'],['corner',9,'short'],['corner',10,'Back to before'],
+    ['center',10,'Back to before'],['hiddensingle',8,'tip'],
+    ['nakedsubset',9,'tip'],['nakedsubset',13,'turned on its side'],
+    ['hiddensubset',1,'That’s the group'],['hiddensubset',11,'short'],
+    ['pointing',14,'You’ve seen this with corner marks'],['boxline',15,'turned on its side'],
+    ['xwing',16,'turned on its side'],['swordfish',14,'A Swordfish is an X-Wing'],
+    ['xywing',10,'turned on its side'],['strong',13,'Boxes have strong links too'],
+    ['skyscraper',15,'If the roof squares lined up'],['kite',17,'turned on its side'],
+    ['colouring',21,'turned on its side'],['xyzwing',15,'turned on its side'],
+    ['wwing',14,'turned on its side'],['er',19,'It’s pointing with a twist'],
+  ];
+  const bad=await p.evaluate(legacy=>legacy.filter(([id,k,want])=>{
+    const t=tIndex(id);
+    delete progress.lessons[t].watchStep;
+    progress.lessons[t].watchFrame=k;tutStart(t);
+    const f=tut.frames[tut.k];
+    return f.sec!==want&&!f.cap.includes(want);
+  }),legacy);
+  ok('F6: old Watch positions resume on their corresponding steps',!bad.length,JSON.stringify(bad));
+  await p.evaluate(()=>{
+    openLesson(S.CORNER,'learn');render();
+    const stored=JSON.parse(localStorage.getItem(STORE));
+    delete stored.lessons.corner.watchStep;
+    stored.lessons.corner.watchFrame=8;
+    localStorage.setItem(STORE,JSON.stringify(stored));
+  });
+  await p.reload();
+  const migrated=await p.evaluate(()=>tut?.frames[tut.k].tip&&progress.lessons[S.CORNER].watchStep);
+  await p.evaluate(()=>{
+    const stored=JSON.parse(localStorage.getItem(STORE));
+    stored.lessons.corner.watchFrame=1;
+    localStorage.setItem(STORE,JSON.stringify(stored));
+  });
+  await p.reload();
+  const r=await p.evaluate(()=>{
+    const stored=JSON.parse(localStorage.getItem(STORE)).lessons.corner;
+    const bad=ORDER.filter(t=>{
+      const ids=tutFrames(t,watchPosition(t)).map(f=>f.id);
+      return ids.some(id=>!id)||new Set(ids).size!==ids.length;
+    });
+    const tip=tut?.frames[tut.k].tip;
+    action('tut-step:1');
+    const next=JSON.parse(localStorage.getItem(STORE)).lessons.corner.watchStep;
+    return {step:stored.watchStep,tip,bad,next};
+  });
+  ok('F6: each Watch frame has a unique ID within its lesson, and reload prefers it over the numeric position',
+    !!migrated&&r.step===migrated&&r.tip&&r.next==='in-short'&&!r.bad.length,JSON.stringify({migrated,...r}));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

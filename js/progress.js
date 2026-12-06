@@ -100,6 +100,7 @@ function sanitize(raw){
    const a=spotAnswer(q.ans,L.spot.n);if(a)L.spot.ans=a}
   if(Number.isInteger(s.step)&&raw.v>=3)L.step=Math.max(0,s.step);
   if(Number.isSafeInteger(s.watchFrame)&&s.watchFrame>0)L.watchFrame=s.watchFrame;
+  if(typeof s.watchStep==='string'&&/^[a-z0-9-]{1,48}$/.test(s.watchStep))L.watchStep=s.watchStep;
   // saves from before the lesson path (v3, v4): step 0 was the walkthrough and steps 1 and on its examples, three
   // of each. Past step 0 means the walkthrough was seen, so Learn is done; the warm-up (shorter now) starts again.
   if(raw.v<5&&L.step>0){L.learned=true;L.step=1}
