@@ -176,7 +176,7 @@ function revealTask(task){
  if(task.kind==='notes')marks.missingNotes=x.notes.filter(d=>!task.notes.has(d)).map(d=>x.cell+':'+d);
  const right=task.opts?.all.find(o=>o.right)?.text;
  if(task.kind==='spot'&&x.t===S.NOTES&&x.kind!=='none'){const w=notesFix(x);task.fb={ok:false,title:'Here’s the answer',text:'They need fixing. '+w.text,marks:w.marks};return}
- const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?escapeHtml(right):task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==S.CENTER?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
+ const text=task.kind==='spot'&&(x.kind==='none'||!mv)?noMoveText(x):task.kind==='explain'&&right?'Look for the tick.':task.kind==='place'&&x.facts?.whyPlace?x.facts.whyPlace:task.kind==='notes'&&x.t!==S.CENTER?'The notes are '+list(x.notes)+'. '+(x.facts?.why??''):x.facts?.why??'';
  task.fb={ok:false,title:'Here’s the answer',text,marks};
 }
 function checkTask(task){

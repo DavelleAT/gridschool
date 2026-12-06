@@ -120,9 +120,9 @@ fixes.set(202,async({p,open,ok})=>{
   await p.evaluate(()=>new Promise(requestAnimationFrame));
   const result=await p.evaluate(()=>{
     const el=document.querySelector('.correct-choice'),r=el.getBoundingClientRect();
-    return {visible:r.top>=0&&r.bottom<=dockTop(),quoted:document.querySelector('.q-fb').textContent.includes(currentTask().opts.all.find(o=>o.right).text)};
+    return {visible:r.top>=0&&r.bottom<=dockTop(),hint:document.querySelector('.q-fb').textContent.includes('Look for the tick.')};
   });
-  ok('D2 Revealing a why answer brings the choice over the dock and names it in feedback',result.visible&&result.quoted,JSON.stringify(result));
+  ok('D2 Revealing a why answer brings the ticked choice over the dock',result.visible&&result.hint,JSON.stringify(result));
 });
 fixes.set(203,async({p,open,ok})=>{
   await open();
