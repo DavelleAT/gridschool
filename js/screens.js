@@ -94,13 +94,40 @@ function warmSkipHtml(task){
  if(L.step>=warmup.steps.length-1&&task.state!=='open')return '';
  return '<button class="warm-skip" data-a="warm-done">Skip warm-up</button>';
 }
+// The answer panel's fixed titles: "Right! …" (the praise after it), "Not quite", "Hint" (with a dot per step) and
+// "Here it is". A close miss keeps its words in the text.
+function panelTitle(fb,task){
+ if(fb.ok){const t=(fb.title||'').replace(/^Right[.!]?\s*/,'');return 'Right!'+(t?' '+t:'')}
+ if(task.state==='shown')return 'Here it is';
+ return 'Not quite';
+}
+// Mint panels throw a little confetti (about 20 pieces, from the top edge; none with reduced motion)
+const CONFETTI_COLORS=['var(--grape)','var(--sun)','var(--pink)','var(--blue)','var(--tang)','var(--tomato)','var(--mint-d)'];
+function confettiHtml(seed=0){
+ let h='';
+ for(let k=0;k<20;k++){
+  const a=(k*137.5+seed*31)%360,r=60+(k*53+seed*17)%90,x=Math.round(Math.cos(a*Math.PI/180)*r*1.4),y=Math.round(-50-Math.abs(Math.sin(a*Math.PI/180))*r);
+  h+='<i class="pf-bit'+(k%3===1?' pf-dot':k%3===2?' pf-tri':'')+'" style="--x:'+x+'px;--y:'+y+'px;--r:'+((k*97)%540-270)+'deg;--d:'+(k%6)*30+'ms;--c:'+CONFETTI_COLORS[k%CONFETTI_COLORS.length]+'"></i>';
+ }
+ return '<span class="pf-confetti" aria-hidden="true">'+h+'</span>';
+}
+// The Pip slot: a plain child of the panel, filled by Pip's own module (Round 3)
+const PANEL_PIP='<span class="q-fb-pip" aria-hidden="true"></span>';
+function hintDots(task){
+ const M=maxHint(task);if(M<2)return '';
+ return '<span class="pf-steps" aria-label="Hint '+Math.min(task.hint,M)+' of '+M+'">'+Array.from({length:M},(_,k)=>'<i'+(k<task.hint?' class="on"':'')+'></i>').join('')+'</span>';
+}
 function feedbackHtml(task,{after=''}={}){
  const fb=task.fb;
  let h='';
- // hints are numbered by the question's own ladder ("Hint 2 of 2"); a one-step ladder is just "Hint"
- if(task.hint>0&&task.state==='open'){const M=maxHint(task);h+='<div class="notice hint-note" role="status"><strong>'+(M>1?'Hint '+Math.min(task.hint,M)+' of '+M:'Hint')+'</strong><p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>'}
+ // a hint: "Hint", with a dot per step of the question's ladder
+ if(task.hint>0&&task.state==='open')h+='<div class="notice hint-note" role="status"><div class="pf-head"><strong>Hint</strong>'+hintDots(task)+'</div>'+PANEL_PIP+'<p>'+escapeHtml(hintText(task))+'</p>'+(!fb&&!task.issue?after:'')+'</div>';
  if(task.issue)h+='<div class="notice try" role="status"><p>'+task.issue+'</p>'+(!fb?after:'')+'</div>';
- if(fb)h+='<div class="notice '+(fb.ok?'good':task.state==='shown'?'shown':'try')+'" role="status">'+(fb.title?'<strong>'+fb.title+'</strong>':'')+(fb.text?'<p>'+escapeHtml(fb.text)+'</p>':'')+after+'</div>';
+ if(fb){
+  const kind=fb.ok?'good':task.state==='shown'?'shown':'try';
+  const close=!fb.ok&&task.state!=='shown'&&/^Close/.test(fb.title||'')?fb.title+' ':'';
+  h+='<div class="notice '+kind+'" role="status">'+(kind==='good'?confettiHtml(hash(task.x.id)):'')+'<div class="pf-head"><strong>'+panelTitle(fb,task)+'</strong></div>'+PANEL_PIP+(fb.text||close?'<p>'+escapeHtml(close+(fb.text||''))+'</p>':'')+after+'</div>';
+ }
  // one wrapper: on a phone it's the answer panel, joined to the pinned bar (q-fb)
  return h?'<div class="q-fb">'+h+'</div>':'';
 }

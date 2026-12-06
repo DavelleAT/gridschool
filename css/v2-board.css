@@ -338,3 +338,91 @@
 .q-count { display: flex; gap: 5px; margin-top: 10px; }
 .q-count i { width: 22px; height: 8px; border-radius: 4px; background: var(--line); }
 .q-count i.on { background: var(--bd-key); animation: v2-key-pop 300ms var(--e-bounce) both; }
+
+/* =====================================================================================================
+   The answer panel: mint Right, tang Not quite, sun Hint, blue Here it is. Phones: it rises out of the dock (the
+   pinned bar) with a spring and the bar takes its color, so the two read as one piece; it never moves the board.
+   Wider screens: a card in the right-hand column that pops in.
+   ===================================================================================================== */
+.studio :is(.q-fb,.practice-response) .notice { position: relative; }
+.studio .notice .pf-head { display: flex; align-items: center; gap: 12px; min-height: 30px; padding-right: 56px; }
+.studio .notice .pf-head strong { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -.015em; line-height: 1.1; }
+.studio .notice>p { font-family: var(--font-body); font-size: 16.5px; font-weight: 500; line-height: 1.4; margin-top: 8px; }
+.studio .notice.try:not(:has(.pf-head))>p { margin-top: 0; }
+.studio .notice .pf-steps { display: flex; gap: 5px; margin-left: auto; }
+.studio .notice .pf-steps i { width: 9px; height: 9px; border-radius: 50%; background: rgba(28,24,56,.22); }
+.studio .notice .pf-steps i.on { background: var(--ink-fixed); }
+/* Pip's slot (Round 3 fills it): top-right, peeking over the edge; empty, it takes no room */
+.studio .notice .q-fb-pip { position: absolute; top: -26px; right: 14px; width: 50px; height: 50px; pointer-events: none; }
+.studio .notice .q-fb-pip:empty { display: none; }
+
+/* the panel colors, day and night (full color at night too; blue keeps the fill that carries white text) */
+.studio .notice.good { --pf: var(--mint); --pf-d: var(--mint-d); --pf-ink: var(--ink-fixed); }
+.studio .notice.try { --pf: var(--tang); --pf-d: var(--tang-d); --pf-ink: var(--ink-fixed); }
+.studio .notice.hint-note { --pf: var(--sun); --pf-d: var(--sun-d); --pf-ink: var(--ink-fixed); }
+.studio .notice.shown { --pf: var(--blue-fill); --pf-d: var(--blue-d); --pf-ink: #fff; }
+.studio .notice:is(.good,.try,.hint-note,.shown) { background: var(--pf); color: var(--pf-ink); border-color: transparent; }
+.studio .notice:is(.good,.try,.hint-note,.shown) :is(p,strong) { color: var(--pf-ink); }
+.studio .notice.shown .pf-steps i { background: rgba(255,255,255,.35); }
+.studio .notice.shown .pf-steps i.on { background: #fff; }
+
+/* confetti: right answers only, about 20 pieces from the top edge */
+.pf-confetti { position: absolute; left: 50%; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.pf-bit { position: absolute; width: 10px; height: 10px; border-radius: 2px; background: var(--c); opacity: 0; animation: v2-confetti 1100ms var(--e-out) both; animation-delay: var(--d, 0ms); }
+.pf-bit.pf-dot { border-radius: 50%; }
+.pf-bit.pf-tri { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid var(--c); }
+.gs-still .pf-confetti { display: none; }
+@media (prefers-reduced-motion: reduce) { .pf-confetti { display: none; } }
+
+/* phones: the panel and the bar under it are one piece in the answer's color */
+@media (max-width: 620px) {
+  .studio.q-screen .q-fb {
+    padding: 20px 18px 6px;
+    border-top: 0;
+    border-radius: 30px 30px 0 0;
+    background: var(--fbp, var(--sun));
+    box-shadow: 0 -10px 30px -18px rgba(0,0,0,.5);
+    overflow: visible auto;
+    animation: v2-panel-up var(--t-panel) var(--e-spring) both;
+  }
+  .studio.q-screen .q-fb .notice { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+  .studio.q-screen .q-fb .notice+.notice { margin-top: 14px; }
+  .studio.q-screen .q-fb .notice .q-fb-pip { top: -46px; right: 0; }
+  .studio.q-screen:has(.q-fb) { --fbp: var(--sun); --fbbar: var(--sun); }
+  .studio.q-screen:has(.q-fb .notice.try) { --fbp: var(--tang); --fbbar: var(--tang); }
+  .studio.q-screen:has(.q-fb .notice.good) { --fbp: var(--mint); --fbbar: var(--mint); }
+  .studio.q-screen:has(.q-fb .notice.shown) { --fbp: var(--blue-fill); --fbbar: var(--blue-fill); }
+  .studio.q-screen:has(.q-fb .notice.hint-note):not(:has(.q-fb .notice:is(.good,.try,.shown))) { --fbp: var(--sun); --fbbar: var(--sun); }
+  .studio.q-screen:has(.q-fb)>.qbar { background: var(--fbbar); border-top-color: transparent; padding-top: 8px; }
+  .studio.q-screen:has(.q-fb .notice.shown) .q-fb { color: #fff; }
+}
+
+/* the panel's buttons: the main one is ink, the others paper (on any panel color, day and night) */
+.studio.q-screen:has(.q-fb)>.qbar .qbar-main .button:not(.secondary) {
+  background: var(--ink-fixed);
+  color: #fff;
+  --lip: #000;
+}
+.studio.q-screen:has(.q-fb)>.qbar .button.secondary {
+  background: #fffdf8;
+  color: var(--ink-fixed);
+  --lip: rgba(28,24,56,.28);
+}
+.studio.q-screen:has(.q-fb)>.qbar .qbar-back:disabled { background: rgba(255,255,255,.35); color: rgba(28,24,56,.5); --lip: transparent; box-shadow: none; }
+
+/* wider screens: the answer card in the column takes the panel's color (radius 26 on a 6px lip in its shade) and pops in */
+.studio .practice-response:has(.notice) { --fb: var(--sun); --fb-d: var(--sun-d); --fb-ink: var(--ink-fixed); }
+.studio .practice-response:has(.notice.try) { --fb: var(--tang); --fb-d: var(--tang-d); }
+.studio .practice-response:has(.notice.good) { --fb: var(--mint); --fb-d: var(--mint-d); }
+.studio .practice-response:has(.notice.shown) { --fb: var(--blue-fill); --fb-d: var(--blue-d); --fb-ink: #fff; }
+.studio .practice-response:has(.notice.shown) :is(.notice p,.notice strong) { color: #fff; }
+@media (min-width: 621px) {
+  .studio .practice-response:has(.notice) {
+    border: 0;
+    border-radius: 26px;
+    padding: 20px 20px 22px;
+    box-shadow: 0 6px 0 var(--fb-d);
+    animation: v2-in-pop var(--t-panel) var(--e-spring) both;
+  }
+  .studio .practice-response .notice .q-fb-pip { top: -54px; right: -10px; width: 64px; height: 64px; }
+}
