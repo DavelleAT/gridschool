@@ -15,10 +15,12 @@ const PLAY_LEVELS=[{c:'var(--c3)'},{c:'var(--c4)'},{c:'var(--c1)'},{c:'var(--c0)
 // The coach's ladder, one set of words on phones and laptops: which technique, where, show the logic, make the move
 const PLAY_HINTS=['Hint','Where?','Show me','Do it'];
 // toast: a short note that fades (auto-notes refusing an erase); it takes no room, so nothing moves
-const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null};
+// wave: the key of the game just solved, so the finish wave plays once, at the solve (never on See results or a reload)
+const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null,wave:null};
 // Phones and tablets: the coach talks in a pop-up sheet. Laptops: on the coach card beside the board.
 const playPhone=()=>matchMedia('(max-width:899px)').matches;
-const playFinishOpen=()=>page==='play'&&game?.data.finished&&!playUi.doneHidden&&playPhone();
+// The finish screen covers the whole window on every width (HANDOFF 3.9, 3.11); its × shows the solved board.
+const playFinishOpen=()=>page==='play'&&game?.data.finished&&!playUi.doneHidden;
 const playToastState={value:null,n:0,timer:0};
 function playToast(text){
  showToast(playToastState,text,()=>page==='play');
@@ -99,7 +101,7 @@ function editGame(change){
  change(g.data);g.hint=0;g.shown=null;g.message='';g.marks={};
  if(g.data.b.every((n,i)=>n===g.solution[i])&&!g.data.finished){
   tickPlayClock();
-  g.data.finished=Date.now();g.selected=-1;g.uses=playUses(g.given);progress.play.tip=true;playUi.doneHidden=false;markPractice();
+  g.data.finished=Date.now();g.selected=-1;g.uses=playUses(g.given);progress.play.tip=true;playUi.doneHidden=false;playUi.wave=g.key;markPractice();
  }
  persistGame();
 }
@@ -109,13 +111,13 @@ function available(g){const b=g.data.b,m=logicalNotes(g);if(!validBoard(b)||b.so
 function wrongEntries(g){return cells.filter(i=>g.data.b[i]&&!g.given[i]&&g.data.b[i]!==g.solution[i])}
 function rationale(g,i,n){
  const b=[...g.data.b],m=logicalNotes(g);if(!validBoard(b))return null;
- const steps=[],why=x=>coachWhy(g,x,facts(x,b,m),b);
+ const steps=[],cuts=[],why=x=>coachWhy(g,x,facts(x,b,m),b);
  for(let k=0;k<40;k++){
   const place=[...movesFor(b,m,S.NAKED_SINGLE),...movesFor(b,m,S.HIDDEN_SINGLE)].find(x=>x.put[0]===i&&x.put[1]===n);
-  if(place)return {t:place.t,text:[...steps,why(place)].join(' ')};
+  if(place)return {t:place.t,text:[...steps,why(place)].join(' '),cuts};
   const cut=logicOrder.slice(2).map(t=>movesFor(b,m,t)[0]).find(Boolean);
   if(!cut)break;
-  steps.push('First, '+aN(techLabel(cut))+': '+why(cut));apply(b,m,cut);
+  steps.push('First, '+aN(techLabel(cut))+': '+why(cut));cuts.push(cut);apply(b,m,cut);
  }
  return null;
 }
@@ -159,7 +161,7 @@ function enter(n){
   if(prior){s.removed.fill(0)}
   s.b[i]=n;s.notes[i]=0;
   if(n||marks){s.corner[i]=0;s.center[i]=0}
-  if(n){for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}if(why)s.log.push(why.t);if(n!==g.solution[i])s.mistakes++}
+  if(n){for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}if(why){why.cuts.forEach(c=>logMove(s,c));logMove(s,{t:why.t})}if(n!==g.solution[i])s.mistakes++}
   s.last=n?{cell:i,text:why?.text||'This one wasn’t forced by any technique from the position before it. It may still be right, but you couldn’t have proved it yet.'}:null;
   if(n)s.reasons[i]=s.last;else delete s.reasons[i];
  });
@@ -180,7 +182,7 @@ function giveHint(){
   editGame(s=>{
    if(mv.put){const [i,n]=mv.put;s.b[i]=n;s.notes[i]=s.corner[i]=s.center[i]=0;for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}g.selected=i;s.reasons[i]={cell:i,text:why}}
    for(const [i,n] of mv.cut){s.removed[i]|=bit(n);s.notes[i]&=~bit(n)}
-   s.log.push(mv.t);s.hints.push({t:mv.t,tier:4});
+   logMove(s,mv);s.hints.push({t:mv.t,tier:4});
   });
   // the move is made: nothing more to say (a placed digit offers Why is this digit here?)
   if(mv.put)g.placed=mv.put[0];
@@ -212,6 +214,31 @@ function coachWhy(g,mv,f,b=g.data.b){
  f.focus.forEach(u=>units[u]?.forEach(i=>area.add(i)));
  const full=!playMarks()&&[...area].every(i=>b[i]||(own[i]&m[i])===m[i]);
  return full?f.why:marksWhy(mv,f);
+}
+/* The solve log (data.log): one entry per technique use, for the finish screen's What you used. A digit placed
+   logs the single that placed it; the eliminations its reason needed first, and every move a hint made, log their
+   technique once per move (data.seen keeps their signatures, so a pointing pair that several placements lean on
+   counts once). An entry is the technique id, or [id, squares] for pairs, triples, quads and pointing (named by
+   size). Saves from before keep their plain ids. */
+const LOG_SIZED=new Set([S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.POINTING]);
+function logMove(s,mv){
+ if(mv.key&&!mv.put){
+  const sig=mv.t+':'+mv.key.join(',')+':'+mv.cut.map(c=>c.join('.')).join(',');
+  if(!Array.isArray(s.seen))s.seen=[];
+  if(s.seen.includes(sig))return;
+  s.seen.push(sig);
+ }
+ s.log.push(LOG_SIZED.has(mv.t)&&mv.key?[mv.t,mv.key.length]:mv.t);
+}
+// What you used: the log's techniques with how often, most used first (ties: the harder one first)
+function playUsed(g){
+ const out=new Map();
+ for(const e of g.data.log||[]){
+  const [t,size]=[].concat(e);if(!SKILL_NAMES[t]&&!T[t])continue;
+  // pointing is named by its size (Pointing pair, Pointing triple), as the subsets are
+  const name=t===S.POINTING&&size?cap(skillName(t,'move',size)):skillName(t,'play',size),x=out.get(name)||[name,t,0];x[2]++;out.set(name,x);
+ }
+ return [...out.values()].sort((a,b)=>b[2]-a[2]||techRank[b[1]]-techRank[a[1]]);
 }
 // Hints asked for: each run of hints on one move starts at the first tier.
 const playHintCount=g=>g.data.hints.filter(h=>h.tier===1).length;
@@ -253,23 +280,44 @@ function playReturn(){
 // alike. Notes: the pencil and its word (on a laptop the N key in place of the pencil). Hint: the ladder's next word.
 const notesToolHtml=(on,off,label='Notes')=>'<button class="toggle play-tool play-notes'+(on?' on':'')+'" data-a="note-mode" aria-label="'+label+'" aria-keyshortcuts="N" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+PLAY_ICONS.pencil+'<span class="play-notes-word">Notes</span><kbd class="play-kbd" aria-hidden="true">N</kbd></button>';
 const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-tool'+cls+' play-hint-btn" data-a="'+act+'" aria-label="'+word+'" aria-keyshortcuts="H"'+(off?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+word+'</span><kbd class="v2-kbd" data-k="H" aria-hidden="true"></kbd></button>';
-const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
+// the ladder's next step: on a laptop with its key (S for Show me, H otherwise)
+const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint" aria-keyshortcuts="'+(g.hint===2?'S H':'H')+'"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span><kbd class="v2-kbd" data-k="'+(g.hint===2?'S':'H')+'" aria-hidden="true"></kbd></button>';
 // The phone Coach shows the message, its board key and the hint ladder's next step (full width). The × and a tap
 // outside close it, as on every sheet. Dismissing it keeps the board’s marks.
 const playCoachSheet=(g,msg,legend,board)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><div class="play-coach-dialog" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-coach-review" role="region" aria-label="Sudoku board, scroll to see all squares" tabindex="0" hidden>'+board+'</div><section class="play-sheet play-coach-sheet"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2>'+pipHtml('think',46,'pip-coach')+'<button class="play-close" data-a="play-close" aria-label="Close">×</button></div><div class="play-coach-explanation"><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+'</div>'+
  (g.msgKind==='hint'&&g.shown&&g.hint>0?'<div class="play-coach-acts">'+playHintBtn(g,false,'play-coach-next')+'</div>':'')+'</section></div>';
+// The finish (HANDOFF 3.9 Finish, 3.4 finish wave): the whole window. The solved board (a picture of it: no taps, out
+// of the reading order) with the color wave and then a soft sticker tint per box, Pip cheering, Nice solve!, the time,
+// hints and wrong digits, What you used (from the solve log, with a coach) and New puzzle. The × shows the board itself.
+const PFIN_WAVE=['sun','pink','mint','blue','tang','grape'];
+const PFIN_TINT=['sun','mint','pink','blue','tang','pink','mint','blue','sun'];
+// chips: the level's sticker (Basics mint, Intermediate blue, the wings tomato, the rest tangerine)
+const pfinChip=t=>t<=S.ELIM?'mint':t<=S.BOXLINE?'blue':t===S.XYWING||t===S.XYZWING||t===S.WWING?'tomato':'tang';
+const pfinCount=n=>n===0?'no':n<10?numWord(n):String(n);
+// a name with a count: "Naked singles", "Hidden pair" (pairs, singles and the like take an s; names don't)
+const pfinName=(name,n)=>n>1&&/(single|pair|triple|quad)$/i.test(name)?name+'s':name;
+function playFinishBoard(g){
+ const v=blankView(g.data.b,Array(81).fill(0));v.given=g.given;
+ const wave=playUi.wave===g.key&&!reducedMotion();
+ // each square's place in the wave: its distance from the middle square (55 ms a step), its flash color, its box tint
+ const html=boardHtml({...v,clickable:new Set()},{legend:false,cls:'pfin-grid'+(wave?' pfin-wave':'')})
+  .replace(/<button class="([^"]*)" data-cell="(\d+)"/g,(m,c,i)=>{i=+i;const r=row(i),k=col(i),d=(Math.abs(r-4)+Math.abs(k-4))*55;
+   return '<button class="'+c+'" data-cell="'+i+'" style="--pfin-d:'+d+'ms;--pfin-wc:var(--'+PFIN_WAVE[(r+k)%6]+');--pfin-tint:var(--'+PFIN_TINT[box(i)]+')"'});
+ return '<div class="pfin-board" inert aria-hidden="true">'+html+(wave?'<span class="pfin-burst">'+confettiHtml(hash(g.key))+'</span>':'')+'</div>';
+}
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
- // on my own: just the time and the wrong digits
- const uses=coached?(g.uses??=playUses(g.given))||[]:[],tc=t=>t<=S.ELIM?'var(--c3)':t<=S.BOXLINE?'var(--c4)':t===S.XYWING||t===S.XYZWING||t===S.WWING?'var(--c0)':'var(--c1)';
- const stat=(v,label)=>'<div class="play-stat"><b>'+v+'</b><span>'+label+'</span></div>';
- return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'"><div class="play-scrim play-finish-scrim" data-a="play-hide-done"></div>'+
-  '<section class="play-finish" '+(playFinishOpen()?'role="dialog" aria-modal="true" ':'')+'aria-labelledby="play-finish-title"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button>'+
-  pipHtml('cheer',80,'pip-finish')+'<h2 class="play-finish-title" id="play-finish-title">Solved!</h2><p class="play-finish-sub">'+PLAY_LEVEL_NAMES[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p>'+
-  '<div class="play-stats'+(coached?'':' two')+'">'+stat(playTime(g.elapsed),'time')+stat(mistakes,'wrong '+plural(mistakes,'digit'))+(coached?stat(hints,plural(hints,'hint')):'')+'</div>'+
-  (uses.length?'<h3>This puzzle needs</h3><ul class="play-techs">'+uses.map(([name,t])=>'<li style="--tc:'+tc(t)+'">'+name+'</li>').join('')+'</ul>':'')+
-  '<div class="actions">'+btn('New '+PLAY_LEVEL_NAMES[g.L]+' puzzle','play-new','play-primary')+'</div>'+feedbackLinkHtml()+'</section></div>';
+ // with a coach: what you used, from the solve log (on my own: just the time and the wrong digits)
+ const used=coached?playUsed(g):[];
+ const line=playTime(g.elapsed)+(coached?', '+pfinCount(hints)+' '+plural(hints,'hint'):'')+', '+pfinCount(mistakes)+' wrong '+plural(mistakes,'digit')+'.';
+ return '<div class="play-finish-layer'+(playUi.doneHidden?' play-finish-closed':'')+'">'+
+  '<section class="play-finish" '+(playFinishOpen()?'role="dialog" aria-modal="true" ':'')+'aria-labelledby="play-finish-title"><div class="pfin-col">'+
+  '<div class="pfin-top"><button class="play-close play-finish-x" data-a="play-hide-done" aria-label="Close and see the board">×</button><span class="pfin-solved" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Solved</span></div>'+
+  playFinishBoard(g)+
+  '<div class="pfin-head"><div class="pfin-words"><h2 class="play-finish-title" id="play-finish-title">Nice solve!</h2><p class="play-finish-sub">'+line+'</p><p class="pfin-mode">'+PLAY_LEVEL_NAMES[g.L]+' puzzle, '+(coached?'with a coach':'on your own')+'</p></div>'+pipHtml('cheer',76,'pip-finish')+'</div>'+
+  (used.length?'<div class="pfin-used"><h3 class="pfin-eyebrow">What you used</h3><ul class="play-techs">'+used.map(([name,t,n])=>'<li class="pfin-chip pfin-'+pfinChip(t)+'">'+pfinName(name,n)+' <b>'+n+'</b></li>').join('')+'</ul></div>':'')+
+  '<div class="actions pfin-actions">'+btn('New '+PLAY_LEVEL_NAMES[g.L]+' puzzle','play-new','play-primary pfin-new')+'</div>'+feedbackLinkHtml()+'</div></section></div>';
 }
 function playHtml(){
  if(!game)return {content:playSetupHtml(),dialog:''};
@@ -330,8 +378,11 @@ function playHtml(){
  '</div>';
  // laptops: the coach talks straight on its card, under the hint button (so the button never moves). On my own
  // there's no card (the board and pad sit in the middle).
- const side=finished?(playPhone()?'':playFinishHtml(g))
-  :coached?'<section class="panel lesson play-coach">'+pipHtml('think',46,'pip-coach')+'<div class="eyebrow">Coach</div><div class="actions">'+playHintBtn(g,paused)+(why?btn('Why is this digit here?','why','secondary'):'')+'</div>'+(msg?'<p class="play-coach-msg" role="status">'+escapeHtml(msg)+'</p>':'')+'</section>':'';
+ // The coach card (HANDOFF 3.7): blue, Pip thinking, the coach's words, and a sun button for the ladder's next step
+ // (Hint, Where?, Show me, Do it). Before a hint it offers one. Solved: no card (the finish screen covers the window).
+ const side=finished||!coached?'':'<section class="panel lesson play-coach" aria-label="Coach">'+pipHtml('think',60,'pip-coach')+
+  '<div class="pcoach-body"><p class="play-coach-msg" role="status">'+(msg?escapeHtml(msg):'Stuck? I can point you to the next step.')+'</p>'+
+  '<div class="actions">'+playHintBtn(g,paused,'pcoach-go')+(why?btn('Why is this digit here?','why','secondary pcoach-why'):'')+'</div></div></section>';
  const solo=!coached&&!finished?' play-solo':'';
  // the clock: tap it to pause. With the timer hidden, a small pause button takes its place.
  const t='<span class="play-timer-t">'+playTime(g.elapsed)+'</span>';
@@ -365,6 +416,8 @@ function playAfterRender(){
   if(!finish.contains(document.activeElement))finish.querySelector('.play-finish-x').focus({preventScroll:true});
  }
  playRevealMove();
+ // the finish wave plays once: later renders (and See results) show the tints in place
+ if(playUi.wave&&playLayer.querySelector('.pfin-wave'))playUi.wave=null;
 }
 // Phones: the coach sheet covers the bottom of the screen. Room is made under the page for it, and when it opens the
 // page scrolls just enough that the squares the coach is talking about sit above it.
