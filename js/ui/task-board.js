@@ -102,6 +102,8 @@ function boardView(task,o={}){
  if(t===S.SKYSCRAPER&&kind==='find'&&ex===0){v.outline.push(...f.sky.baseU);v.hiNotes=new Set(f.sky.baseU.flatMap(u=>units[u]).filter(i=>!x.b[i]&&x.m[i]&bit(f.digit)).map(i=>i+':'+f.digit))}
  // Why starts with the prompt's targets. Hint and Answer add the pattern that explains them.
  if(showPattern&&mv&&t!==S.ELIM&&t!==S.SCAN&&t!==S.NOTES)mv.key.forEach(i=>v.key.add(i));
+ // Strong links: the question is about the link, so its two squares and the line between them stay on the board.
+ if(why&&t===S.STRONG&&mv){mv.key.forEach(i=>v.key.add(i));v.chains=[[...mv.key,x.digit]]}
  if(kind==='cut'&&learn&&task.example===0&&f?.focus)v.outline.push(...f.focus.filter(u=>mv.cut.some(([i])=>units[u].includes(i))));
  if(kind==='explain'){
   if(mv?.put&&(t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE)&&!done){v.key.add(mv.put[0]);v.hiNotes=new Set([mv.put.join(':')]);v.keyLabel='This square'}
