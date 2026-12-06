@@ -2171,16 +2171,6 @@ h1,h2 {
   border-bottom: 0;
 }
 
-.top::after {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -6px;
-  height: 6px;
-  z-index: 1;
-  background: linear-gradient(90deg,var(--c0) 0 16.6%,var(--c1) 0 33.3%,var(--c2) 0 50%,var(--c3) 0 66.6%,var(--c4) 0 83.3%,var(--c5) 0);
-}
-
 .top .logo i {
   animation: boing .6s var(--pop) both;
 }
@@ -2931,16 +2921,6 @@ h1,h2 {
   border-radius: var(--r-4);
   box-shadow: var(--card-shadow);
   overflow: hidden;
-}
-
-.top .wrap::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 5px;
-  background: linear-gradient(90deg,var(--c0) 0 16.6%,var(--c1) 0 33.3%,var(--c2) 0 50%,var(--c3) 0 66.6%,var(--c4) 0 83.3%,var(--c5) 0);
 }
 
 .brand {
