@@ -4124,6 +4124,7 @@ h1,h2 {
 
 .path-step.path-on.path-done .path-num {
   background: var(--c3);
+  border-color: var(--c3);
   color: var(--onSticker);
 }
 /* walkthrough sections: one tappable group per section, its steps as dots */
@@ -8725,4 +8726,9 @@ h1,h2 {
 /* a gold key square: your digit on it is ink (blue on sun is under 4.5:1) */
 :root:not([data-theme=dark]) .cell.key {
   --entered: var(--ink-fixed);
+}
+
+/* a finished digit's key goes quiet at once (no fade from its old fill) */
+:is(.play-board,.use-board) .pad button.pad-full,.pad button.pad-full {
+  transition: none;
 }
