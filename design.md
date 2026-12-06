@@ -68,7 +68,7 @@ Weights: Atkinson 400 / 700 / 800; Rubik 700 (buttons, eyebrows) and 900 (titles
 - **No ink outlines.** `--edge` is `transparent`: every `border: … var(--edge)` keeps its width (so nothing moves) and shows the part's own fill.
 - **Pressable things sit on a lip**, straight down, in their own shade: `box-shadow: 0 <lip> 0 var(--lip)`. `--lip` is set where each part gets its fill (`--c0-d` … `--c5-d`, `--grape-d` for the main button, `--sun-d`, `--line` for paper parts) and is registered with `@property … inherits: false`, so a card's lip never leaks into its children; anything that sets none falls back to `--line`. Buttons have a 5px lip, number keys 4px, rows and tiles 4px, small tools 2px, the board 6px in `--bd-box`.
 - **Press:** down onto the lip in `--t-press` (90ms, `--e-out`), back in `--t-release` (260ms, the spring). Buttons go `translateY(lip − 1px) scale(.985)` with a 1px lip; number keys `translateY(3px) scale(.96)`. `js/app.js` adds `.is-pressed` on `pointerdown` (iOS Safari doesn't run `:active` without a touch listener) and clears it on release, cancel and blur.
-- **Cards are not pressable:** `--card-shadow` (day `0 2px 0 rgba(28,24,56,.06), 0 10px 24px -14px rgba(28,24,56,.35)`, night a darker one). Hover lifts are straight up, never diagonal.
+- **Cards are not pressable:** `--card-shadow` (day `0 2px 0 rgba(40,30,90,.07), 0 10px 24px -14px rgba(40,30,90,.38)`, night a darker one). Hover lifts are straight up, never diagonal.
 - **Tilt** only on badges and stickers (level numbers, the streak and Spot badges, the play level tag, Mastered's sticker and tick, the welcome stickers). Titles, the Continue icon and the avatar sit straight.
 - **Focus:** one 3px `--blue` ring, 3px outside, `:focus-visible` only (board squares draw it inside).
 
@@ -99,7 +99,7 @@ Icons: `--icon-stroke: 2.2` for line icons on a 24px grid, `--glyph-stroke: 3` f
 
 ## Color (vision 2)
 
-Seven stickers, day and night. Night lifts them a little to glow on violet; fills that carry white text keep the day blue and grape (`--blue-fill`, `--grape-fill`).
+Light mode is pale lilac (`#f5f3fb` page, white cards, the board stays white; owner's pick over the warm paper, `gridschool-review/vision2/LILAC.md`). Seven stickers, day and night. Night lifts them a little to glow on violet; fills that carry white text keep the day blue and grape (`--blue-fill`, `--grape-fill`).
 
 | Token | Day | Night | Shade (lip) | Text on it |
 |---|---|---|---|---|
@@ -115,12 +115,12 @@ Seven stickers, day and night. Night lifts them a little to glow on violet; fill
 
 | Token | Day | Night |
 |---|---|---|
-| `--bg` | #fff3e3 | #15122c |
-| `--surface` (`--paper`) | #fffdf8 | #241f4d |
-| `--surface-2` (`--raise`) | #fff7ec | #2c2760 |
-| `--line` (plain lips, dividers) | #f0e1cb | #3a3474 |
+| `--bg` | #f5f3fb (pale lilac, the owner's pick) | #15122c |
+| `--surface` (`--paper`) | #ffffff | #241f4d |
+| `--surface-2` (`--raise`) | #faf9fe | #2c2760 |
+| `--line` (plain lips, dividers) | #dedaee | #3a3474 |
 | `--ink` | #1c1838 | #f8f5ff |
-| `--muted` | #6c6788 | #b7b1df |
+| `--muted` | #635e80 | #b7b1df |
 | `--hint-ink` (switch off, quiet marks) | #8d88a8 | #8b85bb |
 | `--accent` (main button) | #7b4cff, white label | #7b4cff, white label |
 
@@ -149,10 +149,10 @@ WCAG 2 ratios from the hex values (bands mixed over the board as the browser doe
 
 | Theme | Text or part | On | Hex | Ratio | Needs | Where |
 |---|---|---|---|---|---|---|
-| Day | ink | bg | #1c1838 on #fff3e3 | 15.50 | 4.5:1 | all text |
-| Day | muted | bg | #6c6788 on #fff3e3 | 4.88 | 4.5:1 | secondary text |
-| Day | muted | surface | #6c6788 on #fffdf8 | 5.25 | 4.5:1 | secondary text on cards |
-| Day | ink | surface-2 | #1c1838 on #fff7ec | 15.98 | 4.5:1 | raised parts |
+| Day | ink | bg | #1c1838 on #f5f3fb | 15.44 | 4.5:1 | all text |
+| Day | muted | bg | #635e80 on #f5f3fb | 5.55 | 4.5:1 | secondary text |
+| Day | muted | surface | #635e80 on #ffffff | 6.10 | 4.5:1 | secondary text on cards |
+| Day | ink | surface-2 | #1c1838 on #faf9fe | 16.20 | 4.5:1 | raised parts |
 | Day | white | grape | #ffffff on #7b4cff | 4.86 | 4.5:1 | main button, Advanced fills |
 | Day | white | blue | #ffffff on #2f6df6 | 4.53 | 4.5:1 | coach, Intermediate fills |
 | Day | ink | mint | #1c1838 on #22c46c | 7.42 | 4.5:1 | Basics fills, right |
@@ -160,7 +160,7 @@ WCAG 2 ratios from the hex values (bands mixed over the board as the browser doe
 | Day | ink | tang | #1c1838 on #ff9a1f | 8.00 | 4.5:1 | not quite, Keep sharp |
 | Day | ink | tomato | #1c1838 on #ff5a47 | 5.50 | 4.5:1 | Final step fills |
 | Day | ink | pink | #1c1838 on #ff6fb1 | 6.60 | 4.5:1 | celebration |
-| Day | accentInk | surface | #5530d1 on #fffdf8 | 7.57 | 4.5:1 | purple text |
+| Day | accentInk | surface | #5530d1 on #ffffff | 7.69 | 4.5:1 | purple text |
 | Day | bd-given | bd-bg | #1c1838 on #ffffff | 16.97 | 4.5:1 | givens |
 | Day | bd-mine | bd-bg | #1d55d8 on #ffffff | 6.28 | 4.5:1 | your digits |
 | Day | bd-mine | bd-sel | #1d55d8 on #ffe98a | 5.17 | 4.5:1 | your digit, selected |
@@ -177,8 +177,8 @@ WCAG 2 ratios from the hex values (bands mixed over the board as the browser doe
 | Day | answerInk | answer | #0a6436 on #bff0d4 | 5.76 | 4.5:1 | right square |
 | Day | bd-box | bd-bg | #2b2752 on #ffffff | 13.86 | 3:1 | box lines, board outline (UI) |
 | Day | bd-line | bd-bg | #dcd2ea on #ffffff | 1.45 | — | cell lines (quiet on purpose; box lines carry the grid) |
-| Day | focus (blue) | bg | #2f6df6 on #fff3e3 | 4.13 | 3:1 | focus ring (UI) |
-| Day | switch off (hint-ink) | surface | #8d88a8 on #fffdf8 | 3.32 | 3:1 | switch track (UI) |
+| Day | focus (blue) | bg | #2f6df6 on #f5f3fb | 4.12 | 3:1 | focus ring (UI) |
+| Day | switch off (hint-ink) | surface | #8d88a8 on #ffffff | 3.38 | 3:1 | switch track (UI) |
 | Day | sel ring | bd-bg | #a87e00 on #ffffff | 3.72 | 3:1 | selected-square ring (UI); the designer's #d9a400 measured 2.27, so it is one step darker |
 | Night | ink | bg | #f8f5ff on #15122c | 16.88 | 4.5:1 | all text |
 | Night | muted | bg | #b7b1df on #15122c | 8.98 | 4.5:1 | secondary text |
@@ -207,7 +207,7 @@ WCAG 2 ratios from the hex values (bands mixed over the board as the browser doe
 | Night | switch off (hint-ink) | surface | #8b85bb on #241f4d | 4.48 | 3:1 | switch track (UI) |
 | Night | sel ring | sun | #ffffff on #ffd23f | 1.44 | — | white ring on the sun square (the fill itself is 12.6:1 on the board) |
 
-Not in the table: the cell lines (#dcd2ea, 1.45:1) are quiet on purpose, as the designer drew them; the box lines and outline carry the grid at 13.9:1 (7.1:1 at night). Cards sit on the page by their soft shadow, not an outline (#fffdf8 on #fff3e3 is 1.06:1). Disabled controls are exempt.
+Not in the table: the cell lines (#dcd2ea, 1.45:1) are quiet on purpose, as the designer drew them; the box lines and outline carry the grid at 13.9:1 (7.1:1 at night). Cards sit on the page by their soft shadow, not an outline (#ffffff on #f5f3fb is 1.10:1, so the day card shadow is a little stronger and more violet: `0 2px 0 rgba(40,30,90,.07), 0 10px 24px -14px rgba(40,30,90,.38)`). Disabled controls are exempt.
 
 
 ## Choices, and why

@@ -93,7 +93,7 @@
   --t-party: 450ms;
 }
 
-/* Day theme (vision 2): seven stickers on warm paper, one ink. design.md has the measured contrast. */
+/* Day theme (vision 2): seven stickers on pale lilac (the owner's pick), one ink. design.md has the measured contrast. */
 :root {
   color-scheme: light;
   /* stickers, each with its shade (the lip under a pressable sticker) and the text that sits on it */
@@ -115,24 +115,24 @@
   --blue-fill: #2f6df6;
   --grape-fill: #7b4cff;
   --ink-fixed: #1c1838;
-  --white-fixed: #fffdf8;
+  --white-fixed: #ffffff;
   /* surfaces and text */
-  --bg: #fff3e3;
-  --surface: #fffdf8;
-  --surface-2: #fff7ec;
+  --bg: #f5f3fb;
+  --surface: #ffffff;
+  --surface-2: #faf9fe;
   --paper: var(--surface);
   --raise: var(--surface-2);
   --ink: #1c1838;
-  --muted: #6c6788;
+  --muted: #635e80;
   --hint-ink: #8d88a8;
-  --line: #f0e1cb;
+  --line: #dedaee;
   --accent: var(--grape-fill);
   --accentText: #ffffff;
   --accentInk: #5530d1;
   /* depth: pressable things sit on a solid lip in their own shade (plain ones on --line); cards float on a soft shadow.
      No ink outlines: --edge is see-through, so a border keeps its room but shows the part's own fill. */
   --edge: transparent;
-  --card-shadow: 0 2px 0 rgba(28,24,56,.06),0 10px 24px -14px rgba(28,24,56,.35);
+  --card-shadow: 0 2px 0 rgba(40,30,90,.07),0 10px 24px -14px rgba(40,30,90,.38);
   --shadow: var(--card-shadow);
   --shadow-sm: 0 var(--lift-1) 0 var(--line);
   --shadow-lg: var(--card-shadow);
