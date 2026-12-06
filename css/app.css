@@ -8780,9 +8780,6 @@ h1,h2 {
    adds no height of its own. */
 @media (min-width:621px) {
   .q-fb { --pip-w: 58px; }
-}
-
-@media (min-width:621px) {
   .pip-panel { margin: 6px -2px -14px var(--sp-4); }
 }
 
