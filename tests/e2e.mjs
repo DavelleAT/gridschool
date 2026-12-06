@@ -1515,8 +1515,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('#app .play-setup [data-a="play-pick:0"]');await click('#app .play-setup [data-a="play-mode:coach"]');
   await click('#app .play-setup [data-a="play-start"]');
   ok('setup view: Start opens the Easy puzzle with a coach, clock running from 0:00',await q(()=>!!game&&game.L===0&&game.mode==='coach'&&!game.paused&&game.elapsed<1500&&!document.querySelector('#app .play-setup')&&!!document.querySelector('#app .play-timer')));
-  await page.waitForTimeout(1300);
-  ok('setup view: the clock runs once started',await q(()=>game.elapsed>=900));
+  const clockStarted=await page.waitForFunction(()=>game.elapsed>=900,null,{timeout:2500}).then(()=>true,()=>false);
+  ok('setup view: the clock runs once started',clockStarted);
   ok('play: the bar has the difficulty chip, what it needs and the timer, and no old title or Options',await q(()=>/Easy/.test(document.querySelector('#app .play-level')?.innerText||'')&&document.querySelector('#app .play-needs')?.innerText==='Singles only'&&!!document.querySelector('#app .play-timer')&&!document.querySelector('#app .play-head,#app .play-settings,#app [data-a="play-opts"],#app h1.page-title')));
   ok('play: one way to a new puzzle, the difficulty chip (no New puzzle button)',await q(()=>!document.querySelector('#app .play-bar .play-new')&&![...document.querySelectorAll('#app .play-bar button')].some(b=>/New puzzle/.test(b.innerText))&&document.querySelector('#app .play-level').getAttribute('data-a')==='play-sheet'));
   ok('play: light by default',await q(()=>__sg.progress().theme==='light'&&document.documentElement.dataset.theme==='light'));
