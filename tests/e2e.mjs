@@ -54,7 +54,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       if(!await q(()=>page==='learn'))await page.locator('header [data-a="learn"]').first().click();
       if(!await page.locator(sel).first().isVisible()){const g=await q(t=>GROUPS.findIndex(x=>x[2].includes(t)),+m[1]);await page.locator('#app [data-a="level:'+g+'"]').click()}
     }
-    const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.click()};
+    // vision 2: on phones Today and Learn hide the brand (also data-a="home"), so take the first match that shows
+    const el=page.locator(sel).filter({visible:true}).first();await el.scrollIntoViewIfNeeded();await el.click()};
   // Intentional rapid navigation uses Enter. The double-tap checks below use pointer input.
   const advance=async sel=>{const el=page.locator(sel).first();await el.scrollIntoViewIfNeeded();await el.press('Enter')};
   const cell=i=>click('#app .board [data-cell="'+i+'"]');
@@ -1557,7 +1558,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // phones: the × and the back button stay at one height across Settings, Back up and About (at 390 and 320 wide)
   if(tag==='phone')for(const [vw,vh] of [[390,844],[320,568]]){
     await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(200);
-    const xs=await q(async()=>{const at=()=>{document.getAnimations().forEach(a=>a.finish());const sh=document.querySelector('.settings-sheet'),b=sh.querySelector('.settings-back');
+    const xs=await q(async()=>{const at=()=>{document.getAnimations().forEach(a=>{try{a.finish()}catch{}});/* vision 2: the page background drifts forever */const sh=document.querySelector('.settings-sheet'),b=sh.querySelector('.settings-back');
       return {x:Math.round(sh.querySelector('[data-a="settings-close"]').getBoundingClientRect().top),back:b?Math.round(b.getBoundingClientRect().top):null}};
       action('settings-main');const main=at();action('backup');await new Promise(r=>setTimeout(r,100));const backup=at();action('settings-main');const again=at();action('about');const about=at();action('settings-main');return {main,backup,again,about}});
     const spare=await q(async()=>{action('backup');await new Promise(r=>setTimeout(r,100));const h=document.querySelector('.settings-head h2'),r=document.createRange();r.selectNodeContents(h);const w=h.getBoundingClientRect().width-r.getBoundingClientRect().width;action('settings-main');return Math.round(w)});
@@ -1873,7 +1874,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // (at 320x568 the card's details scroll inside it, and New puzzle stays in view at its foot)
   if(tag==='phone')for(const [vw,vh,rows] of [[390,844,4],[375,667,2],[320,568,2]]){
     await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
-    const lo=await q(()=>{document.getAnimations().forEach(a=>a.finish());const f=document.querySelector('.play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),n=document.querySelector('.play-finish .play-primary').getBoundingClientRect();
+    const lo=await q(()=>{document.getAnimations().forEach(a=>{try{a.finish()}catch{}});/* vision 2: the page background drifts forever */const f=document.querySelector('.play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),n=document.querySelector('.play-finish .play-primary').getBoundingClientRect();
       return {rows:+((f.top-b.top)/(b.height/9)).toFixed(1),bottom:Math.round(f.bottom),H:innerHeight,btn:n.top>=f.top&&n.bottom<=f.bottom,dots:document.querySelectorAll('.play-sticker,.play-finish [class*="sticker"]').length}});
     ok('finish card on phone at '+vw+'x'+vh+': sits low, the top '+rows+' rows of the board show above it, New puzzle in view, no confetti dots',lo.rows>=rows&&lo.bottom<=lo.H&&lo.btn&&!lo.dots,JSON.stringify(lo));
   }

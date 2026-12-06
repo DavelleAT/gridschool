@@ -9226,8 +9226,9 @@ h1,h2 {
 }
 
 .today-tasks {
-  display: flex;
-  flex-direction: column;
+  /* one height: when a line wraps (Keep sharp's due skills), every row grows with it */
+  display: grid;
+  grid-auto-rows: 1fr;
   gap: 10px;
   margin-top: var(--sp-4);
 }
