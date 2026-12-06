@@ -267,6 +267,29 @@ checks.set('F1',async({p})=>{
   ok('F1: the restored Why answer shows its tick above the dock without browser scroll restoration',
     r.top>=0&&r.bottom<=r.dock,JSON.stringify(r));
 });
+checks.set('F2',async({p})=>{
+  const r=await p.evaluate(()=>{
+    const out=[];
+    for(const t of [...ERASE_ZONE_SKILLS,S.ELIM,S.COLORING,S.SKYSCRAPER,S.KITE,S.STRONG]){
+      const task=buildDrillTask(t,'explain','drill',0,'drill'),mv=task.x.move;
+      const take=()=>{
+        const v=boardView(task);
+        return {gold:[...v.key],roles:v.roles?.size??0,chains:v.chains?.length??0,
+          red:[...v.red].sort().join(),area:v.outline.length};
+      };
+      const open=take();task.hint=1;const hint=take();revealTask(task);const answer=take();
+      out.push({name:T[t].name,strong:t===S.STRONG,cuts:mv.cut.map(c=>c.join(':')).sort().join(),
+        ends:mv.key.join(),open,hint,answer});
+    }
+    return out;
+  });
+  const bad=r.filter(({strong,cuts,ends,open,hint,answer})=>open.red!==cuts||
+    open.gold.join()!==(strong?ends:'')||open.roles||open.chains||
+    (!strong&&open.area)||hint.red!==cuts||answer.red!==cuts||
+    (strong?!hint.chains||!answer.chains:!(hint.gold.length||hint.roles)||!(answer.gold.length||answer.roles)));
+  ok('F2: Why boards start with the prompt targets and add the pattern with Hint and Answer',
+    r.length>=10&&!bad.length,JSON.stringify(bad.slice(0,3)));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();

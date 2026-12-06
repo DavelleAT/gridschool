@@ -57,6 +57,8 @@ function boardView(task,o={}){
  if(task.x.t===S.CORNER||task.x.t===S.CENTER)return marksView(task,o);
  const {kind,x,mode,state}=task,t=x.t,f=x.facts,mv=x.move,learn=mode==='learn';
  const done=state!=='open';
+ const why=kind==='explain',whyMarks=why&&(done||!o.noHints&&hintHas(task,'area'));
+ const showPattern=kind==='cut'||whyMarks;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.given=x.b;
  const ex=learn?task.example:3;
  // scaffolding
@@ -72,17 +74,18 @@ function boardView(task,o={}){
    if(kind==='notes')v.m[x.cell]=maskOf(done?x.notes:[...task.notes]);
    else if(kind==='spot'){v.m[x.cell]=maskOf(x.shownNotes)}
    else v.m[x.cell]=maskOf(x.notes);
-   if(learn&&ex===0)unitsOfCell(x.cell).forEach(u=>units[u].forEach(i=>i!==x.cell&&v.shade.add(i)));
+   if(learn&&ex===0&&!why)unitsOfCell(x.cell).forEach(u=>units[u].forEach(i=>i!==x.cell&&v.shade.add(i)));
   }
  }
  if(t===S.HIDDEN_SINGLE&&kind==='find'&&ex===0)v.outline.push(f.unit);
  if(t===S.STRONG){
   if(!x.anyLink||done)v.outline.push(x.unit);v.outlineLabel='The area';v.keyLabel='The two ends';
-  if(kind==='find'&&ex===0||kind==='explain'&&!o.noHints&&hintHas(task,'area')||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
-  if(done&&mv)v.chains=[[...mv.key,x.digit]];
+  if(kind==='find'&&ex===0||whyMarks||done)v.hiNotes=new Set(units[x.unit].filter(i=>!x.b[i]&&x.m[i]&bit(x.digit)).map(i=>i+':'+x.digit));
+  if(why&&mv)mv.key.forEach(i=>v.key.add(i));
+  if((showPattern||done)&&mv)v.chains=[[...mv.key,x.digit]];
  }
  if(t===S.NAKED_SINGLE&&kind==='find'&&ex===0)v.outline.push(f.focus[0]);
- if(t===S.ELIM&&x.placed>=0)v.key.add(x.placed);
+ if(t===S.ELIM&&x.placed>=0&&(!why||whyMarks))v.key.add(x.placed);
  if(t===S.ELIM)v.placed=-1;
  if(SUBSET_SKILLS.has(t)&&kind==='find'&&ex<=1)v.outline.push(f.unit);
  if(t===S.POINTING&&kind==='find'&&ex===0)v.outline.push(f.box);
@@ -97,8 +100,8 @@ function boardView(task,o={}){
  if(t===S.COLORING&&kind==='find'&&ex===0)v.hiNotes=new Set(f.colour.cells.map(i=>i+':'+f.digit));
  if(t===S.KITE&&kind==='find'&&ex===0){const k=f.kite;v.outline.push(k.rowU,k.colU);v.hiNotes=new Set([k.rowU,k.colU].flatMap(u=>units[u]).filter(i=>!x.b[i]&&x.m[i]&bit(f.digit)).map(i=>i+':'+f.digit))}
  if(t===S.SKYSCRAPER&&kind==='find'&&ex===0){v.outline.push(...f.sky.baseU);v.hiNotes=new Set(f.sky.baseU.flatMap(u=>units[u]).filter(i=>!x.b[i]&&x.m[i]&bit(f.digit)).map(i=>i+':'+f.digit))}
- // the pattern is given for cut / explain / act steps
- if(['cut','explain'].includes(kind)&&mv&&t!==S.ELIM&&t!==S.SCAN&&t!==S.NOTES){mv.key.forEach(i=>v.key.add(i));if(t===S.STRONG)v.chains=[[...mv.key,x.digit]]}
+ // Why starts with the prompt's targets. Hint and Answer add the pattern that explains them.
+ if(showPattern&&mv&&t!==S.ELIM&&t!==S.SCAN&&t!==S.NOTES)mv.key.forEach(i=>v.key.add(i));
  if(kind==='cut'&&learn&&task.example===0&&f?.focus)v.outline.push(...f.focus.filter(u=>mv.cut.some(([i])=>units[u].includes(i))));
  if(kind==='explain'){
   if(mv?.put&&(t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE)&&!done){v.key.add(mv.put[0]);v.hiNotes=new Set([mv.put.join(':')]);v.keyLabel='This square'}
@@ -130,12 +133,12 @@ function boardView(task,o={}){
  }
  if(done&&kind==='spot'&&x.kind==='none'&&t===S.TOGETHER&&x.single){v.answer.add(x.single.put[0])}
  // Simple Coloring: show both colors and outline the conflict when one color clashes.
- if(t===S.COLORING&&f&&(kind==='cut'||kind==='explain'||done&&mv)){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
- if((t===S.XYWING||t===S.XYZWING)&&f&&(kind==='cut'||kind==='explain'||done&&mv)){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
- if(t===S.WWING&&f&&(kind==='cut'||kind==='explain'||done&&mv)){wwRoles(v,f.ww);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
- if(t===S.ER&&f&&(kind==='cut'||kind==='explain'||done&&mv)){erRoles(v,f.er,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
- if(t===S.KITE&&f&&(kind==='cut'||kind==='explain'||done&&mv)){kiteRoles(v,f.kite,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
- if(t===S.SKYSCRAPER&&f&&(kind==='cut'||kind==='explain'||done&&mv)){skyRoles(v,f.sky,f.digit);f.sky.floor.concat(f.sky.roof).forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===S.COLORING&&f&&(showPattern||done&&mv)){colourRoles(v,f.colour,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)});if(f.colour.rule==='wrap')v.outline.push(f.colour.clash.u)}
+ if((t===S.XYWING||t===S.XYZWING)&&f&&(showPattern||done&&mv)){xyzRoles(v,f);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===S.WWING&&f&&(showPattern||done&&mv)){wwRoles(v,f.ww);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===S.ER&&f&&(showPattern||done&&mv)){erRoles(v,f.er,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===S.KITE&&f&&(showPattern||done&&mv)){kiteRoles(v,f.kite,f.digit);mv.key.forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
+ if(t===S.SKYSCRAPER&&f&&(showPattern||done&&mv)){skyRoles(v,f.sky,f.digit);f.sky.floor.concat(f.sky.roof).forEach(i=>{v.key.delete(i);v.answer.delete(i)})}
  // feedback marks
  const fb=task.fb;
  if(fb?.marks){
