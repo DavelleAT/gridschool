@@ -1,6 +1,7 @@
 // End-to-end checks with Playwright, at desktop (1280px) and phone (390px) sizes.
 //   node tests/e2e.mjs            (all checks)
 //   node tests/e2e.mjs --quick    (desktop only)
+//   node tests/e2e.mjs --desktop  (full suite at desktop size)
 //   node tests/e2e.mjs --phone    (phone only)
 //   node tests/e2e.mjs --round1-followup  (focused regression checks)
 //   node tests/e2e.mjs --bughunt=N  (one live-site regression check)
@@ -18,21 +19,24 @@ import {checkRound2Fixes} from './round2-fixes.mjs';
 import {root} from '../tools/engine.mjs';
 
 const url='file://'+path.join(root,'index.html');
-const shots=path.join(root,'tests/screenshots');
+const shots=process.env.TEST_SCREENSHOT_DIR||path.join(root,'tests/screenshots');
 fs.mkdirSync(shots,{recursive:true});
 const quick=process.argv.includes('--quick');
+const skipShared=process.argv.includes('--skip-shared'); // The parallel runner assigns shared checks to desktop.
 const followupOnly=process.argv.includes('--round1-followup');
 const bugHuntOnly=Number(process.argv.find(arg=>arg.startsWith('--bughunt='))?.split('=')[1])||0;
 const reviewOnly=process.argv.find(arg=>arg.startsWith('--review='))?.split('=')[1];
 const lastOnly=process.argv.find(arg=>arg.startsWith('--last-review='))?.split('=')[1];
-const sizes=quick?[['desktop',1280,900]]:process.argv.includes('--phone')?[['phone',390,844]]:[['desktop',1280,900],['phone',390,844]];
+const sizes=[['desktop',1280,900],['phone',390,844]];
+if(quick||process.argv.includes('--desktop'))sizes.pop();
+else if(process.argv.includes('--phone'))sizes.shift();
 const results=[];let failed=0;
 const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
 
 const browser=await chromium.launch();
 const accessibilityOnly=process.argv.includes('--accessibility');
 const round2Fix=Number(process.argv.find(arg=>arg.startsWith('--round2-fix='))?.split('=')[1])||0;
-if(!round2Fix&&(accessibilityOnly||!quick&&!followupOnly&&!bugHuntOnly&&!reviewOnly&&!lastOnly)){
+if(!skipShared&&!round2Fix&&(accessibilityOnly||!quick&&!followupOnly&&!bugHuntOnly&&!reviewOnly&&!lastOnly)){
   await checkAccessibility(browser,url,ok);
   await checkRound2Fixes(browser,url,ok);
 }
@@ -2722,7 +2726,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await ctx.close();
 }
 await browser.close();
-{
+if(!skipShared){
   const guide=fs.readFileSync(path.join(root,'tools/README.md'),'utf8');
   const steps=new Map([...guide.matchAll(/^(\d+)\. `node (tools\/\S+?\.mjs)\b/gm)].map(([,n,script])=>[n,script]));
   const note=guide.split('\n').find(line=>line.startsWith('Not every run needs every step'));
@@ -2730,8 +2734,7 @@ await browser.close();
   const [,update,build]=play?.match(/step (\d+).*step (\d+)/)??[];
   ok('tools README: updating shipped Play points to injection after candidate generation',
     steps.get(update)==='tools/inject-play.mjs'&&steps.get(build)==='tools/build-play.mjs',play);
-}
-{
+
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(([,file])=>fs.readFileSync(path.join(root,file),'utf8'));
   const src=[html,...scripts].join('\n');
