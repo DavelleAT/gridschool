@@ -76,6 +76,14 @@ fixes.set(233,async({p,open,ok})=>{
     }));
   }
   ok('D33 Every number key in Play and Use it offers a 44px target on phones',results.every((r,i)=>r.width<=[402,320][i]&&r.play.length===9&&r.use.length===9&&[...r.play,...r.use].every(n=>n>=44)),JSON.stringify(results));
+  await p.setViewportSize({width:375,height:667});
+  const limits=await p.evaluate(()=>{
+    action('play');action('play-resume');
+    const play=document.documentElement.scrollHeight;
+    openLesson(S.POINTING,'apply');render();
+    return {play,use:document.querySelector('.use-tools').getBoundingClientRect().bottom};
+  });
+  ok('D33 The bigger keys leave Play and the Use it tools on the first screen at 375×667',limits.play<=667&&limits.use<=667,JSON.stringify(limits));
 });
 fixes.set(201,async({p,open,ok})=>{
   await open();
