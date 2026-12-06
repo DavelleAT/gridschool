@@ -7,7 +7,7 @@ const cat=JSON.parse(fs.readFileSync(path.join(root,'tools/catalog.json'),'utf8'
 const spotPath=path.join(root,'tools/spot-boards.json'),spot=fs.existsSync(spotPath)?JSON.parse(fs.readFileSync(spotPath,'utf8')):{};
 const slim={};
 // (only the skills with a yes-or-no Practice question have "no move" boards)
-for(const t of Object.keys(cat).sort((a,b)=>a-b)){slim[t]={};for(const k of ['ex','drill','none','apply'])if(cat[t][k])slim[t][k]=cat[t][k].map(({g,...p})=>p);if(spot[t])slim[t].spot=spot[t]}
+for(const t of Object.keys(cat).sort((a,b)=>a-b)){slim[t]={};for(const k of ['ex','drill','none','apply','watch'])if(cat[t][k])slim[t][k]=cat[t][k].map(({g,...p})=>p);if(spot[t])slim[t].spot=spot[t]}
 const html=fs.readFileSync(dataPath,'utf8');
 const out=html.replace(/\/\*CATALOG\*\/[\s\S]*?\/\*END\*\//,()=>'/*CATALOG*/'+JSON.stringify(slim)+'/*END*/');
 if(out===html&&!html.includes('/*CATALOG*/'))throw new Error('markers missing');

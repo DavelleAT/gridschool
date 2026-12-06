@@ -511,7 +511,7 @@ function readyToCheck(task){
 function check(task){
  if(task.state!=='open'||viewing(task))return;
  if(task.mode==='spot'){spotCheck(task);return}
- if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':task.kind==='spot'?cap(skillName(task.x.t,'spotTap'))+' first.':['explain','order'].includes(task.kind)?'Pick an answer first.':'Tap at least one square first.';return}
+ if(!readyToCheck(task)){task.issue=task.kind==='cut'?'Mark at least one note to erase first.':task.kind==='place'?'Choose a square and a digit first.':['find','spot'].includes(task.kind)?cap(skillName(task.x.t,'spotTap'))+' first.':['explain','order'].includes(task.kind)?'Pick an answer first.':task.kind==='notes'?'Tap at least one digit first.':'Write at least one note first.';return}
  task.issue='';
  // A wrong square gets an explanation and another try, as in Spot practice.
  const ok=checkTask(task);

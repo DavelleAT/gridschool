@@ -85,7 +85,7 @@ function persistApply(){
    Apply: a real puzzle where the technique is needed, with the skills before it
    ============================================================ */
 // The coach looks for moves with the skills taught up to this one (skill map order): every move the puzzle needs.
-const solveTools=t=>t===S.SCAN?[S.SCAN,S.NAKED_SINGLE]:t===S.ELIM||t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?[S.NAKED_SINGLE,S.HIDDEN_SINGLE]:t===S.TOGETHER?logicOrder:applyTools(t);
+const solveTools=t=>t===S.SCAN||t===S.ELIM?[S.SCAN,S.NAKED_SINGLE]:t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?[S.NAKED_SINGLE,S.HIDDEN_SINGLE]:t===S.TOGETHER?logicOrder:applyTools(t);
 function solveNotesClean(){return solve.t===S.SCAN?candidates(solve.b):solve.m.map((x,i)=>solve.b[i]?0:x&candidates(solve.b)[i])}
 // Out-of-date notes: a note for a digit already placed in the square's row, column or box. As 'square:digit'.
 function staleNotes(){
@@ -178,6 +178,8 @@ function proveCuts(mv){for(const [j,e] of mv?.cut||[])solve.provenCuts.add(j+':'
 // skills taught by then, so "later on" is only a safety net.
 function solveLook(mv){
  const s=solve,name=aN(skillName(mv.t,'solve',mv.key.length));
+ // a single from a later lesson is said in plain words (Scanning and Elimination come before the singles lessons)
+ if(SINGLE_SQUARE_ANSWERS.has(mv.t)&&ORDER.indexOf(mv.t)>ORDER.indexOf(s.t))return mv.t===S.NAKED_SINGLE?'Look for a square where only one digit fits.':'Look for a digit with just one place left in a row, column or box.';
  if(SINGLE_SQUARE_ANSWERS.has(mv.t))return 'Look for '+name+'.';
  if(mv.t===s.t||s.t===S.TOGETHER)return 'Singles have run out. Look for '+name+'.';
  return 'Singles have run out. Look for '+name+(ORDER.indexOf(mv.t)<ORDER.indexOf(s.t)?', from an earlier lesson.':'. It has its own lesson later on.');

@@ -16,6 +16,8 @@ function hintRungs(task){
  if(kind==='notesMulti')return ['look','area'];
  if(!f||kind==='spot'&&!spotTaps(t))return ['look'];
  if(kind==='place'&&(t===S.CORNER||t===S.CENTER))return ['look','area'];
+ // a naked single's square is given (outlined): its own notes are the clue, not its box
+ if(kind==='place'&&learn&&t===S.NAKED_SINGLE)return ['look'];
  if(kind==='explain')return whyFocus(x).length?['why']:[];
  const finding=kind==='find'||kind==='spot',ex0=learn&&task.example===0;
  const out=[];
@@ -28,6 +30,9 @@ function hintRungs(task){
  const shown=boardView(task,{noHints:true}).outline;
  if(f.focus?.length&&(kind==='explain'||!f.focus.every(u=>shown.includes(u)))&&!(ex0&&kind==='notes'))out.push('area');
  if(hintCell(task)>=0)out.push('one');
+ // an Erase question whose board already shows everything the rungs above would (the pattern, its area, and erases
+ // in one square) still gets one hint: where its erases can be
+ if(!out.length&&kind==='cut')out.push('look');
  return out;
 }
 const maxHint=task=>hintRungs(task).length;
@@ -82,6 +87,44 @@ function lookText(task){
  if(x.anyLink)return 'Pick a row, column or box and count its '+x.digit+' notes. A strong link has exactly two.';
  return GROUP_LOOK[t]&&x.move&&!(finding&&findInstances(x).length>1)?GROUP_LOOK[t](x.move.key.length):LOOK[t];
 }
+// The digit a Find question already names: a level-1 Spot board (only its notes show), and the warm-up's one-digit
+// questions ("Find the X-Wing on the 6s").
+const namedDigit=task=>task.only||task.mode==='learn'&&task.kind==='find'&&task.example<=1&&SPOT_ONE_DIGIT.has(task.x.t)&&task.x.facts?.digit||0;
+// The lines that cross an area, where the digits that rule its squares out sit.
+const crossers=u=>u<9?'columns and boxes':u<18?'rows and boxes':'rows and columns';
+// The first hint when the question already names the digit, the area or both: it starts from them instead of
+// "pick a digit" or "pick a box". Null when the question names neither.
+function namedLook(task){
+ const {x,kind,mode,example:e}=task,t=x.t,f=x.facts,mv=x.move;
+ if(!mv||!(kind==='find'||kind==='spot'))return null;
+ if(t===S.SCAN)return 'Find the '+x.digit+'s in the '+crossers(x.unit)+' that cross '+unitName(x.unit)+'. Each one rules out squares there. Look for the one square left.';
+ if(t===S.CORNER)return 'Find the '+x.digit+'s in the rows and columns that cross '+unitName(x.unit)+'. Each one rules out squares in the box. Mark the squares left.';
+ if(mode!=='learn'||kind!=='find')return null;
+ const n=f.digit,k=mv.key.length;
+ if(e===0){
+  if(t===S.HIDDEN_SINGLE)return 'Look only inside '+unitName(f.unit)+' (outlined). Which square there still has '+aN(n)+' note?';
+  if(t===S.POINTING)return 'Find the '+n+' notes inside '+unitName(f.box)+'. Do they all sit on one row or one column?';
+  if(t===S.BOXLINE)return 'Find the '+n+' notes in '+unitName(f.line)+'. Do they all sit inside one box?';
+  if(FISH_SKILLS.has(t))return 'Find the '+n+' notes in '+lineList(f.shape.baseKind,f.shape.bases)+'. Each '+f.shape.baseKind+' has just '+(t===S.XWING?'two':'two or three')+'.';
+  if(t===S.SKYSCRAPER)return 'Find the '+n+' notes in '+lineList(f.sky.baseKind,f.sky.bases)+'. Each '+f.sky.baseKind+' has just two.';
+  if(t===S.KITE)return 'Find the '+n+' notes in '+unitName(f.kite.rowU)+' and '+unitName(f.kite.colU)+'. Each has just two.';
+  if(t===S.ER)return 'The box’s '+n+' notes sit in one row and one column. Look along both, outside the box, for a line with just two '+n+' notes.';
+  if(t===S.COLORING)return 'Every square with a circled '+n+' is part of the chain.';
+ }
+ if(e===1){
+  if(t===S.HIDDEN_SUBSET)return 'Count where each digit can go in '+unitName(f.unit)+'. Look for '+numWord(k)+' digits that only fit in the same '+numWord(k)+' squares.';
+  if(t===S.STRONG)return 'Count the '+x.digit+' notes in '+unitName(x.unit)+'. A strong link has exactly two.';
+ }
+ return null;
+}
+// An Erase question's one hint: where the pattern's erases can be.
+function cutLook(task){
+ const x=task.x,t=x.t,f=x.facts;
+ if(t===S.HIDDEN_SUBSET)return 'The gold squares have to hold '+list(f.group)+'. Which of their notes are something else?';
+ if(t===S.XYZWING)return 'Only a square that sees the pivot and both wings can lose its '+f.digit+'. Which squares see all three?';
+ if(t===S.XYWING)return 'Only a square that sees both wings can lose its '+f.digit+'. Which squares see both?';
+ return 'Which notes does the pattern rule out? Check every square it reaches.';
+}
 // The first gold square whose notes are wrong or missing (in board order), or -1 when they're all right.
 const notesMultiTarget=task=>{const m=candidates(task.x.b);return task.cells.find(i=>!sameSet(task.notesBy[i],values(m[i])))??-1};
 const cellUnits=i=>[Math.floor(i/9),9+i%9,18+Math.floor(i/27)*3+Math.floor(i%9/3)];
@@ -96,7 +139,10 @@ function hintText(task){
  if(r==='look'){
   // naming the technique is fine once the question is how to use it, never when it asks which one. With one digit
   // in view (a level-1 Spot board, the warm-up's first example) the hint counts that digit.
-  const one=task.only||task.mode==='learn'&&task.example===0&&task.kind==='find'&&f?.digit;
+  if(task.kind==='place'&&task.mode==='learn'&&x.t===S.NAKED_SINGLE)return 'Look at the outlined square’s notes. Only one is left.';
+  if(task.kind==='cut')return cutLook(task);
+  const named=namedLook(task);if(named)return named;
+  const one=namedDigit(task);
   if(one&&LOOK_ONE[x.t])return LOOK_ONE[x.t](one,x);
   if(marks)return x.t===S.CORNER?'Look at the new '+x.digit+' (gold). Which corner marks can it see?':'Look at the new '+(x.land.length===1?'digit':'digits')+' (gold). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?';
   return (x.move&&x.t===S.TOGETHER&&(task.kind==='place'||task.kind==='cut')?'Look for '+aN(techLabel(x.move))+'. ':'')+lookText(task);

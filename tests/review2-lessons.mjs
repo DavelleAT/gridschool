@@ -1,0 +1,263 @@
+// Review 2, lessons and copy (Lane B): one check per finding, named by its number in the review (B1, D5...).
+//   node tests/review2-lessons.mjs            (every check)
+//   node tests/review2-lessons.mjs D7 D14     (just those)
+// APP_ROOT=/path/to/checkout runs the same checks against another copy of the app (to see one fail before a fix).
+import {chromium} from 'playwright';
+import path from 'node:path';
+import {root} from '../tools/engine.mjs';
+
+const app='file://'+path.join(process.env.APP_ROOT||root,'index.html');
+const only=process.argv.slice(2);
+let passed=0,failed=0;
+const ok=(name,cond,detail='')=>{console.log((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));cond?passed++:failed++;return cond};
+const checks=new Map();
+
+// A fresh app, past the welcome screen, with every lesson's progress empty.
+async function fresh(browser,{w=402,h=760,theme='light'}={}){
+  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<700,hasTouch:w<700,reducedMotion:'reduce',colorScheme:theme});
+  const p=await ctx.newPage();p.setDefaultTimeout(5000);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  await p.goto(app);await p.evaluate(()=>localStorage.clear());await p.goto(app);
+  await p.locator('[data-a="welcome-skip"]').click();
+  return {ctx,p,errors};
+}
+
+// ---- checks ----
+// D31: Simple Coloring builds on Strong links only (Two-String Kite isn't needed for it).
+checks.set('D31',async({p})=>{
+  const r=await p.evaluate(()=>T[S.COLORING].builds.map(k=>T[k].name));
+  ok('D31: Simple Coloring builds on Strong links only',r.join()==='Strong links',r.join());
+});
+// D29: Keep sharp doesn't count the skills (it counted only those with Spot practice).
+checks.set('D29',async({p})=>{
+  const r=await p.evaluate(()=>{for(const t of ORDER.slice(0,12))Object.assign(progress.lessons[t],{learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});save();action('home');render();
+    return document.querySelector('#app .dash-keep p')?.textContent});
+  ok('D29: Keep sharp says "Mixed boards from the skills you’ve finished."',r==='Mixed boards from the skills you’ve finished.',r);
+});
+// D32 and D19: the Mastered card says how many Use it puzzles were solved, and names the skill as the map does.
+checks.set('D32',async({p})=>{
+  const r=await p.evaluate(()=>{const out={};
+    for(const t of [S.SCAN,S.CORNER]){if(pool(t,'apply').length)markApplied(t,pool(t,'apply')[0]);Object.assign(progress.lessons[t],{learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});save();
+      action('lesson:'+t);render();const c=document.querySelector('#app .mastered-card');out[t]={head:c.querySelector('h2').textContent,facts:c.querySelector('.mastered-facts')?.textContent??''}}
+    return out});
+  ok('D32: Mastered card says "Solved 1 Use it puzzle"',/^Solved 1 Use it puzzle(Spot|$)/.test(r[0].facts)&&!/of \d/.test(r[0].facts),r[0].facts);
+  ok('D19: Mastered heading uses the skill map name: "You’ve mastered Corner marks."',r[18].head==='You’ve mastered Corner marks.'&&r[0].head==='You’ve mastered Scanning.',JSON.stringify(r));
+});
+// D18: on a solved Use it puzzle, the button to the next one says Next puzzle (beside Next skill).
+checks.set('D18',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.POINTING;Object.assign(progress.lessons[t],{learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'drill'});save();action('lesson:'+t);action('stage:apply');
+    for(let k=0;k<200&&!solve.done;k++)action('solve-hint');render();
+    return [...document.querySelectorAll('#app .use-solved .actions .button')].map(b=>b.textContent)});
+  ok('D18: solved Use it shows Next skill and Next puzzle',r.join('|')==='Next skill|Next puzzle',r.join('|'));
+});
+
+// D13: a wrong answer's title fits it (Not quite first, Close only for a partial pick, never on yes-or-no), and
+// the reply never starts with "Look again:" or "Count again:".
+checks.set('D13',async({p})=>{
+  const r=await p.evaluate(()=>{const bad=[],titles=new Set();let n=0;
+    for(const t of ORDER)for(let idx=0;idx<pool(t,'drill').length-1;idx++){if(!drillPlanBase(t).includes('explain'))break;
+      const task=buildDrillTask(t,'explain','drill',idx,'drill');
+      task.opts.all.forEach((o,k)=>{if(o.right)return;const c={...task,choice:k,tries:0,fb:null};checkTask(c);n++;titles.add(c.fb.title);if(/^(Look|Count) again/.test(c.fb.text))bad.push(T[t].name+': '+c.fb.text)})}
+    const yn=buildDrillTask(S.ELIM,'spot+','drill',0,'drill');yn.yes=0;checkTask(yn);
+    const fish=buildDrillTask(S.XWING,'find','drill',0,'drill');fish.x.move.key.slice(0,2).forEach(i=>fish.sel.add(i));checkTask(fish);
+    const off=buildDrillTask(S.XWING,'find','drill',0,'drill');off.sel.add(cells.find(i=>!off.x.b[i]&&!off.x.move.key.includes(i)));checkTask(off);
+    off.tries=1;off.state='open';checkTask(off);
+    return {n,bad:bad.slice(0,4),titles:[...titles],yesNo:yn.fb.title,partial:fish.fb.title,miss:off.fb.title}});
+  ok('D13: no wrong-answer reply starts with "Look again:" or "Count again:" ('+r.n+' wrong why-answers)',r.n>100&&!r.bad.length,r.bad.join(' / '));
+  ok('D13: a first wrong why-answer and a wrong yes-or-no answer are "Not quite."',r.titles.join()==='Not quite.'&&r.yesNo==='Not quite.',JSON.stringify(r));
+  ok('D13: half an X-Wing picked is "Close, but not yet."; a second wrong try is "Let’s look again."',r.partial==='Close, but not yet.'&&r.miss==='Let’s look again.',JSON.stringify(r));
+});
+// D28: a wrong "What's next?" pick from Singles, when an Intermediate pattern works, names what to try next.
+checks.set('D28',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.TOGETHER;
+    for(let idx=0;idx<pool(t,'drill').length;idx++){const task=buildDrillTask(t,'order','drill',idx,'drill');const live=logicOrder.filter(k=>movesFor(task.x.b,task.x.m,k).length);
+      if(!live.every(k=>orderSection(k)===1))continue;task.pick=S.NAKED_SINGLE;checkTask(task);return task.fb.text}
+    return null});
+  ok('D28: Singles pick says "Singles first: none here. Next try pointing, box/line, then pairs."',r==='Singles first: none here. Next try pointing, box/line, then pairs.',r);
+});
+// B1: when an earlier move erased one of its digits, a naked single's reason says so (the coach in Play and Use it
+// read the board with those notes gone), in the notes wording and in the digits wording.
+checks.set('B1',async({p})=>{
+  const r=await p.evaluate(()=>{const P=pool(S.HIDDEN_SINGLE,'drill')[0],b=readBoard(P.b),c=candidates(b);
+    const i=cells.find(j=>!b[j]&&size(c[j])===2),[n,o]=values(c[i]),m=c.slice();m[i]&=~bit(o);
+    const mv=movesFor(b,m,S.NAKED_SINGLE).find(v=>v.put[0]===i),f=facts(mv,b,m);
+    const q=pool(S.NAKED_SINGLE,'drill')[0],qb=readBoard(q.b),qm=decodeNotes(qb,q.d),clean=facts(movesFor(qb,qm,S.NAKED_SINGLE)[0],qb,qm);
+    return {why:f.why,digits:marksWhy(mv,f),o,n,cleanWhy:clean.why}});
+  ok('B1: the reason names the digit an earlier move ruled out',r.why.includes('An earlier move ruled out the '+r.o+'.')&&!r.why.includes('already use every digit except'),r.why);
+  ok('B1: the digits wording (marks style or notes off) says it too',r.digits.includes('An earlier move ruled out the '+r.o+'.')&&r.digits.endsWith('Only one digit fits: '+r.n+'.'),r.digits);
+  ok('B1: with nothing erased earlier, the reason stays as it was',/already use every digit except/.test(r.cleanWhy),r.cleanWhy);
+});
+// D12: "area" is said from Scanning's first step on, and Scanning's off-area reply names the row, column or box.
+checks.set('D12',async({p})=>{
+  const r=await p.evaluate(()=>{const x=position(S.SCAN,pool(S.SCAN,'drill').at(-1),'drill'),first=tutFrames(S.SCAN,x)[0].cap;
+    const task=buildDrillTask(S.SCAN,'find','drill',0,'drill'),out=cells.find(i=>!task.x.b[i]&&!units[task.x.unit].includes(i));
+    return {first,reply:whyNotCell(task.x,out).text,kind:unitKind(task.x.unit)}});
+  ok('D12: Scanning’s first Watch step says what an area is',/^Every area \(a row, column or box\) holds 1 to 9/.test(r.first),r.first);
+  ok('D12: Scanning’s off-area reply says "Stay inside the outlined '+r.kind+'."',r.reply.endsWith('Stay inside the outlined '+r.kind+'.'),r.reply);
+});
+// B11: Skyscraper (and the Kite) say at least one roof square (free end) holds the digit: both can.
+checks.set('B11',async({p})=>{
+  const r=await p.evaluate(()=>{const caps=t=>tutFrames(t,position(t,pool(t,'drill').at(-1),'drill')).map(f=>f.cap).join(' | ');
+    const ex=t=>{const o=[];for(let i=0;i<pool(t,'drill').length-1;i++)buildDrillTask(t,'explain','drill',i,'drill').opts.all.forEach(a=>o.push(a.text+' '+(a.why||'')));return o.join(' | ')};
+    return {sky:caps(S.SKYSCRAPER),kite:caps(S.KITE),skyEx:ex(S.SKYSCRAPER),kiteEx:ex(S.KITE)}});
+  ok('B11: Skyscraper Watch says "So at least one roof square is n. Both can be."',/So at least one roof square is \d\. Both can be\./.test(r.sky)&&!/one roof square is always/.test(r.sky),r.sky.slice(0,200));
+  ok('B11: Two-String Kite Watch says at least one free end',/at least one free end is \d\. Both can be\./.test(r.kite)&&!/one free end is always/.test(r.kite));
+  ok('B11: their why answers say at least one too',!/(^|\| |: )(One roof square must|One free end must|one roof square is \d|one free end is \d)/.test(r.skyEx+' | '+r.kiteEx)&&/At least one roof square must be/.test(r.skyEx),r.skyEx.slice(0,300));
+});
+// D5, D26, D27: the hint ladders. The first hint starts from the digit and area a question already names; a wrong
+// pick's advice does too; every Erase question has a hint; a naked single's Place hint points at its notes.
+checks.set('D5',async({p})=>{
+  const r=await p.evaluate(()=>{const all=[];
+    const look=task=>{const rs=hintRungs(task),k=rs.indexOf('look');if(k<0)return null;task.hint=k+1;const s=hintText(task);task.hint=0;return s};
+    for(const t of ORDER){const cache={};
+      lessonSteps(t).forEach((st,k)=>{if(st.type!=='task')return;const x=cache[st.example]??=position(t,pool(t,'ex')[st.example],'ex');all.push({t,where:'warm'+k,task:newTask(st.kind,x,'learn',{example:st.example})})});
+      for(const kind of new Set(drillPlanBase(t))){const pk=kind==='spot-'?'none':'drill';if(pool(t,pk).length)all.push({t,where:kind,task:buildDrillTask(t,kind,pk,0,'drill')})}}
+    const bad=[],named=[],cutNone=[],place=[];
+    for(const {t,where,task} of all){const x=task.x,s=look(task),d=task.mode==='learn'&&task.kind==='find'&&task.example<=1&&SPOT_ONE_DIGIT.has(t)?x.facts.digit:0;
+      if((t===S.SCAN||t===S.CORNER)&&['find','spot'].includes(task.kind)&&s!==null){named.push(s);if(!s?.startsWith('Find the '+x.digit+'s in the '))bad.push(T[t].name+' '+where+': '+s)}
+      if(d&&s){named.push(s);if(/Pick (a|one) digit|Pick a digit/.test(s)||!s.includes(String(d)))bad.push(T[t].name+' '+where+': '+s)}
+      if(task.mode==='learn'&&task.example===0&&task.kind==='find'&&s&&/^(Go box by box|Pick a box|Look for (columns|rows))/.test(s))bad.push(T[t].name+' '+where+' names its area: '+s);
+      if(task.kind==='cut'&&!hintRungs(task).length)cutNone.push(T[t].name+' '+where);
+      if(t===S.NAKED_SINGLE&&task.kind==='place'&&task.mode==='learn')place.push(hintRungs(task).join()+': '+s)}
+    const fish=all.find(a=>a.t===S.XWING&&a.where==='warm3').task,stray=cells.find(i=>!fish.x.b[i]&&!fish.x.move.key.includes(i)&&!idleShapes(fish.x).some(k=>k.includes(i)));
+    fish.sel.add(stray);checkTask(fish);
+    return {bad,named:named.length,cutNone,place,reply:fish.fb.text,d:fish.x.facts.digit}});
+  ok('D5: the first hint starts from the digit and area the question names ('+r.named+' hints)',r.named>=20&&!r.bad.length,r.bad.slice(0,4).join(' / '));
+  ok('D5: a wrong pick on "Find the X-Wing on the '+r.d+'s" looks for the '+r.d+'s, not "a digit"',r.reply.includes('where the '+r.d+' has only two notes')&&!/a digit/.test(r.reply),r.reply);
+  ok('D26: every Erase question in the warm-ups and Practice has at least one hint',!r.cutNone.length,r.cutNone.join(', '));
+  ok('D27: a naked single’s warm-up Place hint points at the square’s notes',r.place.length===2&&r.place.every(s=>s==='look: Look at the outlined square’s notes. Only one is left.'),r.place.join(' / '));
+});
+// D8: a why question doesn't draw its own answer: Scanning and Corner marks show the blockers, and Strong links
+// circles the notes, only with the hint (and in the answer).
+checks.set('D8',async({p})=>{
+  const r=await p.evaluate(()=>{const out={};
+    for(const t of [S.SCAN,S.CORNER,S.STRONG]){const task=buildDrillTask(t,'explain','drill',0,'drill'),drawn=v=>t===S.STRONG?v.hiNotes?.size||0:v.key.size+v.ruled.size+v.links.length;
+      const a=drawn(boardView(task));task.hint=1;const b=drawn(boardView(task));task.hint=0;revealTask(task);const c=drawn(boardView(task));out[T[t].name]=[a,b,c]}
+    return out});
+  ok('D8: Scanning, Corner marks and Strong links why questions start without the reason drawn, and show it with the hint and the answer',
+    Object.values(r).every(([a,b,c])=>a===0&&b>0&&c>0),JSON.stringify(r));
+});
+// D21: one name for each thing: the button "Try another" opens an "Another question" (the button stays whole at 320,
+// even on the last question beside See results), and an empty Check on a Find question says the same in Practice
+// as in Spot practice.
+checks.set('D21',async({p})=>{
+  const out=[];
+  for(const [w,h] of [[320,568],[402,760]]){await p.setViewportSize({width:w,height:h});
+    out.push(await p.evaluate(()=>{const t=S.XWING;Object.assign(progress.lessons[t],{learned:true,warm:true,drilled:true,passed:true});save();action('lesson:'+t);action('stage:drill');
+      session.i=session.plan.length-1;session.task=buildDrillTask(t,'find','drill',0,'drill');render();action('check');const empty=session.task.issue;
+      action('reveal');render();const bs=[...document.querySelectorAll('#app .qbar .button')],b=document.querySelector('#app .qbar [data-a="retry"]');
+      const fit=bs.length>0&&bs.every(x=>x.scrollWidth<=x.clientWidth+1&&x.getBoundingClientRect().right<=innerWidth);
+      const word=b?.textContent;action('retry');render();const label=document.querySelector('#app .eyebrow').textContent;
+      action('stage:spot');render();action('check');return {empty,word,fit,label,spot:spotRun.task.issue,bar:bs.map(x=>x.textContent).join('|')}}));}
+  ok('D21: "Try another" opens an "Another question", and the bar fits at 320 and 402 on the last question',out.every(o=>o.word==='Try another'&&o.fit&&/Another question/.test(o.label)&&!/Similar/.test(o.label)),JSON.stringify(out));
+  ok('D21: an empty Check says the same in Practice and Spot practice ("Tap its four squares first.")',out.every(o=>o.empty==='Tap its four squares first.'&&o.spot===o.empty),JSON.stringify(out));
+});
+// D7: Elimination comes right after Full notes in Basics, before the singles that lean on it. Lesson ids don't
+// change, so saved progress keeps every lesson's state; Elimination's Use it doesn't name the untaught singles.
+checks.set('D7',async({p})=>{
+  const r=await p.evaluate(()=>({basics:GROUPS[0][2].map(k=>T[k].id),ids:T.map(l=>l.id),next:T[nextLesson(S.NOTES)].id}));
+  ok('D7: Basics runs Scanning, Corner marks, Center marks, Full notes, Elimination, Naked singles, Hidden singles',r.basics.join()==='scan,corner,center,notes,elim,nakedsingle,hiddensingle',r.basics.join());
+  ok('D7: Next skill after Full notes is Elimination',r.next==='elim',r.next);
+  ok('D7: lesson ids keep their places',r.ids.slice(0,5).join()==='scan,notes,nakedsingle,hiddensingle,elim'&&r.ids.length===22,r.ids.join());
+  // saved progress from before the move: the singles mastered, Elimination half done
+  await p.evaluate(()=>{for(const k of [S.SCAN,S.CORNER,S.CENTER,S.NOTES,S.NAKED_SINGLE,S.HIDDEN_SINGLE])Object.assign(progress.lessons[k],{learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});
+    Object.assign(progress.lessons[S.ELIM],{learned:true,warm:true,stage:'drill'});save()});
+  const before=await p.evaluate(()=>JSON.stringify(T.map((l,k)=>[l.id,progress.lessons[k].mastered,progress.lessons[k].stage])));
+  await p.reload();await p.waitForFunction(()=>typeof progress!=='undefined'&&typeof T!=='undefined');
+  const after=await p.evaluate(()=>({st:JSON.stringify(T.map((l,k)=>[l.id,progress.lessons[k].mastered,progress.lessons[k].stage])),cont:T[resumeInfo().t].id}));
+  ok('D7: saved progress keeps every lesson’s state after reload, and Continue goes to Elimination',after.st===before&&after.cont==='elim',after.cont+' '+(after.st===before?'':after.st));
+  const h=await p.evaluate(()=>{const t=S.ELIM,out=new Set();Object.assign(progress.lessons[t],{passed:true,drilled:true});save();action('lesson:'+t);action('stage:apply');
+    for(let k=0;k<300&&!solve.done;k++){action('solve-hint');if(solve.msg?.text)out.add(solve.msg.text)}
+    return {intro:applyIntro(t),texts:[...out]}});
+  ok('D7: Elimination’s Use it never says "naked single" or "hidden single" or "singles"',h.texts.length>3&&!/single/i.test(h.intro+h.texts.join(' ')),h.intro+' / '+h.texts.filter(x=>/single/i.test(x)).slice(0,3).join(' / '));
+});
+// D6: every lesson has one shape: the extra examples come before the Tip, In short is the last step, the Tip and
+// In short show the board the lesson ended on, and a step that goes back in time says so.
+checks.set('D6',async({p})=>{
+  const r=await p.evaluate(()=>{const bad=[],rew=[];
+    for(const t of ORDER){const x=(typeof watchPosition==='function'?watchPosition:t=>position(t,pool(t,'drill').at(-1),'drill'))(t),F=tutFrames(t,x),last=F.length-1,tip=F.findIndex(f=>f.tip);
+      const view=k=>{const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});for(let j=0;j<=k;j++)F[j].fx(v);return v};
+      if(!F[last].short)bad.push(T[t].name+': last step is "'+F[last].cap.slice(0,40)+'"');
+      if(tip!==last-1)bad.push(T[t].name+': Tip is step '+(tip+1)+' of '+F.length);
+      const ex=F.map((f,k)=>f.conn||f.rot?k:-1).filter(k=>k>=0);if(ex.some(k=>k>tip))bad.push(T[t].name+': an extra example after the Tip');
+      // the board on In short = the board on the lesson's last ordinary step (with its erased notes in red)
+      const end=F.findLastIndex((f,k)=>k<tip&&!f.aside&&!f.conn&&!f.rot),a=view(end),b=view(last);
+      const same=a.b.join()===b.b.join()&&[...a.gone,...a.red].sort().join()===[...b.red].sort().join();if(!same)bad.push(T[t].name+': In short shows a different board');
+      // a placed digit taken back off the board is announced
+      // (coming back from another board's example isn't going back in time)
+      F.forEach((f,k)=>{if(!k||F[k-1].other)return;const p=view(k-1),q=view(k);const has=(v,i)=>v.b[i]||v.ghost?.[0]===i;if(cells.some(i=>p.b[i]&&!has(q,i))&&!/^Back to before/.test(f.cap)&&!f.why&&!f.aside)rew.push(T[t].name+' step '+(k+1)+': '+f.cap.slice(0,50))});
+    }
+    return {bad,rew,corner:tutFrames(S.CORNER,position(S.CORNER,pool(S.CORNER,'drill').at(-1),'drill')).map(f=>f.sec+': '+f.cap.slice(0,30))}});
+  ok('D6: every lesson ends extra examples → Tip → In short, and In short shows the board the lesson ended on',!r.bad.length,r.bad.slice(0,6).join(' / '));
+  ok('D6: a step that takes a placed digit back off says "Back to before…"',!r.rew.length,r.rew.slice(0,6).join(' / '));
+  ok('D6: Corner marks’ look-alike keeps the landed 2 on the board (no silent rewind)',/^careful: Careful/.test(r.corner.find(s=>s.startsWith('careful'))),r.corner.join(' | '));
+});
+// D16: Hidden pairs shows only the group's digits while it asks you to see where they go, then brings the rest back.
+checks.set('D16',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.HIDDEN_SUBSET;action('lesson:'+t);tutStart(t);const F=tut.frames,D=tut.x.facts.group.map(String);
+    const shown=k=>{action('tut-go:'+k);render();return [...document.querySelectorAll('#app .tut-player .cell .notes')].flatMap(e=>[...e.children].map(c=>c.textContent.trim()).filter(Boolean))};
+    const at=F.findIndex(f=>/can only go in these/.test(f.cap)),back=F.findIndex(f=>f.back);
+    return {D,at:shown(at),back:back>at?shown(back):[]}});
+  ok('D16: on "… can only go in these squares", only the group’s digits are showing',r.at.length>0&&r.at.every(d=>r.D.includes(d)),JSON.stringify(r).slice(0,300));
+  ok('D16: then "All the notes are back" shows the rest',r.back.some(d=>!r.D.includes(d)),JSON.stringify(r).slice(0,300));
+});
+// D17: Hidden singles shows one in a box too (the Tip says boxes are easiest), and it's a true hidden single.
+checks.set('D17',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.HIDDEN_SINGLE,x=watchPosition(t),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes work the same way/.test(f.cap)),tip=F.findIndex(f=>f.tip);
+    if(k<0)return {k,tip};
+    const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);
+    const [j]=v.answer,d=v.only,u=v.outline[0],sp=units[u].filter(c=>!v.b[c]&&v.m[c]&bit(d)),sol=solutions(x.b,2)[0];
+    return {k,tip,box:u>=18,one:sp.length===1&&sp[0]===j,right:sol[j]===d,cap:F[k].cap}});
+  ok('D17: a box example comes before the Tip, with one square left for its digit, and the right one',r.k>0&&r.k<r.tip&&r.box&&r.one&&r.right,JSON.stringify(r));
+});
+// D30: Strong links shows a link inside a box, and it's a true one (the digit has just two places in that box).
+checks.set('D30',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.STRONG,x=watchPosition(t),F=tutFrames(t,x),k=F.findIndex(f=>/^Boxes have strong links too/.test(f.cap));
+    if(k<0)return {k};
+    const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);
+    const u=v.outline[0],[[a,c,d]]=v.chains,sp=units[u].filter(i=>!x.b[i]&&x.m[i]&bit(d));
+    return {k,tip:F.findIndex(f=>f.tip),box:u>=18,two:sp.length===2&&sp.includes(a)&&sp.includes(c)&&row(a)!==row(c)&&col(a)!==col(c),rot:F.some(f=>f.rot),cap:F[k].cap}});
+  ok('D30: Strong links’ closing example is a link inside a box, before the Tip, in place of "turned on its side"',r.k>0&&r.k<r.tip&&r.box&&r.two&&!r.rot,JSON.stringify(r));
+});
+// D15: the Skyscraper is taught upright (walls are columns, floor below the roof), then shown sideways at the end.
+checks.set('D15',async({p})=>{
+  const r=await p.evaluate(()=>{const t=S.SKYSCRAPER;action('lesson:'+t);tutStart(t);const x=tut.x,s=x.facts.sky,F=tut.frames;
+    return {kind:s.baseKind,below:s.floor.every(i=>s.roof.every(j=>row(i)>row(j))),one:solutions(x.b,2).length,moves:movesFor(x.b,x.m,t).length,
+      rot:F.findIndex(f=>f.rot),tip:F.findIndex(f=>f.tip),walls:F.filter(f=>/wall/.test(f.cap)).map(f=>f.cap).slice(0,2)}});
+  ok('D15: Skyscraper Watch has its walls in columns and the floor below the roof',r.kind==='column'&&r.below,JSON.stringify(r));
+  ok('D15: the turned board is still a one-solution sudoku with the Skyscraper on it',r.one===1&&r.moves>=1,JSON.stringify(r));
+  ok('D15: the sideways view comes at the end, before the Tip',r.rot>0&&r.rot<r.tip,JSON.stringify(r));
+});
+// D14: Naked and Hidden pairs, triples & quads show a real triple and a real quad after the pair, each on its own
+// board: the group in gold is the move on that board, its erases in red; the naked triple has no square holding all
+// three digits. Then the lesson's own board comes back.
+checks.set('D14',async({p})=>{
+  const r=await p.evaluate(()=>{const out={};
+    for(const t of [S.NAKED_SUBSET,S.HIDDEN_SUBSET]){const x=watchPosition(t),F=tutFrames(t,x),res=[];
+      const view=k=>{const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);return v};
+      F.forEach((f,k)=>{if(!/^(Another board: a triple|And a quad)/.test(f.cap))return;const v=view(k),g=movesFor(v.b,v.m,t);
+        const ok=g.length===1&&[...v.key].sort().join()===[...g[0].key].sort().join()&&[...v.red].sort().join()===g[0].cut.map(c=>c.join(':')).sort().join()&&solutions(v.b,2).length===1;
+        res.push({k,size:v.key.size,ok,shape:[...v.key].map(i=>values(v.m[i]).join('')).join(' ')})});
+      const after=res.length?view(res.at(-1).k+1):null;
+      out[T[t].name]={res,back:!!after&&after.b.join()===x.b.join()}}
+    return out});
+  for(const [name,o] of Object.entries(r)){
+    ok('D14: '+name+' shows a real triple, then a real quad, gold group and red erases',o.res.map(x=>x.size).join()==='3,4'&&o.res.every(x=>x.ok),JSON.stringify(o));
+    ok('D14: '+name+' brings its own board back after them',o.back,JSON.stringify(o));
+  }
+  const tri=r['Naked pairs, triples & quads']?.res[0]?.shape.split(' ')??[];
+  ok('D14: the naked triple is two digits in each square, no square with all three',tri.length===3&&tri.every(s=>s.length===2),tri.join(' '));
+});
+// ---- end of checks ----
+
+const browser=await chromium.launch();
+for(const [id,test] of checks){
+  if(only.length&&!only.includes(id))continue;
+  const {ctx,p,errors}=await fresh(browser);
+  try{await test({p,browser,fresh})}catch(e){ok(id+': ran without throwing',false,e.message.split('\n')[0])}
+  ok(id+': no console errors',!errors.length,errors.join(' | '));
+  await ctx.close();
+}
+await browser.close();
+console.log('\n'+passed+' passed, '+failed+' failed');
+process.exit(failed?1:0);

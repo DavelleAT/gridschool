@@ -46,7 +46,7 @@ function inputHtml0(task){
 function stepLabel(task){
  if(task.mode==='learn'){const L=progress.lessons[warmup.t];return 'Warm-up · <span class="step-count">'+L.step+' of '+(warmup.steps.length-1)+'</span>'}
  const s=session;
- return 'Practice · <span class="step-count">'+((task.qi??s.i)+1)+' of '+s.plan.length+'</span>'+(task.retry?' · Similar question':'')+(viewing(task)?' · Looking back':'');
+ return 'Practice · <span class="step-count">'+((task.qi??s.i)+1)+' of '+s.plan.length+'</span>'+(task.retry?' · Another question':'')+(viewing(task)?' · Looking back':'');
 }
 // The action bar on every question screen (warm-up, Practice, Spot practice, Keep sharp, the Use it notes puzzle):
 // three slots in a fixed order, the same everywhere. Back (a chevron, always there, off when there's nothing behind),
@@ -174,9 +174,9 @@ function dueLine(){
  return '<span>Due: '+(ts.length>2?ts.length+' skills':ts.map(t=>T[t].name.replace(/(\S+-\S+)/g,'<span class="keep-due-name">$1</span>')).join(', '))+'</span>';
 }
 function keepCard(){
- if(!keepOpen())return '';const ks=keepSkills(),due=dueCount();
+ if(!keepOpen())return '';const due=dueCount();
  const started=keepOf().n>0||!!keepOf().id;
- return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from '+numWord(ks.length)+' skills you’ve finished.</p>'+
+ return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from the skills you’ve finished.</p>'+
   (due?'<p class="keep-due">'+dueLine()+'</p>':'')+'</div>'+btn(started?'Continue':'Start','keep','secondary')+'</section>';
 }
 const tickSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -237,7 +237,7 @@ function lessonHtml(){
 // A mastered lesson: what it was in one line, on the lesson's own board as the walkthrough ends (its In short step,
 // or its Tip when it has none), what you did (at most two numbers), Next skill, and the ways back in.
 function masteredHtml(t){
- const x=position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),F=tutFrames(t,x);
+ const x=watchPosition(t),F=tutFrames(t,x);
  let k=F.findIndex(f=>f.short);if(k<0)k=F.length-1;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
  if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
@@ -246,10 +246,10 @@ function masteredHtml(t){
  v.dim=F[k].dim??true;
  const cap=F[k].cap.replace(/^In short: /,''),recap=cap.charAt(0).toUpperCase()+cap.slice(1);
  const n=pool(t,'apply').length,best=progress.lessons[t].spot?.best;
- const facts=(n?'<li><b>'+applySolved(t)+' of '+n+'</b> puzzles solved</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
+ const got=applySolved(t),facts=(n&&got?'<li>Solved <b>'+got+'</b> Use it '+plural(got,'puzzle')+'</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
  const back=[['Watch again','stage:learn'],['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
  return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+'">'+
-  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+skillRef(t)+'.</h2></div></div>'+
+  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+T[t].name+'.</h2></div></div>'+
   '<div class="mastered-recap"><div class="mastered-board" aria-hidden="true" inert>'+boardHtml(v,{legend:false})+'</div><p class="mastered-short"><span class="mastered-label">'+(F[k].short?'In short':'Tip')+'</span>'+capHtml(recap)+'</p></div>'+
   (facts?'<ul class="mastered-facts">'+facts+'</ul>':'')+
   '<div class="actions mastered-actions">'+btn('Next skill','lesson:'+nextLesson(t))+'</div>'+
@@ -263,7 +263,7 @@ function keepHtml(){
 // Back to the skill map: a pill with its name, a round button on a phone (the name stays for screen readers)
 const backBtnHtml=()=>'<div class="lesson-head"><button class="back-btn" data-a="home" aria-label="Skill map">'+chev(-1)+'<span class="back-label">Skill map</span></button></div>';
 function introHtml(t){
- const T0=tut&&tut.t===t?tut:{x:position(t,pool(t,'drill')[pool(t,'drill').length-1],'drill'),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
+ const T0=tut&&tut.t===t?tut:{x:watchPosition(t),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
  const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
  if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
@@ -307,10 +307,10 @@ function summaryHtml(){
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
 // Buttons once a Use it puzzle is solved: whatever is left to master the skill comes first, then Spot practice.
-// Next is there while another puzzle is still unsolved (the arrows above the board replay a solved one).
+// Next puzzle is there while another puzzle is still unsolved (the arrows above the board replay a solved one).
 function applyNext(t){
  const L=progress.lessons[t],k=applyIndex(t),more=pool(t,'apply').some((p,j)=>j!==k&&!applyIsSolved(t,p));
- const another=kind=>more?btn('Next','apply-next',kind):'';
+ const another=kind=>more?btn('Next puzzle','apply-next',kind):'';
  const extra=hasSpot(t)&&!spotDone(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
  if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary')+extra;
  if(!applyMet(t))return another('')+extra;
@@ -330,7 +330,7 @@ function applyIntro(t){
  if(t===S.SCAN)return 'Fill every empty square by scanning.';
  if(t===S.NAKED_SINGLE)return 'Solve it with naked singles.';
  if(t===S.HIDDEN_SINGLE)return 'Solve it with hidden singles.';
- if(t===S.ELIM)return 'Solve it with singles. Erase the notes each digit rules out.';
+ if(t===S.ELIM)return 'Solve it by scanning. Erase the notes each digit rules out.';
  if(t===S.TOGETHER)return 'Solve it: singles first, then a pattern.';
  return 'Solve it. You’ll need '+skillName(t,'article')+'.';
 }
