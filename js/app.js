@@ -149,7 +149,15 @@ addEventListener('popstate',e=>{
    Welcome (first visit), backup / restore, install
    ============================================================ */
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
-const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Reduced motion: the phone's setting, or Motion off in Settings. Every state still changes; nothing travels.
+const osReduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const reducedMotion=()=>osReduceMotion.matches||typeof progress!=='undefined'&&progress?.prefs?.motion===false;
+osReduceMotion.addEventListener('change',()=>render());
+// Press feel: a button goes down on pointer down and springs back on release (.is-pressed in css/app.css),
+// because iOS Safari doesn't run :active without a touch listener.
+document.addEventListener('touchstart',()=>{},{passive:true});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('button');if(b&&!b.disabled)b.classList.add('is-pressed')},{passive:true});
+for(const t of ['pointerup','pointercancel','dragstart','blur'])addEventListener(t,()=>{for(const b of document.querySelectorAll('.is-pressed'))b.classList.remove('is-pressed')},{passive:true});
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installEvt=null;
 const WELCOME_SCENES=[[S.HIDDEN_SINGLE,'Hidden single'],[S.POINTING,'Pointing pair'],[S.XWING,'X-Wing'],[S.SKYSCRAPER,'Skyscraper']];
@@ -355,7 +363,8 @@ function render(){
  if(page!=='welcome'&&progress.where!==page){progress.where=page;save()}
  const theme=themeNow();document.documentElement.dataset.theme=theme;
  // the browser bar follows the theme shown, not the device (every theme-color meta, whatever its media)
- for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#18132d':'#fff2de';
+ for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#15122c':'#fff3e3';
+ document.documentElement.classList.toggle('gs-still',reducedMotion());
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
  let html='',dialog='';

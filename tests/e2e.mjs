@@ -1554,6 +1554,15 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const trap=async sel=>{const inside=[];for(let k=0;k<24;k++){await page.keyboard.press('Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}await page.keyboard.press('Shift+Tab');for(let k=0;k<3;k++){await page.keyboard.press('Shift+Tab');inside.push(await q(s=>!!document.activeElement?.closest(s),sel))}return inside.every(Boolean)};
   ok('settings: Tab and Shift+Tab stay inside the sheet',await trap('.settings-sheet'));
   ok('settings: no Haptics row (haptics are off until there is an app), and a wrong digit doesn’t buzz',await q(()=>{const v=navigator.vibrate;let n=0;navigator.vibrate=()=>{n++;return true};settingsLayer._html=null;renderSettings();const gone=!/Haptics/.test(document.querySelector('.settings-sheet').innerText);progress.prefs.haptics=true;playBuzz(70);navigator.vibrate=v;return gone&&n===0}));
+  // Motion (vision 2): on by default; off stops animations everywhere and is saved; the phone's reduce-motion setting
+  // turns it off (and the switch says so)
+  await click('.settings-sheet [data-a="pref:motion"]');
+  ok('settings: Motion off is saved and stills the app (no transitions)',await q(()=>progress.prefs.motion===false&&JSON.parse(localStorage.getItem('stillgrid-training')).prefs.motion===false&&document.documentElement.classList.contains('gs-still')&&reducedMotion()&&getComputedStyle(document.querySelector('.settings-sheet .settings-switch')).transitionDuration==='0s'));
+  await click('.settings-sheet [data-a="pref:motion"]');
+  ok('settings: Motion back on',await q(()=>progress.prefs.motion===true&&!document.documentElement.classList.contains('gs-still')&&!reducedMotion()));
+  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(80);
+  ok('settings: with the phone set to reduce motion, Motion shows off and can’t be turned on',await q(()=>{const r=document.querySelector('.settings-sheet [data-a="pref:motion"]');return !!r&&r.disabled&&r.getAttribute('aria-checked')==='false'&&document.documentElement.classList.contains('gs-still')}));
+  await page.emulateMedia({reducedMotion:null});await page.waitForTimeout(80);
   await click('.settings-sheet [data-a="set-theme:dark"]');
   ok('settings: Dark turns the app dark and is saved',await q(()=>document.documentElement.dataset.theme==='dark'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='dark'));
   await click('.settings-sheet [data-a="set-theme:light"]');
@@ -2683,10 +2692,10 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'dark',welcomed:true,lessons:{}}))});await dp.goto(url);
     ok('light default: a saved Dark stays dark',await dp.evaluate(()=>document.documentElement.dataset.theme==='dark'));
     // the browser bar color: every theme-color meta (one per color scheme) follows the theme shown, not the device
-    const bar=()=>dp.evaluate(()=>{if(document.querySelectorAll('meta[name="theme-color"]').length<2){document.head.appendChild(Object.assign(document.createElement('meta'),{name:'theme-color',content:'#fff2de',media:'(prefers-color-scheme: light)'}));render()}return [...document.querySelectorAll('meta[name="theme-color"]')].map(m=>m.content)});
+    const bar=()=>dp.evaluate(()=>{if(document.querySelectorAll('meta[name="theme-color"]').length<2){document.head.appendChild(Object.assign(document.createElement('meta'),{name:'theme-color',content:'#fff3e3',media:'(prefers-color-scheme: light)'}));render()}return [...document.querySelectorAll('meta[name="theme-color"]')].map(m=>m.content)});
     const barDark=await bar();
     await dp.evaluate(()=>{__sg.progress().theme='light';render()});const barLight=await bar();
-    ok('theme color: the browser bar is the night background in Dark and paper in Light, on a dark device, in every theme-color tag',barDark.length>=2&&barDark.every(c=>c==='#18132d')&&barLight.every(c=>c==='#fff2de'),JSON.stringify([barDark,barLight]));
+    ok('theme color: the browser bar is the night background in Dark and paper in Light, on a dark device, in every theme-color tag',barDark.length>=2&&barDark.every(c=>c==='#15122c')&&barLight.every(c=>c==='#fff3e3'),JSON.stringify([barDark,barLight]));
     await dp.evaluate(()=>{const p=__sg.progress();p.theme='auto';save()});await dp.goto(url);
     ok('light default: Match device chosen now follows the device',await dp.evaluate(()=>__sg.progress().theme==='auto'&&document.documentElement.dataset.theme==='dark'));
     await dk.close();

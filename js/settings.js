@@ -36,7 +36,8 @@ function settingsMainHtml(){
  const install=installEvt?'<button class="settings-row" data-a="install"><span class="settings-row-text"><b>Install the app</b></span>'+settingsChev+'</button>'
   :isIOS&&!standalone()?'<div class="settings-row settings-row-tip"><span class="settings-row-text"><b>Install the app</b><small>Tap Share, then Add to Home Screen.</small></span></div>':'';
  return '<div class="settings-head"><h2 id="settings-title">Settings</h2><button class="settings-close" data-a="settings-close" aria-label="Close">×</button></div>'+
-  '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>settingsRadio('set-theme:'+k,name,progress.theme===k)).join('')+'</div></div>'+
+  '<div class="settings-group"><h3>Appearance</h3><div class="settings-seg" role="radiogroup" aria-label="Appearance">'+themes.map(([k,name])=>settingsRadio('set-theme:'+k,name,progress.theme===k)).join('')+'</div>'+
+   '<div class="settings-rows settings-motion">'+(osReduceMotion.matches?row('motion','Motion','Off while your phone is set to reduce motion.',true,false):row('motion','Motion','Buttons bounce and boards animate.'))+'</div></div>'+
   '<div class="settings-group"><h3>In Play</h3>'+marksStyleHtml()+'<div class="settings-rows">'+row('timer','Show timer')+row('mistakes','Show mistakes','Wrong digits turn red and shake.')+
    autoRow()+row('match','Highlight matching digits','Tap a 5 to see every 5.')+row('peers','Highlight row, column and box')+'</div></div>'+
   '<div class="settings-group"><h3>Progress</h3><div class="settings-rows"><button class="settings-row" data-a="backup"><span class="settings-row-text"><b>Back up or move progress</b><small>Your progress is saved on this device only.</small></span>'+settingsChev+'</button>'+install+'</div></div>'+

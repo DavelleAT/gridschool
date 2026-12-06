@@ -8702,3 +8702,13 @@ h1,h2 {
 .settings-row:disabled .settings-switch {
   opacity: .5;
 }
+
+/* Motion off in Settings: the same as the phone's reduce-motion setting (the class comes from js/app.js render) */
+.gs-still *,.gs-still *::before,.gs-still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.settings-motion {
+  margin-top: var(--sp-4);
+}
