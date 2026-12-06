@@ -327,7 +327,7 @@ function applyIntro(t){
  if(t===S.SCAN)return 'Fill every empty square by scanning.';
  if(t===S.NAKED_SINGLE)return 'Solve it with naked singles.';
  if(t===S.HIDDEN_SINGLE)return 'Solve it with hidden singles.';
- if(t===S.ELIM)return 'Solve it with singles. Erase the notes each digit rules out.';
+ if(t===S.ELIM)return 'Solve it by scanning. Erase the notes each digit rules out.';
  if(t===S.TOGETHER)return 'Solve it: singles first, then a pattern.';
  return 'Solve it. You’ll need '+skillName(t,'article')+'.';
 }

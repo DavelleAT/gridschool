@@ -16,7 +16,7 @@ const FOUR_SPOT_TAPS=new Set([S.XWING,S.SKYSCRAPER,S.KITE,S.WWING]);
 const techRank={[S.SCAN]:1,[S.NAKED_SINGLE]:1,[S.HIDDEN_SINGLE]:1,[S.POINTING]:2,[S.BOXLINE]:2,[S.NAKED_SUBSET]:3,[S.HIDDEN_SUBSET]:4,[S.XWING]:5,[S.SKYSCRAPER]:5.5,[S.KITE]:5.6,[S.ER]:5.7,[S.COLORING]:5.8,[S.SWORDFISH]:6,[S.XYWING]:7,[S.WWING]:7.2,[S.XYZWING]:7.5};
 const toolsUpTo=t=>logicOrder.filter(x=>techRank[x]<=techRank[t]);
 // Skill map sections, easiest first. Lesson ids index T.
-const GROUPS=[['Basics','Fill the easy squares',[S.SCAN,S.CORNER,S.CENTER,S.NOTES,S.NAKED_SINGLE,S.HIDDEN_SINGLE,S.ELIM]],['Intermediate','Patterns in the notes',[S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.POINTING,S.BOXLINE]],['Advanced','Patterns across the board',[S.STRONG,S.XWING,S.SKYSCRAPER,S.KITE,S.ER,S.COLORING,S.SWORDFISH,S.XYWING,S.XYZWING,S.WWING]],['Final step','Everything on one board',[S.TOGETHER]]];
+const GROUPS=[['Basics','Fill the easy squares',[S.SCAN,S.CORNER,S.CENTER,S.NOTES,S.ELIM,S.NAKED_SINGLE,S.HIDDEN_SINGLE]],['Intermediate','Patterns in the notes',[S.NAKED_SUBSET,S.HIDDEN_SUBSET,S.POINTING,S.BOXLINE]],['Advanced','Patterns across the board',[S.STRONG,S.XWING,S.SKYSCRAPER,S.KITE,S.ER,S.COLORING,S.SWORDFISH,S.XYWING,S.XYZWING,S.WWING]],['Final step','Everything on one board',[S.TOGETHER]]];
 // The order lessons are taken in, as shown on the skill map. Next skill and Continue follow it.
 const ORDER=GROUPS.flatMap(g=>g[2]);
 // Skills an Apply puzzle may use: the solving techniques taught at or before t on the skill map.

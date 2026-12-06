@@ -150,6 +150,25 @@ checks.set('D21',async({p})=>{
   ok('D21: the retry button says "Try a similar one" and fits at 320 and 402',out.every(o=>o.word==='Try a similar one'&&o.fit&&/Similar question/.test(o.label)),JSON.stringify(out));
   ok('D21: an empty Check says the same in Practice and Spot practice ("Tap its four squares first.")',out.every(o=>o.empty==='Tap its four squares first.'&&o.spot===o.empty),JSON.stringify(out));
 });
+// D7: Elimination comes right after Full notes in Basics, before the singles that lean on it. Lesson ids don't
+// change, so saved progress keeps every lesson's state; Elimination's Use it doesn't name the untaught singles.
+checks.set('D7',async({p})=>{
+  const r=await p.evaluate(()=>({basics:GROUPS[0][2].map(k=>T[k].id),ids:T.map(l=>l.id),next:T[nextLesson(S.NOTES)].id}));
+  ok('D7: Basics runs Scanning, Corner marks, Center marks, Full notes, Elimination, Naked singles, Hidden singles',r.basics.join()==='scan,corner,center,notes,elim,nakedsingle,hiddensingle',r.basics.join());
+  ok('D7: Next skill after Full notes is Elimination',r.next==='elim',r.next);
+  ok('D7: lesson ids keep their places',r.ids.slice(0,5).join()==='scan,notes,nakedsingle,hiddensingle,elim'&&r.ids.length===22,r.ids.join());
+  // saved progress from before the move: the singles mastered, Elimination half done
+  await p.evaluate(()=>{for(const k of [S.SCAN,S.CORNER,S.CENTER,S.NOTES,S.NAKED_SINGLE,S.HIDDEN_SINGLE])Object.assign(progress.lessons[k],{learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});
+    Object.assign(progress.lessons[S.ELIM],{learned:true,warm:true,stage:'drill'});save()});
+  const before=await p.evaluate(()=>JSON.stringify(T.map((l,k)=>[l.id,progress.lessons[k].mastered,progress.lessons[k].stage])));
+  await p.reload();await p.waitForFunction(()=>typeof progress!=='undefined'&&typeof T!=='undefined');
+  const after=await p.evaluate(()=>({st:JSON.stringify(T.map((l,k)=>[l.id,progress.lessons[k].mastered,progress.lessons[k].stage])),cont:T[resumeInfo().t].id}));
+  ok('D7: saved progress keeps every lesson’s state after reload, and Continue goes to Elimination',after.st===before&&after.cont==='elim',after.cont+' '+(after.st===before?'':after.st));
+  const h=await p.evaluate(()=>{const t=S.ELIM,out=new Set();Object.assign(progress.lessons[t],{passed:true,drilled:true});save();action('lesson:'+t);action('stage:apply');
+    for(let k=0;k<300&&!solve.done;k++){action('solve-hint');if(solve.msg?.text)out.add(solve.msg.text)}
+    return {intro:applyIntro(t),texts:[...out]}});
+  ok('D7: Elimination’s Use it never says "naked single" or "hidden single" or "singles"',h.texts.length>3&&!/single/i.test(h.intro+h.texts.join(' ')),h.intro+' / '+h.texts.filter(x=>/single/i.test(x)).slice(0,3).join(' / '));
+});
 // ---- end of checks ----
 
 const browser=await chromium.launch();
