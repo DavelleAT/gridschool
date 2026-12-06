@@ -14,6 +14,7 @@ Run from the repo root. Runtimes are rough and the generators are random, so eac
    The Apply puzzles for the pattern skills (each needs its own technique at least twice). Time-boxed: default 30 minutes. Keeps a pool of candidates between runs and writes 5 per skill into `catalog.json` once every skill has 5. If time runs out it can write fewer than 5 for a skill (it prints a NOTE), and a skill that never finds a second use falls back to puzzles with one use of the technique.
 3. `node tools/build-marks.mjs [seed]`
    Boards for Corner marks and Center marks, into `catalog.json`. Seconds to a minute.
+   Then `node tools/build-watch.mjs [minutes]`: the extra Watch boards for the two group lessons (a real triple and quad each, the naked triple with no square holding all three digits), into `catalog.json` as `watch`. Seconds; default limit 6 minutes. Rerun it after step 1 if step 1 remade those lessons, so no grid is shared.
 4. `node tools/build-spot-boards.mjs`
    Spot practice boards (the rewound and fast-forwarded drill boards), into `spot-boards.json`. A few minutes; each skill runs in its own process. `node tools/build-spot-boards.mjs 5,6` remakes only those skills' lists. When it finishes it runs `inject-catalog.mjs` itself.
 5. `node tools/inject-catalog.mjs`

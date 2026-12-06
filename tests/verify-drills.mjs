@@ -200,6 +200,23 @@ for(const t of E.SPOT_SKILLS)for(const lv of ['1','3'])for(const [key,sq] of cat
   if(t===21&&mv===1&&!E.erWide(movesFor(b,m,t)[0]))fail(where,'the box has just two notes (needs three or more, an L or a cross)');
 }
 if(spotChecked<200)fail('Spot practice lists','only '+spotChecked+' boards');
-const total=Object.values(catalog).reduce((a,C)=>a+C.ex.length+C.drill.length+(C.none?.length??0)+C.apply.length,0);
+// Watch boards (tools/build-watch.mjs): a real triple, then a real quad, for each group lesson's walkthrough. The
+// group is the easiest move on the board, the only one of its kind, and erases something; the naked triple is the
+// shape where no square holds all three digits.
+let watchChecked=0;
+for(const t of [5,6]){const W=catalog[t].watch;
+  if(!W||W.length!==2){fail(names[t],'needs two Watch boards (a triple and a quad)');continue}
+  W.forEach((p,k)=>{const where=names[t]+' watch #'+k,size=k+3,b=read(p.b),m=decodeNotes(b,p.d);watchChecked++;
+    const sols=solutions(b,2);if(sols.length!==1){fail(where,sols.length+' solutions');return}
+    const g=sols[0].join('');if(grids.has(g))fail(where,'reuses the puzzle of '+grids.get(g));else grids.set(g,where);
+    if(boardsSeen.has(p.b))fail(where,'same board as '+boardsSeen.get(p.b));else boardsSeen.set(p.b,where);
+    if(empties(b)<25)fail(where,'near-solved');
+    if(m.some((x,i)=>!b[i]&&(!x||x&~candidates(b)[i]||!(x&bit(sols[0][i])))))fail(where,'notes are wrong');
+    const first=logicOrder.map(x=>movesFor(b,m,x)[0]).find(Boolean),mv=movesFor(b,m,t);
+    if(!first||first.t!==t||first.key.length!==size)fail(where,'the easiest move is not a '+['','','pair','triple','quad'][size]);
+    if(mv.length!==1||!mv[0].cut.length)fail(where,mv.length+' groups (need exactly 1, erasing something)');
+    if(t===5&&size===3&&mv[0]){const ps=mv[0].key.map(i=>values(m[i]).join());if(!ps.every(x=>x.length===3)||new Set(ps).size!==3)fail(where,'the triple is not the two-digits-each shape: '+ps.join(' | '))}
+  })}
+const total=Object.values(catalog).reduce((a,C)=>a+C.ex.length+C.drill.length+(C.none?.length??0)+C.apply.length+(C.watch?.length??0),0);
 if(failures.length){console.log('FAILED ('+failures.length+'):\n - '+failures.join('\n - '));process.exit(1)}
 console.log('All '+total+' boards verified: unique solutions, distinct puzzles, intended move present and unique, "no move" boards have no move, Apply positions require their technique. All '+spotChecked+' Spot practice list boards have their pattern, exactly once, and none is a "no move" board.');

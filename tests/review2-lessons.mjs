@@ -182,7 +182,8 @@ checks.set('D6',async({p})=>{
       const end=F.findLastIndex((f,k)=>k<tip&&!f.aside&&!f.conn&&!f.rot),a=view(end),b=view(last);
       const same=a.b.join()===b.b.join()&&[...a.gone,...a.red].sort().join()===[...b.red].sort().join();if(!same)bad.push(T[t].name+': In short shows a different board');
       // a placed digit taken back off the board is announced
-      F.forEach((f,k)=>{if(!k)return;const p=view(k-1),q=view(k);const has=(v,i)=>v.b[i]||v.ghost?.[0]===i;if(cells.some(i=>p.b[i]&&!has(q,i))&&!/^Back to before/.test(f.cap)&&!f.why&&!f.aside)rew.push(T[t].name+' step '+(k+1)+': '+f.cap.slice(0,50))});
+      // (coming back from another board's example isn't going back in time)
+      F.forEach((f,k)=>{if(!k||F[k-1].other)return;const p=view(k-1),q=view(k);const has=(v,i)=>v.b[i]||v.ghost?.[0]===i;if(cells.some(i=>p.b[i]&&!has(q,i))&&!/^Back to before/.test(f.cap)&&!f.why&&!f.aside)rew.push(T[t].name+' step '+(k+1)+': '+f.cap.slice(0,50))});
     }
     return {bad,rew,corner:tutFrames(S.CORNER,position(S.CORNER,pool(S.CORNER,'drill').at(-1),'drill')).map(f=>f.sec+': '+f.cap.slice(0,30))}});
   ok('D6: every lesson ends extra examples → Tip → In short, and In short shows the board the lesson ended on',!r.bad.length,r.bad.slice(0,6).join(' / '));
@@ -224,6 +225,26 @@ checks.set('D15',async({p})=>{
   ok('D15: Skyscraper Watch has its walls in columns and the floor below the roof',r.kind==='column'&&r.below,JSON.stringify(r));
   ok('D15: the turned board is still a one-solution sudoku with the Skyscraper on it',r.one===1&&r.moves>=1,JSON.stringify(r));
   ok('D15: the sideways view comes at the end, before the Tip',r.rot>0&&r.rot<r.tip,JSON.stringify(r));
+});
+// D14: Naked and Hidden pairs, triples & quads show a real triple and a real quad after the pair, each on its own
+// board: the group in gold is the move on that board, its erases in red; the naked triple has no square holding all
+// three digits. Then the lesson's own board comes back.
+checks.set('D14',async({p})=>{
+  const r=await p.evaluate(()=>{const out={};
+    for(const t of [S.NAKED_SUBSET,S.HIDDEN_SUBSET]){const x=watchPosition(t),F=tutFrames(t,x),res=[];
+      const view=k=>{const v=blankView([...x.b],[...x.m]);v.gone=new Set();for(let j=0;j<=k;j++)F[j].fx(v);return v};
+      F.forEach((f,k)=>{if(!/^(Another board: a triple|And a quad)/.test(f.cap))return;const v=view(k),g=movesFor(v.b,v.m,t);
+        const ok=g.length===1&&[...v.key].sort().join()===[...g[0].key].sort().join()&&[...v.red].sort().join()===g[0].cut.map(c=>c.join(':')).sort().join()&&solutions(v.b,2).length===1;
+        res.push({k,size:v.key.size,ok,shape:[...v.key].map(i=>values(v.m[i]).join('')).join(' ')})});
+      const after=res.length?view(res.at(-1).k+1):null;
+      out[T[t].name]={res,back:!!after&&after.b.join()===x.b.join()}}
+    return out});
+  for(const [name,o] of Object.entries(r)){
+    ok('D14: '+name+' shows a real triple, then a real quad, gold group and red erases',o.res.map(x=>x.size).join()==='3,4'&&o.res.every(x=>x.ok),JSON.stringify(o));
+    ok('D14: '+name+' brings its own board back after them',o.back,JSON.stringify(o));
+  }
+  const tri=r['Naked pairs, triples & quads']?.res[0]?.shape.split(' ')??[];
+  ok('D14: the naked triple is two digits in each square, no square with all three',tri.length===3&&tri.every(s=>s.length===2),tri.join(' '));
 });
 // ---- end of checks ----
 

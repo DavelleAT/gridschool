@@ -205,6 +205,14 @@ function tutFrames0(t,x){
  const poof=()=>F.push({cap:'Poof! '+mv.cut.length+' '+plural(mv.cut.length,'note')+' erased.',fx:v=>{mv.cut.forEach(c=>{v.red.delete(c.join(':'));v.gone.add(c.join(':'))})}});
  if(t===S.NAKED_SUBSET||t===S.HIDDEN_SUBSET){
   const D=f.group,k=mv.key.length,U=unitName(f.unit),K=numWord(k);
+  // a real triple and a real quad, each on its own board (tools/build-watch.mjs): the group in gold, what it erases
+  // in red. Asides, so the lesson's own board comes back after them.
+  const bigger=()=>pool(t,'watch').forEach((p,j)=>{const b=readBoard(p.b),m=decodeNotes(b,p.d),g=movesFor(b,m,t)[0];if(!g)return;
+   const gf=facts(g,b,m),GD=gf.group,GU=unitName(gf.unit),K2=numWord(g.key.length),word=j===0?'Another board: a triple. ':'And a quad. ';
+   const say=t===S.NAKED_SUBSET?word+cap(K2)+' squares hold only '+list(GD)+(j===0&&g.key.every(i=>size(m[i])<g.key.length)?', and none holds all three.':' between them.')+' The red notes go.'
+    :word+'In '+GU+', '+list(GD)+' fit only in these '+K2+' squares. Their other notes (red) go.';
+   F.push({aside:true,other:true,cap:say,fx:v=>{Object.assign(v,{b:[...b],m:[...m],ghosts:null,ghost:null,pop:-1,only:0,onlySet:null,near:new Set(),shade:new Set(),links:[],chains:[],gone:new Set(),
+    key:new Set(g.key),red:new Set(g.cut.map(c=>c.join(':'))),outline:[...gf.focus],hiNotes:t===S.HIDDEN_SUBSET?new Set(g.key.flatMap(i=>GD.filter(d=>m[i]&bit(d)).map(d=>i+':'+d))):null});v.given=v.b;v.ghostLabel=null;v.pencil=false}})});
   F.push({spot:true,cap:'Look in '+U+' (outlined).',fx:v=>{v.outline=[...f.focus]}});
   if(t===S.NAKED_SUBSET){
    F.push({spot:true,cap:'These '+K+' squares only hold '+list(D)+' between them. That’s the group (gold).',fx:v=>{mv.key.forEach(i=>v.key.add(i))}});
@@ -215,6 +223,7 @@ function tutFrames0(t,x){
    eraseZone('So every other '+list(D,'or')+' note in '+(f.focus.length>1?'those areas':U)+' is the erase zone (red).');
    poof();
    F.push({cap:'Same with three squares and three digits (a triple), or four (a quad). A square needn’t hold them all.',fx:v=>{}});
+   bigger();
    lookAlike();
    inShort('if {gold}'+K+' squares in an area hold just '+K+' digits, {red}erase those digits from the rest of the area.');
    connects('A naked single is the same idea at its smallest: one square, one digit.');
@@ -231,6 +240,7 @@ function tutFrames0(t,x){
    eraseZone(mv.cut.length===1?'Its other note is the erase zone (red).':'Its other notes are the erase zone (red).');
    poof();
    F.push({cap:'Same with three digits in three squares (a triple), or four (a quad).',fx:v=>{}});
+   bigger();
    lookAlike();
    inShort('if '+K+' digits fit only in {gold}'+K+' squares of an area, {red}erase every other note from those squares.');
    connects('With its extra notes gone, the group holds just '+list(D)+'. Now it’s a naked '+groupWord(k)+' too.',v=>{v.red.forEach(id=>v.gone.add(id));v.red.clear()});
