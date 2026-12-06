@@ -1577,12 +1577,12 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('header [data-a="play"]');
   ok('play tab: leaving and coming back pauses it again, with the clock where it was and the same game in memory',await q(t=>game.paused&&!!document.querySelector('#app .play-paused')&&game.elapsed>=t&&__sg.progress().sessions[game.key].elapsed===game.elapsed,tLeave)&&await q(()=>{const g=game;action('home');action('play');return game===g}));
   await click('#app .play-paused [data-a="play-resume"].button');
-  // number pad: a 3x3 column right of the board on desktop (top-aligned, tools above the keys), a row below it on phones
+  // Number pad: a 3x3 column beside the desktop board, two rows of 44px keys below it on the phone.
   const padGeo=await q(()=>{const r=s=>document.querySelector('#app '+s).getBoundingClientRect();const b=r('.board-frame'),p=r('.pad'),t=r('.tools'),k=[...document.querySelectorAll('#app .pad button')].map(e=>e.getBoundingClientRect());
     return {right:p.left>=b.right&&p.top>=b.top&&p.bottom<=b.bottom,below:p.top>=b.bottom,topAligned:Math.abs(t.top-b.top)<=1&&t.bottom<=p.top,rows:new Set(k.map(e=>Math.round(e.top))).size,minKey:Math.min(...k.map(e=>Math.min(e.width,e.height))),
       tools:[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>e.getAttribute('aria-label')||e.innerText.trim()),minTool:Math.min(...[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>{const x=e.getBoundingClientRect();return Math.min(x.width,x.height)}))}});
   if(tag==='desktop')ok('play on desktop: number pad is a 3x3 column right of the board, Notes, Erase, Undo and Redo on top',padGeo.right&&padGeo.topAligned&&padGeo.rows===3&&padGeo.minKey>=44&&padGeo.tools.join()==='Notes,Erase,Undo,Redo'&&padGeo.minTool>=44,JSON.stringify(padGeo));
-  else ok('play on phone: number pad below the board; Notes, Erase, Undo, Redo and Hint in one row',padGeo.below&&!padGeo.right&&padGeo.rows===1&&padGeo.tools.join()==='Notes,Erase,Undo,Redo,Hint'&&padGeo.minTool>=44,JSON.stringify(padGeo));
+  else ok('play on phone: number pad below the board; Notes, Erase, Undo, Redo and Hint in one row',padGeo.below&&!padGeo.right&&padGeo.rows===2&&padGeo.minKey>=44&&padGeo.tools.join()==='Notes,Erase,Undo,Redo,Hint'&&padGeo.minTool>=44,JSON.stringify(padGeo));
   if(tag==='phone')ok('play on phone: the coach card is gone, Hint fits on screen without scrolling',await q(()=>{const h=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent);return !document.querySelector('#app .play-coach')?.offsetParent&&!!h&&h.getBoundingClientRect().bottom<=innerHeight}));
   if(tag==='desktop'){
     await page.setViewportSize({width:1280,height:800});
