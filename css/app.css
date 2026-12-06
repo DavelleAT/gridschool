@@ -8712,3 +8712,13 @@ h1,h2 {
 .settings-motion {
   margin-top: var(--sp-4);
 }
+
+/* a level's tinted group: its small text one step darker, so it keeps 4.5:1 on every level tint */
+:root:not([data-theme=dark]) .skill-group {
+  --muted: #4f4a6b;
+}
+
+/* the coach card is blue: its own words are white (the chips and buttons on it keep their paper and ink) */
+.play-coach>p,.play-coach .play-coach-text,.play-coach .play-coach-msg {
+  color: var(--on-c4);
+}
