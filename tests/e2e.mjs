@@ -1426,7 +1426,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await q(()=>action('spot-next'));
     const wr=await q(()=>{const x=__sg.task().x,k=(x.move.put&&[2,3].includes(x.t)?[x.move.put[0]]:x.move.key);clickCell(cells.find(c=>!x.b[c]&&!k.includes(c)));action('check');return {st:__sg.task().state,K:__sg.progress().keep.streak,txt:document.querySelector('#app .practice-response').innerText}});
     const wr2=await q(()=>{const t=__sg.task(),x=t.x,k=(x.move.put&&[2,3].includes(x.t)?[x.move.put[0]]:x.move.key);t.sel.clear();for(const i of k)clickCell(i);action('check');return {st:__sg.task().state,K:__sg.progress().keep.streak,txt:document.querySelector('#app .practice-response').innerText}});
-    ok('keep sharp: a wrong square starts the shared streak again, and the board stays open to look again; found, it says so',wr.K===0&&wr.st==='open'&&/^Not quite\./.test(wr.txt)&&wr2.st==='right'&&wr2.K===0&&/streak starts again/.test(wr2.txt)&&!/stay on level/i.test(wr2.txt),JSON.stringify([wr,wr2]));
+    ok('keep sharp: a wrong square starts the shared streak again, and the board stays open to look again; found, it says so',wr.K===0&&wr.st==='open'&&/^Not quite\b/.test(wr.txt)&&wr2.st==='right'&&wr2.K===0&&/streak starts again/.test(wr2.txt)&&!/stay on level/i.test(wr2.txt),JSON.stringify([wr,wr2]));
     ok('keep sharp: the streak sticker hides at 0, and takes no room when it shows',await q(()=>{if(document.querySelector('#app .keep-streak'))return false;const card=document.querySelector('#app .spot-card'),h=card.getBoundingClientRect().height;__sg.progress().keep.streak=3;render();const st=document.querySelector('#app .keep-streak'),h2=card.getBoundingClientRect().height,ok=!!st&&/3 in a row/.test(st.innerText)&&getComputedStyle(st).position==='absolute'&&Math.abs(h-h2)<1;__sg.progress().keep.streak=0;render();return ok}));
     ok('keep sharp: no sideways scroll',await q(()=>document.documentElement.scrollWidth<=innerWidth));
     // a level up in the mix is one quiet line, with no card and no Stay
@@ -1538,7 +1538,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await feedbackLink('settings','.settings-sheet a.feedback-row','Play: Easy');
   ok('settings: the last group is Send feedback, then About',await q(()=>{const g=[...document.querySelectorAll('.settings-sheet .settings-group')].at(-1),rows=[...g.querySelectorAll('.settings-row')];return rows.length===2&&rows[0].matches('a.feedback-row')&&!!rows[0].querySelector('.feedback-out')&&rows[1].matches('button.about-row')&&/About Gridschool/.test(rows[1].innerText)}));
   ok('settings: About opens the maker’s note, with LinkedIn in a new tab, and Back returns',await q(()=>{document.querySelector('.settings-sheet .about-row').click();const sh=document.querySelector('.settings-sheet'),a=sh.querySelector('a.about-link');const fine=/Hi, I’m Davelle\./.test(sh.innerText)&&/addicted to getting good at sudoku/.test(sh.innerText)&&a?.href==='https://www.linkedin.com/in/davelleat/'&&a.target==='_blank'&&/noopener/.test(a.rel)&&document.activeElement?.matches('.settings-back');sh.querySelector('.settings-back').click();return fine&&!!document.querySelector('.settings-sheet .about-row')}));
-  if(tag==='desktop')ok('settings on desktop: a popover under the header, at its right edge',sheet.top>sheet.hb&&Math.abs(sheet.right-sheet.hr)<=2&&sheet.bottom<=sheet.H,JSON.stringify(sheet));
+  if(tag==='desktop')ok('settings on a laptop: a popover beside the rail’s gear, inside the window (vision 2)',sheet.top>=0&&sheet.bottom<=sheet.H&&sheet.right>sheet.hr+200,JSON.stringify(sheet));
   else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
   // phones: the × and the back button stay at one height across Settings, Back up and About (at 390 and 320 wide)
   if(tag==='phone')for(const [vw,vh] of [[390,844],[320,568]]){
@@ -1592,9 +1592,9 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('#app .play-paused [data-a="play-resume"].button');
   // Number pad: a 3x3 column beside the desktop board, two rows of 44px keys below it on the phone.
   const padGeo=await q(()=>{const r=s=>document.querySelector('#app '+s).getBoundingClientRect();const b=r('.board-frame'),p=r('.pad'),t=r('.tools'),k=[...document.querySelectorAll('#app .pad button')].map(e=>e.getBoundingClientRect());
-    return {right:p.left>=b.right&&p.top>=b.top&&p.bottom<=b.bottom,below:p.top>=b.bottom,topAligned:Math.abs(t.top-b.top)<=1&&t.bottom<=p.top,rows:new Set(k.map(e=>Math.round(e.top))).size,minKey:Math.min(...k.map(e=>Math.min(e.width,e.height))),
+    return {right:p.left>=b.right&&p.top>=b.top&&p.bottom<=b.bottom,below:p.top>=b.bottom,topAligned:Math.abs(t.top-b.top)<=1&&t.bottom<=p.top,above:t.bottom<=p.top,rows:new Set(k.map(e=>Math.round(e.top))).size,minKey:Math.min(...k.map(e=>Math.min(e.width,e.height))),
       tools:[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>e.getAttribute('aria-label')||e.innerText.trim()),minTool:Math.min(...[...document.querySelectorAll('#app .play-tools button')].filter(e=>e.offsetParent).map(e=>{const x=e.getBoundingClientRect();return Math.min(x.width,x.height)}))}});
-  if(tag==='desktop')ok('play on desktop: number pad is a 3x3 column right of the board, Notes, Erase, Undo and Redo on top',padGeo.right&&padGeo.topAligned&&padGeo.rows===3&&padGeo.minKey>=44&&padGeo.tools.join()==='Notes,Erase,Undo,Redo'&&padGeo.minTool>=44,JSON.stringify(padGeo));
+  if(tag==='desktop')ok('play on desktop: number pad is a 3x3 grid (the eraser row under it) right of the board, Notes, Erase, Undo and Redo above it',padGeo.right&&padGeo.above&&padGeo.rows===4&&padGeo.minKey>=44&&padGeo.tools.join()==='Notes,Erase,Undo,Redo'&&padGeo.minTool>=44,JSON.stringify(padGeo));
   else ok('play on phone: number pad below the board; Notes, Erase, Undo, Redo and Hint in one row',padGeo.below&&!padGeo.right&&padGeo.rows===2&&padGeo.minKey>=44&&padGeo.tools.join()==='Notes,Erase,Undo,Redo,Hint'&&padGeo.minTool>=44,JSON.stringify(padGeo));
   if(tag==='phone')ok('play on phone: the coach card is gone, Hint fits on screen without scrolling',await q(()=>{const h=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent);return !document.querySelector('#app .play-coach')?.offsetParent&&!!h&&h.getBoundingClientRect().bottom<=innerHeight}));
   if(tag==='desktop'){
@@ -1695,7 +1695,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // a digit with all nine placed grays out (dashed, switched off, no counts)
   const full=await q(()=>{const g=game,d=[1,2,3,4,5,6,7,8,9].find(n=>g.data.b.filter(x=>x===n).length<9);for(const i of cells)if(!g.data.b[i]&&g.solution[i]===d){clickCell(i);action('pad:'+d)}
     const k=document.querySelector('#app [data-a="pad:'+d+'"]'),cs=getComputedStyle(k);return {d,disabled:k.disabled,cls:k.classList.contains('pad-full'),text:k.textContent,dashed:cs.borderStyle==='dashed',shadow:cs.boxShadow==='none'}});
-  ok('pad: a digit with all nine placed grays out, dashed and flat, with no count',full.disabled&&full.cls&&full.text===String(full.d)&&full.dashed&&full.shadow,JSON.stringify(full));
+  ok('pad: a digit with all nine placed is switched off but keeps its look (vision 2: no dimming, no dashes), with no count',full.disabled&&full.cls&&full.text===String(full.d)&&!full.dashed&&!full.shadow,JSON.stringify(full));
   // its digit still reads: at least 3:1 against its key, in light and dark
   const ratio=await q(d=>{const k=document.querySelector('#app [data-a="pad:'+d+'"]'),out={};const lum=c=>{const v=c.match(/[\d.]+/g).map(Number),[r,g,b]=(c.startsWith('color(')?v.slice(0,3):v.slice(0,3).map(x=>x/255)).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
     for(const th of ['light','dark']){document.documentElement.dataset.theme=th;const cs=getComputedStyle(k),a=lum(cs.color),b=lum(cs.backgroundColor);out[th]=+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2)}render();return out},full.d);
@@ -1727,10 +1727,10 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const probe=document.body.appendChild(document.createElement('i'));probe.style.background='var(--c2)';
     const still=document.head.appendChild(document.createElement('style'));still.textContent='*{transition:none!important}';
     const lum=c=>{const v=c.match(/[\d.]+/g).map(Number),[r,gg,b]=v.slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*gg+.0722*b};
-    const out={};for(const th of ['light','dark']){document.documentElement.dataset.theme=th;const k=getComputedStyle(document.querySelector('#app .play-board .pad [data-a="pad:'+d+'"]')),nb=getComputedStyle(document.querySelector('#app [data-a="note-mode"]'));const a=lum(k.color),b=lum(k.backgroundColor);
-      out[th]={ratio:+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2),keyYellow:k.backgroundColor===getComputedStyle(probe).backgroundColor,notesYellow:nb.backgroundColor===getComputedStyle(probe).backgroundColor}}
+    const out={};for(const th of ['light','dark']){document.documentElement.dataset.theme=th;const k=getComputedStyle(document.querySelector('#app .play-board .pad [data-a="pad:'+d+'"]')),nb=getComputedStyle(document.querySelector('#app [data-a="note-mode"]'));probe.style.color='var(--blue-fill)';const blue=getComputedStyle(probe).color;const a=lum(k.color),b=lum(k.backgroundColor);
+      out[th]={ratio:+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2),keyYellow:k.backgroundColor===getComputedStyle(probe).backgroundColor,notesBlue:nb.backgroundColor===blue&&nb.color==='rgb(255, 255, 255)'}}
     probe.remove();still.remove();const word=document.querySelector('#app [data-a="note-mode"] .play-notes-word').offsetParent!==null;action('pad:'+d);action('note-mode');render();return {...out,word}},tag);
-   ok('play: Notes on is solid yellow, and lit pad keys are yellow with dark ink (4.5:1) in light and dark',['light','dark'].every(t=>n[t].ratio>=4.5&&n[t].keyYellow&&n[t].notesYellow),JSON.stringify(n));
+   ok('play: Notes on is blue with white words (vision 2), and lit pad keys are yellow with dark ink (4.5:1) in light and dark',['light','dark'].every(t=>n[t].ratio>=4.5&&n[t].keyYellow&&n[t].notesBlue),JSON.stringify(n));
    ok('play: Notes shows its word '+(tag==='phone'?'under the pencil on phones':'beside its key on desktop'),n.word)}
   // Notes on: the whole pad changes; every unlit key looks like a note (paper, smaller gray digit, dashed gray border,
   // flat) and the lit keys stay solid yellow. Notes off, the pad is as it was.
@@ -1745,13 +1745,13 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       action('note-mode');action('pad:'+d);
       const k=key(u),lit=key(d),size=parseFloat(k.fontSize)/offSize;
       out[th]={offClass,offStyle,offShadow:offShadow!=='none',on:padEl().classList.contains('pad-notes-on'),dashed:k.borderTopStyle==='dashed',size:+size.toFixed(2),weight:k.fontWeight,flat:k.boxShadow==='none',
-        gray:k.color===col('var(--notes)'),paper:k.backgroundColor===col('var(--paper)'),border:k.borderTopColor===col('color-mix(in srgb,var(--notes) 60%,var(--paper))'),
-        litYellow:lit.backgroundColor===col('var(--c2)')&&lit.borderTopStyle==='solid'&&lit.boxShadow!=='none'};
+        gray:k.color===col('var(--bd-mine)'),paper:k.backgroundColor===col('var(--surface)'),border:k.borderTopStyle==='none'||parseFloat(k.borderTopWidth)===0,
+        litYellow:lit.backgroundColor===col('var(--c2)')&&lit.boxShadow!=='none'};
       action('pad:'+d);action('note-mode');out[th].offAgain=!padEl().classList.contains('pad-notes-on')&&key(u).borderTopStyle===offStyle&&parseFloat(key(u).fontSize)===offSize}
     document.documentElement.dataset.theme=was;still.remove();render();return out});
    ok('play: Notes on puts pad-notes-on on the pad, and off takes it away',['light','dark'].every(t=>!n[t].offClass&&n[t].on&&n[t].offAgain),JSON.stringify(n));
-   ok('play: Notes on, unlit keys look like notes (paper, gray digit about 72% size, dashed gray border, no shadow), lit keys stay yellow, in light and dark',
-     ['light','dark'].every(t=>{const x=n[t];return x.offStyle==='solid'&&x.offShadow&&x.dashed&&x.size>=.66&&x.size<=.78&&x.weight==='600'&&x.flat&&x.gray&&x.paper&&x.border&&x.litYellow}),JSON.stringify(n))}
+   ok('play: Notes on, unlit keys look like notes (vision 2: a smaller digit in your blue, no border), lit keys stay yellow, in light and dark',
+     ['light','dark'].every(t=>{const x=n[t];return x.offShadow&&!x.dashed&&x.size>=.6&&x.size<=.78&&x.gray&&x.paper&&x.border&&x.litYellow}),JSON.stringify(n))}
   {// hover looks only on devices that hover: every rule with :hover in app.css sits inside @media(hover:hover)
    const css=fs.readFileSync(path.join(root,'css/app.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');const stack=[],loose=[];let from=0,n=0;
    for(let k=0;k<css.length;k++){const c=css[k];if(c==='{'){const pre=css.slice(from,k).trim();stack.push(pre);if(!pre.startsWith('@')&&pre.includes(':hover')){n++;if(!stack.some(s=>/^@media.*hover:\s*hover/.test(s)))loose.push(pre)}from=k+1}else if(c==='}'){stack.pop();from=k+1}else if(c===';')from=k+1}
@@ -1835,8 +1835,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
    await q(()=>{action('undo')})}
   ok('play: the Hint button is paper with a yellow bulb (yellow is for notes)',await q(()=>{const b=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent),pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();
     return !!b&&getComputedStyle(b).backgroundColor!==y&&getComputedStyle(b.querySelector('svg')).fill===y}));
-  ok('play: Undo and Redo match (no key cap on either), their shortcuts in both tooltips',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');
-    return !u.querySelector('kbd')&&!r.querySelector('kbd')&&/^Undo \((⌘Z|Ctrl\+Z)\)$/.test(u.title)&&/^Redo \((⇧⌘Z|Ctrl\+Y)\)$/.test(r.title)}));
+  ok('play: Undo shows its key hint (vision 2, 3.11), Redo none, their shortcuts in both tooltips',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');
+    return !!u.querySelector('kbd.v2-kbd')&&!r.querySelector('kbd')&&/^Undo \((⌘Z|Ctrl\+Z)\)$/.test(u.title)&&/^Redo \((⇧⌘Z|Ctrl\+Y)\)$/.test(r.title)}));
   {const i=await q(()=>{game.selected=-1;render();return cells.find(c=>!game.data.b[c])});
    await cell(i);await page.keyboard.press(String(await q(i=>game.solution[i],i)));await page.keyboard.press('Control+z');
    await page.keyboard.press('Meta+y');const m=await q(i=>!game.data.b[i],i);
@@ -1880,7 +1880,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   if(tag==='desktop'){
     const mid=await q(()=>{const b=document.querySelector('#app .play-board .board-frame').getBoundingClientRect(),p=document.querySelector('#app .play-board .pad').getBoundingClientRect(),bar=document.querySelector('#app .play-bar').getBoundingClientRect(),W=document.documentElement.clientWidth;
       return {left:Math.round(b.left),right:Math.round(W-p.right),barLeft:Math.round(bar.left),barRight:Math.round(W-bar.right)}});
-    ok('on my own on desktop: the board and pad sit in the middle, the bar lined up with them',Math.abs(mid.left-mid.right)<=4&&Math.abs(mid.barLeft-mid.left)<=2&&Math.abs(mid.barRight-mid.right)<=2,JSON.stringify(mid));
+    ok('on my own on desktop: two panes (vision 2): the board on the left, the bar and pad lined up in the column on the right',mid.left>=90&&mid.barLeft>mid.left+400&&Math.abs(mid.barRight-mid.right)<=2,JSON.stringify(mid));
   }
   // picking With a coach in the sheet mid-game changes nothing until a new puzzle starts
   await click('#app .play-level');await click('.play-sheet [data-a="play-mode:coach"]');await click('.play-sheet [data-a="play-close"]');
@@ -2013,7 +2013,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('.settings-sheet [data-a="settings-close"]');
   const toolsAfter=await toolsBox();
   // On phones each half needs a 44px hit area. The pad stays in place above the taller tools.
-  ok('play, marks style: Corner and Center split the Notes slot and the pad stays put',await q(()=>!document.querySelector('#app [data-a="note-mode"]')&&document.querySelectorAll('#app .marks-split .marks-half').length===2)&&toolsAfter.pad===toolsBefore.pad&&(tag==='phone'||toolsAfter.h===toolsBefore.h),JSON.stringify([toolsBefore,toolsAfter]));
+  ok('play, marks style: Corner and Center split the Notes slot and the pad stays put',await q(()=>!document.querySelector('#app [data-a="note-mode"]')&&document.querySelectorAll('#app .marks-split .marks-half').length===2)&&toolsAfter.pad===toolsBefore.pad&&toolsAfter.h===toolsBefore.h,JSON.stringify([toolsBefore,toolsAfter]));
   const halvesFit=()=>q(()=>[...document.querySelectorAll('#app .marks-half')].every(b=>{const s=b.querySelector('span');return s.scrollWidth<=s.clientWidth+1&&s.innerText.length===6&&!b.querySelector('svg')}));
   ok('play, marks style: each half is just its label, and it fits',await halvesFit());
   if(tag==='phone'){await page.setViewportSize({width:320,height:640});await page.waitForTimeout(250);ok('play, marks style: Corner and Center still fit at 320px',await halvesFit());await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
@@ -2023,7 +2023,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const pair=()=>q(()=>{const sz=()=>{const H=[...document.querySelectorAll('#app .marks-half')].map(e=>e.getBoundingClientRect()),S=document.querySelector('#app .marks-split').getBoundingClientRect(),E=document.querySelector('#app [data-a="erase"]').getBoundingClientRect();
       return {side:Math.abs(H[0].top-H[1].top)<1&&H[1].left>=H[0].right-1,w:Math.min(S.width/2,...H.map(h=>h.width+2.5)),h:Math.round(S.height),wide:S.width>E.width*1.6}};
       const a=sz(),h=game.hint,c=game.mode;game.mode='coach';game.hint=2;render();const b=sz();game.hint=h;game.mode=c;render();return [a,b]});
-    for(const [vw,vh,minW,minH] of [[390,844,50,54],[320,568,41,50]]){
+    for(const [vw,vh,minW,minH] of [[390,844,48,44],[320,568,41,44]]){
       await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
       const p=await pair();
       ok('play, marks style at '+vw+': Corner and Center side by side across two slots, each at least '+minW+'x'+minH,p.every(x=>x.side&&x.wide&&x.w>=minW&&x.h>=minH),JSON.stringify(p));
@@ -2041,7 +2041,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await page.keyboard.press('n');ok('play: N is center marks',await q(()=>game.markMode==='center'));
   {const padOn=()=>q(()=>document.querySelector('#app .play-board .pad').classList.contains('pad-notes-on'));
    const center=await padOn();await page.keyboard.press('c');const corner=await padOn();
-   const looks=await q(()=>{const k=[...document.querySelectorAll('#app .play-board .pad button:not(.on):not(.pad-full)')][0];return !!k&&getComputedStyle(k).borderTopStyle==='dashed'});
+   const looks=await q(()=>{const k=[...document.querySelectorAll('#app .play-board .pad button:not(.on):not(.pad-full):not(.pad-clear)')][0],e=document.body.appendChild(document.createElement('i'));e.style.color='var(--bd-mine)';const c=getComputedStyle(e).color;e.remove();return !!k&&getComputedStyle(k).color===c});
    await page.keyboard.press('c');const none=await padOn();await page.keyboard.press('n');
    ok('play, marks style: Corner or Center on gives the pad the notes look (pad-notes-on), both off takes it away',center&&corner&&looks&&!none,JSON.stringify({center,corner,looks,none}))}
   await page.keyboard.press('n');
@@ -2128,7 +2128,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // either the general nudge (every old note outlined), or, when the next hint needs some of them gone, just those
   const first=await q(()=>({text:document.querySelector('#app .practice-response .notice')?.innerText||'',shown:document.querySelectorAll('#app .board .note-stale').length,marked:__sg.solve.msg?.marks?.stale?.length??0,stale:staleNotes().length,legend:document.querySelector('#app .legend')?.innerText||''}));
   const blocked=/next step needs them gone/.test(first.text);
-  ok('apply 9: Hint points out out-of-date notes first and outlines them',first.stale===staleBefore&&/Out of date/.test(first.legend)&&(blocked?/^Some notes are out of date, and the next step needs them gone\. The gold [\ds, and]+ (is|are) placed, so the outlined [\d, and]+ notes? can go\.$/.test(first.text)&&first.shown===first.marked&&first.marked>0:/^Some notes are out of date\. The gold \d is placed, so the outlined \d+s? in its (row|column|box)/.test(first.text)&&first.shown===staleBefore),JSON.stringify(first));
+  ok('apply 9: Hint points out out-of-date notes first and outlines them',first.stale===staleBefore&&/Out of date/.test(first.legend)&&(blocked?/^Some notes are out of date, and the next step needs them gone\. The purple [\ds, and]+ (is|are) placed, so the outlined [\d, and]+ notes? can go\.$/.test(first.text)&&first.shown===first.marked&&first.marked>0:/^Some notes are out of date\. The purple \d is placed, so the outlined \d+s? in its (row|column|box)/.test(first.text)&&first.shown===staleBefore),JSON.stringify(first));
   ok('apply 9: no "tidy for me" button',await q(()=>![...document.querySelectorAll('#app button')].some(b=>/tidy|for me/i.test(b.innerText))));
   if(blocked){
     await click('#app [data-a="solve-hint"]');
@@ -2141,7 +2141,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const old=await q(()=>staleNotes().map(id=>id.split(':').map(Number)).find(([j,n])=>__sg.solve.sol[j]!==n));
   const mistakes=await q(()=>__sg.solve.mistakes);
   await cell(old[0]);await pad(old[1]);
-  ok('apply 9: placing a digit from an out-of-date note is caught and explained',await q(([j,n,m])=>!__sg.solve.b[j]&&__sg.solve.mistakes===m+1&&new RegExp(n+' can’t go there: there’s already an? '+n+' in its (row|column|box) \\(gold\\), so that note was out of date').test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&!!document.querySelector('#app .board .cell.bad')&&document.querySelectorAll('#app .board .note-stale').length>0,[...old,mistakes]));
+  ok('apply 9: placing a digit from an out-of-date note is caught and explained',await q(([j,n,m])=>!__sg.solve.b[j]&&__sg.solve.mistakes===m+1&&new RegExp(n+' can’t go there: there’s already an? '+n+' in its (row|column|box) \\(purple\\), so that note was out of date').test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&!!document.querySelector('#app .board .cell.bad')&&document.querySelectorAll('#app .board .note-stale').length>0,[...old,mistakes]));
   await page.screenshot({path:`${shots}/${tag}-apply-stale.png`,fullPage:true});
   // puzzle switcher: Puzzle 1 of 5, next and back, unfinished puzzles keep their place (also after a reload)
   const left=await q(()=>__sg.solve.b.filter(n=>!n).length);
@@ -2223,13 +2223,13 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const e=r('#app .practice-brief .eyebrow'),brief=r('#app .practice-brief'),path=r('#app .path-strip');
     const dots=[...document.querySelectorAll('#app .apply-dot')].map(d=>d.getBoundingClientRect());
     return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,board:r('#app .board-frame').bottom+y,pad:(r('#app .board-wrap>.pad')?.bottom??0)+y,tools:(r('#app .board-wrap>.use-tools')?.bottom??0)+y,
-      pill:Math.round(e.height),dotsIn:(f=>dots.length>0&&dots.every(d=>d.top>=f.bottom&&d.right<=f.right+2&&d.left>=f.left-2))(r('#app .board-frame')),pathOneRow:!!path&&path.height<60,wide:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(e=>e.tagName+'.'+e.className)};
+      pill:Math.round(e.height),dotsIn:(f=>dots.length>0&&(innerWidth>=900?new Set(dots.map(d=>Math.round(d.top))).size===1&&dots.every(d=>d.left>=f.right&&d.bottom<=innerHeight):dots.every(d=>d.top>=f.bottom&&d.right<=f.right+2&&d.left>=f.left-2)))(r('#app .board-frame')),pathOneRow:!!path&&path.height<60,wide:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(e=>e.tagName+'.'+e.className)};
   });
   if(tag==='desktop'){
     for(const [w,h] of [[900,800],[1280,800],[1440,900]]){
       await page.setViewportSize({width:w,height:h});await openApply(9);
       const g=await applyGeo();
-      ok(`apply at ${w}x${h}: no sideways scroll, the pill on one line, the puzzle dots under the board, the path on one row`,g.docW<=g.W&&g.pill<36&&g.dotsIn&&g.pathOneRow,JSON.stringify(g));
+      ok(`apply at ${w}x${h}: no sideways scroll, the pill on one line, the puzzle dots on one row in the column (vision 2), the path on one row`,g.docW<=g.W&&g.pill<36&&g.dotsIn&&g.pathOneRow,JSON.stringify(g));
       if(h===800&&w===1280){
         ok('apply at 1280x800: board and pad fit on screen',g.board<=g.H&&g.pad<=g.H,JSON.stringify(g));
         await pathStep('drill');
@@ -2298,7 +2298,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     // a wrong answer resets the streak, never the level
     i=await spotRight();await advance('#app [data-a="spot-next"]');
     i=await spotWrong();
-    ok('spot: a wrong square says why, resets the streak, keeps the level, and the board stays open to look again',i.state==='open'&&i.tries===1&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/^Not quite\./.test(document.querySelector('#app .practice-response')?.innerText||'')&&document.querySelectorAll('#app .cell.bad').length>0),JSON.stringify(i));
+    ok('spot: a wrong square says why, resets the streak, keeps the level, and the board stays open to look again',i.state==='open'&&i.tries===1&&i.spot.streak===0&&i.spot.level===2&&await q(()=>/^Not quite\b/.test(document.querySelector('#app .practice-response')?.innerText||'')&&document.querySelectorAll('#app .cell.bad').length>0),JSON.stringify(i));
     i=await q(()=>{const x=__sg.task().x;__sg.task().sel.clear();render();return 0});
     i=await spotRight();
     ok('spot: then right on the second try: answered, doesn’t count, the streak starts again',i.state==='right'&&i.spot.streak===0&&await q(()=>/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
@@ -2306,7 +2306,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     // a hint makes the board not count (and doesn't reset the streak)
     i=await spotRight();await advance('#app [data-a="spot-next"]');
     await click('#app [data-a="hint"]');
-    ok('spot: Hint shows what to look for, titled by the real ladder',await q(()=>{const h=document.querySelector('#app .hint-note strong')?.innerText.trim(),M=maxHint(__sg.task());return h===(M>1?'Hint 1 of '+M:'Hint')}));
+    ok('spot: Hint shows what to look for, titled by the real ladder',await q(()=>{const h=document.querySelector('#app .hint-note strong')?.textContent.replace(/\s+/g,' ').trim(),M=maxHint(__sg.task());return h===(M>1?'Hint 1 of '+M:'Hint')}));
     i=await spotRight();
     ok('spot: a right answer after a hint doesn’t count',i.state==='right'&&i.spot.streak===1&&await q(()=>/hint don’t count/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i.spot));
     // every board has its pattern: forty boards on, none without one
@@ -2406,14 +2406,14 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       ok('Use it: an unproven wrong digit gets the same message (it never tells right from wrong)',await q(i=>{const s=__sg.solve;return !s.b[i]&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t prove that one yet.'},guess))}
     // Notes on (Play's Notes tool): the square's notes light up on the pad, and every key stays live, as in Play
     await click('#app .use-tools [data-a="note-mode"]');await page.waitForTimeout(300);
-    ok('Use it: the Notes tool turns on (solid yellow, labeled plain Notes), the pad lights exactly the square’s notes, and every key stays live',await q(i=>{const s=__sg.solve,b=document.querySelector('#app .use-tools [data-a="note-mode"]'),on=[...document.querySelectorAll('#app .use-board .pad button.on')].map(k=>+k.innerText),en=[...document.querySelectorAll('#app .use-board .pad button:enabled')].map(k=>+k.innerText);
+    ok('Use it: the Notes tool turns on (blue, labeled plain Notes), the pad lights exactly the square’s notes, and every key stays live',await q(i=>{const s=__sg.solve,b=document.querySelector('#app .use-tools [data-a="note-mode"]'),on=[...document.querySelectorAll('#app .use-board .pad button.on')].map(k=>+k.innerText),en=[...document.querySelectorAll('#app .use-board .pad button:enabled')].map(k=>+k.innerText);
       const pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();const k=document.querySelector('#app .use-board .pad button.on');
-      return s.mode==='erase'&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-label')==='Notes'&&b.classList.contains('on')&&getComputedStyle(b).backgroundColor===y&&on.join()===values(s.m[i]).join()&&en.join()===digits.join()&&!!k&&getComputedStyle(k).backgroundColor===y},guess));
-    ok('Use it: Notes on puts pad-notes-on on the pad; unlit keys look like notes (dashed gray border, smaller digit) in light and dark',await q(()=>{const p=document.querySelector('#app .use-board .pad'),u=p.querySelector('button:not(.on)'),l=p.querySelector('button.on');if(!p.classList.contains('pad-notes-on')||!u||!l)return false;
+      return s.mode==='erase'&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-label')==='Notes'&&b.classList.contains('on')&&getComputedStyle(b).backgroundColor===(e=>{e.style.color='var(--blue-fill)';const c=getComputedStyle(e).color;e.remove();return c})(document.body.appendChild(document.createElement('i')))&&on.join()===values(s.m[i]).join()&&en.join()===digits.join()&&!!k&&getComputedStyle(k).backgroundColor===y},guess));
+    ok('Use it: Notes on puts pad-notes-on on the pad; unlit keys look like notes (a smaller digit in your blue) in light and dark',await q(()=>{const p=document.querySelector('#app .use-board .pad'),u=p.querySelector('button:not(.on)'),l=p.querySelector('button.on');if(!p.classList.contains('pad-notes-on')||!u||!l)return false;
       const was=document.documentElement.dataset.theme,still=document.head.appendChild(document.createElement('style'));still.textContent='*{transition:none!important}';
       const col=v=>{const e=document.body.appendChild(document.createElement('i'));e.style.color=v;const c=getComputedStyle(e).color;e.remove();return c};
       const r=['light','dark'].every(th=>{document.documentElement.dataset.theme=th;const a=getComputedStyle(u),b=getComputedStyle(l),f=parseFloat(a.fontSize)/parseFloat(b.fontSize);
-        return a.borderTopStyle==='dashed'&&a.boxShadow==='none'&&a.color===col('var(--notes)')&&a.borderTopColor===col('color-mix(in srgb,var(--notes) 60%,var(--paper))')&&f>=.66&&f<=.78&&b.borderTopStyle==='solid'&&b.backgroundColor===col('var(--c2)')});
+        return a.color===col('var(--bd-mine)')&&f>=.6&&f<=.78&&b.backgroundColor===col('var(--c2)')});
       document.documentElement.dataset.theme=was;still.remove();return r}));
     const eraseTry=await q(i=>{const s=__sg.solve,ds=values(s.m[i]);return {right:s.sol[i],wrong:ds.find(d=>d!==s.sol[i]&&!eraseProven(i,d))}},guess);
     for(const d of [eraseTry.right,eraseTry.wrong].filter(Boolean)){await cell(guess);await pad(d);
@@ -2593,7 +2593,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await q(()=>{for(const t of [0,1,2,3,7])__sg.progress().lessons[t].mastered=true;save();render()});
     ok('naked singles: on Keep sharp before their Spot practice ends',await q(()=>keepSkills().includes(2)));
     ok('naked singles: the Spot practice pill has no level',await q(()=>{action('lesson:2');action('stage:spot');const e=document.querySelector('#app .spot-card .eyebrow')?.innerText.trim();action('home');return /^spot practice$/i.test(e)}));
-    ok('Spot practice dots: filled ink on a colored card, so they show on green',await q(()=>{action('lesson:2');action('stage:spot');__sg.progress().lessons[2].spot.got=1;render();const d=document.querySelector('#app .spot-card .spot-dot-on');const c=d&&getComputedStyle(d).backgroundColor,card=getComputedStyle(document.querySelector('#app .spot-card')).backgroundColor;__sg.progress().lessons[2].spot.got=0;action('home');return !!c&&c!==card&&c===getComputedStyle(document.body).color}));
+    ok('Spot practice dots: filled purple, like the question line’s tap dashes (vision 2)',await q(()=>{action('lesson:2');action('stage:spot');__sg.progress().lessons[2].spot.got=1;render();const d=document.querySelector('#app .spot-card .spot-dot-on');const c=d&&getComputedStyle(d).backgroundColor,card=getComputedStyle(document.querySelector('#app .spot-card')).backgroundColor;__sg.progress().lessons[2].spot.got=0;action('home');const e=document.body.appendChild(document.createElement('i'));e.style.color='var(--bd-key)';const k=getComputedStyle(e).color;e.remove();return !!c&&c!==card&&c===k}));
     await click('#app [data-a="lesson:2"]');await q(()=>action('stage:spot'));
     const nsRight=async()=>{const p=await q(()=>__sg.task().x.move.put[0]);await cell(p);await click('#app [data-a="check"]')};
     await nsRight();

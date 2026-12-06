@@ -43,7 +43,9 @@
 :is(#app,#play-layer) .board>.cell.given { color: var(--bd-given); font-weight: 650; }
 
 /* the digit, notes and marks sit above the bands and lines; frames sit above them all */
-:is(#app,#play-layer) .board>.cell>:is(.cell-v,.notes,.marks,.ghost-digit) { position: relative; z-index: 3; }
+:is(#app,#play-layer) .board>.cell>:is(.cell-v,.notes,.ghost-digit) { position: relative; z-index: 3; }
+/* the marks keep their own absolute box (corner slots sit in it): only lifted above the bands */
+:is(#app,#play-layer) .board>.cell>.marks { z-index: 3; }
 :is(#app,#play-layer) .board>.cell>.cell-v { display: block; }
 
 :is(#app,#play-layer) .board .notes {
@@ -816,3 +818,54 @@ header.top .nav button.current:is(:active,.is-pressed):not(:disabled) { transfor
 :root { --bd-band-edge: rgba(47,109,246,.55); }
 [data-theme=dark] { --bd-band-edge: rgba(122,162,255,.7); }
 .legend .outline { border: 1.5px solid var(--bd-band-edge); }
+
+/* laptops: Play's tools two by two, so each has room for its icon, word and key hint */
+@media (min-width: 900px) {
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-tools>* { width: auto; min-width: 0; margin: 0; }
+}
+
+/* laptops: the board's key and the keys line sit under the board (the column keeps its height for the question,
+   the card and the bar); "Builds on" stays on the Watch page, off the question screens */
+@media (min-width: 900px) {
+  #app.main:has(>.studio:is(.q-screen,.numpad-side)) .studio>.board-wrap>.legend,
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.legend { position: absolute; grid-area: 1 / 1 / 14 / 2; top: calc(var(--bdw) + 16px); left: 0; margin: 0; width: var(--bdw); }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side)) .studio .v2-keys-legend.v2-keys-legend,
+  #app.main:has(>.play-studio) .play-studio .v2-keys-legend.v2-keys-legend { position: absolute; grid-area: 1 / 1 / 14 / 2; top: calc(var(--bdw) + 46px); left: 0; margin: 0; width: var(--bdw); }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side)),#app.main:has(>.play-studio) { position: relative; }
+  #app.main:has(>.studio:is(.q-screen,.numpad-side))>.lesson-top .lesson-quiet { display: none; }
+  /* a choice question takes no digits or arrows: no keys line */
+  #app.main:has(.radio-choices) .v2-keys-legend.v2-keys-legend { display: none; }
+  /* question screens: a tighter column, so a choice question and its answer card fit 800px */
+  #app.main:has(>.studio.q-screen) .studio .task-card { margin-top: 10px; }
+  #app.main:has(>.studio.q-screen) .studio .practice-response { margin-top: 12px; }
+  #app.main:has(>.studio.q-screen) .radio-choices .choice { padding-top: 8px; padding-bottom: 8px; min-height: 48px; }
+  /* Use it on a laptop: a tighter column, and on short windows 56px keys, so the puzzle nav stays on screen */
+  #app.main:has(>.studio.numpad-side) .studio .task-card { margin-top: 10px; }
+  #app.main:has(>.studio.numpad-side) .studio .practice-response { margin-top: 12px; }
+  #app.main:has(>.studio.numpad-side) .studio :is(.play-tools,.pad-label) { margin-top: 12px; }
+  #app.main:has(>.studio.numpad-side) .studio :is(.apply-nav,.tsec-bar,.use-toast) { margin-top: 10px; }
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  #app.main:has(>.studio.numpad-side) .pad>button:not(.pad-clear) { height: 56px; min-height: 56px; }
+}
+/* laptops: the auto-notes toast floats over the line again (the old desktop layout set it in the flow) */
+@media (min-width: 900px) {
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-line { position: relative; }
+  #app.main:has(>.play-studio) .play-studio>.board-wrap>.play-line .play-toast { position: absolute; left: 0; right: 0; top: 0; }
+}
+/* laptops, Use it: the column is the window's height; the message card takes the room between the question and the
+   keys (scrolling inside when long), so the hint ladder or a mistake never moves the tools, keys or puzzle nav */
+@media (min-width: 900px) {
+  #app#app.main:has(>.studio.numpad-side) { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; }
+  #app#app.main:has(>.studio.numpad-side)>.lesson-top { grid-row: 1; }
+  #app#app.main:has(>.studio.numpad-side) .studio .task-card { grid-row: 2; }
+  #app#app.main:has(>.studio.numpad-side) .studio .practice-response { grid-row: 3; align-self: start; max-height: calc(100% - 12px); min-height: 0; overflow: auto; }
+  #app#app.main:has(>.studio.numpad-side) .studio :is(.play-tools,.pad-label,.erase-sheet) { grid-row: 4; }
+  #app#app.main:has(>.studio.numpad-side) .studio .pad { grid-row: 5; }
+  #app#app.main:has(>.studio.numpad-side) .studio :is(.apply-nav,.tsec-bar,.use-toast) { grid-row: 6; }
+  #app#app.main:has(>.studio.numpad-side) .studio .board-wrap>.board-frame { grid-area: 1 / 1 / 7 / 2; }
+}
+/* Corner and Center share the Notes slot at the tools' own 46px (each half still a 44px tap), so switching note
+   style never moves the keys */
+#app .play-tools .marks-split { min-height: 46px; height: 46px; box-sizing: border-box; }
