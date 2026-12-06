@@ -5040,6 +5040,26 @@ h1,h2 {
 .play-coach-open #app {
   padding-bottom: var(--play-sheet-h,0px);
 }
+
+.play-coach-review:not([hidden]) {
+  position: fixed;
+  inset: 0 0 var(--play-sheet-h) 0;
+  z-index: 41;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  padding: 12px;
+}
+
+.play-coach-review .board-frame {
+  max-width: 580px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.play-coach-review:not([hidden])+.play-coach-sheet {
+  max-height: 55dvh;
+}
 /* paused: a paper cover over the board (digits and notes are hidden under it); tap it to carry on */
 .play-paused {
   position: absolute;

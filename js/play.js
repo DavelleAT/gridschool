@@ -253,9 +253,9 @@ const hintToolHtml=(word,act,off,cls='')=>'<button class="button secondary play-
 const playHintBtn=(g,disabled,cls='')=>'<button class="button secondary play-hint-btn'+(cls?' '+cls:'')+'" data-a="hint"'+(disabled?' disabled':'')+'>'+PLAY_ICONS.bulb+'<span>'+PLAY_HINTS[g.hint]+'</span></button>';
 // The phone Coach shows the message, its board key and the hint ladder's next step (full width). The × and a tap
 // outside close it, as on every sheet. Dismissing it keeps the board’s marks.
-const playCoachSheet=(g,msg,legend)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><section class="play-sheet play-coach-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
+const playCoachSheet=(g,msg,legend,board)=>'<div class="play-scrim play-scrim-clear" data-a="play-close"></div><div class="play-coach-dialog" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-coach-review" role="region" aria-label="Sudoku board, scroll to see all squares" tabindex="0" hidden>'+board+'</div><section class="play-sheet play-coach-sheet"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">Coach</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div><p class="play-coach-text" role="status">'+escapeHtml(msg)+'</p>'+legend+
- (g.msgKind==='hint'&&g.shown&&g.hint>0?'<div class="play-coach-acts">'+playHintBtn(g,false,'play-coach-next')+'</div>':'')+'</section>';
+ (g.msgKind==='hint'&&g.shown&&g.hint>0?'<div class="play-coach-acts">'+playHintBtn(g,false,'play-coach-next')+'</div>':'')+'</section></div>';
 function playFinishHtml(g){
  const coached=g.mode==='coach',hints=playHintCount(g),{mistakes}=g.data;
  // on my own: just the time and the wrong digits
@@ -340,7 +340,7 @@ function playHtml(){
   '<div class="play-right">'+clock+'</div></div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+legend+line+
   padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null})+tools+'</div>'+side+'</div>';
- const dialog=playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend):playFinishOpen()?playFinishHtml(g):'';
+ const dialog=playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend,boardHtml({...v,clickable:new Set()},{legend:false})):playFinishOpen()?playFinishHtml(g):'';
  return {content,dialog};
 }
 // In marks style the Notes slot holds two halves, Corner and Center (labels only; the keys show as caps on a laptop).
@@ -366,16 +366,27 @@ function playAfterRender(){
 // Phones: the coach sheet covers the bottom of the screen. Room is made under the page for it, and when it opens the
 // page scrolls just enough that the squares the coach is talking about sit above it.
 function playRevealMove(){
- const sh=playLayer.querySelector('.play-coach-sheet'),h=sh?sh.offsetHeight:0;
- document.body.classList.toggle('play-coach-open',!!sh);document.documentElement.style.setProperty('--play-sheet-h',h+'px');
- if(!sh||!playUi.reveal)return;playUi.reveal=false;
- const g=game,M=g.marks||{},at=new Set([...(M.key||[]),...(M.answer||[]),...(M.red||[])]);
+ const sh=playLayer.querySelector('.play-coach-sheet'),preview=playLayer.querySelector('.play-coach-review');
+ document.body.classList.toggle('play-coach-open',!!sh);
+ document.documentElement.style.setProperty('--play-sheet-h',(sh?.offsetHeight??0)+'px');
+ if(!sh)return;
+ const reveal=playUi.reveal;playUi.reveal=false;
+ const g=game,M=g.marks||{},at=new Set([...(M.key||[]),...(M.answer||[]),...(M.red||[]).map(id=>Number(id.split(':')[0]))]);
  (M.outline||[]).forEach(u=>units[u]?.forEach(i=>at.add(i)));
  if(!at.size&&g.selected>=0)at.add(g.selected);
- const R=[...at].map(i=>document.querySelector('#app .play-board [data-cell="'+i+'"]')?.getBoundingClientRect()).filter(Boolean);if(!R.length)return;
- const top=Math.min(...R.map(r=>r.top)),bottom=Math.max(...R.map(r=>r.bottom)),limit=innerHeight-h-10;
- if(bottom>limit)window.scrollBy({top:Math.max(0,Math.min(bottom-limit,top-8)),behavior:reducedMotion()?'auto':'smooth'});
+ const marked=board=>[...at].map(i=>board.querySelector('[data-cell="'+i+'"]')?.getBoundingClientRect()).filter(Boolean);
+ const R=marked(appEl);if(!R.length)return;
+ preview.hidden=true;
+ const top=Math.min(...R.map(r=>r.top)),bottom=Math.max(...R.map(r=>r.bottom)),limit=innerHeight-sh.offsetHeight-10;
+ preview.hidden=bottom-top<=limit-8;
+ if(!preview.hidden){
+  document.documentElement.style.setProperty('--play-sheet-h',sh.offsetHeight+'px');
+  if(reveal){const first=Math.min(...marked(preview).map(r=>r.top));preview.scrollTop+=first-preview.getBoundingClientRect().top-8}
+  return;
+ }
+ if(reveal&&(bottom>limit||top<8))window.scrollBy(0,bottom>limit?Math.min(bottom-limit,top-8):top-8);
 }
+addEventListener('resize',()=>{if(playUi.sheet==='coach'){playUi.reveal=true;playRevealMove()}});
 // widening to a laptop: the coach talks on its card, so the phone sheet goes
 matchMedia('(max-width:899px)').addEventListener('change',e=>{
  if(!e.matches&&playUi.sheet==='coach'){playUi.sheet=null;if(page==='play')render()}

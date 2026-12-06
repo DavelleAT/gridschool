@@ -1,4 +1,25 @@
 const fixes=new Map();
+fixes.set(102,async({p,open,ok})=>{
+  await open();
+  for(const [width,height] of [[402,760],[320,568]]){
+    await p.setViewportSize({width,height});
+    const result=await p.evaluate(()=>{
+      action('play');action('play-pick:2');
+      progress.play.n[2]=2;action('play-start');
+      for(let i=0;i<18*4+3;i++)action('hint');
+      const sheet=document.querySelector('.play-coach-sheet').getBoundingClientRect();
+      const preview=document.querySelector('.play-coach-review:not([hidden])');
+      const area=preview?.getBoundingClientRect()??{top:0,bottom:sheet.top};
+      const visible=game.marks.red.map(id=>{
+        const cell=(preview??document.querySelector('#app')).querySelector('[data-cell="'+id.split(':')[0]+'"]');
+        if(preview)preview.scrollTop+=cell.getBoundingClientRect().top-area.top-8;
+        const r=cell.getBoundingClientRect();return r.top>=area.top&&r.bottom<=area.bottom;
+      });
+      return {step:game.data.log.length,red:game.marks.red,visible};
+    });
+    ok('B2 The Coach exposes both erasures on '+width+'×'+height+' while Show me is open',result.step===18&&result.red?.length===2&&result.visible.every(Boolean),JSON.stringify(result));
+  }
+});
 fixes.set(106,async({p,click,open,ok})=>{
   await open();
   await p.evaluate(()=>{action('play');action('play-start');for(let i=0;i<3;i++)action('hint')});
