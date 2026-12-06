@@ -171,9 +171,9 @@ function dueLine(){
  return '<span>Due: '+(ts.length>2?ts.length+' skills':ts.map(t=>T[t].name.replace(/(\S+-\S+)/g,'<span class="keep-due-name">$1</span>')).join(', '))+'</span>';
 }
 function keepCard(){
- if(!keepOpen())return '';const ks=keepSkills(),due=dueCount();
+ if(!keepOpen())return '';const due=dueCount();
  const started=keepOf().n>0||!!keepOf().id;
- return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from '+numWord(ks.length)+' skills you’ve finished.</p>'+
+ return '<section class="panel dash-card dash-keep" data-a="keep"><span class="keep-icon" aria-hidden="true">'+keepIcon+'</span><div class="keep-text"><h2>Keep sharp</h2><p>Mixed boards from the skills you’ve finished.</p>'+
   (due?'<p class="keep-due">'+dueLine()+'</p>':'')+'</div>'+btn(started?'Continue':'Start','keep','secondary')+'</section>';
 }
 const tickSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -243,10 +243,10 @@ function masteredHtml(t){
  v.dim=F[k].dim??true;
  const cap=F[k].cap.replace(/^In short: /,''),recap=cap.charAt(0).toUpperCase()+cap.slice(1);
  const n=pool(t,'apply').length,best=progress.lessons[t].spot?.best;
- const facts=(n?'<li><b>'+applySolved(t)+' of '+n+'</b> puzzles solved</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
+ const got=applySolved(t),facts=(n&&got?'<li>Solved <b>'+got+'</b> Use it '+plural(got,'puzzle')+'</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
  const back=[['Watch again','stage:learn'],['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
  return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+'">'+
-  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+skillRef(t)+'.</h2></div></div>'+
+  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div><div class="eyebrow">Mastered</div><h2>You’ve mastered '+T[t].name+'.</h2></div></div>'+
   '<div class="mastered-recap"><div class="mastered-board" aria-hidden="true" inert>'+boardHtml(v,{legend:false})+'</div><p class="mastered-short"><span class="mastered-label">'+(F[k].short?'In short':'Tip')+'</span>'+capHtml(recap)+'</p></div>'+
   (facts?'<ul class="mastered-facts">'+facts+'</ul>':'')+
   '<div class="actions mastered-actions">'+btn('Next skill','lesson:'+nextLesson(t))+'</div>'+
@@ -304,10 +304,10 @@ function summaryHtml(){
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
 // Buttons once a Use it puzzle is solved: whatever is left to master the skill comes first, then Spot practice.
-// Next is there while another puzzle is still unsolved (the arrows above the board replay a solved one).
+// Next puzzle is there while another puzzle is still unsolved (the arrows above the board replay a solved one).
 function applyNext(t){
  const L=progress.lessons[t],k=applyIndex(t),more=pool(t,'apply').some((p,j)=>j!==k&&!applyIsSolved(t,p));
- const another=kind=>more?btn('Next','apply-next',kind):'';
+ const another=kind=>more?btn('Next puzzle','apply-next',kind):'';
  const extra=hasSpot(t)&&!spotDone(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
  if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary')+extra;
  if(!applyMet(t))return another('')+extra;
