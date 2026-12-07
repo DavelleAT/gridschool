@@ -18,6 +18,9 @@
   animation: pcoach-in 460ms var(--e-spring) both;
 }
 
+/* phones and tablets: no card (the coach talks in its sheet; app.css hides .play-coach under 900px) */
+@media (max-width: 899px) { #app .play-studio>.play-coach { display: none; } }
+
 /* Pip, thinking, 60px on the card (the 58-64 carry-over): beside the words, never over them or the button */
 #app .play-coach .pip-coach { float: none; margin: -2px 0 0; }
 #app .play-coach .pcoach-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
