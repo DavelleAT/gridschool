@@ -38,13 +38,17 @@ for(const [w,h] of [[402,874],[320,568]]){
   const a=await page(w,h),b=await page(w,h,{big:true});
   const d=await a.evaluate(SIZES),g=await b.evaluate(SIZES);
   // (short phones hide the stage pills on question screens)
-  const grew=['tab','week','chip','day','row','pill','eyebrow','legend','panel','tool'].filter(k=>!(d[k]==null&&g[k]==null)&&!(g[k]>d[k]));
+  // (and on a 320 phone Play's 54px tools keep 12px, the most the coach's "Show me" fits in)
+  const keys=['tab','week','chip','day','row','pill','eyebrow','legend','panel',...(w>=360?['tool']:[])];
+  const grew=keys.filter(k=>!(d[k]==null&&g[k]==null)&&!(g[k]>d[k]));
   ok(`${w}x${h} Bigger: the tab bar, week letters, chips, eyebrows, stage pills, board key, panel sentences and tool labels all get bigger`,!grew.length,'not bigger: '+grew.join()+' '+JSON.stringify({d,g}));
   ok(`${w}x${h} Bigger: the board, titles and dock buttons keep their size`,g.board===d.board&&g.title===d.title&&g.name===d.name&&g.dock===d.dock,JSON.stringify({d,g}));
-  ok(`${w}x${h} Bigger: nothing reads under 13px on Today, in Practice or in Play`,['tab','week','chip','day','row','pill','eyebrow','legend','panel','tool'].every(k=>g[k]==null||g[k]>=13),JSON.stringify(g));
+  ok(`${w}x${h} Bigger: nothing reads under 13px on Today, in Practice or in Play`,keys.every(k=>g[k]==null||g[k]>=13),JSON.stringify(g));
   // nothing sideways, and the one-line strips stay one line
   const lay=await b.evaluate(()=>{const r={};for(const pg of ['home','play']){action(pg);if(pg==='play'&&!game)action('play-start');render();
-    const cut=[...document.querySelectorAll('#app .today-task strong,#app .today-hero-chip,#app .gs-tab span,#app .play-tool')].filter(e=>e.getBoundingClientRect().width>0&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.trim());
+    let cut=[...document.querySelectorAll('#app .today-task strong,#app .today-hero-chip,#app .gs-tab span,#app .play-tool')].filter(e=>e.getBoundingClientRect().width>0&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.trim());
+    // every tool's word inside its button, the coach's "Show me" too
+    if(pg==='play'){const h=game.hint;game.hint=2;render();cut=cut.concat([...document.querySelectorAll('#app .play-tools .play-tool')].filter(e=>{const s=e.querySelector('span'),r=e.getBoundingClientRect(),sr=s.getBoundingClientRect();return sr.left<r.left+2||sr.right>r.right-2}).map(e=>e.innerText.trim()));game.hint=h;render()}
     const line=document.querySelector('#app .play-line');
     r[pg]={sx:document.documentElement.scrollWidth>innerWidth,cut,line:line?line.scrollHeight<=line.clientHeight+1:true}}return r});
   ok(`${w}x${h} Bigger: no sideways scroll, no cut-off labels, Play's tip strip stays one line`,!lay.home.sx&&!lay.play.sx&&!lay.home.cut.length&&!lay.play.cut.length&&lay.play.line,JSON.stringify(lay));

@@ -60,6 +60,10 @@
   #app .play-tools:not(.use-tools) .play-tool { font-size: var(--fs-tool); }
   #app .play-tools:not(.use-tools) .play-tool svg { width: 19px; height: 19px; }
 }
+/* the tools are 54px wide on a 320 phone: the longest word ("Show me" with the coach on) fits only at 12 there, and
+   Bigger's 15 only from 400px wide (14 between) */
+@media (max-width: 399px) { html.gs-big-text #app .play-tools:not(.use-tools) .play-tool { font-size: 14px; } }
+@media (max-width: 359px) { #app .play-tools:not(.use-tools) .play-tool, html.gs-big-text #app .play-tools:not(.use-tools) .play-tool { font-size: 12px; } }
 #app .ls-dock > .tsec-bar .tsec-name { font-size: var(--fs-floor); }
 .legend { font-size: max(var(--fs-floor), var(--fs-1)); }
 .spot-badge small, .path-count { font-size: var(--fs-floor); }
