@@ -7,10 +7,11 @@
 import {chromium} from 'playwright';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
+import {widenText} from './wide-text.mjs';
 
 let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
 const app='file://'+path.join(root,'index.html');
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const open=async(viewport,theme='light',o={})=>{
   const phone=viewport.width<700;
   const ctx=await browser.newContext({viewport,reducedMotion:'reduce',colorScheme:theme,isMobile:phone,hasTouch:phone,...o});
