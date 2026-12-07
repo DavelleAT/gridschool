@@ -860,7 +860,9 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     ok(`learn ${l}: steps grouped in sections (${sec.secs.join(', ')}), labels only, no step dots`,sec.n>=2&&sec.order&&sec.dots===0&&sec.labels.length===sec.n&&sec.alike&&sec.why&&sec.secs[0]==='what',JSON.stringify(sec));
     ok(`learn ${l}: the tip is its own step, before In short (or last)`,sec.tipOk,JSON.stringify(sec));
     if([5,6,7,8,9,10,11,13,14,15,16,17,20,21].includes(l))ok(`learn ${l}: What it is, Why it works, Tip and In short sections`,['what','why','tip','short'].every(x=>sec.secs.includes(x)),sec.secs.join());
-    ok(`learn ${l}: section labels ${tag==='phone'?'abbreviated':'in full'}`,tag==='phone'?sec.labels[0]==='What':sec.labels[0]==='What it is',sec.labels.join());
+    // vision 2 (Round 5): Watch's sections sit in one row under the caption card on phones and in the laptop's
+    // right column alike, so both show the short names (the full name stays in each button's label)
+    ok(`learn ${l}: section labels abbreviated, one row`,sec.labels[0]==='What',sec.labels.join());
     const jumps=await q(()=>{const out=[];const bar=()=>[...document.querySelectorAll('#app .tsec')];for(let g=bar().length-1;g>=0;g--){bar()[g].click();const groups=tutSections(tut.frames);out.push(tut.k===groups[g].ks[0]&&bar()[g].classList.contains('tsec-on')&&bar()[g].getAttribute('aria-current')==='step')}tut.k=0;render();return out});
     ok(`learn ${l}: tapping a section jumps to its first step`,jumps.length>=2&&jumps.every(Boolean),JSON.stringify(jumps));
     ok(`learn ${l}: every section button is on show`,await q(()=>[...document.querySelectorAll('#app .tsec')].every(b=>{const r=b.getBoundingClientRect();return b.offsetParent&&r.width>20&&r.height>20&&b.querySelector('.tsec-name').getBoundingClientRect().width>10})));

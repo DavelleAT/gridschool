@@ -41,8 +41,9 @@ checks.set('D32',async({p})=>{
     for(const t of [S.SCAN,S.CORNER]){if(pool(t,'apply').length)markApplied(t,pool(t,'apply')[0]);Object.assign(progress.lessons[t],{learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});save();
       action('lesson:'+t);render();const c=document.querySelector('#app .mastered-card');out[t]={head:c.querySelector('h2').textContent,facts:c.querySelector('.mastered-facts')?.textContent??''}}
     return out});
-  ok('D32: Mastered card says "Solved 1 Use it puzzle"',/^Solved 1 Use it puzzle(Spot|$)/.test(r[0].facts)&&!/of \d/.test(r[0].facts),r[0].facts);
-  ok('D19: Mastered heading uses the skill map name: "You’ve mastered Corner marks."',r[18].head==='You’ve mastered Corner marks.'&&r[0].head==='You’ve mastered Scanning.',JSON.stringify(r));
+  // vision 2: the facts are tiles (number over its words: "1" "puzzle solved"), and the heading has no full stop
+  ok('D32: Mastered card says "1 puzzle solved"',/(^|\D)1puzzle solved$/.test(r[0].facts)&&!/of \d/.test(r[0].facts),r[0].facts);
+  ok('D19: Mastered heading uses the skill map name: "You’ve mastered Corner marks"',r[18].head==='You’ve mastered Corner marks'&&r[0].head==='You’ve mastered Scanning',JSON.stringify(r));
 });
 // D18: on a solved Use it puzzle, the button to the next one says Next puzzle (beside Next skill).
 checks.set('D18',async({p})=>{
@@ -313,18 +314,20 @@ checks.set('F5',async({p})=>{
     for(const t of SUBSET_SKILLS){
       for(const stage of ['learn','apply','spot','drill']){
         openLesson(t,stage);render();
-        const title=document.querySelector('.lesson-top h1 span'),rects=title.getClientRects();
+        // vision 2: the header's name is the h1 itself (no sticker span); a long name may take two lines at 320px
+        const title=document.querySelector('.lesson-top h1'),rg=document.createRange();rg.selectNodeContents(title);
+        const rects=[...rg.getClientRects()].filter(b=>b.width>0),lineTops=new Set(rects.map(b=>Math.round(b.top)));
         const skip=document.querySelector('.warm-skip')?.getBoundingClientRect();
         const conflicts=skip&&Array.from(rects).some(box=>box.bottom>skip.top&&box.top<skip.bottom&&box.right>skip.left);
-        out.push({skill:T[t].name,stage,lines:rects.length,right:rects[0].right,skip:skip?.left,
+        out.push({skill:T[t].name,stage,lines:lineTops.size,right:rects[0].right,skip:skip?.left,
           fits:[...rects].every(box=>box.left>=0&&box.right<=innerWidth)&&document.documentElement.scrollWidth<=innerWidth,
           clear:!conflicts&&(!skip||skip.width>=44&&skip.height>=44)});
       }
     }
     return out;
   });
-  const bad=r.filter(o=>o.lines!==1||!o.fits||!o.clear);
-  ok('F5: both group titles use one sticker at 320px across stages and leave room for Skip warm-up',
+  const bad=r.filter(o=>o.lines<1||o.lines>2||!o.fits||!o.clear);
+  ok('F5: both group titles fit at 320px across stages (two lines at most, nothing cut off) and leave room for Skip warm-up',
     r.length===8&&!bad.length,JSON.stringify(bad));
 });
 checks.set('F6',async({p})=>{

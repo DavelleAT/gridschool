@@ -170,6 +170,28 @@ for(const [w,h] of [[320,568],[375,667],[402,874],[768,1024],[1280,800]])for(con
   await p.close();
 }
 
+// ---------- laptops: the header spans the right column; Watch's sections in one row; Spot's key line has no H ----------
+{
+  const p=await page(1280,800);
+  const r=await p.evaluate(()=>{const t=S.XWING;Object.assign(progress.lessons[t],{warm:true,seen:true});openLesson(t,'learn');tutStart(t);render();
+    const h=document.querySelector('#app .ls-head').getBoundingClientRect(),sg=document.querySelector('#app .ls-segs').getBoundingClientRect();
+    const tabs=[...document.querySelectorAll('#app .ls-dock .tsec')].map(b=>Math.round(b.getBoundingClientRect().top));
+    openLesson(t,'spot');render();const keys=document.querySelector('#app .v2-keys-legend')?.textContent||'';
+    return {head:Math.round(h.width),segs:Math.round(sg.width),tabs:tabs.length,rows:new Set(tabs).size,keys}});
+  ok('1280x800: the ten segments run most of the column; Watch\'s sections sit in one row',r.segs>=r.head*.6&&r.tabs>=4&&r.rows===1,JSON.stringify(r));
+  ok('1280x800 Spot: the key line leaves out H (no hint here), keeps Esc',!/hint/.test(r.keys)&&/back/.test(r.keys),r.keys);
+  await p.close();
+}
+// ---------- 320 wide: long skill names wrap instead of being cut off ----------
+{
+  const p=await page(320,568);
+  const r=await p.evaluate(async()=>{await document.fonts.ready;const out=[];for(const t of [T.findIndex(x=>/^Naked pairs/.test(x.name)),T.findIndex(x=>/^Hidden pairs/.test(x.name))])for(const st of ['learn','spot']){openLesson(t,st);render();
+    for(const e of document.querySelectorAll('#app .ls-name,#app .ls-sub'))if(e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth)out.push(T[t].name+' '+st+' '+e.className)}
+    return out});
+  ok('320x568: Naked / Hidden pairs, triples & quads: name and subtitle never cut off',!r.length,r.join(' | '));
+  await p.close();
+}
+
 ok('no page errors',!errors.length,errors.join(' | '));
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);

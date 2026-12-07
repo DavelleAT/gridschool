@@ -85,8 +85,9 @@ ok('Learn: the done part of the trail is solid up to X-Wing, the rest dotted',aw
 await p.click('#app [data-a="level:0"]');
 ok('Learn: a folded level opens on tap, with its 7 skills',await p.evaluate(()=>document.querySelector('#app [data-a="level:0"]').getAttribute('aria-expanded')==='true'&&document.querySelectorAll('#app #lp-open-0 [data-a^="lesson:"]').length===7));
 await p.click('#app [data-a="lesson:'+0+'"]');
-ok('Learn: a skill opens its lesson, and its back button returns to Learn',await p.evaluate(()=>page==='lesson'&&document.querySelector('#app .back-btn').dataset.a==='learn'));
-await p.click('#app .back-btn');
+// a mastered skill opens on Mastered (vision 2), whose close button is its way back
+ok('Learn: a skill opens its lesson, and its back button returns to Learn',await p.evaluate(()=>page==='lesson'&&document.querySelector('#app .back-btn, #app .ls-m-close').dataset.a==='learn'));
+await p.click('#app .back-btn, #app .ls-m-close');
 ok('Learn: back lands on Learn',await p.evaluate(()=>page==='learn'));
 await open(p,'done');await p.click('header [data-a="learn"]');
 ok('Learn, finished save: every level is a solid card, no path',await p.evaluate(()=>document.querySelectorAll('#app .lp-level-done').length===4&&!document.querySelector('#app .lp-path')));
