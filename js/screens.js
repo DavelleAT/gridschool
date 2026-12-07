@@ -556,6 +556,9 @@ const backBtnHtml=(to='learn')=>{const name=to==='learn'?'Learn':'Today';return 
 // Watch captions: the rows and columns they name get a blue tag, like the band on the board
 const LINE_WORD='(?:top|bottom|left|right|middle|1st|2nd|3rd|[4-9]th)';
 const lineTags=h=>h.replace(new RegExp('\\b(the '+LINE_WORD+'(?: and '+LINE_WORD+')? (?:rows?|columns?))\\b','g'),'<span class="ls-tag">$1</span>');
+// short phones (HANDOFF 3.13 #2): Watch's section tabs fold into a chip and its sheet, built only there
+const TUT_SHORT=matchMedia('(max-width: 699px) and (max-height: 700px)');
+TUT_SHORT.addEventListener('change',()=>{if(page==='lesson'&&tut)render()});
 function introHtml(t){
  const T0=tut&&tut.t===t?tut:{x:watchPosition(t),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
@@ -582,10 +585,10 @@ function introHtml(t){
  const back='<button class="button secondary tut-nav tut-back" data-a="tut-step:-1" aria-label="Back"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'</button>';
  const next=done?'<button class="button tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span></button>':'<button class="button tut-nav tut-next" data-a="tut-step:1"><span>Next</span></button>';
  const dots=ks.length>1&&ks.length<=12?'<span class="ls-dots" aria-hidden="true">'+ks.map(k=>'<i class="'+(k===T0.k?'ls-dot-on':k<T0.k?'ls-dot-done':'')+'"></i>').join('')+'</span>':'<span class="ls-dots"></span>';
- const chip=fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step"><span class="tut-step-w">Step </span>'+(T0.k+1)+' of '+T0.frames.length+'</span>';
+ const chip=fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step"><span><span class="tut-step-w">Step </span>'+(T0.k+1)+' of '+T0.frames.length+'</span></span>';
  // short phones (HANDOFF 3.13): the step chip sits in the card's own head row, and the section tabs fold into a chip,
  // "What ▾", that opens them in a small sheet (a popover: the keyboard and Esc open and close it)
- const secBtn=sec?'<button class="tut-secbtn" popovertarget="tut-secs" aria-label="Sections: '+TUT_SECS[sec.sec][0]+'">'+TUT_SECS[sec.sec][1]+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
+ const secBtn=sec&&TUT_SHORT.matches?'<button class="tut-secbtn" popovertarget="tut-secs" aria-label="Sections: '+TUT_SECS[sec.sec][0]+'">'+TUT_SECS[sec.sec][1]+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
   '<div class="tut-secsheet" id="tut-secs" popover><p class="tut-secsheet-title">Sections</p>'+bar+'</div>':'';
  const head='<div class="tut-cap-head">'+chip+secBtn+'</div>';
  // the words swap whole each step (data-key), the buttons stay put so focus stays on Next

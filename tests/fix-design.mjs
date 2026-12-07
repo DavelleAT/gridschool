@@ -182,7 +182,7 @@ for(const theme of ['light','dark'])for(const [w,h] of [[320,568],[375,667]]){
 {
   const {ctx,page}=await open({width:402,height:874});await skipIn(page);
   const r=await q(page,()=>{openLesson(S.NAKED_SUBSET,'learn');tutStart(S.NAKED_SUBSET);tut.playing=false;render();
-    return {dock:getComputedStyle(document.querySelector('#app .studio.intro .ls-dock')).position,bar:getComputedStyle(document.querySelector('#app .ls-dock > .tsec-bar')).display,btn:getComputedStyle(document.querySelector('#app .tut-secbtn')).display}});
+    return {dock:getComputedStyle(document.querySelector('#app .studio.intro .ls-dock')).position,bar:getComputedStyle(document.querySelector('#app .ls-dock > .tsec-bar')).display,btn:document.querySelector('#app .tut-secbtn')?getComputedStyle(document.querySelector('#app .tut-secbtn')).display:'none'}});
   ok('402x874: Watch keeps its docked caption and the section row, no section chip',r.dock!=='static'&&r.bar!=='none'&&r.btn==='none',JSON.stringify(r));
   await ctx.close();
 }
