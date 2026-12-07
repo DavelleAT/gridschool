@@ -3,6 +3,7 @@
 // the welcome stickers and Pip.
 //   node tests/welcome.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://localhost:'+server.address().port+'/';
 let failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));if(!c)failed++};
 
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const errors=[];
 const open=async(o={})=>{
   const ctx=await browser.newContext({viewport:{width:o.w||402,height:o.h||874},hasTouch:!!o.touch,reducedMotion:o.reduce?'reduce':'no-preference'});

@@ -7,12 +7,13 @@
 // Mastered at 320, 375, 402, 768 and 1280, light and dark: no sideways scroll, 44px taps, nothing cut off, laptop
 // column centered with its buttons in a row, no rays or confetti with Motion off; no overlap with the board.
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
 let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
 const url='file://'+path.join(root,'index.html');
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const errors=[];
 
 async function page(w=402,h=874,theme='light'){

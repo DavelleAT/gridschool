@@ -1,3 +1,4 @@
+import {widenText} from './wide-text.mjs';
 const fixes=new Map();
 fixes.set(109,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
@@ -643,7 +644,7 @@ fixes.set(31,async({p,open,ok})=>{
 fixes.set(32,async({p,url,ok})=>{
   // on WebKit, the engine of every iPhone browser (Safari and Chrome alike), when it's installed
   const {webkit}=await import('playwright');
-  const wk=await webkit.launch().catch(()=>null);
+  const wk=await webkit.launch().then(widenText).catch(()=>null);
   const ctx=await (wk??p.context().browser()).newContext({viewport:{width:402,height:760},hasTouch:true,isMobile:true,reducedMotion:'no-preference'});
   const bad=[];let n=0;
   try{

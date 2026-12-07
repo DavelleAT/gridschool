@@ -3,6 +3,7 @@
 //   node tests/review2-lessons.mjs D7 D14     (just those)
 // APP_ROOT=/path/to/checkout runs the same checks against another copy of the app (to see one fail before a fix).
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
@@ -400,7 +401,7 @@ checks.set('F7',async({p})=>{
 });
 // ---- end of checks ----
 
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 for(const [id,test] of checks){
   if(only.length&&!only.includes(id))continue;
   const {ctx,p,errors}=await fresh(browser);

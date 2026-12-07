@@ -8,12 +8,13 @@
 //   - a reload keeps the finished board with See results
 //   node tests/v2-play.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
 let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
 const app='file://'+path.join(root,'index.html');
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const start=async(viewport,o={},prefs={})=>{
   const ctx=await browser.newContext({viewport,reducedMotion:'reduce',...o});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
