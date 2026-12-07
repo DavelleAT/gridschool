@@ -619,7 +619,7 @@ function summaryHtml(){
   :btn('Another round','drill-again');
  // full-width buttons, then a small link to look back
  const back=s.hist?.length?'<p class="summary-look"><button class="link-inline" data-a="drill-view">See your answers</button></p>':'';
- return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'">'+(s.clean?burstSvg('l')+burstSvg('r'):'')+'<div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions summary-actions">'+next+'</div>'+back+feedbackLinkHtml()+'</section>';
+ return '<section class="panel lesson summary-card'+(s.clean?' celebrate':'')+'">'+'<div class="summary-head"><div class="eyebrow">'+firstTime(s)+' of '+total+' right first time</div>'+(s.clean?'<span class="summary-art">'+burstSvg('l')+burstSvg('r')+'</span>':'')+'</div><h2>'+title+'</h2>'+(msg?'<p>'+msg+'</p>':'')+'<div class="actions summary-actions">'+next+'</div>'+back+feedbackLinkHtml()+'</section>';
 }
 // A skill's name inside a sentence: "naked singles", but "X-Wing" and "Simple Coloring" keep their capitals.
 const skillRef=t=>/[A-Z]/.test(T[t].name.slice(1))||!T[t].name.includes(' ')?T[t].name:T[t].name.toLowerCase();
