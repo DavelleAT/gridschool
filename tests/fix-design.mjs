@@ -66,7 +66,7 @@ for(const theme of ['light','dark']){
   console.log('\n== the Play coach sheet at 768x1024');
   const {ctx,page}=await open({width:768,height:1024});
   await skipIn(page);
-  await q(page,()=>{let g;playUi.mode='coach';action('play');if(!game)action('play-start');game.mode='coach';render();g=game;g.hint=0;giveHint();render();action('play-coach');render()});
+  await q(page,()=>{let g;playUi.mode='coach';action('play');if(!game)action('play-start');game.mode='coach';render();g=game;g.hint=0;giveHint();render();action('play-coach-more');render()});
   const r=await q(page,()=>{const s=document.querySelector('#play-layer .play-coach-sheet'),rail=document.querySelector('header.top');return s?{sheet:s.getBoundingClientRect().left,rail:rail.getBoundingClientRect().right}:null});
   ok('768: the coach sheet starts right of the rail',r&&r.sheet>=r.rail,JSON.stringify(r));
   await ctx.close();
@@ -171,6 +171,65 @@ for(const theme of ['light','dark'])for(const [w,h] of [[320,568],[375,667]]){
   const r=await q(page,()=>{openLesson(S.NAKED_SUBSET,'learn');tutStart(S.NAKED_SUBSET);tut.playing=false;render();
     return {dock:getComputedStyle(document.querySelector('#app .studio.intro .ls-dock')).position,bar:getComputedStyle(document.querySelector('#app .ls-dock > .tsec-bar')).display,btn:getComputedStyle(document.querySelector('#app .tut-secbtn')).display}});
   ok('402x874: Watch keeps its docked caption and the section row, no section chip',r.dock!=='static'&&r.bar!=='none'&&r.btn==='none',JSON.stringify(r));
+  await ctx.close();
+}
+
+// ---------- 6. Phone and tablet Play: the coach talks on a line in the level row, not a sheet over the keys (M1, HANDOFF 3.13 #1) ----------
+const PLAYC=`(()=>{progress.welcomed=true;save();action('home');playUi.mode='coach';action('play');if(!game)action('play-start');game.mode='coach';game.paused=false;render();scrollTo(0,0)})`;
+const PGEO=()=>{const r=s=>{const e=document.querySelector(s);if(!e||!e.checkVisibility())return null;const b=e.getBoundingClientRect();return {top:Math.round(b.top*10)/10,bottom:Math.round(b.bottom),left:Math.round(b.left),right:Math.round(b.right),h:Math.round(b.height)}};
+  return {board:r('#app .play-board .board-frame'),line:r('#app .play-cline'),tools:r('#app .play-tools'),pad:r('#app .play-board .pad'),sheet:!!document.querySelector('#play-layer .play-coach-sheet'),level:getComputedStyle(document.querySelector('#app .play-level')).visibility}};
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024]]){
+  console.log(`\n== the Play coach line, ${w}x${h} ${theme}`);
+  const {ctx,page,errors}=await open({width:w,height:h},theme,{reducedMotion:'no-preference'});
+  await page.evaluate(`${PLAYC}()`);await page.waitForTimeout(200);
+  const before=await q(page,PGEO);
+  await q(page,()=>{action('hint');render()});
+  const tops=[];for(let k=0;k<6;k++){tops.push((await q(page,PGEO)).board.top);await page.waitForTimeout(70)}
+  const on=await q(page,PGEO);
+  ok(`${w}x${h} ${theme}: a hint puts up the coach line, no sheet; the level row steps aside`,!!on.line&&!on.sheet&&on.level==='hidden',JSON.stringify(on));
+  ok(`${w}x${h} ${theme}: the board's top stays at ${before.board.top} while the line rises`,tops.every(t=>Math.abs(t-before.board.top)<.6),JSON.stringify(tops));
+  ok(`${w}x${h} ${theme}: the line sits above the board and covers nothing below it`,on.line&&on.line.bottom<=on.board.top&&on.tools.top>=on.board.bottom,JSON.stringify(on));
+  ok(`${w}x${h} ${theme}: the line is ${h<700?52:60}px tall`,on.line?.h===(h<700?52:60),String(on.line?.h));
+  // hit areas: the next step and × are at least 44 tall, the words are white on blue at 4.5:1
+  const hit=await q(page,()=>{const m=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect(),a=getComputedStyle(e,'::before');return {w:Math.round(Math.max(b.width,parseFloat(a.width)||0)),h:Math.round(Math.max(b.height,parseFloat(a.height)||0)),label:e.getAttribute('aria-label')}};return {go:m('#app .pcl-go'),x:m('#app .pcl-x')}});
+  ok(`${w}x${h} ${theme}: the next step (${hit.go?.label}) and × have 44px hit areas and names`,hit.go&&hit.go.h>=44&&hit.go.w>=44&&hit.x.h>=44&&hit.x.w>=44&&hit.x.label==='Close the coach'&&!!hit.go.label,JSON.stringify(hit));
+  const c=await contrast(page,'#app .pcl-text');ok(`${w}x${h} ${theme}: the coach's words are >= 4.5:1`,c>=4.5,String(c));
+  if(w<400)ok(`${w}x${h}: the next step is the bulb alone, its word kept as its name`,await q(page,()=>getComputedStyle(document.querySelector('#app .pcl-go span')).display==='none'));
+  // the words: for every coach message along a whole solve, never cut (two lines at most, or a shorter line and More)
+  const fit=await q(page,()=>{const bad=[];let n=0;
+    for(let k=0;k<200&&!game.data.finished;k++){action('hint');render();const t=document.querySelector('#app .pcl-text');if(!t)continue;n++;
+      if(t.scrollHeight>t.clientHeight+1)bad.push(game.message.slice(0,60));
+      const long=t.closest('.pcl-msg').classList.contains('pcl-long');if(long&&getComputedStyle(t.closest('.pcl-msg').querySelector('.pcl-more')).display==='none')bad.push('no More: '+game.message.slice(0,40))}
+    return {n,bad:bad.slice(0,4)}});
+  ok(`${w}x${h} ${theme}: all ${fit.n} coach lines of a solve fit, none cut`,fit.n>10&&!fit.bad.length,JSON.stringify(fit));
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+// More opens the full words in the sheet; × puts the level row back; a wrong digit's message fits too
+{
+  const {ctx,page}=await open({width:320,height:568});
+  await page.evaluate(`${PLAYC}()`);
+  await q(page,()=>{action('hint');action('hint');action('hint');render()});
+  await page.click('#app .pcl-msg');await page.waitForTimeout(100);
+  const s=await q(page,()=>{const t=document.querySelector('#play-layer .play-coach-sheet .play-coach-text');return t?{whole:t.textContent===game.message,focus:document.activeElement.className}:null});
+  ok('320x568: tapping the words opens the sheet with all of them',s&&s.whole,JSON.stringify(s));
+  await page.keyboard.press('Escape');await page.waitForTimeout(100);
+  ok('320x568: Esc closes it, focus back on the words',await q(page,()=>!document.querySelector('#play-layer .play-coach-sheet')&&document.activeElement.matches('.pcl-msg')));
+  await page.click('#app .pcl-x');await page.waitForTimeout(100);
+  const g=await q(page,()=>({line:!!document.querySelector('#app .pcl-text'),level:getComputedStyle(document.querySelector('#app .play-level')).visibility,focus:document.activeElement.className,link:!!document.querySelector('#app .play-line [data-a="play-coach"]')}));
+  ok('320x568: × puts the level row back (focus on it) and leaves a way back to the hint',!g.line&&g.level==='visible'&&/play-level/.test(g.focus)&&g.link,JSON.stringify(g));
+  await page.click('#app .play-line [data-a="play-coach"]');
+  ok('320x568: Read the hint brings the line back',await q(page,()=>!!document.querySelector('#app .pcl-text')&&!document.querySelector('#play-layer .play-coach-sheet')));
+  const wrong=await q(page,()=>{const i=game.data.b.findIndex((n,i)=>!n);const d=[1,2,3,4,5,6,7,8,9].find(d=>d!==game.solution[i]);game.selected=i;action('pad',null,d);game.hint=0;game.shown=null;action('hint');render();const t=document.querySelector('#app .pcl-text');return {msg:game.message,fits:t.scrollHeight<=t.clientHeight+1}});
+  ok('320x568: a wrong digit\'s message fits the line',wrong.fits,JSON.stringify(wrong));
+  await ctx.close();
+}
+// laptops keep the card beside the board, no line
+{
+  const {ctx,page}=await open({width:1280,height:800});
+  await page.evaluate(`${PLAYC}()`);await q(page,()=>{action('hint');render()});
+  const r=await q(page,()=>({card:!!document.querySelector('#app .play-coach')?.checkVisibility(),line:getComputedStyle(document.querySelector('#app .play-cline')).display,level:getComputedStyle(document.querySelector('#app .play-level')).visibility}));
+  ok('1280x800: the coach card talks, no line, the level row stays',r.card&&r.line==='none'&&r.level==='visible',JSON.stringify(r));
   await ctx.close();
 }
 
