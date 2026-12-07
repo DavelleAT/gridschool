@@ -270,7 +270,9 @@ html.gs-mastered #app.main { padding-top: max(12px, env(safe-area-inset-top)); p
 #app .ls-mastered > * { position: relative; z-index: 1; }
 #app .ls-mastered > .ls-rays {
   position: fixed; z-index: 0; left: 50%; top: 290px; width: 760px; height: 760px; margin: -380px 0 0 -380px; pointer-events: none;
-  fill: #fff; opacity: .16; animation: ls-spin 24s linear infinite;
+  /* the stripes are drawn darker than the grape (not lighter), so the white words over them stay 4.5:1 or better;
+     light and dark stripes alternate just the same, and with Motion off the page is plain grape */
+  fill: #3a1a9e; opacity: .3; animation: ls-spin 24s linear infinite;
 }
 @keyframes ls-spin { to { transform: rotate(360deg); } }
 .gs-hidden #app .ls-rays { animation-play-state: paused; }
@@ -313,7 +315,7 @@ html.gs-mastered #app.main { padding-top: max(12px, env(safe-area-inset-top)); p
 #app .ls-m-short { margin: 12px 0 0; font: 500 17px/1.45 var(--font-body); color: #fff; text-wrap: pretty; }
 #app .ls-m-short .tut-chip { vertical-align: -2px; }
 #app .ls-m-facts { display: flex; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
-#app .ls-m-facts li { flex: 1 1 0; min-width: 0; margin: 0; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.14); text-align: left; }
+#app .ls-m-facts li { flex: 1 1 0; min-width: 0; margin: 0; padding: 12px 14px; border-radius: 20px; background: rgba(36,12,120,.26); text-align: left; }
 #app .ls-m-facts li::before { content: none; }
 #app .ls-m-facts b { display: block; font: 900 26px/1 var(--font-display); color: #fff; white-space: nowrap; }
 #app .ls-m-facts span { display: block; margin-top: 4px; font: 600 14px/1.3 var(--font-body); color: #fff; }
