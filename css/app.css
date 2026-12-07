@@ -9834,4 +9834,10 @@ h1,h2 {
   .bg-stickers[data-bg=learn] .bg-s2 {
     left: calc(var(--rail) - var(--sz) * .55);
   }
+
+  /* question screens: the corner at 1.2x (220px), so it ends ~40px above the right column's question card on every
+     question screen (Watch, Practice, Spot, Use it, Play and its coach) instead of switching itself off on some */
+  .bg-stickers[data-bg=question] .bg-s1 {
+    --sz: min(calc(184px * 1.2),60vw);
+  }
 }

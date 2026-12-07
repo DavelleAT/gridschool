@@ -41,6 +41,43 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[390
   await ctx.close();
 }
 
+// ---------- 2. laptops: one rule on every question screen, the corner top right, clear of the board and the words ----------
+const SCREENS={
+  watch:()=>{const t=S.XWING;progress.lessons[t].seen=true;openLesson(t,'learn');tutStart(t);tut.playing=false;render()},
+  practice:()=>{const t=S.XWING;progress.lessons[t].warm=true;openLesson(t,'drill');render()},
+  spot:()=>{openLesson(S.XWING,'spot');render()},
+  useit:()=>{openLesson(S.XWING,'apply');render()},
+  play:()=>{action('play');if(!game)action('play-start');render()},
+  coach:()=>{action('play');if(!game)action('play-start');game.hint=0;giveHint();render()},
+};
+const CORNER=()=>{const L=document.querySelector('.bg-stickers'),c=L.querySelector('.bg-s1'),cs=getComputedStyle(c),r=c.getBoundingClientRect();
+  const out={bg:L.dataset.bg,shown:cs.display!=='none'&&r.width>0,anim:c.getAnimations().length};
+  if(!out.shown)return out;
+  const cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,rad=r.width/2;
+  const disc=b=>{const x=Math.max(b.left,Math.min(cx,b.right)),y=Math.max(b.top,Math.min(cy,b.bottom));return Math.hypot(x-cx,y-cy)<rad};
+  const box=b=>b.width&&b.height&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
+  out.board=[...document.querySelectorAll('#app .board-frame')].some(e=>box(e.getBoundingClientRect()));
+  const words=[];const tw=document.createTreeWalker(document.querySelector('#app'),NodeFilter.SHOW_TEXT);
+  for(let n;n=tw.nextNode();){if(!n.textContent.trim()||!n.parentElement.checkVisibility())continue;const rg=document.createRange();rg.selectNodeContents(n);
+    if(![...rg.getClientRects()].some(disc))continue;
+    // words on a solid control (the Play timer pill, a header button) cover the shape; words straight on the page may not touch it
+    let solid=false;for(let e=n.parentElement;e&&e.id!=='app';e=e.parentElement){const m=getComputedStyle(e).backgroundColor.match(/[\d.]+/g);if(m&&(m.length<4||+m[3]>.95)){solid=true;break}}
+    words.push((solid?'on solid: ':'')+n.textContent.trim().slice(0,24))}
+  out.bare=words.filter(x=>!x.startsWith('on solid'));
+  out.words=words;out.size=Math.round(r.width);out.bottom=Math.round(r.bottom);return out};
+for(const theme of ['light','dark'])for(const [w,h] of [[1280,800],[1440,900],[1024,768]]){
+  if(theme==='dark'&&w!==1280)continue;
+  const {ctx,page,errors}=await open({width:w,height:h},theme);
+  const res={};
+  for(const [k,f] of Object.entries(SCREENS)){await q(page,f);await page.waitForTimeout(50);res[k]=await q(page,CORNER)}
+  for(const [k,r] of Object.entries(res)){
+    ok(`${w}x${h} ${theme} ${k}: the corner circle shows (data-bg question)`,r.bg==='question'&&r.shown,JSON.stringify(r));
+    ok(`${w}x${h} ${theme} ${k}: it's clear of the board, and no word on the page touches it (words on a solid pill or button cover it)`,r.shown&&!r.board&&!r.bare.length,JSON.stringify(r));
+  }
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 await browser.close();
 process.exit(failed?1:0);
