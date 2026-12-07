@@ -52,6 +52,15 @@
 /* ---------- S11: the eyebrow on its own line, 4px above the question (3.7), never run into it ---------- */
 #app .studio.q-screen > .practice-brief > .eyebrow { display: block; margin: 0 0 4px; padding: 0; line-height: 1.2; }
 #app .studio.q-screen > .practice-brief > .eyebrow + :is(.prompt, h2) { display: block; margin-top: 0; }
+/* phones under 780px tall (where the stage pills step aside for the answer panel, M3): the tap count sits at the end of
+   the eyebrow's line instead of on a line of its own, so the eyebrow's own line doesn't push the board down and the
+   panel still fits under it */
+@media (max-width: 699px) and (max-height: 780px) {
+  #app .studio.q-screen > .practice-brief:has(> .eyebrow):has(> .q-count) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+  #app .studio.q-screen > .practice-brief:has(> .eyebrow):has(> .q-count) > * { grid-column: 1 / -1; }
+  #app .studio.q-screen > .practice-brief:has(> .eyebrow):has(> .q-count) > .eyebrow { grid-column: 1; grid-row: 1; }
+  #app .studio.q-screen > .practice-brief:has(> .eyebrow):has(> .q-count) > .q-count { grid-column: 2; grid-row: 1; margin: 0 0 4px; }
+}
 
 /* ---------- S5: minimum readable type. Floors: 12px for legends, tab labels and topic tabs; 13 for chips and
    badges; 14 for the tool labels (spec 14/800 under a 19px icon). The board's own digits and notes are sized by
