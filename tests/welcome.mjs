@@ -209,6 +209,19 @@ for(const [w,h] of [[1280,800],[768,1024]]){
   if(w===1280)ok('First pattern at 1280: the board on the left, the question beside it',await q(()=>{const b=document.querySelector('.wl-first .board').getBoundingClientRect(),c=document.querySelector('.wl-first .task-card').getBoundingClientRect();return c.left>=b.right}));
   await ctx.close();
 }
+for(const [w,h] of [[1280,800],[768,1024]]){
+  const {p,ctx,q}=await open({w,h,save:{v:7,theme:'light',welcomed:true,lessons:{}}});
+  await p.locator('[data-a="settings"]:visible').first().click();await p.waitForTimeout(400);
+  const r=await q(()=>{const s=document.querySelector('.settings-sheet').getBoundingClientRect(),rail=document.querySelector('header .wrap').getBoundingClientRect();return {w:Math.round(s.width),mid:Math.round(s.left+s.width/2),want:Math.round((rail.right+innerWidth)/2),top:Math.round(s.top),bottom:Math.round(s.bottom),H:innerHeight,scrim:getComputedStyle(document.querySelector('.settings-scrim')).backgroundColor}});
+  ok('Settings at '+w+': the phone’s column, up to 560px, centered beside the rail, inside the window, over a scrim',r.w<=560&&r.w>=400&&Math.abs(r.mid-r.want)<=14&&r.top>=0&&r.bottom<=r.H&&!/rgba\(0, 0, 0, 0\)|transparent/.test(r.scrim),JSON.stringify(r));
+  await ctx.close();
+}
+{
+  const {p,ctx,q}=await open();
+  await p.click('[data-a="onboard-go"]');await p.click('[data-a="onboard-next"]');await p.click('[data-cell="31"]');await p.waitForTimeout(500);
+  ok('First pattern answered: the blocked squares show tomato and the answer green, above the row’s blue band',await q(()=>{const ov=document.querySelector('.wl-first-board>.scan-overlay'),z=e=>+getComputedStyle(e).zIndex||0;return ['32','35','31'].every(k=>z(document.querySelector('[data-cell="'+k+'"]'))>z(ov))&&z(document.querySelector('[data-cell="30"]'))<z(ov)}));
+  await ctx.close();
+}
 
 ok('no page errors',errors.length===0,errors.join(' | '));
 await browser.close();server.close();

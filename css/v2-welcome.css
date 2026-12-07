@@ -256,6 +256,8 @@ html.gs-onboard #app.main { padding-top: 0; }
 
 /* ---------- First pattern (Round 2's board and panel as they are; the row's band a step stronger) ---------- */
 #app .wl-first-board>.scan-overlay rect { fill: var(--bd-band-strong); }
+/* once answered, the blocked squares show their own tomato tint and the answer its green, not the band's blue over them */
+#app .wl-first-board>.cell:is(.scan-blocked,.answer) { z-index: 3; }
 .wl-first-how { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 html.gs-onboard #app>.wl-top { margin-bottom: 4px; }
 @media (min-width: 900px) {
@@ -309,6 +311,29 @@ html.gs-onboard #app>.wl-top { margin-bottom: 4px; }
 
 /* ---------- Settings: grouped cards, a colored icon square on every row ---------- */
 #settings-layer .settings-sheet { background: var(--bg); }
+/* tablets and laptops (3.11): the phone's column, centered in the window beside the rail, up to 560px, over the scrim */
+@media (min-width: 700px) {
+  #settings-layer .settings-sheet {
+    position: fixed;
+    top: 16px;
+    bottom: 16px;
+    left: calc(var(--rail-w) + 24px);
+    right: 24px;
+    width: auto;
+    max-width: 560px;
+    height: fit-content;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    overflow: auto;
+    border: var(--bw-3) solid var(--edge);
+    border-radius: var(--r-4);
+    box-shadow: var(--card-shadow);
+    padding: var(--sp-5) var(--sp-6);
+  }
+  #settings-layer .settings-grab { display: none; }
+  #settings-layer .settings-scrim { left: var(--rail-w); background: color-mix(in srgb,var(--ink) 30%,transparent) !important; }
+}
 .settings-sheet .set-card {
   overflow: hidden;
   border-radius: 24px;
