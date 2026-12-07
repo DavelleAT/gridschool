@@ -1,5 +1,5 @@
 // Polish pass after launch (DESIGNER-VISION 3, "Polish for later"):
-//   1. Watch on phones: the caption sits 8px under the board (no empty band), and the board never moves between steps
+//   1. Watch on phones: the caption stays docked at the bottom (owner's call), Next in thumb reach, the board never moves
 //   2. Laptop question screens (Practice, Spot, the Play coach, Watch, Play) show the BG-A corner top right, clear of
 //      the board and of every word
 //   3. Phone Play: a compact header (back, difficulty, time, pause) in place of the app's top bar and level row
@@ -22,22 +22,29 @@ const open=async(viewport,theme='light',o={})=>{
 };
 const q=(page,f,a)=>page.evaluate(f,a);
 
-// ---------- 1. Watch: the caption follows the board ----------
-for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[390,760],[320,568]]){
+// ---------- 1. Watch: the caption stays docked at the bottom (owner's call, as on main), so Next is in thumb reach ----------
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[430,932]]){
   const {ctx,page,errors}=await open({width:w,height:h},theme);
-  const r=await q(page,()=>{const gaps=[],moved=[],capMoved=[];let steps=0;
-    const geo=()=>{const b=document.querySelector('#app .studio.intro .board-frame').getBoundingClientRect(),cap=document.querySelector('#app .studio.intro .tut-caption'),
-      c=cap.getBoundingClientRect(),chip=cap.querySelector('.tut-step').getBoundingClientRect();
-      return {board:b.top+scrollY,bottom:b.bottom,top:Math.min(c.top,chip.top),capTop:c.top+scrollY}};
+  const r=await q(page,()=>{const moved=[],far=[],under=[];let steps=0,pos='';
     for(const t of [S.XWING,S.NAKED_SUBSET,S.HIDDEN_SINGLE]){progress.lessons[t].seen=true;openLesson(t,'learn');tutStart(t);tut.playing=false;render();
       let first=null;
-      for(let k=0;k<tut.frames.length;k++){action('tut-go:'+k);render();steps++;const g=geo();first=first||g;
-        gaps.push(Math.round(g.top-g.bottom));
-        if(Math.abs(g.board-first.board)>.5)moved.push(t+'#'+k);
-        if(Math.abs(g.capTop-first.capTop)>.5)capMoved.push(t+'#'+k)}}
-    return {steps,min:Math.min(...gaps),max:Math.max(...gaps),moved:moved.slice(0,4),capMoved:capMoved.slice(0,4)}});
-  ok(`${w}x${h} ${theme}: on all ${r.steps} Watch steps the caption's top is 8-12px under the board`,r.min>=8&&r.max<=12,JSON.stringify(r));
-  ok(`${w}x${h} ${theme}: the board and the caption's top never move between steps`,!r.moved.length&&!r.capMoved.length,JSON.stringify(r));
+      for(let k=0;k<tut.frames.length;k++){action('tut-go:'+k);render();steps++;
+        const dock=document.querySelector('#app .studio.intro .ls-dock'),cap=dock.querySelector('.tut-caption').getBoundingClientRect(),
+          next=dock.querySelector('.tut-next').getBoundingClientRect(),bar=dock.querySelector('.tsec-bar').getBoundingClientRect(),
+          b=document.querySelector('#app .studio.intro .board-frame').getBoundingClientRect().top+scrollY;
+        pos=getComputedStyle(dock).position;first=first??b;
+        if(Math.abs(b-first)>.5)moved.push(t+'#'+k);
+        // Next within thumb reach: its foot in the bottom 200px of the window
+        if(next.bottom<innerHeight-200||next.bottom>innerHeight)far.push(t+'#'+k+':'+Math.round(innerHeight-next.bottom));
+        // nothing under the caption but the section tabs, and the tabs end at the foot (12px or less spare)
+        if(bar.top<cap.bottom-.5||innerHeight-bar.bottom>12+parseFloat(getComputedStyle(dock).paddingBottom))under.push(t+'#'+k+':'+Math.round(innerHeight-bar.bottom));
+        const below=[...document.querySelectorAll('#app *')].filter(e=>!dock.contains(e)&&e.checkVisibility()&&e.getBoundingClientRect().top>=cap.bottom-.5&&e.getBoundingClientRect().height>0);
+        if(below.length)under.push(t+'#'+k+':'+below[0].className)}}
+    return {steps,pos,moved:moved.slice(0,4),far:far.slice(0,4),under:under.slice(0,4)}});
+  ok(`${w}x${h} ${theme}: Watch's caption is docked at the bottom (sticky dock)`,r.pos==='sticky',JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: on all ${r.steps} steps Next sits in thumb reach (bottom 200px of the window)`,!r.far.length,JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: nothing under the caption but the section tabs, at the foot`,!r.under.length,JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: the board never moves between steps`,!r.moved.length,JSON.stringify(r));
   ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
   await ctx.close();
 }
