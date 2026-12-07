@@ -36,7 +36,8 @@ spots.push(
   // Mastered (vision 2): Pip pops in once the seal has stamped (700 ms delay + 420 ms), and on short or narrow phones
   // it is 64px so the seal, title and buttons all fit (v2-lessons.css)
   {name:'Mastered',mood:'cheer',size:(w,h)=>h<=700||w<=360?64:80,wait:1300,go:[`(()=>{action('home');const t=T.findIndex(x=>x.name==='Naked singles');Object.assign(progress.lessons[t],{mastered:true,stage:'done'});save();action('lesson:'+t)})()`]},
-  {name:'empty Keep sharp',mood:'nap',size:[140,140],go:[`(()=>{action('home');progress.lessons.forEach(L=>L.mastered=false);openKeep();render()})()`]},
+  // the empty Keep sharp page shares All caught up's resting art (design fix S3), drawn at 75% on short phones
+  {name:'empty Keep sharp',mood:'nap',size:(w,h)=>h<=700?105:140,go:[`(()=>{action('home');progress.lessons.forEach(L=>L.mastered=false);openKeep();render()})()`]},
   {name:'empty Use it',mood:'nap',size:[140,140],go:[`(()=>{action('home');action('lesson:0');action('stage:apply');solve={t:0,empty:true};render()})()`]},
 );
 
@@ -46,7 +47,7 @@ const inspect=()=>{
   if(pips.length!==1)return {count:pips.length};
   const pip=pips[0],r=pip.getBoundingClientRect(),svg=pip.querySelector('svg');
   // the card it sits in: the nearest of these with a box of its own (on a wide screen the answer panel's wrapper has none)
-  const host=[...function*(){for(let e=pip.parentElement;e;e=e.parentElement)yield e}()].find(e=>e.matches('.q-fb,.practice-response,.play-coach,.play-coach-sheet,.play-finish,.mastered-card,.summary-empty')&&getComputedStyle(e).display!=='contents');
+  const host=[...function*(){for(let e=pip.parentElement;e;e=e.parentElement)yield e}()].find(e=>e.matches('.q-fb,.practice-response,.play-coach,.play-coach-sheet,.play-finish,.mastered-card,.summary-empty,.wl-rest')&&getComputedStyle(e).display!=='contents');
   const hr=host.getBoundingClientRect();
   // the answer panel's Pip peeks over the panel's (or wide card's) top edge (HANDOFF 3.8, 3.11): its top may sit above
   // the card, by less than its own height, so it still stands on the card. Every other spot sits wholly inside.
