@@ -53,7 +53,9 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('welcome does not come back after reload',!(await page.locator('.wl-page').count()));
 
   // Settings (the gear in the header) -> backup
-  await page.click('.brand');
+  // vision 2 (Round 5): on phone lesson screens the top bar (and its brand) steps aside: the lesson's back button leads out
+  if(await page.locator('#app .ls-back').isVisible()&&!await page.locator('.brand').isVisible()){await page.click('#app .ls-back');await page.locator('[data-a="home"]').filter({visible:true}).first().click()}
+  else await page.click('.brand');
   ok('skill map: no footer, and no "saved on this device" small print',await q(()=>!document.querySelector('.home-foot')&&!/saved on this device/i.test(document.querySelector('#app').innerText)));
   await page.click('header [data-a="settings"]');
   ok('settings sheet links to backup, and says once that progress is saved on this device',await page.locator('.settings-sheet [data-a="backup"]').isVisible()&&/saved on this device only/.test(await page.locator('.settings-sheet [data-a="backup"]').innerText()));
@@ -144,7 +146,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
     ok('service worker is active',await q(()=>!!navigator.serviceWorker.controller));
     // a reload opens where you were (the lesson above), so go to Learn first (vision 2: the path, was the skill map)
-    await page.click('header [data-a="learn"]');
+    await page.locator('header [data-a="learn"], #app .ls-back[data-a="learn"]').filter({visible:true}).first().click();
     await ctx.setOffline(true);
     await page.reload();
     ok('works offline: Learn renders the path (Advanced, where X-Wing is, 10 skills) and the three other levels',(await page.locator('#app .lp-node-btn').count())===10&&(await page.locator('#app .lp-level').count())===3);

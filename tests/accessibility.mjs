@@ -191,6 +191,8 @@ export async function checkAccessibility(browser,url,ok){
   if(await p.locator('[data-a="onboard-go"]').count()){await click('onboard-go');await click('welcome-skip')};
   await act('home');
   await click('lesson:9');
+  // vision 2: phone lesson screens have no top bar; the lesson's back button leads to Learn and its tab bar to Play
+  await click('learn');
   await click('play');
   const other=await ctx.newPage();
   await other.goto(url);

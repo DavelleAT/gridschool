@@ -147,7 +147,7 @@ function overlay(v){
  const rects=[...new Set(v.outline)].filter(u=>u>=0&&units[u]).map(u=>{
   const cs=units[u],x=Math.min(...cs.map(col)),y=Math.min(...cs.map(row));
   const w=Math.max(...cs.map(col))-x+1,h=Math.max(...cs.map(row))-y+1;
-  return '<rect x="'+(x+.06)+'" y="'+(y+.06)+'" width="'+(w-.12)+'" height="'+(h-.12)+'" rx=".1"/>';
+  return '<rect class="band-'+(w>h?'row':h>w?'col':'box')+'" x="'+(x+.06)+'" y="'+(y+.06)+'" width="'+(w-.12)+'" height="'+(h-.12)+'" rx=".1"/>';
  }).join('');
  const lines=v.links.map(([a,b])=>{
   const dx=col(b)-col(a),dy=row(b)-row(a),len=Math.hypot(dx,dy)||1;

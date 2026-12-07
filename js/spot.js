@@ -79,6 +79,8 @@ function startSpot(t,mixed=false){
  const task=newTask('spot',x,'spot');task.t=t;task.only=B.only;
  // the first few boards in each place say how to answer
  spotRun={t,board:B,task,lv,up:0,broke:false,mixed,how:progress.how[mixed?'keep':'spot']<HOW_BOARDS};
+ // the timer ring (Spot practice only) starts with the board; a board answered before a reload shows no time
+ if(!mixed&&!A)spotRun.t0=Date.now();
  const by=mixed?'keep':'spot';
  if(spot.seen?.n===spot.n&&spot.seen.by===by&&spot.seen.lv===lv)task.hint=spot.seen.hint??0;
  else spot.seen={n:spot.n,by,lv};
@@ -114,6 +116,9 @@ function spotScore(task,ok){
   }
   S.spent=S.n;
  }
+ // the timer stops once the board is finished; right first time with no hint can set a new best (Spot practice)
+ if(task.state!=='open'&&R.t0&&R.stop==null){R.stop=spotSecs(R);
+  if(task.counted&&!R.mixed){const secs=Math.max(1,Math.round(R.stop));if(!S.fast||secs<S.fast){S.fast=secs;R.best=true}}}
  // practice for the streak either way; the board is finished (its row in Today's three ticks) only when it's right
  markPractice(!!ok&&task.state==='right');persistSpot();
 }
@@ -156,10 +161,53 @@ function spotStreakHtml(){
  return '<div class="spot-streak'+(top?' spot-top-streak':'')+'"><span class="spot-level">Level '+R.lv+'</span>'+
   (top?'':spotDots(on,fresh))+'<p>'+text+'</p></div>';
 }
+// The timer ring (vision 2, 3.7): it counts down from your best time on this skill (30 seconds until you have one),
+// tang, then tomato and ticking for the last 3 seconds. Running out does nothing: it just rests at 0. Kind, not a test.
+const SPOT_GOAL=30,RING=2*Math.PI*28;
+const spotSecs=R=>R.stop??(R.t0?(Date.now()-R.t0)/1000:0);
+function spotRing(R){
+ // never under 5 seconds, so a lucky first board doesn't leave a ring that runs out at once
+ const S=spotOf(R.t),goal=Math.max(5,S.fast||SPOT_GOAL),run=!!R.t0&&R.stop==null&&R.task?.state==='open';
+ // a board answered before a reload shows the full ring (no time kept); a finished one shows where it stopped
+ const left=R.t0?Math.max(0,goal-spotSecs(R)):goal,n=Math.ceil(left-1e-6);
+ return {n,off:(RING*(1-left/goal)).toFixed(1),low:run&&n>0&&n<=3,out:n===0};
+}
+function spotTimerHtml(R){
+ const g=spotRing(R);
+ return '<div class="ls-timer'+(g.low?' ls-timer-low':'')+(g.out?' ls-timer-out':'')+'" data-n="'+g.n+'" role="timer" aria-label="'+g.n+' '+plural(g.n,'second')+' left">'+
+  '<svg viewBox="0 0 66 66" aria-hidden="true"><circle class="ls-timer-track" cx="33" cy="33" r="28"/><circle class="ls-timer-fill" cx="33" cy="33" r="28" stroke-dasharray="'+RING.toFixed(1)+'" style="stroke-dashoffset:'+g.off+'"/></svg>'+
+  '<span class="ls-timer-n" aria-hidden="true">'+g.n+'</span></div>';
+}
+// the ring moves on its own between renders: a light tick that only touches the ring
+setInterval(()=>{
+ const R=spotRun;if(!R||!R.t0||R.stop!=null||document.hidden||R.task?.state!=='open')return;
+ const el=document.querySelector('#app .ls-timer');if(!el)return;
+ const g=spotRing(R),fill=el.querySelector('.ls-timer-fill');
+ if(fill)fill.style.strokeDashoffset=g.off;
+ if(el.dataset.n!==String(g.n)){
+  el.dataset.n=g.n;el.querySelector('.ls-timer-n').textContent=g.n;el.setAttribute('aria-label',g.n+' '+plural(g.n,'second')+' left');
+  el.classList.toggle('ls-timer-out',g.out);el.classList.toggle('ls-timer-low',g.low);
+  // the last three seconds tick: a small pop each second (still with Motion off)
+  if(g.low){el.classList.remove('ls-tick');void el.offsetWidth;el.classList.add('ls-tick')}
+ }
+},200);
+// the clock doesn't run while the app is in the background
+let spotAway=0;
+document.addEventListener('visibilitychange',()=>{const R=spotRun;if(document.hidden){spotAway=Date.now();return}if(R?.t0&&R.stop==null&&spotAway)R.t0+=Date.now()-spotAway;spotAway=0});
+const closeSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+// The header of Spot practice and Keep sharp (3.9): close, the title over the skill and its level, and on Spot
+// practice a tilted tang flame with the streak once there is one. Spot practice keeps the lesson's stage pills.
+function spotHeadHtml(t,{mixed=false,lv=1}={}){
+ const sub=t<0?'':T[t].name+(SPOT_ENOUGH[t]&&!mixed?'':' · level '+lv);
+ let flame='';
+ if(!mixed&&spotRun?.task){const S=spotOf(t),n=spotRun.up?SPOT_UP:S.streak;if(n)flame='<span class="ls-flame" role="status">'+HOME_ICONS.flame+'<span>'+n+' in a row</span></span>'}
+ return '<div class="lesson-top ls-head ls-spot-head'+(mixed?' ls-keep-head':'')+'"'+(t<0?'':' style="'+lvStyle(t)+'"')+'><div class="ls-bar"><button class="back-btn ls-back ls-close" data-a="'+(mixed?'home':'learn')+'" aria-label="Close">'+closeSvg+'</button>'+
+  '<div class="ls-ttl"><h1 class="ls-name">'+(mixed?'Keep sharp':'Spot practice')+'</h1>'+(sub?'<p class="ls-sub">'+sub+'</p>':'')+'</div>'+flame+'</div>'+(mixed||t<0?'':pathHtml(t))+'</div>';
+}
 function spotHtml(){
  const R=spotRun;
- if(!R)return '<section class="panel lesson summary-card summary-empty">'+emptyArtHtml()+'<h2>Nothing to practice yet</h2><p>Finish a lesson first.</p><div class="actions">'+btn('Back to Learn','learn')+'</div></section>';
- if(R.enough)return spotEnoughHtml(R.t);
+ if(!R)return '<section class="panel lesson summary-card summary-empty ls-empty"><div class="ls-empty-art">'+emptyArtHtml()+'</div><h2>Nothing to practice yet</h2><p>Finish a lesson first.</p><div class="actions">'+btn('Back to Learn','learn')+'</div></section>';
+ if(R.enough)return spotHeadHtml(R.t)+spotEnoughHtml(R.t);
  const t=R.t,S=spotOf(t),task=R.task,x=task.x,B=R.board,mv=x.move,done=task.state!=='open',lv=R.lv;
  const v=boardView(task);
  if(B.only)v.only=B.only;
@@ -169,13 +217,19 @@ function spotHtml(){
  const only=B.only?'Only the '+B.only+' notes are showing.':'',how=R.how?cap(skillName(t,'spotTap'))+', then Check.':'';
  // the prompt stays after you answer, so the card (and the board under it on a phone) doesn't move
  const line=only||how?'<p class="prompt">'+[only,how].filter(Boolean).join(' ')+'</p>':'';
- const brief='<section class="panel lesson practice-brief task-card spot-card" id="task-card"><div class="eyebrow">'+(R.mixed?T[t].name+' · Level '+lv:'Spot practice'+(SPOT_ENOUGH[t]?'':' · Level '+lv))+'</div><h2 class="task-title">'+q+'</h2>'+line+spotStreakHtml()+'</section>';
+ // Spot practice: the timer ring beside the question and your best time; Keep sharp (the quietest screen): the
+ // skill's tile in sun beside the question, under the board
+ const best=R.mixed?'':'<p class="ls-best">'+(R.best?'New best: ':'Your best: ')+(S.fast?S.fast+' '+plural(S.fast,'second'):'none yet')+'</p>';
+ const brief='<section class="panel lesson practice-brief task-card spot-card'+(R.mixed?' ls-keep-card':' ls-spot-card')+'" id="task-card">'+
+  (R.mixed?'<span class="ls-qtile" aria-hidden="true">'+glyphSvg(t)+'</span>':spotTimerHtml(R))+
+  '<div class="ls-q"><h2 class="task-title">'+q+'</h2>'+line+best+'</div>'+spotStreakHtml()+'</section>';
  // the question bar: nothing to go back to here, so the chevron rests
  const bar={backLabel:'Previous board',backOff:true};
  let resp;
  if(!done){
   const fb=feedbackHtml(task);
-  bar.mid=taskHintBtn(task);bar.main=btn('Check','check');
+  // Spot practice gives no help: Skip moves on; Keep sharp keeps its hint
+  bar.mid=R.mixed?taskHintBtn(task):'<button class="button secondary qbar-skip" data-a="spot-skip">Skip</button>';bar.main=btn('Check','check');
   resp='<section class="panel lesson practice-response'+(fb?'':' practice-response-empty')+'">'+fb+'</section>';
  }else{
   const note=R.up&&R.mixed?'<p class="spot-note">'+T[t].name+': up to level '+R.up+'</p>'
@@ -188,7 +242,9 @@ function spotHtml(){
   bar.main=enough?btn('Back to Learn','learn'):btn('Next','spot-next');
   resp='<section class="panel lesson practice-response">'+feedbackHtml(task,{after:note})+'</section>'+up+enough;
  }
- return '<div class="studio practice spot-practice q-screen" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+brief+'<div class="board-wrap practice-board">'+boardHtml(v,{task})+'</div><div class="spot-answer">'+resp+'</div>'+qbarHtml(bar)+'</div>';
+ const board='<div class="board-wrap practice-board">'+boardHtml(v,{task})+'</div>';
+ const head=R.mixed?'':spotHeadHtml(t,{lv});
+ return head+'<div class="studio practice spot-practice q-screen'+(R.mixed?' ls-keep':' ls-spot')+'" data-key="spot-'+(R.mixed?'keep-':'')+t+'-'+S.n+'">'+(R.mixed?board+brief:brief+board)+'<div class="spot-answer">'+resp+'</div>'+qbarHtml(bar)+'</div>';
 }
 // The card that ends a skill's Spot practice (naked singles, after two right), with the way back to the skill map
 // (in the question bar while its last board is still up).
@@ -200,6 +256,11 @@ function spotAction(id){
  if(R.enough)return false;
  const task=R.task,S=spotOf(R.t),A=R.mixed?keepOf().ans:S.ans;
  if(id==='spot-next'){spotNext();return true}
+ // Skip (Spot practice): on to the next board; it counts as a miss (the streak starts again) but isn't practice
+ if(id==='spot-skip'&&!R.mixed&&task.state==='open'){
+  if(S.logged!==S.n){S.logged=S.n;logAttempt(R.t,false)}
+  S.streak=0;S.spent=S.n;spotNext();return true;
+ }
  if(id==='spot-stay'&&R.up&&!R.mixed){S.level=R.up-1;R.up=0;if(A)A.up=0;save();return true}
  if(task.state!=='open')return false;
  if(id==='hint'&&task.hint<maxHint(task)){

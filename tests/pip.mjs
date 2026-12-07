@@ -29,9 +29,13 @@ for(const kind of ['explain','find']){
 }
 const play=`(()=>{action('home');action('play');if(!game){playUi.mode='coach';action('play-start')}})()`;
 spots.push(
-  {name:'Play coach',mood:'think',size:[46,46],go:[play,`action('hint')`]},
-  {name:'Play finish',mood:'cheer',size:[80,80],go:[play,`(()=>{if(playUi.sheet)action('play-close');if(game.paused)action('play-resume');const g=game;for(const i of cells.filter(i=>g.data.b[i]!==g.solution[i])){clickCell(i);action('pad:'+g.solution[i])}})()`]},
-  {name:'Mastered',mood:'cheer',size:[80,80],go:[`(()=>{action('home');const t=T.findIndex(x=>x.name==='Naked singles');Object.assign(progress.lessons[t],{mastered:true,stage:'done'});save();action('lesson:'+t)})()`]},
+  // Round 6: the laptop coach card's Pip is 60px (3.11: bigger on wide screens); phones and tablets keep the sheet's 46
+  {name:'Play coach',mood:'think',size:(w,h)=>w>=900?60:46,go:[play,`action('hint')`]},
+  // Round 6: the full-window finish has Pip at 76px (spec 76-86), 60px on short phones (v2-play.css, max-height 700)
+  {name:'Play finish',mood:'cheer',size:(w,h)=>h<=700?60:76,go:[play,`(()=>{if(playUi.sheet)action('play-close');if(game.paused)action('play-resume');const g=game;for(const i of cells.filter(i=>g.data.b[i]!==g.solution[i])){clickCell(i);action('pad:'+g.solution[i])}})()`]},
+  // Mastered (vision 2): Pip pops in once the seal has stamped (700 ms delay + 420 ms), and on short or narrow phones
+  // it is 64px so the seal, title and buttons all fit (v2-lessons.css)
+  {name:'Mastered',mood:'cheer',size:(w,h)=>h<=700||w<=360?64:80,wait:1300,go:[`(()=>{action('home');const t=T.findIndex(x=>x.name==='Naked singles');Object.assign(progress.lessons[t],{mastered:true,stage:'done'});save();action('lesson:'+t)})()`]},
   {name:'empty Keep sharp',mood:'nap',size:[140,140],go:[`(()=>{action('home');progress.lessons.forEach(L=>L.mastered=false);openKeep();render()})()`]},
   {name:'empty Use it',mood:'nap',size:[140,140],go:[`(()=>{action('home');action('lesson:0');action('stage:apply');solve={t:0,empty:true};render()})()`]},
 );
@@ -87,11 +91,11 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(con
   for(const s of spots){
     for(const js of s.go)await page.evaluate(js);
     const before=await page.evaluate(layout);
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(s.wait||700);
     const p=await page.evaluate(inspect);
     const tag=s.name+' '+w+'x'+h+' '+theme;
     if(!ok(tag+': one Pip shows',p.count===1,'found '+p.count))continue;
-    const size=w<=620?s.size[0]:s.size[1];
+    const size=typeof s.size==='function'?s.size(w,h):w<=620?s.size[0]:s.size[1];
     ok(tag+': Pip is '+s.mood+', '+size+'px wide',p.mood===s.mood&&Math.abs(p.w-size)<=1&&p.cls.includes('pip-'+s.mood),JSON.stringify({mood:p.mood,w:p.w}));
     ok(tag+': hidden from screen readers, never focusable',p.hidden==='true'&&!p.focusable);
     ok(tag+': sits inside its card (the answer panel\'s Pip peeking over its top edge)',p.inside,p.host);
