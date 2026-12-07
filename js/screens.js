@@ -148,9 +148,11 @@ function askDigit(task,text){
 function askText(text,d){return d?escapeHtml(text).replace(new RegExp('(^|[^\\w;&#])('+d+')(?![\\w])','g'),'$1<em class="q-ask">$2</em>'):escapeHtml(text)}
 // Find questions with a set number of squares: one dash per square, filled as you tap (the question line's counter)
 function tapCount(task){
- if(task.kind!=='find'||task.state!=='open'||!task.x.move||findOne(task))return '';
+ if(task.kind!=='find'||!task.x.move||findOne(task))return '';
  const ns=new Set(findInstances(task.x).map(m=>findTarget(task.x.t,m).length)),n=ns.size===1?[...ns][0]:0;
  if(!(n>=2&&n<=6))return '';
+ // answered: the counter keeps its place, unseen, so the board under it doesn't move up (FINAL-DESIGN M3)
+ if(task.state!=='open')return '<div class="q-count q-count-off" aria-hidden="true">'+'<i></i>'.repeat(n)+'</div>';
  return '<div class="q-count" aria-hidden="true">'+Array.from({length:n},(_,k)=>'<i'+(k<task.sel.size?' class="on"':'')+'></i>').join('')+'</div>';
 }
 function taskScreen(task){

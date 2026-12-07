@@ -85,6 +85,53 @@ for(const [w,h,big] of [[320,568,false],[320,568,true],[375,667,true],[402,874,f
   await ctx.close();
 }
 
+// ---------- 4. the board never moves when an answer panel rises (M3), and the panel shows there's more (M7) ----------
+const PRACTICE=`(t=>{progress.welcomed=true;Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true});save();action('lesson:'+t);action('stage:drill');session.task=buildDrillTask(t,'find','drill',0,'drill');render();scrollTo(0,0)})`;
+const ANSWER=act=>{const x=session.task.x,k=new Set(x.move?.key||[]);
+  if(act==='Right'){(x.move?.key||[]).forEach(clickCell);action('check')}
+  else if(act==='Not quite'){clickCell(cells.find(i=>!k.has(i)&&!session.task.b?.[i]));action('check')}
+  else if(act==='Hint 1')action('hint');
+  else action('reveal');
+  render();showFeedback(true)};
+const GEO=()=>{const r=document.querySelector('#app .practice-board .board-frame').getBoundingClientRect(),fb=document.querySelector('#app .q-fb'),pip=fb?.querySelector('.q-fb-pip');
+  return {top:Math.round(r.top*10)/10,bottom:Math.round(r.bottom),y:scrollY,cls:fb?.className||'',pip:pip?Math.round(pip.getBoundingClientRect().bottom):null,pipTop:pip?Math.round(pip.getBoundingClientRect().top):null}};
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320,568]]){
+  console.log(`\n== the answer panel, ${w}x${h} ${theme}`);
+  for(const act of ['Right','Not quite','Hint 1','Here it is']){
+    const {ctx,page,errors}=await open({width:w,height:h},theme);
+    await page.evaluate(`${PRACTICE}(S.XWING)`);await page.waitForTimeout(150);
+    const before=await q(page,GEO);
+    await q(page,ANSWER,act);
+    // the panel rises over 420ms (Motion on too: measure the board at every frame it moves through)
+    const tops=[];for(let k=0;k<8;k++){tops.push((await q(page,GEO)).top);await page.waitForTimeout(70)}
+    const after=await q(page,GEO);
+    ok(`${w}x${h} ${theme} ${act}: the board's top stays at ${before.top} (no scroll, nothing above it moves)`,tops.every(t=>Math.abs(t-before.top)<.6)&&after.y===0,JSON.stringify({before:before.top,tops,y:after.y}));
+    ok(`${w}x${h} ${theme} ${act}: a panel rose`,/q-fb/.test(after.cls),after.cls);
+    // Pip peeks over the panel only into the room under the board (or tucks inside the panel)
+    const pipTop=await q(page,()=>{const s=document.querySelector('#app .q-fb .q-fb-pip');return s?Math.round(s.offsetTop+document.querySelector('#app .q-fb').offsetTop):null});
+    ok(`${w}x${h} ${theme} ${act}: Pip is never over the board`,/q-fb-tuck/.test(after.cls)||pipTop==null||pipTop>=after.bottom,JSON.stringify({pipTop,board:after.bottom,cls:after.cls}));
+    if(w===320&&act==='Right'){
+      // the words don't fit: a fade and a chevron at the panel's foot, gone once they're read to the end
+      const more=await q(page,()=>{const f=document.querySelector('#app .q-fb'),i=f.querySelector('.q-fb-in');return {more:f.classList.contains('q-fb-more'),fade:getComputedStyle(f,'::after').opacity,top:i.scrollTop,over:i.scrollHeight>i.clientHeight}});
+      ok(`320x568 ${theme}: Right's words that don't fit show a fade and a chevron, scrolled to their start`,more.over&&more.more&&more.fade==='1'&&more.top===0,JSON.stringify(more));
+      await q(page,()=>{const i=document.querySelector('#app .q-fb .q-fb-in');i.scrollTop=i.scrollHeight});await page.waitForTimeout(250);
+      const end=await q(page,()=>document.querySelector('#app .q-fb').classList.contains('q-fb-more'));
+      ok(`320x568 ${theme}: read to the end, the fade goes`,!end);
+    }
+    ok(`${w}x${h} ${theme} ${act}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+    await ctx.close();
+  }
+}
+// the same with Motion on (the panel's spring): the board doesn't move while it rises either
+{
+  const {ctx,page}=await open({width:375,height:667},'light',{reducedMotion:'no-preference'});
+  await page.evaluate(`${PRACTICE}(S.XWING)`);await page.waitForTimeout(400);
+  const before=await q(page,GEO);await q(page,ANSWER,'Right');
+  const tops=[];for(let k=0;k<10;k++){tops.push((await q(page,GEO)).top);await page.waitForTimeout(50)}
+  ok('375x667 Motion on, Right: the board never moves while the panel springs up',tops.every(t=>Math.abs(t-before.top)<.6),JSON.stringify({before:before.top,tops}));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed?1:0);
