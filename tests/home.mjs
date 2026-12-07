@@ -130,6 +130,21 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(con
   await c.close();
 }
 
+console.log('== Your path: the done-level pills stay inside the card');
+// 'mid' has two levels done; three and four done go two to a row where a row has no room (four always)
+SAVES.three=()=>{for(const t of GROUPS.slice(0,3).flatMap(g=>g[2]))Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'})};
+for(const [w,h] of [[1024,768],[1280,800],[1440,900]]){
+  const c=await browser.newContext({viewport:{width:w,height:h}});const q=await c.newPage();
+  for(const save of ['mid','three','done']){
+    await open(q,save);
+    const m=await q.evaluate(()=>{const card=document.querySelector('#app .today-path'),ps=[...document.querySelectorAll('#app .today-path-pill')];if(!card)return null;
+      const cr=card.getBoundingClientRect(),pad=parseFloat(getComputedStyle(card).paddingRight),rs=ps.map(p=>p.getBoundingClientRect());
+      return {n:ps.length,out:rs.filter(r=>r.left<cr.left+pad-.5||r.right>cr.right-pad+.5).length,short:rs.filter(r=>r.height<44).length,side:document.documentElement.scrollWidth>innerWidth}});
+    ok(`${w}x${h} ${save}: ${m?.n} level pills, all inside Your path's padding, 44px tall, no sideways scroll`,m&&m.n>=2&&!m.out&&!m.short&&!m.side,JSON.stringify(m));
+  }
+  await c.close();
+}
+
 console.log('== Motion off');
 {
   const c=await browser.newContext({viewport:{width:402,height:874}});const q=await c.newPage();

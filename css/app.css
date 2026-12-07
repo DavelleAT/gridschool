@@ -8814,6 +8814,22 @@ h1,h2 {
   font: 750 17px/1.1 var(--font-display);
 }
 
+/* the done-level pills stay in one row only where the card has real room for them; otherwise two to a row, an odd
+   last one across both. Four in a row ran 20px past the card at 1280, three ran 40px past it (and the window) at
+   1024, more where words set wider (Linux, some Androids). 460px is about 10% over three pills with wider words */
+.today-path { container-type: inline-size; }
+.today-path-pills:has(> :nth-child(4)) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+@container (max-width: 459px) {
+  .today-path-pills:has(> :nth-child(3)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .today-path-pills > .today-path-pill:nth-child(odd):last-child { grid-column: 1 / -1; }
+}
+
 .today-path-pill svg {
   flex: none;
   width: 18px;
