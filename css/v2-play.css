@@ -231,12 +231,17 @@
 /* laptops and tablets: the column centered; the button sits in a row (its own width) instead of stretched */
 @media (min-width: 700px) {
   #play-layer .pfin-col { padding: 28px 0 24px; }
-  /* the × at the window's top left, the Solved chip at its top right: the column keeps its height for the board */
-  #play-layer .pfin-top { position: absolute; top: 24px; left: 24px; right: 24px; padding: 0; pointer-events: none; }
-  #play-layer .pfin-top>* { pointer-events: auto; }
+  #play-layer .pfin-top { margin-bottom: 8px; }
   #play-layer .pfin-board { width: min(100%, max(280px, 100dvh - 360px)); margin-top: 0; }
   #play-layer .pfin-actions { justify-content: center; }
   #play-layer .pfin-actions .pfin-new { flex: 0 1 auto; width: auto; min-width: 240px; padding: 0 32px; }
+}
+
+/* laptops: the × at the window's top left, the Solved chip at its top right (clear of the 560px column, which keeps
+   its height for the board). Tablets keep them in a row above the board: the window's sides are too narrow for them. */
+@media (min-width: 900px) {
+  #play-layer .pfin-top { position: absolute; top: 24px; left: 24px; right: 24px; margin: 0; padding: 0; pointer-events: none; }
+  #play-layer .pfin-top>* { pointer-events: auto; }
 }
 
 /* Motion off (Settings) and the phone's reduce-motion setting: no wave, no confetti, the tints in place */
