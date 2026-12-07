@@ -766,6 +766,10 @@ function useFit(){
  const tl=w.querySelector(':scope>.use-tools')||dock;
  // docked (phones): the page keeps room under its end for the dock, and the board gives way so it ends above it
  document.documentElement.style.setProperty('--use-dock-h',(dock?dock.offsetHeight:0)+'px');
+ // when the strip shows the coach's whole message, the card under the board doesn't say it again: its words stay for
+ // screen readers only (the strip is aria-hidden), and the card keeps the board key and Start over
+ const said=dock?.querySelector('.use-dock-msg span');
+ w.closest('.studio')?.classList.toggle('use-said',!!said&&said.scrollHeight<=said.clientHeight+1);
  if(innerWidth>620||H<innerWidth)return;
  if(!tl){if(useFitMemo.key===key&&useFitMemo.w)f.style.width=useFitMemo.w+'px';return}
  // (with room kept for the message strip, so the board's size doesn't change when the coach speaks)

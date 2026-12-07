@@ -943,6 +943,10 @@ header.top .nav button.current:is(:active,.is-pressed):not(:disabled) { transfor
   #app .use-dock .use-dock-msg.use-dock-try { background: var(--tang); }
   #app .use-dock .use-dock-msg span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .gs-still #app .use-dock .use-dock-msg { animation: none; }
+  /* the strip shows the whole message: the card's copy is for screen readers only (the card keeps the key and Start over) */
+  #app .studio.use-docked.use-said .practice-response .notice {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 }
 @media (max-width: 620px) and (prefers-reduced-motion: reduce) { #app .use-dock .use-dock-msg { animation: none; } }
 /* the shortest phones: the strip is one line (the board is at its 280px floor there) */

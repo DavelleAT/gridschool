@@ -262,6 +262,10 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320
   ok(`${w}x${h} ${theme}: the board doesn't move or change size when the coach speaks`,Math.abs(a.board.top-b.board.top)<.6&&a.board.bottom===b.board.bottom&&b.y===0,JSON.stringify({a:a.board,b:b.board,y:b.y}));
   if(h>600)ok(`${w}x${h} ${theme}: the message strip sits under the board, never over it`,b.msg.top>=b.board.bottom,JSON.stringify(b));
   const c=await contrast(page,'#app .use-dock-msg');ok(`${w}x${h} ${theme}: the strip's words are >= 4.5:1`,c>=4.5,String(c));
+  // the words show once: when the strip holds the whole message the card under the board keeps it for screen readers only
+  const once=await q(page,()=>{const sp=document.querySelector('#app .use-dock-msg span'),n=document.querySelector('#app .practice-response .notice'),r=n.getBoundingClientRect();
+    return {whole:sp.scrollHeight<=sp.clientHeight+1,said:document.querySelector('#app .studio').classList.contains('use-said'),w:r.width,status:n.getAttribute('role'),same:n.textContent.trim()===sp.textContent.trim(),key:!!document.querySelector('#app .practice-response .legend'),restart:document.querySelector('#app .apply-restart').getBoundingClientRect().height>0}});
+  ok(`${w}x${h} ${theme}: the strip holds the whole message, so the card doesn't repeat it (kept for screen readers; the key and Start over stay)`,once.whole===once.said&&(!once.said||once.w<=1&&once.status==='status'&&once.same&&once.key&&once.restart),JSON.stringify(once));
   // the page's end clears the dock: Start over can be scrolled into view above it
   await q(page,()=>scrollTo(0,document.documentElement.scrollHeight));
   const end=await q(page,()=>({end:Math.round(document.querySelector('#app .apply-restart').getBoundingClientRect().bottom),dock:Math.round(document.querySelector('#app .use-dock').getBoundingClientRect().top)}));
