@@ -84,10 +84,10 @@ for(const [w,h] of [[375,667],[320,568]])for(const theme of ['light','dark']){
       const st=document.querySelector('#app .studio.q-screen'),cs=getComputedStyle(st),cw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
       const bw=st.querySelector('.board-frame').offsetWidth;
       const fbr=fb?.getBoundingClientRect(),bar=document.querySelector('#app .qbar').getBoundingClientRect();
-      return {covered:keys.filter(r=>r.bottom>top+1||r.top<-1).length,n:keys.length,share:bw/cw,panel:fb?Math.round(innerHeight-fbr.top):0,limit:Math.round(innerHeight*.4)+2,side:document.documentElement.scrollWidth>innerWidth};
+      return {covered:keys.filter(r=>r.bottom>top+1||r.top<-1).length,n:keys.length,share:bw/cw,panel:fb?Math.round(innerHeight-fbr.top):0,limit:Math.round(innerHeight*.44)+2,side:document.documentElement.scrollWidth>innerWidth};
     });
     ok(`${name} ${state}: the pattern squares stay clear of the panel (${m.n} squares)`,m.covered===0,JSON.stringify(m));
-    ok(`${name} ${state}: the panel and bar take at most 40% of the height, the board 90% of the width`,m.panel<=m.limit&&m.share>=.9-1/400&&!m.side,JSON.stringify(m));
+    ok(`${name} ${state}: the panel and bar take at most 44% of the height (vision check: was 40%), the board 90% of the width`,m.panel<=m.limit&&m.share>=.9-1/400&&!m.side,JSON.stringify(m));
   }
   ok('no page errors',!errors.length,errors.slice(0,3).join(' | '));
   await ctx.close();

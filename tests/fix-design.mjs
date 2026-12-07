@@ -281,6 +281,37 @@ for(const [w,h] of [[768,1024],[1280,800]]){
   await ctx.close();
 }
 
+// ---------- vision check MUST-FIX 1: the answer panel on phones under 700px tall ----------
+// The explanation shows whole (44svh cap, 1.35 line height); when it still scrolls, its box ends on a whole line,
+// never a sliced one; and every pattern square sits at least 8px above the panel's top once it's settled.
+for(const [w,h] of [[375,667],[320,568]])for(const theme of ['light','dark']){
+  console.log(`\n== the answer panel, ${w}x${h} ${theme}`);
+  const {ctx,page,errors}=await open({width:w,height:h},theme);await skipIn(page);
+  for(const name of ['Hidden singles','X-Wing'])for(const state of ['right','wrong','hint','answer']){
+    await q(page,([name,state])=>{const t=T.findIndex(x=>x.name===name);Object.assign(progress.lessons[t],{learned:true,warm:true});save();action('lesson:'+t);action('stage:drill');session.task=buildDrillTask(t,'find','drill',0,'drill');render();scrollTo(0,0);
+      const T0=session.task,k=T0.x.move.key;
+      if(state==='right'){k.forEach(i=>clickCell(i));action('check')}
+      if(state==='wrong'){clickCell(cells.find(i=>!T0.x.b[i]&&!k.includes(i)));action('check')}
+      if(state==='hint')action('hint');
+      if(state==='answer')action('reveal');
+      render()},[name,state]);
+    await page.waitForTimeout(120);
+    const m=await q(page,()=>{
+      const fb=document.querySelector('#app .q-fb'),inn=fb?.querySelector('.q-fb-in');if(!inn)return null;
+      const foot=inn.getBoundingClientRect().top+inn.clientHeight,rg=document.createRange();let sliced=0;
+      for(const w=document.createTreeWalker(inn,NodeFilter.SHOW_TEXT);w.nextNode();){rg.selectNodeContents(w.currentNode);for(const r of rg.getClientRects())if(r.height&&r.top<foot-.5&&r.bottom>foot+.5)sliced++}
+      const top=fb.getBoundingClientRect().top,sq=session.task.x.move.key.map(i=>document.querySelector('#app .board [data-cell="'+i+'"]').getBoundingClientRect());
+      return {whole:inn.scrollHeight<=inn.clientHeight+1,sliced,lh:getComputedStyle(inn).lineHeight,gap:Math.round((top-Math.max(...sq.map(r=>r.bottom)))*10)/10,topSq:Math.round(Math.min(...sq.map(r=>r.top))),sh:inn.scrollHeight,ch:inn.clientHeight};
+    });
+    ok(`${name} ${state}: the explanation shows whole, or its box ends on a whole line`,m&&(m.whole||m.sliced===0),JSON.stringify(m));
+    ok(`${name} ${state}: every pattern square is 8px or more above the panel, and in the window`,m&&m.gap>=8-.5&&m.topSq>=0,JSON.stringify(m));
+  }
+  const full=await q(page,()=>{const t=S.HIDDEN_SINGLE;session.task=buildDrillTask(t,'find','drill',0,'drill');render();scrollTo(0,0);session.task.x.move.key.forEach(i=>clickCell(i));action('check');render();const i=document.querySelector('#app .q-fb .q-fb-in');return {sh:i.scrollHeight,ch:i.clientHeight,lh:getComputedStyle(i).lineHeight}});
+  ok(`Hidden singles right: the whole explanation shows with no inner scroll, at a 1.35 line height`,full.sh<=full.ch+1&&full.lh==='20.25px',JSON.stringify(full));
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed?1:0);

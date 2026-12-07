@@ -446,23 +446,58 @@ function keepBoardInView(){
 const PANEL_FLOOR=120,PANEL_MIN=104;
 function panelFit(){
  const fb=appEl.querySelector('.q-screen .q-fb');if(!fb)return 0;
- fb.style.removeProperty('max-height');
+ fb.style.removeProperty('max-height');fb.classList.remove('q-fb-lines');
  const bar=pinnedQuestionBar(),st=appEl.querySelector('.studio.q-screen'),b=st?.querySelector('.practice-board>.legend')??st?.querySelector('.practice-board>.board-frame');
  if(!bar||!b||getComputedStyle(fb).position!=='fixed')return;
  const keys=appEl.querySelector('.q-screen .q-keys'),k=keys&&getComputedStyle(keys).position==='fixed'?keys.offsetHeight:0;
+ const T=currentTask(),key=T?.x?.move?.key||[];
+ const rs=key.map(i=>st.querySelector('.board [data-cell="'+i+'"]')?.getBoundingClientRect()).filter(Boolean);
+ // the pattern's squares keep 8px clear of the panel's top
+ const low=rs.length?Math.max(...rs.map(r=>r.bottom))+8:0,dock=innerHeight-bar.offsetHeight-k;
+ // phones under 700px tall (375x667, 320x568; designer's vision check): the whole explanation shows, so the panel
+ // keeps its height (css caps it at 44svh) and the page moves, at once, just enough to bring the squares clear of it,
+ // while the top square stays in the window. When even that can't show it all, the panel gets shorter instead, and
+ // then it ends on a whole line (panelLines), never a sliced one.
+ if(rs.length&&matchMedia('(max-width: 620px) and (max-height: 700px)').matches){
+  const need=Math.ceil(low-(dock-fb.offsetHeight));
+  if(need<=0){panelLines(fb);return}
+  // how far the page can move: the top square stays in the window, and the page's foot (its room for the dock, which
+  // qDock sets from this panel's height) can't come up past the window's foot
+  const pad=parseFloat(getComputedStyle(appEl).paddingBottom)||0,foot=document.documentElement.scrollHeight-pad+bar.offsetHeight+k+fb.offsetHeight+12;
+  const up=Math.max(0,Math.floor(Math.min(Math.min(...rs.map(r=>r.top))-8,foot-innerHeight-scrollY)));
+  const inner=fb.querySelector('.q-fb-in');
+  if(need<=up&&(!inner||inner.scrollHeight<=inner.clientHeight+1))return need;
+  // the words will scroll inside the panel anyway: the board stays put (M3) and the panel ends above the squares,
+  // unless that leaves it less than a title and a line or two; then the page moves just enough for that
+  const cap=Math.floor(dock-low);
+  fb.style.maxHeight=Math.max(PANEL_MIN,cap)+'px';panelLines(fb);
+  return cap>=PANEL_MIN?0:Math.min(up,Math.ceil(low-(dock-fb.offsetHeight)));
+ }
  const room=Math.floor(innerHeight-bar.offsetHeight-k-b.getBoundingClientRect().bottom-8);
  if(room>=PANEL_FLOOR&&fb.offsetHeight>room){fb.style.maxHeight=room+'px';return}
  // shorter phones: the panel never covers the pattern's squares (3.10). It gets shorter to clear them while it can
  // still hold its title and a line or two (its words scroll inside, with the fade); only when it can't does the page
  // move, at once and just enough to show them.
- const T=currentTask(),key=T?.x?.move?.key||[];if(!key.length)return;
- const sq=key.map(i=>st.querySelector('.board [data-cell="'+i+'"]')?.getBoundingClientRect().bottom).filter(v=>v!=null);if(!sq.length)return;
- const low=Math.max(...sq)+4,dock=innerHeight-bar.offsetHeight-k;
+ if(!rs.length)return;
  if(dock-fb.offsetHeight>=low)return;
  const cap=Math.floor(dock-low);
  if(cap>=PANEL_MIN){fb.style.maxHeight=cap+'px';return}
  fb.style.maxHeight=PANEL_MIN+'px';
  return Math.ceil(low-(dock-fb.offsetHeight));
+}
+// When the panel's words scroll inside it, the box they scroll in ends on a whole line: the panel gets shorter by the
+// part of a line that would show sliced (a line straddling the box's foot), so the cut always falls between lines.
+function panelLines(fb){
+ const inner=fb.querySelector('.q-fb-in');if(!inner||inner.scrollHeight<=inner.clientHeight+1)return;
+ // the chevron gets a foot of its own under the words (css), so no fade lies over the last whole line
+ fb.classList.add('q-fb-lines');
+ const box=inner.getBoundingClientRect(),foot=box.top+inner.clientHeight,range=document.createRange();
+ let cut=0;
+ for(const w=document.createTreeWalker(inner,NodeFilter.SHOW_TEXT);w.nextNode();){
+  if(!w.currentNode.data.trim())continue;range.selectNodeContents(w.currentNode);
+  for(const r of range.getClientRects())if(r.height&&r.top<foot-.5&&r.bottom>foot+.5)cut=Math.max(cut,foot-r.top);
+ }
+ if(cut>0)fb.style.maxHeight=Math.floor(fb.offsetHeight-cut)+'px';
 }
 // Pip peeks over the panel's top edge only as far as the room under the board allows, so it's never over the board;
 // with no room it tucks into the panel's top-right corner, beside the title. The panel's top is worked out from the
