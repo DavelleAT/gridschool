@@ -1672,14 +1672,16 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   let stuck=false;
   for(let k=0;k<60;k++){
     await click(await q(()=>document.querySelector('.play-sheet [data-a="hint"]')?'.play-sheet [data-a="hint"]':'#app [data-a="hint"]:visible'));
-    const msg=await q(()=>[...document.querySelectorAll('#app .play-coach .play-coach-msg,#play-layer .play-coach-text')].filter(e=>e.offsetParent).map(e=>e.innerText).join(' '));
+    // the coach's own words (the laptop card's resting line, Stuck? I can point you…, is not a message)
+    const msg=await q(()=>game.message||'');
     if(/stuck|can’t find|doesn’t add up|hidden a possibility/i.test(msg)){stuck=msg;break}
     if(await q(()=>!!game.data.finished))break;
   }
   ok('free play: coach hints run without getting stuck',!stuck,stuck);
   await q(()=>{playCloseSheet();render()});
-  if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card under the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
-    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().top>=b.getBoundingClientRect().bottom)}));
+  // vision 2 (Round 6): the coach's words first, then the sun next-step button under them, as in the still
+  if(tag==='desktop')ok('coach card on desktop: the message straight on the card above the next-step button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
+    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&!!m&&m.getBoundingClientRect().bottom<=b.getBoundingClientRect().top}));
   if(tag==='phone')ok('play on phone: a hint shows in the Coach sheet, not on the page',await q(()=>{action('hint');const s=document.querySelector('.play-coach-sheet');const r=!!s&&!!game.message&&s.querySelector('.play-coach-text').innerText===game.message&&!document.querySelector('#app .play-strip');playCloseSheet();render();return r}));
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
@@ -1853,8 +1855,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
    await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowLeft');
    ok('play: arrow keys to another square clear the note-entry match light',await q(i=>game.selected===i&&!game.hi&&!document.querySelector('#app .play-board .cell.match'),e));
    await q(()=>{action('undo')})}
-  ok('play: the Hint button is paper with a yellow bulb (yellow is for notes)',await q(()=>{const b=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent),pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();
-    return !!b&&getComputedStyle(b).backgroundColor!==y&&getComputedStyle(b.querySelector('svg')).fill===y}));
+  // phones: the Hint tool is paper with a yellow bulb. Laptops (vision 2, Round 6): Hint lives on the blue coach card
+  // as a sun button with an ink bulb (HANDOFF 3.7 Coach card)
+  ok('play: the Hint button is paper with a yellow bulb on phones, a sun button with an ink bulb on the laptop coach card',await q(tag=>{const b=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent),pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.style.color='var(--sun)';const sun=getComputedStyle(pr).color;pr.remove();
+    if(!b)return false;const svg=getComputedStyle(b.querySelector('svg'));
+    return tag==='desktop'?b.closest('.play-coach')&&getComputedStyle(b).backgroundColor===sun&&svg.stroke===getComputedStyle(b).color:getComputedStyle(b).backgroundColor!==y&&svg.fill===y},tag));
   ok('play: Undo shows its key hint (vision 2, 3.11), Redo none, their shortcuts in both tooltips',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');
     return !!u.querySelector('kbd.v2-kbd')&&!r.querySelector('kbd')&&/^Undo \((⌘Z|Ctrl\+Z)\)$/.test(u.title)&&/^Redo \((⇧⌘Z|Ctrl\+Y)\)$/.test(r.title)}));
   {const i=await q(()=>{game.selected=-1;render();return cells.find(c=>!game.data.b[c])});
