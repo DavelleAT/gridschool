@@ -126,13 +126,18 @@ let keepRest=false;
 const keepCaughtUp=()=>keepSkills().length>0&&!dueTechs().length&&didToday('keep');
 function caughtUpHtml(){
  const learn=!allMastered();
- return '<div class="lesson-top keep-top">'+backBtnHtml('home')+'<h1 class="page-title skill-title compact" style="--lv:var(--c1)"><span>Keep sharp</span></h1></div>'+
-  '<section class="wl-rest" data-key="wl-rest" aria-labelledby="wl-rest-title">'+
+ return spotHeadHtml(-1,{mixed:true,note:KEEP_NOTE})+keepRestHtml({title:'All caught up',text:'Nothing’s fading yet. I’ll have a few for you tomorrow.',
+  actions:'<button class="button wl-btn wl-btn-blue" data-a="play">Play a puzzle instead</button>'+
+   (learn?'<button class="button wl-btn wl-btn-soft" data-a="learn">Learn something new</button>':'<button class="button wl-btn wl-btn-soft" data-a="keep-anyway">Keep sharp anyway</button>')});
+}
+// Keep sharp at rest (All caught up, or nothing to practice yet): Pip asleep on the blue cushion, a title, a line
+// and the buttons, under Keep sharp's own header
+function keepRestHtml({title,text,actions}){
+ return '<section class="wl-rest" data-key="wl-rest" aria-labelledby="wl-rest-title">'+
    '<div class="wl-rest-art" aria-hidden="true"><span class="wl-rest-cushion"></span><span class="wl-rest-pip">'+pipHtml('nap',140)+'</span>'+
     '<span class="wl-rest-star wl-rest-star-a">'+WL_ICONS.star+'</span><span class="wl-rest-star wl-rest-star-b">'+WL_ICONS.star+'</span></div>'+
-   '<h2 class="wl-rest-title" id="wl-rest-title">All caught up</h2>'+
-   '<p class="wl-rest-text">Nothing’s fading yet. I’ll have a few for you tomorrow.</p>'+
-   '<div class="wl-actions wl-rest-actions"><button class="button wl-btn wl-btn-blue" data-a="play">Play a puzzle instead</button>'+
-    (learn?'<button class="button wl-btn wl-btn-soft" data-a="learn">Learn something new</button>':'<button class="button wl-btn wl-btn-soft" data-a="keep-anyway">Keep sharp anyway</button>')+'</div>'+
+   '<h2 class="wl-rest-title" id="wl-rest-title">'+title+'</h2>'+
+   '<p class="wl-rest-text">'+text+'</p>'+
+   '<div class="wl-actions wl-rest-actions">'+actions+'</div>'+
   '</section>';
 }

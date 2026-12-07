@@ -1,0 +1,129 @@
+/* =====================================================================================================
+   Vision 2 final fixes C (design consistency): one scale for buttons, titles and small type, loaded last so it wins
+   over the per-round files without !important. Tokens first; each block names the review item it settles.
+   ===================================================================================================== */
+:root {
+  /* buttons (3.7): page-level actions 56 tall on a 5px lip; dock and panel buttons 48 on a 4px lip; both Gabarito
+     18/800 and radius 18. A ghost button is as tall as the button beside it. */
+  --btn-h: 56px;
+  --btn-dock-h: 48px;
+  --btn-font: 800 18px/1.1 var(--font-display);
+  --btn-lip: 5px;
+  --btn-dock-lip: 4px;
+}
+
+/* ---------- S1: page-level actions ---------- */
+:is(.wl-btn.button, .button.today-hero-go, #app .ls-mastered .button:is(.ls-m-next, .ls-m-ghost), .button.play-primary,
+  .play-paused .button.play-resume, #app .ls-empty .actions .button, #app .wl-rest-actions .button) {
+  min-height: var(--btn-h);
+  border-radius: var(--r-btn);
+  font: var(--btn-font);
+  --lip-h: var(--btn-lip);
+}
+
+/* ---------- S1: dock buttons (lesson, Practice, Spot, Keep sharp, First pattern, Watch's Next) ---------- */
+/* phones: 48 at every height (was 44 above 700px tall); tablets and laptops keep their 50 */
+@media (max-width: 699px) { #app .studio > .qbar, #app .studio.q-screen > .qbar:is(*) { --qbar-h: var(--btn-dock-h); } }
+#app .studio > .qbar .button, #app .ls-cap .tut-controls .button.tut-next {
+  min-height: var(--qbar-h, var(--btn-dock-h));
+  border-radius: var(--r-btn);
+  font: var(--btn-font);
+  --lip-h: var(--btn-dock-lip);
+}
+#app .studio > .qbar .button { box-shadow: 0 var(--lip-h) 0 var(--lip, var(--grape-d)); }
+#app .ls-cap .tut-controls .button.tut-next { height: var(--btn-dock-h); box-shadow: 0 var(--lip-h) 0 var(--lip, var(--grape-d)); }
+#app .studio > .qbar .button:is(:active, .is-pressed):not(:disabled),
+#app .ls-cap .tut-controls .button.tut-next:is(:active, .is-pressed):not(:disabled) {
+  transform: translateY(calc(var(--lip-h) - 1px)) scale(.985);
+  box-shadow: 0 1px 0 var(--lip, var(--grape-d));
+}
+
+/* ---------- S2: one title scale ---------- */
+/* screen titles (Today's greeting, Your path, Pick a start, the empty and caught-up pages): Gabarito 30/850 */
+:root { --title-font: 850 30px/1.05 var(--font-display); --title-track: -.025em; --name-font: 800 17px/1.2 var(--font-display); --eyebrow-size: 12px; }
+:is(.today-title, .learn-title, .wl-h, .wl-rest-title) { font: var(--title-font); letter-spacing: var(--title-track); }
+#app .ls-empty h2 { font: var(--title-font); letter-spacing: var(--title-track); }
+@media (max-width: 299px) { .today-title { font-size: 26px; } }
+/* the lesson name in every lesson header (lesson, Spot practice, Keep sharp): 17/800 */
+#app .ls-head .ls-name { font: var(--name-font); }
+/* eyebrows: 12/800 everywhere, Mastered's too */
+#app .ls-m-eyebrow { font-size: var(--eyebrow-size); }
+
+/* ---------- S11: the eyebrow on its own line, 4px above the question (3.7), never run into it ---------- */
+#app .studio.q-screen > .practice-brief > .eyebrow { display: block; margin: 0 0 4px; padding: 0; line-height: 1.2; }
+#app .studio.q-screen > .practice-brief > .eyebrow + :is(.prompt, h2) { display: block; margin-top: 0; }
+
+/* ---------- S5: minimum readable type. Floors: 12px for legends, tab labels and topic tabs; 13 for chips and
+   badges; 14 for the tool labels (spec 14/800 under a 19px icon). The board's own digits and notes are sized by
+   the board. ---------- */
+:root { --fs-floor: 12px; --fs-chip: 13px; --fs-tool: 14px; }
+@media (max-width: 480px) {
+  #app .play-tools:not(.use-tools) .play-tool { font-size: var(--fs-tool); }
+  #app .play-tools:not(.use-tools) .play-tool svg { width: 19px; height: 19px; }
+}
+/* the tools are 54px wide on a 320 phone: the longest word ("Show me" with the coach on) fits only at 12 there, and
+   Bigger's 15 only from 400px wide (14 between) */
+@media (max-width: 399px) { html.gs-big-text #app .play-tools:not(.use-tools) .play-tool { font-size: 14px; } }
+@media (max-width: 359px) { #app .play-tools:not(.use-tools) .play-tool, html.gs-big-text #app .play-tools:not(.use-tools) .play-tool { font-size: 12px; } }
+#app .ls-dock > .tsec-bar .tsec-name { font-size: var(--fs-floor); }
+.legend { font-size: max(var(--fs-floor), var(--fs-1)); }
+.spot-badge small, .path-count { font-size: var(--fs-floor); }
+
+/* ---------- S4: Text size Bigger is a real scale. Every type token steps up about 12% and the small fixed sizes
+   (tab bar, topic tabs, stage pills, board key, tool labels, week letters, chips, eyebrows) follow their token.
+   The board, screen titles and button heights stay, so no layout breaks; sentences were already 17. ---------- */
+:root { --fs-tab: 12px; --fs-pill: 13px; }
+html.gs-big-text {
+  --fs-1: 13.5px; --fs-2: 14.5px; --fs-3: 17px; --fs-4: 19px; --fs-5: 22px;
+  --fs-floor: 13.5px; --fs-chip: 14.5px; --fs-tool: 15px; --fs-tab: 13.5px; --fs-pill: 14.5px; --eyebrow-size: 13.5px;
+}
+.gs-tabbar .gs-tab { font-size: var(--fs-tab); }
+#app .ls-pills .path-step.ls-pill { font-size: var(--fs-pill); }
+#app .studio .task-card .eyebrow, #app .eyebrow, .today-day, #play-layer .pfin-eyebrow { font-size: var(--eyebrow-size); }
+.today-week-day > span[aria-hidden] { font-size: var(--fs-floor); }
+:is(.today-hero-chip, #play-layer .pfin-chip, .play-needs) { font-size: var(--fs-chip); }
+html.gs-big-text .today-task small { font-size: var(--fs-3); }
+html.gs-big-text .today-task strong { font-size: var(--fs-4); }
+html.gs-big-text #app .ls-head .ls-sub { font-size: var(--fs-2); }
+/* the sentence rule (v2-welcome) leaves the eyebrow and the chip that are paragraphs at their own size */
+html.gs-big-text :is(#app, #play-layer) p.today-day { font-size: var(--eyebrow-size); }
+html.gs-big-text :is(#app, #play-layer) p.play-needs { font-size: var(--fs-chip); }
+/* answer-panel sentences grow with the rest (the old Bigger rule set them to 16, under their default 16.5) */
+html.gs-big-text :is(#app, #play-layer) .notice p { font-size: 18px; }
+@media (max-width: 620px) and (max-height: 700px) { html.gs-big-text :is(#app, #play-layer) .notice p { font-size: 17px; } }
+/* Play's one-line strip under the board has a fixed height: on narrow phones its line keeps its size so it stays one line */
+@media (max-width: 400px) { html.gs-big-text #app .play-line :is(p, span) { font-size: 15px; } }
+
+/* ---------- S6: Color-blind shapes big enough to carry the meaning alone: 34% of the square (never under 12px),
+   on a 1.5px white ring, top right, drawn on the square's top layer (::after, over its notes); notes in a marked
+   square step down 10%. First pattern's blocked squares stay tint-only: they're the squares the 7 can't use, and
+   the words beside the board say so. ---------- */
+:root {
+  --shape-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Ccircle cx='7.5' cy='7.5' r='7.5' fill='%23fff'/%3E%3Ccircle cx='7.5' cy='7.5' r='6' fill='%23139250'/%3E%3Cpath d='M4.5 7.7l2 2 4-4.3' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shape-bad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M7.5 1.2L14 13.4H1z' fill='%23c8261a' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7.5 5.6v3.5' stroke='%23fff' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='7.5' cy='11.3' r='.95' fill='%23fff'/%3E%3C/svg%3E");
+}
+html.gs-shapes :is(#app, #play-layer) .board > .cell.cell.cell:is(.answer, .placed, .ghost-cell, .bad, .mistake, .wrong) { background-image: none; }
+html.gs-shapes :is(#app, #play-layer) .board > .cell:is(.answer, .placed, .ghost-cell:not(.ghost-whatif), .bad, .mistake, .wrong, .ghost-whatif)::after {
+  content: ''; position: absolute; inset: 0; border-radius: 8px; z-index: 4; pointer-events: none;
+  background: var(--shape-ok) no-repeat top 2px right 2px / max(12px, 34%) auto;
+}
+html.gs-shapes :is(#app, #play-layer) .board > .cell.cell.cell:is(.bad, .mistake, .wrong, .ghost-whatif)::after { background-image: var(--shape-bad); }
+/* Play shows a wrong digit without the frame: only the shape */
+html.gs-shapes :is(#app, #play-layer) .play-board .board > .cell:is(.bad, .mistake, .wrong)::after { box-shadow: none; animation: none; }
+html.gs-shapes :is(#app, #play-layer) .board > .cell:is(.answer, .placed, .ghost-cell, .bad, .mistake, .wrong) > .notes { padding-top: 10%; box-sizing: border-box; }
+
+/* ---------- S10: Play’s finish on a short phone (700px tall or less: 320x568 and 375x667): the solved board a
+   little smaller (its colors are the moment, not its digits) and New puzzle right after What you used instead of
+   pinned over it, so the card is never under the button. Taller phones keep the pinned button. ---------- */
+@media (max-width: 699px) and (max-height: 700px) {
+  #play-layer .pfin-board { width: min(100%, max(180px, 100dvh - 400px)); }
+  #play-layer .pfin-actions { position: static; margin-top: 0; padding: 16px 8px 8px; background: none; }
+}
+
+/* ---------- S8: Today on a phone. Today's three always shows three rows: before Keep sharp or Spot practice opens,
+   its row is pale (like a later skill on the path) and says what opens it. The tab bar's solid strip (Learn's) is
+   on Today too (css/app.css, .gs-tabs .top::after). ---------- */
+.today-task.today-task-soon { background: var(--surface-2); box-shadow: 0 var(--lip-h) 0 color-mix(in srgb, var(--line) 60%, transparent); }
+.today-task-soon .today-task-tile { background: var(--surface); color: var(--hint-ink); box-shadow: inset 0 0 0 2px var(--line); }
+.today-task-soon .today-task-text strong { color: var(--muted); }
+.today-task-soon .today-task-go { opacity: .6; }

@@ -221,8 +221,12 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024]])for(const theme of
   const last=await solveButOne(page);await q(page,i=>{clickCell(i);action('pad:'+game.solution[i])},last);
   const r=await q(page,()=>{const f=document.querySelector('.play-finish'),n=f.querySelector('.pfin-new').getBoundingClientRect(),x=f.querySelector('.play-finish-x').getBoundingClientRect(),chip=f.querySelector('.pfin-solved').getBoundingClientRect(),board=f.querySelector('.pfin-board').getBoundingClientRect();
     const apart=(a,b)=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top;
-    return {btn:n.bottom<=innerHeight&&n.top>=0&&n.height>=56,x:x.width>=44&&x.height>=44,chipClear:apart(chip,board)&&apart(x,board),side:f.scrollWidth<=f.clientWidth,title:getComputedStyle(f.querySelector('h2')).whiteSpace}});
-  ok(`${w}x${h} ${theme}: the finish has New puzzle in view, a 44px ×, the chip and × clear of the board, no sideways scroll`,r.btn&&r.x&&r.chipClear&&r.side,JSON.stringify(r));
+    // a 568px-tall phone can't show the board, the words, What you used and New puzzle at once: New puzzle follows
+    // What you used there, one scroll away (design fix S10), instead of covering it
+    let btn=n.bottom<=innerHeight&&n.top>=0&&n.height>=56,scrolled=false;
+    if(!btn&&innerHeight<=600){f.scrollTop=f.scrollHeight;const m=f.querySelector('.pfin-new').getBoundingClientRect();btn=m.bottom<=innerHeight&&m.top>=0&&m.height>=56;scrolled=true;f.scrollTop=0}
+    return {btn,scrolled,x:x.width>=44&&x.height>=44,chipClear:apart(chip,board)&&apart(x,board),side:f.scrollWidth<=f.clientWidth,title:getComputedStyle(f.querySelector('h2')).whiteSpace}});
+  ok(`${w}x${h} ${theme}: the finish has New puzzle in view (on a 568px phone, one scroll down, right after What you used), a 44px ×, the chip and × clear of the board, no sideways scroll`,r.btn&&r.x&&r.chipClear&&r.side&&(h<=600||!r.scrolled),JSON.stringify(r));
   if(errors.length)ok(`${w}x${h} ${theme}: no page errors`,false,errors.slice(0,3).join(' | '));
   await ctx.close();
 }

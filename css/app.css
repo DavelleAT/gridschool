@@ -9499,13 +9499,13 @@ h1,h2 {
   display: none;
 }
 
-/* on a phone the path runs edge to edge, and the tab bar sits in its own solid strip so the page ends above it */
+/* on a phone the path runs edge to edge, and on Today and Learn the tab bar sits in its own solid strip so the page ends above it */
 @media (max-width:620px) {
   .lp-path {
     margin-inline: calc(-1 * var(--sp-5));
   }
 
-  .gs-learn .top::after {
+  .gs-tabs .top::after {
     content: "";
     position: fixed;
     left: 0;

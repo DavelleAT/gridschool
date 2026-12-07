@@ -308,20 +308,23 @@ const dueWords=ts=>'Due: '+(ts.length>2?ts.length+' skills':ts.map(t=>T[t].name)
 const PLAY_ARTICLE=['An easy','A medium','A hard','An expert'];
 // Today's three: Keep sharp (once it's open), Spot practice on a finished skill, and a puzzle. Each gets a tick
 // once you've done one of its boards today (markPractice keeps that list). Up next's own kind isn't repeated.
+// Before Keep sharp or Spot practice opens, its row is there, pale, saying what opens it (nothing is locked: it
+// takes you to Learn), so a new player sees all three.
 function todayRows(hero,now=new Date()){
  const rows=[];
  if(keepOpen()&&hero.k!=='keep'){
   const due=dueTechs();
   rows.push({k:'keep',a:'keep',name:'Keep sharp',sub:due.length?dueWords(due):'Mixed boards from finished skills',tile:keepIcon,c:2});
- }
+ }else if(hero.k!=='keep')rows.push({k:'keep',a:'learn',name:'Keep sharp',sub:'Opens after two finished skills',tile:keepIcon,c:2,soon:true});
  // a Spot practice row, unless Up next itself opens that skill's Spot practice
  const spots=keepSkills().filter(t=>!(hero.k==='lesson'&&hero.stage==='spot'&&t===hero.t)),sp=spots.includes(progress.last?.t)?progress.last.t:spots.at(-1);
  if(sp!=null)rows.push({k:'spot',a:'spot:'+sp,name:'Spot practice',sub:T[sp].name+' · level '+(progress.lessons[sp].spot?.level||1),tile:glyphSvg(sp),c:1});
+ else if(!keepSkills().length)rows.push({k:'spot',a:'learn',name:'Spot practice',sub:'Finish a skill first',tile:glyphSvg(S.SCAN),c:1,soon:true});
  if(hero.k!=='play'){
   const lv=progress.play.level,open=playOpen(lv);
   rows.push({k:'play',a:'play',name:PLAY_ARTICLE[lv]+' puzzle',sub:open?'Pick up where you left off':progress.play.mode==='coach'?'The coach is in':'A full board, on your own',tile:glyphSvg(S.NOTES),c:4});
  }
- return rows.map(r=>({...r,done:didToday(r.k,now)}));
+ return rows.map(r=>({...r,done:!r.soon&&didToday(r.k,now)}));
 }
 function weekHtml(now=new Date()){
  const days=weekOf(progress,now),LETTER=['M','T','W','T','F','S','S'],NAME=[1,2,3,4,5,6,0].map(d=>WEEKDAYS[d]);
@@ -337,7 +340,7 @@ function streakChipHtml(now=new Date()){
  return n?'<span class="today-streak" role="img" aria-label="'+n+'-day streak">'+HOME_ICONS.flame+'<span aria-hidden="true">'+n+' '+plural(n,'day')+'</span></span>':'';
 }
 function todayRowHtml(r){
- return '<button class="today-task'+(r.done?' today-task-done':'')+'" data-a="'+r.a+'" style="--lv:var(--c'+r.c+');--lv-on:var(--on-c'+r.c+');--lv-d:var(--c'+r.c+'-d)">'+
+ return '<button class="today-task'+(r.done?' today-task-done':'')+(r.soon?' today-task-soon':'')+'" data-a="'+r.a+'" style="--lv:var(--c'+r.c+');--lv-on:var(--on-c'+r.c+');--lv-d:var(--c'+r.c+'-d)">'+
   '<span class="today-task-tile" aria-hidden="true">'+r.tile+'</span><span class="today-task-text"><strong>'+r.name+'</strong><small>'+escapeHtml(r.sub)+'</small></span>'+
   '<span class="today-task-go" aria-hidden="true">'+(r.done?HOME_ICONS.check:HOME_ICONS.chev)+'</span>'+(r.done?'<span class="sr"> (done today)</span>':'')+'</button>';
 }
@@ -362,13 +365,13 @@ function todayPathCard(){
 }
 function homeHtml(){
  // one clock reading for the whole page, so the day, the week, the streak and the ticks agree
- const now=new Date(),hero=upNextHero(),rows=todayRows(hero,now),done=rows.filter(r=>r.done).length;
+ const now=new Date(),hero=upNextHero(),rows=todayRows(hero,now),done=rows.filter(r=>r.done).length,open=rows.filter(r=>!r.soon).length;
  const next=hero.k==='lesson'?hero.t:-1;
  const bubble=next>=0?(lessonStarted(next)?'<b>'+T[next].name+'</b> is where you left off.':'Ready for <b>'+T[next].name+'</b>?'):hero.k==='keep'?'Every skill learned. Keep them sharp!':'Every skill learned!';
  return '<div class="today-page">'+
   '<section class="today-main"><div class="today-top"><div class="today-hello"><p class="today-day">'+WEEKDAYS[now.getDay()]+'</p><h1 class="today-title">'+greeting(now.getHours())+'</h1></div>'+streakChipHtml(now)+'</div>'+
   weekHtml(now)+hero.html+
-  '<div class="today-three-head"><h2>'+(rows.length===3?'Today’s three':'Also today')+'</h2><span>'+done+' of '+rows.length+' done</span></div>'+
+  '<div class="today-three-head"><h2>'+(rows.length===3?'Today’s three':'Also today')+'</h2><span>'+done+' of '+open+' done</span></div>'+
   '<div class="today-tasks">'+rows.map(todayRowHtml).join('')+'</div></section>'+
   '<aside class="today-side" aria-label="Your path"><div class="today-pip">'+homePip('wave',96)+'<p class="today-bubble">'+bubble+'</p></div>'+todayPathCard()+'</aside>'+
  '</div>';
@@ -546,8 +549,12 @@ function masteredHtml(t){
 // Keep sharp: mixed Spot practice, from Today.
 // The quietest screen (3.9): one header (close, Keep sharp over the skill and its level), the board, then the
 // question beside the skill's tile in sun; no help on the board.
+// Nothing to practice yet (no finished skill) uses the same header and resting page as All caught up.
+const KEEP_NOTE='Mixed boards from finished skills';
 function keepHtml(){
  const R=spotRun,t=R&&!R.enough?R.t:-1;
+ if(!R)return spotHeadHtml(-1,{mixed:true,note:KEEP_NOTE})+keepRestHtml({title:'Nothing to practice yet',text:'Finish a lesson first.',
+  actions:'<button class="button wl-btn wl-btn-blue" data-a="learn">Back to Learn</button>'});
  return spotHeadHtml(t,{mixed:true,lv:R?.lv||1})+spotHtml();
 }
 // Back to your path (a lesson) or Today (Keep sharp): a pill with its name, a round button on a phone (the name

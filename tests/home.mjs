@@ -35,9 +35,10 @@ p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='er
 
 console.log('== Up next');
 await open(p,'fresh');
-let r=await p.evaluate(()=>{const h=document.querySelector('#app .today-hero');return {page,title:h?.querySelector('.today-hero-title')?.textContent,chip:h?.querySelector('.today-hero-chip')?.textContent,go:h?.querySelector('.today-hero-go')?.textContent,a:h?.querySelector('.today-hero-go')?.dataset.a,rows:[...document.querySelectorAll('#app .today-task strong')].map(e=>e.textContent),head:document.querySelector('#app .today-three-head h2').textContent,streak:!!document.querySelector('#app .today-streak')}});
+let r=await p.evaluate(()=>{const h=document.querySelector('#app .today-hero');return {page,title:h?.querySelector('.today-hero-title')?.textContent,chip:h?.querySelector('.today-hero-chip')?.textContent,go:h?.querySelector('.today-hero-go')?.textContent,a:h?.querySelector('.today-hero-go')?.dataset.a,rows:[...document.querySelectorAll('#app .today-task strong')].map(e=>e.textContent),soon:[...document.querySelectorAll('#app .today-task-soon')].map(e=>e.dataset.a+':'+e.querySelector('small').textContent),count:document.querySelector('#app .today-three-head span').textContent,head:document.querySelector('#app .today-three-head h2').textContent,streak:!!document.querySelector('#app .today-streak'),strip:getComputedStyle(document.querySelector('.top'),'::after').content!=='none'}});
 ok('fresh: Today opens with Up next Scanning (Basics), Start',r.page==='home'&&r.title==='Scanning'&&r.chip==='Up next · Basics'&&r.go==='Start'&&r.a==='lesson:'+0,JSON.stringify(r));
-ok('fresh: no Keep sharp or Spot practice yet, one puzzle row under "Also today"; no streak chip',r.rows.join()==='An easy puzzle'&&r.head==='Also today'&&!r.streak,JSON.stringify(r));
+ok('fresh: Today’s three shows Keep sharp and Spot practice pale, saying what opens them (they go to Learn), then a puzzle; 0 of 1 done; no streak chip; the tab bar on its solid strip',
+  r.rows.join()==='Keep sharp,Spot practice,An easy puzzle'&&r.soon.join('|')==='learn:Opens after two finished skills|learn:Finish a skill first'&&r.count==='0 of 1 done'&&r.head==='Today’s three'&&!r.streak&&r.strip,JSON.stringify(r));
 await p.click('#app .today-hero-go');
 ok('fresh: Start opens Scanning',await p.evaluate(()=>page==='lesson'&&lesson===S.SCAN));
 await open(p,'mid');

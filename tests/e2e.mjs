@@ -1914,8 +1914,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   if(tag==='phone')for(const [vw,vh] of [[390,844],[375,667],[320,568]]){
     await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
     const lo=await q(()=>{const f=document.querySelector('.play-finish').getBoundingClientRect(),n=document.querySelector('.play-finish .play-primary').getBoundingClientRect();
-      return {top:Math.round(f.top),bottom:Math.round(f.bottom),W:Math.round(f.width),H:innerHeight,btn:n.top>=0&&n.bottom<=innerHeight}});
-    ok('finish on phone at '+vw+'x'+vh+': fills the window, New puzzle in view',lo.top===0&&lo.bottom===lo.H&&lo.W===vw&&lo.btn,JSON.stringify(lo));
+      // a 568px-tall phone: New puzzle follows What you used, one scroll down (design fix S10)
+      let btn=n.top>=0&&n.bottom<=innerHeight;const fin=document.querySelector('.play-finish');
+      if(!btn&&innerHeight<=600){fin.scrollTop=fin.scrollHeight;const m=document.querySelector('.play-finish .play-primary').getBoundingClientRect();btn=m.top>=0&&m.bottom<=innerHeight;fin.scrollTop=0}
+      return {top:Math.round(f.top),bottom:Math.round(f.bottom),W:Math.round(f.width),H:innerHeight,btn}});
+    ok('finish on phone at '+vw+'x'+vh+': fills the window, New puzzle in view (at 568 tall, one scroll down)',lo.top===0&&lo.bottom===lo.H&&lo.W===vw&&lo.btn,JSON.stringify(lo));
   }
   if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
   ok('finish: covers the window ('+tag+'), no coach card under it',fin.fixed==='fixed'&&!(await q(()=>!!document.querySelector('#app .play-coach'))));

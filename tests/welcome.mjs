@@ -150,11 +150,12 @@ console.log('\n== shapes');
   const {p,ctx,q}=await open();
   await q(()=>{progress.prefs.shapes=true;save();render()});
   await p.click('[data-a="onboard-go"]');await p.click('[data-a="onboard-next"]');await p.click('[data-cell="32"]');
-  ok('shapes on: the wrong square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="32"]')).backgroundImage.startsWith('url(')));
+  // the shape is drawn on the square's top layer (::after), over its notes
+  ok('shapes on: the wrong square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="32"]'),'::after').backgroundImage.startsWith('url(')));
   await p.click('[data-cell="31"]');
-  ok('shapes on: the right square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]')).backgroundImage.startsWith('url(')));
+  ok('shapes on: the right square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]'),'::after').backgroundImage.startsWith('url(')));
   await q(()=>{progress.prefs.shapes=false;save();render()});
-  ok('shapes off: no shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]')).backgroundImage==='none'));
+  ok('shapes off: no shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]'),'::after').backgroundImage==='none'&&getComputedStyle(document.querySelector('[data-cell="31"]')).backgroundImage==='none'));
   await ctx.close();
 }
 
@@ -194,6 +195,8 @@ console.log('\n== all caught up');
   const n=await q(()=>{for(const t of ORDER.filter(hasSpot).slice(0,3)){const L=progress.lessons[t];L.mastered=true;L.learned=true;L.stage='done';L.seen=true;L.attempts=[{ok:true,time:Date.now()}]}
     progress.streak.did[localDay(new Date())]=['keep'];save();openKeep();render();return keepSkills().length});
   ok('Keep sharp with nothing due and today’s round done: All caught up, Pip napping on a blue cushion, two buttons',n>0&&await q(()=>!!document.querySelector('.wl-rest .wl-rest-cushion')&&!!document.querySelector('.wl-rest .pip-nap')&&/All caught up/.test(document.querySelector('.wl-rest').innerText)&&document.querySelectorAll('.wl-rest-actions button').length===2));
+  ok('All caught up wears Keep sharp’s own header: ✕ to Today, the name over its line, no tang pill',await q(()=>{const h=document.querySelector('#app .ls-keep-head');
+    return !!h&&h.querySelector('.ls-close')?.dataset.a==='home'&&h.querySelector('.ls-name')?.textContent==='Keep sharp'&&h.querySelector('.ls-sub')?.textContent==='Mixed boards from finished skills'&&!document.querySelector('#app .keep-top')}));
   await p.click('.wl-rest [data-a="learn"]');
   ok('Learn something new: the Learn path',await q(()=>page==='learn'));
   await q(()=>{progress.streak.did[localDay(new Date())]=[];save();openKeep();render()});
