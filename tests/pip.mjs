@@ -82,7 +82,7 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(con
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<900,isMobile:w<700,colorScheme:theme});
   const page=await ctx.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-  await page.goto(app);await page.evaluate(()=>localStorage.clear());await page.goto(app);await page.click('[data-a="welcome-skip"]');
+  await page.goto(app);await page.evaluate(()=>localStorage.clear());await page.goto(app);await page.click('[data-a="onboard-go"]');await page.click('[data-a="welcome-skip"]');
   await page.evaluate(t=>{progress.theme=t;save();render()},theme);
   for(const s of spots){
     for(const js of s.go)await page.evaluate(js);
@@ -107,7 +107,7 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(con
 {
   console.log('\n== loops');
   const ctx=await browser.newContext({viewport:{width:402,height:874}});const page=await ctx.newPage();
-  await page.goto(app);await page.evaluate(()=>localStorage.clear());await page.goto(app);await page.click('[data-a="welcome-skip"]');
+  await page.goto(app);await page.evaluate(()=>localStorage.clear());await page.goto(app);await page.click('[data-a="onboard-go"]');await page.click('[data-a="welcome-skip"]');
   const states=()=>page.evaluate(()=>[...document.querySelectorAll('.pip')].filter(p=>p.checkVisibility()).flatMap(p=>p.getAnimations({subtree:true}).map(a=>a.playState)));
   await page.evaluate(()=>{action('home');action('lesson:0');action('stage:apply');solve={t:0,empty:true};render()});await page.waitForTimeout(300);
   const nap=await states();
@@ -135,7 +135,7 @@ for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(con
   await ctx.close();
   // the phone's reduce-motion setting, Motion left on
   const rctx=await browser.newContext({viewport:{width:402,height:874},reducedMotion:'reduce'});const rp=await rctx.newPage();
-  await rp.goto(app);await rp.evaluate(()=>localStorage.clear());await rp.goto(app);await rp.click('[data-a="welcome-skip"]');
+  await rp.goto(app);await rp.evaluate(()=>localStorage.clear());await rp.goto(app);await rp.click('[data-a="onboard-go"]');await rp.click('[data-a="welcome-skip"]');
   const rs=await rp.evaluate(()=>{action('home');action('lesson:0');action('stage:apply');solve={t:0,empty:true};render();const p=document.querySelector('.pip');return p&&p.getAnimations({subtree:true}).length});
   ok('loops: with the phone set to reduce motion, the napping Pip is still',rs===0,String(rs));
   await rctx.close();

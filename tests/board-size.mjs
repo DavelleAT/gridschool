@@ -46,7 +46,7 @@ for(const [w,h] of [[402,760],[390,664],[320,568]])for(const theme of ['light','
   console.log(`\n== ${w}x${h} ${theme}`);
   const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:'reduce',colorScheme:theme});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(app);await page.locator('[data-a="welcome-skip"]').click();
+  await page.goto(app);await page.locator('[data-a="onboard-go"]').click();await page.locator('[data-a="welcome-skip"]').click();
   await page.evaluate(th=>{progress.theme=th;save();render()},theme);
   for(const [name,open] of Object.entries(screens)){
     await open(page);await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(120);
@@ -78,7 +78,7 @@ for(const theme of ['light','dark']){
   console.log(`\n== 1280x900 ${theme}`);
   const ctx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce',colorScheme:theme});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(app);await page.locator('[data-a="welcome-skip"]').click();
+  await page.goto(app);await page.locator('[data-a="onboard-go"]').click();await page.locator('[data-a="welcome-skip"]').click();
   await page.evaluate(th=>{progress.theme=th;save();render()},theme);
   await screens['Practice'](page);
   let bx=await boxLines(page);ok('Practice: the 3x3 box lines show',boxOk(bx),JSON.stringify(bx));

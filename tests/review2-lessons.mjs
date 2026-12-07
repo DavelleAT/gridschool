@@ -18,7 +18,7 @@ async function fresh(browser,{w=402,h=760,theme='light'}={}){
   const p=await ctx.newPage();p.setDefaultTimeout(5000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   await p.goto(app);await p.evaluate(()=>localStorage.clear());await p.goto(app);
-  await p.locator('[data-a="welcome-skip"]').click();
+  await p.locator('[data-a="onboard-go"]').click();await p.locator('[data-a="welcome-skip"]').click();
   return {ctx,p,errors};
 }
 

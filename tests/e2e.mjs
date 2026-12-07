@@ -48,7 +48,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-  const fresh=async()=>{await page.goto(url);await page.evaluate(()=>{page='home';game=null;localStorage.clear()});await page.goto(url);await page.click('[data-a="welcome-skip"]')};
+  const fresh=async()=>{await page.goto(url);await page.evaluate(()=>{page='home';game=null;localStorage.clear()});await page.goto(url);await page.click('[data-a="onboard-go"]');await page.click('[data-a="welcome-skip"]')};
   const noErrors=(name)=>{ok(name+': no console errors',!errors.length,errors.join(' | '));errors.length=0};
   const q=(js,arg)=>page.evaluate(js,arg);
   const click=async sel=>{
@@ -1551,12 +1551,12 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   const sheet=await q(()=>{const s=document.querySelector('.settings-sheet'),r=s?.getBoundingClientRect(),h=document.querySelector('header .wrap').getBoundingClientRect(),t=s?.innerText||'';
     return {open:!!s,light:document.querySelector('.settings-sheet [data-a="set-theme:light"]')?.getAttribute('aria-checked')==='true',
       groups:[...s.querySelectorAll('h3')].map(e=>e.textContent).join(),
-      has:['Appearance','Light','Dark','Match device','Show timer','Show mistakes','Auto-notes','Highlight matching digits','Highlight row, column and box','Back up or move progress'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
+      has:['Appearance','Light','Dark','Auto','Text size','Color-blind shapes','Sounds','Motion','Show timer','Show mistakes','Auto-notes','Highlight matching digits','Highlight row, column and box','Back up or move progress','Start over','Why I made this'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
       android:/Android/.test(t),bottom:r&&Math.round(r.bottom),top:r&&Math.round(r.top),right:r&&Math.round(r.right),hb:Math.round(h.bottom),hr:Math.round(h.right),H:innerHeight,focus:document.activeElement?.classList.contains('settings-close')}});
   ok('settings: the header gear opens the sheet, with Light chosen and every setting listed',sheet.open&&sheet.light&&sheet.has&&!sheet.android&&sheet.focus,JSON.stringify(sheet));
-  ok('settings: the Play settings are one group, In Play',sheet.groups==='Appearance,In Play,Progress',sheet.groups);
+  ok('settings: the Play settings are one group, In Play (vision 2 groups: Appearance, Sound and motion, In Play, Progress, About)',sheet.groups==='Appearance,Sound and motion,In Play,Progress,About',sheet.groups);
   await feedbackLink('settings','.settings-sheet a.feedback-row','Play: Easy');
-  ok('settings: the last group is Send feedback, then About',await q(()=>{const g=[...document.querySelectorAll('.settings-sheet .settings-group')].at(-1),rows=[...g.querySelectorAll('.settings-row')];return rows.length===2&&rows[0].matches('a.feedback-row')&&!!rows[0].querySelector('.feedback-out')&&rows[1].matches('button.about-row')&&/About Gridschool/.test(rows[1].innerText)}));
+  ok('settings: the last group, About, is Why I made this, then Send feedback',await q(()=>{const g=[...document.querySelectorAll('.settings-sheet .settings-group')].at(-1),rows=[...g.querySelectorAll('.settings-row')];return rows.length===2&&rows[1].matches('a.feedback-row')&&!!rows[1].querySelector('.feedback-out')&&rows[0].matches('button.about-row')&&/Why I made this/.test(rows[0].innerText)}));
   ok('settings: About opens the maker’s note, with LinkedIn in a new tab, and Back returns',await q(()=>{document.querySelector('.settings-sheet .about-row').click();const sh=document.querySelector('.settings-sheet'),a=sh.querySelector('a.about-link');const fine=/Hi, I’m Davelle\./.test(sh.innerText)&&/addicted to getting good at sudoku/.test(sh.innerText)&&a?.href==='https://www.linkedin.com/in/davelleat/'&&a.target==='_blank'&&/noopener/.test(a.rel)&&document.activeElement?.matches('.settings-back');sh.querySelector('.settings-back').click();return fine&&!!document.querySelector('.settings-sheet .about-row')}));
   if(tag==='desktop')ok('settings on a laptop: a popover beside the rail’s gear, inside the window (vision 2)',sheet.top>=0&&sheet.bottom<=sheet.H&&sheet.right>sheet.hr+200,JSON.stringify(sheet));
   else ok('settings on phone: a bottom sheet',Math.abs(sheet.bottom-sheet.H)<=1,JSON.stringify(sheet));
@@ -2690,7 +2690,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   for(const junk of ['{"stats":[{"attempts":[]}],"days":[]}','not json','{"v":1,"lessons":"oops","theme":"dark"}',JSON.stringify({stats:Array(13).fill({attempts:[{ok:true,time:1}],mastered:true,stage:'apply',step:9})})]){
     await page.evaluate(j=>{page='home';game=null;localStorage.clear();localStorage.setItem('stillgrid-training-v1',j);localStorage.setItem('stillgrid-training',j)},junk);
     await page.goto(url);
-    if(await page.locator('[data-a="welcome-skip"]').count())await page.click('[data-a="welcome-skip"]');
+    if(await page.locator('[data-a="onboard-go"]').count()){await page.click('[data-a="onboard-go"]');await page.click('[data-a="welcome-skip"]')};
     // vision 2: Today with Up next, and all 22 skills on Learn (was the skill map's 22)
     const r=await q(()=>({hero:!!document.querySelector('#app .today-hero'),skills:(action('learn'),[1,2,3].forEach(g=>action('level:'+g)),document.querySelectorAll('#app [data-a^="lesson:"]:not(.lp-next-go)').length),v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
     ok('saved data '+junk.slice(0,24)+'…: app recovers',r.hero&&r.skills===22&&r.v===7,JSON.stringify(r));

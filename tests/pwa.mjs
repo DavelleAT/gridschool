@@ -30,28 +30,27 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   const q=(f,a)=>page.evaluate(f,a);
 
   await page.goto(url);
-  ok('fresh visit shows the welcome screen',await page.locator('.welcome-card').isVisible());
-  ok('header says Gridschool',(await page.locator('.brand').innerText()).includes('Gridschool'));
+  // vision 2 Round 7: Welcome is its own purple page (no top bar), the wordmark, five number stickers and Pip
+  ok('fresh visit shows the welcome screen',await page.locator('.wl-hi').isVisible());
+  ok('welcome: the wordmark says gridschool, no top bar',(await page.locator('#wl-title').innerText()).replace(/\s/g,'')==='gridschool'&&!(await page.locator('header.top').isVisible()));
   await page.waitForTimeout(1600);
   await page.screenshot({path:path.join(shots,'welcome-'+tag+'.png'),fullPage:true});
-  ok('welcome title stickers visible',await q(()=>{const b=[...document.querySelectorAll('.welcome-title b')];return b.length===3&&b.every(x=>getComputedStyle(x).opacity==='1'&&x.getBoundingClientRect().height>30)}));
-  ok('welcome: just a Restore your progress link, no small print',await q(()=>!document.querySelector('.welcome-small')&&document.querySelector('.welcome-restore')?.innerText.trim()==='Restore your progress'&&!/No account needed|stays on this device/.test(document.querySelector('.welcome-card').innerText)));
-  if(tag==='phone')ok('welcome on phone: the stickers sit off the board',await q(()=>{const b=document.querySelector('.welcome-board').getBoundingClientRect();return [...document.querySelectorAll('.welcome-sticker')].every(e=>{const r=e.getBoundingClientRect();return r.right<=b.left+1||r.left>=b.right-1||r.bottom<=b.top+1||r.top>=b.bottom-1})}));
-  // small and short phones: no sideways scroll, both buttons on the first screen, stickers still off the board
+  ok('welcome: five number stickers and Pip, all shown',await q(()=>{const s=[...document.querySelectorAll('.wl-sticker')];return s.length===5&&s.every(x=>getComputedStyle(x).opacity==='1'&&x.getBoundingClientRect().height>30)&&!!document.querySelector('.wl-pip .pip-wave')}));
+  ok('welcome: Let’s go, and a Restore your progress button, no small print',await q(()=>document.querySelector('[data-a="onboard-go"]')?.innerText.trim()==='Let’s go'&&document.querySelector('.wl-restore')?.innerText.trim()==='Restore your progress'&&!/No account needed|stays on this device/.test(document.querySelector('.wl-hi').innerText)));
+  // small and short phones: no sideways scroll, both buttons on the first screen
   if(tag==='phone')for(const [sw,sh] of [[320,568],[375,667]]){
     const sc=await browser.newContext({viewport:{width:sw,height:sh},isMobile:true,hasTouch:true}),sp=await sc.newPage();
     await sp.goto(url);await sp.waitForTimeout(1600);
-    const r=await sp.evaluate(()=>{const b=document.querySelector('.welcome-board').getBoundingClientRect(),bottom=s=>document.querySelector(s).getBoundingClientRect().bottom;
-      return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,start:bottom('[data-a="welcome-start"]'),skip:bottom('[data-a="welcome-skip"]'),
-        off:[...document.querySelectorAll('.welcome-sticker')].every(e=>{const r=e.getBoundingClientRect();return r.right<=b.left+1||r.left>=b.right-1||r.bottom<=b.top+1||r.top>=b.bottom-1})}});
-    ok(`welcome at ${sw}x${sh}: no sideways scroll, Start the first lesson and Look around first on the first screen, stickers off the board`,r.docW<=sw&&r.W===sw&&r.start<=sh&&r.skip<=sh&&r.off,JSON.stringify(r));
+    const r=await sp.evaluate(()=>{const bottom=s=>document.querySelector(s).getBoundingClientRect().bottom;
+      return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,go:bottom('[data-a="onboard-go"]'),restore:bottom('.wl-restore')}});
+    ok(`welcome at ${sw}x${sh}: no sideways scroll, Let’s go and Restore your progress on the first screen`,r.docW<=sw&&r.W===sw&&r.go<=sh&&r.restore<=sh,JSON.stringify(r));
     await sc.close();
   }
-  ok('welcome board plays a real scene',await q(()=>document.querySelectorAll('.welcome-board>div').length===81&&!!document.querySelector('.welcome-chip').textContent&&[...document.querySelectorAll('.welcome-board>div')].some(c=>/^[1-9]$/.test(c.textContent))));
-  await page.click('[data-a="welcome-start"]');
-  ok('Start lesson 1 opens Scanning',await q(()=>__sg.page==='lesson'&&__sg.lesson===0));
+  await page.click('[data-a="onboard-go"]');await page.click('[data-a="onboard-next"]');
+  await page.click('[data-cell="31"]');await page.click('[data-a="onboard-done"]');
+  ok('Let’s go, Next (I’m new to sudoku), the first pattern, Keep going: Scanning opens',await q(()=>__sg.page==='lesson'&&__sg.lesson===0&&__sg.progress().welcomed===true));
   await page.reload();
-  ok('welcome does not come back after reload',!(await page.locator('.welcome-card').count()));
+  ok('welcome does not come back after reload',!(await page.locator('.wl-page').count()));
 
   // Settings (the gear in the header) -> backup
   await page.click('.brand');
@@ -78,15 +77,15 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
 
   // restore on a "new device"
   await q(()=>localStorage.clear());await page.reload();
-  ok('cleared device shows welcome again',await page.locator('.welcome-card').isVisible());
-  await page.click('.welcome-card [data-a="restore-open"]');
+  ok('cleared device shows welcome again',await page.locator('.wl-hi').isVisible());
+  await page.click('.wl-hi [data-a="restore-open"]');
   ok('welcome: Restore your progress opens a Restore-only view over the welcome screen: its title, a paste box and Restore, no code or Copy',await q(()=>{const s=document.querySelector('.settings-sheet');if(!s)return false;
     return __sg.page==='welcome'&&s.querySelector('#settings-title')?.innerText.trim()==='Restore your progress'&&!!s.querySelector('#restore-input')&&!!s.querySelector('[data-a="restore"]')&&!s.querySelector('.backup-code[readonly],[data-a="backup-copy"],[data-a="settings-main"]')&&!/Your code|Appearance/i.test(s.innerText)}));
   await page.click('.settings-sheet [data-a="settings-close"]');
-  ok('restore view: Close goes back to the welcome screen (not Settings), focus on the link',await q(()=>__sg.page==='welcome'&&!document.querySelector('.settings-sheet')&&document.activeElement?.matches('.welcome-restore button')));
-  await page.click('.welcome-card [data-a="restore-open"]');await page.keyboard.press('Escape');
-  ok('restore view: Escape goes back to the welcome screen too',await q(()=>__sg.page==='welcome'&&!document.querySelector('.settings-sheet')&&!!document.querySelector('.welcome-card')));
-  await page.click('.welcome-card [data-a="restore-open"]');
+  ok('restore view: Close goes back to the welcome screen (not Settings), focus on the link',await q(()=>__sg.page==='welcome'&&!document.querySelector('.settings-sheet')&&document.activeElement?.matches('.wl-restore')));
+  await page.click('.wl-hi [data-a="restore-open"]');await page.keyboard.press('Escape');
+  ok('restore view: Escape goes back to the welcome screen too',await q(()=>__sg.page==='welcome'&&!document.querySelector('.settings-sheet')&&!!document.querySelector('.wl-hi')));
+  await page.click('.wl-hi [data-a="restore-open"]');
   if(tag==='phone')await page.screenshot({path:path.join(shots,'restore-welcome-'+tag+'.png')});
   await page.fill('#restore-input','not a code');await page.click('[data-a="restore"]');
   await page.waitForSelector('.backup-msg.bad');
@@ -126,7 +125,7 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     }
     // on an iPhone, Settings says how to install
     {const ic=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'}),ip=await ic.newPage();
-     await ip.goto(url);await ip.click('[data-a="welcome-skip"]');await ip.click('header [data-a="settings"]');
+     await ip.goto(url);await ip.click('[data-a="onboard-go"]');await ip.click('[data-a="welcome-skip"]');await ip.click('header [data-a="settings"]');
      ok('iPhone: the install tip is in Settings',/Add to Home Screen/.test(await ip.locator('.settings-sheet').innerText()));await ic.close()}
     const man=await (await page.request.get(url+'manifest.webmanifest')).json();
     ok('manifest is valid with name and icons',man.short_name==='Gridschool'&&man.icons.length===3&&man.display==='standalone');
