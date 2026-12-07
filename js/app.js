@@ -822,6 +822,8 @@ document.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
+ // Watch's section sheet (a popover) takes the keys: the browser closes it on Escape, and nothing reaches the lesson
+ if(document.querySelector('#app :popover-open'))return;
  // An open sheet takes the keys. Escape closes the top sheet.
  if(settingsUi.open||page==='play'&&(playUi.sheet||playFinishOpen())){
   if(k==='Escape'){
