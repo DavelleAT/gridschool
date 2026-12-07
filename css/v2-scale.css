@@ -88,3 +88,21 @@ html.gs-big-text :is(#app, #play-layer) .notice p { font-size: 18px; }
 @media (max-width: 620px) and (max-height: 700px) { html.gs-big-text :is(#app, #play-layer) .notice p { font-size: 17px; } }
 /* Play's one-line strip under the board has a fixed height: on narrow phones its line keeps its size so it stays one line */
 @media (max-width: 400px) { html.gs-big-text #app .play-line :is(p, span) { font-size: 15px; } }
+
+/* ---------- S6: Color-blind shapes big enough to carry the meaning alone: 34% of the square (never under 12px),
+   on a 1.5px white ring, top right, drawn on the square's top layer (::after, over its notes); notes in a marked
+   square step down 10%. First pattern's blocked squares stay tint-only: they're the squares the 7 can't use, and
+   the words beside the board say so. ---------- */
+:root {
+  --shape-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Ccircle cx='7.5' cy='7.5' r='7.5' fill='%23fff'/%3E%3Ccircle cx='7.5' cy='7.5' r='6' fill='%23139250'/%3E%3Cpath d='M4.5 7.7l2 2 4-4.3' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shape-bad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M7.5 1.2L14 13.4H1z' fill='%23c8261a' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7.5 5.6v3.5' stroke='%23fff' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='7.5' cy='11.3' r='.95' fill='%23fff'/%3E%3C/svg%3E");
+}
+html.gs-shapes :is(#app, #play-layer) .board > .cell.cell.cell:is(.answer, .placed, .ghost-cell, .bad, .mistake, .wrong) { background-image: none; }
+html.gs-shapes :is(#app, #play-layer) .board > .cell:is(.answer, .placed, .ghost-cell:not(.ghost-whatif), .bad, .mistake, .wrong, .ghost-whatif)::after {
+  content: ''; position: absolute; inset: 0; border-radius: 8px; z-index: 4; pointer-events: none;
+  background: var(--shape-ok) no-repeat top 2px right 2px / max(12px, 34%) auto;
+}
+html.gs-shapes :is(#app, #play-layer) .board > .cell.cell.cell:is(.bad, .mistake, .wrong, .ghost-whatif)::after { background-image: var(--shape-bad); }
+/* Play shows a wrong digit without the frame: only the shape */
+html.gs-shapes :is(#app, #play-layer) .play-board .board > .cell:is(.bad, .mistake, .wrong)::after { box-shadow: none; animation: none; }
+html.gs-shapes :is(#app, #play-layer) .board > .cell:is(.answer, .placed, .ghost-cell, .bad, .mistake, .wrong) > .notes { padding-top: 10%; box-sizing: border-box; }

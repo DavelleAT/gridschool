@@ -51,6 +51,38 @@ for(const [w,h] of [[402,874],[320,568]]){
   await a.close();await b.close();
 }
 
+// ---------- S6: Color-blind shapes: 34% of the square, never under 12px, on a white ring, over the notes ----------
+console.log('\n== Color-blind shapes');
+for(const [w,h] of [[402,874],[320,568]]){
+  const p=await page(w,h,{shapes:true});
+  const r=await p.evaluate(()=>{
+    const look=sel=>{const c=document.querySelector('#app .board>.cell'+sel);if(!c)return null;const a=getComputedStyle(c,'::after'),n=c.querySelector('.notes');
+      const cw=c.getBoundingClientRect().width,size=a.backgroundSize;
+      // the badge's drawn width: 34% of the square, never under 12px
+      const px=/max\(12px, 34%\)/.test(size)?Math.max(12,.34*cw):parseFloat(size)/100*cw;
+      return {svg:decodeURIComponent(a.backgroundImage),px,cw,z:+a.zIndex,notesZ:n?+getComputedStyle(n).zIndex||0:0,cellImg:getComputedStyle(c).backgroundImage,pad:n?parseFloat(getComputedStyle(n).paddingTop):null}};
+    const t=S.HIDDEN_SINGLE;Object.assign(progress.lessons[t],{learned:true,warm:true});action('lesson:'+t);action('stage:drill');session.task=buildDrillTask(t,'find','drill',0,'drill');render();
+    const x=session.task.x;clickCell(cells.find(i=>!x.b[i]&&!(x.move?.key||[]).includes(i)));action('check');render();
+    const bad=look('.bad');
+    session.task=buildDrillTask(t,'find','drill',0,'drill');render();(session.task.x.move?.key||[]).forEach(clickCell);action('check');render();
+    const good=look(':is(.answer,.ghost-cell)');
+    return {bad,good}});
+  for(const [k,x] of Object.entries(r)){
+    const shape=k==='bad'?/<path d='M7.5 1.2L14 13.4H1z'/.test(x?.svg):/<circle cx='7.5' cy='7.5' r='6'/.test(x?.svg);
+    ok(`${w}x${h} shapes, ${k==='bad'?'wrong':'right'} square: the ${k==='bad'?'triangle':'check'} is at least 12px and a third of the square, on a white ring, above the notes, notes nudged down`,
+      !!x&&shape&&/fill='#fff'|stroke='#fff' stroke-width='1.5'/.test(x.svg)&&x.px>=12&&x.px>=.33*x.cw&&x.z>x.notesZ&&x.cellImg==='none'&&(x.pad==null||x.pad>0),JSON.stringify({...x,svg:x?.svg.slice(0,60)}));
+  }
+  await p.close();
+}
+// with shapes off nothing is drawn
+{
+  const p=await page(402,874);
+  const img=await p.evaluate(()=>{const t=S.HIDDEN_SINGLE;Object.assign(progress.lessons[t],{learned:true,warm:true});action('lesson:'+t);action('stage:drill');session.task=buildDrillTask(t,'find','drill',0,'drill');render();
+    const x=session.task.x;clickCell(cells.find(i=>!x.b[i]&&!(x.move?.key||[]).includes(i)));action('check');render();return getComputedStyle(document.querySelector('#app .board>.cell.bad'),'::after').backgroundImage});
+  ok('shapes off: no badge on a wrong square',img==='none',img);
+  await p.close();
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if(errors.length){console.log('page errors:\n'+errors.join('\n'));failed++}
 await browser.close();
