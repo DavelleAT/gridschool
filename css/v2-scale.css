@@ -1,0 +1,38 @@
+/* =====================================================================================================
+   Vision 2 final fixes C (design consistency): one scale for buttons, titles and small type, loaded last so it wins
+   over the per-round files without !important. Tokens first; each block names the review item it settles.
+   ===================================================================================================== */
+:root {
+  /* buttons (3.7): page-level actions 56 tall on a 5px lip; dock and panel buttons 48 on a 4px lip; both Gabarito
+     18/800 and radius 18. A ghost button is as tall as the button beside it. */
+  --btn-h: 56px;
+  --btn-dock-h: 48px;
+  --btn-font: 800 18px/1.1 var(--font-display);
+  --btn-lip: 5px;
+  --btn-dock-lip: 4px;
+}
+
+/* ---------- S1: page-level actions ---------- */
+:is(.wl-btn.button, .button.today-hero-go, #app .ls-mastered .button:is(.ls-m-next, .ls-m-ghost), .button.play-primary,
+  .play-paused .button.play-resume, #app .ls-empty .actions .button, #app .wl-rest-actions .button) {
+  min-height: var(--btn-h);
+  border-radius: var(--r-btn);
+  font: var(--btn-font);
+  --lip-h: var(--btn-lip);
+}
+
+/* ---------- S1: dock buttons (lesson, Practice, Spot, Keep sharp, First pattern, Watch's Next) ---------- */
+#app .studio > .qbar, #app .studio.q-screen > .qbar:is(*) { --qbar-h: var(--btn-dock-h); }
+#app .studio > .qbar .button, #app .ls-cap .tut-controls .button.tut-next {
+  min-height: var(--btn-dock-h);
+  border-radius: var(--r-btn);
+  font: var(--btn-font);
+  --lip-h: var(--btn-dock-lip);
+}
+#app .studio > .qbar .button { box-shadow: 0 var(--lip-h) 0 var(--lip, var(--grape-d)); }
+#app .ls-cap .tut-controls .button.tut-next { height: var(--btn-dock-h); box-shadow: 0 var(--lip-h) 0 var(--lip, var(--grape-d)); }
+#app .studio > .qbar .button:is(:active, .is-pressed):not(:disabled),
+#app .ls-cap .tut-controls .button.tut-next:is(:active, .is-pressed):not(:disabled) {
+  transform: translateY(calc(var(--lip-h) - 1px)) scale(.985);
+  box-shadow: 0 1px 0 var(--lip, var(--grape-d));
+}
