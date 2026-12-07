@@ -287,6 +287,21 @@ console.log('\n== S5 settings reload');
   ok('Back from there leaves for the page before (Today was the first screen), no dead press',!w.url.startsWith(origin),JSON.stringify(w));
   await ctx.close();
 }
+{
+  // Settings shut with its own buttons stays shut after a reload (its history entry is left behind)
+  const {p,ctx,q}=await open({save:{...WELCOMED,where:'home'}});
+  await p.locator('[data-a="settings"]:visible').first().click();
+  await p.click('.settings-sheet [data-a="about"]');
+  await q(()=>{action('settings-main');render()});
+  await p.reload();await p.waitForTimeout(200);
+  let w=await where(p);
+  ok('Why I made this left by its back button: a reload shows the main Settings view',w.settings==='main',JSON.stringify(w));
+  await p.click('#settings-layer .settings-close');
+  await p.reload();await p.waitForTimeout(200);
+  w=await where(p);
+  ok('Settings closed by its Close button: a reload shows Today, nothing open',w.page==='home'&&!w.settings,JSON.stringify(w));
+  await ctx.close();
+}
 }
 
 // ---------- N1: Restore is silent ----------

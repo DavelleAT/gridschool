@@ -81,6 +81,9 @@ function recordNavigation(){
  const names=modalStack();
  const common=navLayers.findIndex((l,i)=>l.name!==names[i]);
  if(common>=0)navLayers.length=common;
+ // A dialog closed in the app (its Close button) leaves its entry behind: the entry now says what's still open,
+ // so a reload there doesn't open it again
+ if(navEntry.layer&&navEntry.layer!==names.at(-1)&&names.length===navLayers.length)writeNavigation({...navEntry,layer:names.at(-1)??null},true);
  for(const name of names.slice(navLayers.length)){
   const index=navEntry.index+1;
   navLayers.push({name,index});
