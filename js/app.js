@@ -326,7 +326,7 @@ function render(){
  // Today and Learn: the tab bar (phones) or the left rail (tablets, laptops) instead of the top bar
  document.documentElement.classList.toggle('gs-tabs',homeTabs());document.documentElement.classList.toggle('gs-learn',page==='learn');
  morph(headerEl,headerHtml());
- const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
+ const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:page==='welcome'?':'+onboard.step:'');
  let html='',dialog='';
  if(page==='home')html=homeHtml();
  if(page==='learn')html=learnHtml();

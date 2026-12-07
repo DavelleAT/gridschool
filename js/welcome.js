@@ -67,20 +67,15 @@ function firstTap(i){
   :b[i]!=='0'?'That square already has a digit. Look for an empty one in the 4th row.'
   :Math.floor(i/9)!==r?'Look in the 4th row, the one in the blue band.':'Try another one.';
 }
-// dotted tomato lines from each blocking 7 to the square it blocks (drawn over the board, under the digits' layer)
-function firstLines(){
- const c=i=>[(i%9)+.5,Math.floor(i/9)+.5];
- return '<svg class="wl-first-lines" viewBox="0 0 9 9" aria-hidden="true">'+FIRST.sees.map(([to,from],k)=>{const [x1,y1]=c(from),[x2,y2]=c(to);
-  return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" style="--k:'+k+'"/>'}).join('')+'</svg>';
-}
 function welcomeFirstHtml(){
  const b=[...FIRST.b].map(Number),right=first.state==='right';
  const v=blankView(right?b.map((n,i)=>i===FIRST.cell?FIRST.d:n):b,emptyNotes());
  v.given=b;v.outline=[Math.floor(FIRST.cell/9)];
- if(right){v.answer.add(FIRST.cell);v.pop=FIRST.cell;FIRST.sees.forEach(([i])=>v.shade.add(i))}
+ // right: the answer pops green, the blocked squares go tomato, dotted tomato lines run from each blocking 7 (the
+ // board's own Scanning lines)
+ if(right){v.answer.add(FIRST.cell);v.pop=FIRST.cell;FIRST.sees.forEach(([i,from])=>{v.ruled.add(i);v.links.push([from,i])})}
  else if(first.state==='wrong'&&first.tap>=0)v.bad.add(first.tap);
- let board=boardHtml(v,{task:{cursor:first.cursor>=0?first.cursor:FIRST.cell-4},legend:false});
- if(right)board=board.replace(/<\/div><\/div>$/,firstLines()+'</div></div>');
+ const board=boardHtml(v,{task:{cursor:first.cursor>=0?first.cursor:FIRST.cell-4},legend:false,cls:'wl-first-board'});
  const brief='<section class="panel lesson practice-brief task-card wl-first-card" id="task-card"><div class="eyebrow">Your first pattern</div><p class="prompt">Where does <em class="q-ask">'+FIRST.d+'</em> go in the 4th row?</p>'+
   (right?'':'<p class="wl-first-how">Tap its square.</p>')+'</section>';
  const fb=right?'<div class="notice good" role="status">'+confettiHtml(7)+'<div class="pf-head"><strong>Right! That’s it.</strong></div><p>The other empty squares in that row already see a '+FIRST.d+'. That trick is called scanning, and you just did it.</p></div>'
@@ -88,7 +83,8 @@ function welcomeFirstHtml(){
  const panel=fb?'<div class="q-fb"><span class="q-fb-pip" aria-hidden="true">'+pipHtml(right?'cheer':'oops',52,'pip-panel')+'</span><div class="q-fb-in">'+fb+'</div></div>':'';
  const resp='<section class="panel lesson practice-response'+(panel?'':' practice-response-empty')+'">'+panel+'</section>';
  const bar=qbarHtml({back:'onboard-back',backLabel:'Back',main:right?btn('Keep going','onboard-done'):btn('Skip','onboard-done','secondary')});
- return '<div class="wl-first-wrap">'+onboardTop(2,'onboard-back')+'<div class="studio practice q-screen wl-first" data-key="wl-first">'+brief+'<div class="board-wrap practice-board">'+board+'</div>'+resp+bar+'</div></div>';
+ // the top row and the studio sit straight in #app, so the laptop's two panes (css/v2-board.css) lay them out
+ return onboardTop(2,'onboard-back')+'<div class="studio practice q-screen wl-first" data-key="wl-first">'+brief+'<div class="board-wrap practice-board">'+board+'</div>'+resp+bar+'</div>';
 }
 
 function welcomeHtml(){
