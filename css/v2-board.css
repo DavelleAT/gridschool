@@ -616,6 +616,9 @@ html[data-theme=dark] #app .studio .task-card { --paper: #241f4d; --raise: #2c27
   #app .play-tools:not(.use-tools) .play-tool { flex-direction: column; gap: 2px; padding: 0 2px; font-size: 12px; }
   #app .play-tools:not(.use-tools) .play-tool svg { width: 18px; height: 18px; }
   #app .play-tools:not(.use-tools) .play-tool.on .play-notes-word::after { display: none; }
+  /* the hint tool's words (Where?, Show me) are the longest: it takes a third more room, so "Show me" keeps
+     5px or more each side at 320 even where fonts set wider (Linux, some Android phones); every tool stays 44+ wide */
+  #app .play-tools:not(.use-tools) .play-tool.play-hint-btn { flex-grow: 1.35; }
 }
 @media (max-height: 700px) and (max-width: 620px) {
   #app .play-tools .play-tool { height: 44px; }
