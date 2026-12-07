@@ -242,6 +242,10 @@
 @media (min-width: 900px) {
   #play-layer .pfin-top { position: absolute; top: 24px; left: 24px; right: 24px; margin: 0; padding: 0; pointer-events: none; }
   #play-layer .pfin-top>* { pointer-events: auto; }
+  /* the whole column fits a 1280x800 window: the board a little smaller, the button's margins tighter */
+  #play-layer .pfin-board { width: min(100%, max(280px, 100dvh - 400px)); }
+  #play-layer .pfin-col { padding: 24px 0 14px; }
+  #play-layer .pfin-actions { padding: 14px 8px 6px; }
 }
 
 /* Motion off (Settings) and the phone's reduce-motion setting: no wave, no confetti, the tints in place */
@@ -254,3 +258,7 @@
   #play-layer .pfin-burst { display: none; }
   #app .play-studio>.play-coach { animation: none; }
 }
+
+/* Play (Show mistakes): the wrong digit shakes once. v2-board.css stills .bad squares on the Play board with a more
+   specific rule than its .play-shake, so the shake never played; this one wins over both. */
+:is(#app,#play-layer) .play-board .board>.cell.bad.play-shake { animation: v2-shake var(--t-shake) var(--e-out) both; }
