@@ -196,6 +196,13 @@ console.log('\n== all caught up');
   ok('Learn something new: the Learn path',await q(()=>page==='learn'));
   await q(()=>{progress.streak.did[localDay(new Date())]=[];save();openKeep();render()});
   ok('Keep sharp not done today: the boards, not All caught up',await q(()=>page==='keep'&&!document.querySelector('.wl-rest')));
+  // answer the board on screen, finish today's round, then reload: the answered board comes back (the page never
+  // swaps under you); opening Keep sharp again from Today is All caught up
+  await q(()=>{const x=spotRun.task.x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check');progress.streak.did[localDay(new Date())]=['keep'];save()});
+  await p.reload();
+  ok('a reload with an answered board waiting: the board again, not All caught up',await q(()=>page==='keep'&&!document.querySelector('.wl-rest')&&spotRun?.task?.state==='right'));
+  await q(()=>{action('home');action('keep')});
+  ok('then Keep sharp from Today: All caught up',await q(()=>page==='keep'&&!!document.querySelector('.wl-rest')));
   await ctx.close();
 }
 

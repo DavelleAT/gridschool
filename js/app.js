@@ -136,7 +136,7 @@ addEventListener('popstate',e=>{
  playUi.doneHidden=true;
  const screen=next.screen;
  if(screen.page==='lesson'&&progress.lessons[screen.lesson])openLesson(screen.lesson,progress.lessons[screen.lesson].stage);
- else if(screen.page==='keep')openKeep();
+ else if(screen.page==='keep')openKeep(true);
  else{
   // Welcome is behind you once it's done: its old entry shows Today
   page=screen.page==='welcome'&&progress.welcomed?'home':screen.page;session=null;
@@ -299,7 +299,7 @@ function activateTab(claim,keepSettings=false){
   const w=progress.where,k=progress.last?.t;
   if(w==='play'){page='play';playReturn()}
   else if(w==='lesson'&&progress.lessons[k])openLesson(k,progress.lessons[k].stage);
-  else if(w==='keep'&&keepSkills().length)openKeep();
+  else if(w==='keep'&&keepSkills().length)openKeep(true);
   else if(w==='learn')page='learn';
  }catch{page='home';lesson=S.SCAN;session=null;warmup=null;solve=null;game=null}
  showTabCover(false);
@@ -511,7 +511,9 @@ function openLesson(k,st){
  const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k,up:L.mastered?progress.last?.up:k};if(progress.last.up==null)delete progress.last.up;L.seen=true;session=null;
  enterStage(st??(L.mastered?'done':stageFor(k)));
 }
-function openKeep(){page='keep';session=null;keepRest=keepCaughtUp();startKeep();save()}
+// back: a reload or Back/Forward, which keeps an answered board waiting for Next on screen (All caught up only when
+// none is waiting)
+function openKeep(back=false){page='keep';session=null;keepRest=keepCaughtUp()&&!(back&&keepOf().ans);startKeep();save()}
 function readyToCheck(task){
  const k=task.kind;
  if(k==='find')return task.sel.size>0;
