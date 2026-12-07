@@ -148,11 +148,12 @@ console.log('\n== shapes');
   const {p,ctx,q}=await open();
   await q(()=>{progress.prefs.shapes=true;save();render()});
   await p.click('[data-a="onboard-go"]');await p.click('[data-a="onboard-next"]');await p.click('[data-cell="32"]');
-  ok('shapes on: the wrong square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="32"]')).backgroundImage.startsWith('url(')));
+  // the shape is drawn on the square's top layer (::after), over its notes
+  ok('shapes on: the wrong square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="32"]'),'::after').backgroundImage.startsWith('url(')));
   await p.click('[data-cell="31"]');
-  ok('shapes on: the right square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]')).backgroundImage.startsWith('url(')));
+  ok('shapes on: the right square carries a shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]'),'::after').backgroundImage.startsWith('url(')));
   await q(()=>{progress.prefs.shapes=false;save();render()});
-  ok('shapes off: no shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]')).backgroundImage==='none'));
+  ok('shapes off: no shape',await q(()=>getComputedStyle(document.querySelector('[data-cell="31"]'),'::after').backgroundImage==='none'&&getComputedStyle(document.querySelector('[data-cell="31"]')).backgroundImage==='none'));
   await ctx.close();
 }
 
