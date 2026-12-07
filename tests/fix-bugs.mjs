@@ -90,8 +90,7 @@ console.log('\n== M1 mastery');
   ok('the solved card’s main button goes to Mastered, not straight to the next skill',r.main==='stage:done'&&!r.acts.some(a=>/^lesson:/.test(a)),JSON.stringify(r.acts));
   await p.click('#app .use-solved .button');
   ok('pressing it opens the Mastered celebration',await q(()=>progress.lessons[lesson].stage==='done'&&!!document.querySelector('#app .mastered-card')));
-  await q(()=>{action('stage:apply');render()});
-  ok('once Mastered has been seen, the solved card offers Next skill again',await q(()=>/^lesson:/.test(document.querySelector('#app .use-solved .button')?.dataset.a||'')));
+  ok('once Mastered has been seen, a solved card offers Next skill again',await q(()=>/^<button class="button[^"]*" data-a="lesson:/.test(applyNext(S.SCAN))),await q(()=>applyNext(S.SCAN)));
   ok('M1 Use it: no page errors',!errors.length,errors.join(' | '));
   await ctx.close();
 }

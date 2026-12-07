@@ -185,7 +185,7 @@ function sanitize(raw){
   if(Number.isInteger(s.applyIdx)&&s.applyIdx>=0)L.applyIdx=s.applyIdx;
   // Apply puzzles solved, one entry per board (see applyKey)
   if(Array.isArray(s.applyDone)){const sw=APPLY_SWAPS[x.id]||{},d=[...new Set(s.applyDone.filter(y=>typeof y==='string'&&y.length<16).map(y=>Object.hasOwn(sw,y)?sw[y]:y))].slice(-APPLY_DONE_LIMIT);if(d.length)L.applyDone=d}
-  L.mastered=!!s.mastered;L.applied=!!s.applied;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
+  L.mastered=!!s.mastered;L.applied=!!s.applied;if(L.mastered&&s.cheer===true)L.cheer=true;L.passed=!!(s.passed||s.mastered);L.seen=!!(s.seen||s.visited||s.step||L.attempts.length);
  });
  const last=raw.last&&typeof raw.last==='object'?(byId?tIndex(raw.last.id):tIndex(V3_ORDER[raw.last.t])):tIndex(V3_ORDER[raw.lastLesson]);
  if(last>=0)p.last={t:last};

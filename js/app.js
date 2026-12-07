@@ -487,7 +487,7 @@ function enterStage(s){
  // the Mastered screen is only for a mastered lesson
  if(s==='done'&&!L.mastered)s='drill';
  L.stage=s;
- if(s==='done'){warmup=null;session=null}
+ if(s==='done'){warmup=null;session=null;delete L.cheer}
  if(s==='learn')warmup=null;
  // Practice opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
  if(s==='drill'){

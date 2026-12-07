@@ -171,7 +171,9 @@ function applySolved(t){
 }
 const applyMet=t=>!hasApply(t)||applySolved(t)>=applyNeed(t);
 const applyIsSolved=(t,p)=>(progress.lessons[t].applyDone||[]).includes(applyKey(p));
-function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&applyMet(t)){L.mastered=true;return true}return false}
+// cheer: mastered just now, from either route (a clean round, a Use it puzzle), and the Mastered screen not shown yet,
+// so that route's recap leads there (enterStage clears it)
+function checkMastered(t){const L=progress.lessons[t];if(!L.mastered&&L.passed&&applyMet(t)){L.mastered=true;L.cheer=true;return true}return false}
 /* The lesson path: Watch (the walkthrough seen to the end), Practice (a round finished), Use it (a puzzle solved).
    A clean Practice round (MASTERY_PASS of 6 right first time, no hint, nothing shown) sets passed, as the old
    mastery round did; mastered still needs passed and the Use it puzzles. Saves from before the path count a

@@ -596,7 +596,8 @@ function summaryHtml(){
  if(s.clean){title='Clean round!';msg=L.mastered?(s.wasMastered?'':'Skill mastered.'):'It counts toward mastering '+skillRef(s.t)+'.'}
  else{title='Round done';if(!L.passed&&!L.mastered)msg=hintOnly(s)?'You used a hint, so this one doesn’t count. Try a round without.':'Get '+MASTERY_PASS+' of '+total+' right first time, no hints, to count it toward mastery.'}
  next=hasApply(s.t)&&!applyMet(s.t)?btn('Next: Use it','stage:apply')+btn('Another round','drill-again','secondary')
-  :L.mastered?nextSkill()+btn('Another round','drill-again','secondary')
+  // just mastered: Mastered comes next (its own Next skill button); a repeat round goes straight on
+  :L.mastered?(L.cheer?btn('Next','stage:done'):nextSkill())+btn('Another round','drill-again','secondary')
   :btn('Another round','drill-again');
  // full-width buttons, then a small link to look back
  const back=s.hist?.length?'<p class="summary-look"><button class="link-inline" data-a="drill-view">See your answers</button></p>':'';
@@ -610,7 +611,8 @@ function applyNext(t){
  const L=progress.lessons[t],k=applyIndex(t),more=pool(t,'apply').some((p,j)=>j!==k&&!applyIsSolved(t,p));
  const another=kind=>more?btn('Next puzzle','apply-next',kind):'';
  const extra=hasSpot(t)&&!spotDone(t)?'<button class="link-inline spot-link" data-a="stage:spot">Spot practice</button>':'';
- if(L.mastered)return btn('Next skill','lesson:'+nextLesson(t))+another('secondary')+extra;
+ // just mastered with this puzzle: Mastered comes next (its own Next skill button)
+ if(L.mastered)return (L.cheer?btn('Next','stage:done'):btn('Next skill','lesson:'+nextLesson(t)))+another('secondary')+extra;
  if(!applyMet(t))return another('')+extra;
  return btn('Practice a round','stage:drill')+another('secondary')+extra;
 }
