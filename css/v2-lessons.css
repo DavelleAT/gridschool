@@ -364,3 +364,11 @@ html.gs-mastered body { padding-left: 0; padding-right: 0; }
 }
 html.gs-mastered #app.main { padding-bottom: 0; }
 #app .mastered-card.ls-mastered { min-height: calc(100svh - max(12px, env(safe-area-inset-top))); }
+/* tablets and laptops: room for the dots' sentence, on its own line under the question */
+@media (min-width: 700px) {
+  #app .studio.q-screen > .spot-card.ls-spot-card { flex-wrap: wrap; row-gap: 6px; }
+  #app .studio.q-screen > .ls-spot-card > .spot-streak { position: static; flex: 1 0 100%; padding-left: 80px; gap: 10px; }
+  #app .studio.q-screen > .ls-spot-card > .spot-streak.spot-top-streak { display: flex; }
+  #app .studio.q-screen > .ls-spot-card > .spot-streak p { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin: 0; font-size: 14px; color: var(--muted); }
+  #app .studio.q-screen > .ls-spot-card:has(> .spot-streak) .ls-best { padding-right: 0; }
+}

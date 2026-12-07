@@ -510,7 +510,7 @@ function lessonHtml(){
 const sealPath=(()=>{let p='';for(let k=0;k<24;k++){const a=k/24*Math.PI*2,r=k%2?44:50;p+=(k?'L':'M')+(Math.cos(a)*r).toFixed(1)+' '+(Math.sin(a)*r).toFixed(1)}return p+'z'})();
 const raysSvg='<svg class="ls-rays" viewBox="-100 -100 200 200" aria-hidden="true">'+Array.from({length:16},(_,k)=>{const a=k*Math.PI/8,p=x=>(Math.cos(a+x)*140).toFixed(1)+' '+(Math.sin(a+x)*140).toFixed(1);return '<path d="M0 0L'+p(-.1)+'L'+p(.1)+'z"/>'}).join('')+'</svg>';
 // confetti: n pieces flying out from one point (rects, dots and triangles in the sticker colors), 1100 ms
-function confettiHtml(n=34,spread=1.5){
+function sealConfettiHtml(n=34,spread=1.5){
  const cs=['sun','pink','mint','blue','tang','tomato','grape'];let h='';
  for(let k=0;k<n;k++){const a=k/n*Math.PI*2+(k%3)*.3,r=(90+(k*37)%120)*spread;
   h+='<i class="ls-confetti'+['',' ls-cf-dot',' ls-cf-tri'][k%3]+'" style="--c:var(--'+cs[k%cs.length]+');--x:'+(Math.cos(a)*r).toFixed(0)+'px;--y:'+(Math.sin(a)*r-40).toFixed(0)+'px;--r:'+(k*67)%360+'deg;--d:'+(k%6)*25+'ms"></i>'}
@@ -530,7 +530,7 @@ function masteredHtml(t){
  const more=[['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
  return '<section class="mastered-card ls-mastered" style="'+lvStyle(t)+'">'+raysSvg+
   '<button class="ls-m-close" data-a="learn" aria-label="Close">'+closeSvg+'</button>'+
-  '<div class="ls-m-stage">'+confettiHtml()+'<div class="ls-seal" aria-hidden="true"><svg class="ls-scallop" viewBox="-50 -50 100 100"><path d="'+sealPath+'"/></svg><span class="ls-seal-face">'+glyphSvg(t)+'</span></div>'+
+  '<div class="ls-m-stage">'+sealConfettiHtml()+'<div class="ls-seal" aria-hidden="true"><svg class="ls-scallop" viewBox="-50 -50 100 100"><path d="'+sealPath+'"/></svg><span class="ls-seal-face">'+glyphSvg(t)+'</span></div>'+
   '<div class="ls-m-pip">'+pipHtml('cheer',80,'pip-mastered')+'</div></div>'+
   '<div class="ls-m-words"><div class="eyebrow ls-m-eyebrow">Skill '+(ORDER.indexOf(t)+1)+' of '+ORDER.length+'</div><h2 class="ls-m-title">You’ve mastered <span class="ls-m-skill">'+T[t].name+'</span></h2>'+
   '<p class="ls-m-short">'+capHtml(recap)+'</p></div>'+
