@@ -125,7 +125,9 @@ console.log('\n== settings');
   ok('every switch saves and loads (Sounds, Color-blind shapes, Motion, timer, mistakes, matching, row/column/box, Auto-notes)',switches.every(k=>after[k]===!before[k]),JSON.stringify({before,after}));
   ok('Text size Bigger and Corner & center save and load',after.bigText===true&&after.marks===true);
   ok('after a reload: Dark, bigger text, shapes on, Motion off all applied',after.theme==='dark'&&after.big&&after.shp&&after.still,JSON.stringify(after));
-  await p.locator('[data-a="settings"]:visible').first().click();
+  // fix-bugs S5: the sheet was open at the reload, so it comes back open
+  ok('Settings, open at the reload, is open again after it',await q(()=>settingsUi.open));
+  if(!await q(()=>settingsUi.open))await p.locator('[data-a="settings"]:visible').first().click();
   ok('the sheet shows what was saved (theme, Text size, switches)',await q(()=>{const c=s=>document.querySelector('.settings-sheet [data-a="'+s+'"]')?.getAttribute('aria-checked');return c('set-theme:dark')==='true'&&c('set-text:bigger')==='true'&&c('pref:sound')==='true'&&c('pref:shapes')==='true'&&c('pref:motion')==='false'}));
   ok('Text size Bigger: sentences grow, the board does not',await q(()=>{const s=document.querySelector('.settings-sheet .settings-row-text small');return parseFloat(getComputedStyle(s).fontSize)>=16}));
   await ctx.close();

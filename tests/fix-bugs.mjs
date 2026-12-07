@@ -203,8 +203,11 @@ for(const [w,h] of [[768,1024],[402,874]]){
   await p.locator('#app .play-board').click({position:{x:5,y:5}}).catch(()=>{});
   await q(()=>document.activeElement?.blur());
   await p.keyboard.press('h');
-  const one=await q(()=>({sheet:playUi.sheet,hint:game.hint}));
-  ok(`${w}px: H opens the coach sheet at hint 1`,one.sheet==='coach'&&one.hint===1,JSON.stringify(one));
+  const one=await q(()=>({line:!!document.querySelector('#app .pcl-msg'),hint:game.hint}));
+  // fix-design M1/M5: on phones and tablets H brings up the coach line; its More opens the sheet
+  ok(`${w}px: H brings up the coach line at hint 1`,one.line&&one.hint===1,JSON.stringify(one));
+  await p.locator('#app .pcl-msg').click();
+  ok(`${w}px: More opens the coach sheet, still at hint 1`,await q(()=>playUi.sheet==='coach'&&game.hint===1));
   await p.keyboard.press('h');
   const two=await q(()=>({sheet:playUi.sheet,hint:game.hint,text:document.querySelector('#play-layer .play-coach-next')?.textContent}));
   ok(`${w}px: H again in the sheet moves on to Where? (hint 2)`,two.sheet==='coach'&&two.hint===2,JSON.stringify(two));
