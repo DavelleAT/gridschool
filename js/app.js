@@ -294,7 +294,8 @@ function activateTab(claim,keepSettings=false){
   Object.assign(settingsUi,{open:false,focus:false,view:'main',back:''});
   Object.assign(backup,{pending:null,code:'',msg:'',bad:false});
  }
- if(!progress.welcomed){page='welcome';onboard.step='hi';firstReset()}
+ // a fresh save starts Welcome over, Pick a start on its default too (Start over keeps the tab, so the old pick lingered)
+ if(!progress.welcomed){page='welcome';onboard.step='hi';onboard.pick='new';firstReset()}
  else try{
   const w=progress.where,k=progress.last?.t;
   if(w==='play'){page='play';playReturn()}
