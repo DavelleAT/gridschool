@@ -571,6 +571,7 @@ function introHtml(t){
  const secs=T0.frames[0].sec?tutSections(T0.frames):[];
  const bar='<div class="tsec-bar" role="group" aria-label="Sections">'+secs.map(g=>{const on=g.ks.includes(T0.k),done=g.ks[g.ks.length-1]<T0.k,[long,short]=TUT_SECS[g.sec];
   return '<button class="tsec tsec-'+g.sec+(on?' tsec-on':done?' tsec-done':'')+'" data-a="tut-go:'+g.ks[0]+'"'+(on?' aria-current="step"':'')+' aria-label="'+long+', '+g.ks.length+' '+plural(g.ks.length,'step')+'"><span class="tsec-name" aria-hidden="true"><span class="tsec-label-long">'+long+'</span><span class="tsec-label-short">'+short+'</span></span></button>'}).join('')+'</div>';
+ const sec=secs.find(g=>g.ks.includes(T0.k)),ks=sec?sec.ks:T0.frames.map((_,k)=>k);
  const playLabel=T0.playing?'Pause':done?'Play again from the start':'Play on its own';
  const playIcon=T0.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   :done?'<svg class="tut-replay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5 3.5v4.2h4.2"/></svg>'
@@ -580,11 +581,15 @@ function introHtml(t){
  // in blue tags), then the dots (the steps of this section) with back, play and Next on the right
  const back='<button class="button secondary tut-nav tut-back" data-a="tut-step:-1" aria-label="Back"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'</button>';
  const next=done?'<button class="button tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span></button>':'<button class="button tut-nav tut-next" data-a="tut-step:1"><span>Next</span></button>';
- const sec=secs.find(g=>g.ks.includes(T0.k)),ks=sec?sec.ks:T0.frames.map((_,k)=>k);
  const dots=ks.length>1&&ks.length<=12?'<span class="ls-dots" aria-hidden="true">'+ks.map(k=>'<i class="'+(k===T0.k?'ls-dot-on':k<T0.k?'ls-dot-done':'')+'"></i>').join('')+'</span>':'<span class="ls-dots"></span>';
- const chip=fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step">Step '+(T0.k+1)+' of '+T0.frames.length+'</span>';
+ const chip=fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step"><span class="tut-step-w">Step </span>'+(T0.k+1)+' of '+T0.frames.length+'</span>';
+ // short phones (HANDOFF 3.13): the step chip sits in the card's own head row, and the section tabs fold into a chip,
+ // "What ▾", that opens them in a small sheet (a popover: the keyboard and Esc open and close it)
+ const secBtn=sec?'<button class="tut-secbtn" popovertarget="tut-secs" aria-label="Sections: '+TUT_SECS[sec.sec][0]+'">'+TUT_SECS[sec.sec][1]+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
+  '<div class="tut-secsheet" id="tut-secs" popover><p class="tut-secsheet-title">Sections</p>'+bar+'</div>':'';
+ const head='<div class="tut-cap-head">'+chip+secBtn+'</div>';
  // the words swap whole each step (data-key), the buttons stay put so focus stays on Next
- const caption='<div class="tut-caption ls-cap'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" style="--dur:'+tutDuration(t,fr)+'ms"><div class="ls-cap-body" data-key="cap-'+T0.k+(T0.playing?'p':'')+'">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+chip+'<span class="tut-text">'+lineTags(capHtml(fr.cap))+'</span></div><div class="ls-cap-row">'+dots+'<div class="tut-controls">'+back+play+next+'</div></div></div>';
+ const caption='<div class="tut-caption ls-cap'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" style="--dur:'+tutDuration(t,fr)+'ms"><div class="ls-cap-body" data-key="cap-'+T0.k+(T0.playing?'p':'')+'">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+head+'<span class="tut-text">'+lineTags(capHtml(fr.cap))+'</span></div><div class="ls-cap-row">'+dots+'<div class="tut-controls">'+back+play+next+'</div></div></div>';
  const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="ls-dock">'+caption+bar+'</div></div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div></div>';
 }

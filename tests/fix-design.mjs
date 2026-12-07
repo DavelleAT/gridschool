@@ -132,6 +132,48 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320
   await ctx.close();
 }
 
+// ---------- 5. Watch on short phones: the caption sits under the board, never on it (M2, HANDOFF 3.13 #2) ----------
+for(const theme of ['light','dark'])for(const [w,h] of [[320,568],[375,667]]){
+  console.log(`\n== Watch, ${w}x${h} ${theme}`);
+  const {ctx,page,errors}=await open({width:w,height:h},theme);
+  await skipIn(page);
+  // every Watch, every step: the caption's top is at least 8px under the board's bottom, and nothing in it is cut
+  const r=await q(page,()=>{const bad=[];let steps=0,trunc=[];
+    for(const t of ORDER){progress.lessons[t].seen=true;openLesson(t,'learn');tutStart(t);tut.playing=false;render();
+      for(let k=0;k<tut.frames.length;k++){action('tut-go:'+k);render();steps++;
+        const b=document.querySelector('#app .studio.intro .board-frame')?.getBoundingClientRect(),c=document.querySelector('#app .studio.intro .tut-caption')?.getBoundingClientRect();
+        if(!b||!c||c.top<b.bottom+8-.5)bad.push(t+'#'+k+':'+(b&&c?Math.round(c.top-b.bottom):'missing'));
+        const n=document.querySelector('#app .lesson-top .ls-name');if(n&&n.scrollWidth>n.clientWidth+1)trunc.push(t)}}
+    return {steps,bad:bad.slice(0,6),nbad:bad.length,trunc:[...new Set(trunc)]}});
+  ok(`${w}x${h} ${theme}: on all ${r.steps} Watch steps the caption's top is >= the board's bottom + 8`,r.nbad===0,JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: skill names wrap, never cut`,r.trunc.length===0,r.trunc.join(','));
+  // the step chip is inside the card's head row, the section tabs fold into one chip with a 44px hit area
+  await q(page,()=>{openLesson(S.NAKED_SUBSET,'learn');tutStart(S.NAKED_SUBSET);tut.playing=false;render()});
+  const g=await q(page,()=>{const card=document.querySelector('#app .tut-caption').getBoundingClientRect(),chip=document.querySelector('#app .tut-caption .tut-step').getBoundingClientRect(),
+    btn=document.querySelector('#app .tut-secbtn'),bb=btn.getBoundingClientRect(),bar=document.querySelector('#app .ls-dock > .tsec-bar');
+    const hit=(()=>{const s=getComputedStyle(btn,'::before');return bb.height-parseFloat(s.top)-parseFloat(s.bottom)})();
+    return {chipIn:chip.top>=card.top&&chip.bottom<=card.bottom,btn:getComputedStyle(btn).display,hit:Math.round(hit),bar:getComputedStyle(bar).display}});
+  ok(`${w}x${h} ${theme}: the step chip sits inside the card, the section row is folded into a chip (44px hit)`,g.chipIn&&g.btn!=='none'&&g.hit>=44&&g.bar==='none',JSON.stringify(g));
+  // the section sheet opens and closes with the keyboard and Esc
+  await page.focus('#app .tut-secbtn');await page.keyboard.press('Enter');await page.waitForTimeout(100);
+  const open1=await q(page,()=>document.querySelector('#tut-secs').matches(':popover-open'));
+  await page.keyboard.press('Escape');await page.waitForTimeout(100);
+  const open2=await q(page,()=>document.querySelector('#tut-secs')?.matches(':popover-open')??'left the lesson');
+  ok(`${w}x${h} ${theme}: the section sheet opens with Enter and closes with Esc`,open1&&open2===false,JSON.stringify({open1,open2}));
+  const cc=await contrast(page,'#app .tut-secbtn');
+  ok(`${w}x${h} ${theme}: the section chip's words are >= 4.5:1`,cc>=4.5,String(cc));
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+// taller phones keep the docked caption and the section row
+{
+  const {ctx,page}=await open({width:402,height:874});await skipIn(page);
+  const r=await q(page,()=>{openLesson(S.NAKED_SUBSET,'learn');tutStart(S.NAKED_SUBSET);tut.playing=false;render();
+    return {dock:getComputedStyle(document.querySelector('#app .studio.intro .ls-dock')).position,bar:getComputedStyle(document.querySelector('#app .ls-dock > .tsec-bar')).display,btn:getComputedStyle(document.querySelector('#app .tut-secbtn')).display}});
+  ok('402x874: Watch keeps its docked caption and the section row, no section chip',r.dock!=='static'&&r.bar!=='none'&&r.btn==='none',JSON.stringify(r));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed?1:0);
