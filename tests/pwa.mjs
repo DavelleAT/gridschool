@@ -61,7 +61,9 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
   ok('settings sheet links to backup, and says once that progress is saved on this device',await page.locator('.settings-sheet [data-a="backup"]').isVisible()&&/saved on this device only/.test(await page.locator('.settings-sheet [data-a="backup"]').innerText()));
   await q(()=>{const p=__sg.progress();[0,1,2].forEach(k=>{p.lessons[k].mastered=true;p.lessons[k].attempts.push({ok:true,time:Date.now()})});p.lessons[9].spot={level:2,best:3,streak:1,n:6,prev:'drill:2',spent:5};p.how={spot:3,keep:0,drill:1};p.theme='dark';p.prefs.timer=false;p.play.n[2]=5;localStorage.setItem('stillgrid-training',JSON.stringify(toStored(p)))});
   await page.reload();
-  await page.click('header [data-a="settings"]');
+  // fix-bugs S5: Settings was open at the reload, so it comes back open
+  ok('Settings, open at the reload, is open again after it',await page.locator('.settings-sheet').isVisible());
+  if(!await page.locator('.settings-sheet').isVisible())await page.click('header [data-a="settings"]');
   await page.click('.settings-sheet [data-a="backup"]');
   await page.waitForFunction(()=>__sg.backup.code.startsWith('GS'));
   ok('backup is a second view in the Settings sheet: the code with Copy, a paste box with Restore, nothing else',await q(()=>{const s=document.querySelector('.settings-sheet');if(!s)return false;const t=s.innerText;
