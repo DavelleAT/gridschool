@@ -47,3 +47,7 @@
 #app .ls-head .ls-name { font: var(--name-font); }
 /* eyebrows: 12/800 everywhere, Mastered's too */
 #app .ls-m-eyebrow { font-size: var(--eyebrow-size); }
+
+/* ---------- S11: the eyebrow on its own line, 4px above the question (3.7), never run into it ---------- */
+#app .studio.q-screen > .practice-brief > .eyebrow { display: block; margin: 0 0 4px; padding: 0; line-height: 1.2; }
+#app .studio.q-screen > .practice-brief > .eyebrow + :is(.prompt, h2) { display: block; margin-top: 0; }
