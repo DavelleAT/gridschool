@@ -454,26 +454,32 @@ function panelFit(){
  const rs=key.map(i=>st.querySelector('.board [data-cell="'+i+'"]')?.getBoundingClientRect()).filter(Boolean);
  // the pattern's squares keep 8px clear of the panel's top
  const low=rs.length?Math.max(...rs.map(r=>r.bottom))+8:0,dock=innerHeight-bar.offsetHeight-k;
- // phones under 700px tall (375x667, 320x568; designer's vision check): the whole explanation shows, so the panel
- // keeps its height (css caps it at 44svh) and the page moves, at once, just enough to bring the squares clear of it,
- // while the top square stays in the window. When even that can't show it all, the panel gets shorter instead, and
- // then it ends on a whole line (panelLines), never a sliced one.
+ const room=Math.floor(innerHeight-bar.offsetHeight-k-b.getBoundingClientRect().bottom-8);
+ // phones under 700px tall (375x667, 320x568; designer's vision check): the whole explanation shows (css caps the
+ // panel at 44svh) when the page can move, at once, to make room for it: just enough to bring the pattern's squares
+ // 8px clear of it, where the panel may then sit over the board's last rows (under 120px of room); or else far
+ // enough for the whole board to clear it. With 120px or more under the board it doesn't move (M3). The top square stays in the window. When neither works (or the words
+ // scroll inside it anyway) the board stays put and the panel gets shorter, ending on a whole line (panelLines).
+ // Once the page has moved, the next pass finds the panel fits and leaves it as it is.
  if(rs.length&&matchMedia('(max-width: 620px) and (max-height: 700px)').matches){
-  const need=Math.ceil(low-(dock-fb.offsetHeight));
-  if(need<=0){panelLines(fb);return}
+  const H=fb.offsetHeight,inner=fb.querySelector('.q-fb-in'),whole=!inner||inner.scrollHeight<=inner.clientHeight+1;
+  const need=Math.ceil(low-(dock-H));
   // how far the page can move: the top square stays in the window, and the page's foot (its room for the dock, which
   // qDock sets from this panel's height) can't come up past the window's foot
-  const pad=parseFloat(getComputedStyle(appEl).paddingBottom)||0,foot=document.documentElement.scrollHeight-pad+bar.offsetHeight+k+fb.offsetHeight+12;
+  const pad=parseFloat(getComputedStyle(appEl).paddingBottom)||0,foot=document.documentElement.scrollHeight-pad+bar.offsetHeight+k+H+12;
   const up=Math.max(0,Math.floor(Math.min(Math.min(...rs.map(r=>r.top))-8,foot-innerHeight-scrollY)));
-  const inner=fb.querySelector('.q-fb-in');
-  if(need<=up&&(!inner||inner.scrollHeight<=inner.clientHeight+1))return need;
-  // the words will scroll inside the panel anyway: the board stays put (M3) and the panel ends above the squares,
-  // unless that leaves it less than a title and a line or two; then the page moves just enough for that
+  // 120px or more under the board: the board never moves (M3); the panel fits under it, on a whole line
+  if(room>=PANEL_FLOOR){if(H>room){fb.style.maxHeight=room+'px';panelLines(fb)}return}
+  if(whole){
+   if(need<=0)return;
+   const lb=Math.max(0,need);if(lb<=up&&room+lb<PANEL_FLOOR)return lb;
+   const la=Math.max(0,need,H-room);if(la<=up)return la;
+  }
+  if(need<=0){panelLines(fb);return}
   const cap=Math.floor(dock-low);
   fb.style.maxHeight=Math.max(PANEL_MIN,cap)+'px';panelLines(fb);
   return cap>=PANEL_MIN?0:Math.min(up,Math.ceil(low-(dock-fb.offsetHeight)));
  }
- const room=Math.floor(innerHeight-bar.offsetHeight-k-b.getBoundingClientRect().bottom-8);
  if(room>=PANEL_FLOOR&&fb.offsetHeight>room){fb.style.maxHeight=room+'px';return}
  // shorter phones: the panel never covers the pattern's squares (3.10). It gets shorter to clear them while it can
  // still hold its title and a line or two (its words scroll inside, with the fade); only when it can't does the page
