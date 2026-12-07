@@ -5359,7 +5359,7 @@ h1,h2 {
   margin: var(--sp-5) 0 0;
 }
 
-.play-group h3,.settings-group h3,.play-finish h3 {
+.play-group h3,.settings-group h3 {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-1);
   font-weight: 800;
@@ -5763,209 +5763,11 @@ h1,h2 {
   }
 }
 
-/* finish card: a card over the board on phones (at the bottom of the screen, so the solved board's top rows show
-   above it), in place of the coach on desktop */
-.play-finish-layer {
-  display: contents;
-}
-
-.play-finish {
-  position: fixed;
-  z-index: 41;
-  left: 50%;
-  top: 50%;
-  width: min(440px,calc(100vw - 28px));
-  max-height: calc(100dvh - 28px);
-  overflow: auto;
-  translate: -50% -50%;
-  padding: var(--sp-8) var(--sp-7) var(--sp-7);
-  background: var(--paper);
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-4);
-  box-shadow: var(--card-shadow);
-  text-align: center;
-  animation: play-pop .5s var(--pop);
-}
-
-.play-finish-closed {
-  display: none;
-}
-
-@media (max-width:899px) {
-  .play-finish {
-    top: auto;
-    bottom: max(12px,env(safe-area-inset-bottom));
-    max-height: calc(100dvh - 24px);
-    translate: -50% 0;
-  }
-}
-/* short phones: a more compact card, so the top rows still show above it */
-@media (max-width:899px) and (max-height:720px) {
-  /* the card never covers more than the screen below the board's top rows: on the shortest phones its
-     details scroll inside it, with New puzzle pinned to its foot */
-  .play-finish {
-    padding: var(--sp-5) var(--sp-5) var(--sp-5);
-    max-height: max(300px,calc(100dvh - 250px));
-    overscroll-behavior: contain;
-  }
-
-  .play-finish .actions {
-    position: sticky;
-    bottom: -14px;
-    z-index: 1;
-    margin: 0 -16px;
-    padding: var(--sp-3) var(--sp-5) var(--sp-5);
-    background: var(--paper);
-  }
-
-  .play-finish .play-finish-x {
-    top: 8px;
-    right: 8px;
-  }
-
-  .play-finish-title {
-    padding: var(--sp-1) var(--sp-5) var(--sp-2);
-    font-size: var(--fs-7);
-  }
-
-  .play-finish-sub {
-    margin: var(--sp-3) 0 var(--sp-4);
-  }
-
-  .play-finish .play-stats {
-    margin-bottom: var(--sp-4);
-  }
-
-  .play-finish .play-stat {
-    padding: var(--sp-3) var(--sp-2) var(--sp-2);
-  }
-
-  .play-finish .play-stat b {
-    font-size: var(--fs-5);
-  }
-
-  .play-finish .play-techs {
-    gap: var(--sp-3);
-    margin-bottom: var(--sp-2);
-  }
-
-  .play-finish .play-techs li {
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--fs-2);
-  }
-
-  .play-finish .actions .button {
-    min-height: 46px;
-  }
-}
-
 @keyframes play-pop {
   from {
     scale: .85;
     opacity: 0;
   }
-}
-
-.play-finish-x {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  font-size: var(--fs-4);
-}
-
-.play-finish-title {
-  display: inline-block;
-  margin: 0 0 var(--sp-3);
-  padding: var(--sp-2) var(--sp-5) var(--sp-3);
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-3);
-  background: var(--c3);
-  color: var(--onSticker);
-  font-size: var(--fs-8);
-  font-weight: 800;
-  line-height: 1.1;
-  rotate: 0deg;
-  --lip: var(--c3-d);
-  box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
-}
-
-.play-finish-sub {
-  margin: var(--sp-4) 0 var(--sp-5);
-  color: var(--muted);
-  font-size: var(--fs-3);
-}
-
-.play-stats {
-  display: grid;
-  grid-template-columns: repeat(3,1fr);
-  gap: var(--sp-3);
-  margin: 0 0 var(--sp-5);
-}
-
-.play-stats.two {
-  grid-template-columns: repeat(2,1fr);
-}
-
-.play-stat {
-  padding: var(--sp-3) var(--sp-3) var(--sp-3);
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-3);
-  background: var(--bg);
-}
-
-.play-stat b {
-  display: block;
-  font-size: var(--fs-6);
-  font-weight: 800;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.play-stat span {
-  display: block;
-  color: var(--muted);
-  font-size: var(--fs-1);
-  font-weight: 700;
-}
-
-.play-techs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--sp-3);
-  margin: 0 0 var(--sp-7);
-  padding: 0;
-  list-style: none;
-}
-
-.play-techs li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-4);
-  border: var(--bw-2) solid var(--edge);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb,var(--tc) 30%,var(--paper));
-  font-weight: 800;
-  font-size: var(--fs-3);
-}
-
-.play-techs li span {
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.play-finish .actions {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--sp-3);
-  margin: 0;
-}
-
-.play-finish .actions .button {
-  width: 100%;
-  min-height: 50px;
-  margin: 0;
 }
 
 @media (max-width:899px) {
@@ -6072,7 +5874,7 @@ h1,h2 {
 }
 
 @media (min-width:900px) {
-  .play-hint-tool,.play-finish-scrim,.play-finish-x,.play-line :is(.play-line-done,.play-line-coach,.play-line-why) {
+  .play-hint-tool,.play-line :is(.play-line-coach,.play-line-why) {
     display: none !important;
   }
 
@@ -6145,22 +5947,6 @@ h1,h2 {
   .play-bar.play-solo {
     max-width: calc(525px + 24px + clamp(176px,24vw - 95px,212px));
     margin-inline: auto;
-  }
-
-  .play-finish-layer,.play-finish-closed {
-    display: block;
-    align-self: start;
-  }
-
-  .play-finish {
-    position: relative;
-    left: auto;
-    top: auto;
-    translate: none;
-    width: auto;
-    max-height: none;
-    z-index: 1;
-    padding: var(--sp-8) var(--sp-7) var(--sp-7);
   }
 
   .play-sheet {
@@ -6932,9 +6718,6 @@ h1,h2 {
   color: var(--onSticker);
 }
 
-[data-theme=dark] .play-techs li {
-  background: color-mix(in srgb,var(--tc) 22%,var(--raise));
-}
 /* focus: one clear yellow ring over the edge, for keyboard users only */
 [data-theme=dark] :focus-visible {
   outline: var(--bw-3) solid var(--c2);
@@ -8798,12 +8581,6 @@ h1,h2 {
   .mastered-head>div:has(>.pip-mastered) { display: contents; }
   .mastered-head .pip-mastered { float: none; margin: 0 0 0 auto; }
   .mastered-head>:is(.eyebrow,h2) { flex-basis: 100%; margin: 0; }
-}
-
-/* the Play finish card: beside Solved! (in place of the sticker bursts), its height kept to the title's so the card is no taller */
-.pip-finish {
-  vertical-align: middle;
-  margin: -16px var(--sp-3) calc(var(--sp-3) - 16px) 0;
 }
 
 /* Today's Pip (laptops, beside its bubble) and the Learn path's Up next card (peeking over its top-right corner,

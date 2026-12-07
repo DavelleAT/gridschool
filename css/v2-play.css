@@ -1,0 +1,264 @@
+/* =====================================================================================================
+   Vision 2, Round 6: Play. The coach card (HANDOFF 3.7 "Coach card"), the phone coach sheet in the same look, and
+   the finish screen (3.9 "Finish", 3.4 "finish wave", 3.11 "Mastered, finish …"). Class prefixes: pcoach- for the
+   coach, pfin- for the finish. The board, keys, tools and rail are Round 2's (css/v2-board.css).
+   ===================================================================================================== */
+
+/* ---------- The coach card (laptops: in the column, above the tools) ---------- */
+#app .play-studio>.play-coach {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 16px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--blue-fill);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--blue-d);
+  animation: pcoach-in 460ms var(--e-spring) both;
+}
+
+/* phones and tablets: no card (the coach talks in its sheet; app.css hides .play-coach under 900px) */
+@media (max-width: 899px) { #app .play-studio>.play-coach { display: none; } }
+
+/* Pip, thinking, 60px on the card (the 58-64 carry-over): beside the words, never over them or the button */
+#app .play-coach .pip-coach { float: none; margin: -2px 0 0; }
+#app .play-coach .pcoach-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+#app .play-coach .play-coach-msg { margin: 0; color: #fff; font: 600 15px/1.4 var(--font-body); animation: none; }
+#app .play-coach .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+
+/* the ladder's next step: a sun button, ink words */
+#app .play-coach .pcoach-go,
+#play-layer .play-coach-sheet .play-coach-next {
+  --lip: var(--sun-d);
+  --lip-h: 3px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--sun);
+  color: var(--ink-fixed);
+  font: 800 16px/1 var(--font-display);
+}
+
+#app .play-coach .pcoach-go svg,
+#play-layer .play-coach-sheet .play-coach-next svg { stroke: currentColor; }
+
+/* Why is this digit here?: a quiet white-on-blue button beside it */
+#app .play-coach .pcoach-why {
+  --lip: rgba(0, 0, 0, .22);
+  --lip-h: 3px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+  font: 800 15px/1.15 var(--font-display);
+}
+
+#app .play-coach .pcoach-go .v2-kbd { margin-left: 2px; }
+
+@keyframes pcoach-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* ---------- The coach on phones and tablets: a sheet in the coach card's look ---------- */
+#play-layer .play-sheet.play-coach-sheet {
+  left: 10px;
+  right: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  padding: 8px 16px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--blue-fill);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--blue-d), 0 14px 30px -12px rgba(28, 24, 56, .45);
+}
+
+#play-layer .play-coach-sheet .play-grab { background: rgba(255, 255, 255, .45); }
+#play-layer .play-coach-sheet .play-sheet-head { justify-content: flex-start; gap: 10px; }
+#play-layer .play-coach-sheet .play-sheet-head h2 { order: 2; flex: 1; color: #fff; font: 800 20px/1.1 var(--font-display); }
+#play-layer .play-coach-sheet .play-sheet-head .pip-coach { order: 1; margin: -14px 0 -10px; }
+#play-layer .play-coach-sheet .play-close { order: 3; border: 0; background: rgba(255, 255, 255, .18); color: #fff; }
+#play-layer .play-coach-sheet .play-coach-text { color: #fff; font: 600 15px/1.45 var(--font-body); }
+#play-layer .play-coach-sheet .legend { color: #fff; }
+#play-layer .play-coach-sheet .legend i { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .8); }
+#play-layer .play-coach-sheet .play-coach-acts .button { flex: 1; }
+
+/* ---------- The finish screen: the whole window, the phone column (560px at most) centered ---------- */
+#play-layer .play-finish-layer { display: block; }
+#play-layer .play-finish-closed { display: none; }
+
+#play-layer .play-finish {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+}
+
+#play-layer .pfin-col {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+}
+
+#play-layer .pfin-top { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 4px; }
+
+#play-layer .pfin-top .play-finish-x {
+  --lip: var(--line);
+  position: static;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--line);
+  font: 800 24px/1 var(--font-display);
+}
+
+/* the Solved chip: mint, tilted, with a tick (decoration: the title says it) */
+#play-layer .pfin-solved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--ink-fixed);
+  box-shadow: 0 2px 0 var(--mint-d);
+  font: 800 15px/1 var(--font-display);
+  rotate: 3deg;
+}
+
+#play-layer .pfin-solved svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the solved board, a picture of it; as big as the window leaves room for */
+#play-layer .pfin-board {
+  position: relative;
+  width: min(100%, max(240px, 100dvh - 380px));
+  margin: 10px auto 0;
+}
+
+#play-layer .pfin-board .board-frame { width: 100%; max-width: none; margin: 0; }
+#play-layer .pfin-board .board>.cell { cursor: default; }
+
+/* each box keeps a soft sticker tint */
+#play-layer .pfin-board .board>.cell { background-color: color-mix(in srgb, var(--pfin-tint) 20%, var(--bd-bg)); }
+
+/* the wave: out from the middle square, 55 ms a step, 900 ms a square, ending on the box tint */
+#play-layer .pfin-board .pfin-wave>.cell { animation: pfin-wave 900ms var(--e-out) both; animation-delay: var(--pfin-d, 0ms); }
+
+@keyframes pfin-wave {
+  0% { background-color: var(--bd-bg); transform: scale(1); }
+  30% { background-color: var(--pfin-wc); transform: scale(.92); }
+  60% { transform: scale(1.04); }
+  100% { background-color: color-mix(in srgb, var(--pfin-tint) 20%, var(--bd-bg)); transform: scale(1); }
+}
+
+/* the confetti bursts from the middle of the board once the wave has gone out */
+#play-layer .pfin-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+#play-layer .pfin-burst .pf-bit { animation-delay: calc(var(--d, 0ms) + 380ms); }
+
+#play-layer .pfin-head { display: flex; align-items: flex-end; gap: 12px; margin: 18px 8px 0; }
+#play-layer .pfin-words { flex: 1; min-width: 0; }
+#play-layer .play-finish-title { margin: 0; color: var(--ink); font: 900 36px/1.05 var(--font-display); letter-spacing: -.03em; }
+#play-layer .play-finish-sub { margin: 8px 0 0; color: var(--muted); font: 500 17px/1.35 var(--font-body); }
+#play-layer .pfin-mode { margin: 2px 0 0; color: var(--muted); font: 500 14px/1.35 var(--font-body); }
+#play-layer .pip-finish { flex: none; margin: 0 4px -4px 0; }
+
+/* What you used: a card of chips, one per technique, with how often */
+#play-layer .pfin-used { margin: 14px 8px 0; padding: 14px 16px 16px; border-radius: 24px; background: var(--surface); box-shadow: var(--card-shadow); }
+#play-layer .pfin-eyebrow { margin: 0; color: var(--muted); font: 800 12px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
+#play-layer .pfin-used .play-techs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+
+#play-layer .pfin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--pfin-c);
+  color: var(--ink-fixed);
+  box-shadow: 0 2px 0 var(--pfin-l);
+  font: 800 13px/1 var(--font-display);
+}
+
+#play-layer .pfin-chip b { font-weight: 900; font-variant-numeric: tabular-nums; }
+#play-layer .pfin-mint { --pfin-c: var(--mint); --pfin-l: var(--mint-d); }
+#play-layer .pfin-blue { --pfin-c: var(--blue-fill); --pfin-l: var(--blue-d); color: #fff; }
+#play-layer .pfin-tomato { --pfin-c: var(--tomato); --pfin-l: var(--tomato-d); }
+#play-layer .pfin-tang { --pfin-c: var(--tang); --pfin-l: var(--tang-d); }
+
+/* New puzzle: blue, at the foot of the column */
+/* it stays in view at the foot of the window when the column is taller than it (short phones scroll above it) */
+#play-layer .pfin-actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 12px; margin: auto 0 0; padding: 20px 8px 12px; background: var(--bg); }
+
+#play-layer .pfin-actions .pfin-new {
+  --lip: var(--blue-d);
+  flex: 1;
+  min-height: 56px;
+  margin: 0;
+  border: 0;
+  background: var(--blue-fill);
+  color: #fff;
+  font: 800 18px/1 var(--font-display);
+}
+
+#play-layer .play-finish .feedback-line { margin: 0; text-align: center; }
+
+/* short phones: a little tighter, so New puzzle needs less scrolling */
+@media (max-height: 700px) {
+  #play-layer .pfin-top { min-height: 46px; }
+  #play-layer .pfin-head { margin-top: 12px; }
+  #play-layer .play-finish-title { font-size: 30px; }
+  #play-layer .play-finish-sub { font-size: 16px; }
+  #play-layer .pip-finish { --pip-w: 60px; }
+  #play-layer .pfin-used { margin-top: 10px; padding: 12px 14px 14px; }
+  #play-layer .pfin-actions { padding-top: 14px; }
+}
+
+/* laptops and tablets: the column centered; the button sits in a row (its own width) instead of stretched */
+@media (min-width: 700px) {
+  #play-layer .pfin-col { padding: 28px 0 24px; }
+  #play-layer .pfin-top { margin-bottom: 8px; }
+  #play-layer .pfin-board { width: min(100%, max(280px, 100dvh - 360px)); margin-top: 0; }
+  #play-layer .pfin-actions { justify-content: center; }
+  #play-layer .pfin-actions .pfin-new { flex: 0 1 auto; width: auto; min-width: 240px; padding: 0 32px; }
+}
+
+/* laptops: the × at the window's top left, the Solved chip at its top right (clear of the 560px column, which keeps
+   its height for the board). Tablets keep them in a row above the board: the window's sides are too narrow for them. */
+@media (min-width: 900px) {
+  #play-layer .pfin-top { position: absolute; top: 24px; left: 24px; right: 24px; margin: 0; padding: 0; pointer-events: none; }
+  #play-layer .pfin-top>* { pointer-events: auto; }
+  /* the whole column fits a 1280x800 window: the board a little smaller, the button's margins tighter */
+  #play-layer .pfin-board { width: min(100%, max(280px, 100dvh - 400px)); }
+  #play-layer .pfin-col { padding: 24px 0 14px; }
+  #play-layer .pfin-actions { padding: 14px 8px 6px; }
+}
+
+/* Motion off (Settings) and the phone's reduce-motion setting: no wave, no confetti, the tints in place */
+.gs-still #play-layer .pfin-board .pfin-wave>.cell { animation: none; }
+.gs-still #play-layer .pfin-burst { display: none; }
+.gs-still #app .play-studio>.play-coach { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #play-layer .pfin-board .pfin-wave>.cell { animation: none; }
+  #play-layer .pfin-burst { display: none; }
+  #app .play-studio>.play-coach { animation: none; }
+}
+
+/* Play (Show mistakes): the wrong digit shakes once. v2-board.css stills .bad squares on the Play board with a more
+   specific rule than its .play-shake, so the shake never played; this one wins over both. */
+:is(#app,#play-layer) .play-board .board>.cell.bad.play-shake { animation: v2-shake var(--t-shake) var(--e-out) both; }

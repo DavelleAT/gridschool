@@ -1672,14 +1672,16 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   let stuck=false;
   for(let k=0;k<60;k++){
     await click(await q(()=>document.querySelector('.play-sheet [data-a="hint"]')?'.play-sheet [data-a="hint"]':'#app [data-a="hint"]:visible'));
-    const msg=await q(()=>[...document.querySelectorAll('#app .play-coach .play-coach-msg,#play-layer .play-coach-text')].filter(e=>e.offsetParent).map(e=>e.innerText).join(' '));
+    // the coach's own words (the laptop card's resting line, Stuck? I can point you…, is not a message)
+    const msg=await q(()=>game.message||'');
     if(/stuck|can’t find|doesn’t add up|hidden a possibility/i.test(msg)){stuck=msg;break}
     if(await q(()=>!!game.data.finished))break;
   }
   ok('free play: coach hints run without getting stuck',!stuck,stuck);
   await q(()=>{playCloseSheet();render()});
-  if(tag==='desktop')ok('coach card on desktop: flat, the message straight on the card under the hint button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
-    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&(!m||m.getBoundingClientRect().top>=b.getBoundingClientRect().bottom)}));
+  // vision 2 (Round 6): the coach's words first, then the sun next-step button under them, as in the still
+  if(tag==='desktop')ok('coach card on desktop: the message straight on the card above the next-step button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
+    return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&!!m&&m.getBoundingClientRect().bottom<=b.getBoundingClientRect().top}));
   if(tag==='phone')ok('play on phone: a hint shows in the Coach sheet, not on the page',await q(()=>{action('hint');const s=document.querySelector('.play-coach-sheet');const r=!!s&&!!game.message&&s.querySelector('.play-coach-text').innerText===game.message&&!document.querySelector('#app .play-strip');playCloseSheet();render();return r}));
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
@@ -1853,8 +1855,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
    await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowLeft');
    ok('play: arrow keys to another square clear the note-entry match light',await q(i=>game.selected===i&&!game.hi&&!document.querySelector('#app .play-board .cell.match'),e));
    await q(()=>{action('undo')})}
-  ok('play: the Hint button is paper with a yellow bulb (yellow is for notes)',await q(()=>{const b=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent),pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.remove();
-    return !!b&&getComputedStyle(b).backgroundColor!==y&&getComputedStyle(b.querySelector('svg')).fill===y}));
+  // phones: the Hint tool is paper with a yellow bulb. Laptops (vision 2, Round 6): Hint lives on the blue coach card
+  // as a sun button with an ink bulb (HANDOFF 3.7 Coach card)
+  ok('play: the Hint button is paper with a yellow bulb on phones, a sun button with an ink bulb on the laptop coach card',await q(tag=>{const b=[...document.querySelectorAll('#app [data-a="hint"]')].find(e=>e.offsetParent),pr=document.body.appendChild(document.createElement('i'));pr.style.color='var(--c2)';const y=getComputedStyle(pr).color;pr.style.color='var(--sun)';const sun=getComputedStyle(pr).color;pr.remove();
+    if(!b)return false;const svg=getComputedStyle(b.querySelector('svg'));
+    return tag==='desktop'?b.closest('.play-coach')&&getComputedStyle(b).backgroundColor===sun&&svg.stroke===getComputedStyle(b).color:getComputedStyle(b).backgroundColor!==y&&svg.fill===y},tag));
   ok('play: Undo shows its key hint (vision 2, 3.11), Redo none, their shortcuts in both tooltips',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');
     return !!u.querySelector('kbd.v2-kbd')&&!r.querySelector('kbd')&&/^Undo \((⌘Z|Ctrl\+Z)\)$/.test(u.title)&&/^Redo \((⇧⌘Z|Ctrl\+Y)\)$/.test(r.title)}));
   {const i=await q(()=>{game.selected=-1;render();return cells.find(c=>!game.data.b[c])});
@@ -1864,34 +1869,32 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
    ok('play: Ctrl+Y redoes; Cmd+Y is left to the browser',m&&await q(i=>game.data.b[i]===game.solution[i],i));
    await q(()=>action('undo'))}
   await calm();
-  // finish: the Solved! card with time, wrong digits, hints and the techniques the puzzle took
+  // finish (vision 2, Round 6): the whole window, Nice solve!, the time, hints and wrong digits in one line, and What you
+  // used: one chip per technique from the solve log, with how often
   const solveAll=()=>q(()=>{const g=game;const left=cells.filter(i=>g.data.b[i]!==g.solution[i]);for(const i of left.slice(0,-1)){clickCell(i);action('pad:'+g.solution[i])}return left.at(-1)});
   let last=await solveAll();
   await cell(last);await pad(await q(i=>game.solution[i],last));
-  const fin=await q(()=>{const f=document.querySelector('.play-finish');return {shown:!!f&&f.checkVisibility(),text:f?.innerText||'',chips:[...document.querySelectorAll('.play-techs li')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),stats:document.querySelectorAll('.play-stat').length,
-    want:playUses(game.given).map(([n])=>n),fixed:getComputedStyle(f).position}});
-  ok('finish card: Solved!, time, wrong digits and hints, and This puzzle needs with the techniques as chips (no counts)',fin.shown&&/Solved!/.test(fin.text)&&/time/.test(fin.text)&&/wrong digit/.test(fin.text)&&/hint/.test(fin.text)&&fin.stats===3&&/This puzzle needs/i.test(fin.text)&&!/Techniques used/.test(fin.text)&&!fin.chips.some(c=>/×/.test(c))&&fin.chips.length>0&&JSON.stringify(fin.chips)===JSON.stringify(fin.want)&&/New Easy puzzle/.test(fin.text),JSON.stringify(fin));
+  const fin=await q(()=>{const f=document.querySelector('.play-finish');return {shown:!!f&&f.checkVisibility(),text:f?.innerText||'',chips:[...document.querySelectorAll('.play-techs li')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),sub:f?.querySelector('.play-finish-sub')?.innerText||'',
+    want:playUsed(game).map(([n,,k])=>pfinName(n,k)+' '+k),fixed:getComputedStyle(f).position}});
+  ok('finish: Nice solve!, one line with the time, hints and wrong digits, and What you used chips from the solve log (with counts)',fin.shown&&/Nice solve!/.test(fin.text)&&/^\d\d:\d\d, .*hints?, .*wrong digits?\.$/.test(fin.sub)&&/What you used/i.test(fin.text)&&!/This puzzle needs|Techniques used/.test(fin.text)&&fin.chips.length>0&&JSON.stringify(fin.chips)===JSON.stringify(fin.want)&&/New Easy puzzle/.test(fin.text),JSON.stringify(fin));
   ok('finish: the solved board keeps no selection or coach tints',await q(()=>game.selected===-1)&&await tintsOn('#app .play-board')===0,String(await tintsOn('#app .play-board')));
   await feedbackLink('finish card','.play-finish .feedback-link','Play: Easy (solved)');
   ok('finish card: one button, New Easy puzzle (no Change difficulty)',await q(()=>[...document.querySelectorAll('.play-finish .button')].map(b=>b.innerText.trim()).join()==='New Easy puzzle'&&!/Change difficulty/.test(document.querySelector('.play-finish').innerText)));
   ok('finish: Undo and Redo are off, and Undo can’t un-solve the puzzle',await q(()=>{const u=document.querySelector('#app [data-a="undo"]'),r=document.querySelector('#app [data-a="redo"]');const n=__sg.progress().sessions[game.key].data.finished;action('undo');return u.disabled&&r.disabled&&!!game.data.finished&&game.data.finished===n}));
-  // phones: the card sits low, so the solved board's top rows show above it; no confetti dots
-  // (at 320x568 the card's details scroll inside it, and New puzzle stays in view at its foot)
-  if(tag==='phone')for(const [vw,vh,rows] of [[390,844,4],[375,667,2],[320,568,2]]){
+  // the finish fills the window on every width (phones scroll above New puzzle, which stays in view at its foot)
+  if(tag==='phone')for(const [vw,vh] of [[390,844],[375,667],[320,568]]){
     await page.setViewportSize({width:vw,height:vh});await page.waitForTimeout(250);
-    const lo=await q(()=>{document.getAnimations().forEach(a=>{if(a.effect?.getComputedTiming().endTime!==Infinity)a.finish()});const f=document.querySelector('.play-finish').getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),n=document.querySelector('.play-finish .play-primary').getBoundingClientRect();
-      return {rows:+((f.top-b.top)/(b.height/9)).toFixed(1),bottom:Math.round(f.bottom),H:innerHeight,btn:n.top>=f.top&&n.bottom<=f.bottom,dots:document.querySelectorAll('.play-sticker,.play-finish [class*="sticker"]').length}});
-    ok('finish card on phone at '+vw+'x'+vh+': sits low, the top '+rows+' rows of the board show above it, New puzzle in view, no confetti dots',lo.rows>=rows&&lo.bottom<=lo.H&&lo.btn&&!lo.dots,JSON.stringify(lo));
+    const lo=await q(()=>{const f=document.querySelector('.play-finish').getBoundingClientRect(),n=document.querySelector('.play-finish .play-primary').getBoundingClientRect();
+      return {top:Math.round(f.top),bottom:Math.round(f.bottom),W:Math.round(f.width),H:innerHeight,btn:n.top>=0&&n.bottom<=innerHeight}});
+    ok('finish on phone at '+vw+'x'+vh+': fills the window, New puzzle in view',lo.top===0&&lo.bottom===lo.H&&lo.W===vw&&lo.btn,JSON.stringify(lo));
   }
   if(tag==='phone'){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250)}
-  ok('finish card: '+(tag==='desktop'?'in place of the coach card':'a card over the board'),tag==='desktop'?fin.fixed==='relative'&&!(await q(()=>!!document.querySelector('#app .play-coach'))):fin.fixed==='fixed');
-  if(tag==='phone'){
-    await click('.play-finish-x');
-    ok('finish card on phone: closing it shows the board, with a way back',await q(()=>!document.querySelector('.play-finish')?.checkVisibility()&&/See results/.test(document.querySelector('#app .play-line')?.innerText||'')));
-    await click('#app [data-a="play-show-done"]');
-  }
+  ok('finish: covers the window ('+tag+'), no coach card under it',fin.fixed==='fixed'&&!(await q(()=>!!document.querySelector('#app .play-coach'))));
+  await click('.play-finish-x');
+  ok('finish: closing it shows the board, with a way back ('+tag+')',await q(()=>!document.querySelector('.play-finish')?.checkVisibility()&&/See results/.test(document.querySelector('#app .play-line')?.innerText||'')));
+  await click('#app [data-a="play-show-done"]');
   // On my own: no hints anywhere, and the finish card shows only time and wrong digits
-  if(tag==='phone')await click('.play-finish-x');
+  await click('.play-finish-x');
   await click('#app .play-level');
   await click('.play-sheet [data-a="play-mode:free"]');
   await click('.play-sheet [data-a="play-start"]');
@@ -1905,8 +1908,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // picking With a coach in the sheet mid-game changes nothing until a new puzzle starts
   await click('#app .play-level');await click('.play-sheet [data-a="play-mode:coach"]');await click('.play-sheet [data-a="play-close"]');
   last=await solveAll();await cell(last);await pad(await q(i=>game.solution[i],last));
-  ok('on my own: the finish card shows only the time and wrong digits (no hints, no techniques), and says on your own',await q(()=>{const f=document.querySelector('.play-finish');return !!f&&game.mode==='free'&&document.querySelectorAll('.play-stat').length===2&&!/hint/i.test(f.innerText)&&/on your own/.test(f.innerText)&&!document.querySelector('.play-techs')&&!/Techniques/i.test(f.innerText)}));
-  if(tag==='phone')await click('.play-finish-x');
+  ok('on my own: the finish card shows only the time and wrong digits (no hints, no techniques), and says on your own',await q(()=>{const f=document.querySelector('.play-finish');return !!f&&game.mode==='free'&&/wrong digit/.test(f.querySelector('.play-finish-sub').innerText)&&!/hint/i.test(f.innerText)&&/on your own/.test(f.innerText)&&!document.querySelector('.play-techs')&&!/Techniques|What you used/i.test(f.innerText)}));
+  await click('.play-finish-x');
   await click('#app .play-level');await click('.play-sheet [data-a="play-close"]');
   // every difficulty: a new puzzle is the next one not played yet, shuffled, and its solve needs that difficulty's hardest technique
   const LEVEL_OF={2:0,3:0,5:1,6:1,7:1,8:1,9:2,10:2,14:2,15:2,21:2,16:2,11:3,20:3,17:3};
