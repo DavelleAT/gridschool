@@ -2708,8 +2708,9 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const first=await dp.evaluate(()=>({theme:document.documentElement.dataset.theme||'',bg:getComputedStyle(document.body).backgroundColor}));
     await dp.unroute('**/*.js');
     await dp.goto(url);
-    const fresh1=await dp.evaluate(()=>({theme:document.documentElement.dataset.theme,saved:__sg.progress().theme,bg:getComputedStyle(document.body).backgroundColor}));
-    ok('light default: on a dark device the first paint is light, and so is the app',first.theme!=='dark'&&first.bg===fresh1.bg&&fresh1.theme==='light'&&fresh1.saved==='light',JSON.stringify([first,fresh1]));
+    // vision 2 Round 7: a fresh visit opens Welcome, purple on purpose; the app's own page color is the one under it
+    const fresh1=await dp.evaluate(()=>{const r=document.documentElement,wl=r.classList.contains('gs-wl-hi');r.classList.remove('gs-wl-hi');const bg=getComputedStyle(document.body).backgroundColor;r.classList.toggle('gs-wl-hi',wl);return {theme:r.dataset.theme,saved:__sg.progress().theme,bg,welcome:wl}});
+    ok('light default: on a dark device the first paint is light, and so is the app (Welcome purple on top)',first.theme!=='dark'&&first.bg===fresh1.bg&&fresh1.welcome&&fresh1.theme==='light'&&fresh1.saved==='light',JSON.stringify([first,fresh1]));
     await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'auto',welcomed:true,lessons:{}}))});await dp.goto(url);
     ok('light default: a v5 save on Match device opens light and is saved as light',await dp.evaluate(()=>document.documentElement.dataset.theme==='light'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='light'));
     await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'dark',welcomed:true,lessons:{}}))});await dp.goto(url);
