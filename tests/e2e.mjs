@@ -12,6 +12,7 @@
 // default, and recovery from stale
 // saved progress. Fails on any console error.
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
 import {checkAccessibility} from './accessibility.mjs';
@@ -33,7 +34,7 @@ else if(process.argv.includes('--phone'))sizes.shift();
 const results=[];let failed=0;
 const ok=(name,cond,detail='')=>{if(!cond)console.log('  FAIL '+name+(detail?' — '+detail:''));results.push((cond?'  ok   ':'  FAIL ')+name+(cond||!detail?'':' — '+detail));if(!cond)failed++;return cond};
 
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const accessibilityOnly=process.argv.includes('--accessibility');
 const round2Fix=Number(process.argv.find(arg=>arg.startsWith('--round2-fix='))?.split('=')[1])||0;
 if(!skipShared&&!round2Fix&&(accessibilityOnly||!quick&&!followupOnly&&!bugHuntOnly&&!reviewOnly&&!lastOnly)){

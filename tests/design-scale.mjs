@@ -2,12 +2,13 @@
 // enough to read on their own (S6), and Play's finish card at 320x568 keeps What you used clear of New puzzle (S10).
 //   node tests/design-scale.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
 let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
 const url='file://'+path.join(root,'index.html');
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const errors=[];
 const SAVE=`((big,shapes)=>{progress.welcomed=true;progress.prefs.bigText=big;progress.prefs.shapes=shapes;for(const t of ORDER.slice(0,4))Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});save()})`;
 async function page(w,h,{big=false,shapes=false}={}){

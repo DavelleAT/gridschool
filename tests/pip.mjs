@@ -6,6 +6,7 @@
 // and with the page hidden, and with Motion off (or the phone's reduce-motion setting) nothing of Pip animates.
 //   node tests/pip.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
@@ -83,7 +84,7 @@ const inspect=()=>{
 const layout=()=>[...document.querySelectorAll('#app button,#app .button,#app h2,#app p,#play-layer button,#play-layer h2,#play-layer p')].filter(e=>e.checkVisibility()).map(e=>{
   let x=0,y=0;for(let o=e;o;o=o.offsetParent){x+=o.offsetLeft;y+=o.offsetTop}return x+','+y+','+e.offsetWidth+','+e.offsetHeight}).join('|');
 
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024],[1280,800]])for(const theme of ['light','dark']){
   console.log(`\n== ${w}x${h} ${theme}`);
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<900,isMobile:w<700,colorScheme:theme});

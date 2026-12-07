@@ -4,12 +4,13 @@
 //   - Pick a start: Next stays in the window on short phones and with Bigger text
 //   node tests/fix-design.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
 let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
 const app='file://'+path.join(root,'index.html');
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const open=async(viewport,theme='light',o={})=>{
   const ctx=await browser.newContext({viewport,reducedMotion:'reduce',colorScheme:theme,isMobile:viewport.width<700,hasTouch:viewport.width<700,...o});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));

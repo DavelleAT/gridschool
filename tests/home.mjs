@@ -5,12 +5,13 @@
 // bar (phones) or the rail (tablets, laptops) at 402x874, 375x667, 320x568, 768x1024 and 1280x800, light and dark,
 // with no sideways scroll and 44px taps; Motion off stills the loops.
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
 let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
 const url='file://'+path.join(root,'index.html');
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 
 // Saves, built in the page from the app's own fresh save
 const SAVES={

@@ -6,6 +6,7 @@
 //   N2 Start over resets Pick a start             N3 a malformed welcomed flag
 //   node tests/fix-bugs.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -24,7 +25,7 @@ const origin='http://localhost:'+server.address().port,url=origin+'/';
 const only=process.argv.slice(2),run=id=>!only.length||only.includes(id);
 let passed=0,failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));c?passed++:failed++};
 
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 const STORE='stillgrid-training';
 const WELCOMED={v:7,theme:'light',welcomed:true,lessons:{}};
 // A tab whose only document is the app (storage set before the first load, so history is [about:blank, app]).

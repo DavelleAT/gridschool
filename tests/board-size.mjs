@@ -5,6 +5,7 @@
 // page never scrolls sideways.
 //   node tests/board-size.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import path from 'node:path';
 import {root} from '../tools/engine.mjs';
 
@@ -41,7 +42,7 @@ const boxLines=page=>page.evaluate(()=>{
 const boxOk=x=>!x.missing&&x.ra===1&&x.da===1&&x.right>=3&&x.bottom>=3&&x.rw>=2&&x.dw>=2;
 // The page is plain: no dotted paper pattern (review M2), in either theme.
 const plainPage=page=>page.evaluate(()=>[document.body,document.documentElement].every(e=>getComputedStyle(e).backgroundImage==='none'));
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 for(const [w,h] of [[402,760],[390,664],[320,568]])for(const theme of ['light','dark']){
   console.log(`\n== ${w}x${h} ${theme}`);
   const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:'reduce',colorScheme:theme});

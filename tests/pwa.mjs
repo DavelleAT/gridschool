@@ -3,6 +3,7 @@
 // install metadata.
 //   node tests/pwa.mjs
 import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -21,7 +22,7 @@ const url='http://localhost:'+server.address().port+'/';
 const shots=process.env.TEST_SCREENSHOT_DIR||path.join(root,'tests/screenshots');fs.mkdirSync(shots,{recursive:true});
 let failed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));if(!c)failed++};
 
-const browser=await chromium.launch();
+const browser=widenText(await chromium.launch());
 for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,900]]){
   console.log('\n== '+tag);
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:tag!=='desktop',permissions:['clipboard-read','clipboard-write']});

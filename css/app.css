@@ -7355,15 +7355,35 @@ h1,h2 {
   right: var(--sp-4);
 }
 
-.summary-card.celebrate .art-burst {
-  top: 0;
+/* a clean round: the stickers ride in the badge's row, pushed to the right and lifted into the card's top padding.
+   In the row they can't reach the badge however wide its words set (Linux and some Android fonts run wider); where
+   the row is too narrow for both beside the longest badge (a 320 phone), only the star cluster shows, in the corner. */
+.summary-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  container: summary-head / inline-size;
+}
+
+.summary-head .eyebrow {
+  flex: none;
+}
+
+.summary-art {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  margin: -16px -4px 0 auto;
+}
+
+.summary-card.celebrate .summary-art .art-burst {
+  position: static;
   width: 36px;
   height: 33px;
 }
 
-.summary-card.celebrate .art-burst-l {
-  left: auto;
-  right: 53px;
+@container summary-head (max-width: 290px) {
+  .summary-card.celebrate .summary-art .art-burst-r { display: none; }
 }
 
 .art-burst :is(path,rect,circle) {

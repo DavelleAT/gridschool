@@ -1,3 +1,4 @@
+import {widenText} from './wide-text.mjs';
 const fixes=new Map();
 fixes.set(109,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
@@ -38,8 +39,9 @@ fixes.set(210,async({p,open,ok})=>{
     openLesson(S.SCAN,'drill');action('warm-done');
     while(session.task){session.task.state='right';action('next')}
     const rect=s=>document.querySelector(s).getBoundingClientRect();
-    const badge=rect('.summary-card .eyebrow'),title=rect('.summary-card h2'),art=rect('.summary-card .art-burst-l');
-    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    // every sticker cluster that shows (at 320 only the star one does), with 4px to spare, so text that sets wider (Linux CI) still clears
+    const badge=rect('.summary-card .eyebrow'),title=rect('.summary-card h2'),arts=[...document.querySelectorAll('.summary-card .art-burst')].map(e=>e.getBoundingClientRect()).filter(r=>r.width),art=arts[0];
+    const overlaps=(_,b)=>arts.length>0&&arts.some(a=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom&&a.bottom>b.top);
     const review=getComputedStyle(document.querySelector('.summary-look button'));
     const send=getComputedStyle(document.querySelector('.summary-card .feedback-link'));
     return {badge:overlaps(art,badge),title:overlaps(art,title),positions:{art:art.toJSON(),badge:badge.toJSON(),title:title.toJSON()},review:review.paddingLeft,send:send.paddingLeft};
@@ -643,7 +645,7 @@ fixes.set(31,async({p,open,ok})=>{
 fixes.set(32,async({p,url,ok})=>{
   // on WebKit, the engine of every iPhone browser (Safari and Chrome alike), when it's installed
   const {webkit}=await import('playwright');
-  const wk=await webkit.launch().catch(()=>null);
+  const wk=await webkit.launch().then(widenText).catch(()=>null);
   const ctx=await (wk??p.context().browser()).newContext({viewport:{width:402,height:760},hasTouch:true,isMobile:true,reducedMotion:'no-preference'});
   const bad=[];let n=0;
   try{
