@@ -83,6 +83,21 @@ for(const [w,h] of [[402,874],[320,568]]){
   await p.close();
 }
 
+// ---------- S10: Play's finish: What you used is never under New puzzle ----------
+console.log('\n== Play finish');
+for(const [w,h,big] of [[320,568],[375,667],[402,874],[320,568,true]]){
+  const p=await page(w,h,{big});
+  const r=await p.evaluate(()=>{progress.prefs.motion=false;action('play');if(!game)action('play-start');const g=game;for(const i of cells.filter(i=>g.data.b[i]!==g.solution[i])){clickCell(i);action('pad:'+g.solution[i])}render();
+    const box=s=>document.querySelector('#play-layer '+s).getBoundingClientRect();
+    const used=box('.pfin-used'),act=box('.pfin-actions'),btn=box('.pfin-new'),board=box('.pfin-board'),fin=document.querySelector('#play-layer .play-finish');
+    const out={usedBottom:Math.round(used.bottom),actTop:Math.round(act.top),btnTop:Math.round(btn.top),board:Math.round(board.width),h:innerHeight,pos:getComputedStyle(document.querySelector('#play-layer .pfin-actions')).position,sx:fin.scrollWidth>fin.clientWidth};
+    fin.scrollTop=fin.scrollHeight;out.btnEnd=Math.round(box('.pfin-new').bottom);return out});
+  const short=h<=700;
+  ok(`${w}x${h}${big?' Bigger':''} finish: What you used ends before New puzzle starts${short?', in the first view, with New puzzle right after it (one scroll away)':', New puzzle pinned at the foot'}`,
+    r.usedBottom<=r.actTop+1&&r.usedBottom<=r.btnTop&&r.btnEnd<=r.h&&!r.sx&&(short?r.pos==='static'&&(big||r.usedBottom<=r.h):r.pos==='sticky'),JSON.stringify(r));
+  await p.close();
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if(errors.length){console.log('page errors:\n'+errors.join('\n'));failed++}
 await browser.close();

@@ -106,3 +106,11 @@ html.gs-shapes :is(#app, #play-layer) .board > .cell.cell.cell:is(.bad, .mistake
 /* Play shows a wrong digit without the frame: only the shape */
 html.gs-shapes :is(#app, #play-layer) .play-board .board > .cell:is(.bad, .mistake, .wrong)::after { box-shadow: none; animation: none; }
 html.gs-shapes :is(#app, #play-layer) .board > .cell:is(.answer, .placed, .ghost-cell, .bad, .mistake, .wrong) > .notes { padding-top: 10%; box-sizing: border-box; }
+
+/* ---------- S10: Play’s finish on a short phone (700px tall or less: 320x568 and 375x667): the solved board a
+   little smaller (its colors are the moment, not its digits) and New puzzle right after What you used instead of
+   pinned over it, so the card is never under the button. Taller phones keep the pinned button. ---------- */
+@media (max-width: 699px) and (max-height: 700px) {
+  #play-layer .pfin-board { width: min(100%, max(180px, 100dvh - 400px)); }
+  #play-layer .pfin-actions { position: static; margin-top: 0; padding: 16px 8px 8px; background: none; }
+}
