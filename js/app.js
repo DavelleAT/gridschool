@@ -812,6 +812,12 @@ document.addEventListener('keydown',e=>{
    else if(playUi.sheet)action('play-close');
    else action('play-hide-done');
   }else if(settingsUi.open&&settingsLayer.contains(e.target))radioArrow(e);
+  else if(!settingsUi.open&&playUi.sheet==='coach'&&/^[hs]$/i.test(k)){
+   // the coach sheet's next step, as on the laptop's coach card: H moves on along the ladder, S only takes Show me.
+   // The board behind stays inert.
+   const b=[...playLayer.querySelectorAll('button[data-a="hint"]')].find(b=>!b.disabled&&(k.toLowerCase()==='h'||/^\s*Show me\b/.test(b.textContent)));
+   if(b){e.preventDefault();b.click()}
+  }
   return;
  }
  if(e.target.matches('input,textarea,select'))return;
