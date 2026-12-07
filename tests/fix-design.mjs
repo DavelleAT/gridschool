@@ -132,6 +132,19 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320
   await ctx.close();
 }
 
+// ---------- 4b. 402x760 (an iPhone with Safari's bars): the panel fits under the board, which stays put (M3) ----------
+for(const theme of ['light','dark']){
+  const {ctx,page}=await open({width:402,height:760},theme);
+  for(const act of ['Hint 1','Here it is','Right']){
+    await page.evaluate(`${PRACTICE}(S.XWING)`);await page.waitForTimeout(100);
+    const before=await q(page,GEO);await q(page,ANSWER,act);await page.waitForTimeout(500);
+    const r=await q(page,()=>{const f=document.querySelector('#app .practice-board .board-frame').getBoundingClientRect(),p=document.querySelector('#app .q-fb').getBoundingClientRect(),pills=document.querySelector('#app .ls-pills');
+      return {top:Math.round(f.top*10)/10,bottom:Math.round(f.bottom),panel:Math.round(p.top),y:scrollY,pills:pills?getComputedStyle(pills).display:'none'}});
+    ok(`402x760 ${theme} ${act}: the board stays (${before.top}), the panel starts under it, the pills step aside`,Math.abs(r.top-before.top)<.6&&r.y===0&&r.panel>=r.bottom&&r.pills==='none',JSON.stringify(r));
+  }
+  await ctx.close();
+}
+
 // ---------- 5. Watch on short phones: the caption sits under the board, never on it (M2, HANDOFF 3.13 #2) ----------
 for(const theme of ['light','dark'])for(const [w,h] of [[320,568],[375,667]]){
   console.log(`\n== Watch, ${w}x${h} ${theme}`);
@@ -151,7 +164,7 @@ for(const theme of ['light','dark'])for(const [w,h] of [[320,568],[375,667]]){
   await q(page,()=>{openLesson(S.NAKED_SUBSET,'learn');tutStart(S.NAKED_SUBSET);tut.playing=false;render()});
   const g=await q(page,()=>{const card=document.querySelector('#app .tut-caption').getBoundingClientRect(),chip=document.querySelector('#app .tut-caption .tut-step').getBoundingClientRect(),
     btn=document.querySelector('#app .tut-secbtn'),bb=btn.getBoundingClientRect(),bar=document.querySelector('#app .ls-dock > .tsec-bar');
-    const hit=(()=>{const s=getComputedStyle(btn,'::before');return bb.height-parseFloat(s.top)-parseFloat(s.bottom)})();
+    const hit=bb.height;
     return {chipIn:chip.top>=card.top&&chip.bottom<=card.bottom,btn:getComputedStyle(btn).display,hit:Math.round(hit),bar:getComputedStyle(bar).display}});
   ok(`${w}x${h} ${theme}: the step chip sits inside the card, the section row is folded into a chip (44px hit)`,g.chipIn&&g.btn!=='none'&&g.hit>=44&&g.bar==='none',JSON.stringify(g));
   // the section sheet opens and closes with the keyboard and Esc

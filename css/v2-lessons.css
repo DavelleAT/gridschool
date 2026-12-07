@@ -65,6 +65,11 @@
   #app .lesson-top.ls-head:has(+ .studio) .path-strip.ls-pills { display: none; }
   #app .lesson-top.ls-head:has(+ .studio) .lesson-quiet { display: none; }
 }
+/* question screens on a phone under 780px tall (an iPhone with Safari's bars): the pills step aside too, so an
+   answer panel fits under the board, which never moves (FINAL-DESIGN M3) */
+@media (max-width: 699px) and (max-height: 780px) {
+  #app .lesson-top.ls-head:has(+ .studio.q-screen) .path-strip.ls-pills { display: none; }
+}
 
 /* laptops: the header heads the right column (v2-board.css puts it there); tablets keep it on top */
 @media (min-width: 900px) {
@@ -194,12 +199,13 @@
   #app .studio.intro .tut-cap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin-bottom: 6px; }
   #app .studio.intro .ls-cap .tut-step { position: static; height: 24px; padding: 0 10px; font-size: 12px; rotate: none; }
   #app .studio.intro .tut-step-w { display: none; }
+  /* a 44px tap box (it overhangs the 24px head row by 10px each way); the 24px pill is drawn by ::before */
   #app .studio.intro .tut-secbtn {
-    position: relative; display: inline-flex; align-items: center; gap: 3px; height: 24px; margin-left: auto; padding: 0 8px 0 10px;
-    border: 0; border-radius: 99px; background: transparent; color: var(--blue); box-shadow: inset 0 0 0 2px var(--line);
+    position: relative; display: inline-flex; align-items: center; gap: 3px; height: 44px; margin: -10px -4px -10px auto; padding: 0 12px 0 14px;
+    border: 0; border-radius: 0; background: transparent; color: var(--blue); box-shadow: none;
     font: 800 12px/1 var(--font-display); cursor: pointer;
   }
-  #app .studio.intro .tut-secbtn::before { content: ''; position: absolute; inset: -10px -4px; }
+  #app .studio.intro .tut-secbtn::before { content: ''; position: absolute; inset: 10px 4px; border-radius: 99px; box-shadow: inset 0 0 0 2px var(--line); }
   [data-theme=dark] #app .studio.intro .tut-secbtn { color: #8fb1ff; }
   #app .studio.intro .tut-secbtn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
   #app .studio.intro .ls-cap .tut-timer { bottom: -10px; left: -12px; width: calc(100% + 24px); }

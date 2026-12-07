@@ -173,19 +173,17 @@ fixes.set(102,async({p,open,ok})=>{
       action('play');action('play-pick:2');
       progress.play.n[2]=2;action('play-start');
       for(let i=0;i<18*4+3;i++)action('hint');
-      const sheet=document.querySelector('.play-coach-sheet').getBoundingClientRect();
-      const preview=document.querySelector('.play-coach-review:not([hidden])');
-      const area=preview?.getBoundingClientRect()??{top:0,bottom:sheet.top};
+      // phones: the coach talks on its line above the board (HANDOFF 3.13 #1), so nothing covers the board: the
+      // erasures are on screen and the line's Do it can be tapped
       const visible=game.marks.red.map(id=>{
-        const cell=(preview??document.querySelector('#app')).querySelector('[data-cell="'+id.split(':')[0]+'"]');
-        if(preview)preview.scrollTop+=cell.getBoundingClientRect().top-area.top-8;
-        const r=cell.getBoundingClientRect();return r.top>=area.top&&r.bottom<=area.bottom;
+        const cell=document.querySelector('#app .play-board [data-cell="'+id.split(':')[0]+'"]'),r=cell.getBoundingClientRect();
+        return r.top>=0&&r.bottom<=innerHeight&&cell.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       });
-      const button=document.querySelector('.play-coach-next'),r=button.getBoundingClientRect();
-      const doIt=r.bottom<=innerHeight&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      const button=document.querySelector('#app .pcl-go'),r=button.getBoundingClientRect();
+      const doIt=r.bottom<=innerHeight&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&button.getAttribute('aria-label')==='Do it';
       return {step:game.data.log.length,red:game.marks.red,visible,doIt};
     });
-    ok('B2 The Coach exposes both erasures on '+width+'×'+height+' while Show me is open',result.step===18&&result.red?.length===2&&result.visible.every(Boolean)&&result.doIt,JSON.stringify(result));
+    ok('B2 The Coach exposes both erasures on '+width+'×'+height+' while Show me is up (coach line), and Do it is in reach',result.step===18&&result.red?.length===2&&result.visible.every(Boolean)&&result.doIt,JSON.stringify(result));
   }
 });
 fixes.set(106,async({p,click,open,ok})=>{
@@ -597,7 +595,21 @@ fixes.set(31,async({p,open,ok})=>{
         const top=Math.min(bar.getBoundingClientRect().top,...fixedEls.map(e=>e.getBoundingClientRect().top));
         const lg=document.querySelector('.studio.q-screen .practice-board>.legend')??document.querySelector('.studio.q-screen .practice-board>.board-frame');
         const fr=document.querySelector('.studio.q-screen .practice-board>.board-frame').getBoundingClientRect();
-        if(!/ (open|square picked)$/.test(name)&&fr.height+(lg.getBoundingClientRect().bottom-fr.bottom)+8<=top&&lg.getBoundingClientRect().bottom>top+1)why.push('board behind the dock');
+        // the board never moves when a panel rises (FINAL-DESIGN M3): over 700px tall the panel fits under it; on
+        // shorter phones (3.10) the panel may sit over the board's last rows, within its cap, and the board's top stays
+        // shorter phones, or docked keys (3.10), leave less than 120px under the board: there the panel may sit over
+        // the board's last rows, within its cap (never over the pattern's squares: v2-board.mjs; the page moves only
+        // when the panel can't get short enough to clear them). A why question's choices (and an order question's list) are in the page,
+        // under the board: the page scrolls to them.
+        const fbDock=document.querySelector('.studio.q-screen .q-fb'),docked=fbDock&&getComputedStyle(fbDock).position==='fixed';
+        const keysEl=document.querySelector('.studio.q-screen .q-keys'),keysH=keysEl&&getComputedStyle(keysEl).position==='fixed'?keysEl.offsetHeight:0;
+        const room=bar.getBoundingClientRect().top-keysH-lg.getBoundingClientRect().bottom-8;
+        if(!/ (open|square picked)$/.test(name)&&room>=120&&lg.getBoundingClientRect().bottom>top+1)why.push('board behind the dock');
+        // (the room as it was before anything moved; settling back down, once docked keys leave, isn't a jump away)
+        const room0=room+(window.__boardTop!=null?fr.top-window.__boardTop:0);
+        if(docked&&room0>=120&&!/ (explain|order) /.test(name)&&window.__boardTop!=null&&fr.top<window.__boardTop-.6&&/ (hint|shown)$/.test(name))why.push('board moved '+Math.round(fr.top-window.__boardTop));
+        // where the page may move (too little room), the next state is measured from where it moved to
+        if(/ open$/.test(name)||room0<120)window.__boardTop=fr.top;
         // after a hint or the answer, the answer itself is on screen without a scroll (docked or in the page)
         const fbEl=document.querySelector('.studio.q-screen .q-fb')??[...document.querySelectorAll('.studio.q-screen .notice')].pop();
         if(/ (hint|shown)$/.test(name)&&fbEl){const x=fbEl.getBoundingClientRect(),docked=getComputedStyle(fbEl).position==='fixed';
@@ -649,7 +661,8 @@ fixes.set(32,async({p,url,ok})=>{
           const out=[];
           if(fb){const x=fb.getBoundingClientRect(),docked=getComputedStyle(fb).position==='fixed';if(x.top<-1||(docked?x.bottom>bar.top+1:x.bottom>top+1))out.push('answer not on screen')}
           const lg=(document.querySelector('.studio.q-screen .practice-board>.legend')??document.querySelector('.studio.q-screen .practice-board>.board-frame')).getBoundingClientRect(),fr=document.querySelector('.studio.q-screen .practice-board>.board-frame').getBoundingClientRect();
-          if(lg.bottom-fr.top+8<=top&&lg.bottom>top+1)out.push('board behind the dock');
+          const keys=document.querySelector('.studio.q-screen .q-keys'),kh=keys&&getComputedStyle(keys).position==='fixed'?keys.offsetHeight:0;
+          if(bar.top-kh-lg.bottom-8>=120&&lg.bottom>top+1)out.push('board behind the dock');
           return out.join(', ')});
         if(why)bad.push(T_NAME(t)+' '+kind+' '+step+': '+why);
       }

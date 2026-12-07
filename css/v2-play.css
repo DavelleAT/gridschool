@@ -293,17 +293,15 @@
   #app .play-cline .pcl-more { display: none; flex: none; padding: 3px 7px; border-radius: 99px; background: rgba(255,255,255,.22); font: 800 12px/1 var(--font-display); }
   #app .play-cline .pcl-long .pcl-more { display: inline-block; }
   #app .play-cline .pcl-go {
-    position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 40px; min-height: 40px; margin: 0; padding: 0 12px;
+    position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 44px; min-height: 44px; margin: 0; padding: 0 12px;
     border: 0; border-radius: 13px; background: var(--sun); color: var(--ink-fixed, #1c1838); box-shadow: 0 3px 0 var(--sun-d, #d9a400);
     font: 800 14px/1 var(--font-display); white-space: nowrap;
   }
   #app .play-cline .pcl-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; }
-  #app .play-cline .pcl-go::before, #app .play-cline .pcl-x::before { content: ''; position: absolute; inset: -2px; min-height: 44px; top: 50%; translate: 0 -50%; }
   #app .play-cline .pcl-x {
-    position: relative; flex: none; width: 28px; height: 44px; margin: 0; padding: 0; border: 0; background: none; color: #fff;
+    position: relative; flex: none; width: 44px; height: 44px; margin: 0 -6px 0 -8px; padding: 0; border: 0; background: none; color: #fff;
     font: 700 22px/1 var(--font-display); cursor: pointer;
   }
-  #app .play-cline .pcl-x::before { left: -8px; right: -8px; }
 }
 @media (max-width: 899px) and (max-height: 699px) { #app .play-bar.pcl-on > .play-cline { height: 52px; } }
 @media (max-width: 399px) {
