@@ -145,7 +145,8 @@ fixes.set(204,async({p,open,ok})=>{
   await p.setViewportSize({width:402,height:760});await open();
   await p.evaluate(()=>{openLesson(S.POINTING,'apply');render();for(let i=0;i<3;i++)action('solve-hint')});
   await p.evaluate(()=>new Promise(requestAnimationFrame));
-  const result=await p.evaluate(()=>{const r=document.querySelector('.use-hint-message,.practice-response .notice').getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:innerHeight}});
+  // phones: the message's words show in the strip docked over the pad (FINAL-DESIGN S7)
+  const result=await p.evaluate(()=>{const r=document.querySelector('#app .use-dock-msg,.use-hint-message,.practice-response .notice').getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:innerHeight}});
   ok('D4 Use it Show me keeps its whole message and bottom margin on screen',result.top>=0&&result.bottom<=result.height-12,JSON.stringify(result));
 });
 fixes.set(209,async({p,open,ok})=>{

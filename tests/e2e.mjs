@@ -254,15 +254,16 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
         };
         const x=hint.x+hint.width/2,y=hint.y+hint.height/2;
         tap(x,y);const repeat=tap(x,y);
-        const stayed=playUi.sheet==='coach'&&game.hint===1;
-        const x2=document.querySelector('.play-coach-sheet .play-close')?.getBoundingClientRect();
+        // phones: the coach talks on its line in the level row (HANDOFF 3.13 #1) and Hint stays put under the board
+        const stayed=!!document.querySelector('#app .pcl-text')&&!playUi.sheet&&game.hint===1;
+        const x2=document.querySelector('#app .pcl-x')?.getBoundingClientRect();
         const deliberate=x2&&tap(x2.x+x2.width/2,x2.y+x2.height/2);
-        return {repeat,stayed,deliberate,closed:!playUi.sheet,gotIt:!!document.querySelector('.play-coach-ok')};
+        return {repeat,stayed,deliberate,closed:!document.querySelector('#app .pcl-text'),gotIt:!!document.querySelector('.play-coach-ok')};
       });
       ok('second review 6: a repeated Hint tap at 320 neither closes the Coach nor takes its next step',
-        result.stayed&&(!result.repeat||/play-scrim-clear|play-coach-next/.test(result.repeat)),JSON.stringify(result));
+        result.stayed,JSON.stringify(result));
       ok('second review 6: an immediate deliberate tap on the Coach’s × closes it',
-        result.deliberate?.includes('play-close')&&result.closed,JSON.stringify(result));
+        result.deliberate?.includes('pcl-x')&&result.closed,JSON.stringify(result));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   if(lastOnly){await ctx.close();continue}
@@ -438,17 +439,20 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     try{
       await page.setViewportSize({width:390,height:844});
       await click('#header [data-a="play"]');await click('#app [data-a="play-start"]');
-      await q(()=>{action('hint');action('play-close')});
+      // the coach line's × hides it; Read the hint brings it back, and a second tap there does no harm
+      await q(()=>{action('hint');action('play-coach-hide')});
       const read=await pair('#app [data-a="play-coach"]');
-      ok('review D: double-tapping Read the hint leaves the reopened Coach visible',
-        read.hit?.includes('play-scrim-clear')&&read.sheet==='coach',JSON.stringify(read));
+      const lineUp=await q(()=>!!document.querySelector('#app .pcl-text'));
+      ok('review D: double-tapping Read the hint leaves the coach line up',
+        lineUp&&!read.sheet&&read.hint===1,JSON.stringify({...read,lineUp}));
 
       await page.setViewportSize({width:320,height:568});
       await q(()=>{if(playUi.sheet)action('play-close');action('play-new')});
       const hint=await pair('#app .play-hint-tool');
-      if(hint.sheet==='coach')await page.locator('.play-coach-sheet .play-close').press('Enter');
-      ok('review D: the narrow Coach stays open after repeated Hint, doesn’t take the next step, and its × accepts Enter',
-        (!hint.hit||/play-scrim-clear|play-coach-next/.test(hint.hit))&&hint.sheet==='coach'&&hint.hint===1&&await q(()=>!playUi.sheet),JSON.stringify(hint));
+      const up=await q(()=>!!document.querySelector('#app .pcl-text'));
+      await page.locator('#app .pcl-x').press('Enter');
+      ok('review D: the narrow coach line stays up after repeated Hint, doesn’t take the next step, and its × accepts Enter',
+        up&&!hint.sheet&&hint.hint===1&&await q(()=>!document.querySelector('#app .pcl-text')),JSON.stringify({...hint,up}));
     }finally{await page.emulateMedia({reducedMotion:null});await page.setViewportSize({width:w,height:h})}
   });
   await review('E',async()=>{
@@ -606,13 +610,13 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
           target?.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX,clientY}));
           return hit;
         };
+        // phones: the coach line comes up in the level row (no scrim); a second tap on Hint right away is ignored
         const first=tap(x,y),second=tap(x,y);
-        const stayed=!!document.querySelector('.play-coach-sheet');
-        const far=tap(4,4),closed=!document.querySelector('.play-coach-sheet');
-        return {first,second,stayed,far,closed};
+        const stayed=!!document.querySelector('#app .pcl-text')&&game.hint===1&&!document.querySelector('.play-coach-sheet');
+        return {first,second,stayed};
       });
-      ok('live bug 9: a second tap on the new Coach scrim leaves it open',
-        result.first==='hint'&&result.second==='play-close'&&result.stayed&&result.far==='play-close'&&result.closed,JSON.stringify(result));
+      ok('live bug 9: a second tap on Hint right after the coach line comes up does nothing more',
+        result.first==='hint'&&result.stayed,JSON.stringify(result));
     }finally{await page.setViewportSize({width:w,height:h})}
   });
   await bugHunt(10,async()=>{
@@ -1650,22 +1654,29 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const right=await q(()=>{const g=game,i=cells.find(c=>!g.data.b[c]);clickCell(i);action('pad:'+g.solution[i]);return i});
     seen.placed=await geo();
     const whyRight=await q(()=>/Why is this digit here/.test(document.querySelector('#app .play-line').innerText));
+    // phones: the coach talks on its line in the level row (HANDOFF 3.13 #1); its words open the sheet (More)
+    const cline=()=>q(()=>{const l=document.querySelector('#app .play-cline');return {up:!!l?.querySelector('.pcl-text'),said:l?.querySelector('.play-sr')?.textContent,msg:game.message,next:l?.querySelector('.pcl-go')?.getAttribute('aria-label')||null,x:!!l?.querySelector('.pcl-x'),sheet:!!document.querySelector('.play-coach-sheet')}});
     await click('#app .play-line [data-a="why"]');
-    ok('play on phone: Why is this digit here? opens the Coach sheet with the reason, and only the × to close it',await q(()=>{const s=document.querySelector('.play-coach-sheet');return !!s&&s.querySelector('.play-coach-text').innerText===game.message&&!s.querySelector('[data-a="hint"]')&&!s.querySelector('.play-coach-ok,.play-coach-acts')&&!!s.querySelector('.play-close')}));
-    await advance('.play-coach-sheet .play-close');
+    const why=await cline();
+    ok('play on phone: Why is this digit here? puts the reason on the coach line, with only the × (no next step), no sheet',why.up&&why.said===why.msg&&!why.next&&why.x&&!why.sheet,JSON.stringify(why));
+    await click('#app .pcl-x');
     await click('#app .play-hint-tool');
-    const h1=await q(()=>{const s=document.querySelector('.play-coach-sheet');return {open:!!s,text:s?.querySelector('.play-coach-text').innerText,msg:game.message,next:s?.querySelector('[data-a="hint"]')?.innerText.trim()}});
-    ok('play on phone: Hint opens the Coach sheet with the hint, and the next step (Where?) right there',h1.open&&h1.text===h1.msg&&/^Look for/.test(h1.msg)&&h1.next==='Where?',JSON.stringify(h1));
-    // no Got it: the × and a tap outside close the sheet; the next step is the one full-width button
+    const h1=await cline();
+    ok('play on phone: Hint puts the hint on the coach line, with the next step (Where?) right there, no sheet',h1.up&&h1.said===h1.msg&&/^Look for/.test(h1.msg)&&h1.next==='Where?'&&!h1.sheet,JSON.stringify(h1));
+    // the words open the sheet: no Got it, the next step the one full-width button
+    await click('#app .pcl-msg');
     const acts=await q(()=>{const s=document.querySelector('.play-coach-sheet'),b=[...s.querySelectorAll('.play-coach-acts .button')],t=s.querySelector('.play-coach-text').getBoundingClientRect();
-      return {n:b.length,gotIt:!!s.querySelector('.play-coach-ok')||/Got it/.test(s.innerText),w:Math.round(b[0]?.getBoundingClientRect().width),text:Math.round(t.width)}});
-    ok('play on phone: the Coach sheet has no Got it, and its next-step button is full width',acts.n===1&&!acts.gotIt&&acts.w>=acts.text-1,JSON.stringify(acts));
+      return {n:b.length,gotIt:!!s.querySelector('.play-coach-ok')||/Got it/.test(s.innerText),w:Math.round(b[0]?.getBoundingClientRect().width),text:Math.round(t.width),whole:s.querySelector('.play-coach-text').innerText===game.message}});
+    ok('play on phone: the coach line\'s words open the Coach sheet: all of them, no Got it, the next step full width',acts.whole&&acts.n===1&&!acts.gotIt&&acts.w>=acts.text-1,JSON.stringify(acts));
     await shut();seen.hint1=await geo();
     await q(()=>{action('hint');action('hint')});
-    const h3=await q(()=>{const s=document.querySelector('.play-coach-sheet'),t=s?.querySelector('.play-coach-text');return {open:!!s,whole:!!t&&t.innerText===game.message&&t.scrollHeight<=t.clientHeight+1&&getComputedStyle(t).webkitLineClamp!=='2',legend:!!s?.querySelector('.legend'),next:s?.querySelector('[data-a="hint"]')?.innerText.trim(),more:!!document.querySelector('#app .play-strip-more')}});
-    ok('play on phone: Show me reads whole in the sheet (no More, no second tap), with the board key and Do it',h3.open&&h3.whole&&h3.legend&&h3.next==='Do it'&&!h3.more,JSON.stringify(h3));
+    const h3=await cline();
+    ok('play on phone: Show me\'s next step on the line is Do it, no sheet of its own',h3.up&&h3.next==='Do it'&&!h3.sheet,JSON.stringify(h3));
+    await click('#app .pcl-msg');
+    const h3s=await q(()=>{const s=document.querySelector('.play-coach-sheet'),t=s?.querySelector('.play-coach-text');return {open:!!s,whole:!!t&&t.innerText===game.message&&t.scrollHeight<=t.clientHeight+1,legend:!!s?.querySelector('.legend'),next:s?.querySelector('[data-a="hint"]')?.innerText.trim()}});
+    ok('play on phone: Show me reads whole in the sheet from the line, with the board key and Do it',h3s.open&&h3s.whole&&h3s.legend&&h3s.next==='Do it',JSON.stringify(h3s));
     await advance('.play-coach-sheet .play-close');
-    ok('play on phone: closing the sheet keeps the coach’s marks on the board, and the line offers the hint again',await q(()=>!document.querySelector('.play-sheet')&&document.querySelectorAll('#app .play-board .cell.key,#app .play-board .scan-overlay rect').length>0&&!!document.querySelector('#app .play-line [data-a="play-coach"]')));
+    ok('play on phone: closing the sheet keeps the coach’s marks on the board and its line up',await q(()=>!document.querySelector('.play-sheet')&&document.querySelectorAll('#app .play-board .cell.key,#app .play-board .scan-overlay rect').length>0&&!!document.querySelector('#app .pcl-text')));
     seen.hint3=await geo();
     const wrong=await q(()=>{const g=game,m=candidates(g.data.b),i=cells.find(c=>!g.data.b[c]&&values(m[c]).length>1);clickCell(i);action('pad:'+values(m[i]).find(n=>n!==g.solution[i]));return i});
     seen.wrong=await geo();
@@ -1684,10 +1695,10 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       const a=top();action('hint');const b=top(),said=!!document.querySelector('#app .play-coach .play-coach-msg');action('hint');const c=top();return {a,b,c,said}});
     ok('coach card on desktop: Hint stays put when the coach’s message appears',!!still&&still.said&&still.a===still.b&&still.b===still.c,JSON.stringify(still));
   }
-  // hints never get stuck (the coach talks in the side card on desktop, in the Coach sheet on phones)
+  // hints never get stuck (the coach talks in the side card on desktop, on its line in the level row on phones)
   let stuck=false;
   for(let k=0;k<60;k++){
-    await click(await q(()=>document.querySelector('.play-sheet [data-a="hint"]')?'.play-sheet [data-a="hint"]':'#app [data-a="hint"]:visible'));
+    await click(await q(()=>document.querySelector('.play-sheet [data-a="hint"]')?'.play-sheet [data-a="hint"]':'#app :is(.play-hint-tool,.pcoach-go):visible'));
     // the coach's own words (the laptop card's resting line, Stuck? I can point you…, is not a message)
     const msg=await q(()=>game.message||'');
     if(/stuck|can’t find|doesn’t add up|hidden a possibility/i.test(msg)){stuck=msg;break}
@@ -1698,7 +1709,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // vision 2 (Round 6): the coach's words first, then the sun next-step button under them, as in the still
   if(tag==='desktop')ok('coach card on desktop: the message straight on the card above the next-step button, no how-to line',await q(()=>{const c=document.querySelector('#app .play-coach');if(!c)return !!game.data.finished;const m=c.querySelector('.play-coach-msg'),b=c.querySelector('[data-a="hint"]');
     return !c.querySelector('.notice')&&!/Tap a square/.test(c.innerText)&&!!m&&m.getBoundingClientRect().bottom<=b.getBoundingClientRect().top}));
-  if(tag==='phone')ok('play on phone: a hint shows in the Coach sheet, not on the page',await q(()=>{action('hint');const s=document.querySelector('.play-coach-sheet');const r=!!s&&!!game.message&&s.querySelector('.play-coach-text').innerText===game.message&&!document.querySelector('#app .play-strip');playCloseSheet();render();return r}));
+  if(tag==='phone')ok('play on phone: a hint shows on the coach line, not in a sheet',await q(()=>{if(game.data.finished)return true;game.hint=0;game.shown=null;game.message='';game.marks={};render();action('hint');const l=document.querySelector('#app .play-cline');const r=!document.querySelector('.play-coach-sheet')&&!!game.message&&l?.querySelector('.play-sr')?.textContent===game.message&&!document.querySelector('#app .play-strip');action('play-coach-hide');return r}));
   // the New puzzle sheet: mode, four difficulties saying what each needs
   await click('#app .play-level');
   const lvSheet=await q(()=>({open:!!document.querySelector('.play-sheet[role="dialog"]'),text:document.querySelector('.play-sheet')?.innerText||''}));
@@ -1838,8 +1849,9 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   }
   if(tag==='phone')await page.setViewportSize({width:390,height:844});
   await calm();
-  // the clock runs while the coach talks (the Coach sheet on a phone); the New puzzle sheet still stops it
-  {await q(()=>action('hint'));const a=await q(()=>game.elapsed);await page.waitForTimeout(1600);
+  // the clock runs while the coach talks (on a phone: its line, and the Coach sheet from More); the New puzzle sheet
+  // still stops it
+  {await q(()=>{action('hint');if(playPhone()&&game.message)action('play-coach-more')});const a=await q(()=>game.elapsed);await page.waitForTimeout(1600);
    ok('play: the clock keeps running while the coach talks'+(tag==='phone'?' (Coach sheet open)':''),await q(([a,ph])=>game.elapsed>a&&(!ph||!!document.querySelector('.play-coach-sheet')),[a,tag==='phone']))}
   if(tag==='phone'){
     const sh=await q(()=>({line:document.querySelector('#app .play-line').innerText,scrim:getComputedStyle(document.querySelector('.play-scrim')).backgroundColor}));
@@ -1847,7 +1859,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     ok('play on phone: nothing dims the board behind the Coach sheet',sh.scrim==='rgba(0, 0, 0, 0)',sh.scrim);
     // a short phone: the squares the coach means scroll up above the sheet
     await calm();await page.setViewportSize({width:375,height:667});
-    const low=await q(()=>{const g=game;for(let k=0;k<200&&!g.data.finished;k++){giveHint();const M=g.marks||{},at=[...(M.key||[]),...(M.answer||[])];if(g.hint>=3&&at.length&&Math.max(...at.map(i=>i/9|0))>=7){playCoachOpen();render();return at}}return null});
+    const low=await q(()=>{const g=game;for(let k=0;k<200&&!g.data.finished;k++){giveHint();const M=g.marks||{},at=[...(M.key||[]),...(M.answer||[])];if(g.hint>=3&&at.length&&Math.max(...at.map(i=>i/9|0))>=7){playCoachOpen();action('play-coach-more');return at}}return null});
     await page.waitForTimeout(800);
     const rv=low&&await q(at=>{const s=document.querySelector('.play-coach-sheet').getBoundingClientRect(),R=at.map(i=>document.querySelector('#app .play-board [data-cell="'+i+'"]').getBoundingClientRect());return {sheetTop:Math.round(s.top),bottom:Math.round(Math.max(...R.map(r=>r.bottom))),top:Math.round(Math.min(...R.map(r=>r.top))),y:scrollY}},low);
     ok('play on a short phone (375×667): the coach’s squares scroll up above the Coach sheet',!!rv&&rv.bottom<=rv.sheetTop&&rv.top>=0&&rv.y>0,JSON.stringify(rv));
@@ -1855,12 +1867,12 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await page.setViewportSize({width:1280,height:800});await page.waitForTimeout(150);
     ok('play: widening to a laptop closes the Coach sheet',await q(()=>playUi.sheet!=='coach'&&!document.querySelector('.play-coach-sheet')));
     await page.setViewportSize({width:390,height:844});await calm();
-    // focus goes back to what opened the sheet
-    await click('#app .play-hint-tool');await advance('.play-coach-sheet .play-close');
-    const f1=await q(()=>document.activeElement?.matches('#app .play-hint-tool'));
-    await click('#app .play-line [data-a="play-coach"]');await advance('.play-coach-sheet .play-close');
-    const f2=await q(()=>document.activeElement?.matches('#app .play-line [data-a="play-coach"]'));
-    ok('play on phone: closing the Coach sheet hands focus back to what opened it (Hint, or Read the hint)',f1&&f2,JSON.stringify({f1,f2}));
+    // focus goes back to what opened the sheet (the coach line's words); Read the hint puts focus on the line's words
+    await click('#app .play-hint-tool');await click('#app .pcl-msg');await advance('.play-coach-sheet .play-close');
+    const f1=await q(()=>document.activeElement?.matches('#app .pcl-msg'));
+    await click('#app .pcl-x');await click('#app .play-line [data-a="play-coach"]');
+    const f2=await q(()=>document.activeElement?.matches('#app .pcl-msg'));
+    ok('play on phone: closing the Coach sheet hands focus back to the coach line, and Read the hint focuses the line',f1&&f2,JSON.stringify({f1,f2}));
     await calm();
   }
   ok('play: the note-entry match light goes when another square is picked, and on Undo',await q(()=>{const g=game,c=candidates(g.data.b),e=cells.filter(x=>!g.data.b[x]&&values(c[x]).some(d=>g.data.b.includes(d)));
@@ -2263,7 +2275,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const r=s=>document.querySelector(s)?.getBoundingClientRect(),y=scrollY;
     const e=r('#app .practice-brief .eyebrow'),brief=r('#app .practice-brief'),path=r('#app .path-strip');
     const dots=[...document.querySelectorAll('#app .apply-dot')].map(d=>d.getBoundingClientRect());
-    return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,board:r('#app .board-frame').bottom+y,pad:(r('#app .board-wrap>.pad')?.bottom??0)+y,tools:(r('#app .board-wrap>.use-tools')?.bottom??0)+y,
+    return {docW:document.documentElement.scrollWidth,W:innerWidth,H:innerHeight,board:r('#app .board-frame').bottom+y,pad:(r('#app .board-wrap>.pad,#app .board-wrap>.use-dock>.pad')?.bottom??0)+y,tools:(r('#app .board-wrap>.use-tools,#app .board-wrap>.use-dock>.use-tools')?.bottom??0)+y,
       pill:Math.round(e.height),dotsIn:(f=>dots.length>0&&(innerWidth>=900?new Set(dots.map(d=>Math.round(d.top))).size===1&&dots.every(d=>d.left>=f.right&&d.bottom<=innerHeight):dots.every(d=>d.top>=f.bottom&&d.right<=f.right+2&&d.left>=f.left-2)))(r('#app .board-frame')),pathOneRow:!!path&&path.height<60,wide:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(e=>e.tagName+'.'+e.className)};
   });
   if(tag==='desktop'){

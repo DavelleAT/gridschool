@@ -246,6 +246,37 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320
   await ctx.close();
 }
 
+// ---------- 7. Use it on phones: the pad and tools dock at the bottom, the coach's message right above them (S7) ----------
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320,568]]){
+  console.log(`\n== Use it docked, ${w}x${h} ${theme}`);
+  const {ctx,page,errors}=await open({width:w,height:h},theme);
+  await skipIn(page);
+  const G=()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return {top:Math.round(b.top*10)/10,bottom:Math.round(b.bottom)}};
+    return {board:r('#app .use-board .board-frame'),pad:r('#app .use-dock .pad'),tools:r('#app .use-dock .use-tools'),msg:r('#app .use-dock-msg'),y:scrollY,H:innerHeight,docH:document.documentElement.scrollHeight}};
+  await q(page,()=>{const t=S.HIDDEN_SINGLE;Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true});save();openLesson(t,'apply');render();scrollTo(0,0)});
+  const a=await q(page,G);
+  ok(`${w}x${h} ${theme}: the pad and the tools are docked, whole in the window`,a.pad&&a.tools&&a.tools.bottom<=a.H&&a.pad.top>=0,JSON.stringify(a));
+  await q(page,()=>{action('solve-hint');action('solve-hint');render()});await page.waitForTimeout(150);
+  const b=await q(page,G);
+  ok(`${w}x${h} ${theme}: a hint's words show right above the dock, on screen`,b.msg&&b.msg.bottom<=b.pad.top&&b.msg.top>=0&&b.msg.bottom<=b.H,JSON.stringify(b));
+  ok(`${w}x${h} ${theme}: the board doesn't move or change size when the coach speaks`,Math.abs(a.board.top-b.board.top)<.6&&a.board.bottom===b.board.bottom&&b.y===0,JSON.stringify({a:a.board,b:b.board,y:b.y}));
+  if(h>600)ok(`${w}x${h} ${theme}: the message strip sits under the board, never over it`,b.msg.top>=b.board.bottom,JSON.stringify(b));
+  const c=await contrast(page,'#app .use-dock-msg');ok(`${w}x${h} ${theme}: the strip's words are >= 4.5:1`,c>=4.5,String(c));
+  // the page's end clears the dock: Start over can be scrolled into view above it
+  await q(page,()=>scrollTo(0,document.documentElement.scrollHeight));
+  const end=await q(page,()=>({end:Math.round(document.querySelector('#app .apply-restart').getBoundingClientRect().bottom),dock:Math.round(document.querySelector('#app .use-dock').getBoundingClientRect().top)}));
+  ok(`${w}x${h} ${theme}: scrolled down, Start over clears the dock`,end.end<=end.dock,JSON.stringify(end));
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+// tablets and laptops keep the pad and tools in the page
+for(const [w,h] of [[768,1024],[1280,800]]){
+  const {ctx,page}=await open({width:w,height:h});await skipIn(page);
+  const r=await q(page,()=>{const t=S.HIDDEN_SINGLE;Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true});save();openLesson(t,'apply');render();return {dock:!!document.querySelector('#app .use-dock'),pad:!!document.querySelector('#app .use-board>.pad')}});
+  ok(`${w}x${h}: Use it keeps its pad in the page (no dock)`,!r.dock&&r.pad,JSON.stringify(r));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed?1:0);
