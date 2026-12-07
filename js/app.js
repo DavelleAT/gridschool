@@ -39,6 +39,7 @@ function startNavigation(restored=false){
  const base=!restored&&sameScreen(saved?.screen,screen)?saved.base:index;
  navLayers=[];
  writeNavigation({index,base,screen,map:!restored&&base===saved?.base?saved.map:null},true);
+},true);
 }
 function modalStack(){
  const layers=[];
@@ -58,14 +59,13 @@ function recordNavigation(){
   const prev=navEntry,fromLesson=prev.screen.page==='lesson'||prev.screen.page==='keep';
   const toLesson=screen.page==='lesson'||screen.page==='keep';
   navLayers=[];navClosed=[];
-  if(fromLesson&&(screen.page==='home'||screen.page==='learn')){
-   // The in-app back button (to Learn or Today) returns to the entry already in this visit.
-   writeNavigation({index:prev.index,base:prev.map??prev.base,screen,map:null},true);
-  }else if(fromLesson&&toLesson){
-   writeNavigation({...prev,screen,layer:null},true);
+  if(fromLesson&&prev.map&&sameScreen(prev.map.screen,screen)){
+   // The in-app back button returns to the screen the lesson was opened from: the trip collapses onto that entry.
+   // A Back to a different screen (Today → lesson → Learn) and Next skill (lesson → lesson) get entries of their own.
+   writeNavigation({index:prev.index,base:prev.map.base,screen,map:null},true);
   }else{
    const index=prev.index+1;
-   writeNavigation({index,base:index,screen,map:toLesson&&(prev.screen.page==='home'||prev.screen.page==='learn')?prev.base:null});
+   writeNavigation({index,base:index,screen,map:toLesson&&(prev.screen.page==='home'||prev.screen.page==='learn')?{base:prev.base,screen:prev.screen}:null});
   }
  }
  const names=modalStack();
