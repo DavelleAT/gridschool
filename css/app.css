@@ -9054,6 +9054,9 @@ h1,h2 {
 @media (max-width: 360px) {
   .lp-level-later .lp-fold { gap: 10px; }
   .lp-level-later .lp-fold-text small { font-size: 13px; }
+  /* where the words set wider (Linux, some Androids) "10 skills · after Intermediate" can take two lines: every
+     card keeps room for two, so they stay one height and nothing is cut */
+  .lp-fold { min-height: 76px; }
 }
 
 .lp-level-later .lp-fold-icon {
