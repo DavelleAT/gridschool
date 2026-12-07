@@ -76,6 +76,9 @@
   box-shadow: 0 4px 0 var(--blue-d), 0 14px 30px -12px rgba(28, 24, 56, .45);
 }
 
+/* tablets: the sheet starts beside the rail, like Play's other sheets (FINAL-DESIGN M5) */
+@media (min-width: 700px) and (max-width: 899px) { #play-layer .play-sheet.play-coach-sheet { left: calc(var(--rail-w) + 10px); } }
+
 #play-layer .play-coach-sheet .play-grab { background: rgba(255, 255, 255, .45); }
 #play-layer .play-coach-sheet .play-sheet-head { justify-content: flex-start; gap: 10px; }
 #play-layer .play-coach-sheet .play-sheet-head h2 { order: 2; flex: 1; color: #fff; font: 800 20px/1.1 var(--font-display); }

@@ -309,7 +309,7 @@ html.gs-mastered #app.main { padding-top: max(12px, env(safe-area-inset-top)); p
 #app .ls-m-facts { animation-delay: 650ms; }
 #app .ls-m-buttons { animation-delay: 800ms; }
 @keyframes ls-in-up { from { transform: translateY(16px); opacity: 0; } }
-#app .ls-m-eyebrow { color: rgba(255,255,255,.88); margin: 0; }
+#app .ls-m-eyebrow { color: #fff; margin: 0; }
 #app .ls-m-title { margin: 8px 0 0; font: 900 44px/1.02 var(--font-display); letter-spacing: -.02em; color: #fff; text-wrap: balance; }
 #app .ls-m-skill { display: block; color: var(--sun); }
 #app .ls-m-short { margin: 12px 0 0; font: 500 17px/1.45 var(--font-body); color: #fff; text-wrap: pretty; }

@@ -8012,6 +8012,8 @@ h1,h2 {
 .pip-cheer .pip-body { animation: pip-hop 900ms var(--e-bounce) infinite; }
 .pip-nap .pip-body { animation: pip-breathe 3.6s ease-in-out infinite; }
 
+.pip-zz { fill: var(--muted); } /* readable on the page in light and dark (was currentColor: white on lilac) */
+
 .pip-zz text {
   transform-box: fill-box;
   animation: pip-zz 3s ease-in-out infinite;
