@@ -53,9 +53,10 @@ function stepLabel(task){
 // Hint (the purple bulb) or Try another, then the main action (Check, Next...) filling the rest. Pinned to the bottom
 // on phones, under the card on wider screens.
 // Laptops with a pointer: one quiet line of keys under the column (css hides it everywhere else)
-const keysLegendHtml=(play=false)=>'<p class="v2-keys-legend" aria-hidden="true">'+kbdHint('1–9')+'digit '+kbdHint('←↑→↓')+'move '+(play?kbdHint('Space')+'pause '+kbdHint('Esc')+'close':kbdHint('H')+'hint '+kbdHint('Esc')+'back')+'</p>';
+const keysLegendHtml=(play=false,hint=true)=>'<p class="v2-keys-legend" aria-hidden="true">'+kbdHint('1–9')+'digit '+kbdHint('←↑→↓')+'move '+(play?kbdHint('Space')+'pause '+kbdHint('Esc')+'close':(hint?kbdHint('H')+'hint ':'')+kbdHint('Esc')+'back')+'</p>';
 function qbarHtml({back='',backLabel='Previous question',backOff=false,mid='',main=''}){
- return keysLegendHtml()+'<div class="qbar" role="group" aria-label="Question controls"><button class="button secondary qbar-back"'+(back?' data-a="'+back+'"':'')+' aria-label="'+backLabel+'"'+(backOff||!back?' disabled':'')+'>'+chev(-1)+'</button>'+
+ // Spot practice gives no help (Skip in place of Hint), so its line leaves out H
+ return keysLegendHtml(false,!/qbar-skip/.test(mid))+'<div class="qbar" role="group" aria-label="Question controls"><button class="button secondary qbar-back"'+(back?' data-a="'+back+'"':'')+' aria-label="'+backLabel+'"'+(backOff||!back?' disabled':'')+'>'+chev(-1)+'</button>'+
   '<div class="qbar-mid">'+mid+'</div><div class="qbar-main">'+((main.match(/<button/g)||[]).length>1?main:main.replace(/^<button class="button"([^>]*)>([^<]*)<\/button>/,'<button class="button"$1 aria-keyshortcuts="Enter">$2'+kbdHint('⏎')+'</button>'))+'</div></div>';
 }
 // The purple bulb names the next rung of the question's hint ladder: Hint (what to look for), Where? (the area

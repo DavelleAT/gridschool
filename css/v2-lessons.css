@@ -20,7 +20,8 @@
 }
 #app .ls-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 #app .ls-ttl { flex: 1; min-width: 0; }
-#app .ls-name { margin: 0; font: 800 17px/1.2 var(--font-display); letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* long names (Naked pairs, triples & quads) wrap to a second line on narrow phones rather than being cut off */
+#app .ls-name { margin: 0; font: 800 17px/1.2 var(--font-display); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
 #app .ls-segs { display: flex; gap: 3px; margin-top: 7px; }
 #app .ls-segs i { height: 6px; flex: 1; border-radius: 3px; background: var(--line); }
 #app .ls-segs i.ls-seg-on, #app .ls-segs i.ls-seg-now { background: var(--lv); }
@@ -68,6 +69,9 @@
 /* laptops: the header heads the right column (v2-board.css puts it there); tablets keep it on top */
 @media (min-width: 900px) {
   #app.main:has(>.studio) > .lesson-top.ls-head { margin: 0; }
+  /* v2-board.css makes the column's header a wrapping flex row: the bar takes the whole width, so the ten
+     segments run the width of the column instead of shrinking to the name */
+  #app.main:has(>.studio) > .lesson-top.ls-head > .ls-bar { flex: 1 1 100%; min-width: 0; }
 }
 
 /* =====================================================================================================
@@ -128,6 +132,11 @@
 @media (min-width: 900px) {
   #app.main:has(> .studio.intro) .studio .ls-dock { order: 2; margin-top: 44px; }
   #app.main:has(> .studio.intro) .tut-caption.ls-cap { min-height: 0; margin: 0; }
+  /* the sections under the card: one row with the short names, as on phones (the column is 380-460px) */
+  #app .ls-dock > .tsec-bar { flex-wrap: nowrap; justify-content: space-between; gap: 2px; margin-top: 6px; }
+  #app .ls-dock > .tsec-bar .tsec { flex: 1 1 0; min-width: 0; align-items: center; padding: 4px 2px; min-height: 44px; }
+  #app .ls-dock > .tsec-bar .tsec-label-long { display: none; }
+  #app .ls-dock > .tsec-bar .tsec-label-short { display: inline; }
 }
 
 /* ---------- Watch's teaching motion (3.4): bands sweep in, lines draw, pattern squares pop ---------- */
@@ -164,7 +173,7 @@
    best time, Skip / Check. Keep sharp: the board, then the question beside the skill's tile in sun.
    ===================================================================================================== */
 #app .ls-close svg { stroke-width: 2.8; }
-#app .ls-sub { margin: 2px 0 0; font: 600 14px/1.25 var(--font-body); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .ls-sub { margin: 2px 0 0; font: 600 14px/1.25 var(--font-body); color: var(--muted); text-wrap: balance; }
 #app .ls-spot-head .ls-name { font-size: 18px; }
 #app .ls-flame {
   flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 99px;
