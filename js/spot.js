@@ -165,7 +165,6 @@ function spotStreakHtml(){
 // tang, then tomato and ticking for the last 3 seconds. Running out does nothing: it just rests at 0. Kind, not a test.
 const SPOT_GOAL=30,RING=2*Math.PI*28;
 const spotSecs=R=>R.stop??(R.t0?(Date.now()-R.t0)/1000:0);
-// (never under 5 seconds, so a lucky first board doesn't leave a ring that runs out at once)
 function spotRing(R){
  // never under 5 seconds, so a lucky first board doesn't leave a ring that runs out at once
  const S=spotOf(R.t),goal=Math.max(5,S.fast||SPOT_GOAL),run=!!R.t0&&R.stop==null&&R.task?.state==='open';
