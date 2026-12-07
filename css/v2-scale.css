@@ -60,7 +60,31 @@
   #app .play-tools:not(.use-tools) .play-tool { font-size: var(--fs-tool); }
   #app .play-tools:not(.use-tools) .play-tool svg { width: 19px; height: 19px; }
 }
-#app .ls-dock > .tsec-bar .tsec-name { font-size: max(var(--fs-floor), 1em); }
-@media (max-width: 380px) { #app .ls-dock > .tsec-bar .tsec-name { font-size: var(--fs-floor); letter-spacing: -.01em; } }
+#app .ls-dock > .tsec-bar .tsec-name { font-size: var(--fs-floor); }
 .legend { font-size: max(var(--fs-floor), var(--fs-1)); }
 .spot-badge small, .path-count { font-size: var(--fs-floor); }
+
+/* ---------- S4: Text size Bigger is a real scale. Every type token steps up about 12% and the small fixed sizes
+   (tab bar, topic tabs, stage pills, board key, tool labels, week letters, chips, eyebrows) follow their token.
+   The board, screen titles and button heights stay, so no layout breaks; sentences were already 17. ---------- */
+:root { --fs-tab: 12px; --fs-pill: 13px; }
+html.gs-big-text {
+  --fs-1: 13.5px; --fs-2: 14.5px; --fs-3: 17px; --fs-4: 19px; --fs-5: 22px;
+  --fs-floor: 13.5px; --fs-chip: 14.5px; --fs-tool: 15px; --fs-tab: 13.5px; --fs-pill: 14.5px; --eyebrow-size: 13.5px;
+}
+.gs-tabbar .gs-tab { font-size: var(--fs-tab); }
+#app .ls-pills .path-step.ls-pill { font-size: var(--fs-pill); }
+#app .studio .task-card .eyebrow, #app .eyebrow, .today-day, #play-layer .pfin-eyebrow { font-size: var(--eyebrow-size); }
+.today-week-day > span[aria-hidden] { font-size: var(--fs-floor); }
+:is(.today-hero-chip, #play-layer .pfin-chip, .play-needs) { font-size: var(--fs-chip); }
+html.gs-big-text .today-task small { font-size: var(--fs-3); }
+html.gs-big-text .today-task strong { font-size: var(--fs-4); }
+html.gs-big-text #app .ls-head .ls-sub { font-size: var(--fs-2); }
+/* the sentence rule (v2-welcome) leaves the eyebrow and the chip that are paragraphs at their own size */
+html.gs-big-text :is(#app, #play-layer) p.today-day { font-size: var(--eyebrow-size); }
+html.gs-big-text :is(#app, #play-layer) p.play-needs { font-size: var(--fs-chip); }
+/* answer-panel sentences grow with the rest (the old Bigger rule set them to 16, under their default 16.5) */
+html.gs-big-text :is(#app, #play-layer) .notice p { font-size: 18px; }
+@media (max-width: 620px) and (max-height: 700px) { html.gs-big-text :is(#app, #play-layer) .notice p { font-size: 17px; } }
+/* Play's one-line strip under the board has a fixed height: on narrow phones its line keeps its size so it stays one line */
+@media (max-width: 400px) { html.gs-big-text #app .play-line :is(p, span) { font-size: 15px; } }

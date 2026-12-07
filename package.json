@@ -8,8 +8,8 @@
   "engines": {"node": ">=20"},
   "scripts": {
     "test:data": "node tests/verify-drills.mjs && node tests/verify-play.mjs && node tests/spot-stream.mjs && node tests/progress-ids.mjs",
-    "test:e2e": "node tests/e2e.mjs && node tests/board-size.mjs && node tests/home.mjs && node tests/review2-lessons.mjs && node tests/v2-board.mjs && node tests/v2-play.mjs && node tests/pip.mjs && node tests/lessons-v2.mjs && node tests/welcome.mjs && node tests/pwa.mjs",
-    "test": "node tests/verify-drills.mjs && node tests/verify-play.mjs && node tests/spot-stream.mjs && node tests/progress-ids.mjs && node tests/e2e.mjs && node tests/board-size.mjs && node tests/home.mjs && node tests/review2-lessons.mjs && node tests/v2-board.mjs && node tests/v2-play.mjs && node tests/pip.mjs && node tests/lessons-v2.mjs && node tests/welcome.mjs && node tests/pwa.mjs",
+    "test:e2e": "node tests/e2e.mjs && node tests/board-size.mjs && node tests/home.mjs && node tests/review2-lessons.mjs && node tests/v2-board.mjs && node tests/v2-play.mjs && node tests/pip.mjs && node tests/lessons-v2.mjs && node tests/welcome.mjs && node tests/design-scale.mjs && node tests/pwa.mjs",
+    "test": "node tests/verify-drills.mjs && node tests/verify-play.mjs && node tests/spot-stream.mjs && node tests/progress-ids.mjs && node tests/e2e.mjs && node tests/board-size.mjs && node tests/home.mjs && node tests/review2-lessons.mjs && node tests/v2-board.mjs && node tests/v2-play.mjs && node tests/pip.mjs && node tests/lessons-v2.mjs && node tests/welcome.mjs && node tests/design-scale.mjs && node tests/pwa.mjs",
     "test:par": "node tests/run-parallel.mjs"
   },
   "devDependencies": {

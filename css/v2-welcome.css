@@ -391,7 +391,7 @@ html.gs-onboard #app>.wl-top { margin-bottom: 4px; }
 .set-reset .button.set-danger { background: var(--tomato); color: var(--ink-fixed); --lip: var(--tomato-d); }
 [data-theme=dark] .settings-sheet .set-card .settings-seg { background: var(--bg); }
 
-/* ---------- Text size: Bigger (sentences only; titles, buttons and the board stay) ---------- */
+/* ---------- Text size: Bigger. Sentences here; the rest of the type scale in css/v2-scale.css (titles, buttons and the board stay) ---------- */
 html.gs-big-text body { font-size: 17px; }
 html.gs-big-text :is(#app,#play-layer,#settings-layer) p:not(.prompt,.wl-lead,.page-title) { font-size: max(17px, 1em); }
 html.gs-big-text :is(#app,#play-layer,#settings-layer) :is(.settings-row-text small,.wl-opt-text small,.notice p) { font-size: 16px; }
