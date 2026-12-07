@@ -102,6 +102,8 @@ for(const [w,h,big] of [[320,568],[375,667],[402,874],[320,568,true]]){
     r.usedBottom<=r.actTop+1&&r.usedBottom<=r.btnTop&&r.btnEnd<=r.h&&!r.sx&&(short?r.pos==='static'&&(big||r.usedBottom<=r.h):r.pos==='sticky'),JSON.stringify(r));
   // CI (Linux) sets these words wider than a Mac: at 320x568 What you used keeps 24px or more of the first view spare
   if(w===320&&!big)ok('320x568 finish: What you used ends 24px or more above the fold (room for wider text)',r.usedBottom<=r.h-24,JSON.stringify(r));
+  // 375x667: New puzzle is in the first view with 24px or more to spare (it fit by 2px, and fell under the fold where words set wider)
+  if(w===375)ok('375x667 finish: New puzzle ends 24px or more above the fold (room for wider text)',r.btnEnd<=r.h-24,JSON.stringify(r));
   await p.close();
 }
 
