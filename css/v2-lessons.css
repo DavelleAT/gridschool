@@ -58,7 +58,7 @@
 
 /* the quiet "Builds on" line (Watch only) and the warm-up's Skip sit under the pills */
 #app .lesson-top.ls-head .lesson-quiet { margin: 10px 0 0; }
-#app .lesson-top.ls-head .warm-skip { position: static; display: inline-flex; margin: 8px 0 0; }
+#app .lesson-top.ls-head .warm-skip { position: static; display: inline-flex; align-items: center; min-height: 44px; margin: 8px 0 0; }
 
 /* short phones (3.10): the pill row steps aside on screens with a board, so the board and the dock fit */
 @media (max-width: 699px) and (max-height: 700px) {
