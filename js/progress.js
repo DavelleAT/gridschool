@@ -161,6 +161,8 @@ function sanitize(raw){
   if(s.spot&&typeof s.spot==='object'){const q=s.spot,lv=v=>[1,2,3].includes(v)?v:1,nat=v=>Number.isInteger(v)&&v>=0?v:0;L.spot={level:lv(q.level),best:Math.max(lv(q.level),lv(q.best)),streak:Math.min(nat(q.streak),999),n:nat(q.n),prev:typeof q.prev==='string'?q.prev.slice(0,60):'',spent:Number.isInteger(q.spent)?q.spent:-1};
    // boards right first time, no hint (naked singles' Spot practice ends after two)
    if(nat(q.got))L.spot.got=Math.min(nat(q.got),9999);
+   // the fastest board right first time, no hint, in seconds (the timer ring's "Your best", vision 2)
+   if(nat(q.fast))L.spot.fast=Math.min(nat(q.fast),3600);
    // the last board shown, and where (Spot practice or Keep sharp), so the other one doesn't show it again
    const sn=q.seen;if(sn&&typeof sn==='object'&&Number.isInteger(sn.n)&&['spot','keep'].includes(sn.by)&&[1,2,3].includes(sn.lv)){
     const hint=Math.min(nat(sn.hint),3);

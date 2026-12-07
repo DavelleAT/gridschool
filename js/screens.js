@@ -526,8 +526,11 @@ function masteredHtml(t){
  '</section>';
 }
 // Keep sharp: mixed Spot practice, from Today.
+// The quietest screen (3.9): one header (close, Keep sharp over the skill and its level), the board, then the
+// question beside the skill's tile in sun; no help on the board.
 function keepHtml(){
- return '<div class="lesson-top keep-top">'+backBtnHtml('home')+'<h1 class="page-title skill-title compact" style="--lv:var(--c1)"><span>Keep sharp</span></h1></div>'+spotHtml();
+ const R=spotRun,t=R&&!R.enough?R.t:-1;
+ return spotHeadHtml(t,{mixed:true,lv:R?.lv||1})+spotHtml();
 }
 // Back to your path (a lesson) or Today (Keep sharp): a pill with its name, a round button on a phone (the name
 // stays for screen readers)
