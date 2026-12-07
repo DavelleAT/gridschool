@@ -36,3 +36,14 @@
   transform: translateY(calc(var(--lip-h) - 1px)) scale(.985);
   box-shadow: 0 1px 0 var(--lip, var(--grape-d));
 }
+
+/* ---------- S2: one title scale ---------- */
+/* screen titles (Today's greeting, Your path, Pick a start, the empty and caught-up pages): Gabarito 30/850 */
+:root { --title-font: 850 30px/1.05 var(--font-display); --title-track: -.025em; --name-font: 800 17px/1.2 var(--font-display); --eyebrow-size: 12px; }
+:is(.today-title, .learn-title, .wl-h, .wl-rest-title) { font: var(--title-font); letter-spacing: var(--title-track); }
+#app .ls-empty h2 { font: var(--title-font); letter-spacing: var(--title-track); }
+@media (max-width: 299px) { .today-title { font-size: 26px; } }
+/* the lesson name in every lesson header (lesson, Spot practice, Keep sharp): 17/800 */
+#app .ls-head .ls-name { font: var(--name-font); }
+/* eyebrows: 12/800 everywhere, Mastered's too */
+#app .ls-m-eyebrow { font-size: var(--eyebrow-size); }
