@@ -192,6 +192,23 @@ for(const [w,h] of [[320,568],[375,667],[402,874],[768,1024],[1280,800]])for(con
   await p.close();
 }
 
+// ---------- Mastered: white words stay 4.5:1 over the grape, a ray and a fact tile (light and dark) ----------
+for(const theme of ['light','dark']){
+  const p=await page(402,874,theme);
+  const r=await p.evaluate(MASTER_JS=>{const t=S.XWING;openLesson(t,'spot');progress.lessons[t].spot.fast=6;progress.lessons[t].attempts=[{ok:true}];
+    eval(MASTER_JS)(t);action('lesson:'+t);render();
+    const P=s=>{const m=s.match(/[\d.]+/g).map(Number);return {r:m[0],g:m[1],b:m[2],a:m[3]??1}};
+    const mix=(a,b,t)=>({r:a.r*(1-t)+b.r*t,g:a.g*(1-t)+b.g*t,b:a.b*(1-t)+b.b*t});
+    const L=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};
+    const cr=c=>1.05/(L(c)+.05);
+    const page=P(getComputedStyle(document.body).backgroundColor),rays=document.querySelector('#app .ls-rays'),rs=getComputedStyle(rays);
+    const ray=mix(page,P(rs.fill),+rs.opacity),tb=P(getComputedStyle(document.querySelector('#app .ls-m-facts li')).backgroundColor);
+    const worst=Math.min(...[page,ray,mix(page,tb,tb.a),mix(ray,tb,tb.a)].map(cr));
+    return {worst:+worst.toFixed(2)}},MASTER);
+  ok(`${theme} Mastered: white words at least 4.5:1 over the grape, a ray and a fact tile`,r.worst>=4.5,JSON.stringify(r));
+  await p.close();
+}
+
 ok('no page errors',!errors.length,errors.join(' | '));
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);
