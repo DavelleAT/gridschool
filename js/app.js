@@ -372,7 +372,7 @@ function render(){
  for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#15122c':'#f5f3fb';
  document.documentElement.classList.toggle('gs-still',reducedMotion());
  // Today and Learn: the tab bar (phones) or the left rail (tablets, laptops) instead of the top bar
- document.documentElement.classList.toggle('gs-tabs',homeTabs());document.documentElement.classList.toggle('gs-learn',page==='learn');document.documentElement.classList.toggle('gs-lesson',page==='lesson'||page==='keep');
+ document.documentElement.classList.toggle('gs-tabs',homeTabs());document.documentElement.classList.toggle('gs-learn',page==='learn');document.documentElement.classList.toggle('gs-lesson',page==='lesson'||page==='keep');document.documentElement.classList.toggle('gs-mastered',page==='lesson'&&progress.lessons[lesson]?.stage==='done');
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:'');
  let html='',dialog='';

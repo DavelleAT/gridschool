@@ -503,26 +503,41 @@ function lessonHtml(){
  if(L.stage==='apply')body=applyHtml();
  return head+body;
 }
-// A mastered lesson: what it was in one line, on the lesson's own board as the walkthrough ends (its In short step,
-// or its Tip when it has none), what you did (at most two numbers), Next skill, and the ways back in.
+// A mastered lesson (vision 2, 3.7 and 3.9): the whole screen in grape. A pink 24-point seal with the skill's glyph
+// on a sun face stamps in, white rays turn slowly behind it, confetti bursts and Pip cheers beside it. Then "Skill N
+// of 22", You've mastered <skill>, what it was in one line (its In short step, or its Tip when it has none), up to
+// three facts in translucent tiles, sun Next skill, ghost Watch it again, and the other ways back in, quieter.
+const sealPath=(()=>{let p='';for(let k=0;k<24;k++){const a=k/24*Math.PI*2,r=k%2?44:50;p+=(k?'L':'M')+(Math.cos(a)*r).toFixed(1)+' '+(Math.sin(a)*r).toFixed(1)}return p+'z'})();
+const raysSvg='<svg class="ls-rays" viewBox="-100 -100 200 200" aria-hidden="true">'+Array.from({length:16},(_,k)=>{const a=k*Math.PI/8,p=x=>(Math.cos(a+x)*140).toFixed(1)+' '+(Math.sin(a+x)*140).toFixed(1);return '<path d="M0 0L'+p(-.1)+'L'+p(.1)+'z"/>'}).join('')+'</svg>';
+// confetti: n pieces flying out from one point (rects, dots and triangles in the sticker colors), 1100 ms
+function confettiHtml(n=34,spread=1.5){
+ const cs=['sun','pink','mint','blue','tang','tomato','grape'];let h='';
+ for(let k=0;k<n;k++){const a=k/n*Math.PI*2+(k%3)*.3,r=(90+(k*37)%120)*spread;
+  h+='<i class="ls-confetti'+['',' ls-cf-dot',' ls-cf-tri'][k%3]+'" style="--c:var(--'+cs[k%cs.length]+');--x:'+(Math.cos(a)*r).toFixed(0)+'px;--y:'+(Math.sin(a)*r-40).toFixed(0)+'px;--r:'+(k*67)%360+'deg;--d:'+(k%6)*25+'ms"></i>'}
+ return '<div class="ls-burst" aria-hidden="true">'+h+'</div>';
+}
 function masteredHtml(t){
  const x=watchPosition(t),F=tutFrames(t,x);
  let k=F.findIndex(f=>f.short);if(k<0)k=F.length-1;
- const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();if(t===S.SCAN)v.m=emptyNotes();
- if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
- for(let i=0;i<=k;i++)F[i].fx(v);
- if(F[k].rot)turnView(v);
- v.dim=F[k].dim??true;
  const cap=F[k].cap.replace(/^In short: /,''),recap=cap.charAt(0).toUpperCase()+cap.slice(1);
- const n=pool(t,'apply').length,best=progress.lessons[t].spot?.best;
- const got=applySolved(t),facts=(n&&got?'<li>Solved <b>'+got+'</b> Use it '+plural(got,'puzzle')+'</li>':'')+(hasSpot(t)&&best?'<li>Spot practice <b>level '+best+'</b></li>':'');
- const back=[['Watch again','stage:learn'],['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
- return '<section class="panel lesson task-card mastered-card" style="--lv:'+lvColor(t)+';--lv-on:'+lvOn(t)+'">'+
-  '<div class="mastered-head">'+masteredStickerHtml(t)+'<div>'+pipHtml('cheer',80,'pip-mastered')+'<div class="eyebrow">Mastered</div><h2>You’ve mastered '+T[t].name+'.</h2></div></div>'+
-  '<div class="mastered-recap"><div class="mastered-board" aria-hidden="true" inert>'+boardHtml(v,{legend:false})+'</div><p class="mastered-short"><span class="mastered-label">'+(F[k].short?'In short':'Tip')+'</span>'+capHtml(recap)+'</p></div>'+
-  (facts?'<ul class="mastered-facts">'+facts+'</ul>':'')+
-  '<div class="actions mastered-actions">'+btn('Next skill','lesson:'+nextLesson(t))+'</div>'+
-  '<div class="mastered-more" role="group" aria-label="Go back to this lesson">'+back.map(([l,a])=>'<button class="button secondary" data-a="'+a+'">'+l+'</button>').join('')+'</div>'+
+ const L=progress.lessons[t],n=pool(t,'apply').length,S=L.spot,got=applySolved(t);
+ // the facts: how practice went lately (the last ten boards), Spot practice (best time, or level), Use it puzzles
+ const last=(L.attempts||[]).slice(-10),right=last.filter(a=>a.ok).length;
+ const facts=[last.length?[right+'/'+last.length,'found in practice']:null,
+  hasSpot(t)&&S?.fast?[S.fast+'s','your best spot']:hasSpot(t)&&S?.best?['Level '+S.best,'in Spot practice']:null,
+  n&&got?[got,plural(got,'puzzle')+' solved']:null].filter(Boolean);
+ const next=nextLesson(t),nextBtn=next===t?btn('Back to Learn','learn','ls-m-next'):'<button class="button ls-m-next" data-a="lesson:'+next+'">Next skill: '+T[next].name+'</button>';
+ const more=[['Practice a round','stage:drill'],...(hasApply(t)?[['Use it puzzles','stage:apply']]:[]),...(hasSpot(t)?[['Spot practice','stage:spot']]:[])];
+ return '<section class="mastered-card ls-mastered" style="'+lvStyle(t)+'">'+raysSvg+
+  '<button class="ls-m-close" data-a="learn" aria-label="Close">'+closeSvg+'</button>'+
+  '<div class="ls-m-stage">'+confettiHtml()+'<div class="ls-seal" aria-hidden="true"><svg class="ls-scallop" viewBox="-50 -50 100 100"><path d="'+sealPath+'"/></svg><span class="ls-seal-face">'+glyphSvg(t)+'</span></div>'+
+  '<div class="ls-m-pip">'+pipHtml('cheer',80,'pip-mastered')+'</div></div>'+
+  '<div class="ls-m-words"><div class="eyebrow ls-m-eyebrow">Skill '+(ORDER.indexOf(t)+1)+' of '+ORDER.length+'</div><h2 class="ls-m-title">You’ve mastered <span class="ls-m-skill">'+T[t].name+'</span></h2>'+
+  '<p class="ls-m-short">'+capHtml(recap)+'</p></div>'+
+  (facts.length?'<ul class="mastered-facts ls-m-facts">'+facts.map(([v,l])=>'<li><b>'+v+'</b><span>'+l+'</span></li>').join('')+'</ul>':'')+
+  '<div class="ls-m-buttons"><div class="actions mastered-actions">'+nextBtn+'</div>'+
+  '<div class="mastered-more" role="group" aria-label="Go back to this lesson"><button class="button ls-m-ghost" data-a="stage:learn">Watch it again</button>'+
+  '<div class="ls-m-links">'+more.map(([l,a])=>'<button class="ls-m-link" data-a="'+a+'">'+l+'</button>').join('')+'</div></div></div>'+
  '</section>';
 }
 // Keep sharp: mixed Spot practice, from Today.

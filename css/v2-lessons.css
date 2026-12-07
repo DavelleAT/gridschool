@@ -244,3 +244,123 @@
 @media (max-width: 899px) {
   #app .studio.q-screen.ls-keep { grid-template-areas: "board" "brief" "response"; }
 }
+
+/* =====================================================================================================
+   Mastered (3.7, 3.9): the whole window in grape (day and night alike: big colored screens stay bright), rays
+   turning behind a pink scallop seal that stamps in, confetti, Pip cheering; the words, three translucent fact tiles,
+   sun Next skill and ghost Watch it again. Laptops: the same column, centered (560px), buttons in a row.
+   ===================================================================================================== */
+html.gs-mastered, html.gs-mastered body { background: var(--grape-fill, #7b4cff); }
+html.gs-mastered header.top { display: none; }
+html.gs-mastered #app.main { padding-top: max(12px, env(safe-area-inset-top)); padding-left: 20px; padding-right: 20px; margin-left: auto; margin-right: auto; }
+#app .mastered-card.ls-mastered {
+  position: relative; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; padding: 0 0 max(24px, env(safe-area-inset-bottom));
+  min-height: calc(100svh - max(12px, env(safe-area-inset-top)) - 8px); background: none; box-shadow: none; border: 0; border-radius: 0;
+  color: #fff; text-align: center;
+}
+#app .ls-mastered > * { position: relative; z-index: 1; }
+#app .ls-mastered > .ls-rays {
+  position: fixed; z-index: 0; left: 50%; top: 290px; width: 760px; height: 760px; margin: -380px 0 0 -380px; pointer-events: none;
+  fill: #fff; opacity: .16; animation: ls-spin 24s linear infinite;
+}
+@keyframes ls-spin { to { transform: rotate(360deg); } }
+.gs-hidden #app .ls-rays { animation-play-state: paused; }
+#app .ls-m-close {
+  position: absolute; left: 0; top: 0; z-index: 2; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; display: grid; place-items: center;
+  background: rgba(255,255,255,.18); color: #fff;
+}
+#app .ls-m-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
+#app .ls-m-stage { height: 250px; margin-top: 6px; }
+#app .ls-seal { position: absolute; left: 50%; top: 12px; width: 200px; height: 200px; margin-left: -100px; animation: ls-stamp 700ms var(--e-bounce) 150ms both; }
+@keyframes ls-stamp { 0% { transform: scale(2.4) rotate(-30deg); opacity: 0; } 55% { transform: scale(.92) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); } }
+#app .ls-seal { transform: rotate(-6deg); }
+#app .ls-scallop { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--pink); }
+#app .ls-seal-face {
+  position: absolute; inset: 26px; border-radius: 42px; display: grid; place-items: center;
+  background: var(--sun); color: var(--ink-fixed); box-shadow: 0 6px 0 var(--sun-d);
+}
+#app .ls-seal-face svg { width: 60%; height: 60%; }
+#app .ls-m-pip { position: absolute; right: 4px; top: 150px; animation: ls-pop-in 420ms var(--e-bounce) 700ms both; }
+@keyframes ls-pop-in { from { transform: scale(.3); opacity: 0; } }
+#app .ls-burst { position: absolute; left: 50%; top: 120px; width: 0; height: 0; }
+#app .ls-confetti {
+  position: absolute; width: 10px; height: 10px; border-radius: 2px; background: var(--c); opacity: 0;
+  animation: ls-confetti 1100ms var(--e-out) var(--d, 0ms) both;
+}
+#app .ls-confetti.ls-cf-dot { border-radius: 50%; }
+#app .ls-confetti.ls-cf-tri { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid var(--c); }
+@keyframes ls-confetti { 0% { transform: translate(0, 0) rotate(0) scale(.4); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); opacity: 0; } }
+.gs-still #app :is(.ls-burst, .ls-rays) { display: none; }
+@media (prefers-reduced-motion: reduce) { #app :is(.ls-burst, .ls-rays) { display: none; } }
+
+#app .ls-m-words, #app .ls-m-facts, #app .ls-m-buttons { animation: ls-in-up 340ms var(--e-out) both; }
+#app .ls-m-words { animation-delay: 500ms; }
+#app .ls-m-facts { animation-delay: 650ms; }
+#app .ls-m-buttons { animation-delay: 800ms; }
+@keyframes ls-in-up { from { transform: translateY(16px); opacity: 0; } }
+#app .ls-m-eyebrow { color: rgba(255,255,255,.88); margin: 0; }
+#app .ls-m-title { margin: 8px 0 0; font: 900 44px/1.02 var(--font-display); letter-spacing: -.02em; color: #fff; text-wrap: balance; }
+#app .ls-m-skill { display: block; color: var(--sun); }
+#app .ls-m-short { margin: 12px 0 0; font: 500 17px/1.45 var(--font-body); color: #fff; text-wrap: pretty; }
+#app .ls-m-short .tut-chip { vertical-align: -2px; }
+#app .ls-m-facts { display: flex; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+#app .ls-m-facts li { flex: 1 1 0; min-width: 0; margin: 0; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.14); text-align: left; }
+#app .ls-m-facts li::before { content: none; }
+#app .ls-m-facts b { display: block; font: 900 26px/1 var(--font-display); color: #fff; white-space: nowrap; }
+#app .ls-m-facts span { display: block; margin-top: 4px; font: 600 14px/1.3 var(--font-body); color: #fff; }
+#app .ls-m-buttons { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 12px; }
+#app .ls-m-buttons .actions, #app .ls-m-buttons .mastered-more { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+#app .ls-mastered .button.ls-m-next {
+  width: 100%; min-height: 56px; margin: 0; background: var(--sun); color: var(--ink-fixed); --lip: var(--sun-d); box-shadow: 0 5px 0 var(--sun-d);
+}
+#app .ls-mastered .button.ls-m-ghost {
+  width: 100%; min-height: 50px; margin: 0; background: transparent; color: #fff; --lip: transparent; box-shadow: inset 0 0 0 2.5px #fff;
+}
+#app .ls-m-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+#app .ls-m-link {
+  min-height: 44px; padding: 0 4px; border: 0; background: none; color: #fff; font: 700 15px/1 var(--font-display);
+  text-decoration: underline; text-decoration-color: rgba(255,255,255,.5); text-underline-offset: 4px;
+}
+@media (hover: hover) { #app .ls-m-link:hover { text-decoration-color: #fff; } }
+
+/* small phones: a smaller seal and title so the buttons stay on screen */
+@media (max-height: 700px), (max-width: 360px) {
+  #app .ls-m-stage { height: 190px; }
+  #app .ls-seal { width: 160px; height: 160px; margin-left: -80px; top: 6px; }
+  #app .ls-seal-face { inset: 21px; border-radius: 34px; }
+  #app .ls-m-pip { top: 110px; right: 0; }
+  #app .ls-m-pip .pip { width: 64px; height: 64px; }
+  #app .ls-m-title { font-size: 36px; }
+  #app .ls-m-short { font-size: 15.5px; }
+  #app .ls-m-facts b { font-size: 22px; }
+  #app .ls-m-facts li { padding: 10px 12px; }
+}
+@media (max-width: 360px) {
+  #app .ls-m-facts { gap: 8px; }
+  #app .ls-m-facts span { font-size: 13px; }
+}
+/* tablets and laptops: buttons in a row */
+@media (min-width: 700px) {
+  #app .ls-m-buttons { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  #app .ls-m-buttons .actions { flex: 1 1 0; }
+  #app .ls-m-buttons .mastered-more { flex: 1 1 0; }
+  #app .ls-mastered .button.ls-m-ghost { min-height: 56px; }
+  html.gs-mastered #app .ls-m-close { position: fixed; left: 24px; top: 24px; }
+}
+#app .mastered-card.ls-mastered { overflow-x: clip; }
+html.gs-mastered body { overflow-x: clip; }
+#app .ls-m-eyebrow { background: none; padding: 0; border: 0; box-shadow: none; display: block; font: 800 13px/1.2 var(--font-display); letter-spacing: .12em; text-transform: uppercase; }
+#app .ls-mastered .button.ls-m-next { font: 800 18px/1.1 var(--font-display); }
+/* the rail steps aside with the top bar, so the column is centered in the window */
+html.gs-mastered body { padding-left: 0; padding-right: 0; }
+@media (min-width: 700px) {
+  #app .ls-m-buttons .mastered-more { display: contents; }
+  #app .ls-m-buttons .actions { order: 1; }
+  #app .ls-mastered .button.ls-m-ghost { order: 2; flex: 1 1 0; width: auto; }
+  #app .ls-m-links { order: 3; flex: 1 0 100%; }
+}
+@media (min-width: 900px) {
+  #app .ls-mastered > .ls-rays { top: 210px; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; }
+}
+html.gs-mastered #app.main { padding-bottom: 0; }
+#app .mastered-card.ls-mastered { min-height: calc(100svh - max(12px, env(safe-area-inset-top))); }
