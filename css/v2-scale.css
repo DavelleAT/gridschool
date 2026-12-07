@@ -31,6 +31,13 @@
   --lip-h: var(--btn-dock-lip);
 }
 #app .studio > .qbar .button { box-shadow: 0 var(--lip-h) 0 var(--lip, var(--grape-d)); }
+/* narrow phones (under 375): the words step down to 16 and the padding to 10, so "Try another" and "See results"
+   both stay whole with room to spare where fonts set wider (Linux, some Android phones); back stays a 48 square */
+@media (max-width: 374px) {
+  #app .studio > .qbar { gap: 6px; }
+  #app .studio > .qbar .button:not(.qbar-back) { font-size: 16px; padding-inline: 10px; }
+  #app .studio > .qbar .qbar-hint { min-width: 96px; gap: 6px !important; }
+}
 #app .ls-cap .tut-controls .button.tut-next { height: var(--btn-dock-h); box-shadow: 0 var(--lip-h) 0 var(--lip, var(--grape-d)); }
 #app .studio > .qbar .button:is(:active, .is-pressed):not(:disabled),
 #app .ls-cap .tut-controls .button.tut-next:is(:active, .is-pressed):not(:disabled) {
