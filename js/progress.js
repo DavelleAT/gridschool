@@ -19,7 +19,9 @@ const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
 // started (n, so a new puzzle is the next one not played yet), which of them is open (cur) and whether the
 // press-and-hold tip has done its job.
 // motion: animations on (the default); the phone's reduce-motion setting turns them off whatever this says
-const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false,motion:true});
+// sound: the Sounds switch (off by default); bigText: Text size Bigger (sentences only); shapes: Color-blind shapes,
+// a small shape on right and wrong squares (off by default, vision 2 Round 7)
+const freshPrefs=()=>({timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false,motion:true,sound:false,bigText:false,shapes:false});
 const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false});
 // How many boards showed the "Tap its squares, then Check." line, per place (Spot practice, Keep sharp, Practice
 // rounds): it shows on the first HOW_BOARDS only.

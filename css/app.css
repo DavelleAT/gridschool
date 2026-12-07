@@ -1879,293 +1879,8 @@ h1,h2 {
   }
 }
 /* Welcome, backup, install */
-.welcome-card {
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 56px;
-  align-items: center;
-  min-height: calc(100vh - 190px);
-}
-
-.welcome-text>* {
-  animation: slidein .6s var(--pop) both;
-}
-
-.welcome-text>*:nth-child(2) {
-  animation-delay: .1s;
-}
-
-.welcome-text>*:nth-child(3) {
-  animation-delay: .2s;
-}
-
-.welcome-text>*:nth-child(4) {
-  animation-delay: .3s;
-}
-
-.welcome-title {
-  font-size: clamp(40px,6vw,72px);
-  line-height: 1.18;
-  margin: 0 0 var(--sp-5);
-  color: var(--ink);
-}
-
-.welcome-title b {
-  display: inline-block;
-  background: var(--h);
-  color: var(--onSticker);
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-3);
-  padding: 0 .14em .04em;
-  --lip: var(--hd);
-  box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
-  rotate: var(--r);
-  animation: boing .6s var(--pop) both;
-}
-
-.welcome-title b:nth-of-type(2) {
-  animation-delay: .15s;
-}
-
-.welcome-title b:nth-of-type(3) {
-  animation-delay: .3s;
-}
-
-.welcome-lede {
-  font-size: clamp(17px,1.6vw,21px);
-  color: var(--muted);
-  max-width: 26em;
-  margin: 0;
-}
-
-.welcome-restore {
-  margin: var(--sp-5) 0 0;
-}
-
-.welcome-restore .link-inline {
-  min-height: 44px;
-  font-size: var(--fs-3);
-}
-
-.welcome-actions {
-  margin-top: var(--sp-7);
-}
-
-.welcome-stage {
-  position: relative;
-  max-width: 520px;
-  width: 100%;
-  justify-self: center;
-  animation: drop .7s var(--pop) .2s both;
-}
-
-.welcome-chip {
-  position: absolute;
-  top: -18px;
-  left: 22px;
-  z-index: 3;
-  background: var(--accent);
-  color: var(--accentText);
-  font-weight: 800;
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-pill);
-  padding: var(--sp-3) var(--sp-5);
-  --lip: var(--grape-d);
-  box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
-}
-
-.welcome-chip.in {
-  animation: boing .5s var(--pop);
-}
-
-.welcome-board {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(9,1fr);
-  aspect-ratio: 1;
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-3);
-  background: var(--paper);
-  box-shadow: 0 6px 0 var(--bd-box);
-  overflow: hidden;
-}
-
-.welcome-board>div {
-  position: relative;
-  display: grid;
-  place-items: center;
-  border-right: var(--bw-1) solid var(--grid);
-  border-bottom: var(--bw-1) solid var(--grid);
-  font-weight: 800;
-  font-size: clamp(14px,2.2vw,24px);
-  transition: background-color var(--t-screen) var(--e-out);
-}
-
-.welcome-board>div:nth-child(9n+3),.welcome-board>div:nth-child(9n+6) {
-  border-right: var(--bw-2) solid var(--bd-box);
-}
-
-.welcome-board>div:nth-child(n+19):nth-child(-n+27),.welcome-board>div:nth-child(n+46):nth-child(-n+54) {
-  border-bottom: var(--bw-2) solid var(--bd-box);
-}
-
-.welcome-notes {
-  width: 92%;
-  height: 92%;
-  display: grid;
-  grid-template: repeat(3,1fr)/repeat(3,1fr);
-  font-size: clamp(6px,.8vw,10px);
-  font-weight: 700;
-  color: var(--muted);
-  line-height: 1;
-}
-
-.welcome-notes span {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-}
-
-.welcome-board>div.key {
-  background: var(--key);
-  animation: boing .5s var(--pop);
-}
-
-.welcome-notes span.hit {
-  background: var(--c0);
-  color: var(--onSticker);
-  animation: wiggle .5s ease-in-out 2;
-}
-
-.welcome-notes span.gone {
-  animation: poof .5s ease-in forwards;
-}
-
-.welcome-board>div.win {
-  background: var(--answer);
-  color: var(--answerInk);
-}
-
-.welcome-board>div.win span {
-  animation: drop .5s var(--pop) both;
-}
-
-.welcome-area {
-  position: absolute;
-  border: var(--bw-3) dashed var(--accent);
-  border-radius: var(--r-2);
-  pointer-events: none;
-}
-
-.welcome-sticker {
-  position: absolute;
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: var(--fs-7);
-  color: var(--onSticker);
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-3);
-  box-shadow: 0 var(--lift-2) 0 var(--lip,var(--line));
-  animation: welcome-bob 4s ease-in-out infinite;
-  z-index: 2;
-}
-
-.welcome-sticker.s1 {
-  background: var(--c0);
-  right: -22px;
-  top: 18%;
-  rotate: 10deg;
-}
-
-.welcome-sticker.s2 {
-  background: var(--c3);
-  left: -26px;
-  bottom: 20%;
-  animation-delay: -1.3s;
-}
-
-.welcome-sticker.s3 {
-  background: var(--c4);
-  left: -22px;
-  top: 12%;
-  animation-delay: -2.6s;
-  rotate: 6deg;
-}
-
-.welcome-sticker.s4 {
-  background: var(--c5);
-  right: 16%;
-  top: -30px;
-  rotate: -8deg;
-  animation-delay: -.7s;
-  width: 46px;
-  height: 46px;
-  font-size: var(--fs-6);
-}
-
-.welcome-sticker.s5 {
-  background: var(--c2);
-  right: -26px;
-  bottom: 6%;
-  animation-delay: -3.3s;
-  width: 46px;
-  height: 46px;
-  font-size: var(--fs-6);
-}
-
-@keyframes welcome-bob {
-  50% {
-    translate: 0 -10px;
-  }
-}
-
-.welcome-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-  justify-content: center;
-  margin-top: var(--sp-8);
-}
-
-.welcome-picks button {
-  border: var(--bw-3) solid var(--edge);
-  border-radius: var(--r-pill);
-  background: var(--paper);
-  --lip: var(--line);
-  font-weight: 800;
-  font-size: var(--fs-2);
-  padding: var(--sp-2) var(--sp-4);
-  box-shadow: 0 var(--lift-1) 0 var(--lip,var(--line));
-  transition: background-color var(--t-ui) var(--e-out),transform var(--t-release) var(--e-spring);
-  position: relative;
-  flex-shrink: 0;
-}
 
 /* the scene chips stay small pills; an invisible margin makes each one thumb-sized to tap */
-.welcome-picks button::after {
-  content: "";
-  position: absolute;
-  left: -2px;
-  right: -2px;
-  top: 50%;
-  height: 44px;
-  transform: translateY(-50%);
-}
-
-@media (hover:hover) {
-  .welcome-picks button:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.welcome-picks button.on {
-  background: var(--key);
-  --lip: var(--sun-d);
-  color: var(--onSticker);
-}
 
 .top {
   position: relative;
@@ -2295,220 +2010,9 @@ h1,h2 {
   color: var(--cut);
 }
 
-@media (max-width:780px) {
-  .welcome-card {
-    grid-template-columns: 1fr;
-    gap: 0;
-    min-height: 0;
-  }
-
-  .welcome-text {
-    display: contents;
-  }
-
-  /* phones: the title, then the lede under it, then the board with its scene chips, then the buttons, so the chips
-     belong to the board and never read as part of the sentence */
-  .welcome-title {
-    order: 1;
-    font-size: var(--fs-8);
-    margin: 0 0 var(--sp-4);
-  }
-
-  .welcome-lede {
-    order: 2;
-    font-size: var(--fs-4);
-    margin-bottom: var(--sp-8);
-  }
-
-  .welcome-stage {
-    order: 3;
-    max-width: 250px;
-    margin: 0 auto;
-  }
-
-  .welcome-actions {
-    order: 4;
-    margin-top: var(--sp-7);
-  }
-
-  .welcome-restore {
-    order: 5;
-    margin-top: var(--sp-3);
-  }
-
-  .welcome-board {
-    border-radius: var(--r-3);
-    box-shadow: 0 6px 0 var(--bd-box);
-  }
-
-  .welcome-board>div {
-    font-size: var(--fs-2);
-  }
-
-  .welcome-notes {
-    font-size: 5px;
-  }
-
-  .welcome-chip {
-    font-size: var(--fs-1);
-    padding: var(--sp-2) var(--sp-3);
-    top: -14px;
-    left: 12px;
-  }
-
-  .welcome-picks {
-    flex-wrap: nowrap;
-    gap: var(--sp-2);
-    margin: var(--sp-5) -60px 0;
-    justify-content: center;
-  }
-
-  .welcome-picks button {
-    font-size: 11px;
-    padding: var(--sp-2) var(--sp-3);
-    white-space: nowrap;
-  }
-
-  .welcome-sticker {
-    width: 34px;
-    height: 34px;
-    font-size: var(--fs-4);
-    border-radius: var(--r-2);
-  }
-
-  .welcome-sticker.s1 {
-    right: -50px;
-    top: 14%;
-  }
-
-  .welcome-sticker.s2 {
-    left: -50px;
-    bottom: 16%;
-  }
-
-  .welcome-sticker.s3 {
-    left: -48px;
-    top: 12%;
-  }
-
-  .welcome-sticker.s5 {
-    width: 34px;
-    height: 34px;
-    font-size: var(--fs-4);
-    right: -50px;
-    bottom: 12%;
-  }
-
-  .welcome-sticker.s4 {
-    width: 30px;
-    height: 30px;
-    font-size: var(--fs-3);
-    top: auto;
-    bottom: 46%;
-    right: auto;
-    left: -46px;
-  }
-}
-
-.welcome-nw {
-  white-space: nowrap;
-}
 /* small phones: the scene chips shrink (and wrap if they must) instead of sliding the page sideways */
-@media (max-width:340px) {
-  .welcome-title {
-    font-size: var(--fs-7);
-  }
 
-  .welcome-stage {
-    max-width: 190px;
-  }
-
-  .welcome-picks {
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    margin: var(--sp-4) -50px 0;
-  }
-
-  .welcome-picks button {
-    font-size: 10px;
-    padding: var(--sp-1) var(--sp-2);
-    border-width: var(--bw-2);
-  }
-}
 /* short phones: a smaller board and less space between parts, so both buttons are on the first screen */
-@media (max-width:780px) and (max-height:720px) {
-  .welcome-title {
-    font-size: var(--fs-7);
-    margin-bottom: var(--sp-3);
-  }
-
-  /* the board as big as the height allows with both buttons still on the first screen (140px at the least) */
-  .welcome-stage {
-    max-width: clamp(140px, calc(100vh - 425px), 250px);
-    max-width: clamp(140px, calc(100svh - 425px), 250px);
-    container-type: inline-size;
-  }
-
-  .welcome-sticker,.welcome-sticker.s5 {
-    width: 28px;
-    height: 28px;
-    font-size: var(--fs-3);
-    border-radius: var(--r-2);
-  }
-
-  .welcome-sticker.s4 {
-    width: 26px;
-    height: 26px;
-    font-size: var(--fs-2);
-  }
-
-  .welcome-board {
-    grid-template-rows: repeat(9,minmax(0,1fr));
-  }
-
-  .welcome-board>div {
-    font-size: clamp(10px, 5.2cqw, 13px);
-    line-height: 1;
-    min-height: 0;
-  }
-
-  .welcome-notes {
-    font-size: clamp(4px, 2cqw, 5px);
-  }
-
-  .welcome-picks {
-    margin-top: var(--sp-3);
-  }
-
-  .welcome-lede {
-    font-size: var(--fs-3);
-    line-height: 1.4;
-    margin-bottom: var(--sp-7);
-  }
-
-  .welcome-actions {
-    margin-top: var(--sp-5);
-  }
-
-  .welcome-restore {
-    margin-top: var(--sp-1);
-  }
-}
-
-@media (max-width:340px) and (max-height:720px) {
-  .welcome-picks {
-    margin-left: -75px;
-    margin-right: -75px;
-  }
-
-  .welcome-lede {
-    margin-bottom: var(--sp-6);
-  }
-
-  .welcome-actions {
-    margin-top: var(--sp-3);
-  }
-}
 
 .tut-nav {
   flex: none;
@@ -5753,14 +5257,9 @@ h1,h2 {
     font-size: var(--fs-4);
   }
 
-  .welcome-picks {
-    flex-wrap: wrap;
-    margin-inline: 0;
-  }
+  
 
-  .welcome-sticker {
-    display: none;
-  }
+  
 }
 
 /* finish card: a card over the board on phones (at the bottom of the screen, so the solved board's top rows show
@@ -6904,11 +6403,12 @@ h1,h2 {
   }
 }
 /* the board: single squares that matter are solid stickers with dark digits; areas stay tints */
-[data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-],.welcome-board>div:is(.key,.win)) {
+
+[data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) {
   color: var(--onSticker);
 }
 
-[data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) .notes,[data-theme=dark] .welcome-board>div:is(.key,.win) .welcome-notes {
+[data-theme=dark] :is(.cell.key,.cell.answer,.cell.ghost-cell,.cell[class*=role-]) .notes {
   color: var(--onSticker);
 }
 
@@ -7326,11 +6826,6 @@ h1,h2 {
 }
 
 /* Keep both Welcome actions above the fold with the taller demo controls. */
-@media (max-width:340px) and (max-height:720px) {
-  .main:has(.welcome-card) {
-    padding-top: var(--sp-6);
-  }
-}
 
 /* The keyboard cursor stays visible even inside a board with clipped edges. */
 .board .cell:focus-visible {
@@ -7962,7 +7457,6 @@ h1,h2 {
   color: var(--ink);
 }
 
-
 @media (max-width:359px) {
   .mastered-recap {
     grid-template-columns: 1fr;
@@ -7974,28 +7468,20 @@ h1,h2 {
   }
 }
 
-
 /* =====================================================================================================
    Display type: Gabarito for titles, buttons, labels, numbers and the board's digits and notes; Atkinson Hyperlegible
    stays for every sentence.
    ===================================================================================================== */
-.page-title,.map-title,.welcome-title,.brand,.button,.nav button,.eyebrow,.task-title,.mastered-card h2,.summary-card h2,.play-finish h2,.cell,.pad button {
+.page-title,.map-title,.brand,.button,.nav button,.eyebrow,.task-title,.mastered-card h2,.summary-card h2,.play-finish h2,.cell,.pad button {
   font-family: var(--font-display);
 }
 
-.page-title,.map-title,.welcome-title {
+.page-title,.map-title {
   font-weight: 900;
   letter-spacing: -.01em;
 }
 
 /* the welcome line keeps its two lines on a small phone */
-.welcome-title {
-  letter-spacing: -.025em;
-}
-
-.welcome-title b {
-  letter-spacing: -.02em;
-}
 
 .button,.nav button {
   font-weight: 700;
@@ -8139,7 +7625,6 @@ h1,h2 {
   text-align: center;
 }
 
-
 /* Mastered: the skill's own icon as a die-cut sticker, a tick badge on its corner */
 .mastered-sticker {
   position: relative;
@@ -8209,11 +7694,6 @@ h1,h2 {
 }
 
 /* phones: the welcome line sized to the width, so it is always two lines  */
-@media (max-width:780px) {
-  .welcome-title,.welcome-title:is(*) {
-    font-size: clamp(25px,8vw,var(--fs-8));
-  }
-}
 
 /* Night: the walkthrough caption is a raised card, not a white slab */
 [data-theme=dark] .tut-caption {
@@ -8249,9 +7729,6 @@ h1,h2 {
 }
 
 /* the welcome line's word stickers keep a little air from the words beside them */
-.welcome-title b {
-  margin-inline: .04em;
-}
 
 /* a level's count ("0 / 7") never breaks across lines */
 .lv-count {
@@ -8601,7 +8078,7 @@ h1,h2 {
 
 /* other pressable parts with a lip: the same press, scaled to their lip */
 /* they press onto their lip: down lip − 1px, the lip shrinks to 1px (cards without a lip just sink 2px) */
-:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.toggle,.welcome-picks button) {
+:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.toggle) {
   --lip-h: 2px;
 }
 
@@ -8609,7 +8086,7 @@ h1,h2 {
   --lip-h: 4px;
 }
 
-:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.welcome-picks button,.skill):is(:active,.is-pressed):not(:disabled) {
+:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.skill):is(:active,.is-pressed):not(:disabled) {
   transform: translateY(calc(var(--lip-h) - 1px));
   box-shadow: 0 1px 0 var(--lip,var(--line));
   transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out);
@@ -8620,7 +8097,7 @@ h1,h2 {
   transition: transform var(--t-press) var(--e-out),box-shadow var(--t-press) var(--e-out);
 }
 
-:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.welcome-picks button,.settings-close,.skill,.dash-continue,.dash-keep) {
+:is(.back-btn,.theme,.lv-chev,.tut-nav,.tut-play,.tut-next,.apply-step,.play-level,.play-tools .play-tool,.toggle,.settings-close,.skill,.dash-continue,.dash-keep) {
   transition: transform var(--t-release) var(--e-spring),box-shadow var(--t-release) var(--e-spring),background-color var(--t-micro) var(--e-out),color var(--t-micro) var(--e-out);
 }
 
@@ -8630,7 +8107,7 @@ h1,h2 {
 }
 
 /* the board: its box lines and outline in --bd-box, on a 6px lip of the same; squares on --bd-bg */
-.board,.welcome-board {
+.board {
   border-color: var(--bd-box);
   border-radius: var(--r-board);
 }

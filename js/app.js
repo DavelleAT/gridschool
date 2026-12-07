@@ -26,8 +26,8 @@ const playLayer=document.body.appendChild(Object.assign(document.createElement('
 let lastRoute='';
 /* Browser navigation records screens and dialog openings. Saved progress still owns lesson stages and games. */
 let navEntry=null,navEnd=0,navFloor=0,navLayers=[],navClosed=[];
-const activeScreen=()=>page==='lesson'?{page,lesson}:{page};
-const sameScreen=(a,b)=>a?.page===b.page&&a.lesson===b.lesson;
+const activeScreen=()=>page==='lesson'?{page,lesson}:page==='welcome'?{page,step:onboard.step}:{page};
+const sameScreen=(a,b)=>a?.page===b.page&&a.lesson===b.lesson&&a.step===b.step;
 function writeNavigation(entry,replace=false){
  navEntry={...entry,floor:navFloor};
  history[replace?'replaceState':'pushState']({gridschool:navEntry},'');
@@ -140,6 +140,7 @@ addEventListener('popstate',e=>{
  else{
   // Welcome is behind you once it's done: its old entry shows Today
   page=screen.page==='welcome'&&progress.welcomed?'home':screen.page;session=null;
+  if(page==='welcome'){onboard.step=['hi','pick','first'].includes(screen.step)?screen.step:'hi';firstReset()}
   if(page==='play')playReturn();
  }
  render();
@@ -162,54 +163,6 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('button')
 for(const t of ['pointerup','pointercancel','dragstart','blur'])addEventListener(t,()=>{for(const b of document.querySelectorAll('.is-pressed'))b.classList.remove('is-pressed')},{passive:true});
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installEvt=null;
-const WELCOME_SCENES=[[S.HIDDEN_SINGLE,'Hidden single'],[S.POINTING,'Pointing pair'],[S.XWING,'X-Wing'],[S.SKYSCRAPER,'Skyscraper']];
-function welcomeHtml(){
- const st=(h,r,w)=>'<b style="--h:var(--c'+h+');--hd:var(--c'+h+'-d);--r:'+r+'deg">'+w+'</b>';
- return '<section class="welcome-card">'+
-  '<div class="welcome-text">'+
-   '<h1 class="welcome-title">Learn the '+st(0,-3,'tricks')+' that '+st(3,2,'solve')+' any '+st(4,-2,'sudoku.')+'</h1>'+
-   '<p class="welcome-lede">Short lessons that show you each pattern, then let you try it. From your first note to <span class="welcome-nw">X-Wings</span>.</p>'+
-   '<div class="actions welcome-actions">'+btn('Start the first lesson','welcome-start')+btn('Look around first','welcome-skip','secondary')+'</div>'+
-   '<p class="welcome-restore"><button class="link-inline" data-a="restore-open" aria-haspopup="dialog">Restore your progress</button></p>'+
-  '</div>'+
-  '<div class="welcome-stage" aria-hidden="true">'+
-   '<div class="welcome-chip"></div><div class="welcome-board">'+'<div></div>'.repeat(81)+'</div>'+
-   [1,5,9,3,7].map((n,k)=>'<div class="welcome-sticker s'+(k+1)+'">'+n+'</div>').join('')+
-   '<div class="welcome-picks">'+WELCOME_SCENES.map(([,name],k)=>'<button data-k="'+k+'" tabindex="-1">'+name+'</button>').join('')+'</div>'+
-  '</div>'+
- '</section>';
-}
-// The welcome board plays real drill boards on a loop: the area is outlined, the key squares light up, then the move happens.
-let welcomeRun=0;
-function welcomeDemo(){
- const board=appEl.querySelector('.welcome-board');if(!board)return;
- const run=++welcomeRun,live=()=>run===welcomeRun&&board.isConnected;
- const still=reducedMotion();
- const scenes=WELCOME_SCENES.map(([t,name])=>{const P=pool(t,'drill'),x=position(t,P[P.length-1],'drill');return {name,b:x.b,m:x.m||candidates(x.b),move:x.move,focus:x.facts.focus||[]}});
- const chip=appEl.querySelector('.welcome-chip'),picks=appEl.querySelector('.welcome-picks');
- const note=(i,d)=>board.querySelector('[data-n="'+i+':'+d+'"]');
- let loopId=0;
- async function play(s,me){
-  const ok=()=>live()&&me===loopId,wait=ms=>new Promise(r=>setTimeout(r,ok()?ms:0));
-  const cs=board.children;board.querySelectorAll('.welcome-area').forEach(a=>a.remove());
-  for(let i=0;i<81;i++){cs[i].className='';cs[i].innerHTML=s.b[i]||'<div class="welcome-notes">'+[1,2,3,4,5,6,7,8,9].map(d=>'<span data-n="'+i+':'+d+'">'+(s.m[i]&bit(d)?d:'')+'</span>').join('')+'</div>'}
-  chip.textContent=s.name;chip.classList.remove('in');void chip.offsetWidth;chip.classList.add('in');
-  await wait(still?0:700);if(!ok())return;
-  for(const u of s.focus){const r=units[u].map(row),c=units[u].map(col),x=Math.min(...c),y=Math.min(...r),a=document.createElement('span');a.className='welcome-area';Object.assign(a.style,{left:x/9*100+'%',top:y/9*100+'%',width:(Math.max(...c)-x+1)/9*100+'%',height:(Math.max(...r)-y+1)/9*100+'%'});board.appendChild(a)}
-  await wait(still?0:900);
-  for(const i of s.move.key){if(!ok())return;cs[i].classList.add('key');await wait(still?0:180)}
-  if(still)return;await wait(800);if(!ok())return;
-  if(s.move.put){const [i,n]=s.move.put;cs[i].className='win';cs[i].innerHTML='<span>'+n+'</span>'}
-  else{s.move.cut.forEach(([i,d])=>note(i,d)?.classList.add('hit'));await wait(1300);if(!ok())return;s.move.cut.forEach(([i,d])=>{const n=note(i,d);if(n){n.classList.remove('hit');n.classList.add('gone')}})}
-  await wait(1800);
- }
- async function loop(k){
-  const me=++loopId;
-  for(;live()&&me===loopId;k=(k+1)%scenes.length){[...picks.children].forEach((b,j)=>b.classList.toggle('on',j===k));await play(scenes[k],me);if(still)return}
- }
- picks.onclick=e=>{const b=e.target.closest('button');if(b)loop(+b.dataset.k)};
- loop(0);
-}
 // Backup code: the progress and settings (minus unfinished games and drill sessions) as compressed JSON, base64url, with a version prefix.
 const b64=u8=>{let t='';for(let k=0;k<u8.length;k+=8192)t+=String.fromCharCode(...u8.subarray(k,k+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -279,7 +232,6 @@ function observeTabClaim(claim){
  if(game)game.paused=true;
  clearTimeout(tutTimer);if(tut)tut.playing=false;
  clearTimeout(playHold?.t);playHold=null;
- welcomeRun++;
  showTabCover(true);
 }
 function answerTabRequest(request){
@@ -342,7 +294,7 @@ function activateTab(claim,keepSettings=false){
   Object.assign(settingsUi,{open:false,focus:false,view:'main',back:''});
   Object.assign(backup,{pending:null,code:'',msg:'',bad:false});
  }
- if(!progress.welcomed)page='welcome';
+ if(!progress.welcomed){page='welcome';onboard.step='hi';firstReset()}
  else try{
   const w=progress.where,k=progress.last?.t;
   if(w==='play'){page='play';playReturn()}
@@ -381,13 +333,14 @@ function render(){
  if(page==='lesson')html=lessonHtml();
  if(page==='play')({content:html,dialog}=playHtml());
  if(page==='welcome')html=welcomeHtml();
- if(page==='keep')html=keepHtml();
+ if(page==='keep')html=keepRest?caughtUpHtml():keepHtml();
  morph(appEl,html);
  morph(playLayer,dialog);updateModalInert();
+ const shook=page==='play'&&playUi.shake>=0;
  renderSettings();playAfterRender();useFit();qDock();pipWatch();drawLearnTrail();bgLayer();
  const lv=page==='lesson'?lvColor(lesson):page==='keep'?'var(--c1)':'';
  appEl.classList.toggle('lv-pop',!!lv);if(lv){appEl.style.setProperty('--lv',lv);appEl.style.setProperty('--lv-on',lv.replace('--c','--on-c'))}else{appEl.style.removeProperty('--lv');appEl.style.removeProperty('--lv-on')}
- if(page==='welcome')welcomeDemo();
+ welcomeAfter();soundWatch(shook);
  if(route!==lastRoute){swapTap=null;lastRoute=route;window.scrollTo(0,0);if(page==='learn')learnScroll()}
  if(settingsUi.open||page==='play'&&playUi.sheet)swapTap=null;
  if(settingsUi.open||page!=='play'||playUi.sheet!=='coach')coachTap=null;
@@ -413,7 +366,8 @@ const bgEl=document.querySelector('.bg-stickers');
 function bgKind(){
  if(page==='home')return 'today';
  if(page==='learn')return 'learn';
- if(page==='welcome'||appEl.querySelector('.mastered-card'))return 'off';
+ if(page==='welcome')return onboard.step==='first'?'question':onboard.step==='pick'?'page':'off';
+ if(appEl.querySelector('.mastered-card'))return 'off';
  return appEl.querySelector('.board-wrap,.board-frame')?'question':'page';
 }
 function bgLayer(){
@@ -557,7 +511,7 @@ function openLesson(k,st){
  const L=progress.lessons[k];lesson=k;page='lesson';progress.last={t:k,up:L.mastered?progress.last?.up:k};if(progress.last.up==null)delete progress.last.up;L.seen=true;session=null;
  enterStage(st??(L.mastered?'done':stageFor(k)));
 }
-function openKeep(){page='keep';session=null;startKeep();save()}
+function openKeep(){page='keep';session=null;keepRest=keepCaughtUp();startKeep();save()}
 function readyToCheck(task){
  const k=task.kind;
  if(k==='find')return task.sel.size>0;
@@ -603,8 +557,18 @@ function action(code){
  if(id==='tut-pause'){tut.playing=false;clearTimeout(tutTimer);return render()}
  if(id==='tut-go'){tut.k=num;tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
  if(id==='tut-step'&&tut){tut.k=Math.max(0,Math.min(tut.frames.length-1,tut.k+num));tut.playing=false;clearTimeout(tutTimer);tutRemember();return render()}
- if(id==='welcome-start'){progress.welcomed=true;save();page='home';recordNavigation();openLesson(S.SCAN);return render()}
- if(id==='welcome-skip'){progress.welcomed=true;save();page='home';return render()}
+ if(onboardAction(id,param))return render();
+ if(id==='keep-anyway'&&page==='keep'){keepRest=false;return render()}
+ // Start over (Settings): a fresh save with today's theme and settings, then Welcome. Back can't return to the old
+ // screens (the same history floor as a restore).
+ if(id==='reset-yes'&&settingsUi.open&&settingsUi.view==='reset'){
+  const fresh={...freshProgress(),theme:progress.theme,prefs:{...progress.prefs}};
+  if(!writeProgress(fresh)){settingsUi.resetMsg='Couldn’t save on this device. Your progress wasn’t changed.';return render()}
+  Object.assign(settingsUi,{open:false,view:'main',focus:false,back:'',resetMsg:''});
+  activateTab(newTabClaim(),true);
+  appEl.querySelector('[data-a="onboard-go"]')?.focus({preventScroll:true});
+  return;
+ }
  if(id==='install'&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()});return}
  if(id==='backup-copy'){navigator.clipboard?.writeText(backup.code).then(()=>{backup.copied=true;render()},()=>{document.querySelector('.settings-sheet .backup-code')?.select()});return}
  if(id==='backup-share'){navigator.share({title:'Gridschool backup',text:backup.code}).catch(()=>{});return}
@@ -721,6 +685,7 @@ function action(code){
 }
 function clickCell(i){
  if(!tabActive())return;
+ if(page==='welcome'){firstTap(i);return render()}
  if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi){solve.sel=i;solve.placed=-1;return render()}
  const task=currentTask();
  if(task){
@@ -818,6 +783,7 @@ function moveBoardFocus(e,delta,task,s,g){
  if(!Number.isInteger(i))return false;
  e.preventDefault();
  if(task){task.cursor=i;render()}
+ else if(page==='welcome'){first.cursor=i;render()}
  else clickCell(i);
  const target=(board?.isConnected?board:appEl).querySelector('[data-cell="'+i+'"]');
  target?.focus({preventScroll:true});
