@@ -217,7 +217,8 @@ function sanitize(raw){
   p.how.keep=cap(p.keep.n);
  }
  p.streak=sanitizeStreak(raw.streak);
- p.welcomed=!!raw.welcomed||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
+ // only a real true counts (a hand-edited "false" is a string); saves from before the flag go by their history
+ p.welcomed=raw.welcomed===true||p.lessons.some(L=>L.seen||L.attempts.length)||p.days.length>0;
  return p;
 }
 function toStored(p){
