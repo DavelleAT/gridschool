@@ -18,9 +18,9 @@ export async function checkAccessibility(browser,url,ok){
       if(small.length)bad.push(screen+': '+small.join(', '));
     }
     await p.goto(url);
-    await p.waitForSelector('.welcome-card');
+    await p.waitForSelector('.wl-hi');
     await measure('Welcome');
-    await act('welcome-skip');await measure('Today');
+    await act('onboard-go');await act('welcome-skip');await measure('Today');
     await act('learn','level:1','level:2','level:3');await measure('Learn');
     await act('lesson:9');await p.waitForSelector('.tut-controls');await measure('Watch');
     await act('stage:drill');await measure('Warm-up');
@@ -88,7 +88,7 @@ export async function checkAccessibility(browser,url,ok){
     await p.waitForFunction(()=>window.__sg&&document.querySelector('#header button'));
   };
   await open();
-  await click('welcome-skip');await click('lesson:0');await act('stage:drill');
+  await click('onboard-go');await click('welcome-skip');await click('lesson:0');await act('stage:drill');
   const board=p.locator('#app .board');
   async function keyboard(name){
     const selected=board.locator('[data-cell][tabindex="0"]');
@@ -147,11 +147,11 @@ export async function checkAccessibility(browser,url,ok){
     await open();
     await p.evaluate(()=>{localStorage.removeItem('stillgrid-training')});await p.reload();
     // vision 2: skills open from Learn (X-Wing's level is a card on a fresh save)
-    await click('welcome-skip');await click('learn');await click('level:2');await click('lesson:9');await act('stage:'+stage);
+    await click('onboard-go');await click('welcome-skip');await click('learn');await click('level:2');await click('lesson:9');await act('stage:'+stage);
     ok('Browser Back from '+name+' returns to Learn',await backTo('learn'));
   }
   await open();
-  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  if(await p.locator('[data-a="onboard-go"]').count()){await click('onboard-go');await click('welcome-skip')};
   await click('settings');await click('about');
   // the screen under Settings is wherever the reload opened (Learn, after the Back checks above)
   const under=await p.evaluate(()=>__sg.page);
@@ -169,7 +169,7 @@ export async function checkAccessibility(browser,url,ok){
       await p.evaluate(under=>window.__sg?.page===under,under));
   }
   await open();
-  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  if(await p.locator('[data-a="onboard-go"]').count()){await click('onboard-go');await click('welcome-skip')};
   await act('home');await click('play');await click('play-start');await click('play-sheet');
   ok('Browser Back closes New puzzle on the Play screen',await backTo('play')&&!await p.locator('.play-sheet').isVisible());
   ok('Browser Back from Play returns to where it opened',await backTo('home'));
@@ -180,7 +180,7 @@ export async function checkAccessibility(browser,url,ok){
   await open();
   ok('Browser Back from the first screen leaves the site',!await backTo('home')&&p.url()==='about:blank');
   await open();
-  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  if(await p.locator('[data-a="onboard-go"]').count()){await click('onboard-go');await click('welcome-skip')};
   await act('home','lesson:9','stage:drill','warm-done');
   const historyBefore=await p.evaluate(()=>history.length);
   await p.evaluate(()=>{revealTask(__sg.task());render();action('next')});
@@ -188,7 +188,7 @@ export async function checkAccessibility(browser,url,ok){
   ok('Answering a question creates no history entry',historyBefore===historyAfter&&await backTo('home'));
 
   await open();
-  if(await p.locator('[data-a="welcome-skip"]').count())await click('welcome-skip');
+  if(await p.locator('[data-a="onboard-go"]').count()){await click('onboard-go');await click('welcome-skip')};
   await act('home');
   await click('lesson:9');
   await click('play');

@@ -17,7 +17,7 @@ const browser=await chromium.launch();
 const start=async(viewport,o={})=>{
   const ctx=await browser.newContext({viewport,reducedMotion:'reduce',...o});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(app);await page.locator('[data-a="welcome-skip"]').click();
+  await page.goto(app);await page.locator('[data-a="onboard-go"]').click();await page.locator('[data-a="welcome-skip"]').click();
   return {ctx,page,errors};
 };
 // a Practice question of a skill, opened fresh

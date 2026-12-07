@@ -110,7 +110,7 @@ ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lesson
 
 console.log('== settings and Play');
 const fresh=A.sanitize(null);
-ok('a fresh save is light (v7) with the default settings',fresh.theme==='light'&&fresh.v===7&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false,motion:true})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
+ok('a fresh save is light (v7) with the default settings',fresh.theme==='light'&&fresh.v===7&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false,motion:true,sound:false,bigText:false,shapes:false})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
 ok('an old save with dark keeps dark',A.sanitize({v:4,theme:'dark',lessons:{}}).theme==='dark');
 ok('an old save with light keeps light',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='light'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'light'));
 ok('a save from the settings sheet keeps light',A.sanitize({v:4,theme:'light',prefs:{},lessons:{}}).theme==='light');
@@ -119,7 +119,7 @@ ok('a Play-side v6 save keeps match device and dark',A.sanitize({v:6,theme:'auto
 ok('a save with no theme, or a junk one, is light',A.sanitize({v:5,lessons:{}}).theme==='light'&&A.sanitize({v:6,theme:'pink',lessons:{}}).theme==='light');
 ok('match device round-trips through a save',A.sanitize(JSON.parse(JSON.stringify(A.toStored({...fresh,theme:'auto'})))).theme==='auto');
 const st2=A.sanitize({v:4,theme:'light',prefs:{timer:false,haptics:false,auto:true,match:'yes',junk:true},play:{level:3,mode:'free',n:[4,2,'x',-1],cur:[3,2,0,0],tip:true},lessons:{}});
-ok('settings are kept, junk ones fall back to the default',eq(st2.prefs,{timer:false,mistakes:true,haptics:false,auto:true,match:true,peers:true,marks:false,motion:true})&&!('junk' in st2.prefs));
+ok('settings are kept, junk ones fall back to the default',eq(st2.prefs,{timer:false,mistakes:true,haptics:false,auto:true,match:true,peers:true,marks:false,motion:true,sound:false,bigText:false,shapes:false})&&!('junk' in st2.prefs));
 const st5=A.sanitize({v:7,prefs:{motion:false},lessons:{}}),st6=A.sanitize({v:7,prefs:{motion:'no'},lessons:{}});
 ok('Motion (vision 2): an old save without it loads with motion on; off is kept and round-trips; junk is on',st2.prefs.motion===true&&st5.prefs.motion===false&&A.sanitize(JSON.parse(JSON.stringify(A.toStored(st5)))).prefs.motion===false&&st6.prefs.motion===true);
 const st3=A.sanitize({v:7,prefs:{marks:true},lessons:{}}),st4=A.sanitize({v:7,prefs:{marks:'yes'},lessons:{}});

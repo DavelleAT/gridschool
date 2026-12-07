@@ -280,7 +280,7 @@ export async function checkRound2Fixes(browser,url,ok,only){
           if(!await p.locator('[data-a="'+a+'"]:visible').count()){const g=await p.evaluate(t=>GROUPS.findIndex(x=>x[2].includes(t)),+m[1]);await p.locator('[data-a="level:'+g+'"]:visible').click()}
         }
         await p.locator('[data-a="'+a+'"]:visible').first().click()};
-      const open=async()=>{await p.goto(url);await click('welcome-skip')};
+      const open=async()=>{await p.goto(url);await click('onboard-go');await click('welcome-skip')};
       await test({p,url,click,open,ok});
     }finally{await ctx.close()}
   }
@@ -357,7 +357,7 @@ fixes.set(5,async({p,url,click,ok})=>{
     await p.goto(previous);await p.goto(url);
     const code=await p.evaluate(()=> 'GS0.'+b64(new TextEncoder().encode(JSON.stringify({v:7,theme:'dark',lessons:{scan:{seen:true}}}))));
     if(mode==='Settings'){
-      await click('welcome-skip');await click('lesson:1');await click('stage:apply');
+      await click('onboard-go');await click('welcome-skip');await click('lesson:1');await click('stage:apply');
       await click('settings');await click('backup');
     }else await click('restore-open');
     await p.locator('#restore-input').fill(code);await click('restore');
@@ -496,8 +496,8 @@ fixes.set(24,async({p,click,open,ok})=>{
   ok('Use it: Hint, reload, Hint goes on to the next rung of the same hint and counts it once',first.hint===1&&first.hints===1&&second.hint===2&&second.hints===1,JSON.stringify({first,second}));
 });
 fixes.set(25,async({p,url,click,ok})=>{
-  await p.goto(url);
-  await p.locator('#header [data-a="play"]').click();await click('play-pick:0');await click('play-start');
+  // vision 2 Round 7: Welcome → Let’s go → I just want to play → Next is Play, and a reload stays in Play
+  await p.goto(url);await click('onboard-go');await click('onboard-pick:play');await click('onboard-next');
   await p.reload();
   const play=await p.evaluate(()=>page);
   const ctx=await p.context().browser().newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
@@ -505,31 +505,35 @@ fixes.set(25,async({p,url,click,ok})=>{
   try{
     const q=await ctx.newPage();q.setDefaultTimeout(4000);
     await q.goto(url);
-    await q.locator('[data-a="welcome-start"]:visible').click();await q.locator('[data-a="stage:drill"]:visible').first().click();
+    for(const a of ['onboard-go','onboard-next','onboard-done'])await q.locator('[data-a="'+a+'"]:visible').first().click();
+    await q.locator('[data-a="stage:drill"]:visible').first().click();
     await q.goBack();await q.goBack();
-    back=await q.evaluate(()=>({page,welcome:!!document.querySelector('.welcome-card')}));
+    back=await q.evaluate(()=>({page,welcome:!!document.querySelector('.wl-page')}));
   }finally{await ctx.close()}
-  ok('Welcome stays behind you: Play from Welcome then reload opens Play, and Back past the first lesson shows the skill map',play==='play'&&back.page==='home'&&!back.welcome,JSON.stringify({play,back}));
+  ok('Welcome stays behind you: Play from Welcome then reload opens Play, and Back past the first lesson shows Today, not Welcome',play==='play'&&back.page==='home'&&!back.welcome,JSON.stringify({play,back}));
 });
 fixes.set(26,async({p,url,ok})=>{
+  // vision 2 Round 7: the Pick a start cards keep their whole words and are thumb-sized on short phones
   const bad=[];
   for(const [w,h] of [[414,700],[390,660],[320,568]]){
-    await p.setViewportSize({width:w,height:h});await p.goto(url);
-    const r=await p.evaluate(()=>[...document.querySelectorAll('.welcome-picks button')].map(b=>{
-      const range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect().width,box=b.getBoundingClientRect(),hit=getComputedStyle(b,'::after');
-      return {name:b.textContent,fits:box.width>=text+8,pill:box.height<40,tap:hit.content!=='none'&&parseFloat(hit.height)>=44}}));
-    r.filter(c=>!(c.fits&&c.pill&&c.tap)).forEach(c=>bad.push({size:w+'x'+h,...c}));
+    await p.setViewportSize({width:w,height:h});await p.goto(url);await p.evaluate(()=>{localStorage.clear();action('onboard-go')});
+    const r=await p.evaluate(()=>[...document.querySelectorAll('.wl-opts .wl-opt')].map(b=>{
+      const box=b.getBoundingClientRect(),cut=[...b.querySelectorAll('b,small')].some(t=>t.scrollWidth>t.clientWidth+1);
+      return {name:b.textContent,tap:box.height>=44,inside:box.left>=0&&box.right<=innerWidth,cut}}));
+    if(r.length!==3)bad.push({size:w+'x'+h,cards:r.length});
+    r.filter(c=>!(c.tap&&c.inside&&!c.cut)).forEach(c=>bad.push({size:w+'x'+h,...c}));
   }
-  ok('Welcome scene chips stay small pills with their whole name, and are thumb-sized to tap',!bad.length,JSON.stringify(bad));
+  ok('Pick a start cards keep their whole words, sit inside the screen and are thumb-sized to tap',!bad.length,JSON.stringify(bad));
 });
 fixes.set(27,async({p,url,ok})=>{
+  // vision 2 Round 7: on short phones Welcome still shows both buttons on the first screen, with Pip in view
   const out=[];
-  for(const [w,h,min] of [[414,710,230],[390,700,230],[390,660,220],[375,667,220],[320,568,138]]){
+  for(const [w,h] of [[414,710],[390,700],[390,660],[375,667],[320,568]]){
     await p.setViewportSize({width:w,height:h});await p.goto(url);
-    out.push(await p.evaluate(([w,h,min])=>{const b=document.querySelector('.welcome-board').getBoundingClientRect(),a=document.querySelector('.welcome-actions').getBoundingClientRect();
-      return {size:w+'x'+h,board:Math.round(b.width),buttons:Math.round(a.bottom),ok:b.width>=min&&a.bottom<=innerHeight}},[w,h,min]));
+    out.push(await p.evaluate(([w,h])=>{const a=document.querySelector('.wl-hi .wl-actions').getBoundingClientRect(),pip=document.querySelector('.wl-pip').getBoundingClientRect();
+      return {size:w+'x'+h,buttons:Math.round(a.bottom),pip:Math.round(pip.height),ok:a.bottom<=innerHeight&&pip.top>=0&&pip.height>=60&&document.documentElement.scrollWidth<=innerWidth}},[w,h]));
   }
-  ok('Welcome board is as big as the height allows on short phones, with both buttons on the first screen',out.every(o=>o.ok),JSON.stringify(out));
+  ok('Welcome on short phones: both buttons on the first screen, Pip in view, no sideways scroll',out.every(o=>o.ok),JSON.stringify(out));
 });
 fixes.set(28,async({p,click,open,ok})=>{
   await open();await click('lesson:0');await click('stage:apply');
@@ -622,7 +626,7 @@ fixes.set(32,async({p,url,ok})=>{
   const bad=[];let n=0;
   try{
     const q=await ctx.newPage();q.setDefaultTimeout(6000);
-    await q.goto(url);await q.locator('[data-a="welcome-skip"]:visible').click();
+    await q.goto(url);await q.locator('[data-a="onboard-go"]:visible').click();await q.locator('[data-a="welcome-skip"]:visible').click();
     for(let t=0;t<22;t++)for(const kind of ['find','cut','place','notes','explain']){
       const made=await q.evaluate(([t,kind])=>{try{if(!lessonKinds(t).includes(kind)&&kind!=='explain')return false;action('lesson:'+t);progress.lessons[t].warm=true;enterStage('drill');const task=buildDrillTask(t,kind,'drill',0,'drill');task.qi=session.i;session.task=task;render();scrollTo(0,0);return true}catch{return false}},[t,kind]);
       if(!made)continue;

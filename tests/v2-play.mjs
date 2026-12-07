@@ -17,7 +17,7 @@ const browser=await chromium.launch();
 const start=async(viewport,o={},prefs={})=>{
   const ctx=await browser.newContext({viewport,reducedMotion:'reduce',...o});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(app);await page.locator('[data-a="welcome-skip"]').click();
+  await page.goto(app);await page.locator('[data-a="onboard-go"]').click();await page.locator('[data-a="welcome-skip"]').click();
   await page.evaluate(([th,prefs])=>{progress.theme=th;Object.assign(progress.prefs,prefs);save();render();action('play');if(!game)action('play-start')},[o.colorScheme||'light',prefs]);
   return {ctx,page,errors};
 };
