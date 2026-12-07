@@ -400,7 +400,10 @@ html.gs-mastered #app.main { padding-top: max(12px, env(safe-area-inset-top)); p
   #app .ls-burst { top: 80px; }
   #app .ls-mastered > .ls-rays { top: 218px; width: 570px; height: 570px; margin: -285px 0 0 -285px; }
 }
+/* 360 and narrower: a 32px title, so "You've mastered" keeps to one line with about 10% to spare where the words
+   set wider (Linux, some Androids); at 36px it fit by 1px less than nothing there and wrapped to three lines */
 @media (max-width: 360px) {
+  #app .ls-m-title { font-size: 32px; }
   #app .ls-m-facts { gap: 8px; }
   #app .ls-m-facts span { font-size: 13px; }
 }
