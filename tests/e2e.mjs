@@ -1391,7 +1391,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       ok(`path ${l}: one puzzle solved says two more to go, with Next puzzle first and Spot practice`,await q(()=>{const r=document.querySelector('#app .use-solved');return /Solve two more to master/.test(r.innerText)&&r.querySelector('.button')?.dataset.a==='apply-next'&&!!r.querySelector('.spot-link[data-a="stage:spot"]')&&/1 of 3\s*solved/.test(r.innerText)&&!/of 5/.test(r.innerText)}));
       for(let k=0;k<2;k++){await advance('#app .use-solved [data-a="apply-next"]');ok(`path ${l}: Use it puzzle ${k+2} solved`,await solveApply());if(k===0)ok(`path ${l}: 2 of 3 is not mastered yet, Use it says 2 of 3`,await q(l=>!__sg.progress().lessons[l].mastered,l)&&/2 of 3$/.test(await useStep()))}
     }
-    ok(`path ${l}: mastered, and the done card is short: Skill mastered, Next skill first`,await q(l=>__sg.progress().lessons[l].mastered&&document.querySelector('#app .use-solved-sub')?.innerText.trim()==='Skill mastered.'&&document.querySelector('#app .use-solved .button')?.dataset.a?.startsWith('lesson:'),l));
+    // just mastered: Next goes to the Mastered screen first (FINAL-CODEX M1), which has the Next skill button
+    ok(`path ${l}: mastered, and the done card is short: Skill mastered, Next (to Mastered) first`,await q(l=>__sg.progress().lessons[l].mastered&&document.querySelector('#app .use-solved-sub')?.innerText.trim()==='Skill mastered.'&&document.querySelector('#app .use-solved .button')?.dataset.a==='stage:done',l));
     await feedbackLink(`path ${l}: the Use it done card`,'#app .use-solved .feedback-link',(await q(l=>T[l].name,l))+': Use it (solved)');
     if(need===3)ok(`path ${l}: mastered, the card counts every puzzle (3 of 5 solved)`,await q(()=>/3 of 5\s*solved/.test(document.querySelector('#app .use-solved').innerText)));
     ok(`path ${l}: every path step ticked, and no Mastered chip under the title`,await ticks()==='111'&&await q(()=>!/Mastered/.test(document.querySelector('#app .lesson-top').innerText)&&!document.querySelector('#app .mastered-mark')));
@@ -1419,13 +1420,13 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   // a clean round on a skill whose Use it puzzles are done masters it there and then
   await fresh();await skipWarm(7);await q(()=>{const L=__sg.progress().lessons[7];L.applyDone=pool(7,'apply').slice(0,3).map(applyKey);save()});
   await click('#app [data-a="lesson:7"]');await pathStep('drill');await runSession('pointing clean',6);
-  ok('clean round with Use it done: Skill mastered, Next skill first',await q(()=>{const c=document.querySelector('#app .summary-card');return __sg.progress().lessons[7].mastered&&/Clean round!\s*Skill mastered\./.test(c.innerText)&&c.querySelector('.button').dataset.a.startsWith('lesson:')}));
+  ok('clean round with Use it done: Skill mastered, Next (to Mastered) first',await q(()=>{const c=document.querySelector('#app .summary-card');return __sg.progress().lessons[7].mastered&&/Clean round!\s*Skill mastered\./.test(c.innerText)&&c.querySelector('.button').dataset.a==='stage:done'}));
   // Strong links has no Use it puzzle: a clean round masters it, and Next skill goes to X-Wing
   await fresh();await skipWarm(13);await click('#app [data-a="lesson:13"]');await pathStep('drill');
   const sm=await runSession('strong drill',6);
   ok('strong links: a clean round marks it Mastered without Use it',sm===6&&await q(()=>__sg.progress().lessons[13].mastered&&/Clean round!/.test(document.body.innerText)&&!document.querySelector('#app .summary-card [data-a="stage:apply"]')));
-  ok('strong links: Next skill is X-Wing',await q(()=>document.querySelector('#app .summary-card .button')?.dataset.a==='lesson:9'));
-  await click('header [data-a="home"]');
+  ok('strong links: Next opens Mastered, whose Next skill is X-Wing',await q(()=>{action(document.querySelector('#app .summary-card .button')?.dataset.a);return !!document.querySelector('#app .mastered-card')&&document.querySelector('#app .ls-m-next')?.dataset.a==='lesson:9'}));
+  await q(()=>action('home'));
   ok('strong links: its tile on Learn has the tick',await q(()=>{const tileOf=l=>{action('learn');if(!document.querySelector('#app [data-a="lesson:'+l+'"]'))action('level:'+GROUPS.findIndex(x=>x[2].includes(l)));return document.querySelector('#app [data-a="lesson:'+l+'"]')};return !!tileOf(13)?.querySelector('.lp-tile-done .lp-tick')}));
 
   ok('no "mastery round" anywhere on the page',await q(()=>!/mastery round|Take the mastery|Mastery check/i.test(document.body.innerText)));

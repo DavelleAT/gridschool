@@ -36,9 +36,20 @@ function writeNavigation(entry,replace=false){
 function startNavigation(restored=false){
  const saved=history.state?.gridschool,index=saved?.index??0,screen=activeScreen();
  navFloor=restored?index:(saved?.floor??0);
- const base=!restored&&sameScreen(saved?.screen,screen)?saved.base:index;
- navLayers=[];
- writeNavigation({index,base,screen,map:!restored&&base===saved?.base?saved.map:null},true);
+ const same=!restored&&sameScreen(saved?.screen,screen),base=same?saved.base:index;
+ navLayers=[];navClosed=[];
+ // A reload with a Settings view open opens it again over the same screen (the results card comes back by itself),
+ // so Back and Forward still match what shows. A Play sheet stays shut (the game comes back paused); a dialog that
+ // can't come back leaves the screen bare, as before.
+ let layer=null;
+ if(same&&saved.layer){
+  if(modalStack().at(-1)!==saved.layer&&saved.layer.startsWith('settings:'))reopenHistoryLayer(saved.layer);
+  const names=modalStack();
+  if(names.at(-1)===saved.layer&&names.length<=index-base){
+   layer=saved.layer;navLayers=names.map((name,i)=>({name,index:index-(names.length-1-i)}));
+  }
+ }
+ writeNavigation({index,base,screen,map:same&&base===saved?.base?saved.map:null,layer},true);
 }
 function modalStack(){
  const layers=[];
@@ -58,19 +69,21 @@ function recordNavigation(){
   const prev=navEntry,fromLesson=prev.screen.page==='lesson'||prev.screen.page==='keep';
   const toLesson=screen.page==='lesson'||screen.page==='keep';
   navLayers=[];navClosed=[];
-  if(fromLesson&&(screen.page==='home'||screen.page==='learn')){
-   // The in-app back button (to Learn or Today) returns to the entry already in this visit.
-   writeNavigation({index:prev.index,base:prev.map??prev.base,screen,map:null},true);
-  }else if(fromLesson&&toLesson){
-   writeNavigation({...prev,screen,layer:null},true);
+  if(fromLesson&&prev.map&&sameScreen(prev.map.screen,screen)){
+   // The in-app back button returns to the screen the lesson was opened from: the trip collapses onto that entry.
+   // A Back to a different screen (Today → lesson → Learn) and Next skill (lesson → lesson) get entries of their own.
+   writeNavigation({index:prev.index,base:prev.map.base,screen,map:null},true);
   }else{
    const index=prev.index+1;
-   writeNavigation({index,base:index,screen,map:toLesson&&(prev.screen.page==='home'||prev.screen.page==='learn')?prev.base:null});
+   writeNavigation({index,base:index,screen,map:toLesson&&(prev.screen.page==='home'||prev.screen.page==='learn')?{base:prev.base,screen:prev.screen}:null});
   }
  }
  const names=modalStack();
  const common=navLayers.findIndex((l,i)=>l.name!==names[i]);
  if(common>=0)navLayers.length=common;
+ // A dialog closed in the app (its Close button) leaves its entry behind: the entry now says what's still open,
+ // so a reload there doesn't open it again
+ if(navEntry.layer&&navEntry.layer!==names.at(-1)&&names.length===navLayers.length)writeNavigation({...navEntry,layer:names.at(-1)??null},true);
  for(const name of names.slice(navLayers.length)){
   const index=navEntry.index+1;
   navLayers.push({name,index});
@@ -290,11 +303,14 @@ function activateTab(claim,keepSettings=false){
  page='home';lesson=S.SCAN;game=null;session=null;solve=null;warmup=null;tut=null;spotRun=null;liveDrills={};
  lastPage='';lastRoute='';swapTap=null;coachTap=null;
  Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,reveal:false,opener:null});
+ // what the sounds last saw starts again: a restored or replaced save's mastered skills weren't earned here
+ soundSeen={notes:new Set(),mastered:-1,solved:false};
  if(!keepSettings){
   Object.assign(settingsUi,{open:false,focus:false,view:'main',back:''});
   Object.assign(backup,{pending:null,code:'',msg:'',bad:false});
  }
- if(!progress.welcomed){page='welcome';onboard.step='hi';firstReset()}
+ // a fresh save starts Welcome over, Pick a start on its default too (Start over keeps the tab, so the old pick lingered)
+ if(!progress.welcomed){page='welcome';onboard.step='hi';onboard.pick='new';firstReset()}
  else try{
   const w=progress.where,k=progress.last?.t;
   if(w==='play'){page='play';playReturn()}
@@ -484,7 +500,7 @@ function enterStage(s){
  // the Mastered screen is only for a mastered lesson
  if(s==='done'&&!L.mastered)s='drill';
  L.stage=s;
- if(s==='done'){warmup=null;session=null}
+ if(s==='done'){warmup=null;session=null;delete L.cheer}
  if(s==='learn')warmup=null;
  // Practice opens with the warm-up (the guided examples, steps 1 and on) until it's been done once
  if(s==='drill'){
@@ -730,7 +746,8 @@ function solveHoldDigit(n){
 // Ignore a second pointer tap within 48 px of a question or puzzle swap, for 350 ms.
 // Keyboard clicks and controls outside the question or puzzle still work immediately.
 const TAP_GUARD_MS=350;
-const questionSwaps=new Set(['next','retry','spot-next','learn-next','warm-done','drill-fwd']);
+// (Spot practice's Skip too: the next board's Skip sits under the second tap)
+const questionSwaps=new Set(['next','retry','spot-next','spot-skip','learn-next','warm-done','drill-fwd']);
 const questionControls=new Set([...questionSwaps,'drill-back','learn-back','apply-go','apply-next',
  'choice','pick','pad','spot-yes','spot-no','check','hint','solve-hint','reveal']);
 let swapTap=null,coachTap=null;
@@ -808,6 +825,12 @@ document.addEventListener('keydown',e=>{
    else if(playUi.sheet)action('play-close');
    else action('play-hide-done');
   }else if(settingsUi.open&&settingsLayer.contains(e.target))radioArrow(e);
+  else if(!settingsUi.open&&playUi.sheet==='coach'&&/^[hs]$/i.test(k)){
+   // the coach sheet's next step, as on the laptop's coach card: H moves on along the ladder, S only takes Show me.
+   // The board behind stays inert.
+   const b=[...playLayer.querySelectorAll('button[data-a="hint"]')].find(b=>!b.disabled&&(k.toLowerCase()==='h'||/^\s*Show me\b/.test(b.textContent)));
+   if(b){e.preventDefault();b.click()}
+  }
   return;
  }
  if(e.target.matches('input,textarea,select'))return;

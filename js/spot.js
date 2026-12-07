@@ -78,9 +78,8 @@ function startSpot(t,mixed=false){
  const x=position(t,{b:B.b.join(''),d:encodeNotes(B.b,m)},'drill');
  const task=newTask('spot',x,'spot');task.t=t;task.only=B.only;
  // the first few boards in each place say how to answer
- spotRun={t,board:B,task,lv,up:0,broke:false,mixed,how:progress.how[mixed?'keep':'spot']<HOW_BOARDS};
- // the timer ring (Spot practice only) starts with the board; a board answered before a reload shows no time
- if(!mixed&&!A)spotRun.t0=Date.now();
+ // the ring's target is fixed when the board starts: a new best on this board is the next board's target
+ spotRun={t,board:B,task,lv,up:0,broke:false,mixed,how:progress.how[mixed?'keep':'spot']<HOW_BOARDS,goal:Math.max(5,spot.fast||SPOT_GOAL)};
  const by=mixed?'keep':'spot';
  if(spot.seen?.n===spot.n&&spot.seen.by===by&&spot.seen.lv===lv)task.hint=spot.seen.hint??0;
  else spot.seen={n:spot.n,by,lv};
@@ -90,6 +89,9 @@ function startSpot(t,mixed=false){
   Object.assign(task,{hint:A.hint,tries:A.tries,counted:A.counted});
   Object.assign(spotRun,{up:A.up,broke:A.broke});
  }
+ // the timer ring (Spot practice only) starts with any open board, one with squares tapped before a reload too (its
+ // clock starts again: no time is saved); a board answered before a reload shows no time
+ if(!mixed&&task.state==='open')spotRun.t0=Date.now();
 }
 function spotNext(){
  const R=spotRun,S=spotOf(R.t),H=R.mixed?'keep':'spot';S.prev=R.board.src;S.n++;
@@ -167,7 +169,7 @@ const SPOT_GOAL=30,RING=2*Math.PI*28;
 const spotSecs=R=>R.stop??(R.t0?(Date.now()-R.t0)/1000:0);
 function spotRing(R){
  // never under 5 seconds, so a lucky first board doesn't leave a ring that runs out at once
- const S=spotOf(R.t),goal=Math.max(5,S.fast||SPOT_GOAL),run=!!R.t0&&R.stop==null&&R.task?.state==='open';
+ const S=spotOf(R.t),goal=R.goal??Math.max(5,S.fast||SPOT_GOAL),run=!!R.t0&&R.stop==null&&R.task?.state==='open';
  // a board answered before a reload shows the full ring (no time kept); a finished one shows where it stopped
  const left=R.t0?Math.max(0,goal-spotSecs(R)):goal,n=Math.ceil(left-1e-6);
  return {n,off:(RING*(1-left/goal)).toFixed(1),low:run&&n>0&&n<=3,out:n===0};
