@@ -733,7 +733,8 @@ function solveHoldDigit(n){
 // Ignore a second pointer tap within 48 px of a question or puzzle swap, for 350 ms.
 // Keyboard clicks and controls outside the question or puzzle still work immediately.
 const TAP_GUARD_MS=350;
-const questionSwaps=new Set(['next','retry','spot-next','learn-next','warm-done','drill-fwd']);
+// (Spot practice's Skip too: the next board's Skip sits under the second tap)
+const questionSwaps=new Set(['next','retry','spot-next','spot-skip','learn-next','warm-done','drill-fwd']);
 const questionControls=new Set([...questionSwaps,'drill-back','learn-back','apply-go','apply-next',
  'choice','pick','pad','spot-yes','spot-no','check','hint','solve-hint','reveal']);
 let swapTap=null,coachTap=null;
