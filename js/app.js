@@ -397,6 +397,7 @@ function qDock(){
  const root=document.documentElement,bar=pinnedQuestionBar();
  const docked=el=>el&&getComputedStyle(el).position==='fixed'?el.offsetHeight:0;
  if(!bar){for(const v of ['--qbar-px','--qkeys-px','--qbar-room'])root.style.removeProperty(v);return}
+ pipFit();panelMore();
  const keys=docked(appEl.querySelector('.q-screen .q-keys')),fb=docked(appEl.querySelector('.q-screen .q-fb'))+pipPeek();
  root.style.setProperty('--qbar-px',bar.offsetHeight+'px');
  root.style.setProperty('--qkeys-px',keys+'px');
@@ -413,12 +414,32 @@ function dockTop(){
 }
 // After an answer, a hint or picking a square: the whole board and its key stay in view above the dock (one scroll,
 // only when something is hidden). Measured from the board, which doesn't animate.
+// Phones (FINAL-DESIGN M3): the board never moves when a panel rises. The page doesn't scroll; the panel rises out of
+// the dock, its words scroll inside it (with a fade while there's more), and on a short phone it may sit over the
+// board's last rows, which a scroll of the page brings back.
 function keepBoardInView(){
  const st=appEl.querySelector('.studio.q-screen');if(!st||!pinnedQuestionBar())return false;
- const b=st.querySelector('.practice-board>.legend')??st.querySelector('.practice-board>.board-frame');if(!b)return false;
- const r=b.getBoundingClientRect(),below=r.bottom+8-dockTop();
- if(below>0)window.scrollBy({top:below,behavior:reducedMotion()?'auto':'smooth'});
- return true;
+ return !!st.querySelector('.practice-board>.board-frame');
+}
+// Pip peeks over the panel's top edge only as far as the room under the board allows, so it's never over the board;
+// with no room it tucks into the panel's top-right corner, beside the title. The panel's top is worked out from the
+// docked heights: it slides up as it opens, so its on-screen box isn't where it will be yet.
+function pipFit(){
+ const fb=appEl.querySelector('.q-screen .q-fb');if(!fb)return;
+ fb.style.removeProperty('--pip-peek');fb.classList.remove('q-fb-tuck');
+ const bar=pinnedQuestionBar(),frame=appEl.querySelector('.q-screen .practice-board>.board-frame');
+ if(!bar||!frame||getComputedStyle(fb).position!=='fixed')return;
+ const keys=appEl.querySelector('.q-screen .q-keys'),k=keys&&getComputedStyle(keys).position==='fixed'?keys.offsetHeight:0;
+ const gap=Math.floor(innerHeight-bar.offsetHeight-k-fb.offsetHeight-frame.getBoundingClientRect().bottom-4);
+ if(gap>=30)return;
+ if(gap>=14)fb.style.setProperty('--pip-peek',gap+'px');else fb.classList.add('q-fb-tuck');
+}
+// the panel's words scroll inside it: a fade and a chevron at its foot while there's more to read (M7)
+function panelMore(){
+ const inner=appEl.querySelector('.q-screen .q-fb .q-fb-in'),fb=inner?.parentElement;if(!fb)return;
+ const more=()=>fb.classList.toggle('q-fb-more',getComputedStyle(inner).overflowY==='auto'&&inner.scrollTop+inner.clientHeight<inner.scrollHeight-2);
+ if(!inner.dataset.more){inner.dataset.more='1';inner.scrollTop=0;inner.addEventListener('scroll',more,{passive:true})}
+ more();
 }
 function scrollAboveQuestionBar(el){
  const bar=pinnedQuestionBar();
