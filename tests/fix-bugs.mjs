@@ -295,15 +295,15 @@ if(run('N1')){
 console.log('\n== N1 restore sound');
 {
   const {p,ctx,q}=await open();
-  const code=await q(async()=>{const was=progress.lessons.map(L=>L.mastered);progress.lessons[S.SCAN].mastered=true;progress.lessons[S.SCAN].passed=true;progress.lessons[S.SCAN].stage='done';const c=await makeBackupCode();progress.lessons.forEach((L,k)=>L.mastered=was[k]);progress.lessons[S.SCAN].stage='learn';progress.prefs.sound=true;progress.lessons[1].seen=true;save();render();return c});
-  await q(()=>{window.__played=[];const real=soundPlay;window.soundPlay=n=>{__played.push(n);return false};soundPlay=window.soundPlay});
+  const code=await q(async()=>{const was=progress.lessons.map(L=>L.mastered);progress.lessons[S.SCAN].mastered=true;progress.lessons[S.SCAN].passed=true;progress.lessons[S.SCAN].stage='done';save();const c=await makeBackupCode();progress.lessons.forEach((L,k)=>L.mastered=was[k]);progress.lessons[S.SCAN].stage='learn';progress.prefs.sound=true;progress.lessons[1].seen=true;save();render();return c});
+  await q(()=>{window.__played=[];soundPlay=n=>{__played.push(n);return false}});
   await p.locator('[data-a="settings"]:visible').first().click();
-  await p.click('.settings-sheet [data-a="restore-open"]').catch(async()=>{await q(()=>action('restore-open'))});
+  await p.click('.settings-sheet [data-a="backup"]');
   await p.fill('#restore-input',code);
   await p.click('.settings-sheet [data-a="restore"]');await p.waitForTimeout(200);
   if(await p.$('.settings-sheet [data-a="restore-yes"]'))await p.click('.settings-sheet [data-a="restore-yes"]');
   await p.waitForTimeout(200);
-  const r=await q(()=>({mastered:progress.lessons[S.SCAN].mastered,played:__played}));
+  const r=await q(()=>({mastered:progress.lessons[S.SCAN].mastered,played:__played,msg:backup.msg,view:settingsUi.view,pending:!!backup.pending}));
   ok('restoring a backup with more mastered skills: restored, and no sound',r.mastered&&!r.played.includes('mastered'),JSON.stringify(r));
   await ctx.close();
 }

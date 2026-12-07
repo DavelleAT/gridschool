@@ -290,6 +290,8 @@ function activateTab(claim,keepSettings=false){
  page='home';lesson=S.SCAN;game=null;session=null;solve=null;warmup=null;tut=null;spotRun=null;liveDrills={};
  lastPage='';lastRoute='';swapTap=null;coachTap=null;
  Object.assign(playUi,{sheet:null,doneHidden:false,shake:-1,focus:null,reveal:false,opener:null});
+ // what the sounds last saw starts again: a restored or replaced save's mastered skills weren't earned here
+ soundSeen={notes:new Set(),mastered:-1,solved:false};
  if(!keepSettings){
   Object.assign(settingsUi,{open:false,focus:false,view:'main',back:''});
   Object.assign(backup,{pending:null,code:'',msg:'',bad:false});
