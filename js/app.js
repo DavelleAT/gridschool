@@ -36,10 +36,20 @@ function writeNavigation(entry,replace=false){
 function startNavigation(restored=false){
  const saved=history.state?.gridschool,index=saved?.index??0,screen=activeScreen();
  navFloor=restored?index:(saved?.floor??0);
- const base=!restored&&sameScreen(saved?.screen,screen)?saved.base:index;
- navLayers=[];
- writeNavigation({index,base,screen,map:!restored&&base===saved?.base?saved.map:null},true);
-},true);
+ const same=!restored&&sameScreen(saved?.screen,screen),base=same?saved.base:index;
+ navLayers=[];navClosed=[];
+ // A reload with a Settings view open opens it again over the same screen (the results card comes back by itself),
+ // so Back and Forward still match what shows. A Play sheet stays shut (the game comes back paused); a dialog that
+ // can't come back leaves the screen bare, as before.
+ let layer=null;
+ if(same&&saved.layer){
+  if(modalStack().at(-1)!==saved.layer&&saved.layer.startsWith('settings:'))reopenHistoryLayer(saved.layer);
+  const names=modalStack();
+  if(names.at(-1)===saved.layer&&names.length<=index-base){
+   layer=saved.layer;navLayers=names.map((name,i)=>({name,index:index-(names.length-1-i)}));
+  }
+ }
+ writeNavigation({index,base,screen,map:same&&base===saved?.base?saved.map:null,layer},true);
 }
 function modalStack(){
  const layers=[];
