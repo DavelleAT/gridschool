@@ -78,6 +78,77 @@ for(const theme of ['light','dark'])for(const [w,h] of [[1280,800],[1440,900],[1
   await ctx.close();
 }
 
+// ---------- 3. phone Play: the still's compact header ----------
+const PLAY=()=>{action('play');if(!game)action('play-start');game.paused=false;render();scrollTo(0,0)};
+const HEAD=()=>{const v=s=>{const e=document.querySelector(s);return !!e&&e.checkVisibility()},box=s=>{const b=document.querySelector(s)?.getBoundingClientRect();return b?{w:Math.round(b.width),h:Math.round(b.height),top:Math.round(b.top)}:null};
+  return {topbar:getComputedStyle(document.querySelector('header.top')).display,back:v('#app .play-bar .ph-back')&&document.querySelector('#app .ph-back').dataset.a,
+    backBox:box('#app .ph-back'),level:document.querySelector('#app .play-bar .play-level')?.innerText.trim(),levelBox:box('#app .play-bar .play-level'),
+    sub:v('#app .ph-sub')?document.querySelector('#app .ph-sub').textContent:'',pause:v('#app .play-right .play-pause'),pauseBox:box('#app .play-right .play-pause'),
+    gear:v('#app .play-bar .ph-gear'),gearBox:box('#app .play-bar .ph-gear'),bar:box('#app .play-bar'),board:box('#app .play-board .board-frame'),vw:innerWidth}};
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320,568]]){
+  if(theme==='dark'&&w!==402)continue;
+  const {ctx,page,errors}=await open({width:w,height:h},theme);
+  await q(page,PLAY);
+  const r=await q(page,HEAD);
+  const big=b=>b&&b.w>=44&&b.h>=44;
+  ok(`${w}x${h} ${theme}: no app top bar on Play`,r.topbar==='none',r.topbar);
+  ok(`${w}x${h} ${theme}: the header has back (to Today), the difficulty, the time and squares filled, Settings and pause, each a 44px tap`,
+    r.back==='home'&&big(r.backBox)&&/^(Easy|Medium|Hard|Expert)/.test(r.level)&&big(r.levelBox)&&/^\d\d:\d\d · \d+ of 81$/.test(r.sub)&&r.pause&&big(r.pauseBox)&&r.gear&&big(r.gearBox),JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: the header is ${h<700?52:60}px tall and the board is >= 90% of the width`,r.bar.h===(h<700?52:60)&&r.board.w>=.9*r.vw,JSON.stringify({bar:r.bar,board:r.board}));
+  // the words fit with headroom (Linux fonts run a few % wider): every difficulty, and a time past an hour, at 106%
+  const room=await q(page,()=>{const out=[],g=game,L0=g.L,e0=g.elapsed;g.elapsed=(3600+2*60+48)*1000;
+    const tw=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width};
+    for(const L of [0,1,2,3]){g.L=L;render();const lv=document.querySelector('#app .play-bar .play-level'),sub=document.querySelector('#app .ph-sub');
+      out.push({L,title:Math.round(tw(lv)*1.06),sub:Math.round(tw(sub)*1.06),box:lv.clientWidth,subBox:sub.clientWidth})}
+    g.L=L0;g.elapsed=e0;render();return out});
+  ok(`${w}x${h} ${theme}: the difficulty and "1:02:48 · N of 81" fit with 6% to spare`,room.every(x=>x.title<=x.box&&x.sub<=x.subBox),JSON.stringify(room));
+  ok(`${w}x${h} ${theme}: the page doesn't scroll`,await q(page,()=>document.documentElement.scrollHeight<=innerHeight));
+  // the time ticks in the header
+  const t0=r.sub;await page.waitForTimeout(2100);
+  ok(`${w}x${h} ${theme}: the time in the header ticks`,(await q(page,HEAD)).sub!==t0,t0);
+  // difficulty: the tap opens the New puzzle sheet
+  await page.click('#app .play-bar .play-level');
+  ok(`${w}x${h} ${theme}: tapping the difficulty opens the difficulty sheet`,await q(page,()=>playUi.sheet==='level'));
+  await q(page,()=>{playCloseSheet();render()});
+  // pause and resume from the header
+  await page.click('#app .play-right .play-pause');
+  const paused=await q(page,()=>({p:game.paused,cover:!!document.querySelector('#app .play-paused'),on:document.querySelector('#app .play-right .play-pause').classList.contains('on')}));
+  await page.click('#app .play-right .play-pause');
+  ok(`${w}x${h} ${theme}: the pause button pauses (cover up, gold play key) and resumes`,paused.p&&paused.cover&&paused.on&&await q(page,()=>!game.paused),JSON.stringify(paused));
+  // Settings: the gear opens it; closing it gives focus back to the gear
+  await page.click('#app .play-bar .ph-gear');
+  const sOpen=await q(page,()=>settingsUi.open);
+  await page.keyboard.press('Escape');await page.waitForTimeout(100);
+  ok(`${w}x${h} ${theme}: the gear opens Settings, and Esc gives focus back to it`,sOpen&&await q(page,()=>!settingsUi.open&&document.activeElement.matches('#app .ph-gear')),String(sOpen));
+  // the timer setting off hides the time, the squares filled stay
+  await q(page,()=>{progress.prefs.timer=false;save();render()});
+  const nt=await q(page,HEAD);
+  ok(`${w}x${h} ${theme}: with the timer off the header shows no time, just the squares filled, and keeps pause`,/^\d+ of 81$/.test(nt.sub)&&nt.pause&&big(nt.pauseBox),JSON.stringify(nt));
+  await q(page,()=>{progress.prefs.timer=true;save();render()});
+  // the coach line takes the header's own box: the board doesn't move; × brings the header back
+  await q(page,()=>{game.mode='coach';render()});
+  const b0=(await q(page,HEAD)).board.top;
+  await q(page,()=>{action('hint');render()});
+  const cl=await q(page,()=>{const l=document.querySelector('#app .play-cline'),b=l.getBoundingClientRect(),bar=document.querySelector('#app .play-bar').getBoundingClientRect();
+    return {on:l.checkVisibility()&&b.height>0,inBar:b.top>=bar.top-1&&b.bottom<=bar.bottom+1,back:getComputedStyle(document.querySelector('#app .ph-back')).visibility,board:Math.round(document.querySelector('#app .play-board .board-frame').getBoundingClientRect().top)}});
+  ok(`${w}x${h} ${theme}: the coach line takes the header's box (header steps aside) and the board doesn't move`,cl.on&&cl.inBar&&cl.back==='hidden'&&cl.board===b0,JSON.stringify({...cl,b0}));
+  await page.click('#app .pcl-x');
+  ok(`${w}x${h} ${theme}: × brings the header back`,await q(page,()=>getComputedStyle(document.querySelector('#app .ph-back')).visibility==='visible'));
+  // back: Today, with the app's bar again
+  await page.click('#app .ph-back');
+  ok(`${w}x${h} ${theme}: back goes to Today`,await q(page,()=>page==='home'&&!document.documentElement.classList.contains('gs-playhead')));
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+// tablets and laptops keep their rail and level row
+for(const [w,h] of [[768,1024],[1280,800]]){
+  const {ctx,page}=await open({width:w,height:h});
+  await q(page,PLAY);
+  const r=await q(page,HEAD);
+  ok(`${w}x${h}: Play keeps the rail and its level row (no compact header parts)`,r.topbar!=='none'&&!r.back&&!r.gear&&!r.sub,JSON.stringify(r));
+  await ctx.close();
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 await browser.close();
 process.exit(failed?1:0);

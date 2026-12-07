@@ -166,7 +166,7 @@ function renderSettings(){
  if(sheet&&settingsUi.view==='main')settingsUi.mainH=sheet.offsetHeight;
  settingsUi.shown=settingsUi.open?settingsUi.view:'';
  document.documentElement.classList.toggle('settings-on',settingsUi.open);
- if(settingsUi.focus){settingsUi.focus=false;(settingsUi.open?settingsLayer.querySelector('.settings-close'):settingsUi.back&&document.querySelector(settingsUi.back)||document.querySelector('header .settings-btn'))?.focus({preventScroll:true})}
+ if(settingsUi.focus){settingsUi.focus=false;(settingsUi.open?settingsLayer.querySelector('.settings-close'):settingsUi.back&&document.querySelector(settingsUi.back)||[...document.querySelectorAll('.settings-btn')].find(b=>b.checkVisibility())||document.querySelector('header .settings-btn'))?.focus({preventScroll:true})}
 }
 addEventListener('resize',()=>{if(settingsUi.open)renderSettings()});
 // An open sheet (Settings, or one of Play's) keeps Tab and Shift+Tab inside it.

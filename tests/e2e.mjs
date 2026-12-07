@@ -484,7 +484,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const other=await ctx.newPage();
     try{
       await other.goto(url);
-      await other.locator('#header [data-a="settings"]').click();
+      await other.locator('[data-a="settings"]').filter({visible:true}).first().click();
       await other.locator('#settings-layer [data-a="pref:timer"]').click();
       await other.locator('#settings-layer .settings-close').click();
       await other.reload();
@@ -1611,7 +1611,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('.settings-sheet [data-a="pref:timer"]');
   ok('settings: Show timer off hides the timer',await q(()=>!document.querySelector('#app .play-timer')&&__sg.progress().prefs.timer===false));
   await page.keyboard.press('Escape');
-  ok('settings: Escape closes the sheet and focus goes back to the gear',await q(()=>!document.querySelector('.settings-sheet')&&document.activeElement?.matches('header .settings-btn')));
+  // (phones: Play's own header has the gear while the top bar steps aside: focus goes back to the gear on screen)
+  ok('settings: Escape closes the sheet and focus goes back to the gear',await q(()=>!document.querySelector('.settings-sheet')&&document.activeElement?.matches('.settings-btn')&&document.activeElement.checkVisibility()));
   await page.reload();await click('header [data-a="play"]');
   ok('settings: the hidden timer stays hidden after a reload',await q(()=>!document.querySelector('#app .play-timer')&&__sg.progress().prefs.timer===false));
   await click('header [data-a="settings"]');await click('.settings-sheet [data-a="pref:timer"]');await click('.settings-sheet [data-a="settings-close"]');
@@ -1829,7 +1830,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await calm();
   for(const w of tag==='phone'?[320,375,390]:[0]){
     if(w)await page.setViewportSize({width:w,height:w===390?844:667});
-    if(w===320){const hd=await q(()=>{const wr=document.querySelector('.top .wrap'),cs=getComputedStyle(wr),inner=wr.getBoundingClientRect().right-parseFloat(cs.borderRightWidth)-parseFloat(cs.paddingRight);
+    // phones: Play's compact header (polish 3) stands in for the top bar; it must fit the same way
+    if(w===320&&await q(()=>document.documentElement.classList.contains('gs-playhead'))){const hd=await q(()=>{const bar=document.querySelector('#app .play-bar'),gear=document.querySelector('#app .play-bar .ph-gear').getBoundingClientRect();
+      return {doc:document.documentElement.scrollWidth,inner:Math.round(bar.getBoundingClientRect().right),items:['.ph-back','.play-level','.ph-gear','.play-pause'].map(s=>Math.round(bar.querySelector(s).getBoundingClientRect().right)),set:Math.round(gear.width)}});
+      ok('Play header at 320: back, the difficulty, Settings and pause all fit (no sideways scroll)',hd.doc===320&&hd.items.every(r=>r<=hd.inner+1)&&hd.set>=44,JSON.stringify(hd))}
+    else if(w===320){const hd=await q(()=>{const wr=document.querySelector('.top .wrap'),cs=getComputedStyle(wr),inner=wr.getBoundingClientRect().right-parseFloat(cs.borderRightWidth)-parseFloat(cs.paddingRight);
       return {doc:document.documentElement.scrollWidth,inner:Math.round(inner),items:['.brand','.nav','.top .settings-btn'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().right)),set:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().width)}});
       ok('header at 320: the brand, Learn/Play and Settings all fit (no sideways scroll)',hd.doc===320&&hd.items.every(r=>r<=hd.inner+1)&&hd.set>=40,JSON.stringify(hd))}
     const t=await q(()=>{const g=game;progress.prefs.auto=true;render();const i=cells.find(c=>!g.data.b[c]&&values(logicalNotes(g)[c]).length>1);clickCell(i);g.noteMode=true;action('pad:'+g.solution[i]);
@@ -1845,7 +1850,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   }
   if(tag==='phone'){
     await page.setViewportSize({width:195,height:422});await page.waitForTimeout(200);
-    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round(document.querySelector('.top .settings-btn').getBoundingClientRect().right)}));
+    const z=await q(()=>({doc:document.documentElement.scrollWidth,gear:Math.round([...document.querySelectorAll('.settings-btn')].find(b=>b.checkVisibility()).getBoundingClientRect().right)}));
     ok('play at 200% zoom (195px): the header and the game fit, no sideways scroll',z.doc<=195&&z.gear<=195,JSON.stringify(z));
   }
   if(tag==='phone')await page.setViewportSize({width:390,height:844});
@@ -1863,7 +1868,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const low=await q(()=>{const g=game;for(let k=0;k<200&&!g.data.finished;k++){giveHint();const M=g.marks||{},at=[...(M.key||[]),...(M.answer||[])];if(g.hint>=3&&at.length&&Math.max(...at.map(i=>i/9|0))>=7){playCoachOpen();action('play-coach-more');return at}}return null});
     await page.waitForTimeout(800);
     const rv=low&&await q(at=>{const s=document.querySelector('.play-coach-sheet').getBoundingClientRect(),R=at.map(i=>document.querySelector('#app .play-board [data-cell="'+i+'"]').getBoundingClientRect());return {sheetTop:Math.round(s.top),bottom:Math.round(Math.max(...R.map(r=>r.bottom))),top:Math.round(Math.min(...R.map(r=>r.top))),y:scrollY}},low);
-    ok('play on a short phone (375×667): the coach’s squares scroll up above the Coach sheet',!!rv&&rv.bottom<=rv.sheetTop&&rv.top>=0&&rv.y>0,JSON.stringify(rv));
+    // (with Play's compact header the board sits 74px higher: the squares can already be clear without a scroll)
+    ok('play on a short phone (375×667): the coach’s squares sit above the Coach sheet (scrolled up if needed)',!!rv&&rv.bottom<=rv.sheetTop&&rv.top>=0,JSON.stringify(rv));
     // widening to a laptop closes the phone sheet (the card takes over)
     await page.setViewportSize({width:1280,height:800});await page.waitForTimeout(150);
     ok('play: widening to a laptop closes the Coach sheet',await q(()=>playUi.sheet!=='coach'&&!document.querySelector('.play-coach-sheet')));

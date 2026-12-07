@@ -421,9 +421,13 @@ function playHtml(){
   '<button class="pcl-x" data-a="play-coach-hide" aria-label="Close the coach">×</button>':'';
  const clineHtml='<div class="play-cline" role="status" aria-live="polite">'+(lineOn?'<span class="play-sr">'+escapeHtml(msg)+'</span>'+cline:'')+'</div>';
  const content='<h1 class="play-sr">Play</h1><div class="play-bar'+solo+(lineOn?' pcl-on':'')+'">'+
+  // phones (css/v2-play.css): this row is Play's own compact header, as in the still: back, the difficulty (tap to
+  // change) with the time and squares filled under it, Settings, pause. The app's top bar steps aside.
+  '<button class="ph-back" data-a="home" aria-label="Back to Today">'+chev(-1)+'</button>'+
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+PLAY_LEVEL_NAMES[L]+'. Change">'+playTag(L)+PLAY_LEVEL_NAMES[L]+PLAY_ICONS.chev+'</button>'+
+  '<p class="ph-sub">'+(P.timer?'<span class="play-timer-t">'+playTime(g.elapsed)+'</span> · ':'')+b.filter(Boolean).length+' of 81</p>'+
   '<p class="play-needs">'+playNeeds(L)+'</p>'+
-  '<div class="play-right">'+clock+'</div>'+clineHtml+'</div>'+
+  '<div class="play-right">'+settingsBtnHtml().replace('class="theme settings-btn"','class="theme settings-btn ph-gear"')+clock+'</div>'+clineHtml+'</div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+legend+line+
   tools+keysLegendHtml(true)+padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null,clear:'erase',clearOff:off||!canErase})+'</div>'+side+'</div>';
  const dialog=playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend,boardHtml({...v,clickable:new Set()},{legend:false})):playFinishOpen()?playFinishHtml(g):'';
@@ -595,7 +599,7 @@ function flushPlayForHandoff(){
 }
 setInterval(()=>{
  if(!tickPlayClock())return;
- const el=document.querySelector('#app .play-timer-t');if(el)el.textContent=playTime(game.elapsed);
+ for(const el of document.querySelectorAll('#app .play-timer-t'))el.textContent=playTime(game.elapsed);
  const button=appEl.querySelector('.play-pause'),label=playTimerLabel(game);
  if(button&&button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
  if(++playTicks%PLAY_PERSIST_TICKS===0)persistGame();
