@@ -197,8 +197,8 @@ document.addEventListener('visibilitychange',()=>{const R=spotRun;if(document.hi
 const closeSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 // The header of Spot practice and Keep sharp (3.9): close, the title over the skill and its level, and on Spot
 // practice a tilted tang flame with the streak once there is one. Spot practice keeps the lesson's stage pills.
-function spotHeadHtml(t,{mixed=false,lv=1}={}){
- const sub=t<0?'':T[t].name+(SPOT_ENOUGH[t]&&!mixed?'':' · level '+lv);
+function spotHeadHtml(t,{mixed=false,lv=1,note=''}={}){
+ const sub=t<0?note:T[t].name+(SPOT_ENOUGH[t]&&!mixed?'':' · level '+lv);
  let flame='';
  if(!mixed&&spotRun?.task){const S=spotOf(t),n=spotRun.up?SPOT_UP:S.streak;if(n)flame='<span class="ls-flame" role="status">'+HOME_ICONS.flame+'<span>'+n+' in a row</span></span>'}
  return '<div class="lesson-top ls-head ls-spot-head'+(mixed?' ls-keep-head':'')+'"'+(t<0?'':' style="'+lvStyle(t)+'"')+'><div class="ls-bar"><button class="back-btn ls-back ls-close" data-a="'+(mixed?'home':'learn')+'" aria-label="Close">'+closeSvg+'</button>'+

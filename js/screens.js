@@ -544,8 +544,12 @@ function masteredHtml(t){
 // Keep sharp: mixed Spot practice, from Today.
 // The quietest screen (3.9): one header (close, Keep sharp over the skill and its level), the board, then the
 // question beside the skill's tile in sun; no help on the board.
+// Nothing to practice yet (no finished skill) uses the same header and resting page as All caught up.
+const KEEP_NOTE='Mixed boards from finished skills';
 function keepHtml(){
  const R=spotRun,t=R&&!R.enough?R.t:-1;
+ if(!R)return spotHeadHtml(-1,{mixed:true,note:KEEP_NOTE})+keepRestHtml({title:'Nothing to practice yet',text:'Finish a lesson first.',
+  actions:'<button class="button wl-btn wl-btn-blue" data-a="learn">Back to Learn</button>'});
  return spotHeadHtml(t,{mixed:true,lv:R?.lv||1})+spotHtml();
 }
 // Back to your path (a lesson) or Today (Keep sharp): a pill with its name, a round button on a phone (the name

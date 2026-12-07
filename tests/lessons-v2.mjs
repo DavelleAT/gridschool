@@ -118,12 +118,16 @@ for(const [w,h] of [[402,874],[320,568],[1280,800]]){
     r.name==='Keep sharp'&&r.close==='home'&&after&&!r.overlapHead&&r.tile==='rgb(255, 205, 46)'&&!r.timer&&r.hint&&!r.pills&&!r.sx,JSON.stringify(r));
   await p.close();
 }
-// the empty Keep sharp page: words and button centered
+// the empty Keep sharp page: Keep sharp's own header (close to Today, title over its line), then the resting page All
+// caught up uses (Pip asleep, 30px title, words and a 56px button centered)
 for(const [w,h] of [[402,874],[1280,800]]){
   const p=await page(w,h);
-  const r=await p.evaluate(()=>{action('home');openKeep();render();const s=document.querySelector('#app .summary-empty'),b=s.querySelector('.button').getBoundingClientRect(),h2=s.querySelector('h2').getBoundingClientRect();
-    return {mid:Math.abs((b.left+b.right)/2-(h2.left+h2.right)/2),align:getComputedStyle(s.querySelector('h2')).textAlign,text:b.height}});
-  ok(`${w}x${h} empty Keep sharp: the button centered under the centered words`,r.mid<2&&r.align==='center'&&r.text>=44,JSON.stringify(r));
+  const r=await p.evaluate(()=>{action('home');openKeep();render();const s=document.querySelector('#app .wl-rest'),b=s.querySelector('.button').getBoundingClientRect(),h2=s.querySelector('h2').getBoundingClientRect();
+    const hd=document.querySelector('#app .ls-keep-head');
+    return {mid:Math.abs((b.left+b.right)/2-(h2.left+h2.right)/2),align:getComputedStyle(s.querySelector('h2')).textAlign,text:b.height,title:getComputedStyle(s.querySelector('h2')).fontSize,
+      nap:!!s.querySelector('.pip-nap'),name:hd?.querySelector('.ls-name')?.textContent,sub:hd?.querySelector('.ls-sub')?.textContent,close:hd?.querySelector('.ls-close')?.dataset.a,pill:!!document.querySelector('#app .keep-top')}});
+  ok(`${w}x${h} empty Keep sharp: Keep sharp's header (✕ to Today, its line under the name), Pip asleep, the 56px button centered under the centered words`,
+    r.mid<2&&r.align==='center'&&r.text===56&&r.title==='30px'&&r.nap&&r.name==='Keep sharp'&&r.sub==='Mixed boards from finished skills'&&r.close==='home'&&!r.pill,JSON.stringify(r));
   await p.close();
 }
 
