@@ -388,3 +388,10 @@ html.gs-shapes :is(#app,#play-layer) .board>.cell:is(.bad,.mistake,.wrong,.ghost
 .legend :is(.green,.mistaken) { position: relative; }
 /* First pattern takes a tap (or arrows and Enter): no digit or hint keys, so no keys legend */
 #app .wl-first .v2-keys-legend { display: none; }
+/* a short phone: the napping art smaller, so both buttons fit */
+@media (max-height: 700px) {
+  .wl-rest { padding-top: 8px; }
+  .wl-rest-art { scale: .75; margin: -25px 0; }
+  .wl-rest-title { margin-top: 12px; }
+  .wl-rest-actions { margin-top: 20px; }
+}
