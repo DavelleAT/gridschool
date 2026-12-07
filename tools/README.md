@@ -32,5 +32,5 @@ Not every run needs every step. For one skill, run step 1 (or 3) for it, then 4 
 
 - `engine.mjs`: loads the classic scripts in `js/core/` for tools and tests.
 - `make-icons.mjs`: renders `icons/*.png` (uses Playwright). `node tools/make-icons.mjs`
-- `make-og.mjs`: renders `icons/og.png`, the link preview image. `node tools/make-og.mjs`
+- `make-og.mjs`: renders the OLD link preview (icons/og.png, retired). The current one is `icons/og-v2.png`, made from the vision-2 share mock (violet, Pip, stickers); the icons were remade with it.
 - `catalog.json`, `spot-boards.json`, `play-puzzles.json`: the sources that get injected into `js/data.js`.
