@@ -77,7 +77,8 @@ function welcomeFirstHtml(){
  else if(first.state==='wrong'&&first.tap>=0)v.bad.add(first.tap);
  const board=boardHtml(v,{task:{cursor:first.cursor>=0?first.cursor:FIRST.cell-4},legend:false,cls:'wl-first-board'});
  const brief='<section class="panel lesson practice-brief task-card wl-first-card" id="task-card"><div class="eyebrow">Your first pattern</div><p class="prompt">Where does <em class="q-ask">'+FIRST.d+'</em> go in the 4th row?</p>'+
-  (right?'':'<p class="wl-first-how">Tap its square.</p>')+'</section>';
+  // the line keeps its room once answered, so the board never moves under your finger
+  '<p class="wl-first-how"'+(right?' aria-hidden="true" style="visibility:hidden"':'')+'>Tap its square.</p></section>';
  const fb=right?'<div class="notice good" role="status">'+confettiHtml(7)+'<div class="pf-head"><strong>Right! That’s it.</strong></div><p>The other empty squares in that row already see a '+FIRST.d+'. That trick is called scanning, and you just did it.</p></div>'
   :first.state==='wrong'?'<div class="notice try" role="status"><div class="pf-head"><strong>Not quite</strong></div><p>'+first.msg+'</p></div>':'';
  const panel=fb?'<div class="q-fb"><span class="q-fb-pip" aria-hidden="true">'+pipHtml(right?'cheer':'oops',52,'pip-panel')+'</span><div class="q-fb-in">'+fb+'</div></div>':'';
