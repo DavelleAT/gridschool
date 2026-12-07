@@ -29,8 +29,9 @@ for(const kind of ['explain','find']){
 }
 const play=`(()=>{action('home');action('play');if(!game){playUi.mode='coach';action('play-start')}})()`;
 spots.push(
-  // Round 6: the laptop coach card's Pip is 60px (3.11: bigger on wide screens); phones and tablets keep the sheet's 46
-  {name:'Play coach',mood:'think',size:(w,h)=>w>=900?60:46,go:[play,`action('hint')`]},
+  // Round 6: the laptop coach card's Pip is 60px (3.11: bigger on wide screens); phones and tablets: the coach line's
+  // 40 (32 at 360 wide and under), HANDOFF 3.13 #1
+  {name:'Play coach',mood:'think',size:(w,h)=>w>=900?60:w<=360?32:40,go:[play,`action('hint')`]},
   // Round 6: the full-window finish has Pip at 76px (spec 76-86), 60px on short phones (v2-play.css, max-height 700)
   {name:'Play finish',mood:'cheer',size:(w,h)=>h<=700?60:76,go:[play,`(()=>{if(playUi.sheet)action('play-close');if(game.paused)action('play-resume');const g=game;for(const i of cells.filter(i=>g.data.b[i]!==g.solution[i])){clickCell(i);action('pad:'+g.solution[i])}})()`]},
   // Mastered (vision 2): Pip pops in once the seal has stamped (700 ms delay + 420 ms), and on short or narrow phones
@@ -46,11 +47,11 @@ const inspect=()=>{
   if(pips.length!==1)return {count:pips.length};
   const pip=pips[0],r=pip.getBoundingClientRect(),svg=pip.querySelector('svg');
   // the card it sits in: the nearest of these with a box of its own (on a wide screen the answer panel's wrapper has none)
-  const host=[...function*(){for(let e=pip.parentElement;e;e=e.parentElement)yield e}()].find(e=>e.matches('.q-fb,.practice-response,.play-coach,.play-coach-sheet,.play-finish,.mastered-card,.summary-empty')&&getComputedStyle(e).display!=='contents');
+  const host=[...function*(){for(let e=pip.parentElement;e;e=e.parentElement)yield e}()].find(e=>e.matches('.q-fb,.practice-response,.play-coach,.play-cline,.play-coach-sheet,.play-finish,.mastered-card,.summary-empty')&&getComputedStyle(e).display!=='contents');
   const hr=host.getBoundingClientRect();
   // the answer panel's Pip peeks over the panel's (or wide card's) top edge (HANDOFF 3.8, 3.11): its top may sit above
   // the card, by less than its own height, so it still stands on the card. Every other spot sits wholly inside.
-  const peek=pip.matches('.q-fb-pip>.pip');
+  const peek=pip.matches('.q-fb-pip>.pip,.pcl-pip');
   const inside=r.left>=hr.left-1&&r.right<=hr.right+1&&r.bottom<=hr.bottom+1&&(peek?r.bottom>hr.top+4&&r.top>=hr.top-r.height:r.top>=hr.top-1);
   // a fixed card (the phone's answer panel, the coach sheet, the finish card) covers the page under it by design:
   // only what's in that card counts there. Otherwise everything on the page counts.
@@ -64,11 +65,12 @@ const inspect=()=>{
   const hits=[];
   const name=e=>e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).join('.'):'');
   for(const e of scope.querySelectorAll('.board,.mastered-board,#task-card,.task-title,.prompt,.play-bar,button,.button,a,input,[role=button],[role=radio]'))
-    if(!pip.contains(e)&&seen(e)&&hit(r,e.getBoundingClientRect(),e))hits.push(name(e));
+    if(!pip.contains(e)&&!e.contains(pip)&&seen(e)&&hit(r,e.getBoundingClientRect(),e))hits.push(name(e));
   // words: every visible text node's own boxes
   const walk=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
   for(let n;(n=walk.nextNode());){
-    if(!n.nodeValue.trim()||pip.contains(n)||!seen(n.parentElement))continue;
+    // (words only screen readers get, 1px boxes, don't count)
+    if(!n.nodeValue.trim()||pip.contains(n)||!seen(n.parentElement)||n.parentElement.getBoundingClientRect().width<=1)continue;
     const rg=document.createRange();rg.selectNodeContents(n);
     if([...rg.getClientRects()].some(b=>b.width>0&&hit(r,b,n.parentElement)))hits.push('"'+n.nodeValue.trim().slice(0,30)+'"');
   }

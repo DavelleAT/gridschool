@@ -59,7 +59,9 @@ export async function checkAccessibility(browser,url,ok){
     await measure('Play with the longest hint label');
     await p.evaluate(()=>{game.hint=0;render()});
     await act('play-sheet');await measure('New puzzle');
-    await act('play-close','hint');await measure('Coach');
+    // phones: a hint puts up the coach line; its words (More) open the Coach sheet (HANDOFF 3.13 #1)
+    await act('play-close','hint');await measure('Play with the coach line');
+    await act('play-coach-more');await measure('Coach');
     await act('play-close');await measure('Play with hint');
     await p.evaluate(()=>{
       progress.prefs.marks=true;game.hint=2;render();
@@ -127,10 +129,10 @@ export async function checkAccessibility(browser,url,ok){
   for(const [name,opener,closer,dialog] of [
     ['Settings','settings','settings-close','.settings-sheet'],
     ['New puzzle','play-sheet','play-close','.play-sheet'],
-    ['Coach','hint','play-close','.play-coach-sheet'],
+    ['Coach',['hint','play-coach-more'],'play-close','.play-coach-sheet'],
     ['Results',null,'play-hide-done','.play-finish']
   ]){
-    if(opener)await act(opener);
+    if(opener)await act(...[opener].flat());
     else await p.evaluate(()=>{editGame(d=>{d.b=[...game.solution]});render()});
     const visible=await p.locator(dialog).isVisible();
     const background=await inert();

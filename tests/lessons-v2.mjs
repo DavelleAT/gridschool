@@ -175,7 +175,7 @@ for(const [w,h] of [[320,568],[375,667],[402,874],[768,1024],[1280,800]])for(con
   const p=await page(1280,800);
   const r=await p.evaluate(()=>{const t=S.XWING;Object.assign(progress.lessons[t],{warm:true,seen:true});openLesson(t,'learn');tutStart(t);render();
     const h=document.querySelector('#app .ls-head').getBoundingClientRect(),sg=document.querySelector('#app .ls-segs').getBoundingClientRect();
-    const tabs=[...document.querySelectorAll('#app .ls-dock .tsec')].map(b=>Math.round(b.getBoundingClientRect().top));
+    const tabs=[...document.querySelectorAll('#app .ls-dock > .tsec-bar .tsec')].map(b=>Math.round(b.getBoundingClientRect().top));
     openLesson(t,'spot');render();const keys=document.querySelector('#app .v2-keys-legend')?.textContent||'';
     return {head:Math.round(h.width),segs:Math.round(sg.width),tabs:tabs.length,rows:new Set(tabs).size,keys}});
   ok('1280x800: the ten segments run most of the column; Watch\'s sections sit in one row',r.segs>=r.head*.6&&r.tabs>=4&&r.rows===1,JSON.stringify(r));

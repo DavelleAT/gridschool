@@ -148,9 +148,11 @@ function askDigit(task,text){
 function askText(text,d){return d?escapeHtml(text).replace(new RegExp('(^|[^\\w;&#])('+d+')(?![\\w])','g'),'$1<em class="q-ask">$2</em>'):escapeHtml(text)}
 // Find questions with a set number of squares: one dash per square, filled as you tap (the question line's counter)
 function tapCount(task){
- if(task.kind!=='find'||task.state!=='open'||!task.x.move||findOne(task))return '';
+ if(task.kind!=='find'||!task.x.move||findOne(task))return '';
  const ns=new Set(findInstances(task.x).map(m=>findTarget(task.x.t,m).length)),n=ns.size===1?[...ns][0]:0;
  if(!(n>=2&&n<=6))return '';
+ // answered: the counter keeps its place, unseen, so the board under it doesn't move up (FINAL-DESIGN M3)
+ if(task.state!=='open')return '<div class="q-count q-count-off" aria-hidden="true">'+'<i></i>'.repeat(n)+'</div>';
  return '<div class="q-count" aria-hidden="true">'+Array.from({length:n},(_,k)=>'<i'+(k<task.sel.size?' class="on"':'')+'></i>').join('')+'</div>';
 }
 function taskScreen(task){
@@ -554,6 +556,9 @@ const backBtnHtml=(to='learn')=>{const name=to==='learn'?'Learn':'Today';return 
 // Watch captions: the rows and columns they name get a blue tag, like the band on the board
 const LINE_WORD='(?:top|bottom|left|right|middle|1st|2nd|3rd|[4-9]th)';
 const lineTags=h=>h.replace(new RegExp('\\b(the '+LINE_WORD+'(?: and '+LINE_WORD+')? (?:rows?|columns?))\\b','g'),'<span class="ls-tag">$1</span>');
+// short phones (HANDOFF 3.13 #2): Watch's section tabs fold into a chip and its sheet, built only there
+const TUT_SHORT=matchMedia('(max-width: 699px) and (max-height: 700px)');
+TUT_SHORT.addEventListener('change',()=>{if(page==='lesson'&&tut)render()});
 function introHtml(t){
  const T0=tut&&tut.t===t?tut:{x:watchPosition(t),k:0,frames:[{cap:'',fx:()=>{}}],playing:false};
  const x=T0.x;
@@ -569,6 +574,7 @@ function introHtml(t){
  const secs=T0.frames[0].sec?tutSections(T0.frames):[];
  const bar='<div class="tsec-bar" role="group" aria-label="Sections">'+secs.map(g=>{const on=g.ks.includes(T0.k),done=g.ks[g.ks.length-1]<T0.k,[long,short]=TUT_SECS[g.sec];
   return '<button class="tsec tsec-'+g.sec+(on?' tsec-on':done?' tsec-done':'')+'" data-a="tut-go:'+g.ks[0]+'"'+(on?' aria-current="step"':'')+' aria-label="'+long+', '+g.ks.length+' '+plural(g.ks.length,'step')+'"><span class="tsec-name" aria-hidden="true"><span class="tsec-label-long">'+long+'</span><span class="tsec-label-short">'+short+'</span></span></button>'}).join('')+'</div>';
+ const sec=secs.find(g=>g.ks.includes(T0.k)),ks=sec?sec.ks:T0.frames.map((_,k)=>k);
  const playLabel=T0.playing?'Pause':done?'Play again from the start':'Play on its own';
  const playIcon=T0.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
   :done?'<svg class="tut-replay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5 3.5v4.2h4.2"/></svg>'
@@ -578,11 +584,15 @@ function introHtml(t){
  // in blue tags), then the dots (the steps of this section) with back, play and Next on the right
  const back='<button class="button secondary tut-nav tut-back" data-a="tut-step:-1" aria-label="Back"'+(T0.k===0?' disabled':'')+'>'+chev(-1)+'</button>';
  const next=done?'<button class="button tut-nav tut-next" data-a="stage:drill"><span>Next: Practice</span></button>':'<button class="button tut-nav tut-next" data-a="tut-step:1"><span>Next</span></button>';
- const sec=secs.find(g=>g.ks.includes(T0.k)),ks=sec?sec.ks:T0.frames.map((_,k)=>k);
  const dots=ks.length>1&&ks.length<=12?'<span class="ls-dots" aria-hidden="true">'+ks.map(k=>'<i class="'+(k===T0.k?'ls-dot-on':k<T0.k?'ls-dot-done':'')+'"></i>').join('')+'</span>':'<span class="ls-dots"></span>';
- const chip=fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step">Step '+(T0.k+1)+' of '+T0.frames.length+'</span>';
+ const chip=fr?.tip?'<span class="tut-step tut-tipmark">Tip</span>':'<span class="tut-step"><span><span class="tut-step-w">Step </span>'+(T0.k+1)+' of '+T0.frames.length+'</span></span>';
+ // short phones (HANDOFF 3.13): the step chip sits in the card's own head row, and the section tabs fold into a chip,
+ // "What ▾", that opens them in a small sheet (a popover: the keyboard and Esc open and close it)
+ const secBtn=sec&&TUT_SHORT.matches?'<button class="tut-secbtn" popovertarget="tut-secs" aria-label="Sections: '+TUT_SECS[sec.sec][0]+'">'+TUT_SECS[sec.sec][1]+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
+  '<div class="tut-secsheet" id="tut-secs" popover><p class="tut-secsheet-title">Sections</p>'+bar+'</div>':'';
+ const head='<div class="tut-cap-head">'+chip+secBtn+'</div>';
  // the words swap whole each step (data-key), the buttons stay put so focus stays on Next
- const caption='<div class="tut-caption ls-cap'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" style="--dur:'+tutDuration(t,fr)+'ms"><div class="ls-cap-body" data-key="cap-'+T0.k+(T0.playing?'p':'')+'">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+chip+'<span class="tut-text">'+lineTags(capHtml(fr.cap))+'</span></div><div class="ls-cap-row">'+dots+'<div class="tut-controls">'+back+play+next+'</div></div></div>';
+ const caption='<div class="tut-caption ls-cap'+(fr?.short?' tut-short':'')+(fr?.tip?' tut-tip':'')+'" style="--dur:'+tutDuration(t,fr)+'ms"><div class="ls-cap-body" data-key="cap-'+T0.k+(T0.playing?'p':'')+'">'+(T0.playing&&!done?'<i class="tut-timer"></i>':'')+head+'<span class="tut-text">'+lineTags(capHtml(fr.cap))+'</span></div><div class="ls-cap-row">'+dots+'<div class="tut-controls">'+back+play+next+'</div></div></div>';
  const player='<div class="tut-player"><div class="tut-screen">'+boardHtml(v,{legend:false})+'</div><div class="ls-dock">'+caption+bar+'</div></div>';
  return '<div class="studio practice intro" data-key="intro-'+t+'"><div class="board-wrap practice-board">'+player+'</div></div>';
 }
@@ -649,6 +659,9 @@ function useSolvedHtml(t,s){
   '<div class="use-stats">'+stat(s.mistakes,'wrong '+plural(s.mistakes,'digit'))+stat(s.hints,plural(s.hints,'hint'))+stat(count,'solved')+'</div>'+
   '<div class="actions">'+applyNext(t)+'</div>'+feedbackLinkHtml()+'</section>';
 }
+// phones held upright: Use it docks its pad and tools (re-rendered when the window crosses that width)
+const USE_DOCK=matchMedia('(max-width: 620px)');
+USE_DOCK.addEventListener('change',()=>{if(page==='lesson'&&solve&&!solve.multi)render()});
 function applyHtml(){
  const s=solve,t=lesson;
  if(s.empty)return '<section class="panel lesson summary-card summary-empty">'+emptyArtHtml()+'<h2>No puzzle here yet</h2><div class="actions">'+btn('Practice a round','stage:drill')+'</div></section>';
@@ -687,7 +700,12 @@ function applyHtml(){
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
  // Start over: a quiet link on the message card, on every card color
  const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response'+(s.msg?' use-hint-message':'')+'">'+msg+'<div class="actions">'+actions+'</div></section></div>';
+ // phones (FINAL-DESIGN S7): the pad and the tools dock at the bottom of the window, as in Play, with the coach's
+ // message (two lines, a tap shows the whole card) right above them, so what it says is always on screen
+ const pad=padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''});
+ const dockMsg=s.msg?'<button class="use-dock-msg'+(s.msg.tone==='try'?' use-dock-try':'')+'" data-a="use-read" aria-hidden="true" tabindex="-1"><span>'+escapeHtml(s.msg.text)+'</span></button>':'';
+ const below=USE_DOCK.matches?'<div class="use-dock">'+dockMsg+pad+tools+'</div>'+applyNavHtml(t):pad+tools+applyNavHtml(t);
+ return '<div class="studio practice numpad-side'+(USE_DOCK.matches?' use-docked':'')+'" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+below+'</div><section class="panel lesson practice-response'+(s.msg?' use-hint-message':'')+'">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
 // A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
 const useToastState={value:null,n:0,timer:0};
@@ -737,10 +755,15 @@ function useFit(){
  const w=document.querySelector('#app .use-board'),f=w?.querySelector(':scope>.board-frame');
  if(!f)return;
  f.style.width='';
- const H=useSvh(),key=w.closest('.studio')?.dataset.key||'',tl=w.querySelector(':scope>.use-tools');
+ const H=useSvh(),key=w.closest('.studio')?.dataset.key||'',dock=w.querySelector(':scope>.use-dock');
+ const tl=w.querySelector(':scope>.use-tools')||dock;
+ // docked (phones): the page keeps room under its end for the dock, and the board gives way so it ends above it
+ document.documentElement.style.setProperty('--use-dock-h',(dock?dock.offsetHeight:0)+'px');
  if(innerWidth>620||H<innerWidth)return;
  if(!tl){if(useFitMemo.key===key&&useFitMemo.w)f.style.width=useFitMemo.w+'px';return}
- const full=f.offsetWidth,over=tl.getBoundingClientRect().bottom+scrollY+8-H;
+ // (with room kept for the message strip, so the board's size doesn't change when the coach speaks)
+ const strip=dock?.querySelector('.use-dock-msg'),dockH=dock?dock.offsetHeight-(strip?strip.offsetHeight+8:0)+42:0;
+ const full=f.offsetWidth,over=dock?f.getBoundingClientRect().bottom+scrollY+8-(H-dockH):tl.getBoundingClientRect().bottom+scrollY+8-H;
  const fit=over>0&&full>280?Math.round(Math.max(280,full*.85,full-over)):0;
  if(fit)f.style.width=fit+'px';
  useFitMemo={key,w:fit};

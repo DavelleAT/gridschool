@@ -413,10 +413,13 @@ function qDock(){
  const root=document.documentElement,bar=pinnedQuestionBar();
  const docked=el=>el&&getComputedStyle(el).position==='fixed'?el.offsetHeight:0;
  if(!bar){for(const v of ['--qbar-px','--qkeys-px','--qbar-room'])root.style.removeProperty(v);return}
+ const lift=panelFit();pipFit();panelMore();
  const keys=docked(appEl.querySelector('.q-screen .q-keys')),fb=docked(appEl.querySelector('.q-screen .q-fb'))+pipPeek();
  root.style.setProperty('--qbar-px',bar.offsetHeight+'px');
  root.style.setProperty('--qkeys-px',keys+'px');
  root.style.setProperty('--qbar-room',bar.offsetHeight+keys+fb+12+'px');
+ // (once the page has its room under the dock, so it can move that far)
+ if(lift>0)window.scrollBy({top:lift,behavior:'instant'});
 }
 addEventListener('resize',()=>{qDock();drawLearnTrail();bgLayer()});
 document.fonts?.ready.then(()=>qDock());
@@ -429,12 +432,56 @@ function dockTop(){
 }
 // After an answer, a hint or picking a square: the whole board and its key stay in view above the dock (one scroll,
 // only when something is hidden). Measured from the board, which doesn't animate.
+// Phones (FINAL-DESIGN M3): the board never moves when a panel rises. The page doesn't scroll; the panel rises out of
+// the dock, its words scroll inside it (with a fade while there's more), and on a short phone it may sit over the
+// board's last rows, which a scroll of the page brings back.
 function keepBoardInView(){
  const st=appEl.querySelector('.studio.q-screen');if(!st||!pinnedQuestionBar())return false;
- const b=st.querySelector('.practice-board>.legend')??st.querySelector('.practice-board>.board-frame');if(!b)return false;
- const r=b.getBoundingClientRect(),below=r.bottom+8-dockTop();
- if(below>0)window.scrollBy({top:below,behavior:reducedMotion()?'auto':'smooth'});
- return true;
+ return !!st.querySelector('.practice-board>.board-frame');
+}
+// The board stays put, so the panel takes the room under the board and its key when there's a fair amount of it
+// (a 402x760 or 375x667 phone): it ends there and its words scroll inside it (with the fade). Only on the shortest
+// phones, with less room than that, may it sit over the board's last rows, within its usual cap.
+const PANEL_FLOOR=120,PANEL_MIN=104;
+function panelFit(){
+ const fb=appEl.querySelector('.q-screen .q-fb');if(!fb)return 0;
+ fb.style.removeProperty('max-height');
+ const bar=pinnedQuestionBar(),st=appEl.querySelector('.studio.q-screen'),b=st?.querySelector('.practice-board>.legend')??st?.querySelector('.practice-board>.board-frame');
+ if(!bar||!b||getComputedStyle(fb).position!=='fixed')return;
+ const keys=appEl.querySelector('.q-screen .q-keys'),k=keys&&getComputedStyle(keys).position==='fixed'?keys.offsetHeight:0;
+ const room=Math.floor(innerHeight-bar.offsetHeight-k-b.getBoundingClientRect().bottom-8);
+ if(room>=PANEL_FLOOR&&fb.offsetHeight>room){fb.style.maxHeight=room+'px';return}
+ // shorter phones: the panel never covers the pattern's squares (3.10). It gets shorter to clear them while it can
+ // still hold its title and a line or two (its words scroll inside, with the fade); only when it can't does the page
+ // move, at once and just enough to show them.
+ const T=currentTask(),key=T?.x?.move?.key||[];if(!key.length)return;
+ const sq=key.map(i=>st.querySelector('.board [data-cell="'+i+'"]')?.getBoundingClientRect().bottom).filter(v=>v!=null);if(!sq.length)return;
+ const low=Math.max(...sq)+4,dock=innerHeight-bar.offsetHeight-k;
+ if(dock-fb.offsetHeight>=low)return;
+ const cap=Math.floor(dock-low);
+ if(cap>=PANEL_MIN){fb.style.maxHeight=cap+'px';return}
+ fb.style.maxHeight=PANEL_MIN+'px';
+ return Math.ceil(low-(dock-fb.offsetHeight));
+}
+// Pip peeks over the panel's top edge only as far as the room under the board allows, so it's never over the board;
+// with no room it tucks into the panel's top-right corner, beside the title. The panel's top is worked out from the
+// docked heights: it slides up as it opens, so its on-screen box isn't where it will be yet.
+function pipFit(){
+ const fb=appEl.querySelector('.q-screen .q-fb');if(!fb)return;
+ fb.style.removeProperty('--pip-peek');fb.classList.remove('q-fb-tuck');
+ const bar=pinnedQuestionBar(),frame=appEl.querySelector('.q-screen .practice-board>.board-frame');
+ if(!bar||!frame||getComputedStyle(fb).position!=='fixed')return;
+ const keys=appEl.querySelector('.q-screen .q-keys'),k=keys&&getComputedStyle(keys).position==='fixed'?keys.offsetHeight:0;
+ const gap=Math.floor(innerHeight-bar.offsetHeight-k-fb.offsetHeight-frame.getBoundingClientRect().bottom-4);
+ if(gap>=30)return;
+ if(gap>=14)fb.style.setProperty('--pip-peek',gap+'px');else fb.classList.add('q-fb-tuck');
+}
+// the panel's words scroll inside it: a fade and a chevron at its foot while there's more to read (M7)
+function panelMore(){
+ const inner=appEl.querySelector('.q-screen .q-fb .q-fb-in'),fb=inner?.parentElement;if(!fb)return;
+ const more=()=>fb.classList.toggle('q-fb-more',getComputedStyle(inner).overflowY==='auto'&&inner.scrollTop+inner.clientHeight<inner.scrollHeight-2);
+ if(!inner.dataset.more){inner.dataset.more='1';inner.scrollTop=0;inner.addEventListener('scroll',more,{passive:true})}
+ more();
 }
 function scrollAboveQuestionBar(el){
  const bar=pinnedQuestionBar();
@@ -445,6 +492,8 @@ function scrollAboveQuestionBar(el){
 function showFeedback(answered=false){
  requestAnimationFrame(()=>{
   const hint=appEl.querySelector('.use-hint-message');
+  // phones: Use it's docked strip already shows the message, so the page stays put (FINAL-DESIGN S7)
+  if(hint&&appEl.querySelector('.use-dock-msg'))return;
   if(hint){
    const r=hint.getBoundingClientRect(),dy=r.bottom+14-innerHeight;
    if(dy>0||r.top<12)window.scrollBy(0,r.height+26>innerHeight||dy<=0?r.top-12:dy);
@@ -662,6 +711,8 @@ function action(code){
   if(id==='solve-mode'){s.mode=param;return render()}
   if(id==='solve-hint'){solveHint();render();if(!was&&s.done)showSolved();else showFeedback();return}
   if(id==='apply-reset'){startApply(lesson,true);return render()}
+  // phones: the docked message strip shows the whole card under the board
+  if(id==='use-read'){const c=appEl.querySelector('.use-hint-message,.practice-response .notice');c?.scrollIntoView({block:'end',behavior:reducedMotion()?'auto':'smooth'});return}
  }
  if(spotAction(id)){render();if(id==='spot-next')bringTaskIntoView();else showFeedback();return}
  const task=currentTask();
@@ -762,17 +813,18 @@ document.addEventListener('click',e=>{
  if(e.detail===0)swapTap=null;
  if(pointer&&(c||questionControls.has(id))&&nearTap(swapTap,e,now))return;
  // The second tap of a double tap on Hint can land on the backdrop, or on the Coach's own next-step button, as soon
- // as the Coach opens: ignore it there. The × is a small, deliberate target, so it always closes.
- if(e.detail>0&&e.target.closest('.play-scrim-clear,.play-coach-sheet')&&!e.target.closest('.play-close')&&nearTap(coachTap,e,now))return;
+ // as the Coach opens (on a phone: the coach line comes up and Hint stays put): ignore it there. The × is a small,
+ // deliberate target, so it always closes.
+ if(e.detail>0&&e.target.closest('.play-scrim-clear,.play-coach-sheet,#app .play-hint-tool,#app .pcl-go')&&!e.target.closest('.play-close')&&nearTap(coachTap,e,now))return;
  if(a&&!a.disabled){
   const applyNav=id==='apply-go'||id==='apply-next',before=solve?.idx,back=backPosition(id),route=lastRoute;
-  const coachWasOpen=playUi.sheet==='coach';
+  const coachWasOpen=playUi.sheet==='coach',lineWasUp=playUi.line&&!!game?.message;
   const answer=pointer&&(id==='check'||id==='reveal')&&a.closest('.qbar');
   const mainAction=()=>appEl.querySelector('.qbar-main [data-a]')?.dataset.a;
   const beforeAnswer=answer&&mainAction();
   action(a.dataset.a);
   if(pointer&&route===lastRoute&&(questionSwaps.has(id)||backPosition(id)!==back||applyNav&&solve?.idx!==before||answer&&beforeAnswer!==mainAction()))swapTap={x:e.clientX,y:e.clientY,t:now};
-  if(e.detail>0&&page==='play'&&!coachWasOpen&&playUi.sheet==='coach')coachTap={x:e.clientX,y:e.clientY,t:now};
+  if(e.detail>0&&page==='play'&&(!coachWasOpen&&playUi.sheet==='coach'||!lineWasUp&&playUi.line&&!!game?.message))coachTap={x:e.clientX,y:e.clientY,t:now};
   return;
  }
  if(c&&c.getAttribute('aria-disabled')!=='true')clickCell(Number(c.dataset.cell));
@@ -818,6 +870,8 @@ document.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&page==='play'&&game&&!settingsUi.open&&!playUi.sheet&&!e.target.matches('input,textarea,select')&&(/^z$/i.test(e.key)||/^y$/i.test(e.key)&&e.ctrlKey&&!e.metaKey)){e.preventDefault();action(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
+ // Watch's section sheet (a popover) takes the keys: the browser closes it on Escape, and nothing reaches the lesson
+ if(document.querySelector('#app :popover-open'))return;
  // An open sheet takes the keys. Escape closes the top sheet.
  if(settingsUi.open||page==='play'&&(playUi.sheet||playFinishOpen())){
   if(k==='Escape'){

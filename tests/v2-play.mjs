@@ -96,10 +96,11 @@ for(const [w,h] of [[1280,800],[1024,700],[900,640],[1440,900]])for(const theme 
   await ctx.close();
 }
 for(const [w,h] of [[402,874],[375,667],[320,568],[768,1024]]){
-  console.log(`\n== coach sheet ${w}x${h}`);
+  // the sheet opens only from the coach line's words (More, HANDOFF 3.13 #1)
+  console.log(`\n== coach sheet (More) ${w}x${h}`);
   const {ctx,page,errors}=await start({width:w,height:h},{isMobile:true,hasTouch:true});
   ok(`${w}: no coach card in the page`,await q(page,()=>{const c=document.querySelector('#app .play-coach');return !c||!c.checkVisibility()}));
-  await q(page,()=>{action('hint');action('hint')});
+  await q(page,()=>{action('hint');action('hint');action('play-coach-more')});
   await page.waitForTimeout(100);
   const s=await q(page,()=>{const d=document.querySelector('.play-coach-sheet');if(!d)return null;const R=d.getBoundingClientRect(),cs=getComputedStyle(d),pip=d.querySelector('.pip-coach').getBoundingClientRect(),h2=d.querySelector('h2').getBoundingClientRect(),x=d.querySelector('.play-close').getBoundingClientRect(),go=d.querySelector('.play-coach-next');
     const apart=(a,b)=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top;

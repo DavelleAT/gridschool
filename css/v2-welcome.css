@@ -38,8 +38,8 @@ html.gs-onboard #app.main { padding-top: 0; }
 }
 .wl-btn.button:is(:active,.is-pressed):not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--wl-cd); }
 .wl-btn-sun { --wl-c: var(--sun); --wl-cd: var(--sun-d); --wl-tx: var(--ink-fixed); }
-.wl-btn-grape { --wl-c: var(--grape); --wl-cd: var(--grape-d); --wl-tx: #fff; }
-.wl-btn-blue { --wl-c: var(--blue); --wl-cd: var(--blue-d); --wl-tx: #fff; }
+.wl-btn-grape { --wl-c: var(--grape-fill); --wl-cd: var(--grape-d); --wl-tx: #fff; }
+.wl-btn-blue { --wl-c: var(--blue-fill); --wl-cd: var(--blue-d); --wl-tx: #fff; }
 .wl-btn-soft { --wl-c: var(--surface); --wl-cd: var(--line); --wl-tx: var(--ink); }
 .wl-btn-ghost.button { --wl-c: transparent; --wl-cd: transparent; --wl-tx: #fff; box-shadow: inset 0 0 0 2.5px currentColor; min-height: 52px; }
 .wl-btn-ghost.button:is(:active,.is-pressed):not(:disabled) { transform: scale(.97); box-shadow: inset 0 0 0 2.5px currentColor; }
@@ -250,9 +250,19 @@ html.gs-onboard #app.main { padding-top: 0; }
   border-radius: 50%;
   box-shadow: inset 0 0 0 2.5px var(--hint-ink);
 }
-.wl-opt-on .wl-opt-radio { background: var(--blue); box-shadow: none; color: #fff; animation: wl-pop 320ms var(--e-bounce) both; }
+.wl-opt-on .wl-opt-radio { background: var(--blue-fill); box-shadow: none; color: #fff; animation: wl-pop 320ms var(--e-bounce) both; }
 .wl-opt-radio svg { width: 16px; height: 16px; }
 .wl-actions-end { margin-top: auto; padding-top: 24px; }
+/* Pick a start: Next stays pinned at the bottom of the window on short phones and with Bigger text, the cards
+   scroll above it (FINAL-DESIGN M6) */
+.wl-pick .wl-actions-end {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-bottom: calc(-1 * max(28px, env(safe-area-inset-bottom)));
+  padding: 16px 0 max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--bg) 16px);
+}
 
 /* ---------- First pattern (Round 2's board and panel as they are; the row's band a step stronger) ---------- */
 #app .wl-first-board>.scan-overlay rect { fill: var(--bd-band-strong); }

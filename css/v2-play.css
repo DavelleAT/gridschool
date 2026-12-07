@@ -76,6 +76,9 @@
   box-shadow: 0 4px 0 var(--blue-d), 0 14px 30px -12px rgba(28, 24, 56, .45);
 }
 
+/* tablets: the sheet starts beside the rail, like Play's other sheets (FINAL-DESIGN M5) */
+@media (min-width: 700px) and (max-width: 899px) { #play-layer .play-sheet.play-coach-sheet { left: calc(var(--rail-w) + 10px); } }
+
 #play-layer .play-coach-sheet .play-grab { background: rgba(255, 255, 255, .45); }
 #play-layer .play-coach-sheet .play-sheet-head { justify-content: flex-start; gap: 10px; }
 #play-layer .play-coach-sheet .play-sheet-head h2 { order: 2; flex: 1; color: #fff; font: 800 20px/1.1 var(--font-display); }
@@ -262,3 +265,54 @@
 /* Play (Show mistakes): the wrong digit shakes once. v2-board.css stills .bad squares on the Play board with a more
    specific rule than its .play-shake, so the shake never played; this one wins over both. */
 :is(#app,#play-layer) .play-board .board>.cell.bad.play-shake { animation: v2-shake var(--t-shake) var(--e-out) both; }
+
+/* =====================================================================================================
+   Phone and tablet coach line (HANDOFF 3.13 #1, FINAL-DESIGN M1): while the coach talks it takes the level row's own
+   box (level, Needs line, clock step aside but keep their room), so the board never moves and the keys stay clear.
+   Blue, Pip thinking poking above, two lines of words at most, a sun button for the ladder's next step, and ×.
+   Laptops keep the coach card beside the board. */
+#app .play-cline { display: none; }
+@media (max-width: 899px) {
+  #app .play-bar { position: relative; }
+  #app .play-bar.pcl-on > :not(.play-cline) { visibility: hidden; }
+  #app .play-bar.pcl-on > .play-cline {
+    position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; z-index: 2;
+    display: flex; align-items: center; gap: 6px; height: 60px; padding: 0 6px 0 4px;
+    border-radius: 18px; background: var(--blue-fill); color: #fff; box-shadow: 0 4px 0 var(--blue-d);
+    animation: pcl-in 360ms var(--e-spring) both;
+  }
+  #app .play-cline .pcl-pip { flex: none; align-self: flex-end; margin: -6px 0 6px; }
+  #app .play-cline .pcl-msg {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; align-self: stretch; margin: 0; padding: 0 2px;
+    border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+  }
+  #app .play-cline .pcl-text {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: 1; min-width: 0;
+    font: 600 14.5px/1.25 var(--font-body); animation: pcl-fade 160ms var(--e-out) both;
+  }
+  #app .play-cline .pcl-more { display: none; flex: none; padding: 3px 7px; border-radius: 99px; background: rgba(255,255,255,.22); font: 800 12px/1 var(--font-display); }
+  #app .play-cline .pcl-long .pcl-more { display: inline-block; }
+  #app .play-cline .pcl-go {
+    position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 44px; min-height: 44px; margin: 0; padding: 0 12px;
+    border: 0; border-radius: 13px; background: var(--sun); color: var(--ink-fixed, #1c1838); box-shadow: 0 3px 0 var(--sun-d, #d9a400);
+    font: 800 14px/1 var(--font-display); white-space: nowrap;
+  }
+  #app .play-cline .pcl-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; }
+  #app .play-cline .pcl-x {
+    position: relative; flex: none; width: 44px; height: 44px; margin: 0 -6px 0 -8px; padding: 0; border: 0; background: none; color: #fff;
+    font: 700 22px/1 var(--font-display); cursor: pointer;
+  }
+}
+@media (max-width: 899px) and (max-height: 699px) { #app .play-bar.pcl-on > .play-cline { height: 52px; } }
+@media (max-width: 399px) {
+  #app .play-cline .pcl-go { width: 44px; padding: 0; justify-content: center; }
+  #app .play-cline .pcl-go span { display: none; }
+}
+@media (max-width: 360px) {
+  #app .play-cline .pcl-pip { --pip-w: 32px; }
+  #app .play-cline .pcl-text { font-size: 13.5px; }
+}
+@keyframes pcl-in { from { transform: translateY(14px); opacity: 0; } }
+@keyframes pcl-fade { from { opacity: 0; } }
+.gs-still #app .play-cline, .gs-still #app .play-cline .pcl-text { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #app .play-cline, #app .play-cline .pcl-text { animation: none !important; } }

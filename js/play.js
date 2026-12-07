@@ -16,8 +16,10 @@ const PLAY_LEVELS=[{c:'var(--c3)'},{c:'var(--c4)'},{c:'var(--c1)'},{c:'var(--c0)
 const PLAY_HINTS=['Hint','Where?','Show me','Do it'];
 // toast: a short note that fades (auto-notes refusing an erase); it takes no room, so nothing moves
 // wave: the key of the game just solved, so the finish wave plays once, at the solve (never on See results or a reload)
-const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null,wave:null};
-// Phones and tablets: the coach talks in a pop-up sheet. Laptops: on the coach card beside the board.
+// line: the phone coach line is up (its × puts the level row back until the next hint)
+const playUi={sheet:null,pick:0,mode:'coach',doneHidden:false,shake:-1,focus:null,wave:null,line:false};
+// Phones and tablets: the coach talks on a line in place of the level row (HANDOFF 3.13 #1); tapping its words opens
+// the full words in a sheet (More). Laptops: on the coach card beside the board.
 const playPhone=()=>matchMedia('(max-width:899px)').matches;
 // The finish screen covers the whole window on every width (HANDOFF 3.9, 3.11); its × shows the solved board.
 const playFinishOpen=()=>page==='play'&&game?.data.finished&&!playUi.doneHidden;
@@ -373,11 +375,12 @@ function playHtml(){
  // most one small thing: Solved with See results, a way back to the coach's hint, Why is this digit here?, or (until
  // the player has used it) the notes tip. Mostly it's empty. A toast (auto-notes refusing an erase) floats over it.
  const sheetOpen=playUi.sheet==='coach'&&!!msg&&playPhone();
+ const lineOn=coached&&!!msg&&playUi.line;
  const tip=marks?'<span class="play-tip-hold">Tip: press and hold a digit to add a '+g.lastMark+' mark.</span><span class="play-tip-keys">Tip: press C for corner marks, N for center marks.</span>'
   :'<span class="play-tip-hold">Tip: press and hold a digit to add a note.</span><span class="play-tip-keys">Tip: press N to switch to notes.</span>';
  const lineIn=finished?'<p class="play-line-done"><b>Solved!</b> '+playTime(g.elapsed)+' <button class="link-inline" data-a="play-show-done">See results</button></p>'
   :paused?''
-  :coached&&msg&&g.msgKind==='hint'?(sheetOpen?'':'<p class="play-line-coach"><button class="link-inline" data-a="play-coach">Read the hint</button></p>')
+  :coached&&msg&&g.msgKind==='hint'?(sheetOpen||lineOn?'':'<p class="play-line-coach"><button class="link-inline" data-a="play-coach">Read the hint</button></p>')
   :why?'<p class="play-line-why"><button class="link-inline" data-a="why">Why is this digit here?</button></p>'
   :!progress.play.tip?'<p class="play-line-tip">'+tip+'</p>':'';
  const toastData=playToastState.value,toast=toastData&&!paused&&!finished?'<p class="play-toast" role="status" data-key="toast-'+toastData.n+'">'+escapeHtml(toastData.text)+'</p>':'';
@@ -406,10 +409,21 @@ function playHtml(){
  const t='<span class="play-timer-t">'+playTime(g.elapsed)+'</span>';
  const clock=finished?(P.timer?'<span class="play-timer" role="timer" aria-label="Time">'+PLAY_ICONS.clock+t+'</span>':'')
   :'<button class="'+(P.timer?'play-timer ':'play-pause-solo ')+'play-pause'+(paused?' on':'')+'" data-a="play-pause" aria-label="'+playTimerLabel(g)+'" title="'+(paused?'Resume':'Pause')+'">'+(paused?PLAY_ICONS.play:PLAY_ICONS.pause)+(P.timer?t:'')+'</button>';
- const content='<h1 class="play-sr">Play</h1><div class="play-bar'+solo+'">'+
+ // Phones and tablets: the coach line (HANDOFF 3.13 #1) fills the level row's own box, so the board never moves. Pip
+ // thinking, the words (two lines at most: longer ones show a shorter line and More, which opens the full words in
+ // the sheet), a sun button for the ladder's next step (bulb only on narrow phones) and ×. Screen readers hear the
+ // full words once (role=status).
+ const nextWord=PLAY_HINTS[g.hint],go=g.msgKind==='hint'&&g.shown&&g.hint>0;
+ const first=msg.match(/^.+?[.!?](?=\s|$)/)?.[0]||msg;
+ const cline=lineOn?pipHtml('think',40,'pcl-pip')+
+  '<button class="pcl-msg" data-a="play-coach-more" aria-haspopup="dialog" aria-label="Read all the coach says"><span class="pcl-text" aria-hidden="true" data-key="pcl-'+g.hint+'-'+msg.length+'" data-s1="'+escapeHtml(first)+'" data-s2="'+(g.msgKind==='why'?'Here’s why this digit is here.':'Here’s what to look at.')+'">'+escapeHtml(msg)+'</span><span class="pcl-more" aria-hidden="true">More</span></button>'+
+  (go?'<button class="button pcl-go" data-a="hint" aria-label="'+nextWord+'" aria-keyshortcuts="'+(g.hint===2?'S H':'H')+'">'+PLAY_ICONS.bulb+'<span>'+nextWord+'</span></button>':'')+
+  '<button class="pcl-x" data-a="play-coach-hide" aria-label="Close the coach">×</button>':'';
+ const clineHtml='<div class="play-cline" role="status" aria-live="polite">'+(lineOn?'<span class="play-sr">'+escapeHtml(msg)+'</span>'+cline:'')+'</div>';
+ const content='<h1 class="play-sr">Play</h1><div class="play-bar'+solo+(lineOn?' pcl-on':'')+'">'+
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+PLAY_LEVEL_NAMES[L]+'. Change">'+playTag(L)+PLAY_LEVEL_NAMES[L]+PLAY_ICONS.chev+'</button>'+
   '<p class="play-needs">'+playNeeds(L)+'</p>'+
-  '<div class="play-right">'+clock+'</div></div>'+
+  '<div class="play-right">'+clock+'</div>'+clineHtml+'</div>'+
   '<div class="studio numpad-side play-studio'+solo+(paused?' play-is-paused':'')+'" data-key="game-'+g.key+'"><div class="board-wrap play-board">'+board+legend+line+
   tools+keysLegendHtml(true)+padHtml({on:padOn,cls:(marks?markOn:g.noteMode)?'pad-notes-on':'',full,allowed:paused?new Set():null,clear:'erase',clearOff:off||!canErase})+'</div>'+side+'</div>';
  const dialog=playUi.sheet==='level'?playLevelSheet():sheetOpen?playCoachSheet(g,msg,legend,boardHtml({...v,clickable:new Set()},{legend:false})):playFinishOpen()?playFinishHtml(g):'';
@@ -433,9 +447,21 @@ function playAfterRender(){
   const finish=playLayer.querySelector('.play-finish');
   if(!finish.contains(document.activeElement))finish.querySelector('.play-finish-x').focus({preventScroll:true});
  }
+ playFitCoachLine();
  playRevealMove();
  // the finish wave plays once: later renders (and See results) show the tints in place
  if(playUi.wave&&playLayer.querySelector('.pfin-wave'))playUi.wave=null;
+}
+// The coach line's words never get cut: when they need more than two lines, the line says their first sentence, or
+// a short pointer, and shows More (its tap opens the full words).
+function playFitCoachLine(){
+ const t=document.querySelector('#app .play-cline .pcl-text');if(!t)return;
+ const over=()=>t.scrollHeight>t.clientHeight+1,b=t.closest('.pcl-msg');
+ // a re-render can keep the words' node as it was (same data-key), so start again from the full words
+ t.textContent=t.closest('.play-cline').querySelector('.play-sr').textContent;b.classList.remove('pcl-long');
+ if(!over())return;
+ b.classList.add('pcl-long');
+ for(const s of [t.dataset.s1,t.dataset.s2]){t.textContent=s;if(!over())return}
 }
 // Phones: the coach sheet covers the bottom of the screen. Room is made under the page for it, and when it opens the
 // page scrolls just enough that the squares the coach is talking about sit above it.
@@ -473,12 +499,16 @@ function playOpener(){
  const a=document.activeElement?.closest?.('#app [data-a]');
  playUi.opener=a?.closest('.play-tools')?'#app .play-hint-tool:enabled':a?.closest('.play-line')?'#app .play-line [data-a="'+a.dataset.a+'"]':null;
 }
-// Phones: a hint or a why opens the coach sheet; a hint that made the move closes it.
+// Phones: a hint or a why puts up the coach line (the sheet opens only on More, and a new hint from the open sheet
+// keeps it open); a hint that made the move takes both away.
 function playCoachOpen(){
- const g=game;
- if(!playPhone())return;
- if(g.message){const was=playUi.sheet==='coach';playUi.sheet='coach';playUi.reveal=true;playUi.focus=was&&g.shown&&g.hint>0?'#play-layer .play-sheet .play-coach-next':'#play-layer .play-sheet .play-close'}
- else if(playUi.sheet==='coach'){playUi.sheet=null;playUi.focus=[playUi.opener,'#app .play-hint-tool']}
+ const g=game,fromLine=!!document.activeElement?.closest?.('#app .play-cline');
+ if(g.message){
+  playUi.line=true;if(!playPhone())return;
+  if(playUi.sheet==='coach'){playUi.reveal=true;playUi.focus=g.shown&&g.hint>0?'#play-layer .play-sheet .play-coach-next':'#play-layer .play-sheet .play-close'}
+  else playUi.focus=fromLine?['#app .pcl-go','#app .pcl-msg']:[playUi.opener,'#app .play-hint-tool:enabled','#app .pcl-msg'];
+ }
+ else{playUi.line=false;if(!playPhone())return;if(playUi.sheet==='coach')playUi.sheet=null;playUi.focus=[playUi.opener,'#app .play-hint-tool:enabled']}
 }
 function playAction(id,param,num){
  const g=game,P=progress.play;
@@ -494,7 +524,9 @@ function playAction(id,param,num){
  }
  if(!g)return;
  if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#play-layer .play-sheet .play-close';return render()}
- if(id==='play-coach'){if(g.message){playOpener();playUi.sheet='coach';playUi.reveal=true;playUi.focus='#play-layer .play-sheet .play-close'}return render()}
+ if(id==='play-coach'){if(g.message){playOpener();playUi.line=true;playUi.focus='#app .pcl-msg'}return render()}
+ if(id==='play-coach-more'){if(g.message){playOpener();playUi.opener='#app .pcl-msg';playUi.sheet='coach';playUi.reveal=true;playUi.focus='#play-layer .play-sheet .play-close'}return render()}
+ if(id==='play-coach-hide'){playUi.line=false;playUi.focus='#app .play-level';return render()}
  if(id==='play-close'){playCloseSheet();return render()}
  if(id==='play-hide-done'){playUi.doneHidden=true;playUi.focus='#app [data-a="play-show-done"]';return render()}
  if(id==='play-show-done'){playUi.doneHidden=false;return render()}
