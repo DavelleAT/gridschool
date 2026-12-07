@@ -413,7 +413,8 @@ function qDock(){
  const root=document.documentElement,bar=pinnedQuestionBar();
  const docked=el=>el&&getComputedStyle(el).position==='fixed'?el.offsetHeight:0;
  if(!bar){for(const v of ['--qbar-px','--qkeys-px','--qbar-room'])root.style.removeProperty(v);return}
- const lift=panelFit();pipFit();panelMore();
+ // Pip tucked into the panel's corner takes a line of its height, so the panel's cap is worked out again with it there
+ let lift=panelFit();pipFit();if(appEl.querySelector('.q-screen .q-fb.q-fb-tuck'))lift=panelFit();panelMore();
  const keys=docked(appEl.querySelector('.q-screen .q-keys')),fb=docked(appEl.querySelector('.q-screen .q-fb'))+pipPeek();
  root.style.setProperty('--qbar-px',bar.offsetHeight+'px');
  root.style.setProperty('--qkeys-px',keys+'px');
