@@ -342,7 +342,8 @@ function streakChipHtml(now=new Date()){
 function todayRowHtml(r){
  return '<button class="today-task'+(r.done?' today-task-done':'')+(r.soon?' today-task-soon':'')+'" data-a="'+r.a+'" style="--lv:var(--c'+r.c+');--lv-on:var(--on-c'+r.c+');--lv-d:var(--c'+r.c+'-d)">'+
   '<span class="today-task-tile" aria-hidden="true">'+r.tile+'</span><span class="today-task-text"><strong>'+r.name+'</strong><small>'+escapeHtml(r.sub)+'</small></span>'+
-  '<span class="today-task-go" aria-hidden="true">'+(r.done?HOME_ICONS.check:HOME_ICONS.chev)+'</span>'+(r.done?'<span class="sr"> (done today)</span>':'')+'</button>';
+  // a row that isn't open yet has no chevron, so it doesn't read as a way in (vision check polish b; no padlock)
+  (r.soon?'':'<span class="today-task-go" aria-hidden="true">'+(r.done?HOME_ICONS.check:HOME_ICONS.chev)+'</span>')+(r.done?'<span class="sr"> (done today)</span>':'')+'</button>';
 }
 // A skill as a tile: its glyph on its level color once started, on paper before; a tick once learned.
 function skillTileHtml(t,cls=''){

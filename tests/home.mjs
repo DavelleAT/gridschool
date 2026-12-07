@@ -39,6 +39,8 @@ let r=await p.evaluate(()=>{const h=document.querySelector('#app .today-hero');r
 ok('fresh: Today opens with Up next Scanning (Basics), Start',r.page==='home'&&r.title==='Scanning'&&r.chip==='Up next · Basics'&&r.go==='Start'&&r.a==='lesson:'+0,JSON.stringify(r));
 ok('fresh: Today’s three shows Keep sharp and Spot practice pale, saying what opens them (they go to Learn), then a puzzle; 0 of 1 done; no streak chip; the tab bar on its solid strip',
   r.rows.join()==='Keep sharp,Spot practice,An easy puzzle'&&r.soon.join('|')==='learn:Opens after two finished skills|learn:Finish a skill first'&&r.count==='0 of 1 done'&&r.head==='Today’s three'&&!r.streak&&r.strip,JSON.stringify(r));
+ok('fresh: rows not open yet show no chevron (vision check polish b); the open puzzle row keeps its chevron',
+  await p.evaluate(()=>[...document.querySelectorAll('#app .today-task')].map(e=>(e.classList.contains('today-task-soon')?'soon':'open')+':'+!!e.querySelector('.today-task-go')).join()==='soon:false,soon:false,open:true'));
 await p.click('#app .today-hero-go');
 ok('fresh: Start opens Scanning',await p.evaluate(()=>page==='lesson'&&lesson===S.SCAN));
 await open(p,'mid');
