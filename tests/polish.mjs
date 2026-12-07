@@ -140,6 +140,20 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320
   ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
   await ctx.close();
 }
+// ---------- 3b. phone Play: the tools and keys dock at the foot, in thumb reach; the board never moves ----------
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[430,932],[390,844],[375,667],[320,568]]){
+  if(theme==='dark'&&w!==402)continue;
+  const {ctx,page,errors}=await open({width:w,height:h},theme);
+  await q(page,()=>{playUi.mode='coach';action('play');if(!game)action('play-start');game.mode='coach';game.paused=false;render();scrollTo(0,0)});
+  const G=()=>q(page,()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
+    return {board:Math.round(r('#app .play-board .board-frame').top),line:Math.round(r('#app .play-line').bottom),tools:Math.round(r('#app .play-tools').top),pad:Math.round(r('#app .play-board .pad').bottom),vh:innerHeight,scroll:document.documentElement.scrollHeight>innerHeight}});
+  const a=await G();await q(page,()=>{action('hint');render()});const b=await G();await q(page,()=>{action('hint');render()});const c=await G();
+  if(h>=844)ok(`${w}x${h} ${theme}: the number pad's bottom is within 24px of the window's foot (${a.vh-a.pad}px)`,a.vh-a.pad<=24&&a.vh-a.pad>=0,JSON.stringify(a));
+  ok(`${w}x${h} ${theme}: the spare room sits between the board's line and the tools, and the page doesn't scroll`,a.tools>=a.line&&!a.scroll,JSON.stringify(a));
+  ok(`${w}x${h} ${theme}: the board, tools and pad don't move when the coach line or a hint shows`,[b,c].every(x=>x.board===a.board&&x.tools===a.tools&&x.pad===a.pad),JSON.stringify({a,b,c}));
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
 // tablets and laptops keep their rail and level row
 for(const [w,h] of [[768,1024],[1280,800]]){
   const {ctx,page}=await open({width:w,height:h});

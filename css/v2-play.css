@@ -377,3 +377,19 @@
   #app .play-bar > .play-right { gap: 6px; }
   #app .play-bar > .ph-sub { font-size: 13px; }
 }
+/* phones: the tools and the number pad dock at the foot of the window, in thumb reach (12px above the safe area, as
+   the question screens' dock); the spare room sits between the board's line and the tools. The page is a column that
+   fills the small viewport height (svh, so a browser bar folding away never moves the keys); the board stays at
+   the top, so a coach line or a hint never moves it. Short phones with no room to spare look as before. */
+@media (max-width: 699px) {
+  html.gs-playhead #app.main:has(> .play-studio) {
+    display: flex; flex-direction: column; box-sizing: border-box; min-height: 100vh; min-height: 100svh;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  html.gs-playhead #app.main > .play-studio { flex: 1 0 auto; display: flex; flex-direction: column; }
+  html.gs-playhead #app .play-studio > .play-board { flex: 1 0 auto; display: flex; flex-direction: column; }
+  html.gs-playhead #app .play-board > .play-tools { margin-top: auto; }
+}
+@media (max-width: 699px) and (max-height: 720px) {
+  html.gs-playhead #app.main:has(> .play-studio) { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
