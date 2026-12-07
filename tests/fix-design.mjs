@@ -178,12 +178,12 @@ for(const theme of ['light','dark'])for(const [w,h] of [[320,568],[375,667]]){
   ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
   await ctx.close();
 }
-// taller phones keep the docked caption and the section row
+// taller phones keep the floating step chip and the section row; the caption now follows the board (polish 1, tests/polish.mjs)
 {
   const {ctx,page}=await open({width:402,height:874});await skipIn(page);
   const r=await q(page,()=>{openLesson(S.NAKED_SUBSET,'learn');tutStart(S.NAKED_SUBSET);tut.playing=false;render();
-    return {dock:getComputedStyle(document.querySelector('#app .studio.intro .ls-dock')).position,bar:getComputedStyle(document.querySelector('#app .ls-dock > .tsec-bar')).display,btn:document.querySelector('#app .tut-secbtn')?getComputedStyle(document.querySelector('#app .tut-secbtn')).display:'none'}});
-  ok('402x874: Watch keeps its docked caption and the section row, no section chip',r.dock!=='static'&&r.bar!=='none'&&r.btn==='none',JSON.stringify(r));
+    return {bar:getComputedStyle(document.querySelector('#app .ls-dock > .tsec-bar')).display,btn:document.querySelector('#app .tut-secbtn')?getComputedStyle(document.querySelector('#app .tut-secbtn')).display:'none'}});
+  ok('402x874: Watch keeps the section row, no section chip',r.bar!=='none'&&r.btn==='none',JSON.stringify(r));
   await ctx.close();
 }
 

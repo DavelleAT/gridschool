@@ -80,8 +80,7 @@
 }
 
 /* =====================================================================================================
-   Watch: the caption card docked at the bottom (3.9). Phones: the page fills the screen and the card sits at its
-   foot (sticky, so on a short phone it stays on screen while the board scrolls under the header).
+   Watch: the caption card (3.9). Phones: it sits 8px under the board, in the page flow (DESIGNER-VISION 3).
    ===================================================================================================== */
 #app .tut-caption.ls-cap {
   display: block; position: relative; overflow: visible; min-height: 0; margin: 14px 0 0;
@@ -119,10 +118,10 @@
 @media (max-width: 699px) {
   #app.main:has(> .studio.intro) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding-bottom: 0; }
   #app.main > .studio.intro, #app .studio.intro > .board-wrap, #app .studio.intro .tut-player { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0; }
-  #app .studio.intro .ls-dock {
-    margin-top: auto; position: sticky; bottom: 0; z-index: 5; padding: 26px 0 max(10px, env(safe-area-inset-bottom));
-    background: linear-gradient(to bottom, transparent, var(--bg) 28px);
-  }
+  /* the caption follows the board 8px under it (the step chip overhangs the card by 14px, the tilted Tip chip 15px; that sits in the dock's top padding), so
+     there's no empty band between them; spare room goes under the section row. A longer step grows the card
+     downward, so the board never moves between steps. */
+  #app .studio.intro .ls-dock { margin-top: 8px; position: static; padding: 15px 0 max(10px, env(safe-area-inset-bottom)); background: none; }
   #app .studio.intro .ls-dock .tut-caption.ls-cap { margin: 0; }
 }
 @media (max-width: 380px) {
@@ -163,7 +162,6 @@
 }
 /* short phones: three lines of room for the words, a thinner fade over the board */
 @media (max-width: 699px) and (max-height: 700px) {
-  #app .studio.intro .ls-dock { padding-top: 16px; background: linear-gradient(to bottom, transparent, var(--bg) 16px); }
   #app .ls-cap-body { min-height: calc(3 * 1.4em); }
   #app .tut-caption.ls-cap { padding-top: 20px; padding-bottom: 10px; }
   #app .ls-cap-row { margin-top: 8px; }
