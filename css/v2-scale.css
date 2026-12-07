@@ -22,9 +22,10 @@
 }
 
 /* ---------- S1: dock buttons (lesson, Practice, Spot, Keep sharp, First pattern, Watch's Next) ---------- */
-#app .studio > .qbar, #app .studio.q-screen > .qbar:is(*) { --qbar-h: var(--btn-dock-h); }
+/* phones: 48 at every height (was 44 above 700px tall); tablets and laptops keep their 50 */
+@media (max-width: 699px) { #app .studio > .qbar, #app .studio.q-screen > .qbar:is(*) { --qbar-h: var(--btn-dock-h); } }
 #app .studio > .qbar .button, #app .ls-cap .tut-controls .button.tut-next {
-  min-height: var(--btn-dock-h);
+  min-height: var(--qbar-h, var(--btn-dock-h));
   border-radius: var(--r-btn);
   font: var(--btn-font);
   --lip-h: var(--btn-dock-lip);
