@@ -5597,6 +5597,19 @@ h1,h2 {
   .play-setup .play-sheet-foot {
     margin-top: var(--sp-5);
   }
+  /* every phone: the short phones' tighter rows (44px taps kept), so the view fits 390x844 with room to spare when
+     the words set wider (Linux, some Androids: a description or the How row can take one more line) */
+  .play-setup .play-lv {
+    min-height: 50px;
+    padding: var(--sp-2) var(--sp-4);
+  }
+  .play-setup .play-lv-text small {
+    line-height: 1.3;
+  }
+  .play-setup .settings-row {
+    min-height: 44px;
+    padding: var(--sp-2) var(--sp-5);
+  }
 }
 /* short phones (iPhone SE, 375x667): Start stays on screen, stuck to the bottom on the paper with a thin rule */
 @media (max-height:720px) and (max-width:899px) {
