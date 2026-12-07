@@ -18,18 +18,19 @@ fixes.set(110,async({p,open,ok})=>{
   const states=await p.evaluate(()=>{
     action('set-theme:dark');
     openLesson(S.XWING,'spot');render();
-    const visible=el=>el&&el.offsetWidth>1&&getComputedStyle(el).clipPath==='none';
-    const read=()=>{const box=document.querySelector('.spot-streak');return [...box.children].filter(visible).map(e=>e.textContent.trim())};
+    // vision 2 (Round 5): the level sits in the header under the title ("X-Wing · level 1") and the streak in the
+    // tilted flame ("2 in a row"); the dots stay with the question
+    const visible=el=>el&&el.offsetWidth>1&&getComputedStyle(el).clipPath==='none'&&getComputedStyle(el).display!=='none';
+    const read=()=>[...document.querySelectorAll('#app .ls-spot-head .ls-sub, #app .ls-spot-head .ls-flame')].filter(visible).map(e=>e.textContent.trim());
     const first=read(),dotsAtStart=document.querySelectorAll('.spot-dot').length;
-    const label=document.querySelector('.spot-level');
-    const color=label?getComputedStyle(label).color:null,ink=getComputedStyle(document.querySelector('.spot-card .prompt')).color;
+    const color=null,ink=null;
     for(let i=0;i<8;i++){
       currentTask().x.move.key.forEach(clickCell);action('check');action('spot-next');
     }
     return {first,top:read(),dotsAtStart,color,ink,dots:document.querySelectorAll('.spot-dot').length};
   });
-  ok('B10 Top-level Spot practice keeps Level 3 and the streak visible at 320px',states.top.some(s=>s.includes('Level 3'))&&states.top.some(s=>s.includes('2 right in a row'))&&states.dots===0,JSON.stringify(states));
-  ok('D24 Spot practice shows Level 1 alongside the dots',states.first.some(s=>s.includes('Level 1'))&&states.dotsAtStart===3&&states.color===states.ink,JSON.stringify(states));
+  ok('B10 Top-level Spot practice keeps Level 3 and the streak visible at 320px',states.top.some(s=>/level 3$/.test(s))&&states.top.some(s=>s.includes('2 in a row'))&&states.dots===0,JSON.stringify(states));
+  ok('D24 Spot practice shows Level 1 alongside the dots',states.first.some(s=>/level 1$/.test(s))&&states.dotsAtStart===3,JSON.stringify(states));
 });
 fixes.set(210,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
@@ -58,11 +59,15 @@ fixes.set(223,async({p,open,ok})=>{
   await p.setViewportSize({width:320,height:568});await open();
   const r=await p.evaluate(()=>{
     openLesson(S.NAKED_SUBSET,'drill');render();
-    const title=document.querySelector('.lesson-top h1 span'),rects=title.getClientRects();
-    const skip=document.querySelector('.warm-skip').getBoundingClientRect();
-    return {lines:rects.length,titleEnd:rects[0].right,skipStart:skip.left,font:getComputedStyle(title).fontSize,width:title.parentElement.offsetWidth,skipWidth:skip.width};
+    // vision 2 (Round 5): the header's name is the h1 itself; at 320px this long name takes two lines (never cut off),
+    // and Skip warm-up sits under the header, clear of it
+    const title=document.querySelector('.lesson-top h1'),rg=document.createRange();rg.selectNodeContents(title);
+    const rects=[...rg.getClientRects()].filter(b=>b.width>0),lines=new Set(rects.map(b=>Math.round(b.top))).size;
+    const skip=document.querySelector('.warm-skip').getBoundingClientRect(),tb=title.getBoundingClientRect();
+    const clear=!(tb.left<skip.right&&skip.left<tb.right&&tb.top<skip.bottom&&skip.top<tb.bottom);
+    return {lines,clear,cut:title.scrollWidth>title.clientWidth+1,right:Math.max(...rects.map(b=>b.right)),W:innerWidth,font:getComputedStyle(title).fontSize,skipWidth:skip.width};
   });
-  ok('D23 The Naked pairs, triples & quads title is a single sticker clear of Skip warm-up',r.lines===1&&r.titleEnd<=r.skipStart,JSON.stringify(r));
+  ok('D23 The Naked pairs, triples & quads title fits (two lines at most, nothing cut off) clear of Skip warm-up',r.lines>=1&&r.lines<=2&&r.clear&&!r.cut&&r.right<=r.W,JSON.stringify(r));
 });
 fixes.set(233,async({p,open,ok})=>{
   await open();
@@ -279,6 +284,9 @@ export async function checkRound2Fixes(browser,url,ok,only){
           if(!await p.evaluate(()=>page==='learn'))await p.locator('[data-a="learn"]:visible').first().click();
           if(!await p.locator('[data-a="'+a+'"]:visible').count()){const g=await p.evaluate(t=>GROUPS.findIndex(x=>x[2].includes(t)),+m[1]);await p.locator('[data-a="level:'+g+'"]:visible').click()}
         }
+        // vision 2 (Round 5): on phone lesson screens the top bar (Settings, Play...) steps aside for the lesson header,
+        // and on short phones the stage pills step aside on question screens (3.10): run the action the button would
+        if(!await p.locator('[data-a="'+a+'"]:visible').count()&&await p.evaluate(a=>/^stage:/.test(a)&&!!document.querySelector('#app .ls-pills')||getComputedStyle(document.querySelector('header.top')).display==='none'&&!!document.querySelector('header.top [data-a="'+a+'"]'),a)){await p.evaluate(a=>{action(a);render()},a);return}
         await p.locator('[data-a="'+a+'"]:visible').first().click()};
       const open=async()=>{await p.goto(url);await click('welcome-skip')};
       await test({p,url,click,open,ok});
@@ -377,7 +385,8 @@ fixes.set(6,async({p,open,ok})=>{
   for(const [name,actions] of [['Warm-up',['lesson:9','stage:drill']],['Practice',['warm-done']],['Spot',['stage:spot']],['Full notes',['lesson:1','stage:apply']]]){
     const fit=await p.evaluate(actions=>{
       actions.forEach(action);scrollTo(0,0);
-      const controls=[...document.querySelectorAll('.path-step,.qbar button')].map(b=>{
+      // vision 2 (Round 5): the stage pills step aside on short screens (3.10), so only the controls on show count
+      const controls=[...document.querySelectorAll('.path-step,.qbar button')].filter(b=>b.getClientRects().length).map(b=>{
         const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
         return {name:b.textContent.trim()||b.getAttribute('aria-label'),fits:r.left>=0&&r.right<=innerWidth&&r.width>=44&&r.height>=44&&b.scrollWidth<=b.clientWidth+1&&b.contains(hit)};
       });

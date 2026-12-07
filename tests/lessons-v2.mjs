@@ -182,6 +182,14 @@ for(const [w,h] of [[320,568],[375,667],[402,874],[768,1024],[1280,800]])for(con
   ok('1280x800 Spot: the key line leaves out H (no hint here), keeps Esc',!/hint/.test(r.keys)&&/back/.test(r.keys),r.keys);
   await p.close();
 }
+// ---------- Skip warm-up: a quiet link in the header with a 44px tap, phone and laptop ----------
+for(const [w,h] of [[390,844],[1280,800]]){
+  const p=await page(w,h);
+  const r=await p.evaluate(()=>{openLesson(S.XWING,'drill');render();const a=document.querySelector('#app .warm-skip'),b=a.getBoundingClientRect();
+    return {head:!!a.closest('.ls-head'),w:Math.round(b.width),h:Math.round(b.height),inside:b.left>=0&&b.right<=innerWidth}});
+  ok(`${w}x${h}: Skip warm-up sits in the header, 44px tall, on screen`,r.head&&r.h>=44&&r.w>=44&&r.inside,JSON.stringify(r));
+  await p.close();
+}
 // ---------- 320 wide: long skill names wrap instead of being cut off ----------
 {
   const p=await page(320,568);

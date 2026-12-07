@@ -55,9 +55,16 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     // vision 2: skills open from Learn (the path, or their level's card): get there when the tile isn't on screen
     const m=/#app \[data-a="lesson:(\d+)"\]/.exec(sel);
     if(m&&!await page.locator(sel).first().isVisible().catch(()=>false)){
-      if(!await q(()=>page==='learn'))await page.locator('header [data-a="learn"]').first().click();
+      if(!await q(()=>page==='learn'))await page.locator('header [data-a="learn"], #app .ls-back[data-a="learn"]').filter({visible:true}).first().click();
       if(!await page.locator(sel).first().isVisible()){const g=await q(t=>GROUPS.findIndex(x=>x[2].includes(t)),+m[1]);await page.locator('#app [data-a="level:'+g+'"]').click()}
     }
+    // vision 2 (Round 5): on phone lesson screens the app's top bar steps aside for the lesson header (back, name,
+    // progress); a flow that reaches for a top-bar button there runs the same action the button would
+    const hb=/^#?header \[data-a="([^"]+)"\]$/.exec(sel);
+    if(hb&&await q(()=>getComputedStyle(document.querySelector('header.top')).display==='none')){await q(a=>{action(a);render()},hb[1]);return}
+    // and on short phones the stage pills step aside on question screens (3.10): run the step the pill would open
+    const sp=/^#app \.path-strip \[data-a="(stage:\w+)"\]$/.exec(sel);
+    if(sp&&await q(()=>{const s=document.querySelector('#app .ls-pills');return !!s&&getComputedStyle(s).display==='none'})){await q(a=>{action(a);render()},sp[1]);return}
     // vision 2: on phones Today and Learn hide the brand (also data-a="home"), so take the first match that shows
     const el=page.locator(sel).filter({visible:true}).first();await el.scrollIntoViewIfNeeded();await el.click()};
   // Intentional rapid navigation uses Enter. The double-tap checks below use pointer input.
@@ -534,7 +541,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await tutReady(0);
     const after=await frame();
     ok('live bug 5: reload keeps the walkthrough on the displayed frame',
-      before.step==='2/9'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
+      before.step==='Step 2 of 9'&&after.step===before.step&&after.caption===before.caption&&!after.playing,JSON.stringify({before,after}));
   });
   await bugHunt(6,async()=>{
     await page.setViewportSize({width:390,height:844});
@@ -744,7 +751,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       word:document.querySelector('.brand .brand-word').getBoundingClientRect().width,name:document.querySelector('.brand').innerText.trim()||document.querySelector('.brand .brand-word').textContent}});
     ok('lesson at 200% zoom (195px): the header fits, no sideways scroll in it; the brand word is still there for screen readers',z.doc<=195&&z.gear<=195&&z.word<=1&&z.name==='Gridschool',JSON.stringify(z));
     await page.setViewportSize({width:w,height:h});await page.waitForTimeout(200);
-    ok('lesson at 390: the brand shows its word',await q(()=>document.querySelector('.brand .brand-word').getBoundingClientRect().width>40));
+    // vision 2 (Round 5): on phone lesson screens the top bar (and its brand) steps aside for the lesson header
+    ok('lesson at 390: the top bar steps aside for the lesson header (back, name)',await q(()=>getComputedStyle(document.querySelector('header.top')).display==='none'&&document.querySelector('#app .ls-head .ls-back').getBoundingClientRect().width>=44));
     await q(()=>{action('learn')});
   }
   ok('nav on Learn: Today, Learn and Play',await q(()=>[...document.querySelectorAll('header .nav button')].map(b=>b.textContent).join(',')==='Today,Learn,Play'));
@@ -788,7 +796,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await click('#app [data-a="lesson:'+l+'"]');
     if([13,18,19].includes(l)&&st==='apply'){ok(`lesson ${l}: no Use it step (concept lesson)`,await q(()=>!document.querySelector('#app .path-strip [data-a="stage:apply"]')));continue}
     if(st==='spot')await q(()=>action('stage:spot'));else await pathStep(st);
-    if(st==='learn')ok(`lesson ${l}: a path strip with ${[13,18,19].includes(l)?2:3} numbered steps, no stage tabs, no To master chips, no Best level badge`,await q(l=>{const b=[...document.querySelectorAll('#app .path-strip .path-step')];return b.map(x=>x.innerText.replace(/\s+/g,' ').trim()).join(',')===([13,18,19].includes(l)?'1 Watch,2 Practice':'1 Watch,2 Practice,3 Use it')&&b[0].classList.contains('path-on')&&!document.querySelector('#app .trail,#app .stage-tabs,#app .to-master,#app .spot-best')},l));
+    // vision 2 (Round 5): stage pills Watch / Practice / Spot / Use it (Spot where the skill has Spot practice), no numbers
+    if(st==='learn')ok(`lesson ${l}: stage pills (Watch, Practice${''}, Spot where there is one, Use it where there is one), no stage tabs, no To master chips, no Best level badge`,await q(l=>{const b=[...document.querySelectorAll('#app .path-strip .path-step')];const want=['Watch','Practice',...(hasSpot(l)&&!spotDone(l)?['Spot']:[]),...(hasApply(l)?['Use it']:[])].join(',');return b.map(x=>x.querySelector('.path-step-label').innerText.replace(/\s+/g,' ').trim()).join(',')===want&&b[0].classList.contains('path-on')&&!document.querySelector('#app .trail,#app .stage-tabs,#app .to-master,#app .spot-best')},l));
     const r=await q(()=>({cells:document.querySelectorAll('#app .board .cell').length,coords:/\bR\d+C\d+\b/.test(document.body.innerText),raw:/has only one available position|parallel lines must each place/.test(document.body.innerText),docW:document.documentElement.scrollWidth,W:innerWidth}));
     ok(`lesson ${l} ${st}: board shown`,r.cells===81,'cells='+r.cells);
     ok(`lesson ${l} ${st}: no coordinates or engine text`,!r.coords&&!r.raw);
@@ -869,7 +878,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     ok(`learn ${l}: the Tip step has a Tip sticker instead of a step number`,await q(()=>{const k=tut.frames.findIndex(f=>f.tip);tut.k=k;render();const c=document.querySelector('#app .tut-caption');const r=!!c.querySelector('.tut-tipmark')&&/^tip$/i.test(c.querySelector('.tut-tipmark').innerText)&&!/\d+\/\d+/.test(c.innerText)&&document.querySelector('#app .tsec-on')?.classList.contains('tsec-tip');tut.k=0;render();return r}));
     if(l===9)await page.screenshot({path:`${shots}/${tag}-lesson-intro.png`,fullPage:true});
     await q(()=>{tut.k=tut.frames.length-1;render()});
-    ok(`learn ${l}: the caption keeps its step chip (1/${await q(()=>tut.frames.length)} on the first step)`,await q(()=>{const k=tut.k;tut.k=0;render();const c=document.querySelector('#app .tut-caption .tut-step')?.innerText.trim()==='1/'+tut.frames.length;tut.k=k;render();return c}));
+    // vision 2 (Round 5): the chip reads "Step 1 of N" (was "1/N")
+    ok(`learn ${l}: the caption keeps its step chip (Step 1 of ${await q(()=>tut.frames.length)} on the first step)`,await q(()=>{const k=tut.k;tut.k=0;render();const c=document.querySelector('#app .tut-caption .tut-step')?.innerText.trim()==='Step 1 of '+tut.frames.length;tut.k=k;render();return c}));
     ok(`learn ${l}: the last step's button is Next: Practice, and Watch gets its tick`,await q(()=>document.querySelector('#app .tut-next')?.innerText.trim()==='Next: Practice'&&document.querySelector('#app .tut-next').dataset.a==='stage:drill'));
     await q(()=>action('tut-step:0'));
     ok(`learn ${l}: reaching the last step ticks Watch on the path`,await q(l=>__sg.progress().lessons[l].learned&&document.querySelector('#app .path-strip [data-a="stage:learn"]').classList.contains('path-done'),l));
@@ -907,7 +917,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await click('#app [data-a="reveal"]');
   ok('learn hints: Answer shows the move (the blue panel, titled Here it is)',await q(()=>__sg.task().state==='shown'&&/Here it is/.test(document.body.innerText)));
   // Skip warm-up: a small link at the top right, outside the question card, that goes straight to the round
-  ok('warm-up: Skip warm-up is a quiet link in the header, not a button in the card',await q(()=>{const a=document.querySelector('#app .warm-skip[data-a="warm-done"]');return !!a&&!a.classList.contains('button')&&!!a.closest('.lesson-top')&&!document.querySelector('#app .task-card [data-a="warm-done"],#app .practice-response .button[data-a="warm-done"]')&&a.innerText.trim()==='Skip warm-up'&&a.getBoundingClientRect().right>innerWidth*0.6}));
+  ok('warm-up: Skip warm-up is a quiet link in the header, not a button in the card',await q(()=>{const a=document.querySelector('#app .warm-skip[data-a="warm-done"]');return !!a&&!a.classList.contains('button')&&!!a.closest('.lesson-top')&&!document.querySelector('#app .task-card [data-a="warm-done"],#app .practice-response .button[data-a="warm-done"]')&&a.innerText.trim()==='Skip warm-up'}));
   await click('#app .warm-skip');
   ok('warm-up: Skip warm-up starts the round',await q(()=>__sg.task()?.mode==='drill'&&__sg.progress().lessons[9].warm&&/^Practice · 1 of 6$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText||'')));
   noErrors('learn steps');
@@ -1334,7 +1344,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   }
 
   // ---------- Full learning path: walkthrough, warm-up, a clean round, Use it puzzles, mastered ----------
-  const ticks=()=>q(()=>[...document.querySelectorAll('#app .path-strip .path-step')].map(b=>b.classList.contains('path-done')?1:0).join(''));
+  // vision 2 (Round 5): the stage pills add Spot between Practice and Use it; mastery is still Watch, Practice, Use it
+  const ticks=()=>q(()=>[...document.querySelectorAll('#app .path-strip .path-step:not([data-a="stage:spot"])')].map(b=>b.classList.contains('path-done')?1:0).join(''));
   for(const l of [0,5,6,9,14,15,16,17,20,21]){
     await fresh();
     await click('#app [data-a="lesson:'+l+'"]');await tutReady(l);
@@ -1366,7 +1377,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     // it has all it needs, and counts them on the way
     const need=await q(l=>applyNeed(l),l);
     const useStep=()=>q(()=>document.querySelector('#app .path-strip [data-a="stage:apply"]').innerText.replace(/\s+/g,' ').trim());
-    if(need===3)ok(`path ${l}: one of three solved: Use it says 1 of 3 and has no tick yet`,solved&&await ticks()==='110'&&/^3 Use it 1 of 3$/.test(await useStep()),await useStep());
+    // vision 2 (Round 5): the pills carry no step numbers ("Use it 1 of 3", was "3 Use it 1 of 3")
+    if(need===3)ok(`path ${l}: one of three solved: Use it says 1 of 3 and has no tick yet`,solved&&await ticks()==='110'&&/^Use it 1 of 3$/.test(await useStep()),await useStep());
     else ok(`path ${l}: Use it puzzle solved, Use it ticked, no count`,solved&&await ticks()==='111'&&!/of/.test(await useStep()));
     if(l===5)await page.screenshot({path:`${shots}/${tag}-apply-done.png`,fullPage:true});
     if(l===5)ok(`path ${l}: solved, the mode switch, pad and tidy tip go; the Solved card (sticker title, three stats) sits right under the board; Spot practice on one line`,await q(()=>{
@@ -1400,9 +1412,10 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   for(let k=0;k<3;k++){ok('xy: Use it puzzle '+(k+1)+' solved',await solveApply());if(k<2){ok('xy: not mastered after '+(k+1)+' of 3, three ticks only once mastered',await q(()=>!__sg.progress().lessons[11].mastered)&&await ticks()==='110');await advance('#app .use-solved [data-a="apply-next"]')}}
   ok('solving 3 Use it puzzles after a clean round masters the skill',await q(()=>__sg.progress().lessons[11].mastered&&__sg.progress().lessons[11].applyDone.length===3));
   await click('header [data-a="home"]');await click('#app [data-a="lesson:11"]');
-  ok('a mastered skill opens on its Mastered screen, every path step ticked, none filled',await q(()=>__sg.page==='lesson'&&__sg.lesson===11&&__sg.progress().lessons[11].stage==='done'&&!!document.querySelector('#app .mastered-card [data-a="stage:spot"]')&&!document.querySelector('#app .path-strip .path-on'))&&await ticks()==='111');
-  await pathStep('apply');
-  ok('a mastered skill: the path still opens Use it',await q(()=>__sg.progress().lessons[11].stage==='apply'&&!!__sg.solve));
+  // vision 2 (Round 5): Mastered fills the screen (no header or pills); its quiet links lead back into the lesson
+  ok('a mastered skill opens on its Mastered screen, with the ways back in (Spot practice, Use it)',await q(()=>__sg.page==='lesson'&&__sg.lesson===11&&__sg.progress().lessons[11].stage==='done'&&!!document.querySelector('#app .mastered-card [data-a="stage:spot"]')&&!!document.querySelector('#app .mastered-card [data-a="stage:apply"]')&&!document.querySelector('#app .path-strip')));
+  await click('#app .mastered-card [data-a="stage:apply"]');
+  ok('a mastered skill: Mastered still opens Use it',await q(()=>__sg.progress().lessons[11].stage==='apply'&&!!__sg.solve));
   // a clean round on a skill whose Use it puzzles are done masters it there and then
   await fresh();await skipWarm(7);await q(()=>{const L=__sg.progress().lessons[7];L.applyDone=pool(7,'apply').slice(0,3).map(applyKey);save()});
   await click('#app [data-a="lesson:7"]');await pathStep('drill');await runSession('pointing clean',6);
@@ -1432,13 +1445,14 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await click('#app .today-task[data-a="keep"]');
     const deal=[];
     for(let k=0;k<6;k++){
-      const b=await q(()=>({t:__sg.task().t,page:__sg.page,q:document.querySelector('#app .spot-card .task-title')?.innerText,no:!!document.querySelector('#app [data-a="spot-no"]'),mv:!!__sg.task().x.move,pill:document.querySelector('#app .spot-card .eyebrow')?.innerText,lv:__sg.progress().lessons[__sg.task().t].spot?.level??1}));deal.push(b);
+      const b=await q(()=>({t:__sg.task().t,page:__sg.page,q:document.querySelector('#app .spot-card .task-title')?.innerText,no:!!document.querySelector('#app [data-a="spot-no"]'),mv:!!__sg.task().x.move,pill:document.querySelector('#app .ls-keep-head .ls-sub')?.innerText,lv:__sg.progress().lessons[__sg.task().t].spot?.level??1}));deal.push(b);
       await q(()=>{const x=__sg.task().x,mv=x.move;for(const i of (mv.put&&[2,3].includes(x.t)?[mv.put[0]]:mv.key))clickCell(i);action('check')});
       if(k<5)await q(()=>action('spot-next'));
     }
     ok('keep sharp: every board has its pattern',deal.every(d=>d.mv),JSON.stringify(deal.map(d=>d.mv)));
     ok('keep sharp: boards from at least two finished skills, never the same skill twice in a row',new Set(deal.map(d=>d.t)).size>=2&&deal.every(d=>[7,9].includes(d.t))&&deal.every((d,k)=>!k||d.t!==deal[k-1].t),JSON.stringify(deal.map(d=>d.t)));
-    ok('keep sharp: each prompt names its skill, the pill its level',deal.every(d=>d.page==='keep'&&(d.t===9?/^Find the X-Wing$/:/^Find the pointing (pair|triple)$/).test(d.q)&&!d.no&&new RegExp('^'+(d.t===9?'X-Wing':'Pointing pairs & triples')+' · Level \\d$','i').test(d.pill)),JSON.stringify(deal.map(d=>[d.q,d.pill])));
+    // vision 2 (Round 5): Keep sharp's header names the skill and its level under the title ("X-Wing · level 2")
+    ok('keep sharp: each prompt names its skill, the header its level',deal.every(d=>d.page==='keep'&&(d.t===9?/^Find the X-Wing$/:/^Find the pointing (pair|triple)$/).test(d.q)&&!d.no&&new RegExp('^'+(d.t===9?'X-Wing':'Pointing pairs & triples')+' · Level \\d$','i').test(d.pill)),JSON.stringify(deal.map(d=>[d.q,d.pill])));
     const kp=await q(()=>({...__sg.progress().keep,shown:document.querySelector('#app .keep-streak b')?.innerText,x:__sg.progress().lessons[9].spot,p:__sg.progress().lessons[7].spot}));
     ok('keep sharp: one shared streak, and each skill moves on through its own stream and streak',kp.streak===6&&kp.shown==='6'&&kp.x.n+kp.p.n===5&&(kp.x.streak+kp.p.streak>=4||kp.x.level+kp.p.level>2),JSON.stringify(kp));
     if(tag==='phone'||true)await page.screenshot({path:`${shots}/${tag}-keep.png`,fullPage:true});
@@ -1974,6 +1988,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   ok('marks lessons: Pointing builds on Corner marks, Naked pairs on Center marks, both marks lessons on Scanning',await q(()=>T[7].builds.includes(18)&&T[5].builds.includes(19)&&T[18].builds.join()==='0'&&T[19].builds.join()==='0'&&T[1].builds.join()==='0'));
   ok('marks lessons: the Pointing and Naked pairs walkthroughs each say where you’ve seen it',await q(()=>{const c=t=>{const x=position(t,pool(t,'drill').at(-1),'drill');return tutFrames(t,x).filter(f=>f.conn).map(f=>f.cap).join(' ')};return /You’ve seen this with corner marks/.test(c(7))&&/You’ve seen this with center marks/.test(c(5))}));
   await click('header [data-a="home"]');await click('#app [data-a="lesson:7"]');
+  // vision 2 (Round 5): the quiet Builds on line sits under the pills on Watch only
+  await q(()=>{if(__sg.progress().lessons[7].stage!=='learn'){action('stage:learn');render()}});
   ok('marks lessons: Pointing’s Builds on line links Corner marks',await q(()=>!!document.querySelector('#app .lesson-quiet [data-a="lesson:18"]')&&/Builds on .*Corner marks/.test(document.querySelector('#app .lesson-quiet').innerText)));
   for(const [l,shape] of [[18,'.marks-corner'],[19,'.marks-center']]){
     await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await pathStep('learn');await tutReady(l);
@@ -2289,9 +2305,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await fresh();await click('#app [data-a="lesson:9"]');
     ok('spot: X-Wing has Spot practice, reached from a solved Use it puzzle by that name',await q(()=>hasSpot(9)&&applyNext(9).includes('data-a="stage:spot"')&&/>Spot practice</.test(applyNext(9))&&!/Extra/.test(applyNext(9))));
     await q(()=>action('stage:spot'));
-    ok('spot: Spot practice shows the path with no step filled',await q(()=>document.querySelectorAll('#app .path-strip .path-step').length===3&&!document.querySelector('#app .path-strip .path-on')));
-    const g0=await q(()=>{const r=s=>document.querySelector(s)?.getBoundingClientRect();const tabs=[...document.querySelectorAll('#app .path-strip .path-step')].map(b=>b.getBoundingClientRect());return {docW:document.documentElement.scrollWidth,W:innerWidth,oneRow:tabs.every(t=>Math.abs(t.top-tabs[0].top)<2),tall:tabs.every(t=>t.height>=44),pill:document.querySelector('#app .practice-brief .eyebrow')?.innerText,mode:__sg.task()?.mode,cells:document.querySelectorAll('#app .board .cell').length,targets:[...document.querySelectorAll('#app .practice-response .button')].every(b=>b.getBoundingClientRect().height>=44)}});
-    ok('spot: a board with the level pill, tabs on one row, no sideways scroll, 44px buttons',g0.mode==='spot'&&g0.cells===81&&/^SPOT PRACTICE · LEVEL 1$/i.test(g0.pill)&&g0.oneRow&&g0.tall&&g0.docW<=g0.W&&g0.targets,JSON.stringify(g0));
+    // vision 2 (Round 5): Spot practice keeps the stage pills, Spot filled as the current one
+    ok('spot: Spot practice shows the stage pills with Spot filled',await q(()=>document.querySelectorAll('#app .path-strip .path-step').length===4&&document.querySelector('#app .path-strip .path-on')?.dataset.a==='stage:spot'));
+    const g0=await q(()=>{const r=s=>document.querySelector(s)?.getBoundingClientRect();const tabs=[...document.querySelectorAll('#app .path-strip .path-step')].map(b=>b.getBoundingClientRect());return {docW:document.documentElement.scrollWidth,W:innerWidth,oneRow:tabs.every(t=>Math.abs(t.top-tabs[0].top)<2),tall:[...document.querySelectorAll('#app .path-strip .path-step')].every(b=>{const a=getComputedStyle(b,'::after');return b.getBoundingClientRect().height-parseFloat(a.top)-parseFloat(a.bottom)>=44}),pill:document.querySelector('#app .ls-spot-head .ls-sub')?.innerText,mode:__sg.task()?.mode,cells:document.querySelectorAll('#app .board .cell').length,targets:[...document.querySelectorAll('#app .practice-response .button')].every(b=>b.getBoundingClientRect().height>=44)}});
+    // vision 2 (Round 5): the level sits in the header ("X-Wing · level 1"); the 28px pills have a 44px tap round them
+    ok('spot: a board with the level in the header, pills on one row with 44px taps, no sideways scroll, 44px buttons',g0.mode==='spot'&&g0.cells===81&&/^X-Wing · level 1$/i.test(g0.pill)&&g0.oneRow&&g0.tall&&g0.docW<=g0.W&&g0.targets,JSON.stringify(g0));
     // three right in a row moves up a level, with the level-up card
     // the board and the question card stay put when you answer (the prompt stays)
     const spotGeo=()=>q(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {board:r('#app .board-frame').top+scrollY,brief:r('#app .practice-brief').height}});
@@ -2306,16 +2324,17 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     // reload while the level-up card shows: the answered board and the card come back, so nothing counts twice
     await page.reload();
     ok('reload: back on X-Wing’s Spot practice',await q(()=>__sg.page==='lesson'&&__sg.lesson===9&&__sg.progress().lessons[9].stage==='spot'));
-    ok('spot: reload on the level-up card shows the answered board and the card again',await q(()=>__sg.task().state==='right'&&!!document.querySelector('#app .spot-up')&&/^SPOT PRACTICE · LEVEL 1$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText)&&__sg.progress().lessons[9].spot.level===2));
+    ok('spot: reload on the level-up card shows the answered board and the card again',await q(()=>__sg.task().state==='right'&&!!document.querySelector('#app .spot-up')&&/^X-Wing · level 1$/i.test(document.querySelector('#app .ls-spot-head .ls-sub')?.innerText)&&__sg.progress().lessons[9].spot.level===2));
     await click('#app [data-a="spot-stay"]');
     ok('spot: "Stay on level 1" keeps you on level 1 (best stays 2)',await q(()=>{const s=__sg.progress().lessons[9].spot;return s.level===1&&s.best===2&&!document.querySelector('#app .spot-up')}));
     await q(()=>{__sg.progress().lessons[9].spot.level=2});
     await advance('#app [data-a="spot-next"]');
-    ok('spot: level 2 shows all notes',await q(()=>/^SPOT PRACTICE · LEVEL 2$/i.test(document.querySelector('#app .practice-brief .eyebrow')?.innerText)&&__sg.task().x.m.filter(v=>v&&(v&(v-1))).length>3));
+    ok('spot: level 2 shows all notes',await q(()=>/^X-Wing · level 2$/i.test(document.querySelector('#app .ls-spot-head .ls-sub')?.innerText)&&__sg.task().x.m.filter(v=>v&&(v&(v-1))).length>3));
     i=await spotRight();
     ok('spot: a right answer at level 2 starts a streak',i.spot.streak===1&&i.spot.level===2,JSON.stringify(i.spot));
     await advance('#app [data-a="spot-next"]');
-    ok('spot: no Skip this board, no No; the bar holds back (resting), Hint, Check',await q(()=>!document.querySelector('#app [data-a="spot-skip"]')&&!document.querySelector('#app [data-a="spot-no"]')&&[...document.querySelectorAll('#app .qbar .button')].map(b=>b.innerText.trim()||(b.disabled?'off':'on')).join()==='off,Hint,Check'));
+    // vision 2 (Round 5): Spot practice gives no help: Skip in place of Hint
+    ok('spot: no No; the bar holds back (resting), Skip, Check',await q(()=>!document.querySelector('#app [data-a="spot-no"]')&&!document.querySelector('#app [data-a="hint"]')&&[...document.querySelectorAll('#app .qbar .button')].map(b=>b.innerText.trim()||(b.disabled?'off':'on')).join()==='off,Skip,Check'));
     ok('spot: the tap-and-Check line shows on the first three boards only, then stays gone',await q(()=>{const H=__sg.progress().how;return H.spot===3&&!/then Check/.test(document.querySelector('#app .spot-card').innerText)&&/^Find the X-Wing$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
     // a wrong answer resets the streak, never the level
     i=await spotRight();await advance('#app [data-a="spot-next"]');
@@ -2325,19 +2344,20 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     i=await spotRight();
     ok('spot: then right on the second try: answered, doesn’t count, the streak starts again',i.state==='right'&&i.spot.streak===0&&await q(()=>/starts again/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i));
     await advance('#app [data-a="spot-next"]');
-    // a hint makes the board not count (and doesn't reset the streak)
+    // vision 2 (Round 5): no hint on Spot practice; Skip moves on (the streak starts again) and the next board counts
     i=await spotRight();await advance('#app [data-a="spot-next"]');
-    await click('#app [data-a="hint"]');
-    ok('spot: Hint shows what to look for, titled by the real ladder',await q(()=>{const h=document.querySelector('#app .hint-note strong')?.textContent.replace(/\s+/g,' ').trim(),M=maxHint(__sg.task());return h===(M>1?'Hint 1 of '+M:'Hint')}));
+    const skipN=await q(()=>__sg.progress().lessons[9].spot.n);
+    await click('#app [data-a="spot-skip"]');
+    ok('spot: Skip opens a fresh board and the streak starts again',await q(n=>{const S=__sg.progress().lessons[9].spot;return S.n===n+1&&S.streak===0&&__sg.task().state==='open'},skipN));
     i=await spotRight();
-    ok('spot: a right answer after a hint doesn’t count',i.state==='right'&&i.spot.streak===1&&await q(()=>/hint don’t count/.test(document.querySelector('#app .practice-response')?.innerText||'')),JSON.stringify(i.spot));
+    ok('spot: the board after a Skip counts',i.state==='right'&&i.spot.streak===1,JSON.stringify(i.spot));
     // every board has its pattern: forty boards on, none without one
     ok('spot: forty boards on, every one has its pattern and asks "Find the X-Wing"',await q(()=>{const S=__sg.progress().lessons[9].spot,keep=JSON.parse(JSON.stringify(S));let good=true;for(let n=S.n;n<S.n+40;n++){const B=spotBoard(catalog,9,S.level,n,'');if(!B.move||'none' in B)good=false}return good&&/^Find the X-Wing$/.test(document.querySelector('#app .spot-card .task-title').innerText)}));
     // saved across reload
     const before=await q(()=>({...__sg.progress().lessons[9].spot}));
     await page.reload();
-    const after=await q(()=>({stage:__sg.progress().lessons[9].stage,spot:__sg.progress().lessons[9].spot,mode:__sg.task()?.mode,pill:document.querySelector('#app .practice-brief .eyebrow')?.innerText}));
-    ok('spot: level and streak saved across reload; the lesson opens on Spot practice',after.mode==='spot'&&after.stage==='spot'&&after.spot.level===before.level&&after.spot.streak===before.streak&&after.spot.best===2&&/^SPOT PRACTICE · LEVEL 2$/i.test(after.pill),JSON.stringify([before,after]));
+    const after=await q(()=>({stage:__sg.progress().lessons[9].stage,spot:__sg.progress().lessons[9].spot,mode:__sg.task()?.mode,pill:document.querySelector('#app .ls-spot-head .ls-sub')?.innerText}));
+    ok('spot: level and streak saved across reload; the lesson opens on Spot practice',after.mode==='spot'&&after.stage==='spot'&&after.spot.level===before.level&&after.spot.streak===before.streak&&after.spot.best===2&&/^X-Wing · level 2$/i.test(after.pill),JSON.stringify([before,after]));
     ok('spot: a board answered before a reload comes back answered, with Next board',await q(()=>__sg.task().state==='right'&&/^Right!/.test(document.querySelector('#app .practice-response')?.innerText||'')&&!!document.querySelector('#app [data-a="spot-next"]')&&!document.querySelector('#app [data-a="spot-no"]')));
     await advance('#app [data-a="spot-next"]');i=await spotRight();
     ok('spot: the board after it counts as usual',i.state==='right'&&i.spot.ans.counted&&(i.spot.streak===before.streak+1||i.spot.level===before.level+1),JSON.stringify([before,i.spot]));
@@ -2370,8 +2390,9 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     // hidden singles and an XY-Wing board open and answer cleanly too
     for(const l of [3,11,16]){await click('header [data-a="home"]');await click('#app [data-a="lesson:'+l+'"]');await q(()=>action('stage:spot'));i=await spotRight();ok(`spot ${l}: answered right`,i.state==='right'&&i.spot.streak===1,JSON.stringify(i))}
     // a level-1 board with one digit's notes: Where to look names that digit
-    await click('header [data-a="home"]');await click('#app [data-a="lesson:7"]');await q(()=>action('stage:spot'));await click('#app [data-a="hint"]');
-    ok('spot: level-1 first hint names the digit that is showing',await q(()=>{const d=__sg.task().only,h=document.querySelector('#app .hint-note')?.innerText||'';return d>0&&h.includes('the '+d+' notes')&&!/Pick a digit/.test(h)}));
+    // vision 2 (Round 5): Spot practice gives no help, so a level-1 board (one digit's notes) has Skip, no Hint
+    await click('header [data-a="home"]');await click('#app [data-a="lesson:7"]');await q(()=>action('stage:spot'));
+    ok('spot: a level-1 board shows one digit\'s notes, with Skip and no Hint',await q(()=>__sg.task().only>0&&!document.querySelector('#app [data-a="hint"]')&&!!document.querySelector('#app [data-a="spot-skip"]')));
   }
   noErrors('spot practice');
 
@@ -2581,7 +2602,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
         return {out,bad}});
       ok(`action bar at ${bw}x${bh}: pinned to the bottom, one row, back first and the main button whole on the right, on every question screen (${bars.out.length})`,bars.out.length>=40&&!bars.bad.length,bars.bad.slice(0,6).join(' / '));
       if(bw===390){
-        ok('action bar: the words follow the approved set (Check, Next, See results, Results, Start the round, Try another, No | Yes; Hint, Where?, Show me, Answer)',bars.out.every(s=>s.split(': ').slice(1).join(': ').split(' | ').every(w=>['‹','Check','Next','See results','Results','Start the round','Try another','No','Yes','Hint','Where?','Show me','Answer','Back to Learn'].includes(w))),bars.out.filter(s=>!/: (‹)( \| (Check|Next|See results|Results|Start the round|Try another|No|Yes|Hint|Where\?|Show me|Answer))+$/.test(s)).slice(0,4).join(' / '));
+        ok('action bar: the words follow the approved set (Check, Next, See results, Results, Start the round, Try another, No | Yes; Hint, Where?, Show me, Answer)',bars.out.every(s=>s.split(': ').slice(1).join(': ').split(' | ').every(w=>['‹','Check','Next','See results','Results','Start the round','Try another','No','Yes','Hint','Where?','Show me','Answer','Back to Learn','Skip'].includes(w))),bars.out.filter(s=>!/: (‹)( \| (Check|Next|See results|Results|Start the round|Try another|No|Yes|Hint|Where\?|Show me|Answer))+$/.test(s)).slice(0,4).join(' / '));
         // the bar never covers a card: the page keeps room under the last one, and a feedback card scrolls clear of it
         ok('action bar: a hint card scrolls clear of the bar, and the page has room under it',await q(()=>{progress.lessons[S.XWING].warm=true;action('lesson:'+S.XWING);action('stage:drill');session.task=buildDrillTask(S.XWING,'find','drill',0,'drill');render();scrollTo(0,document.body.scrollHeight);
           const bar=document.querySelector('#app .qbar').getBoundingClientRect(),last=[...document.querySelectorAll('#app .studio>:not(.qbar)')].filter(e=>e.offsetParent).pop().getBoundingClientRect();return last.bottom<=bar.top}));
@@ -2614,7 +2635,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await fresh();
     await q(()=>{for(const t of [0,1,2,3,7])__sg.progress().lessons[t].mastered=true;save();render()});
     ok('naked singles: on Keep sharp before their Spot practice ends',await q(()=>keepSkills().includes(2)));
-    ok('naked singles: the Spot practice pill has no level',await q(()=>{action('lesson:2');action('stage:spot');const e=document.querySelector('#app .spot-card .eyebrow')?.innerText.trim();action('home');return /^spot practice$/i.test(e)}));
+    // vision 2 (Round 5): the level sits under Spot practice's title; naked singles (two boards, no levels) shows none
+    ok('naked singles: the Spot practice header shows no level',await q(()=>{action('lesson:2');action('stage:spot');const e=document.querySelector('#app .ls-spot-head .ls-sub')?.innerText.trim();action('home');return /^Naked singles$/.test(e)}));
     ok('Spot practice dots: filled purple, like the question line’s tap dashes (vision 2)',await q(()=>{action('lesson:2');action('stage:spot');__sg.progress().lessons[2].spot.got=1;render();const d=document.querySelector('#app .spot-card .spot-dot-on');const c=d&&getComputedStyle(d).backgroundColor,card=getComputedStyle(document.querySelector('#app .spot-card')).backgroundColor;__sg.progress().lessons[2].spot.got=0;action('home');const e=document.body.appendChild(document.createElement('i'));e.style.color='var(--bd-key)';const k=getComputedStyle(e).color;e.remove();return !!c&&c!==card&&c===k}));
     await click('#app [data-a="lesson:2"]');await q(()=>action('stage:spot'));
     const nsRight=async()=>{const p=await q(()=>__sg.task().x.move.put[0]);await cell(p);await click('#app [data-a="check"]')};
@@ -2636,7 +2658,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   await page.evaluate(()=>{page='home';game=null;localStorage.clear();localStorage.setItem('stillgrid-training',JSON.stringify({v:4,welcomed:true,lessons:{elim:{stage:'learn',step:2,seen:true},xwing:{stage:'apply',passed:true,applied:true},hiddensingle:{stage:'apply',passed:true,applied:true,mastered:true},pointing:{stage:'apply',applied:true},swordfish:{stage:'mastery',passed:true}},sessions:{'apply:xwing:zzz':{b:'junk'},['apply:xwing:'+'x']:{b:5,m:'oops'}}}))});
   await page.goto(url);
   await click('#app [data-a="lesson:9"]');
-  ok('old save: X-Wing keeps passed (Watch and Practice ticked), its old Apply solve no longer counts, nothing crashes',await q(()=>{const L=__sg.progress().lessons[9];return L.passed&&!L.mastered&&[...document.querySelectorAll('#app .path-strip .path-step')].map(b=>b.classList.contains('path-done')?1:0).join('')==='110'&&applySolved(9)===0&&document.querySelectorAll('#app .board .cell').length===81}));
+  ok('old save: X-Wing keeps passed (Watch and Practice ticked), its old Apply solve no longer counts, nothing crashes',await q(()=>{const L=__sg.progress().lessons[9];return L.passed&&!L.mastered&&[...document.querySelectorAll('#app .path-strip .path-step:not([data-a="stage:spot"])')].map(b=>b.classList.contains('path-done')?1:0).join('')==='110'&&applySolved(9)===0&&document.querySelectorAll('#app .board .cell').length===81}));
   await click('header [data-a="home"]');await click('#app [data-a="lesson:10"]');
   ok('old save: a lesson saved on the mastery round opens on Practice, with no warm-up',await q(()=>__sg.progress().lessons[10].stage==='drill'&&__sg.task()?.mode==='drill'&&!/mastery/i.test(document.body.innerText)));
   await click('header [data-a="home"]');
@@ -2697,7 +2719,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const r=await q(()=>({hero:!!document.querySelector('#app .today-hero'),skills:(action('learn'),[1,2,3].forEach(g=>action('level:'+g)),document.querySelectorAll('#app [data-a^="lesson:"]:not(.lp-next-go)').length),v:JSON.parse(localStorage.getItem('stillgrid-training')).v}));
     ok('saved data '+junk.slice(0,24)+'…: app recovers',r.hero&&r.skills===22&&r.v===7,JSON.stringify(r));
     await click('#app [data-a="lesson:3"]');
-    ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81));
+    // vision 2 (Round 5): a mastered skill opens on Mastered, which fills the screen and has no board
+    ok('saved data '+junk.slice(0,24)+'…: lesson opens',await q(()=>document.querySelectorAll('#app .board .cell').length===81||!!document.querySelector('#app .ls-mastered .ls-seal')));
   }
   noErrors('storage migration');
 
