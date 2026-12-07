@@ -657,6 +657,9 @@ function useSolvedHtml(t,s){
   '<div class="use-stats">'+stat(s.mistakes,'wrong '+plural(s.mistakes,'digit'))+stat(s.hints,plural(s.hints,'hint'))+stat(count,'solved')+'</div>'+
   '<div class="actions">'+applyNext(t)+'</div>'+feedbackLinkHtml()+'</section>';
 }
+// phones held upright: Use it docks its pad and tools (re-rendered when the window crosses that width)
+const USE_DOCK=matchMedia('(max-width: 620px)');
+USE_DOCK.addEventListener('change',()=>{if(page==='lesson'&&solve&&!solve.multi)render()});
 function applyHtml(){
  const s=solve,t=lesson;
  if(s.empty)return '<section class="panel lesson summary-card summary-empty">'+emptyArtHtml()+'<h2>No puzzle here yet</h2><div class="actions">'+btn('Practice a round','stage:drill')+'</div></section>';
@@ -695,7 +698,12 @@ function applyHtml(){
  const msg=s.msg?'<div class="notice '+(s.msg.tone==='try'?'try':'')+'" role="status"><p>'+escapeHtml(s.msg.text)+'</p></div>'+legend:tidy;
  // Start over: a quiet link on the message card, on every card color
  const actions='<button class="apply-restart" data-a="apply-reset">Start over</button>';
- return '<div class="studio practice numpad-side" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''})+tools+applyNavHtml(t)+'</div><section class="panel lesson practice-response'+(s.msg?' use-hint-message':'')+'">'+msg+'<div class="actions">'+actions+'</div></section></div>';
+ // phones (FINAL-DESIGN S7): the pad and the tools dock at the bottom of the window, as in Play, with the coach's
+ // message (two lines, a tap shows the whole card) right above them, so what it says is always on screen
+ const pad=padHtml({allowed,on:notes,label:erase?'Erase a note':'Place a digit',cls:erase?'pad-notes-on':''});
+ const dockMsg=s.msg?'<button class="use-dock-msg'+(s.msg.tone==='try'?' use-dock-try':'')+'" data-a="use-read" aria-hidden="true" tabindex="-1"><span>'+escapeHtml(s.msg.text)+'</span></button>':'';
+ const below=USE_DOCK.matches?'<div class="use-dock">'+dockMsg+pad+tools+'</div>'+applyNavHtml(t):pad+tools+applyNavHtml(t);
+ return '<div class="studio practice numpad-side'+(USE_DOCK.matches?' use-docked':'')+'" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+below+'</div><section class="panel lesson practice-response'+(s.msg?' use-hint-message':'')+'">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
 // A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
 const useToastState={value:null,n:0,timer:0};
@@ -745,10 +753,15 @@ function useFit(){
  const w=document.querySelector('#app .use-board'),f=w?.querySelector(':scope>.board-frame');
  if(!f)return;
  f.style.width='';
- const H=useSvh(),key=w.closest('.studio')?.dataset.key||'',tl=w.querySelector(':scope>.use-tools');
+ const H=useSvh(),key=w.closest('.studio')?.dataset.key||'',dock=w.querySelector(':scope>.use-dock');
+ const tl=w.querySelector(':scope>.use-tools')||dock;
+ // docked (phones): the page keeps room under its end for the dock, and the board gives way so it ends above it
+ document.documentElement.style.setProperty('--use-dock-h',(dock?dock.offsetHeight:0)+'px');
  if(innerWidth>620||H<innerWidth)return;
  if(!tl){if(useFitMemo.key===key&&useFitMemo.w)f.style.width=useFitMemo.w+'px';return}
- const full=f.offsetWidth,over=tl.getBoundingClientRect().bottom+scrollY+8-H;
+ // (with room kept for the message strip, so the board's size doesn't change when the coach speaks)
+ const strip=dock?.querySelector('.use-dock-msg'),dockH=dock?dock.offsetHeight-(strip?strip.offsetHeight+8:0)+42:0;
+ const full=f.offsetWidth,over=dock?f.getBoundingClientRect().bottom+scrollY+8-(H-dockH):tl.getBoundingClientRect().bottom+scrollY+8-H;
  const fit=over>0&&full>280?Math.round(Math.max(280,full*.85,full-over)):0;
  if(fit)f.style.width=fit+'px';
  useFitMemo={key,w:fit};

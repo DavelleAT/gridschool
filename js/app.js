@@ -476,6 +476,8 @@ function scrollAboveQuestionBar(el){
 function showFeedback(answered=false){
  requestAnimationFrame(()=>{
   const hint=appEl.querySelector('.use-hint-message');
+  // phones: Use it's docked strip already shows the message, so the page stays put (FINAL-DESIGN S7)
+  if(hint&&appEl.querySelector('.use-dock-msg'))return;
   if(hint){
    const r=hint.getBoundingClientRect(),dy=r.bottom+14-innerHeight;
    if(dy>0||r.top<12)window.scrollBy(0,r.height+26>innerHeight||dy<=0?r.top-12:dy);
@@ -693,6 +695,8 @@ function action(code){
   if(id==='solve-mode'){s.mode=param;return render()}
   if(id==='solve-hint'){solveHint();render();if(!was&&s.done)showSolved();else showFeedback();return}
   if(id==='apply-reset'){startApply(lesson,true);return render()}
+  // phones: the docked message strip shows the whole card under the board
+  if(id==='use-read'){const c=appEl.querySelector('.use-hint-message,.practice-response .notice');c?.scrollIntoView({block:'end',behavior:reducedMotion()?'auto':'smooth'});return}
  }
  if(spotAction(id)){render();if(id==='spot-next')bringTaskIntoView();else showFeedback();return}
  const task=currentTask();
