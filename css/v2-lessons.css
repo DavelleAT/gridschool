@@ -393,6 +393,15 @@ html.gs-mastered #app.main { padding-top: max(12px, env(safe-area-inset-top)); p
   #app .ls-m-facts b { font-size: 22px; }
   #app .ls-m-facts li { padding: 10px 12px; }
 }
+/* phones under 600px tall (320x568): a 150px seal, and the rays scaled with it, so Next skill is well in view */
+@media (max-height: 600px) {
+  #app .ls-m-stage { height: 170px; }
+  #app .ls-seal { width: 150px; height: 150px; margin-left: -75px; top: 4px; }
+  #app .ls-seal-face { inset: 20px; border-radius: 32px; }
+  #app .ls-m-pip { top: 96px; }
+  #app .ls-burst { top: 80px; }
+  #app .ls-mastered > .ls-rays { top: 218px; width: 570px; height: 570px; margin: -285px 0 0 -285px; }
+}
 @media (max-width: 360px) {
   #app .ls-m-facts { gap: 8px; }
   #app .ls-m-facts span { font-size: 13px; }

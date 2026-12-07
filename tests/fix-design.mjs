@@ -312,6 +312,17 @@ for(const [w,h] of [[375,667],[320,568]])for(const theme of ['light','dark']){
   await ctx.close();
 }
 
+// ---------- vision check polish (a): Mastered under 600px tall, a 150px seal so Next skill is well in view ----------
+for(const theme of ['light','dark'])for(const rm of ['reduce','no-preference']){
+  const {ctx,page,errors}=await open({width:320,height:568},theme,{reducedMotion:rm});await skipIn(page);
+  await q(page,()=>{const t=ORDER[0];Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true});for(let i=0;i<10;i++)logAttempt(t,true);try{pool(t,'apply').slice(0,2).forEach(x=>markApplied(t,x))}catch(e){}progress.lessons[t].spot={level:2,best:2,streak:0,n:3,prev:'',spent:-1,fast:6};save();action('lesson:'+t);render();scrollTo(0,0)});
+  await page.waitForTimeout(rm==='reduce'?100:1300);
+  const m=await q(page,()=>{const n=document.querySelector('#app .ls-m-next')?.getBoundingClientRect(),s=document.querySelector('#app .ls-seal');return n&&s?{seal:s.offsetWidth,next:Math.round(n.bottom),h:innerHeight,side:document.documentElement.scrollWidth>innerWidth}:null});
+  ok(`320x568 ${theme} motion ${rm}: Mastered's seal is 150px and Next skill (with its lip) is in view at rest`,m&&m.seal===150&&m.next+6<=m.h&&!m.side,JSON.stringify(m));
+  ok(`320x568 ${theme} motion ${rm}: Mastered has no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed?1:0);
