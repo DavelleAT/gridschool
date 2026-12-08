@@ -63,7 +63,7 @@ function playPuzzle(L,s){
 const playMasks=a=>Array.isArray(a)&&a.length===81&&a.every(v=>Number.isInteger(v)&&v>=0&&v<1024)?a:emptyNotes();
 function playRepair(d,given){
  if(!d||typeof d!=='object'||!Array.isArray(d.b)||d.b.length!==81||!d.b.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=9&&(!given[i]||n===given[i])))return null;
- for(const k of ['notes','corner','center','removed'])d[k]=playMasks(d[k]);
+ for(const k of ['notes','corner','center','removed','proven'])d[k]=playMasks(d[k]);
  d.mistakes=Number.isInteger(d.mistakes)&&d.mistakes>=0?d.mistakes:0;
  d.log=Array.isArray(d.log)?d.log.filter(e=>Number.isInteger(e)||Array.isArray(e)&&Number.isInteger(e[0])):[];
  d.hints=Array.isArray(d.hints)?d.hints.filter(h=>h&&typeof h==='object'&&Number.isInteger(h.tier)):[];
@@ -87,7 +87,7 @@ function startGame(fresh=false){
  // undo and redo steps are checked the same way; one that can't be repaired is dropped
  const steps=a=>Array.isArray(a)?a.map(d=>playRepair(d,given)).filter(Boolean):[];
  game={key,L,s,hardest,given,solution:solutions(given,1)[0],selected:-1,hint:0,shown:null,message:'',marks:{},placed:-1,
-  data:{b:[...given],notes:emptyNotes(),corner:emptyNotes(),center:emptyNotes(),removed:emptyNotes(),mistakes:0,log:[],hints:[],last:null,reasons:{}},undo:[],redo:[],noteMode:false,markMode:null,lastMark:'center',elapsed:0,uses:null,mode:P.mode,paused:false};
+  data:{b:[...given],notes:emptyNotes(),corner:emptyNotes(),center:emptyNotes(),removed:emptyNotes(),proven:emptyNotes(),mistakes:0,log:[],hints:[],last:null,reasons:{}},undo:[],redo:[],noteMode:false,markMode:null,lastMark:'center',elapsed:0,uses:null,mode:P.mode,paused:false};
  // a game saved before modes were kept per game: coached if it used a hint, otherwise the mode it was being played in
  if(ok)Object.assign(game,{data:q.data,undo:steps(q.undo),redo:steps(q.redo),noteMode:!!q.noteMode,elapsed:Number(q.elapsed)||0,uses:Array.isArray(q.uses)?q.uses:null,
   mode:['coach','free'].includes(q.mode)?q.mode:q.data.hints?.length?'coach':P.mode,paused:q.paused===true&&!q.data.finished,
@@ -160,10 +160,13 @@ function enter(n){
   if(b[i])return;
   const present=Boolean((g.auto?logicalNotes(g):g.data.notes)[i]&bit(n));
   if(g.auto){
-   const logical=present&&available(g).length&&canProveErase(b,logicalNotes(g),i,n);
+   // a note goes when a pattern on the board rules it out. The rest of that pattern's erases stay allowed (proven) after
+   // the first one breaks the pattern, until a digit is erased or replaced (as removed is); undo keeps them in step.
+   let proof=null;
+   const logical=present&&(!!(g.data.proven[i]&bit(n))||available(g).length&&canProveErase(b,logicalNotes(g),i,n,mv=>{proof=mv}));
    g.hi={cell:i,d:n};
-   if(!logical){playToast('Auto-notes only erases notes you can prove.');return}
-   editGame(s=>{s.removed[i]|=bit(n)});g.hi={cell:i,d:n};return;
+   if(!logical){playToast('No pattern rules that note out yet.');return}
+   editGame(s=>{s.removed[i]|=bit(n);for(const [j,e] of proof?.cut||[])s.proven[j]|=bit(e);s.proven[i]&=~bit(n)});g.hi={cell:i,d:n};return;
   }
   editGame(s=>{if(present)s.notes[i]&=~bit(n);else s.notes[i]|=bit(n)});
   // writing a note lights up every placed copy of that digit (see playHtml)
@@ -178,7 +181,7 @@ function enter(n){
  const prior=b[i];let why=null;
  if(n){b[i]=0;why=rationale(g,i,n);b[i]=prior}
  editGame(s=>{
-  if(prior){s.removed.fill(0)}
+  if(prior){s.removed.fill(0);s.proven.fill(0)}
   s.b[i]=n;s.notes[i]=0;
   if(n||marks){s.corner[i]=0;s.center[i]=0}
   if(n){for(const j of peers[i]){s.notes[j]&=~bit(n);s.corner[j]&=~bit(n);s.center[j]&=~bit(n)}if(why){why.cuts.forEach(c=>logMove(s,c));logMove(s,{t:why.t})}if(n!==g.solution[i])s.mistakes++}

@@ -1827,7 +1827,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     for(const j of own0)g.data.notes[j]=0;g.hint=0;g.shown=null;g.marks={};g.message='';playUi.sheet=null;render();return r}));
   ok('play: with auto-notes on, erasing a note it can’t prove shows a short note that floats (nothing moves)',await q(()=>{const g=game;progress.prefs.auto=true;render();const i=cells.find(c=>!g.data.b[c]&&values(logicalNotes(g)[c]).length>1);clickCell(i);g.noteMode=true;
     const top=Math.round(document.querySelector('#app .play-board .pad').getBoundingClientRect().top);action('pad:'+g.solution[i]);const t=document.querySelector('#app .play-toast');
-    const r=!!t&&t.innerText==='Auto-notes only erases notes you can prove.'&&Math.round(document.querySelector('#app .play-board .pad').getBoundingClientRect().top)===top&&!game.message;g.noteMode=false;progress.prefs.auto=false;render();return r}));
+    const r=!!t&&t.innerText==='No pattern rules that note out yet.'&&Math.round(document.querySelector('#app .play-board .pad').getBoundingClientRect().top)===top&&!game.message;g.noteMode=false;progress.prefs.auto=false;render();return r}));
   await page.waitForTimeout(4100);
   ok('play: the short note fades away by itself',await q(()=>!document.querySelector('#app .play-toast')));
   // ---------- review fixes: the toast under the board, the clock with the coach, the coach sheet, stale note lights, Hint looks, shortcuts, focus ----------
@@ -1846,7 +1846,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       const el=document.querySelector('#app .play-toast'),r=el.getBoundingClientRect(),b=document.querySelector('#app .play-board .board').getBoundingClientRect(),cs=getComputedStyle(el);
       const out={text:el.innerText,top:Math.round(r.top),boardBottom:Math.round(b.bottom),lines:Math.round((el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight))};
       g.noteMode=false;progress.prefs.auto=false;playToastState.value=null;render();return out});
-    ok('play'+(w?' at '+w:'')+': the auto-notes note is one short line'+(w?', under the board (never over it)':''),t.text==='Auto-notes only erases notes you can prove.'&&(!w||t.top>=t.boardBottom&&t.lines===1),JSON.stringify(t));
+    ok('play'+(w?' at '+w:'')+': the auto-notes note is one short line'+(w?', under the board (never over it)':''),t.text==='No pattern rules that note out yet.'&&(!w||t.top>=t.boardBottom&&t.lines===1),JSON.stringify(t));
     // every tool shows its word (Notes and Redo too, like Erase and Undo), inside its button, even the long Show me
     const tw=await q(()=>{const fit=()=>[...document.querySelectorAll('#app .play-tools .play-tool')].filter(e=>e.offsetParent).map(e=>{const s=e.querySelector('span'),r=e.getBoundingClientRect(),sr=s&&s.offsetParent?s.getBoundingClientRect():null;
       return {word:sr?s.innerText:'',fits:!!sr&&sr.left>=r.left+2&&sr.right<=r.right-2}});
@@ -2464,19 +2464,19 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       const x=__sg.task().x;return {ok:findOne(__sg.task()),cs:cells.filter(c=>!x.b[c]).slice(0,2)}});
     await cell(one.cs[0]);await cell(one.cs[1]);
     ok('one-square Find: the second tap replaces the first pick',one.ok&&await q(c=>{const s=__sg.task().sel;return s.size===1&&s.has(c)},one.cs[1]),JSON.stringify(one));
-    // Use it never confirms a guess: a digit or an erase the board can't prove yet gets one plain message, and no mistake
+    // Use it: the right digit goes in, however it was found; any other digit is a mistake, as in Play (counted, red,
+    // not placed), with the board's reason when it has one
     await click('header [data-a="home"]');await click('#app [data-a="lesson:9"]');await pathStep('apply');
-    const guess=await q(()=>{const s=__sg.solve,mv=solveNextMove(),skip=new Set(mv?.put?[mv.put[0]]:[]);
-      return cells.find(j=>!s.b[j]&&!skip.has(j)&&!justified(j,s.sol[j])&&size(s.m[j])>1)});
+    const guess=await q(()=>{const s=__sg.solve,mv=solveNextMove(),skip=new Set(mv?.put?[mv.put[0]]:[]),m=solveNotesClean();
+      return cells.find(j=>!s.b[j]&&!skip.has(j)&&size(m[j])>2&&size(s.m[j])>2)});
     // as in Play, the pad is live before a square is picked, and a tap with nothing to do does nothing
     const idle=await q(()=>{const s=__sg.solve,ks=[...document.querySelectorAll('#app .use-board .pad button')];return {sel:s.sel,live:ks.length===9&&ks.every(k=>!k.disabled),b:s.b.join('')}});
     await pad(5);
     ok('Use it: the pad is live with no square picked, and a tap then does nothing',idle.sel<0&&idle.live&&await q(b=>__sg.solve.b.join('')===b&&!__sg.solve.msg&&!document.querySelector('#app .use-toast'),idle.b),JSON.stringify(idle));
-    await cell(guess);await pad(await q(i=>__sg.solve.sol[i],guess));
-    ok('Use it: a right digit you can’t prove yet is not placed, one plain message, no mistake counted',await q(i=>{const s=__sg.solve;return !s.b[i]&&s.mistakes===0&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t prove that one yet.'},guess));
-    const wrongD=await q(i=>{const s=__sg.solve;return values(s.m[i]).find(d=>d!==s.sol[i]&&!justified(i,d))},guess);
-    if(wrongD){await cell(guess);await pad(wrongD);
-      ok('Use it: an unproven wrong digit gets the same message (it never tells right from wrong)',await q(i=>{const s=__sg.solve;return !s.b[i]&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t prove that one yet.'},guess))}
+    const wrongD=await q(i=>{const s=__sg.solve;return values(solveNotesClean()[i]).find(d=>d!==s.sol[i])},guess);
+    await cell(guess);await pad(wrongD);
+    ok('Use it: a wrong digit that still looks possible is a mistake: not placed, counted, the square red, “That’s not this square’s digit.”',await q(i=>{const s=__sg.solve;return !s.b[i]&&s.mistakes===1&&document.querySelector('#app .practice-response .notice.try')?.innerText.trim()==='That’s not this square’s digit.'&&document.querySelector('#app .use-board [data-cell="'+i+'"]').classList.contains('bad')&&!document.querySelector('#app .use-toast')},guess));
+    ok('Use it: no “can’t prove” words anywhere in the app',await q(()=>!/can’t prove|rule that one out|only erases notes you can prove/.test([solvePlace,solveErase,solveHint,action,enter].map(String).join(''))));
     // Notes on (Play's Notes tool): the square's notes light up on the pad, and every key stays live, as in Play
     await click('#app .use-tools [data-a="note-mode"]');await page.waitForTimeout(300);
     ok('Use it: the Notes tool turns on (blue, labeled plain Notes), the pad lights exactly the square’s notes, and every key stays live',await q(i=>{const s=__sg.solve,b=document.querySelector('#app .use-tools [data-a="note-mode"]'),on=[...document.querySelectorAll('#app .use-board .pad button.on')].map(k=>+k.innerText),en=[...document.querySelectorAll('#app .use-board .pad button:enabled')].map(k=>+k.innerText);
@@ -2488,13 +2488,22 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       const r=['light','dark'].every(th=>{document.documentElement.dataset.theme=th;const a=getComputedStyle(u),b=getComputedStyle(l),f=parseFloat(a.fontSize)/parseFloat(b.fontSize);
         return a.color===col('var(--bd-mine)')&&f>=.6&&f<=.78&&b.backgroundColor===col('var(--c2)')});
       document.documentElement.dataset.theme=was;still.remove();return r}));
-    const eraseTry=await q(i=>{const s=__sg.solve,ds=values(s.m[i]);return {right:s.sol[i],wrong:ds.find(d=>d!==s.sol[i]&&!eraseProven(i,d))}},guess);
-    for(const d of [eraseTry.right,eraseTry.wrong].filter(Boolean)){await cell(guess);await pad(d);
-      ok(`Use it: erasing a note no technique rules out yet (${d===eraseTry.right?'the right digit':'a wrong one'}) is refused with one plain message`,await q(([i,d])=>{const s=__sg.solve;return !!(s.m[i]&bit(d))&&document.querySelector('#app .practice-response .notice')?.innerText.trim()==='You can’t rule that one out yet.'},[guess,d]))}
-    // the refusal also shows by the pad (phones: the card is below the screen), as Play's note that fades, over the tool
-    // row and never on the board; laptops have the card in view beside the board, so there it stays hidden
-    ok('Use it: a refused tap shows by the pad as a note that fades, over the tool row, never on the board',await q(()=>{const t=document.querySelector('#app .use-tools>.use-toast'),r=t?.getBoundingClientRect(),b=document.querySelector('#app .use-board>.board-frame').getBoundingClientRect(),tl=document.querySelector('#app .use-tools').getBoundingClientRect();
-      return !!t&&t.innerText.trim()==='You can’t rule that one out yet.'&&(innerWidth>=900?getComputedStyle(t).display==='none':getComputedStyle(t).animationName==='play-toast'&&r.top>=b.bottom&&r.top>=tl.top-1&&r.bottom<=tl.bottom+1)}));
+    // any note can be erased, a wrong one or the square's answer; an erased answer comes back with the next hint
+    const eraseTry=await q(i=>{const s=__sg.solve,ds=values(s.m[i]);return {right:s.sol[i],wrong:ds.find(d=>d!==s.sol[i])}},guess);
+    for(const d of [eraseTry.wrong,eraseTry.right]){await cell(guess);await pad(d);
+      ok(`Use it: Notes on, erasing a note no technique rules out yet (${d===eraseTry.right?'the square’s answer':'a wrong one'}) is allowed, no message, nothing counted`,await q(([i,d])=>{const s=__sg.solve;return !(s.m[i]&bit(d))&&!s.msg&&s.mistakes===1&&!document.querySelector('#app .use-toast')},[guess,d]))}
+    const hintsBefore=await q(()=>__sg.solve.hints);
+    await click('#app .use-tools [data-a="solve-hint"]');
+    ok('Use it: after the answer note is erased, Hint puts it back first (red square, one hint) so the coach reads a sound board',await q(([i,h])=>{const s=__sg.solve;return !!(s.m[i]&bit(s.sol[i]))&&s.hints===h+1&&s.hint===0&&/was that square’s answer \(red\)\. It’s back now\./.test(document.querySelector('#app .practice-response .notice')?.innerText||'')&&document.querySelector('#app .use-board [data-cell="'+i+'"]').classList.contains('bad')},[guess,hintsBefore]));
+    // a reload keeps the board with the answer note it erased gone (an old save's proof list is ignored)
+    await q(i=>{const s=__sg.solve;s.m[i]&=~bit(s.sol[i]);persistApply();const o=progress.sessions[s.key];o.cuts=['0:1'];save()},guess);
+    await page.reload();await page.waitForFunction(()=>__sg.solve&&!__sg.solve.multi);
+    ok('Use it: a reload keeps a board whose answer note was erased (it isn’t thrown away), and its mistakes',await q(i=>{const s=__sg.solve;return !s.b[i]&&!(s.m[i]&bit(s.sol[i]))&&s.mistakes===1&&!('provenCuts' in s)},guess));
+    // the right digit goes in even with no technique forcing it yet (and with its note erased), nothing counted
+    const forced=await q(i=>{const s=__sg.solve,m=solveNotesClean();return [S.NAKED_SINGLE,S.HIDDEN_SINGLE,S.SCAN].some(k=>movesFor(s.b,m,k).some(mv=>mv.put?.[0]===i))},guess);
+    await cell(guess);await pad(await q(i=>__sg.solve.sol[i],guess));
+    ok('Use it: a right digit no single forces yet is placed, no message, no mistake',!forced&&await q(i=>{const s=__sg.solve;return s.b[i]===s.sol[i]&&!s.msg&&s.mistakes===1},guess),'forced:'+forced);
+    await q(()=>{__sg.solve.mode='erase';render()});
     // Notes on, a digit that isn't one of the square's notes: Use it starts with every possible note, so it was already
     // ruled out. It says so (by the pad, and on the card), and nothing on the board changes or counts.
     {const mi=await q(()=>{const s=__sg.solve,i=cells.find(j=>!s.b[j]&&size(s.m[j])>1&&size(s.m[j])<9);return {i,d:digits.find(d=>!(s.m[i]&bit(d))),b:s.b.join(),m:s.m.join(),mistakes:s.mistakes,hints:s.hints}});

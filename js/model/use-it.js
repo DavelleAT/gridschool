@@ -15,6 +15,8 @@ function applyGo(t,step){
  else k=(k+step+n)%n;
  progress.lessons[t].applyIdx=k;save();startApply(t);
 }
+// A solve counts toward mastery with this many wrong digits or fewer; past that it's solved, but not counted.
+const APPLY_MAX_MISTAKES=3;
 function markApplied(t,p){
  const L=progress.lessons[t];
  L.applied=true;L.applyDone=[...new Set([...(L.applyDone||[]),applyKey(p)])].slice(-APPLY_DONE_LIMIT);
@@ -42,18 +44,15 @@ function startApply(t,fresh=false){
  }
  const m=t===S.SCAN?emptyNotes():decodeNotes(b,p.d);
  const sol=solutions(b,1)[0];
- solve={t,idx,p,key,b,m,given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,hints:0,shown:null,mistakes:0,done:false,placed:-1,order:[],nudged:new Set(),provenCuts:new Set()};
+ solve={t,idx,p,key,b,m,given:[...b],sol,sel:-1,mode:'place',msg:null,hint:0,hints:0,shown:null,mistakes:0,done:false,placed:-1,order:[],nudged:new Set()};
  // carry on where you left this puzzle; anything that doesn't fit the puzzle is dropped
  const o=progress.sessions[key];
  if(o)try{
   const nb=readBoard(String(o.b));
   if(nb.length!==81||nb.some((n,i)=>!(n>=0&&n<=9)||b[i]&&n!==b[i]||n&&n!==sol[i]))throw 0;
   const nm=t===S.SCAN?emptyNotes():decodeNotes(nb,(Array.isArray(o.m)?o.m:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<81&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<512));
-  if(t!==S.SCAN&&nm.some((x,i)=>!nb[i]&&!(x&bit(sol[i]))))throw 0;
   for(const i of cells)if(nb[i])nm[i]=0;
-  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),hint:Math.min(3,Math.max(0,o.hint|0)),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i]),
-   // erases a move already proved (never the square's answer)
-   provenCuts:new Set((Array.isArray(o.cuts)?o.cuts:[]).filter(c=>{const m=/^(\d+):([1-9])$/.exec(c);return m&&+m[1]<81&&!nb[+m[1]]&&sol[+m[1]]!==+m[2]}))});
+  Object.assign(solve,{b:nb,m:nm,mistakes:Math.max(0,o.mistakes|0),hints:Math.max(0,o.hints|0),hint:Math.min(3,Math.max(0,o.hint|0)),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i])});
    if(solve.hint){
    solve.shown=solveNextMove();
    if(solve.shown)showSolveHint(solve.shown,solveHintFacts(solve.shown));
@@ -77,7 +76,7 @@ function persistApply(){
  else if(s.multi){
   const {cell,notesBy,hints,hint}=s.multi;
   progress.sessions[s.key]={cell,hints,hint,notesBy:Object.fromEntries(Object.entries(notesBy).map(([i,notes])=>[i,maskOf([...notes])]))};
- }else progress.sessions[s.key]={b:s.b.join(''),m:s.t===S.SCAN?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints,hint:s.hint<4?s.hint:0,cuts:[...s.provenCuts]};
+ }else progress.sessions[s.key]={b:s.b.join(''),m:s.t===S.SCAN?[]:encodeNotes(s.b,s.m),order:s.order.slice(-81),mistakes:s.mistakes,hints:s.hints,hint:s.hint<4?s.hint:0};
  save();
 }
 
@@ -114,66 +113,51 @@ function solveNextMove(){
  for(const k of solveTools(solve.t)){const mv=movesFor(solve.b,m,k)[0];if(mv)return mv}
  return null;
 }
-function justified(i,d){
- const m=solveNotesClean();
- const ks=solve.t===S.SCAN?[S.SCAN,S.NAKED_SINGLE]:[S.NAKED_SINGLE,S.HIDDEN_SINGLE];
- return ks.some(k=>movesFor(solve.b,m,k).some(mv=>mv.put&&mv.put[0]===i&&mv.put[1]===d));
-}
 // Write a digit in. Before Elimination the notes it rules out go by themselves; from Elimination on they stay for you to erase.
 function solvePut(i,d){
  const s=solve;
  s.b[i]=d;s.m[i]=0;s.order.push(i);
- // a new digit starts a new step: what the last pattern proved has to be found again
- s.provenCuts.clear();
  if(!selfTidy(s.t))for(const j of peers[i])s.m[j]&=~bit(d);
  s.placed=i;
 }
 function solveFinish(){
  const s=solve;
  // solved: the selection and the coach's tints go, so the finished board reads clean
- if(!s.b.includes(0)){s.done=true;s.sel=-1;s.msg=null;s.shown=null;s.hint=0;markApplied(s.t,s.p)}
+ // a solve counts toward mastery with APPLY_MAX_MISTAKES wrong digits or fewer (the card says so when it doesn't)
+ if(!s.b.includes(0)){s.done=true;s.sel=-1;s.msg=null;s.shown=null;s.hint=0;s.counted=s.mistakes<=APPLY_MAX_MISTAKES;if(s.counted)markApplied(s.t,s.p);else markPractice()}
  persistApply();
 }
+// The right digit goes in. Any other digit is a mistake, as in Play: counted, the square goes red, and it isn't placed.
+// The reason shows when the board has one (a digit already in its row, column or box, or a note already erased).
 function solvePlace(i,d){
  const s=solve;
  if(s.done||s.given[i]||s.b[i])return;
  s.placed=-1;
- const bl=blockersOf(s.b,i,d);
- // wrong for all to see: its row, column or box already has one, or the square's notes ruled it out
- if(bl.length||s.t!==S.SCAN&&!(solveNotesClean()[i]&bit(d))){
+ if(d!==s.sol[i]){
+  const bl=blockersOf(s.b,i,d);
   s.mistakes++;
   // a digit that only looked possible because its note was never erased
   if(bl.length&&selfTidy(s.t)&&s.m[i]&bit(d)){
    const purple=units[bl[0]].find(j=>j!==i&&s.b[j]===d);
    s.msg={tone:'try',text:d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+' (purple), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',marks:{bad:[i],key:[purple],stale:staleNotes(),keyLabel:'Already placed'}};
   }
-  else s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':d+' isn’t one of this square’s notes, so it can’t go there.',marks:{bad:[i]}};
+  else s.msg={tone:'try',text:bl.length?d+' can’t go there: there’s already '+aN(d)+' in its '+unitKind(bl[0])+'.':s.t!==S.SCAN&&!(s.m[i]&bit(d))?d+' isn’t one of this square’s notes, so it can’t go there.':'That’s not this square’s digit.',marks:{bad:[i]}};
   persistApply();
   return;
  }
- // anything not proven yet gets the same words, right digit or wrong, so a guess never learns the answer
- if(!justified(i,d)){s.msg={tone:'try',text:'You can’t prove that one yet.',marks:{}};return}
  solvePut(i,d);
  s.hint=0;s.shown=null;s.msg=null;
  solveFinish();
 }
+// Any note can be erased. If it was the square's answer, the coach's next hint puts it back (see solveHint).
 function solveErase(i,d){
  const s=solve;
  if(s.done||s.b[i]||!(s.m[i]&bit(d)))return;
- // a note goes only when something proves it: the same words for every other note, the answer's included
- if(!eraseProven(i,d)){s.msg={tone:'try',text:'You can’t rule that one out yet.',marks:{}};return}
  s.m[i]&=~bit(d);s.msg=null;s.hint=0;s.shown=null;
  persistApply();
 }
-// A note is proven out when a placed digit sees it (out of date), or a technique on the board right now erases it.
-// A move's other erases stay proven after its first one, even when erasing that note breaks the pattern on the board,
-// until the next digit goes in.
-function eraseProven(i,d){
- const s=solve;
- if(!(candidates(s.b)[i]&bit(d))||s.provenCuts.has(i+':'+d))return true;
- return canProveErase(s.b,solveNotesClean(),i,d,proveCuts);
-}
-function proveCuts(mv){for(const [j,e] of mv?.cut||[])solve.provenCuts.add(j+':'+e)}
+// Empty squares whose answer was erased from their notes (never in Scanning, which has no notes).
+const lostAnswers=()=>solve.t===S.SCAN?[]:cells.filter(j=>!solve.b[j]&&!(solve.m[j]&bit(solve.sol[j])));
 // The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need
 // skills taught by then, so "later on" is only a safety net.
 function solveLook(mv){
@@ -212,6 +196,14 @@ function solveHintFacts(mv){
 function solveHint(){
  const s=solve;
  if(s.done)return;
+ // an erased answer note: the coach only reads notes that still hold every answer, so it puts those back first (one hint)
+ const lost=lostAnswers();
+ if(lost.length){
+  for(const j of lost)s.m[j]|=bit(s.sol[j]);
+  s.hints++;s.hint=0;s.shown=null;
+  s.msg={tone:'try',text:lost.length===1?'One note you erased was that square’s answer (red). It’s back now.':'Some notes you erased were those squares’ answers (red). They’re back now.',marks:{bad:lost}};
+  persistApply();return;
+ }
  const mv=s.shown??solveNextMove();
  if(!mv){s.msg={tone:'try',text:'Something on the board doesn’t add up. Check your last few digits.',marks:{}};return}
  const f=solveHintFacts(mv);
@@ -226,7 +218,7 @@ function solveHint(){
  // one hint per move, however far down the ladder it goes (out-of-date nudges are free), as in Play. The count
  // and the rung are saved straight away, so a reload in the middle of a hint carries on with the same one.
  if(s.hint===0)s.hints++;
- s.shown=mv;proveCuts(mv);
+ s.shown=mv;
  s.hint=Math.min(4,s.hint+1);
  if(s.hint<4)persistApply();
  if(s.hint===4){

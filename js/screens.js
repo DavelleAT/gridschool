@@ -660,12 +660,13 @@ function useSolvedHtml(t,s){
  // until the skill is mastered the count is out of what mastery needs, as on the path ("1 of 3") and in "two more"
  const L=progress.lessons[t],need=applyNeed(t),done=applySolved(t),left=need-done;
  const count=L.mastered?done+' of '+pool(t,'apply').length:Math.min(done,need)+' of '+need;
- const sub=L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practice round.';
+ // a solve with too many wrong digits doesn't count (APPLY_MAX_MISTAKES): it says so, with Start over to try again
+ const sub=s.counted===false?'Try it again with fewer than '+(APPLY_MAX_MISTAKES+1)+' wrong digits to count it.':L.mastered?'Skill mastered.':left>0?'Solve '+numWord(left)+' more to master '+skillRef(t)+'.':L.passed?'':'Last step: a clean Practice round.';
  const stat=(v,label)=>'<div class="use-stat"><b>'+v+'</b><span>'+label+'</span></div>';
  return '<section class="panel lesson use-solved" role="status">'+burstSvg('l')+burstSvg('r')+
   '<h2 class="use-solved-title">Solved!</h2>'+(sub?'<p class="use-solved-sub">'+sub+'</p>':'')+
   '<div class="use-stats">'+stat(s.mistakes,'wrong '+plural(s.mistakes,'digit'))+stat(s.hints,plural(s.hints,'hint'))+stat(count,'solved')+'</div>'+
-  '<div class="actions">'+applyNext(t)+'</div>'+feedbackLinkHtml()+'</section>';
+  '<div class="actions">'+(s.counted===false?btn('Start over','apply-reset','secondary'):'')+applyNext(t)+'</div>'+feedbackLinkHtml()+'</section>';
 }
 // phones held upright: Use it docks its pad and tools (re-rendered when the window crosses that width)
 const USE_DOCK=matchMedia('(max-width: 620px)');
@@ -692,13 +693,13 @@ function applyHtml(){
  // the card holds just the one-line prompt; the puzzle arrows sit under the board
  const brief='<section class="panel lesson practice-brief task-card apply-brief"><div class="eyebrow">Use it</div><p class="prompt">'+applyIntro(t)+'</p></section>';
  if(s.done)return '<div class="studio practice apply-solved" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board">'+boardHtml(v)+applyNavHtml(t)+'</div>'+useSolvedHtml(t,s)+'</div>';
- // Play's tool row and pad: Notes on, a tap on one of the square's notes (lit) erases it, as long as a technique proves
- // it (notes here are only ever erased, never added). Press and hold a digit for the other mode. Hint steps the ladder.
+ // Play's tool row and pad: Notes on, a tap on one of the square's notes (lit) erases it (notes here are only ever
+ // erased, never added). Press and hold a digit for the other mode. Hint steps the ladder.
  const erase=s.mode==='erase'&&t!==S.SCAN,sel=s.sel>=0&&!s.b[s.sel];
  // the pad stays live, as in Play: with Notes on the square's notes are lit (a tap erases one) and a digit that isn't a
  // note says it's already ruled out; with no empty square selected there's nothing to erase, so the keys rest
  const notes=erase&&sel?new Set(values(s.m[s.sel])):null,allowed=erase&&!sel?new Set():null;
- // a refusal from the pad shows as a short note over the tool row that fades (the card under the board says it too)
+ // a tap with nothing to do ("already ruled out") shows as a short note over the tool row that fades (the card says it too)
  const toastData=useToastState.value,toast=toastData?'<p class="play-toast use-toast" aria-hidden="true" data-key="toast-'+toastData.n+'">'+escapeHtml(toastData.text)+'</p>':'';
  const tools='<div class="actions tools play-tools use-tools">'+(t===S.SCAN?'':notesToolHtml(erase,false))+hintToolHtml(PLAY_HINTS[s.hint],'solve-hint',false)+toast+'</div>';
  // the tidy tip: a one-time note under the board, until the first digit goes in (and only until a puzzle like this is solved)
@@ -715,7 +716,7 @@ function applyHtml(){
  const below=USE_DOCK.matches?'<div class="use-dock">'+dockMsg+pad+tools+'</div>'+applyNavHtml(t):pad+tools+applyNavHtml(t);
  return '<div class="studio practice numpad-side'+(USE_DOCK.matches?' use-docked':'')+'" data-key="apply-'+t+'-'+s.idx+'">'+brief+'<div class="board-wrap practice-board use-board'+(t===S.SCAN?'':' use-holds')+'">'+board+below+'</div><section class="panel lesson practice-response'+(s.msg?' use-hint-message':'')+'">'+msg+'<div class="actions">'+actions+'</div></section></div>';
 }
-// A pad tap the board can't prove: the words fade in over the tool row for a moment, so the tap never looks lost.
+// A pad tap with nothing to do: the words fade in over the tool row for a moment, so the tap never looks lost.
 const useToastState={value:null,n:0,timer:0};
 function useToastShow(text){
  showToast(useToastState,text,()=>document.querySelector('#app .use-toast'));

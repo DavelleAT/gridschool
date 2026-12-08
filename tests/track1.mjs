@@ -1,0 +1,79 @@
+// Track 1 live fixes (12/8 audit): checks for each fix, over real HTTP (the offline checks need a service worker).
+//   node tests/track1.mjs            (WIDE_TEXT=1 supported)
+import {chromium} from 'playwright';
+import {widenText} from './wide-text.mjs';
+import http from 'node:http';
+import path from 'node:path';
+import fs from 'node:fs';
+import {root} from '../tools/engine.mjs';
+
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
+// fail: paths the server answers with this status instead (a server having a bad moment)
+const fail=new Map();
+const server=http.createServer((req,res)=>{
+  let f=decodeURIComponent(new URL(req.url,'http://x').pathname);if(f.endsWith('/'))f+='index.html';
+  if(fail.has(f)){res.writeHead(fail.get(f),{'content-type':'text/plain'});return res.end('Service Unavailable')}
+  const file=path.join(root,path.normalize(f));
+  if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);return res.end()}
+  res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});fs.createReadStream(file).pipe(res);
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://localhost:'+server.address().port+'/';
+let failed=0,passed=0;const ok=(n,c,d='')=>{console.log((c?'  ok   ':'  FAIL ')+n+(c||!d?'':' — '+d));if(c)passed++;else failed++;return c};
+
+const browser=widenText(await chromium.launch());
+// A fresh save past Welcome, with no service worker (so every page load reads the files as they are now)
+async function open({w=402,h=874,dark=false,touch=true,sw=false}={}){
+  const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:touch,colorScheme:dark?'dark':'light',serviceWorkers:sw?'allow':'block'});
+  const page=await ctx.newPage();const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/503|Failed to load resource/.test(m.text()))errors.push(m.text())});
+  await page.goto(url);await page.click('[data-a="onboard-go"]');await page.click('[data-a="welcome-skip"]');
+  const q=(f,a)=>page.evaluate(f,a);
+  return {ctx,page,q,errors};
+}
+const noErrors=(name,errors)=>ok(name+': no console errors',!errors.length,errors.join(' | '));
+
+// ---------- 1. Use it: no proof gate; Play Auto-notes keeps a pattern's other erases ----------
+console.log('\n== 1. Use it without the proof gate, Play Auto-notes');
+{
+  const {ctx,q,errors}=await open();
+  // A7: Hard puzzle 21, after 34 coach moves the coach's move is Simple Coloring on 4, with 4s at r4c7 (33) and r1c6
+  // (5) among its erases. Erasing r4c7 first breaks the chain the r1c6 erase was proved by; it still goes.
+  const a7=await q(()=>{
+    progress.prefs.auto=true;progress.play.level=2;progress.play.n[2]=21;progress.play.cur[2]=20;save();action('play');startGame();render();
+    const g=game;
+    for(let k=0;k<34;k++){const mv=available(g)[0];editGame(s=>{if(mv.put){const [i,n]=mv.put;s.b[i]=n}for(const [i,n] of mv.cut)s.removed[i]|=bit(n)})}
+    const mv=available(g)[0],r={coloring:mv.t===S.COLORING,cuts:mv.cut.map(c=>c.join(':'))};
+    g.noteMode=true;
+    g.selected=33;action('pad:4');r.first=!(logicalNotes(g)[33]&bit(4));
+    r.proofGone=!canProveErase(g.data.b,logicalNotes(g),5,4);
+    g.selected=5;action('pad:4');r.second=!(logicalNotes(g)[5]&bit(4));r.toast=document.querySelector('#app .play-toast')?.innerText||'';
+    action('undo');r.undone=!!(logicalNotes(g)[5]&bit(4));
+    g.selected=5;action('pad:4');r.again=!(logicalNotes(g)[5]&bit(4));
+    // erasing a digit forgets what the pattern proved (as Auto-notes' own erases are reset)
+    const e=cells.find(i=>g.data.b[i]&&!g.given[i]);g.noteMode=false;g.selected=e;action('pad:0');r.reset=g.data.proven.every(x=>x===0);
+    return r});
+  ok('Auto-notes: after one erase breaks the pattern, its other erases still go (A7), with no toast',a7.coloring&&a7.cuts.includes('5:4')&&a7.cuts.includes('33:4')&&a7.first&&a7.proofGone&&a7.second&&!a7.toast,JSON.stringify(a7));
+  ok('Auto-notes: undo brings that note back and it can be erased again; erasing a digit forgets the pattern',a7.undone&&a7.again&&a7.reset,JSON.stringify(a7));
+  const msg=await q(()=>{const g=game;game=null;progress.play.level=0;progress.play.n[0]=1;progress.play.cur[0]=0;startGame();render();const h=game;h.noteMode=true;
+    const i=cells.find(c=>!h.data.b[c]&&values(logicalNotes(h)[c]).length>1);h.selected=i;action('pad:'+h.solution[i]);return document.querySelector('#app .play-toast')?.innerText||''});
+  ok('Auto-notes: a note no pattern rules out says so plainly: “No pattern rules that note out yet.”',msg==='No pattern rules that note out yet.',msg);
+  // Use it mastery: a solve counts with 3 wrong digits or fewer; with more it says so and offers Start over
+  const solveWith=n=>q(n=>{
+    progress.lessons[S.NAKED_SINGLE].warm=true;openLesson(S.NAKED_SINGLE,'apply');startApply(S.NAKED_SINGLE,true);render();
+    const s=solve,empty=cells.filter(i=>!s.b[i]);
+    for(let k=0;k<n;k++){s.sel=empty[0];action('pad:'+(s.sol[empty[0]]%9+1))}
+    for(const i of empty){s.sel=i;action('pad:'+s.sol[i])}
+    const L=progress.lessons[S.NAKED_SINGLE];
+    return {done:s.done,mistakes:s.mistakes,counted:applyIsSolved(S.NAKED_SINGLE,s.p),sub:document.querySelector('#app .use-solved-sub')?.innerText||'',reset:!!document.querySelector('#app .use-solved [data-a="apply-reset"]'),applied:!!L.applied}},n);
+  const four=await solveWith(4);
+  ok('Use it: a solve with 4 wrong digits is solved but doesn’t count, says so, and offers Start over',four.done&&four.mistakes===4&&!four.counted&&four.sub==='Try it again with fewer than 4 wrong digits to count it.'&&four.reset,JSON.stringify(four));
+  const three=await solveWith(3);
+  ok('Use it: a solve with 3 wrong digits counts toward mastery (no Start over on the card)',three.done&&three.mistakes===3&&three.counted&&three.applied&&!three.reset&&three.sub!==four.sub,JSON.stringify(three));
+  noErrors('section 1',errors);await ctx.close();
+}
+
+await browser.close();server.close();
+console.log('\n'+passed+' passed, '+failed+' failed');
+process.exit(failed?1:0);
+
