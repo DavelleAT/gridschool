@@ -144,6 +144,28 @@ console.log('\n== 4. Restore');
   noErrors('section 4',errors);await ctx.close();
 }
 
+// ---------- 5. Laptop Hint holds still under a resting pointer (A1) ----------
+console.log('\n== 5. Laptop Hint under a still pointer');
+{
+  const {ctx,page,q,errors}=await open({w:1280,h:900,touch:false});
+  await q(()=>{action('play');render();action('play-start');render()});
+  // the e2e ladder loop, with a short timeout: a click that waits on a moving button fails here
+  let stalls=0;
+  for(let k=0;k<40;k++){
+    const el=page.locator('#app :is(.play-hint-tool,.pcoach-go):visible').first();
+    try{await el.scrollIntoViewIfNeeded({timeout:2500});await el.click({timeout:2500})}catch{stalls++;await page.mouse.move(5,5);await el.click()}
+    if(await q(()=>!!game.data.finished))break;
+  }
+  ok('40 Hint clicks in a row, the pointer left where each landed: none waits on a moving button',!stalls,stalls+' stalled');
+  // a pointer resting 1px inside the bottom edge: the button lifts once and stays (no hover on-off loop)
+  await q(()=>{game.hint=0;game.shown=null;game.message='';render()});
+  const go=page.locator('#app .pcoach-go');const r=await go.boundingBox();
+  await page.mouse.move(r.x+r.width/2,r.y+r.height-1);await page.waitForTimeout(600);
+  const tops=await q(()=>new Promise(res=>{const out=[],b=document.querySelector('#app .pcoach-go');let n=0;const f=()=>{out.push(+b.getBoundingClientRect().top.toFixed(2));if(++n<30)requestAnimationFrame(f);else res({tops:[...new Set(out)],hover:b.matches(':hover')})};f()}));
+  ok('a pointer resting on the bottom edge: the button holds one position and stays hovered',tops.tops.length===1&&tops.hover,JSON.stringify(tops));
+  noErrors('section 5',errors);await ctx.close();
+}
+
 // ---------- 6. The old icon scripts are gone (they drew the retired grid over the new logo) ----------
 console.log('\n== 6. Icon scripts');
 {

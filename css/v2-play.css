@@ -411,3 +411,13 @@
      the card's foot, and In Play comes after it) */
   html.gs-playset.gs-tabs .play-setup .play-sheet-foot { bottom: calc(64px + max(16px, env(safe-area-inset-bottom)) + 24px); margin-bottom: 0; }
 }
+
+/* A steady target under a still pointer (audit A1): hover lifts these buttons 1-2px, which once moved a button's edge
+   off a pointer resting on it, dropped the hover, moved it back, and so on (a jitter that also stalls clicks). An
+   invisible strip below each one, lifted with it, keeps the pointer inside through the lift. */
+@media (hover: hover) {
+  #app .play-coach :is(.pcoach-go, .pcoach-why),
+  #app .play-tools .play-tool { position: relative; }
+  #app .play-coach :is(.pcoach-go, .pcoach-why)::after,
+  #app .play-tools .play-tool::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 6px; }
+}
