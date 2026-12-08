@@ -1535,7 +1535,11 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     tabs:document.querySelector('header [data-a="play"]').classList.contains('current'),sessions:Object.keys(__sg.progress().sessions).filter(k=>k.startsWith('play:')).length}});
   ok('play tab, nothing open: the setup view (how, the four difficulties with what each needs, In Play, Start), no board and no clock',setup.shown&&setup.game&&!setup.board&&!setup.clock&&setup.has&&setup.tabs&&setup.sessions===0,JSON.stringify(setup));
   const fitsAt=async(W,H)=>{await page.setViewportSize({width:W,height:H});await page.waitForTimeout(400);const r=await q(()=>({doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,H:innerHeight,W:innerWidth,go:Math.round(document.querySelector('#app .play-setup .play-primary').getBoundingClientRect().bottom)}));await page.setViewportSize({width:w,height:h});return r};
-  {const f=tag==='desktop'?await fitsAt(1280,800):await fitsAt(390,844);ok('setup view: fits '+(tag==='desktop'?'1280x800':'390x844')+' without scrolling, Start on screen',f.doc<=f.H&&f.w<=f.W&&f.go<=f.H,JSON.stringify(f))}
+  // laptops: one screen, no scrolling. Phones: the tab bar takes the foot (as on Today and Learn), so the page may scroll
+  // a little (In Play's switches), but Start is on screen above the tab bar's strip when it opens
+  {const f=tag==='desktop'?await fitsAt(1280,800):await fitsAt(390,844);
+   if(tag==='desktop')ok('setup view: fits 1280x800 without scrolling, Start on screen',f.doc<=f.H&&f.w<=f.W&&f.go<=f.H,JSON.stringify(f));
+   else ok('setup view: at 390x844 Start is on screen above the tab bar when it opens, no sideways scroll',f.w<=f.W&&f.go<=f.H-104,JSON.stringify(f))}
   ok('setup view: at '+(tag==='desktop'?'1280x800':'390x844')+' the Start footer sits in the card as before (not stuck)',await q(()=>getComputedStyle(document.querySelector('#app .play-setup .play-sheet-foot')).position==='static'));
   if(tag==='phone'){
     // an iPhone SE (375x667): the setup scrolls, but Start stays on screen, stuck to the bottom on the paper with a thin rule
@@ -1543,7 +1547,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     const se=[];for(const y of [0,99999]){await q(y=>scrollTo(0,y),y);await page.waitForTimeout(150);se.push(await q(()=>{const f=document.querySelector('#app .play-setup .play-sheet-foot'),cs=getComputedStyle(f),go=document.querySelector('#app .play-setup .play-primary').getBoundingClientRect();
       return {pos:cs.position,bg:cs.backgroundColor===getComputedStyle(document.querySelector('#app .play-setup')).backgroundColor,rule:parseFloat(cs.borderTopWidth),top:Math.round(go.top),bottom:Math.round(go.bottom),H:innerHeight,w:document.documentElement.scrollWidth,
         lv:Math.round(document.querySelector('#app .play-lv').getBoundingClientRect().height),needs:getComputedStyle(document.querySelector('#app .play-lv-text small')).fontSize,rows:[...document.querySelectorAll('#app .play-prefs .settings-row')].map(r=>Math.round(r.getBoundingClientRect().height))}}))}
-    ok('setup at 375x667: Start is on screen at the top and the bottom of the scroll, in a sticky paper footer with a thin rule',se.every(r=>r.pos==='sticky'&&r.bg&&r.rule>0&&r.rule<=1.5&&r.top>=0&&r.bottom<=r.H&&r.w<=375),JSON.stringify(se));
+    ok('setup at 375x667: Start is on screen above the tab bar at the top and the bottom of the scroll, in a sticky paper footer with a thin rule',se.every(r=>r.pos==='sticky'&&r.bg&&r.rule>0&&r.rule<=1.5&&r.top>=0&&r.bottom<=r.H-104&&r.w<=375),JSON.stringify(se));
     ok('setup at 375x667: tighter difficulty rows, Needs at 13px, In Play rows 44px',se[0].lv<=52&&se[0].needs==='13px'&&se[0].rows.every(h=>h===44),JSON.stringify(se[0]));
     await q(()=>scrollTo(0,0));await page.setViewportSize({width:w,height:h});
   }

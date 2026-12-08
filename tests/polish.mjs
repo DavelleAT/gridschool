@@ -3,6 +3,8 @@
 //   2. Laptop question screens (Practice, Spot, the Play coach, Watch, Play) show the BG-A corner top right, clear of
 //      the board and of every word
 //   3. Phone Play: a compact header (back, difficulty, time, pause) in place of the app's top bar and level row
+//   4. Phones: no screen shows the old top bar (logo, Learn/Play, gear); each has the tab bar or its own way back.
+//      Play's setup view has the tab bar with Play on, the title Play where Learn's sits, and ends clear of the bar
 //   node tests/polish.mjs
 import {chromium} from 'playwright';
 import path from 'node:path';
@@ -100,8 +102,8 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320
   const r=await q(page,HEAD);
   const big=b=>b&&b.w>=44&&b.h>=44;
   ok(`${w}x${h} ${theme}: no app top bar on Play`,r.topbar==='none',r.topbar);
-  ok(`${w}x${h} ${theme}: the header has back (to Today), the difficulty, the time and squares filled, Settings and pause, each a 44px tap`,
-    r.back==='home'&&big(r.backBox)&&/^(Easy|Medium|Hard|Expert)/.test(r.level)&&big(r.levelBox)&&/^\d\d:\d\d · \d+ of 81$/.test(r.sub)&&r.pause&&big(r.pauseBox)&&r.gear&&big(r.gearBox),JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: the header has back (to Play's setup), the difficulty, the time and squares filled, Settings and pause, each a 44px tap`,
+    r.back==='play-setup'&&big(r.backBox)&&/^(Easy|Medium|Hard|Expert)/.test(r.level)&&big(r.levelBox)&&/^\d\d:\d\d · \d+ of 81$/.test(r.sub)&&r.pause&&big(r.pauseBox)&&r.gear&&big(r.gearBox),JSON.stringify(r));
   ok(`${w}x${h} ${theme}: the header is ${h<700?52:60}px tall and the board is >= 90% of the width`,r.bar.h===(h<700?52:60)&&r.board.w>=.9*r.vw,JSON.stringify({bar:r.bar,board:r.board}));
   // the words fit with headroom (Linux fonts run a few % wider): every difficulty, and a time past an hour, at 106%
   const room=await q(page,()=>{const out=[],g=game,L0=g.L,e0=g.elapsed;g.elapsed=(3600+2*60+48)*1000;
@@ -142,9 +144,11 @@ for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320
   ok(`${w}x${h} ${theme}: the coach line takes the header's box (header steps aside) and the board doesn't move`,cl.on&&cl.inBar&&cl.back==='hidden'&&cl.board===b0,JSON.stringify({...cl,b0}));
   await page.click('#app .pcl-x');
   ok(`${w}x${h} ${theme}: × brings the header back`,await q(page,()=>getComputedStyle(document.querySelector('#app .ph-back')).visibility==='visible'));
-  // back: Today, with the app's bar again
+  // back: Play's setup view, with the tab bar (Play on) and the puzzle offered again (Continue)
   await page.click('#app .ph-back');
-  ok(`${w}x${h} ${theme}: back goes to Today`,await q(page,()=>page==='home'&&!document.documentElement.classList.contains('gs-playhead')));
+  const back=await q(page,()=>({page,game:!!game,head:document.documentElement.classList.contains('gs-playhead'),setup:!!document.querySelector('#app .play-setup'),
+    play:document.querySelector('.gs-tabbar [aria-current="page"]')?.dataset.a,go:document.querySelector('#app .play-setup .play-primary')?.textContent,paused:progress.sessions['play:'+progress.play.level+':'+progress.play.cur[progress.play.level]]?.paused}));
+  ok(`${w}x${h} ${theme}: back goes to Play's setup view with the tab bar, the puzzle kept (paused) and offered as Continue`,back.page==='play'&&!back.game&&!back.head&&back.setup&&back.play==='play'&&/^Continue /.test(back.go)&&back.paused===true,JSON.stringify(back));
   ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
   await ctx.close();
 }
@@ -168,6 +172,69 @@ for(const [w,h] of [[768,1024],[1280,800]]){
   await q(page,PLAY);
   const r=await q(page,HEAD);
   ok(`${w}x${h}: Play keeps the rail and its level row (no compact header parts)`,r.topbar!=='none'&&!r.back&&!r.gear&&!r.sub,JSON.stringify(r));
+  await ctx.close();
+}
+
+// ---------- 4. phones: the old top bar is gone from every screen; Play's setup view has the tab bar's chrome ----------
+const MASTER_JS=`(t=>{Object.assign(progress.lessons[t],{seen:true,learned:true,warm:true,drilled:true,passed:true,mastered:true,stage:'done'});save()})`;
+const PHONE_SCREENS={
+  welcome:`page='welcome';onboard.step='hi'`,
+  today:`action('home')`,
+  learn:`action('learn')`,
+  'play setup':`action('play')`,
+  puzzle:`action('play');if(!game)action('play-start')`,
+  finish:`action('play');if(!game)action('play-start');for(const i of cells)if(!game.data.b[i]){clickCell(i);action('pad:'+game.solution[i])}`,
+  'keep sharp':`(0,eval)(MASTER)(S.XWING);(0,eval)(MASTER)(S.POINTING);action('home');action('keep')`,
+  spot:`openLesson(S.XWING,'spot')`,
+  lesson:`openLesson(S.SCAN,'learn')`,
+  mastered:`(0,eval)(MASTER)(S.XWING);openLesson(S.XWING,'done')`,
+  settings:`action('play');settingsUi.open=true;settingsUi.view='main'`,
+};
+const CHROME=()=>{const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&e.checkVisibility()&&r.bottom>0&&r.top<innerHeight};
+  const top=document.querySelector('header.top'),bar=document.querySelector('.gs-tabbar');
+  const back=[...document.querySelectorAll('#app .ls-back,#app .ls-m-close,#app .ph-back,#play-layer .play-finish-x,#settings-layer .settings-close,.settings-close')].some(vis);
+  return {oldTop:vis(top.querySelector('.brand'))||(!bar&&vis(top.querySelector('.nav'))),tabbar:vis(bar),on:bar?.querySelector('[aria-current="page"]')?.dataset.a||null,back}};
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667]]){
+  const bad=[],lost=[];
+  for(const [name,js] of Object.entries(PHONE_SCREENS)){
+    const {ctx,page,errors}=await open({width:w,height:h},theme);
+    await q(page,([js,M])=>{const MASTER=M;(0,eval)('(MASTER=>{'+js+'})')(MASTER);render();scrollTo(0,0)},[js,MASTER_JS]);
+    const r=await q(page,CHROME);
+    if(r.oldTop)bad.push(name);
+    if(name!=='welcome'&&!r.tabbar&&!r.back)lost.push(name);
+    if(errors.length)bad.push(name+' errors: '+errors[0]);
+    await ctx.close();
+  }
+  ok(`${w}x${h} ${theme}: no phone screen shows the old top bar (Welcome, Today, Learn, Play setup, a puzzle, its finish, Keep sharp, Spot, a lesson, Mastered, Settings)`,!bad.length,bad.join(', '));
+  ok(`${w}x${h} ${theme}: every screen but Welcome has the tab bar or its own way back`,!lost.length,lost.join(', '));
+}
+for(const theme of ['light','dark'])for(const [w,h] of [[402,874],[375,667],[320,568],[430,932]]){
+  if(theme==='dark'&&w!==402)continue;
+  const {ctx,page,errors}=await open({width:w,height:h},theme);
+  const learn=await q(page,()=>{action('learn');render();const t=document.querySelector('#app .learn-title').getBoundingClientRect(),g=document.querySelector('header .settings-btn').getBoundingClientRect();return {x:Math.round(t.left),top:Math.round(t.top+scrollY),font:getComputedStyle(document.querySelector('#app .learn-title')).font,gear:[Math.round(g.left),Math.round(g.top+scrollY)]}});
+  const r=await q(page,()=>{action('play');render();scrollTo(0,0);
+    const t=document.querySelector('#app .play-page-title'),tr=t.getBoundingClientRect(),g=document.querySelector('header .settings-btn').getBoundingClientRect(),bar=document.querySelector('.gs-tabbar');
+    const on=bar.querySelector('[aria-current="page"]'),start=document.querySelector('#app .play-setup .play-primary').getBoundingClientRect(),barTop=bar.getBoundingClientRect().top;
+    const strip=innerHeight-parseFloat(getComputedStyle(document.querySelector('header.top'),'::after').height||0);
+    scrollTo(0,99999);const card=document.querySelector('#app .play-setup').getBoundingClientRect(),start2=document.querySelector('#app .play-setup .play-primary').getBoundingClientRect();
+    const foot=document.querySelector('#app .play-setup .play-sheet-foot').getBoundingClientRect(),label=document.querySelector('#app .play-prefs h3').getBoundingClientRect();
+    return {text:t.textContent,tag:t.tagName,x:Math.round(tr.left),top:Math.round(tr.top),font:getComputedStyle(t).font,gear:[Math.round(g.left),Math.round(g.top)],gearGap:Math.round(tr.right)<=Math.round(g.left),
+      on:on?.dataset.a,fixed:getComputedStyle(bar).position,barTop:Math.round(barTop),strip:Math.round(strip),startBottom:Math.round(start.bottom),start2:[Math.round(start2.top),Math.round(start2.bottom)],cardBottom:Math.round(card.bottom),
+      sideways:document.documentElement.scrollWidth>innerWidth,cls:document.documentElement.className,footBottom:Math.round(foot.bottom),labelTop:Math.round(label.top)}});
+  ok(`${w}x${h} ${theme}: Play's setup has the tab bar (fixed, at the foot) with Play on`,r.on==='play'&&r.fixed==='fixed'&&/\bgs-tabs\b/.test(r.cls),JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: its title is Play, an h1 in Your path's type and place, with the gear where Learn has it (page positions; at 320 Learn's row wraps under its chip, so only x)`,r.text==='Play'&&r.tag==='H1'&&r.x===learn.x&&(w<375||Math.abs(r.top-learn.top)<=1)&&r.font===learn.font&&r.gear.join()===learn.gear.join()&&r.gearGap,JSON.stringify({r,learn}));
+  ok(`${w}x${h} ${theme}: Start is on screen above the tab bar's strip, at the top and at the end of the scroll`,r.startBottom<=r.strip&&r.start2[0]>=0&&r.start2[1]<=r.strip,JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: at the end of the scroll Start's footer doesn't cover the In Play label`,r.footBottom<=r.labelTop,JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: the page ends clear of the tab bar (the card's foot above the strip) and doesn't scroll sideways`,r.cardBottom<=r.strip&&!r.sideways,JSON.stringify(r));
+  ok(`${w}x${h} ${theme}: no page errors`,!errors.length,errors.slice(0,3).join(' | '));
+  await ctx.close();
+}
+// tablets and laptops: Play's setup keeps the rail and its page; the title is for screen readers only
+for(const [w,h] of [[768,1024],[1280,800]]){
+  const {ctx,page}=await open({width:w,height:h});
+  const r=await q(page,()=>{action('play');render();const t=document.querySelector('#app .play-page-top').getBoundingClientRect(),rail=document.querySelector('header.top').getBoundingClientRect(),card=document.querySelector('#app .play-setup').getBoundingClientRect();
+    return {title:[Math.round(t.width),Math.round(t.height)],h1:document.querySelector('#app h1')?.textContent,rail:[Math.round(rail.width),Math.round(rail.height)],card:Math.round(card.top),barFixed:getComputedStyle(document.querySelector('header .nav')).position}});
+  ok(`${w}x${h}: Play's setup keeps the rail, the card where it was, and the title Play for screen readers only`,r.title[0]<=1&&r.title[1]<=1&&r.h1==='Play'&&r.rail[1]===h&&r.card<=40&&r.barFixed!=='fixed',JSON.stringify(r));
   await ctx.close();
 }
 

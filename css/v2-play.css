@@ -405,7 +405,9 @@
 @media (min-width: 700px) {
   #app .play-page-top { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (max-width: 699px) {
-  /* short phones: Start's sticky footer sits on top of the tab bar's strip, not under it */
-  html.gs-playset.gs-tabs .play-setup .play-sheet-foot { bottom: calc(64px + max(16px, env(safe-area-inset-bottom)) + 24px); }
+@media (max-width: 699px) and (max-height: 720px) {
+  /* short phones: Start's sticky footer sits on top of the tab bar's strip, not under it, and keeps clear of the In
+     Play label under it at the end of the scroll (its old -16px foot covered the label: it was made for a footer at
+     the card's foot, and In Play comes after it) */
+  html.gs-playset.gs-tabs .play-setup .play-sheet-foot { bottom: calc(64px + max(16px, env(safe-area-inset-bottom)) + 24px); margin-bottom: 0; }
 }
