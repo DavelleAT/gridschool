@@ -65,7 +65,7 @@ A tab left open on an older version can still write to the same save after an up
 - `js/settings.js`: the Settings sheet.
 - `js/app.js`: start-up, routing, and the backup code encode and decode.
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline use and install.
-- `tools/`: puzzle generators and icon scripts.
+- `tools/`: puzzle generators (the icons come from `icons/favicon.svg`; see `tools/README.md`).
 - `tests/`: the checks above.
 - `.github/workflows/test.yml`: runs the data checks and the browser suites on GitHub for every push.
 

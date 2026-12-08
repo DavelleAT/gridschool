@@ -1,6 +1,6 @@
 # tools
 
-Scripts that build the puzzle data and the icons. They load the app's own solver from `js/core/engine.js` (through `engine.mjs`), so what they make is checked by the same code the app runs.
+Scripts that build the puzzle data. They load the app's own solver from `js/core/engine.js` (through `engine.mjs`), so what they make is checked by the same code the app runs.
 
 **Never edit `js/data.js` by hand.** It is written by `inject-catalog.mjs` and `inject-play.mjs` from the JSON files in this folder. Change the JSON or the generators, then inject.
 
@@ -31,6 +31,5 @@ Not every run needs every step. For one skill, run step 1 (or 3) for it, then 4 
 ## Other files
 
 - `engine.mjs`: loads the classic scripts in `js/core/` for tools and tests.
-- `make-icons.mjs`: renders `icons/*.png` (uses Playwright). `node tools/make-icons.mjs`
-- `make-og.mjs`: renders the OLD link preview (icons/og.png, retired). The current one is `icons/og-v2.png`, made from the vision-2 share mock (violet, Pip, stickers); the icons were remade with it.
+- The icons are not built here. `icons/favicon.svg` and `icons/mark.svg` are the logo's source (21a, pen-and-paper box with a violet highlighter on the found 7); the PNG app icons, apple-touch icon, maskable icon and favicon-32 were exported from it, and the link preview `icons/og-v2.png` from the vision-2 share mock. (The old `make-icons.mjs` and `make-og.mjs` drew the retired sticker grid over these files, so they are gone.)
 - `catalog.json`, `spot-boards.json`, `play-puzzles.json`: the sources that get injected into `js/data.js`.

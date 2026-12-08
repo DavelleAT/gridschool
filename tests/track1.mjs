@@ -101,6 +101,16 @@ console.log('\n== 2. Offline cache');
   await ctx.close();
 }
 
+// ---------- 6. The old icon scripts are gone (they drew the retired grid over the new logo) ----------
+console.log('\n== 6. Icon scripts');
+{
+  const gone=['tools/make-icons.mjs','tools/make-og.mjs'].filter(f=>fs.existsSync(path.join(root,f)));
+  ok('tools/make-icons.mjs and tools/make-og.mjs are deleted',!gone.length,gone.join());
+  const docs=['README.md','tools/README.md','design.md','package.json'].filter(f=>fs.existsSync(path.join(root,f))&&/make-(icons|og)\.mjs`?:|node tools\/make-(icons|og)/.test(fs.readFileSync(path.join(root,f),'utf8')));
+  ok('no doc or script still says to run them',!docs.length,docs.join());
+  ok('the logo’s source files are there',['icons/favicon.svg','icons/mark.svg'].every(f=>fs.existsSync(path.join(root,f))));
+}
+
 await browser.close();server.close();
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
