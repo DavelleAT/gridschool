@@ -669,7 +669,8 @@ function useSolvedHtml(t,s){
   '<div class="actions">'+(s.counted===false?btn('Start over','apply-reset','secondary'):'')+applyNext(t)+'</div>'+feedbackLinkHtml()+'</section>';
 }
 // phones held upright: Use it docks its pad and tools (re-rendered when the window crosses that width)
-const USE_DOCK=matchMedia('(max-width: 620px)');
+// (not held sideways under 500px tall: there the pad sits beside the board, as css/v2-board.css lays it out)
+const USE_DOCK=matchMedia('(max-width: 620px) and (min-height: 501px), (max-width: 620px) and (orientation: portrait)');
 USE_DOCK.addEventListener('change',()=>{if(page==='lesson'&&solve&&!solve.multi)render()});
 function applyHtml(){
  const s=solve,t=lesson;

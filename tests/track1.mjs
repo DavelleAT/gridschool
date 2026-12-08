@@ -220,6 +220,36 @@ console.log('\n== 8. Theme default');
   await ctx.close();
 }
 
+// ---------- 9. Phones held sideways: no board taller than the window, the keys reachable with the board in view (D4) ----------
+console.log('\n== 9. Landscape boards');
+for(const [w,h] of [[874,402],[844,390],[667,375],[568,320],[932,430]]){
+  const {ctx,page,q,errors}=await open({w,h});
+  const fails=[];
+  const look=async name=>{await page.waitForTimeout(300);
+    const r=await q(()=>{const f=[...document.querySelectorAll('#app .board-frame')].find(e=>e.offsetParent),pad=document.querySelector('#app .pad'),bar=document.querySelector('#app .qbar');
+      const box=()=>f.getBoundingClientRect(),inView=e=>{const b=e.getBoundingClientRect();return b.top>=-1&&b.bottom<=innerHeight+1};
+      const out={bd:Math.round(box().height),H:innerHeight,sideways:document.documentElement.scrollWidth>innerWidth};
+      // scrolled to the board: is the pad on screen too? if not, scrolled to the pad: is the whole board still there?
+      scrollTo(0,box().top+scrollY-12);out.together=!pad||inView(f)&&inView(pad);
+      if(pad&&!out.together){pad.scrollIntoView({block:'end'});out.atKeys=inView(f)&&inView(pad)}
+      // a question bar pinned to the window never covers the board
+      if(bar&&getComputedStyle(bar).position==='fixed'){const a=bar.getBoundingClientRect(),b=box();out.barClear=a.left>=b.right||a.top>=b.bottom}
+      scrollTo(0,0);return out});
+    if(!(r.bd<=r.H-20&&!r.sideways&&(r.together||r.atKeys)&&r.barClear!==false))fails.push(name+' '+JSON.stringify(r))};
+  await q(()=>{action('play');render();action('play-start');render()});await look('play');
+  await q(()=>{progress.lessons[9].warm=true;openLesson(9,'learn');render()});await look('watch');
+  await q(()=>{action('stage:drill');render()});await look('practice');
+  await q(()=>{action('stage:apply');render()});await look('useit');
+  ok(w+'x'+h+': Play, Watch, Practice and Use it boards fit the window’s height, keys reachable with the whole board in view, no bar over it',!fails.length,fails.join(' | '));
+  noErrors(w+'x'+h,errors);await ctx.close();
+}
+// held upright nothing changes: Play's board is still the phone's width
+{
+  const {ctx,q}=await open({w:402,h:874});
+  const bw=await q(()=>{action('play');render();action('play-start');render();return document.querySelector('#app .board-frame').getBoundingClientRect().width});
+  ok('402x874 upright: Play’s board still at least 90% of the width',bw>=402*.9,String(bw));await ctx.close();
+}
+
 await browser.close();server.close();
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
