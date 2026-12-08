@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import {root} from '../tools/engine.mjs';
 
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
   let f=decodeURIComponent(new URL(req.url,'http://x').pathname);if(f.endsWith('/'))f+='index.html';
   const file=path.join(root,path.normalize(f));
@@ -137,11 +137,17 @@ for(const [tag,w,h] of [['phone',390,844],['tablet',768,1024],['desktop',1440,90
     for(const ic of [...man.icons.map(i=>i.src),'icons/apple-touch-icon.png','icons/favicon-32.png']){
       const r=await page.request.get(url+ic);ok('icon loads: '+ic,r.ok()&&r.headers()['content-type']==='image/png');
     }
+    // the logo (21a): the SVG favicon is linked before the PNG one, and the header's mark is icons/mark.svg, loaded, with the brand named Gridschool
+    for(const ic of ['icons/favicon.svg','icons/mark.svg']){
+      const r=await page.request.get(url+ic);ok('icon loads: '+ic,r.ok()&&/<svg[\s\S]*#ab93ff/.test(await r.text()));
+    }
+    ok('favicon.svg is linked before the PNG favicon',await q(()=>{const l=[...document.querySelectorAll('link[rel~=icon]')].map(e=>e.getAttribute('href'));return l[0]==='icons/favicon.svg'&&document.querySelector('link[rel~=icon]').type==='image/svg+xml'&&l.indexOf('icons/favicon-32.png')>0}));
+    ok('header logo is mark.svg, drawn, the old sticker grid gone, brand named Gridschool',await q(()=>{const b=document.querySelector('header .brand'),i=b?.querySelector('.logo img');return !!i&&/icons\/mark\.svg$/.test(i.src)&&i.complete&&i.naturalWidth>0&&!b.querySelector('.logo i')&&b.querySelector('.logo').getAttribute('aria-hidden')==='true'&&b.textContent.trim()==='Gridschool'}));
     {// sw.js FILES must equal what the loaded page needs (scripts, stylesheets, icons, manifest + its icons) plus './' and index.html, as sw.js caches them
      const swSrc=fs.readFileSync(path.join(root,'sw.js'),'utf8');
      const listed=[...swSrc.match(/const FILES=\[([\s\S]*?)\]/)[1].matchAll(/'([^']*)'/g)].map(m=>m[1]).sort();
      const rel=u=>{const p=new URL(u,url).pathname.slice(new URL(url).pathname.length);return './'+p};
-     const hrefs=await q(()=>[...document.scripts].map(e=>e.src).concat([...document.querySelectorAll('link[rel=stylesheet],link[rel~=icon],link[rel=apple-touch-icon],link[rel=manifest]')].map(e=>e.href)).filter(Boolean));
+     const hrefs=await q(()=>[...document.scripts].map(e=>e.src).concat([...document.querySelectorAll('link[rel=stylesheet],link[rel~=icon],link[rel=apple-touch-icon],link[rel=manifest]')].map(e=>e.href)).concat([...document.querySelectorAll('header img')].map(e=>e.src)).filter(Boolean));
      const need=[...new Set(['./','./index.html',...hrefs.filter(h=>h.startsWith(url)).map(rel),...man.icons.map(i=>rel(url+i.src))])].sort();
      ok('sw.js FILES matches what the page loads (scripts, stylesheets, icons, manifest) plus ./ and index.html',JSON.stringify(listed)===JSON.stringify(need),'extra: '+listed.filter(f=>!need.includes(f))+' missing: '+need.filter(f=>!listed.includes(f)))}
     ok('apple touch icon + title tags',await q(()=>!!document.querySelector('link[rel=apple-touch-icon]')&&document.querySelector('meta[name=apple-mobile-web-app-title]').content==='Gridschool'));

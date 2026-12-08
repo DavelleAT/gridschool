@@ -217,7 +217,7 @@ const HOME_ICONS={
 };
 const homeTabs=()=>page==='home'||page==='learn'||page==='play'&&!game;
 function headerHtml(){
- const brand='<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span><span class="brand-word">Gridschool</span></button>';
+ const brand='<button class="brand" data-a="home"><span class="logo logo-mark" aria-hidden="true"><img src="icons/mark.svg" alt="" width="48" height="48" draggable="false"></span><span class="brand-word">Gridschool</span></button>';
  const tabs=homeTabs(),cur=page==='lesson'?'learn':page==='keep'?'home':page;
  return brand+'<nav class="nav'+(tabs?' gs-tabbar':'')+'" aria-label="Main">'+[['home','Today'],['learn','Learn'],['play','Play']].map(([id,name])=>
   '<button data-a="'+id+'" class="'+[tabs&&'gs-tab',id==='home'&&'nav-today',cur===id&&'current'].filter(Boolean).join(' ')+'"'+(cur===id?' aria-current="page"':'')+'>'+HOME_ICONS[id].replace('<svg ','<svg class="nav-ico" ')+'<span>'+name+'</span></button>').join('')+'</nav>'+settingsBtnHtml();
