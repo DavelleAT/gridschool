@@ -120,6 +120,30 @@ console.log('\n== 3. Color-blind shapes in Play');
   noErrors('section 3',errors);await ctx.close();
 }
 
+// ---------- 4. Restore refuses a code it can't read, never as empty progress (A16) ----------
+console.log('\n== 4. Restore');
+{
+  const {ctx,page,q,errors}=await open();
+  const enc=o=>'GS0.'+Buffer.from(JSON.stringify(o)).toString('base64url');
+  const read=c=>q(c=>__sg.readBackupCode(c).then(p=>({ok:true,mastered:p.lessons.filter(L=>L.mastered).length}),e=>({ok:false,why:e.message})),c);
+  const newer=await read(enc({v:999,lessons:{'future-skill':{mastered:true}}}));
+  ok('a code from a newer version is refused as newer (the synthetic v999 code from the audit)',!newer.ok&&newer.why==='newer',JSON.stringify(newer));
+  const odd=[await read(enc({v:'7',lessons:{}})),await read(enc({v:7,lessons:{'future-skill':{mastered:true}}})),await read(enc({v:2,lessons:{scan:{mastered:true}}}))];
+  ok('a made-up version, or lessons this version doesn’t know, are refused (never read as empty)',odd.every(r=>!r.ok&&r.why==='shape'),JSON.stringify(odd));
+  // codes this app makes, and older shapes it still reads, go through as before
+  const own=await q(async()=>{progress.lessons[0].mastered=true;save();return __sg.readBackupCode(await makeBackupCode()).then(p=>p.lessons.filter(L=>L.mastered).length)});
+  const v3=await read(enc({v:3,lessons:[{mastered:true}]})),v7=await read(enc({v:7,lessons:{}}));
+  ok('this app’s own code, a v3 list code and an empty v7 code still restore',own===1&&v3.ok&&v7.ok,JSON.stringify({own,v3,v7}));
+  // in Settings: the plain message, and the save untouched
+  const before=await q(()=>localStorage.getItem('stillgrid-training'));
+  await q(()=>{action('settings');render()});
+  await q(()=>{settingsUi.view='backup';render()});
+  await page.fill('#restore-input',enc({v:999,lessons:{'future-skill':{mastered:true}}}));await page.click('[data-a="restore"]');
+  const msg=await page.waitForFunction(()=>document.querySelector('.settings-sheet .backup-msg')?.innerText,null,{timeout:3000}).then(h=>h.jsonValue(),()=>'');
+  ok('Settings: “This code is from a newer Gridschool…”, no Replace confirm, and the save is unchanged',/^This code is from a newer Gridschool\./.test(msg)&&!(await page.locator('.backup-confirm').count())&&await q(()=>localStorage.getItem('stillgrid-training'))===before,msg);
+  noErrors('section 4',errors);await ctx.close();
+}
+
 // ---------- 6. The old icon scripts are gone (they drew the retired grid over the new logo) ----------
 console.log('\n== 6. Icon scripts');
 {

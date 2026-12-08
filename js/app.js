@@ -193,7 +193,12 @@ async function readBackupCode(code){
  let u8=unb64(m[2]);
  if(m[1]==='1')u8=await pipe(u8,DecompressionStream);
  const raw=JSON.parse(new TextDecoder().decode(u8));
- if(!raw||!raw.lessons||typeof raw.lessons!=='object')throw new Error('shape');
+ if(!raw||typeof raw!=='object'||!raw.lessons||typeof raw.lessons!=='object')throw new Error('shape');
+ // never read a code it can't understand as empty progress (that would replace the save with nothing): a code from a
+ // newer Gridschool, a version that never existed, or lessons kept by id (v4 on) with none this version knows
+ if(raw.v!==undefined&&!(Number.isInteger(raw.v)&&raw.v>=1))throw new Error('shape');
+ if(raw.v>VERSION)throw new Error('newer');
+ if(!Array.isArray(raw.lessons)&&!(raw.v>=4&&(!Object.keys(raw.lessons).length||IDS.some(id=>Object.hasOwn(raw.lessons,id)))))throw new Error('shape');
  return sanitize(raw);
 }
 const backup={code:'',msg:'',bad:false,pending:null};
@@ -687,7 +692,7 @@ function action(code){
   if(!v.trim()){backup.msg='Paste a backup code first.';backup.bad=true;return render()}
   // a device with no progress has nothing to lose: restore straight away
   const startedIn=tabClaim,stillActive=()=>tabClaim===startedIn&&tabActive();
-  readBackupCode(v).then(p=>{if(!stillActive())return;backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(latestProgress()))action('restore-yes');else render()},()=>{if(!stillActive())return;backup.pending=null;backup.msg='That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
+  readBackupCode(v).then(p=>{if(!stillActive())return;backup.pending=p;backup.msg='';backup.bad=false;if(noProgress(latestProgress()))action('restore-yes');else render()},e=>{if(!stillActive())return;backup.pending=null;backup.msg=e?.message==='newer'?'This code is from a newer Gridschool. Close and reopen the app to update it, then try again.':'That code didn’t work. Copy the whole thing, starting with GS.';backup.bad=true;render()});
   return;
  }
  if(id==='restore-no'){backup.pending=null;return render()}
