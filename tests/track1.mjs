@@ -101,6 +101,25 @@ console.log('\n== 2. Offline cache');
   await ctx.close();
 }
 
+// ---------- 3. Color-blind shapes never put a check on a wrong Play digit (A15) ----------
+console.log('\n== 3. Color-blind shapes in Play');
+{
+  const {ctx,page,q,errors}=await open();
+  const shapeAt=(i,mistakes,d)=>q(([i,mistakes,d])=>{progress.prefs.shapes=true;progress.prefs.mistakes=mistakes;save();
+    if(!game){progress.play.level=0;action('play');action('play-start')}
+    const g=game;if(g.data.b[i])action('pad:0');g.selected=i;action('pad:'+(d==='right'?g.solution[i]:digits.find(n=>n!==g.solution[i]&&!peers[i].some(j=>g.data.b[j]===n))));render();
+    const c=document.querySelector('#app .play-board [data-cell="'+i+'"]'),bg=getComputedStyle(c,'::after').backgroundImage;
+    return {d:g.data.b[i],cls:c.className,shape:/%23139250/.test(bg)?'check':/%23c8261a/.test(bg)?'warning':'none',wrong:g.data.b[i]!==g.solution[i]}},[i,mistakes,d]);
+  // r1c3 of the first Easy puzzle: a wrong digit there has no row, column or box clash
+  const off=await shapeAt(2,false,'wrong');
+  ok('Show mistakes off: a wrong digit with no clash gets no check (no shape at all)',off.wrong&&off.shape==='none'&&/placed-ungraded/.test(off.cls),JSON.stringify(off));
+  const offRight=await shapeAt(2,false,'right');
+  ok('Show mistakes off: a right digit gets no check either (the shape never grades)',offRight.shape==='none',JSON.stringify(offRight));
+  const onWrong=await shapeAt(2,true,'wrong'),onRight=await shapeAt(2,true,'right');
+  ok('Show mistakes on: a wrong digit gets the warning shape, a right one the check',onWrong.shape==='warning'&&onRight.shape==='check',JSON.stringify({onWrong,onRight}));
+  noErrors('section 3',errors);await ctx.close();
+}
+
 // ---------- 6. The old icon scripts are gone (they drew the retired grid over the new logo) ----------
 console.log('\n== 6. Icon scripts');
 {

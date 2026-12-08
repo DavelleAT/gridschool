@@ -356,7 +356,7 @@ function playHtml(){
  if(marks&&!paused){v.corner=g.data.corner.map((x,i)=>b[i]?0:x);v.center=g.data.center.map((x,i)=>b[i]?0:x)}
  const markOn=marks&&g.markMode,padOn=!paused&&g.selected>=0&&!b[g.selected]?markOn?new Set(values(g.data[g.markMode][g.selected])):!marks&&g.noteMode?new Set(values(shownNotes[g.selected])):null:null;
  if(!paused){
-  v.given=g.given;v.active=finished?-1:g.selected;v.placed=g.placed;
+  v.given=g.given;v.active=finished?-1:g.selected;v.placed=g.placed;v.ungraded=!g.check;
   // while the coach's marks show, the selection's tints step aside so the pattern stands out. Solved: no tints at all.
   const M=finished?{}:g.marks;
   if(M.key?.length||M.answer?.length||M.outline?.length)v.quietSel=true;

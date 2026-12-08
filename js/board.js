@@ -104,6 +104,8 @@ function boardHtml(v,o={}){
   // a square with notes to erase: a dashed tomato frame (solid mint once they're gone)
   if(!n&&[...(v.red||[])].some(id=>+id.split(':')[0]===i))cls.push(v.cutDone?'cut-done':'cut-target');
   if(v.placed===i||v.pop===i)cls.push('placed');
+  // Play with Show mistakes off: the digit just placed pops in ungraded (no right-answer shape on it, right or wrong)
+  if(v.placed===i&&v.ungraded)cls.push('placed-ungraded');
   const ghost=v.ghost&&v.ghost[0]===i?v.ghost[1]:v.ghosts?.find(g=>g[0]===i)?.[1]??0;
   if(ghost&&v.pencil&&!v.whatIf?.has(i)){cls.push('ghost-keep','ghost-pencil');used.add('ghost')}
   else if(ghost&&v.ghostKeep&&!v.whatIf?.has(i))cls.push('ghost-keep');else if(ghost){if(v.pencil)cls.push('ghost-pencil');cls.push('ghost-cell');if(v.whatIf?.has(i)){cls.push('ghost-whatif');used.add('whatif')}else used.add('ghost')}
