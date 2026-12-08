@@ -73,6 +73,34 @@ console.log('\n== 1. Use it without the proof gate, Play Auto-notes');
   noErrors('section 1',errors);await ctx.close();
 }
 
+// ---------- 2. Offline cache: HTTP errors fall back to the saved copy (A12); only Gridschool's caches go (A13) ----------
+console.log('\n== 2. Offline cache');
+{
+  const ctx=await browser.newContext({viewport:{width:402,height:874},hasTouch:true});
+  const page=await ctx.newPage();const q=(f,a)=>page.evaluate(f,a);
+  // before Gridschool's worker is installed: another app's cache, and an old Gridschool one, on the same origin
+  await page.goto(url+'nothing-here');
+  await q(async()=>{await (await caches.open('sibling-app-v1')).put('/x',new Response('mine'));await caches.open('gridschool-v1')});
+  await page.goto(url);
+  await page.waitForFunction(()=>navigator.serviceWorker.ready.then(()=>true),null,{timeout:10000});
+  await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
+  const keys=await page.waitForFunction(async()=>{const k=await caches.keys();return !k.includes('gridschool-v1')&&k},null,{timeout:10000}).then(h=>h.jsonValue());
+  const cur=fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/CACHE=CACHE_PREFIX\+'(v\d+)'/)?.[1];
+  ok('activation keeps another app’s cache, deletes an old Gridschool cache, keeps its own (A13)',keys.includes('sibling-app-v1')&&!keys.includes('gridschool-v1')&&keys.includes('gridschool-'+cur),JSON.stringify(keys));
+  await page.click('[data-a="onboard-go"]');await page.click('[data-a="welcome-skip"]');
+  // the server has a bad moment: every app file (and the page itself) answers 503
+  for(const f of ['/','/index.html','/js/app.js','/js/play.js','/css/app.css'])fail.set(f,503);
+  const errs=[];page.on('pageerror',e=>errs.push(e.message));
+  await page.reload();
+  const up=await page.waitForFunction(()=>typeof __sg!=='undefined'&&__sg.page==='home'&&!!document.querySelector('#app')?.children.length,null,{timeout:10000}).then(()=>true,()=>false);
+  ok('a 503 from the server serves the saved copy: the app still opens on Today, no errors (A12)',up&&!errs.length,errs.join(' | '));
+  fail.clear();
+  // a 404 for a file never cached passes through as it came (no made-up page)
+  const st=await q(()=>fetch('./not-a-file.js').then(r=>r.status));
+  ok('a file that isn’t saved and isn’t on the server still answers 404',st===404,String(st));
+  await ctx.close();
+}
+
 await browser.close();server.close();
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
