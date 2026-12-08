@@ -400,7 +400,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       return {frame:p.lessons[0].watchFrame,timer:p.prefs.timer,theme:p.theme,sessions:Object.keys(p.sessions)};
     });
     ok('review B: backup sanitizes the latest stored progress and omits unfinished sessions',
-      result.frame===2&&!result.timer&&result.theme==='auto'&&!result.sessions.length,JSON.stringify(result));
+      result.frame===2&&!result.timer&&result.theme==='light'&&!result.sessions.length,JSON.stringify(result));
   });
   await review('C',async()=>{
     const result=await q(()=>{
@@ -579,6 +579,8 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       await q(()=>!settingsUi.open&&document.activeElement.matches('#header .settings-btn')));
   });
   await bugHunt(8,async()=>{
+    // starts from Light (a new install is Auto, the last choice, now): one arrow right moves to Dark
+    await q(()=>{progress.theme='light';save();render()});
     await click('#header [data-a="settings"]');
     const choice=()=>q(()=>{
       const at=document.activeElement,group=at.closest('[role="radiogroup"]');
