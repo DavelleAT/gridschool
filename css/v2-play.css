@@ -25,6 +25,9 @@
 #app .play-coach .pip-coach { float: none; margin: -2px 0 0; }
 #app .play-coach .pcoach-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 #app .play-coach .play-coach-msg { margin: 0; color: #fff; font: 600 15px/1.4 var(--font-body); animation: none; }
+/* three lines kept for the coach's words, so the button under them holds its place through the ladder (resting line,
+   Hint, Where?, a short Show me) even where words set wider (audit A1); only a longer message moves it */
+#app .play-coach .play-coach-msg { min-height: calc(3em * 1.4); }
 #app .play-coach .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 
 /* the ladder's next step: a sun button, ink words */

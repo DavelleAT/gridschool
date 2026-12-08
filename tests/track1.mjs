@@ -163,6 +163,10 @@ console.log('\n== 5. Laptop Hint under a still pointer');
   await page.mouse.move(r.x+r.width/2,r.y+r.height-1);await page.waitForTimeout(600);
   const tops=await q(()=>new Promise(res=>{const out=[],b=document.querySelector('#app .pcoach-go');let n=0;const f=()=>{out.push(+b.getBoundingClientRect().top.toFixed(2));if(++n<30)requestAnimationFrame(f);else res({tops:[...new Set(out)],hover:b.matches(':hover')})};f()}));
   ok('a pointer resting on the bottom edge: the button holds one position and stays hovered',tops.tops.length===1&&tops.hover,JSON.stringify(tops));
+  // the coach's words never move the button: the resting line, then a dozen ladder steps (Hint, Where?, Show me, Do it)
+  const ladder=await q(()=>{game.hint=0;game.shown=null;game.message='';render();const top=()=>Math.round(document.querySelector('#app .pcoach-go').getBoundingClientRect().top);const out=[top()];
+    for(let k=0;k<12&&!game.data.finished;k++){action('hint');render();out.push(top())}return out});
+  ok('the coach button holds one position through the ladder (three lines kept for the words)',new Set(ladder).size===1,JSON.stringify(ladder));
   noErrors('section 5',errors);await ctx.close();
 }
 
