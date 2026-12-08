@@ -1,5 +1,7 @@
 // Run package.json's test commands concurrently. TEST_BROWSER_JOBS defaults to 4.
 // TEST_LOG_DIR defaults to test-logs/ and contains a separate directory for each run.
+// TEST_ONLY / TEST_SKIP: comma-separated job names (as the summary table names them: e2e-desktop, e2e-phone, pwa...)
+// to run only those, or all but those. CI splits the suite into parallel jobs this way.
 import {spawn} from 'node:child_process';
 import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -89,7 +91,12 @@ async function main() {
     throw new Error('TEST_BROWSER_JOBS must be a positive integer');
   }
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
-  const jobs = getJobs(pkg.scripts.test);
+  const names = v => new Set((v || '').split(',').map(x => x.trim()).filter(Boolean));
+  const only = names(process.env.TEST_ONLY), skip = names(process.env.TEST_SKIP);
+  const all = getJobs(pkg.scripts.test);
+  for (const name of [...only, ...skip]) if (!all.some(job => job.name === name)) throw new Error('No test job named ' + name);
+  const jobs = all.filter(job => (!only.size || only.has(job.name)) && !skip.has(job.name));
+  if (!jobs.length) throw new Error('TEST_ONLY and TEST_SKIP leave no jobs to run');
   const logRoot = path.resolve(root, process.env.TEST_LOG_DIR || 'test-logs');
   await mkdir(logRoot, {recursive: true});
   const logDir = await mkdtemp(path.join(logRoot, 'run-'));

@@ -111,6 +111,24 @@ console.log('\n== 6. Icon scripts');
   ok('the logo’s source files are there',['icons/favicon.svg','icons/mark.svg'].every(f=>fs.existsSync(path.join(root,f))));
 }
 
+// ---------- 7. CI: the browser suites split across parallel jobs; Pages deploys only after tests pass on main ----------
+console.log('\n== 7. CI');
+{
+  const wf=f=>fs.readFileSync(path.join(root,'.github/workflows',f),'utf8');
+  const test=wf('test.yml'),deploy=wf('deploy.yml');
+  // every suite in package.json's test script runs in exactly one CI job (the data job runs the four data checks)
+  const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
+  const names=pkg.scripts.test.split('&&').map(c=>c.trim().match(/tests\/([\w-]+)\.mjs/)[1]).flatMap(n=>n==='e2e'?['e2e-desktop','e2e-phone']:[n]);
+  const data=pkg.scripts['test:data'].split('&&').map(c=>c.trim().match(/tests\/([\w-]+)\.mjs/)[1]);
+  const groups=[...test.matchAll(/- group: .+\n\s+only: '?([^'\n]*)'?\n\s+skip: '?([^'\n]*)'?/g)].map(m=>({only:m[1].split(',').filter(Boolean),skip:m[2].split(',').filter(Boolean)}));
+  const runs=n=>groups.filter(g=>g.only.length?g.only.includes(n):!g.skip.includes(n)).length+(data.includes(n)&&/run: npm run test:data/.test(test)?1:0);
+  const off=names.filter(n=>runs(n)!==1);
+  ok('test.yml: every suite runs in exactly one job ('+names.length+' suites, '+groups.length+' browser jobs + data)',groups.length>=2&&!off.length,off.map(n=>n+':'+runs(n)).join());
+  ok('test.yml: the browser jobs use the parallel runner, 30 minutes each at most',/run: npm run test:par/.test(test)&&/browser:[\s\S]*timeout-minutes: 30/.test(test)&&!/timeout-minutes: 40/.test(test));
+  ok('deploy.yml: runs after the test workflow on main, only when it passed on a push, from the tested commit',/workflow_run:\s*\n\s*workflows: \[test\]\s*\n\s*types: \[completed\]\s*\n\s*branches: \[main\]/.test(deploy)&&/conclusion == 'success'/.test(deploy)&&/event == 'push'/.test(deploy)&&/ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/.test(deploy));
+  ok('deploy.yml: pages: write and id-token: write, upload-pages-artifact then deploy-pages',/pages: write/.test(deploy)&&/id-token: write/.test(deploy)&&deploy.indexOf('actions/upload-pages-artifact')>0&&deploy.indexOf('actions/upload-pages-artifact')<deploy.indexOf('actions/deploy-pages'));
+}
+
 await browser.close();server.close();
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);

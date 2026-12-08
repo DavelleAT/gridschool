@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
 
+# A newer push to the same branch makes an older run moot.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   data:
     name: Fast data checks
@@ -18,10 +23,33 @@ jobs:
       - run: npm ci
       - run: npm run test:data
 
+  # The browser suites in three parallel jobs, each through the parallel runner (tests/run-parallel.mjs), which prints
+  # a summary table and EXIT 0 only when every suite in it passed. e2e at desktop and at phone size are the two
+  # longest suites, so each gets a job; every other browser suite shares the third.
   browser:
-    name: e2e and pwa
+    name: browser (${{ matrix.group }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: e2e-desktop
+            only: e2e-desktop
+            skip: ''
+            jobs: 1
+          - group: e2e-phone
+            only: e2e-phone
+            skip: ''
+            jobs: 1
+          - group: other suites
+            only: ''
+            skip: e2e-desktop,e2e-phone,verify-drills,verify-play,spot-stream,progress-ids
+            jobs: 3
+    env:
+      TEST_ONLY: ${{ matrix.only }}
+      TEST_SKIP: ${{ matrix.skip }}
+      TEST_BROWSER_JOBS: ${{ matrix.jobs }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,10 +58,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:par
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: test-screenshots
-          path: tests/screenshots/
+          name: test-logs-${{ matrix.only || 'other' }}
+          path: test-logs/
           if-no-files-found: ignore
