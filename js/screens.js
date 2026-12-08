@@ -201,9 +201,9 @@ const feedbackNewTab='target="_blank" rel="noopener"';
 // the quiet line under a finish card's buttons
 const feedbackLinkHtml=()=>'<p class="feedback-line"><a class="feedback-link" href="'+feedbackHref()+'" '+feedbackNewTab+'>Send feedback<span class="sr"> (opens in a new tab)</span></a></p>';
 // The header, one for every screen. Tablets and laptops (700 and up): the left rail (css/v2-board.css): the brand,
-// Today, Learn and Play, the gear at its foot. Phones: on Today and Learn the tab bar floats at the bottom with the
-// gear at the top right (css: .gs-tabs); other screens keep the bar along the top with Learn and Play (the brand goes
-// to Today).
+// Today, Learn and Play, the gear at its foot. Phones: on Today, Learn and Play's setup view (no puzzle open) the tab
+// bar floats at the bottom with the gear at the top right (css: .gs-tabs); a puzzle, a lesson and Keep sharp have their
+// own header with a back button (the bar steps aside), and Welcome has none.
 const homeSv=(p,w=2.4)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const HOME_ICONS={
  home:homeSv('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
@@ -215,7 +215,7 @@ const HOME_ICONS={
  down:homeSv('<path d="M6 9l6 6 6-6"/>',3),
  star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.6l-5.6 3.2 1.3-6.2L3 9.3l6.3-.7z"/></svg>',
 };
-const homeTabs=()=>page==='home'||page==='learn';
+const homeTabs=()=>page==='home'||page==='learn'||page==='play'&&!game;
 function headerHtml(){
  const brand='<button class="brand" data-a="home"><span class="logo" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span><span class="brand-word">Gridschool</span></button>';
  const tabs=homeTabs(),cur=page==='lesson'?'learn':page==='keep'?'home':page;

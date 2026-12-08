@@ -279,7 +279,9 @@ function playGoHtml(){
 const playLevelSheet=()=>'<div class="play-scrim" data-a="play-close"></div><section class="play-sheet" role="dialog" aria-modal="true" aria-labelledby="play-sheet-title"><div class="play-grab" aria-hidden="true"></div>'+
  '<div class="play-sheet-head"><h2 id="play-sheet-title">New puzzle</h2><button class="play-close" data-a="play-close" aria-label="Close">×</button></div>'+playModeHtml()+playLevelsHtml()+playGoHtml()+'</section>';
 // No puzzle open: choose how to play and the difficulty. In Play settings are below Start.
-const playSetupHtml=()=>'<section class="play-setup" aria-labelledby="play-setup-title"><h1 class="play-setup-title" id="play-setup-title">New puzzle</h1>'+playModeHtml()+playLevelsHtml()+playGoHtml()+
+// Phones: the page title "Play" (as Learn's "Your path"), with the gear at its right end and the tab bar below; on
+// tablets and laptops (the rail) it's for screen readers only, so the page looks as before.
+const playSetupHtml=()=>'<div class="play-page-top"><h1 class="play-page-title">Play</h1></div><section class="play-setup" aria-labelledby="play-setup-title"><h2 class="play-setup-title" id="play-setup-title">New puzzle</h2>'+playModeHtml()+playLevelsHtml()+playGoHtml()+
  '<div class="play-group play-prefs"><h3>In Play</h3><div class="settings-rows">'+prefRow('timer','Show timer')+prefRow('mistakes','Show mistakes')+autoRow(false)+'</div></div></section>';
 // The Play tab: the open puzzle of the last difficulty, paused, or the setup view when there isn't one.
 // The game still in memory is that puzzle as last played (its clock included), so it's kept, not read back.
@@ -421,9 +423,10 @@ function playHtml(){
   '<button class="pcl-x" data-a="play-coach-hide" aria-label="Close the coach">×</button>':'';
  const clineHtml='<div class="play-cline" role="status" aria-live="polite">'+(lineOn?'<span class="play-sr">'+escapeHtml(msg)+'</span>'+cline:'')+'</div>';
  const content='<h1 class="play-sr">Play</h1><div class="play-bar'+solo+(lineOn?' pcl-on':'')+'">'+
-  // phones (css/v2-play.css): this row is Play's own compact header, as in the still: back, the difficulty (tap to
+  // phones (css/v2-play.css): this row is Play's own compact header, as in the still: back (to the setup view, the
+  // puzzle kept and paused), the difficulty (tap to
   // change) with the time and squares filled under it, Settings, pause. The app's top bar steps aside.
-  '<button class="ph-back" data-a="home" aria-label="Back to Today">'+chev(-1)+'</button>'+
+  '<button class="ph-back" data-a="play-setup" aria-label="Back to Play">'+chev(-1)+'</button>'+
   '<button class="play-level" data-a="play-sheet" aria-haspopup="dialog" aria-label="Difficulty: '+PLAY_LEVEL_NAMES[L]+'. Change">'+playTag(L)+PLAY_LEVEL_NAMES[L]+PLAY_ICONS.chev+'</button>'+
   '<p class="ph-sub">'+(P.timer?'<span class="play-timer-t">'+playTime(g.elapsed)+'</span> · ':'')+b.filter(Boolean).length+' of 81</p>'+
   '<p class="play-needs">'+playNeeds(L)+'</p>'+
@@ -527,6 +530,13 @@ function playAction(id,param,num){
   playUi.sheet=null;startGame(id!=='play-go');window.scrollTo(0,0);return render();
  }
  if(!g)return;
+ // back from a puzzle (phones): the setup view with the tab bar. The puzzle is kept, paused, and the setup view offers
+ // it again (Continue); a solved one just stays solved.
+ if(id==='play-setup'){
+  if(!g.data.finished)g.paused=true;
+  persistGame();game=null;playUi.sheet=null;playUi.line=false;playUi.pick=P.level;playUi.mode=P.mode;playUi.focus='#app .play-setup .play-primary';
+  window.scrollTo(0,0);return render();
+ }
  if(id==='play-sheet'){playUi.sheet='level';playUi.pick=g.L;playUi.mode=P.mode;playUi.focus='#play-layer .play-sheet .play-close';return render()}
  if(id==='play-coach'){if(g.message){playOpener();playUi.line=true;playUi.focus='#app .pcl-msg'}return render()}
  if(id==='play-coach-more'){if(g.message){playOpener();playUi.opener='#app .pcl-msg';playUi.sheet='coach';playUi.reveal=true;playUi.focus='#play-layer .play-sheet .play-close'}return render()}

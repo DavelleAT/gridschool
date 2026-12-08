@@ -8118,7 +8118,8 @@ h1,h2 {
 
 /* =====================================================================================================
    Vision 2 Home (Round 4): Today, the Learn page, the tab bar (phones) and the left rail (tablets, laptops).
-   html.gs-tabs is set by js/app.js render on Today and Learn only; every other screen keeps the top bar.
+   html.gs-tabs is set by js/app.js render on Today, Learn and Play's setup view (with gs-playset); a puzzle, a lesson
+   and Keep sharp have their own header on phones (css/v2-play.css, css/v2-lessons.css).
    Breakpoints are the app's: phones to 620, tablets 621–899, laptops 900 and up.
    ===================================================================================================== */
 /* ---- phones (under 700, where the rail starts): no top bar. The tab bar floats at the bottom; the gear sits at the top right of Today ---- */
@@ -9622,9 +9623,10 @@ h1,h2 {
 }
 
 /* ---- tablets and laptops: the left rail is Round 2's, on every screen (css/v2-board.css, 700 and up). Today and
-   Learn only widen the page. 621-699 keeps the phone tab bar, with the bigger Today type below. ---- */
+   Learn only widen the page (Play's setup view keeps its own page). 621-699 keeps the phone tab bar, with the bigger
+   Today type below. ---- */
 @media (min-width:700px) {
-  .gs-tabs .main {
+  .gs-tabs:not(.gs-playset) .main {
     max-width: none;
     padding: 28px 30px 40px;
   }
@@ -9678,7 +9680,7 @@ h1,h2 {
 }
 
 @media (min-width:900px) {
-  .gs-tabs .main {
+  .gs-tabs:not(.gs-playset) .main {
     padding: 34px 40px 40px;
   }
 

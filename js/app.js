@@ -339,8 +339,9 @@ function render(){
  // the browser bar follows the theme shown, not the device (every theme-color meta, whatever its media)
  for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.content=theme==='dark'?'#15122c':'#f5f3fb';
  document.documentElement.classList.toggle('gs-still',reducedMotion());
- // Today and Learn: the tab bar (phones) or the left rail (tablets, laptops) instead of the top bar
- document.documentElement.classList.toggle('gs-tabs',homeTabs());document.documentElement.classList.toggle('gs-learn',page==='learn');document.documentElement.classList.toggle('gs-lesson',page==='lesson'||page==='keep');document.documentElement.classList.toggle('gs-playhead',page==='play'&&!!game);document.documentElement.classList.toggle('gs-mastered',page==='lesson'&&progress.lessons[lesson]?.stage==='done');
+ // Today, Learn and Play's setup view: the tab bar (phones) or the left rail (tablets, laptops) instead of the top bar
+ // (gs-playset: the setup view, whose page keeps its own width and padding on tablets and laptops)
+ document.documentElement.classList.toggle('gs-tabs',homeTabs());document.documentElement.classList.toggle('gs-playset',page==='play'&&!game);document.documentElement.classList.toggle('gs-learn',page==='learn');document.documentElement.classList.toggle('gs-lesson',page==='lesson'||page==='keep');document.documentElement.classList.toggle('gs-playhead',page==='play'&&!!game);document.documentElement.classList.toggle('gs-mastered',page==='lesson'&&progress.lessons[lesson]?.stage==='done');
  morph(headerEl,headerHtml());
  const route=page+(page==='lesson'?':'+lesson+':'+progress.lessons[lesson].stage:page==='welcome'?':'+onboard.step:'');
  let html='',dialog='';
