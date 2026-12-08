@@ -110,7 +110,7 @@ ok('an answer for another board, or a junk one, is dropped',!('ans' in sa.lesson
 
 console.log('== settings and Play');
 const fresh=A.sanitize(null);
-ok('a fresh save is light (v7) with the default settings',fresh.theme==='light'&&fresh.v===7&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false,motion:true,sound:false,bigText:false,shapes:false})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
+ok('a fresh save is Auto (v7) with the default settings',fresh.theme==='auto'&&fresh.v===7&&eq(fresh.prefs,{timer:true,mistakes:true,haptics:true,auto:false,match:true,peers:true,marks:false,motion:true,sound:false,bigText:false,shapes:false})&&eq(fresh.play,{level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:false}));
 ok('an old save with dark keeps dark',A.sanitize({v:4,theme:'dark',lessons:{}}).theme==='dark');
 ok('an old save with light keeps light',A.sanitize({v:4,theme:'light',lessons:{}}).theme==='light'&&A.sanitize(v3).theme===(v3.theme==='dark'?'dark':'light'));
 ok('a save from the settings sheet keeps light',A.sanitize({v:4,theme:'light',prefs:{},lessons:{}}).theme==='light');

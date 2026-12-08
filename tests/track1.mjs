@@ -194,6 +194,28 @@ console.log('\n== 7. CI');
   ok('deploy.yml: pages: write and id-token: write, upload-pages-artifact then deploy-pages',/pages: write/.test(deploy)&&/id-token: write/.test(deploy)&&deploy.indexOf('actions/upload-pages-artifact')>0&&deploy.indexOf('actions/upload-pages-artifact')<deploy.indexOf('actions/deploy-pages'));
 }
 
+// ---------- 8. A new install follows the phone (Auto); saved choices stay; the browser bar matches what's shown (C4) ----------
+console.log('\n== 8. Theme default');
+{
+  const ctx=await browser.newContext({viewport:{width:402,height:874},hasTouch:true,colorScheme:'dark',serviceWorkers:'block'});
+  const page=await ctx.newPage();const q=(f,a)=>page.evaluate(f,a);
+  const state=()=>q(()=>({saved:__sg.progress().theme,shown:document.documentElement.dataset.theme,bar:[...new Set([...document.querySelectorAll('meta[name="theme-color"]')].map(m=>m.content))]}));
+  await page.goto(url);await page.click('[data-a="onboard-go"]');await page.click('[data-a="welcome-skip"]');
+  const fresh=await state();
+  ok('a new install on a dark phone: Auto, dark, and the browser bar the night color',fresh.saved==='auto'&&fresh.shown==='dark'&&fresh.bar.join()==='#15122c',JSON.stringify(fresh));
+  await page.emulateMedia({colorScheme:'light'});await page.waitForTimeout(100);
+  const flip=await state();
+  ok('the phone switches to light: the app and the bar follow, live',flip.saved==='auto'&&flip.shown==='light'&&flip.bar.join()==='#f5f3fb',JSON.stringify(flip));
+  await page.emulateMedia({colorScheme:'dark'});
+  const saved=[];
+  for(const [theme,want] of [['light','light'],[undefined,'light'],['dark','dark'],['auto','dark']]){
+    await q(t=>{const o={v:7,welcomed:true,lessons:{}};if(t)o.theme=t;localStorage.setItem('stillgrid-training',JSON.stringify(o))},theme);await page.goto(url);
+    const st=await state();saved.push({theme,...st});
+    ok((theme?'a saved '+theme:'a save with no theme')+' on a dark phone opens '+want+' (unchanged), bar to match',st.shown===want&&st.saved===(theme||'light')&&st.bar.join()===(want==='dark'?'#15122c':'#f5f3fb'),JSON.stringify(st));
+  }
+  await ctx.close();
+}
+
 await browser.close();server.close();
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);

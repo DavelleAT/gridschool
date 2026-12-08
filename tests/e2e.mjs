@@ -234,7 +234,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
         page,frame:progress.lessons[0].watchFrame,theme:progress.theme,mastered:progress.lessons[0].mastered}));
       ok('second review 5: failed Restore preserves current progress when '+kind,
         result.message==='Couldn’t save on this device. Your progress wasn’t changed.'&&result.page==='lesson'&&
-        result.frame===1&&result.theme==='light'&&!result.mastered,JSON.stringify(result));
+        result.frame===1&&result.theme==='auto'&&!result.mastered,JSON.stringify(result));
     }
   });
   await lastReview('6',async()=>{
@@ -400,7 +400,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
       return {frame:p.lessons[0].watchFrame,timer:p.prefs.timer,theme:p.theme,sessions:Object.keys(p.sessions)};
     });
     ok('review B: backup sanitizes the latest stored progress and omits unfinished sessions',
-      result.frame===2&&!result.timer&&result.theme==='light'&&!result.sessions.length,JSON.stringify(result));
+      result.frame===2&&!result.timer&&result.theme==='auto'&&!result.sessions.length,JSON.stringify(result));
   });
   await review('C',async()=>{
     const result=await q(()=>{
@@ -1569,17 +1569,17 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   ok('setup view: the clock runs once started',clockStarted);
   ok('play: the bar has the difficulty chip, what it needs and the timer, and no old title or Options',await q(()=>/Easy/.test(document.querySelector('#app .play-level')?.innerText||'')&&document.querySelector('#app .play-needs')?.innerText==='Singles only'&&!!document.querySelector('#app .play-timer')&&!document.querySelector('#app .play-head,#app .play-settings,#app [data-a="play-opts"],#app h1.page-title')));
   ok('play: one way to a new puzzle, the difficulty chip (no New puzzle button)',await q(()=>!document.querySelector('#app .play-bar .play-new')&&![...document.querySelectorAll('#app .play-bar button')].some(b=>/New puzzle/.test(b.innerText))&&document.querySelector('#app .play-level').getAttribute('data-a')==='play-sheet'));
-  ok('play: light by default',await q(()=>__sg.progress().theme==='light'&&document.documentElement.dataset.theme==='light'));
+  ok('play: Auto by default, light on a light device',await q(()=>__sg.progress().theme==='auto'&&document.documentElement.dataset.theme==='light'));
   // one settings sheet, from the gear in the header (no theme button there any more)
   ok('header: a gear for settings, no dark mode toggle',await q(()=>!!document.querySelector('header .settings-btn[data-a="settings"]')&&!document.querySelector('header [data-a="theme"]')));
   await click('header [data-a="settings"]');
   await page.waitForTimeout(450);
   const sheet=await q(()=>{const s=document.querySelector('.settings-sheet'),r=s?.getBoundingClientRect(),h=document.querySelector('header .wrap').getBoundingClientRect(),t=s?.innerText||'';
-    return {open:!!s,light:document.querySelector('.settings-sheet [data-a="set-theme:light"]')?.getAttribute('aria-checked')==='true',
+    return {open:!!s,light:document.querySelector('.settings-sheet [data-a="set-theme:auto"]')?.getAttribute('aria-checked')==='true',
       groups:[...s.querySelectorAll('h3')].map(e=>e.textContent).join(),
       has:['Appearance','Light','Dark','Auto','Text size','Color-blind shapes','Sounds','Motion','Show timer','Show mistakes','Auto-notes','Highlight matching digits','Highlight row, column and box','Back up or move progress','Start over','Why I made this'].every(x=>t.toLowerCase().includes(x.toLowerCase())),
       android:/Android/.test(t),bottom:r&&Math.round(r.bottom),top:r&&Math.round(r.top),right:r&&Math.round(r.right),hb:Math.round(h.bottom),hr:Math.round(h.right),H:innerHeight,focus:document.activeElement?.classList.contains('settings-close')}});
-  ok('settings: the header gear opens the sheet, with Light chosen and every setting listed',sheet.open&&sheet.light&&sheet.has&&!sheet.android&&sheet.focus,JSON.stringify(sheet));
+  ok('settings: the header gear opens the sheet, with Auto chosen (a new install) and every setting listed',sheet.open&&sheet.light&&sheet.has&&!sheet.android&&sheet.focus,JSON.stringify(sheet));
   ok('settings: the Play settings are one group, In Play (vision 2 groups: Appearance, Sound and motion, In Play, Progress, About)',sheet.groups==='Appearance,Sound and motion,In Play,Progress,About',sheet.groups);
   await feedbackLink('settings','.settings-sheet a.feedback-row','Play: Easy');
   ok('settings: the last group, About, is Why I made this, then Send feedback',await q(()=>{const g=[...document.querySelectorAll('.settings-sheet .settings-group')].at(-1),rows=[...g.querySelectorAll('.settings-row')];return rows.length===2&&rows[1].matches('a.feedback-row')&&!!rows[1].querySelector('.feedback-out')&&rows[0].matches('button.about-row')&&/Why I made this/.test(rows[0].innerText)}));
@@ -2763,7 +2763,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
   }
   noErrors('storage migration');
 
-  // ---------- Light by default, even on a dark device; old Match device saves become Light ----------
+  // ---------- Auto by default for a new install (a dark device gets dark); old Match device saves become Light ----------
   {
     const dk=await browser.newContext({viewport:{width:w,height:h},colorScheme:'dark'}),dp=await dk.newPage();
     // the first paint: what the page shows before any script has run
@@ -2774,7 +2774,7 @@ for(const [tag,w,h] of accessibilityOnly||round2Fix?[]:sizes){
     await dp.goto(url);
     // vision 2 Round 7: a fresh visit opens Welcome, purple on purpose; the app's own page color is the one under it
     const fresh1=await dp.evaluate(()=>{const r=document.documentElement,wl=r.classList.contains('gs-wl-hi');r.classList.remove('gs-wl-hi');const bg=getComputedStyle(document.body).backgroundColor;r.classList.toggle('gs-wl-hi',wl);return {theme:r.dataset.theme,saved:__sg.progress().theme,bg,welcome:wl}});
-    ok('light default: on a dark device the first paint is light, and so is the app (Welcome purple on top)',first.theme!=='dark'&&first.bg===fresh1.bg&&fresh1.welcome&&fresh1.theme==='light'&&fresh1.saved==='light',JSON.stringify([first,fresh1]));
+    ok('Auto default: on a dark device a new install is dark and saved as Auto (Welcome purple on top; before any script the page is light)',first.theme!=='dark'&&first.bg!==fresh1.bg&&fresh1.welcome&&fresh1.theme==='dark'&&fresh1.saved==='auto',JSON.stringify([first,fresh1]));
     await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'auto',welcomed:true,lessons:{}}))});await dp.goto(url);
     ok('light default: a v5 save on Match device opens light and is saved as light',await dp.evaluate(()=>document.documentElement.dataset.theme==='light'&&JSON.parse(localStorage.getItem('stillgrid-training')).theme==='light'));
     await dp.evaluate(()=>{localStorage.setItem('stillgrid-training',JSON.stringify({v:5,theme:'dark',welcomed:true,lessons:{}}))});await dp.goto(url);

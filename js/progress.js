@@ -26,13 +26,14 @@ const freshPlay=()=>({level:0,mode:'coach',n:[0,0,0,0],cur:[-1,-1,-1,-1],tip:fal
 // How many boards showed the "Tap its squares, then Check." line, per place (Spot practice, Keep sharp, Practice
 // rounds): it shows on the first HOW_BOARDS only.
 const HOW_BOARDS=3,freshHow=()=>({spot:0,keep:0,drill:0});
-// theme: 'light' (the default), 'dark', or 'auto' to follow the device
+// theme: 'light', 'dark', or 'auto' to follow the device (the default for a new install; a save from before keeps
+// what it had, and a save with none, or a junk one, is light as it always was)
 // where: the page you were on (home, play, lesson or keep), so a reload opens it again
 // streak: the kind streak (Today's chip and week strip), new in vision 2 and saved apart from the old days list, so
 // every older save starts it at 0. days: the days you practiced, in order; did: for each recent practice day, what
 // you finished that day (Today's three ticks), so going back to a day (a clock change, travel) finds its ticks.
 const freshStreak=()=>({days:[],did:{}});
-const freshProgress=()=>({v:VERSION,theme:'light',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow(),where:'home',streak:freshStreak()});
+const freshProgress=()=>({v:VERSION,theme:'auto',prefs:freshPrefs(),play:freshPlay(),lessons:T.map(freshLesson),days:[],last:null,sessions:{},welcomed:false,folded:[],keep:freshKeep(),how:freshHow(),where:'home',streak:freshStreak()});
 /* The kind streak counts the days you practiced. A day off is a rest day, and up to two rest days in a row never
    break it; the third day off in a row ends it (the next practice day starts a new one). Today doesn't count
    against you before it's over. Days are local dates, 'YYYY-MM-DD'. */
@@ -136,6 +137,7 @@ const APPLY_SWAPS={xwing:{'1fhmkv1':'svlgk3'},colouring:{'1k17m7f':'1cp8wft',ou0
 function sanitize(raw){
  const p=freshProgress();
  if(!raw||typeof raw!=='object')return p;
+ p.theme='light';
  const byId=raw.v>=4&&raw.lessons&&typeof raw.lessons==='object'&&!Array.isArray(raw.lessons);
  // Light is the default from v7. Before that "match device" was the default nobody chose, so an 'auto' from an
  // older save becomes light; light and dark stay as they are. Two saves were called v6: the Play side's already had

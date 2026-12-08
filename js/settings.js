@@ -5,7 +5,7 @@
 // mainH: the main view's height as last drawn as a phone sheet, so Back up and About open at the same height
 const settingsUi={open:false,focus:false,view:'main',back:'',mainH:0};
 const darkQuery=matchMedia('(prefers-color-scheme: dark)');
-// The theme on screen: light unless chosen otherwise; "match device" follows the device, live.
+// The theme on screen: Auto (a new install's default) follows the device, live; Light and Dark are as chosen.
 const themeNow=()=>progress.theme==='auto'?(darkQuery.matches?'dark':'light'):progress.theme==='dark'?'dark':'light';
 darkQuery.addEventListener('change',()=>{if(progress.theme==='auto')render()});
 // A cog: eight square teeth round a ring, with a hole in the middle.
