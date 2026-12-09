@@ -9,8 +9,13 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   `gridschool-tab`, `gridschool-tab-request`). The new app only READS them, once, on its first run. The storage
   adapter throws if anything tries to write, move or delete a key outside `gsnext.*`.
 - The new app writes `gsnext.save` (the save), `gsnext.save.last-good` (the previous good save),
-  `gsnext.save.corrupt` (an unreadable save, kept aside instead of written over) and `gsnext.theme` (a mirror of the
-  theme, which index.html reads before first paint).
+  `gsnext.save.corrupt` (an unreadable save, kept aside instead of written over), `gsnext.theme` (a mirror of the
+  theme, which index.html reads before first paint) and `gsnext.writer` / `gsnext.writer-request` (which tab saves).
+- **One tab saves at a time** (writer.ts): the newest tab takes over, the one before writes what it has first and goes
+  read-only (it follows the saves). Web Locks where the browser has them, a fencing token checked before every write.
+  `useSaveStatus()` gives `canSave`, `writer` ('starting' | 'active' | 'elsewhere'), `saveFailed`, `blocked` and
+  `takeOver()` (Use this tab). A save from a newer app, or unreadable data that couldn't be kept aside, is never
+  written over: `blocked`, until the player chooses `replaceUnreadable()`.
 - `legacy.ts` is a line-by-line port of the live app's `sanitize()` (js/progress.js). `legacy.test.ts` runs the live
   app's own code on every save shape and 5000 fuzzed ones and expects identical results. If the live app's save code
   changes before the switch, these tests fail: port the change.
@@ -36,17 +41,18 @@ return new objects for what changed and keep the rest (that's what makes section
 
 ## Files
 
-| file                 | what                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| types.ts             | every shape: the new save (SaveV1, Settings, Stats) and the live app's (Legacy*)          |
-| ids.ts               | lesson ids, the v3 order, skill map sections, the storage keys                            |
-| legacy.ts            | reading any old save (sanitizeLegacy), the kind streak and week strip                     |
-| model.ts             | defaults, parseSave (a stored gsnext.save, checked), to/from the live shape, readPlayGame |
-| backup.ts            | backup codes (live format both ways), the restore guard and its messages                  |
-| live.ts              | reading the live save (read-only) and the first run's import                              |
-| storage.ts           | the StorageAdapter interface, localStorage and memory adapters, the live-key guard        |
-| store.ts             | SaveStore: load, update, debounced write, other tabs, restore                             |
-| switch.ts, config.ts | the switch migration and its flag (off)                                                   |
-| actions.ts           | common recipes (markPractice, recordSolve, setPlayGame, updateLesson) and selectors       |
-| hooks.ts             | useSave, useSettings, useSaveActions                                                      |
-| \_\_tests\_\_/       | the live app's code in a sandbox (oldApp.ts), the save shapes (shapes.ts), fixtures       |
+| file                 | what                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| types.ts             | every shape: the new save (SaveV1, Settings, Stats) and the live app's (Legacy*)             |
+| ids.ts               | lesson ids, the v3 order, skill map sections, the storage keys                               |
+| legacy.ts            | reading any old save (sanitizeLegacy), the kind streak and week strip                        |
+| model.ts             | defaults, parseSave (a stored gsnext.save, checked), to/from the live shape, readPlayGame    |
+| backup.ts            | backup codes (live format both ways), the restore guard and its messages                     |
+| live.ts              | reading the live save (read-only) and the first run's import                                 |
+| storage.ts           | the StorageAdapter interface, localStorage and memory adapters, the live-key guard           |
+| store.ts             | SaveStore: load, update, debounced write, read-only tabs, restore                            |
+| writer.ts            | which tab saves: handoff, Web Locks, fencing token (and the live tab claim after the switch) |
+| switch.ts, config.ts | the switch migration and its flag (off)                                                      |
+| actions.ts           | common recipes (markPractice, recordSolve, setPlayGame, updateLesson) and selectors          |
+| hooks.ts             | useSave, useSettings, useSaveActions, useSaveStatus                                          |
+| \_\_tests\_\_/       | the live app's code in a sandbox (oldApp.ts), the save shapes (shapes.ts), fixtures          |
