@@ -666,7 +666,8 @@ test('About: the maker’s note, and Start over asks first, then opens Welcome',
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Yes, start over' }).click();
   await expect(page).toHaveURL(/#\/welcome$/);
-  await expect(page.getByText('Everything was erased. Fresh start!')).toBeVisible();
+  // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)
+  await expect(page.locator('#root').getByText('Everything was erased. Fresh start!')).toBeVisible();
   await page.goto('./#/today');
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome!' })).toBeVisible();
 });
