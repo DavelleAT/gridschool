@@ -9,6 +9,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconPlayTri } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { ProgressBar } from '../../ui/Progress';
+import { PlayOtherTab } from './OtherTab';
 import { clock, clockWords, filledOf, levelName, PAUSE_TIPS } from './model';
 
 const TILES = ['pink', 'sun', 'blue', 'mint', 'grape', 'tang', 'sun', 'pink', 'mint'] as const;
@@ -73,6 +74,7 @@ export function PlayPaused({
             {filled} of {total} squares filled
           </span>
         </div>
+        <PlayOtherTab />
         <p className="play-tip">
           <Chip tone="sun">Tip</Chip>
           <span>{PAUSE_TIPS[game.L] ?? PAUSE_TIPS[0]}</span>

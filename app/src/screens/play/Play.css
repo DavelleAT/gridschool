@@ -146,6 +146,12 @@
 .play-new-btn:disabled {
   opacity: 0.5;
 }
+fieldset.play-pad {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .play-other-tab {
   grid-area: note;
   display: flex;

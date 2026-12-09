@@ -109,11 +109,14 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     let live = true;
     const s = getSaveStore().get();
     const saved = readPlayGame(s, level);
+    // the same puzzle loading again (this tab lost or took the claim): keep what's on screen, board or Paused
+    const shown = gameRef.current;
+    const pause = shown && shown.L === level && shown.s === cur ? shown.paused : intentRef.current === 'paused';
     void startPlay(level, cur, saved?.mode ?? s.play.mode, prefsRef.current, saved ? fromSave(saved) : undefined).then(
       (g) => {
         if (!live) return;
-        if (!g.data.finished) g.paused = intentRef.current === 'paused';
-        // the intent is for this opening; a later load (this tab takes over again) opens it paused
+        if (!g.data.finished) g.paused = pause;
+        // the intent is for this opening only
         if (canSave) intentRef.current = 'paused';
         setGame(g);
         setPhase('ready');

@@ -6,10 +6,9 @@
 // the window's height.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PLAY_HINTS, playHintCount } from '../../engine';
-import { RESTORE_MESSAGES, useSaveStatus, useSettings } from '../../save';
+import { useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
-import { Banner } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
@@ -49,6 +48,7 @@ import {
   wrongSquares,
 } from './model';
 import { takeOpenIntent } from './intent';
+import { PlayOtherTab } from './OtherTab';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved, PlaySolvedLine } from './PlaySolved';
 import { usePlayGame } from './usePlayGame';
@@ -351,14 +351,7 @@ export function PlayGame() {
             </button>
           )}
         </div>
-        {status.writer === 'elsewhere' ? (
-          <div className="play-other-tab">
-            <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
-            <Button size="sm" variant="white" block={false} onClick={status.takeOver}>
-              Use this tab
-            </Button>
-          </div>
-        ) : null}
+        <PlayOtherTab />
         <Board
           className="play-board"
           values={g.data.b}
@@ -415,7 +408,8 @@ export function PlayGame() {
               </section>
             ) : null}
             <ToolRow className="play-tools" items={tools} />
-            <div className="play-pad" {...pad}>
+            {/* a read-only tab: the keys are off until "Use this tab" */}
+            <fieldset className="play-pad" disabled={!status.canSave} {...pad}>
               <NumberPad
                 className="play-keys"
                 onDigit={api.digit}
@@ -425,7 +419,7 @@ export function PlayGame() {
                 notesMode={notesOn}
                 eraseDisabled={!api.canAct || !canErase(g, prefs)}
               />
-            </div>
+            </fieldset>
           </>
         )}
       </div>

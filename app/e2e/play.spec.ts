@@ -360,4 +360,31 @@ test.describe('behavior', () => {
     await page.keyboard.press(' ');
     await expect(board(page)).toBeVisible();
   });
+
+  test('another tab: this one reads only, says so, and can take over', async ({ page, context }) => {
+    await startEasy(page);
+    const other = await context.newPage();
+    await other.goto('./#/play');
+    await expect(other.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
+    // the newest tab writes; the first one stays on its board and says why: keys off, the clock stopped
+    const banner = page.locator('.play-other-tab');
+    await expect(banner).toContainText('Gridschool is open in another tab.');
+    await expect(board(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^1, \d left$/ })).toBeDisabled();
+    const t = await page.locator('.play-timer').textContent();
+    await page.waitForTimeout(1500);
+    expect(await page.locator('.play-timer').textContent()).toBe(t);
+    // Paused says it too
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(banner).toContainText('Gridschool is open in another tab.');
+    await page.getByRole('button', { name: 'Keep playing' }).last().click();
+    await banner.getByRole('button', { name: 'Use this tab' }).click();
+    await expect(banner).toHaveCount(0);
+    await expect(board(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^1, \d left$/ })).toBeEnabled();
+    // and now the other tab is the read-only one, on setup too
+    await expect(other.locator('.play-other-tab')).toContainText('Gridschool is open in another tab.');
+    await expect(other.getByRole('button', { name: /^Continue your Easy puzzle/ })).toBeVisible();
+    await other.close();
+  });
 });

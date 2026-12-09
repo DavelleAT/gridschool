@@ -15,6 +15,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { OptionTiles, Segmented } from '../../ui/Switch';
 import { chooseLevel, clock, doneWords, filledOf, LEVELS, startNewPuzzle, type LevelIndex } from './model';
 import { openPuzzle } from './intent';
+import { PlayOtherTab } from './OtherTab';
 
 const HOW: { value: PlayMode; label: string }[] = [
   { value: 'coach', label: 'With a coach' },
@@ -83,6 +84,7 @@ export function PlaySetup() {
           </IconButton>
         }
       />
+      <PlayOtherTab />
       {cont.open ? (
         <StickerCard
           tone="sun"
