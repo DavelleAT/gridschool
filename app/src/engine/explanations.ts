@@ -147,7 +147,7 @@ export function explainSet(x: Position) {
           { outline: [{ row: rowOf(i), column: colOf(i), box: boxOf(i) }[k]!] },
         );
     W(
-      'A square next to it already has ' + d + ' as one of its notes.',
+      'A square in its row already has ' + d + ' as a note.',
       'A note on its own doesn’t rule anything out: it’s only a possibility.',
       {},
     );

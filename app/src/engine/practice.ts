@@ -146,11 +146,12 @@ export function pickPosition(
   used: ReadonlySet<string>,
   seed: number,
   avoid: ReadonlySet<string> = new Set(),
+  keep?: (p: Puzzle) => boolean,
 ) {
   const P = pool(t, k);
-  // the last drill board is the worked example on the lesson's intro, so drills skip it
+  // the last drill board is the worked example on the lesson's intro, so drills skip it; keep narrows the boards
   const order = seededShuffle(
-    P.map((_, i) => i).filter((i) => k !== 'drill' || i < P.length - 1),
+    P.map((_, i) => i).filter((i) => (k !== 'drill' || i < P.length - 1) && (!keep || keep(P[i]!))),
     seed,
   );
   const free = order.filter((i) => !avoid.has(boardKey(t, k, i)));
@@ -175,10 +176,11 @@ export const roundBoards = (s: PracticeRound) =>
 // A Find question asks what a 'find' one does, so a round has at most two of them (maxFinds; Scanning, whose why
 // question is always the same idea, has three): the rest are why questions, and erasing notes where the skill has it.
 export const MAX_FINDS = 2;
-export const maxFinds = (t: Technique) => (t === S.SCAN ? 3 : MAX_FINDS);
+export const maxFinds = (t: Technique) => (t === S.SCAN ? 4 : MAX_FINDS);
 export const findLike = (t: Technique, k: DrillKind) => k === 'find' || (spotTaps(t) && k.startsWith('spot'));
 export const findSwap = (t: Technique): DrillKind => (lessonKinds(t).includes('cut') ? 'cut' : 'explain');
-// Scanning: three Find questions and three why. Strong links: "Find a strong link on 7" (any area), "Is this a
+// Scanning: four Find questions and two why; its two 'find' ones are on a box (audit E12: a third why question was
+// the same idea again, and the other Finds are mostly rows and columns). Strong links: "Find a strong link on 7" (any area), "Is this a
 // strong link?" (yes or no) and why, two of each. Putting it together: "What's next?" on four boards, two yes or no.
 export const drillPlanBase = (t: Technique): DrillKind[] =>
   t === S.CORNER
@@ -186,7 +188,7 @@ export const drillPlanBase = (t: Technique): DrillKind[] =>
     : t === S.CENTER
       ? ['notes', 'place', 'explain', 'notes', 'place', 'explain']
       : t === S.SCAN
-        ? ['find', 'explain', 'spot+', 'explain', 'spot+', 'explain']
+        ? ['find', 'explain', 'spot+', 'explain', 'spot+', 'find']
         : t === S.STRONG
           ? ['find', 'spot', 'explain', 'find', 'spot', 'explain']
           : t === S.NOTES
@@ -280,12 +282,15 @@ export interface PracticeState {
   lesson: LessonProgress;
   how: number;
 }
+// Scanning's 'find' questions are on a box (audit E12): its pool's u is the area, 18-26 for boxes.
+const boxFind = (t: Technique, kind: DrillKind) =>
+  t === S.SCAN && kind === 'find' ? (p: Puzzle) => (p.u ?? 0) >= 18 : undefined;
 function dealPractice(state: PracticeState): PracticeState {
   const { round, lesson, how } = state;
   const [t, kind] = round.plan[round.i]!;
   const pk = kind === 'spot-' ? 'none' : 'drill';
   const avoid = roundBoards(round);
-  let pick = pickPosition(t, pk, round.used, round.seed + round.i * 31 + round.retries * 7, avoid);
+  let pick = pickPosition(t, pk, round.used, round.seed + round.i * 31 + round.retries * 7, avoid, boxFind(t, kind));
   if (t === S.NOTES && kind === 'explain') {
     for (let i = 0; i < pool(t, 'drill').length && !position(t, pick.p, pk).missing?.length; i++) {
       pick = pickPosition(t, 'drill', pick.used, round.seed + i, avoid);

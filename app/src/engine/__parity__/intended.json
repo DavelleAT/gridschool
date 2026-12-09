@@ -18,6 +18,36 @@
       "file": "teach/hints",
       "from": "if(!given&&!(ex0&&finding&&!LOOK_ONE[t])&&",
       "to": "if(!given&&!(ex0&&finding&&!LOOK_ONE[t]&&t!==S.SCAN)&&"
+    },
+    {
+      "why": "E12: Full notes' why option says 'in its row', not 'next to it'",
+      "file": "lessons",
+      "from": "W('A square next to it already has '+d+' as one of its notes.'",
+      "to": "W('A square in its row already has '+d+' as a note.'"
+    },
+    {
+      "why": "E12: Scanning Practice swaps a why question for a box Find",
+      "file": "model/practice",
+      "from": "t===S.SCAN?['find','explain','spot+','explain','spot+','explain']",
+      "to": "t===S.SCAN?['find','explain','spot+','explain','spot+','find']"
+    },
+    {
+      "why": "E12: Scanning rounds have four Find questions",
+      "file": "model/practice",
+      "from": "const maxFinds=t=>t===S.SCAN?3:MAX_FINDS;",
+      "to": "const maxFinds=t=>t===S.SCAN?4:MAX_FINDS;"
+    },
+    {
+      "why": "E12: pickPosition can narrow the boards (Scanning's box Finds)",
+      "file": "model/practice",
+      "from": "function pickPosition(t,k,used,seed,avoid=new Set()){\n const P=pool(t,k);\n // the last drill board is the worked example on the lesson's intro, so drills skip it\n const order=seededShuffle(P.map((_,i)=>i).filter(i=>k!=='drill'||i<P.length-1),seed);",
+      "to": "function pickPosition(t,k,used,seed,avoid=new Set(),keep=null){\n const P=pool(t,k);\n // the last drill board is the worked example on the lesson's intro, so drills skip it\n const order=seededShuffle(P.map((_,i)=>i).filter(i=>(k!=='drill'||i<P.length-1)&&(!keep||keep(P[i]))),seed);"
+    },
+    {
+      "why": "E12: Scanning's 'find' questions are dealt on a box",
+      "file": "model/practice",
+      "from": "let {p,idx}=pickPosition(t,pk,s.used,s.seed+s.i*31+s.retries*7,avoid);",
+      "to": "let {p,idx}=pickPosition(t,pk,s.used,s.seed+s.i*31+s.retries*7,avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null);"
     }
   ]
 }
