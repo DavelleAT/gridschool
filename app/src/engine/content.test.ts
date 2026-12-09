@@ -1,12 +1,14 @@
 // Step 8 content round (owner, 12/9; STEP6-REPORT section 2): what each lesson says and teaches.
 import { describe, expect, it } from 'vitest';
 import {
+  REVIEW_DAYS,
   S,
   buildDrillTask,
   buildLearnTask,
   coachLook,
   hintRungs,
   hintText,
+  isDue,
   lessonSteps,
   nextPractice,
   pool,
@@ -14,6 +16,7 @@ import {
   playHint,
   questionAnswer,
   questionHint,
+  reviewInterval,
   startPlay,
   startPractice,
   walkthrough,
@@ -122,5 +125,34 @@ describe('E3: notes are defined, and Basics say "sees"', () => {
       said.push(questionAnswer(q).fb?.text ?? '');
       for (const s of said) expect(s).not.toMatch(/rules? out|ruled out|\bblocks?\b|doing the blocking/i);
     }
+  });
+});
+
+describe('E7: review comes back after 1, 3, 7, 14, then 30 days', () => {
+  const DAY = 86400000;
+  const at = (day: number, ok = true, n = 1) =>
+    Array.from({ length: n }, (_, k) => ({ ok, time: day * DAY + 3600000 + k * 60000 }));
+  it('existing saves keep their place: 1, 3 and 7 days as before', () => {
+    expect(REVIEW_DAYS).toEqual([1, 3, 7, 14, 30]);
+    expect(reviewInterval([...at(0, false, 4), ...at(0, true, 6)], false)).toBe(1); // 60%
+    expect(reviewInterval([...at(0, false, 3), ...at(0, true, 7)], false)).toBe(3); // 70%, not mastered
+    expect(reviewInterval([...at(0, false, 2), ...at(0, true, 8)], true)).toBe(7); // mastered, 80%
+    // all on one day, or visits closer than a week: still 7
+    expect(reviewInterval([...at(0, true, 10), ...at(3), ...at(6)], true)).toBe(7);
+  });
+  it('a right visit a week or more after the last climbs to 14, then 30, and stays there', () => {
+    const base = at(0, true, 10);
+    expect(reviewInterval([...base, ...at(7, true, 2)], true)).toBe(14);
+    expect(reviewInterval([...base, ...at(7), ...at(21)], true)).toBe(30);
+    expect(reviewInterval([...base, ...at(7), ...at(21), ...at(51)], true)).toBe(30);
+  });
+  it('a wrong answer in the last visit starts the climb again from 7', () => {
+    const base = at(0, true, 10);
+    expect(reviewInterval([...base, ...at(7), ...at(21), ...at(51), ...at(81, false), ...at(81)], true)).toBe(7);
+  });
+  it('isDue follows the ladder', () => {
+    const climbed = [...at(0, true, 10), ...at(7), ...at(21)];
+    expect(isDue(climbed, true, 21 * DAY + 29 * DAY)).toBe(false);
+    expect(isDue(climbed, true, 21 * DAY + 31 * DAY)).toBe(true);
   });
 });

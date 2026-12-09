@@ -34,9 +34,33 @@ export function accuracy(attempts: readonly ReviewAttempt[], n = Infinity) {
   const a = attempts.slice(-n);
   return a.length ? Math.round((100 * a.filter((x) => x.ok).length) / a.length) : null;
 }
-export function reviewInterval(attempts: readonly ReviewAttempt[], mastered: boolean) {
+/**
+ * Review comes back after 1, 3, 7, 14, then 30 days (audit E7; the live app stopped at 7). The first three rungs are
+ * the live app's rule, so a save keeps its place: under 70% right, 1 day; 70% or more, 3; mastered at 80% or more, 7.
+ * From there each review visit (a day's answers, all right) that came at least a week after the one before climbs a
+ * rung, to 14 and then 30 days. A wrong answer starts the climb again from 7. Read from the saved answers, so the save
+ * needs nothing new.
+ */
+export const REVIEW_DAYS = [1, 3, 7, 14, 30] as const;
+const DAY = 86400000;
+export function reviewInterval(attempts: readonly ReviewAttempt[], mastered: boolean): number {
   const r = accuracy(attempts, 10) ?? 0;
-  return mastered && r >= 80 ? 7 : r >= 70 ? 3 : 1;
+  if (!(mastered && r >= 80)) return r >= 70 ? REVIEW_DAYS[1] : REVIEW_DAYS[0];
+  const visits: { day: number; ok: boolean }[] = [];
+  for (const a of attempts) {
+    const day = Math.floor(a.time / DAY),
+      v = visits.at(-1);
+    if (v?.day === day) v.ok &&= a.ok;
+    else visits.push({ day, ok: a.ok });
+  }
+  let climb = 0;
+  for (let k = visits.length - 1; k > 0 && climb < REVIEW_DAYS.length - 3; k--) {
+    const v = visits[k],
+      before = visits[k - 1];
+    if (!v || !before || !v.ok || v.day - before.day < 7) break;
+    climb++;
+  }
+  return REVIEW_DAYS[2 + climb] ?? 30;
 }
 export function isDue(attempts: readonly ReviewAttempt[], mastered: boolean, now: number) {
   const last = attempts.at(-1);
