@@ -453,6 +453,43 @@ test('a preview player who only opens /gridschool/ after the switch: the preview
     .toEqual([]);
 });
 
+test('rollback after the new app ran at both page addresses: the old worker keeps the old page at both, offline too', async ({
+  context,
+}) => {
+  // switch review (c): the old worker (legacy-v55, unchanged) precaches ./ and ./index.html through the browser's
+  // HTTP cache, where Pages lets a page stay fresh 10 minutes. The new app's page was kept there at both addresses
+  // (its first opens, before its worker was in charge, are the browser's own). The new worker checks both addresses
+  // with the server on every page load, so the first open after the rollback leaves the old page at both.
+  srv = await pagesServer('after');
+  await seed(context, srv.base, { 'stillgrid-training': JSON.stringify(SEED) });
+  const A = await context.newPage();
+  await openNew(A, srv.base + '?source=pwa');
+  await newWorker(A);
+  for (const u of ['', 'index.html', '', 'index.html']) {
+    await A.goto(srv.base + u);
+    expect(await shows(A)).toBe('new');
+  }
+  await A.close();
+
+  srv.publish('rollback');
+  const B = await context.newPage();
+  await B.goto(srv.base + 'index.html');
+  expect(await shows(B)).toBe('old');
+  await oldWorker(B);
+  const kept = await B.evaluate(async () => {
+    const c = await caches.open('gridschool-v55');
+    return Promise.all(['./', './index.html'].map(async (u) => (await (await c.match(u))?.text()) ?? 'missing'));
+  });
+  for (const html of kept) {
+    expect(html).toContain('js/app.js');
+    expect(html).not.toContain('/gridschool/assets/');
+  }
+  for (const u of ['', 'index.html']) {
+    await B.goto(srv.base + u);
+    expect(await offlineOpen(context, B)).toBe('old');
+  }
+});
+
 test('the old app’s addresses and bookmarks open the new app on the right screen', async ({ context }) => {
   srv = await pagesServer('after');
   await seed(context, srv.base, { 'stillgrid-training': JSON.stringify(SEED) });
