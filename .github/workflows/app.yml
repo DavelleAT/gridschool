@@ -57,7 +57,9 @@ jobs:
     name: screens (${{ matrix.browser }})
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # the browser's system packages come from Ubuntu's mirror, which some days takes 10+ minutes (12/9: WebKit was
+    # cancelled twice before a test ran), so the install gets its own limit and the job has room for both
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -75,6 +77,7 @@ jobs:
           name: next-site
           path: app/dist
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+        timeout-minutes: 18
       - run: npx playwright test --project ${{ matrix.browser }}-phone --project ${{ matrix.browser }}-laptop
       - uses: actions/upload-artifact@v4
         if: failure()
