@@ -1,40 +1,98 @@
 name: deploy
 
-# Publishes GitHub Pages only after the test workflow passed on a push to main, from the exact commit it tested.
+# Publishes GitHub Pages: the live app from main at /, and the new app (the rebuild) at /next/.
+#   /       = the main commit that `test` passed on a push (the run that triggered this, or the latest such run)
+#   /next/  = the build from the latest passing `app` run on a push to DavelleAT/rebuild (its next-site artifact)
+# It runs when either changes: `test` passing on main, or `app` passing on DavelleAT/rebuild. Each run publishes
+# the latest good of both, so the two never undo each other.
+# The preview can never hold up or break the live app: if there's no good preview build, or fetching it fails,
+# the site goes out without /next/ and the run says so in a warning.
 # Needs the repo's Pages source set to "GitHub Actions" (Settings > Pages > Build and deployment > Source).
 on:
   workflow_run:
-    workflows: [test]
+    workflows: [test, app]
     types: [completed]
-    branches: [main]
+    branches: [main, DavelleAT/rebuild]
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read # find the runs to publish and download the preview's build
   pages: write
   id-token: write
 
-# One deploy at a time; a newer passing commit waits for the one in flight, never cancels it halfway.
+# One deploy at a time; a newer one waits for the one in flight, never cancels it halfway.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
   deploy:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    # test: a passing push to main. app: a passing push to DavelleAT/rebuild. Never a fork or a pull request.
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository && (
+          (github.event.workflow_run.name == 'test' && github.event.workflow_run.head_branch == 'main') ||
+          (github.event.workflow_run.name == 'app' && github.event.workflow_run.head_branch == 'DavelleAT/rebuild')
+        )
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Pick what to publish
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          # the latest passing push run of a workflow (by name) on a branch: prints "<head sha> <run id>", or nothing
+          latest() {
+            gh api -X GET "repos/$GITHUB_REPOSITORY/actions/runs" -f branch="$2" -f event=push -f status=success -f per_page=100 \
+              --jq "[.workflow_runs[] | select(.name == \"$1\")][0] | select(. != null) | \"\(.head_sha) \(.id)\""
+          }
+          if [ "$RUN_NAME" = test ]; then live="$RUN_SHA"
+          else live=$(latest test main | cut -d' ' -f1); fi
+          if [ -z "$live" ]; then echo "::error::No main commit has passed test; nothing published."; exit 1; fi
+          if [ "$RUN_NAME" = app ]; then next="$RUN_ID"
+          else next=$(latest app DavelleAT/rebuild | cut -d' ' -f2 || true); fi
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "Live app (/) from main at $live. Preview (/next/) from app run ${next:-none}." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-      # The site is the repo root as before (Pages served main from /), minus what only the tests and tools need.
-      - name: Collect the site
+          ref: ${{ steps.pick.outputs.live }}
+      # The live site is the repo root as before (Pages served main from /), minus what only the tests and tools
+      # need, and minus app/ (the new app's source; its build goes to /next/ below).
+      - name: Collect the live app
         run: |
           mkdir -p "$RUNNER_TEMP/site"
-          rsync -a --exclude='.git' --exclude='.github' --exclude='node_modules' --exclude='tests' --exclude='tools' --exclude='test-logs' ./ "$RUNNER_TEMP/site/"
+          rsync -a --exclude='.git' --exclude='.github' --exclude='node_modules' --exclude='tests' --exclude='tools' --exclude='test-logs' --exclude='/app' --exclude='/next' ./ "$RUNNER_TEMP/site/"
+          test -f "$RUNNER_TEMP/site/index.html" && test -f "$RUNNER_TEMP/site/sw.js"
+      - name: Fetch the preview build
+        if: steps.pick.outputs.next != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: next-site
+          path: ${{ runner.temp }}/next
+          run-id: ${{ steps.pick.outputs.next }}
+          github-token: ${{ github.token }}
+      - name: Add the preview at /next/
+        run: |
+          if [ -f "$RUNNER_TEMP/next/index.html" ] && [ -f "$RUNNER_TEMP/next/sw.js" ]; then
+            mkdir -p "$RUNNER_TEMP/site/next"
+            cp -R "$RUNNER_TEMP/next/." "$RUNNER_TEMP/site/next/"
+            echo "Preview added at /next/." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No preview build to publish; the live app goes out without /next/."
+          fi
           test -f "$RUNNER_TEMP/site/index.html" && test -f "$RUNNER_TEMP/site/sw.js"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
