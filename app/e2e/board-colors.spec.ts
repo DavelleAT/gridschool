@@ -196,3 +196,57 @@ for (const theme of ['light', 'dark'] as const) {
     expect(low.map((r) => `${r.fill || 'plain'} | ${r.what} | ${r.ratio.toFixed(2)} < ${String(r.need)}`)).toEqual([]);
   });
 }
+
+// re-check N8 and N10: in ink night, the square a step asks about (lilac) and a hint target or Do it (sun-soft) are
+// easy to find on the navy board: a bright inner ring that reaches 3:1 on the board (a brighter fill would fail the
+// notes' 4.5:1 above), lilac for the asked-about square and sun for the target
+test('ink night: the asked-about square and the sun-soft target stand out on the board', async ({ page }) => {
+  await page.goto('./?ui&theme=dark&motion=off');
+  await page.locator('.board').first().waitFor();
+  const r = await page.evaluate(() => {
+    const board = document.querySelector('.gal-pane[data-theme="dark"] .board');
+    if (!board) return null;
+    const nums = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = (c: number[]) => {
+      const f = (v: number) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(c[0] ?? 0) + 0.7152 * f(c[1] ?? 0) + 0.0722 * f(c[2] ?? 0);
+    };
+    const ratio = (a: number[], b: number[]) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return ((x ?? 0) + 0.05) / ((y ?? 0) + 0.05);
+    };
+    const ring = (cls: string) => {
+      const c = document.createElement('div');
+      c.className = 'board-cell ' + cls;
+      board.append(c);
+      const sh = getComputedStyle(c).boxShadow;
+      c.remove();
+      // "rgb(r, g, b) 0px 0px 0px 2px inset"
+      return { rgb: nums(sh).slice(0, 3), width: /0px 0px 0px (\d+)px inset/.exec(sh)?.[1] ?? '0' };
+    };
+    const bg = nums(getComputedStyle(board).backgroundColor);
+    const gap = ring('m-gap');
+    const key = ring('m-key');
+    return {
+      gap: ratio(gap.rgb, bg),
+      gapW: gap.width,
+      gapRGB: gap.rgb,
+      key: ratio(key.rgb, bg),
+      keyW: key.width,
+      keyRGB: key.rgb,
+    };
+  });
+  expect(r).not.toBeNull();
+  if (!r) return;
+  expect(r.gapW, 'a 2px ring on the asked-about square').toBe('2');
+  expect(r.keyW, 'a 2px ring on the target').toBe('2');
+  expect(r.gap, 'the ring on the board').toBeGreaterThanOrEqual(3);
+  expect(r.key, 'the sun ring on the board').toBeGreaterThanOrEqual(3);
+  const [kr = 0, kg = 0, kb = 0] = r.keyRGB;
+  expect(kr > kb + 60 && kg > kb + 40, `the target's ring is sun (${r.keyRGB.join(',')})`).toBe(true);
+  const [gr = 0, gg = 0, gb = 0] = r.gapRGB;
+  expect(gb > gg && gr > gg, `the asked-about ring is purple (${r.gapRGB.join(',')})`).toBe(true);
+});

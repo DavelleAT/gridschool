@@ -217,7 +217,15 @@
 }
 /* the square a step asks about: a lilac fill inside the cell, as D's intro target (design review M6) */
 .board-cell.m-gap {
-  background: var(--cell-gap);
+  background: var(--cell-area);
+}
+/* ink night: a fill bright enough to spot would fail the notes' 4.5:1, so the asked-about square (lilac) and a hint
+   target or Do it (sun-soft) get a bright inner ring instead, and still read as purple and sun (re-check N8, N10) */
+[data-theme='dark'] .board-cell.m-gap {
+  box-shadow: inset 0 0 0 2px var(--grape-ink);
+}
+[data-theme='dark'] .board-cell.m-key:not(.is-sel) {
+  box-shadow: inset 0 0 0 2px var(--sun);
 }
 .board-cell.m-right {
   background: var(--mint);
