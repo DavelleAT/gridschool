@@ -256,6 +256,12 @@ test.describe('behavior', () => {
     await expect(page.locator('.ui-toast')).not.toHaveAttribute('role', 'status');
   });
 
+  test('setup: someone new can reach the rules from Play (audit E13)', async ({ page }) => {
+    await openSetup(page);
+    await page.getByRole('link', { name: 'How sudoku works' }).click();
+    await expect(page).toHaveURL(/#\/intro\/1$/);
+  });
+
   test('a reload while the clock runs keeps the time played (hunt B11)', async ({ page }) => {
     await startEasy(page);
     await expect(page.locator('.play-timer')).toHaveText(/^0?0:0[3-9]$/, { timeout: 8000 });

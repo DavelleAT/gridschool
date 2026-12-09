@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { playPuzzle } from '../../engine';
 import { readPlayGame, useSave, useSaveActions, useSaveStatus, useSettings, type PlayMode } from '../../save';
 import { navigate } from '../../shell/router';
-import { settingsHref } from '../links';
+import { introHref, settingsHref } from '../links';
 import { Button } from '../../ui/Button';
 import { Card, StickerCard } from '../../ui/Card';
 import { TextLink } from '../../ui/Chip';
@@ -132,6 +132,9 @@ export function PlaySetup() {
       </Button>
       <p className="play-setup-note">
         Timer, mistakes and auto-notes are in <TextLink href={settingsHref()}>Settings</TextLink>.
+      </p>
+      <p className="play-setup-note">
+        New to sudoku? <TextLink href={introHref(1)}>How sudoku works</TextLink>
       </p>
 
       <Dialog
