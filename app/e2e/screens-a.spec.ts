@@ -501,15 +501,19 @@ test('Intro 2 (design review B2, M7): the tapped square is sun with a dark digit
     await page.locator('.board-cell[data-i="40"]').click();
     await page.waitForTimeout(800);
     const look = await page.evaluate(() => {
-      const bg = (i: number) =>
-        getComputedStyle(document.querySelector(`.board-cell[data-i="${String(i)}"]`)!).backgroundColor;
+      const el = (sel: string) => {
+        const e = document.querySelector(sel);
+        if (!e) throw new Error('missing ' + sel);
+        return e;
+      };
+      const bg = (i: number) => getComputedStyle(el(`.board-cell[data-i="${String(i)}"]`)).backgroundColor;
       const probe = document.createElement('i');
       document.body.append(probe);
       const tok = (v: string) => {
         probe.style.background = `var(${v})`;
         return getComputedStyle(probe).backgroundColor;
       };
-      const ink = getComputedStyle(document.querySelector('.board-cell[data-i="40"] .board-digit')!).color;
+      const ink = getComputedStyle(el('.board-cell[data-i="40"] .board-digit')).color;
       const out = {
         sel: bg(40),
         sun: tok('--cell-sel'),

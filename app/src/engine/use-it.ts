@@ -202,11 +202,13 @@ export function notesMultiAnswer(question: Question): Question {
     notesBy: { ...task.notesBy, [i]: new Set(values(candidates(task.x.b)[i]!)) },
   };
 }
-export type UseItAction = { type: 'place' | 'erase'; cell: number; digit: number } | { type: 'hint' };
+export type UseItAction =
+  { type: 'place' | 'erase'; cell: number; digit: number } | { type: 'clear'; cell: number } | { type: 'hint' };
 export function updateUseIt(board: UseItBoard, action: UseItAction, lesson: LessonProgress = {}) {
   const s = structuredClone(board);
   if (action.type === 'hint') solveHint(s);
   else if (action.type === 'place') solvePlace(s, action.cell, action.digit);
+  else if (action.type === 'clear') for (let d = 1; d <= 9; d++) solveErase(s, action.cell, d);
   else solveErase(s, action.cell, action.digit);
   const practiced = !board.done && s.done;
   return { board: s, lesson: practiced && s.counted ? markApplied(s.t, s.p, lesson) : lesson, practiced };

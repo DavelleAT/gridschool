@@ -133,6 +133,38 @@
 .ui-coach .ui-btn {
   flex: none;
 }
+.ui-coach-line.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--clamp);
+  line-clamp: var(--clamp);
+  overflow: hidden;
+}
+/* More: a 44px tap area round a small underlined word */
+/* over the end of the last line, so the card is the same height with or without it */
+.ui-coach-text:has(.ui-coach-more) {
+  position: relative;
+}
+.ui-coach-more {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0 0 16px;
+  background: linear-gradient(to right, transparent, var(--surface) 14px) no-repeat bottom / 100% 1.4em;
+  font: 700 var(--fs-13) / 1.4 var(--f-body);
+  color: var(--grape-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ui-coach-more:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
 
 /* ---- finished card (d.css .pd-card) ---- */
 .ui-finished {
@@ -194,4 +226,11 @@
 .ui-sticker:not(.ui-sticker-grape),
 .ui-finished-ok {
   --pip-ink: var(--ink-fixed);
+}
+.ui-coach-line:not(.is-clamped) + .ui-coach-more {
+  position: static;
+  align-items: center;
+  margin-block: -10px -12px;
+  padding: 0;
+  background: none;
 }

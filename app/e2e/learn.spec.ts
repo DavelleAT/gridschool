@@ -570,7 +570,7 @@ test('Use it: the coach ladder, then solved by the coach counts, and the skill i
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');
   await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
-  const coach = page.locator('.ui-coach button');
+  const coach = page.locator('.ui-coach .ui-btn');
   await expect(coach).toHaveText('Hint');
   await coach.click();
   await expect(page.getByText('Hint 1 of 3')).toBeVisible();
@@ -655,7 +655,7 @@ test('Use it: four wrong digits and the solve does not count', async ({ page }) 
       await key.click();
     }
   }
-  const coach = page.locator('.ui-coach button');
+  const coach = page.locator('.ui-coach .ui-btn');
   for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
   await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible();
@@ -850,7 +850,7 @@ test.describe('Use it on a small phone (audit C2)', () => {
       expect(before.scrolls).toBe(false);
       expect(before.lowest).toBeLessThanOrEqual(before.vh);
       expect(before.board).toBeGreaterThanOrEqual(256);
-      await page.locator('.use-side .ui-coach').getByRole('button').click();
+      await page.locator('.use-side .ui-coach .ui-btn').click();
       expect((await fit()).board).toBe(before.board);
     });
 });
@@ -946,4 +946,83 @@ test('Mastered on the phone (design review M1): Next skill and Back to Today bot
     const next = await page.getByRole('link', { name: 'Next skill' }).boundingBox();
     expect(next && next.y + next.height <= h, `Next skill in view at ${String(w)}`).toBe(true);
   }
+});
+
+test('Use it tools (design review M3): Undo and Redo as in Play; a wrong digit stays counted after Undo', async ({
+  page,
+}) => {
+  await open(page, 'learn/nakedsingle/useit');
+  const undo = page.getByRole('button', { name: 'Undo' });
+  const redo = page.getByRole('button', { name: 'Redo' });
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
+  // a right digit, from the coach's Do it
+  const coach = page.locator('.ui-coach .ui-btn');
+  for (let i = 0; i < 4 && (await page.locator('.board-cell.is-user').count()) === 0; i++) await coach.click();
+  await expect(page.locator('.board-cell.is-user')).toHaveCount(1);
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(page.locator('.board-cell.is-user')).toHaveCount(0);
+  await redo.click();
+  await expect(page.locator('.board-cell.is-user')).toHaveCount(1);
+  // a wrong digit: undo doesn't take the count back (a right one by chance is undone and the next digit tried)
+  await page.locator('.board [aria-label*="empty"]').first().click();
+  for (let d = 1; d <= 9; d++) {
+    const key = page.locator('.pad-key').nth(d - 1);
+    if ((await key.getAttribute('aria-disabled')) === 'true') continue;
+    const placed = await page.locator('.board-cell.is-user').count();
+    await key.click();
+    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if ((await page.locator('.board-cell.is-user').count()) > placed) {
+      await undo.click();
+      await page.locator('.board [aria-label*="empty"]').first().click();
+    }
+  }
+  await expect(page.locator('.use-meta').getByText('Wrong digits: 1 of 3')).toBeVisible();
+  await undo.click();
+  await expect(page.locator('.use-meta').getByText('Wrong digits: 1 of 3')).toBeVisible();
+});
+
+test('Use it after Show me (design review M2): the coach keeps to three lines with More, so the keys stay on screen', async ({
+  page,
+}) => {
+  for (const [w, h] of [
+    [402, 874],
+    [375, 667],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn/hiddensingle/useit');
+    const coach = page.locator('.ui-coach > .ui-btn');
+    for (let i = 0; i < 3; i++) await coach.click();
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    const last = await page.locator('.pad-key').last().boundingBox();
+    expect(last && last.y + last.height <= h, `keys on screen at ${String(w)}`).toBe(true);
+    const more = page.getByRole('button', { name: 'More', exact: true });
+    if (await more.count()) {
+      await more.click();
+      await expect(page.getByRole('button', { name: 'Less', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    }
+  }
+});
+
+test('Use it Erase key (design review M3): it rubs out the notes in the selected square, and Undo brings them back', async ({
+  page,
+}) => {
+  await open(page, 'learn/hiddensingle/useit');
+  const erase = page.getByRole('button', { name: 'Erase', exact: true });
+  await expect(erase).toBeDisabled();
+  const idx = await page
+    .locator('.board-cell')
+    .evaluateAll((els) => els.findIndex((e) => [...e.querySelectorAll('.board-notes i')].some((i) => i.textContent)));
+  const cell = page.locator('.board-cell').nth(idx);
+  const notes = () => cell.locator('.board-notes i:not(:empty)');
+  const before = await notes().count();
+  expect(before).toBeGreaterThan(0);
+  await cell.click();
+  await erase.click();
+  await expect(notes()).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(notes()).toHaveCount(before);
 });

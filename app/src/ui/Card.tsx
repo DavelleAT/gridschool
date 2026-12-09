@@ -5,7 +5,7 @@
 // - CoachCard: Pip + a short line + one small button (Play's coach, lesson hints).
 // - FinishedCard: a finished puzzle or practice: mint sticker when it counts, outlined when it doesn't.
 // - Banner: a sun note on top of a screen (offline).
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Pip } from './pip/Pip';
 import type { PipPose } from './pip/pipRig';
 import { Button } from './Button';
@@ -86,17 +86,55 @@ export interface CoachCardProps {
   line: ReactNode;
   action?: { label: string; onClick: () => void };
   pipSize?: number;
+  /** Show at most this many lines, with More to see the rest (Use it on phones, design review M2). */
+  clamp?: number;
 }
 
-export function CoachCard({ pose = 'thinking', kicker = 'Coach', line, action, pipSize = 52 }: CoachCardProps) {
+export function CoachCard({ pose = 'thinking', kicker = 'Coach', line, action, pipSize = 52, clamp }: CoachCardProps) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const text = typeof line === 'string' ? line : '';
+  // opened for one line only: a new line starts clamped again
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const open = openFor === text;
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!clamp || !el || open) return;
+    const check = () => {
+      setCut(el.scrollHeight > el.clientHeight + 1);
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('resize', check);
+    };
+  }, [clamp, text, open]);
+  const clamped = !!clamp && !open;
   return (
     <section className="ui-coach" aria-label={kicker}>
       <Pip pose={pose} size={pipSize} />
       <div className="ui-coach-text">
         <p className="ui-coach-kicker">{kicker}</p>
-        <p className="ui-coach-line" role="status">
+        <p
+          ref={ref}
+          className={'ui-coach-line' + (clamped ? ' is-clamped' : '')}
+          style={clamped ? ({ '--clamp': clamp } as CSSProperties) : undefined}
+          role="status"
+        >
           {line}
         </p>
+        {clamp && (cut || open) ? (
+          <button
+            type="button"
+            className="ui-coach-more"
+            aria-expanded={open}
+            onClick={() => {
+              setOpenFor(open ? null : text);
+            }}
+          >
+            {open ? 'Less' : 'More'}
+          </button>
+        ) : null}
       </div>
       {action ? (
         <Button size="sm" onClick={action.onClick}>

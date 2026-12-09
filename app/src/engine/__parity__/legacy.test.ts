@@ -362,7 +362,7 @@ test.each(useItPuzzles)(
       s = engine.updateUseIt(s, a, { passed: true }).board;
       if (a.type === 'hint') old.solveHint();
       else if (a.type === 'erase') old.solveErase(a.cell, a.digit);
-      else old.solvePlace(a.cell, a.digit);
+      else if (a.type === 'place') old.solvePlace(a.cell, a.digit);
       equal(s, current());
     };
     for (let k = 0; k < 4; k++) update({ type: 'hint' });

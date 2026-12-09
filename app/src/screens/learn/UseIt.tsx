@@ -39,7 +39,7 @@ import { Button } from '../../ui/Button';
 import { usePadHold } from '../../ui/board/usePadHold';
 import { CoachCard, FinishedCard } from '../../ui/Card';
 import { IconButton } from '../../ui/IconButton';
-import { IconBack, IconChevron, IconNotes, IconRefresh } from '../../ui/icons';
+import { IconBack, IconChevron, IconNotes, IconRedo, IconRefresh, IconUndo } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow } from '../../ui/board/Tools';
 import { remainingCounts } from '../../ui/board/boardLogic';
@@ -288,6 +288,33 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const toast = useToast();
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const [cheered, setCheered] = useState(false);
+  // Undo and Redo, as Play has (design review M3): the boards before each move, for this visit. Wrong digits and
+  // hints stay counted whatever is undone, so undo is never a way round the three-wrong-digits rule.
+  const [past, setPast] = useState<UseItBoard[]>([]);
+  const [future, setFuture] = useState<UseItBoard[]>([]);
+  const remember = (next: UseItBoard) => {
+    if (next.b.join() === s.b.join() && next.m.join() === s.m.join()) return;
+    setPast((p) => [...p, s].slice(-200));
+    setFuture([]);
+  };
+  const travel = (to: UseItBoard, from: 'past' | 'future') => {
+    const keep = {
+      mistakes: s.mistakes,
+      hints: s.hints,
+      hint: 0,
+      msg: null,
+      shown: null,
+      ...(s.counted === undefined ? {} : { counted: s.counted }),
+    };
+    if (from === 'past') {
+      setPast((p) => p.slice(0, -1));
+      setFuture((f) => [s, ...f]);
+    } else {
+      setFuture((f) => f.slice(1));
+      setPast((p) => [...p, s]);
+    }
+    put({ ...to, ...keep, mode: s.mode, placed: -1 });
+  };
 
   const put = (next: UseItBoard, lesson?: Parameters<typeof storeSession>[2], more?: Recipe) => {
     set(next);
@@ -299,6 +326,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   };
   // updateUseIt and useItPad: a solve that counts is recorded (markApplied); any solve is a practice day
   const after = (r: { board: UseItBoard; lesson: Parameters<typeof storeSession>[2] & object; practiced: boolean }) => {
+    remember(r.board);
     const solvedNow = r.practiced;
     put(
       r.board,
@@ -312,6 +340,8 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   };
   const restart = () => {
     const fresh = startUseIt(t, idx) as UseItBoard;
+    setPast([]);
+    setFuture([]);
     put(fresh);
   };
 
@@ -412,6 +442,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       </div>
       <div className="use-side">
         <CoachCard
+          clamp={3}
           pose={pose}
           kicker={s.hint > 0 ? `Hint ${s.hint} of 3` : 'Coach'}
           line={line}
@@ -426,6 +457,26 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
         <ToolRow
           className="use-tools"
           items={[
+            {
+              id: 'undo',
+              label: 'Undo',
+              icon: <IconUndo />,
+              disabled: readOnly || !past.length,
+              onClick: () => {
+                const to = past.at(-1);
+                if (to) travel(to, 'past');
+              },
+            },
+            {
+              id: 'redo',
+              label: 'Redo',
+              icon: <IconRedo />,
+              disabled: readOnly || !future.length,
+              onClick: () => {
+                const to = future[0];
+                if (to) travel(to, 'future');
+              },
+            },
             ...(t === S.SCAN
               ? []
               : [
@@ -458,9 +509,13 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
             showCounts={settings.numbersLeft && !erase}
             on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}
             enabled={erase && !sel ? new Set() : null}
-            noErase
+            eraseDisabled={readOnly || !sel || !(s.m[s.sel] ?? 0)}
             onDigit={press}
-            onErase={() => undefined}
+            onErase={() => {
+              if (readOnly || !sel) return;
+              feedback('place');
+              after(updateUseIt(s, { type: 'clear', cell: s.sel }, L));
+            }}
           />
         </div>
       </div>
