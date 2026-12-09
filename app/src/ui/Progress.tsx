@@ -42,11 +42,7 @@ export interface StepBarProps {
 
 export function StepBar({ total, done, current = true, tone = 'sun', label }: StepBarProps) {
   return (
-    <div
-      className={`ui-steps ui-steps-${tone}`}
-      role="img"
-      aria-label={`${label}: ${done} of ${total} done`}
-    >
+    <div className={`ui-steps ui-steps-${tone}`} role="img" aria-label={`${label}: ${done} of ${total} done`}>
       {Array.from({ length: total }, (_, k) => (
         <i key={k} className={k < done ? 'is-done' : current && k === done ? 'is-now' : undefined} />
       ))}

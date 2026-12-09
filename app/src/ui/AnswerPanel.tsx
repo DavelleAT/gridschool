@@ -28,7 +28,15 @@ export interface AnswerPanelProps {
   autoFocus?: boolean;
 }
 
-export function AnswerPanel({ tone, title, children, actions = [], pip = true, placement = 'fixed', autoFocus }: AnswerPanelProps) {
+export function AnswerPanel({
+  tone,
+  title,
+  children,
+  actions = [],
+  pip = true,
+  placement = 'fixed',
+  autoFocus,
+}: AnswerPanelProps) {
   const first = useRef<HTMLButtonElement>(null);
   const focus = autoFocus ?? (actions.length > 0 && placement === 'fixed');
   useEffect(() => {
@@ -41,13 +49,20 @@ export function AnswerPanel({ tone, title, children, actions = [], pip = true, p
       aria-label={title}
       aria-live="polite"
     >
-      {pip ? <Pip pose={tone === 'right' ? 'cheering' : 'oops'} size={76} standing={false} className="ui-panel-pip" /> : null}
+      {pip ? (
+        <Pip pose={tone === 'right' ? 'cheering' : 'oops'} size={76} standing={false} className="ui-panel-pip" />
+      ) : null}
       <h2 className="ui-panel-title">{title}</h2>
       <div className="ui-panel-body">{children}</div>
       {actions.length ? (
         <div className="ui-panel-actions">
           {actions.map((a, k) => (
-            <Button key={a.label} variant={a.variant ?? (k === 0 ? 'ink' : 'white')} onClick={a.onClick} {...(k === 0 ? { ref: first } : {})}>
+            <Button
+              key={a.label}
+              variant={a.variant ?? (k === 0 ? 'ink' : 'white')}
+              onClick={a.onClick}
+              {...(k === 0 ? { ref: first } : {})}
+            >
               {a.label}
             </Button>
           ))}

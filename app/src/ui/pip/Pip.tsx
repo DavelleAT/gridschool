@@ -28,7 +28,16 @@ export interface PipProps {
 
 export const SMALL_PIP = 56;
 
-export function Pip({ pose = 'idle', size = 76, view = 'front', flip, standing = true, still, label, className }: PipProps) {
+export function Pip({
+  pose = 'idle',
+  size = 76,
+  view = 'front',
+  flip,
+  standing = true,
+  still,
+  label,
+  className,
+}: PipProps) {
   const small = size < SMALL_PIP;
   const svg = (
     <svg
@@ -46,7 +55,9 @@ export function Pip({ pose = 'idle', size = 76, view = 'front', flip, standing =
   if (!standing && !flip) return svg;
   return (
     <span
-      className={'pip' + (standing ? ' pip-standing' : '') + (flip ? ' pip-flip' : '') + (className ? ' ' + className : '')}
+      className={
+        'pip' + (standing ? ' pip-standing' : '') + (flip ? ' pip-flip' : '') + (className ? ' ' + className : '')
+      }
       style={{ '--pip-size': `${size}px` } as CSSProperties}
     >
       {svg}

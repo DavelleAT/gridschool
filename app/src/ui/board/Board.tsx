@@ -13,15 +13,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { play } from '../motion';
 import {
-  CELLS,
   DIGITS,
-  boxOf,
   cellLabel,
   cleanDigits,
-  colOf,
   cornerSlots,
   moveIndex,
-  rowOf,
   sees,
   type CellMark,
   type CellState,
@@ -235,7 +231,11 @@ export function Board({
     );
   }
 
-  const cls = 'board' + (shapes ? ' board-shapes' : '') + (readOnly ? ' board-readonly' : '') + (className ? ' ' + className : '');
+  const cls =
+    'board' +
+    (shapes ? ' board-shapes' : '') +
+    (readOnly ? ' board-readonly' : '') +
+    (className ? ' ' + className : '');
   if (readOnly)
     return (
       <div className={cls} role="img" aria-label={label} style={style}>
@@ -248,6 +248,3 @@ export function Board({
     </div>
   );
 }
-
-// re-exported for screens
-export { CELLS, boxOf, colOf, rowOf };

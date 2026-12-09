@@ -19,11 +19,7 @@ if (!root) throw new Error('#root is missing from index.html');
 
 createRoot(root).render(
   <StrictMode>
-    {showTokens || showUi ? (
-      <Suspense fallback={null}>{showUi ? <UiGallery /> : <TokensPage />}</Suspense>
-    ) : (
-      <App />
-    )}
+    {showTokens || showUi ? <Suspense fallback={null}>{showUi ? <UiGallery /> : <TokensPage />}</Suspense> : <App />}
   </StrictMode>,
 );
 

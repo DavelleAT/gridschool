@@ -22,11 +22,16 @@ interface Common {
   children: ReactNode;
 }
 
-export type ButtonProps = Common & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { ref?: Ref<HTMLButtonElement> };
+export type ButtonProps = Common &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { ref?: Ref<HTMLButtonElement> };
 export type LinkButtonProps = Common & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string };
 
-export function buttonClass(
-  { variant = 'sun', size = 'md', block }: { variant?: ButtonVariant | undefined; size?: 'md' | 'sm' | undefined; block?: boolean | undefined },
+function buttonClass(
+  {
+    variant = 'sun',
+    size = 'md',
+    block,
+  }: { variant?: ButtonVariant | undefined; size?: 'md' | 'sm' | undefined; block?: boolean | undefined },
   extra?: string,
 ) {
   const full = block ?? size === 'md';

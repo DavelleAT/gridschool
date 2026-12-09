@@ -1,8 +1,9 @@
 // Toast (D-screens sheet): an ink pill with a sun icon sticker, above the tab pill, for 2.6s, then it slides
 // away. One at a time. Announced to screen readers (role=status).
-// Use <ToastProvider> once near the root and `const toast = useToast(); toast('Code copied.')`.
-import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+// Use <ToastProvider> once near the root and `const toast = useToast(); toast('Code copied.')` (useToast.ts).
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconCheck } from './icons';
+import { ToastContext, type ShowToast } from './useToast';
 import './Toast.css';
 
 export const TOAST_MS = 2600;
@@ -30,11 +31,10 @@ export function Toast({ message, icon, placement = 'fixed', leaving }: ToastProp
   );
 }
 
-type Show = (message: string, icon?: ReactNode) => void;
-const ToastContext = createContext<Show | null>(null);
-
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [current, setCurrent] = useState<{ id: number; message: string; icon?: ReactNode; leaving: boolean } | null>(null);
+  const [current, setCurrent] = useState<{ id: number; message: string; icon?: ReactNode; leaving: boolean } | null>(
+    null,
+  );
   const timers = useRef<number[]>([]);
   const clear = () => {
     timers.current.forEach((t) => {
@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     });
     timers.current = [];
   };
-  const show = useCallback<Show>((message, icon) => {
+  const show = useCallback<ShowToast>((message, icon) => {
     clear();
     const id = Date.now();
     setCurrent({ id, message, icon, leaving: false });
@@ -59,13 +59,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={show}>
       {children}
-      {current ? <Toast key={current.id} message={current.message} icon={current.icon} leaving={current.leaving} /> : null}
+      {current ? (
+        <Toast key={current.id} message={current.message} icon={current.icon} leaving={current.leaving} />
+      ) : null}
     </ToastContext>
   );
-}
-
-export function useToast(): Show {
-  const show = use(ToastContext);
-  if (!show) throw new Error('useToast needs a <ToastProvider> above it');
-  return show;
 }

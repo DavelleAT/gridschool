@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- a drawing module (parts and colors), not a component */
 // Pip's rig: the highlighter drawn as separate, named parts, ported 1:1 from D-blend src/pip-d.js (the same
 // generator that drew pip-sheet.svg). Parts carry data-part so CSS (and later Rive) can move each one:
 // shadow, feet, arm-l, arm-r, nib, body, eyes, brows, mouth, cap, fx.
@@ -56,10 +57,7 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
     <>
       <rect x={bx} y={by} width={bw} height={bh} rx="13" fill={P.barrel} />
       {q ? (
-        <path
-          d={`M${bx + bw - 9} ${by}h-2v${bh}h2a13 13 0 0 0 9 -9v-${bh - 18}a13 13 0 0 0 -9 -9z`}
-          fill={P.barrelD}
-        />
+        <path d={`M${bx + bw - 9} ${by}h-2v${bh}h2a13 13 0 0 0 9 -9v-${bh - 18}a13 13 0 0 0 -9 -9z`} fill={P.barrelD} />
       ) : null}
       <rect x={bx} y={by + 44} width={bw} height="9" fill={P.band} />
       <rect x={bx + 6} y={by + 6} width="5" height="30" rx="2.5" fill="#fff" opacity=".28" />
@@ -100,8 +98,7 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
   let eyes: ReactNode;
   if (pose === 'cheering')
     eyes = line(`M${fx - ex - 4} ${ey + 1}q4 -6 8 0M${fx + ex - 4} ${ey + 1}q4 -6 8 0`, 2.8, P.face);
-  else if (pose === 'sleeping')
-    eyes = line(`M${fx - ex - 4} ${ey}q4 4 8 0M${fx + ex - 4} ${ey}q4 4 8 0`, 2.6, P.face);
+  else if (pose === 'sleeping') eyes = line(`M${fx - ex - 4} ${ey}q4 4 8 0M${fx + ex - 4} ${ey}q4 4 8 0`, 2.6, P.face);
   else
     eyes = [-1, 1].map((s) => {
       const x = fx + s * ex + look[0],
@@ -193,7 +190,14 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
   const sleeping = pose === 'sleeping';
   const shadow = (
     <>
-      <ellipse cx={sleeping ? 60 : cx} cy={sleeping ? 112 : 117} rx={sleeping ? 40 : 24} ry="4" fill="#000" opacity=".12" />
+      <ellipse
+        cx={sleeping ? 60 : cx}
+        cy={sleeping ? 112 : 117}
+        rx={sleeping ? 40 : 24}
+        ry="4"
+        fill="#000"
+        opacity=".12"
+      />
       {pose === 'oops' ? (
         <path d="M44 117c4-4 12-3 16 0 5-3 13-1 13 3s-9 5-15 4c-6 1-16 0-14-7z" fill={P.hl} opacity=".85" />
       ) : null}

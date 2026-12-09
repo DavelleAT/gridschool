@@ -21,7 +21,12 @@ export interface ToolItem {
 
 export function ToolRow({ items, className }: { items: readonly ToolItem[]; className?: string }) {
   return (
-    <div className={'tools' + (className ? ' ' + className : '')} role="toolbar" aria-label="Tools" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+    <div
+      className={'tools' + (className ? ' ' + className : '')}
+      role="toolbar"
+      aria-label="Tools"
+      style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
+    >
       {items.map((t) => (
         <button
           key={t.id}
@@ -64,7 +69,19 @@ export interface PlayToolsProps {
   onHint?: () => void;
 }
 
-export function PlayTools({ onUndo, onRedo, canUndo = true, canRedo = true, noteStyle = 'notes', mode, onMode, auto, onAuto, hintsLeft, onHint }: PlayToolsProps) {
+export function PlayTools({
+  onUndo,
+  onRedo,
+  canUndo = true,
+  canRedo = true,
+  noteStyle = 'notes',
+  mode,
+  onMode,
+  auto,
+  onAuto,
+  hintsLeft,
+  onHint,
+}: PlayToolsProps) {
   const toggle = (m: NoteMode) => {
     onMode(mode === m ? 'off' : m);
   };
@@ -74,14 +91,47 @@ export function PlayTools({ onUndo, onRedo, canUndo = true, canRedo = true, note
   ];
   if (noteStyle === 'marks') {
     items.push(
-      { id: 'corner', label: 'Corner', icon: <IconCorner />, onClick: () => { toggle('corner'); }, pressed: mode === 'corner' },
-      { id: 'center', label: 'Center', icon: <IconCenter />, onClick: () => { toggle('center'); }, pressed: mode === 'center' },
+      {
+        id: 'corner',
+        label: 'Corner',
+        icon: <IconCorner />,
+        onClick: () => {
+          toggle('corner');
+        },
+        pressed: mode === 'corner',
+      },
+      {
+        id: 'center',
+        label: 'Center',
+        icon: <IconCenter />,
+        onClick: () => {
+          toggle('center');
+        },
+        pressed: mode === 'center',
+      },
     );
   } else {
     const on = mode !== 'off';
-    items.push({ id: 'notes', label: 'Notes', icon: <IconNotes />, onClick: () => { toggle('notes'); }, pressed: on, tag: on ? 'On' : 'Off' });
+    items.push({
+      id: 'notes',
+      label: 'Notes',
+      icon: <IconNotes />,
+      onClick: () => {
+        toggle('notes');
+      },
+      pressed: on,
+      tag: on ? 'On' : 'Off',
+    });
   }
-  if (auto !== undefined && onAuto) items.push({ id: 'auto', label: 'Auto', icon: <IconAuto />, onClick: onAuto, pressed: auto, ariaLabel: 'Auto-notes' });
+  if (auto !== undefined && onAuto)
+    items.push({
+      id: 'auto',
+      label: 'Auto',
+      icon: <IconAuto />,
+      onClick: onAuto,
+      pressed: auto,
+      ariaLabel: 'Auto-notes',
+    });
   if (hintsLeft !== undefined && onHint)
     items.push({
       id: 'hint',

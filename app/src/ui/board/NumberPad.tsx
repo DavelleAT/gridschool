@@ -21,7 +21,15 @@ export interface NumberPadProps {
   className?: string;
 }
 
-export function NumberPad({ onDigit, onErase, counts, showCounts = true, notesMode = false, eraseDisabled, className }: NumberPadProps) {
+export function NumberPad({
+  onDigit,
+  onErase,
+  counts,
+  showCounts = true,
+  notesMode = false,
+  eraseDisabled,
+  className,
+}: NumberPadProps) {
   return (
     <div
       className={'pad' + (notesMode ? ' pad-notes' : '') + (className ? ' ' + className : '')}

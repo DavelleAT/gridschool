@@ -6,7 +6,15 @@ import './Chip.css';
 
 export type ChipTone = 'grape' | 'sun' | 'mint' | 'white';
 
-export function Chip({ tone = 'grape', children, className }: { tone?: ChipTone; children: ReactNode; className?: string }) {
+export function Chip({
+  tone = 'grape',
+  children,
+  className,
+}: {
+  tone?: ChipTone;
+  children: ReactNode;
+  className?: string;
+}) {
   return <span className={`ui-chip ui-chip-${tone}` + (className ? ' ' + className : '')}>{children}</span>;
 }
 

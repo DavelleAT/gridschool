@@ -65,7 +65,15 @@ export function HeroCard({ glyph, kicker, name, done, total, action, onClick }: 
   );
 }
 
-export function Card({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'section' }) {
+export function Card({
+  children,
+  className,
+  as = 'div',
+}: {
+  children: ReactNode;
+  className?: string;
+  as?: 'div' | 'section';
+}) {
   const Tag = as;
   return <Tag className={'ui-card' + (className ? ' ' + className : '')}>{children}</Tag>;
 }

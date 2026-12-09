@@ -13,7 +13,7 @@ const REDUCE = '(prefers-reduced-motion: reduce)';
 export function motionOn(): boolean {
   if (typeof window === 'undefined') return false;
   if (document.documentElement.dataset.motion === 'off') return false;
-  return !(window.matchMedia?.(REDUCE).matches ?? false);
+  return !(typeof window.matchMedia === 'function' && window.matchMedia(REDUCE).matches);
 }
 
 /** The app's own Motion switch. */
@@ -23,7 +23,7 @@ export function setAppMotion(on: boolean): void {
 }
 
 function subscribe(cb: () => void): () => void {
-  const mq = window.matchMedia?.(REDUCE);
+  const mq = typeof window.matchMedia === 'function' ? window.matchMedia(REDUCE) : null;
   mq?.addEventListener('change', cb);
   const mo = new MutationObserver(cb);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });

@@ -14,7 +14,10 @@ export const sees = (a: number, b: number) =>
 /** "53..7...." (81 chars; '.' or '0' for empty) to 81 numbers. */
 export function parseGrid(s: string): number[] {
   if (s.length !== CELLS) throw new Error(`a grid needs 81 squares, got ${s.length}`);
-  return [...s].map((ch) => (ch === '.' || ch === '0' ? 0 : Number(ch)));
+  return Array.from({ length: CELLS }, (_, i) => {
+    const ch = s.charAt(i);
+    return ch === '.' || ch === '0' ? 0 : Number(ch);
+  });
 }
 
 /**

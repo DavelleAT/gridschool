@@ -44,14 +44,27 @@ import { CheckRow, LinkRow, OutlineList, SwitchRow } from '../ui/Rows';
 import { setSoundEnabled } from '../ui/sound';
 import { OptionTiles, Segmented, Switch } from '../ui/Switch';
 import { TabBar } from '../ui/TabBar';
-import { Toast, ToastProvider, useToast } from '../ui/Toast';
+import { Toast, ToastProvider } from '../ui/Toast';
+import { useToast } from '../ui/useToast';
 import './UiGallery.css';
 
 // One real puzzle (the D prototypes' own): its solution, the givens, a mid-game state and the player's notes.
 const SOL = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
 const PUZ = '53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79';
 const FILLED = [2, 3, 5, 6, 10, 11, 18, 22, 23, 28, 29, 32, 37, 38, 40, 46, 48, 56, 57, 62, 64, 65, 75];
-const NOTES: Record<number, number[]> = { 15: [3, 4, 8], 16: [3, 4], 24: [3, 5, 7], 33: [4, 7], 34: [2, 4], 51: [4, 5, 8], 52: [4, 5], 63: [2, 3], 69: [3, 6], 74: [3, 5], 78: [1, 3, 6] };
+const NOTES: Record<number, number[]> = {
+  15: [3, 4, 8],
+  16: [3, 4],
+  24: [3, 5, 7],
+  33: [4, 7],
+  34: [2, 4],
+  51: [4, 5, 8],
+  52: [4, 5],
+  63: [2, 3],
+  69: [3, 6],
+  74: [3, 5],
+  78: [1, 3, 6],
+};
 const SOLN = parseGrid(SOL);
 const GIVEN = parseGrid(PUZ).map((v) => v > 0);
 const midValues = () => parseGrid(PUZ).map((v, i) => (FILLED.includes(i) ? (SOLN[i] ?? 0) : v));
@@ -143,17 +156,31 @@ function LiveTiles() {
 function ToastButton() {
   const toast = useToast();
   return (
-    <Button size="sm" variant="white" onClick={() => { toast('Code copied. Paste it somewhere safe.'); }}>
+    <Button
+      size="sm"
+      variant="white"
+      onClick={() => {
+        toast('Code copied. Paste it somewhere safe.');
+      }}
+    >
       Show a toast
     </Button>
   );
 }
 function DialogButton() {
   const [open, setOpen] = useState(false);
-  const close = () => { setOpen(false); };
+  const close = () => {
+    setOpen(false);
+  };
   return (
     <>
-      <Button size="sm" variant="white" onClick={() => { setOpen(true); }}>
+      <Button
+        size="sm"
+        variant="white"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         Open the dialog
       </Button>
       <Dialog
@@ -172,7 +199,15 @@ function DialogButton() {
 }
 
 // ---------- the live board: select, type or tap, notes, wrong digits shake ----------
-function TryIt({ shapes, showCounts, noteStyle }: { shapes: boolean; showCounts: boolean; noteStyle: 'notes' | 'marks' }) {
+function TryIt({
+  shapes,
+  showCounts,
+  noteStyle,
+}: {
+  shapes: boolean;
+  showCounts: boolean;
+  noteStyle: 'notes' | 'marks';
+}) {
   const [values, setValues] = useState(midValues);
   const [notes, setNotes] = useState(midNotes);
   const [corner, setCorner] = useState<number[][]>(() => Array.from({ length: 81 }, () => []));
@@ -184,7 +219,9 @@ function TryIt({ shapes, showCounts, noteStyle }: { shapes: boolean; showCounts:
   const [past, setPast] = useState<{ values: number[]; notes: number[][]; wrong: ReadonlySet<number> }[]>([]);
   const counts = remainingCounts(values, wrong);
 
-  const snapshot = () => { setPast((p) => [...p, { values, notes, wrong }]); };
+  const snapshot = () => {
+    setPast((p) => [...p, { values, notes, wrong }]);
+  };
   const digit = (d: number) => {
     if (sel === null || GIVEN[sel]) return;
     if (mode !== 'off') {
@@ -301,7 +338,9 @@ export default function UiGallery() {
   lessonValues[7] = 0;
   lessonValues[8] = 0;
   const cornerDemo = Array.from({ length: 81 }, (_, i) => (i === 24 ? [3, 5, 7] : i === 15 ? [1, 2, 3, 4, 8] : []));
-  const centerDemo = Array.from({ length: 81 }, (_, i) => (i === 16 ? [3, 4] : i === 15 ? [6, 9] : i === 33 ? [1, 2, 4, 6, 7] : []));
+  const centerDemo = Array.from({ length: 81 }, (_, i) =>
+    i === 16 ? [3, 4] : i === 15 ? [6, 9] : i === 33 ? [1, 2, 4, 6, 7] : [],
+  );
   const marksValues = midValues();
   const rightMarks: Partial<Record<number, CellMark>> = { 2: 'right' };
 
@@ -327,7 +366,13 @@ export default function UiGallery() {
               ]}
             />
             <label className="gal-toggle">
-              <Switch checked={motion} onChange={(on) => { setAppMotion(on); }} label="Motion" />
+              <Switch
+                checked={motion}
+                onChange={(on) => {
+                  setAppMotion(on);
+                }}
+                label="Motion"
+              />
               Motion
             </label>
             <label className="gal-toggle">
@@ -355,19 +400,59 @@ export default function UiGallery() {
         >
           {() => (
             <>
-              <It label="Sun: the main action, one per screen"><Button className="gal-w200">Keep going</Button></It>
-              <It label="Pressed"><Button className="gal-w200 is-pressed">Keep going</Button></It>
-              <It label="Focus"><Button className="gal-w200 is-focus">Keep going</Button></It>
-              <It label="Disabled"><Button className="gal-w200" disabled>Keep going</Button></It>
-              <It label="White: the second choice"><Button className="gal-w200" variant="white">Back to Today</Button></It>
-              <It label="Grape: on lilac only, rare"><Button className="gal-w200" variant="grape">Next skill</Button></It>
-              <It label="Ink: inside mint and tang panels"><Button className="gal-w200" variant="ink">Next question</Button></It>
-              <It label="Mint: copied"><Button className="gal-w200" variant="mint" icon={<IconCheck />}>Copied</Button></It>
-              <It label="Small, 44 high"><Button size="sm">Start</Button></It>
-              <It label="Small white"><Button size="sm" variant="white">Show me</Button></It>
-              <It label="Small with an icon"><Button size="sm" variant="white" icon={<IconCopy />}>Copy</Button></It>
+              <It label="Sun: the main action, one per screen">
+                <Button className="gal-w200">Keep going</Button>
+              </It>
+              <It label="Pressed">
+                <Button className="gal-w200 is-pressed">Keep going</Button>
+              </It>
+              <It label="Focus">
+                <Button className="gal-w200 is-focus">Keep going</Button>
+              </It>
+              <It label="Disabled">
+                <Button className="gal-w200" disabled>
+                  Keep going
+                </Button>
+              </It>
+              <It label="White: the second choice">
+                <Button className="gal-w200" variant="white">
+                  Back to Today
+                </Button>
+              </It>
+              <It label="Grape: on lilac only, rare">
+                <Button className="gal-w200" variant="grape">
+                  Next skill
+                </Button>
+              </It>
+              <It label="Ink: inside mint and tang panels">
+                <Button className="gal-w200" variant="ink">
+                  Next question
+                </Button>
+              </It>
+              <It label="Mint: copied">
+                <Button className="gal-w200" variant="mint" icon={<IconCheck />}>
+                  Copied
+                </Button>
+              </It>
+              <It label="Small, 44 high">
+                <Button size="sm">Start</Button>
+              </It>
+              <It label="Small white">
+                <Button size="sm" variant="white">
+                  Show me
+                </Button>
+              </It>
+              <It label="Small with an icon">
+                <Button size="sm" variant="white" icon={<IconCopy />}>
+                  Copy
+                </Button>
+              </It>
               <It label="Ghost: on Mastered’s violet">
-                <div className="gal-violet"><Button size="sm" variant="ghost">Back to Learn</Button></div>
+                <div className="gal-violet">
+                  <Button size="sm" variant="ghost">
+                    Back to Learn
+                  </Button>
+                </div>
               </It>
             </>
           )}
@@ -379,13 +464,33 @@ export default function UiGallery() {
         >
           {() => (
             <>
-              <It label="Rest"><IconButton label="Back" onClick={noop}><IconBack /></IconButton></It>
-              <It label="Pressed"><IconButton label="Back" className="is-pressed" onClick={noop}><IconBack /></IconButton></It>
-              <It label="Focus"><IconButton label="Back" className="is-focus" onClick={noop}><IconBack /></IconButton></It>
-              <It label="Chip"><Chip>4 of 22 learned</Chip></It>
-              <It label="Sun chip"><Chip tone="sun">Tip</Chip></It>
-              <It label="Mint chip"><Chip tone="mint">Done</Chip></It>
-              <It label="Link"><TextLink onClick={noop}>Settings</TextLink></It>
+              <It label="Rest">
+                <IconButton label="Back" onClick={noop}>
+                  <IconBack />
+                </IconButton>
+              </It>
+              <It label="Pressed">
+                <IconButton label="Back" className="is-pressed" onClick={noop}>
+                  <IconBack />
+                </IconButton>
+              </It>
+              <It label="Focus">
+                <IconButton label="Back" className="is-focus" onClick={noop}>
+                  <IconBack />
+                </IconButton>
+              </It>
+              <It label="Chip">
+                <Chip>4 of 22 learned</Chip>
+              </It>
+              <It label="Sun chip">
+                <Chip tone="sun">Tip</Chip>
+              </It>
+              <It label="Mint chip">
+                <Chip tone="mint">Done</Chip>
+              </It>
+              <It label="Link">
+                <TextLink onClick={noop}>Settings</TextLink>
+              </It>
             </>
           )}
         </Section>
@@ -398,11 +503,15 @@ export default function UiGallery() {
             <>
               <It label="Pill, Learn current">
                 <div className="gal-peek">
-                  <span className="gal-peek-pip" aria-hidden="true"><Pip pose="pointing" size={54} standing={false} /></span>
+                  <span className="gal-peek-pip" aria-hidden="true">
+                    <Pip pose="pointing" size={54} standing={false} />
+                  </span>
                   <TabBar current="learn" layout="pill" placement="inline" label="Example tab pill" />
                 </div>
               </It>
-              <It label="Rail, Today current"><TabBar current="today" layout="rail" placement="inline" label="Example rail" /></It>
+              <It label="Rail, Today current">
+                <TabBar current="today" layout="rail" placement="inline" label="Example rail" />
+              </It>
             </>
           )}
         </Section>
@@ -415,7 +524,15 @@ export default function UiGallery() {
             <>
               <It label="Hero sticker card, 28 radius, 6 lip">
                 <div className="gal-w340">
-                  <HeroCard glyph={<IconElim />} kicker="Up next in Basics" name="Elimination" done={1} total={3} action="Keep going" onClick={noop} />
+                  <HeroCard
+                    glyph={<IconElim />}
+                    kicker="Up next in Basics"
+                    name="Elimination"
+                    done={1}
+                    total={3}
+                    action="Keep going"
+                    onClick={noop}
+                  />
                 </div>
               </It>
               <It label="Plain card">
@@ -426,18 +543,27 @@ export default function UiGallery() {
               </It>
               <It label="Coach card">
                 <div className="gal-w340">
-                  <CoachCard line="Stuck? I can point you to the next step." action={{ label: 'Hint', onClick: noop }} />
+                  <CoachCard
+                    line="Stuck? I can point you to the next step."
+                    action={{ label: 'Hint', onClick: noop }}
+                  />
                 </div>
               </It>
               <It label="Finished: counts">
-                <div className="gal-w340"><FinishedCard counts title="Solved!" line="That one counts." /></div>
+                <div className="gal-w340">
+                  <FinishedCard counts title="Solved!" line="That one counts." />
+                </div>
               </It>
               <It label="Finished: doesn’t count">
-                <div className="gal-w340"><FinishedCard counts={false} title="You finished it" line="Nice work getting to the end." /></div>
+                <div className="gal-w340">
+                  <FinishedCard counts={false} title="You finished it" line="Nice work getting to the end." />
+                </div>
               </It>
               <It label="Banner">
                 <div className="gal-w340">
-                  <Banner icon={<IconOffline />}><b>You’re offline.</b> Lessons and puzzles still work.</Banner>
+                  <Banner icon={<IconOffline />}>
+                    <b>You’re offline.</b> Lessons and puzzles still work.
+                  </Banner>
                 </div>
               </It>
             </>
@@ -462,10 +588,31 @@ export default function UiGallery() {
               <It label="Settings rows">
                 <div className="gal-w340">
                   <OutlineList label="Settings">
-                    <SwitchRow icon={<IconEye />} tint="mint" title="Show mistakes" sub="Switch row" checked onChange={noop} />
-                    <SwitchRow icon={<IconSound />} tint="sun" title="Sound" sub="Soft ticks and chimes." checked={false} onChange={noop} />
+                    <SwitchRow
+                      icon={<IconEye />}
+                      tint="mint"
+                      title="Show mistakes"
+                      sub="Switch row"
+                      checked
+                      onChange={noop}
+                    />
+                    <SwitchRow
+                      icon={<IconSound />}
+                      tint="sun"
+                      title="Sound"
+                      sub="Soft ticks and chimes."
+                      checked={false}
+                      onChange={noop}
+                    />
                     <LinkRow icon={<IconBook />} tint="blue" title="How sudoku works" sub="Link row" onClick={noop} />
-                    <LinkRow icon={<IconExternal />} tint="pink" title="Send feedback" sub="Opens a form" href="#" external />
+                    <LinkRow
+                      icon={<IconExternal />}
+                      tint="pink"
+                      title="Send feedback"
+                      sub="Opens a form"
+                      href="#"
+                      external
+                    />
                   </OutlineList>
                 </div>
               </It>
@@ -479,13 +626,27 @@ export default function UiGallery() {
         >
           {() => (
             <>
-              <It label="Off"><Switch checked={false} onChange={noop} label="Off example" /></It>
-              <It label="On"><Switch checked onChange={noop} label="On example" /></It>
-              <It label="Focus"><Switch checked onChange={noop} label="Focus example" className="is-focus" /></It>
-              <It label="Disabled"><Switch checked={false} onChange={noop} label="Disabled example" disabled /></It>
-              <It label="Live"><LiveSwitch initial label="Live switch" /></It>
-              <It label="Segmented"><LiveSegmented /></It>
-              <It label="Option tiles"><LiveTiles /></It>
+              <It label="Off">
+                <Switch checked={false} onChange={noop} label="Off example" />
+              </It>
+              <It label="On">
+                <Switch checked onChange={noop} label="On example" />
+              </It>
+              <It label="Focus">
+                <Switch checked onChange={noop} label="Focus example" className="is-focus" />
+              </It>
+              <It label="Disabled">
+                <Switch checked={false} onChange={noop} label="Disabled example" disabled />
+              </It>
+              <It label="Live">
+                <LiveSwitch initial label="Live switch" />
+              </It>
+              <It label="Segmented">
+                <LiveSegmented />
+              </It>
+              <It label="Option tiles">
+                <LiveTiles />
+              </It>
             </>
           )}
         </Section>
@@ -499,7 +660,12 @@ export default function UiGallery() {
               <It label="Rest, pressed (2), done (4)" wide>
                 <div className="pad gal-w330" role="group" aria-label="Example keys">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" className={'pad-key' + (n === 2 ? ' is-pressed' : n === 4 ? ' is-done' : '')} aria-disabled={n === 4 ? true : undefined}>
+                    <button
+                      key={n}
+                      type="button"
+                      className={'pad-key' + (n === 2 ? ' is-pressed' : n === 4 ? ' is-done' : '')}
+                      aria-disabled={n === 4 ? true : undefined}
+                    >
                       {n}
                       <small aria-hidden="true">{n === 4 ? 0 : 3} left</small>
                     </button>
@@ -509,7 +675,9 @@ export default function UiGallery() {
               <It label="Notes mode, and Erase" wide>
                 <div className="pad pad-notes gal-w330" role="group" aria-label="Example keys, notes mode">
                   {[6, 7, 8, 9].map((n) => (
-                    <button key={n} type="button" className="pad-key">{n}</button>
+                    <button key={n} type="button" className="pad-key">
+                      {n}
+                    </button>
                   ))}
                   <button type="button" className="pad-key pad-erase" aria-label="Erase">
                     <IconErase />
@@ -533,15 +701,38 @@ export default function UiGallery() {
                       { id: 'u', label: 'Undo', icon: <IconUndo />, onClick: noop },
                       { id: 'r', label: 'Redo', icon: <IconRedo />, onClick: noop },
                       { id: 'n', label: 'Notes', icon: <IconNotes />, onClick: noop, pressed: true, tag: 'On' },
-                      { id: 'a', label: 'Auto', icon: <IconAuto />, onClick: noop, pressed: false, ariaLabel: 'Auto-notes' },
-                      { id: 'h', label: 'Hint', icon: <IconHint />, onClick: noop, tag: '2', ariaLabel: 'Hint, 2 left' },
+                      {
+                        id: 'a',
+                        label: 'Auto',
+                        icon: <IconAuto />,
+                        onClick: noop,
+                        pressed: false,
+                        ariaLabel: 'Auto-notes',
+                      },
+                      {
+                        id: 'h',
+                        label: 'Hint',
+                        icon: <IconHint />,
+                        onClick: noop,
+                        tag: '2',
+                        ariaLabel: 'Hint, 2 left',
+                      },
                     ]}
                   />
                 </div>
               </It>
               <It label="Tools, marks style (Corner, Center)" wide>
                 <div className="gal-w330">
-                  <PlayTools onUndo={noop} onRedo={noop} canRedo={false} noteStyle="marks" mode="corner" onMode={noop} hintsLeft={0} onHint={noop} />
+                  <PlayTools
+                    onUndo={noop}
+                    onRedo={noop}
+                    canRedo={false}
+                    noteStyle="marks"
+                    mode="corner"
+                    onMode={noop}
+                    hintsLeft={0}
+                    onHint={noop}
+                  />
                 </div>
               </It>
             </>
@@ -554,21 +745,73 @@ export default function UiGallery() {
         >
           {() => (
             <>
-              <It label="Given"><Square cls="is-given"><D n={5} /></Square></It>
-              <It label="Yours"><Square cls="is-user"><D n={3} /></Square></It>
-              <It label="Selected"><Square cls="is-sel" /></It>
-              <It label="Row/col/box"><Square cls="is-peer" /></It>
-              <It label="Same digit"><Square cls="is-same is-given"><D n={5} /></Square></It>
-              <It label="Notes"><Square cls=""><N ds={[2, 4, 6]} /></Square></It>
-              <It label="Notes, selected"><Square cls="is-sel"><N ds={[2, 4, 6]} /></Square></It>
-              <It label="Wrong"><Square cls="is-user is-wrong" shapes={shapes}><D n={6} /></Square></It>
-              <It label="Wrong, selected"><Square cls="is-user is-wrong is-sel" shapes={shapes}><D n={6} /></Square></It>
-              <It label="Right"><Square cls="is-user m-right" shapes={shapes}><D n={7} /></Square></It>
-              <It label="Area"><Square cls="m-area" /></It>
-              <It label="Key digit"><Square cls="m-key is-given"><D n={1} /></Square></It>
-              <It label="Answer"><Square cls="m-answer"><N ds={[2, 4, 6]} /></Square></It>
-              <It label="Ruled out"><Square cls="m-ruledout"><N ds={[2, 4, 6]} /></Square></It>
-              <It label="Gap"><Square cls="m-gap" /></It>
+              <It label="Given">
+                <Square cls="is-given">
+                  <D n={5} />
+                </Square>
+              </It>
+              <It label="Yours">
+                <Square cls="is-user">
+                  <D n={3} />
+                </Square>
+              </It>
+              <It label="Selected">
+                <Square cls="is-sel" />
+              </It>
+              <It label="Row/col/box">
+                <Square cls="is-peer" />
+              </It>
+              <It label="Same digit">
+                <Square cls="is-same is-given">
+                  <D n={5} />
+                </Square>
+              </It>
+              <It label="Notes">
+                <Square cls="">
+                  <N ds={[2, 4, 6]} />
+                </Square>
+              </It>
+              <It label="Notes, selected">
+                <Square cls="is-sel">
+                  <N ds={[2, 4, 6]} />
+                </Square>
+              </It>
+              <It label="Wrong">
+                <Square cls="is-user is-wrong" shapes={shapes}>
+                  <D n={6} />
+                </Square>
+              </It>
+              <It label="Wrong, selected">
+                <Square cls="is-user is-wrong is-sel" shapes={shapes}>
+                  <D n={6} />
+                </Square>
+              </It>
+              <It label="Right">
+                <Square cls="is-user m-right" shapes={shapes}>
+                  <D n={7} />
+                </Square>
+              </It>
+              <It label="Area">
+                <Square cls="m-area" />
+              </It>
+              <It label="Key digit">
+                <Square cls="m-key is-given">
+                  <D n={1} />
+                </Square>
+              </It>
+              <It label="Answer">
+                <Square cls="m-answer">
+                  <N ds={[2, 4, 6]} />
+                </Square>
+              </It>
+              <It label="Ruled out">
+                <Square cls="m-ruledout">
+                  <N ds={[2, 4, 6]} />
+                </Square>
+              </It>
+              <It label="Gap">
+                <Square cls="m-gap" />
+              </It>
             </>
           )}
         </Section>
@@ -581,17 +824,41 @@ export default function UiGallery() {
             <>
               <It label="Playing: selected, peers, same digit, wrong, notes" wide>
                 <div className="gal-board">
-                  <Board values={flashBoard.values} given={GIVEN} notes={flashBoard.notes} wrong={wrongDemo} selected={14} shapes={shapes} label="Example board, playing" />
+                  <Board
+                    values={flashBoard.values}
+                    given={GIVEN}
+                    notes={flashBoard.notes}
+                    wrong={wrongDemo}
+                    selected={14}
+                    shapes={shapes}
+                    label="Example board, playing"
+                  />
                 </div>
               </It>
               <It label="Corner and center marks" wide>
                 <div className="gal-board">
-                  <Board values={marksValues} given={GIVEN} corner={cornerDemo} center={centerDemo} selected={null} marks={rightMarks} shapes={shapes} label="Example board, marks" />
+                  <Board
+                    values={marksValues}
+                    given={GIVEN}
+                    corner={cornerDemo}
+                    center={centerDemo}
+                    selected={null}
+                    marks={rightMarks}
+                    shapes={shapes}
+                    label="Example board, marks"
+                  />
                 </div>
               </It>
               <It label="Lesson: area (row 1), key digit, answer, ruled out" wide>
                 <div className="gal-board">
-                  <Board values={lessonValues} given={GIVEN} notes={lessonNotes} marks={lessonMarks} selected={null} label="Example board, lesson" />
+                  <Board
+                    values={lessonValues}
+                    given={GIVEN}
+                    notes={lessonNotes}
+                    marks={lessonMarks}
+                    selected={null}
+                    label="Example board, lesson"
+                  />
                 </div>
               </It>
               <It label="Solved (a picture, with the mint wave)" wide>
@@ -624,10 +891,26 @@ export default function UiGallery() {
         >
           {() => (
             <>
-              <It label="Bar, 57%" wide><div className="gal-w300"><ProgressBar value={4} max={7} label="Level 1" valueText="4 of 7 skills" /></div></It>
-              <It label="Bar, large (Paused)" wide><div className="gal-w300"><ProgressBar value={40} label="Puzzle progress" size="lg" /></div></It>
-              <It label="Steps, sun" wide><div className="gal-w300"><StepBar total={7} done={4} label="Level 1" /></div></It>
-              <It label="Steps, grape" wide><div className="gal-w300"><StepBar total={6} done={2} tone="grape" label="Questions" /></div></It>
+              <It label="Bar, 57%" wide>
+                <div className="gal-w300">
+                  <ProgressBar value={4} max={7} label="Level 1" valueText="4 of 7 skills" />
+                </div>
+              </It>
+              <It label="Bar, large (Paused)" wide>
+                <div className="gal-w300">
+                  <ProgressBar value={40} label="Puzzle progress" size="lg" />
+                </div>
+              </It>
+              <It label="Steps, sun" wide>
+                <div className="gal-w300">
+                  <StepBar total={7} done={4} label="Level 1" />
+                </div>
+              </It>
+              <It label="Steps, grape" wide>
+                <div className="gal-w300">
+                  <StepBar total={6} done={2} tone="grape" label="Questions" />
+                </div>
+              </It>
             </>
           )}
         </Section>
@@ -640,7 +923,12 @@ export default function UiGallery() {
             <>
               <It label="Right panel" wide>
                 <div className="gal-w360">
-                  <AnswerPanel tone="right" title="Right! Spot on." placement="inline" actions={[{ label: 'Next question', onClick: noop }]}>
+                  <AnswerPanel
+                    tone="right"
+                    title="Right! Spot on."
+                    placement="inline"
+                    actions={[{ label: 'Next question', onClick: noop }]}
+                  >
                     Row 1 needs a 1, and this is the only square in it with a 1 note.
                   </AnswerPanel>
                 </div>
@@ -660,11 +948,23 @@ export default function UiGallery() {
                   </AnswerPanel>
                 </div>
               </It>
-              <It label="Hint, resting" wide><div className="gal-w360"><HintRow onNext={noop} /></div></It>
-              <It label="Hint, rung 2" wide>
-                <div className="gal-w360"><HintRow text="Look only inside row 1. Which square there still has a 1 note?" next="Show me" onNext={noop} /></div>
+              <It label="Hint, resting" wide>
+                <div className="gal-w360">
+                  <HintRow onNext={noop} />
+                </div>
               </It>
-              <It label="Toast"><Toast placement="inline" message="Code copied. Paste it somewhere safe." /></It>
+              <It label="Hint, rung 2" wide>
+                <div className="gal-w360">
+                  <HintRow
+                    text="Look only inside row 1. Which square there still has a 1 note?"
+                    next="Show me"
+                    onNext={noop}
+                  />
+                </div>
+              </It>
+              <It label="Toast">
+                <Toast placement="inline" message="Code copied. Paste it somewhere safe." />
+              </It>
               <It label="Dialog">
                 <Dialog
                   open
@@ -679,7 +979,12 @@ export default function UiGallery() {
                   <p>Your Easy puzzle is about 40% done.</p>
                 </Dialog>
               </It>
-              <It label="The real ones"><div className="gal-row"><ToastButton /><DialogButton /></div></It>
+              <It label="The real ones">
+                <div className="gal-row">
+                  <ToastButton />
+                  <DialogButton />
+                </div>
+              </It>
             </>
           )}
         </Section>
@@ -690,16 +995,45 @@ export default function UiGallery() {
         >
           {() => (
             <>
-              {([['idle', 44], ['thinking', 52], ['pointing', 64], ['oops', 76], ['cheering', 110], ['sleeping', 130]] as [PipPose, number][]).map(([p, s]) => (
-                <It key={p} label={`${p}, ${s}`}><div className="gal-floor"><Pip pose={p} size={s} /></div></It>
+              {(
+                [
+                  ['idle', 44],
+                  ['thinking', 52],
+                  ['pointing', 64],
+                  ['oops', 76],
+                  ['cheering', 110],
+                  ['sleeping', 130],
+                ] as [PipPose, number][]
+              ).map(([p, s]) => (
+                <It key={p} label={`${p}, ${s}`}>
+                  <div className="gal-floor">
+                    <Pip pose={p} size={s} />
+                  </div>
+                </It>
               ))}
               {[32, 44, 56, 72, 96].map((s) => (
-                <It key={s} label={`${s}px`}><div className="gal-floor"><Pip pose="idle" size={s} /></div></It>
+                <It key={s} label={`${s}px`}>
+                  <div className="gal-floor">
+                    <Pip pose="idle" size={s} />
+                  </div>
+                </It>
               ))}
-              <It label="Three-quarter, 96"><div className="gal-floor"><Pip pose="idle" view="34" size={96} /></div></It>
-              <It label="Flipped, pointing, 96"><div className="gal-floor"><Pip pose="pointing" flip size={96} /></div></It>
+              <It label="Three-quarter, 96">
+                <div className="gal-floor">
+                  <Pip pose="idle" view="34" size={96} />
+                </div>
+              </It>
+              <It label="Flipped, pointing, 96">
+                <div className="gal-floor">
+                  <Pip pose="pointing" flip size={96} />
+                </div>
+              </It>
               {PIP_POSES.map((p) => (
-                <It key={'big-' + p} label={`${p}, 200`}><div className="gal-floor"><Pip pose={p} size={200} /></div></It>
+                <It key={'big-' + p} label={`${p}, 200`}>
+                  <div className="gal-floor">
+                    <Pip pose={p} size={200} />
+                  </div>
+                </It>
               ))}
             </>
           )}
@@ -708,21 +1042,65 @@ export default function UiGallery() {
         <section className="gal-sec" aria-labelledby="gal-try">
           <h2 id="gal-try">Try it</h2>
           <p className="gal-note">
-            Live: tap a square or Tab to the board and use the arrow keys; tap or type 1–9; a wrong digit turns tomato and
-            shakes, a right one pops. Notes, Undo and Erase work. {motion ? '' : 'Motion is off, so nothing moves.'}
+            Live: tap a square or Tab to the board and use the arrow keys; tap or type 1–9; a wrong digit turns tomato
+            and shakes, a right one pops. Notes, Undo and Erase work. {motion ? '' : 'Motion is off, so nothing moves.'}
           </p>
           <div className="gal-try-row">
             <TryIt shapes={shapes} showCounts={counts} noteStyle={marks ? 'marks' : 'notes'} />
             <div className="gal-try-side">
               <p className="gal-h3">Motion, sound and haptics</p>
               <div className="gal-row">
-                <Button size="sm" variant="white" onClick={(e) => { play(e.currentTarget, 'shake'); feedback('wrong'); }}>Shake</Button>
-                <Button size="sm" variant="white" onClick={(e) => { play(e.currentTarget, 'pop'); feedback('place'); }}>Pop</Button>
-                <Button size="sm" variant="white" onClick={() => { feedback('right'); }}>Right</Button>
-                <Button size="sm" variant="white" onClick={() => { feedback('solved'); }}>Solved</Button>
-                <Button size="sm" variant="white" onClick={() => { feedback('mastered'); }}>Mastered</Button>
+                <Button
+                  size="sm"
+                  variant="white"
+                  onClick={(e) => {
+                    play(e.currentTarget, 'shake');
+                    feedback('wrong');
+                  }}
+                >
+                  Shake
+                </Button>
+                <Button
+                  size="sm"
+                  variant="white"
+                  onClick={(e) => {
+                    play(e.currentTarget, 'pop');
+                    feedback('place');
+                  }}
+                >
+                  Pop
+                </Button>
+                <Button
+                  size="sm"
+                  variant="white"
+                  onClick={() => {
+                    feedback('right');
+                  }}
+                >
+                  Right
+                </Button>
+                <Button
+                  size="sm"
+                  variant="white"
+                  onClick={() => {
+                    feedback('solved');
+                  }}
+                >
+                  Solved
+                </Button>
+                <Button
+                  size="sm"
+                  variant="white"
+                  onClick={() => {
+                    feedback('mastered');
+                  }}
+                >
+                  Mastered
+                </Button>
               </div>
-              <p className="gal-small gal-muted">Sound is off by default (switch it on at the top). Haptics need a phone that vibrates.</p>
+              <p className="gal-small gal-muted">
+                Sound is off by default (switch it on at the top). Haptics need a phone that vibrates.
+              </p>
               <p className="gal-h3">Pip, every pose</p>
               <PipPicker />
               <p className="gal-h3">Shapes</p>
@@ -748,10 +1126,9 @@ function PipPicker() {
         label="Pip’s pose"
         value={pose}
         onChange={setPose}
-        choices={PIP_POSES.map((p) => ({ value: p, label: p[0]?.toUpperCase() + p.slice(1) }))}
+        choices={PIP_POSES.map((p) => ({ value: p, label: (p[0] ?? '').toUpperCase() + p.slice(1) }))}
         className="gal-picker-seg"
       />
     </div>
   );
 }
-

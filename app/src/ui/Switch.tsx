@@ -40,7 +40,7 @@ export interface Choice<T extends string> {
 }
 
 /** Arrow keys (and Home/End) move the choice in a radio group, wrapping, as the ARIA radio pattern says. */
-export function radioKey<T extends string>(e: KeyboardEvent, choices: readonly Choice<T>[], value: T): T | null {
+function radioKey<T extends string>(e: KeyboardEvent, choices: readonly Choice<T>[], value: T): T | null {
   const i = choices.findIndex((c) => c.value === value);
   const n = choices.length;
   let j: number;
