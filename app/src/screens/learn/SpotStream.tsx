@@ -3,7 +3,7 @@
 // time, no hint, moves you up a level; Skip moves on); Keep sharp deals boards from every finished skill, each at
 // its own level, with one shared streak and the hint ladder. The engine deals, checks and scores; this keeps the
 // run and saves it where the live app saves it (each lesson's spot, learn.keep, learn.how).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   checkSpot,
   hintSpot,
@@ -36,6 +36,9 @@ import { QuestionView } from './QuestionView';
 import { keepOf, keepOpenSkills, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
 import { SkillIcon } from './SkillIcon';
 import { SpotBest, SpotTimer } from './SpotTimer';
+
+/** Taps on Skip closer together than this count once. */
+const SKIP_GUARD_MS = 350;
 
 // ---------------------------------------------------------------- the stream
 
@@ -70,6 +73,7 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
     return startKeep(spotSettingsOf(s), skills, due, now);
   });
   const [live, setLive] = useState<Live>(init);
+  const lastSkip = useRef(0);
   // opening deals (or resumes) a board, which moves the stream on: saved straight away
   useEffect(() => {
     if (!readOnly) update(putSpotSettings(init.state));
@@ -206,7 +210,11 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
           ? {}
           : {
               onSkip: () => {
-                const r = skipSpot(run, state, Date.now());
+                // a second tap of a fast double tap lands on the new board's Skip: ignored (hunt B3, as live)
+                const now = Date.now();
+                if (now - lastSkip.current < SKIP_GUARD_MS) return;
+                lastSkip.current = now;
+                const r = skipSpot(run, state, now);
                 const attempt = 'attempt' in r ? r.attempt : undefined;
                 put(r, (s) => (attempt === undefined ? s : logAttempt(run.t, attempt)(s)));
               },

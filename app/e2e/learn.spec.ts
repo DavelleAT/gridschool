@@ -507,6 +507,17 @@ test('Spot practice: a board reopened after a reload has no clock, so it can’t
   await expect(timer).toHaveAttribute('aria-label', '30 seconds left');
 });
 
+test('Spot practice: a fast double tap on Skip moves on one board, not two (hunt B3)', async ({ page }) => {
+  await open(page, 'learn/xwing/spot');
+  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(0);
+  await page.getByRole('button', { name: 'Skip', exact: true }).dblclick();
+  await page.waitForTimeout(700);
+  expect((await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
+  // a tap after the guard moves on again
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(2);
+});
+
 test('Spot practice: the timer ring counts down from your best time and rests at 0; it shows your best', async ({
   page,
 }) => {
