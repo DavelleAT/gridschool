@@ -18,7 +18,6 @@ import {
   pool,
   questionHint,
   S,
-  saveUseIt,
   spotDone,
   startUseIt,
   submitUseItNotes,
@@ -29,7 +28,6 @@ import {
   useItTidyTip as tidyTip,
   values,
   type Question,
-  type SavedUseIt,
   type Technique,
   type UseItBoard,
   type UseItNotes,
@@ -51,31 +49,32 @@ import { LessonHeader } from './LessonHeader';
 import { LessonBoard } from './lessonBoard';
 import { changeLesson, lessonHref, lessonOf, nextLesson, setSession, spotOf } from './model';
 import { QuestionView } from './QuestionView';
+import { isKeptResult, keepUseIt, openUseItIndex, practicedMove, restoreUseIt, type KeptUseIt } from './useItSave';
 import type { AnyView } from './viewProps';
 
 const LADDER = ['Hint', 'Where?', 'Show me', 'Do it'];
 
-/** The open puzzle: as saved, or (as enterStage does) the next unsolved one once the open one is solved. */
-function openIndex(s: SaveV1, t: Technique): number {
-  const L = lessonOf(s, t);
-  const ps = pool(t, 'apply');
-  const k = applyIndex(t, L);
-  const open = ps[k];
-  if (ps.length > 1 && open && applyIsSolved(L, open) && ps.some((p) => !applyIsSolved(L, p)))
-    return nextApplyIndex(t, L, 'unsolved');
-  return k;
+function keptAt(s: SaveV1, t: Technique, idx: number): KeptUseIt | undefined {
+  const p = pool(t, 'apply')[idx];
+  return p ? (s.learn.sessions[applySessionKey(t, p)] as KeptUseIt | undefined) : undefined;
 }
 
-function load(t: Technique, idx: number): UseItSession {
-  const p = pool(t, 'apply')[idx];
-  const saved = p ? (getSaveStore().get().learn.sessions[applySessionKey(t, p)] as SavedUseIt | undefined) : undefined;
-  return startUseIt(t, idx, saved);
-}
+/** The open puzzle (useItSave.ts): a kept Solved card shows again; otherwise the next unsolved once it's solved. */
+const openIndex = (s: SaveV1, t: Technique): number => openUseItIndex(t, lessonOf(s, t), (k) => keptAt(s, t, k));
+
+const load = (t: Technique, idx: number): UseItSession => restoreUseIt(t, idx, keptAt(getSaveStore().get(), t, idx));
 
 export default function UseIt(props: StageProps) {
   const { t, readOnly } = props;
   const { update } = useSaveActions();
-  const [idx, setIdx] = useState(() => openIndex(getSaveStore().get(), t));
+  const [idx, setIdx_] = useState(() => openIndex(getSaveStore().get(), t));
+  // moving to another puzzle lets go of this one's Solved card (it was kept only for a reload)
+  const setIdx = (k: number) => {
+    const p = pool(t, 'apply')[idx];
+    if (!readOnly && p && isKeptResult(keptAt(getSaveStore().get(), t, idx)))
+      update(setSession(applySessionKey(t, p), undefined));
+    setIdx_(k);
+  };
   // the puzzle shown is the one saved as open (applyIdx)
   useEffect(() => {
     if (readOnly) return;
@@ -123,7 +122,7 @@ function storeSession(
 ): Recipe {
   return (save) => {
     if ('empty' in s) return save;
-    let next = setSession(applySessionKey(t, s.p), saveUseIt(s) ?? undefined)(save);
+    let next = setSession(applySessionKey(t, s.p), keepUseIt(s))(save);
     if (lesson) {
       next = changeLesson(t, (L) => {
         let n = L;
@@ -302,7 +301,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     put(
       r.board,
       solvedNow && r.board.counted ? r.lesson : undefined,
-      solvedNow ? markPractice('lesson', true) : undefined,
+      solvedNow ? markPractice('lesson', true) : practicedMove(s, r.board) ? markPractice('lesson', false) : undefined,
     );
     if (solvedNow) {
       feedback(r.board.counted && r.lesson.mastered && !L.mastered ? 'mastered' : 'solved');
@@ -424,7 +423,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
                     tag: erase ? 'On' : 'Off',
                     ariaLabel: 'Notes: erase a note',
                     onClick: () => {
-                      set({ ...s, mode: erase ? 'place' : 'erase' });
+                      put({ ...s, mode: erase ? 'place' : 'erase' });
                     },
                   },
                 ]),

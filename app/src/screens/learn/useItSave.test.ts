@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { S, applyKey, pool, startUseIt, updateUseIt, type UseItBoard } from '../../engine';
+import { keepUseIt, openUseItIndex, practicedMove, restoreUseIt } from './useItSave';
+
+const T = S.NAKED_SINGLE;
+
+function solveByCoach(s: UseItBoard): UseItBoard {
+  let b = s;
+  for (let k = 0; k < 400 && !b.done; k++) b = updateUseIt(b, { type: 'hint' }).board;
+  return b;
+}
+
+function wrongDigit(s: UseItBoard): UseItBoard {
+  const i = s.b.findIndex((n) => n === 0);
+  const d = ((s.sol[i] ?? 1) % 9) + 1;
+  return updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
+}
+
+describe('Use it between visits', () => {
+  it('A5: a solved puzzle comes back solved, with its result', () => {
+    const solved = solveByCoach(startUseIt(T, 0) as UseItBoard);
+    expect(solved.done).toBe(true);
+    const back = restoreUseIt(T, 0, keepUseIt(solved)) as UseItBoard;
+    expect(back.done).toBe(true);
+    expect(back.counted).toBe(true);
+    expect(back.hints).toBe(solved.hints);
+    expect(back.b).toEqual(solved.b);
+  });
+
+  it('A5: a solve with too many wrong digits comes back as not counted', () => {
+    let s = startUseIt(T, 0) as UseItBoard;
+    for (let k = 0; k < 4; k++) s = wrongDigit(s);
+    expect(s.mistakes).toBe(4);
+    const back = restoreUseIt(T, 0, keepUseIt(solveByCoach(s))) as UseItBoard;
+    expect(back.done).toBe(true);
+    expect(back.counted).toBe(false);
+  });
+
+  it('A5: Use it reopens on the solved puzzle while its card is kept, else on the next unsolved one', () => {
+    const p0 = pool(T, 'apply')[0];
+    if (!p0) throw new Error('no puzzle');
+    const L = {
+      stage: 'apply' as const,
+      step: 0,
+      attempts: [],
+      mastered: false,
+      applied: true,
+      passed: false,
+      seen: true,
+      recent: [],
+      applyIdx: 0,
+      applyDone: [applyKey(p0)],
+    };
+    const solved = keepUseIt(solveByCoach(startUseIt(T, 0) as UseItBoard));
+    expect(openUseItIndex(T, L, (k) => (k === 0 ? solved : undefined))).toBe(0);
+    expect(openUseItIndex(T, L, () => undefined)).not.toBe(0);
+  });
+
+  it('A11: Notes on (erasing notes) comes back on', () => {
+    const s = { ...(startUseIt(T, 0) as UseItBoard), mode: 'erase' as const };
+    expect((restoreUseIt(T, 0, keepUseIt(s)) as UseItBoard).mode).toBe('erase');
+    const off = { ...s, mode: 'place' as const };
+    expect((restoreUseIt(T, 0, keepUseIt(off)) as UseItBoard).mode).toBe('place');
+  });
+
+  it('A10: a digit placed or a wrong digit counts as practice; looking at a hint does not', () => {
+    const s = startUseIt(T, 0) as UseItBoard;
+    const look = updateUseIt(s, { type: 'hint' }).board;
+    expect(practicedMove(s, look)).toBe(false);
+    expect(practicedMove(s, wrongDigit(s))).toBe(true);
+    let b = s;
+    while (b.order.length === 0) b = updateUseIt(b, { type: 'hint' }).board;
+    expect(practicedMove(s, b)).toBe(true);
+  });
+});

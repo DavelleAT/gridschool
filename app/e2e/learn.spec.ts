@@ -337,6 +337,32 @@ test('Use it: the coach ladder, then solved by the coach counts, and the skill i
   await expect(page.getByText('That one counts.')).toBeVisible();
   await expect.poll(async () => (await readSave(page)).learn.lessons.scan?.applyDone?.length).toBe(1);
   expect((await readSave(page)).learn.lessons.scan?.applied).toBe(true);
+  // audit A5: a reload keeps the Solved card and its result, not a new puzzle
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
+  await expect(page.getByText('That one counts.')).toBeVisible();
+  await expect(page.getByText('Puzzle 1 of', { exact: false })).toBeVisible();
+});
+
+test('Use it: a wrong digit counts as practice today (audit A10); Notes on comes back after a reload (A11)', async ({
+  page,
+}) => {
+  await open(page, 'learn/nakedsingle/useit');
+  await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
+  expect((await readSave(page)).today.days).toEqual([]);
+  await page.locator('.board [aria-label*="empty"]').first().click();
+  for (let d = 1; d <= 9; d++) {
+    const key = page.locator('.pad-key').nth(d - 1);
+    if ((await key.getAttribute('aria-disabled')) === 'true') continue;
+    await key.click();
+    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+  }
+  await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => JSON.stringify((await readSave(page)).learn.sessions)).toContain('"mode":"erase"');
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Use it: four wrong digits and the solve does not count', async ({ page }) => {
