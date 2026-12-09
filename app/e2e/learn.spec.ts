@@ -246,6 +246,13 @@ test('Learn: the Up next card opens the first lesson on Watch; locked skills say
   await expect.poll(async () => (await readSave(page)).learn.last?.id).toBe('scan');
 });
 
+test('Learn: a locked skill opens nothing; a toast with Pip says which skill comes first', async ({ page }) => {
+  await open(page, 'learn');
+  await page.getByLabel('Center marks, locked').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/learn$/);
+});
+
 test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
   await open(page, 'learn/xwing/watch');
   await expect(page.getByText(/Step 1 of \d+/)).toBeVisible();

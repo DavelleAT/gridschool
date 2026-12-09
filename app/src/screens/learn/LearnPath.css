@@ -369,3 +369,9 @@
 .learn-node .ui-node-lock {
   background: var(--bg);
 }
+
+/* a locked skill's toast: small Pip in the toast's sun sticker */
+.ui-toast-icon svg.learn-lock-pip {
+  width: 30px;
+  height: 30px;
+}

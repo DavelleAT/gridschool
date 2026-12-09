@@ -4,7 +4,7 @@
 // sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
 // (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { GROUPS, T, type Technique } from '../../engine';
+import { GROUPS, ORDER, T, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
@@ -14,6 +14,7 @@ import { IconCheck, IconChevron, IconGear, IconLock, IconStar } from '../../ui/i
 import { PathNode } from '../../ui/PathNode';
 import { Pip } from '../../ui/pip/Pip';
 import { ScreenHeader } from '../../ui/ScreenHeader';
+import { useToast } from '../../ui/useToast';
 import {
   idOf,
   lessonOf,
@@ -196,6 +197,16 @@ function CurrentLevel({ g }: { g: number }) {
   const nextGroup = GROUPS.findIndex((_, k) => k > g && !levelDone(save, k));
   const after = nextGroup >= 0 ? GROUPS[nextGroup]?.[0] : undefined;
   const fresh = learnedNothing(save);
+  const toast = useToast();
+  // a locked skill opens nothing: a small Pip says what comes first (the skill before it)
+  const locked = (k: Technique) => {
+    const before = ORDER[ORDER.indexOf(k) - 1];
+    if (before !== undefined)
+      toast(
+        `Opens after ${T[before]?.name ?? ''}.`,
+        <Pip pose="idle" size={30} standing={false} className="learn-lock-pip" />,
+      );
+  };
 
   // tile positions: two lanes, a step apart, with room under the current tile for its card
   const ys: number[] = [];
@@ -281,6 +292,9 @@ function CurrentLevel({ g }: { g: number }) {
                     name={T[k]?.name ?? ''}
                     onClick={() => {
                       window.location.hash = lessonHref(k);
+                    }}
+                    onLocked={() => {
+                      locked(k);
                     }}
                   />
                 </span>
