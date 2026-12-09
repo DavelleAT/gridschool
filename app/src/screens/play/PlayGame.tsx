@@ -5,7 +5,7 @@
 // Laptops: the board on the left, the coach, tools and keys beside it. Phones held sideways: the same, sized to
 // the window's height.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PLAY_HINTS } from '../../engine';
+import { PLAY_HINTS, playHintCount } from '../../engine';
 import { RESTORE_MESSAGES, useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
@@ -282,6 +282,8 @@ export function PlayGame() {
       },
     );
   }
+  // the tag counts the hints used so far (the live app has no limit, so there is no "left")
+  const hintsUsed = playHintCount(g);
   if (coached)
     tools.push({
       id: 'hint',
@@ -289,6 +291,12 @@ export function PlayGame() {
       icon: <IconHint />,
       onClick: api.hint,
       disabled: !canAct,
+      ...(hintsUsed
+        ? {
+            tag: String(hintsUsed),
+            ariaLabel: `${PLAY_HINTS[g.hint] ?? 'Hint'}, ${String(hintsUsed)} ${hintsUsed === 1 ? 'hint' : 'hints'} used`,
+          }
+        : {}),
     });
   const counts = remainingCounts(g.data.b, wrong);
   const sameDigit = noteDigit(g);

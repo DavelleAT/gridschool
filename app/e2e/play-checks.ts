@@ -119,7 +119,11 @@ export async function contrastAA(page: Page): Promise<number> {
 /** Buttons, links, switches and radios are 44px or more (board squares excepted). */
 export async function targets44(page: Page) {
   const small = await page.evaluate(() =>
-    [...document.querySelectorAll('#main :is(button, a[href], [role="switch"], [role="radio"], input), [role="dialog"] button')]
+    [
+      ...document.querySelectorAll(
+        '#main :is(button, a[href], [role="switch"], [role="radio"], input), [role="dialog"] button',
+      ),
+    ]
       .filter((el) => !el.closest('.board'))
       .map((el) => ({ el, r: el.getBoundingClientRect() }))
       .filter(({ r }) => r.width > 0 && (r.width < 44 - 0.5 || r.height < 44 - 0.5))
@@ -134,26 +138,42 @@ export async function targets44(page: Page) {
 /** Tab through the screen: every stop shows :focus-visible with a 2px+ ring at 3:1. Returns the stops' names. */
 export async function focusRings(page: Page, max = 60): Promise<string[]> {
   await addColorMath(page);
+  // start before the first stop: focus the page itself, then Tab
   await page.evaluate(() => {
+    document.querySelectorAll('[data-pc-seen]').forEach((e) => {
+      e.removeAttribute('data-pc-seen');
+    });
     (document.activeElement as HTMLElement | null)?.blur();
+    document.body.tabIndex = -1;
+    document.body.focus();
+    document.body.removeAttribute('tabindex');
   });
   const names: string[] = [];
   const bad: string[] = [];
+  // Safari's Tab skips buttons and links unless the person turns that on; Option+Tab reaches every control
+  const key = page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
   for (let k = 0; k < max; k++) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(key);
     const res = await page.evaluate(() => {
       const cm = (window as unknown as { __pcm: CM }).__pcm;
       const el = document.activeElement as HTMLElement | null;
-      if (!el || el === document.body) return { name: '(body)', err: null };
+      if (!el || el === document.body) return { name: '(body)', err: null, again: true };
+      if (el.hasAttribute('data-pc-seen')) return { name: '', err: null, again: true };
+      el.setAttribute('data-pc-seen', '');
+      const again = false;
       const name = el.getAttribute('aria-label') ?? el.textContent.trim().slice(0, 24);
-      if (!el.matches(':focus-visible')) return { name, err: `${name}: no :focus-visible` };
+      if (!el.matches(':focus-visible')) return { name, err: `${name}: no :focus-visible`, again };
       const cs = getComputedStyle(el);
-      if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2) return { name, err: `${name}: no ring` };
+      if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2)
+        return { name, err: `${name}: no ring`, again };
       const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(el.parentElement ?? el));
-      return { name, err: r < 3 ? `${name}: ring ${r.toFixed(2)}:1` : null };
+      return { name, err: r < 3 ? `${name}: ring ${r.toFixed(2)}:1` : null, again };
     });
+    if (res.again) {
+      if (names.length) break;
+      continue;
+    }
     if (res.err) bad.push(res.err);
-    if (names.includes(res.name) && res.name === names[0]) break;
     names.push(res.name);
   }
   expect(bad).toEqual([]);

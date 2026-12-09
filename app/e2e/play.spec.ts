@@ -116,7 +116,10 @@ for (const scheme of ['light', 'dark'] as const) {
       const stops = await focusRings(page);
       // one stop for the board; tools and keys follow
       expect(stops.filter((s) => s.startsWith('Row ')).length).toBe(1);
-      expect(stops).toEqual(expect.arrayContaining(['Back to Play', 'Pause', 'Undo', 'Erase']));
+      // the order a person reads it: the top bar, the board, the coach, the tools, the keys
+      expect(stops.slice(0, 3)).toEqual(['Back to Play', 'Pause', 'New']);
+      expect(stops[3]).toMatch(/^Row /);
+      expect(stops.at(-1)).toMatch(/^9, \d left$/);
       await placeWrong(page);
       expect(await contrastAA(page)).toBeGreaterThan(20);
     });
@@ -223,6 +226,8 @@ test.describe('behavior', () => {
     await coachBtn(page).click();
     await expect(board(page).locator('.is-user')).toHaveCount(filled + 1);
     await expect(coachBtn(page)).toHaveText('Hint');
+    // the Hint tool counts the hints used
+    await expect(page.getByRole('toolbar').getByRole('button', { name: 'Hint, 1 hint used' })).toBeVisible();
     // why is this digit here? (the digit Do it placed is selected)
     await page.getByRole('button', { name: 'Why is this digit here?' }).click();
     await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
@@ -287,9 +292,7 @@ test.describe('behavior', () => {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   });
 
-  test('a game saved before modes were kept: coached if it used a hint, else the mode Play is on', async ({
-    page,
-  }) => {
+  test('a game saved before modes were kept: coached if it used a hint, else the mode Play is on', async ({ page }) => {
     await openSetup(page);
     await page.getByRole('radio', { name: 'On my own' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
@@ -303,7 +306,10 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
     await expect(page.locator('.play-coach')).toBeVisible();
     // no mode, no hints: the mode Play is on
-    await patchSave(page, "const g = s.play.games['play:0:0']; delete g.mode; g.data.hints = []; s.play.mode = 'free';");
+    await patchSave(
+      page,
+      "const g = s.play.games['play:0:0']; delete g.mode; g.data.hints = []; s.play.mode = 'free';",
+    );
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
     await expect(page.locator('.play-coach')).toHaveCount(0);
   });
@@ -330,7 +336,7 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Back to Play' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
-    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('You just started your Easy puzzle. Starting a new one ends it.');
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page)).toBeVisible();
     await page.getByRole('button', { name: 'Back to Play' }).click();

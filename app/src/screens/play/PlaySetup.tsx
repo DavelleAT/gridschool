@@ -154,9 +154,11 @@ export function PlaySetup() {
           },
         ]}
       >
-        {picked.done
-          ? `Your ${name} puzzle is ${picked.done}. Starting a new one ends it.`
-          : `You have a ${name} puzzle open. Starting a new one ends it.`}
+        {picked.done === 'just started'
+          ? `You just started your ${name} puzzle. Starting a new one ends it.`
+          : picked.done
+            ? `Your ${name} puzzle is ${picked.done}. Starting a new one ends it.`
+            : `You have a ${name} puzzle open. Starting a new one ends it.`}
       </Dialog>
     </div>
   );
