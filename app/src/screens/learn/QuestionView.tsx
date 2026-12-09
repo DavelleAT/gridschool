@@ -1,0 +1,361 @@
+// One lesson question (D-screens "practice"): where you are, the question in the engine's words, the board, what
+// the question needs to answer it (the number keys, the choices), the hint line with the next rung's button
+// (Hint, Where?, Show me, then Answer), and the bar: Back and Check (No and Yes for a yes-or-no question).
+// Once answered, the answer panel rises over the bottom: mint "Right!", tang "Not quite" (Hint, Try again) or
+// "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
+// and saves it.
+import type { ReactNode } from 'react';
+import {
+  boardView,
+  hintRungs,
+  hintText,
+  logicOrder,
+  movesFor,
+  ORDER_SECTIONS,
+  promptFor,
+  setDigit,
+  setQuestionCell,
+  skillName,
+  spotTaps,
+  toggleCut,
+  toggleNote,
+  toggleSel,
+  chooseOption,
+  chooseTechnique,
+  values,
+  S,
+  type Question,
+} from '../../engine';
+import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
+import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
+import { IconBack, IconCheck, IconClose } from '../../ui/icons';
+import { NumberPad } from '../../ui/board/NumberPad';
+import { LessonBoard } from './lessonBoard';
+
+const RUNG_WORDS: Record<string, string> = { look: 'Hint', area: 'Where?', one: 'Show me' };
+
+export interface QuestionViewProps {
+  task: Question;
+  /** "Practice, 3 of 6" */
+  where: string;
+  /** Looking back at an answered question: no input, no hints. */
+  viewing?: boolean;
+  readOnly?: boolean;
+  onChange: (task: Question) => void;
+  onCheck: (task: Question) => void;
+  onHint: () => void;
+  onReveal: () => void;
+  /** Spot practice gives no hints: Skip in their place. */
+  onSkip?: () => void;
+  /** The panel's buttons once the question is answered (Next, Try another…). */
+  done: readonly PanelAction[];
+  back: { label: string; disabled: boolean; onClick: () => void };
+  /** Under the question (Spot practice's streak). */
+  extra?: ReactNode;
+  /** A line above the question (Skip warm-up). */
+  top?: ReactNode;
+}
+
+function panelTitle(task: Question) {
+  const fb = task.fb;
+  if (!fb) return '';
+  if (fb.ok) {
+    const rest = fb.title.replace(/^Right[.!]?\s*/, '');
+    return 'Right!' + (rest ? ' ' + rest : '');
+  }
+  return task.state === 'shown' ? 'Here it is' : 'Not quite';
+}
+
+export function QuestionView(props: QuestionViewProps) {
+  const { task, viewing = false, readOnly = false, onChange } = props;
+  const v = boardView(task);
+  const p = promptFor(task);
+  const open = task.state === 'open' && !viewing && !readOnly;
+  const yesNo = task.kind === 'spot' && !spotTaps(task.x.t);
+  const missed = task.state === 'open' && task.fb?.ok === false;
+  const answered = task.state !== 'open';
+  const panelUp = !!task.fb && (answered || missed);
+
+  const tap = (i: number) => {
+    if (!open) return;
+    if (task.kind === 'find' || task.kind === 'spot') onChange(toggleSel(task, i));
+    else onChange(setQuestionCell(task, i));
+  };
+
+  // the hint line: the hint so far, and the next rung (Answer once they're used up)
+  const rungs = hintRungs(task);
+  const hintNext = task.hint < rungs.length ? (RUNG_WORDS[rungs[task.hint] ?? ''] ?? 'Hint') : 'Answer';
+
+  let panel: ReactNode = null;
+  if (panelUp && task.fb) {
+    const fb = task.fb;
+    const close = !fb.ok && task.state !== 'shown' && /^Close/.test(fb.title) ? fb.title + ' ' : '';
+    const text = close + (fb.text ?? '');
+    const actions: PanelAction[] = missed
+      ? [
+          ...(props.onSkip
+            ? [{ label: 'Skip', variant: 'white' as const, onClick: props.onSkip }]
+            : [
+                {
+                  label: hintNext,
+                  variant: 'white' as const,
+                  onClick: task.hint < rungs.length ? props.onHint : props.onReveal,
+                },
+              ]),
+          {
+            label: 'Try again',
+            variant: 'ink',
+            onClick: () => {
+              onChange({ ...task, fb: null });
+            },
+          },
+        ]
+      : [...props.done];
+    panel = (
+      <AnswerPanel
+        key={`${task.x.id}${task.state}${String(task.tries)}`}
+        tone={fb.ok ? 'right' : 'wrong'}
+        title={panelTitle(task)}
+        {...(task.state === 'shown' ? { pose: 'pointing' as const } : {})}
+        actions={actions}
+      >
+        {text ? <p>{text}</p> : null}
+      </AnswerPanel>
+    );
+  }
+
+  const title = task.kind === 'explain' ? p.title : p.text;
+  return (
+    <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
+      <div className="q-ask">
+        <div className="q-ask-top">
+          <p className="lesson-micro">{props.where}</p>
+          {props.top}
+        </div>
+        <h2 className="q-title">{title}</h2>
+        {task.how && p.how ? <p className="q-how">{p.how}</p> : null}
+      </div>
+      {props.extra}
+      <div className="lesson-board-wrap">
+        <LessonBoard view={v} label="Question board" {...(open ? { onSelect: tap } : {})} />
+      </div>
+      {open ? <QuestionInput task={task} onChange={onChange} /> : <ChoicesAfter task={task} />}
+      {open && !panelUp ? (
+        <>
+          {task.issue ? (
+            <p className="q-issue" role="status">
+              {task.issue}
+            </p>
+          ) : null}
+          {props.onSkip ? null : (
+            <HintRow
+              {...(task.hint > 0 ? { text: hintText(task) } : {})}
+              next={hintNext}
+              onNext={task.hint < rungs.length ? props.onHint : props.onReveal}
+            />
+          )}
+        </>
+      ) : null}
+      <div className="q-bar" role="group" aria-label="Question controls">
+        <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
+          <IconBack />
+        </IconButton>
+        {open && props.onSkip ? (
+          <Button variant="white" block={false} className="q-bar-skip" onClick={props.onSkip}>
+            Skip
+          </Button>
+        ) : null}
+        {open && !panelUp ? (
+          yesNo ? (
+            <>
+              <Button
+                variant="white"
+                onClick={() => {
+                  props.onCheck({ ...task, yes: 0, fb: null });
+                }}
+              >
+                No
+              </Button>
+              <Button
+                onClick={() => {
+                  props.onCheck({ ...task, yes: 1, fb: null });
+                }}
+              >
+                Yes
+              </Button>
+            </>
+          ) : (
+            <Button
+              onClick={() => {
+                props.onCheck(task);
+              }}
+            >
+              Check
+            </Button>
+          )
+        ) : null}
+      </div>
+      {panel}
+    </div>
+  );
+}
+
+/** What a question needs to answer it, under the board: keys, the erase sheet, the choices. */
+function QuestionInput({ task, onChange }: { task: Question; onChange: (t: Question) => void }) {
+  const { kind, x } = task;
+  if (kind === 'place') {
+    const ready = task.cell >= 0;
+    return (
+      <div className="q-keys">
+        <p className="q-keys-label">{ready ? 'Choose the digit for the selected square' : 'Tap a square first'}</p>
+        <NumberPad
+          on={new Set(task.digit ? [task.digit] : [])}
+          enabled={ready ? null : new Set()}
+          showCounts={false}
+          eraseDisabled={!ready || !task.digit}
+          onDigit={(d) => {
+            onChange(setDigit(task, d));
+          }}
+          onErase={() => {
+            onChange(setDigit(task, 0));
+          }}
+        />
+      </div>
+    );
+  }
+  if (kind === 'notes' || kind === 'notesMulti') {
+    const on = kind === 'notes' ? task.notes : task.notesBy?.[task.cell];
+    const center = x.t === S.CENTER && kind === 'notes';
+    return (
+      <div className="q-keys">
+        <p className="q-keys-label">
+          {kind === 'notesMulti'
+            ? task.cell >= 0
+              ? 'Notes for the selected square'
+              : 'Tap a square first'
+            : center
+              ? 'Center marks for the purple square'
+              : 'Notes for the purple square'}
+        </p>
+        <NumberPad
+          notesMode
+          noErase
+          showCounts={false}
+          label={center ? 'Center marks' : 'Notes'}
+          on={on ?? new Set()}
+          enabled={on ? null : new Set()}
+          onDigit={(d) => {
+            onChange(toggleNote(task, d));
+          }}
+          onErase={() => undefined}
+        />
+      </div>
+    );
+  }
+  if (kind === 'cut') {
+    const i = task.cell;
+    const ns = i >= 0 && x.m ? values(x.m[i] ?? 0) : [];
+    if (!ns.length) return <p className="q-keys-label q-erase-empty">Tap a square that has notes.</p>;
+    const on = new Set(ns.filter((d) => task.cuts.has(`${i}:${d}`)));
+    return (
+      <div className="q-keys q-erase" role="group" aria-label="Erase notes">
+        <p className="q-keys-label">
+          <b>Erase from this square</b>
+          <span>{task.cuts.size} marked in total</span>
+        </p>
+        <NumberPad
+          noErase
+          showCounts={false}
+          label="Notes in this square"
+          on={on}
+          enabled={new Set(ns)}
+          onDigit={(d) => {
+            onChange(toggleCut(task, d));
+          }}
+          onErase={() => undefined}
+        />
+      </div>
+    );
+  }
+  if (kind === 'explain' || kind === 'order') return <Choices task={task} onChange={onChange} />;
+  return null;
+}
+
+/** The choices stay on screen once answered, with the right one ticked and a wrong pick crossed. */
+function ChoicesAfter({ task }: { task: Question }) {
+  return task.kind === 'explain' || task.kind === 'order' ? <Choices task={task} onChange={null} /> : null;
+}
+
+function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) => void) | null }) {
+  const locked = task.state !== 'open' || !onChange;
+  const missed = task.fb?.ok === false;
+  const mark = (right: boolean, wrong: boolean) => (
+    <span className="q-choice-mark" aria-hidden="true">
+      {right ? <IconCheck /> : wrong ? <IconClose /> : null}
+    </span>
+  );
+  const said = (right: boolean, wrong: boolean) =>
+    right ? <span className="sr-only"> (correct)</span> : wrong ? <span className="sr-only"> (incorrect)</span> : null;
+  if (task.kind === 'explain') {
+    return (
+      <div className="q-choices" role="radiogroup" aria-label="Choose a reason">
+        {(task.opts?.all ?? []).map((o, k) => {
+          const on = task.choice === k;
+          const right = locked && !!o.right && task.state !== 'open';
+          const wrong = on && !right && (locked || missed);
+          return (
+            <button
+              key={o.text}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={locked}
+              className={'q-choice' + (on ? ' is-on' : '') + (right ? ' is-right' : wrong ? ' is-wrong' : '')}
+              onClick={() => onChange?.(chooseOption(task, k))}
+            >
+              {mark(right, wrong)}
+              <span>
+                {o.text}
+                {said(right, wrong)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  const m = task.x.m;
+  const live = locked && m ? logicOrder.filter((k) => movesFor(task.x.b, m, k).length) : [];
+  return (
+    <div className="q-choices q-tech" role="radiogroup" aria-label="Choose a technique">
+      {ORDER_SECTIONS.map(([name, ks]) => (
+        <div key={name} className="q-tech-group">
+          <p className="q-tech-head">{name}</p>
+          {ks.map((k) => {
+            const on = task.pick === k;
+            const right = locked && task.state !== 'open' && live.includes(k);
+            const wrong = on && !right && (locked || missed);
+            return (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={locked}
+                className={'q-choice' + (on ? ' is-on' : '') + (right ? ' is-right' : wrong ? ' is-wrong' : '')}
+                onClick={() => onChange?.(chooseTechnique(task, k))}
+              >
+                {mark(right, wrong)}
+                <span>
+                  {skillName(k, 'family')}
+                  {said(right, wrong)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}

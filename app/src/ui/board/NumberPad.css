@@ -83,3 +83,12 @@
   height: 72px;
   font-size: 30px;
 }
+.pad-key.is-on,
+.pad-notes .pad-key.is-on:not(.pad-erase) {
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+  box-shadow: 0 var(--lip-key) 0 var(--tab-on-d);
+}
+.pad-key.is-on small {
+  color: inherit;
+}

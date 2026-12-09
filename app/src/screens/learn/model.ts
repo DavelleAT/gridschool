@@ -174,3 +174,26 @@ export const enterStage =
       return next;
     })(s);
   };
+
+/** A session saved under learn.sessions (a round, a warm-up, a Use it board), or dropped with undefined. */
+export const setSession =
+  (key: string, value: unknown): Recipe =>
+  (s) => {
+    if (value === undefined && !(key in s.learn.sessions)) return s;
+    const sessions =
+      value === undefined
+        ? Object.fromEntries(Object.entries(s.learn.sessions).filter(([k]) => k !== key))
+        : { ...s.learn.sessions, [key]: value };
+    return { ...s, learn: { ...s.learn, sessions } };
+  };
+
+const ATTEMPT_LIMIT = 60;
+/** A Practice question's first answer (logAttempt): it feeds "found in practice" and accuracy. */
+export const logAttempt = (t: Technique, ok: boolean, time = Date.now()): Recipe =>
+  withLesson(t, (L) => ({ ...L, attempts: [...L.attempts, { ok, time }].slice(-ATTEMPT_LIMIT) }));
+
+/** How many boards showed the "Tap its squares, then Check." line, per place. */
+export const setHow =
+  (kind: 'drill' | 'spot' | 'keep', n: number): Recipe =>
+  (s) =>
+    s.learn.how[kind] === n ? s : { ...s, learn: { ...s.learn, how: { ...s.learn.how, [kind]: n } } };
