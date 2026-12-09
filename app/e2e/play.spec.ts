@@ -295,6 +295,16 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Auto-notes' }).click();
     await expect(page.getByRole('button', { name: 'Auto-notes' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.ui-toast')).toHaveText('Auto-notes on: every possible digit is penciled in.');
+    // design review B4: with no tab pill, a toast never covers the keys, the tools or the coach
+    const t = await page.locator('.ui-toast').boundingBox();
+    for (const sel of ['.pad-key', '.play-tools button', '.play-coach']) {
+      for (const k of await page.locator(sel).all()) {
+        const r = await k.boundingBox();
+        if (!t || !r) continue;
+        const apart = t.y + t.height <= r.y || r.y + r.height <= t.y || t.x + t.width <= r.x || r.x + r.width <= t.x;
+        expect(apart, `toast covers ${sel}`).toBe(true);
+      }
+    }
     await expect(board(page).locator('.board-notes').first()).toBeVisible();
     // with auto-notes, a note only goes when a pattern rules it out
     await empties(page).first().click();
