@@ -601,14 +601,18 @@ test('motion off: the switch stills the app', async ({ page }) => {
   expect(running).toBe(0);
 });
 
-test('Back up: the code copies', async ({ page, browserName }) => {
+test('Back up: the code copies; the button says Copied, with no toast over the page (re-check N12)', async ({
+  page,
+  browserName,
+}) => {
   test.skip(browserName !== 'chromium', 'clipboard permission is Chromium-only in Playwright');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, '#/settings/backup', MID);
   await expect(page.locator('.settings-code')).toContainText('GS1.');
   await page.getByRole('button', { name: 'Copy code' }).click();
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
-  await expect(page.locator('.ui-toast')).toHaveText('Code copied. Paste it somewhere safe.');
+  await expect(page.locator('#app-live')).toHaveText('Code copied. Paste it somewhere safe.');
+  await expect(page.locator('.ui-toast')).toHaveCount(0);
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toMatch(/^GS1\./);
 });

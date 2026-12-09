@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSaveActions } from '../../save';
+import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
 import { IconCheck, IconCopy } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
@@ -33,7 +34,9 @@ export function BackupPage() {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      toast('Code copied. Paste it somewhere safe.', <IconCheck />);
+      // no toast: the button already says Copied, and a toast at the top covered the page's words (re-check N12);
+      // screen readers still hear it
+      announce('Code copied. Paste it somewhere safe.');
     } catch {
       selectCode();
       toast('Couldn’t copy. The code is selected, so copy it from there.');
