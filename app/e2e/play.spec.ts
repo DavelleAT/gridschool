@@ -39,7 +39,7 @@ async function patchSave(page: Page, patch: string) {
   await page.evaluate((src) => {
     const s = JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as Record<string, unknown> & { rev: number };
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    new Function('s', src)(s);
+    (new Function('s', src) as (s: unknown) => void)(s);
     s.rev += 1;
     localStorage.setItem('gsnext.save', JSON.stringify(s));
   }, patch);

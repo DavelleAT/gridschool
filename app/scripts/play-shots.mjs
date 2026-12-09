@@ -4,25 +4,44 @@ const [w, h, scheme, out, eng = 'chromium'] = process.argv.slice(2);
 const base = process.env.BASE || 'http://localhost:5291/gridschool/next/';
 const b = await (eng === 'webkit' ? webkit : chromium).launch();
 const phone = +w < 900;
-const ctx = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 2, hasTouch: phone, colorScheme: scheme, reducedMotion: 'reduce' });
+const ctx = await b.newContext({
+  viewport: { width: +w, height: +h },
+  deviceScaleFactor: 2,
+  hasTouch: phone,
+  colorScheme: scheme,
+  reducedMotion: 'reduce',
+});
 const p = await ctx.newPage();
 const errs = [];
-p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+p.on('console', (m) => {
+  if (m.type() === 'error') errs.push(m.text());
+});
 p.on('pageerror', (e) => errs.push(e.message));
 const tag = `${w}x${h}-${scheme}`;
-const shot = async (n) => { await p.waitForTimeout(250); await p.screenshot({ path: `${out}/${n}-${tag}.png` }); };
-await p.goto(base + '#/play'); await p.waitForTimeout(1200);
+const shot = async (n) => {
+  await p.waitForTimeout(250);
+  await p.screenshot({ path: `${out}/${n}-${tag}.png` });
+};
+await p.goto(base + '#/play');
+await p.waitForTimeout(1200);
 await shot('playsetup');
-await p.getByRole('button', { name: /Start an Easy puzzle/ }).click(); await p.waitForTimeout(1200);
+await p.getByRole('button', { name: /Start an Easy puzzle/ }).click();
+await p.waitForTimeout(1200);
 const cells = p.locator('.board-cell:not(.is-given)');
 await cells.nth(5).click();
 await shot('playfull');
 // a mistake: find a wrong digit for an empty square
 await cells.nth(0).click();
-for (const d of [1,2,3,4,5,6,7,8,9]) { await p.keyboard.press(String(d)); await p.waitForTimeout(80); if (await p.locator('.board-cell.is-wrong').count()) break; await p.keyboard.press('Control+z'); }
+for (const d of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+  await p.keyboard.press(String(d));
+  await p.waitForTimeout(80);
+  if (await p.locator('.board-cell.is-wrong').count()) break;
+  await p.keyboard.press('Control+z');
+}
 await shot('playfull-mistake');
 await p.keyboard.press('Control+z');
-await p.locator('.play-coach button').click(); await p.locator('.play-coach button').click();
+await p.locator('.play-coach button').click();
+await p.locator('.play-coach button').click();
 await shot('playfull-where');
 await p.locator('.play-coach button').click();
 await shot('playfull-showme');

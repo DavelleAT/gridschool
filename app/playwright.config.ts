@@ -33,11 +33,11 @@ export default defineConfig({
     { name: 'webkit-phone', use: { ...devices['Desktop Safari'], ...phone, isMobile: false } },
     { name: 'webkit-laptop', use: { ...devices['Desktop Safari'], ...laptop } },
     // a short phone (375x667) for the UI kit gallery and the screens
-    { name: 'chromium-small', testMatch: /gallery|play/, use: { ...devices['Desktop Chrome'], ...small } },
-    { name: 'webkit-small', testMatch: /gallery|play/, use: { ...devices['Desktop Safari'], ...small } },
+    { name: 'chromium-small', testMatch: /(gallery|play)\.spec\.ts$/, use: { ...devices['Desktop Chrome'], ...small } },
+    { name: 'webkit-small', testMatch: /(gallery|play)\.spec\.ts$/, use: { ...devices['Desktop Safari'], ...small } },
     // a phone held sideways (874x402), for screens with a board
-    { name: 'chromium-sideways', testMatch: /play/, use: { ...devices['Desktop Chrome'], ...sideways } },
-    { name: 'webkit-sideways', testMatch: /play/, use: { ...devices['Desktop Safari'], ...sideways } },
+    { name: 'chromium-sideways', testMatch: /play\.spec\.ts$/, use: { ...devices['Desktop Chrome'], ...sideways } },
+    { name: 'webkit-sideways', testMatch: /play\.spec\.ts$/, use: { ...devices['Desktop Safari'], ...sideways } },
   ],
   webServer: {
     command: `npx vite preview --port ${port} --strictPort`,
