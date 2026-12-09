@@ -1,0 +1,170 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Every test fails on a console error or an uncaught exception.
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  (page as Page & { errors: string[] }).errors = errors;
+});
+test.afterEach(({ page }) => {
+  expect((page as Page & { errors: string[] }).errors, 'console errors').toEqual([]);
+});
+
+const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
+const nav = (page: Page) => page.locator(isLaptop(page) ? 'nav.rail' : 'nav.tabbar');
+const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
+
+async function noSideScroll(page: Page) {
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(scroll, 'page is wider than the window').toBeLessThanOrEqual(client);
+}
+
+test('the shell loads on Today with the fonts', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(nav(page)).toBeVisible();
+  await expect(tab(page, 'Today')).toHaveAttribute('aria-current', 'page');
+  // only one main nav is showing: the pill on phones, the rail on laptops
+  await expect(page.locator(isLaptop(page) ? 'nav.tabbar' : 'nav.rail')).toBeHidden();
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return {
+      display: document.fonts.check('800 28px Gabarito'),
+      body: document.fonts.check('400 17px "Atkinson Hyperlegible Next"'),
+      title: getComputedStyle(document.querySelector('h1') as Element).fontFamily,
+    };
+  });
+  expect(fonts.display && fonts.body).toBe(true);
+  expect(fonts.title).toContain('Gabarito');
+});
+
+test('tabs switch screens', async ({ page }) => {
+  await page.goto('./');
+  await tab(page, 'Learn').click();
+  await expect(page).toHaveURL(/#\/learn$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+  await expect(tab(page, 'Learn')).toHaveAttribute('aria-current', 'page');
+  await expect(tab(page, 'Today')).not.toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveTitle('Learn · Gridschool');
+  await tab(page, 'Play').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
+  // focus moved to the new title (checked directly: toBeFocused also needs the window focused, which a
+  // background test browser isn't)
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
+  await tab(page, 'Today').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  // Settings: the gear (header on phones, rail on laptops), then back
+  await page.getByRole('link', { name: 'Settings' }).locator('visible=true').first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
+test('a deep link opens its screen, an unknown one opens Today', async ({ page }) => {
+  await page.goto('./#/play');
+  await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
+  await page.goto('./#/nowhere');
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
+// the page color eases over --t-base, so wait for it to settle
+const bg = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const expectBg = (page: Page, rgb: string) => expect.poll(() => bg(page)).toBe(rgb);
+const themeColor = (page: Page) => page.locator('meta[name="theme-color"]').getAttribute('content');
+
+test('theme: light, dark and auto, saved and live', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./#/settings');
+  const choice = (name: string) => page.getByRole('radio', { name });
+  // a new install is auto
+  await expect(choice('Match phone')).toHaveAttribute('aria-checked', 'true');
+  await expectBg(page, 'rgb(245, 243, 251)');
+
+  await choice('Dark').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expectBg(page, 'rgb(14, 12, 29)');
+  expect(await themeColor(page)).toBe('#0e0c1d');
+  // saved: a reload keeps it, with no flash (set before first paint)
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(choice('Dark')).toHaveAttribute('aria-checked', 'true');
+
+  await choice('Light').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // the phone going dark doesn't move a chosen theme
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  // auto follows the phone, live
+  await choice('Match phone').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await themeColor(page)).toBe('#f5f3fb');
+});
+
+test('a new install on a dark phone opens dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expectBg(page, 'rgb(14, 12, 29)');
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`no sideways scroll at 320, 402 and 1280 wide (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const width of [320, 402, 1280]) {
+      await page.setViewportSize({ width, height: width < 900 ? 700 : 800 });
+      for (const screen of ['today', 'learn', 'play', 'settings']) {
+        await page.goto(`./#/${screen}`);
+        await expect(page.locator('#screen-title')).toBeVisible();
+        await noSideScroll(page);
+      }
+    }
+  });
+}
+
+test('the tab pill sits in the window and clears the content', async ({ page }) => {
+  test.skip(isLaptop(page), 'phones only');
+  await page.goto('./');
+  const pill = await page.locator('nav.tabbar').boundingBox();
+  const vp = page.viewportSize();
+  expect(pill && vp).toBeTruthy();
+  if (!pill || !vp) return;
+  expect(pill.x).toBeGreaterThanOrEqual(0);
+  expect(pill.x + pill.width).toBeLessThanOrEqual(vp.width);
+  expect(pill.y + pill.height).toBeLessThanOrEqual(vp.height);
+  // every tab is a full tap target
+  for (const name of ['Today', 'Learn', 'Play']) {
+    const box = await tab(page, name).boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('the rail holds the logo, three tabs and Settings', async ({ page }) => {
+  test.skip(!isLaptop(page), 'laptops only');
+  await page.goto('./');
+  const rail = page.locator('nav.rail');
+  await expect(rail.getByRole('img', { name: 'Gridschool' })).toBeVisible();
+  await expect(rail.getByRole('link')).toHaveCount(4);
+  const box = await rail.boundingBox();
+  expect(box?.width).toBe(96);
+  await rail.getByRole('link', { name: 'Settings' }).click();
+  await expect(rail.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('the tokens page computes contrast in light and dark', async ({ page }) => {
+  await page.goto('./?tokens');
+  await expect(page.getByRole('heading', { level: 1, name: 'Design tokens' })).toBeVisible();
+  await expect(page.locator('.tokens-pane[data-theme="light"]').first()).toBeVisible();
+  await expect(page.locator('.tokens-pane[data-theme="dark"]').first()).toBeVisible();
+  const ratios = page.locator('.tokens-ratio');
+  expect(await ratios.count()).toBeGreaterThan(20);
+  await expect(page.locator('.tokens-ratio[data-grade="fail"]')).toHaveCount(0);
+});

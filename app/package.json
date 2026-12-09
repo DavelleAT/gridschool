@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test",
+    "e2e": "npm run build && playwright test",
     "shots": "node scripts/shots.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run e2e"
   },

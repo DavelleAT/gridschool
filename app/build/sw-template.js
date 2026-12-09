@@ -44,9 +44,9 @@ self.addEventListener('fetch', (e) => {
             new Promise((_, no) => setTimeout(() => no(new Error('slow')), NETWORK_TIMEOUT_MS)),
           ]);
           if (net.ok) return net;
-          return (await cache.match(INDEX)) || net;
+          return (await cache.match(INDEX, { ignoreVary: true })) || net;
         } catch {
-          return (await cache.match(INDEX)) || Response.error();
+          return (await cache.match(INDEX, { ignoreVary: true })) || Response.error();
         }
       })(),
     );
@@ -55,7 +55,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const saved = await cache.match(req, { ignoreSearch: true });
+      const saved = await cache.match(req, { ignoreSearch: true, ignoreVary: true });
       if (saved) return saved;
       const net = await fetch(req);
       if (net.ok) cache.put(req, net.clone());

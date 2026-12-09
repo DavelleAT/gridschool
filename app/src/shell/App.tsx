@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import { Backdrop } from '../ui/Backdrop';
 import { TabBar } from '../ui/TabBar';
 import { useRoute } from './router';
+import { requestTitleFocus } from './focus';
 import { SCREEN_DEFS } from './screens';
 import { useTheme } from './theme';
 import './App.css';
@@ -24,15 +25,7 @@ export function App() {
       return;
     }
     window.scrollTo(0, 0);
-    const focusTitle = () => document.getElementById('screen-title')?.focus({ preventScroll: true });
-    // the lazy screen may still be loading: try now and on the next frames
-    focusTitle();
-    const raf = requestAnimationFrame(focusTitle);
-    const t = window.setTimeout(focusTitle, 120);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(t);
-    };
+    requestTitleFocus();
   }, [route.screen]);
 
   const Screen = def.Component;
@@ -41,7 +34,8 @@ export function App() {
       <Backdrop kind={def.backdrop} />
       <div className={'app-frame' + (def.nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
-          <Suspense fallback={null}>
+          {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
+          <Suspense key={route.screen} fallback={null}>
             <Screen />
           </Suspense>
         </main>

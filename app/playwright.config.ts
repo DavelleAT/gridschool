@@ -1,0 +1,39 @@
+// Screen tests for the new app: the built app (vite preview), at a phone (402x874) and a laptop (1280x800),
+// in Chromium and WebKit. Run `npm run build` first (npm run e2e does both).
+// The port comes from this folder's path, so worktrees running at once don't collide; E2E_PORT overrides it.
+import { createHash } from 'node:crypto';
+import { defineConfig, devices } from '@playwright/test';
+
+const pathHash = createHash('sha1')
+  .update(import.meta.dirname)
+  .digest()
+  .readUInt32BE(0);
+const port = Number(process.env.E2E_PORT) || 4300 + (pathHash % 600);
+const base = `http://localhost:${port}/gridschool/next/`;
+
+const phone = { viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
+const laptop = { viewport: { width: 1280, height: 800 } };
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 2 : 4,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  timeout: 20_000,
+  use: { baseURL: base, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'chromium-phone', use: { ...devices['Desktop Chrome'], ...phone } },
+    { name: 'chromium-laptop', use: { ...devices['Desktop Chrome'], ...laptop } },
+    // WebKit desktop with a phone-sized window and touch (Playwright's WebKit doesn't support isMobile)
+    { name: 'webkit-phone', use: { ...devices['Desktop Safari'], ...phone, isMobile: false } },
+    { name: 'webkit-laptop', use: { ...devices['Desktop Safari'], ...laptop } },
+  ],
+  webServer: {
+    command: `npx vite preview --port ${port} --strictPort`,
+    url: base,
+    reuseExistingServer: false,
+    timeout: 30_000,
+  },
+});
