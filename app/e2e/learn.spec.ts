@@ -543,7 +543,7 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
   await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
   // the mastery rule, said before the round, not only after it (audit E6)
   await expect(
-    page.getByText(/^Get 5 of \d+ right first time, no hints, to count (it|this round) toward mastery\.$/),
+    page.getByText(/^Get 5 of \d+ right first time to count it toward mastery\. Hinted ones don’t count\.$/),
   ).toBeVisible();
   await expect.poll(async () => (await readSave(page)).learn.lessons.hiddensingle?.warm).toBe(true);
   // a Check with nothing picked says what to do first

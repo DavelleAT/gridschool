@@ -198,6 +198,18 @@
       "file": "app",
       "from": "const text='That one’s already ruled out.';",
       "to": "const text='There’s no '+num+' note in that square.';"
+    },
+    {
+      "why": "E6: a hinted question isn't right first time, but it no longer voids the round",
+      "file": "model/practice",
+      "from": "const cleanRound=s=>firstTime(s)>=MASTERY_PASS&&!s.hist.some(task=>task.hint>0||task.state==='shown');",
+      "to": "const cleanRound=s=>firstTime(s)>=MASTERY_PASS;"
+    },
+    {
+      "why": "E6: the round-end lines say the new rule",
+      "file": "screens",
+      "from": "msg=hintOnly(s)?'You used a hint, so this one doesn’t count. Try a round without.':'Get '+MASTERY_PASS+' of '+total+' right first time, no hints, to count it toward mastery.'",
+      "to": "msg=hintOnly(s)?'Questions with a hint don’t count as right first time. Try the next round with fewer.':'Get '+MASTERY_PASS+' of '+total+' right first time to count it toward mastery. Hinted ones don’t count.'"
     }
   ]
 }

@@ -38,14 +38,14 @@ export function roundSummary(
     lesson.passed || lesson.mastered
       ? ''
       : hintOnly(round)
-        ? 'You used a hint, so this one doesn’t count. Try a round without.'
+        ? 'Questions with a hint don’t count as right first time. Try the next round with fewer.'
         : masteryRule(total);
   return { tally, title: 'Round done', message };
 }
 
 /** The rule a round is held to: said as a round starts (audit E6) and again at its end when it fell short. */
 export const masteryRule = (total: number) =>
-  `Get ${String(MASTERY_PASS)} of ${String(total)} right first time, no hints, to count it toward mastery.`;
+  `Get ${String(MASTERY_PASS)} of ${String(total)} right first time to count it toward mastery. Hinted ones don’t count.`;
 
 export function useItIntro(t: Technique) {
   if (t === S.NOTES) return 'Write the notes for every purple square, then Check.';

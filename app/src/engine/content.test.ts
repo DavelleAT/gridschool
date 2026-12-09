@@ -5,11 +5,15 @@ import {
   S,
   buildDrillTask,
   buildLearnTask,
+  cleanRound,
   coachLook,
+  firstTime,
+  hintOnly,
   hintRungs,
   hintText,
   isDue,
   lessonSteps,
+  masteryRule,
   nextPractice,
   pool,
   promptFor,
@@ -17,6 +21,7 @@ import {
   questionAnswer,
   questionHint,
   reviewInterval,
+  roundSummary,
   startPlay,
   startPractice,
   walkthrough,
@@ -154,5 +159,37 @@ describe('E7: review comes back after 1, 3, 7, 14, then 30 days', () => {
     const climbed = [...at(0, true, 10), ...at(7), ...at(21)];
     expect(isDue(climbed, true, 21 * DAY + 29 * DAY)).toBe(false);
     expect(isDue(climbed, true, 21 * DAY + 31 * DAY)).toBe(true);
+  });
+});
+
+describe('E6: a hinted question isn’t right first time, but doesn’t void the round', () => {
+  const q = (over: object) => ({ retry: false, state: 'right', tries: 0, hint: 0, ...over });
+  const round = (qs: object[]) => ({ hist: qs }) as unknown as Parameters<typeof cleanRound>[0];
+  it('five right first time and one with a hint counts', () => {
+    const r = round([q({}), q({}), q({ hint: 1 }), q({}), q({}), q({})]);
+    expect(firstTime(r)).toBe(5);
+    expect(cleanRound(r)).toBe(true);
+  });
+  it('an Answer shown is like a hint: that question just doesn’t count', () => {
+    expect(cleanRound(round([q({}), q({}), q({ state: 'shown' }), q({}), q({}), q({})]))).toBe(true);
+  });
+  it('two hinted questions leave four: not clean, and the end says why', () => {
+    const r = round([q({}), q({ hint: 1 }), q({ hint: 2 }), q({}), q({}), q({})]);
+    expect(cleanRound(r)).toBe(false);
+    expect(hintOnly(r)).toBe(true);
+    const sum = roundSummary(
+      {
+        t: S.SCAN,
+        plan: Array.from({ length: 6 }, () => [S.SCAN, 'find'] as const),
+        hist: r.hist,
+        clean: false,
+        wasMastered: false,
+      },
+      {},
+    );
+    expect(sum.message).toBe('Questions with a hint don’t count as right first time. Try the next round with fewer.');
+  });
+  it('the rule said as a round starts matches', () => {
+    expect(masteryRule(6)).toBe('Get 5 of 6 right first time to count it toward mastery. Hinted ones don’t count.');
   });
 });

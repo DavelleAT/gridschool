@@ -22,7 +22,7 @@ function finished(kinds: Kind[], wasMastered = false): PracticeRound {
     if (k === 'missed') hist.push({ ...q, state: 'wrong', tries: 1, hint: 0 });
   });
   const firstN = kinds.filter((k) => k === 'first').length;
-  const clean = firstN >= 5 && !kinds.some((k) => k === 'hint' || k === 'shown');
+  const clean = firstN >= 5; // a hint no longer voids the round (E6)
   return { ...base, i: kinds.length, task: null, hist, plan: base.plan.slice(0, kinds.length), clean, wasMastered };
 }
 
@@ -49,6 +49,20 @@ describe('the round end (step 7 round-end design)', () => {
     expect(r.applyLeft).toBe(1);
   });
 
+  it('a hint no longer voids the round (E6): five right first time and one hinted counts', () => {
+    const r = roundEnd(finished(['first', 'first', 'hint', 'first', 'first', 'first']), { passed: true });
+    expect(r.state).toBe('clean');
+    expect(r.tiles[2]?.kind).toBe('hint');
+    expect(r.say).toBe('That one counts!');
+    expect(r.hinted).toBe(false);
+  });
+
+  it('a round short only by its hints says hinted questions don’t count as right first time', () => {
+    const r = roundEnd(finished(['first', 'hint', 'hint', 'first', 'first', 'first']), {});
+    expect(r.state).toBe('again');
+    expect(r.hinted).toBe(true);
+  });
+
   it('not clean: 4 of 5 toward counting it, 1 to go; a hint is pink; each tile opens its own answer', () => {
     const r = roundEnd(finished(['first', 'later', 'first', 'hint', 'first', 'first']), {});
     expect(r.state).toBe('again');
@@ -66,9 +80,9 @@ describe('the round end (step 7 round-end design)', () => {
   });
 
   it('only a hint kept it from counting: the meter, plus the engine’s hint line', () => {
-    const r = roundEnd(finished(['first', 'first', 'first', 'first', 'hint', 'first']), {});
+    const r = roundEnd(finished(['first', 'first', 'first', 'hint', 'hint', 'first']), {});
     expect(r.state).toBe('again');
-    expect(r.meter).toEqual({ on: 5, of: 5, left: 0 });
+    expect(r.meter).toEqual({ on: 4, of: 5, left: 1 });
     expect(r.hinted).toBe(true);
     expect(roundEnd(finished(['first', 'later', 'missed', 'first', 'first', 'first']), {}).hinted).toBe(false);
   });

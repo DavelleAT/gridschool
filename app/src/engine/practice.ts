@@ -255,8 +255,9 @@ export const warmDone = (l: LessonProgress, hasSavedRound = false) =>
 export const MASTERY_PASS = 5;
 export const firstTime = (s: Pick<PracticeRound, 'hist'>, hinted = false) =>
   s.hist.filter((q) => !q.retry && q.state === 'right' && !q.tries && (hinted || !q.hint)).length;
-export const cleanRound = (s: Pick<PracticeRound, 'hist'>) =>
-  firstTime(s) >= MASTERY_PASS && !s.hist.some((q) => q.hint > 0 || q.state === 'shown');
+// A round counts at 5 right first time. A question with a hint (or its answer shown) isn't right first time, but it no
+// longer voids the round (owner, 12/9, audit E6; the live app voided it). hintOnly: it fell short only by its hints.
+export const cleanRound = (s: Pick<PracticeRound, 'hist'>) => firstTime(s) >= MASTERY_PASS;
 export const hintOnly = (s: Pick<PracticeRound, 'hist'>) =>
   !cleanRound(s) &&
   firstTime(s, true) >= MASTERY_PASS &&
