@@ -900,3 +900,27 @@ test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip c
   await expect(page.locator('.intro-say')).toContainText('You did it!');
   await expect(page.locator('.intro-play .tools')).toBeHidden();
 });
+
+test('Learn loading (design review P7): a path skeleton, and Pip peeks over the pill only once Learn has drawn', async ({
+  page,
+  context,
+}) => {
+  test.skip(isLaptop(page), 'the peek is a phone thing');
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await context.route(/LearnScreen-[^/]*\.js$/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await open(page, '#/today', MID);
+  await page.evaluate(() => {
+    window.location.hash = '#/learn';
+  });
+  await expect(page.locator('.state-loading .state-ld-path')).toBeVisible();
+  await expect(page.locator('.tabbar-peek')).toBeHidden();
+  release();
+  await expect(page.locator('.learn-path')).toBeVisible();
+  await expect(page.locator('.tabbar-peek')).toBeVisible();
+});

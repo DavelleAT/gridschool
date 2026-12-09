@@ -29,3 +29,8 @@
     padding: 32px 40px 40px;
   }
 }
+
+/* Pip peeks over the pill only once Learn's path has drawn: not over a loading skeleton or an error (design review P7) */
+body:not(:has(.learn-path)) .tabbar-peek {
+  display: none;
+}

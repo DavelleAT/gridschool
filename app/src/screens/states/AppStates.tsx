@@ -54,10 +54,10 @@ export function OfflineBanner() {
 // ---------------------------------------------------------------- loading
 
 /**
- * A skeleton of Today and Pip's line, while a screen's code arrives. It waits a moment first, so a fast load
+ * A skeleton of Today (or Learn's path) and Pip's line, while a screen's code arrives. It waits a moment first, so a fast load
  * shows nothing at all instead of a flash.
  */
-export function LoadingScreen({ delay = 250 }: { delay?: number }) {
+export function LoadingScreen({ delay = 250, kind = 'today' }: { delay?: number; kind?: 'today' | 'path' }) {
   const [show, setShow] = useState(delay === 0);
   useEffect(() => {
     if (delay === 0) return;
@@ -69,6 +69,22 @@ export function LoadingScreen({ delay = 250 }: { delay?: number }) {
     };
   }, [delay]);
   if (!show) return null;
+  // Learn's path: a column of round stops, not Today's cards (design review P7)
+  if (kind === 'path')
+    return (
+      <div className="state-loading" aria-busy="true">
+        <div className="state-ld state-ld-line state-ld-tall state-w50" />
+        <div className="state-ld-path">
+          {[0, 1, 2, 3, 4].map((k) => (
+            <div key={k} className={'state-ld state-ld-stop state-ld-stop-' + String(k % 3)} />
+          ))}
+        </div>
+        <p className="state-ld-say" role="status">
+          <Pip pose="thinking" size={48} />
+          <span>Getting your path…</span>
+        </p>
+      </div>
+    );
   return (
     <div className="state-loading" aria-busy="true">
       <div className="state-ld state-ld-line state-w40" />

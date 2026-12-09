@@ -44,6 +44,23 @@
   margin-top: 10px;
   border-radius: var(--r-card);
 }
+.state-ld-path {
+  display: grid;
+  gap: 22px;
+  justify-items: center;
+  margin: 28px 0 0;
+}
+.state-ld-stop {
+  width: 84px;
+  height: 84px;
+  border-radius: 28px;
+}
+.state-ld-stop-0 {
+  translate: -60px 0;
+}
+.state-ld-stop-2 {
+  translate: 60px 0;
+}
 .state-ld-say {
   display: flex;
   align-items: flex-end;

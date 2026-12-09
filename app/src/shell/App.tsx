@@ -74,7 +74,10 @@ export function App() {
           {!online && nav && OFFLINE_NOTE.has(route.screen) ? <OfflineBanner /> : null}
           <ErrorBoundary resetKey={route.screen + '/' + route.rest.join('/')}>
             {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
-            <Suspense key={route.screen} fallback={<LoadingScreen />}>
+            <Suspense
+              key={route.screen}
+              fallback={<LoadingScreen kind={route.screen === 'learn' && !route.rest.length ? 'path' : 'today'} />}
+            >
               <Screen />
             </Suspense>
           </ErrorBoundary>
