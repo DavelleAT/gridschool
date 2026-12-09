@@ -1120,3 +1120,17 @@ test('Use it past the limit (design review M12): the meta reads "4 wrong digits.
   await expect(page.locator('.use-meta')).toContainText('4 wrong digits. This one won’t count.');
   await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
 });
+
+test('Lesson stage chips (design review M10): each one takes a tap across a 44px-tall area', async ({ page }) => {
+  await open(page, 'learn/hiddensingle/watch');
+  await expect(page.locator('.lesson-stage')).toHaveCount(4);
+  const hits = await page.locator('.lesson-stage').evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      const x = r.left + r.width / 2,
+        mid = r.top + r.height / 2;
+      return [mid - 21, mid + 21].every((y) => e.contains(document.elementFromPoint(x, y)));
+    }),
+  );
+  expect(hits).toEqual([true, true, true, true]);
+});
