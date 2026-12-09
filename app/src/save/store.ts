@@ -83,7 +83,7 @@ export class SaveStore {
   private readonly now: () => number;
   private readonly ownLive: boolean;
   private readonly listeners = new Set<() => void>();
-  /** changes not yet written (made while saving, or while this tab was starting up) */
+  /** changes not yet written (made by this tab while it saves) */
   private pending: Recipe[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** the text in gsnext.save this tab knows (read, or written by it): anything else there is someone else's */
@@ -221,21 +221,15 @@ export class SaveStore {
   }
 
   private becomeActive(): void {
-    // read everything again: the tab that saved before may have written up to the moment it handed over
-    const queued = this.pending;
+    // read everything again: the tab that saved before may have written up to the moment it handed over. Only then
+    // does this tab take changes (status.writer turns 'active' here, after the read), so nothing made on an older
+    // save can be written over a newer one.
     this.pending = [];
     const loaded = this.load();
-    let s = loaded.save;
-    for (const f of queued) s = f(s);
-    if (s !== loaded.save) {
-      this.pending = queued;
-      this.changes++;
-    }
-    if (s !== this.state) this.changes++;
-    this.state = s;
+    if (loaded.save !== this.state) this.changes++;
+    this.state = loaded.save;
     this.status = this.makeStatus(loaded, 'active');
     this.mirrorTheme();
-    if (this.pending.length) this.schedule();
     this.notify();
   }
 
@@ -317,29 +311,31 @@ export class SaveStore {
 
   // ---------------------------------------------------------------- changing
 
-  /** A change. A read-only tab (another tab saves) ignores changes: it shows the other tab's progress instead. */
-  update = (recipe: Recipe): void => {
-    if (this.writer.state === 'elsewhere') return;
+  /**
+   * A change. Taken only once this tab saves and has read the latest save (status.writer 'active'). A tab still
+   * starting, or read-only (another tab saves), ignores it and returns false: it may be showing an older save, and a
+   * change made on that (a whole board, say) would erase newer progress. Screens disable editing until then.
+   */
+  update = (recipe: Recipe): boolean => {
+    if (this.status.writer !== 'active' || this.writer.state !== 'active') return false;
     const next = recipe(this.state);
-    if (next === this.state) return;
+    if (next === this.state) return true;
     const themeChanged = next.settings.theme !== this.state.settings.theme;
     this.state = next;
     this.changes++;
     this.pending.push(recipe);
-    if (this.writer.state === 'active') {
-      if (themeChanged) this.mirrorTheme();
-      this.schedule();
-    }
+    if (themeChanged) this.mirrorTheme();
+    this.schedule();
     this.notify();
+    return true;
   };
 
-  setSettings = (patch: Partial<Settings>): void => {
+  setSettings = (patch: Partial<Settings>): boolean =>
     this.update((s) => {
       const keys = Object.keys(patch) as (keyof Settings)[];
       if (keys.every((k) => s.settings[k] === patch[k])) return s;
       return { ...s, settings: { ...s.settings, ...patch } };
     });
-  };
 
   private schedule(): void {
     if (this.timer !== null) clearTimeout(this.timer);

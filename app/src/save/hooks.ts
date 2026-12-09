@@ -81,6 +81,8 @@ const statusSnapshot = (): SaveStatus => getSaveStore().getStatus();
 
 /**
  * Whether this tab saves, and what to do if not:
+ *  - writer 'starting': this tab is still finding out if it saves (a moment; longer while another tab hands over).
+ *    Changes are ignored until it is 'active', so keep editing (boards, answers, settings) disabled until then
  *  - canSave false with writer 'elsewhere': Gridschool is open in another tab; show the cover, takeOver() = Use this tab
  *  - saveFailed: storage refused the latest changes (full, or blocked); they're only in memory
  *  - blocked 'newer' / 'unreadable': the stored save can't be read by this version; replaceUnreadable() only when the

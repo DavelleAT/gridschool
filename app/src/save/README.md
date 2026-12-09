@@ -12,7 +12,8 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   `gsnext.save.corrupt` (an unreadable save, kept aside instead of written over), `gsnext.theme` (a mirror of the
   theme, which index.html reads before first paint) and `gsnext.writer` / `gsnext.writer-request` (which tab saves).
 - **One tab saves at a time** (writer.ts): the newest tab takes over, the one before writes what it has first and goes
-  read-only (it follows the saves). Web Locks where the browser has them, a fencing token checked before every write.
+  read-only (it follows the saves). A tab takes changes only once it saves and has read the latest save (`update`
+  returns false before that, so disable editing while `writer` is 'starting'). Web Locks where the browser has them, a fencing token checked before every write.
   `useSaveStatus()` gives `canSave`, `writer` ('starting' | 'active' | 'elsewhere'), `saveFailed`, `blocked` and
   `takeOver()` (Use this tab). A save from a newer app, or unreadable data that couldn't be kept aside, is never
   written over: `blocked`, until the player chooses `replaceUnreadable()`.

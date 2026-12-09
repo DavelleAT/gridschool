@@ -101,15 +101,18 @@ for (const mode of ['storage claim', 'Web Locks'] as const) {
   });
 }
 
-describe('Web Locks: a tab still starting keeps its changes and writes them once it saves', () => {
-  it('queued until the lock comes', async () => {
+describe('Web Locks: a tab still starting takes changes only once it saves', () => {
+  it('ignored until the lock comes and the save is read again', async () => {
     const tabs = memoryTabs();
     const locks = fakeLocks();
-    const a = new SaveStore({ adapter: tabs.tab(), writer: tabWriter(tabs.tab(), { locks, handoffMs: 30 }) });
+    const adapter = tabs.tab();
+    const a = new SaveStore({ adapter, writer: tabWriter(adapter, { locks, handoffMs: 30 }) });
     expect(a.getStatus().writer).toBe('starting');
     a.setSettings({ sound: true });
+    expect(a.get().settings.sound).toBe(false);
     await settle();
     expect(a.getStatus().writer).toBe('active');
+    a.setSettings({ sound: true });
     a.flush();
     const s = parseSave(tabs.data.get(NEXT_KEYS.save) ?? null);
     expect(s.kind === 'ok' && s.save.settings.sound).toBe(true);

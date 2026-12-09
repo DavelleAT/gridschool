@@ -1,10 +1,11 @@
 // Two tabs on one device (review blockers 1-3): one tab saves at a time; the other is read-only and follows it.
 import { describe, expect, it } from 'vitest';
-import { memoryTabs, settle } from './__tests__/tabs';
+import { fakeLocks, memoryTabs, settle } from './__tests__/tabs';
 import { markPractice, recordSolve, setPlayGame, updateLesson } from './actions';
 import { NEXT_KEYS } from './ids';
 import { parseSave, readPlayGame } from './model';
 import { SaveStore } from './store';
+import { tabWriter } from './writer';
 import type { PlayGameSave, SaveV1 } from './types';
 
 const stored = (data: Map<string, string>): SaveV1 => {
@@ -129,3 +130,72 @@ describe('restore checks again what it previewed', () => {
     expect(check.ok && check.askFirst).toBe(true);
   });
 });
+
+for (const mode of ['storage claim', 'Web Locks'] as const) {
+  describe('verification blocker: a tab still starting takes no edits (' + mode + ')', () => {
+    const board = (cells: number[]): PlayGameSave =>
+      ({
+        data: { b: [...cells, ...Array.from({ length: 81 - cells.length }, () => 0)] },
+        elapsed: 1,
+      }) as unknown as PlayGameSave;
+    const digits = (s: SaveV1): number[] => (readPlayGame(s, 0)?.data.b ?? []).slice(0, 2);
+
+    it('A’s unwritten move survives B opening the same puzzle and moving on the older board during handoff', async () => {
+      const tabs = memoryTabs();
+      const locks = mode === 'Web Locks' ? fakeLocks() : null;
+      const open = (): SaveStore => {
+        const adapter = tabs.tab();
+        return new SaveStore({ adapter, writeDelay: 1000, writer: tabWriter(adapter, { locks, handoffMs: 30 }) });
+      };
+      const a = open();
+      await settle();
+      a.update((x) => ({ ...x, play: { ...x.play, n: [1, 0, 0, 0], cur: [0, -1, -1, -1] } }));
+      a.update(setPlayGame(0, 0, board([0, 0])));
+      a.flush();
+      // A enters a digit; it waits for the debounce
+      a.update(setPlayGame(0, 0, board([1, 0])));
+      // B opens and gets the older board at startup
+      const b = open();
+      expect(b.getStatus().writer).toBe('starting');
+      expect(digits(b.get())).toEqual([0, 0]);
+      // while it waits to save, B's move on that board is refused
+      b.update(setPlayGame(0, 0, board([0, 2])));
+      await settle(80);
+      // A saved its move during the handoff ...
+      expect(b.getStatus()).toMatchObject({ writer: 'active', canSave: true });
+      // ... and B's flush doesn't put its stale board over it (the review saw [0, 2] here)
+      b.flush();
+      expect(digits(stored(tabs.data))).toEqual([1, 0]);
+      // B shows the board it loaded after taking over
+      expect(digits(b.get())).toEqual([1, 0]);
+      // now B's edits count, on the board it has loaded
+      b.update(setPlayGame(0, 0, board([1, 2])));
+      b.flush();
+      expect(digits(stored(tabs.data))).toEqual([1, 2]);
+    });
+
+    it('no progress change of any kind is taken while starting', async () => {
+      const tabs = memoryTabs();
+      const locks = mode === 'Web Locks' ? fakeLocks() : null;
+      const first = tabs.tab();
+      const a = new SaveStore({ adapter: first, writer: tabWriter(first, { locks, handoffMs: 30 }) });
+      await settle();
+      const adapter = tabs.tab();
+      const b = new SaveStore({ adapter, writer: tabWriter(adapter, { locks, handoffMs: 30 }) });
+      expect(b.getStatus().writer).toBe('starting');
+      const before = b.get();
+      b.update(markPractice('lesson'));
+      b.update(recordSolve(0, 100));
+      b.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+      b.setSettings({ sound: true });
+      expect(b.get()).toBe(before);
+      await settle(80);
+      expect(b.getStatus().canSave).toBe(true);
+      expect(hasNothing(b.get())).toBe(true);
+      expect(a.getStatus().canSave).toBe(false);
+    });
+  });
+}
+
+const hasNothing = (s: SaveV1): boolean =>
+  s.today.days.length === 0 && s.stats.solved[0] === 0 && !s.learn.lessons.scan?.mastered && !s.settings.sound;
