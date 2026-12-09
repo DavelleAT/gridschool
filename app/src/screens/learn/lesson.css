@@ -56,7 +56,7 @@
 }
 .lesson-stage.is-done {
   background: var(--mint);
-  color: #0b2e1b;
+  color: var(--on-mint);
 }
 .lesson-stage.is-now {
   background: var(--tab-on);
@@ -346,7 +346,7 @@
 }
 .q-choice.is-right {
   background: var(--mint);
-  color: #0b2e1b;
+  color: var(--on-mint);
   box-shadow: none;
 }
 .q-choice.is-wrong {

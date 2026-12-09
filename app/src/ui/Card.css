@@ -12,7 +12,7 @@
   box-shadow: 0 6px 0 var(--stk-cd);
 }
 .ui-sticker-mint {
-  color: #0b2e1b;
+  color: var(--on-mint);
 }
 .ui-sticker-sun {
   --stk-c: var(--sun);
@@ -75,7 +75,7 @@
 }
 .ui-hero-kicker {
   font: 700 14px/1.2 var(--f-body);
-  color: #0b2e1b;
+  color: var(--on-mint);
 }
 .ui-hero-segs {
   display: flex;
@@ -93,7 +93,7 @@
   background: rgba(11, 46, 27, 0.18);
 }
 .ui-hero-segs i.is-on {
-  background: #0b2e1b;
+  background: var(--on-mint);
 }
 .ui-hero .ui-hero-btn {
   --btn-c: #fff;
@@ -142,7 +142,7 @@
 }
 .ui-finished-ok {
   background: var(--mint);
-  color: #0b2e1b;
+  color: var(--on-mint);
   box-shadow: 0 6px 0 var(--mint-d);
 }
 .ui-finished-again {

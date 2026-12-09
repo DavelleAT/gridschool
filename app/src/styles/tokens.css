@@ -24,6 +24,8 @@
   --line: #dedaee;
   --ink: #1c1838;
   --ink-fixed: #1c1838; /* text on bright fills (sun, mint, tang) in both themes */
+  --on-mint: #0b2e1b; /* text and marks on mint, both themes */
+  --wrong-on-sun: #b3261e; /* a wrong digit on the yellow selected square: 4.8:1, both themes */
   --muted: #5f5a7d;
 
   /* ---- the sticker colors: fills, their lips (-d), soft tints and text versions (-ink) ---- */
@@ -54,7 +56,7 @@
 
   /* ---- board ---- */
   --board: #ffffff;
-  --board-line: #e6e2f3;
+  --board-line: #6e6890; /* thin lines: 3:1 on the board and every fill (board-colors.spec) */
   --board-box: #1c1838;
   --cell-peer: #ede6ff;
   --cell-same: #e3d9ff;
@@ -100,6 +102,19 @@
   --tool-tag-on-bg: #5a2ee6; /* on a pressed tool */
   --tool-tag-on-ink: #ffffff;
   --cell-area: #e9e0ff; /* a lesson's area */
+  /* board fills and the marks on them; each pair is checked in e2e/board-colors.spec.ts */
+  --board-line-bright: #1c1838; /* grid lines on a bright fill (right, selected) */
+  --wrong-ink: #b3261e; /* a wrong digit, a note to erase: 4.5:1 on the wrong square's pink and every fill */
+  --note-grape: #5a2ee6; /* a missing note */
+  --board-dim-ink: #68628a; /* digits and notes a lesson step fades back: still 4.5:1 */
+  --note-hi-bg: color-mix(in srgb, var(--sun) 55%, transparent); /* a note picked out; ink on it */
+  --cell-ruled: color-mix(in srgb, var(--muted) 18%, var(--board));
+  --cell-row: color-mix(in srgb, var(--blue) 22%, var(--board));
+  --cell-col: color-mix(in srgb, var(--mint) 24%, var(--board));
+  --cell-rowcol: color-mix(in srgb, var(--blue) 26%, var(--board));
+  --cell-shade: color-mix(in srgb, var(--grape) 12%, var(--board));
+  --cell-blue: color-mix(in srgb, var(--blue) 26%, var(--board));
+  --cell-orange: color-mix(in srgb, var(--tang) 34%, var(--board));
 
   color-scheme: light;
 }
@@ -138,7 +153,7 @@
   --shadow: none;
 
   --board: #13102a;
-  --board-line: #2b2650;
+  --board-line: #8a84b5;
   --board-box: #c7c0ee;
   --cell-peer: #201b44;
   --cell-same: #342b7a;
@@ -178,6 +193,17 @@
   --tool-tag-on-bg: #9d78ff;
   --tool-tag-on-ink: #1c1838;
   --cell-area: #2f2770;
+  --wrong-ink: #ff9a90;
+  --note-grape: #c8b4ff;
+  --board-dim-ink: #8a84b5;
+  --note-hi-bg: var(--sun); /* solid: sun over the night board turns muddy */
+  --cell-ruled: color-mix(in srgb, var(--muted) 18%, var(--board));
+  --cell-row: color-mix(in srgb, var(--blue) 22%, var(--board));
+  --cell-col: color-mix(in srgb, var(--mint) 24%, var(--board));
+  --cell-rowcol: color-mix(in srgb, var(--blue) 30%, var(--board));
+  --cell-shade: color-mix(in srgb, var(--grape) 12%, var(--board));
+  --cell-blue: color-mix(in srgb, var(--blue) 26%, var(--board));
+  --cell-orange: color-mix(in srgb, var(--tang) 20%, var(--board));
 
   color-scheme: dark;
 }

@@ -186,7 +186,7 @@
   padding: 16px;
   border-radius: 22px;
   background: var(--mint);
-  color: #0b2e1b;
+  color: var(--on-mint);
   box-shadow: 0 5px 0 var(--mint-d);
   text-decoration: none;
   animation: mst-up 420ms var(--e-out) 900ms both;
