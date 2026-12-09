@@ -10,7 +10,9 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   adapter throws if anything tries to write, move or delete a key outside `gsnext.*`.
 - The new app writes `gsnext.save` (the save), `gsnext.save.last-good` (the previous good save),
   `gsnext.save.corrupt` (an unreadable save, kept aside instead of written over), `gsnext.theme` (a mirror of the
-  theme, which index.html reads before first paint) and `gsnext.writer` / `gsnext.writer-request` (which tab saves).
+  theme, which index.html reads before first paint) `gsnext.writer` / `gsnext.writer-request` (which tab saves) and, after the switch only, `gsnext.switch` (the
+  switch's choice, for a retry) and `gsnext.live-sync` (what it last wrote to the live key: if the live app saved
+  since, after a rollback, its progress wins when this app saves again).
 - **One tab saves at a time** (writer.ts): the newest tab takes over, the one before writes what it has first and goes
   read-only (it follows the saves). A tab takes changes only once it saves and has read the latest save (`update`
   returns false before that, so disable editing while `writer` is 'starting'). Web Locks where the browser has them, a fencing token checked before every write.
