@@ -879,6 +879,7 @@ export default function UiGallery() {
               <div className="gal-path">
                 <PathNode state="done" icon={<IconScan />} name="Scanning" onClick={noop} />
                 <PathNode state="now" icon={<IconElim />} name="Elimination" onClick={noop} />
+                <PathNode state="open" icon={<IconScan />} name="Corner marks" onClick={noop} />
                 <PathNode state="lock" icon={null} name="Naked singles" />
               </div>
             </It>

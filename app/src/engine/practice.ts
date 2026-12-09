@@ -1,4 +1,4 @@
-import { S } from './curriculum';
+import { ORDER, S } from './curriculum';
 import { explainSet } from './explanations';
 import { digits } from './solver';
 import { cap, hash, seededShuffle } from './words';
@@ -236,6 +236,18 @@ export const pathDone = (t: Technique, l: LessonProgress, stage: 'learn' | 'dril
   stage === 'learn' ? learnDone(l) : stage === 'drill' ? !!(l.passed || l.mastered) : applyMet(t, l);
 export const lessonFinished = (t: Technique, l: LessonProgress) =>
   l.mastered || (learnDone(l) && drillDone(l) && applyDone(t, l));
+/**
+ * Which skills are open on the path (owner decision, 12/9; an intended difference from the live app, which let any
+ * skill open and moved Up next only through mastery): the first skill, and any skill whose previous one is done
+ * (watched to the end, a Practice round finished whatever the score, a Use it puzzle solved) or mastered. Being
+ * open is not mastery: the green tile, Today and Keep sharp still go by mastered.
+ */
+export function skillOpen(t: Technique, lessons: Partial<Record<Technique, LessonProgress>>): boolean {
+  const k = ORDER.indexOf(t);
+  if (k <= 0) return true;
+  const prev = ORDER[k - 1]!;
+  return lessonFinished(prev, lessons[prev] ?? {});
+}
 export const warmDone = (l: LessonProgress, hasSavedRound = false) =>
   !!(l.warm || l.drilled || l.passed || l.mastered || l.attempts?.length || hasSavedRound);
 export const MASTERY_PASS = 5;

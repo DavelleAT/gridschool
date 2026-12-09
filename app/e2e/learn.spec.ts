@@ -288,6 +288,25 @@ test('Learn after opening an advanced lesson: earlier levels say what is really 
   await expect(page.getByRole('link', { name: /Scanning.*not learned yet/ })).toBeVisible();
 });
 
+test('Learn (owner rule 12/9): the next skill opens once all three steps are done; done is not learned', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', (s) => {
+    Object.assign(s.learn.lessons.scan ?? {}, {
+      seen: true,
+      learned: true,
+      drilled: true,
+      stage: 'apply',
+      applyDone: ['1tn7rc2'],
+    });
+  });
+  await expect(page.locator('.learn-count')).toHaveText('0 of 22 learned');
+  await expect(page.getByRole('button', { name: 'Corner marks, open' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Center marks, locked' })).toBeVisible();
+  await page.getByRole('button', { name: 'Corner marks, open' }).click();
+  await expect(page).toHaveURL(/#\/learn\/corner$/);
+});
+
 test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
   await open(page, 'learn/xwing/watch');
   await expect.poll(() => watchStep(page)).toBe(1);

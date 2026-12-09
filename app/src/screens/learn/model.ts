@@ -12,6 +12,7 @@ import {
   warmDone,
   hasSpot,
   pathDone,
+  skillOpen,
   spotDone,
   tIndex,
   type Stage,
@@ -84,13 +85,24 @@ export function lessonStarted(L: LessonProgress): boolean {
   return !!(L.seen || L.step > 0 || L.attempts.length || L.stage !== 'learn');
 }
 
-export type NodeState = 'done' | 'now' | 'started' | 'lock';
-/** A path tile: mastered, the current one, one started out of order, or not open yet. */
+/** Every skill's progress, as the engine reads it. */
+export const lessonsOf = (s: SaveV1) =>
+  Object.fromEntries(ORDER.map((k) => [k, lessonOf(s, k)])) as Partial<Record<Technique, LessonProgress>>;
+
+/** Open on the path: the one before it is done or mastered (owner rule, 12/9; engine skillOpen). */
+export const isOpen = (s: SaveV1, t: Technique): boolean => skillOpen(t, lessonsOf(s));
+
+export type NodeState = 'done' | 'now' | 'started' | 'open' | 'lock';
+/**
+ * A path tile: mastered (green), the current one, one started (in progress, which includes a skill done but not
+ * mastered), one open but not started yet (the one before it is done), or not open yet.
+ */
 export function nodeState(s: SaveV1, t: Technique, now: Technique | undefined): NodeState {
   if (t === now) return 'now';
   const L = lessonOf(s, t);
   if (L.mastered) return 'done';
-  return lessonStarted(L) ? 'started' : 'lock';
+  if (lessonStarted(L)) return 'started';
+  return isOpen(s, t) ? 'open' : 'lock';
 }
 
 /** The lesson's steps, as the chips under its title show them. */

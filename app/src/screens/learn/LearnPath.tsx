@@ -20,6 +20,7 @@ import {
   lessonOf,
   lessonStarted,
   levelDone,
+  isOpen,
   masteredCount,
   nodeState,
   pathLevel,
@@ -156,27 +157,39 @@ export function LearnPath() {
           {below.map((k) => {
             const [name, , ks] = GROUPS[k] ?? ['', '', []];
             const n = ks.filter((t) => lessonOf(save, t).mastered).length;
+            const first = ks[0];
+            // the level's first skill opens once the skill before it is done (owner rule, 12/9)
+            const opens = first !== undefined && isOpen(save, first);
+            const inner = (
+              <>
+                <span
+                  className="learn-lvl-n is-sm"
+                  style={{ '--c': LEVEL_TINT[k] } as CSSProperties}
+                  aria-hidden="true"
+                >
+                  {k + 1}
+                </span>
+                <span className="learn-row-text">
+                  <b>{name}</b>
+                  <span>
+                    {n ? `${n} of ${ks.length} learned` : ks.length === 1 ? '1 skill' : `${ks.length} skills`}
+                  </span>
+                </span>
+                <span className="learn-row-end" aria-hidden="true">
+                  {opens ? <IconChevron /> : <IconLock />}
+                </span>
+                {opens ? null : <span className="sr-only">, locked</span>}
+              </>
+            );
             return (
-              <div key={k} className="learn-row-card learn-later">
-                <div className="learn-lvl-row">
-                  <span
-                    className="learn-lvl-n is-sm"
-                    style={{ '--c': LEVEL_TINT[k] } as CSSProperties}
-                    aria-hidden="true"
-                  >
-                    {k + 1}
-                  </span>
-                  <span className="learn-row-text">
-                    <b>{name}</b>
-                    <span>
-                      {n ? `${n} of ${ks.length} learned` : ks.length === 1 ? '1 skill' : `${ks.length} skills`}
-                    </span>
-                  </span>
-                  <span className="learn-row-end" aria-hidden="true">
-                    <IconLock />
-                  </span>
-                  <span className="sr-only">, locked</span>
-                </div>
+              <div key={k} className={'learn-row-card' + (opens ? '' : ' learn-later')}>
+                {opens ? (
+                  <a className="learn-lvl-row" href={lessonHref(first)}>
+                    {inner}
+                  </a>
+                ) : (
+                  <div className="learn-lvl-row">{inner}</div>
+                )}
               </div>
             );
           })}

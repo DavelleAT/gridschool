@@ -827,3 +827,17 @@ test('Readonly question edits match the legacy tap handlers and leave earlier sn
   const closed: Question = { ...explain, state: 'right' };
   expect(engine.chooseOption(closed, 2)).toBe(closed);
 });
+
+// Intended difference (owner, 12/9): the rebuild's path opens a skill once the one before is done (all three steps,
+// mastered or not). The live app has no such rule: every skill opens, and Up next moves on only through mastery.
+// Mastery itself still matches the live app (checkMastered, pathDone, lessonFinished above).
+test('intended difference: skillOpen has no live counterpart; it opens on the previous skill being done', () => {
+  expect(evaluate<string>('typeof skillOpen')).toBe('undefined');
+  const done = { learned: true as const, drilled: true as const, applyDone: ['x'] };
+  expect(engine.skillOpen(engine.S.SCAN, {})).toBe(true);
+  expect(engine.skillOpen(engine.S.CORNER, {})).toBe(false);
+  expect(engine.skillOpen(engine.S.CORNER, { [engine.S.SCAN]: { ...done } })).toBe(
+    engine.lessonFinished(engine.S.SCAN, { ...done }),
+  );
+  expect(engine.skillOpen(engine.S.CORNER, { [engine.S.SCAN]: { mastered: true } })).toBe(true);
+});

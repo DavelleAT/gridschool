@@ -1,12 +1,13 @@
 // Learn path nodes (D-screens sheet, "Learn path"): 64px tiles (the current one 80).
 // Done: a solid mint tile. Up next: a sun tile with a halo that breathes. Locked: outline only, muted, a lock.
 // They differ by fill, size and outline, not color alone.
-// Started (step 5): a skill opened out of order: a white tile with a sun ring and its icon, so it reads as open.
+// Started (step 5): a skill in progress (opened, or done but not mastered): a white tile with a sun ring and its icon.
+// Open (step 6): open but not started yet (the skill before it is done): a plain white tile with its icon.
 import type { ReactNode } from 'react';
 import { IconLock } from './icons';
 import './PathNode.css';
 
-export type PathNodeState = 'done' | 'now' | 'started' | 'lock';
+export type PathNodeState = 'done' | 'now' | 'started' | 'open' | 'lock';
 
 export interface PathNodeProps {
   state: PathNodeState;
@@ -18,7 +19,13 @@ export interface PathNodeProps {
   onLocked?: () => void;
 }
 
-const SAY: Record<PathNodeState, string> = { done: 'learned', now: 'up next', started: 'started', lock: 'locked' };
+const SAY: Record<PathNodeState, string> = {
+  done: 'learned',
+  now: 'up next',
+  started: 'started',
+  open: 'open',
+  lock: 'locked',
+};
 
 export function PathNode({ state, icon, name, onClick, onLocked }: PathNodeProps) {
   return (
