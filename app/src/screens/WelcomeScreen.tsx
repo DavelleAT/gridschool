@@ -42,10 +42,8 @@ export default function WelcomeScreen() {
     <div className="welcome">
       <Wordmark />
       <h1 className="welcome-title" id="screen-title" tabIndex={-1}>
-        Sudoku,
-        <br />
-        one pattern
-        <br />
+        Sudoku, <br />
+        one pattern <br />
         at a time.
       </h1>
       <div className="welcome-art" aria-hidden="true">

@@ -25,17 +25,26 @@ async function go(hash: string) {
 }
 
 describe('App shell', () => {
-  it('opens on Today with the tab marked', async () => {
+  it('sends a first visit to Welcome, with no tab bar', async () => {
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sudoku, one pattern at a time.' })).toBeTruthy();
+    expect(window.location.hash).toBe('#/welcome');
+    expect(document.querySelector('.tabbar')).toBeNull();
+  });
+
+  it('opens on Today with the tab marked', async () => {
+    window.location.hash = '#/today';
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome!' })).toBeTruthy();
     const current = document.querySelectorAll('.tabbar [aria-current="page"]');
     expect(current).toHaveLength(1);
     expect(current[0]?.textContent).toBe('Today');
   });
 
   it('switches screens from the hash', async () => {
+    window.location.hash = '#/today';
     render(<App />);
-    await screen.findByRole('heading', { level: 1, name: 'Today' });
+    await screen.findByRole('heading', { level: 1, name: 'Welcome!' });
     await go('#/learn');
     expect(await screen.findByRole('heading', { level: 1, name: 'Your path' })).toBeTruthy();
     expect(document.querySelector('.tabbar [aria-current="page"]')?.textContent).toBe('Learn');

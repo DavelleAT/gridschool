@@ -17,6 +17,10 @@ const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
 const nav = (page: Page) => page.locator(isLaptop(page) ? 'nav.rail' : 'nav.tabbar');
 const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
 
+// Today's title is a greeting; a fresh install (no progress yet) reads "Welcome!". A first visit with no
+// screen in the address goes to Welcome, so these tests open Today by name.
+const todayTitle = (page: Page) => page.getByRole('heading', { level: 1, name: 'Welcome!' });
+
 async function noSideScroll(page: Page) {
   const { scroll, client } = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
@@ -25,9 +29,16 @@ async function noSideScroll(page: Page) {
   expect(scroll, 'page is wider than the window').toBeLessThanOrEqual(client);
 }
 
-test('the shell loads on Today with the fonts', async ({ page }) => {
+test('a first visit opens Welcome, with no tabs', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sudoku, one pattern at a time.' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/welcome$/);
+  await expect(page.locator('nav.tabbar, nav.rail')).toHaveCount(0);
+});
+
+test('the shell loads on Today with the fonts', async ({ page }) => {
+  await page.goto('./#/today');
+  await expect(todayTitle(page)).toBeVisible();
   await expect(nav(page)).toBeVisible();
   await expect(tab(page, 'Today')).toHaveAttribute('aria-current', 'page');
   // only one main nav is showing: the pill on phones, the rail on laptops
@@ -45,7 +56,7 @@ test('the shell loads on Today with the fonts', async ({ page }) => {
 });
 
 test('tabs switch screens', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/today');
   await tab(page, 'Learn').click();
   await expect(page).toHaveURL(/#\/learn$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
@@ -58,19 +69,19 @@ test('tabs switch screens', async ({ page }) => {
   // background test browser isn't)
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
   await tab(page, 'Today').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(todayTitle(page)).toBeVisible();
   // Settings: the gear (header on phones, rail on laptops), then back
   await page.getByRole('link', { name: 'Settings' }).locator('visible=true').first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(todayTitle(page)).toBeVisible();
 });
 
 test('a deep link opens its screen, an unknown one opens Today', async ({ page }) => {
   await page.goto('./#/play');
   await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
   await page.goto('./#/nowhere');
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(todayTitle(page)).toBeVisible();
 });
 
 // the page color eases over --t-base, so wait for it to settle
@@ -132,7 +143,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('the tab pill sits in the window and clears the content', async ({ page }) => {
   test.skip(isLaptop(page), 'phones only');
-  await page.goto('./');
+  await page.goto('./#/today');
   const pill = await page.locator('nav.tabbar').boundingBox();
   const vp = page.viewportSize();
   expect(pill && vp).toBeTruthy();
@@ -149,7 +160,7 @@ test('the tab pill sits in the window and clears the content', async ({ page }) 
 
 test('the rail holds the logo, three tabs and Settings', async ({ page }) => {
   test.skip(!isLaptop(page), 'laptops only');
-  await page.goto('./');
+  await page.goto('./#/today');
   const rail = page.locator('nav.rail');
   await expect(rail.getByRole('img', { name: 'Gridschool' })).toBeVisible();
   await expect(rail.getByRole('link')).toHaveCount(4);
