@@ -246,6 +246,11 @@ test.describe('behavior', () => {
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     await expect(page.locator('.play-keys small')).toHaveCount(0);
     await expect(board(page)).toHaveClass(/board-shapes/);
+    // audit A6: asking the coach doesn't paint the wrong square while mistakes are hidden
+    await coachBtn(page).click();
+    await expect(page.locator('.play-coach-line')).toHaveText(/isn’t right/);
+    await expect(page.locator('.play-coach-line')).not.toContainText('(red)');
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     await page.keyboard.press('Control+z');
     // auto-notes: every possible digit, and a toast
     await page.getByRole('button', { name: 'Auto-notes' }).click();

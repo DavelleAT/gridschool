@@ -144,6 +144,15 @@ export function wrongSquares(g: PlayGame, showMistakes: boolean): Set<number> {
   return out;
 }
 
+/**
+ * With Show mistakes off, the coach says a digit is wrong but doesn't paint which (audit A6): the setting keeps
+ * hiding mistakes, and the words drop "(red)". With it on, the hint is the engine's as it is.
+ */
+export function quietMistakeHint(g: PlayGame, showMistakes: boolean): PlayGame {
+  if (showMistakes || !g.marks.bad?.length) return g;
+  return { ...g, marks: {}, message: g.message.replace(' (red)', '') };
+}
+
 /** The coach's marks on the board: the outlined areas, the pattern's key squares, the answer, the notes it cuts. */
 export function coachMarks(g: PlayGame): Partial<Record<number, CellMark[]>> {
   const M = g.marks,
