@@ -439,10 +439,6 @@ test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section a
  })()`);
   equal(frames, expected);
   equal(engine.walkthroughSections(frames), evaluate(`tutSections(tutFrames(${t},watchPosition(${t})))`));
-  equal(
-    frames.map((fr) => engine.walkthroughDuration(t, fr)),
-    evaluate(`tutFrames(${t},watchPosition(${t})).map(fr=>tutDuration(${t},fr))`),
-  );
 });
 
 test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', async () => {

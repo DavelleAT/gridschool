@@ -6,7 +6,7 @@ Import from `src/engine/index.ts`. State transitions take their state, settings 
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Board and solver    | `readBoard`, `candidates`, `encodeNotes`, `decodeNotes`, `findMoves`, `movesFor`, `trace`, `solutions`                                           |
 | Curriculum and data | `S`, `ORDER`, `GROUPS`, `T`, `IDS`, `pool`, `loadPlayLibrary`                                                                                    |
-| Watch               | `walkthrough`, `walkthroughSections`, `walkthroughDuration`, `walkthroughResume`, `TUT_SECS`                                                     |
+| Watch               | `walkthrough`, `walkthroughSections`, `walkthroughResume`, `TUT_SECS`                                                                            |
 | Questions           | `buildLearnTask`, `buildDrillTask`, `spotQuestion`, `promptFor`, `boardView`, `readyToCheck`, `submitQuestion`, `questionHint`, `questionAnswer` |
 | Practice            | `startPractice`, `nextPractice`, `shownTask`, `savePractice`, `resumePractice`, `saveWarmStep`, `resumeWarmStep`                                 |
 | Use it              | `startUseIt`, `updateUseIt`, `submitUseItNotes`, `notesMultiAnswer`, `saveUseIt`, `useItPad`, `applyIndex`, `nextApplyIndex`                     |

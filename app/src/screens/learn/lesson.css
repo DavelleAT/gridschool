@@ -173,17 +173,25 @@
     translate: 0 6px;
   }
 }
+/* Back, the dots, Next: the two buttons get equal columns so the dots sit in the middle of the card */
 .watch-ctl {
-  display: flex;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 112px;
   align-items: center;
   gap: 8px;
   margin-top: 10px;
 }
+.watch-ctl > :first-child {
+  justify-self: start;
+}
 .watch-next {
   min-width: 112px;
 }
+/* a sideways swipe steps through; up and down still scroll */
+.watch-swipe {
+  touch-action: pan-y;
+}
 .watch-dots {
-  flex: 1;
   display: flex;
   gap: 4px;
   justify-content: center;
@@ -201,29 +209,6 @@
 .watch-dots i.is-on {
   width: 16px;
   background: var(--grape);
-}
-.watch-secs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-.watch-sec {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  font: var(--type-chip);
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 2px var(--line);
-}
-.watch-sec.is-done {
-  box-shadow: inset 0 0 0 2px var(--mint);
-}
-.watch-sec.is-on {
-  background: var(--tab-on);
-  color: var(--tab-on-ink);
-  box-shadow: none;
 }
 .watch-tip {
   display: none;

@@ -1,0 +1,8 @@
+// Watch's swipe: a sideways swipe across the lesson steps through it. Left is the next step, right the one before.
+// A tap, a short drag or a mostly up-and-down move (a scroll) is not a swipe.
+export const SWIPE_MIN_PX = 48;
+
+export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
+  return dx < 0 ? 1 : -1;
+}

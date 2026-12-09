@@ -271,17 +271,59 @@ test('Learn: a locked skill opens nothing; a toast with Pip says which skill com
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
+const watchStep = async (page: Page) =>
+  Number(/Step (\d+) of/.exec(await page.locator('.watch-card-top .sr-only').innerText())?.[1] ?? 0);
+
 test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
   await open(page, 'learn/xwing/watch');
-  await expect(page.getByText(/Step 1 of \d+/)).toBeVisible();
+  await expect.poll(() => watchStep(page)).toBe(1);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.getByText(/Step 3 of \d+/)).toBeVisible();
+  await expect.poll(() => watchStep(page)).toBe(3);
   await page.getByRole('button', { name: 'Previous step' }).click();
-  await expect(page.getByText(/Step 2 of \d+/)).toBeVisible();
+  await expect.poll(() => watchStep(page)).toBe(2);
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.watchFrame).toBe(1);
   await page.reload();
-  await expect(page.getByText(/Step 2 of \d+/)).toBeVisible();
+  await expect.poll(() => watchStep(page)).toBe(2);
+});
+
+test('Watch (owner 12/9): no self-play and no section row; arrow keys and a sideways swipe step through', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/watch');
+  await expect.poll(() => watchStep(page)).toBe(1);
+  await expect(page.getByRole('button', { name: /Play on its own|Play again/ })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => watchStep(page)).toBe(3);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => watchStep(page)).toBe(2);
+  const swipe = (x0: number, x1: number, y1 = 300) =>
+    page.locator('.watch-swipe').evaluate(
+      (el, [a, b, c]) => {
+        const ev = (type: string, x: number, y: number) =>
+          new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 1, clientX: x, clientY: y });
+        el.dispatchEvent(ev('pointerdown', a, 300));
+        el.dispatchEvent(ev('pointerup', b, c));
+      },
+      [x0, x1, y1] as const,
+    );
+  await swipe(300, 120); // left: next
+  await expect.poll(() => watchStep(page)).toBe(3);
+  await swipe(100, 280); // right: back
+  await expect.poll(() => watchStep(page)).toBe(2);
+  await swipe(200, 215); // a tap: nothing
+  await swipe(200, 120, 520); // mostly down: a scroll, nothing
+  await expect.poll(() => watchStep(page)).toBe(2);
+  // a later section's first step names the section in the chip
+  const top = page.locator('.watch-card-top');
+  for (let k = 0; k < 30; k++) {
+    if (/Why|More|Careful|In short/.test(await top.locator('[aria-hidden="true"]').first().innerText())) break;
+    await page.keyboard.press('ArrowRight');
+  }
+  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText(/^(Why|More|Careful|In short)$/);
+  await expect(top.locator('.lesson-micro')).toHaveText(/Step \d+ of \d+/);
 });
 
 test('Watch it again (audit A4): a walkthrough watched to the end starts over, and Keep going stays on Practice', async ({
@@ -290,7 +332,7 @@ test('Watch it again (audit A4): a walkthrough watched to the end starts over, a
   await open(page, 'learn/xwing/watch', 'light', (s) => {
     Object.assign(s.learn.lessons.xwing ?? {}, { learned: true, seen: true, stage: 'drill', watchFrame: 999 });
   });
-  await expect(page.getByText(/Step 1 of \d+/)).toBeVisible();
+  await expect.poll(() => watchStep(page)).toBe(1);
   const s = await readSave(page);
   expect(s.learn.lessons.xwing?.stage).toBe('drill');
 });
@@ -392,7 +434,7 @@ test('Mastered: the Next up card names the next skill alone; the ways back open 
   await expect(card).toHaveText(/Next up\s*Corner marks/);
   await page.getByRole('link', { name: 'Watch it again' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan\/watch$/);
-  await expect(page.getByText(/Step 1 of \d+/)).toBeVisible();
+  await expect.poll(() => watchStep(page)).toBe(1);
 });
 
 test('Spot practice: Skip moves on to the next board', async ({ page }) => {

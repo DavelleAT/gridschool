@@ -1,4 +1,3 @@
-import { LONG_WALKTHROUGHS } from './curriculum';
 import type { Technique } from './curriculum';
 import { IDS } from './lessons';
 import type { Board, CellDigit, Notes } from './types';
@@ -88,11 +87,6 @@ export function walkthroughSections(frames: readonly WalkthroughFrame[]) {
     else groups.push({ sec: frame.sec, ks: [index] });
   }
   return groups;
-}
-export function walkthroughDuration(t: Technique, frame: Pick<WalkthroughFrame, 'cap' | 'spot'>) {
-  let ms = 10000 + Math.max(0, frame.cap.length - 100) * 40 + (frame.spot ? 2000 : 0);
-  if (LONG_WALKTHROUGHS.has(t)) ms *= 1.15;
-  return Math.min(16000, Math.round(ms));
 }
 
 const WATCH_V34: Record<string, string> = {

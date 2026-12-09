@@ -3,39 +3,27 @@
 // caption, then Back, the dots of this section, Play on its own, and Next (Practice at the end). The sections
 // (What it is, Why it works, ...) sit under the card and jump to their first step. Where you are is saved as the
 // live app saves it (watchStep, watchFrame); reaching the end the first time marks Watch learned.
-import { useEffect, useRef, useState } from 'react';
-import {
-  TUT_SECS,
-  walkthroughDuration,
-  walkthroughResume,
-  walkthroughSections,
-  type WalkthroughFrame,
-} from '../../engine';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { TUT_SECS, walkthroughResume, walkthroughSections, type WalkthroughFrame } from '../../engine';
 import { markPractice, useSave, useSaveActions } from '../../save';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { IconButton } from '../../ui/IconButton';
-import { IconBack, IconPause } from '../../ui/icons';
+import { IconBack } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { Caption } from './Caption';
 import { LessonBoard } from './lessonBoard';
 import { LessonHeader } from './LessonHeader';
+import { swipeStep } from './watchNav';
 import { changeLesson, lessonOf } from './model';
 import type { StageProps } from './Lesson';
 import { T } from '../../engine';
-
-const IconPlayTri = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
-    <path d="M8 5.5v13l10-6.5z" />
-  </svg>
-);
 
 export default function Watch({ t, go, readOnly }: StageProps) {
   const lesson = useSave((s) => lessonOf(s, t));
   const { update } = useSaveActions();
   const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
   const [k, setK] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
 
   // lazy: this skill's frames only, resumed where you left them
@@ -81,23 +69,28 @@ export default function Watch({ t, go, readOnly }: StageProps) {
     remember(j, frames);
   };
 
-  // Play on its own: each step for its reading time, then the next
+  // Back and Next also come from a swipe on the lesson (a short tap isn't a swipe) and the arrow keys
+  const startAt = useRef<{ x: number; y: number } | null>(null);
+  const step = (by: number) => {
+    if (frames) show(k + by);
+  };
+  const onArrow = useEffectEvent((by: number) => {
+    step(by);
+  });
   useEffect(() => {
-    if (!playing || !frames) return;
-    const fr = frames[k];
-    if (!fr || k >= frames.length - 1) return;
-    const id = window.setTimeout(
-      () => {
-        setK(k + 1);
-        remember(k + 1, frames);
-      },
-      walkthroughDuration(t, fr),
-    );
-    return () => {
-      window.clearTimeout(id);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest('input, textarea, select, [role="radiogroup"], [role="grid"], [role="slider"]')) return;
+      e.preventDefault();
+      onArrow(e.key === 'ArrowRight' ? 1 : -1);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, k, frames]);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   if (!frames) {
     return (
@@ -119,12 +112,37 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   const secs = walkthroughSections(frames);
   const sec = secs.find((g) => g.ks.includes(k));
   const dots = sec && sec.ks.length > 1 ? sec.ks : frames.length <= 12 ? frames.map((_, j) => j) : [];
+  // the chip: Step n of N, or Tip; a frame that starts a later section shows that section's name instead (the
+  // label beside it then says the step). Screen readers hear both.
+  const stepText = `Step ${String(k + 1)} of ${String(frames.length)}`;
+  const secName = sec ? TUT_SECS[sec.sec] : null;
+  const opens = !!sec && sec.ks[0] === k && secs[0] !== sec;
+  const chip = fr.tip ? 'Tip' : opens && secName ? secName[1] : stepText;
+  const micro = opens ? stepText : (secName?.[0] ?? 'Pip shows you how');
+  const spoken = [fr.tip ? 'Tip' : '', stepText, secName?.[0] ?? ''].filter(Boolean).join(', ');
   const pose = fr.short || last ? 'cheering' : k === 0 ? 'idle' : 'pointing';
   const view = fr.view;
 
   return (
     <div className="lesson-page lesson-watch">
-      <div className="lesson-wide">
+      <div
+        className="lesson-wide watch-swipe"
+        onPointerDown={(e) => {
+          if (e.pointerType !== 'mouse') startAt.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerCancel={() => {
+          startAt.current = null;
+        }}
+        onPointerUp={(e) => {
+          const from = startAt.current;
+          startAt.current = null;
+          if (!from) return;
+          const dx = e.clientX - from.x,
+            dy = e.clientY - from.y;
+          const by = swipeStep(dx, dy);
+          if (by) step(by);
+        }}
+      >
         <div>
           <LessonHeader t={t} stage="learn" />
           <div className="lesson-board-wrap" inert>
@@ -134,8 +152,13 @@ export default function Watch({ t, go, readOnly }: StageProps) {
         <div className="watch-side">
           <section className="ui-card watch-card" aria-label="Pip shows you how">
             <div className="watch-card-top">
-              <Chip tone={fr.tip ? 'sun' : 'grape'}>{fr.tip ? 'Tip' : `Step ${k + 1} of ${frames.length}`}</Chip>
-              <span className="lesson-micro">{sec ? TUT_SECS[sec.sec][0] : 'Pip shows you how'}</span>
+              <Chip tone={fr.tip ? 'sun' : 'grape'}>
+                <span aria-hidden="true">{chip}</span>
+                <span className="sr-only">{spoken}</span>
+              </Chip>
+              <span className="lesson-micro" aria-hidden="true">
+                {micro}
+              </span>
             </div>
             <div className="watch-say" role="status" aria-live="polite">
               <Pip pose={pose} size={60} />
@@ -148,23 +171,10 @@ export default function Watch({ t, go, readOnly }: StageProps) {
                 label="Previous step"
                 disabled={k === 0}
                 onClick={() => {
-                  setPlaying(false);
                   show(k - 1);
                 }}
               >
                 <IconBack />
-              </IconButton>
-              <IconButton
-                label={playing ? 'Pause' : last ? 'Play again from the start' : 'Play on its own'}
-                onClick={() => {
-                  if (playing) setPlaying(false);
-                  else {
-                    if (last) show(0);
-                    setPlaying(true);
-                  }
-                }}
-              >
-                {playing ? <IconPause /> : <IconPlayTri />}
               </IconButton>
               <span className="watch-dots" aria-hidden="true">
                 {dots.map((j) => (
@@ -177,7 +187,6 @@ export default function Watch({ t, go, readOnly }: StageProps) {
                 ref={nextRef}
                 className="watch-next"
                 onClick={() => {
-                  setPlaying(false);
                   if (last) go('drill');
                   else show(k + 1);
                 }}
@@ -186,28 +195,6 @@ export default function Watch({ t, go, readOnly }: StageProps) {
               </Button>
             </div>
           </section>
-          {secs.length > 1 ? (
-            <nav className="watch-secs" aria-label="Sections">
-              {secs.map((g) => {
-                const on = g.ks.includes(k);
-                return (
-                  <button
-                    key={g.sec + String(g.ks[0])}
-                    type="button"
-                    className={'watch-sec' + (on ? ' is-on' : (g.ks.at(-1) ?? 0) < k ? ' is-done' : '')}
-                    aria-current={on ? 'step' : undefined}
-                    aria-label={`${TUT_SECS[g.sec][0]}, ${g.ks.length} ${g.ks.length === 1 ? 'step' : 'steps'}`}
-                    onClick={() => {
-                      setPlaying(false);
-                      show(g.ks[0] ?? 0);
-                    }}
-                  >
-                    {TUT_SECS[g.sec][1]}
-                  </button>
-                );
-              })}
-            </nav>
-          ) : null}
           <p className="lesson-micro watch-tip">
             <b>Tip:</b> {T[t]?.tip}
           </p>

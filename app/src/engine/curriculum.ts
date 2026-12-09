@@ -36,17 +36,6 @@ export const SPOT_ONE_DIGIT = new Set<Technique>([
   S.COLORING,
   S.ER,
 ]);
-export const LONG_WALKTHROUGHS = new Set<Technique>([
-  S.XWING,
-  S.SWORDFISH,
-  S.XYWING,
-  S.SKYSCRAPER,
-  S.KITE,
-  S.COLORING,
-  S.XYZWING,
-  S.WWING,
-  S.ER,
-]);
 export const YES_NO_SKILLS = new Set<Technique>([S.NOTES, S.ELIM, S.TOGETHER, S.STRONG]);
 export const FIND_IN_ONE_AREA = new Set<Technique>([S.SCAN, S.STRONG, S.CORNER, S.CENTER]);
 export const SINGLE_SQUARE_ANSWERS = new Set<Technique>([S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE]);
