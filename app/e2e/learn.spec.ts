@@ -252,6 +252,29 @@ test('a lesson: focus moves to its title; Tab goes to the steps with a visible r
     .toBe('Close the lesson');
 });
 
+test('Learn: Close on a lesson steps back, so browser Back goes to Today, not the lesson again (hunt B10)', async ({
+  page,
+}) => {
+  await open(page, 'today');
+  await page.getByRole('link', { name: 'Learn', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+  await page.getByLabel(/: Scanning$/).click();
+  await expect(page).toHaveURL(/#\/learn\/scan/);
+  // a step chip inside the lesson is part of the same trip
+  await page.locator('.lesson-stage').nth(1).click();
+  await page.getByLabel('Close the lesson').click();
+  await expect(page).toHaveURL(/#\/learn$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/today$/);
+});
+
+test('Learn: Close on a lesson opened straight from its address goes to Learn', async ({ page }) => {
+  await open(page, 'learn/scan/watch');
+  await page.getByLabel('Close the lesson').click();
+  await expect(page).toHaveURL(/#\/learn$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+});
+
 // ---------------------------------------------------------------- flows that save
 
 test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {

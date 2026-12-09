@@ -2,7 +2,7 @@
 // Practice, (Spot, while it runs), Use it. Done steps are mint with a tick, the current one violet, the rest grey,
 // so they differ by more than color. Each chip opens its step (a 44px tap area around a small chip).
 import { pathDone, type Stage, type Technique } from '../../engine';
-import { hrefFor } from '../../shell/router';
+import { closeTo } from '../../shell/router';
 import { useSave } from '../../save';
 import { IconButton } from '../../ui/IconButton';
 import { IconCheck, IconClose } from '../../ui/icons';
@@ -24,7 +24,12 @@ export function LessonHeader({ t, stage, back = 'learn' }: { t: Technique; stage
       title={nameOf(t)}
       size="small"
       leading={
-        <IconButton label={back === 'learn' ? 'Close the lesson' : 'Back to Today'} href={hrefFor(back)}>
+        <IconButton
+          label={back === 'learn' ? 'Close the lesson' : 'Back to Today'}
+          onClick={() => {
+            closeTo(back);
+          }}
+        >
           <IconClose />
         </IconButton>
       }

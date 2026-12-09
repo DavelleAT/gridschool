@@ -32,6 +32,45 @@ export function navigate(screen: ScreenId, ...rest: string[]): void {
   window.location.hash = hrefFor(screen, ...rest);
 }
 
+// ---- the trail: each history entry this tab makes gets a depth in history.state, and the trail remembers which
+// address sits at each depth, so Close can step back to where a lesson was opened from instead of piling another
+// entry on top (hunt B10: Today, Learn, a lesson, Close, then Back went to the lesson again).
+const trail = new Map<number, string>();
+let depth = 0;
+function stamp(): void {
+  const st: unknown = window.history.state;
+  const known = typeof st === 'object' && st !== null && typeof (st as { gsDepth?: unknown }).gsDepth === 'number';
+  if (known) {
+    depth = (st as { gsDepth: number }).gsDepth;
+  } else {
+    depth = trail.size ? depth + 1 : 0;
+    for (const d of [...trail.keys()]) if (d >= depth) trail.delete(d); // a new entry drops the ones ahead
+    window.history.replaceState({ ...(st as object | null), gsDepth: depth }, '');
+  }
+  trail.set(depth, window.location.hash || '#/');
+}
+if (typeof window !== 'undefined') {
+  stamp();
+  window.addEventListener('hashchange', stamp);
+}
+
+/**
+ * Leave a lesson for the screen it was opened from: step back over the lesson's own entries (its steps) when the
+ * entry before them is that screen; otherwise go there as a new entry (a lesson opened from its address).
+ */
+export function closeTo(screen: ScreenId): void {
+  for (let d = depth - 1; trail.has(d); d--) {
+    const r = parseHash(trail.get(d) ?? '');
+    if (r.screen === 'learn' && r.rest.length) continue; // still in a lesson
+    if (r.screen === screen && !r.rest.length) {
+      window.history.go(d - depth);
+      return;
+    }
+    break;
+  }
+  navigate(screen);
+}
+
 let cachedHash: string | null = null;
 let cachedRoute: Route = { screen: DEFAULT_SCREEN, rest: [] };
 function getRoute(): Route {
