@@ -282,7 +282,8 @@ fieldset.play-pad {
 /* laptops: the board on the left, the coach, tools and keys (three across) beside it */
 @media (min-width: 900px) {
   .play-game {
-    grid-template-columns: minmax(0, min(640px, calc(100vh - 160px))) 360px;
+    /* the board stops 48px short of the window's bottom (re-check N14) */
+    grid-template-columns: minmax(0, min(640px, calc(100vh - 210px))) 360px;
     grid-template-areas: 'head .' 'meta .' 'note note' 'board side';
     grid-template-rows: auto auto auto 1fr;
     column-gap: 36px;
@@ -301,6 +302,11 @@ fieldset.play-pad {
   .play-keys .pad-key {
     height: 72px;
     font-size: 30px;
+  }
+  /* three across leaves Erase alone: it takes the whole last row (re-check N14) */
+  .play-keys .pad-erase {
+    grid-column: 1 / -1;
+    height: 56px;
   }
 }
 

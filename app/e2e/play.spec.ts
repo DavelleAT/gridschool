@@ -504,3 +504,23 @@ test("Paused, dark (design review P6): the covered board shows D's nine sticker 
     .evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
   expect(new Set(fills).size).toBeGreaterThanOrEqual(6);
 });
+
+test('Play on a laptop (re-check N14): the keys are three across with Erase as a full row; the board stays 40px off the window bottom', async ({
+  page,
+}) => {
+  test.skip(size(page).width < 900, 'a laptop layout');
+  await startEasy(page);
+  for (const h of [800, 720]) {
+    await page.setViewportSize({ width: 1280, height: h });
+    const keys = await page
+      .locator('.play-keys .pad-key:not(.pad-erase)')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+    const erase = await page.locator('.play-keys .pad-erase').boundingBox();
+    const pad = await page.locator('.play-keys').boundingBox();
+    expect(erase && pad && Math.abs(erase.width - pad.width) < 1, 'Erase spans the pad').toBe(true);
+    expect(erase && erase.height >= 44).toBe(true);
+    expect(keys.length).toBe(9);
+    const b = await board(page).boundingBox();
+    expect(b && b.y + b.height, `board bottom at ${String(h)}`).toBeLessThanOrEqual(h - 40);
+  }
+});
