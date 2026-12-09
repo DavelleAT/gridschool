@@ -64,6 +64,14 @@
     background-color var(--t-base),
     color var(--t-base);
 }
+/* narrow phones: a step smaller and no wrapping, so "Match phone" stays on one line (design review P10) */
+@media (max-width: 389px) {
+  .ui-seg-opt {
+    padding: 0 6px;
+    font-size: var(--fs-14);
+    white-space: nowrap;
+  }
+}
 .ui-seg-opt[aria-checked='true'] {
   background: var(--sun);
   color: var(--ink-fixed);

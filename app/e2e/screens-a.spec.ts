@@ -803,3 +803,15 @@ test('Back up (design review M13): the code sits in a short monospace box, and C
   expect(look.h).toBeLessThanOrEqual(look.line * 3 + 1);
   await expect(page.locator('.settings-actions .ui-btn').first()).toHaveText(/Copy code/);
 });
+
+test('Settings at 375 (design review P10): "Match phone" stays on one line in the theme switch', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await open(page, '#/settings', MID);
+  const opt = page.getByRole('radio', { name: 'Match phone' });
+  const h = await opt.evaluate((e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    return r.getClientRects().length;
+  });
+  expect(h).toBe(1);
+});
