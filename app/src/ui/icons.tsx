@@ -51,6 +51,8 @@ export const IconGear = () =>
 export const IconBack = () => icon(<path d="M15 5l-7 7 7 7" />, 2.6);
 export const IconClose = () => icon(<path d="M6 6l12 12M18 6L6 18" />, 2.6);
 export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />, 2.8);
+/** D-screens' play triangle (Continue, Keep playing). */
+export const IconPlayTri = () => icon(<path d="M8 5.5v13l10-6.5z" />);
 export const IconUndo = () =>
   icon(
     <>

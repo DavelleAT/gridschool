@@ -1,0 +1,733 @@
+/* Play (D-screens playsetup, playfull, paused, Solved; more.css .ps-*, .pz-*, d.css .ply-*, .sv-*). Every class
+   is prefixed play-. Sizes from the tokens' spacing scale. */
+
+/* ---------------------------------------------------------------- setup */
+.play-continue {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: 22px;
+  margin-bottom: var(--sp-2);
+}
+.play-continue-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-key);
+  background: #fff;
+  color: var(--ink-fixed);
+}
+.play-continue-icon svg,
+.play-continue-end svg {
+  width: 22px;
+  height: 22px;
+}
+.play-continue-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.play-continue-text b {
+  font: var(--type-h3);
+}
+.play-continue-text span {
+  font: 500 15px/1.3 var(--f-body);
+  font-variant-numeric: tabular-nums;
+}
+.play-continue-end {
+  flex: none;
+  display: grid;
+}
+.play-setup-h {
+  font: var(--type-h3);
+  color: var(--muted);
+  margin: var(--sp-6) var(--sp-2) var(--sp-3);
+}
+.play-setup-card {
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
+}
+.play-setup-label {
+  font: var(--type-h3);
+  margin-bottom: var(--sp-3);
+}
+.play-setup-how {
+  margin-top: var(--sp-4);
+}
+.play-setup-sub {
+  margin-top: var(--sp-2);
+  font: var(--type-small);
+  color: var(--muted);
+}
+.play-start {
+  margin-top: var(--sp-5);
+}
+.play-setup-note {
+  margin-top: var(--sp-3);
+  text-align: center;
+  font: var(--type-small);
+  color: var(--muted);
+}
+@media (min-width: 900px) {
+  .play-setup {
+    max-width: 560px;
+  }
+}
+
+/* ---------------------------------------------------------------- the puzzle: shared head */
+.play-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  margin-bottom: var(--sp-2);
+}
+.play-level-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 var(--sp-3);
+  border-radius: 12px;
+  background: var(--mint-soft);
+  color: var(--mint-ink);
+  font: 800 15px/1 var(--f-display);
+}
+.play-timer {
+  margin-left: auto;
+  font: 800 17px/1 var(--f-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- playing */
+/* One grid: phones stack head, meta, board, then the coach, tools and keys at the bottom of the screen. */
+.play-game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'head' 'meta' 'note' 'board' 'side';
+  grid-template-rows: auto auto auto auto 1fr;
+  min-height: calc(100vh - var(--safe-t) - var(--safe-b) - var(--sp-6));
+  min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - var(--sp-6));
+}
+.play-main {
+  display: contents;
+}
+.play-game .play-head {
+  grid-area: head;
+}
+.play-meta {
+  grid-area: meta;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 2px var(--sp-3);
+}
+.play-mistakes {
+  font: 600 15px/1.2 var(--f-body);
+  color: var(--muted);
+}
+.play-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 var(--sp-3);
+  border-radius: 12px;
+  background: var(--grape-soft);
+  color: var(--grape-ink);
+  font: 800 14px/1 var(--f-display);
+}
+.play-new-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.play-new-btn:disabled {
+  opacity: 0.5;
+}
+.play-other-tab {
+  grid-area: note;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.play-other-tab .ui-banner {
+  flex: 1 1 200px;
+}
+.play-board {
+  grid-area: board;
+}
+.play-side {
+  grid-area: side;
+  align-self: end;
+  padding-top: var(--sp-3);
+}
+.play-coach {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+  margin-bottom: var(--sp-2);
+}
+.play-coach .pip {
+  flex: none;
+}
+.play-coach-text {
+  flex: 1;
+  min-width: 0;
+}
+.play-coach-line {
+  font: 500 16px/1.4 var(--f-body);
+}
+.play-coach-why {
+  min-height: var(--tap-min);
+  font: 700 15px/1.2 var(--f-body);
+  color: var(--grape-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.play-coach .ui-btn {
+  flex: none;
+}
+.play-tools {
+  margin: var(--sp-2) 0;
+}
+.play-solo .play-side {
+  padding-top: var(--sp-4);
+}
+
+/* solved, results closed */
+.play-solved-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.play-solved-strip p {
+  font: 600 17px/1.3 var(--f-body);
+  font-variant-numeric: tabular-nums;
+}
+.play-solved-strip-acts {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.play-loading {
+  display: grid;
+  place-items: center;
+  gap: var(--sp-3);
+  min-height: 60vh;
+  color: var(--muted);
+}
+
+/* short phones (375x667): everything fits without scrolling */
+@media (max-height: 700px) {
+  .play-game .play-head {
+    min-height: 48px;
+    margin-bottom: var(--sp-1);
+  }
+  .play-meta {
+    margin-bottom: var(--sp-1);
+  }
+  .play-side {
+    padding-top: var(--sp-2);
+  }
+  .play-coach {
+    padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-1);
+    margin-bottom: var(--sp-1);
+  }
+  .play-coach .pip-svg {
+    width: 40px;
+    height: 40px;
+  }
+  .play-coach-line {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .play-tools {
+    margin: var(--sp-1) 0;
+  }
+  .play-tools .tools-btn {
+    padding: 4px 0 2px;
+  }
+  .play-tools .tools-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* laptops: the board on the left, the coach, tools and keys (three across) beside it */
+@media (min-width: 900px) {
+  .play-game {
+    grid-template-columns: minmax(0, min(640px, calc(100vh - 160px))) 360px;
+    grid-template-areas: 'head .' 'meta .' 'note note' 'board side';
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 36px;
+    justify-content: center;
+    align-items: start;
+    min-height: 0;
+  }
+  .play-side {
+    align-self: start;
+    padding-top: 0;
+  }
+  .play-keys.pad {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .play-keys .pad-key {
+    height: 72px;
+    font-size: 30px;
+  }
+}
+
+/* phones held sideways (the live app's Track 1 fix): the board fits the window's height on the left, the rest
+   beside it; the board stays in view while the keys scroll */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .play-game {
+    grid-template-columns: min(calc(100dvh - var(--safe-t) - var(--safe-b) - 24px), 52vw) minmax(0, 1fr);
+    grid-template-areas: 'board head' 'board meta' 'board note' 'board side';
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--sp-5);
+    min-height: 0;
+    padding-top: 12px;
+  }
+  .play-board {
+    position: sticky;
+    top: calc(var(--safe-t) + 12px);
+    align-self: start;
+  }
+  .play-game .play-head {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  .play-meta {
+    margin-bottom: var(--sp-1);
+  }
+  .play-side {
+    align-self: start;
+    padding-top: 0;
+  }
+  .play-keys.pad {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .play-keys .pad-key {
+    height: 44px;
+  }
+}
+
+/* ---------------------------------------------------------------- paused */
+.play-paused .play-head .play-timer {
+  margin-left: auto;
+}
+.play-bed {
+  position: relative;
+  height: 290px;
+  margin-top: var(--sp-2);
+}
+.play-cover {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 260px;
+  height: 260px;
+  margin-left: -130px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 26px;
+  background: var(--board);
+  box-shadow:
+    inset 0 0 0 3px var(--board-box),
+    0 6px 0 var(--lip-white);
+}
+.play-cover i {
+  --c: var(--pink);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c) 30%, var(--board));
+  animation: play-popin 420ms var(--e-spring) both;
+}
+.play-cover-sun {
+  --c: var(--sun) !important;
+}
+.play-cover-blue {
+  --c: var(--blue) !important;
+}
+.play-cover-mint {
+  --c: var(--mint) !important;
+}
+.play-cover-grape {
+  --c: var(--grape) !important;
+}
+.play-cover-tang {
+  --c: var(--tang) !important;
+}
+/* ink night: yellow and orange tiles turn muddy, so the covered board uses the cool colors there */
+[data-theme='dark'] .play-cover i {
+  background: color-mix(in srgb, var(--c) 34%, var(--board));
+}
+[data-theme='dark'] .play-cover :is(.play-cover-sun, .play-cover-tang) {
+  --c: var(--grape) !important;
+}
+.play-nap {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  margin-left: -80px;
+}
+.play-nap .pip-svg {
+  animation: play-breathe 3.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.play-z {
+  position: absolute;
+  font: 900 22px/1 var(--f-display);
+  color: var(--grape-ink);
+  animation: play-zfloat 3s ease-in-out infinite;
+  opacity: 0;
+}
+.play-z1 {
+  right: 26%;
+  top: 34%;
+}
+.play-z2 {
+  right: 21%;
+  top: 24%;
+  font-size: 28px;
+  animation-delay: 1s;
+}
+.play-z3 {
+  right: 15%;
+  top: 12%;
+  font-size: 36px;
+  animation-delay: 2s;
+}
+.play-paused-card {
+  padding: var(--sp-5);
+  margin-top: var(--sp-2);
+}
+.play-paused-title {
+  font: var(--type-title);
+  letter-spacing: var(--ls-title);
+}
+.play-paused-title:focus {
+  outline: none;
+}
+.play-paused-line {
+  margin-top: var(--sp-2);
+  color: var(--muted);
+  font: var(--type-body);
+}
+.play-paused-prog {
+  display: grid;
+  gap: 6px;
+  margin: var(--sp-4) 0 var(--sp-3);
+}
+.play-paused-count {
+  font: 600 15px/1.2 var(--f-body);
+  color: var(--muted);
+}
+.play-tip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 10px var(--sp-3);
+  border-radius: var(--r-key);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  margin-bottom: var(--sp-4);
+  font: 600 15px/1.35 var(--f-body);
+}
+.play-tip .ui-chip {
+  flex: none;
+}
+.play-paused-acts {
+  display: grid;
+  gap: 10px;
+}
+.play-paused-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-height: 700px) {
+  .play-bed {
+    height: 210px;
+  }
+  .play-cover {
+    width: 190px;
+    height: 190px;
+    margin-left: -95px;
+    top: 4px;
+    border-radius: 22px;
+  }
+  .play-nap {
+    margin-left: -60px;
+  }
+  .play-nap .pip-svg {
+    width: 112px;
+    height: 112px;
+  }
+  .play-paused-card {
+    padding: var(--sp-4);
+  }
+  .play-paused-prog {
+    margin: 10px 0 var(--sp-2);
+  }
+  .play-tip {
+    margin-bottom: 10px;
+  }
+}
+@media (min-width: 900px) {
+  .play-paused,
+  .play-solved {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+}
+/* sideways: the napping board on the left, the card beside it */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .play-paused {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas: 'head head' 'bed card';
+    column-gap: var(--sp-5);
+    align-items: start;
+  }
+  .play-paused .play-head {
+    grid-area: head;
+  }
+  .play-bed {
+    grid-area: bed;
+    height: 230px;
+  }
+  .play-cover {
+    width: 200px;
+    height: 200px;
+    margin-left: -100px;
+  }
+  .play-nap {
+    margin-left: -60px;
+  }
+  .play-nap .pip-svg {
+    width: 120px;
+    height: 120px;
+  }
+  .play-paused-card {
+    grid-area: card;
+    margin-top: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- solved */
+.play-solved {
+  position: relative;
+}
+.play-solved-kicker {
+  font: var(--type-label);
+  color: var(--muted);
+}
+.play-solved-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: var(--sp-2) 0 var(--sp-4);
+}
+.play-solved-top .pip {
+  margin: -30px -10px -8px 0;
+}
+.play-solved-title {
+  font: 900 64px/1 var(--f-display);
+  letter-spacing: -0.04em;
+}
+.play-solved-title:focus {
+  outline: none;
+}
+.play-solved-mark {
+  display: inline-block;
+  padding: 6px 10px 10px;
+  border-radius: 18px 10px 18px 12px;
+  background: var(--sun);
+  color: var(--ink-fixed);
+  rotate: -2deg;
+  animation: play-popin 500ms var(--e-spring) both;
+}
+.play-solved-row {
+  display: flex;
+  gap: var(--sp-4);
+  align-items: flex-start;
+}
+.play-solved-board {
+  flex: none;
+  width: 64%;
+}
+.play-solved-board .board-cell {
+  animation: play-wave 760ms var(--e-out) both;
+  animation-delay: calc(var(--k) * 30ms + 300ms);
+}
+.play-figs {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+.play-fig {
+  padding: var(--sp-3) var(--sp-3);
+  border-radius: 18px;
+  color: var(--ink-fixed);
+  animation: play-popin 460ms var(--e-spring) both;
+}
+.play-fig b {
+  display: block;
+  font: 900 28px/1 var(--f-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.play-fig span {
+  font: 700 13px/1.3 var(--f-body);
+}
+.play-fig-sun {
+  background: var(--sun);
+  box-shadow: 0 4px 0 var(--sun-d);
+  animation-delay: 900ms;
+}
+.play-fig-mint {
+  background: var(--mint);
+  box-shadow: 0 4px 0 var(--mint-d);
+  animation-delay: 980ms;
+}
+.play-fig-pink {
+  background: var(--pink);
+  box-shadow: 0 4px 0 var(--pink-d);
+  animation-delay: 1060ms;
+}
+.play-solved-line {
+  margin: var(--sp-5) 0 var(--sp-4);
+  color: var(--muted);
+  font: var(--type-body);
+}
+.play-used {
+  margin-bottom: var(--sp-5);
+}
+.play-used-h {
+  font: var(--type-label);
+  color: var(--muted);
+  margin-bottom: var(--sp-2);
+}
+.play-used-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  list-style: none;
+}
+.play-used-chip {
+  padding: 6px 12px;
+  border-radius: var(--r-chip);
+  background: var(--grape-soft);
+  color: var(--grape-ink);
+  font: 700 14px/1.2 var(--f-body);
+}
+.play-solved-acts {
+  display: grid;
+  gap: var(--sp-3);
+}
+@media (max-width: 380px) {
+  .play-solved-title {
+    font-size: 52px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .play-solved-board {
+    width: 240px;
+  }
+}
+.play-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-toast);
+  overflow: hidden;
+}
+.play-confetti i {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--sun);
+  animation: play-fall 2200ms var(--e-in) both;
+}
+.play-confetti-pink {
+  background: var(--pink) !important;
+}
+.play-confetti-mint {
+  background: var(--mint) !important;
+}
+.play-confetti-blue {
+  background: var(--blue) !important;
+}
+.play-confetti-tang {
+  background: var(--tang) !important;
+}
+.play-confetti-grape {
+  background: var(--grape) !important;
+}
+
+/* ---------------------------------------------------------------- motion */
+@keyframes play-popin {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes play-breathe {
+  50% {
+    transform: scale(1.03, 0.97);
+  }
+}
+@keyframes play-zfloat {
+  0% {
+    opacity: 0;
+    transform: translate(0, 8px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -18px);
+  }
+}
+@keyframes play-wave {
+  35% {
+    background: var(--mint);
+  }
+}
+@keyframes play-fall {
+  to {
+    transform: translateY(110vh) rotate(540deg);
+  }
+}
+/* motion off: the z's show still (base.css stops every animation; these would stay invisible) */
+@media (prefers-reduced-motion: reduce) {
+  .play-z {
+    opacity: 1;
+  }
+}
+:root[data-motion='off'] .play-z {
+  opacity: 1;
+}

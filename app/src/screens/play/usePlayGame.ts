@@ -1,0 +1,345 @@
+// The puzzle in play: loaded from the save, changed through the engine, saved back after every change, with the
+// clock. Mirrors the live app's js/play.js (startGame, persistGame, enter, giveHint, the undo/redo actions, the
+// press-and-hold, the timer and its saves on hide and leave).
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  playEnter,
+  playHint,
+  playHistory,
+  playWhy,
+  savePlay,
+  startPlay,
+  type PlayGame,
+  type PlayPreferences,
+} from '../../engine';
+import {
+  getSaveStore,
+  markPractice,
+  readPlayGame,
+  recordSolve,
+  setPlayGame,
+  useSave,
+  useSaveStatus,
+  useSettings,
+  type Recipe,
+} from '../../save';
+import { feedback } from '../../ui/feedback';
+import { setHapticsEnabled } from '../../ui/haptics';
+import { setSoundEnabled } from '../../ui/sound';
+import type { BoardFlash } from '../../ui/board/Board';
+import { fromSave, playPrefs, tipSeen, toSave } from './model';
+
+/** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
+export type OpenIntent = 'resume' | 'paused';
+
+const PERSIST_TICKS = 15;
+
+export type NoteModeChoice = 'off' | 'notes' | 'corner' | 'center';
+
+export interface PlayApi {
+  game: PlayGame | null;
+  /** loading: the puzzle is on its way; none: no puzzle open at this difficulty */
+  phase: 'loading' | 'ready' | 'none';
+  prefs: PlayPreferences;
+  /** this tab saves and the puzzle is open and running: moves are taken */
+  canAct: boolean;
+  flash: BoardFlash | null;
+  /** the coach's "why" words for a digit you placed (a coached game) */
+  why: string;
+  select: (i: number) => void;
+  digit: (n: number) => void;
+  /** press and hold a digit: a note in digits mode, a digit in notes mode (the other kind, without switching) */
+  hold: (n: number) => void;
+  erase: () => void;
+  hint: () => void;
+  explain: () => void;
+  setNoteMode: (mode: NoteModeChoice) => void;
+  undo: () => void;
+  redo: () => void;
+  pause: () => void;
+  resume: () => void;
+  /** save now, paused (leaving the puzzle) */
+  leave: () => void;
+  /** a new puzzle (the open one at that difficulty ends); it opens with the clock running */
+  startFresh: (recipe: Recipe) => void;
+}
+
+export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message: string) => void): PlayApi {
+  const status = useSaveStatus();
+  const [settings] = useSettings();
+  const level = useSave((s) => s.play.level);
+  const cur = useSave((s) => s.play.cur[s.play.level] ?? -1);
+  const prefs = playPrefs(settings);
+  const prefsRef = useRef(prefs);
+  const notifyRef = useRef(notify);
+  const canSave = status.canSave;
+  const canSaveRef = useRef(canSave);
+  useEffect(() => {
+    prefsRef.current = prefs;
+    notifyRef.current = notify;
+    canSaveRef.current = canSave;
+  });
+
+  const [game, setGameState] = useState<PlayGame | null>(null);
+  const [phase, setPhase] = useState<PlayApi['phase']>('loading');
+  const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [why, setWhy] = useState('');
+  const gameRef = useRef<PlayGame | null>(null);
+  const intentRef = useRef<OpenIntent>(intent);
+  const flashId = useRef(0);
+
+  useEffect(() => {
+    setSoundEnabled(settings.sound);
+    setHapticsEnabled(settings.haptics);
+  }, [settings.sound, settings.haptics]);
+
+  const persist = useCallback((g: PlayGame | null) => {
+    if (!g || !getSaveStore().getStatus().canSave) return;
+    getSaveStore().update(setPlayGame(g.L, g.s, toSave(savePlay(g))));
+  }, []);
+
+  const setGame = useCallback((g: PlayGame | null) => {
+    gameRef.current = g;
+    setGameState(g);
+  }, []);
+
+  // ---------------------------------------------------------------- load (and again when this tab takes over)
+  useEffect(() => {
+    if (cur < 0) return;
+    let live = true;
+    const s = getSaveStore().get();
+    const saved = readPlayGame(s, level);
+    void startPlay(level, cur, saved?.mode ?? s.play.mode, prefsRef.current, saved ? fromSave(saved) : undefined).then(
+      (g) => {
+        if (!live) return;
+        if (!g.data.finished) g.paused = intentRef.current === 'paused';
+        // the intent is for this opening; a later load (this tab takes over again) opens it paused
+        if (canSave) intentRef.current = 'paused';
+        setGame(g);
+        setPhase('ready');
+        // a saved game that didn't fit its puzzle starts fresh, and that is saved (the live startGame)
+        persist(g);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [level, cur, canSave, persist, setGame]);
+
+  // ---------------------------------------------------------------- the clock
+  // It runs while the puzzle is on screen, open, not paused, this tab saves, and no dialog is up.
+  const running = !!game && !game.paused && !game.data.finished && canSave && !hold;
+  const lastTick = useRef(0);
+  const ticks = useRef(0);
+  const tick = useCallback(
+    (hiding = false) => {
+      const now = Date.now();
+      const dt = Math.max(0, now - lastTick.current);
+      lastTick.current = now;
+      const g = gameRef.current;
+      if (!g || g.paused || g.data.finished || (document.hidden && !hiding)) return null;
+      const next = { ...g, elapsed: g.elapsed + dt };
+      setGame(next);
+      return next;
+    },
+    [setGame],
+  );
+  useEffect(() => {
+    if (!running) return;
+    lastTick.current = Date.now();
+    const t = window.setInterval(() => {
+      const g = tick();
+      if (g && ++ticks.current % PERSIST_TICKS === 0) persist(g);
+    }, 1000);
+    // the game and its clock are saved when the page is hidden or closed
+    const onVisibility = () => {
+      if (document.hidden) persist(tick(true));
+      else lastTick.current = Date.now();
+    };
+    const onPageHide = () => {
+      persist(tick(true));
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      // the time up to now counts (a pause, a dialog, leaving)
+      const g = tick(true);
+      if (g) persist(g);
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [running, tick, persist]);
+
+  // leaving the puzzle (another tab, the back button): it's kept, paused
+  const leave = useCallback(() => {
+    const g = gameRef.current;
+    if (!g) return;
+    const next = g.data.finished ? g : { ...g, paused: true };
+    gameRef.current = next;
+    persist(next);
+  }, [persist]);
+  useEffect(() => leave, [leave]);
+
+  // ---------------------------------------------------------------- moves
+  const commit = useCallback(
+    (next: PlayGame) => {
+      const prev = gameRef.current;
+      setGame(next);
+      persist(next);
+      if (next.data.finished && prev && !prev.data.finished && getSaveStore().getStatus().canSave) {
+        const store = getSaveStore();
+        store.update(recordSolve(next.L, next.elapsed / 1000));
+        store.update(markPractice('play'));
+        store.update(tipSeen);
+        feedback('solved');
+      }
+    },
+    [persist, setGame],
+  );
+  const showMistakes = settings.showMistakes;
+  const afterEntry = useCallback(
+    (next: PlayGame) => {
+      if (next.placed < 0) return;
+      const i = next.placed,
+        wrong = next.data.b[i] !== next.solution[i] && showMistakes;
+      flashId.current++;
+      // a wrong digit, with Show mistakes on: red, a little shake, and a buzz
+      setFlash({ cell: i, kind: wrong ? 'shake' : 'pop', id: flashId.current });
+      if (!next.data.finished) feedback(wrong ? 'wrong' : 'place');
+    },
+    [showMistakes],
+  );
+
+  const select = useCallback(
+    (i: number) => {
+      const g = gameRef.current;
+      if (!g || g.data.finished || g.paused) return;
+      setGame({ ...g, selected: i });
+      setWhy('');
+    },
+    [setGame],
+  );
+  const enter = useCallback(
+    (n: number, held = false) => {
+      const g = gameRef.current;
+      if (!g || !canSaveRef.current || g.paused || g.data.finished) return;
+      const p = prefsRef.current;
+      let src = g;
+      if (held) src = p.marks ? { ...g, markMode: g.markMode ? null : g.lastMark } : { ...g, noteMode: !g.noteMode };
+      let next = playEnter(src, n, p, Date.now());
+      if (held) next = { ...next, noteMode: g.noteMode, markMode: g.markMode };
+      setWhy('');
+      if (next.toast) {
+        // auto-notes refusing an erase: nothing changed, a short note says why
+        notifyRef.current(next.toast);
+        setGame(next);
+        return;
+      }
+      commit(next);
+      afterEntry(next);
+    },
+    [afterEntry, commit, setGame],
+  );
+  const hint = useCallback(() => {
+    const g = gameRef.current;
+    if (!g || !canSaveRef.current) return;
+    const next = playHint(g, prefsRef.current, Date.now());
+    if (next === g) return;
+    setWhy('');
+    commit(next);
+    if (next.placed >= 0) {
+      flashId.current++;
+      setFlash({ cell: next.placed, kind: 'pop', id: flashId.current });
+      feedback('place');
+    }
+  }, [commit]);
+  const explain = useCallback(() => {
+    const g = gameRef.current;
+    if (!g) return;
+    setWhy(playWhy(g)?.text ?? 'Select a digit you placed to see the logic behind it.');
+  }, []);
+  const setNoteMode = useCallback(
+    (mode: NoteModeChoice) => {
+      const g = gameRef.current;
+      if (!g || g.paused || g.data.finished) return;
+      const next: PlayGame =
+        mode === 'corner' || mode === 'center'
+          ? { ...g, markMode: mode, lastMark: mode }
+          : { ...g, noteMode: mode === 'notes', markMode: null };
+      setGame(next);
+      persist(next);
+    },
+    [persist, setGame],
+  );
+  const history = useCallback(
+    (d: 'undo' | 'redo') => {
+      const g = gameRef.current;
+      if (!g || !canSaveRef.current) return;
+      const next = playHistory(g, d);
+      if (next === g) return;
+      setWhy('');
+      setGame(next);
+      persist(next);
+    },
+    [persist, setGame],
+  );
+  const setPaused = useCallback(
+    (paused: boolean) => {
+      if (paused) tick();
+      const g = gameRef.current;
+      if (!g || g.data.finished || g.paused === paused) return;
+      const next = { ...g, paused };
+      setGame(next);
+      persist(next);
+    },
+    [persist, setGame, tick],
+  );
+  const startFresh = useCallback((recipe: Recipe) => {
+    if (!getSaveStore().getStatus().canSave) return;
+    intentRef.current = 'resume';
+    // the old puzzle stops here: its clock can't save it back after the recipe drops it
+    gameRef.current = null;
+    setGameState(null);
+    setWhy('');
+    setPhase('loading');
+    getSaveStore().update(recipe);
+  }, []);
+
+  return {
+    game: cur < 0 ? null : game,
+    phase: cur < 0 ? 'none' : phase,
+    prefs,
+    canAct: canSave && !!game && !game.paused && !game.data.finished,
+    flash,
+    why,
+    select,
+    digit: (n) => {
+      enter(n);
+    },
+    hold: (n) => {
+      enter(n, true);
+      getSaveStore().update(tipSeen);
+    },
+    erase: () => {
+      enter(0);
+    },
+    hint,
+    explain,
+    setNoteMode,
+    undo: () => {
+      history('undo');
+    },
+    redo: () => {
+      history('redo');
+    },
+    pause: () => {
+      setPaused(true);
+    },
+    resume: () => {
+      setPaused(false);
+    },
+    leave,
+    startFresh,
+  };
+}
