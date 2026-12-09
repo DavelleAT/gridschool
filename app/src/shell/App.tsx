@@ -1,17 +1,40 @@
 import { Suspense, useEffect, useRef } from 'react';
+import { getSaveStore } from '../save';
+import {
+  ErrorBoundary,
+  LoadingScreen,
+  OfflineBanner,
+  SaveCover,
+  SaveFailedToast,
+  SettingsBridge,
+} from '../screens/states/AppStates';
+import { useOnline, useTabKeys } from '../screens/states/appHooks';
 import { Backdrop } from '../ui/Backdrop';
 import { TabBar } from '../ui/TabBar';
+import { ToastProvider } from '../ui/Toast';
 import { useRoute } from './router';
 import { requestTitleFocus } from './focus';
 import { SCREEN_DEFS } from './screens';
 import { useTheme } from './theme';
 import './App.css';
 
+// The offline note shows on these screens (it reassures; puzzles and lessons stay calm without it)
+const OFFLINE_NOTE = new Set(['today', 'learn', 'settings']);
+
 export function App() {
   const route = useRoute();
   useTheme(); // starts the theme store: applies the saved choice and follows the phone
   const def = SCREEN_DEFS[route.screen];
+  const nav = typeof def.nav === 'function' ? def.nav(route.rest) : def.nav;
   const first = useRef(true);
+  const online = useOnline();
+  useTabKeys(nav);
+
+  // A new install opens on Welcome (the app's own address, no screen asked for).
+  useEffect(() => {
+    if (!getSaveStore().get().app.welcomed && !window.location.hash.replace(/^#\/?/, ''))
+      window.location.replace('#/welcome');
+  }, []);
 
   useEffect(() => {
     document.title = `${def.title} · Gridschool`;
@@ -30,17 +53,23 @@ export function App() {
 
   const Screen = def.Component;
   return (
-    <>
+    <ToastProvider>
+      <SettingsBridge />
+      <SaveFailedToast />
       <Backdrop kind={def.backdrop} />
-      <div className={'app-frame' + (def.nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
+      <div className={'app-frame' + (nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
-          {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
-          <Suspense key={route.screen} fallback={null}>
-            <Screen />
-          </Suspense>
+          {!online && nav && OFFLINE_NOTE.has(route.screen) ? <OfflineBanner /> : null}
+          <ErrorBoundary resetKey={route.screen + '/' + route.rest.join('/')}>
+            {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
+            <Suspense key={route.screen} fallback={<LoadingScreen />}>
+              <Screen />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
-      {def.nav ? <TabBar current={route.screen} /> : null}
-    </>
+      {nav ? <TabBar current={route.screen} /> : null}
+      <SaveCover />
+    </ToastProvider>
   );
 }

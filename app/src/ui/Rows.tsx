@@ -21,9 +21,14 @@ export interface CheckRowProps {
   sub?: string;
   done?: boolean;
   onClick?: () => void;
+  /** A link instead of a button (Today's three go to other screens). */
+  href?: string;
+  /** Not open yet (Today: Keep sharp before two finished skills): pale, no chevron, still goes where it says. */
+  soon?: boolean;
 }
 
-export function CheckRow({ title, sub, done = false, onClick }: CheckRowProps) {
+export function CheckRow({ title, sub, done = false, onClick, href, soon = false }: CheckRowProps) {
+  const go = onClick !== undefined || href !== undefined;
   const inner = (
     <>
       <span className="ui-check" aria-hidden="true">
@@ -33,17 +38,21 @@ export function CheckRow({ title, sub, done = false, onClick }: CheckRowProps) {
         <b>{title}</b>
         {sub ? <span>{sub}</span> : null}
       </span>
-      {done || !onClick ? null : (
+      {done || !go || soon ? null : (
         <span className="ui-row-end" aria-hidden="true">
           <IconChevron />
         </span>
       )}
-      <span className="sr-only">{done ? ', done' : ', not done yet'}</span>
+      <span className="sr-only">{done ? ', done' : soon ? ', opens later' : ', not done yet'}</span>
     </>
   );
   return (
-    <div role="listitem" className={'ui-row-item' + (done ? ' is-done' : '')}>
-      {onClick ? (
+    <div role="listitem" className={'ui-row-item' + (done ? ' is-done' : '') + (soon ? ' is-soon' : '')}>
+      {href !== undefined ? (
+        <a className="ui-row" href={href}>
+          {inner}
+        </a>
+      ) : onClick ? (
         <button type="button" className="ui-row" onClick={onClick}>
           {inner}
         </button>

@@ -102,6 +102,8 @@ export interface Streak {
   did: Record<string, StreakKind[]>;
 }
 
+export type IntroState = 'done' | 'skipped';
+
 export type Where = 'home' | 'learn' | 'play' | 'lesson' | 'keep';
 
 // ---------------------------------------------------------------- Play
@@ -267,6 +269,8 @@ export interface SaveV1 {
     /** Welcome done */
     welcomed: boolean;
     where: Where;
+    /** the beginner intro "How sudoku works": finished, or skipped with "I know the rules" (new; not in codes) */
+    intro?: IntroState;
   };
   meta: SaveMeta;
 }

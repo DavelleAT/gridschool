@@ -1,0 +1,215 @@
+/* Welcome (D-screens d.css .wl, .brand, .hx, .wl-art, .big-box, .st, .floor, "Welcome, polished") */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - var(--sp-6));
+  padding: 14px 4px 0;
+}
+.welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 900 26px/1 var(--f-display);
+  letter-spacing: -0.04em;
+}
+.welcome-brand b {
+  color: var(--grape-ink);
+  font-weight: 900;
+}
+.welcome-brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 3px 0 var(--lip-white),
+    inset 0 0 0 1px var(--line);
+  display: grid;
+  place-items: center;
+  rotate: -6deg;
+}
+.welcome-title {
+  font: 900 50px/0.94 var(--f-display);
+  letter-spacing: -0.045em;
+  margin-top: 22px;
+  animation: welcome-up 480ms var(--e-out) 120ms both;
+}
+.welcome-title:focus {
+  outline: none;
+}
+.welcome-art {
+  position: relative;
+  flex: 1;
+  min-height: 290px;
+  max-height: 340px;
+  margin: 6px -4px 0;
+}
+.welcome-sticker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  border-radius: calc(var(--s) * 0.3);
+  background: var(--c);
+  box-shadow: 0 5px 0 var(--cd);
+  color: var(--ink-fixed);
+  font: 900 calc(var(--s) * 0.52) / 1 var(--f-display);
+  animation:
+    welcome-pop 480ms var(--e-spring) both,
+    welcome-float 5s ease-in-out infinite;
+  animation-delay: var(--d), calc(var(--d) + 600ms);
+}
+.welcome-floor {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 18px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(40, 30, 90, 0.08);
+}
+[data-theme='dark'] .welcome-floor {
+  background: rgba(0, 0, 0, 0.45);
+}
+.welcome-box {
+  position: absolute;
+  left: 14px;
+  bottom: 30px;
+  display: grid;
+  grid-template-columns: repeat(3, 62px);
+  border-radius: 22px;
+  background: var(--board);
+  box-shadow:
+    inset 0 0 0 4px var(--board-box),
+    0 8px 0 var(--lip-white);
+  padding: 4px;
+  animation: welcome-drop 600ms var(--e-spring) 200ms both;
+}
+.welcome-box span {
+  height: 62px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 0;
+  font: 800 34px/1 var(--f-display);
+  color: var(--given);
+  border-right: 2px solid var(--board-line);
+  border-bottom: 2px solid var(--board-line);
+}
+.welcome-box span:nth-child(3n) {
+  border-right: 0;
+}
+.welcome-box span:nth-child(n + 7) {
+  border-bottom: 0;
+}
+.welcome-box .is-found {
+  color: var(--ink-fixed);
+}
+[data-theme='light'] .welcome-box .is-found {
+  color: #fff;
+}
+.welcome-box .is-found::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 9px 4px 9px 3px;
+  background: var(--grape);
+  border-radius: 6px 14px 8px 16px;
+  transform: rotate(-6deg);
+  animation: welcome-mark 460ms var(--e-spring) 900ms both;
+}
+.welcome-pip {
+  position: absolute;
+  right: 0;
+  bottom: 30px;
+  line-height: 0;
+  animation: welcome-lean 700ms var(--e-spring) 500ms both;
+}
+.welcome-pip .pip {
+  margin-bottom: -11px;
+}
+.welcome-sub {
+  font: 400 18px/1.5 var(--f-body);
+  color: var(--muted);
+  margin: 10px 0 18px;
+  max-width: 32ch;
+  animation: welcome-up 460ms var(--e-out) 600ms both;
+}
+.welcome-acts {
+  display: grid;
+  gap: 12px;
+  animation: welcome-up 460ms var(--e-out) 680ms both;
+}
+@keyframes welcome-up {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes welcome-pop {
+  from {
+    transform: scale(0.2) rotate(-20deg);
+    opacity: 0;
+  }
+}
+@keyframes welcome-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes welcome-drop {
+  from {
+    transform: translateY(-30px) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes welcome-lean {
+  from {
+    transform: translate(40px, 16px) rotate(14deg);
+    opacity: 0;
+  }
+}
+@keyframes welcome-mark {
+  from {
+    transform: rotate(-6deg) scale(0.4);
+    opacity: 0;
+  }
+}
+@media (max-height: 700px) {
+  .welcome-title {
+    font-size: 42px;
+    margin-top: 14px;
+  }
+  .welcome-art {
+    min-height: 220px;
+  }
+  .welcome-box {
+    grid-template-columns: repeat(3, 50px);
+    bottom: 24px;
+  }
+  .welcome-box span {
+    height: 50px;
+    font-size: 28px;
+  }
+  .welcome-sticker {
+    scale: 0.82;
+  }
+  .welcome-sticker:nth-child(1),
+  .welcome-sticker:nth-child(2) {
+    display: none;
+  }
+  .welcome-pip {
+    bottom: 24px;
+  }
+  .welcome-pip svg {
+    width: 104px;
+    height: 104px;
+  }
+}
+@media (min-width: 900px) {
+  .welcome {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}

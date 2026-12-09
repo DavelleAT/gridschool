@@ -43,9 +43,11 @@ export interface HeroCardProps {
   total: number;
   action: string;
   onClick?: () => void;
+  /** Optional line under the segments. Unused on Up next cards (owner, 12/8: the name alone). */
+  meta?: ReactNode;
 }
 
-export function HeroCard({ glyph, kicker, name, done, total, action, onClick }: HeroCardProps) {
+export function HeroCard({ glyph, kicker, name, done, total, action, onClick, meta }: HeroCardProps) {
   return (
     <StickerCard tone="mint" className="ui-hero" {...(onClick ? { onClick } : {})}>
       <span className="ui-hero-top">
@@ -55,11 +57,18 @@ export function HeroCard({ glyph, kicker, name, done, total, action, onClick }: 
           <span className="ui-hero-name">{name}</span>
         </span>
       </span>
-      <span className="ui-hero-segs" aria-label={`${done} of ${total} done`} role="img">
-        {Array.from({ length: total }, (_, k) => (
-          <i key={k} className={k < done ? 'is-on' : undefined} />
-        ))}
-      </span>
+      {total > 0 ? (
+        <span
+          className={'ui-hero-segs' + (meta ? ' has-meta' : '')}
+          aria-label={`${String(done)} of ${String(total)} done`}
+          role="img"
+        >
+          {Array.from({ length: total }, (_, k) => (
+            <i key={k} className={k < done ? 'is-on' : undefined} />
+          ))}
+        </span>
+      ) : null}
+      {meta ? <span className="ui-hero-meta">{meta}</span> : null}
       <span className="ui-btn ui-btn-block ui-hero-btn">{action}</span>
     </StickerCard>
   );

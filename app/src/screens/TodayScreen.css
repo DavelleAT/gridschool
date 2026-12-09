@@ -1,0 +1,185 @@
+/* Today (D-screens d.css: .tdy-top, .week, .hero, .sec, .three-pip; more.css .fr-empty; laptop .wide, .side-card) */
+.today-main .screen-header {
+  align-items: flex-start;
+  padding-top: var(--sp-2);
+}
+
+/* ---- this week ---- */
+.today-week {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 4px 0 20px;
+}
+.today-week-days {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.today-week-day {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font: 800 12px/1 var(--f-display);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.today-week-day.is-on {
+  background: var(--sun);
+  color: var(--ink-fixed);
+  box-shadow: none;
+}
+.today-week-day.is-today {
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+  color: var(--ink);
+}
+.today-week-day.is-today.is-on {
+  color: var(--ink-fixed);
+  box-shadow: inset 0 0 0 2.5px var(--ink-fixed);
+}
+.today-week-day.is-rest {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.today-week-label {
+  font: 600 15px/1.3 var(--f-body);
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+/* ---- sections ---- */
+.today-sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: var(--section-gap) 0 12px;
+}
+.today-sec-tight {
+  margin-top: 0;
+}
+.today-sec-title {
+  font: var(--type-section);
+  letter-spacing: var(--ls-section);
+}
+.today-sec-count {
+  font: 600 13px/1.35 var(--f-body);
+  color: var(--muted);
+  text-align: right;
+}
+.today-pip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.today-pip p {
+  font: 600 15px/1.35 var(--f-body);
+  color: var(--muted);
+}
+
+/* ---- first run: Today's three is empty, Pip naps ---- */
+.today-empty {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.today-empty p {
+  flex: 1;
+  color: var(--muted);
+  padding-bottom: 8px;
+}
+
+/* ---- laptops: the level card beside it ---- */
+.today-aside {
+  display: none;
+}
+@media (min-width: 900px) {
+  .today-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 32px;
+    align-items: start;
+  }
+  .today-aside {
+    display: block;
+  }
+}
+.today-side-card {
+  padding: 20px;
+}
+.today-side-card .ui-progress {
+  margin: 4px 0 6px;
+}
+.today-side-skills {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.today-side-skill {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 4px;
+}
+.today-side-tile {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--r-key);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.today-side-tile svg {
+  width: 24px;
+  height: 24px;
+}
+.is-done .today-side-tile {
+  background: var(--mint);
+  color: var(--ink-fixed);
+}
+.is-now .today-side-tile {
+  background: var(--sun);
+  color: var(--ink-fixed);
+}
+.is-started .today-side-tile {
+  background: color-mix(in srgb, var(--mint) 30%, var(--surface));
+}
+.today-side-text b {
+  display: block;
+  font: 800 17px/1.25 var(--f-display);
+}
+.today-side-text span {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.today-keys {
+  margin-top: 14px;
+  font: 600 13px/1.35 var(--f-body);
+  color: var(--muted);
+}
+.today-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 2px 0 var(--line);
+  font: 700 12px/1 var(--f-body);
+  color: var(--ink);
+}

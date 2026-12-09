@@ -1,9 +1,9 @@
 // Common changes (recipes for store.update) and what the screens read from a save (selectors). Pure functions.
 import { LESSON_IDS } from './ids';
 import { freshLesson, kindStreakOf, localDay, trimDays, trimDid, weekOf, type WeekDay } from './legacy';
-import { LESSON_COUNT, masteredCount, playGameKey } from './model';
+import { LESSON_COUNT, freshSave, masteredCount, playGameKey } from './model';
 import type { Recipe } from './store';
-import type { LessonProgress, PlayGameSave, SaveV1, StreakKind } from './types';
+import type { IntroState, LessonProgress, PlayGameSave, SaveV1, StreakKind } from './types';
 
 // ---------------------------------------------------------------- recipes
 
@@ -57,6 +57,27 @@ export const recordSolve =
     const best = s.stats.best.map((b, l) => (l === level ? (b === null || t < b ? t : b) : b));
     return { ...s, stats: { solved, best } };
   };
+
+/** Welcome is done (Let's go, I've played before, or any way into the app). */
+export const markWelcomed: Recipe = (s) => (s.app.welcomed ? s : { ...s, app: { ...s.app, welcomed: true } });
+
+/** The beginner intro was finished or skipped (Today then shows Up next instead of "How sudoku works"). */
+export const markIntro =
+  (state: IntroState): Recipe =>
+  (s) => {
+    const intro: IntroState = s.app.intro === 'done' ? 'done' : state;
+    if (s.app.welcomed && s.app.intro === intro) return s;
+    return { ...s, app: { ...s.app, welcomed: true, intro } };
+  };
+
+/**
+ * Start over from scratch (About): lessons, streak, puzzles and stats go, and the app opens on Welcome again.
+ * Settings stay, as in the live app. The save's rev and meta carry on (it's the same device's save).
+ */
+export const startOver: Recipe = (s) => {
+  const fresh = freshSave();
+  return { ...fresh, rev: s.rev, settings: s.settings, meta: s.meta };
+};
 
 // ---------------------------------------------------------------- selectors
 

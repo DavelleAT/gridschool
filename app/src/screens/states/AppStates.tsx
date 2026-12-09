@@ -1,0 +1,192 @@
+// App-wide states (D-screens "States"): loading, offline, error, the read-only "open in another tab" cover, a calm
+// toast when saving fails, and the glue that applies the settings app-wide (sound, haptics, motion) and the laptop
+// keys (T Today, L Learn, P Play). The shell (App.tsx) places them; screens don't.
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSaveStatus, useSettings } from '../../save';
+import { Banner } from '../../ui/Card';
+import { Button, LinkButton } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
+import { setHapticsEnabled } from '../../ui/haptics';
+import { IconOffline, IconRefresh } from '../../ui/icons';
+import { setAppMotion } from '../../ui/motion';
+import { Pip } from '../../ui/pip/Pip';
+import { setSoundEnabled } from '../../ui/sound';
+import { useToast } from '../../ui/useToast';
+import { feedbackUrl } from '../feedback';
+import { errorCode } from './appHooks';
+import './AppStates.css';
+
+// ---------------------------------------------------------------- settings, app-wide
+
+/** Sound, haptics and motion follow the settings everywhere (the kit stores nothing itself). */
+export function SettingsBridge() {
+  const [settings] = useSettings();
+  useEffect(() => {
+    setSoundEnabled(settings.sound);
+  }, [settings.sound]);
+  useEffect(() => {
+    setHapticsEnabled(settings.haptics);
+  }, [settings.haptics]);
+  useEffect(() => {
+    setAppMotion(settings.motion);
+  }, [settings.motion]);
+  return null;
+}
+
+// ---------------------------------------------------------------- offline
+
+/** A sun note on top of the screen. The app works offline; this only reassures. */
+export function OfflineBanner() {
+  return (
+    <div className="state-offline">
+      <Banner icon={<IconOffline />}>
+        <b>You’re offline.</b> Lessons and puzzles still work. Your progress saves on this phone.
+      </Banner>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- loading
+
+/**
+ * A skeleton of Today and Pip's line, while a screen's code arrives. It waits a moment first, so a fast load
+ * shows nothing at all instead of a flash.
+ */
+export function LoadingScreen({ delay = 250 }: { delay?: number }) {
+  const [show, setShow] = useState(delay === 0);
+  useEffect(() => {
+    if (delay === 0) return;
+    const t = window.setTimeout(() => {
+      setShow(true);
+    }, delay);
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [delay]);
+  if (!show) return null;
+  return (
+    <div className="state-loading" aria-busy="true">
+      <div className="state-ld state-ld-line state-w40" />
+      <div className="state-ld state-ld-line state-ld-tall state-w60" />
+      <div className="state-ld state-ld-card" />
+      <div className="state-ld state-ld-line state-w50" />
+      <div className="state-ld state-ld-row" />
+      <div className="state-ld state-ld-row" />
+      <div className="state-ld state-ld-row" />
+      <p className="state-ld-say" role="status">
+        <Pip pose="thinking" size={48} />
+        <span>Getting your puzzles…</span>
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- error
+
+export function ErrorScreen({ code }: { code: string }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className="state-error">
+      <div className="state-error-art">
+        <Pip pose="oops" size={140} />
+      </div>
+      <h1 className="state-error-title" id="screen-title" tabIndex={-1} ref={title}>
+        Something went wrong
+      </h1>
+      <p className="state-error-text">
+        The app hit a problem it couldn’t fix by itself. Your progress is safe on this phone.
+      </p>
+      <div className="state-error-acts">
+        <Button
+          icon={<IconRefresh />}
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          Reload
+        </Button>
+        <LinkButton variant="white" href={feedbackUrl('Error ' + code)} target="_blank" rel="noopener">
+          Tell me what happened<span className="sr-only"> (opens outside the app)</span>
+        </LinkButton>
+      </div>
+      <p className="state-error-code">Error code: {code}. Mention it if you send feedback.</p>
+    </div>
+  );
+}
+
+interface BoundaryState {
+  code: string | null;
+}
+
+/** Catches a screen that breaks, and shows the error screen instead of a blank page. Resets on the next route. */
+export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, BoundaryState> {
+  override state: BoundaryState = { code: null };
+  static getDerivedStateFromError(e: unknown): BoundaryState {
+    return { code: errorCode(e) };
+  }
+  override componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.code) this.setState({ code: null });
+  }
+  override render() {
+    return this.state.code ? <ErrorScreen code={this.state.code} /> : this.props.children;
+  }
+}
+
+// ---------------------------------------------------------------- saving: another tab, a newer save, a failed write
+
+const noop = () => undefined;
+
+/**
+ * Another tab saves (writer 'elsewhere'): this one is read-only, under a cover with "Use this tab" (the live app's
+ * tab cover). A save from a newer Gridschool can't be written over: the cover says to update.
+ */
+export function SaveCover() {
+  const status = useSaveStatus();
+  if (status.writer === 'elsewhere')
+    return (
+      <div className="state-cover">
+        <Dialog
+          open
+          title="Gridschool is open in another tab."
+          pose="thinking"
+          onClose={noop}
+          actions={[{ label: 'Use this tab', onClick: status.takeOver }]}
+        />
+      </div>
+    );
+  if (status.blocked === 'newer')
+    return (
+      <div className="state-cover">
+        <Dialog
+          open
+          title="Your progress is from a newer Gridschool."
+          pose="thinking"
+          onClose={noop}
+          actions={[
+            {
+              label: 'Reload',
+              onClick: () => {
+                window.location.reload();
+              },
+            },
+          ]}
+        >
+          <p>Close and reopen the app to update it.</p>
+        </Dialog>
+      </div>
+    );
+  return null;
+}
+
+/** Storage refused a write: say so once, calmly (the store keeps the progress in memory and tries again). */
+export function SaveFailedToast() {
+  const { saveFailed } = useSaveStatus();
+  const toast = useToast();
+  useEffect(() => {
+    if (saveFailed) toast('Couldn’t save on this device just now. I’ll keep trying.');
+  }, [saveFailed, toast]);
+  return null;
+}

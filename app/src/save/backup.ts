@@ -172,6 +172,7 @@ export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'p
       rev: current.rev,
     },
   );
+  if (current.app.intro) next.app.intro = current.app.intro;
   return next;
 }
 

@@ -7,8 +7,8 @@ import type { ScreenId } from './router';
 export interface ScreenDef {
   title: string;
   backdrop: BackdropKind;
-  /** Shows the tab pill / rail. Full-screen flows (a lesson, Solved) will set this false. */
-  nav: boolean;
+  /** Shows the tab pill / rail. Full-screen flows (a lesson, Solved) set this false; a function decides per route. */
+  nav: boolean | ((rest: readonly string[]) => boolean);
   Component: LazyExoticComponent<ComponentType>;
 }
 
@@ -19,7 +19,20 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
   settings: {
     title: 'Settings',
     backdrop: 'page',
-    nav: true,
+    // Settings' own pages (backup, restore, about) are full screens without the tab pill (D-screens)
+    nav: (rest) => rest.length === 0,
     Component: lazy(() => import('../screens/SettingsScreen')),
+  },
+  welcome: {
+    title: 'Welcome',
+    backdrop: 'page',
+    nav: false,
+    Component: lazy(() => import('../screens/WelcomeScreen')),
+  },
+  intro: {
+    title: 'How sudoku works',
+    backdrop: 'page',
+    nav: false,
+    Component: lazy(() => import('../screens/intro/IntroScreen')),
   },
 };

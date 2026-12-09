@@ -76,6 +76,12 @@ button.ui-row:focus-visible {
   text-decoration-thickness: 2px;
   color: var(--muted);
 }
+.is-soon .ui-check {
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.is-soon .ui-row-text b {
+  color: var(--muted);
+}
 .ui-row-icon {
   --tile: var(--grape);
   width: 44px;

@@ -241,6 +241,7 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
     now: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : now,
   });
   save.settings = settings;
+  if (app.intro === 'done' || app.intro === 'skipped') save.app.intro = app.intro;
   return { kind: 'ok', save };
 }
 
