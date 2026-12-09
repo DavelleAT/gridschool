@@ -1,0 +1,86 @@
+name: app
+
+# The new app (app/, the rebuild): typecheck, lint, unit tests, build, then the screen tests in Chromium and
+# WebKit at 402x874 and 1280x800. A passing push to DavelleAT/rebuild leaves its build as the `next-site`
+# artifact, which deploy.yml (on main) publishes at /gridschool/next/. Nothing here touches the live app.
+# Runs on the rebuild branch only; at the switch (plan step 8) add main to the branches below.
+on:
+  push:
+    branches: [DavelleAT/rebuild]
+    paths: ['app/**', '.github/workflows/app.yml']
+  pull_request:
+    branches: [DavelleAT/rebuild]
+    paths: ['app/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  check:
+    name: typecheck, lint, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npx vite build
+      - name: Check the build is the preview's
+        run: |
+          test -f dist/index.html && test -f dist/sw.js && test -f dist/manifest.webmanifest
+          grep -q '/gridschool/next/assets/' dist/index.html
+          grep -q "CACHE_PREFIX = 'gsnext-'" dist/sw.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-site
+          path: app/dist
+          retention-days: 30
+          if-no-files-found: error
+
+  e2e:
+    name: screens (${{ matrix.browser }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-site
+          path: app/dist
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project ${{ matrix.browser }}-phone --project ${{ matrix.browser }}-laptop
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: |
+            app/playwright-report
+            app/test-results
+          if-no-files-found: ignore
