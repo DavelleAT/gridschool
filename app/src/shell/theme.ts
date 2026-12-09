@@ -1,10 +1,13 @@
-// Theme: light, dark or auto (follows the phone, live). The choice is saved under THEME_KEY; the resolved theme is
-// set as data-theme on <html> (tokens.css keys every color off it) and the browser bar color follows it.
-// index.html runs the same rules before first paint (no flash); keep the two in step.
-// Step 3 (the save module) may move the saved choice into the app's save; the store's API stays the same.
+// Theme: light, dark or auto (follows the phone, live). The choice lives in the save (settings.theme, src/save); the
+// save also mirrors it to THEME_KEY, which index.html reads before first paint (no flash; keep the two in step).
+// The resolved theme is set as data-theme on <html> (tokens.css keys every color off it) and the browser bar color
+// follows it. Another tab's change arrives through the save.
 import { useSyncExternalStore } from 'react';
+import { getSaveStore, setSaveStoreForTests } from '../save/hooks';
+import type { ThemePref } from '../save/types';
+import { parseThemePref } from '../save/model';
 
-export type ThemePref = 'light' | 'dark' | 'auto';
+export type { ThemePref };
 export type Theme = 'light' | 'dark';
 
 /** Namespaced so the preview never touches the live app's keys (stillgrid-training, gridschool-tab...). */
@@ -13,22 +16,14 @@ export const THEME_PREFS: readonly ThemePref[] = ['light', 'dark', 'auto'];
 /** The page background per theme, for the browser bar (meta theme-color). Same as --bg in tokens.css. */
 export const THEME_COLOR: Record<Theme, string> = { light: '#f5f3fb', dark: '#0e0c1d' };
 
-export function parsePref(value: unknown): ThemePref {
-  return value === 'light' || value === 'dark' || value === 'auto' ? value : 'auto';
-}
+export const parsePref = parseThemePref;
 
 export function resolveTheme(pref: ThemePref, systemDark: boolean): Theme {
   if (pref === 'auto') return systemDark ? 'dark' : 'light';
   return pref;
 }
 
-function readStoredPref(): ThemePref {
-  try {
-    return parsePref(localStorage.getItem(THEME_KEY));
-  } catch {
-    return 'auto';
-  }
-}
+const savedPref = (): ThemePref => getSaveStore().get().settings.theme;
 
 export interface ThemeState {
   pref: ThemePref;
@@ -43,6 +38,7 @@ const darkQuery = (): MediaQueryList | null =>
 const listeners = new Set<() => void>();
 let state: ThemeState = { pref: 'auto', theme: 'light' };
 let started = false;
+let unsubscribeSave: (() => void) | null = null;
 
 function apply(next: ThemeState): void {
   const root = document.documentElement;
@@ -67,20 +63,18 @@ function start(): void {
   darkQuery()?.addEventListener('change', () => {
     update(state.pref);
   });
-  // another tab changed the choice
-  window.addEventListener('storage', (e) => {
-    if (e.key === THEME_KEY) update(parsePref(e.newValue));
+  // the save changed (this tab, another tab, a restore)
+  unsubscribeSave = getSaveStore().subscribe(() => {
+    const pref = savedPref();
+    if (pref !== state.pref) update(pref);
   });
-  update(readStoredPref());
+  update(savedPref());
 }
 
 export function setThemePref(pref: ThemePref): void {
   start();
-  try {
-    localStorage.setItem(THEME_KEY, pref);
-  } catch {
-    /* private mode: the choice holds for this visit */
-  }
+  // saved with everything else (and mirrored to THEME_KEY at once); in private mode it holds for this visit
+  getSaveStore().setSettings({ theme: pref });
   update(pref);
 }
 
@@ -101,8 +95,11 @@ export function useTheme(): ThemeState & { setPref: (pref: ThemePref) => void } 
   return { ...s, setPref: setThemePref };
 }
 
-/** Tests only: forget everything so each test starts fresh. */
+/** Tests only: forget everything (the save store too) so each test starts fresh. */
 export function resetThemeForTests(): void {
+  unsubscribeSave?.();
+  unsubscribeSave = null;
+  setSaveStoreForTests(null);
   started = false;
   listeners.clear();
   state = { pref: 'auto', theme: 'light' };

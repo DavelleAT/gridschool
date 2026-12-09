@@ -1,0 +1,22 @@
+// The save module's public face. Screens import from here (src/save), never from the files inside.
+export { useSave, useSettings, useSaveActions, getSaveStore } from './hooks';
+export { SaveStore } from './store';
+export type { Recipe, RestoreCheck, RestoreResult, SaveStatus, SaveStoreOptions } from './store';
+export type { StorageAdapter } from './storage';
+export { localStorageAdapter, memoryAdapter } from './storage';
+export { DEFAULT_SETTINGS, LESSON_COUNT, readPlayGame, playGameKey, hasNoProgress } from './model';
+export { RESTORE_MESSAGES } from './backup';
+export {
+  accuracy,
+  didToday,
+  kindStreak,
+  markPractice,
+  masteredOf,
+  recordSolve,
+  setPlayGame,
+  skillStatus,
+  updateLesson,
+  weekStrip,
+} from './actions';
+export { LESSON_IDS, isLessonId } from './ids';
+export type * from './types';

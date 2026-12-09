@@ -1,0 +1,81 @@
+// Common changes (recipes for store.update) and what the screens read from a save (selectors). Pure functions.
+import { LESSON_IDS } from './ids';
+import { freshLesson, kindStreakOf, localDay, trimDays, trimDid, weekOf, type WeekDay } from './legacy';
+import { LESSON_COUNT, masteredCount, playGameKey } from './model';
+import type { Recipe } from './store';
+import type { LessonProgress, PlayGameSave, SaveV1, StreakKind } from './types';
+
+// ---------------------------------------------------------------- recipes
+
+/** One skill's progress changed. */
+export const updateLesson =
+  (id: string, f: (L: LessonProgress) => LessonProgress): Recipe =>
+  (s) => {
+    const L = s.learn.lessons[id] ?? freshLesson();
+    const next = f(L);
+    if (next === L) return s;
+    return { ...s, learn: { ...s.learn, lessons: { ...s.learn.lessons, [id]: next } } };
+  };
+
+/**
+ * Today is a practice day (the live app's markPractice). finished: this also finishes a board or a puzzle, which
+ * ticks its row in Today's three.
+ */
+export const markPractice =
+  (kind: StreakKind, finished = true, now = new Date()): Recipe =>
+  (s) => {
+    const day = localDay(now);
+    const days = s.today.days.includes(day) ? s.today.days : [...s.today.days, day];
+    let streakDays = s.today.streak.days;
+    if (!streakDays.includes(day)) streakDays = trimDays([...streakDays, day].sort());
+    let did = s.today.streak.did;
+    if (finished) {
+      const list = did[day] ?? [];
+      did = trimDid({ ...did, [day]: list.includes(kind) ? list : [...list, kind] }, streakDays);
+    } else if (streakDays !== s.today.streak.days) did = trimDid(did, streakDays);
+    if (days === s.today.days && streakDays === s.today.streak.days && did === s.today.streak.did) return s;
+    return { ...s, today: { days, streak: { days: streakDays, did } } };
+  };
+
+/** Saves (or, with null, drops) the puzzle in progress for a difficulty. */
+export const setPlayGame =
+  (level: number, n: number, game: PlayGameSave | null): Recipe =>
+  (s) => {
+    const k = playGameKey(level, n);
+    const games = { ...s.play.games };
+    if (game) games[k] = game;
+    else Reflect.deleteProperty(games, k);
+    return { ...s, play: { ...s.play, games } };
+  };
+
+/** A puzzle solved: counts it, and keeps the best time (seconds). */
+export const recordSolve =
+  (level: number, seconds: number): Recipe =>
+  (s) => {
+    const solved = s.stats.solved.map((x, l) => (l === level ? x + 1 : x));
+    const t = Math.max(1, Math.round(seconds));
+    const best = s.stats.best.map((b, l) => (l === level ? (b === null || t < b ? t : b) : b));
+    return { ...s, stats: { solved, best } };
+  };
+
+// ---------------------------------------------------------------- selectors
+
+export const masteredOf = (s: SaveV1): number => masteredCount(s.learn.lessons);
+export { LESSON_COUNT };
+export const kindStreak = (s: SaveV1, now = new Date()): number => kindStreakOf(s.today, now);
+export const weekStrip = (s: SaveV1, now = new Date()): WeekDay[] => weekOf(s.today, now);
+/** Today's three: which kinds were finished today */
+export const didToday = (s: SaveV1, kind: StreakKind, now = new Date()): boolean =>
+  (s.today.streak.did[localDay(now)] ?? []).includes(kind);
+
+/** Right answers in the last n attempts, as a percentage (null with none). */
+export function accuracy(s: SaveV1, id: string, n = Infinity): number | null {
+  const a = (s.learn.lessons[id]?.attempts ?? []).slice(-n);
+  return a.length ? Math.round((100 * a.filter((x) => x.ok).length) / a.length) : null;
+}
+export function skillStatus(s: SaveV1, id: string): 'Mastered' | 'Learning' | 'Not started' {
+  const L = s.learn.lessons[id];
+  if (!L) return 'Not started';
+  return L.mastered ? 'Mastered' : L.seen || L.step || L.attempts.length ? 'Learning' : 'Not started';
+}
+export const lessonIds = (): readonly string[] => LESSON_IDS;
