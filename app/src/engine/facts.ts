@@ -323,7 +323,7 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
       f.whyPlace =
         'The new ' +
         n +
-        ' rules out the corner ' +
+        ' sees the corner ' +
         n +
         (more ? 's' : '') +
         ' in ' +
@@ -346,8 +346,8 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
       const ds = x.land.map((l) => l[1]);
       f.whyPlace =
         (ds.length === 1
-          ? 'The new ' + ds[0] + ' rules out the center ' + ds[0]
-          : 'The new ' + list(ds) + ' rule out those center marks') +
+          ? 'This square sees the new ' + ds[0] + ', so its center ' + ds[0] + ' goes'
+          : 'This square sees the new ' + list(ds) + ', so those center marks go') +
         '. That leaves just the ' +
         n +
         ', so it goes in.';
@@ -378,9 +378,9 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
     if (m && gone.length) {
       const by =
           gone.length === 1
-            ? 'An earlier move ruled out the ' + gone[0] + '.'
-            : 'Earlier moves ruled out the ' + list(gone) + '.',
-        rule = 'This square’s row, column and box rule out every digit except ' + list(raw) + '. ' + by;
+            ? 'An earlier move erased its ' + gone[0] + ' note.'
+            : 'Earlier moves erased its ' + list(gone) + ' notes.',
+        rule = 'This square sees every digit except ' + list(raw) + ' in its row, column and box. ' + by;
       f.why = rule + ' With only one note left, ' + n + ' is the only thing that fits.';
       f.whyDigits = rule + ' Only one digit fits: ' + n + '.';
     }

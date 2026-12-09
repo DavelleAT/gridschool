@@ -119,7 +119,7 @@ export function promptFor(task: Question): Prompt {
             ' was just placed (purple). Tap each square with an out-of-date ' +
             x.digit +
             ' note, then erase it.'
-          : 'Erase every note the new ' + x.digit + ' (purple) rules out. Tap a square, then the note.',
+          : 'Erase every ' + x.digit + ' note the new ' + x.digit + ' (purple) sees. Tap a square, then the note.',
       };
     if (t === S.TOGETHER)
       return { title: 'Make the move', text: 'The pattern is purple. Tap a square, then tap the notes it rules out.' };
@@ -420,9 +420,9 @@ export function marksPrompt(task: Question): Prompt {
               n +
               ' go in ' +
               U +
-              '? The ' +
+              '? The purple ' +
               n +
-              's doing the blocking are purple. Tap every square left, then Check.'
+              's see most of it. Tap every square left, then Check.'
             : [
                 'Mark where the ' + n + ' can go in ' + U + '. Tap each square, then Check.',
                 'Where can the ' + n + ' still go in ' + U + '? Tap every square, then Check.',
@@ -445,7 +445,7 @@ export function marksPrompt(task: Question): Prompt {
           '.',
         'The purple ' +
           n +
-          ' just landed and rules out a corner mark. Where does the ' +
+          ' just landed and sees a corner mark. Where does the ' +
           n +
           ' in ' +
           U +

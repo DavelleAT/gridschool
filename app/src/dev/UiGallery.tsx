@@ -945,7 +945,7 @@ export default function UiGallery() {
                       { label: 'Show me', onClick: noop },
                     ]}
                   >
-                    Look for a digit with only one possible square in an area.
+                    Look for a digit with only one possible square in a row, column or box.
                   </AnswerPanel>
                 </div>
               </It>

@@ -54,6 +54,150 @@
       "file": "play",
       "from": "g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):coachWhy(g,mv,f);",
       "to": "g.message=g.hint===1?(mv.t===S.NAKED_SINGLE?'One square here can only be one number. Find it?':mv.put?'One number has only one place left in a row, column or box. Find it?':'Some notes here can go. A pattern in the notes shows which. Find it?'):g.hint===2?'It’s '+aN(techLabel(mv))+'. '+(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):coachWhy(g,mv,f);"
+    },
+    {
+      "why": "E3: Scanning's rule says 'sees'",
+      "file": "walkthroughs",
+      "from": "cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' rules out the rest of its row, column and box.'",
+      "to": "cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' sees every square in its row, column and box. None of them can be '+n+'.'"
+    },
+    {
+      "why": "E3: Scanning's blockers 'see'",
+      "file": "walkthroughs",
+      "from": "cap:k===0?'See this '+n+'? It blocks '+(one?'a square':'squares')+' in its '+list(via)+'.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out!'",
+      "to": "cap:k===0?'This '+n+' sees '+(one?'a square':'squares')+' in its '+list(via)+'. '+(one?'That square':'Those squares')+' can’t be '+n+'.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. It sees '+(one?'another square':'more squares')+'!'"
+    },
+    {
+      "why": "E3: Scanning in short",
+      "file": "walkthroughs",
+      "from": "inShort('when every square but one in an area is ruled out for a digit, the digit goes in that one.');",
+      "to": "inShort('when every empty square but one in a row, column or box sees '+aN(n)+', the '+n+' goes in that one.');"
+    },
+    {
+      "why": "E3: Full notes' first line says what a note is",
+      "file": "walkthroughs",
+      "from": "cap:'What could this square be? Start with all nine digits.'",
+      "to": "cap:'Notes are small digits you write in a square to remember what it could still be. Start with all nine.'"
+    },
+    {
+      "why": "E3: Corner marks: the digits nearby 'see'",
+      "file": "walkthroughs",
+      "from": "cap:(ev.blockers.length===1?'The '+n+' nearby (purple) rules out':'The '+n+'s nearby (purple) rule out')+' most of the box.'",
+      "to": "cap:(ev.blockers.length===1?'The '+n+' nearby (purple) sees':'The '+n+'s nearby (purple) see')+' most of the box.'"
+    },
+    {
+      "why": "E3: Center marks: the square 'sees' the new digit",
+      "file": "walkthroughs",
+      "from": "cap:'That rules out the '+list(L.map(l=>l[1]))+' here.'",
+      "to": "cap:'This square sees it, so its '+list(L.map(l=>l[1]))+(L.length===1?' mark goes.':' marks go.')"
+    },
+    {
+      "why": "E3: Naked singles' look-alike",
+      "file": "walkthroughs",
+      "from": "Wait until one of them is ruled out.'",
+      "to": "Wait until one of them goes.'"
+    },
+    {
+      "why": "E3: Hidden singles' blockers 'see'",
+      "file": "walkthroughs",
+      "from": "cap:k===0?'See this '+n+'? It rules out '+(one?'a square':'squares')+' in '+U+'.':k===ev.blockers.length-1?'One more '+n+', one more '+(one?'square':'set of squares')+' ruled out.':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out.'",
+      "to": "cap:k===0?'This '+n+' sees '+(one?'a square':'squares')+' in '+U+'. '+(one?'That square':'Those squares')+' can’t be '+n+'.':k===ev.blockers.length-1?'One more '+n+', one more '+(one?'square':'set of squares')+' it sees.':'Here’s another '+n+'. It sees '+(one?'another square':'more squares')+'.'"
+    },
+    {
+      "why": "E3: Hidden singles in short",
+      "file": "walkthroughs",
+      "from": "inShort('when a digit fits in just one square of an area, it goes there, whatever other notes that square has.');",
+      "to": "inShort('when a digit fits in just one square of a row, column or box, it goes there, whatever other notes that square has.');"
+    },
+    {
+      "why": "E3: Scanning's look hint",
+      "file": "lessons",
+      "from": "'Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.'",
+      "to": "'Pick one digit and one row, column or box that is missing it. A square that sees a copy of that digit can’t take it; look for the one square left.'"
+    },
+    {
+      "why": "E3: Corner marks' look hint",
+      "file": "lessons",
+      "from": "'Pick one digit and one box. Every copy of that digit nearby rules out squares in the box; count the squares left.'",
+      "to": "'Pick one digit and one box. A square in the box that sees a copy of that digit can’t take it; count the squares left.'"
+    },
+    {
+      "why": "E3: Corner marks: the new digit sees the mark",
+      "file": "lessons",
+      "from": "f.whyPlace='The new '+n+' rules out the corner '+n+(more?'s':'')",
+      "to": "f.whyPlace='The new '+n+' sees the corner '+n+(more?'s':'')"
+    },
+    {
+      "why": "E3: Center marks: the square sees the new digit",
+      "file": "lessons",
+      "from": "f.whyPlace=(ds.length===1?'The new '+ds[0]+' rules out the center '+ds[0]:'The new '+list(ds)+' rule out those center marks')+'.",
+      "to": "f.whyPlace=(ds.length===1?'This square sees the new '+ds[0]+', so its center '+ds[0]+' goes':'This square sees the new '+list(ds)+', so those center marks go')+'."
+    },
+    {
+      "why": "E3: Naked singles' why: what it sees, and notes earlier moves erased",
+      "file": "lessons",
+      "from": "const by=gone.length===1?'An earlier move ruled out the '+gone[0]+'.':'Earlier moves ruled out the '+list(gone)+'.',rule='This square’s row, column and box rule out every digit except '+list(raw)+'. '+by;",
+      "to": "const by=gone.length===1?'An earlier move erased its '+gone[0]+' note.':'Earlier moves erased its '+list(gone)+' notes.',rule='This square sees every digit except '+list(raw)+' in its row, column and box. '+by;"
+    },
+    {
+      "why": "E3: Full notes: a note is only a maybe",
+      "file": "lessons",
+      "from": "'A note on its own doesn’t rule anything out: it’s only a possibility.'",
+      "to": "'A note is only a maybe. Only a placed digit stops a square from being '+d+'.'"
+    },
+    {
+      "why": "E3: Scanning's named look",
+      "file": "teach/hints",
+      "from": "'. Each one rules out squares there. Look for the one square left.'",
+      "to": "'. A square that sees one can’t be '+x.digit+'. Look for the one square left.'"
+    },
+    {
+      "why": "E3: Corner marks' named look",
+      "file": "teach/hints",
+      "from": "'. Each one rules out squares in the box. Mark the squares left.'",
+      "to": "'. A square in the box that sees one can’t be '+x.digit+'. Mark the squares left.'"
+    },
+    {
+      "why": "E3: Center marks' look",
+      "file": "teach/hints",
+      "from": "' (purple). Which center '+(x.land.length===1?'mark does it':'marks do they')+' rule out?'",
+      "to": "' (purple). Which center marks can '+(x.land.length===1?'it':'they')+' see?'"
+    },
+    {
+      "why": "E3: Elimination's Practice prompt",
+      "file": "teach/prompts",
+      "from": "'Erase every note the new '+x.digit+' (purple) rules out. Tap a square, then the note.'",
+      "to": "'Erase every '+x.digit+' note the new '+x.digit+' (purple) sees. Tap a square, then the note.'"
+    },
+    {
+      "why": "E3: Corner marks' first question",
+      "file": "teach/prompts",
+      "from": "'? The '+n+'s doing the blocking are purple. Tap every square left, then Check.'",
+      "to": "'? The purple '+n+'s see most of it. Tap every square left, then Check.'"
+    },
+    {
+      "why": "E3: Corner marks' place question",
+      "file": "teach/prompts",
+      "from": "' just landed and rules out a corner mark.",
+      "to": "' just landed and sees a corner mark."
+    },
+    {
+      "why": "E3: Hidden singles' nudge says row, column or box",
+      "file": "teach/check",
+      "from": "'Look for a digit with only one possible square in an area.'",
+      "to": "'Look for a digit with only one possible square in a row, column or box.'"
+    },
+    {
+      "why": "E3: Elimination's Use it line says 'sees'",
+      "file": "screens",
+      "from": "if(t===S.ELIM)return 'Solve it by scanning. Erase the notes each digit rules out.';",
+      "to": "if(t===S.ELIM)return 'Solve it by scanning. When a digit goes in, erase its notes from every square it sees.';"
+    },
+    {
+      "why": "E3: erasing a note that isn't there says so plainly",
+      "file": "app",
+      "from": "const text='That one’s already ruled out.';",
+      "to": "const text='There’s no '+num+' note in that square.';"
     }
   ]
 }

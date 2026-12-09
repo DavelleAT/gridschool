@@ -418,7 +418,7 @@ export function whyNotCell(
         'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. ' +
         (d
           ? 'Look for a row, column or box where the ' + d + ' has just one place.'
-          : 'Look for a digit with only one possible square in an area.'),
+          : 'Look for a digit with only one possible square in a row, column or box.'),
       marks: { bad: [i] },
     };
   }

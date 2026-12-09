@@ -323,7 +323,7 @@ export const fishLook = (t: Technique, bk?: string | null, d?: number) => {
 };
 // Hand-written "where to look" tips, shown as the first hint.
 export const LOOK = [
-  'Pick one digit and one row, column or box that is missing it. Every copy of that digit nearby rules out squares; look for the one square left.',
+  'Pick one digit and one row, column or box that is missing it. A square that sees a copy of that digit can’t take it; look for the one square left.',
   'For the purple square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.',
   'Run your eye over the notes and look for a square with only one small digit in it.',
   'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.',
@@ -341,7 +341,7 @@ export const LOOK = [
   'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.',
   'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.',
   'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.',
-  'Pick one digit and one box. Every copy of that digit nearby rules out squares in the box; count the squares left.',
+  'Pick one digit and one box. A square in the box that sees a copy of that digit can’t take it; count the squares left.',
   'For the purple square, go through 1 to 9 and drop any digit already in its row, column or box. Every digit left is a center mark.',
   'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those digits, with one end seeing each square.',
   'Pick a digit and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that digit, with one end in line with that row or column.',

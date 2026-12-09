@@ -148,7 +148,7 @@ export function explainSet(x: Position) {
         );
     W(
       'A square in its row already has ' + d + ' as a note.',
-      'A note on its own doesn’t rule anything out: it’s only a possibility.',
+      'A note is only a maybe. Only a placed digit stops a square from being ' + d + '.',
       {},
     );
   }

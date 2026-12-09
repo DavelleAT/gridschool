@@ -510,7 +510,7 @@ export function useItPad(board: UseItBoard, digit: number, lesson: LessonProgres
   if (cell < 0) return { board, lesson, practiced: false };
   const erasing = board.mode === 'erase' && board.t !== S.SCAN;
   if (erasing && !board.done && !board.b[cell] && !((board.m[cell] ?? 0) & bit(digit))) {
-    const text = 'That one’s already ruled out.';
+    const text = 'There’s no ' + String(digit) + ' note in that square.';
     const msg: SolveMessage = { tone: 'try', text, marks: {} };
     return { board: { ...board, msg }, lesson, practiced: false, toast: text };
   }

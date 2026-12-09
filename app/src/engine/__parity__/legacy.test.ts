@@ -22,7 +22,9 @@ import type {
 import { patchLegacy } from './__tests__/intended';
 
 const root = new URL('../../../../', import.meta.url);
-const source = (path: string) => readFileSync(new URL(path, root), 'utf8');
+// the live app's scripts with the rebuild's intended differences applied (intended.json)
+const source = (path: string) =>
+  patchLegacy(path.replace(/^js\//, '').replace(/\.js$/, ''), readFileSync(new URL(path, root), 'utf8'));
 const paths = [
   'core/curriculum',
   'core/engine',
@@ -42,7 +44,7 @@ const paths = [
 ];
 const legacySource = paths
   .map((name) => {
-    const s = patchLegacy(name, source('js/' + name + '.js'));
+    const s = source('js/' + name + '.js');
     return name === 'play'
       ? s.split('/* ---------- Screens:')[0]!
       : name === 'spot'

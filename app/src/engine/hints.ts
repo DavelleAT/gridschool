@@ -190,7 +190,9 @@ export function namedLook(task: Question) {
       crossers(x.unit) +
       ' that cross ' +
       unitName(x.unit) +
-      '. Each one rules out squares there. Look for the one square left.'
+      '. A square that sees one can’t be ' +
+      x.digit +
+      '. Look for the one square left.'
     );
   if (t === S.CORNER)
     return (
@@ -198,7 +200,9 @@ export function namedLook(task: Question) {
       x.digit +
       's in the rows and columns that cross ' +
       unitName(x.unit) +
-      '. Each one rules out squares in the box. Mark the squares left.'
+      '. A square in the box that sees one can’t be ' +
+      x.digit +
+      '. Mark the squares left.'
     );
   if (mode !== 'learn' || kind !== 'find') return null;
   const n = f!.digit,
@@ -321,9 +325,9 @@ export function hintText(task: Question) {
         ? 'Look at the new ' + x.digit + ' (purple). Which corner marks can it see?'
         : 'Look at the new ' +
             (x.land!.length === 1 ? 'digit' : 'digits') +
-            ' (purple). Which center ' +
-            (x.land!.length === 1 ? 'mark does it' : 'marks do they') +
-            ' rule out?';
+            ' (purple). Which center marks can ' +
+            (x.land!.length === 1 ? 'it' : 'they') +
+            ' see?';
     return (
       (x.move && x.t === S.TOGETHER && task.kind === 'place' ? 'Look for ' + aN(techLabel(x.move)) + '. ' : '') +
       lookText(task)

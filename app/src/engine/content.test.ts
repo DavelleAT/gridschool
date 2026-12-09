@@ -12,6 +12,7 @@ import {
   pool,
   promptFor,
   playHint,
+  questionAnswer,
   questionHint,
   startPlay,
   startPractice,
@@ -96,5 +97,30 @@ describe('C17: the Play coach starts in plain words', () => {
     expect(coachLook({ t: S.HIDDEN_SINGLE, key: [0], put: [0, 5], cut: [] })).toBe(
       'One number has only one place left in a row, column or box. Find it?',
     );
+  });
+});
+
+describe('E3: notes are defined, and Basics say "sees"', () => {
+  const BASICS = [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.CORNER, S.CENTER];
+  it('Full notes opens by saying what a note is', async () => {
+    const [first] = await walkthrough(S.NOTES);
+    expect(first?.cap).toMatch(/^Notes are small digits you write in a square to remember what it could still be\./);
+  });
+  it.each(BASICS)('skill %i: no "rules out", "ruled out" or "blocks" in its walkthrough', async (t) => {
+    for (const f of await walkthrough(t)) expect(f.cap).not.toMatch(/rules? out|ruled out|\bblocks?\b/i);
+  });
+  it.each(BASICS)('skill %i: no "rules out" or "blocks" in its warm-up prompts, hints or answers', (t) => {
+    for (const [step, st] of lessonSteps(t).entries()) {
+      if (st.type === 'intro') continue;
+      let q = buildLearnTask(t, step);
+      if (!q) continue;
+      const said = [promptFor(q).text];
+      for (let i = 0; i < hintRungs(q).length; i++) {
+        q = questionHint(q);
+        said.push(hintText(q));
+      }
+      said.push(questionAnswer(q).fb?.text ?? '');
+      for (const s of said) expect(s).not.toMatch(/rules? out|ruled out|\bblocks?\b|doing the blocking/i);
+    }
   });
 });
