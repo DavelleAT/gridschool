@@ -4,7 +4,7 @@
 // Once answered, the answer panel rises over the bottom: mint "Right!", tang "Not quite" (Hint, Try again) or
 // "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
 // and saves it.
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import {
   boardView,
   hintRungs,
@@ -137,6 +137,7 @@ export function QuestionView(props: QuestionViewProps) {
   }
 
   const title = task.kind === 'explain' ? p.title : p.text;
+  const fit = useFitBoard(task.hint);
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
       <div className={'q-ask' + (props.side ? ' has-side' : '')}>
@@ -152,7 +153,7 @@ export function QuestionView(props: QuestionViewProps) {
         </div>
       </div>
       {props.extra}
-      <div className="lesson-board-wrap">
+      <div className="lesson-board-wrap" ref={fit}>
         <LessonBoard view={v} label="Question board" {...(open ? { onSelect: tap } : {})} />
       </div>
       {open ? <QuestionInput task={task} onChange={onChange} /> : <ChoicesAfter task={task} />}
@@ -374,4 +375,38 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
       ))}
     </div>
   );
+}
+
+/** Upright phones (design review B3): the board gets the height the header, question, answers, hint line and Check
+ * leave, between 72% and 100% of the width, so they all fit. Measured as the question opens, when a hint is taken
+ * and on a resize, and held otherwise, so the board doesn't jump as the answer panel comes and goes. When even the
+ * smallest board leaves too little room (a short phone), the board's wrap is marked data-over: the bar then sits under
+ * the keys instead of over them (Bob's 12/9 addendum), and the page scrolls to it. */
+const FIT = '(max-width: 899px) and (min-height: 501px)';
+export const FIT_MIN = 0.72;
+function useFitBoard(hint: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const wrap = ref.current;
+    const screen = wrap?.closest<HTMLElement>('.q-screen');
+    if (!wrap || !screen) return;
+    const size = () => {
+      wrap.style.removeProperty('--q-board');
+      delete wrap.dataset.over;
+      if (!window.matchMedia(FIT).matches) return;
+      const pad = parseFloat(getComputedStyle(screen).paddingBottom) || 0;
+      const others = document.documentElement.scrollHeight - wrap.offsetHeight - pad;
+      const w = wrap.clientWidth;
+      const room = window.innerHeight - others;
+      if (room < w * FIT_MIN) wrap.dataset.over = '';
+      const px = Math.floor(Math.max(w * FIT_MIN, Math.min(w, room)));
+      wrap.style.setProperty('--q-board', `${String(px)}px`);
+    };
+    size();
+    window.addEventListener('resize', size);
+    return () => {
+      window.removeEventListener('resize', size);
+    };
+  }, [hint]);
+  return ref;
 }

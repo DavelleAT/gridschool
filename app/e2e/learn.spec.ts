@@ -4,7 +4,8 @@
 // computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { finishedRound, type Kind } from './round-end';
+import { S } from '../src/engine';
+import { finishedRound, roundOn, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -349,6 +350,53 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
     expect(pad.left).toBeGreaterThanOrEqual(b.right);
   });
 
+  // design review B3 and Bob's addendum: on upright phones every kind of question fits: the whole board, the
+  // answers, the hint line and Check, and nothing (the bar) sits over the keys
+  for (const [w, h] of [
+    [402, 874],
+    [375, 667],
+  ] as const) {
+    for (const [id, t, kind] of [
+      ['hiddensingle', S.HIDDEN_SINGLE, 'explain'],
+      ['hiddensingle', S.HIDDEN_SINGLE, 'place'],
+      ['hiddensingle', S.HIDDEN_SINGLE, 'find'],
+      ['elim', S.ELIM, 'cut'],
+      ['notes', S.NOTES, 'notes'],
+    ] as const) {
+      test(`phone ${String(w)}x${String(h)}: a ${kind} question fits, with Check in view and nothing over the keys (B3)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await open(page, `learn/${id}/practice`, 'light', (s) => {
+          s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? {}), warm: true } as never;
+          s.learn.sessions[`drill:${id}:drill`] = roundOn(t, kind);
+        });
+        await page.locator('.lesson-board-wrap .board').waitFor();
+        if (kind === 'place' || kind === 'cut' || kind === 'notes')
+          await page.locator('.board [aria-label*="empty"], .board .board-cell:not(.is-given)').first().click();
+        await page.locator('.ui-hint button').click();
+        await page.evaluate(() => {
+          window.scrollTo(0, 0);
+        });
+        const b = await box(page, '.lesson-board-wrap .board');
+        const bar = await box(page, '.q-bar');
+        const hint = await box(page, '.ui-hint');
+        expect(b.top, 'board in view').toBeGreaterThanOrEqual(0);
+        expect(b.right - b.left, 'board at least 72% of the width').toBeGreaterThanOrEqual(w * 0.72 - 40);
+        // a short phone may not fit it all: then the bar follows the keys (Bob's addendum) instead of covering them
+        const over = await page.locator('.lesson-board-wrap[data-over]').count();
+        if (h >= 800) expect(over, 'everything fits on a tall phone').toBe(0);
+        if (!over) expect(bar.bottom, 'Check in view').toBeLessThanOrEqual(h);
+        expect(hint.bottom, 'hint line above the bar').toBeLessThanOrEqual(bar.top + 1);
+        const last = page.locator('.q-keys .pad-key, .q-choice').last();
+        if (await last.count()) {
+          const k = await last.boundingBox();
+          expect(k && k.y + k.height <= bar.top + 1, 'nothing under the bar').toBe(true);
+        }
+      });
+    }
+  }
+
   test('phone 375x667: Check is in reach without scrolling (B7)', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await start(page, 'learn/hiddensingle/practice');
@@ -357,7 +405,9 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
       window.scrollTo(0, 0);
     });
     const c = await box(page, '.q-bar');
-    expect(c.bottom).toBeLessThanOrEqual(667);
+    // in reach: in view, or (when a short phone can't fit it all) right after the keys with nothing covered
+    if (!(await page.locator('.lesson-board-wrap[data-over]').count())) expect(c.bottom).toBeLessThanOrEqual(667);
+    else expect(await page.locator('.q-bar').evaluate((e) => getComputedStyle(e).position)).toBe('static');
   });
 });
 

@@ -1,5 +1,13 @@
 // A finished Practice round for the round-end tests: Hidden singles, six questions answered as `kinds` says.
-import { S, savePractice, startPractice, type DrillQuestion } from '../src/engine';
+import {
+  S,
+  buildDrillTask,
+  savePractice,
+  startPractice,
+  type DrillKind,
+  type DrillQuestion,
+  type Technique,
+} from '../src/engine';
 
 export type Kind = 'first' | 'later' | 'hint';
 
@@ -21,4 +29,10 @@ export function finishedRound(kinds: Kind[], wasMastered = false) {
   const clean = firstN >= 5 && !kinds.includes('hint');
   const plan = base.plan.slice(0, kinds.length);
   return savePractice({ ...base, plan, i: plan.length, task: null, hist, view: null, clean, wasMastered });
+}
+
+/** A Practice round on its first question, of the kind asked for (the layout tests deal each kind on purpose). */
+export function roundOn(t: Technique, kind: DrillKind, idx = 0) {
+  const base = startPractice(t, 1000).round;
+  return savePractice({ ...base, task: buildDrillTask(t, kind, 'drill', idx, 0) });
 }

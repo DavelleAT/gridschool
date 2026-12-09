@@ -812,12 +812,36 @@
     margin-top: 0;
   }
 }
-/* a phone held upright: the question's bar stays at the bottom of the window, so Check is always in reach */
+/* a phone held upright: the question's bar stays at the bottom of the window, so Check is always in reach; the board
+   takes the height the rest leaves (QuestionView's useFitBoard), and the hint line keeps three lines' room so a
+   hint never pushes Check off the screen (design review B3) */
 @media (max-width: 899px) and (min-height: 501px) {
+  .app-screen:has(.q-screen) {
+    padding-bottom: var(--safe-b);
+  }
+  .q-screen > .lesson-board-wrap {
+    width: var(--q-board, 100%);
+    margin-inline: auto;
+  }
+  .q-screen .ui-hint {
+    min-height: 63px;
+  }
+  /* the reasons are a step tighter, so a Why question fits with its board (design review B3) */
+  .q-screen .q-choice {
+    min-height: 48px;
+    padding-block: 8px;
+    font-size: var(--fs-15);
+    line-height: 1.3;
+  }
+  /* even the smallest board leaves too little room: the bar follows the keys, never over them */
+  .q-screen:has(> .lesson-board-wrap[data-over]) .q-bar {
+    position: static;
+  }
   .q-bar {
     position: sticky;
     bottom: 0;
     z-index: 3;
+    margin-top: 6px;
     margin-inline: calc(-1 * var(--sp-2));
     padding: 10px var(--sp-2) calc(10px + var(--safe-b) - 14px);
     background: var(--bg);
