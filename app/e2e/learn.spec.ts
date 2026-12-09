@@ -444,6 +444,19 @@ test('Spot practice: Skip moves on to the next board', async ({ page }) => {
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
 });
 
+test('Spot practice: a board reopened after a reload has no clock, so it can’t set a best time (audit A8)', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/spot');
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveAttribute('aria-label', /seconds left/);
+  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.seen?.n).toBe(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
+  await page.waitForTimeout(1600);
+  await expect(timer).toHaveAttribute('aria-label', '30 seconds left');
+});
+
 test('Spot practice: the timer ring counts down from your best time and rests at 0; it shows your best', async ({
   page,
 }) => {

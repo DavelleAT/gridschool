@@ -32,7 +32,7 @@ import { FinishedCard } from '../../ui/Card';
 import { feedback } from '../../ui/feedback';
 import { logAttempt } from './model';
 import { QuestionView } from './QuestionView';
-import { keepOf, putSpotSettings, spotSettingsOf } from './spotSettings';
+import { keepOf, keepOpenSkills, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
 import { SkillIcon } from './SkillIcon';
 import { SpotBest, SpotTimer } from './SpotTimer';
 
@@ -56,8 +56,15 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
   const [init] = useState<Live>(() => {
     const s = getSaveStore().get();
     const now = Date.now();
-    if (!mixed) return startSpot(t, spotSettingsOf(s), now);
-    const { skills, due } = keepOf(s, now);
+    if (!mixed) {
+      const st = spotSettingsOf(s);
+      const out = startSpot(t, st, now);
+      // a board shown before: no clock, so no best time from it (audit A8)
+      if (spotResumed(st, t) && !('enough' in out.run)) delete out.run.t0;
+      return out;
+    }
+    const { skills: mix, due } = keepOf(s, now);
+    const skills = keepOpenSkills(s, mix);
     if (skills.length < 2) return { state: spotSettingsOf(s), run: null };
     return startKeep(spotSettingsOf(s), skills, due, now);
   });

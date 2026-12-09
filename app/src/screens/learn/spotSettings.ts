@@ -1,6 +1,15 @@
 // The save <-> the engine's spot settings (each lesson's spot, learn.how, learn.keep), and which skills Keep sharp
 // mixes. Kept out of SpotStream.tsx so Keep sharp can decide, when it opens, whether you're all caught up.
-import { IDS, isDue, keepSkills, ORDER, type SpotProgress as EngineSpot, type SpotSettings } from '../../engine';
+import {
+  IDS,
+  isDue,
+  keepSkills,
+  ORDER,
+  tIndex,
+  type SpotProgress as EngineSpot,
+  type SpotSettings,
+  type Technique,
+} from '../../engine';
 import { didToday, type Recipe, type SaveV1, type SpotProgress } from '../../save';
 import { changeLesson, lessonOf } from './model';
 
@@ -54,4 +63,24 @@ export function keepOf(s: SaveV1, now: number) {
 export function keepCaughtUp(s: SaveV1, now: number) {
   const { skills, due } = keepOf(s, now);
   return skills.length >= 2 && due.size === 0 && didToday(s, 'keep', new Date(now));
+}
+
+/**
+ * Spot practice reopening a board it already showed (a reload, or coming back later): the clock started on the
+ * first visit isn't known, so this board can't set a best time (audit A8).
+ */
+export function spotResumed(st: SpotSettings, t: Technique): boolean {
+  const sp = st.skills[t];
+  return !!sp?.seen && sp.seen.n === sp.n && sp.seen.by === 'spot';
+}
+
+/**
+ * The skills Keep sharp deals from when it opens: an answered board saved for a skill that just left the mix
+ * (its last needed answer) still comes back, so a reload shows that answer (audit A9). Next leaves it out.
+ */
+export function keepOpenSkills(s: SaveV1, skills: readonly Technique[]): Technique[] {
+  const ans = s.learn.keep.ans;
+  if (!ans || ans.st === 'open') return [...skills];
+  const t = tIndex(ans.id) as Technique;
+  return t >= 0 && !skills.includes(t) && ans.id === s.learn.keep.id ? [...skills, t] : [...skills];
 }
