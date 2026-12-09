@@ -506,6 +506,24 @@ test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is 
     });
 });
 
+test.describe('About on an iPhone browser', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  });
+  test('says how to install: Share, then Add to Home Screen (hunt B8)', async ({ page }) => {
+    await open(page, '#/settings/about', MID);
+    await expect(page.getByText('Install the app')).toBeVisible();
+    await expect(page.getByText('Tap Share, then Add to Home Screen.')).toBeVisible();
+  });
+});
+
+test('About on a laptop browser: no iPhone install steps', async ({ page }) => {
+  await open(page, '#/settings/about', MID);
+  await expect(page.getByText('Why I made this').first()).toBeVisible();
+  await expect(page.getByText('Install the app')).toHaveCount(0);
+});
+
 test('motion off: the switch stills the app', async ({ page }) => {
   await open(page, '#/settings', MID, { motion: true });
   await page.getByRole('switch', { name: 'Motion' }).click();

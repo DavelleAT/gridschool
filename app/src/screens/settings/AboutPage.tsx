@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { startOver, useSaveActions } from '../../save';
+import { installEnv, needsIosInstallHelp } from '../../shell/install';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { IconChevron, IconExternal, IconRefresh } from '../../ui/icons';
@@ -15,6 +16,7 @@ export function AboutPage() {
   const toast = useToast();
   const [why, setWhy] = useState(false);
   const [erase, setErase] = useState(false);
+  const [iosHelp] = useState(() => needsIosInstallHelp(installEnv()));
   return (
     <div className="settings settings-page">
       <SubHeader title="About" />
@@ -40,6 +42,16 @@ export function AboutPage() {
             </span>
           </button>
         </div>
+        {iosHelp ? (
+          <div role="listitem" className="ui-row-item">
+            <div className="ui-row">
+              <span className="ui-row-text">
+                <b>Install the app</b>
+                <span>Tap Share, then Add to Home Screen.</span>
+              </span>
+            </div>
+          </div>
+        ) : null}
         <div role="listitem" className="ui-row-item">
           <div className="ui-row">
             <span className="ui-row-text">
