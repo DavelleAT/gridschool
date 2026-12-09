@@ -118,8 +118,10 @@ export class SaveStore {
       onChange: (s) => {
         this.onWriter(s);
       },
+      // another tab, or the old app after a rollback, takes over: the leave work (the Play clock ticking on screen
+      // since its last save) goes in, then everything is written, while this tab still holds the claim
       beforeHandoff: () => {
-        this.flush();
+        this.leaving();
       },
     });
   }

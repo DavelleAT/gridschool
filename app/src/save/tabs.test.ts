@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeLocks, memoryTabs, settle } from './__tests__/tabs';
 import { markPractice, recordSolve, setPlayGame, updateLesson } from './actions';
-import { NEXT_KEYS } from './ids';
+import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { parseSave, readPlayGame } from './model';
 import { SaveStore } from './store';
 import { tabWriter } from './writer';
@@ -199,3 +199,48 @@ for (const mode of ['storage claim', 'Web Locks'] as const) {
 
 const hasNothing = (s: SaveV1): boolean =>
   s.today.days.length === 0 && s.stats.solved[0] === 0 && !s.learn.lessons.scan?.mastered && !s.settings.sound;
+
+describe('the Play clock at a handoff (switch review: flush the clock before the writer hands over)', () => {
+  const board = { b: Array.from({ length: 81 }, () => 0) };
+  for (const to of ['another tab', 'the old app (a rollback)'] as const)
+    it(
+      'a handoff to ' + to + ' saves the time ticked on screen since the last save, as leaving the page does',
+      async () => {
+        const tabs = memoryTabs();
+        const adapter = tabs.tab({ allowLiveKeys: true });
+        const a = new SaveStore({
+          adapter,
+          ownLiveKeys: true,
+          writer: tabWriter(adapter, { liveTabKeys: true, handoffMs: 20 }),
+        });
+        await settle(60);
+        a.update((s) => ({ ...s, play: { ...s.play, level: 0, n: [1, 0, 0, 0], cur: [0, -1, -1, -1] } }));
+        a.update(setPlayGame(0, 0, { data: board, elapsed: 1000 } as unknown as PlayGameSave));
+        a.flush();
+        // the clock ran on screen since that save (the Play screen's leave work persists it)
+        a.onLeave(() => {
+          a.update(setPlayGame(0, 0, { data: board, elapsed: 4200 } as unknown as PlayGameSave));
+        });
+        if (to === 'another tab') {
+          const other = tabs.tab({ allowLiveKeys: true });
+          new SaveStore({
+            adapter: other,
+            ownLiveKeys: true,
+            writer: tabWriter(other, { liveTabKeys: true, handoffMs: 20 }),
+          });
+        } else {
+          const oldTab = tabs.tab({ allowLiveKeys: true });
+          oldTab.set(LIVE_KEYS.tabRequest, JSON.stringify({ from: tabs.data.get(LIVE_KEYS.tab), to: 'old2' }));
+        }
+        await settle(80);
+        expect(a.getStatus().canSave).toBe(false);
+        expect(readPlayGame(stored(tabs.data), 0)?.elapsed).toBe(4200);
+        if (to !== 'another tab') {
+          const live = JSON.parse(tabs.data.get(LIVE_KEYS.store) ?? '{}') as {
+            sessions: Record<string, { elapsed: number }>;
+          };
+          expect(live.sessions['play:0:0']?.elapsed).toBe(4200);
+        }
+      },
+    );
+});
