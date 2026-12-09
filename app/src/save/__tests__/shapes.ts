@@ -1,10 +1,11 @@
 // One example of every save shape the live app accepts, oldest first. Each is what localStorage (or a backup code)
 // held for that version; legacy.test.ts and import.test.ts load each through the new module and the live app's code.
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const json = (f: string): Record<string, unknown> =>
-  JSON.parse(fs.readFileSync(fileURLToPath(new URL('./fixtures/' + f, import.meta.url)), 'utf8')) as Record<
+  JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', f), 'utf8')) as Record<
     string,
     unknown
   >;

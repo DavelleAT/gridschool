@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-export const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+// (a path, not new URL(): jsdom's URL can't make file URLs)
+export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const read = (f: string): string => fs.readFileSync(path.join(REPO_ROOT, f), 'utf8');
 const between = (text: string, from: string, to: string): string => {
   const a = text.indexOf(from);
