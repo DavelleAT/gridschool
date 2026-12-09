@@ -1,0 +1,357 @@
+// Play: setup, a puzzle (playing, paused, solved), the new-game dialog, saving and resuming. At 402x874, 375x667,
+// 1280x800 and sideways 874x402, in Chromium and WebKit, light and dark, motion off. Every test fails on a console
+// error.
+import { expect, test, type Page } from '@playwright/test';
+import { contrastAA, focusRings, noRunningAnimations, noSideScroll, nothingUnderPill, targets44 } from './play-checks';
+
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  (page as Page & { errors: string[] }).errors = errors;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+});
+test.afterEach(({ page }) => {
+  expect((page as Page & { errors: string[] }).errors, 'console errors').toEqual([]);
+});
+
+const size = (page: Page) => page.viewportSize() ?? { width: 0, height: 0 };
+const sideways = (page: Page) => size(page).width > size(page).height && size(page).height < 500;
+const board = (page: Page) => page.getByRole('grid', { name: 'Sudoku board' });
+const empties = (page: Page) => board(page).locator('.board-cell:not(.is-given)');
+const coachBtn = (page: Page) => page.locator('.play-coach .ui-btn');
+
+async function openSetup(page: Page) {
+  await page.goto('./#/play');
+  await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+async function startEasy(page: Page) {
+  await openSetup(page);
+  await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+  await expect(board(page)).toBeVisible();
+}
+/** Change the stored save (as another tab would), then reload. */
+async function patchSave(page: Page, patch: string) {
+  await page.waitForTimeout(600); // the store writes 400ms after the last change
+  await page.evaluate((src) => {
+    const s = JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as Record<string, unknown> & { rev: number };
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    new Function('s', src)(s);
+    s.rev += 1;
+    localStorage.setItem('gsnext.save', JSON.stringify(s));
+  }, patch);
+  await page.reload();
+}
+interface Stored {
+  play: { cur: number[]; n: number[]; games: Record<string, { paused: boolean; mode: string }> };
+  stats: { solved: number[]; best: (number | null)[] };
+  today: unknown;
+}
+const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as Stored);
+/** Does the first empty square's digit repeat in its row, column or box? */
+const clashes = (page: Page, i: number) =>
+  page.evaluate((i) => {
+    const v = (j: number) => document.querySelector(`.board [data-i="${String(j)}"] .board-digit`)?.textContent ?? '';
+    const r = Math.floor(i / 9),
+      c = i % 9,
+      b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+    for (let j = 0; j < 81; j++) {
+      const rj = Math.floor(j / 9),
+        cj = j % 9;
+      if (j !== i && (rj === r || cj === c || Math.floor(rj / 3) * 3 + Math.floor(cj / 3) === b) && v(j) === v(i))
+        return true;
+    }
+    return false;
+  }, i);
+/** A wrong digit for the first empty square (the board marks it); with noClash, one that repeats nothing. */
+async function placeWrong(page: Page, noClash = false) {
+  const sq = empties(page).first();
+  await sq.click();
+  const i = Number(await sq.getAttribute('data-i'));
+  for (let d = 1; d <= 9; d++) {
+    await page.keyboard.press(String(d));
+    if ((await page.locator('.board-cell.is-wrong').count()) && !(noClash && (await clashes(page, i)))) return d;
+    await page.keyboard.press('Control+z');
+  }
+  throw new Error('no wrong digit found');
+}
+async function solveWithHints(page: Page) {
+  for (let k = 0; k < 400 && !(await page.locator('.play-solved').count()); k++) await page.keyboard.press('h');
+  await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(scheme, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+    });
+
+    test('setup: contrast, targets, focus, nothing under the pill', async ({ page }) => {
+      test.skip(sideways(page), 'setup is a phone column; sideways checks are for board screens');
+      await openSetup(page);
+      expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);
+      await noSideScroll(page);
+      expect(await contrastAA(page)).toBeGreaterThan(10);
+      await targets44(page);
+      const stops = await focusRings(page);
+      expect(stops).toEqual(expect.arrayContaining(['Settings', 'Start an Easy puzzle']));
+      await nothingUnderPill(page);
+    });
+
+    test('playing: board and keys fit, contrast, targets, focus', async ({ page }) => {
+      await startEasy(page);
+      await empties(page).nth(3).click();
+      await noSideScroll(page);
+      // the whole puzzle fits the window: no scrolling to reach the keys
+      const keysBottom = await page.locator('.play-keys').evaluate((el) => el.getBoundingClientRect().bottom);
+      const boardBottom = await board(page).evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(keysBottom).toBeLessThanOrEqual(size(page).height + 1);
+      expect(boardBottom).toBeLessThanOrEqual(size(page).height + 1);
+      await expect(page.locator('nav.tabbar')).toHaveCount(0);
+      expect(await contrastAA(page)).toBeGreaterThan(20);
+      await targets44(page);
+      const stops = await focusRings(page);
+      // one stop for the board; tools and keys follow
+      expect(stops.filter((s) => s.startsWith('Row ')).length).toBe(1);
+      expect(stops).toEqual(expect.arrayContaining(['Back to Play', 'Pause', 'Undo', 'Erase']));
+      await placeWrong(page);
+      expect(await contrastAA(page)).toBeGreaterThan(20);
+    });
+
+    test('paused: the board is hidden, the clock stops, every way out', async ({ page }) => {
+      await startEasy(page);
+      await page.getByRole('button', { name: 'Pause' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+      await expect(page.locator('.board')).toHaveCount(0);
+      const t = await page.locator('.play-paused .play-timer').textContent();
+      await page.waitForTimeout(1500);
+      expect(await page.locator('.play-paused .play-timer').textContent()).toBe(t);
+      await expect(page.getByRole('button', { name: 'Keep playing' })).toHaveCount(2);
+      await expect(page.getByRole('button', { name: 'New puzzle' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Today' })).toBeVisible();
+      await noSideScroll(page);
+      await contrastAA(page);
+      await targets44(page);
+      await focusRings(page);
+      await noRunningAnimations(page);
+      // Space resumes
+      await page.locator('body').press('Escape');
+      await expect(board(page)).toBeVisible();
+    });
+
+    test('solved: results, then the board, then results again', async ({ page }) => {
+      test.setTimeout(90_000);
+      await startEasy(page);
+      await solveWithHints(page);
+      await noSideScroll(page);
+      await contrastAA(page);
+      await targets44(page);
+      await focusRings(page);
+      await noRunningAnimations(page);
+      await expect(page.locator('.play-fig')).toHaveCount(3);
+      await expect(page.locator('.play-solved-line')).toHaveText('Your first Easy puzzle. Nice work.');
+      await page.getByRole('button', { name: 'Close and see the board' }).click();
+      await expect(page.getByRole('grid', { name: 'Solved board' })).toBeVisible();
+      await page.getByRole('button', { name: 'See results' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
+      // the save counted it, ticked Play for today, and keeps the finished game (the live app's rule)
+      await expect.poll(async () => (await stored(page)).stats.solved[0]).toBe(1);
+      const s = await stored(page);
+      const st = s.stats;
+      expect(st.best[0]).toBeGreaterThan(0);
+      expect(JSON.stringify(s.today)).toContain('play');
+      // New puzzle starts the next Easy one, running
+      await page.getByRole('button', { name: 'New puzzle' }).click();
+      await expect(board(page)).toBeVisible();
+      await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(1);
+    });
+  });
+}
+
+test.describe('behavior', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) !== 402, 'once, on the phone projects');
+
+  test('digits, mistakes, undo and redo, erase, notes, numbers left', async ({ page }) => {
+    await startEasy(page);
+    const d = await placeWrong(page);
+    await expect(page.locator('.play-mistakes')).toHaveText('Mistakes 1');
+    const sq = empties(page).first();
+    await expect(sq).toHaveAttribute('aria-label', new RegExp(`, ${String(d)}, yours, mistake$`));
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(sq).toHaveAttribute('aria-label', /empty$/);
+    // mistakes count even after undo (the live app)
+    await expect(page.locator('.play-mistakes')).toHaveText('Mistakes 1');
+    await page.getByRole('button', { name: 'Redo' }).click();
+    await expect(sq).toHaveAttribute('aria-label', /mistake$/);
+    await page.getByRole('button', { name: 'Erase' }).click();
+    await expect(sq).toHaveAttribute('aria-label', /empty$/);
+    // notes: N toggles, digits write notes, keys hide their counts
+    await page.keyboard.press('n');
+    await expect(page.getByRole('group', { name: 'Number keys, notes mode' })).toBeVisible();
+    await expect(page.locator('.play-keys small')).toHaveCount(0);
+    await page.keyboard.press('1');
+    await page.keyboard.press('2');
+    await expect(sq).toHaveAttribute('aria-label', /empty, notes 1 2$/);
+    await page.keyboard.press('n');
+    await expect(page.locator('.play-keys small')).toHaveCount(9);
+  });
+
+  test('the coach ladder: Hint, Where?, Show me, Do it, and a wrong digit first', async ({ page }) => {
+    await startEasy(page);
+    await expect(page.locator('.play-coach-line')).toHaveText('Stuck? I can point you to the next step.');
+    await placeWrong(page);
+    await coachBtn(page).click();
+    await expect(page.locator('.play-coach-line')).toHaveText(
+      'One of your digits isn’t right (red). Fix it and the coach can help again.',
+    );
+    await page.keyboard.press('Control+z');
+    for (const [word, next] of [
+      ['Hint', 'Where?'],
+      ['Where?', 'Show me'],
+      ['Show me', 'Do it'],
+    ] as const) {
+      await expect(coachBtn(page)).toHaveText(word);
+      await coachBtn(page).click();
+      await expect(coachBtn(page)).toHaveText(next);
+      await expect(page.getByRole('toolbar').getByRole('button', { name: next })).toBeVisible();
+    }
+    await expect(page.locator('.board-cell.m-area').first()).toBeVisible();
+    const filled = await board(page).locator('.is-user').count();
+    await coachBtn(page).click();
+    await expect(board(page).locator('.is-user')).toHaveCount(filled + 1);
+    await expect(coachBtn(page)).toHaveText('Hint');
+    // why is this digit here? (the digit Do it placed is selected)
+    await page.getByRole('button', { name: 'Why is this digit here?' }).click();
+    await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
+  });
+
+  test('settings: mistakes hidden, numbers left off, shapes, auto-notes', async ({ page }) => {
+    await startEasy(page);
+    await placeWrong(page, true);
+    await patchSave(
+      page,
+      's.settings.showMistakes = false; s.settings.numbersLeft = false; s.settings.colorBlindShapes = true;',
+    );
+    // a reload opens the puzzle paused, as the live app does
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    await expect(page.locator('.play-mistakes')).toHaveText('Mistakes hidden');
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+    await expect(page.locator('.play-keys small')).toHaveCount(0);
+    await expect(board(page)).toHaveClass(/board-shapes/);
+    await page.keyboard.press('Control+z');
+    // auto-notes: every possible digit, and a toast
+    await page.getByRole('button', { name: 'Auto-notes' }).click();
+    await expect(page.getByRole('button', { name: 'Auto-notes' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.ui-toast')).toHaveText('Auto-notes on: every possible digit is penciled in.');
+    await expect(board(page).locator('.board-notes').first()).toBeVisible();
+    // with auto-notes, a note only goes when a pattern rules it out
+    await empties(page).first().click();
+    await page.keyboard.press('n');
+    const label = (await empties(page).first().getAttribute('aria-label')) ?? '';
+    const note = /notes ([\d ]+)/.exec(label)?.[1]?.split(' ')[0] ?? '1';
+    await page.keyboard.press(note);
+    await expect(page.locator('.ui-toast')).toHaveText(/No pattern rules that note out yet\.|Auto-notes/);
+  });
+
+  test('saved and resumed: reload opens paused with the clock kept; back keeps it for Continue', async ({ page }) => {
+    await startEasy(page);
+    await empties(page).nth(2).click();
+    await coachBtn(page).click(); // Hint
+    await page.waitForTimeout(2200);
+    await page.keyboard.press('h');
+    await page.keyboard.press('h');
+    await page.keyboard.press('h'); // Do it: a digit placed
+    const filled = await board(page).locator('.is-user').count();
+    expect(filled).toBe(1);
+    await page.waitForTimeout(600);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+    const t = (await page.locator('.play-paused .play-timer').textContent()) ?? '';
+    expect(t >= '00:02').toBe(true);
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    await expect(board(page).locator('.is-user')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.waitForTimeout(600);
+    const cont = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
+    await expect(cont).toBeVisible();
+    await expect(cont).toContainText(/about 10% done/);
+    const s = await stored(page);
+    const game = s.play.games['play:0:0'];
+    expect(game?.paused).toBe(true);
+    expect(game?.mode).toBe('coach');
+    await cont.click();
+    await expect(board(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  });
+
+  test('a game saved before modes were kept: coached if it used a hint, else the mode Play is on', async ({
+    page,
+  }) => {
+    await openSetup(page);
+    await page.getByRole('radio', { name: 'On my own' }).click();
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+    await expect(board(page)).toBeVisible();
+    await expect(page.locator('.play-coach')).toHaveCount(0);
+    // no mode, a hint in the log: coached
+    await patchSave(
+      page,
+      "const g = s.play.games['play:0:0']; delete g.mode; g.data.hints = [{ t: 2, tier: 1 }]; s.play.mode = 'free';",
+    );
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    await expect(page.locator('.play-coach')).toBeVisible();
+    // no mode, no hints: the mode Play is on
+    await patchSave(page, "const g = s.play.games['play:0:0']; delete g.mode; g.data.hints = []; s.play.mode = 'free';");
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    await expect(page.locator('.play-coach')).toHaveCount(0);
+  });
+
+  test('New asks first; the clock stops while it asks; Yes starts the next puzzle', async ({ page }) => {
+    await startEasy(page);
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
+    await expect(dlg).toContainText('You just started your Easy puzzle. Starting a new one ends it.');
+    const t = await page.locator('.play-timer').textContent();
+    await page.waitForTimeout(1500);
+    expect(await page.locator('.play-timer').textContent()).toBe(t);
+    await dlg.getByRole('button', { name: 'Keep playing' }).click();
+    await expect(dlg).toBeHidden();
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await dlg.getByRole('button', { name: 'Yes, start over' }).click();
+    await expect(page.locator('.ui-toast')).toHaveText('New Easy puzzle. Good luck!');
+    await expect.poll(async () => Object.keys((await stored(page)).play.games)).toEqual(['play:0:1']);
+    expect((await stored(page)).play.cur[0]).toBe(1);
+  });
+
+  test('setup: a level with a puzzle open asks before replacing it', async ({ page }) => {
+    await startEasy(page);
+    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
+    await expect(dlg).toBeVisible();
+    await dlg.getByRole('button', { name: 'Keep playing' }).click();
+    await expect(board(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Back to Play' }).click();
+    // Medium has none: it starts at once, and Easy stays open
+    await page.getByRole('radio', { name: /Medium/ }).click();
+    await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
+    await expect(page.locator('.play-level-chip')).toHaveText('Medium');
+    await expect
+      .poll(async () => Object.keys((await stored(page)).play.games).sort())
+      .toEqual(['play:0:0', 'play:1:0']);
+  });
+
+  test('laptop keys: Space pauses and resumes, Ctrl+Z undoes', async ({ page }) => {
+    await startEasy(page);
+    await placeWrong(page);
+    await page.locator('body').click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+    await page.keyboard.press(' ');
+    await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+    await page.keyboard.press(' ');
+    await expect(board(page)).toBeVisible();
+  });
+});

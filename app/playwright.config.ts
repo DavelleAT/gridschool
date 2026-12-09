@@ -15,6 +15,7 @@ const base = `http://localhost:${port}/gridschool/next/`;
 const phone = { viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 const laptop = { viewport: { width: 1280, height: 800 } };
 const small = { viewport: { width: 375, height: 667 }, hasTouch: true, deviceScaleFactor: 2 };
+const sideways = { viewport: { width: 874, height: 402 }, hasTouch: true, deviceScaleFactor: 2 };
 
 export default defineConfig({
   testDir: 'e2e',
@@ -31,9 +32,12 @@ export default defineConfig({
     // WebKit desktop with a phone-sized window and touch (Playwright's WebKit doesn't support isMobile)
     { name: 'webkit-phone', use: { ...devices['Desktop Safari'], ...phone, isMobile: false } },
     { name: 'webkit-laptop', use: { ...devices['Desktop Safari'], ...laptop } },
-    // a short phone (375x667) for the UI kit gallery
-    { name: 'chromium-small', testMatch: /gallery/, use: { ...devices['Desktop Chrome'], ...small } },
-    { name: 'webkit-small', testMatch: /gallery/, use: { ...devices['Desktop Safari'], ...small } },
+    // a short phone (375x667) for the UI kit gallery and the screens
+    { name: 'chromium-small', testMatch: /gallery|play/, use: { ...devices['Desktop Chrome'], ...small } },
+    { name: 'webkit-small', testMatch: /gallery|play/, use: { ...devices['Desktop Safari'], ...small } },
+    // a phone held sideways (874x402), for screens with a board
+    { name: 'chromium-sideways', testMatch: /play/, use: { ...devices['Desktop Chrome'], ...sideways } },
+    { name: 'webkit-sideways', testMatch: /play/, use: { ...devices['Desktop Safari'], ...sideways } },
   ],
   webServer: {
     command: `npx vite preview --port ${port} --strictPort`,

@@ -295,6 +295,10 @@
 /* phones held sideways (the live app's Track 1 fix): the board fits the window's height on the left, the rest
    beside it; the board stays in view while the keys scroll */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  /* the phone column (480px) would squeeze the two columns: a puzzle uses the whole width sideways */
+  .app-frame:has(.play-game, .play-paused, .play-solved) {
+    max-width: none;
+  }
   .play-game {
     grid-template-columns: min(calc(100dvh - var(--safe-t) - var(--safe-b) - 24px), 52vw) minmax(0, 1fr);
     grid-template-areas: 'board head' 'board meta' 'board note' 'board side';
@@ -583,6 +587,8 @@
   min-width: 0;
   display: grid;
   gap: 10px;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 .play-fig {
@@ -632,6 +638,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 .play-used-chip {
@@ -650,9 +658,51 @@
     font-size: 52px;
   }
 }
+/* sideways: results in two columns (board and stickers left, the words and buttons right) */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .play-solved {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'head top' 'row line' 'row used' 'row acts';
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--sp-6);
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  .play-solved .play-head {
+    grid-area: head;
+  }
+  .play-solved-top {
+    grid-area: top;
+    margin: 0;
+  }
+  .play-solved-top .pip-svg {
+    width: 96px;
+    height: 96px;
+  }
+  .play-solved-title {
+    font-size: 48px;
+  }
+  .play-solved-row {
+    grid-area: row;
+  }
   .play-solved-board {
-    width: 240px;
+    width: 62%;
+  }
+  .play-fig b {
+    font-size: 22px;
+  }
+  .play-solved-line {
+    grid-area: line;
+    margin: var(--sp-3) 0;
+  }
+  .play-used {
+    grid-area: used;
+    margin-bottom: var(--sp-3);
+  }
+  .play-solved-acts {
+    grid-area: acts;
+    align-self: start;
   }
 }
 .play-confetti {
