@@ -448,8 +448,17 @@
   box-shadow: none;
 }
 .use-over {
-  color: var(--ink);
+  flex: none;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--tang);
+  box-shadow: 0 2px 0 var(--tang-d);
+  color: var(--ink-fixed);
   font-weight: 800;
+}
+.use-nav .lesson-micro {
+  white-space: nowrap;
 }
 .use-side {
   display: grid;

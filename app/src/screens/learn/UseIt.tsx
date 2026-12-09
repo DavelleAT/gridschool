@@ -151,10 +151,16 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
         <span className="lesson-micro">Use it</span>
       ) : (
         <span className={'lesson-micro' + (mistakes > APPLY_MAX_MISTAKES ? ' use-over' : '')}>
-          {/* past the limit, not "4 of 3" (design review M12) */}
-          {mistakes > APPLY_MAX_MISTAKES
-            ? `${String(mistakes)} wrong digits. This one won’t count.`
-            : `Wrong digits: ${String(mistakes)} of ${String(APPLY_MAX_MISTAKES)}`}
+          {/* past the limit, not "4 of 3" (design review M12): a tang chip that keeps to one line (re-check N4); the
+              finished card says how to count it, and screen readers hear it here */}
+          {mistakes > APPLY_MAX_MISTAKES ? (
+            <>
+              {`${String(mistakes)} wrong digits`}
+              <span className="sr-only">. This one won’t count.</span>
+            </>
+          ) : (
+            `Wrong digits: ${String(mistakes)} of ${String(APPLY_MAX_MISTAKES)}`
+          )}
         </span>
       )}
       {n > 1 ? (
@@ -363,7 +369,15 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     }
     if (r.board.mistakes > was) {
       feedback('wrong');
-      announce(placedLine(d, `Wrong digits: ${String(r.board.mistakes)} of ${String(APPLY_MAX_MISTAKES)}.`));
+      const m = r.board.mistakes;
+      announce(
+        placedLine(
+          d,
+          m > APPLY_MAX_MISTAKES
+            ? `${String(m)} wrong digits. This one won’t count.`
+            : `Wrong digits: ${String(m)} of ${String(APPLY_MAX_MISTAKES)}.`,
+        ),
+      );
       if (s.sel >= 0) setFlash({ cell: s.sel, kind: 'shake', id: Date.now() });
     } else if (r.board.placed >= 0 && r.board.placed !== s.placed) {
       feedback('place');

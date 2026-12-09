@@ -1246,15 +1246,34 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
       });
 });
 
-test('Use it past the limit (design review M12): the meta reads "4 wrong digits. This one won\'t count."', async ({
+test('Use it past the limit (M12, re-check N4): a "4 wrong digits" chip on one line; Puzzle 1 of 2 stays on one line', async ({
   page,
 }) => {
   const [key, kept] = solvedUseIt(4, false);
-  await open(page, 'learn/hiddensingle/useit', 'light', (s) => {
-    s.learn.sessions[key] = kept;
-  });
-  await expect(page.locator('.use-meta')).toContainText('4 wrong digits. This one won’t count.');
-  await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
+  for (const [w, h] of [
+    [402, 874],
+    [375, 667],
+  ] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, 'learn/hiddensingle/useit', theme, (s) => {
+        s.learn.sessions[key] = kept;
+      });
+      const chip = page.locator('.use-meta .use-over');
+      await expect(chip).toHaveText('4 wrong digits. This one won’t count.');
+      await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
+      const one = async (sel: string) =>
+        page.locator(sel).evaluate((e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          const lines = new Set([...r.getClientRects()].map((x) => Math.round(x.top)));
+          return lines.size;
+        });
+      expect(await one('.use-meta .use-over'), `chip on one line at ${String(w)}`).toBe(1);
+      expect(await one('.use-nav .lesson-micro'), `Puzzle 1 of 2 on one line at ${String(w)}`).toBe(1);
+      expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
+    }
+  }
 });
 
 test('Lesson stage chips (design review M10): each one takes a tap across a 44px-tall area', async ({ page }) => {
