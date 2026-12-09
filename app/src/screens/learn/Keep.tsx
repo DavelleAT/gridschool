@@ -17,7 +17,7 @@ import { SpotStream } from './SpotStream';
 import '../../ui/Card.css';
 import './lesson.css';
 
-const KEEP_NOTE = 'Mixed boards from finished skills';
+const KEEP_NOTE = 'Mixed boards from learned skills';
 
 function Head() {
   return (

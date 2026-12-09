@@ -205,7 +205,7 @@ function AllLearned() {
       <Pip pose="cheering" size={76} />
       <div>
         <h2 className="learn-all-title">All {T.length} learned</h2>
-        <p className="learn-all-line">Mixed boards from finished skills.</p>
+        <p className="learn-all-line">Mixed boards from learned skills.</p>
         <LinkButton href={hrefFor('keep')}>Keep sharp</LinkButton>
       </div>
     </section>

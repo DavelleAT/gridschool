@@ -551,7 +551,9 @@ test('Today’s three preserve availability, row selection, labels and completio
        return todayRows(${JSON.stringify(hero)},0).map(({tile,...r})=>({...r,icon:tile}));
       })()
     `);
-      equal(engine.todayRows(hero, state), expected);
+      // one change on purpose: "learned skills", the word Learn uses (design review M11)
+      const relabeled = JSON.parse(JSON.stringify(expected).replaceAll('finished skills', 'learned skills')) as unknown;
+      equal(engine.todayRows(hero, state), relabeled);
     }
 });
 
