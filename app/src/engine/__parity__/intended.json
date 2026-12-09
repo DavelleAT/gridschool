@@ -107,7 +107,7 @@
       "why": "E3: Hidden singles in short",
       "file": "walkthroughs",
       "from": "inShort('when a digit fits in just one square of an area, it goes there, whatever other notes that square has.');",
-      "to": "inShort('when a digit fits in just one square of a row, column or box, it goes there, whatever other notes that square has.');"
+      "to": "inShort('if a digit fits in just one square of a row, column or box, it goes there. Other notes don’t matter.');"
     },
     {
       "why": "E3: Scanning's look hint",

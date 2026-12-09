@@ -430,9 +430,13 @@ test('Learn: the Up next card opens the first lesson on Watch; locked skills say
 
 test('Learn: a locked skill opens nothing; a toast with Pip says which skill comes first', async ({ page }) => {
   await open(page, 'learn');
-  await page.getByLabel('Center marks, locked').click();
+  await page.getByLabel('Elimination, locked').click();
+  await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Full notes.' })).toBeVisible();
+  await expect(page.locator('#app-live')).toHaveText('Opens after Full notes.');
+  await expect(page).toHaveURL(/#\/learn$/);
+  // the side branch's skills too (audit E4)
+  await page.getByRole('button', { name: 'Center marks, opens after Corner marks' }).click();
   await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
-  await expect(page.locator('#app-live')).toHaveText('Opens after Corner marks.');
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
@@ -446,9 +450,9 @@ test('Learn after opening an advanced lesson: earlier levels say what is really 
   await expect.poll(() => watchStep(page)).toBe(1);
   await page.goto('./#/learn');
   await expect(page.locator('.learn-count')).toHaveText('0 of 22 learned');
-  await expect(page.getByText('All 7 learned')).toHaveCount(0);
+  await expect(page.getByText('All 5 learned')).toHaveCount(0);
   await expect(page.getByText('All 4 learned')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Basics\s*0 of 7 learned/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Basics\s*0 of 5 learned/ })).toBeVisible();
   await page.getByRole('button', { name: /Basics/ }).click();
   await expect(page.getByRole('link', { name: /Scanning.*not learned yet/ })).toBeVisible();
 });
@@ -466,10 +470,13 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
     });
   });
   await expect(page.locator('.learn-count')).toHaveText('0 of 22 learned');
-  await expect(page.getByRole('button', { name: 'Corner marks, open' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Center marks, locked' })).toBeVisible();
-  await page.getByRole('button', { name: 'Corner marks, open' }).click();
-  await expect(page).toHaveURL(/#\/learn\/corner$/);
+  // the main path goes on to Full notes; the side branch's Corner marks opens too, Center after it (audit E4)
+  await expect(page.getByRole('button', { name: 'Full notes, open' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Elimination, locked' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Corner marks, open' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Center marks, opens after Corner marks' })).toBeVisible();
+  await page.getByRole('button', { name: 'Full notes, open' }).click();
+  await expect(page).toHaveURL(/#\/learn\/notes$/);
 });
 
 test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
@@ -672,7 +679,7 @@ test('Mastered: the Next up card names the next skill alone; the ways back open 
     Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
   });
   const card = page.locator('.mst-next');
-  await expect(card).toHaveText(/Next up\s*Corner marks/);
+  await expect(card).toHaveText(/Next up\s*Full notes/);
   await page.getByRole('link', { name: 'Watch it again' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan\/watch$/);
   await expect.poll(() => watchStep(page)).toBe(1);

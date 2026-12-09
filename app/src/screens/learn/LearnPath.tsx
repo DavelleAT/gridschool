@@ -232,21 +232,20 @@ function SideBranch() {
                 {open ? <SkillIcon t={k} /> : <IconLock />}
               </span>
               <span>{T[k]?.name}</span>
-              <span className="sr-only">
-                {status === 'locked' ? `, opens after ${T[before ?? k]?.name ?? ''}` : `, ${status}`}
-              </span>
             </>
           );
+          const label = `${T[k]?.name ?? ''}, ${status === 'locked' ? `opens after ${T[before ?? k]?.name ?? ''}` : status}`;
           return (
             <li key={k}>
               {open ? (
-                <a className="learn-mini-tile" href={lessonHref(k)}>
+                <a className="learn-mini-tile" href={lessonHref(k)} aria-label={label}>
                   {inner}
                 </a>
               ) : (
                 <button
                   type="button"
                   className="learn-mini-tile learn-side-locked-btn"
+                  aria-label={label}
                   onClick={() => {
                     toast(
                       `Opens after ${T[before ?? k]?.name ?? ''}.`,
