@@ -879,15 +879,16 @@
     min-height: 63px;
   }
   /* the reasons are a step tighter, so a Why question fits with its board (design review B3), with ~40px to spare
-     for fonts that set a little taller (Linux CI, 12/9): the board can give that before its 72% floor */
+     for fonts that set a little taller (Linux CI, 12/9): the board can give that before its 72% floor. CI had 31px
+     with 6px padding and gaps, so they are 4px */
   .q-screen .q-choice {
     min-height: 44px;
-    padding-block: 6px;
+    padding-block: 4px;
     font-size: var(--fs-15);
     line-height: 1.25;
   }
   .q-screen .q-choices {
-    gap: 6px;
+    gap: 4px;
     margin-top: 8px;
   }
   .q-screen .q-ask {
