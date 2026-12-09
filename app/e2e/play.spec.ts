@@ -467,3 +467,16 @@ test('Play setup (design review P12): "in Settings." has no gap before the perio
   const link = page.locator('.play-setup-note .ui-link', { hasText: 'Settings' });
   await expect(link).toHaveCSS('padding-right', '0px');
 });
+
+test("Paused, dark (design review P6): the covered board shows D's nine sticker tints, not mostly violet", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await startEasy(page);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+  const fills = await page
+    .locator('.play-cover i')
+    .evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+  expect(new Set(fills).size).toBeGreaterThanOrEqual(6);
+});

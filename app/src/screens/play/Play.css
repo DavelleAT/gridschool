@@ -385,12 +385,9 @@ fieldset.play-pad {
 .play-cover i.play-cover-tang {
   --c: var(--tang);
 }
-/* ink night: yellow and orange tiles turn muddy, so the covered board uses the cool colors there */
+/* ink night: D's soft sticker tints, every color kept (design review P6) */
 [data-theme='dark'] .play-cover i {
   background: color-mix(in srgb, var(--c) 34%, var(--board));
-}
-[data-theme='dark'] .play-cover i:is(.play-cover-sun, .play-cover-tang) {
-  --c: var(--grape);
 }
 .play-nap {
   position: absolute;
