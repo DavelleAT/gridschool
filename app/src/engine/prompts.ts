@@ -49,7 +49,7 @@ export function findLine(x: Position) {
 }
 // An answer that taps another instance than the board's own: that one becomes the move, so the feedback and the
 // squares shown are about the one you found.
-export function findAdopt(x: Position, sel: Set<number>) {
+export function findAdopt(x: Position, sel: ReadonlySet<number>) {
   const mv = findInstances(x).find((m) => sameSet(sel, findTarget(x.t, m)));
   if (mv && !sameSet(sel, findTarget(x.t, x.move!))) {
     if (mv.u != null) x.unit = mv.u;

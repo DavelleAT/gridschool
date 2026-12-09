@@ -69,6 +69,7 @@ export interface SpotRun {
 }
 export type OpenSpot = SpotRun | { t: Technique; mixed: false; enough: true };
 export const SPOT_UP = 3;
+export const SPOT_ENOUGH: Partial<Record<Technique, number>> = { [S.NAKED_SINGLE]: 2 };
 export const SPOT_GOAL = 30;
 const SPOT_REMADE = new Set<Technique>([
   S.NAKED_SUBSET,
@@ -84,7 +85,10 @@ export const hasSpot = (t: Technique) => SPOT_SKILLS.includes(t);
 export const freshSpot = (): SpotProgress => ({ level: 1, best: 1, streak: 0, n: 0, prev: '', spent: -1 });
 export const freshKeep = (): KeepProgress => ({ n: 0, id: '', sn: -1, streak: 0 });
 export const spotHash = (b: Pick<SpotBoard, 'b' | 'm'>) => hash(b.b.join('') + '|' + b.m.join(',')).toString(36);
-export const spotDone = (t: Technique, s?: SpotProgress) => t === S.NAKED_SINGLE && (s?.got ?? 0) >= 2;
+export function spotDone(t: Technique, s?: SpotProgress) {
+  const enough = SPOT_ENOUGH[t];
+  return !!enough && (s?.got ?? 0) >= enough;
+}
 export const keepSkills = (lessons: Partial<Record<Technique, LessonProgress>>, spots: SpotSettings['skills']) =>
   ORDER.filter((t) => hasSpot(t) && lessonFinished(t, lessons[t] ?? {}) && !spotDone(t, spots[t]));
 export const keepOpen = (skills: readonly Technique[]) => skills.length >= 2;
@@ -178,7 +182,7 @@ function deal(
     return deal(picked, state, true, now, skills, due);
   }
   const active = B;
-  const task = spotQuestion(active);
+  const task = { ...spotQuestion(active), ...(a ? { sel: new Set(a.sel) } : {}) };
   const run: SpotRun = {
     t,
     board: active,
@@ -193,7 +197,6 @@ function deal(
   if (spot.seen?.n === spot.n && spot.seen.by === by && spot.seen.lv === run.lv) task.hint = spot.seen.hint ?? 0;
   else spot.seen = { n: spot.n, by, lv: run.lv };
   if (a) {
-    task.sel = new Set(a.sel);
     if (a.st === 'shown') run.task = questionAnswer(task);
     else if (a.st !== 'open' || a.correction) run.task = submitQuestion(task).question;
     Object.assign(run.task, { hint: a.hint, tries: a.tries, counted: a.counted });

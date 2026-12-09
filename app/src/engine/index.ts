@@ -16,3 +16,5 @@ export * from './spot';
 export * from './walkthrough';
 export * from './board-view';
 export * from './today';
+export * from './copy';
+export * from './question-input';

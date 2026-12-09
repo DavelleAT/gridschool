@@ -66,7 +66,6 @@ const save=()=>{},markPractice=(finished=true)=>events.push(finished),logAttempt
 type OldEngine = Pick<
   typeof engine,
   | 'catalog'
-  | 'playLibrary'
   | 'findMoves'
   | 'movesFor'
   | 'solutions'
@@ -86,10 +85,11 @@ type OldEngine = Pick<
   | 'spotLevel'
   | 'drillPlan'
   | 'staleNotes'
-  | 'playPuzzle'
   | 'logicalNotes'
   | 'available'
 > & {
+  playLibrary: engine.PlayLibrary;
+  playPuzzle(L: number, s: number): Awaited<ReturnType<typeof engine.playPuzzle>>;
   newTask(kind: QuestionAction, x: Position, mode: QuestionMode, extra?: Partial<Question>): Question;
   buildDrillTask(t: Technique, kind: DrillKind, pk: PoolKind, idx: number, mode: QuestionMode): Question;
   checkTask(q: Question): boolean;
@@ -142,9 +142,9 @@ const equal = (actual: unknown, expected: unknown, label?: string) => {
 const allMoves = (E: Pick<OldEngine, 'findMoves'>, b: Board, m: Notes) =>
   [engine.S.SCAN, ...engine.logicOrder].map((t) => E.findMoves(b, m, t));
 
-test('catalog and Play library match the legacy script', () => {
+test('catalog and Play library match the legacy script', async () => {
   equal(engine.catalog, old.catalog);
-  equal(engine.playLibrary, old.playLibrary);
+  equal(await engine.loadPlayLibrary(), old.playLibrary);
 });
 
 const catalogBoards = engine.ORDER.flatMap((t) =>
@@ -163,17 +163,18 @@ test.each(catalogBoards)('catalog $t $kind $i has identical moves and solutions'
 
 test.each(engine.PLAY_KEYS)(
   '40 %s Play puzzles and first-round deals have identical moves and solutions',
-  (level) => {
-    for (const [i, [p]] of engine.playLibrary[level].entries()) {
+  async (level) => {
+    const library = await engine.loadPlayLibrary();
+    for (const [i, [p]] of library[level].entries()) {
       const b = engine.readBoard(p);
       equal(allMoves(engine, b, engine.candidates(b)), allMoves(old, b, engine.candidates(b)), p);
       equal(engine.trace(b), old.trace(b), p);
       equal(engine.solutions(b), old.solutions(b), p);
       const L = engine.PLAY_KEYS.indexOf(level),
-        d = engine.playPuzzle(L, i);
+        d = await engine.playPuzzle(L, i);
       equal(d, old.playPuzzle(L, i));
       equal(engine.trace(d.given), old.trace(d.given));
-      let game = engine.startPlay(L, i);
+      let game = await engine.startPlay(L, i);
       const prefs = { auto: true, marks: false };
       const seed = JSON.stringify({ ...game, auto: true, check: false });
       evaluate(`game=${seed};progress.prefs.marks=false;`);
@@ -207,15 +208,17 @@ function answer(task: Question, correct: boolean) {
   const { kind, x } = task,
     mv = x.move;
   if (kind === 'find' || (kind === 'spot' && engine.spotTaps(x.t))) {
-    task.sel = new Set(correct ? mv?.key : [engine.cells.find((i) => !x.b[i] && !mv?.key.includes(i)) ?? 0]);
+    Object.assign(task, {
+      sel: new Set(correct ? mv?.key : [engine.cells.find((i) => !x.b[i] && !mv?.key.includes(i)) ?? 0]),
+    });
   } else if (kind === 'spot') task.yes = (x.kind !== 'none' && !!mv) === correct ? 1 : 0;
   else if (kind === 'place' && mv?.put) {
     task.cell = mv.put[0];
     task.digit = correct ? mv.put[1] : (mv.put[1] % 9) + 1;
   } else if (kind === 'cut' && mv) {
     const wanted = mv.cut.map((c) => c.join(':'));
-    task.cuts = new Set(correct ? wanted : [`${String(mv.key[0])}:${mv.cut[0]?.[1] ?? 1}`]);
-  } else if (kind === 'notes') task.notes = new Set(correct ? x.notes : x.notes?.slice(0, -1));
+    Object.assign(task, { cuts: new Set(correct ? wanted : [`${String(mv.key[0])}:${mv.cut[0]?.[1] ?? 1}`]) });
+  } else if (kind === 'notes') Object.assign(task, { notes: new Set(correct ? x.notes : x.notes?.slice(0, -1)) });
   else if (kind === 'explain') task.choice = task.opts?.all.findIndex((o) => !!o.right === correct) ?? null;
   else if (kind === 'order')
     task.pick = correct
@@ -223,8 +226,10 @@ function answer(task: Question, correct: boolean) {
       : (engine.logicOrder.find((t) => !engine.movesFor(x.b, x.m ?? [], t).length) ?? engine.S.ER);
   else if (kind === 'notesMulti') {
     const m = engine.candidates(x.b);
-    for (const i of task.cells ?? [])
-      if (task.notesBy) task.notesBy[i] = new Set(correct ? engine.values(m[i] ?? 0) : [1]);
+    const notesBy = Object.fromEntries(
+      (task.cells ?? []).map((i) => [i, new Set(correct ? engine.values(m[i] ?? 0) : [1])]),
+    );
+    Object.assign(task, { notesBy });
   }
 }
 function compareQuestion(task: Question, reference: Question) {
@@ -415,8 +420,8 @@ test.each(engine.ORDER)('Practice round %i preserves dealing, retries and clean 
   equal(engine.savePractice(engine.resumePractice(t, saved, state.lesson, state.how)!.round), saved);
 });
 
-test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', (t) => {
-  const frames = engine.walkthrough(t);
+test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', async (t) => {
+  const frames = await engine.walkthrough(t);
   const expected = evaluate<engine.WalkthroughFrame[]>(`
  (()=>{
   const t=${t},x=watchPosition(t),frames=tutFrames(t,x);
@@ -440,9 +445,9 @@ test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section a
   );
 });
 
-test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', () => {
+test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', async () => {
   const prefs = { auto: true, marks: false };
-  let game = engine.startPlay(2, 20);
+  let game = await engine.startPlay(2, 20);
   evaluate(`game=${JSON.stringify({ ...game, auto: true, check: false })};progress.prefs.marks=false;toast='';`);
   for (let k = 0; k < 34; k++) {
     const move = engine.available(game)[0]!;
@@ -477,7 +482,7 @@ test('Track 1 Play Auto-notes remembers the other coloring cuts, including throu
   evaluate(`game.selected=${cell};game.noteMode=false;enter(0)`);
   equal(game.data, evaluate<PlayGame>('game').data);
   expect(game.data.proven.every((n) => n === 0)).toBe(true);
-  const easy = engine.startPlay(0, 0);
+  const easy = await engine.startPlay(0, 0);
   const erased = easy.data.b.findIndex((n, i) => !n && engine.size(engine.logicalNotes(easy)[i] ?? 0) > 1);
   const refused = engine.playEnter({ ...easy, selected: erased, noteMode: true }, easy.solution[erased]!, prefs, 12345);
   evaluate(
@@ -552,4 +557,277 @@ test('Today’s three preserve availability, row selection, labels and completio
     `);
       equal(engine.todayRows(hero, state), expected);
     }
+});
+
+test('Practice recap and Use it mastery copy match every legacy outcome', () => {
+  const screens = source('js/screens.js');
+  const skillRef = screens.slice(screens.indexOf('const skillRef='), screens.indexOf('// Buttons once a Use it'));
+  const round = screens.slice(screens.indexOf(" let title,msg='',next;"), screens.indexOf(' next=hasApply(s.t)'));
+  const subline = screens.slice(
+    screens.indexOf(' const sub=s.counted===false'),
+    screens.indexOf(' const stat=(v,label)'),
+  );
+  const intro = screens.slice(screens.indexOf('function applyIntro('), screens.indexOf('// The tidy tip'));
+  for (const t of engine.ORDER) {
+    const expectedIntro = evaluate<string>(`(()=>{${intro};return applyIntro(${t})})()`);
+    const notesIntro = screens.match(
+      /<p class="prompt">(Write the notes for every purple square, then Check\.)<\/p>/,
+    )?.[1];
+    expect(engine.useItIntro(t)).toBe(t === engine.S.NOTES ? notesIntro : expectedIntro);
+    const initial = engine.startPractice(t, 12345).round;
+    const q = initial.task!;
+    for (const status of ['clean', 'hinted', 'missed'] as const) {
+      const s = {
+        ...initial,
+        clean: status === 'clean',
+        hist: Array.from({ length: 6 }, (_, i): engine.DrillQuestion => ({
+          ...q,
+          state: status === 'missed' ? 'wrong' : 'right',
+          hint: status === 'hinted' && i === 0 ? 1 : 0,
+        })),
+      };
+      for (const L of [{}, { passed: true }, { mastered: true }]) {
+        for (const wasMastered of [false, true]) {
+          const fixture = { ...s, wasMastered };
+          equal(
+            engine.roundSummary(fixture, L),
+            evaluate(`(()=>{${skillRef};const s=${JSON.stringify(fixture)},L=${JSON.stringify(L)},total=s.plan.length;
+              ${round}
+              return {title,message:msg,tally:firstTime(s)+' of '+total+' right first time'};})()`),
+          );
+        }
+      }
+    }
+    for (const counted of [false, true]) {
+      for (const L of [{}, { applied: true }, { applied: true, passed: true }, { mastered: true }]) {
+        expect(engine.useItSubline(t, { counted }, L)).toBe(
+          evaluate(`(()=>{${skillRef};const t=${t},s={counted:${counted}},L=${JSON.stringify(L)};
+            progress.lessons[t]=L; const left=applyNeed(t)-applySolved(t);
+            ${subline}
+            return sub;})()`),
+        );
+      }
+    }
+  }
+});
+
+test('Spot and Keep sharp streak messages and dot counts match the legacy screen', () => {
+  const spot = source('js/spot.js');
+  const streak = spot.slice(spot.indexOf('function spotStreakHtml('), spot.indexOf('// The timer ring'));
+  const note = spot.slice(spot.indexOf('  const note=R.up'), spot.indexOf('  // a level up adds'));
+  for (const t of [engine.S.NAKED_SINGLE, engine.S.XWING]) {
+    const task = engine.startSpot(t, { skills: {}, how: { keep: 0, spot: 0 }, keep: engine.freshKeep() }, 1).run;
+    if (!('task' in task)) throw new Error('Expected a Spot task');
+    for (const level of [1, 2, 3] as const) {
+      for (let count = 0; count <= 4; count++) {
+        const S = { ...engine.freshSpot(), level, got: count, streak: count };
+        for (const scenario of [
+          {},
+          { counted: true },
+          { up: level, counted: true },
+          { up: level, mixed: true },
+          { broke: true },
+          { broke: true, mixed: true },
+          { hint: 1 },
+          { open: true },
+        ]) {
+          const run: engine.SpotRun = {
+            ...task,
+            lv: level,
+            up: scenario.up ?? 0,
+            mixed: !!scenario.mixed,
+            broke: !!scenario.broke,
+            task: {
+              ...task.task,
+              state: scenario.open ? 'open' : 'right',
+              hint: scenario.hint ?? 0,
+              counted: !!scenario.counted,
+            },
+          };
+          const expected = evaluate<{ text: string; level: string; dots: unknown; note: string }>(`
+            (()=>{
+              const S=${JSON.stringify(S)},R=${JSON.stringify(run)},t=R.t,task=R.task;
+              const spotRun=R,spotOf=()=>S,keepOf=()=>({streak:S.streak});
+              let dots=null;
+              const spotDots=(on,fresh,total=SPOT_UP)=>{dots={on,fresh,total};return ''};
+              ${streak}
+              const html=spotStreakHtml();
+              const text=R.mixed?html.replace(/<[^>]*>/g,''):html.match(/<p>(.*?)<\\/p>/)?.[1]??'';
+              const level=html.match(/class="spot-level">(.*?)<\\/span>/)?.[1]??'';
+              ${note}
+              return {text,level,dots,note:task.state==='open'?'':note.replace(/<[^>]*>/g,'')};
+            })()
+          `);
+          if (run.mixed) expect(engine.keepStreakLine(count)).toBe(expected.text);
+          else
+            equal(engine.spotStreakLine(run, S), { text: expected.text, level: expected.level, dots: expected.dots });
+          expect(engine.spotStreakNote(run, S)).toBe(expected.note);
+        }
+      }
+    }
+  }
+});
+
+test('Use it pad repeats the legacy already-ruled-out toast and feedback without a mistake', () => {
+  const start = engine.startUseIt(engine.S.ELIM, 0);
+  if (!('b' in start)) throw new Error('Expected a Use it board');
+  const cell = start.b.findIndex((n, i) => !n && start.m[i] !== 511);
+  const digit = engine.digits.find((n) => !((start.m[cell] ?? 0) & engine.bit(n)))!;
+  const board: engine.UseItBoard = { ...start, sel: cell, mode: 'erase' };
+  const pad = appSource.slice(
+    appSource.indexOf(
+      "  if(id==='pad'){",
+      appSource.indexOf(
+        "if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty)",
+      ),
+    ),
+    appSource.indexOf('  // the Notes tool:'),
+  );
+  const expected = evaluate(`(()=>{
+    const s=${JSON.stringify(board)},num=${digit},id='pad';
+    let toast='';
+    const useToastShow=text=>{toast=text};
+    const render=()=>({toast,msg:s.msg,b:s.b,m:s.m,mistakes:s.mistakes});
+    ${pad}
+  })()`);
+  const actual = engine.useItPad(board, digit);
+  const { msg, b, m, mistakes } = actual.board;
+  equal({ toast: 'toast' in actual ? actual.toast : '', msg, b, m, mistakes }, expected);
+  expect(actual.practiced).toBe(false);
+  expect(board.msg).toBeNull();
+});
+
+test('Mastered recap and Spot completion text match their legacy screens', async () => {
+  const screens = source('js/screens.js');
+  const mastered = screens.slice(screens.indexOf('function masteredHtml('), screens.indexOf('// Keep sharp: mixed'));
+  const sourceFacts = mastered.slice(
+    mastered.indexOf(' const x=watchPosition'),
+    mastered.indexOf(' const next=nextLesson'),
+  );
+  for (const t of engine.ORDER) {
+    const lesson = { mastered: true, applied: true };
+    const attempts = [{ ok: true }, { ok: false }];
+    const spot = { ...engine.freshSpot(), best: 2, ...(t % 2 ? { fast: 17 } : {}) };
+    const frames = await engine.walkthrough(t);
+    const actual = engine.masteredSummary(t, frames, lesson, attempts, spot);
+    const { recap, facts } = evaluate<{ recap: string; facts: [string | number, string][] }>(`(()=>{
+      const t=${t};progress.lessons[t]={...(${JSON.stringify(lesson)}),attempts:${JSON.stringify(attempts)},spot:${JSON.stringify(spot)}};
+      ${sourceFacts}
+      return {recap,facts};
+    })()`);
+    expect(actual.recap).toBe(recap);
+    equal(
+      actual.facts,
+      facts.map(([value, label]) => ({ value, label })),
+    );
+    expect(actual.title).toBe(evaluate(`'You’ve mastered '+T[${t}].name`));
+  }
+
+  const spot = source('js/spot.js');
+  const completion = spot.slice(spot.indexOf('const spotEnoughHtml='), spot.indexOf('// Spot practice buttons.'));
+  const screensSkillRef = screens.slice(
+    screens.indexOf('const skillRef='),
+    screens.indexOf('// Buttons once a Use it'),
+  );
+  const expected = evaluate<{ title: string; text: string }>(`(()=>{
+    ${screensSkillRef}
+    const tickSvg='';
+    ${completion}
+    const html=spotEnoughHtml(S.NAKED_SINGLE,false);
+    return {title:html.match(/<h2>(.*?)<\\/h2>/)[1],text:html.match(/<p>(.*?)<\\/p>/)[1]};
+  })()`);
+  equal(engine.spotCompletionCopy(engine.S.NAKED_SINGLE), expected);
+});
+
+test('Readonly question edits match the legacy tap handlers and leave earlier snapshots intact', () => {
+  const taps = appSource.slice(
+    appSource.indexOf("  task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;\n  const k=task.kind;task.cursor=i;"),
+    appSource.indexOf("  if(task.mode==='drill')persistDrill();\n  if(task.mode==='apply')persistApply();"),
+  );
+  const controls = appSource.slice(
+    appSource.indexOf("  task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;\n  if(id==='choice')"),
+    appSource.indexOf("  if(task.mode==='drill'&&['choice','pick','pad'].includes(id))"),
+  );
+  const track = (question: Question) => {
+    Object.assign(context, { inputTask: structuredClone(question) });
+    let next = question;
+    const edit = (update: (previous: Question) => Question, parameters: string, sourceCode: string) => {
+      const before = comparable(next);
+      const prev = next;
+      next = update(prev);
+      equal(prev, before);
+      const expected = evaluate<Question>(`(()=>{const task=inputTask;${parameters};${sourceCode};return task})()`);
+      const { sel, notes, cuts, notesBy, cell, digit, choice, pick, issue, fb } = expected;
+      equal(
+        {
+          sel: next.sel,
+          notes: next.notes,
+          cuts: next.cuts,
+          notesBy: next.notesBy,
+          cell: next.cell,
+          digit: next.digit,
+          choice: next.choice,
+          pick: next.pick,
+          issue: next.issue,
+          fb: next.fb,
+        },
+        { sel, notes, cuts, notesBy, cell, digit, choice, pick, issue, fb },
+      );
+      return next;
+    };
+    return {
+      tap: (cell: number, update: (previous: Question, cell: number) => Question) =>
+        edit((q) => update(q, cell), `const i=${cell}`, taps),
+      press: (id: string, digit: number, update: (previous: Question, digit: number) => Question) =>
+        edit((q) => update(q, digit), `const id=${JSON.stringify(id)},num=${digit}`, controls),
+    };
+  };
+
+  for (const t of [engine.S.SCAN, engine.S.XWING]) {
+    const q = engine.buildDrillTask(t, 'find', 'drill', 0);
+    q.fb = { ok: false, title: 'Not quite.', marks: {} };
+    const [first, second] = [...(engine.boardView(q).clickable ?? [])];
+    const inputs = track(q);
+    const a = inputs.tap(first!, engine.toggleSel);
+    const b = inputs.tap(second!, engine.toggleSel);
+    expect(a.sel.size).toBe(1);
+    expect(b.sel.size).toBe(t === engine.S.SCAN ? 1 : 2);
+    inputs.tap(second!, engine.toggleSel);
+  }
+
+  const thenPlace = engine.buildDrillTask(engine.S.NAKED_SINGLE, 'place', 'drill', 0);
+  const place = track(thenPlace);
+  place.tap(thenPlace.x.move!.put![0], engine.setQuestionCell);
+  place.press('pad', thenPlace.x.move!.put![1], engine.setDigit);
+
+  const notes = track(engine.buildDrillTask(engine.S.NOTES, 'notes', 'drill', 0));
+  notes.press('pad', 5, engine.toggleNote);
+  notes.press('pad', 5, engine.toggleNote);
+
+  const fullNotes = engine.startUseIt(engine.S.NOTES, 0);
+  if (!('multi' in fullNotes)) throw new Error('Expected a Full notes puzzle');
+  const cell = fullNotes.multi.cells!.at(-1)!;
+  const multi = track(fullNotes.multi);
+  multi.tap(cell, engine.setQuestionCell);
+  const edited = multi.press('pad', 4, engine.toggleNote);
+  const saved = engine.saveUseIt({ ...fullNotes, multi: edited });
+  const resumed = engine.startUseIt(engine.S.NOTES, 0, saved ?? undefined);
+  if (!('multi' in resumed)) throw new Error('Expected the saved Full notes question');
+  equal(resumed.multi.notesBy, edited.notesBy);
+
+  const cut = engine.buildDrillTask(engine.S.XWING, 'cut', 'drill', 0);
+  const erases = track(cut);
+  const [cutCell, cutDigit] = cut.x.move!.cut[0]!;
+  erases.tap(cutCell, engine.setQuestionCell);
+  const withCut = erases.press('pad', cutDigit, engine.toggleCut);
+  expect(withCut.cuts.has(`${cutCell}:${cutDigit}`)).toBe(true);
+  erases.press('pad', cutDigit, engine.toggleCut);
+
+  const explain = engine.buildDrillTask(engine.S.XWING, 'explain', 'drill', 0);
+  track(explain).press('choice', 1, engine.chooseOption);
+  const order = engine.buildDrillTask(engine.S.TOGETHER, 'order', 'drill', 0);
+  track(order).press('pick', engine.S.XYWING, (q) => engine.chooseTechnique(q, engine.S.XYWING));
+
+  const closed: Question = { ...explain, state: 'right' };
+  expect(engine.chooseOption(closed, 2)).toBe(closed);
 });

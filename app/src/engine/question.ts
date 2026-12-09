@@ -69,11 +69,11 @@ export interface Question {
   x: Position;
   mode: QuestionMode;
   state: QuestionState;
-  sel: Set<number>;
+  readonly sel: ReadonlySet<number>;
   cell: number;
   digit: number;
-  notes: Set<number>;
-  cuts: Set<string>;
+  readonly notes: ReadonlySet<number>;
+  readonly cuts: ReadonlySet<string>;
   choice: number | null;
   yes: number | null;
   pick: Technique | null;
@@ -83,7 +83,7 @@ export interface Question {
   example: number;
   opts?: { q: string; all: AnswerOption[] };
   cells?: number[];
-  notesBy?: Record<number, Set<number>>;
+  readonly notesBy?: Readonly<Record<number, ReadonlySet<number>>>;
   only?: number;
   how?: boolean;
   retry?: boolean;
