@@ -14,7 +14,7 @@
   border-radius: 18px;
   background: var(--ink);
   color: var(--bg);
-  font: 600 15px/1.35 var(--f-body);
+  font: 600 var(--fs-15)/1.35 var(--f-body);
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45);
   animation: ui-toast-in 360ms var(--e-spring) both;
 }

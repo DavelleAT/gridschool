@@ -18,7 +18,7 @@ import './AppStates.css';
 
 // ---------------------------------------------------------------- settings, app-wide
 
-/** Sound, haptics and motion follow the settings everywhere (the kit stores nothing itself). */
+/** Sound, haptics, motion and text size follow the settings everywhere (the kit stores nothing itself). */
 export function SettingsBridge() {
   const [settings] = useSettings();
   useEffect(() => {
@@ -30,6 +30,11 @@ export function SettingsBridge() {
   useEffect(() => {
     setAppMotion(settings.motion);
   }, [settings.motion]);
+  // Bigger text: the small type tokens step up (tokens.css, :root[data-text='bigger'])
+  useEffect(() => {
+    if (settings.textSize === 'bigger') document.documentElement.dataset.text = 'bigger';
+    else delete document.documentElement.dataset.text;
+  }, [settings.textSize]);
   return null;
 }
 

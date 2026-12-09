@@ -29,7 +29,7 @@ button.ui-row:focus-visible {
 }
 .ui-row-text b {
   display: block;
-  font: 800 17px/1.25 var(--f-display);
+  font: 800 var(--fs-17)/1.25 var(--f-display);
 }
 .ui-row-text span {
   font: var(--type-small);

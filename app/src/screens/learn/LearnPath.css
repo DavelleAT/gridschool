@@ -222,19 +222,19 @@
 .learn-node-l {
   position: absolute;
   max-width: 150px;
-  font: 800 17px/1.2 var(--f-display);
+  font: 800 var(--fs-17)/1.2 var(--f-display);
   color: var(--ink);
 }
 .learn-node-l small {
   display: block;
-  font: 700 12px/1.2 var(--f-body);
+  font: 700 var(--fs-12)/1.2 var(--f-body);
   color: var(--muted);
   margin-bottom: 2px;
 }
 .learn-node-l span {
   display: block;
   margin-top: 3px;
-  font: 700 13px/1.25 var(--f-body);
+  font: 700 var(--fs-13)/1.25 var(--f-body);
   color: var(--muted);
 }
 .learn-node-l.is-r {
@@ -284,7 +284,7 @@
   min-height: 46px;
   padding: 0 12px;
   border-radius: 16px;
-  font-size: 16px;
+  font-size: var(--fs-16);
   white-space: nowrap;
 }
 
@@ -315,11 +315,11 @@
   right: 0;
   margin: 0;
   text-align: center;
-  font: 800 16px/1.2 var(--f-display);
+  font: 800 var(--fs-16)/1.2 var(--f-display);
 }
 .learn-star-l span {
   display: block;
-  font: 600 13px/1.3 var(--f-body);
+  font: 600 var(--fs-13)/1.3 var(--f-body);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -356,7 +356,7 @@
 @media (max-width: 360px) {
   .learn-node-l {
     max-width: 120px;
-    font-size: 15px;
+    font-size: var(--fs-15);
   }
   .learn-upnext {
     width: calc(74% - 52px);

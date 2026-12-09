@@ -34,7 +34,7 @@
   background: color-mix(in srgb, var(--grape) 50%, var(--bg));
 }
 .intro-skip {
-  font: 800 15px/1 var(--f-display);
+  font: 800 var(--fs-15)/1 var(--f-display);
   color: var(--grape-ink);
   padding: 0 4px;
   min-height: 44px;
@@ -59,7 +59,7 @@
   background: var(--surface);
   border-radius: 20px 20px 20px 6px;
   padding: 14px 16px;
-  font: 600 17px/1.4 var(--f-body);
+  font: 600 var(--fs-17)/1.4 var(--f-body);
   box-shadow:
     var(--shadow),
     inset 0 0 0 1px var(--line);
@@ -74,13 +74,13 @@
 
 .intro-text {
   margin: 16px 2px;
-  font: 600 17px/1.45 var(--f-body);
+  font: 600 var(--fs-17)/1.45 var(--f-body);
 }
 .intro-muted {
   color: var(--muted);
 }
 .intro-micro {
-  font: 600 13px/1.35 var(--f-body);
+  font: 600 var(--fs-13)/1.35 var(--f-body);
   color: var(--muted);
 }
 .intro-q {
@@ -93,7 +93,7 @@
 }
 .intro-sees {
   margin: 14px 2px 0;
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 .intro-step {
   font: var(--type-h3);
@@ -240,7 +240,7 @@
   }
   .intro-5 .intro-step {
     margin: 8px 2px 0;
-    font-size: 15px;
+    font-size: var(--fs-15);
   }
   .intro-5 .intro-top,
   .intro-6 .intro-top {
@@ -294,7 +294,7 @@
   }
   .intro .intro-bubble {
     padding: 10px 14px;
-    font-size: 15px;
+    font-size: var(--fs-15);
   }
   .intro .pad-key {
     height: 48px;
@@ -302,7 +302,7 @@
   .intro .intro-q,
   .intro .intro-step {
     margin: 8px 0;
-    font-size: 17px;
+    font-size: var(--fs-17);
   }
   .intro .intro-text {
     margin: 8px 2px;

@@ -35,7 +35,7 @@
   font: var(--type-h3);
 }
 .play-continue-text span {
-  font: 500 15px/1.3 var(--f-body);
+  font: 500 var(--fs-15)/1.3 var(--f-body);
   font-variant-numeric: tabular-nums;
 }
 .play-continue-end {
@@ -93,11 +93,11 @@
   border-radius: 12px;
   background: var(--mint-soft);
   color: var(--mint-ink);
-  font: 800 15px/1 var(--f-display);
+  font: 800 var(--fs-15)/1 var(--f-display);
 }
 .play-timer {
   margin-left: auto;
-  font: 800 17px/1 var(--f-display);
+  font: 800 var(--fs-17)/1 var(--f-display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -125,7 +125,7 @@
   margin: 0 2px var(--sp-3);
 }
 .play-mistakes {
-  font: 600 15px/1.2 var(--f-body);
+  font: 600 var(--fs-15)/1.2 var(--f-body);
   color: var(--muted);
 }
 .play-new-btn {
@@ -137,7 +137,7 @@
   border-radius: 12px;
   background: var(--grape-soft);
   color: var(--grape-ink);
-  font: 800 14px/1 var(--f-display);
+  font: 800 var(--fs-14)/1 var(--f-display);
 }
 .play-new-btn svg {
   width: 18px;
@@ -189,11 +189,11 @@ fieldset.play-pad {
   min-width: 0;
 }
 .play-coach-line {
-  font: 500 16px/1.4 var(--f-body);
+  font: 500 var(--fs-16)/1.4 var(--f-body);
 }
 .play-coach-why {
   min-height: var(--tap-min);
-  font: 700 15px/1.2 var(--f-body);
+  font: 700 var(--fs-15)/1.2 var(--f-body);
   color: var(--grape-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -221,7 +221,7 @@ fieldset.play-pad {
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .play-solved-strip p {
-  font: 600 17px/1.3 var(--f-body);
+  font: 600 var(--fs-17)/1.3 var(--f-body);
   font-variant-numeric: tabular-nums;
 }
 .play-solved-strip-acts {
@@ -258,7 +258,7 @@ fieldset.play-pad {
     height: 40px;
   }
   .play-coach-line {
-    font-size: 14px;
+    font-size: var(--fs-14);
     line-height: 1.3;
   }
   .play-tools {
@@ -447,7 +447,7 @@ fieldset.play-pad {
   margin: var(--sp-4) 0 var(--sp-3);
 }
 .play-paused-count {
-  font: 600 15px/1.2 var(--f-body);
+  font: 600 var(--fs-15)/1.2 var(--f-body);
   color: var(--muted);
 }
 .play-tip {
@@ -459,7 +459,7 @@ fieldset.play-pad {
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
   margin-bottom: var(--sp-4);
-  font: 600 15px/1.35 var(--f-body);
+  font: 600 var(--fs-15)/1.35 var(--f-body);
 }
 .play-tip .ui-chip {
   flex: none;
@@ -610,7 +610,7 @@ fieldset.play-pad {
   font-variant-numeric: tabular-nums;
 }
 .play-fig span {
-  font: 700 13px/1.3 var(--f-body);
+  font: 700 var(--fs-13)/1.3 var(--f-body);
 }
 .play-fig-sun {
   background: var(--sun);
@@ -653,7 +653,7 @@ fieldset.play-pad {
   border-radius: var(--r-chip);
   background: var(--grape-soft);
   color: var(--grape-ink);
-  font: 700 14px/1.2 var(--f-body);
+  font: 700 var(--fs-14)/1.2 var(--f-body);
 }
 .play-solved-acts {
   display: grid;

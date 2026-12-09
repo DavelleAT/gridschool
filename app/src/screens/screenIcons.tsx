@@ -72,3 +72,15 @@ export const IconKeyCount = () =>
       <path d="M9 17h6" strokeWidth="1.8" />
     </>,
   );
+
+/** Bigger text (D-screens d.js I.text). */
+export const IconText = () => icon(<path d="M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1.5h7V12M17.5 10.5V19M16 19h3" />);
+
+/** Highlight row, column and box (the live app's peers icon). */
+export const IconPeers = () =>
+  icon(
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+      <path d="M3.5 12h17M12 3.5v17" />
+    </>,
+  );

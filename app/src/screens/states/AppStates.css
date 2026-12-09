@@ -50,7 +50,7 @@
   justify-content: center;
   gap: 8px;
   margin-top: 26px;
-  font: 600 16px/1.4 var(--f-body);
+  font: 600 var(--fs-16)/1.4 var(--f-body);
   color: var(--muted);
 }
 @media (max-height: 700px) {

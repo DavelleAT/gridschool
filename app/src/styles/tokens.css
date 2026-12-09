@@ -213,18 +213,26 @@
   --f-display: 'Gabarito', system-ui, sans-serif;
   --f-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 
+  /* small type sizes, 12 to 17px: Text size Bigger steps each up about 12% (below); titles, buttons and the board
+     keep their size, so no layout breaks (the live app's v2-scale S4) */
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-16: 16px;
+  --fs-17: 17px;
   /* size / weight / line-height, as font shorthands: use `font: var(--type-title)` */
   --type-huge: 900 clamp(42px, 13vw, 64px) / 0.96 var(--f-display); /* Welcome, Solved, Mastered only */
   --type-display: 900 34px/1.06 var(--f-display);
   --type-title: 800 28px/1.14 var(--f-display); /* screen titles, every day */
   --type-section: 800 21px/1.24 var(--f-display); /* questions, sections */
-  --type-h3: 800 17px/1.3 var(--f-display);
-  --type-body: 400 17px/1.5 var(--f-body); /* body, Pip's lines */
-  --type-small: 400 15px/1.45 var(--f-body); /* secondary */
-  --type-label: 600 13px/1.35 var(--f-body); /* labels, sentence case */
+  --type-h3: 800 var(--fs-17)/1.3 var(--f-display);
+  --type-body: 400 var(--fs-17)/1.5 var(--f-body); /* body, Pip's lines */
+  --type-small: 400 var(--fs-15)/1.45 var(--f-body); /* secondary */
+  --type-label: 600 var(--fs-13)/1.35 var(--f-body); /* labels, sentence case */
   --type-button: 800 18px/1 var(--f-display);
-  --type-tab: 800 12px/1 var(--f-display);
-  --type-chip: 800 13px/1 var(--f-display);
+  --type-tab: 800 var(--fs-12)/1 var(--f-display);
+  --type-chip: 800 var(--fs-13)/1 var(--f-display);
 
   --ls-huge: -0.045em;
   --ls-display: -0.025em;
@@ -296,6 +304,15 @@
 }
 
 /* Motion off: the phone's setting, or the app's own (data-motion="off" on <html>). Every end state shows at once. */
+:root[data-text='bigger'] {
+  --fs-12: 13.5px;
+  --fs-13: 14.5px;
+  --fs-14: 15.5px;
+  --fs-15: 17px;
+  --fs-16: 18px;
+  --fs-17: 19px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --t-fast: 0ms;

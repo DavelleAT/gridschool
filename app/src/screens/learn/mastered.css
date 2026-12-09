@@ -175,7 +175,7 @@
   font: 900 20px/1.1 var(--f-display);
 }
 .mst-facts span {
-  font: 600 13px/1.3 var(--f-body);
+  font: 600 var(--fs-13)/1.3 var(--f-body);
 }
 /* Next up: a small label above the big name, both centered on the icon tile (owner, 12/8) */
 .mst-next {
@@ -216,7 +216,7 @@
   justify-content: center;
 }
 .mst-next-k {
-  font: 700 13px/1.2 var(--f-body);
+  font: 700 var(--fs-13)/1.2 var(--f-body);
 }
 .mst-next-t b {
   font: 800 21px/1.15 var(--f-display);
@@ -242,7 +242,7 @@
   align-items: center;
   min-height: 44px;
   padding: 0 8px;
-  font: 700 15px/1.2 var(--f-body);
+  font: 700 var(--fs-15)/1.2 var(--f-body);
   color: #fff;
   text-underline-offset: 3px;
 }
@@ -312,7 +312,7 @@
     font-size: 44px;
   }
   .mst-lead {
-    font-size: 16px;
+    font-size: var(--fs-16);
   }
   .mst-st:nth-child(3) {
     display: none;

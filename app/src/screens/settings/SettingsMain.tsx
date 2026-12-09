@@ -18,10 +18,14 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Segmented } from '../../ui/Switch';
 import { feedbackUrl } from '../feedback';
 import { introHref, settingsHref, todayHref } from '../links';
-import { IconChat, IconInfo, IconKeyCount, IconPaste, IconSave, IconTarget } from '../screenIcons';
+import { IconChat, IconInfo, IconKeyCount, IconPaste, IconPeers, IconSave, IconTarget, IconText } from '../screenIcons';
 
 const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Match phone' };
 const THEME_CHOICES = THEME_PREFS.map((p) => ({ value: p, label: THEME_LABEL[p] }));
+const NOTE_CHOICES: { value: Settings['noteStyle']; label: string }[] = [
+  { value: 'full', label: 'Full notes' },
+  { value: 'marks', label: 'Corner & center' },
+];
 
 type Flag =
   | 'motion'
@@ -31,6 +35,7 @@ type Flag =
   | 'showTimer'
   | 'showMistakes'
   | 'highlightMatching'
+  | 'highlightPeers'
   | 'autoNotes'
   | 'numbersLeft';
 
@@ -89,6 +94,16 @@ export function SettingsMain() {
             sub="A small shape on right and wrong squares."
             {...sw('colorBlindShapes')}
           />
+          <SwitchRow
+            icon={<IconText />}
+            tint="grape"
+            title="Bigger text"
+            sub="For lessons and Pip."
+            checked={settings.textSize === 'bigger'}
+            onChange={(on) => {
+              setSettings({ textSize: on ? 'bigger' : 'default' });
+            }}
+          />
         </OutlineList>
       </div>
 
@@ -105,43 +120,77 @@ export function SettingsMain() {
       </OutlineList>
 
       <h2 className="settings-h">In Play</h2>
-      <OutlineList>
-        <SwitchRow
-          icon={<IconToday />}
-          tint="mint"
-          title="Show timer"
-          sub="The clock at the top of the board."
-          {...sw('showTimer')}
+      <div className="settings-theme">
+        <p className="settings-theme-label" aria-hidden="true">
+          Note style
+        </p>
+        <Segmented
+          choices={NOTE_CHOICES}
+          value={settings.noteStyle}
+          onChange={(noteStyle) => {
+            setSettings({ noteStyle });
+          }}
+          label="Note style"
         />
-        <SwitchRow
-          icon={<IconEye />}
-          tint="mint"
-          title="Show mistakes"
-          sub="Wrong digits turn red and shake."
-          {...sw('showMistakes')}
-        />
-        <SwitchRow
-          icon={<IconTarget />}
-          tint="mint"
-          title="Highlight matching digits"
-          sub="Tap a 5 to see every 5."
-          {...sw('highlightMatching')}
-        />
-        <SwitchRow
-          icon={<IconAuto />}
-          tint="mint"
-          title="Auto-notes"
-          sub="Pencil in every possible digit for you."
-          {...sw('autoNotes')}
-        />
-        <SwitchRow
-          icon={<IconKeyCount />}
-          tint="mint"
-          title="Numbers left"
-          sub="How many of each digit are left, under the keys."
-          {...sw('numbersLeft')}
-        />
-      </OutlineList>
+      </div>
+      <div className="settings-gap">
+        <OutlineList>
+          <SwitchRow
+            icon={<IconToday />}
+            tint="mint"
+            title="Show timer"
+            sub="The clock at the top of the board."
+            {...sw('showTimer')}
+          />
+          <SwitchRow
+            icon={<IconEye />}
+            tint="mint"
+            title="Show mistakes"
+            sub="Wrong digits turn red and shake."
+            {...sw('showMistakes')}
+          />
+          <SwitchRow
+            icon={<IconTarget />}
+            tint="mint"
+            title="Highlight matching digits"
+            sub="Tap a 5 to see every 5."
+            {...sw('highlightMatching')}
+          />
+          <SwitchRow
+            icon={<IconPeers />}
+            tint="mint"
+            title="Highlight row, column and box"
+            sub="Tint the squares a picked square sees."
+            {...sw('highlightPeers')}
+          />
+          {settings.noteStyle === 'marks' ? (
+            <SwitchRow
+              icon={<IconAuto />}
+              tint="mint"
+              title="Auto-notes"
+              sub="Works with full notes."
+              checked={false}
+              onChange={() => undefined}
+              disabled
+            />
+          ) : (
+            <SwitchRow
+              icon={<IconAuto />}
+              tint="mint"
+              title="Auto-notes"
+              sub="Pencil in every possible digit for you."
+              {...sw('autoNotes')}
+            />
+          )}
+          <SwitchRow
+            icon={<IconKeyCount />}
+            tint="mint"
+            title="Numbers left"
+            sub="How many of each digit are left, under the keys."
+            {...sw('numbersLeft')}
+          />
+        </OutlineList>
+      </div>
 
       <h2 className="settings-h">Your progress</h2>
       <OutlineList>

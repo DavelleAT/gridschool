@@ -58,7 +58,7 @@
   min-height: var(--tap-min);
   padding: 0 8px;
   border-radius: var(--r-board);
-  font: 800 15px/1 var(--f-display);
+  font: 800 var(--fs-15)/1 var(--f-display);
   color: var(--muted);
   transition:
     background-color var(--t-base),
@@ -92,10 +92,10 @@
     box-shadow var(--t-base);
 }
 .ui-tile b {
-  font: 800 17px/1.2 var(--f-display);
+  font: 800 var(--fs-17)/1.2 var(--f-display);
 }
 .ui-tile span {
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.35;
   color: var(--muted);
 }

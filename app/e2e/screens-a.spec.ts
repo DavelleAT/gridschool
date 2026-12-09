@@ -436,6 +436,76 @@ test('Settings: switches save, Numbers left included, and theme is a radio group
   await expect(page).toHaveURL(/#\/intro\/1$/);
 });
 
+test('Settings: Bigger text, Note style and row/column/box highlighting are back, and they work (hunt B5)', async ({
+  page,
+}) => {
+  await open(page, '#/settings', MID);
+  const bodySize = () =>
+    page.evaluate(() =>
+      parseFloat(getComputedStyle(document.querySelector('.settings-hello p') ?? document.body).fontSize),
+    );
+  const before = await bodySize();
+  const bigger = page.getByRole('switch', { name: 'Bigger text' });
+  await expect(bigger).toHaveAttribute('aria-checked', 'false');
+  await bigger.click();
+  await expect(page.locator('html')).toHaveAttribute('data-text', 'bigger');
+  expect(await bodySize()).toBeGreaterThan(before);
+  // note style: full notes or corner and center marks; Auto-notes only works with full notes
+  await expect(page.getByRole('radio', { name: 'Full notes' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Corner & center' }).click();
+  await expect(page.getByRole('switch', { name: 'Auto-notes' })).toBeDisabled();
+  const peers = page.getByRole('switch', { name: 'Highlight row, column and box' });
+  await expect(peers).toHaveAttribute('aria-checked', 'true');
+  await peers.click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-text', 'bigger');
+  await expect(page.getByRole('radio', { name: 'Corner & center' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('switch', { name: 'Highlight row, column and box' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  // in Play: the marks tools, and no peer tint
+  await page.goto('./#/play');
+  await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+  await expect(page.getByRole('button', { name: /Corner/ })).toBeVisible();
+  await page.getByRole('grid', { name: 'Sudoku board' }).locator('.board-cell:not(.is-given)').first().click();
+  await expect(page.locator('.board-cell.is-peer')).toHaveCount(0);
+});
+
+test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is cut off', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+  for (const route of [
+    '#/today',
+    '#/learn',
+    '#/settings',
+    '#/learn/xwing/watch',
+    '#/learn/scan/useit',
+    '#/play',
+    '#/intro/2',
+  ])
+    test(route, async ({ page }) => {
+      await open(page, route, MID);
+      await page.evaluate(() => {
+        document.documentElement.dataset.text = 'bigger';
+      });
+      await page.waitForTimeout(200);
+      const bad = await page.evaluate(() => {
+        const out: string[] = [];
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth)
+          out.push('page scrolls sideways');
+        for (const el of document.querySelectorAll<HTMLElement>('main *')) {
+          const cs = getComputedStyle(el);
+          if (!el.textContent.trim() || el.closest('.sr-only, .board, svg') || cs.display === 'none') continue;
+          const clips = /hidden|clip/.test(cs.overflowX + cs.overflowY) || cs.textOverflow === 'ellipsis';
+          if (clips && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2))
+            out.push(`${el.className || el.tagName}: ${el.textContent.trim().slice(0, 40)}`);
+        }
+        return out;
+      });
+      expect(bad).toEqual([]);
+    });
+});
+
 test('motion off: the switch stills the app', async ({ page }) => {
   await open(page, '#/settings', MID, { motion: true });
   await page.getByRole('switch', { name: 'Motion' }).click();

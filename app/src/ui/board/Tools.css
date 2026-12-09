@@ -13,7 +13,7 @@
   min-height: var(--tap-min);
   padding: 8px 0 6px;
   border-radius: var(--r-key);
-  font: 700 13px/1 var(--f-body);
+  font: 700 var(--fs-13)/1 var(--f-body);
   color: var(--muted);
   transition:
     background-color var(--t-base),

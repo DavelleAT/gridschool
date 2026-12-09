@@ -74,7 +74,7 @@
   min-width: 0;
 }
 .ui-hero-kicker {
-  font: 700 14px/1.2 var(--f-body);
+  font: 700 var(--fs-14)/1.2 var(--f-body);
   color: var(--on-mint);
 }
 .ui-hero-segs {
@@ -128,7 +128,7 @@
   color: var(--muted);
 }
 .ui-coach-line {
-  font: 600 15px/1.35 var(--f-body);
+  font: 600 var(--fs-15)/1.35 var(--f-body);
 }
 .ui-coach .ui-btn {
   flex: none;

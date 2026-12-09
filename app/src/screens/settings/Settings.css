@@ -10,12 +10,12 @@
 }
 .settings-hello p {
   flex: 1;
-  font: 600 16px/1.4 var(--f-body);
+  font: 600 var(--fs-16)/1.4 var(--f-body);
   padding-bottom: 8px;
   color: var(--muted);
 }
 .settings-h {
-  font: 800 15px/1 var(--f-display);
+  font: 800 var(--fs-15)/1 var(--f-display);
   color: var(--muted);
   margin: var(--sp-6) var(--sp-1) 10px;
 }
@@ -35,19 +35,19 @@
 .settings-foot {
   text-align: center;
   margin-top: 18px;
-  font: 600 13px/1.35 var(--f-body);
+  font: 600 var(--fs-13)/1.35 var(--f-body);
   color: var(--muted);
 }
 
 /* ---- pages ---- */
 .settings-lead {
   color: var(--muted);
-  font: 400 17px/1.45 var(--f-body);
+  font: 400 var(--fs-17)/1.45 var(--f-body);
   margin-bottom: var(--sp-4);
 }
 .settings-micro {
   display: block;
-  font: 600 13px/1.35 var(--f-body);
+  font: 600 var(--fs-13)/1.35 var(--f-body);
   color: var(--muted);
 }
 .settings-box {
@@ -57,7 +57,7 @@
   padding: var(--sp-4);
 }
 .settings-code {
-  font: 700 15px/1.5 var(--f-display);
+  font: 700 var(--fs-15)/1.5 var(--f-display);
   letter-spacing: 0.02em;
   max-height: calc(15px * 1.5 * 6);
   overflow-y: auto;
@@ -88,7 +88,7 @@
 }
 .settings-pip p {
   flex: 1;
-  font: 600 15px/1.4 var(--f-body);
+  font: 600 var(--fs-15)/1.4 var(--f-body);
   color: var(--muted);
   padding-bottom: 6px;
 }
@@ -126,7 +126,7 @@
   align-items: flex-start;
   min-height: 24px;
   margin-top: 10px;
-  font: 600 15px/1.4 var(--f-body);
+  font: 600 var(--fs-15)/1.4 var(--f-body);
   color: var(--tomato);
 }
 .settings-msg svg {
@@ -159,7 +159,7 @@
 .settings-done-sum {
   margin: 10px 0 20px;
   color: var(--muted);
-  font: 400 17px/1.4 var(--f-body);
+  font: 400 var(--fs-17)/1.4 var(--f-body);
 }
 .settings-figs {
   display: grid;
@@ -179,7 +179,7 @@
   font: 800 26px/1 var(--f-display);
 }
 .settings-fig span {
-  font: 700 14px/1.2 var(--f-display);
+  font: 700 var(--fs-14)/1.2 var(--f-display);
 }
 .settings-fig-mint {
   background: var(--mint);
@@ -226,7 +226,7 @@
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  font: 800 16px/1 var(--f-display);
+  font: 800 var(--fs-16)/1 var(--f-display);
   color: var(--grape-ink);
 }
 .settings-link svg {
