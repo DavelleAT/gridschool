@@ -66,7 +66,6 @@ const save=()=>{},markPractice=(finished=true)=>events.push(finished),logAttempt
 type OldEngine = Pick<
   typeof engine,
   | 'catalog'
-  | 'playLibrary'
   | 'findMoves'
   | 'movesFor'
   | 'solutions'
@@ -86,10 +85,11 @@ type OldEngine = Pick<
   | 'spotLevel'
   | 'drillPlan'
   | 'staleNotes'
-  | 'playPuzzle'
   | 'logicalNotes'
   | 'available'
 > & {
+  playLibrary: engine.PlayLibrary;
+  playPuzzle(L: number, s: number): Awaited<ReturnType<typeof engine.playPuzzle>>;
   newTask(kind: QuestionAction, x: Position, mode: QuestionMode, extra?: Partial<Question>): Question;
   buildDrillTask(t: Technique, kind: DrillKind, pk: PoolKind, idx: number, mode: QuestionMode): Question;
   checkTask(q: Question): boolean;
@@ -142,9 +142,9 @@ const equal = (actual: unknown, expected: unknown, label?: string) => {
 const allMoves = (E: Pick<OldEngine, 'findMoves'>, b: Board, m: Notes) =>
   [engine.S.SCAN, ...engine.logicOrder].map((t) => E.findMoves(b, m, t));
 
-test('catalog and Play library match the legacy script', () => {
+test('catalog and Play library match the legacy script', async () => {
   equal(engine.catalog, old.catalog);
-  equal(engine.playLibrary, old.playLibrary);
+  equal(await engine.loadPlayLibrary(), old.playLibrary);
 });
 
 const catalogBoards = engine.ORDER.flatMap((t) =>
@@ -163,17 +163,18 @@ test.each(catalogBoards)('catalog $t $kind $i has identical moves and solutions'
 
 test.each(engine.PLAY_KEYS)(
   '40 %s Play puzzles and first-round deals have identical moves and solutions',
-  (level) => {
-    for (const [i, [p]] of engine.playLibrary[level].entries()) {
+  async (level) => {
+    const library = await engine.loadPlayLibrary();
+    for (const [i, [p]] of library[level].entries()) {
       const b = engine.readBoard(p);
       equal(allMoves(engine, b, engine.candidates(b)), allMoves(old, b, engine.candidates(b)), p);
       equal(engine.trace(b), old.trace(b), p);
       equal(engine.solutions(b), old.solutions(b), p);
       const L = engine.PLAY_KEYS.indexOf(level),
-        d = engine.playPuzzle(L, i);
+        d = await engine.playPuzzle(L, i);
       equal(d, old.playPuzzle(L, i));
       equal(engine.trace(d.given), old.trace(d.given));
-      let game = engine.startPlay(L, i);
+      let game = await engine.startPlay(L, i);
       const prefs = { auto: true, marks: false };
       const seed = JSON.stringify({ ...game, auto: true, check: false });
       evaluate(`game=${seed};progress.prefs.marks=false;`);
@@ -415,8 +416,8 @@ test.each(engine.ORDER)('Practice round %i preserves dealing, retries and clean 
   equal(engine.savePractice(engine.resumePractice(t, saved, state.lesson, state.how)!.round), saved);
 });
 
-test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', (t) => {
-  const frames = engine.walkthrough(t);
+test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', async (t) => {
+  const frames = await engine.walkthrough(t);
   const expected = evaluate<engine.WalkthroughFrame[]>(`
  (()=>{
   const t=${t},x=watchPosition(t),frames=tutFrames(t,x);
@@ -440,9 +441,9 @@ test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section a
   );
 });
 
-test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', () => {
+test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', async () => {
   const prefs = { auto: true, marks: false };
-  let game = engine.startPlay(2, 20);
+  let game = await engine.startPlay(2, 20);
   evaluate(`game=${JSON.stringify({ ...game, auto: true, check: false })};progress.prefs.marks=false;toast='';`);
   for (let k = 0; k < 34; k++) {
     const move = engine.available(game)[0]!;
@@ -477,7 +478,7 @@ test('Track 1 Play Auto-notes remembers the other coloring cuts, including throu
   evaluate(`game.selected=${cell};game.noteMode=false;enter(0)`);
   equal(game.data, evaluate<PlayGame>('game').data);
   expect(game.data.proven.every((n) => n === 0)).toBe(true);
-  const easy = engine.startPlay(0, 0);
+  const easy = await engine.startPlay(0, 0);
   const erased = easy.data.b.findIndex((n, i) => !n && engine.size(engine.logicalNotes(easy)[i] ?? 0) > 1);
   const refused = engine.playEnter({ ...easy, selected: erased, noteMode: true }, easy.solution[erased]!, prefs, 12345);
   evaluate(
@@ -692,7 +693,7 @@ test('Use it pad repeats the legacy already-ruled-out toast and feedback without
   expect(board.msg).toBeNull();
 });
 
-test('Mastered recap and Spot completion text match their legacy screens', () => {
+test('Mastered recap and Spot completion text match their legacy screens', async () => {
   const screens = source('js/screens.js');
   const mastered = screens.slice(screens.indexOf('function masteredHtml('), screens.indexOf('// Keep sharp: mixed'));
   const sourceFacts = mastered.slice(
@@ -703,7 +704,7 @@ test('Mastered recap and Spot completion text match their legacy screens', () =>
     const lesson = { mastered: true, applied: true };
     const attempts = [{ ok: true }, { ok: false }];
     const spot = { ...engine.freshSpot(), best: 2, ...(t % 2 ? { fast: 17 } : {}) };
-    const frames = engine.walkthrough(t);
+    const frames = await engine.walkthrough(t);
     const actual = engine.masteredSummary(t, frames, lesson, attempts, spot);
     const { recap, facts } = evaluate<{ recap: string; facts: [string | number, string][] }>(`(()=>{
       const t=${t};progress.lessons[t]={...(${JSON.stringify(lesson)}),attempts:${JSON.stringify(attempts)},spot:${JSON.stringify(spot)}};

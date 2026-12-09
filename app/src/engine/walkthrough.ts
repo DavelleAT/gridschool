@@ -2,7 +2,7 @@ import { LONG_WALKTHROUGHS } from './curriculum';
 import type { Technique } from './curriculum';
 import { IDS } from './lessons';
 import type { Board, CellDigit, Notes } from './types';
-import { data } from './walkthrough-data';
+import { walkthroughLoaders } from './walkthrough-loaders';
 
 export const TUT_SECS = {
   what: ['What it is', 'What'],
@@ -76,8 +76,9 @@ export interface WalkthroughFrame {
   breaks?: boolean;
   other?: boolean;
 }
-export function walkthrough(t: Technique): WalkthroughFrame[] {
-  return structuredClone(data[t] ?? []);
+export async function walkthrough(t: Technique): Promise<WalkthroughFrame[]> {
+  const { frames } = await walkthroughLoaders[t]();
+  return structuredClone(frames);
 }
 export function walkthroughSections(frames: readonly WalkthroughFrame[]) {
   const groups: { sec: WalkthroughSection; ks: number[] }[] = [];
@@ -133,8 +134,8 @@ const WATCH_V34: Record<string, string> = {
     'wings separate-wings strong-link wings-see-ends first-link-end second-link-end wing-has-digit contradiction erase-zone erase look-alike tip in-short xy-wing-connection turned-board',
   er: 'one-digit box-notes row-and-column empty-rectangle box-row box-column other-line strong-link near-and-far-ends near-end far-end sees-both notes-back contradiction erase-zone erase look-alike tip in-short pointing-connection turned-board',
 };
-export function walkthroughResume(t: Technique, saved: { watchFrame?: number; watchStep?: string }) {
-  const frames = walkthrough(t),
+export async function walkthroughResume(t: Technique, saved: { watchFrame?: number; watchStep?: string }) {
+  const frames = await walkthrough(t),
     index = saved.watchFrame ?? 0;
   const legacy = !saved.watchStep && saved.watchFrame !== undefined;
   const id = legacy ? WATCH_V34[IDS[t] ?? '']?.split(' ')[index] : saved.watchStep;

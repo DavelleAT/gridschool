@@ -1,5 +1,4 @@
 import { S, logicOrder, techRank } from './curriculum';
-import { playLibrary } from './catalog';
 import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
 import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
@@ -7,11 +6,19 @@ import { SKILL_NAMES, T, skillName, techLabel } from './lessons';
 import { aN, cap, numWord, unitName } from './words';
 import { areaList, facts } from './facts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Play uses validated puzzle indices and legacy messages. */
-import type { PlayLevel } from './catalog';
 import type { Technique } from './curriculum';
 import type { Board, Move, Notes } from './types';
 import type { Facts } from './facts';
 import type { FeedbackMarks } from './question';
+
+export type PlayLevel = 'easy' | 'medium' | 'hard' | 'expert';
+export type PlayPuzzle = [board: string, hardest: Technique, uses: Partial<Record<Technique, number>>];
+export type PlayLibrary = Readonly<Record<PlayLevel, readonly Readonly<PlayPuzzle>[]>>;
+
+export async function loadPlayLibrary(): Promise<PlayLibrary> {
+  const { playLibrary } = await import('./play-library');
+  return playLibrary;
+}
 
 export const PLAY_LEVEL_NAMES = ['Easy', 'Medium', 'Hard', 'Expert'] as const;
 export const PLAY_KEYS: readonly PlayLevel[] = ['easy', 'medium', 'hard', 'expert'];
@@ -76,20 +83,21 @@ export interface PlayPreferences {
   auto: boolean;
   marks: boolean;
 }
-export function playPuzzle(L: number, s: number) {
-  const list = playLibrary[PLAY_KEYS[L]!],
+export async function playPuzzle(L: number, s: number) {
+  const library = await loadPlayLibrary();
+  const list = library[PLAY_KEYS[L]!],
     [p, hardest, uses] = list[s % list.length]!;
   return { given: symBoard(symmetry(spotSeed(L + 1, s + 1, 4099)), readBoard(p), []).b, hardest, uses };
 }
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- Older saved games may omit fields added later. */
-export function startPlay(
+export async function startPlay(
   L: number,
   s: number,
   mode: PlayMode = 'coach',
   prefs: PlayPreferences = { auto: false, marks: false },
   saved?: SavedPlay,
-): PlayGame {
-  const { given, hardest } = playPuzzle(L, s);
+): Promise<PlayGame> {
+  const { given, hardest } = await playPuzzle(L, s);
   const g: PlayGame = {
     L,
     s,
