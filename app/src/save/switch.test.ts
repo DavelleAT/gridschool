@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { canon, loadOldApp, oldTabGuard, viaJSON } from './__tests__/oldApp';
 import { memoryTabs, settle } from './__tests__/tabs';
-import { markPractice, recordSolve } from './actions';
+import { markPractice, recordSolve, updateLesson } from './actions';
 import { SHAPES } from './__tests__/shapes';
 import { OWN_LIVE_KEYS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
@@ -395,6 +395,22 @@ describe('a rollback and back keeps everything the new app keeps (the old app dr
     const store = new SaveStore({ adapter: a, ownLiveKeys: true });
     store.update(recordSolve(2, 400));
     store.update((s) => ({ ...s, app: { ...s.app, intro: 'skipped' } }));
+    // the lesson fields the new screens write
+    store.update(
+      updateLesson('xwing', (L) => ({
+        ...L,
+        stage: 'apply',
+        seen: true,
+        learned: true,
+        drilled: true,
+        warm: true,
+        cheer: true,
+        watchFrame: 3,
+        watchStep: 'look',
+        applyIdx: 1,
+        applyDone: ['xwing:apply:0'],
+      })),
+    );
     store.setSettings({ numbersLeft: false });
     store.flush();
     const before = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
