@@ -19,6 +19,8 @@ const sideways = { viewport: { width: 874, height: 402 }, hasTouch: true, device
 
 export default defineConfig({
   testDir: 'e2e',
+  // the switch (old app -> new app -> rollback -> back) runs on its own server, in its own projects below
+  testIgnore: /switch\.spec\.ts$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -38,6 +40,21 @@ export default defineConfig({
     // a phone held sideways (874x402), for screens with a board
     { name: 'chromium-sideways', testMatch: /play\.spec\.ts$/, use: { ...devices['Desktop Chrome'], ...sideways } },
     { name: 'webkit-sideways', testMatch: /play\.spec\.ts$/, use: { ...devices['Desktop Safari'], ...sideways } },
+    // the switch: the old app, its worker and the new one on a local Pages server (e2e/switch/sites.ts)
+    {
+      name: 'chromium-switch',
+      testMatch: /switch\.spec\.ts$/,
+      testIgnore: [],
+      timeout: 90_000,
+      use: { ...devices['Desktop Chrome'], ...laptop },
+    },
+    {
+      name: 'webkit-switch',
+      testMatch: /switch\.spec\.ts$/,
+      testIgnore: [],
+      timeout: 90_000,
+      use: { ...devices['Desktop Safari'], ...laptop },
+    },
   ],
   webServer: {
     command: `npx vite preview --port ${port} --strictPort`,
