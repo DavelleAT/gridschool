@@ -22,7 +22,7 @@ import { feedback } from '../../ui/feedback';
 import { useMotionOn } from '../../ui/motion';
 import { Caption } from './Caption';
 import type { StageProps } from './Lesson';
-import { lessonHref, lessonOf, nameOf, spotOf } from './model';
+import { lessonHref, lessonOf, masteredCount, nameOf, spotOf } from './model';
 import { SkillIcon } from './SkillIcon';
 import './mastered.css';
 
@@ -38,6 +38,7 @@ export default function Mastered({ t }: StageProps) {
   const L = useSave((s) => lessonOf(s, t));
   const spot = useSave((s) => spotOf(s, t));
   const motion = useMotionOn();
+  const count = useSave(masteredCount);
   // the cheer plays once, the first time Mastered opens after mastering (the lesson clears it on entering)
   const [cheer] = useState(() => !!L.cheer);
   const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
@@ -73,7 +74,7 @@ export default function Mastered({ t }: StageProps) {
             <IconClose />
           </IconButton>
           <p className="mst-eyebrow">
-            Skill {ORDER.indexOf(t) + 1} of {ORDER.length}
+            {count} of {ORDER.length} mastered
           </p>
         </div>
         <div className="mst-stage" aria-hidden="true">

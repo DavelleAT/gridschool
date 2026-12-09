@@ -189,7 +189,8 @@
   color: var(--on-mint);
   box-shadow: 0 5px 0 var(--mint-d);
   text-decoration: none;
-  animation: mst-up 420ms var(--e-out) 900ms both;
+  /* the one big tap target: in place by 300ms, so a fast tap never lands on a half-faded card (audit C22) */
+  animation: mst-up 280ms var(--e-out) both;
 }
 .mst-next:focus-visible,
 .mst-more a:focus-visible {

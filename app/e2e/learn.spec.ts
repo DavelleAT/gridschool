@@ -743,3 +743,20 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
   expect(after.weight).toBeGreaterThan(before.weight);
   expect(after.fits).toBe(true);
 });
+
+test('Mastered: the top line counts what you have mastered, and Next up is in place at once (audit C22)', async ({
+  page,
+}) => {
+  await open(page, 'learn/scan/mastered', 'light', (s) => {
+    for (const id of ['scan', 'corner'])
+      Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
+  });
+  await expect(page.locator('.mst-eyebrow')).toHaveText('2 of 22 mastered');
+  // with motion on, a fast tap doesn't land on a half-faded card
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await page.locator('.mst-next').waitFor();
+  await page.waitForTimeout(350);
+  const opacity = await page.locator('.mst-next').evaluate((e) => Number(getComputedStyle(e).opacity));
+  expect(opacity).toBeGreaterThan(0.99);
+});
