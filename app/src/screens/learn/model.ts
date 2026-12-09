@@ -11,7 +11,6 @@ import {
   hasApply,
   warmDone,
   hasSpot,
-  pathDone,
   skillOpen,
   spotDone,
   tIndex,
@@ -108,10 +107,6 @@ export function nodeState(s: SaveV1, t: Technique, now: Technique | undefined): 
 /** The lesson's steps, as the chips under its title show them. */
 export function lessonSteps(t: Technique): Stage[] {
   return ['learn', 'drill', ...(hasApply(t) ? (['apply'] as const) : [])];
-}
-export function stepsDone(s: SaveV1, t: Technique): number {
-  const L = lessonOf(s, t);
-  return lessonSteps(t).filter((st) => pathDone(t, L, st as 'learn' | 'drill' | 'apply')).length;
 }
 
 // the save's Spot record is the live app's; the engine reads only its fields (got here)

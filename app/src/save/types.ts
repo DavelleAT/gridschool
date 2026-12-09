@@ -274,5 +274,3 @@ export interface SaveV1 {
   };
   meta: SaveMeta;
 }
-
-export type SaveSection = Exclude<keyof SaveV1, 'schema' | 'rev' | 'updatedAt' | 'meta'>;

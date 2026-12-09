@@ -259,21 +259,3 @@ export function tabWriter(adapter: StorageAdapter, opts: TabWriterOptions = {}):
     },
   };
 }
-
-/** One tab only (tests that don't care about tabs): always the writer. */
-export function soloWriter(): Writer {
-  let hooks: WriterHooks | null = null;
-  return {
-    state: 'active',
-    start(h) {
-      hooks = h;
-      h.onChange('active');
-    },
-    takeOver: () => undefined,
-    holds: () => hooks !== null,
-    release: () => undefined,
-    stop() {
-      hooks = null;
-    },
-  };
-}

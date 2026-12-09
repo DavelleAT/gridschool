@@ -39,8 +39,6 @@ export const IconAlert = () =>
       <path d="M12 10v4M12 17h.01" />
     </>,
   );
-export const IconHeart = () =>
-  icon(<path d="M12 20.5s-8-4.6-8-10.4A4.4 4.4 0 0112 7.6a4.4 4.4 0 018 2.5c0 5.8-8 10.4-8 10.4z" />);
 export const IconSave = () =>
   icon(
     <>

@@ -15,9 +15,6 @@ let enabled = true;
 export function setHapticsEnabled(on: boolean): void {
   enabled = on;
 }
-export function hapticsEnabled(): boolean {
-  return enabled;
-}
 
 export function buzz(name: HapticName): void {
   if (!enabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;

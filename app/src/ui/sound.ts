@@ -11,9 +11,6 @@ let ctx: AudioContext | null = null;
 export function setSoundEnabled(on: boolean): void {
   enabled = on;
 }
-export function soundEnabled(): boolean {
-  return enabled;
-}
 
 interface Note {
   f: number; // Hz

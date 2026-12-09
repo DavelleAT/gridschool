@@ -25,6 +25,7 @@ import {
   values,
   S,
   type Question,
+  chooseYesNo,
 } from '../../engine';
 import { Announce } from '../../ui/announce';
 import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
@@ -187,14 +188,14 @@ export function QuestionView(props: QuestionViewProps) {
               <Button
                 variant="white"
                 onClick={() => {
-                  props.onCheck({ ...task, yes: 0, fb: null });
+                  props.onCheck(chooseYesNo(task, false));
                 }}
               >
                 No
               </Button>
               <Button
                 onClick={() => {
-                  props.onCheck({ ...task, yes: 1, fb: null });
+                  props.onCheck(chooseYesNo(task, true));
                 }}
               >
                 Yes

@@ -1,7 +1,6 @@
 // Play's pure helpers: save recipes (as the live app's js/play.js changes progress.play and progress.sessions), what
 // the board shows (notes, wrong squares, the coach's marks), and the numbers the screens print. No React here.
 import {
-  bit,
   logicalNotes,
   peers,
   units,
@@ -11,7 +10,7 @@ import {
   type PlayPreferences,
   type SavedPlay,
 } from '../../engine';
-import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
+import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type Settings } from '../../save';
 import type { CellMark } from '../../ui/board/boardLogic';
 
 export const LEVELS = [
@@ -26,9 +25,6 @@ export const levelName = (L: number): string => LEVELS[L]?.name ?? 'Easy';
 /** Settings as the engine reads them: auto-notes works with full notes only (the live game.auto). */
 export const playPrefs = (s: Settings): PlayPreferences => ({ auto: s.autoNotes, marks: s.noteStyle === 'marks' });
 export const autoOn = (s: Settings): boolean => s.autoNotes && s.noteStyle !== 'marks';
-
-/** The open puzzle's number for a difficulty, or -1. */
-export const curOf = (s: SaveV1, L: number): number => s.play.cur[L] ?? -1;
 
 /**
  * A new puzzle at difficulty L (the live startGame(true)): the open one at L is dropped, the next one not played
@@ -192,8 +188,6 @@ export const toolMode = (g: PlayGame, prefs: PlayPreferences): 'off' | 'notes' |
 /** Digits shown as a mark in the selected square, to light the matching digits after writing a note. */
 export const noteDigit = (g: PlayGame): number =>
   g.selected >= 0 && g.hi?.cell === g.selected ? g.hi.d : (g.data.b[g.selected] ?? 0);
-
-export const hasBit = (mask: number, d: number): boolean => !!(mask & bit(d));
 
 // ---------------------------------------------------------------- the paused card's tip
 

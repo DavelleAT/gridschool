@@ -1,5 +1,4 @@
 // Common changes (recipes for store.update) and what the screens read from a save (selectors). Pure functions.
-import { LESSON_IDS } from './ids';
 import { freshLesson, kindStreakOf, localDay, trimDays, trimDid, weekOf, type WeekDay } from './legacy';
 import { LESSON_COUNT, freshSave, masteredCount, playGameKey } from './model';
 import type { Recipe } from './store';
@@ -99,4 +98,3 @@ export function skillStatus(s: SaveV1, id: string): 'Mastered' | 'Learning' | 'N
   if (!L) return 'Not started';
   return L.mastered ? 'Mastered' : L.seen || L.step || L.attempts.length ? 'Learning' : 'Not started';
 }
-export const lessonIds = (): readonly string[] => LESSON_IDS;
