@@ -788,3 +788,18 @@ test('Intro 4 (design review M6): the target square is a lilac fill inside the b
       expect(look.inside).toBe(true);
     }
 });
+
+test('Back up (design review M13): the code sits in a short monospace box, and Copy is the main action', async ({
+  page,
+}) => {
+  await open(page, '#/settings/backup', MID);
+  const code = page.locator('.settings-code');
+  await expect(code).not.toHaveText('…');
+  const look = await code.evaluate((e) => {
+    const cs = getComputedStyle(e);
+    return { font: cs.fontFamily, h: e.getBoundingClientRect().height, line: parseFloat(cs.lineHeight) };
+  });
+  expect(look.font).toMatch(/mono/i);
+  expect(look.h).toBeLessThanOrEqual(look.line * 3 + 1);
+  await expect(page.locator('.settings-actions .ui-btn').first()).toHaveText(/Copy code/);
+});

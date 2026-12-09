@@ -218,6 +218,7 @@
   /* ---- type: Gabarito for headings, numbers and buttons; Atkinson Hyperlegible Next for reading ---- */
   --f-display: 'Gabarito', system-ui, sans-serif;
   --f-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --f-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; /* the backup code */
 
   /* small type sizes, 12 to 17px: Text size Bigger steps each up about 12% (below); titles, buttons and the board
      keep their size, so no layout breaks (the live app's v2-scale S4) */
