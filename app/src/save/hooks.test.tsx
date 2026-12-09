@@ -1,7 +1,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markPractice } from './actions';
-import { getSaveStore, setSaveStoreForTests, useSave, useSaveActions, useSettings } from './hooks';
+import { getSaveStore, setSaveStoreForTests, useSave, useSaveActions, useSaveStatus, useSettings } from './hooks';
+import type { Writer, WriterHooks } from './writer';
 import { NEXT_KEYS } from './ids';
 import { memoryAdapter } from './storage';
 import { SaveStore } from './store';
@@ -88,6 +89,52 @@ describe('hooks', () => {
     getSaveStore().flush();
     expect(adapter.data.get(NEXT_KEYS.save)).toContain('"numbersLeft":false');
     expect(localStorage.getItem(NEXT_KEYS.save)).toBeNull();
+  });
+});
+
+describe('useSaveStatus', () => {
+  it('shows whether this tab saves, and takeOver asks for the claim', () => {
+    let hooks: WriterHooks | null = null;
+    let state: Writer['state'] = 'starting';
+    const takeOver = vi.fn();
+    const writer: Writer = {
+      get state() {
+        return state;
+      },
+      start: (h) => {
+        hooks = h;
+      },
+      takeOver,
+      holds: () => state === 'active',
+      release: () => undefined,
+      stop: () => undefined,
+    };
+    setSaveStoreForTests(new SaveStore({ adapter: memoryAdapter(), writer }));
+    function Cover() {
+      const s = useSaveStatus();
+      return (
+        <button type="button" onClick={s.takeOver}>
+          {s.canSave ? 'saving here' : s.writer === 'elsewhere' ? 'open in another tab' : 'starting'}
+        </button>
+      );
+    }
+    render(<Cover />);
+    const b = screen.getByRole('button');
+    expect(b.textContent).toBe('starting');
+    act(() => {
+      state = 'active';
+      hooks?.onChange('active');
+    });
+    expect(b.textContent).toBe('saving here');
+    act(() => {
+      state = 'elsewhere';
+      hooks?.onChange('elsewhere');
+    });
+    expect(b.textContent).toBe('open in another tab');
+    act(() => {
+      b.click();
+    });
+    expect(takeOver).toHaveBeenCalledTimes(1);
   });
 });
 
