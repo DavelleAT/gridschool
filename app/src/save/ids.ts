@@ -72,4 +72,9 @@ export const NEXT_KEYS = {
   theme: 'gsnext.theme',
   /** set once the switch migration has run (plan step 8) */
   switched: 'gsnext.switched',
+  /**
+   * After the switch: the fingerprint of the text this app last wrote to 'stillgrid-training' (or took from it). If
+   * the live key holds something else, the live app wrote it (a rollback): its progress comes first.
+   */
+  liveSync: 'gsnext.live-sync',
 } as const;

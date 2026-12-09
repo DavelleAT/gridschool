@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { canon, loadOldApp, oldTabGuard, viaJSON } from './__tests__/oldApp';
 import { memoryTabs, settle } from './__tests__/tabs';
-import { markPractice } from './actions';
+import { markPractice, recordSolve } from './actions';
 import { SHAPES } from './__tests__/shapes';
 import { OWN_LIVE_KEYS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
@@ -249,5 +249,111 @@ describe('review 7: a switch that stops halfway is finished safely', () => {
     store.update(markPractice('lesson'));
     store.flush();
     expect(adapter.data.get(NEXT_KEYS.save)).toBe(init[NEXT_KEYS.save]);
+  });
+});
+
+describe('verification blocker: the rebuild back after a rollback (flag off in the app)', () => {
+  const openRebuild = (tabs: ReturnType<typeof memoryTabs>): SaveStore => {
+    const adapter = tabs.tab({ allowLiveKeys: true });
+    return new SaveStore({
+      adapter,
+      ownLiveKeys: true,
+      writer: tabWriter(adapter, { liveTabKeys: true, handoffMs: 20 }),
+    });
+  };
+  /** cutover, then the rolled-back live app takes the save and masters Notes there */
+  const cutoverThenRollbackPlay = async () => {
+    const tabs = memoryTabs({ [LIVE_KEYS.store]: v7 });
+    const first = openRebuild(tabs);
+    await settle(60);
+    expect(first.getStatus()).toMatchObject({ loadedFrom: 'switch', canSave: true });
+    first.update(recordSolve(1, 300)); // the new app's own stats: they stay
+    first.setSettings({ numbersLeft: false });
+    first.flush();
+    // rollback: the live app asks for its claim and gets it
+    const liveTab = tabs.tab({ allowLiveKeys: true });
+    liveTab.set(LIVE_KEYS.tabRequest, JSON.stringify({ from: tabs.data.get(LIVE_KEYS.tab), to: 'old2' }));
+    await settle();
+    expect(first.getStatus().canSave).toBe(false);
+    first.dispose(false);
+    // the live app saves Notes mastery in its own format
+    const live = JSON.parse(tabs.data.get(LIVE_KEYS.store) ?? '{}') as {
+      lessons: Record<string, Record<string, unknown>>;
+    };
+    live.lessons.notes = { ...live.lessons.notes, mastered: true };
+    liveTab.set(LIVE_KEYS.store, JSON.stringify(old.toStored(old.sanitize(live))));
+    return tabs;
+  };
+  const notesIn = (tabs: ReturnType<typeof memoryTabs>) => {
+    const next = parseSave(tabs.data.get(NEXT_KEYS.save) ?? null);
+    const live = JSON.parse(tabs.data.get(LIVE_KEYS.store) ?? '{}') as {
+      lessons: Record<string, { mastered?: boolean }>;
+    };
+    return {
+      next: next.kind === 'ok' && !!next.save.learn.lessons.notes?.mastered,
+      live: !!live.lessons.notes?.mastered,
+    };
+  };
+
+  it('redeployed: progress made on the live app is kept, not written over by the older gsnext.save', async () => {
+    const tabs = await cutoverThenRollbackPlay();
+    expect(notesIn(tabs)).toEqual({ next: false, live: true });
+    const again = openRebuild(tabs);
+    await settle(60);
+    expect(again.getStatus().canSave).toBe(true);
+    // the review toggled Sound here, which mirrored the stale save over stillgrid-training
+    again.setSettings({ sound: !again.get().settings.sound });
+    again.flush();
+    expect(notesIn(tabs)).toEqual({ next: true, live: true });
+    expect(again.get().learn.lessons.notes?.mastered).toBe(true);
+    // the new app's own extras survive
+    expect(again.get().stats.solved[1]).toBe(1);
+    expect(again.get().settings.numbersLeft).toBe(false);
+    expect(again.getStatus().loadedFrom).toBe('live');
+  });
+
+  it('a rebuild tab left open takes the save back later: the same', async () => {
+    const tabs = memoryTabs({ [LIVE_KEYS.store]: v7 });
+    const rebuild = openRebuild(tabs);
+    await settle(60);
+    const liveTab = tabs.tab({ allowLiveKeys: true });
+    liveTab.set(LIVE_KEYS.tabRequest, JSON.stringify({ from: tabs.data.get(LIVE_KEYS.tab), to: 'old2' }));
+    await settle();
+    const live = JSON.parse(tabs.data.get(LIVE_KEYS.store) ?? '{}') as {
+      lessons: Record<string, Record<string, unknown>>;
+    };
+    live.lessons.notes = { ...live.lessons.notes, mastered: true };
+    liveTab.set(LIVE_KEYS.store, JSON.stringify(old.toStored(old.sanitize(live))));
+    rebuild.takeOver();
+    await settle(60);
+    expect(rebuild.getStatus().canSave).toBe(true);
+    rebuild.setSettings({ sound: !rebuild.get().settings.sound });
+    rebuild.flush();
+    expect(notesIn(tabs)).toEqual({ next: true, live: true });
+  });
+
+  it('the same when gsnext.save is broken by then and the last-good copy stands in', async () => {
+    const tabs = await cutoverThenRollbackPlay();
+    tabs.data.set(NEXT_KEYS.lastGood, tabs.data.get(NEXT_KEYS.save) ?? '');
+    tabs.data.set(NEXT_KEYS.save, '{"schema":1,');
+    const again = openRebuild(tabs);
+    await settle(60);
+    expect(again.getStatus()).toMatchObject({ loadedFrom: 'live', recovered: true, canSave: true });
+    expect(notesIn(tabs)).toEqual({ next: true, live: true });
+    expect(again.get().stats.solved[1]).toBe(1);
+  });
+
+  it('no play on the live app since: gsnext.save is used as it is', async () => {
+    const tabs = memoryTabs({ [LIVE_KEYS.store]: v7 });
+    const first = openRebuild(tabs);
+    await settle(60);
+    first.update(markPractice('play', true, new Date(2026, 11, 8, 9)));
+    first.flush();
+    first.pause();
+    const before = tabs.data.get(NEXT_KEYS.save);
+    const again = openRebuild(tabs);
+    await settle(60);
+    expect(again.getStatus()).toMatchObject({ loadedFrom: 'save', canSave: true });
+    expect(tabs.data.get(NEXT_KEYS.save)).toBe(before);
   });
 });

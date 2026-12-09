@@ -13,10 +13,10 @@ import {
 import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
-import { importFromLive } from './live';
+import { fingerprint, importFromLive } from './live';
 import { hasNoProgress, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
-import { runSwitchMigration } from './switch';
+import { reconcileFromLive, runSwitchMigration } from './switch';
 import type { SaveV1, Settings } from './types';
 import { tabWriter, type Writer, type WriterState } from './writer';
 
@@ -184,6 +184,12 @@ export class SaveStore {
     const main = parseSave(text, now);
     if (main.kind === 'ok') {
       this.lastText = text;
+      // after the switch: progress made in the live app since this app last saved (a rollback) comes first
+      const fromLive = this.ownLive ? reconcileFromLive(this.adapter, main.save, now) : null;
+      if (fromLive) {
+        const ok = this.commit(fromLive);
+        return { save: fromLive, loadedFrom: 'live', recovered: false, blocked: null, lastWriteOk: ok };
+      }
       return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
     }
     const { save, loadedFrom } = this.fallback(now);
@@ -194,8 +200,17 @@ export class SaveStore {
       if (!this.keepAside(text)) return { save, loadedFrom, recovered: true, blocked: 'unreadable', lastWriteOk: true };
       this.lastText = text; // kept aside: it may be replaced
     }
-    const ok = this.commit(save);
-    return { save, loadedFrom, recovered: main.kind === 'unreadable', blocked: null, lastWriteOk: ok };
+    // after the switch, a recovered copy is checked against the live app's key too
+    const fromLive = this.ownLive && loadedFrom === 'last-good' ? reconcileFromLive(this.adapter, save, now) : null;
+    const use = fromLive ?? save;
+    const ok = this.commit(use);
+    return {
+      save: use,
+      loadedFrom: fromLive ? 'live' : loadedFrom,
+      recovered: main.kind === 'unreadable',
+      blocked: null,
+      lastWriteOk: ok,
+    };
   }
 
   /** Copies text that can't be read to gsnext.save.corrupt. True when it's there. */
@@ -268,7 +283,12 @@ export class SaveStore {
     this.lastText = text;
     if (previous !== null && previous !== text && parseSave(previous, this.now()).kind === 'ok')
       this.adapter.set(NEXT_KEYS.lastGood, previous);
-    if (this.ownLive) this.adapter.set(LIVE_KEYS.store, JSON.stringify(toLegacy(save)));
+    if (this.ownLive) {
+      // the live app's key, in its format (a rollback keeps everything); then what was written there, so a later
+      // visit can tell if the live app saved since
+      const liveText = JSON.stringify(toLegacy(save));
+      if (this.adapter.set(LIVE_KEYS.store, liveText)) this.adapter.set(NEXT_KEYS.liveSync, fingerprint(liveText));
+    }
     return true;
   }
 

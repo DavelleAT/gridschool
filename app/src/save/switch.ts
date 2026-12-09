@@ -11,7 +11,7 @@
 //    everything), then gsnext.switched. Only then 'stillgrid-training-v1' goes. If any write fails, the switch runs
 //    again next load from the record, and the store doesn't write in the meantime.
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
-import { readLiveSave } from './live';
+import { fingerprint, readLiveSave } from './live';
 import { freshSave, fromLegacy, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
 import type { SaveV1 } from './types';
@@ -101,10 +101,32 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
   } else save = preview ?? freshSave(now);
 
   // 3. the writes; the completion mark last
+  const liveText = JSON.stringify(toLegacy(save));
   const done =
     adapter.set(NEXT_KEYS.save, JSON.stringify(save)) &&
-    adapter.set(LIVE_KEYS.store, JSON.stringify(toLegacy(save))) &&
+    adapter.set(LIVE_KEYS.store, liveText) &&
+    adapter.set(NEXT_KEYS.liveSync, fingerprint(liveText)) &&
     adapter.set(NEXT_KEYS.switched, '1');
   if (done) adapter.remove(LIVE_KEYS.oldStore);
   return { save, source: record.source, done };
+}
+
+/**
+ * After the switch, each time this app starts saving: if 'stillgrid-training' isn't what this app last wrote there
+ * (gsnext.live-sync), the live app has saved since (a rollback, then this app back again). Its save comes first for
+ * everything it keeps; the new app's own extras (stats, Numbers left) and the save's history come from `current`.
+ * Null when the live key is as this app left it (or empty).
+ */
+export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now: number): SaveV1 | null {
+  const live = readLiveSave(adapter);
+  if (live.source !== 'stillgrid-training') return null;
+  const synced = adapter.get(NEXT_KEYS.liveSync) ?? fingerprint(JSON.stringify(toLegacy(current)));
+  if (live.fingerprint === synced) return null;
+  return fromLegacy(live.progress, {
+    now,
+    numbersLeft: current.settings.numbersLeft,
+    stats: current.stats,
+    meta: { ...current.meta, liveFingerprint: live.fingerprint },
+    rev: current.rev + 1,
+  });
 }
