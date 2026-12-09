@@ -21,16 +21,13 @@ const reach = (L: LessonProgress): number =>
 
 const union = (a: readonly string[], b: readonly string[]): string[] => [...new Set([...a, ...b])];
 
-function mergeAttempts(a: readonly Attempt[], b: readonly Attempt[]): Attempt[] {
-  const seen = new Set<string>();
-  const out: Attempt[] = [];
-  for (const x of [...a, ...b]) {
-    const k = String(x.time) + (x.ok ? '+' : '-');
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push({ ok: x.ok, time: x.time });
-  }
-  return out.sort((x, y) => x.time - y.time);
+/** The further side's answers as they are, plus any only the other side has; then in time order. */
+function mergeAttempts(further: readonly Attempt[], other: readonly Attempt[]): Attempt[] {
+  const key = (x: Attempt): string => String(x.time) + (x.ok ? '+' : '-');
+  const have = new Set(further.map(key));
+  const extra = other.filter((x) => !have.has(key(x)) && have.add(key(x)));
+  if (!extra.length) return [...further];
+  return [...further, ...extra].sort((x, y) => x.time - y.time);
 }
 
 function mergeSpot(a: SpotProgress | undefined, b: SpotProgress | undefined): SpotProgress | undefined {
@@ -53,7 +50,7 @@ function mergeLesson(r: LessonProgress | undefined, o: LessonProgress | undefine
     ...f,
     stage: STAGE_RANK[other.stage] > STAGE_RANK[f.stage] ? other.stage : f.stage,
     step: Math.max(f.step, other.step),
-    attempts: mergeAttempts(other.attempts, f.attempts),
+    attempts: mergeAttempts(f.attempts, other.attempts),
     mastered: f.mastered || other.mastered,
     applied: f.applied || other.applied,
     passed: f.passed || other.passed,

@@ -134,27 +134,26 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
 }
 
 /**
- * After the switch, each time this app starts saving: if 'stillgrid-training' isn't what this app last wrote there
- * (gsnext.live-sync), the live app has saved since (a rollback, then this app back again). Its save comes first for
- * everything it keeps; the new app's own extras (stats, Numbers left, the intro) and the save's history come from
- * `current`.
- * Null when the live key is as this app left it (or empty).
+ * After the switch, each time this app starts saving: has the live app saved since this app last wrote
+ * 'stillgrid-training' (a rollback, then this app back again)? gsnext.live-sync names what this app last wrote there.
+ * If the live key holds something else, the two saves are merged (merge.ts): nothing either side made is lost, and the
+ * live app's side counts as the one used last (only one app saves at a time, and this app reconciles before it
+ * writes again), unless that record is gone, when the saves' own dates decide. The new app's own extras (stats,
+ * Numbers left, the intro) and the save's history come from `current`.
+ * Null when the live key holds this save (or is as this app left it, or empty). If this app's save went further than
+ * the live key (a write to it was refused, or a cached preview saved), the caller writes the live key again.
  */
 export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now: number): SaveV1 | null {
   const live = readLiveSave(adapter);
   if (live.source !== 'stillgrid-training') return null;
-  const synced = adapter.get(NEXT_KEYS.liveSync) ?? fingerprint(JSON.stringify(toLegacy(current)));
+  if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(current)))) return null;
+  const synced = adapter.get(NEXT_KEYS.liveSync);
   if (live.fingerprint === synced) return null;
-  return withOwnExtras(
-    fromLegacy(live.progress, {
-      now,
-      numbersLeft: current.settings.numbersLeft,
-      stats: current.stats,
-      meta: { ...current.meta, liveFingerprint: live.fingerprint },
-      rev: current.rev + 1,
-    }),
-    current,
-  );
+  const old = fromLegacy(live.progress, { now });
+  const recent = synced === null && !liveIsMoreRecent(current, old) ? 'app' : 'live';
+  const save = mergeSaves(current, old, recent, now);
+  save.meta = { ...current.meta, liveFingerprint: live.fingerprint };
+  return save;
 }
 
 /** What only the new app keeps beyond stats and Numbers left (the old app drops it): the beginner intro's state. */

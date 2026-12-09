@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { fakeLocks, memoryTabs, settle } from './__tests__/tabs';
 import { markPractice, updateLesson } from './actions';
-import { NEXT_KEYS } from './ids';
-import { freshSave, parseSave } from './model';
+import { LIVE_KEYS, NEXT_KEYS } from './ids';
+import { fingerprint } from './live';
+import { freshSave, parseSave, toLegacy } from './model';
 import { memoryAdapter, type MemoryAdapter } from './storage';
 import { SaveStore } from './store';
 import { WRITER_KEY, tabWriter } from './writer';
@@ -132,22 +133,38 @@ describe('review 4: the save comes before the spare copy', () => {
     return a;
   }
 
-  it('near the quota, the latest change is saved first; the spare copy only if there is room', () => {
+  it('near the quota, the latest change and the old app’s copy of it are saved first; the spare copy only if there is room', () => {
     // a small old last-good copy, a bigger save, and a change that makes it bigger still
     const small = JSON.stringify(freshSave(1));
     const prev = JSON.stringify(updateLesson('scan', (L) => ({ ...L, recent: ['x'.repeat(3500)] }))(freshSave(1)));
     const change = updateLesson('kite', (L) => ({ ...L, recent: ['y'.repeat(2500)] }));
-    const next = JSON.stringify(change(JSON.parse(prev) as ReturnType<typeof freshSave>));
-    // room for two copies of the save as it was, not for the old one next to the new one
-    const limit = 2 * prev.length + Math.floor((next.length - prev.length) / 2);
-    expect(small.length + next.length).toBeLessThan(limit);
-    const a = quota(limit, { [NEXT_KEYS.switched]: '1', [NEXT_KEYS.save]: prev, [NEXT_KEYS.lastGood]: small });
+    const parsed = parseSave(prev);
+    if (parsed.kind !== 'ok') throw new Error('no save');
+    const mirror = (s: string): string => {
+      const p = parseSave(s);
+      if (p.kind !== 'ok') throw new Error('no save');
+      return JSON.stringify(toLegacy(p.save));
+    };
+    const next = JSON.stringify(change(parsed.save));
+    const init = {
+      [NEXT_KEYS.switched]: '1',
+      [NEXT_KEYS.save]: prev,
+      [NEXT_KEYS.lastGood]: small,
+      [LIVE_KEYS.store]: mirror(prev),
+      [NEXT_KEYS.liveSync]: fingerprint(mirror(prev)),
+    };
+    // room for the new save and its copy in the old app's format, not for the spare copy as well
+    const limit = next.length + mirror(next).length + 40 + Math.floor(small.length / 2);
+    const a = quota(limit, init);
     const store = new SaveStore({ adapter: a });
+    expect(store.getStatus().saveFailed).toBe(false);
     store.update(change);
     expect(store.flush()).toBe(true);
     const s = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
     expect(s.kind === 'ok' && s.save.learn.lessons.kite?.recent[0]?.length).toBe(2500);
+    expect(s.kind === 'ok' && a.data.get(LIVE_KEYS.store)).toBe(s.kind === 'ok' && JSON.stringify(toLegacy(s.save)));
     expect(store.getStatus().saveFailed).toBe(false);
+    expect(a.data.has(NEXT_KEYS.lastGood)).toBe(false);
   });
 
   it('when even the save can’t fit, the status says so (and progress stays in memory)', () => {

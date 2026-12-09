@@ -90,6 +90,13 @@ export class SaveStore {
   private lastText: string | null = null;
   /** counts every change to the save in memory: a restore preview remembers it */
   private changes = 0;
+  /**
+   * After the switch: storage refused the old app's key ('stillgrid-training', what a rollback runs on) or the record
+   * of what was written there (gsnext.live-sync), so the old app's copy is behind gsnext.save. The player is told
+   * (saveFailed) and every flush tries again. It is durable without a write of its own: gsnext.live-sync still names
+   * what the old app's key holds, so the next start sees that key behind this save and writes it (review B2).
+   */
+  private liveBehind = false;
   private readonly unwatch: () => void;
   /** read it with getStatus() or useSaveStatus(); replaced (never mutated) on every change */
   status: SaveStatus;
@@ -188,9 +195,12 @@ export class SaveStore {
       const fromLive = this.ownLive ? reconcileFromLive(this.adapter, main.save, now) : null;
       if (fromLive) {
         const ok = this.commit(fromLive);
-        return { save: fromLive, loadedFrom: 'live', recovered: false, blocked: null, lastWriteOk: ok };
+        return { save: fromLive, loadedFrom: 'live', recovered: false, blocked: null, lastWriteOk: this.saved(ok) };
       }
-      return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
+      // the old app's key behind this save (a write to it was refused, or a cached preview saved since): write it now,
+      // so a rollback shows everything
+      const synced = !this.ownLive || (this.writer.holds() && this.syncLive(main.save));
+      return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: synced };
     }
     const { save, loadedFrom } = this.fallback(now);
     if (main.kind === 'unreadable' && text !== null) {
@@ -209,7 +219,7 @@ export class SaveStore {
       loadedFrom: fromLive ? 'live' : loadedFrom,
       recovered: main.kind === 'unreadable',
       blocked: null,
-      lastWriteOk: ok,
+      lastWriteOk: this.saved(ok),
     };
   }
 
@@ -252,8 +262,9 @@ export class SaveStore {
 
   /**
    * The one way a save reaches storage. Only the writer writes; never over data that can't be read unless it has been
-   * kept aside; the save itself first, the last-good copy after (from memory), so the copy never takes the space the
-   * save needs.
+   * kept aside. The save itself first, then (after the switch) the old app's copy, the last-good copy last (from
+   * memory): the spare copy gives way when either needs its space. True when the save itself was written; the old
+   * app's copy may still be behind (liveBehind, so `saved()`).
    */
   private commit(save: SaveV1): boolean {
     if (!this.writer.holds() || this.status.blocked) return false;
@@ -272,24 +283,38 @@ export class SaveStore {
       }
     }
     const text = JSON.stringify(save);
-    let ok = this.adapter.set(NEXT_KEYS.save, text);
-    if (!ok && this.adapter.get(NEXT_KEYS.lastGood) !== null) {
-      // storage is full: the save matters more than the spare copy
-      this.adapter.remove(NEXT_KEYS.lastGood);
-      ok = this.adapter.set(NEXT_KEYS.save, text);
-    }
-    if (!ok) return false;
+    if (!this.write(NEXT_KEYS.save, text)) return false;
     const previous = this.lastText;
     this.lastText = text;
+    if (this.ownLive) this.syncLive(save);
     if (previous !== null && previous !== text && parseSave(previous, this.now()).kind === 'ok')
       this.adapter.set(NEXT_KEYS.lastGood, previous);
-    if (this.ownLive) {
-      // the live app's key, in its format (a rollback keeps everything); then what was written there, so a later
-      // visit can tell if the live app saved since
-      const liveText = JSON.stringify(toLegacy(save));
-      if (this.adapter.set(LIVE_KEYS.store, liveText)) this.adapter.set(NEXT_KEYS.liveSync, fingerprint(liveText));
-    }
     return true;
+  }
+
+  /** A write that matters more than the spare copy: if storage is full, the last-good copy goes and it's tried again. */
+  private write(key: string, value: string): boolean {
+    if (this.adapter.set(key, value)) return true;
+    if (this.adapter.get(NEXT_KEYS.lastGood) === null) return false;
+    this.adapter.remove(NEXT_KEYS.lastGood);
+    return this.adapter.set(key, value);
+  }
+
+  /**
+   * The old app's key, in its format (a rollback keeps everything), then what was written there (gsnext.live-sync),
+   * so a later start can tell if the old app saved since. Either refused: liveBehind, until a later write gets both.
+   */
+  private syncLive(save: SaveV1): boolean {
+    const liveText = JSON.stringify(toLegacy(save));
+    const mark = fingerprint(liveText);
+    const has = (k: string, v: string): boolean => this.adapter.get(k) === v || this.write(k, v);
+    this.liveBehind = !(has(LIVE_KEYS.store, liveText) && has(NEXT_KEYS.liveSync, mark));
+    return !this.liveBehind;
+  }
+
+  /** Storage has everything: the save went in and the old app's copy isn't behind it. */
+  private saved(ok: boolean): boolean {
+    return ok && !this.liveBehind;
   }
 
   private mirrorTheme(): void {
@@ -371,7 +396,15 @@ export class SaveStore {
       clearTimeout(this.timer);
       this.timer = null;
     }
-    if (!this.pending.length) return this.status.lastWriteOk;
+    if (!this.pending.length) {
+      // nothing new, but the old app's copy is behind the save: try it again
+      if (this.liveBehind && this.writer.holds() && !this.status.blocked) {
+        this.syncLive(this.state);
+        this.setStatus({ lastWriteOk: !this.liveBehind });
+        this.notify();
+      }
+      return this.status.lastWriteOk;
+    }
     if (!this.writer.holds()) return false;
     // another writer shouldn't exist, but if something else saved a newer save, build on top of it
     let base = this.state;
@@ -396,9 +429,9 @@ export class SaveStore {
       this.state = base;
       this.changes++;
     }
-    this.setStatus({ lastWriteOk: ok });
+    this.setStatus({ lastWriteOk: this.saved(ok) });
     this.notify();
-    return ok;
+    return this.saved(ok);
   };
 
   /** "Use this tab": this tab saves from now on; the other tab writes what it has first. */
@@ -446,7 +479,7 @@ export class SaveStore {
       this.pending = [];
       this.state = next;
     }
-    this.setStatus({ lastWriteOk: ok });
+    this.setStatus({ lastWriteOk: this.saved(ok) });
     this.notify();
     return ok;
   };
@@ -520,7 +553,7 @@ export class SaveStore {
     this.pending = [];
     this.state = next;
     this.changes++;
-    this.setStatus({ lastWriteOk: true });
+    this.setStatus({ lastWriteOk: this.saved(true) });
     this.mirrorTheme();
     this.notify();
     return next;
