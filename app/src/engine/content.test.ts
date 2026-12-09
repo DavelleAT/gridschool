@@ -1,12 +1,14 @@
 // Step 8 content round (owner, 12/9; STEP6-REPORT section 2): what each lesson says and teaches.
 import { describe, expect, it } from 'vitest';
 import {
+  CHECKPOINTS,
   PLAY_KEYS,
   PLAY_LEVEL_NEEDS,
   PLAY_LEVEL_SKILLS,
   REVIEW_DAYS,
   S,
   buildDrillTask,
+  checkpointOpen,
   buildLearnTask,
   cleanRound,
   coachLook,
@@ -28,10 +30,13 @@ import {
   reviewInterval,
   roundSummary,
   startPlay,
+  startCheckpoint,
   startPractice,
+  submitQuestion,
   trace,
   walkthrough,
 } from './index';
+import { orderSection } from './check';
 
 const firstScanTask = () => {
   const step = lessonSteps(S.SCAN).findIndex((s) => s.type === 'task' && s.example === 0);
@@ -213,4 +218,43 @@ describe('E5: Play levels in plain words, and what each needs', () => {
     });
     expect(PLAY_LEVEL_SKILLS[0]).toEqual([S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE]);
   }, 300_000);
+});
+
+describe('E8: "Putting it together" checkpoints after Basics and Intermediate', () => {
+  const basics = CHECKPOINTS.find((c) => c.id === 'basics') ?? CHECKPOINTS[0];
+  const mid = CHECKPOINTS.find((c) => c.id === 'intermediate') ?? CHECKPOINTS[0];
+  if (!basics || !mid) throw new Error('no checkpoints');
+  it('Basics is singles only; Intermediate adds its own patterns, and What’s next? answers stay in what’s taught', () => {
+    expect(basics.plan.map(([t]) => t).every((t) => [S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE].includes(t))).toBe(true);
+    for (let seed = 0; seed < 40; seed++) {
+      let st = startCheckpoint(mid, seed * 7919);
+      while (st.round.task) {
+        const q = st.round.task;
+        if (q.kind === 'order') expect(orderSection(q.x.answer ?? S.XWING)).toBeLessThanOrEqual(1);
+        st = nextPractice(st);
+      }
+      expect(st.round.hist).toHaveLength(5);
+    }
+  });
+  it('every question can be answered right, and the round scores it', () => {
+    for (const c of CHECKPOINTS)
+      for (let seed = 0; seed < 10; seed++) {
+        let st = startCheckpoint(c, seed * 104729);
+        while (st.round.task) {
+          const answered = submitQuestion(questionAnswer(st.round.task)).question;
+          expect(answered.state).toBe('shown');
+          st = nextPractice({ ...st, round: { ...st.round, task: answered } });
+        }
+        expect(st.round.hist).toHaveLength(c.plan.length);
+      }
+  });
+  it('opens once every skill of its level is done, and only then', () => {
+    const done = { learned: true as const, drilled: true as const, applied: true, applyDone: ['x'] };
+    const basicsDone = Object.fromEntries(
+      [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE].map((t) => [t, done]),
+    );
+    expect(checkpointOpen(basics, {})).toBe(false);
+    expect(checkpointOpen(basics, basicsDone)).toBe(true);
+    expect(checkpointOpen(mid, basicsDone)).toBe(false);
+  });
 });

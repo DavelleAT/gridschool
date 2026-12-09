@@ -1,4 +1,4 @@
-import { MAIN, RANK_ORDER, S, SIDE_BRANCH, isSide, rank } from './curriculum';
+import { GROUPS, MAIN, RANK_ORDER, S, SIDE_BRANCH, isSide, rank } from './curriculum';
 import { explainSet } from './explanations';
 import { digits } from './solver';
 import { cap, hash, seededShuffle } from './words';
@@ -6,7 +6,7 @@ import { pool } from './catalog';
 import { findName, spotTaps } from './prompts';
 import { IDS, skillName, tIndex } from './lessons';
 import { position } from './position';
-import { checkTask, revealTask } from './check';
+import { checkTask, orderSection, revealTask } from './check';
 import { maxHint } from './hints';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Catalog and practice plan invariants. */
 import type { Technique } from './curriculum';
@@ -40,6 +40,8 @@ export interface PracticeRound {
   view: number | null;
   clean?: boolean;
   wasMastered?: boolean;
+  /** a checkpoint's "What's next?" boards: only answers up to this section of the list (0 singles, 1 intermediate) */
+  cap?: number;
 }
 export interface LessonProgress {
   learned?: boolean;
@@ -298,12 +300,16 @@ export interface PracticeState {
 // Scanning's 'find' questions are on a box (audit E12): its pool's u is the area, 18-26 for boxes.
 const boxFind = (t: Technique, kind: DrillKind) =>
   t === S.SCAN && kind === 'find' ? (p: Puzzle) => (p.u ?? 0) >= 18 : undefined;
+// A checkpoint's "What's next?" boards: the answer is something taught by then.
+const capped = (t: Technique, cap: number | undefined) =>
+  cap !== undefined && t === S.TOGETHER ? (p: Puzzle) => p.a != null && orderSection(p.a) <= cap : undefined;
 function dealPractice(state: PracticeState): PracticeState {
   const { round, lesson, how } = state;
   const [t, kind] = round.plan[round.i]!;
   const pk = kind === 'spot-' ? 'none' : 'drill';
   const avoid = roundBoards(round);
-  let pick = pickPosition(t, pk, round.used, round.seed + round.i * 31 + round.retries * 7, avoid, boxFind(t, kind));
+  const keep = boxFind(t, kind) ?? capped(t, round.cap);
+  let pick = pickPosition(t, pk, round.used, round.seed + round.i * 31 + round.retries * 7, avoid, keep);
   if (t === S.NOTES && kind === 'explain') {
     for (let i = 0; i < pool(t, 'drill').length && !position(t, pick.p, pk).missing?.length; i++) {
       pick = pickPosition(t, 'drill', pick.used, round.seed + i, avoid);
@@ -338,6 +344,66 @@ export function startPractice(t: Technique, timestamp: number, lesson: LessonPro
       hist: [],
       view: null,
       task: null,
+    },
+  });
+}
+/*
+ * Checkpoints, "Putting it together" (owner, 12/9, audit E8): a short mixed round at the end of Basics (singles only)
+ * and after Intermediate, from the questions those lessons already ask. Optional: it opens once the level's skills are
+ * all done and blocks nothing. The full Putting it together lesson stays at the end.
+ */
+export interface Checkpoint {
+  id: 'basics' | 'intermediate';
+  /** the level it ends (GROUPS index) */
+  level: number;
+  plan: DrillStep[];
+  cap?: number;
+}
+export const CHECKPOINTS: readonly Checkpoint[] = [
+  {
+    id: 'basics',
+    level: 0,
+    plan: [
+      [S.SCAN, 'spot+'],
+      [S.NAKED_SINGLE, 'place'],
+      [S.HIDDEN_SINGLE, 'place'],
+      [S.NAKED_SINGLE, 'explain'],
+    ],
+  },
+  {
+    id: 'intermediate',
+    level: 1,
+    plan: [
+      [S.TOGETHER, 'order'],
+      [S.POINTING, 'cut'],
+      [S.NAKED_SUBSET, 'find'],
+      [S.TOGETHER, 'order'],
+      [S.HIDDEN_SUBSET, 'find'],
+    ],
+    cap: 1,
+  },
+];
+export const checkpointKey = (c: Pick<Checkpoint, 'id'>) => 'checkpoint:' + c.id;
+/** Open once every skill on its level is done (watched, a round finished, a Use it solved) or mastered. */
+export const checkpointOpen = (c: Checkpoint, lessons: Partial<Record<Technique, LessonProgress>>) =>
+  MAIN_BY_LEVEL(c.level).every((k) => lessonFinished(k, lessons[k] ?? {}));
+const MAIN_BY_LEVEL = (g: number) => GROUPS[g]?.[2] ?? [];
+export function startCheckpoint(c: Checkpoint, timestamp: number): PracticeState {
+  return dealPractice({
+    lesson: {},
+    how: HOW_BOARDS,
+    round: {
+      t: c.plan[0]![0],
+      mode: 'drill',
+      plan: c.plan.map(([t, k]) => [t, k]),
+      i: 0,
+      retries: 0,
+      seed: timestamp % 100000,
+      used: new Set(),
+      hist: [],
+      view: null,
+      task: null,
+      ...(c.cap === undefined ? {} : { cap: c.cap }),
     },
   });
 }
