@@ -649,6 +649,8 @@ test('another tab: the older one shows "open in another tab" and can take over',
 
 test('offline: a calm banner on Today, Learn and Settings', async ({ page, context }) => {
   await open(page, '#/today', MID);
+  // offline works once the screens' code is saved: the worker controls the page (CI is slow to get there)
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
   await context.setOffline(true);
   await expect(
     page.getByText('You’re offline. Lessons and puzzles still work. Your progress saves on this phone.'),
@@ -657,6 +659,28 @@ test('offline: a calm banner on Today, Learn and Settings', async ({ page, conte
   await expect(page.getByText(/You’re offline\./)).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText(/You’re offline\./)).toHaveCount(0);
+});
+
+test('offline before a screen’s code arrived: it waits and opens when back online, no error screen (CI 12/9)', async ({
+  page,
+  context,
+}) => {
+  // the Settings code can't arrive (as offline with no saved copy yet), so opening Settings has to wait
+  await context.route(/SettingsScreen-[^/]*\.js$/, (r) => r.abort('internetdisconnected'));
+  await open(page, '#/today', MID);
+  await context.setOffline(true);
+  await page.goto('./#/settings');
+  await expect(page.getByText(/You’re offline\./)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByText(/Something went wrong|LOAD-/)).toHaveCount(0);
+  await context.unroute(/SettingsScreen-[^/]*\.js$/);
+  await context.setOffline(false);
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  // the browser logs each refused file; nothing else may fail
+  const errs = (page as Page & { errors: string[] }).errors;
+  const rest = errs.filter((e) => !/Failed to load resource/.test(e));
+  errs.length = 0;
+  errs.push(...rest);
 });
 
 test('keys: T, L and P switch tabs, not while typing', async ({ page }) => {
