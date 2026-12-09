@@ -8,7 +8,7 @@ import {
   hasSpot,
   masteredSummary,
   nextLesson,
-  ORDER,
+  MAIN,
   walkthroughResume,
   type WalkthroughFrame,
 } from '../../engine';
@@ -76,7 +76,7 @@ export default function Mastered({ t }: StageProps) {
             <IconClose />
           </IconButton>
           <p className="mst-eyebrow">
-            {count} of {ORDER.length} mastered
+            {count} of {MAIN.length} mastered
           </p>
         </div>
         <div className="mst-stage" aria-hidden="true">

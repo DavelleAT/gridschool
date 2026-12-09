@@ -480,7 +480,7 @@ export default function UiGallery() {
                 </IconButton>
               </It>
               <It label="Chip">
-                <Chip>4 of 22 learned</Chip>
+                <Chip>4 of 20 learned</Chip>
               </It>
               <It label="Sun chip">
                 <Chip tone="sun">Tip</Chip>

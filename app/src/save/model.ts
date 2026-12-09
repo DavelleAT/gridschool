@@ -318,9 +318,12 @@ export function readPlayGame(s: SaveV1, level: number, now = Date.now()): PlayGa
 
 // ---------------------------------------------------------------- counts the screens and restore use
 
-export const LESSON_COUNT = LESSON_IDS.length;
+// toward "all": the main path; Corner and Center marks are an optional side branch (audit E4) and don't count
+const OPTIONAL_IDS: readonly string[] = ['corner', 'center'];
+const MAIN_IDS = LESSON_IDS.filter((id) => !OPTIONAL_IDS.includes(id));
+export const LESSON_COUNT = MAIN_IDS.length;
 export const masteredCount = (lessons: SaveV1['learn']['lessons']): number =>
-  LESSON_IDS.filter((id) => lessons[id]?.mastered).length;
+  MAIN_IDS.filter((id) => lessons[id]?.mastered).length;
 
 /**
  * Nothing to lose on this device: a restore goes ahead without asking. The live app's noProgress, plus what only the

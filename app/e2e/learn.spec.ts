@@ -609,7 +609,7 @@ test('Learn after opening an advanced lesson: earlier levels say what is really 
   await open(page, 'learn/xwing/watch');
   await expect.poll(() => watchStep(page)).toBe(1);
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-count')).toHaveText('0 of 22 learned');
+  await expect(page.locator('.learn-count')).toHaveText('0 of 20 learned');
   await expect(page.getByText('All 5 learned')).toHaveCount(0);
   await expect(page.getByText('All 4 learned')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Basics\s*0 of 5 learned/ })).toBeVisible();
@@ -629,7 +629,7 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
       applyDone: ['1tn7rc2'],
     });
   });
-  await expect(page.locator('.learn-count')).toHaveText('0 of 22 learned');
+  await expect(page.locator('.learn-count')).toHaveText('0 of 20 learned');
   // the main path goes on to Full notes; the side branch's Corner marks opens too, Center after it (audit E4)
   await expect(page.getByRole('button', { name: 'Full notes, open' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Elimination, locked' })).toBeVisible();
@@ -919,6 +919,19 @@ test('Keep sharp: with nothing due and today done it rests (All caught up); Keep
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
 });
 
+test('Today and Learn (Bob, step 8): with every main-path skill learned and Corner and Center skipped, "All 20 learned" and "20 of 20 learned"', async ({
+  page,
+}) => {
+  await open(page, 'today', 'light', (s) => {
+    for (const [id, L] of Object.entries(s.learn.lessons))
+      if (id !== 'corner' && id !== 'center')
+        Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
+  });
+  await expect(page.getByText('All 20 learned', { exact: true })).toBeVisible();
+  await page.goto('./#/learn');
+  await expect(page.locator('.learn-count')).toHaveText('20 of 20 learned');
+});
+
 test('a lesson open in another tab shows the line with Use this tab', async ({ page, context }) => {
   await open(page, 'learn/scan/watch');
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
@@ -974,7 +987,7 @@ test('Mastered: the top line counts what you have mastered, and Next up is in pl
     for (const id of ['scan', 'corner'])
       Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
   });
-  await expect(page.locator('.mst-eyebrow')).toHaveText('2 of 22 mastered');
+  await expect(page.locator('.mst-eyebrow')).toHaveText('1 of 20 mastered');
   // with motion on, a fast tap doesn't land on a half-faded card
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();

@@ -1,7 +1,7 @@
 // Today (D-screens "today", "today-three", "firstrun"; laptop: "today-1280"). The day and a greeting, this week's
 // strip with the streak, Up next as a mint sticker, and Today's three from the engine's todayRows. A first run shows
 // "How sudoku works" as Up next and an empty Today's three with a sleeping Pip.
-import { IDS, ORDER } from '../engine';
+import { IDS, MAIN } from '../engine';
 import { useSave } from '../save';
 import type { SaveV1 } from '../save';
 import { HeroCard } from '../ui/Card';
@@ -87,7 +87,7 @@ function Hero({ hero }: { hero: HeroView }) {
     return (
       <HeroCard
         glyph={<SkillGlyph t="keep" />}
-        kicker={`All ${String(ORDER.length)} learned`}
+        kicker={`All ${String(MAIN.length)} learned`}
         name="Keep sharp"
         done={0}
         total={0}
@@ -99,7 +99,7 @@ function Hero({ hero }: { hero: HeroView }) {
     return (
       <HeroCard
         glyph={<SkillGlyph t={1} />}
-        kicker={`All ${String(ORDER.length)} learned`}
+        kicker={`All ${String(MAIN.length)} learned`}
         name="Play a puzzle"
         done={0}
         total={0}

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GROUPS, ORDER, S, SIDE_BRANCH, applyKey, lessonFinished, pool, type Technique } from '../../engine';
+import { GROUPS, MAIN, ORDER, S, SIDE_BRANCH, applyKey, lessonFinished, pool, type Technique } from '../../engine';
 import type { SaveV1 } from '../../save';
 import { freshSave, fromLegacy } from '../../save/model';
 import { sanitizeLegacy } from '../../save/legacy';
 import { heroOf } from '../today/todayModel';
 import {
+  allMastered,
   idOf,
   isOpen,
   lessonOf,
@@ -122,6 +123,14 @@ describe('Basics order and the side branch (E4)', () => {
       };
     return s;
   };
+  it('learned toward "all" counts the main path only: Corner and Center marks are extra (Bob, step 8)', () => {
+    const s = finish(freshSave(0), [S.SCAN, S.CORNER, S.CENTER], { mastered: true });
+    expect(masteredCount(s)).toBe(1);
+    const all = finish(freshSave(0), MAIN, { mastered: true });
+    expect(masteredCount(all)).toBe(MAIN.length);
+    expect(MAIN.length).toBe(ORDER.length - SIDE_BRANCH.skills.length);
+    expect(allMastered(all)).toBe(true);
+  });
   it('the path: main order, with Corner and Center after it as a side branch', () => {
     expect(GROUPS[0]?.[2]).toEqual([S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE]);
     expect(SIDE_BRANCH.skills).toEqual([S.CORNER, S.CENTER]);

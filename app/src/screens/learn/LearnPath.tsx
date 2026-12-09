@@ -4,7 +4,7 @@
 // sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
 // (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { CHECKPOINTS, GROUPS, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
+import { CHECKPOINTS, GROUPS, MAIN, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
@@ -112,7 +112,8 @@ export function LearnPath() {
   const save = useSave((s) => s);
   const g = pathLevel(save);
   const learned = masteredCount(save);
-  const total = T.length;
+  // toward "all": the main path's skills, not the optional side branch
+  const total = MAIN.length;
   const top = GROUPS.map((_, k) => k).filter((k) => g < 0 || k < g);
   const below = g < 0 ? [] : GROUPS.map((_, k) => k).filter((k) => k > g);
 

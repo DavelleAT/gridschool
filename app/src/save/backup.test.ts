@@ -157,7 +157,7 @@ describe('the restore guard (the live app refuses the same codes, with the same 
     expect(restoreErrorMessage(new SyntaxError('x'))).toBe(RESTORE_MESSAGES.bad);
     expect(RESTORE_MESSAGES.empty).toBe('Paste a backup code first.');
     expect(RESTORE_MESSAGES.cantSave).toBe('Couldn’t save on this device. Your progress wasn’t changed.');
-    expect(RESTORE_MESSAGES.restored(3)).toBe('Restored ✓ 3 / 22 mastered.');
+    expect(RESTORE_MESSAGES.restored(3)).toBe('Restored ✓ 3 / 20 mastered.');
   });
 });
 
@@ -180,7 +180,7 @@ describe('restoring through the store', () => {
     expect(check.masteredHere).toBe(0);
     expect(check.masteredInCode).toBe(1);
     const r = store.applyRestore(check);
-    expect(r).toEqual({ ok: true, message: 'Restored ✓ 1 / 22 mastered.' });
+    expect(r).toEqual({ ok: true, message: 'Restored ✓ 1 / 20 mastered.' });
     const s = store.get();
     expect(s.settings.theme).toBe('dark');
     expect(s.settings.noteStyle).toBe('marks');
@@ -218,5 +218,15 @@ describe('restoring through the store', () => {
     expect(store.applyRestore(check)).toEqual({ ok: false, message: RESTORE_MESSAGES.cantSave });
     expect(store.get()).toBe(snapshot);
     expect(adapter.data.get(NEXT_KEYS.save)).toBe(before);
+  });
+});
+
+describe('the restore message counts the main path (Bob, step 8)', () => {
+  it('Corner and Center marks are extra: they are not counted toward "all"', async () => {
+    const { masteredCount, LESSON_COUNT } = await import('./model');
+    expect(LESSON_COUNT).toBe(20);
+    expect(
+      masteredCount({ scan: { mastered: true }, corner: { mastered: true }, center: { mastered: true } } as never),
+    ).toBe(1);
   });
 });

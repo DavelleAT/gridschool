@@ -68,7 +68,8 @@ export function upNext(s: SaveV1): Technique {
 }
 export const levelOf = (t: Technique) => (isSide(t) ? SIDE_BRANCH.level : GROUPS.findIndex((g) => g[2].includes(t)));
 export const levelDone = (s: SaveV1, g: number) => (GROUPS[g]?.[2] ?? []).every((k) => mastered(s, k));
-export const masteredCount = (s: SaveV1) => ORDER.filter((k) => mastered(s, k)).length;
+/** Skills learned toward "all": the main path only, the optional side branch doesn't count (audit E4 follow-up). */
+export const masteredCount = (s: SaveV1) => MAIN.filter((k) => mastered(s, k)).length;
 /** Every main-path skill learned (the side branch is optional, audit E4). */
 export const allMastered = (s: SaveV1) => MAIN.every((k) => mastered(s, k));
 
