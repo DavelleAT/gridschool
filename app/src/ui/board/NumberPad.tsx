@@ -18,6 +18,14 @@ export interface NumberPadProps {
   notesMode?: boolean;
   /** Erase has nothing to erase. */
   eraseDisabled?: boolean;
+  /** Keys shown pressed (a lesson's notes: the digits written so far). */
+  on?: ReadonlySet<number> | undefined;
+  /** Only these keys can be pressed (a lesson's erase sheet: the square's notes). */
+  enabled?: ReadonlySet<number> | null;
+  /** No Erase key (a lesson question toggles its notes instead). */
+  noErase?: boolean;
+  /** The group's spoken name, when it isn't plain number keys. */
+  label?: string;
   className?: string;
 }
 
@@ -28,25 +36,31 @@ export function NumberPad({
   showCounts = true,
   notesMode = false,
   eraseDisabled,
+  on,
+  enabled,
+  noErase = false,
+  label,
   className,
 }: NumberPadProps) {
   return (
     <div
       className={'pad' + (notesMode ? ' pad-notes' : '') + (className ? ' ' + className : '')}
       role="group"
-      aria-label={notesMode ? 'Number keys, notes mode' : 'Number keys'}
+      aria-label={label ?? (notesMode ? 'Number keys, notes mode' : 'Number keys')}
     >
       {DIGITS.map((d) => {
         const left = counts?.[d - 1];
         const show = showCounts && left !== undefined;
-        const done = show && left === 0;
+        const done = (show && left === 0) || (enabled != null && !enabled.has(d));
+        const pressed = on ? on.has(d) : undefined;
         const name = (notesMode ? `Note ${d}` : String(d)) + (show ? `, ${left === 0 ? 'none' : left} left` : '');
         return (
           <button
             key={d}
             type="button"
-            className={'pad-key' + (done ? ' is-done' : '')}
+            className={'pad-key' + (done ? ' is-done' : '') + (pressed ? ' is-on' : '')}
             aria-label={name}
+            aria-pressed={pressed}
             aria-disabled={done ? true : undefined}
             onClick={() => {
               if (!done) onDigit(d);
@@ -57,9 +71,17 @@ export function NumberPad({
           </button>
         );
       })}
-      <button type="button" className="pad-key pad-erase" aria-label="Erase" disabled={eraseDisabled} onClick={onErase}>
-        <IconErase />
-      </button>
+      {noErase ? null : (
+        <button
+          type="button"
+          className="pad-key pad-erase"
+          aria-label="Erase"
+          disabled={eraseDisabled}
+          onClick={onErase}
+        >
+          <IconErase />
+        </button>
+      )}
     </div>
   );
 }

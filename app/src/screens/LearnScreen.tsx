@@ -1,21 +1,25 @@
-import { hrefFor } from '../shell/router';
-import { IconButton } from '../ui/IconButton';
-import { IconGear } from '../ui/icons';
-import { Placeholder } from '../ui/Placeholder';
-import { ScreenHeader } from '../ui/ScreenHeader';
+// #/learn is the path; #/learn/<skill id>[/<step>] is a lesson (Watch, Practice, Use it, Spot practice, Mastered).
+import { lazy, Suspense } from 'react';
+import { useRoute } from '../shell/router';
+import { ToastProvider } from '../ui/Toast';
+import { SaveFailedToast } from './learn/SaveFailedToast';
+import { LearnPath } from './learn/LearnPath';
+
+const Lesson = lazy(() => import('./learn/Lesson'));
 
 export default function LearnScreen() {
+  const { rest } = useRoute();
+  const [id, step] = rest;
   return (
-    <>
-      <ScreenHeader
-        title="Your path"
-        action={
-          <IconButton label="Settings" href={hrefFor('settings')}>
-            <IconGear />
-          </IconButton>
-        }
-      />
-      <Placeholder>Your path through every skill will show up here.</Placeholder>
-    </>
+    <ToastProvider>
+      <SaveFailedToast />
+      {id ? (
+        <Suspense fallback={null}>
+          <Lesson key={id} id={id} step={step} />
+        </Suspense>
+      ) : (
+        <LearnPath />
+      )}
+    </ToastProvider>
   );
 }

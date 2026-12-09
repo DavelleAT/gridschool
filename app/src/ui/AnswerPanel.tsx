@@ -7,6 +7,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from './Button';
 import { IconHint } from './icons';
 import { Pip } from './pip/Pip';
+import type { PipPose } from './pip/pipRig';
 import './AnswerPanel.css';
 
 export interface PanelAction {
@@ -26,6 +27,8 @@ export interface AnswerPanelProps {
   placement?: 'fixed' | 'inline';
   /** Move focus to the first action when the panel opens (default true when there are actions). */
   autoFocus?: boolean;
+  /** Pip's pose (default: cheering on right, oops on not quite). */
+  pose?: PipPose;
 }
 
 export function AnswerPanel({
@@ -36,6 +39,7 @@ export function AnswerPanel({
   pip = true,
   placement = 'fixed',
   autoFocus,
+  pose,
 }: AnswerPanelProps) {
   const first = useRef<HTMLButtonElement>(null);
   const focus = autoFocus ?? (actions.length > 0 && placement === 'fixed');
@@ -50,7 +54,12 @@ export function AnswerPanel({
       aria-live="polite"
     >
       {pip ? (
-        <Pip pose={tone === 'right' ? 'cheering' : 'oops'} size={76} standing={false} className="ui-panel-pip" />
+        <Pip
+          pose={pose ?? (tone === 'right' ? 'cheering' : 'oops')}
+          size={76}
+          standing={false}
+          className="ui-panel-pip"
+        />
       ) : null}
       <h2 className="ui-panel-title">{title}</h2>
       <div className="ui-panel-body">{children}</div>

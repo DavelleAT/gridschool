@@ -1,0 +1,168 @@
+// Play setup (D-screens playsetup): Continue on top as a sun sticker card, then a new puzzle's Level (four tiles)
+// and How (with a coach or on my own), Start, and where the habits live (Settings). Starting a level that already
+// has a puzzle open asks first: one puzzle per difficulty is kept (the live app's rule).
+import { useEffect, useState } from 'react';
+import { playPuzzle } from '../../engine';
+import { readPlayGame, useSave, useSaveActions, useSaveStatus, useSettings, type PlayMode } from '../../save';
+import { navigate } from '../../shell/router';
+import { settingsHref } from '../links';
+import { Button } from '../../ui/Button';
+import { Card, StickerCard } from '../../ui/Card';
+import { TextLink } from '../../ui/Chip';
+import { Dialog } from '../../ui/Dialog';
+import { IconButton } from '../../ui/IconButton';
+import { IconChevron, IconGear, IconPlayTri } from '../../ui/icons';
+import { ScreenHeader } from '../../ui/ScreenHeader';
+import { OptionTiles, Segmented } from '../../ui/Switch';
+import { chooseLevel, clock, doneWords, filledOf, LEVELS, startNewPuzzle, type LevelIndex } from './model';
+import { openPuzzle } from './intent';
+import { PlayOtherTab } from './OtherTab';
+
+const HOW: { value: PlayMode; label: string }[] = [
+  { value: 'coach', label: 'With a coach' },
+  { value: 'free', label: 'On my own' },
+];
+
+/** The puzzle open at L: "06:41, about 40% done" (the time only with the timer on). */
+function useOpenLine(L: number): { open: boolean; line: string; done: string } {
+  const save = useSave((s) => s);
+  const [settings] = useSettings();
+  const g = readPlayGame(save, L);
+  const open = !!g && !g.data.finished;
+  const n = save.play.cur[L] ?? -1;
+  const [given, setGiven] = useState<{ key: string; b: number[] } | null>(null);
+  const key = `${String(L)}:${String(n)}`;
+  useEffect(() => {
+    if (!open || n < 0) return;
+    let live = true;
+    void playPuzzle(L, n).then((p) => {
+      if (live) setGiven({ key, b: p.given });
+    });
+    return () => {
+      live = false;
+    };
+  }, [L, n, open, key]);
+  if (!g || !open) return { open: false, line: '', done: '' };
+  let done = '';
+  if (given?.key === key) {
+    const { filled, total } = filledOf(g.data.b, given.b);
+    done = doneWords(filled, total);
+  }
+  return { open, line: [settings.showTimer ? clock(g.elapsed) : '', done].filter(Boolean).join(', '), done };
+}
+
+export function PlaySetup() {
+  const save = useSaveActions();
+  const status = useSaveStatus();
+  const level = useSave((s) => s.play.level);
+  const mode = useSave((s) => s.play.mode);
+  const [pick, setPick] = useState<LevelIndex>(level);
+  const [how, setHow] = useState<PlayMode>(mode);
+  const [confirm, setConfirm] = useState(false);
+  const cont = useOpenLine(level);
+  const picked = useOpenLine(pick);
+  const name = LEVELS[pick].name;
+
+  const go = (toast = '') => {
+    openPuzzle('resume', toast);
+    navigate('play', 'game');
+  };
+  const start = () => {
+    if (picked.open) {
+      setConfirm(true);
+      return;
+    }
+    if (save.update(startNewPuzzle(pick, how))) go();
+  };
+
+  return (
+    <div className="play-setup">
+      <ScreenHeader
+        title="Play"
+        action={
+          <IconButton label="Settings" href={settingsHref()}>
+            <IconGear />
+          </IconButton>
+        }
+      />
+      <PlayOtherTab />
+      {cont.open ? (
+        <StickerCard
+          tone="sun"
+          className="play-continue"
+          onClick={() => {
+            go();
+          }}
+        >
+          <span className="play-continue-icon" aria-hidden="true">
+            <IconPlayTri />
+          </span>
+          <span className="play-continue-text">
+            <b>Continue your {LEVELS[level].name} puzzle</b>
+            {cont.line ? <span>{cont.line}</span> : null}
+          </span>
+          <span className="play-continue-end" aria-hidden="true">
+            <IconChevron />
+          </span>
+        </StickerCard>
+      ) : null}
+
+      <h2 className="play-setup-h">New puzzle</h2>
+      <Card as="section" className="play-setup-card">
+        <h3 className="play-setup-label" id="play-level-label">
+          Level
+        </h3>
+        <OptionTiles
+          label="Level"
+          className="play-levels"
+          choices={LEVELS.map((l, k) => ({ value: String(k), label: l.name, sub: l.sub }))}
+          value={String(pick)}
+          onChange={(v) => {
+            setPick(Number(v) as LevelIndex);
+          }}
+        />
+        <h3 className="play-setup-label play-setup-how">How</h3>
+        <Segmented label="How" choices={HOW} value={how} onChange={setHow} />
+        <p className="play-setup-sub">
+          {how === 'coach' ? 'Hints when you’re stuck.' : 'No hints. Just you and the puzzle.'}
+        </p>
+      </Card>
+      <Button className="play-start" onClick={start} disabled={!status.canSave}>
+        Start {LEVELS[pick].article} {name} puzzle
+      </Button>
+      <p className="play-setup-note">
+        Timer, mistakes and auto-notes are in <TextLink href={settingsHref()}>Settings</TextLink>.
+      </p>
+
+      <Dialog
+        open={confirm}
+        title="Start a new puzzle?"
+        onClose={() => {
+          setConfirm(false);
+        }}
+        actions={[
+          {
+            label: 'Keep playing',
+            onClick: () => {
+              setConfirm(false);
+              if (save.update(chooseLevel(pick))) go();
+            },
+          },
+          {
+            label: 'Yes, start over',
+            onClick: () => {
+              setConfirm(false);
+              if (save.update(startNewPuzzle(pick, how))) go(`New ${name} puzzle. Good luck!`);
+            },
+          },
+        ]}
+      >
+        {picked.done === 'just started'
+          ? `You just started your ${name} puzzle. Starting a new one ends it.`
+          : picked.done
+            ? `Your ${name} puzzle is ${picked.done}. Starting a new one ends it.`
+            : `You have a ${name} puzzle open. Starting a new one ends it.`}
+      </Dialog>
+    </div>
+  );
+}

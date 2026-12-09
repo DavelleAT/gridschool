@@ -9,18 +9,23 @@ interface Props {
   kicker?: string;
   leading?: ReactNode;
   action?: ReactNode;
+  /** Under the title, in the same column (a lesson's step chips). */
+  below?: ReactNode;
+  /** 'small': the title at h3 size (a lesson, where the board is the page). */
+  size?: 'title' | 'small';
 }
 
-export function ScreenHeader({ title, kicker, leading, action }: Props) {
+export function ScreenHeader({ title, kicker, leading, action, below, size = 'title' }: Props) {
   useEffect(takeTitleFocus, []);
   return (
-    <header className="screen-header">
+    <header className={'screen-header' + (size === 'small' ? ' screen-header-small' : '')}>
       {leading}
       <div className="screen-header-text">
         {kicker ? <p className="screen-header-kicker">{kicker}</p> : null}
         <h1 id="screen-title" className="screen-header-title" tabIndex={-1}>
           {title}
         </h1>
+        {below}
       </div>
       {action}
     </header>

@@ -1,0 +1,53 @@
+// The lesson header (D-screens lessonHdr): Close, the skill's name, and its steps as chips under it: Watch,
+// Practice, (Spot, while it runs), Use it. Done steps are mint with a tick, the current one violet, the rest grey,
+// so they differ by more than color. Each chip opens its step (a 44px tap area around a small chip).
+import { pathDone, type Stage, type Technique } from '../../engine';
+import { hrefFor } from '../../shell/router';
+import { useSave } from '../../save';
+import { IconButton } from '../../ui/IconButton';
+import { IconCheck, IconClose } from '../../ui/icons';
+import { ScreenHeader } from '../../ui/ScreenHeader';
+import { lessonHref, lessonOf, lessonSteps, nameOf, spotEnded } from './model';
+import { hasSpot } from '../../engine';
+
+const NAMES: Record<Stage, string> = { learn: 'Watch', drill: 'Practice', apply: 'Use it', spot: 'Spot', done: '' };
+
+export function LessonHeader({ t, stage, back = 'learn' }: { t: Technique; stage: Stage; back?: 'learn' | 'today' }) {
+  const save = useSave((s) => s);
+  const L = lessonOf(save, t);
+  const steps = lessonSteps(t);
+  if (hasSpot(t) && !spotEnded(save, t)) steps.splice(2, 0, 'spot');
+  const done = (st: Stage) =>
+    st === 'spot' ? spotEnded(save, t) || (L.spot?.best ?? 1) > 1 : pathDone(t, L, st as 'learn' | 'drill' | 'apply');
+  return (
+    <ScreenHeader
+      title={nameOf(t)}
+      size="small"
+      leading={
+        <IconButton label={back === 'learn' ? 'Close the lesson' : 'Back to Today'} href={hrefFor(back)}>
+          <IconClose />
+        </IconButton>
+      }
+      below={
+        <nav className="lesson-stages" aria-label="Lesson steps">
+          {steps.map((st) => {
+            const on = st === stage,
+              ok = done(st);
+            return (
+              <a
+                key={st}
+                href={lessonHref(t, st)}
+                className={'lesson-stage' + (on ? ' is-now' : ok ? ' is-done' : '')}
+                aria-current={on ? 'step' : undefined}
+              >
+                {ok && !on ? <IconCheck /> : null}
+                {NAMES[st]}
+                {ok ? <span className="sr-only"> (done)</span> : null}
+              </a>
+            );
+          })}
+        </nav>
+      }
+    />
+  );
+}

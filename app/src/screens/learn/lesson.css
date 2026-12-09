@@ -1,0 +1,785 @@
+/* Lessons (D-screens more.css "lessons", d.css .q-ask/.panel/.ply-*, the lesson board's overlay). */
+.lesson-page {
+  max-width: 560px;
+  margin: 0 auto;
+}
+.lesson-micro {
+  font: var(--type-label);
+  color: var(--muted);
+  margin: 0;
+}
+.lesson-loading {
+  font: var(--type-body);
+  color: var(--muted);
+  padding: var(--sp-6) 0;
+  text-align: center;
+}
+.lesson-cover {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.lesson-cover .ui-banner {
+  flex: 1;
+}
+
+/* the step chips under the title (a 44px tap area around a 20px chip) */
+.lesson-stages {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lesson-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 0;
+  border-radius: 8px;
+  font: 800 12px/1 var(--f-display);
+  color: var(--muted);
+  background: var(--line);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lesson-stage::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.lesson-stage svg {
+  width: 12px;
+  height: 12px;
+}
+.lesson-stage.is-done {
+  background: var(--mint);
+  color: #0b2e1b;
+}
+.lesson-stage.is-now {
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+}
+.lesson-stage:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* the board and its overlay */
+.lesson-board-wrap {
+  position: relative;
+}
+.lesson-overlay .lesson-band {
+  fill: none;
+  stroke: var(--grape);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.lesson-overlay .lesson-link {
+  stroke: var(--tomato);
+  stroke-width: 2px;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.lesson-overlay .lesson-chain line {
+  stroke: var(--blue);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.lesson-overlay .lesson-chain circle {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* caption color chips (the live app's capHtml), matching the board's marks */
+.cap-nw {
+  white-space: nowrap;
+}
+.cap-chip {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.25em;
+  border-radius: 3px;
+  vertical-align: -0.05em;
+  background: var(--sun-soft);
+  box-shadow: inset 0 0 0 1.5px var(--sun-d);
+}
+.cap-chip-red {
+  background: var(--tomato-soft);
+  box-shadow: inset 0 0 0 1.5px var(--tomato);
+  border-radius: 50%;
+}
+.cap-chip-cblue,
+.cap-chip-bwing,
+.cap-chip-floor {
+  background: color-mix(in srgb, var(--blue) 26%, var(--board));
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.cap-chip-corange,
+.cap-chip-roof,
+.cap-chip-end {
+  background: color-mix(in srgb, var(--tang) 34%, var(--board));
+  box-shadow: inset 0 0 0 1.5px var(--tang-d);
+}
+.cap-chip-boxn {
+  background: color-mix(in srgb, var(--grape) 12%, var(--board));
+  box-shadow: inset 0 0 0 1.5px var(--grape);
+}
+.cap-chip-wall,
+.cap-chip-string,
+.cap-chip-link {
+  height: 0.2em;
+  vertical-align: 0.2em;
+  background: var(--blue);
+  box-shadow: none;
+}
+
+/* Watch */
+.watch-card {
+  margin-top: 14px;
+  padding: 14px 14px 12px;
+}
+.watch-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 8px;
+}
+.watch-say {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 92px;
+}
+.watch-say .pip {
+  flex: none;
+}
+.watch-text {
+  flex: 1;
+  margin: 0;
+  font: 600 17px/1.45 var(--f-body);
+  padding-bottom: 6px;
+  animation: lesson-swap 260ms var(--e-out);
+}
+@keyframes lesson-swap {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.watch-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.watch-next {
+  min-width: 112px;
+}
+.watch-dots {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.watch-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.watch-dots i.is-done {
+  background: var(--mint);
+}
+.watch-dots i.is-on {
+  width: 16px;
+  background: var(--grape);
+}
+.watch-secs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.watch-sec {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: var(--type-chip);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.watch-sec.is-done {
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+.watch-sec.is-on {
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+  box-shadow: none;
+}
+.watch-tip {
+  display: none;
+  margin-top: 14px;
+}
+@media (min-width: 900px) {
+  .lesson-page {
+    max-width: none;
+  }
+  .lesson-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 600px) 380px;
+    gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .lesson-wide .board {
+    width: min(600px, calc(100vh - 170px));
+  }
+  .watch-side {
+    margin-top: 70px;
+  }
+  .watch-tip {
+    display: block;
+  }
+}
+
+/* a question (d.css .q-ask, more.css .hint-row, the live app's choices and erase sheet) */
+.q-screen.has-panel {
+  padding-bottom: 300px;
+}
+.q-ask {
+  margin: 4px 0 14px;
+}
+.q-title {
+  font: var(--type-section);
+  margin: 0;
+}
+.q-how {
+  font: var(--type-small);
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+.q-ask-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+.q-ask-top .q-skip-btn {
+  margin: -10px 0;
+}
+.q-skip-btn {
+  min-height: 44px;
+  padding: 0 4px;
+  font: var(--type-label);
+  font-weight: 700;
+  color: var(--grape-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.q-skip-btn:focus-visible,
+.q-choice:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.q-keys {
+  margin-top: 14px;
+}
+.q-keys-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font: var(--type-label);
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.q-keys-label b {
+  color: var(--ink);
+}
+.q-erase-empty {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+  justify-content: center;
+}
+.q-issue {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tang) 22%, var(--surface));
+  font: var(--type-small);
+  color: var(--ink);
+}
+.q-screen .ui-hint {
+  margin-top: 12px;
+}
+.q-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+.q-bar .ui-btn {
+  flex: 1;
+}
+.q-bar .q-bar-skip {
+  flex: none;
+  padding: 0 22px;
+}
+.q-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.q-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  text-align: left;
+  font: 600 16px/1.35 var(--f-body);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.q-choice.is-on {
+  box-shadow: inset 0 0 0 3px var(--tab-on);
+}
+.q-choice.is-right {
+  background: var(--mint);
+  color: #0b2e1b;
+  box-shadow: none;
+}
+.q-choice.is-wrong {
+  background: var(--tang);
+  color: #1c1838;
+  box-shadow: none;
+}
+.q-choice:disabled {
+  cursor: default;
+}
+.q-choice-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.q-choice.is-on .q-choice-mark {
+  box-shadow: inset 0 0 0 7px var(--tab-on);
+}
+.q-choice.is-right .q-choice-mark,
+.q-choice.is-wrong .q-choice-mark {
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.7);
+}
+.q-choice-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.q-tech {
+  gap: 4px;
+}
+.q-tech-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.q-tech-head {
+  grid-column: 1 / -1;
+  font: var(--type-label);
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.q-done {
+  margin-top: 8px;
+}
+.q-done-msg {
+  font: var(--type-body);
+  margin: 12px 0 0;
+}
+.q-done-act {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.q-done-look {
+  text-align: center;
+  margin: 8px 0 0;
+}
+
+/* Use it (d.css .ply-meta / .ply-side, more.css .coach-card, d.css .pd-*) */
+.use-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  margin: -4px 2px 8px;
+}
+.use-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.use-nav .icon-btn {
+  background: transparent;
+  box-shadow: none;
+}
+.use-over {
+  color: var(--ink);
+  font-weight: 800;
+}
+.use-side {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.use-side .ui-coach {
+  min-height: 92px;
+}
+.use-done-board {
+  width: 62%;
+  margin: 2px auto 0;
+}
+.use-done {
+  margin-top: 18px;
+}
+.use-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0 14px;
+}
+.use-fig {
+  padding: 10px;
+  border-radius: 16px;
+  color: #1c1838;
+  background: var(--sun);
+  box-shadow: 0 4px 0 var(--sun-d);
+}
+.use-fig-1 {
+  background: var(--pink);
+  box-shadow: 0 4px 0 var(--pink-d);
+}
+.use-fig-2 {
+  background: #fff;
+  box-shadow: 0 4px 0 var(--mint-d);
+}
+.use-fig.is-again.use-fig-0 {
+  background: var(--tang);
+  box-shadow: 0 4px 0 var(--tang-d);
+}
+.use-fig.is-again.use-fig-2 {
+  background: var(--surface-2, var(--surface));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.use-fig b {
+  display: block;
+  font: 900 22px/1 var(--f-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.use-fig span {
+  font: 700 13px/1.3 var(--f-body);
+}
+.use-next-line {
+  font: var(--type-body);
+  font-size: 16px;
+  margin: 0 0 16px;
+}
+.use-done.is-new .ui-finished {
+  animation: lesson-rise 420ms var(--e-out) both;
+}
+@keyframes lesson-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@media (min-width: 900px) {
+  .use-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 600px) 380px;
+    gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .use-wide .board {
+    width: min(600px, calc(100vh - 190px));
+  }
+  .use-side {
+    margin-top: 120px;
+  }
+}
+
+/* Spot practice and Keep sharp (the live app's streak line and dots, level up in the panel) */
+.spot-streak {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: -6px 0 12px;
+}
+.spot-streak p {
+  margin: 0;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.spot-level {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: var(--type-chip);
+  background: var(--grape-soft);
+  color: var(--grape-ink);
+}
+.spot-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.spot-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.spot-dots i.is-on {
+  background: var(--mint-d);
+}
+.spot-dots i.is-new {
+  animation: lesson-pop 420ms var(--e-spring) both;
+}
+.spot-keep-streak {
+  margin: -6px 0 12px;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.spot-keep-streak b {
+  font: var(--type-h3);
+  color: var(--ink);
+}
+.spot-note,
+.spot-up {
+  margin: 8px 0 0;
+  padding-right: 70px;
+  font: 600 15px/1.4 var(--f-body);
+}
+@keyframes lesson-pop {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* Spot practice: the timer ring beside the question (the live app's .ls-timer), your best time under it */
+.q-ask.has-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.q-ask-main {
+  flex: 1;
+  min-width: 0;
+}
+.spot-timer {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  flex: none;
+}
+.spot-timer svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.spot-timer circle {
+  fill: none;
+  stroke-width: 8;
+}
+.spot-timer-track {
+  stroke: var(--line);
+}
+.spot-timer-fill {
+  stroke: var(--tang);
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 200ms linear,
+    stroke 160ms ease-out;
+}
+.spot-timer.is-low .spot-timer-fill {
+  stroke: var(--tomato);
+}
+.spot-timer.is-out .spot-timer-fill {
+  stroke: transparent;
+}
+.spot-timer-n {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 900 20px/1 var(--f-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.spot-timer.is-out .spot-timer-n {
+  color: var(--muted);
+}
+/* the last three seconds pop (with motion off, the tomato ring alone says so) */
+.spot-timer-n.is-tick {
+  animation: spot-tick 300ms var(--e-spring);
+}
+@keyframes spot-tick {
+  30% {
+    transform: scale(1.18);
+  }
+}
+.spot-best {
+  margin: 4px 0 0;
+  font: var(--type-small);
+  color: var(--muted);
+}
+@media (max-width: 380px) {
+  .spot-timer {
+    width: 52px;
+    height: 52px;
+  }
+  .spot-timer-n {
+    font-size: 17px;
+  }
+}
+/* Keep sharp: the skill's tile in sun beside the question */
+.spot-qtile {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 16px;
+  background: var(--sun);
+  box-shadow: 0 4px 0 var(--sun-d);
+  color: #1c1838;
+  display: grid;
+  place-items: center;
+}
+.spot-qtile svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* Keep sharp at rest (All caught up, Nothing to practice yet): the live app's .wl-rest. Pip naps on a blue
+   cushion with two stars floating over it. */
+.keep-rest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px 12px 24px;
+}
+.keep-rest-art {
+  position: relative;
+  width: 240px;
+  height: 200px;
+  animation: keep-rest-pop 520ms var(--e-spring) both;
+}
+.keep-rest-cushion {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  height: 60px;
+  border-radius: 30px;
+  background: var(--blue);
+  box-shadow: 0 5px 0 var(--blue-d);
+}
+.keep-rest-pip {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  margin-left: -70px;
+}
+.keep-rest-pip svg {
+  display: block;
+}
+.keep-rest-star {
+  position: absolute;
+  display: block;
+  animation: keep-rest-float 3.2s ease-in-out infinite;
+}
+.keep-rest-star svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.keep-rest-star-a {
+  right: 6px;
+  top: 10px;
+  width: 30px;
+  color: var(--sun);
+}
+.keep-rest-star-b {
+  left: 14px;
+  top: 40px;
+  width: 20px;
+  color: var(--pink);
+  animation-delay: 800ms;
+}
+.keep-rest-title {
+  margin: 22px 0 0;
+  font: var(--type-title);
+}
+.keep-rest-text {
+  margin: 10px 0 0;
+  max-width: 22em;
+  color: var(--muted);
+  font: var(--type-body);
+}
+.keep-rest-actions {
+  width: 100%;
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+@media (min-width: 700px) {
+  .keep-rest-actions {
+    flex-direction: row;
+  }
+  .keep-rest-actions > * {
+    flex: 1;
+  }
+}
+@keyframes keep-rest-pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+@keyframes keep-rest-float {
+  50% {
+    transform: translateY(-6px) rotate(12deg);
+  }
+}
+/* on a wide window, the header sits over the resting column, not at the page's edge */
+.keep-rest-page {
+  max-width: 560px;
+  margin-inline: auto;
+}

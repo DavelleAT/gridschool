@@ -21,6 +21,7 @@ import {
   sees,
   type CellMark,
   type CellState,
+  type NoteMark,
 } from './boardLogic';
 import './Board.css';
 
@@ -47,6 +48,14 @@ export interface BoardProps {
   wrong?: ReadonlySet<number>;
   /** Lesson marks per square. */
   marks?: Readonly<Partial<Record<number, CellMark | readonly CellMark[]>>>;
+  /** Lesson marks on single notes (and corner/center marks): square → digit → mark. */
+  noteMarks?: Readonly<Partial<Record<number, Readonly<Partial<Record<number, NoteMark>>>>>>;
+  /** A digit shown faint in an empty square (a lesson's proposed answer). */
+  ghosts?: Readonly<Partial<Record<number, number>>>;
+  /** Drawn over the squares (an svg with viewBox 0 0 9 9: a lesson's links and outlines). Decorative. */
+  overlay?: ReactNode;
+  /** Fades everything but the marked squares (a Watch step). */
+  dim?: boolean;
   selected?: number | null;
   onSelect?: (i: number) => void;
   onDigit?: (d: number) => void;
@@ -68,30 +77,39 @@ export interface BoardProps {
 
 const EMPTY: readonly CellMark[] = [];
 
-function NotesGrid({ ds }: { ds: number[] }) {
+type NoteMarks = Readonly<Partial<Record<number, NoteMark>>> | undefined;
+const noteCls = (nm: NoteMarks, d: number) => (nm?.[d] ? `n-${nm[d]}` : undefined);
+
+function NotesGrid({ ds, nm }: { ds: number[]; nm?: NoteMarks }) {
   return (
     <span className="board-notes" aria-hidden="true">
       {DIGITS.map((d) => (
-        <i key={d}>{ds.includes(d) ? d : ''}</i>
+        <i key={d} className={noteCls(nm, d)}>
+          {ds.includes(d) || nm?.[d] === 'missing' ? d : ''}
+        </i>
       ))}
     </span>
   );
 }
 
-function Marks({ corner, center }: { corner: number[]; center: number[] }) {
+function Marks({ corner, center, nm }: { corner: number[]; center: number[]; nm?: NoteMarks }) {
   return (
     <span className="board-marks" aria-hidden="true">
       {cornerSlots(corner, center.length > 0).map(([slot, ds]) => (
         <span key={slot} className={`board-corner board-corner-${slot}`}>
           {ds.map((d) => (
-            <b key={d}>{d}</b>
+            <b key={d} className={noteCls(nm, d)}>
+              {d}
+            </b>
           ))}
         </span>
       ))}
       {center.length ? (
         <span className={'board-center' + (center.length >= 5 ? ' is-wrap' : '')}>
           {center.map((d) => (
-            <b key={d}>{d}</b>
+            <b key={d} className={noteCls(nm, d)}>
+              {d}
+            </b>
           ))}
         </span>
       ) : null}
@@ -107,6 +125,10 @@ export function Board({
   center,
   wrong,
   marks,
+  noteMarks,
+  ghosts,
+  overlay,
+  dim = false,
   selected = null,
   onSelect,
   onDigit,
@@ -179,6 +201,13 @@ export function Board({
         center: v ? [] : cleanDigits(center?.[i]),
         marks: ms,
       };
+      const nm = noteMarks?.[i];
+      const ghost = v ? 0 : (ghosts?.[i] ?? 0);
+      if (ghost) st.ghost = ghost;
+      if (nm) {
+        const erase = DIGITS.filter((d) => nm[d] === 'red' || nm[d] === 'marked');
+        if (erase.length) st.erase = erase;
+      }
       const k = ['board-cell'];
       if (v) k.push(st.given ? 'is-given' : 'is-user');
       if (isWrong) k.push('is-wrong');
@@ -189,10 +218,13 @@ export function Board({
       if (r === 2 || r === 5) k.push('board-bb');
       for (const m of ms) k.push(`m-${m}`);
 
+      if (ghost) k.push('has-ghost');
       let inner: ReactNode = null;
       if (v) inner = <span className="board-digit">{v}</span>;
-      else if (st.corner.length || st.center.length) inner = <Marks corner={st.corner} center={st.center} />;
-      else if (st.notes.length) inner = <NotesGrid ds={st.notes} />;
+      else if (ghost) inner = <span className="board-digit board-ghost">{ghost}</span>;
+      else if (st.corner.length || st.center.length)
+        inner = <Marks corner={st.corner} center={st.center} {...(nm ? { nm } : {})} />;
+      else if (st.notes.length || nm) inner = <NotesGrid ds={st.notes} {...(nm ? { nm } : {})} />;
 
       if (readOnly) {
         row.push(
@@ -235,16 +267,19 @@ export function Board({
     'board' +
     (shapes ? ' board-shapes' : '') +
     (readOnly ? ' board-readonly' : '') +
+    (dim ? ' board-dim' : '') +
     (className ? ' ' + className : '');
   if (readOnly)
     return (
       <div className={cls} role="img" aria-label={label} style={style}>
         {items}
+        {overlay}
       </div>
     );
   return (
     <div className={cls} role="grid" aria-label={label} onKeyDown={onKeyDown} style={style}>
       {items}
+      {overlay}
     </div>
   );
 }

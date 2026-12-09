@@ -9,9 +9,10 @@ interface Props {
   onClick?: () => void;
   current?: boolean;
   className?: string;
+  disabled?: boolean;
 }
 
-export function IconButton({ label, children, href, onClick, current, className }: Props) {
+export function IconButton({ label, children, href, onClick, current, className, disabled }: Props) {
   const cls = 'icon-btn' + (className ? ' ' + className : '');
   if (href !== undefined) {
     return (
@@ -21,7 +22,7 @@ export function IconButton({ label, children, href, onClick, current, className 
     );
   }
   return (
-    <button type="button" className={cls} aria-label={label} onClick={onClick}>
+    <button type="button" className={cls} aria-label={label} onClick={onClick} disabled={disabled}>
       {children}
     </button>
   );

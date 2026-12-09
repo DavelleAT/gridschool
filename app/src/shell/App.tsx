@@ -12,6 +12,7 @@ import { useOnline, useTabKeys } from '../screens/states/appHooks';
 import { Backdrop } from '../ui/Backdrop';
 import { TabBar } from '../ui/TabBar';
 import { ToastProvider } from '../ui/Toast';
+import { Pip } from '../ui/pip/Pip';
 import { useRoute } from './router';
 import { requestTitleFocus } from './focus';
 import { SCREEN_DEFS } from './screens';
@@ -26,6 +27,14 @@ export function App() {
   useTheme(); // starts the theme store: applies the saved choice and follows the phone
   const def = SCREEN_DEFS[route.screen];
   const nav = typeof def.nav === 'function' ? def.nav(route.rest) : def.nav;
+  const backdrop = def.backdropFor ? def.backdropFor(route.rest) : def.backdrop;
+  const peek = def.peek?.(route.rest) ?? false;
+  const where = [route.screen, ...route.rest].join('/');
+  // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp and Play their own
+  // "open in another tab" line with Use this tab
+  const ownToast = route.screen === 'learn' || route.screen === 'keep' || route.screen === 'play';
+  const ownOtherTab =
+    route.screen === 'keep' || route.screen === 'play' || (route.screen === 'learn' && route.rest.length > 0);
   const first = useRef(true);
   const online = useOnline();
   useTabKeys(nav);
@@ -49,14 +58,14 @@ export function App() {
     }
     window.scrollTo(0, 0);
     requestTitleFocus();
-  }, [route.screen]);
+  }, [where]);
 
   const Screen = def.Component;
   return (
     <ToastProvider>
       <SettingsBridge />
-      <SaveFailedToast />
-      <Backdrop kind={def.backdrop} />
+      {ownToast ? null : <SaveFailedToast />}
+      <Backdrop kind={backdrop} />
       <div className={'app-frame' + (nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
           {!online && nav && OFFLINE_NOTE.has(route.screen) ? <OfflineBanner /> : null}
@@ -68,8 +77,13 @@ export function App() {
           </ErrorBoundary>
         </main>
       </div>
-      {nav ? <TabBar current={route.screen} /> : null}
-      <SaveCover />
+      {nav ? (
+        <TabBar
+          current={route.screen}
+          {...(peek ? { peek: <Pip pose="pointing" size={54} standing={false} /> } : {})}
+        />
+      ) : null}
+      <SaveCover inline={ownOtherTab} />
     </ToastProvider>
   );
 }

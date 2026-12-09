@@ -276,3 +276,95 @@
     background: var(--board);
   }
 }
+
+/* ---- lesson extras (step 5, lessons): more square marks, marks on single notes, a proposed digit, the overlay ---- */
+.board-cell.m-shade {
+  background: color-mix(in srgb, var(--grape) 12%, var(--board));
+}
+.board-cell.m-picked {
+  background: var(--cell-area);
+  box-shadow: inset 0 0 0 3px var(--grape);
+  border-radius: 6px;
+}
+.board-cell.m-bad {
+  background: var(--tomato-soft);
+  box-shadow: inset 0 0 0 3px var(--tomato);
+  border-radius: 6px;
+}
+.board-cell.m-miss {
+  box-shadow: inset 0 0 0 2.5px var(--grape);
+  border-radius: 6px;
+  outline: 2px dashed var(--grape);
+  outline-offset: -6px;
+}
+.board-cell.m-blue {
+  background: color-mix(in srgb, var(--blue) 26%, var(--board));
+}
+.board-cell.m-orange {
+  background: color-mix(in srgb, var(--tang) 34%, var(--board));
+}
+.board-notes i.n-red,
+.board-marks b.n-red {
+  color: var(--tomato);
+  font-weight: 800;
+}
+.board-notes i.n-red::after,
+.board-notes i.n-marked::after {
+  content: '';
+  position: absolute;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.board-notes i {
+  position: relative;
+}
+.board-notes i.n-marked,
+.board-marks b.n-marked {
+  color: var(--tomato);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.board-notes i.n-bad,
+.board-marks b.n-bad {
+  color: var(--tomato);
+  outline: 1.5px solid var(--tomato);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+.board-notes i.n-hi,
+.board-marks b.n-hi,
+.board-marks b.n-new {
+  color: var(--grape-ink, var(--user));
+  font-weight: 800;
+  background: color-mix(in srgb, var(--sun) 55%, transparent);
+  border-radius: 3px;
+}
+.board-notes i.n-missing,
+.board-marks b.n-missing {
+  color: var(--grape);
+  outline: 1.5px dashed var(--grape);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+.board-notes i.n-gone {
+  color: var(--muted);
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.board-ghost {
+  color: var(--mint-d);
+  opacity: 0.9;
+}
+.board-dim .board-cell:not([class*=' m-']):not(.is-sel) :is(.board-digit, .board-notes, .board-marks) {
+  opacity: 0.55;
+}
+.board-overlay {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  pointer-events: none;
+  overflow: visible;
+}

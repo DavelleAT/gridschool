@@ -143,9 +143,10 @@ const noop = () => undefined;
  * Another tab saves (writer 'elsewhere'): this one is read-only, under a cover with "Use this tab" (the live app's
  * tab cover). A save from a newer Gridschool can't be written over: the cover says to update.
  */
-export function SaveCover() {
+export function SaveCover({ inline = false }: { inline?: boolean }) {
   const status = useSaveStatus();
-  if (status.writer === 'elsewhere')
+  // a screen with its own "open in another tab" line (a lesson, Keep sharp, Play) shows that instead
+  if (status.writer === 'elsewhere' && !inline)
     return (
       <div className="state-cover">
         <Dialog
@@ -181,12 +182,15 @@ export function SaveCover() {
   return null;
 }
 
+/** Draft copy for the owner: the one line Learn and Play show too, so the app says one thing. */
+export const SAVE_FAILED_LINE = 'Couldn’t save on this device. Your progress is kept while this tab is open.';
+
 /** Storage refused a write: say so once, calmly (the store keeps the progress in memory and tries again). */
 export function SaveFailedToast() {
   const { saveFailed } = useSaveStatus();
   const toast = useToast();
   useEffect(() => {
-    if (saveFailed) toast('Couldn’t save on this device just now. I’ll keep trying.');
+    if (saveFailed) toast(SAVE_FAILED_LINE, <IconOffline />);
   }, [saveFailed, toast]);
   return null;
 }
