@@ -1,6 +1,7 @@
 // A lesson: #/learn/<skill id>[/watch|practice|useit|spot|mastered]. With no step named it opens where you left it
 // (a mastered skill on Mastered), as the live app's openLesson does. Each step is its own lazily loaded piece.
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { lazyScreen } from '../../shell/lazyScreen';
 import { navigate } from '../../shell/router';
 import { RESTORE_MESSAGES, useSave, useSaveActions, useSaveStatus } from '../../save';
 import { Banner } from '../../ui/Card';
@@ -11,11 +12,11 @@ import { idOf, isStageRoute, lessonHref, openLesson, openingStage, STAGE_OF, tec
 import '../../ui/Card.css';
 import './lesson.css';
 
-const Watch = lazy(() => import('./Watch'));
-const Practice = lazy(() => import('./Practice'));
-const UseIt = lazy(() => import('./UseIt'));
-const Mastered = lazy(() => import('./Mastered'));
-const Spot = lazy(() => import('./Spot'));
+const Watch = lazyScreen(() => import('./Watch'));
+const Practice = lazyScreen(() => import('./Practice'));
+const UseIt = lazyScreen(() => import('./UseIt'));
+const Mastered = lazyScreen(() => import('./Mastered'));
+const Spot = lazyScreen(() => import('./Spot'));
 
 export interface StageProps {
   t: Technique;

@@ -1,0 +1,58 @@
+// Lazily loaded screens that survive going offline. A screen's code arrives when it's first opened; offline, before
+// the service worker has saved it, that load fails. React.lazy keeps a failed load failed for good (the error
+// screen until a reload), and Vite throws "Unable to preload CSS". Instead:
+// - offline, a failed load waits for the connection and tries again (the loading screen shows meanwhile);
+// - online, a failed load is a real error, as before (the error screen);
+// - once the first screen is up, every screen's code is fetched while idle, so opening one offline later works
+//   even before the service worker controls the page.
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+
+type Load<T> = () => Promise<{ default: T }>;
+
+const online = () =>
+  new Promise<void>((resolve) => {
+    window.addEventListener(
+      'online',
+      () => {
+        resolve();
+      },
+      { once: true },
+    );
+  });
+
+export function loadWhenOnline<T>(load: Load<T>): Load<T> {
+  return async function attempt(): Promise<{ default: T }> {
+    try {
+      return await load();
+    } catch (e) {
+      if (navigator.onLine) throw e;
+      await online();
+      return attempt();
+    }
+  };
+}
+
+const loaders: Load<unknown>[] = [];
+let warmed = false;
+const idle = (fn: () => void) => {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 3000 });
+  else setTimeout(fn, 1500);
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- React.lazy's own bound: any props
+export function lazyScreen<T extends ComponentType<any>>(load: Load<T>): LazyExoticComponent<T> {
+  const safe = loadWhenOnline(load);
+  loaders.push(safe);
+  // registered after the warm-up started (a lesson's steps, once Learn's code is in): warmed too
+  if (warmed) idle(() => void safe().catch(() => undefined));
+  return lazy(safe);
+}
+
+/** Fetches every screen's code while the browser is idle (once). Failures are left for the screen to meet. */
+export function warmScreens(): void {
+  if (warmed || typeof window === 'undefined') return;
+  warmed = true;
+  idle(() => {
+    for (const l of loaders) l().catch(() => undefined);
+  });
+}

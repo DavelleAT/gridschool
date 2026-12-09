@@ -15,6 +15,7 @@ import { ToastProvider } from '../ui/Toast';
 import { Pip } from '../ui/pip/Pip';
 import { useRoute } from './router';
 import { requestTitleFocus } from './focus';
+import { warmScreens } from './lazyScreen';
 import { SCREEN_DEFS } from './screens';
 import { useTheme } from './theme';
 import './App.css';
@@ -43,6 +44,9 @@ export function App() {
     if (!getSaveStore().get().app.welcomed && !window.location.hash.replace(/^#\/?/, ''))
       window.location.replace('#/welcome');
   }, []);
+
+  // every screen's code, fetched while idle, so screens open offline later (CI offline test, 12/9)
+  useEffect(warmScreens, []);
 
   useEffect(() => {
     document.title = `${def.title} · Gridschool`;
