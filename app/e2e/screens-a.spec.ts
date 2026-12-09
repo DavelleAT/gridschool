@@ -648,7 +648,8 @@ test('Restore: asks first, then Welcome back with the code’s progress', async 
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Yes, replace' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome back!' })).toBeVisible();
-  await expect(page.getByText('4', { exact: true })).toBeVisible();
+  // the main path only (Bob, step 8): Scanning and Full notes; Corner and Center marks are extra
+  await expect(page.getByText('2', { exact: true })).toBeVisible();
   await expect(page.getByText('skills learned')).toBeVisible();
   await page.getByRole('link', { name: 'Go to Today' }).click();
   await expect(page).toHaveURL(/#\/today$/);
