@@ -760,3 +760,18 @@ test('Mastered: the top line counts what you have mastered, and Next up is in pl
   const opacity = await page.locator('.mst-next').evaluate((e) => Number(getComputedStyle(e).opacity));
   expect(opacity).toBeGreaterThan(0.99);
 });
+
+test('Watch: one count for the walkthrough, the dots agree with Step n of N (audit C5)', async ({ page }) => {
+  await open(page, 'learn/hiddensingle/watch');
+  for (let k = 0; k < 7; k++) {
+    const said = await page.locator('.watch-card .sr-only').first().textContent();
+    const m = /Step (\d+) of (\d+)/.exec(said ?? '');
+    expect(m, said ?? '').not.toBeNull();
+    const dots = page.locator('.watch-dots i');
+    const n = await dots.count();
+    // every step has a dot (or, for a long walkthrough, there are none), and the lit one is this step
+    expect([0, Number(m?.[2])]).toContain(n);
+    if (n) await expect(dots.nth(Number(m?.[1]) - 1)).toHaveClass('is-on');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+});

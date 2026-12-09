@@ -1,7 +1,7 @@
 // Watch (D-screens "watch"): the walkthrough, one step at a time, with Pip as the coach. The frames are the
 // engine's (the live app's captions and boards, word for word), loaded only for this skill. Step chip, Pip and the
-// caption, then Back, the dots of this section, Play on its own, and Next (Practice at the end). The sections
-// (What it is, Why it works, ...) sit under the card and jump to their first step. Where you are is saved as the
+// caption, then Back, a dot per step, and Next (Practice at the end); a swipe or the arrow keys step too. A step that
+// opens a section (What it is, Why it works, ...) names it in the chip. Where you are is saved as the
 // live app saves it (watchStep, watchFrame); reaching the end the first time marks Watch learned.
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { TUT_SECS, walkthroughResume, walkthroughSections, type WalkthroughFrame } from '../../engine';
@@ -112,7 +112,8 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   const last = k === frames.length - 1;
   const secs = walkthroughSections(frames);
   const sec = secs.find((g) => g.ks.includes(k));
-  const dots = sec && sec.ks.length > 1 ? sec.ks : frames.length <= 12 ? frames.map((_, j) => j) : [];
+  // one count for the walkthrough (audit C5): a dot per step, agreeing with Step n of N; past 12, the chip alone
+  const dots = frames.length <= 12 ? frames.map((_, j) => j) : [];
   // the chip: Step n of N, or Tip; a frame that starts a later section shows that section's name instead (the
   // label beside it then says the step). Screen readers hear both.
   const stepText = `Step ${String(k + 1)} of ${String(frames.length)}`;
