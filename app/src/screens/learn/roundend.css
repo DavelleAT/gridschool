@@ -1,0 +1,444 @@
+/* The round end after a Practice round (step7-design/round-end src/roundend.css, D-blend tokens only). */
+.app-screen:has(.re) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+.lesson-page:has(> .re) {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.re {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* the stage: Pip big on a floor, Pip's line in a bubble, stickers only when the round counts */
+.re-stage {
+  position: relative;
+  height: 238px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+}
+.re-floor {
+  position: absolute;
+  left: 50%;
+  width: 190px;
+  translate: -62% 0;
+  bottom: 6px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+:root[data-theme='dark'] .re-floor {
+  background: color-mix(in srgb, var(--black-fixed) 45%, transparent);
+}
+.re-pip {
+  position: relative;
+  z-index: 1;
+  animation: re-drop 620ms var(--e-spring) 250ms both;
+}
+.re-say {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  margin: 34px 0 0 -14px;
+  max-width: 160px;
+  padding: 12px 14px;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--line);
+  font: 800 var(--fs-17) / 1.25 var(--f-display);
+  transform-origin: 0 100%;
+  animation: re-popin 420ms var(--e-spring) 700ms both;
+}
+.re-st {
+  position: absolute;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  border-radius: calc(var(--s) * 0.3);
+  background: var(--c);
+  box-shadow: 0 5px 0 var(--cd);
+  color: var(--ink-fixed);
+  font: 900 calc(var(--s) * 0.52) / 1 var(--f-display);
+  animation:
+    re-popin 460ms var(--e-spring) var(--d) both,
+    re-float 5s ease-in-out calc(var(--d) + 600ms) infinite;
+}
+
+/* the headline, as on Solved and Mastered */
+.re-hx {
+  margin: 10px 0 0;
+  font: 900 46px/0.94 var(--f-display);
+  letter-spacing: -0.045em;
+  animation: re-up 420ms var(--e-out) 350ms both;
+}
+.re-hx:focus {
+  outline: none;
+}
+.re-mk {
+  position: relative;
+  z-index: 0;
+  white-space: nowrap;
+  color: var(--ink-fixed);
+}
+.re-mk::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -0.03em;
+  right: -0.12em;
+  top: 0.16em;
+  bottom: 0.02em;
+  background: var(--sun);
+  border-radius: 0.12em 0.3em 0.16em 0.34em;
+  transform: rotate(-1.4deg);
+  animation: re-mark 460ms var(--e-spring) both;
+}
+.re-tally {
+  margin: 8px 0 0;
+  font: 700 18px/1.35 var(--f-body);
+  color: var(--muted);
+  animation: re-up 420ms var(--e-out) 450ms both;
+}
+.re-tally b {
+  color: var(--ink);
+}
+
+/* one tile per question: mint right first time, tang a later try, pink a hint */
+.re-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 6), 1fr);
+  gap: 8px;
+  margin-top: 18px;
+}
+.re-tile {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  box-shadow: 0 4px 0 var(--cd);
+  color: var(--ink-fixed);
+  cursor: pointer;
+  animation: re-popin 420ms var(--e-spring) var(--d) both;
+  transition:
+    transform var(--t-fast) var(--e-out),
+    box-shadow var(--t-fast) var(--e-out);
+}
+.re-tile:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cd);
+}
+.re-tile svg {
+  width: 22px;
+  height: 22px;
+}
+.re-tile:focus-visible {
+  outline: 3px solid var(--grape-ink);
+  outline-offset: 3px;
+}
+.re-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  font: 700 var(--fs-13) / 1.3 var(--f-body);
+  color: var(--muted);
+  animation: re-up 420ms var(--e-out) 1100ms both;
+}
+.re-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.re-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--c);
+  box-shadow: 0 2px 0 var(--cd);
+}
+
+/* what the round did for the skill */
+.re-card {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: re-up 420ms var(--e-out) 1200ms both;
+}
+.re-card p {
+  margin: 0;
+  font: 700 var(--fs-16) / 1.4 var(--f-body);
+}
+.re-ic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+.re-ic svg {
+  width: 22px;
+  height: 22px;
+}
+.re-card-mastered {
+  background: var(--mint);
+  color: var(--on-mint);
+  box-shadow: 0 5px 0 var(--mint-d);
+}
+.re-card-mastered .re-ic {
+  background: var(--white-fixed);
+  color: var(--mint-ink);
+}
+.re-card-steps {
+  display: block;
+  background: var(--surface);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--line);
+}
+.re-card .re-card-h {
+  margin-bottom: 8px;
+  font: var(--type-h3);
+}
+.re-card .re-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font: 700 var(--fs-16) / 1.3 var(--f-body);
+}
+.re-tk {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.re-step.is-ok .re-tk {
+  background: var(--mint);
+  box-shadow: none;
+  color: var(--on-mint);
+  animation: re-tick 380ms var(--e-spring) 1500ms both;
+}
+.re-step.is-ok .re-tk svg {
+  width: 15px;
+  height: 15px;
+}
+.re-step.is-ok > span:nth-child(2) {
+  color: var(--muted);
+}
+.re-done {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  color: var(--mint-ink);
+  font: 800 var(--fs-13) / 1 var(--f-display);
+}
+.re-meter {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+.re-meter span {
+  height: 14px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.re-meter span.is-on {
+  background: var(--mint);
+  box-shadow: 0 3px 0 var(--mint-d);
+  animation: re-popin 380ms var(--e-spring) calc(1400ms + var(--i, 0) * 90ms) both;
+}
+.re-meter span.is-next {
+  background: var(--sun-soft);
+  box-shadow: inset 0 0 0 2px var(--sun-d);
+}
+.re-card .re-goal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font: 700 var(--fs-15) / 1 var(--f-body);
+  color: var(--muted);
+}
+.re-goal b {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink-fixed);
+  box-shadow: 0 2px 0 var(--sun-d);
+  font: 800 var(--fs-13) / 1 var(--f-display);
+}
+.re-card-tip {
+  background: var(--sun-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sun-d) 40%, transparent);
+}
+.re-card-tip .re-ic {
+  background: var(--sun);
+  color: var(--ink-fixed);
+  box-shadow: 0 3px 0 var(--sun-d);
+}
+
+/* the buttons, pinned to the bottom: one sun button */
+.re-act {
+  margin-top: auto;
+  padding-top: 20px;
+  display: grid;
+  gap: 12px;
+  animation: re-up 420ms var(--e-out) 1300ms both;
+}
+.re-look {
+  display: block;
+  margin: 2px auto 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: 800 var(--fs-16) / 44px var(--f-display);
+  color: var(--grape-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+/* the app's lesson header is taller than the mock's: a little less stage on phones up to 900px tall */
+@media (max-height: 900px) {
+  .re-stage {
+    height: 214px;
+  }
+}
+
+/* short phones (375x667): a shorter stage, smaller Pip and headline, so the buttons stay on screen */
+@media (max-height: 720px) {
+  .re-stage {
+    height: 102px;
+  }
+  .re-pip .pip-svg {
+    width: 104px;
+    height: 104px;
+    margin-bottom: -10px;
+  }
+  .re-floor {
+    width: 130px;
+    height: 18px;
+  }
+  .re-st {
+    scale: 0.8;
+  }
+  .re-st:nth-child(3) {
+    display: none;
+  }
+  .re-say {
+    margin-top: 14px;
+    font-size: var(--fs-16);
+    padding: 10px 12px;
+  }
+  .re-hx {
+    margin-top: 2px;
+    font-size: 36px;
+  }
+  .re-tally {
+    font-size: var(--fs-16);
+    margin-top: 4px;
+  }
+  .re-tiles {
+    margin-top: 12px;
+    gap: 7px;
+  }
+  .re-tile {
+    aspect-ratio: auto;
+    height: 44px;
+  }
+  .re-key {
+    margin-top: 8px;
+  }
+  .re-card {
+    margin-top: 12px;
+    padding: 10px 14px;
+  }
+  .re-card .re-card-h {
+    margin-bottom: 2px;
+    font-size: var(--fs-16);
+  }
+  .re-ic {
+    width: 34px;
+    height: 34px;
+  }
+  .re-card p,
+  .re-card .re-step {
+    font-size: var(--fs-15);
+  }
+  .re-card .re-step {
+    padding: 3px 0;
+  }
+  .re-act {
+    padding-top: 12px;
+    gap: 10px;
+  }
+  .re-look {
+    margin-top: -4px;
+  }
+}
+
+@keyframes re-drop {
+  from {
+    transform: translateY(-30px) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes re-popin {
+  from {
+    transform: scale(0.2) rotate(-20deg);
+    opacity: 0;
+  }
+}
+@keyframes re-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes re-up {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes re-mark {
+  from {
+    transform: rotate(-6deg) scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes re-tick {
+  from {
+    transform: scale(0) rotate(-20deg);
+  }
+}

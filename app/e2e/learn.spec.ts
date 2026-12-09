@@ -4,6 +4,7 @@
 // computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
+import { finishedRound, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -817,4 +818,63 @@ test('Today: no locked rows in the daily list, and the count and title match wha
   const n = await list.getByRole('listitem').count();
   await expect(page.locator('#today-three-title')).toHaveText(n === 3 ? 'Today’s three' : 'Also today');
   await expect(page.locator('.today-three .today-sec-count')).toHaveText(new RegExp(`of ${String(n)} done$`));
+});
+
+test.describe('Round end (step 7 design): Pip, one tile per question, the card, the buttons at the bottom', () => {
+  const seed = (kinds: Kind[], lesson: Record<string, unknown>) => (s: Save) => {
+    master(s);
+    s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), ...lesson } as never;
+    s.learn.sessions['drill:hiddensingle:drill'] = finishedRound(kinds);
+  };
+  const sizes = [
+    [402, 874],
+    [375, 667],
+  ] as const;
+
+  test('not clean: Round done, 4 of 5 toward counting it, 1 to go; one sun button; fits with no scroll', async ({
+    page,
+  }) => {
+    for (const theme of ['light', 'dark'] as const) {
+      for (const [w, h] of sizes) {
+        await page.setViewportSize({ width: w, height: h });
+        await open(page, 'learn/hiddensingle/practice', theme, (s) => {
+          seed(['first', 'later', 'first', 'hint', 'first', 'first'], { warm: true, mastered: false, passed: false })(
+            s,
+          );
+        });
+        await expect(page.getByRole('heading', { level: 1, name: 'Round done' })).toBeVisible();
+        await expect(page.locator('.re-tally')).toHaveText('4 of 6 right first time.');
+        await expect(page.locator('.re-tile')).toHaveCount(6);
+        await expect(page.getByText('To count it, get 5 right first time.', { exact: true })).toBeVisible();
+        await expect(page.getByRole('img', { name: '4 of 5 right first time' })).toBeVisible();
+        await expect(page.getByText('1 to go', { exact: true })).toBeVisible();
+        await expect(page.locator('.re-act .ui-btn')).toHaveCount(1);
+        const sh = await page.evaluate(() => document.documentElement.scrollHeight);
+        expect(sh, `no scroll at ${String(w)}x${String(h)} ${theme}`).toBeLessThanOrEqual(h);
+        const look = await page.getByRole('button', { name: 'See your answers' }).boundingBox();
+        expect(look && look.y + look.height <= h, 'See your answers in view').toBe(true);
+        expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
+      }
+    }
+  });
+
+  test('clean, not mastered: Clean round!, a checklist with Use it to do, Next: Use it; a tile opens its answer', async ({
+    page,
+  }) => {
+    await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
+      seed(['first', 'first', 'later', 'first', 'first', 'first'], {
+        warm: true,
+        mastered: false,
+        passed: true,
+        applied: false,
+        applyDone: [],
+      })(s);
+    });
+    await expect(page.getByRole('heading', { level: 1, name: 'Clean round!' })).toBeVisible();
+    await expect(page.getByText('A clean Practice round', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Solve \d puzzles? in Use it/)).toBeVisible();
+    await expect(page.locator('.re-act .ui-btn').first()).toHaveText('Next: Use it');
+    await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
+    await expect(page.getByText(/Looking back/)).toBeVisible();
+  });
 });

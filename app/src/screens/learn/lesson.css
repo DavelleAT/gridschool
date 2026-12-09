@@ -393,13 +393,6 @@
   color: var(--muted);
   margin: 4px 0 0;
 }
-.q-done {
-  margin-top: 8px;
-}
-.q-done-msg {
-  font: var(--type-body);
-  margin: 12px 0 0;
-}
 .q-done-act {
   display: grid;
   gap: 12px;

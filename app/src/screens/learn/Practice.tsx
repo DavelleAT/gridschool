@@ -14,7 +14,6 @@ import {
   questionHint,
   resumePractice,
   resumeWarmStep,
-  roundSummary,
   savePractice,
   saveWarmStep,
   shownTask,
@@ -30,12 +29,12 @@ import {
 } from '../../engine';
 import { getSaveStore, markPractice, useSave, useSaveActions, type LessonProgress, type Recipe } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
-import { FinishedCard } from '../../ui/Card';
 import { feedback } from '../../ui/feedback';
 import type { StageProps } from './Lesson';
 import { LessonHeader } from './LessonHeader';
 import { changeLesson, idOf, lessonHref, lessonOf, logAttempt, nextLesson, setHow, setSession } from './model';
 import { QuestionView } from './QuestionView';
+import { RoundEnd } from './RoundEnd';
 
 export default function Practice(props: StageProps) {
   const { t } = props;
@@ -198,7 +197,6 @@ function Round({ t, go, readOnly }: StageProps) {
   };
 
   if (!task) {
-    const sum = roundSummary(round, L);
     const nextT = nextLesson(t);
     const another = (variant: 'sun' | 'white') => (
       <Button variant={variant} onClick={again}>
@@ -206,55 +204,47 @@ function Round({ t, go, readOnly }: StageProps) {
       </Button>
     );
     return (
-      <div className="q-done">
-        <FinishedCard counts={!!round.clean} title={sum.title} line={sum.tally}>
-          {sum.message ? <p className="q-done-msg">{sum.message}</p> : null}
-          <div className="q-done-act">
-            {hasApply(t) && !applyMet(t, L) ? (
-              <>
-                <Button
-                  onClick={() => {
-                    go('apply');
-                  }}
-                >
-                  Next: Use it
-                </Button>
-                {another('white')}
-              </>
-            ) : L.mastered ? (
-              <>
-                {L.cheer ? (
-                  <Button
-                    onClick={() => {
-                      go('done');
-                    }}
-                  >
-                    Next
-                  </Button>
-                ) : (
-                  <LinkButton href={lessonHref(nextT)}>Next skill</LinkButton>
-                )}
-                {another('white')}
-              </>
-            ) : (
-              another('sun')
-            )}
-          </div>
-          {round.hist.length ? (
-            <p className="q-done-look">
-              <button
-                type="button"
-                className="q-skip-btn"
+      <RoundEnd
+        round={round}
+        lesson={L}
+        onView={(i) => {
+          put({ ...ps, round: { ...round, view: i } });
+        }}
+        actions={
+          // a round that didn't count (on a skill not yet passed) has one way on: another round (round-end design)
+          !round.clean && !L.passed && !L.mastered ? (
+            another('sun')
+          ) : hasApply(t) && !applyMet(t, L) ? (
+            <>
+              <Button
                 onClick={() => {
-                  put({ ...ps, round: { ...round, view: 0 } });
+                  go('apply');
                 }}
               >
-                See your answers
-              </button>
-            </p>
-          ) : null}
-        </FinishedCard>
-      </div>
+                Next: Use it
+              </Button>
+              {another('white')}
+            </>
+          ) : L.mastered ? (
+            <>
+              {L.cheer ? (
+                <Button
+                  onClick={() => {
+                    go('done');
+                  }}
+                >
+                  Next
+                </Button>
+              ) : (
+                <LinkButton href={lessonHref(nextT)}>Next skill</LinkButton>
+              )}
+              {another('white')}
+            </>
+          ) : (
+            another('sun')
+          )
+        }
+      />
     );
   }
 

@@ -52,6 +52,12 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* the one live region sits after the app in the page: pinned, so it never adds a pixel of scroll under a full screen */
+#app-live {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
 
 /* Motion off (phone setting or the app's own): every animation and transition ends at once. */
 @media (prefers-reduced-motion: reduce) {
