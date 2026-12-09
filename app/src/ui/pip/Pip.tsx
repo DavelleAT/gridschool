@@ -32,7 +32,7 @@ export function Pip({ pose = 'idle', size = 76, view = 'front', flip, standing =
   const small = size < SMALL_PIP;
   const svg = (
     <svg
-      className={`pip-svg pip-pose-${pose}${small ? ' pip-small' : ''}${still ? ' pip-still' : ''}`}
+      className={`pip-svg pip-pose-${pose}${small ? ' pip-small' : ''}${still ? ' pip-still' : ''}${!standing && !flip && className ? ' ' + className : ''}`}
       viewBox="-12 -14 144 144"
       width={size}
       height={size}

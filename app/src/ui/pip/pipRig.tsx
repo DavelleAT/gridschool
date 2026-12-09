@@ -204,7 +204,7 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
   return (
     <>
       {part('shadow', shadow)}
-      <g data-part="figure" transform={`rotate(${tilt} ${pivot})${sleeping ? ' translate(0 6)' : ''}`}>
+      <g className="pip-figure" transform={`rotate(${tilt} ${pivot})${sleeping ? ' translate(0 6)' : ''}`}>
         {part('feet', feet)}
         {part('arm-l', ARMS[pose][0])}
         {part('arm-r', ARMS[pose][1])}

@@ -182,3 +182,8 @@
     opacity: 0;
   }
 }
+/* on bright stickers Pip's arms and feet stay ink, like the text, in both themes */
+.ui-sticker:not(.ui-sticker-grape),
+.ui-finished-ok {
+  --pip-ink: #1c1838;
+}

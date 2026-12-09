@@ -7,18 +7,20 @@ import { App } from './shell/App';
 import { registerServiceWorker } from './shell/registerSW';
 
 // ?tokens shows the design tokens page (light and dark, contrast computed) instead of the app.
+// ?ui shows the UI kit gallery (every component in every state, light and dark).
 const TokensPage = lazy(() => import('./dev/TokensPage'));
-const showTokens = new URLSearchParams(window.location.search).has('tokens');
+const UiGallery = lazy(() => import('./dev/UiGallery'));
+const query = new URLSearchParams(window.location.search);
+const showTokens = query.has('tokens');
+const showUi = query.has('ui');
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root is missing from index.html');
 
 createRoot(root).render(
   <StrictMode>
-    {showTokens ? (
-      <Suspense fallback={null}>
-        <TokensPage />
-      </Suspense>
+    {showTokens || showUi ? (
+      <Suspense fallback={null}>{showUi ? <UiGallery /> : <TokensPage />}</Suspense>
     ) : (
       <App />
     )}
