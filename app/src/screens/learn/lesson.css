@@ -1,0 +1,252 @@
+/* Lessons (D-screens more.css "lessons", d.css .q-ask/.panel/.ply-*, the lesson board's overlay). */
+.lesson-page {
+  max-width: 560px;
+  margin: 0 auto;
+}
+.lesson-micro {
+  font: var(--type-label);
+  color: var(--muted);
+  margin: 0;
+}
+.lesson-loading {
+  font: var(--type-body);
+  color: var(--muted);
+  padding: var(--sp-6) 0;
+  text-align: center;
+}
+.lesson-cover {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.lesson-cover .ui-banner {
+  flex: 1;
+}
+
+/* the step chips under the title (a 44px tap area around a 20px chip) */
+.lesson-stages {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lesson-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 0;
+  border-radius: 8px;
+  font: 800 12px/1 var(--f-display);
+  color: var(--muted);
+  background: var(--line);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lesson-stage::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.lesson-stage svg {
+  width: 12px;
+  height: 12px;
+}
+.lesson-stage.is-done {
+  background: var(--mint);
+  color: #0b2e1b;
+}
+.lesson-stage.is-now {
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+}
+.lesson-stage:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* the board and its overlay */
+.lesson-board-wrap {
+  position: relative;
+}
+.lesson-overlay .lesson-band {
+  fill: none;
+  stroke: var(--grape);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.lesson-overlay .lesson-link {
+  stroke: var(--tomato);
+  stroke-width: 2px;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.lesson-overlay .lesson-chain line {
+  stroke: var(--blue);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+.lesson-overlay .lesson-chain circle {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* caption color chips (the live app's capHtml), matching the board's marks */
+.cap-nw {
+  white-space: nowrap;
+}
+.cap-chip {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.25em;
+  border-radius: 3px;
+  vertical-align: -0.05em;
+  background: var(--sun-soft);
+  box-shadow: inset 0 0 0 1.5px var(--sun-d);
+}
+.cap-chip-red {
+  background: var(--tomato-soft);
+  box-shadow: inset 0 0 0 1.5px var(--tomato);
+  border-radius: 50%;
+}
+.cap-chip-cblue,
+.cap-chip-bwing,
+.cap-chip-floor {
+  background: color-mix(in srgb, var(--blue) 26%, var(--board));
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.cap-chip-corange,
+.cap-chip-roof,
+.cap-chip-end {
+  background: color-mix(in srgb, var(--tang) 34%, var(--board));
+  box-shadow: inset 0 0 0 1.5px var(--tang-d);
+}
+.cap-chip-boxn {
+  background: color-mix(in srgb, var(--grape) 12%, var(--board));
+  box-shadow: inset 0 0 0 1.5px var(--grape);
+}
+.cap-chip-wall,
+.cap-chip-string,
+.cap-chip-link {
+  height: 0.2em;
+  vertical-align: 0.2em;
+  background: var(--blue);
+  box-shadow: none;
+}
+
+/* Watch */
+.watch-card {
+  margin-top: 14px;
+  padding: 14px 14px 12px;
+}
+.watch-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 8px;
+}
+.watch-say {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 92px;
+}
+.watch-say .pip {
+  flex: none;
+}
+.watch-text {
+  flex: 1;
+  margin: 0;
+  font: 600 17px/1.45 var(--f-body);
+  padding-bottom: 6px;
+  animation: lesson-swap 260ms var(--e-out);
+}
+@keyframes lesson-swap {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.watch-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.watch-next {
+  min-width: 112px;
+}
+.watch-dots {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.watch-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.watch-dots i.is-done {
+  background: var(--mint);
+}
+.watch-dots i.is-on {
+  width: 16px;
+  background: var(--grape);
+}
+.watch-secs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.watch-sec {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: var(--type-chip);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.watch-sec.is-done {
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+.watch-sec.is-on {
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+  box-shadow: none;
+}
+.watch-tip {
+  display: none;
+  margin-top: 14px;
+}
+@media (min-width: 900px) {
+  .lesson-page {
+    max-width: none;
+  }
+  .lesson-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 600px) 380px;
+    gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .lesson-wide .board {
+    width: min(600px, calc(100vh - 170px));
+  }
+  .watch-side {
+    margin-top: 70px;
+  }
+  .watch-tip {
+    display: block;
+  }
+}

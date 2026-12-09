@@ -345,7 +345,7 @@
   opacity: 0.9;
 }
 .board-dim .board-cell:not([class*=' m-']):not(.is-sel) :is(.board-digit, .board-notes, .board-marks) {
-  opacity: 0.38;
+  opacity: 0.55;
 }
 .board-overlay {
   position: absolute;

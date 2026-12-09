@@ -1,9 +1,10 @@
 // Learn: your path (D-screens "learn", A's winding path). The current level's skills wind down the page on two lanes;
+// (Up next: a small label over the skill's name, nothing else: owner, 12/8.)
 // a green tile alone means learned (no badge, no Done line; screen readers still hear "learned"). Up next is a big
 // sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
 // (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { GROUPS, T, hasApply, type Technique } from '../../engine';
+import { GROUPS, T, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
@@ -22,9 +23,6 @@ import {
   nodeState,
   pathLevel,
   pathNow,
-  stageFor,
-  stepsDone,
-  lessonSteps,
   type NodeState,
 } from './model';
 import { SkillIcon } from './SkillIcon';
@@ -32,7 +30,6 @@ import '../../ui/Card.css';
 import './LearnPath.css';
 
 const LEVEL_TINT = ['var(--mint)', 'var(--blue)', 'var(--grape)', 'var(--tang)'];
-const STAGE_NAMES = { learn: 'Watch', drill: 'Practice', apply: 'Use it', spot: 'Spot practice', done: 'Mastered' };
 const TOP = 60;
 const STEP = 120;
 const CARD_ROOM = 70; // extra room under the current tile for the Up next card
@@ -343,18 +340,11 @@ function UpNext({
   const save = useSave((s) => s);
   const L = lessonOf(save, t);
   const started = lessonStarted(L);
-  const steps = lessonSteps(t);
-  const line = started
-    ? `${STAGE_NAMES[stageFor(save, t)]}, ${stepsDone(save, t)} of ${steps.length} steps`
-    : hasApply(t)
-      ? 'Watch, practice, use it'
-      : 'Watch, practice';
   const style = { top: y - 78, ...(right ? { right: 'calc(26% + 56px)' } : { left: 'calc(26% + 56px)' }) };
   return (
     <div className={'ui-card learn-upnext' + (right ? ' is-r' : '')} style={style}>
       <p className="learn-micro">{fresh ? 'Start here' : `Up next, skill ${index + 1}`}</p>
       <p className="learn-up-name">{T[t]?.name}</p>
-      <p className="learn-up-line">{line}</p>
       <div className="learn-up-row">
         <Pip pose="pointing" size={54} />
         <Button

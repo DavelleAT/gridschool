@@ -21,3 +21,8 @@
 .screen-header-title:focus {
   outline: none;
 }
+.screen-header-small .screen-header-title {
+  font: var(--type-h3);
+  font-size: 19px;
+  letter-spacing: 0;
+}

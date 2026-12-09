@@ -23,3 +23,8 @@
   transform: translateY(2px);
   box-shadow: 0 var(--lip-pressed) 0 var(--lip-white);
 }
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}

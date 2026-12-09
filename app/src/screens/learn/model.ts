@@ -18,6 +18,7 @@ import {
   type Technique,
 } from '../../engine';
 import { freshLessonFor } from './fresh';
+import { hrefFor } from '../../shell/router';
 import type { LessonProgress, Recipe, SaveV1 } from '../../save';
 import type { SpotProgress as EngineSpot } from '../../engine';
 
@@ -36,6 +37,8 @@ export const STAGE_OF: Record<StageRoute, Stage> = {
   spot: 'spot',
   mastered: 'done',
 };
+export const lessonHref = (t: Technique, stage?: Stage) =>
+  stage ? hrefFor('learn', idOf(t), ROUTE_OF[stage]) : hrefFor('learn', idOf(t));
 export const isStageRoute = (s: string | undefined): s is StageRoute => !!s && s in STAGE_OF;
 
 export const techOf = (id: string): Technique | -1 => {
