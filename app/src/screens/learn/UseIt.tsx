@@ -1,6 +1,510 @@
+// Use it (D-screens "useit" and "practicedone"): a whole puzzle with this skill in it. Wrong digits so far (of 3)
+// and which puzzle on one line, the board, the coach card with the hint ladder (Hint, Where?, Show me, Do it), the
+// Notes tool (on: a tap on a note erases it) and the number keys. No proof gate: you just solve it. Solved, the
+// card says whether it counts (3 wrong digits or fewer), with the stats and what's next. Notes (the first lesson)
+// has its own Use it: write every note in a box, then Check. Every word and rule is the engine's; the board is
+// saved as the live app saves it (apply:<id>:<board>), and a counted solve is recorded (markApplied, mastery).
+import { useEffect, useState } from 'react';
+import {
+  APPLY_MAX_MISTAKES,
+  ORDER,
+  applyIndex,
+  applyIsSolved,
+  applyMet,
+  applySessionKey,
+  hasSpot,
+  notesMultiAnswer,
+  nextApplyIndex,
+  pool,
+  questionHint,
+  S,
+  saveUseIt,
+  spotDone,
+  startUseIt,
+  submitUseItNotes,
+  updateUseIt,
+  useItIntro as introLine,
+  useItPad as padPress,
+  useItSolvedSummary as solvedSummary,
+  useItTidyTip as tidyTip,
+  values,
+  type Question,
+  type SavedUseIt,
+  type Technique,
+  type UseItBoard,
+  type UseItNotes,
+  type UseItSession,
+} from '../../engine';
+import { getSaveStore, markPractice, useSave, useSaveActions, useSettings, type Recipe, type SaveV1 } from '../../save';
+import { Button } from '../../ui/Button';
+import { CoachCard, FinishedCard } from '../../ui/Card';
+import { IconButton } from '../../ui/IconButton';
+import { IconBack, IconChevron, IconNotes, IconRefresh } from '../../ui/icons';
+import { NumberPad } from '../../ui/board/NumberPad';
+import { ToolRow } from '../../ui/board/Tools';
+import { remainingCounts } from '../../ui/board/boardLogic';
+import type { BoardFlash } from '../../ui/board/Board';
+import { feedback } from '../../ui/feedback';
+import { useToast } from '../../ui/useToast';
 import type { StageProps } from './Lesson';
 import { LessonHeader } from './LessonHeader';
+import { LessonBoard } from './lessonBoard';
+import { changeLesson, lessonHref, lessonOf, nextLesson, setSession, spotOf } from './model';
+import { QuestionView } from './QuestionView';
+import type { AnyView } from './viewProps';
 
-export default function UseIt({ t }: StageProps) {
-  return <LessonHeader t={t} stage="drill" />;
+const LADDER = ['Hint', 'Where?', 'Show me', 'Do it'];
+
+/** The open puzzle: as saved, or (as enterStage does) the next unsolved one once the open one is solved. */
+function openIndex(s: SaveV1, t: Technique): number {
+  const L = lessonOf(s, t);
+  const ps = pool(t, 'apply');
+  const k = applyIndex(t, L);
+  const open = ps[k];
+  if (ps.length > 1 && open && applyIsSolved(L, open) && ps.some((p) => !applyIsSolved(L, p)))
+    return nextApplyIndex(t, L, 'unsolved');
+  return k;
+}
+
+function load(t: Technique, idx: number): UseItSession {
+  const p = pool(t, 'apply')[idx];
+  const saved = p ? (getSaveStore().get().learn.sessions[applySessionKey(t, p)] as SavedUseIt | undefined) : undefined;
+  return startUseIt(t, idx, saved);
+}
+
+export default function UseIt(props: StageProps) {
+  const { t, readOnly } = props;
+  const { update } = useSaveActions();
+  const [idx, setIdx] = useState(() => openIndex(getSaveStore().get(), t));
+  // the puzzle shown is the one saved as open (applyIdx)
+  useEffect(() => {
+    if (readOnly) return;
+    update(changeLesson(t, (L) => (applyIndex(t, L) === idx && L.applyIdx === idx ? L : { ...L, applyIdx: idx })));
+  }, [t, idx, readOnly, update]);
+  return (
+    <div className="lesson-page lesson-useit">
+      <UseItPuzzle key={idx} {...props} idx={idx} setIdx={setIdx} />
+    </div>
+  );
+}
+
+type PuzzleProps = StageProps & { idx: number; setIdx: (k: number) => void };
+
+function UseItPuzzle(props: PuzzleProps) {
+  const { t, idx } = props;
+  const [session, setSession_] = useState<UseItSession>(() => load(t, idx));
+  if ('empty' in session) {
+    return (
+      <>
+        <LessonHeader t={t} stage="apply" />
+        <FinishedCard counts={false} title="No puzzle here yet" line="">
+          <div className="q-done-act">
+            <Button
+              onClick={() => {
+                props.go('drill');
+              }}
+            >
+              Practice a round
+            </Button>
+          </div>
+        </FinishedCard>
+      </>
+    );
+  }
+  if ('multi' in session) return <NotesPuzzle {...props} session={session} setSession={setSession_} />;
+  return <BoardPuzzle {...props} session={session} setSession={setSession_} />;
+}
+
+/** Saves the puzzle (or drops it once solved) and the lesson fields a solve changes. */
+function storeSession(
+  t: Technique,
+  s: UseItSession,
+  lesson?: { applied?: boolean; applyDone?: string[]; mastered?: boolean },
+): Recipe {
+  return (save) => {
+    if ('empty' in s) return save;
+    let next = setSession(applySessionKey(t, s.p), saveUseIt(s) ?? undefined)(save);
+    if (lesson) {
+      next = changeLesson(t, (L) => {
+        let n = L;
+        if (lesson.applied && !L.applied) n = { ...n, applied: true };
+        if (lesson.applyDone && lesson.applyDone.join() !== (L.applyDone ?? []).join())
+          n = { ...n, applyDone: [...lesson.applyDone] };
+        if (lesson.mastered && !L.mastered) n = { ...n, mastered: true, cheer: true };
+        return n;
+      })(next);
+    }
+    return next;
+  };
+}
+
+/** Wrong digits, which puzzle, and the arrows to the others. */
+function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: number | null }) {
+  const L = useSave((s) => lessonOf(s, t));
+  const ps = pool(t, 'apply');
+  const n = ps.length;
+  const solved = ps.filter((p) => applyIsSolved(L, p)).length;
+  return (
+    <div className="use-meta">
+      {mistakes === null ? (
+        <span className="lesson-micro">Use it</span>
+      ) : (
+        <span className={'lesson-micro' + (mistakes > APPLY_MAX_MISTAKES ? ' use-over' : '')}>
+          Wrong digits: {mistakes} of {APPLY_MAX_MISTAKES}
+        </span>
+      )}
+      {n > 1 ? (
+        <span className="use-nav">
+          <IconButton
+            label="Previous puzzle"
+            onClick={() => {
+              setIdx((idx - 1 + n) % n);
+            }}
+          >
+            <IconBack />
+          </IconButton>
+          <span className="lesson-micro" aria-label={`Puzzle ${idx + 1} of ${n}, ${solved} solved`}>
+            Puzzle {idx + 1} of {n}
+          </span>
+          <IconButton
+            label="Next puzzle"
+            onClick={() => {
+              setIdx((idx + 1) % n);
+            }}
+          >
+            <IconChevron />
+          </IconButton>
+        </span>
+      ) : (
+        <span className="lesson-micro">Puzzle 1 of 1</span>
+      )}
+    </div>
+  );
+}
+
+interface NextAction {
+  label: string;
+  onClick: () => void;
+}
+
+/** What's next once a puzzle is solved (the live app's applyNext), Start over first when it didn't count. */
+function useNext({ t, idx, setIdx, go }: PuzzleProps, restart?: () => void) {
+  const L = useSave((s) => lessonOf(s, t));
+  const spot = useSave((s) => spotOf(s, t));
+  const ps = pool(t, 'apply');
+  const more = ps.some((p, j) => j !== idx && !applyIsSolved(L, p));
+  const out: NextAction[] = [];
+  if (restart) out.push({ label: 'Start over', onClick: restart });
+  else if (L.mastered) {
+    out.push(
+      L.cheer
+        ? {
+            label: 'Next',
+            onClick: () => {
+              go('done');
+            },
+          }
+        : { label: 'Next skill', onClick: () => (window.location.hash = lessonHref(nextLesson(t))) },
+    );
+  } else if (applyMet(t, L))
+    out.push({
+      label: 'Practice a round',
+      onClick: () => {
+        go('drill');
+      },
+    });
+  if (more)
+    out.push({
+      label: 'Next puzzle',
+      onClick: () => {
+        setIdx(nextApplyIndex(t, L, 'unsolved'));
+      },
+    });
+  return { actions: out, spot: hasSpot(t) && !spotDone(t, spot) };
+}
+
+function SpotLink({ t }: { t: Technique }) {
+  return (
+    <p className="q-done-look">
+      <a className="q-skip-btn" href={lessonHref(t, 'spot')}>
+        Spot practice
+      </a>
+    </p>
+  );
+}
+
+function NextActions(props: PuzzleProps & { restart?: () => void }) {
+  const { actions, spot } = useNext(props, props.restart);
+  return (
+    <>
+      <div className="q-done-act">
+        {actions.map((a, k) => (
+          <Button key={a.label} variant={k === 0 ? 'sun' : 'white'} onClick={a.onClick}>
+            {a.label}
+          </Button>
+        ))}
+      </div>
+      {spot ? <SpotLink t={props.t} /> : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- a whole puzzle
+
+function boardViewOf(s: UseItBoard): AnyView {
+  const M = s.msg?.marks ?? {};
+  return {
+    b: s.b,
+    m: s.t === S.SCAN ? s.b.map(() => 0) : s.m.map((x, i) => (s.b[i] ? 0 : x)),
+    given: s.given,
+    corner: null,
+    center: null,
+    key: (M.key ?? []).filter((i): i is number => i !== undefined),
+    answer: M.answer,
+    picked: [],
+    outline: M.outline ?? [],
+    links: M.links ?? [],
+    ruled: M.ruled,
+    red: M.red,
+    marked: M.stale,
+    bad: M.bad,
+    miss: M.miss,
+    badNotes: M.badNotes,
+    markBad: M.markBad,
+    missingNotes: M.missingNotes,
+    ghost: null,
+    active: s.done ? -1 : s.sel,
+    shade: [],
+  };
+}
+
+function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s: UseItSession) => void }) {
+  const { t, readOnly, session: s, setSession: set, idx } = props;
+  const { update } = useSaveActions();
+  const [settings] = useSettings();
+  const save = useSave((x) => x);
+  const L = useSave((x) => lessonOf(x, t));
+  const toast = useToast();
+  const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [cheered, setCheered] = useState(false);
+
+  const put = (next: UseItBoard, lesson?: Parameters<typeof storeSession>[2], more?: Recipe) => {
+    set(next);
+    if (readOnly) return;
+    update((x) => {
+      const s1 = storeSession(t, next, lesson)(x);
+      return more ? more(s1) : s1;
+    });
+  };
+  // updateUseIt and useItPad: a solve that counts is recorded (markApplied); any solve is a practice day
+  const after = (r: { board: UseItBoard; lesson: Parameters<typeof storeSession>[2] & object; practiced: boolean }) => {
+    const solvedNow = r.practiced;
+    put(
+      r.board,
+      solvedNow && r.board.counted ? r.lesson : undefined,
+      solvedNow ? markPractice('lesson', true) : undefined,
+    );
+    if (solvedNow) {
+      feedback(r.board.counted && r.lesson.mastered && !L.mastered ? 'mastered' : 'solved');
+      setCheered(true);
+    }
+  };
+  const restart = () => {
+    const fresh = startUseIt(t, idx) as UseItBoard;
+    put(fresh);
+  };
+
+  const press = (d: number) => {
+    if (readOnly || s.done) return;
+    const was = s.mistakes;
+    const r = padPress(s, d, L);
+    if ('toast' in r && r.toast) {
+      toast(r.toast);
+      set(r.board);
+      return;
+    }
+    if (r.board.mistakes > was) {
+      feedback('wrong');
+      if (s.sel >= 0) setFlash({ cell: s.sel, kind: 'shake', id: Date.now() });
+    } else if (r.board.placed >= 0 && r.board.placed !== s.placed) {
+      feedback('place');
+      setFlash({ cell: r.board.placed, kind: 'pop', id: Date.now() });
+    }
+    after(r);
+  };
+
+  if (s.done) {
+    const sum = solvedSummary(t, s, L);
+    const ok = s.counted !== false;
+    return (
+      <>
+        <LessonHeader t={t} stage="apply" />
+        <PuzzleMeta {...props} mistakes={s.mistakes} />
+        <div className="use-done-board" inert>
+          <LessonBoard view={boardViewOf(s)} label="Finished board" readOnly />
+        </div>
+        <div className={'use-done' + (cheered ? ' is-new' : '')}>
+          <FinishedCard
+            counts={ok}
+            title={ok ? sum.title : 'You finished it'}
+            line={ok ? 'That one counts.' : 'Nice work getting to the end.'}
+          >
+            <div className="use-stats">
+              {sum.stats.map((x, k) => (
+                <div key={x.label} className={'use-fig use-fig-' + String(k) + (ok ? '' : ' is-again')}>
+                  <b>{x.value}</b>
+                  <span>{x.label}</span>
+                </div>
+              ))}
+            </div>
+            {sum.message ? <p className="use-next-line">{sum.message}</p> : null}
+            <NextActions {...props} {...(ok ? {} : { restart })} />
+          </FinishedCard>
+        </div>
+      </>
+    );
+  }
+
+  const erase = s.mode === 'erase' && t !== S.SCAN;
+  const sel = s.sel >= 0 && !s.b[s.sel];
+  const M = s.msg?.marks ?? {};
+  const pointing = !!(M.key?.length || M.answer?.length);
+  const tidy = tidyTip(s, Object.fromEntries(ORDER.map((k) => [k, lessonOf(save, k)])));
+  const line = s.msg?.text ?? (tidy || introLine(t));
+  const pose = s.msg
+    ? s.msg.tone === 'try'
+      ? 'thinking'
+      : /^Done/.test(s.msg.text)
+        ? 'cheering'
+        : 'pointing'
+    : 'thinking';
+  const v = boardViewOf(s);
+  return (
+    <div className="use-wide">
+      <div className="use-board-col">
+        <LessonHeader t={t} stage="apply" />
+        <PuzzleMeta {...props} mistakes={s.mistakes} />
+        <LessonBoard
+          view={v}
+          label="Puzzle"
+          flash={flash}
+          highlightPeers={!pointing && settings.highlightPeers}
+          highlightSame={!pointing && settings.highlightMatching}
+          shapes={settings.colorBlindShapes}
+          onSelect={(i) => {
+            if (!readOnly) set({ ...s, sel: i, placed: -1 });
+          }}
+          onDigit={press}
+        />
+      </div>
+      <div className="use-side">
+        <CoachCard
+          pose={pose}
+          kicker={s.hint > 0 ? `Hint ${s.hint} of 3` : 'Coach'}
+          line={line}
+          action={{
+            label: LADDER[s.hint] ?? 'Hint',
+            onClick: () => {
+              if (readOnly) return;
+              after(updateUseIt(s, { type: 'hint' }, L));
+            },
+          }}
+        />
+        <ToolRow
+          className="use-tools"
+          items={[
+            ...(t === S.SCAN
+              ? []
+              : [
+                  {
+                    id: 'notes',
+                    label: 'Notes',
+                    icon: <IconNotes />,
+                    pressed: erase,
+                    tag: erase ? 'On' : 'Off',
+                    ariaLabel: 'Notes: erase a note',
+                    onClick: () => {
+                      set({ ...s, mode: erase ? 'place' : 'erase' });
+                    },
+                  },
+                ]),
+            {
+              id: 'restart',
+              label: 'Start over',
+              icon: <IconRefresh />,
+              onClick: restart,
+              disabled: readOnly || (!s.order.length && !s.mistakes && !s.hints),
+            },
+          ]}
+        />
+        <NumberPad
+          notesMode={erase}
+          label={erase ? 'Erase a note' : 'Place a digit'}
+          counts={remainingCounts(s.b)}
+          showCounts={settings.numbersLeft && !erase}
+          on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}
+          enabled={erase && !sel ? new Set() : null}
+          noErase
+          onDigit={press}
+          onErase={() => undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Notes: write every note in a box
+
+function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s: UseItSession) => void }) {
+  const { t, readOnly, session: s, setSession: set } = props;
+  const { update } = useSaveActions();
+  const L = useSave((x) => lessonOf(x, t));
+  const put = (q: Question, lesson?: Parameters<typeof storeSession>[2], more?: Recipe) => {
+    const next = { ...s, multi: q };
+    set(next);
+    if (readOnly) return;
+    update((x) => {
+      const s1 = storeSession(t, next, lesson)(x);
+      return more ? more(s1) : s1;
+    });
+  };
+  const task = s.multi;
+  const next = useNext(props);
+  return (
+    <>
+      <LessonHeader t={t} stage="apply" />
+      <QuestionView
+        task={task}
+        where="Use it"
+        readOnly={readOnly}
+        onChange={(q) => {
+          put(q);
+        }}
+        onCheck={(q) => {
+          const r = submitUseItNotes(s, q, L);
+          if (r.session.multi.issue) {
+            put(r.session.multi);
+            return;
+          }
+          const ok = r.session.multi.state === 'right';
+          feedback(ok ? 'solved' : 'wrong');
+          put(
+            r.session.multi,
+            ok ? r.lesson : undefined,
+            ok ? markPractice('lesson', true) : markPractice('lesson', false),
+          );
+        }}
+        onHint={() => {
+          put(questionHint(task));
+        }}
+        onReveal={() => {
+          put(notesMultiAnswer(task), undefined, markPractice('lesson', false));
+        }}
+        done={next.actions.map((a, k) => ({ ...a, variant: k === 0 ? ('ink' as const) : ('white' as const) }))}
+        back={{ label: 'Previous question', disabled: true, onClick: () => undefined }}
+      />
+      {task.state === 'right' && next.spot ? <SpotLink t={t} /> : null}
+      <PuzzleMeta {...props} mistakes={null} />
+    </>
+  );
 }

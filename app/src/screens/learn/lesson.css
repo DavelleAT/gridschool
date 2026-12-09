@@ -424,3 +424,109 @@
   text-align: center;
   margin: 8px 0 0;
 }
+
+/* Use it (d.css .ply-meta / .ply-side, more.css .coach-card, d.css .pd-*) */
+.use-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  margin: -4px 2px 8px;
+}
+.use-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.use-nav .icon-btn {
+  background: transparent;
+  box-shadow: none;
+}
+.use-over {
+  color: var(--ink);
+  font-weight: 800;
+}
+.use-side {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.use-side .ui-coach {
+  min-height: 92px;
+}
+.use-done-board {
+  width: 62%;
+  margin: 2px auto 0;
+}
+.use-done {
+  margin-top: 18px;
+}
+.use-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0 14px;
+}
+.use-fig {
+  padding: 10px;
+  border-radius: 16px;
+  color: #1c1838;
+  background: var(--sun);
+  box-shadow: 0 4px 0 var(--sun-d);
+}
+.use-fig-1 {
+  background: var(--pink);
+  box-shadow: 0 4px 0 var(--pink-d);
+}
+.use-fig-2 {
+  background: #fff;
+  box-shadow: 0 4px 0 var(--mint-d);
+}
+.use-fig.is-again.use-fig-0 {
+  background: var(--tang);
+  box-shadow: 0 4px 0 var(--tang-d);
+}
+.use-fig.is-again.use-fig-2 {
+  background: var(--surface-2, var(--surface));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.use-fig b {
+  display: block;
+  font: 900 22px/1 var(--f-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.use-fig span {
+  font: 700 13px/1.3 var(--f-body);
+}
+.use-next-line {
+  font: var(--type-body);
+  font-size: 16px;
+  margin: 0 0 16px;
+}
+.use-done.is-new .ui-finished {
+  animation: lesson-rise 420ms var(--e-out) both;
+}
+@keyframes lesson-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@media (min-width: 900px) {
+  .use-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 600px) 380px;
+    gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .use-wide .board {
+    width: min(600px, calc(100vh - 190px));
+  }
+  .use-side {
+    margin-top: 120px;
+  }
+}

@@ -19,7 +19,7 @@ export interface NumberPadProps {
   /** Erase has nothing to erase. */
   eraseDisabled?: boolean;
   /** Keys shown pressed (a lesson's notes: the digits written so far). */
-  on?: ReadonlySet<number>;
+  on?: ReadonlySet<number> | undefined;
   /** Only these keys can be pressed (a lesson's erase sheet: the square's notes). */
   enabled?: ReadonlySet<number> | null;
   /** No Erase key (a lesson question toggles its notes instead). */

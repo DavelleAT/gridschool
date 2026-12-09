@@ -103,7 +103,7 @@ export function stepsDone(s: SaveV1, t: Technique): number {
 }
 
 // the save's Spot record is the live app's; the engine reads only its fields (got here)
-const spotOf = (s: SaveV1, t: Technique) => lessonOf(s, t).spot as EngineSpot | undefined;
+export const spotOf = (s: SaveV1, t: Technique) => lessonOf(s, t).spot as EngineSpot | undefined;
 export const spotEnded = (s: SaveV1, t: Technique) => spotDone(t, spotOf(s, t));
 
 /**
