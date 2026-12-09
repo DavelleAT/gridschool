@@ -3,7 +3,7 @@
 // To add a screen: add its id to SCREENS, a component in src/screens/, and a row in src/shell/screens.ts.
 import { useSyncExternalStore } from 'react';
 
-export const SCREENS = ['today', 'learn', 'play', 'settings'] as const;
+export const SCREENS = ['today', 'learn', 'play', 'settings', 'keep'] as const;
 export type ScreenId = (typeof SCREENS)[number];
 export const DEFAULT_SCREEN: ScreenId = 'today';
 

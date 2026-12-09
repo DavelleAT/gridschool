@@ -41,3 +41,10 @@
   border-radius: var(--r-card);
   outline-offset: 4px;
 }
+.ui-node-started {
+  background: var(--surface);
+  box-shadow:
+    0 4px 0 var(--sun-d),
+    inset 0 0 0 3px var(--sun);
+  color: var(--ink);
+}

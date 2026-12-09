@@ -90,7 +90,23 @@ export function cornerSlots(ds: readonly number[], withCenter: boolean): [Corner
   ];
 }
 
-export type CellMark = 'area' | 'key' | 'answer' | 'ruledout' | 'right' | 'gap';
+export type CellMark =
+  | 'area'
+  | 'key'
+  | 'answer'
+  | 'ruledout'
+  | 'right'
+  | 'gap'
+  // lesson extras (step 5, lessons): your pick, a wrong pick, one you missed, a shaded square, Coloring's two colors
+  | 'picked'
+  | 'bad'
+  | 'miss'
+  | 'shade'
+  | 'blue'
+  | 'orange';
+
+/** A single note's mark in a lesson: to erase (red), yours to erase, wrong, the one to look at, missing, gone. */
+export type NoteMark = 'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new';
 
 export interface CellState {
   value: number;
@@ -100,6 +116,10 @@ export interface CellState {
   corner: number[];
   center: number[];
   marks: readonly CellMark[];
+  /** a lesson's proposed digit in an empty square */
+  ghost?: number;
+  /** notes a lesson marks to erase */
+  erase?: number[];
 }
 
 const MARK_WORDS: Partial<Record<CellMark, string>> = {
@@ -108,6 +128,11 @@ const MARK_WORDS: Partial<Record<CellMark, string>> = {
   ruledout: 'ruled out',
   right: 'right',
   area: 'in the area',
+  picked: 'your pick',
+  bad: 'not this one',
+  miss: 'look here',
+  blue: 'blue',
+  orange: 'orange',
 };
 
 /**
@@ -122,9 +147,11 @@ export function cellLabel(i: number, c: CellState): string {
     if (c.wrong) parts.push('mistake');
   } else {
     parts.push('empty');
+    if (c.ghost) parts.push(`proposed ${c.ghost}`);
     if (c.notes.length) parts.push(`notes ${c.notes.join(' ')}`);
     if (c.corner.length) parts.push(`corner marks ${c.corner.join(' ')}`);
     if (c.center.length) parts.push(`center marks ${c.center.join(' ')}`);
+    if (c.erase?.length) parts.push(`to erase ${c.erase.join(' ')}`);
   }
   for (const m of c.marks) {
     const w = MARK_WORDS[m];
