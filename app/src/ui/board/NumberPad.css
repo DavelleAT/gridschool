@@ -39,6 +39,8 @@
   box-shadow: var(--key-shadow);
 }
 .pad-notes .pad-key:not(.pad-erase) {
+  /* smaller digits: the "you're writing notes" cue, as D (design review P2) */
+  font-size: 18px;
   color: var(--grape-ink);
   box-shadow:
     0 var(--lip-key) 0 var(--lip-white),

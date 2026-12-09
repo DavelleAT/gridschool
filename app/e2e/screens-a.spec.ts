@@ -858,3 +858,23 @@ test("Header top (design review P11): the first header button sits at D's 14px t
     expect(Math.round(box?.y ?? -1), route).toBe(14);
   }
 });
+
+test('Intro keys (design review P1, P2): kit key colors on the card, and small digits while Notes is on', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await open(page, '#/intro/3', WELCOMED, { theme });
+    const key = page.locator('.intro-card .pad-key').first();
+    await expect(key).toBeVisible();
+    const look = await key.evaluate((e) => {
+      const probe = document.createElement('i');
+      probe.style.background = 'var(--surface)';
+      document.body.append(probe);
+      return { bg: getComputedStyle(e).backgroundColor, surface: getComputedStyle(probe).backgroundColor };
+    });
+    expect(look.bg, theme).toBe(look.surface);
+  }
+  await open(page, '#/intro/5', WELCOMED);
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await expect(page.locator('.pad.pad-notes .pad-key').first()).toHaveCSS('font-size', '18px');
+});

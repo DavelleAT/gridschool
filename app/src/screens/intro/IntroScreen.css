@@ -256,10 +256,6 @@
     max-width: 520px;
   }
 }
-/* keys inside the card sit on the page color, so they read as keys in both themes */
-.intro-card .pad-key {
-  background: var(--bg);
-}
 
 /* phones held sideways (874x402): the board on the left at the window's height, the rest beside it */
 @media (orientation: landscape) and (max-height: 520px) {
