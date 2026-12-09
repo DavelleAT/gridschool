@@ -21,7 +21,7 @@ function attachLifecycle(s: SaveStore): () => void {
     if (e.persisted) s.takeOver();
   };
   const onVisibility = (): void => {
-    if (document.visibilityState === 'hidden') s.flush();
+    if (document.visibilityState === 'hidden') s.leaving();
   };
   window.addEventListener('pagehide', flush);
   window.addEventListener('pageshow', onShow);

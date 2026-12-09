@@ -458,7 +458,7 @@ test('Back up: the code copies', async ({ page, browserName }) => {
   await expect(page.locator('.settings-code')).toContainText('GS1.');
   await page.getByRole('button', { name: 'Copy code' }).click();
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
-  await expect(page.getByText('Code copied. Paste it somewhere safe.')).toBeVisible();
+  await expect(page.locator('.ui-toast')).toHaveText('Code copied. Paste it somewhere safe.');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toMatch(/^GS1\./);
 });

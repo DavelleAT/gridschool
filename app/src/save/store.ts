@@ -406,9 +406,27 @@ export class SaveStore {
     this.writer.takeOver();
   };
 
+  private leaveHooks = new Set<() => void>();
+  /**
+   * Work that must be in the save when the page hides or closes (the Play clock, ticking on screen since its last
+   * save): runs just before that write, while this tab still holds the claim (hunt B11). Returns the undo.
+   */
+  onLeave = (fn: () => void): (() => void) => {
+    this.leaveHooks.add(fn);
+    return () => {
+      this.leaveHooks.delete(fn);
+    };
+  };
+
+  /** The page hides: the leave work goes in, then everything waiting is written. */
+  leaving = (): boolean => {
+    for (const fn of this.leaveHooks) fn();
+    return this.flush();
+  };
+
   /** Leaving the page: write what's waiting and let another tab save at once. */
   pause = (): void => {
-    this.flush();
+    this.leaving();
     this.writer.release();
   };
 

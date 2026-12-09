@@ -157,23 +157,22 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       const g = tick();
       if (g && ++ticks.current % PERSIST_TICKS === 0) persist(g);
     }, 1000);
-    // the game and its clock are saved when the page is hidden or closed
-    const onVisibility = () => {
-      if (document.hidden) persist(tick(true));
-      else lastTick.current = Date.now();
-    };
-    const onPageHide = () => {
+    // the game and its clock go into the save as the page hides or closes, just before the store writes and gives
+    // its claim back (hunt B11: a listener of our own ran after that, so a reload lost the time since the last save)
+    const offLeave = getSaveStore().onLeave(() => {
       persist(tick(true));
+    });
+    const onVisibility = () => {
+      if (!document.hidden) lastTick.current = Date.now();
     };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', onPageHide);
     return () => {
       // the time up to now counts (a pause, a dialog, leaving)
       const g = tick(true);
       if (g) persist(g);
       window.clearInterval(t);
+      offLeave();
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', onPageHide);
     };
   }, [running, tick, persist]);
 

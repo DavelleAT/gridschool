@@ -241,6 +241,27 @@ describe('writing', () => {
   });
 });
 
+describe('leaving the page (hunt B11)', () => {
+  it('work kept for leaving goes in before the write and before the claim is given back', () => {
+    const adapter = memoryAdapter();
+    const store = new SaveStore({ adapter });
+    const board = { b: Array.from({ length: 81 }, () => 0), notes: [], mistakes: 0 };
+    store.update((s) => ({ ...s, play: { ...s.play, level: 0, n: [1, 0, 0, 0], cur: [0, -1, -1, -1] } }));
+    let elapsed = 3200; // the clock, ticking on screen since the last save
+    const off = store.onLeave(() => {
+      store.update(setPlayGame(0, 0, { data: board, elapsed } as never));
+    });
+    store.pause();
+    expect(readPlayGame(new SaveStore({ adapter }).get(), 0)?.elapsed).toBe(3200);
+    // and once let go, it no longer runs
+    off();
+    elapsed = 9000;
+    store.takeOver();
+    store.leaving();
+    expect(readPlayGame(new SaveStore({ adapter }).get(), 0)?.elapsed).toBe(3200);
+  });
+});
+
 describe('bad data never wipes progress', () => {
   const good = (): string => {
     const s = updateLesson('scan', (L) => ({ ...L, mastered: true }))(freshSave(1));

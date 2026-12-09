@@ -33,9 +33,12 @@ async function startEasy(page: Page) {
   await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
   await expect(board(page)).toBeVisible();
 }
-/** Change the stored save (as another tab would), then reload. */
+/**
+ * Change the stored save (as another tab would), then reload. Another tab can write only once this one has let go,
+ * so the page hides first: it writes what it has (the clock too) and gives its claim back.
+ */
 async function patchSave(page: Page, patch: string) {
-  await page.waitForTimeout(600); // the store writes 400ms after the last change
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
   await page.evaluate((src) => {
     const s = JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as Record<string, unknown> & { rev: number };
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
@@ -251,6 +254,16 @@ test.describe('behavior', () => {
     await expect(live).toHaveText('Auto-notes on: every possible digit is penciled in.');
     // the toast itself is no longer a status line, so it isn't heard twice
     await expect(page.locator('.ui-toast')).not.toHaveAttribute('role', 'status');
+  });
+
+  test('a reload while the clock runs keeps the time played (hunt B11)', async ({ page }) => {
+    await startEasy(page);
+    await expect(page.locator('.play-timer')).toHaveText(/^0?0:0[3-9]$/, { timeout: 8000 });
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Keep playing' }).first()).toBeVisible();
+    const games = (await stored(page)).play.games as unknown as Record<string, { elapsed?: number }>;
+    const elapsed = Math.max(...Object.values(games).map((x) => x.elapsed ?? 0));
+    expect(elapsed).toBeGreaterThanOrEqual(3000);
   });
 
   test('settings: mistakes hidden, numbers left off, shapes, auto-notes', async ({ page }) => {
