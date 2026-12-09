@@ -46,7 +46,38 @@ const mid = {
   days: [day(2), day(1)],
   streak: { days: [day(2), day(1), day(0)], did: { [day(0)]: ['keep'] } },
 };
+const three = { ...mid, streak: { ...mid.streak, did: { [day(0)]: ['keep', 'spot'] } } };
+const NEWER = 'GS0.' + Buffer.from(JSON.stringify({ v: 99, lessons: {} })).toString('base64url');
 export const SHOTS = [
+  ['today-three', '#/today', three],
+  [
+    'restore-newer',
+    '#/settings/restore',
+    mid,
+    async (p) => {
+      await p.locator('textarea').fill(NEWER);
+      await p.getByRole('button', { name: 'Restore', exact: true }).click();
+    },
+  ],
+  ['offline', '#/today', mid, async (p) => p.context().setOffline(true)],
+  [
+    'error',
+    '#/today',
+    mid,
+    async (p) => {
+      await p.route('**/LearnScreen*', (r) => r.abort());
+      await p.evaluate(() => (location.hash = '#/learn'));
+    },
+  ],
+  [
+    'loading',
+    '#/today',
+    mid,
+    async (p) => {
+      await p.route('**/LearnScreen*', () => new Promise(() => {}));
+      await p.evaluate(() => (location.hash = '#/learn'));
+    },
+  ],
   ['welcome', '#/welcome', fresh],
   ['firstrun', '#/today', { v: 7, welcomed: true }],
   ['today', '#/today', mid],
@@ -194,6 +225,7 @@ for (const [w, h, suffix] of [
       await page.screenshot({ path: `${out}/${name}-${suffix}-${theme}.png` });
       if (errors.length) console.log(name, suffix, theme, errors);
       await page.close();
+      await ctx.setOffline(false);
     }
     await ctx.close();
   }
