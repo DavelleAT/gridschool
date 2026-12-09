@@ -285,7 +285,7 @@ export function cutLook(task: Question) {
     );
   if (t === S.XYWING)
     return 'Only a square that sees both wings can lose its ' + f!.digit + '. Which squares see both?';
-  return 'Which notes does the pattern rule out? Check every square it reaches.';
+  return 'Which notes can go? Check the squares that see the purple ones.';
 }
 // The first purple square whose notes are wrong or missing (in board order), or -1 when they're all right.
 export const notesMultiTarget = (task: Question) => {

@@ -216,6 +216,102 @@
       "file": "lessons",
       "from": "const PLAY_LEVEL_NEEDS=['Singles only',",
       "to": "const PLAY_LEVEL_NEEDS=['Scanning and singles',"
+    },
+    {
+      "why": "Final step: the move prompt says what to do without 'rules out'",
+      "file": "teach/prompts",
+      "from": "Tap a square, then tap the notes it rules out.'}",
+      "to": "Tap a square, then tap the notes it lets you erase.'}"
+    },
+    {
+      "why": "Coloring: sees wording for the erase",
+      "file": "teach/prompts",
+      "from": "text:'Now erase what this chain rules out. Tap a square, then tap the notes to erase.'}",
+      "to": "text:'Now erase the '+x.facts.digit+'s '+(x.facts.colour&&x.facts.colour.rule==='wrap'?'from every square of the color with two squares that see each other':'from every square that sees a blue square and an orange square')+'. Tap a square, then tap the notes to erase.'}"
+    },
+    {
+      "why": "Coloring: sees wording for the erase",
+      "file": "teach/prompts",
+      "from": " is colored blue and orange. Erase every note it rules out: tap a square, then its notes.'}",
+      "to": " is colored blue and orange. Erase the '+x.facts.digit+'s '+(x.facts.colour&&x.facts.colour.rule==='wrap'?'from every square of the color with two squares that see each other':'from every square that sees a blue square and an orange square')+': tap a square, then its notes.'}"
+    },
+    {
+      "why": "Kite: sees wording for the erase",
+      "file": "teach/prompts",
+      "from": "the free ends solid purple. Erase every note it rules out:",
+      "to": "the free ends solid purple. Erase the '+x.facts.digit+'s from every square that sees both free ends:"
+    },
+    {
+      "why": "XY-Wing: sees wording for the erase",
+      "file": "teach/prompts",
+      "from": "'The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase every note it rules out:",
+      "to": "'The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase the '+x.facts.digit+'s from every square that sees both wings:"
+    },
+    {
+      "why": "XYZ-Wing: sees wording for the erase",
+      "file": "teach/prompts",
+      "from": "'The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase every note it rules out:",
+      "to": "'The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase the '+x.facts.digit+'s from every square that sees the pivot and both wings:"
+    },
+    {
+      "why": "Skyscraper: sees wording for the erase",
+      "file": "teach/prompts",
+      "from": "the roof with one along its top. Erase every note it rules out:",
+      "to": "the roof with one along its top. Erase the '+x.facts.digit+'s from every square that sees both roof squares:"
+    },
+    {
+      "why": "W-Wing: sees wording for the erase",
+      "file": "teach/prompts",
+      "from": "the wings and the strong link in purple. Erase every note it rules out:",
+      "to": "the wings and the strong link in purple. Erase the '+x.facts.digit+'s from every square that sees both wings:"
+    },
+    {
+      "why": "Empty Rectangle: the erase without 'rules out'",
+      "file": "teach/prompts",
+      "from": "strong link purple. Erase the note it rules out.'}",
+      "to": "strong link purple. Erase the '+x.facts.digit+' from the square in line with both the box and the far end of the link.'}"
+    },
+    {
+      "why": "Pattern erases: each says which squares lose the note, in sees wording, true for its pattern (Bob, step 8)",
+      "file": "teach/prompts",
+      "from": "  return {title:'Erase the notes',text:learn?'Now erase what this '+techLabel(x.move)+' rules out. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is purple. Erase every note it rules out: tap a square, then its notes.'};",
+      "to": "  {const d=x.facts?x.facts.digit:0,E=t===S.NAKED_SUBSET?'the group’s digits from every other square that sees the whole group':t===S.HIDDEN_SUBSET?'the other notes from the purple squares':t===S.POINTING||t===S.BOXLINE?'the '+d+'s from every square that sees all the purple squares':t===S.XWING||t===S.SWORDFISH?'the '+d+'s from every other square that sees two purple squares in one line':t===S.SKYSCRAPER?'the '+d+'s from every square that sees both roof squares':t===S.KITE?'the '+d+'s from every square that sees both free ends':t===S.XYWING||t===S.WWING?'the '+d+'s from every square that sees both wings':t===S.XYZWING?'the '+d+'s from every square that sees the pivot and both wings':t===S.COLORING?'the '+d+'s '+(x.facts.colour&&x.facts.colour.rule==='wrap'?'from every square of the color with two squares that see each other':'from every square that sees a blue square and an orange square'):t===S.ER?'the '+d+' from the square in line with both the box and the far end of the link':'the notes the pattern clears';\n  return {title:'Erase the notes',text:learn?'Now erase '+E+'. Tap a square, then tap the notes to erase.':'The '+techLabel(x.move)+' is purple. Erase '+E+': tap a square, then its notes.'};}"
+    },
+    {
+      "why": "Erase hint: sees wording",
+      "file": "teach/hints",
+      "from": "return 'Which notes does the pattern rule out? Check every square it reaches.';",
+      "to": "return 'Which notes can go? Check the squares that see the purple ones.';"
+    },
+    {
+      "why": "XYZ-Wing: 'erases', not 'rules out'",
+      "file": "teach/check",
+      "from": "why=!need?'the pattern only rules out '+f.digit+'s':move.key.includes(i)?'that square is part of the wing itself'",
+      "to": "why=!need?'the pattern only erases '+f.digit+'s':move.key.includes(i)?'that square is part of the wing itself'"
+    },
+    {
+      "why": "W-Wing: 'erases', not 'rules out'",
+      "file": "teach/check",
+      "from": "why=!need?'the pattern only rules out '+f.digit+'s':move.key.includes(i)?'that square is part of the W-Wing itself'",
+      "to": "why=!need?'the pattern only erases '+f.digit+'s':move.key.includes(i)?'that square is part of the W-Wing itself'"
+    },
+    {
+      "why": "Subsets: no 'rules out'",
+      "file": "teach/check",
+      "from": "fb.text='Those squares don’t rule out any notes. Look for a group that does.';",
+      "to": "fb.text='Those squares don’t let you erase any notes. Look for a group that does.';"
+    },
+    {
+      "why": "Naked groups' In short: sees wording for the erase",
+      "file": "walkthroughs",
+      "from": "{red}erase those digits from the rest of the area.');",
+      "to": "{red}erase those digits from every other square that sees '+(K==='two'?'both':'all '+K)+'.');"
+    },
+    {
+      "why": "Empty Rectangle: no 'ruled out'",
+      "file": "walkthroughs",
+      "from": "and either way that square is ruled out.'",
+      "to": "and either way the box’s line runs through that square.'"
     }
   ]
 }

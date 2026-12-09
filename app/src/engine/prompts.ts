@@ -9,6 +9,12 @@ import type { Technique } from './curriculum';
 import type { Position, Question } from './question';
 import type { Move } from './types';
 
+// Simple Coloring erases by one of two rules: a square that sees both colors, or the color that sees itself (wrap)
+const colourWhere = (x: { facts?: { colour?: { rule: string } } | null }) =>
+  x.facts?.colour?.rule === 'wrap'
+    ? 'from every square of the color with two squares that see each other'
+    : 'from every square that sees a blue square and an orange square';
+
 // Task instructions and Find questions.
 
 /* ---------------- prompts ---------------- */
@@ -122,11 +128,15 @@ export function promptFor(task: Question): Prompt {
           : 'Erase every ' + x.digit + ' note the new ' + x.digit + ' (purple) sees. Tap a square, then the note.',
       };
     if (t === S.TOGETHER)
-      return { title: 'Make the move', text: 'The pattern is purple. Tap a square, then tap the notes it rules out.' };
+      return {
+        title: 'Make the move',
+        text: 'The pattern is purple. Tap a square, then tap the notes it lets you erase.',
+      };
     if (t === S.COLORING && learn)
       return {
         title: 'Erase the notes',
-        text: 'Now erase what this chain rules out. Tap a square, then tap the notes to erase.',
+        text:
+          'Now erase the ' + x.facts!.digit + 's ' + colourWhere(x) + '. Tap a square, then tap the notes to erase.',
       };
     if (t === S.COLORING && !learn)
       return {
@@ -134,43 +144,89 @@ export function promptFor(task: Question): Prompt {
         text:
           'The chain on ' +
           x.facts!.digit +
-          ' is colored blue and orange. Erase every note it rules out: tap a square, then its notes.',
+          ' is colored blue and orange. Erase the ' +
+          x.facts!.digit +
+          's ' +
+          colourWhere(x) +
+          ': tap a square, then its notes.',
       };
     if (t === S.KITE && !learn)
       return {
         title: 'Erase the notes',
-        text: 'The kite is marked: the knot in purple, the free ends solid purple. Erase every note it rules out: tap a square, then its notes.',
+        text:
+          'The kite is marked: the knot in purple, the free ends solid purple. Erase the ' +
+          x.facts!.digit +
+          's from every square that sees both free ends: tap a square, then its notes.',
       };
     if (t === S.XYWING && !learn)
       return {
         title: 'Erase the notes',
-        text: 'The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase every note it rules out: tap a square, then its notes.',
+        text:
+          'The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase the ' +
+          x.facts!.digit +
+          's from every square that sees both wings: tap a square, then its notes.',
       };
     if (t === S.XYZWING && !learn)
       return {
         title: 'Erase the notes',
-        text: 'The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase every note it rules out: tap a square, then its notes.',
+        text:
+          'The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase the ' +
+          x.facts!.digit +
+          's from every square that sees the pivot and both wings: tap a square, then its notes.',
       };
     if (t === S.SKYSCRAPER && !learn)
       return {
         title: 'Erase the notes',
-        text: 'The Skyscraper is marked: the floor with a bar along its bottom, the roof with one along its top. Erase every note it rules out: tap a square, then its notes.',
+        text:
+          'The Skyscraper is marked: the floor with a bar along its bottom, the roof with one along its top. Erase the ' +
+          x.facts!.digit +
+          's from every square that sees both roof squares: tap a square, then its notes.',
       };
     if (t === S.WWING && !learn)
       return {
         title: 'Erase the notes',
-        text: 'The W-Wing is marked: the wings and the strong link in purple. Erase every note it rules out: tap a square, then its notes.',
+        text:
+          'The W-Wing is marked: the wings and the strong link in purple. Erase the ' +
+          x.facts!.digit +
+          's from every square that sees both wings: tap a square, then its notes.',
       };
     if (t === S.ER && !learn)
       return {
         title: 'Erase the notes',
-        text: 'The Empty Rectangle is marked: box squares blue, strong link purple. Erase the note it rules out.',
+        text:
+          'The Empty Rectangle is marked: box squares blue, strong link purple. Erase the ' +
+          x.facts!.digit +
+          ' from the square in line with both the box and the far end of the link.',
       };
+    // which squares lose the note, in sees wording, true for each pattern (Bob, step 8)
+    const d = x.facts ? x.facts.digit : 0;
+    const E =
+      t === S.NAKED_SUBSET
+        ? 'the group’s digits from every other square that sees the whole group'
+        : t === S.HIDDEN_SUBSET
+          ? 'the other notes from the purple squares'
+          : t === S.POINTING || t === S.BOXLINE
+            ? 'the ' + d + 's from every square that sees all the purple squares'
+            : t === S.XWING || t === S.SWORDFISH
+              ? 'the ' + d + 's from every other square that sees two purple squares in one line'
+              : t === S.SKYSCRAPER
+                ? 'the ' + d + 's from every square that sees both roof squares'
+                : t === S.KITE
+                  ? 'the ' + d + 's from every square that sees both free ends'
+                  : t === S.XYWING || t === S.WWING
+                    ? 'the ' + d + 's from every square that sees both wings'
+                    : t === S.XYZWING
+                      ? 'the ' + d + 's from every square that sees the pivot and both wings'
+                      : t === S.COLORING
+                        ? 'the ' + d + 's ' + colourWhere(x)
+                        : t === S.ER
+                          ? 'the ' + d + ' from the square in line with both the box and the far end of the link'
+                          : 'the notes the pattern clears';
     return {
       title: 'Erase the notes',
       text: learn
-        ? 'Now erase what this ' + techLabel(x.move) + ' rules out. Tap a square, then tap the notes to erase.'
-        : 'The ' + techLabel(x.move) + ' is purple. Erase every note it rules out: tap a square, then its notes.',
+        ? 'Now erase ' + E + '. Tap a square, then tap the notes to erase.'
+        : 'The ' + techLabel(x.move) + ' is purple. Erase ' + E + ': tap a square, then its notes.',
     };
   }
   // find

@@ -591,7 +591,7 @@ export function whyKeepNote(x: Position, i: number, d: number) {
   if (t === S.XYZWING) {
     const P = f!.pivot;
     why = !need
-      ? 'the pattern only rules out ' + f!.digit + 's'
+      ? 'the pattern only erases ' + f!.digit + 's'
       : move!.key.includes(i)
         ? 'that square is part of the wing itself'
         : !peers[i]!.includes(P!)
@@ -600,7 +600,7 @@ export function whyKeepNote(x: Position, i: number, d: number) {
   }
   if (t === S.WWING)
     why = !need
-      ? 'the pattern only rules out ' + f!.digit + 's'
+      ? 'the pattern only erases ' + f!.digit + 's'
       : move!.key.includes(i)
         ? 'that square is part of the W-Wing itself'
         : 'that square doesn’t see both wings';
@@ -684,7 +684,7 @@ export function checkTask(task: Question) {
     const idle = ok || !extra.length ? null : idleShapes(x).find((k) => sameSet(task.sel, k));
     if (idle) {
       if (t === S.NAKED_SUBSET || t === S.HIDDEN_SUBSET)
-        fb.text = 'Those squares don’t rule out any notes. Look for a group that does.';
+        fb.text = 'Those squares don’t let you erase any notes. Look for a group that does.';
       else {
         fb.text = idleText(t, idle, true);
         fb.marks = { bad: [...task.sel] };

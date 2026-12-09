@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHECKPOINTS,
+  ORDER,
   PLAY_KEYS,
   PLAY_LEVEL_NEEDS,
   PLAY_LEVEL_SKILLS,
@@ -140,6 +141,33 @@ describe('E3: notes are defined, and Basics say "sees"', () => {
       }
       said.push(questionAnswer(q).fb?.text ?? '');
       for (const s of said) expect(s).not.toMatch(/rules? out|ruled out|\bblocks?\b|doing the blocking/i);
+    }
+  });
+});
+
+describe('Step 8 copy (Bob): later lessons say "sees" for pattern erases, not "rules out" or "the rest of the area"', () => {
+  const BASICS: number[] = [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.CORNER, S.CENTER];
+  const LATER = ORDER.filter((t) => !BASICS.includes(t));
+  it.each(LATER)('skill %i: its walkthrough never says a pattern "rules out" a note', async (t) => {
+    for (const f of await walkthrough(t)) {
+      expect(f.cap).not.toMatch(/rules? out|ruled out/i);
+      expect(f.cap).not.toMatch(/rest of the area/i);
+    }
+  });
+  it.each(LATER)('skill %i: its prompts, hints and answers say which squares lose the note', (t) => {
+    for (const [step, st] of lessonSteps(t).entries()) {
+      if (st.type === 'intro') continue;
+      let q = buildLearnTask(t, step);
+      if (!q) continue;
+      const said = [promptFor(q).text];
+      for (let i = 0; i < hintRungs(q).length; i++) {
+        q = questionHint(q);
+        said.push(hintText(q));
+      }
+      said.push(questionAnswer(q).fb?.text ?? '');
+      for (const s of said) expect(s).not.toMatch(/rules? out|ruled out/i);
+      if (q.kind === 'notesMulti' || /^Erase/.test(promptFor(q).title))
+        expect(promptFor(q).text).toMatch(/\bsees?\b|purple squares|in line with/);
     }
   });
 });
