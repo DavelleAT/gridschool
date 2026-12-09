@@ -461,3 +461,9 @@ test.describe('behavior', () => {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
   });
 });
+
+test('Play setup (design review P12): "in Settings." has no gap before the period', async ({ page }) => {
+  await openSetup(page);
+  const link = page.locator('.play-setup-note .ui-link', { hasText: 'Settings' });
+  await expect(link).toHaveCSS('padding-right', '0px');
+});

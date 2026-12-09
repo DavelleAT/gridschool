@@ -131,7 +131,11 @@ export function PlaySetup() {
         Start {LEVELS[pick].article} {name} puzzle
       </Button>
       <p className="play-setup-note">
-        Timer, mistakes and auto-notes are in <TextLink href={settingsHref()}>Settings</TextLink>.
+        Timer, mistakes and auto-notes are in{' '}
+        <TextLink className="ui-link-inline" href={settingsHref()}>
+          Settings
+        </TextLink>
+        .
       </p>
       <p className="play-setup-note">
         New to sudoku? <TextLink href={introHref(1)}>How sudoku works</TextLink>
