@@ -214,10 +214,9 @@
 .board-cell.m-key .board-digit {
   color: var(--ink);
 }
+/* the square a step asks about: a lilac fill inside the cell, as D's intro target (design review M6) */
 .board-cell.m-gap {
-  background: var(--sun-soft);
-  box-shadow: inset 0 0 0 2.5px var(--sun-d);
-  border-radius: 8px;
+  background: var(--cell-area);
 }
 .board-cell.m-right {
   background: var(--mint);

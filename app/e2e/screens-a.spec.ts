@@ -759,3 +759,32 @@ for (const step of [1, 2, 4, 5, 6]) {
     expect(await smallTargets(page), '44px targets').toEqual([]);
   });
 }
+
+test('Intro 4 (design review M6): the target square is a lilac fill inside the board, with no ring poking out', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const)
+    for (const route of ['#/intro/4']) {
+      await open(page, route, WELCOMED, { theme });
+      const look = await page.evaluate(() => {
+        const cell = document.querySelector('.board-cell.m-gap');
+        const board = document.querySelector('.board');
+        if (!cell || !board) throw new Error('missing target');
+        const probe = document.createElement('i');
+        probe.style.background = 'var(--cell-area)';
+        document.body.append(probe);
+        const cs = getComputedStyle(cell);
+        const c = cell.getBoundingClientRect(),
+          b = board.getBoundingClientRect();
+        return {
+          bg: cs.backgroundColor,
+          area: getComputedStyle(probe).backgroundColor,
+          ring: cs.boxShadow,
+          inside: c.right <= b.right + 0.5 && c.left >= b.left - 0.5,
+        };
+      });
+      expect(look.bg, `${route} ${theme}`).toBe(look.area);
+      expect(look.ring, `${route} ${theme}`).toBe('none');
+      expect(look.inside).toBe(true);
+    }
+});
