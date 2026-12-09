@@ -47,11 +47,17 @@ function LevelSegs({ ks, states }: { ks: Technique[]; states: NodeState[] }) {
   );
 }
 
-/** A finished level: a row with a check; open, its skills as small tiles (each opens its lesson). */
+/**
+ * A level above the current one: finished, a row with a check ("All 7 learned"); not finished (you moved ahead),
+ * its number and how many are learned (audit B9). Open, its skills as small tiles (each opens its lesson).
+ */
 function DoneLevel({ g }: { g: number }) {
+  const save = useSave((s) => s);
   const [open, setOpen] = useState(false);
   const [name, , ks] = GROUPS[g] ?? ['', '', []];
   const id = `learn-done-${g}`;
+  const n = ks.filter((k) => lessonOf(save, k).mastered).length;
+  const all = n === ks.length;
   return (
     <div className="learn-row-card">
       <button
@@ -63,12 +69,18 @@ function DoneLevel({ g }: { g: number }) {
           setOpen(!open);
         }}
       >
-        <span className="learn-lvl-n is-sm is-done" aria-hidden="true">
-          <IconCheck />
-        </span>
+        {all ? (
+          <span className="learn-lvl-n is-sm is-done" aria-hidden="true">
+            <IconCheck />
+          </span>
+        ) : (
+          <span className="learn-lvl-n is-sm" style={{ '--c': LEVEL_TINT[g] } as CSSProperties} aria-hidden="true">
+            {g + 1}
+          </span>
+        )}
         <span className="learn-row-text">
           <b>{name}</b>
-          <span>All {ks.length} learned</span>
+          <span>{all ? `All ${String(ks.length)} learned` : `${String(n)} of ${String(ks.length)} learned`}</span>
         </span>
         <span className={'learn-row-end' + (open ? ' is-open' : '')} aria-hidden="true">
           <IconChevron />
@@ -83,7 +95,7 @@ function DoneLevel({ g }: { g: number }) {
                   <SkillIcon t={k} />
                 </span>
                 <span>{T[k]?.name}</span>
-                <span className="sr-only">, learned</span>
+                <span className="sr-only">{lessonOf(save, k).mastered ? ', learned' : ', not learned yet'}</span>
               </a>
             </li>
           ))}

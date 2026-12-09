@@ -274,6 +274,20 @@ test('Learn: a locked skill opens nothing; a toast with Pip says which skill com
 const watchStep = async (page: Page) =>
   Number(/Step (\d+) of/.exec(await page.locator('.watch-card-top .sr-only').innerText())?.[1] ?? 0);
 
+test('Learn after opening an advanced lesson: earlier levels say what is really learned (hunt B9)', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/watch');
+  await expect.poll(() => watchStep(page)).toBe(1);
+  await page.goto('./#/learn');
+  await expect(page.locator('.learn-count')).toHaveText('0 of 22 learned');
+  await expect(page.getByText('All 7 learned')).toHaveCount(0);
+  await expect(page.getByText('All 4 learned')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Basics\s*0 of 7 learned/ })).toBeVisible();
+  await page.getByRole('button', { name: /Basics/ }).click();
+  await expect(page.getByRole('link', { name: /Scanning.*not learned yet/ })).toBeVisible();
+});
+
 test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
   await open(page, 'learn/xwing/watch');
   await expect.poll(() => watchStep(page)).toBe(1);
