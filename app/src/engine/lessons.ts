@@ -1,4 +1,4 @@
-import { FOUR_SPOT_TAPS, ORDER, S, SINGLE_SQUARE_ANSWERS } from './curriculum';
+import { FOUR_SPOT_TAPS, MAIN, S, SIDE_BRANCH, SINGLE_SQUARE_ANSWERS, isSide } from './curriculum';
 import { cap, groupWord } from './words';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Catalog invariants and legacy message interpolation. */
 import type { Technique } from './curriculum';
@@ -357,4 +357,12 @@ export const LOOK = [
 export const N = T.length;
 export const IDS = T.map((x) => x.id);
 export const tIndex = (id: string) => IDS.indexOf(id);
-export const nextLesson = (t: Technique) => ORDER[ORDER.indexOf(t) + 1] ?? t;
+// The next skill (Next skill buttons): the next on the main path; in the side branch, Center after Corner, then back
+// to the main path after Scanning, where the branch starts.
+export const nextLesson = (t: Technique): Technique => {
+  if (isSide(t)) {
+    const k = SIDE_BRANCH.skills.indexOf(t);
+    return SIDE_BRANCH.skills[k + 1] ?? MAIN[MAIN.indexOf(SIDE_BRANCH.after) + 1] ?? t;
+  }
+  return MAIN[MAIN.indexOf(t) + 1] ?? t;
+};

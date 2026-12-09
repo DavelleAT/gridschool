@@ -2,6 +2,9 @@
 // resumeInfo, stageFor, todayRows; js/progress.js: dueTechs; js/spot.js: keepSkills, spotDone). Pure functions.
 import {
   GROUPS,
+  MAIN,
+  SIDE_BRANCH,
+  isSide,
   IDS,
   ORDER,
   S,
@@ -61,7 +64,7 @@ export function keepSkillsOf(s: SaveV1): Technique[] {
   return keepSkills(lessons, spots);
 }
 
-const allMastered = (s: SaveV1) => ORDER.every((t) => lessonOf(s, t).mastered);
+const allMastered = (s: SaveV1) => MAIN.every((t) => lessonOf(s, t).mastered);
 
 /** Up next: the last skill opened that isn't learned, else the first not learned, else the last opened. */
 export function resumeSkill(s: SaveV1): Technique {
@@ -69,7 +72,7 @@ export function resumeSkill(s: SaveV1): Technique {
   const free = (t: Technique | undefined): t is Technique => t !== undefined && !lessonOf(s, t).mastered;
   const up = techOf(last?.up ?? last?.id);
   if (free(up)) return up;
-  return ORDER.find((t) => !lessonOf(s, t).mastered) ?? techOf(last?.id) ?? S.SCAN;
+  return MAIN.find((t) => !lessonOf(s, t).mastered) ?? techOf(last?.id) ?? S.SCAN;
 }
 
 /** The step a skill opens on (the live app's stageFor). */
@@ -128,7 +131,7 @@ export function heroOf(s: SaveV1, now = Date.now()): HeroView {
   const st = stageFor(s, t);
   const spot = L.mastered && hasSpot(t) && !spotDone(t, engineSpot(L.spot));
   const { names, done } = skillSteps(s, t);
-  const group = GROUPS.find((g) => g[2].includes(t))?.[0] ?? '';
+  const group = GROUPS[isSide(t) ? SIDE_BRANCH.level : GROUPS.findIndex((g) => g[2].includes(t))]?.[0] ?? '';
   return {
     k: 'lesson',
     t,

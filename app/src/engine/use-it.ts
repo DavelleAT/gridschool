@@ -1,4 +1,4 @@
-import { AREA_SINGLES, ORDER, S, SINGLE_SQUARE_ANSWERS, applyTools, logicOrder } from './curriculum';
+import { AREA_SINGLES, S, SINGLE_SQUARE_ANSWERS, applyTools, logicOrder, rank } from './curriculum';
 import { IDS, skillName } from './lessons';
 import { APPLY_DONE_LIMIT, applyIsSolved, applyKey, checkMastered, newTask, submitQuestion } from './practice';
 import { pool } from './catalog';
@@ -55,7 +55,7 @@ export type SavedUseIt =
 
 export const APPLY_MAX_MISTAKES = 3;
 export const applySessionKey = (t: Technique, p: Puzzle) => 'apply:' + IDS[t] + ':' + applyKey(p);
-export const selfTidy = (t: Technique) => ORDER.indexOf(t) >= ORDER.indexOf(S.ELIM);
+export const selfTidy = (t: Technique) => rank(t) >= rank(S.ELIM);
 export function applyIndex(t: Technique, lesson: LessonProgress) {
   const n = pool(t, 'apply').length;
   return n ? (((lesson.applyIdx ?? 0) % n) + n) % n : 0;
@@ -349,7 +349,7 @@ export const lostAnswers = (s: UseItBoard) =>
 function solveLook(s: UseItBoard, mv: Move) {
   const name = aN(skillName(mv.t, 'solve', mv.key.length));
   // a single from a later lesson is said in plain words (Scanning and Elimination come before the singles lessons)
-  if (SINGLE_SQUARE_ANSWERS.has(mv.t) && ORDER.indexOf(mv.t) > ORDER.indexOf(s.t))
+  if (SINGLE_SQUARE_ANSWERS.has(mv.t) && rank(mv.t) > rank(s.t))
     return mv.t === S.NAKED_SINGLE
       ? 'Look for a square where only one digit fits.'
       : 'Look for a digit with just one place left in a row, column or box.';
@@ -358,7 +358,7 @@ function solveLook(s: UseItBoard, mv: Move) {
   return (
     'Singles have run out. Look for ' +
     name +
-    (ORDER.indexOf(mv.t) < ORDER.indexOf(s.t) ? ', from an earlier lesson.' : '. It has its own lesson later on.')
+    (rank(mv.t) < rank(s.t) ? ', from an earlier lesson.' : '. It has its own lesson later on.')
   );
 }
 // The out-of-date notes a move's hint would talk about: the coach reads the board with them gone, so until they're

@@ -107,9 +107,10 @@ export const techRank: Partial<Record<Technique, number>> = {
   [S.XYZWING]: 7.5,
 };
 export const toolsUpTo = (t: Technique) => logicOrder.filter((x) => techRank[x]! <= techRank[t]!);
-// Skill map sections, easiest first. Lesson ids index T.
+// Skill map sections, easiest first: the main path. Lesson ids index T. Basics teaches solving before note styles
+// (owner, 12/9, audit E4): Scanning, Full notes, Elimination, then the singles.
 export const GROUPS: [string, string, Technique[]][] = [
-  ['Basics', 'Fill the easy squares', [S.SCAN, S.CORNER, S.CENTER, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE]],
+  ['Basics', 'Fill the easy squares', [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE]],
   ['Intermediate', 'Patterns in the notes', [S.NAKED_SUBSET, S.HIDDEN_SUBSET, S.POINTING, S.BOXLINE]],
   [
     'Advanced',
@@ -118,7 +119,33 @@ export const GROUPS: [string, string, Technique[]][] = [
   ],
   ['Final step', 'Everything on one board', [S.TOGETHER]],
 ];
-// The order lessons are taken in, as shown on the skill map. Next skill and Continue follow it.
-export const ORDER = GROUPS.flatMap((g) => g[2]);
-// Skills an Apply puzzle may use: the solving techniques taught at or before t on the skill map.
-export const applyTools = (t: Technique) => logicOrder.filter((x) => ORDER.indexOf(x) <= ORDER.indexOf(t));
+// Corner and Center marks: "Another way to take notes", an optional side branch of Basics (owner, 12/9, audit E4).
+// It opens after Scanning (Corner, then Center) and blocks nothing: no main skill, level or Up next waits on it.
+export const SIDE_BRANCH = {
+  level: 0,
+  name: 'Another way to take notes',
+  after: S.SCAN as Technique,
+  skills: [S.CORNER, S.CENTER] as Technique[],
+};
+export const isSide = (t: Technique) => SIDE_BRANCH.skills.includes(t);
+// The main path's skills in order (Next skill and Up next follow it).
+export const MAIN = GROUPS.flatMap((g) => g[2]);
+// Every skill, as the path lists them: the main path with the side branch after its level.
+export const ORDER: Technique[] = GROUPS.flatMap((g, k) =>
+  k === SIDE_BRANCH.level ? [...g[2], ...SIDE_BRANCH.skills] : g[2],
+);
+// The live app's order (Corner and Center after Scanning). What a lesson may assume goes by it, unchanged: the tools
+// an Apply puzzle uses, whether Use it tidies notes, and the coach's "earlier lesson" lines (applyTools, selfTidy).
+export const RANK_ORDER: readonly Technique[] = [
+  S.SCAN,
+  S.CORNER,
+  S.CENTER,
+  S.NOTES,
+  S.ELIM,
+  S.NAKED_SINGLE,
+  S.HIDDEN_SINGLE,
+  ...MAIN.slice(5),
+];
+export const rank = (t: Technique) => RANK_ORDER.indexOf(t);
+// Skills an Apply puzzle may use: the solving techniques taught at or before t (in the live app's order).
+export const applyTools = (t: Technique) => logicOrder.filter((x) => rank(x) <= rank(t));

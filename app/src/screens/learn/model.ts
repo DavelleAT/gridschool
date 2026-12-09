@@ -4,7 +4,10 @@
 import {
   GROUPS,
   IDS,
+  MAIN,
   ORDER,
+  SIDE_BRANCH,
+  isSide,
   S,
   T,
   drillKey,
@@ -58,15 +61,16 @@ export function upNext(s: SaveV1): Technique {
   const last = s.learn.last;
   const up = last ? techOf(last.up ?? last.id) : -1;
   if (up !== -1 && s.learn.lessons[idOf(up)] && !mastered(s, up)) return up;
-  const first = ORDER.find((k) => !mastered(s, k));
+  const first = MAIN.find((k) => !mastered(s, k));
   if (first !== undefined) return first;
   const t = last ? techOf(last.id) : -1;
   return t !== -1 ? t : S.SCAN;
 }
-export const levelOf = (t: Technique) => GROUPS.findIndex((g) => g[2].includes(t));
+export const levelOf = (t: Technique) => (isSide(t) ? SIDE_BRANCH.level : GROUPS.findIndex((g) => g[2].includes(t)));
 export const levelDone = (s: SaveV1, g: number) => (GROUPS[g]?.[2] ?? []).every((k) => mastered(s, k));
 export const masteredCount = (s: SaveV1) => ORDER.filter((k) => mastered(s, k)).length;
-export const allMastered = (s: SaveV1) => ORDER.every((k) => mastered(s, k));
+/** Every main-path skill learned (the side branch is optional, audit E4). */
+export const allMastered = (s: SaveV1) => MAIN.every((k) => mastered(s, k));
 
 /** The level the path shows: Up next's, unless it's finished (then the first that isn't); -1 once all are. */
 export function pathLevel(s: SaveV1): number {
@@ -128,8 +132,8 @@ export function stageFor(s: SaveV1, t: Technique): Stage {
 /** Where a lesson opens with no step named: a mastered skill on its Mastered screen, the others where they were. */
 export const openingStage = (s: SaveV1, t: Technique): Stage => (lessonOf(s, t).mastered ? 'done' : stageFor(s, t));
 
-/** The next skill after t in path order (t itself at the end), the live app's nextLesson. */
-export const nextLesson = (t: Technique): Technique => ORDER[ORDER.indexOf(t) + 1] ?? t;
+/** The next skill after t (t itself at the end): the engine's nextLesson, which skips the side branch. */
+export { nextLesson } from '../../engine';
 
 // ---------------------------------------------------------------- recipes
 

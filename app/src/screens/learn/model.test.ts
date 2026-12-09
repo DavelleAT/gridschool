@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { S, applyKey, pool } from '../../engine';
+import { GROUPS, ORDER, S, SIDE_BRANCH, applyKey, lessonFinished, pool, type Technique } from '../../engine';
 import type { SaveV1 } from '../../save';
 import { freshSave, fromLegacy } from '../../save/model';
 import { sanitizeLegacy } from '../../save/legacy';
 import { heroOf } from '../today/todayModel';
-import { idOf, isOpen, lessonOf, masteredCount, nodeState, openLesson, openingStage } from './model';
+import {
+  idOf,
+  isOpen,
+  lessonOf,
+  levelDone,
+  masteredCount,
+  nextLesson,
+  nodeState,
+  openLesson,
+  openingStage,
+  pathLevel,
+  upNext,
+} from './model';
 
 /** Scanning in progress (Up next), Pointing's path done but not mastered. */
 function seeded(): SaveV1 {
@@ -83,5 +95,72 @@ describe('the unlock rule (owner, 12/9)', () => {
     const s = fromLegacy(live);
     expect(lessonOf(s, S.SCAN).mastered).toBe(false);
     expect(isOpen(s, S.CORNER)).toBe(true);
+  });
+});
+
+// Basics order (owner, 12/9, audit E4): Scanning, Full notes, Elimination, Naked singles, Hidden singles; Corner and
+// Center marks are an optional side branch that blocks nothing. Saves from before keep what they had.
+describe('Basics order and the side branch (E4)', () => {
+  const BASICS_BEFORE: Technique[] = [
+    S.SCAN,
+    S.CORNER,
+    S.CENTER,
+    S.NOTES,
+    S.ELIM,
+    S.NAKED_SINGLE,
+    S.HIDDEN_SINGLE,
+    S.NAKED_SUBSET,
+  ];
+  const finish = (s: SaveV1, ts: Technique[], extra: object = {}) => {
+    for (const t of ts)
+      s.learn.lessons[idOf(t)] = {
+        ...lessonOf(s, t),
+        learned: true,
+        drilled: true,
+        applied: true,
+        ...extra,
+      };
+    return s;
+  };
+  it('the path: main order, with Corner and Center after it as a side branch', () => {
+    expect(GROUPS[0]?.[2]).toEqual([S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE]);
+    expect(SIDE_BRANCH.skills).toEqual([S.CORNER, S.CENTER]);
+    expect(ORDER).toHaveLength(22);
+    expect(nextLesson(S.SCAN)).toBe(S.NOTES);
+    expect(nextLesson(S.HIDDEN_SINGLE)).toBe(S.NAKED_SUBSET);
+    expect(nextLesson(S.CORNER)).toBe(S.CENTER);
+    expect(nextLesson(S.CENTER)).toBe(S.NOTES);
+  });
+  it('the side branch opens after Scanning and blocks nothing', () => {
+    const s = finish(freshSave(0), [S.SCAN]);
+    expect(isOpen(s, S.NOTES)).toBe(true);
+    expect(isOpen(s, S.CORNER)).toBe(true);
+    expect(isOpen(s, S.CENTER)).toBe(false);
+    // all of the main Basics learned, the branch not touched: Basics is done and Up next moves on
+    const all = finish(freshSave(0), [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE], { mastered: true });
+    expect(levelDone(all, 0)).toBe(true);
+    expect(upNext(all)).toBe(S.NAKED_SUBSET);
+    expect(isOpen(all, S.NAKED_SUBSET)).toBe(true);
+    expect(pathLevel(all)).toBe(1);
+  });
+  it('a save that started or finished Corner or Center keeps it', () => {
+    const s = finish(freshSave(0), [S.SCAN, S.CORNER]);
+    s.learn.lessons.center = { ...lessonOf(s, S.CENTER), step: 3, seen: true };
+    expect(lessonOf(s, S.CORNER).learned).toBe(true);
+    expect(nodeState(s, S.CENTER, undefined)).toBe('started');
+    expect(isOpen(s, S.CENTER)).toBe(true);
+  });
+  it('every combination of finished skills: nothing open before the change locks again', () => {
+    // the rebuild's rule before 12/9: a skill opens once the one before it in the old order is done
+    const openBefore = (s: SaveV1, t: Technique) => {
+      const k = BASICS_BEFORE.indexOf(t);
+      return k <= 0 || lessonFinished(BASICS_BEFORE[k - 1] ?? S.SCAN, lessonOf(s, BASICS_BEFORE[k - 1] ?? S.SCAN));
+    };
+    for (let mask = 0; mask < 1 << 7; mask++) {
+      const done = BASICS_BEFORE.slice(0, 7).filter((_, k) => mask & (1 << k));
+      const s = finish(freshSave(0), done);
+      for (const t of BASICS_BEFORE)
+        if (openBefore(s, t)) expect(isOpen(s, t), `mask ${String(mask)}, skill ${String(t)}`).toBe(true);
+    }
   });
 });

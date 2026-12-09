@@ -4,7 +4,7 @@
 // sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
 // (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { GROUPS, ORDER, T, type Technique } from '../../engine';
+import { GROUPS, SIDE_BRANCH, T, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
@@ -150,7 +150,9 @@ export function LearnPath() {
           ))}
         </div>
       ) : null}
+      {g === SIDE_BRANCH.level ? null : <SideBranch />}
       {g >= 0 ? <CurrentLevel g={g} /> : <AllLearned />}
+      {g === SIDE_BRANCH.level ? <SideBranch /> : null}
       {below.length ? (
         <>
           <h2 className="learn-next-h">After {GROUPS[g]?.[0]}</h2>
@@ -199,6 +201,70 @@ export function LearnPath() {
   );
 }
 
+/**
+ * Corner and Center marks: "Another way to take notes", an optional side branch of Basics that blocks nothing (owner,
+ * 12/9, audit E4). Under Basics while it's the current level, above the current level after. Each skill opens its
+ * lesson; one not open yet says what opens it.
+ */
+function SideBranch() {
+  const save = useSave((s) => s);
+  const toast = useToast();
+  return (
+    <section className="learn-row-card learn-side" aria-labelledby="learn-side-title">
+      <div className="learn-lvl-row learn-side-head">
+        <span className="learn-intro-ic learn-side-ic" aria-hidden="true">
+          <SkillIcon t={SIDE_BRANCH.skills[0] ?? SIDE_BRANCH.after} />
+        </span>
+        <span className="learn-row-text">
+          <b id="learn-side-title">{SIDE_BRANCH.name}</b>
+          <span>Optional. Nothing waits on it.</span>
+        </span>
+      </div>
+      <ul className="learn-mini">
+        {SIDE_BRANCH.skills.map((k) => {
+          const L = lessonOf(save, k);
+          const open = L.mastered || lessonStarted(L) || isOpen(save, k);
+          const before = openAfter(k);
+          const status = L.mastered ? 'learned' : lessonStarted(L) ? 'started' : open ? 'open' : 'locked';
+          const inner = (
+            <>
+              <span className={'learn-mini-icon learn-side-' + status} aria-hidden="true">
+                {open ? <SkillIcon t={k} /> : <IconLock />}
+              </span>
+              <span>{T[k]?.name}</span>
+              <span className="sr-only">
+                {status === 'locked' ? `, opens after ${T[before ?? k]?.name ?? ''}` : `, ${status}`}
+              </span>
+            </>
+          );
+          return (
+            <li key={k}>
+              {open ? (
+                <a className="learn-mini-tile" href={lessonHref(k)}>
+                  {inner}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="learn-mini-tile learn-side-locked-btn"
+                  onClick={() => {
+                    toast(
+                      `Opens after ${T[before ?? k]?.name ?? ''}.`,
+                      <Pip pose="idle" size={30} standing={false} className="learn-lock-pip" />,
+                    );
+                  }}
+                >
+                  {inner}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function AllLearned() {
   return (
     <section className="ui-card learn-all">
@@ -225,7 +291,7 @@ function CurrentLevel({ g }: { g: number }) {
   const toast = useToast();
   // a locked skill opens nothing: a small Pip says what comes first (the skill before it)
   const locked = (k: Technique) => {
-    const before = ORDER[ORDER.indexOf(k) - 1];
+    const before = openAfter(k);
     if (before !== undefined)
       toast(
         `Opens after ${T[before]?.name ?? ''}.`,

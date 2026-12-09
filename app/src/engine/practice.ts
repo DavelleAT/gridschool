@@ -1,4 +1,4 @@
-import { ORDER, S } from './curriculum';
+import { MAIN, RANK_ORDER, S, SIDE_BRANCH, isSide, rank } from './curriculum';
 import { explainSet } from './explanations';
 import { digits } from './solver';
 import { cap, hash, seededShuffle } from './words';
@@ -245,10 +245,22 @@ export const lessonFinished = (t: Technique, l: LessonProgress) =>
  * open is not mastery: the green tile, Today and Keep sharp still go by mastered.
  */
 export function skillOpen(t: Technique, lessons: Partial<Record<Technique, LessonProgress>>): boolean {
-  const k = ORDER.indexOf(t);
-  if (k <= 0) return true;
-  const prev = ORDER[k - 1]!;
-  return lessonFinished(prev, lessons[prev] ?? {});
+  const done = (k: Technique | undefined) => k !== undefined && lessonFinished(k, lessons[k] ?? {});
+  const before = openAfter(t);
+  if (before === undefined) return true;
+  // the live app's order too (Scanning, Corner, Center, Full notes…): a save made before Basics changed order (12/9)
+  // keeps every skill it had open
+  const r = rank(t);
+  return done(before) || (r > 0 && done(RANK_ORDER[r - 1]));
+}
+/** The skill that opens t: the one before it on the main path; for the side branch, Scanning, then Corner marks. */
+export function openAfter(t: Technique): Technique | undefined {
+  if (isSide(t)) {
+    const k = SIDE_BRANCH.skills.indexOf(t);
+    return k > 0 ? SIDE_BRANCH.skills[k - 1] : SIDE_BRANCH.after;
+  }
+  const k = MAIN.indexOf(t);
+  return k > 0 ? MAIN[k - 1] : undefined;
 }
 export const warmDone = (l: LessonProgress, hasSavedRound = false) =>
   !!(l.warm || l.drilled || l.passed || l.mastered || l.attempts?.length || hasSavedRound);
