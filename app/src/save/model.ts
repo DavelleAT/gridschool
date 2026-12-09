@@ -250,41 +250,53 @@ const isMasks = (a: unknown): a is number[] =>
   Array.isArray(a) &&
   a.length === 81 &&
   a.every((v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 1024);
-function isBoard(d: unknown): d is PlayBoardSave {
-  return (
-    isPlain(d) &&
-    Array.isArray(d.b) &&
-    d.b.length === 81 &&
-    d.b.every((n) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 9)
-  );
+const isWhy = (r: unknown): r is { cell: number; text: string } =>
+  isPlain(r) && Number.isInteger(r.cell) && typeof r.text === 'string';
+const noNotes = (): number[] => Array.from({ length: 81 }, () => 0);
+
+/**
+ * A saved board, repaired as the live app's playRepair (js/play.js) does, minus the check against the puzzle's givens
+ * (the engine's job): broken note arrays and lists get their empty defaults. null: not a board.
+ */
+export function repairBoard(d: unknown, now = Date.now()): PlayBoardSave | null {
+  if (
+    !isPlain(d) ||
+    !Array.isArray(d.b) ||
+    d.b.length !== 81 ||
+    !d.b.every((n) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 9)
+  )
+    return null;
+  const out: Obj = { ...d };
+  for (const k of ['notes', 'corner', 'center', 'removed', 'proven']) out[k] = isMasks(d[k]) ? d[k] : noNotes();
+  out.mistakes = Number.isInteger(d.mistakes) && (d.mistakes as number) >= 0 ? d.mistakes : 0;
+  out.log = Array.isArray(d.log)
+    ? (d.log as unknown[]).filter((e) => Number.isInteger(e) || (Array.isArray(e) && Number.isInteger(e[0])))
+    : [];
+  out.hints = Array.isArray(d.hints)
+    ? (d.hints as unknown[]).filter((h) => isPlain(h) && Number.isInteger(h.tier))
+    : [];
+  if (d.seen !== undefined && !Array.isArray(d.seen)) delete out.seen;
+  out.reasons = isPlain(d.reasons) ? Object.fromEntries(Object.entries(d.reasons).filter(([, r]) => isWhy(r))) : {};
+  if (!isWhy(d.last)) out.last = null;
+  if (d.finished && typeof d.finished !== 'number') out.finished = now;
+  return out as unknown as PlayBoardSave;
 }
 
 /**
- * The puzzle in progress for a difficulty, if one is saved and its board has the right shape. Notes default to empty.
- * The engine still checks the board against the puzzle's givens (the live app's playRepair).
+ * The puzzle in progress for a difficulty, read as the live app's startGame reads it (js/play.js). The engine still
+ * checks the board against the puzzle's givens.
  */
-export function readPlayGame(s: SaveV1, level: number): PlayGameSave | null {
+export function readPlayGame(s: SaveV1, level: number, now = Date.now()): PlayGameSave | null {
   const n = s.play.cur[level];
   if (n === undefined || n < 0) return null;
   const q = s.play.games[playGameKey(level, n)];
-  if (!isPlain(q) || !isBoard(q.data)) return null;
-  const board = (d: Obj): PlayBoardSave => ({
-    ...(d as unknown as PlayBoardSave),
-    notes: isMasks(d.notes) ? d.notes : Array.from({ length: 81 }, () => 0),
-    corner: isMasks(d.corner) ? d.corner : Array.from({ length: 81 }, () => 0),
-    center: isMasks(d.center) ? d.center : Array.from({ length: 81 }, () => 0),
-    removed: isMasks(d.removed) ? d.removed : Array.from({ length: 81 }, () => 0),
-    proven: isMasks(d.proven) ? d.proven : Array.from({ length: 81 }, () => 0),
-    mistakes: Number.isInteger(d.mistakes) && (d.mistakes as number) >= 0 ? (d.mistakes as number) : 0,
-    log: Array.isArray(d.log) ? (d.log as unknown[]) : [],
-    hints: Array.isArray(d.hints) ? (d.hints as PlayBoardSave['hints']) : [],
-    last: isPlain(d.last) ? (d.last as PlayBoardSave['last']) : null,
-    reasons: isPlain(d.reasons) ? (d.reasons as PlayBoardSave['reasons']) : {},
-  });
+  if (!isPlain(q)) return null;
+  const data = repairBoard(q.data, now);
+  if (!data) return null;
   const steps = (a: unknown): PlayBoardSave[] =>
-    Array.isArray(a) ? a.filter(isBoard).map((d) => board(d as unknown as Obj)) : [];
+    Array.isArray(a) ? a.map((d) => repairBoard(d, now)).filter((d): d is PlayBoardSave => d !== null) : [];
   return {
-    data: board(q.data as unknown as Obj),
+    data,
     undo: steps(q.undo),
     redo: steps(q.redo),
     noteMode: !!q.noteMode,
@@ -292,9 +304,14 @@ export function readPlayGame(s: SaveV1, level: number): PlayGameSave | null {
     lastMark: q.lastMark === 'corner' ? 'corner' : 'center',
     elapsed: Number(q.elapsed) || 0,
     uses: Array.isArray(q.uses) ? (q.uses as unknown[]) : null,
-    mode: q.mode === 'free' || q.mode === 'coach' ? q.mode : s.play.mode,
-    paused: q.paused === true,
-    hint: Number.isInteger(q.hint) && (q.hint as number) > 0 && (q.hint as number) < 4 ? (q.hint as number) : 0,
+    // a game saved before modes were kept per game: coached if it used a hint, otherwise the mode Play is on
+    mode: q.mode === 'free' || q.mode === 'coach' ? q.mode : data.hints.length ? 'coach' : s.play.mode,
+    paused: q.paused === true && !data.finished,
+    // the coach's ladder on the move it was explaining (not on a finished puzzle)
+    hint:
+      !data.finished && Number.isInteger(q.hint) && (q.hint as number) > 0 && (q.hint as number) < 4
+        ? (q.hint as number)
+        : 0,
   };
 }
 
