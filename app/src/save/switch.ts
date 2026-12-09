@@ -98,6 +98,7 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
       },
       rev: (extras?.rev ?? 0) + 1,
     });
+    save = withOwnExtras(save, extras);
   } else save = preview ?? importFromLive(adapter, now); // nothing saved: a fresh save (a theme picked in step 1 kept)
 
   // 3. the writes; the completion mark last
@@ -114,7 +115,8 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
 /**
  * After the switch, each time this app starts saving: if 'stillgrid-training' isn't what this app last wrote there
  * (gsnext.live-sync), the live app has saved since (a rollback, then this app back again). Its save comes first for
- * everything it keeps; the new app's own extras (stats, Numbers left) and the save's history come from `current`.
+ * everything it keeps; the new app's own extras (stats, Numbers left, the intro) and the save's history come from
+ * `current`.
  * Null when the live key is as this app left it (or empty).
  */
 export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now: number): SaveV1 | null {
@@ -122,11 +124,20 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   if (live.source !== 'stillgrid-training') return null;
   const synced = adapter.get(NEXT_KEYS.liveSync) ?? fingerprint(JSON.stringify(toLegacy(current)));
   if (live.fingerprint === synced) return null;
-  return fromLegacy(live.progress, {
-    now,
-    numbersLeft: current.settings.numbersLeft,
-    stats: current.stats,
-    meta: { ...current.meta, liveFingerprint: live.fingerprint },
-    rev: current.rev + 1,
-  });
+  return withOwnExtras(
+    fromLegacy(live.progress, {
+      now,
+      numbersLeft: current.settings.numbersLeft,
+      stats: current.stats,
+      meta: { ...current.meta, liveFingerprint: live.fingerprint },
+      rev: current.rev + 1,
+    }),
+    current,
+  );
+}
+
+/** What only the new app keeps beyond stats and Numbers left (the old app drops it): the beginner intro's state. */
+function withOwnExtras(save: SaveV1, from: SaveV1 | null): SaveV1 {
+  const intro = from?.app.intro;
+  return intro && !save.app.intro ? { ...save, app: { ...save.app, intro } } : save;
 }

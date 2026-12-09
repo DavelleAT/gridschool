@@ -10,7 +10,8 @@ import { fingerprint } from './live';
 import { parseSave, toLegacy } from './model';
 import { memoryAdapter, type MemoryAdapter } from './storage';
 import { SaveStore } from './store';
-import { PREVIEW_ASIDE_KEY, runSwitchMigration } from './switch';
+import { PREVIEW_ASIDE_KEY, reconcileFromLive, runSwitchMigration } from './switch';
+import type { SaveV1 } from './types';
 import { LIVE_CLAIM_PREFIX, tabWriter } from './writer';
 
 const old = loadOldApp();
@@ -29,6 +30,7 @@ function previewOver(liveText: string): Record<string, string> {
   const s = new SaveStore({ adapter: a, ownLiveKeys: false });
   s.update((x) => ({ ...x, stats: { solved: [4, 0, 0, 0], best: [120, null, null, null] } }));
   s.setSettings({ numbersLeft: false });
+  s.update((x) => ({ ...x, app: { ...x.app, intro: 'done' } }));
   s.dispose();
   return Object.fromEntries(a.data);
 }
@@ -106,6 +108,7 @@ describe('with the flag on (the switch)', () => {
     // the new app's own extras come along
     expect(r.save.stats.solved[0]).toBe(4);
     expect(r.save.settings.numbersLeft).toBe(false);
+    expect(r.save.app.intro).toBe('done');
     expect(parseSave(adapter.data.get(PREVIEW_ASIDE_KEY) ?? null).kind).toBe('ok');
   });
 
@@ -382,5 +385,38 @@ describe('verification blocker: the rebuild back after a rollback (flag off in t
     await settle(60);
     expect(again.getStatus()).toMatchObject({ loadedFrom: 'save', canSave: true });
     expect(tabs.data.get(NEXT_KEYS.save)).toBe(before);
+  });
+});
+
+describe('a rollback and back keeps everything the new app keeps (the old app drops what it doesn’t know)', () => {
+  it('every field survives the old app’s own load and save, then the reconcile', () => {
+    // the new app's save, every field set, as the switch leaves it
+    const a = owning({ [LIVE_KEYS.store]: v7 });
+    const store = new SaveStore({ adapter: a, ownLiveKeys: true });
+    store.update(recordSolve(2, 400));
+    store.update((s) => ({ ...s, app: { ...s.app, intro: 'skipped' } }));
+    store.setSettings({ numbersLeft: false });
+    store.flush();
+    const before = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
+    if (before.kind !== 'ok') throw new Error('no save');
+    store.dispose(false);
+    // rollback: the old app loads the live key and saves it again (any change at all rewrites the whole key)
+    const rolled = JSON.stringify(old.toStored(old.sanitize(JSON.parse(a.data.get(LIVE_KEYS.store) ?? '{}'))));
+    const played = JSON.parse(rolled) as { days: string[] };
+    played.days = [...played.days, '2026-12-10'];
+    a.data.set(LIVE_KEYS.store, JSON.stringify(played));
+    // redeploy
+    const back = reconcileFromLive(a, before.save, 2);
+    expect(back).not.toBeNull();
+    if (!back) return;
+    expect(back.today.days).toContain('2026-12-10');
+    const strip = (s: SaveV1) => ({
+      ...s,
+      rev: 0,
+      updatedAt: 0,
+      meta: null,
+      today: { ...s.today, days: [] },
+    });
+    expect(JSON.parse(canon(strip(back))) as unknown).toEqual(JSON.parse(canon(strip(before.save))) as unknown);
   });
 });
