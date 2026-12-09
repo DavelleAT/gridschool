@@ -493,3 +493,30 @@ test('the manifest keeps the old app’s identity: installed apps update in plac
   expect(await identity()).toEqual(old);
   expect(old.id).toBe(srv.base);
 });
+
+test('the first open after the switch paints in the theme chosen in the old app, light or dark', async ({
+  browser,
+}) => {
+  srv = await pagesServer('after');
+  for (const [phone, chosen] of [
+    ['dark', 'light'],
+    ['light', 'dark'],
+  ] as const) {
+    const ctx = await browser.newContext({ colorScheme: phone });
+    await seed(ctx, srv.base, { 'stillgrid-training': JSON.stringify({ ...SEED, theme: chosen }) });
+    const p = await ctx.newPage();
+    // before any script of the app's runs: what the page paints first
+    await p.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        sessionStorage.setItem('first-theme', document.documentElement.dataset.theme ?? '');
+      });
+    });
+    await p.goto(srv.base);
+    expect(await shows(p)).toBe('new');
+    expect(await p.evaluate(() => sessionStorage.getItem('first-theme'))).toBe(chosen);
+    await expect(p.locator('html')).toHaveAttribute('data-theme', chosen);
+    await newAppSaves(p);
+    expect(await get(p, 'gsnext.theme')).toBe(chosen);
+    await ctx.close();
+  }
+});
