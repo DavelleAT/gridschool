@@ -464,6 +464,21 @@ test('the old app’s addresses and bookmarks open the new app on the right scre
     await expect(p.locator('#screen-title')).toBeAttached();
     await expect(p.getByRole('heading', { level: 1, name: 'Your path' })).toHaveCount(0);
   }
+  // a bookmark whose fragment has a broken escape (old URLs could carry any fragment): the normal route, no error
+  for (const hash of ['#%', '#/learn/%E0%A4%A', '#%zz']) {
+    const r = await context.newPage();
+    const errors: string[] = [];
+    r.on('pageerror', (e) => errors.push(e.message));
+    r.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await r.goto(srv.base + hash);
+    expect(await shows(r)).toBe('new');
+    await expect(r.locator('#screen-title')).toBeAttached();
+    await expect(r.getByRole('heading', { level: 1, name: 'Your path' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await r.close();
+  }
   // without the slash, Pages redirects
   await p.goto(srv.base.replace(/\/$/, ''));
   expect(await shows(p)).toBe('new');

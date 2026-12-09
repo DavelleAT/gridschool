@@ -17,6 +17,10 @@ describe('router', () => {
     expect(parseHash('#/')).toEqual({ screen: 'today', rest: [] });
     expect(parseHash('#/nope/x')).toEqual({ screen: 'today', rest: [] });
   });
+  it('a fragment with a broken escape (an old bookmark could carry any) is unknown too, never an error', () => {
+    for (const h of ['#%', '#%zz', '#/learn/%E0%A4%A', '#/play/%'])
+      expect(parseHash(h)).toEqual({ screen: 'today', rest: [] });
+  });
   it('builds links that read back the same', () => {
     expect(hrefFor('learn', 'a b')).toBe('#/learn/a%20b');
     expect(parseHash(hrefFor('play', 'x/y'))).toEqual({ screen: 'play', rest: ['x/y'] });

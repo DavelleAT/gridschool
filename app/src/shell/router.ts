@@ -15,11 +15,17 @@ export interface Route {
 const isScreen = (s: string | undefined): s is ScreenId => SCREENS.includes(s as ScreenId);
 
 export function parseHash(hash: string): Route {
-  const parts = hash
-    .replace(/^#\/?/, '')
-    .split('/')
-    .filter(Boolean)
-    .map((p) => decodeURIComponent(p));
+  let parts: string[];
+  try {
+    parts = hash
+      .replace(/^#\/?/, '')
+      .split('/')
+      .filter(Boolean)
+      .map((p) => decodeURIComponent(p));
+  } catch {
+    // a broken escape ('#%', from an old bookmark: the old app's addresses could carry any fragment): unknown
+    return { screen: DEFAULT_SCREEN, rest: [] };
+  }
   const [first, ...rest] = parts;
   return isScreen(first) ? { screen: first, rest } : { screen: DEFAULT_SCREEN, rest: [] };
 }
