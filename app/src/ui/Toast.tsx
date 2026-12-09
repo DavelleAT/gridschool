@@ -2,6 +2,7 @@
 // away. One at a time. Announced to screen readers (role=status).
 // Use <ToastProvider> once near the root and `const toast = useToast(); toast('Code copied.')` (useToast.ts).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { announce } from './announce';
 import { IconCheck } from './icons';
 import { ToastContext, type ShowToast } from './useToast';
 import './Toast.css';
@@ -19,10 +20,7 @@ export interface ToastProps {
 
 export function Toast({ message, icon, placement = 'fixed', leaving }: ToastProps) {
   return (
-    <div
-      className={'ui-toast' + (placement === 'inline' ? ' ui-toast-inline' : '') + (leaving ? ' is-leaving' : '')}
-      role="status"
-    >
+    <div className={'ui-toast' + (placement === 'inline' ? ' ui-toast-inline' : '') + (leaving ? ' is-leaving' : '')}>
       <span className="ui-toast-icon" aria-hidden="true">
         {icon ?? <IconCheck />}
       </span>
@@ -46,6 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     clear();
     const id = Date.now();
     setCurrent({ id, message, icon, leaving: false });
+    announce(message); // heard through the app's live region, not the toast (audit D8)
     timers.current.push(
       window.setTimeout(() => {
         setCurrent((c) => (c && c.id === id ? { ...c, leaving: true } : c));

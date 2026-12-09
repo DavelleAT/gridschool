@@ -27,6 +27,7 @@ import {
 } from '../../engine';
 import { getSaveStore, markPractice, useSaveActions, type Recipe } from '../../save';
 import { hrefFor } from '../../shell/router';
+import { Announce } from '../../ui/announce';
 import { LinkButton } from '../../ui/Button';
 import { FinishedCard } from '../../ui/Card';
 import { feedback } from '../../ui/feedback';
@@ -157,13 +158,15 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
 
   const levelUp =
     run.up && !mixed ? (
-      <div className="spot-up" role="status">
+      <div className="spot-up">
         <b>Level up!</b> {spotUpText(run.t, run.up as 2 | 3)}
+        <Announce text={`Level up! ${spotUpText(run.t, run.up as 2 | 3)}`} />
       </div>
     ) : null;
   const completion = done ? (
-    <div className="spot-up" role="status">
+    <div className="spot-up">
       <b>{spotCompletionCopy(run.t).title}</b> {spotCompletionCopy(run.t).text}
+      <Announce text={`${spotCompletionCopy(run.t).title} ${spotCompletionCopy(run.t).text}`} />
     </div>
   ) : null;
 

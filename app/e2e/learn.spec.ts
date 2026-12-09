@@ -267,7 +267,8 @@ test('Learn: the Up next card opens the first lesson on Watch; locked skills say
 test('Learn: a locked skill opens nothing; a toast with Pip says which skill comes first', async ({ page }) => {
   await open(page, 'learn');
   await page.getByLabel('Center marks, locked').click();
-  await expect(page.getByRole('status').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
+  await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
+  await expect(page.locator('#app-live')).toHaveText('Opens after Corner marks.');
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
@@ -380,6 +381,9 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
   // a Check with nothing picked says what to do first
   await page.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(page.locator('.q-issue')).toBeVisible();
+  // heard through the app's live region (audit D3, D8), the line itself no longer a status that's inserted filled
+  await expect(page.locator('#app-live')).toHaveText((await page.locator('.q-issue').innerText()).trim());
+  await expect(page.locator('.q-issue')).not.toHaveAttribute('role', 'status');
   // climb the ladder to the answer
   for (let k = 0; k < 6; k++) {
     const next = page.locator('.ui-hint button');
@@ -387,6 +391,7 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
     await next.click();
   }
   await expect(page.getByRole('heading', { name: 'Here it is' })).toBeVisible();
+  await expect(page.locator('#app-live')).toHaveText(/^Here it is\. \S/);
   await page
     .getByRole('button', { name: /Next|Try another/ })
     .last()
@@ -438,6 +443,18 @@ test('Use it: a wrong digit counts as practice today (audit A10); Notes on comes
   await expect.poll(async () => JSON.stringify((await readSave(page)).learn.sessions)).toContain('"mode":"erase"');
   await page.reload();
   await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page }) => {
+  await open(page, 'learn/nakedsingle/useit');
+  await page.locator('.board [aria-label*="empty"]').first().click();
+  for (let d = 1; d <= 9; d++) {
+    const key = page.locator('.pad-key').nth(d - 1);
+    if ((await key.getAttribute('aria-disabled')) === 'true') continue;
+    await key.click();
+    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+  }
+  await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Wrong digits: 1 of 3\.$/);
 });
 
 test('Use it: four wrong digits and the solve does not count', async ({ page }) => {

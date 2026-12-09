@@ -34,6 +34,7 @@ import {
   type UseItSession,
 } from '../../engine';
 import { getSaveStore, markPractice, useSave, useSaveActions, useSettings, type Recipe, type SaveV1 } from '../../save';
+import { announce, placedLine } from '../../ui/announce';
 import { Button } from '../../ui/Button';
 import { CoachCard, FinishedCard } from '../../ui/Card';
 import { IconButton } from '../../ui/IconButton';
@@ -324,9 +325,11 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     }
     if (r.board.mistakes > was) {
       feedback('wrong');
+      announce(placedLine(d, `Wrong digits: ${String(r.board.mistakes)} of ${String(APPLY_MAX_MISTAKES)}.`));
       if (s.sel >= 0) setFlash({ cell: s.sel, kind: 'shake', id: Date.now() });
     } else if (r.board.placed >= 0 && r.board.placed !== s.placed) {
       feedback('place');
+      announce(placedLine(d, null));
       setFlash({ cell: r.board.placed, kind: 'pop', id: Date.now() });
     }
     after(r);

@@ -31,6 +31,8 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- the app's one live region (src/ui/announce.ts): here from page load, so screen readers hear what goes in it -->
+    <p id="app-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

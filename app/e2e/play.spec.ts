@@ -233,6 +233,26 @@ test.describe('behavior', () => {
     await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
   });
 
+  test('screen readers hear a wrong digit, the coach and toasts through one live region (audit D1, D3, D8)', async ({
+    page,
+  }) => {
+    const live = page.locator('#app-live');
+    await startEasy(page);
+    // in the page from the start, not inserted with its text
+    await expect(live).toHaveAttribute('aria-live', 'polite');
+    await expect(live).toHaveText('');
+    await placeWrong(page);
+    await expect(live).toHaveText(/^\d is not right\. Mistakes: \d+\.$/);
+    await expect(board(page).locator('.board-cell.is-wrong')).toHaveAttribute('aria-label', /mistake/);
+    await coachBtn(page).click();
+    await expect(live).toHaveText('One of your digits isn’t right (red). Fix it and the coach can help again.');
+    await page.keyboard.press('Control+z');
+    await page.getByRole('button', { name: 'Auto-notes' }).click();
+    await expect(live).toHaveText('Auto-notes on: every possible digit is penciled in.');
+    // the toast itself is no longer a status line, so it isn't heard twice
+    await expect(page.locator('.ui-toast')).not.toHaveAttribute('role', 'status');
+  });
+
   test('settings: mistakes hidden, numbers left off, shapes, auto-notes', async ({ page }) => {
     await startEasy(page);
     await placeWrong(page, true);

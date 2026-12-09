@@ -4,6 +4,7 @@
 // HintRow is the hint "panel": D-screens shows a hint as a line beside the board with the next rung's button
 // (Hint, Where?, Show me), not as a sheet, so the board stays in view.
 import { useEffect, useRef, type ReactNode } from 'react';
+import { announce } from './announce';
 import { Button } from './Button';
 import { IconHint } from './icons';
 import { Pip } from './pip/Pip';
@@ -42,6 +43,12 @@ export function AnswerPanel({
   pose,
 }: AnswerPanelProps) {
   const first = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLElement>(null);
+  // heard through the app's live region as it opens or changes (audit D3): a region inserted with its text is often
+  // skipped by VoiceOver on iOS
+  useEffect(() => {
+    announce(`${title}. ${box.current?.querySelector('.ui-panel-body')?.textContent ?? ''}`);
+  }, [title]);
   const focus = autoFocus ?? (actions.length > 0 && placement === 'fixed');
   useEffect(() => {
     if (focus) first.current?.focus();
@@ -51,7 +58,7 @@ export function AnswerPanel({
       className={`ui-panel ui-panel-${tone}` + (placement === 'inline' ? ' ui-panel-inline' : '')}
       role="region"
       aria-label={title}
-      aria-live="polite"
+      ref={box}
     >
       {pip ? (
         <Pip

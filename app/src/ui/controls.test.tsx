@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCE_GAP_MS } from './announce';
 import { Dialog } from './Dialog';
 import { motionOn, setAppMotion } from './motion';
 import { Pip } from './pip/Pip';
@@ -142,24 +143,29 @@ describe('Toast', () => {
       </Button>
     );
   }
-  it('shows a status for 2.6s, then slides away and goes', () => {
+  it('shows for 2.6s, then slides away and goes; heard through the live region, not as its own status', () => {
     vi.useFakeTimers();
-    render(
+    const { container } = render(
       <ToastProvider>
         <Shower />
       </ToastProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
-    const t = screen.getByRole('status');
-    expect(t.textContent).toContain('Code copied.');
+    const toast = () => container.querySelector('.ui-toast');
+    expect(toast()?.textContent).toContain('Code copied.');
+    expect(screen.queryByRole('status')).toBeNull();
     act(() => {
-      vi.advanceTimersByTime(TOAST_MS);
+      vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
     });
-    expect(screen.getByRole('status').className).toContain('is-leaving');
+    expect(document.getElementById('app-live')?.textContent).toBe('Code copied.');
+    act(() => {
+      vi.advanceTimersByTime(TOAST_MS - ANNOUNCE_GAP_MS);
+    });
+    expect(toast()?.className).toContain('is-leaving');
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(toast()).toBeNull();
   });
 });
 

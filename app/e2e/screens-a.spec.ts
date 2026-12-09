@@ -320,7 +320,7 @@ test('the intro: "I know the rules" skips to Learn, and Today moves on', async (
   await open(page, '#/intro/3', WELCOMED);
   await page.getByRole('button', { name: 'I know the rules' }).click();
   await expect(page).toHaveURL(/#\/learn$/);
-  await expect(page.getByText('Skipped. “How sudoku works” is at the top of Learn any time.')).toBeVisible();
+  await expect(page.locator('.ui-toast')).toHaveText('Skipped. “How sudoku works” is at the top of Learn any time.');
   await page.goto('./#/today');
   await expect(page.getByText('Start here')).toHaveCount(0);
 });

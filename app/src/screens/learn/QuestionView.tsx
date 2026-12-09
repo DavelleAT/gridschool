@@ -26,6 +26,7 @@ import {
   S,
   type Question,
 } from '../../engine';
+import { Announce } from '../../ui/announce';
 import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -155,8 +156,9 @@ export function QuestionView(props: QuestionViewProps) {
       {open && !panelUp ? (
         <>
           {task.issue ? (
-            <p className="q-issue" role="status">
+            <p className="q-issue">
               {task.issue}
+              <Announce text={task.issue} />
             </p>
           ) : null}
           {props.onSkip ? null : (

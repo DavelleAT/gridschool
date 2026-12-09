@@ -23,6 +23,7 @@ import {
   useSettings,
   type Recipe,
 } from '../../save';
+import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import { setHapticsEnabled } from '../../ui/haptics';
 import { setSoundEnabled } from '../../ui/sound';
@@ -212,6 +213,8 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       // a wrong digit, with Show mistakes on: red, a little shake, and a buzz
       setFlash({ cell: i, kind: wrong ? 'shake' : 'pop', id: flashId.current });
       if (!next.data.finished) feedback(wrong ? 'wrong' : 'place');
+      // heard too (audit D1); with Show mistakes off, only that it went in
+      announce(placedLine(next.data.b[i] ?? 0, wrong ? `Mistakes: ${String(next.data.mistakes)}.` : null));
     },
     [showMistakes],
   );
@@ -253,6 +256,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     if (next === g) return;
     setWhy('');
     commit(next);
+    if (next.message) announce(next.message);
     if (next.placed >= 0) {
       flashId.current++;
       setFlash({ cell: next.placed, kind: 'pop', id: flashId.current });
@@ -262,7 +266,9 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const explain = useCallback(() => {
     const g = gameRef.current;
     if (!g) return;
-    setWhy(playWhy(g)?.text ?? 'Select a digit you placed to see the logic behind it.');
+    const text = playWhy(g)?.text ?? 'Select a digit you placed to see the logic behind it.';
+    setWhy(text);
+    announce(text);
   }, []);
   const setNoteMode = useCallback(
     (mode: NoteModeChoice) => {
