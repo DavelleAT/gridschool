@@ -14,6 +14,7 @@ import { Pip } from '../../ui/pip/Pip';
 import { Caption } from './Caption';
 import { LessonBoard } from './lessonBoard';
 import { LessonHeader } from './LessonHeader';
+import { keyAttr } from './lessonKeys';
 import { swipeStep } from './watchNav';
 import { changeLesson, lessonOf } from './model';
 import type { StageProps } from './Lesson';
@@ -185,6 +186,7 @@ export default function Watch({ t, go, readOnly }: StageProps) {
                 size="sm"
                 block={false}
                 ref={nextRef}
+                {...keyAttr('main')}
                 className="watch-next"
                 onClick={() => {
                   if (last) go('drill');

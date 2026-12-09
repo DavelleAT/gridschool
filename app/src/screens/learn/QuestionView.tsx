@@ -108,11 +108,13 @@ export function QuestionView(props: QuestionViewProps) {
                   label: hintNext,
                   variant: 'white' as const,
                   onClick: task.hint < rungs.length ? props.onHint : props.onReveal,
+                  shortcut: 'hint' as const,
                 },
               ]),
           {
             label: 'Try again',
             variant: 'ink',
+            shortcut: 'dismiss',
             onClick: () => {
               onChange({ ...task, fb: null });
             },

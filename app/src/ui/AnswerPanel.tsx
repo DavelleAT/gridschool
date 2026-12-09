@@ -15,6 +15,8 @@ export interface PanelAction {
   label: string;
   onClick: () => void;
   variant?: 'ink' | 'white';
+  /** A lesson key that presses it (src/screens/learn/lessonKeys.ts): hint is H, dismiss the first Escape. */
+  shortcut?: 'hint' | 'dismiss';
 }
 
 export interface AnswerPanelProps {
@@ -77,6 +79,7 @@ export function AnswerPanel({
               key={a.label}
               variant={a.variant ?? (k === 0 ? 'ink' : 'white')}
               onClick={a.onClick}
+              {...(a.shortcut ? { 'data-lesson-key': a.shortcut } : {})}
               {...(k === 0 ? { ref: first } : {})}
             >
               {a.label}

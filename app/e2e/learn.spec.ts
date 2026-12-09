@@ -275,6 +275,37 @@ test('Learn: Close on a lesson opened straight from its address goes to Learn', 
   await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
 });
 
+test('Lesson keys (hunt B4): Enter steps Watch on; in Practice H takes the next hint, S only Show me, Escape closes the panel and then the lesson', async ({
+  page,
+}) => {
+  await open(page, 'learn/scan/watch');
+  await expect.poll(() => watchStep(page)).toBe(1);
+  await page.locator('#screen-title').focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => watchStep(page)).toBe(2);
+  await page.goto('./#/learn/hiddensingle/practice');
+  await page.getByRole('button', { name: 'Skip warm-up' }).click();
+  await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
+  await page.locator('#screen-title').focus();
+  const hintLine = page.locator('.ui-hint-text');
+  await expect(hintLine).toHaveClass(/is-empty/);
+  await page.keyboard.press('s'); // nothing offers Show me yet
+  await expect(hintLine).toHaveClass(/is-empty/);
+  await page.keyboard.press('h');
+  await expect(hintLine).not.toHaveClass(/is-empty/);
+  // a wrong answer brings up the panel: Escape closes it, a second Escape leaves the lesson
+  await page.locator('.board [aria-label*="empty"]').first().click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await page.locator('#screen-title').focus();
+  const panel = page.locator('.ui-panel');
+  if (await panel.count()) {
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#\/learn$/);
+});
+
 // ---------------------------------------------------------------- flows that save
 
 test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {

@@ -10,6 +10,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconClose, IconStar } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { ScreenHeader } from '../../ui/ScreenHeader';
+import { useLessonKeys } from './lessonKeys';
 import { allMastered } from './model';
 import { keepCaughtUp } from './spotSettings';
 import { SpotStream } from './SpotStream';
@@ -60,6 +61,7 @@ function KeepRest({ title, text, children }: { title: string; text: string; chil
 
 export default function Keep() {
   const status = useSaveStatus();
+  useLessonKeys('today');
   const [rest, setRest] = useState(() => keepCaughtUp(getSaveStore().get(), Date.now()));
   const [learn] = useState(() => !allMastered(getSaveStore().get()));
   if (rest) {

@@ -6,6 +6,7 @@ import { RESTORE_MESSAGES, useSave, useSaveActions, useSaveStatus } from '../../
 import { Banner } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { hasApply, hasSpot, type Stage, type Technique } from '../../engine';
+import { useLessonKeys } from './lessonKeys';
 import { idOf, isStageRoute, lessonHref, openLesson, openingStage, STAGE_OF, techOf } from './model';
 import '../../ui/Card.css';
 import './lesson.css';
@@ -55,6 +56,7 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   const mastered = !!save.learn.lessons[idOf(t)]?.mastered;
   const stage = validStage(t, want, mastered);
   const writer = status.writer;
+  useLessonKeys('learn');
 
   // entering a step is recorded as the live app records it (last opened, seen, the stage)
   useEffect(() => {
