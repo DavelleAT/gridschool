@@ -51,7 +51,7 @@ test.describe('offline support', () => {
   });
 
   test('opens offline after the first visit', async ({ page, context }) => {
-    await page.goto('./');
+    await page.goto('./#/today');
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
       await new Promise((r) => setTimeout(r, 300));
@@ -59,7 +59,8 @@ test.describe('offline support', () => {
     await page.reload(); // now controlled by the worker
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    // Today's title is a greeting; with no progress yet it reads "Welcome!"
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome!' })).toBeVisible();
     await page.goto('./#/learn');
     await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
     await context.setOffline(false);

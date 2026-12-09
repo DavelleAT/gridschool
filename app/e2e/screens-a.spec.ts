@@ -1,0 +1,562 @@
+// Screens A (Welcome, the intro, Today, Settings and its pages, the app-wide states), in every project: Chromium and
+// WebKit, phone (402x874) and laptop (1280x800), plus the short phone (375x667) inside the tests. For each screen,
+// light and dark: no console errors, no sideways scroll, nothing under the tab pill, AA text contrast computed against
+// the real colors behind it, 44px targets, a visible focus ring on every Tab stop. Then the hands-on parts.
+//
+// Saves are seeded as the live app's save (stillgrid-training, v7) in a fresh test browser: the new app imports it
+// on first run, as it will for a real visitor. Nothing here touches a real browser's storage.
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  (page as Page & { errors: string[] }).errors = errors;
+});
+test.afterEach(({ page }) => {
+  expect((page as Page & { errors: string[] }).errors, 'console errors').toEqual([]);
+});
+
+const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
+const day = (d: number) => {
+  const x = new Date();
+  x.setDate(x.getDate() - d);
+  return `${String(x.getFullYear())}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
+const L = (o: object) => ({
+  stage: 'learn',
+  step: 0,
+  attempts: [],
+  mastered: false,
+  applied: false,
+  passed: false,
+  seen: false,
+  recent: [],
+  ...o,
+});
+const DONE = L({
+  stage: 'done',
+  mastered: true,
+  learned: true,
+  passed: true,
+  seen: true,
+  applied: true,
+  attempts: [{ ok: true, time: Date.now() - 86400000 }],
+});
+type Seed = Record<string, unknown> | null;
+const FRESH: Seed = null;
+const WELCOMED: Seed = { v: 7, welcomed: true };
+const MID: Seed = {
+  v: 7,
+  welcomed: true,
+  lessons: {
+    scan: DONE,
+    corner: DONE,
+    center: DONE,
+    notes: DONE,
+    elim: L({ stage: 'drill', learned: true, seen: true }),
+  },
+  last: { id: 'elim' },
+  days: [day(2), day(1)],
+  streak: { days: [day(2), day(1), day(0)], did: { [day(0)]: ['keep'] } },
+};
+
+/** Opens a screen with a seeded save, a theme and (by default) motion off. */
+async function open(page: Page, hash: string, seed: Seed, opts: { theme?: 'light' | 'dark'; motion?: boolean } = {}) {
+  const theme = opts.theme ?? 'light';
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: opts.motion ? 'no-preference' : 'reduce' });
+  await page.addInitScript(
+    ({ seed, theme }) => {
+      if (sessionStorage.getItem('a-seeded')) return;
+      sessionStorage.setItem('a-seeded', '1');
+      localStorage.clear();
+      localStorage.setItem('stillgrid-training', JSON.stringify(seed ? { ...seed, theme } : { v: 7, theme }));
+    },
+    { seed, theme },
+  );
+  await page.goto('./' + hash);
+  await expect(page.locator('#screen-title')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+// ---------------------------------------------------------------- shared checks
+
+async function addColorMath(page: Page) {
+  await page.evaluate(() => {
+    type RGBA = [number, number, number, number];
+    const w = window as unknown as Record<string, unknown>;
+    if (w.__cm) return;
+    const parse = (c: string): RGBA => {
+      let m = /^rgba?\(([^)]+)\)$/.exec(c);
+      if (m?.[1]) {
+        const p = m[1]
+          .split(/[\s,/]+/)
+          .filter(Boolean)
+          .map(Number);
+        return [(p[0] ?? 0) / 255, (p[1] ?? 0) / 255, (p[2] ?? 0) / 255, p[3] ?? 1];
+      }
+      m = /^color\(srgb ([^)]+)\)$/.exec(c);
+      if (m?.[1]) {
+        const p = m[1]
+          .split(/[\s/]+/)
+          .filter(Boolean)
+          .map(Number);
+        return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0, p[3] ?? 1];
+      }
+      throw new Error('unparsed color ' + c);
+    };
+    const over = (top: RGBA, under: RGBA): RGBA => {
+      const a = top[3] + under[3] * (1 - top[3]);
+      if (a === 0) return [0, 0, 0, 0];
+      const ch = (i: number) => ((top[i] ?? 0) * top[3] + (under[i] ?? 0) * under[3] * (1 - top[3])) / a;
+      return [ch(0), ch(1), ch(2), a];
+    };
+    const lum = (c: RGBA) => {
+      const f = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const ratio = (a: RGBA, b: RGBA) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p) as [number, number];
+      return (x + 0.05) / (y + 0.05);
+    };
+    const bgOf = (el: Element): RGBA => {
+      const layers: RGBA[] = [];
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const c = parse(getComputedStyle(e).backgroundColor);
+        if (c[3] > 0) layers.push(c);
+        if (c[3] >= 1) break;
+      }
+      // the page itself (body's color is the canvas)
+      let acc: RGBA = parse(getComputedStyle(document.body).backgroundColor);
+      if (acc[3] < 1) acc = [1, 1, 1, 1];
+      for (const l of layers.reverse()) acc = over(l, acc);
+      return acc;
+    };
+    const opacityOf = (el: Element) => {
+      let o = 1;
+      for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+      return o;
+    };
+    const exempt = (el: Element) =>
+      !!el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"], .sr-only, svg, .confetti');
+    w.__cm = { parse, over, ratio, bgOf, opacityOf, exempt };
+  });
+}
+
+async function contrastFails(page: Page): Promise<string[]> {
+  await addColorMath(page);
+  return page.evaluate(() => {
+    type CM = {
+      parse: (c: string) => [number, number, number, number];
+      over: (a: number[], b: number[]) => [number, number, number, number];
+      ratio: (a: number[], b: number[]) => number;
+      bgOf: (el: Element) => [number, number, number, number];
+      opacityOf: (el: Element) => number;
+      exempt: (el: Element) => boolean;
+    };
+    const cm = (window as unknown as { __cm: CM }).__cm;
+    const seen = new Set<Element>();
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!el || seen.has(el) || !n.textContent?.trim()) continue;
+      seen.add(el);
+      if (cm.exempt(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden') continue;
+      const bg = cm.bgOf(el);
+      const fg0 = cm.parse(cs.color);
+      const fg = cm.over([fg0[0], fg0[1], fg0[2], fg0[3] * cm.opacityOf(el)], bg);
+      const size = parseFloat(cs.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
+      const need = large ? 3 : 4.5;
+      const ratio = cm.ratio(fg, bg);
+      if (ratio < need)
+        out.push(`${ratio.toFixed(2)} < ${String(need)}: "${n.textContent.trim().slice(0, 30)}" (${el.className})`);
+    }
+    return out;
+  });
+}
+
+const smallTargets = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('body :is(button, a[href], [role="switch"], [role="radio"], input, textarea)')]
+      .filter((el) => !el.closest('.board, .sr-only, [aria-hidden="true"]'))
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && (r.width < 44 - 0.5 || r.height < 44 - 0.5))
+      .map(
+        ({ el, r }) =>
+          `${el.getAttribute('aria-label') ?? el.textContent.trim().slice(0, 24)}: ${String(Math.round(r.width))}x${String(Math.round(r.height))}`,
+      ),
+  );
+
+/** Tabs through the page: every stop shows a focus ring of 3:1 or more, and the order runs down the page. */
+async function focusWalk(page: Page, browser: string): Promise<{ bad: string[]; stops: number }> {
+  // Safari's Tab reaches only fields by default; Option+Tab reaches every button and link
+  const key = browser === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await addColorMath(page);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  const bad: string[] = [];
+  const seen = new Set<string>();
+  let stops = 0;
+  for (let k = 0; k < 60; k++) {
+    await page.keyboard.press(key);
+    const res = await page.evaluate(() => {
+      type CM = {
+        parse: (c: string) => number[];
+        ratio: (a: number[], b: number[]) => number;
+        bgOf: (el: Element) => number[];
+      };
+      const cm = (window as unknown as { __cm: CM }).__cm;
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return { id: 'body', err: null };
+      el.dataset.walk ??= String(Math.random());
+      const name = el.getAttribute('aria-label') ?? el.textContent.trim().slice(0, 24);
+      const cs = getComputedStyle(el);
+      // the board is one stop; its selected square carries the ring
+      if (el.closest('.board')) return { id: el.dataset.walk, err: null };
+      if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2)
+        return { id: el.dataset.walk, err: `${name}: no ring` };
+      const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(el.parentElement ?? el));
+      return { id: el.dataset.walk, err: r < 3 ? `${name}: ring ${r.toFixed(2)}:1` : null };
+    });
+    if (res.id === 'body' || seen.has(res.id)) break;
+    seen.add(res.id);
+    stops++;
+    if (res.err) bad.push(res.err);
+  }
+  return { bad, stops };
+}
+
+async function noSideScroll(page: Page) {
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(scroll, 'page is wider than the window').toBeLessThanOrEqual(client);
+}
+
+/** Scrolled to the bottom, no text or control of the screen sits under the tab pill. */
+async function clearOfPill(page: Page) {
+  const under = await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const pill = document.querySelector('nav.tabbar');
+    if (!pill || getComputedStyle(pill).display === 'none') return [];
+    const p = pill.getBoundingClientRect();
+    return [...document.querySelectorAll('#main :is(p, h1, h2, h3, button, a, b, li, textarea, input)')]
+      .filter((el) => !el.closest('[aria-hidden="true"], .sr-only'))
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(
+        ({ r }) => r.width > 0 && r.bottom > p.top + 1 && r.top < p.bottom && r.right > p.left && r.left < p.right,
+      )
+      .map(({ el }) => el.textContent.trim().slice(0, 30));
+  });
+  expect(under, 'under the pill').toEqual([]);
+}
+
+// ---------------------------------------------------------------- every screen, both themes
+
+const SCREENS: [string, string, Seed][] = [
+  ['Welcome', '#/welcome', FRESH],
+  ['Today, first run', '#/today', WELCOMED],
+  ['Today', '#/today', MID],
+  ['Intro 1', '#/intro/1', WELCOMED],
+  ['Intro 2', '#/intro/2', WELCOMED],
+  ['Intro 3', '#/intro/3', WELCOMED],
+  ['Intro 4', '#/intro/4', WELCOMED],
+  ['Intro 5', '#/intro/5', WELCOMED],
+  ['Intro 6', '#/intro/6', WELCOMED],
+  ['Settings', '#/settings', MID],
+  ['Back up', '#/settings/backup', MID],
+  ['Restore', '#/settings/restore', MID],
+  ['About', '#/settings/about', MID],
+];
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const [name, hash, seed] of SCREENS) {
+    test(`${name} (${theme}): fits, contrast, targets, focus`, async ({ page, browserName }) => {
+      await open(page, hash, seed, { theme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await noSideScroll(page);
+      expect(await contrastFails(page), 'AA contrast').toEqual([]);
+      expect(await smallTargets(page), '44px targets').toEqual([]);
+      const { bad, stops } = await focusWalk(page, browserName);
+      expect(stops, 'Tab stops').toBeGreaterThan(0);
+      expect(bad, 'focus rings').toEqual([]);
+      if (!isLaptop(page)) {
+        await clearOfPill(page);
+        // the short phone
+        await page.setViewportSize({ width: 375, height: 667 });
+        await noSideScroll(page);
+        await clearOfPill(page);
+      }
+    });
+  }
+}
+
+// ---------------------------------------------------------------- Welcome and the intro
+
+test('Welcome: "Let’s go" starts the intro; "I’ve played before" goes to Today', async ({ page }) => {
+  await open(page, '', FRESH);
+  await expect(page).toHaveURL(/#\/welcome$/);
+  await page.getByRole('button', { name: 'Let’s go' }).click();
+  await expect(page).toHaveURL(/#\/intro\/1$/);
+  await page.goto('./#/welcome');
+  await page.getByRole('button', { name: 'I’ve played before' }).click();
+  await expect(page).toHaveURL(/#\/today$/);
+  // first run: the intro is Today's hero
+  await expect(page.getByText('How sudoku works').first()).toBeVisible();
+});
+
+test('the intro: "I know the rules" skips to Learn, and Today moves on', async ({ page }) => {
+  await open(page, '#/intro/3', WELCOMED);
+  await page.getByRole('button', { name: 'I know the rules' }).click();
+  await expect(page).toHaveURL(/#\/learn$/);
+  await expect(page.getByText('Skipped. “How sudoku works” is at the top of Learn any time.')).toBeVisible();
+  await page.goto('./#/today');
+  await expect(page.getByText('Start here')).toHaveCount(0);
+});
+
+test('the intro, screens 1 to 5 by hand', async ({ page }) => {
+  await open(page, '#/intro/1', WELCOMED);
+  await expect(page.getByRole('img', { name: 'Step 1 of 6' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show me the rule' }).click();
+  // 2: Next waits for a tap
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+  await page.locator('.board-cell[data-i="40"]').click();
+  await expect(page.getByText('Box: a 3×3 block')).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  // 3: a wrong digit is named; the right one moves on to the box
+  const keys = page.locator('.intro-keys .pad-key');
+  await keys.nth(6).click();
+  await expect(page.getByText('There’s already a 7 in this row. Try another.')).toBeVisible();
+  await keys.nth(4).click();
+  await expect(page.getByText('That’s it. Each number once.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Now a box. Which number is missing?' })).toBeVisible();
+  await keys.nth(1).click();
+  await page.getByRole('button', { name: 'Next: a square follows all three' }).click();
+  // 4: "sees"
+  await keys.nth(2).click();
+  await expect(page.getByText(/Its column already has a 3\. This square sees it\./)).toBeVisible();
+  await keys.nth(6).click();
+  await expect(page.getByText(/Yes! The 3 and 5 were out, so it’s 7\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Next: notes' }).click();
+  // 5: notes, a to d
+  await expect(page.getByText('Step a: turn on Notes.')).toBeVisible();
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await expect(page.getByText('Step b: this square could be 1 or 2. Write both.')).toBeVisible();
+  await page.getByRole('button', { name: 'Note 1' }).click();
+  await page.getByRole('button', { name: 'Note 2' }).click();
+  await expect(page.getByText('Step c: turn Notes off and place the 2 next door.')).toBeVisible();
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await page.locator('.board-cell[data-i="8"]').click();
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await expect(page.getByText('Step d: tap the outlined square and place the 1.')).toBeVisible();
+  await page.locator('.board-cell[data-i="7"]').click();
+  await page.getByRole('button', { name: '1', exact: true }).click();
+  await expect(page.getByText('That’s notes. You’ll use them a lot.')).toBeVisible();
+  await page.getByRole('button', { name: 'Next: your first sudoku' }).click();
+  await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
+});
+
+test('the intro, screen 6: a wrong digit, a hint, then solved: Today moves on', async ({ page }) => {
+  await open(page, '#/intro/6', WELCOMED);
+  await page.locator('.board-cell[data-i="9"]').click();
+  await page.getByRole('button', { name: '9', exact: true }).click();
+  await expect(page.getByText(/There’s already a 9 in its/)).toBeVisible();
+  await page.getByRole('button', { name: 'Erase' }).first().click();
+  await page.getByRole('button', { name: /^Hint/ }).click();
+  await expect(page.getByText(/is missing just one number\./)).toBeVisible();
+  for (const [i, d] of [
+    [9, 6],
+    [21, 3],
+    [33, 4],
+    [40, 5],
+    [58, 3],
+    [74, 5],
+  ] as const) {
+    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
+    await page.getByRole('button', { name: String(d), exact: true }).click();
+  }
+  const dialog = page.getByRole('dialog', { name: 'You solved your first sudoku!' });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByText('The pros use tricks to find numbers faster. Want to learn the first one?'),
+  ).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Learn Scanning' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Play an Easy puzzle' }).click();
+  await expect(page).toHaveURL(/#\/play$/);
+  await page.goto('./#/today');
+  await expect(page.getByText('Start here')).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------- Today
+
+test('Today: the week, Up next by name only, Today’s three', async ({ page }) => {
+  await open(page, '#/today', MID);
+  await expect(page.getByText('3 days in a row')).toBeVisible();
+  const hero = page.locator('.ui-hero').first();
+  await expect(hero.getByText('Next up')).toBeVisible();
+  await expect(hero.locator('.ui-hero-meta')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Today’s three|Also today/ })).toBeVisible();
+});
+
+test('Today, first run: the intro is the hero and the three wait', async ({ page }) => {
+  await open(page, '#/today', WELCOMED);
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome!' })).toBeVisible();
+  await expect(page.getByText('Start here')).toBeVisible();
+  await expect(page.getByText('Opens after your first lesson')).toBeVisible();
+});
+
+// ---------------------------------------------------------------- Settings
+
+test('Settings: switches save, Numbers left included, and theme is a radio group', async ({ page }) => {
+  await open(page, '#/settings', MID);
+  const numbers = page.getByRole('switch', { name: 'Numbers left' });
+  await expect(numbers).toHaveAttribute('aria-checked', 'true');
+  await numbers.click();
+  await expect(numbers).toHaveAttribute('aria-checked', 'false');
+  const motion = page.getByRole('switch', { name: 'Motion' });
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Numbers left' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('radio', { name: 'Match phone' })).toBeVisible();
+  await expect(motion).toBeVisible();
+  await expect(page.getByRole('link', { name: /Send feedback/ })).toHaveAttribute('target', '_blank');
+  await page.getByRole('link', { name: /How sudoku works/ }).click();
+  await expect(page).toHaveURL(/#\/intro\/1$/);
+});
+
+test('motion off: the switch stills the app', async ({ page }) => {
+  await open(page, '#/settings', MID, { motion: true });
+  await page.getByRole('switch', { name: 'Motion' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+  await page.goto('./#/intro/1');
+  await page.waitForTimeout(300);
+  const running = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && !(a.effect?.getComputedTiming().duration === 0)).length,
+  );
+  expect(running).toBe(0);
+});
+
+test('Back up: the code copies', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'clipboard permission is Chromium-only in Playwright');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, '#/settings/backup', MID);
+  await expect(page.locator('.settings-code')).toContainText('GS1.');
+  await page.getByRole('button', { name: 'Copy code' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await expect(page.getByText('Code copied. Paste it somewhere safe.')).toBeVisible();
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clip).toMatch(/^GS1\./);
+});
+
+const NEWER = 'GS0.' + Buffer.from(JSON.stringify({ v: 99, lessons: {} })).toString('base64url');
+
+test('Restore: empty, bad and newer codes each say so; nothing changes', async ({ page }) => {
+  await open(page, '#/settings/restore', MID);
+  const go = page.getByRole('button', { name: 'Restore', exact: true });
+  await go.click();
+  await expect(page.getByRole('alert')).toHaveText('Paste a backup code first.');
+  await page.locator('textarea').fill('GS1-7KQ2-M9XA');
+  await go.click();
+  await expect(page.getByRole('alert')).toHaveText('That code didn’t work. Copy the whole thing, starting with GS.');
+  await expect(page.getByText('Hmm, part of it went missing. Try copying it again.')).toBeVisible();
+  await expect(page.locator('textarea')).toHaveAttribute('aria-invalid', 'true');
+  await page.locator('textarea').fill(NEWER);
+  await go.click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'This code is from a newer Gridschool. Close and reopen the app to update it, then try again.',
+  );
+  await expect(page.getByText('This code is ahead of this app. An update fixes it.')).toBeVisible();
+});
+
+test('Restore: asks first, then Welcome back with the code’s progress', async ({ page }) => {
+  await open(page, '#/settings/backup', MID);
+  await expect(page.locator('.settings-code')).toContainText('GS1.');
+  const code = await page.locator('.settings-code').innerText();
+  await page.goto('./#/settings/restore');
+  await page.locator('textarea').fill(code);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Yes, replace' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome back!' })).toBeVisible();
+  await expect(page.getByText('4', { exact: true })).toBeVisible();
+  await expect(page.getByText('skills learned')).toBeVisible();
+  await page.getByRole('link', { name: 'Go to Today' }).click();
+  await expect(page).toHaveURL(/#\/today$/);
+});
+
+test('About: the maker’s note, and Start over asks first, then opens Welcome', async ({ page }) => {
+  await open(page, '#/settings/about', MID);
+  await page.getByRole('button', { name: /Why I made this/ }).click();
+  const note = page.getByRole('dialog', { name: 'Why I made this' });
+  await expect(note.getByText(/It started as a project in my software development class/)).toBeVisible();
+  await note.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Start over from scratch' }).click();
+  const ask = page.getByRole('dialog', { name: 'Erase all progress?' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Yes, start over' }).click();
+  await expect(page).toHaveURL(/#\/welcome$/);
+  await expect(page.getByText('Everything was erased. Fresh start!')).toBeVisible();
+  await page.goto('./#/today');
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome!' })).toBeVisible();
+});
+
+// ---------------------------------------------------------------- app-wide states
+
+async function secondTab(browser: Browser, page: Page) {
+  const other = await page.context().newPage();
+  await other.goto(page.url().replace(/#.*/, '#/today'));
+  return { other, browser };
+}
+
+test('another tab: the older one shows "open in another tab" and can take over', async ({ page, browser }) => {
+  await open(page, '#/today', MID);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const { other } = await secondTab(browser, page);
+  await expect(other.locator('#screen-title')).toBeAttached();
+  // one of the two tabs writes; the other one says so
+  const cover = (p: Page) => p.getByRole('dialog', { name: 'Gridschool is open in another tab.' });
+  await expect.poll(async () => (await cover(page).count()) + (await cover(other).count()), { timeout: 8000 }).toBe(1);
+  const blocked = (await cover(page).count()) ? page : other;
+  await blocked.getByRole('button', { name: 'Use this tab' }).click();
+  await expect(cover(blocked)).toHaveCount(0);
+  await other.close();
+});
+
+test('offline: a calm banner on Today, Learn and Settings', async ({ page, context }) => {
+  await open(page, '#/today', MID);
+  await context.setOffline(true);
+  await expect(
+    page.getByText('You’re offline. Lessons and puzzles still work. Your progress saves on this phone.'),
+  ).toBeVisible();
+  await page.goto('./#/settings');
+  await expect(page.getByText(/You’re offline\./)).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText(/You’re offline\./)).toHaveCount(0);
+});
+
+test('keys: T, L and P switch tabs, not while typing', async ({ page }) => {
+  test.skip(!isLaptop(page), 'laptops');
+  await open(page, '#/today', MID);
+  await page.keyboard.press('l');
+  await expect(page).toHaveURL(/#\/learn$/);
+  await page.keyboard.press('t');
+  await expect(page).toHaveURL(/#\/today$/);
+  await page.goto('./#/settings/restore');
+  await page.locator('textarea').focus();
+  await page.keyboard.press('p');
+  await expect(page).toHaveURL(/#\/settings\/restore$/);
+});
