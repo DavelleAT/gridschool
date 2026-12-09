@@ -317,13 +317,21 @@
   box-shadow: inset 0 0 0 2px var(--line);
   justify-content: center;
 }
+/* Check's "do this first" note sits in the bar, beside a narrower Check (re-check N3) */
 .q-issue {
-  margin: 12px 0 0;
-  padding: 10px 14px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 12px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--tang) 22%, var(--surface));
-  font: var(--type-small);
+  font: 700 var(--fs-14) / 1.25 var(--f-body);
   color: var(--ink);
+}
+.q-bar:has(> .q-issue) > .ui-btn {
+  flex: none;
+  width: auto;
+  padding-inline: 24px;
 }
 .q-screen .ui-hint {
   margin-top: 12px;

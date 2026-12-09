@@ -137,7 +137,7 @@ export function QuestionView(props: QuestionViewProps) {
   }
 
   const title = task.kind === 'explain' ? p.title : p.text;
-  const fit = useFitBoard(task.hint);
+  const fit = useFitBoard(task.hint, task.issue);
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
       <div className={'q-ask' + (props.side ? ' has-side' : '')}>
@@ -159,12 +159,6 @@ export function QuestionView(props: QuestionViewProps) {
       {open ? <QuestionInput task={task} onChange={onChange} /> : <ChoicesAfter task={task} />}
       {open && !panelUp ? (
         <>
-          {task.issue ? (
-            <p className="q-issue">
-              {task.issue}
-              <Announce text={task.issue} />
-            </p>
-          ) : null}
           {props.onSkip ? null : (
             <HintRow
               {...(task.hint > 0 ? { text: hintText(task) } : {})}
@@ -178,6 +172,13 @@ export function QuestionView(props: QuestionViewProps) {
         <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
           <IconBack />
         </IconButton>
+        {open && !panelUp && task.issue ? (
+          // in the bar, next to Check, so the note never pushes the hint line under the bar (re-check N3)
+          <p className="q-issue">
+            {task.issue}
+            <Announce text={task.issue} />
+          </p>
+        ) : null}
         {open && props.onSkip ? (
           <Button variant="white" block={false} className="q-bar-skip" onClick={props.onSkip}>
             Skip
@@ -384,7 +385,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
  * the keys instead of over them (Bob's 12/9 addendum), and the page scrolls to it. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 export const FIT_MIN = 0.72;
-function useFitBoard(hint: number) {
+function useFitBoard(hint: number, issue?: string) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const wrap = ref.current;
@@ -398,8 +399,14 @@ function useFitBoard(hint: number) {
       const others = document.documentElement.scrollHeight - wrap.offsetHeight - pad;
       const w = wrap.clientWidth;
       const room = window.innerHeight - others;
-      if (room < w * FIT_MIN) wrap.dataset.over = '';
-      const px = Math.floor(Math.max(w * FIT_MIN, Math.min(w, room)));
+      let floor = w * FIT_MIN;
+      if (room < floor) {
+        wrap.dataset.over = '';
+        // it scrolls to Check anyway (a short phone), so the board keeps 72% of the window's width, where its notes
+        // can still be read (re-check N6)
+        floor = Math.min(w, Math.max(floor, window.innerWidth * FIT_MIN));
+      }
+      const px = Math.floor(Math.max(floor, Math.min(w, room)));
       wrap.style.setProperty('--q-board', `${String(px)}px`);
     };
     size();
@@ -407,6 +414,6 @@ function useFitBoard(hint: number) {
     return () => {
       window.removeEventListener('resize', size);
     };
-  }, [hint]);
+  }, [hint, issue]);
   return ref;
 }
