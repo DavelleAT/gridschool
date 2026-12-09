@@ -565,6 +565,19 @@ test('Practice answer sheet (re-check N13): the page color fills behind its roun
   expect(r.z).toBe('-1');
 });
 
+test('Lesson stage chips on a laptop (re-check N15): at most 140px each, left-aligned under the title', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, 'learn/hiddensingle/watch', 'light', master);
+  await expect(page.locator('.lesson-stage')).toHaveCount(4);
+  const chips = await page.locator('.lesson-stage').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+  expect(chips).toHaveLength(4);
+  for (const c of chips) expect(c.width).toBeLessThanOrEqual(140);
+  const nav = await page.locator('.lesson-stages').boundingBox();
+  expect(nav && Math.abs((chips[0]?.left ?? 0) - nav.x) < 1, 'left-aligned').toBe(true);
+});
+
 test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {
   await open(page, 'learn');
   await expect(page.getByText('Opens after Scanning').first()).toBeVisible();
