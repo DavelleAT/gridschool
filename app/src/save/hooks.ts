@@ -3,6 +3,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { OWN_LIVE_KEYS } from './config';
 import { localStorageAdapter } from './storage';
 import { SaveStore } from './store';
+import { browserLocks, tabWriter } from './writer';
+import type { SaveStatus } from './store';
 import type { SaveV1, Settings } from './types';
 
 let store: SaveStore | null = null;
@@ -11,16 +13,22 @@ let detach: (() => void) | null = null;
 function attachLifecycle(s: SaveStore): () => void {
   if (typeof window === 'undefined') return () => undefined;
   // leaving or hiding the page writes what's waiting (phones may never come back to finish a timer)
+  // leaving the page also gives the claim back, so another tab can save at once; back from the cache, ask again
   const flush = (): void => {
-    s.flush();
+    s.pause();
+  };
+  const onShow = (e: PageTransitionEvent): void => {
+    if (e.persisted) s.takeOver();
   };
   const onVisibility = (): void => {
     if (document.visibilityState === 'hidden') s.flush();
   };
   window.addEventListener('pagehide', flush);
+  window.addEventListener('pageshow', onShow);
   document.addEventListener('visibilitychange', onVisibility);
   return () => {
     window.removeEventListener('pagehide', flush);
+    window.removeEventListener('pageshow', onShow);
     document.removeEventListener('visibilitychange', onVisibility);
   };
 }
@@ -28,7 +36,10 @@ function attachLifecycle(s: SaveStore): () => void {
 /** The page's save store. */
 export function getSaveStore(): SaveStore {
   if (!store) {
-    store = new SaveStore({ adapter: localStorageAdapter({ allowLiveKeys: OWN_LIVE_KEYS }) });
+    const adapter = localStorageAdapter({ allowLiveKeys: OWN_LIVE_KEYS });
+    // one tab saves at a time: Web Locks where the browser has them, the storage claim always
+    const writer = tabWriter(adapter, { locks: browserLocks(), liveTabKeys: OWN_LIVE_KEYS });
+    store = new SaveStore({ adapter, writer });
     detach = attachLifecycle(store);
   }
   return store;
@@ -66,10 +77,25 @@ export function useSettings(): [Settings, (patch: Partial<Settings>) => void] {
   return [settings, set];
 }
 
+const statusSnapshot = (): SaveStatus => getSaveStore().getStatus();
+
+/**
+ * Whether this tab saves, and what to do if not:
+ *  - canSave false with writer 'elsewhere': Gridschool is open in another tab; show the cover, takeOver() = Use this tab
+ *  - saveFailed: storage refused the latest changes (full, or blocked); they're only in memory
+ *  - blocked 'newer' / 'unreadable': the stored save can't be read by this version; replaceUnreadable() only when the
+ *    player chooses to replace it
+ */
+export function useSaveStatus(): SaveStatus & { takeOver: () => void; replaceUnreadable: () => boolean } {
+  const status = useSyncExternalStore(subscribe, statusSnapshot, statusSnapshot);
+  const store = getSaveStore();
+  return { ...status, takeOver: store.takeOver, replaceUnreadable: store.replaceUnreadable };
+}
+
 /** The store's changes and backup tools, for event handlers. */
 export function useSaveActions(): Pick<
   SaveStore,
-  'update' | 'setSettings' | 'flush' | 'makeBackupCode' | 'checkRestore' | 'applyRestore'
+  'update' | 'setSettings' | 'flush' | 'makeBackupCode' | 'checkRestore' | 'applyRestore' | 'takeOver'
 > {
   return getSaveStore();
 }

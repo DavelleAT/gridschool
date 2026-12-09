@@ -321,10 +321,16 @@ export const LESSON_COUNT = LESSON_IDS.length;
 export const masteredCount = (lessons: SaveV1['learn']['lessons']): number =>
   LESSON_IDS.filter((id) => lessons[id]?.mastered).length;
 
-/** Nothing to lose on this device (the live app's noProgress): a restore goes ahead without asking. */
+/**
+ * Nothing to lose on this device: a restore goes ahead without asking. The live app's noProgress, plus what only the
+ * new app keeps (puzzles solved, practice streak days, a puzzle in progress).
+ */
 export function hasNoProgress(s: SaveV1): boolean {
   return (
     !s.today.days.length &&
+    !s.today.streak.days.length &&
+    s.stats.solved.every((n) => !n) &&
+    !Object.keys(s.play.games).length &&
     s.play.n.every((n) => !n) &&
     LESSON_IDS.every((id) => {
       const L = s.learn.lessons[id];

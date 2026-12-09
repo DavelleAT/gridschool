@@ -179,7 +179,7 @@ describe('restoring through the store', () => {
     expect(check.askFirst).toBe(true);
     expect(check.masteredHere).toBe(0);
     expect(check.masteredInCode).toBe(1);
-    const r = store.applyRestore(check.pending);
+    const r = store.applyRestore(check);
     expect(r).toEqual({ ok: true, message: 'Restored ✓ 1 / 22 mastered.' });
     const s = store.get();
     expect(s.settings.theme).toBe('dark');
@@ -215,7 +215,7 @@ describe('restoring through the store', () => {
     const check = await store.checkRestore(await oldCode({ v: 7, lessons: { scan: { mastered: true } } }));
     if (!check.ok) throw new Error(check.message);
     adapter.fail = true;
-    expect(store.applyRestore(check.pending)).toEqual({ ok: false, message: RESTORE_MESSAGES.cantSave });
+    expect(store.applyRestore(check)).toEqual({ ok: false, message: RESTORE_MESSAGES.cantSave });
     expect(store.get()).toBe(snapshot);
     expect(adapter.data.get(NEXT_KEYS.save)).toBe(before);
   });

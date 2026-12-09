@@ -17,7 +17,8 @@ import {
 } from './model';
 import { LiveKeyError, localStorageAdapter, memoryAdapter, type MemoryAdapter } from './storage';
 import { SaveStore } from './store';
-import type { SaveV1 } from './types';
+import type { Writer } from './writer';
+import { memoryTabs, settle } from './__tests__/tabs';
 
 const old = loadOldApp();
 /** the live app's load of a storage: readProgress() then toStored */
@@ -133,7 +134,7 @@ describe('the live app keys are never written, moved or deleted (before the swit
     store.update(recordSolve(1, 300));
     store.flush();
     const check = await store.checkRestore(await store.makeBackupCode());
-    if (check.ok) store.applyRestore(check.pending);
+    if (check.ok) store.applyRestore(check);
     store.reimportFromLive();
     store.dispose();
     for (const [k, v] of Object.entries(live)) expect(localStorage.getItem(k)).toBe(v);
@@ -255,14 +256,27 @@ describe('bad data never wipes progress', () => {
     expect(parseSave(adapter.data.get(NEXT_KEYS.save) ?? null).kind).toBe('ok');
   });
 
-  it('not a save, or a save from a newer app: kept aside, never written over unread', () => {
-    for (const bad of ['[1,2]', '{"rev":3}', '{"schema":2,"learn":{}}', '"text"']) {
+  it('not a save: kept aside, then the last-good copy is written', () => {
+    for (const bad of ['[1,2]', '{"rev":3}', '"text"']) {
       const adapter = memoryAdapter({ [NEXT_KEYS.save]: bad, [NEXT_KEYS.lastGood]: good() });
       const store = new SaveStore({ adapter });
       expect(store.status.recovered).toBe(true);
       expect(adapter.data.get(NEXT_KEYS.corrupt)).toBe(bad);
       expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+      expect(parseSave(adapter.data.get(NEXT_KEYS.save) ?? null).kind).toBe('ok');
     }
+  });
+
+  it('a save from a newer app is left exactly as it is, and this tab says it can’t save', () => {
+    const newer = '{"schema":2,"learn":{}}';
+    const adapter = memoryAdapter({ [NEXT_KEYS.save]: newer, [NEXT_KEYS.lastGood]: good() });
+    const store = new SaveStore({ adapter });
+    expect(store.status).toMatchObject({ recovered: true, blocked: 'newer', canSave: false });
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+    store.setSettings({ sound: true });
+    store.flush();
+    expect(adapter.data.get(NEXT_KEYS.save)).toBe(newer);
+    expect(store.status.saveFailed).toBe(true);
   });
 
   it('both copies bad: the live save is imported again, the bad text kept aside', () => {
@@ -301,45 +315,26 @@ describe('bad data never wipes progress', () => {
 });
 
 describe('other tabs', () => {
-  const external = (adapter: MemoryAdapter, f: (s: SaveV1) => SaveV1): void => {
-    const r = parseSave(adapter.data.get(NEXT_KEYS.save) ?? null);
-    if (r.kind !== 'ok') throw new Error('no save');
-    adapter.external(NEXT_KEYS.save, JSON.stringify(f({ ...r.save, rev: r.save.rev + 1 })));
-  };
-
-  it('a newer save from another tab shows here', () => {
-    const adapter = memoryAdapter();
-    const store = new SaveStore({ adapter });
+  it('a read-only tab follows the saves of the tab that saves', async () => {
+    const tabs = memoryTabs();
+    const reader = new SaveStore({ adapter: tabs.tab() });
+    await settle();
+    const writer = new SaveStore({ adapter: tabs.tab() });
+    await settle(300);
+    expect(reader.status.writer).toBe('elsewhere');
     const seen = vi.fn();
-    store.subscribe(seen);
-    external(adapter, (s) => ({ ...s, settings: { ...s.settings, theme: 'dark' } }));
-    expect(store.get().settings.theme).toBe('dark');
+    reader.subscribe(seen);
+    writer.setSettings({ theme: 'dark' });
+    writer.flush();
+    await settle();
+    expect(reader.get().settings.theme).toBe('dark');
     expect(seen).toHaveBeenCalledTimes(1);
+    // and changes there are ignored (nothing that would be lost)
+    reader.setSettings({ sound: true });
+    expect(reader.get().settings.sound).toBe(false);
   });
 
-  it("this tab's unwritten changes are kept on top of the other tab's save", () => {
-    const adapter = memoryAdapter();
-    const store = new SaveStore({ adapter, writeDelay: 1000 });
-    store.setSettings({ sound: true });
-    external(adapter, (s) => ({ ...s, settings: { ...s.settings, motion: false } }));
-    expect(store.get().settings).toMatchObject({ sound: true, motion: false });
-    store.flush();
-    const saved = parseSave(adapter.data.get(NEXT_KEYS.save) ?? null);
-    expect(saved.kind === 'ok' && saved.save.settings).toMatchObject({ sound: true, motion: false });
-    expect(saved.kind === 'ok' && saved.save.rev).toBe(2);
-  });
-
-  it('an older or equal save from elsewhere is ignored', () => {
-    const adapter = memoryAdapter();
-    const store = new SaveStore({ adapter });
-    store.setSettings({ sound: true });
-    store.flush();
-    const stale = freshSave();
-    adapter.external(NEXT_KEYS.save, JSON.stringify({ ...stale, rev: 0 }));
-    expect(store.get().settings.sound).toBe(true);
-  });
-
-  it('a write builds on a newer save another tab wrote without telling (no event yet)', () => {
+  it('a write builds on a newer save something else wrote without telling (no event yet)', () => {
     const adapter = memoryAdapter();
     const store = new SaveStore({ adapter, writeDelay: 1000 });
     const r = parseSave(adapter.data.get(NEXT_KEYS.save) ?? null);
@@ -356,12 +351,20 @@ describe('other tabs', () => {
     expect(saved.kind === 'ok' && saved.save.settings.sound).toBe(true);
   });
 
-  it('real storage events (another tab writing localStorage)', () => {
+  it('real storage events reach a read-only tab (another tab writing localStorage)', () => {
     localStorage.clear();
-    const store = new SaveStore({ adapter: localStorageAdapter() });
-    const r = parseSave(localStorage.getItem(NEXT_KEYS.save));
-    if (r.kind !== 'ok') throw new Error('no save');
-    const next = JSON.stringify({ ...r.save, rev: 9, settings: { ...r.save.settings, textSize: 'bigger' } });
+    const elsewhere: Writer = {
+      state: 'elsewhere',
+      start: (h) => {
+        h.onChange('elsewhere');
+      },
+      takeOver: () => undefined,
+      holds: () => false,
+      release: () => undefined,
+      stop: () => undefined,
+    };
+    const store = new SaveStore({ adapter: localStorageAdapter(), writer: elsewhere });
+    const next = JSON.stringify({ ...freshSave(), rev: 9, settings: { ...DEFAULT_SETTINGS, textSize: 'bigger' } });
     localStorage.setItem(NEXT_KEYS.save, next);
     window.dispatchEvent(
       new StorageEvent('storage', { key: NEXT_KEYS.save, newValue: next, storageArea: localStorage }),

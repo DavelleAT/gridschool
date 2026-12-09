@@ -14,6 +14,10 @@ export const RESTORE_MESSAGES = {
   newer: 'This code is from a newer Gridschool. Close and reopen the app to update it, then try again.',
   bad: 'That code didn’t work. Copy the whole thing, starting with GS.',
   cantSave: 'Couldn’t save on this device. Your progress wasn’t changed.',
+  /** the live app's tab cover line: another tab saves, this one is read-only */
+  otherTab: 'Gridschool is open in another tab.',
+  /** new: progress changed between the preview and Yes, replace (draft copy, for the owner to check) */
+  changed: 'Your progress just changed. Tap Restore again.',
   restored: (mastered: number): string =>
     'Restored ✓ ' + String(mastered) + ' / ' + String(LESSON_COUNT) + ' mastered.',
 } as const;
@@ -176,7 +180,9 @@ export interface RestorePreview {
   pending: SaveV1;
   masteredHere: number;
   masteredInCode: number;
-  /** this device has nothing to lose, so the live app restores without asking */
+  /** false: this device has nothing to lose, so the live app restores without asking */
   askFirst: boolean;
+  /** what the preview saw (the store's change count): a restore after anything changed asks again */
+  basis: number;
 }
 export const masteredIn = (s: SaveV1): number => masteredCount(s.learn.lessons);
