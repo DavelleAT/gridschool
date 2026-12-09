@@ -112,8 +112,9 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   const last = k === frames.length - 1;
   const secs = walkthroughSections(frames);
   const sec = secs.find((g) => g.ks.includes(k));
-  // one count for the walkthrough (audit C5): a dot per step, agreeing with Step n of N; past 12, the chip alone
-  const dots = frames.length <= 12 ? frames.map((_, j) => j) : [];
+  // one count for the walkthrough (audit C5): a dot per step, agreeing with Step n of N; past 8 steps a progress bar
+  // instead, so it stays on one line (design review M4)
+  const dots = frames.length <= 8 ? frames.map((_, j) => j) : null;
   // the chip: Step n of N, or Tip; a frame that starts a later section shows that section's name instead (the
   // label beside it then says the step). Screen readers hear both.
   const stepText = `Step ${String(k + 1)} of ${String(frames.length)}`;
@@ -178,11 +179,17 @@ export default function Watch({ t, go, readOnly }: StageProps) {
               >
                 <IconBack />
               </IconButton>
-              <span className="watch-dots" aria-hidden="true">
-                {dots.map((j) => (
-                  <i key={j} className={j === k ? 'is-on' : j < k ? 'is-done' : undefined} />
-                ))}
-              </span>
+              {dots ? (
+                <span className="watch-dots" aria-hidden="true">
+                  {dots.map((j) => (
+                    <i key={j} className={j === k ? 'is-on' : j < k ? 'is-done' : undefined} />
+                  ))}
+                </span>
+              ) : (
+                <span className="watch-progress" aria-hidden="true">
+                  <i style={{ width: `${String(Math.round(((k + 1) / frames.length) * 100))}%` }} />
+                </span>
+              )}
               <Button
                 size="sm"
                 block={false}

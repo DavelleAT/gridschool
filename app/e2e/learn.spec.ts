@@ -1026,3 +1026,50 @@ test('Use it Erase key (design review M3): it rubs out the notes in the selected
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(notes()).toHaveCount(before);
 });
+
+test('Watch, last step (design review M4, M5): a long walkthrough shows a one-line progress bar, and the found answer is mint', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await open(page, 'learn/hiddensingle/watch', theme);
+    await expect(page.locator('.watch-card .sr-only').first()).toContainText('Step 1 of');
+    for (let i = 0; i < 20; i++) {
+      const next = page.getByRole('button', { name: 'Next', exact: true });
+      if (!(await next.count())) break;
+      await next.click();
+      await expect(page.locator('.watch-card .sr-only').first()).toContainText(`Step ${String(i + 2)} of`);
+    }
+    await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
+    await expect(page.locator('.watch-dots')).toHaveCount(0);
+    const bar = page.locator('.watch-progress');
+    await expect(bar).toBeVisible();
+    const box = await bar.boundingBox();
+    expect(box && box.height <= 10).toBe(true);
+    await expect(page.locator('.watch-progress i')).toHaveAttribute('style', /100%/);
+    const look = await page.evaluate(() => {
+      const cell = document.querySelector('.board-cell.m-answer');
+      const probe = document.createElement('i');
+      probe.style.background = 'var(--mint)';
+      document.body.append(probe);
+      return {
+        cell: cell ? getComputedStyle(cell).backgroundColor : '',
+        mint: getComputedStyle(probe).backgroundColor,
+      };
+    });
+    expect(look.cell, theme).toBe(look.mint);
+  }
+});
+
+test('Watch on a small phone (design review M4): the last step fits 375x667 without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await open(page, 'learn/hiddensingle/watch');
+  await expect(page.locator('.watch-card .sr-only').first()).toContainText('Step 1 of');
+  for (let i = 0; i < 20; i++) {
+    const next = page.getByRole('button', { name: 'Next', exact: true });
+    if (!(await next.count())) break;
+    await next.click();
+    await expect(page.locator('.watch-card .sr-only').first()).toContainText(`Step ${String(i + 2)} of`);
+  }
+  await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(667);
+});

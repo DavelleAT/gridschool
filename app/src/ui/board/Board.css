@@ -236,6 +236,14 @@
 .board-cell.m-answer :is(.board-digit, .board-notes i, .board-marks) {
   color: var(--ink-fixed);
 }
+/* a walkthrough's found answer, once its digit shows, is mint: green means right or done (design review M5) */
+.lesson-watch .board-cell.m-answer:has(> .board-digit) {
+  background: var(--mint);
+  box-shadow: none;
+}
+.lesson-watch .board-cell.m-answer:has(> .board-digit) .board-digit {
+  color: var(--on-mint);
+}
 /* a square's row, column and box (the intro): row blue, column mint, the box a violet outline */
 .board-cell.m-row {
   background: var(--cell-row);
