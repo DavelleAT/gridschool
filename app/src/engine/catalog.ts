@@ -1,4 +1,5 @@
-import type { Catalog } from './types';
+import type { Technique } from './curriculum';
+import type { Catalog, PoolKind } from './types';
 // Board data: the catalog of lesson / drill / "no move" / Apply boards with spot practice lists
 // (written by tools/inject-catalog.mjs between the CATALOG markers), and the Play library (tools/inject-play.mjs).
 export const catalog: Catalog = /*CATALOG*/ {
@@ -3575,7 +3576,9 @@ export const catalog: Catalog = /*CATALOG*/ {
     },
   },
 }; /*END*/
-export const playLibrary = {
+export type PlayLevel = 'easy' | 'medium' | 'hard' | 'expert';
+export type PlayPuzzle = [board: string, hardest: Technique, uses: Partial<Record<Technique, number>>];
+export const playLibrary: Record<PlayLevel, PlayPuzzle[]> = {
   easy: [
     ['007300450905028713010000092190806040000410079720000006630700004570030800400169500', 2, { '2': 42 }],
     ['010400000094708361860100740086045900047930800009000210908670030070010002600502007', 2, { '2': 42 }],
@@ -4225,3 +4228,5 @@ export const playLibrary = {
     ],
   ],
 };
+
+export const pool = (t: Technique, kind: PoolKind) => catalog[t]?.[kind] ?? [];

@@ -10,6 +10,7 @@ export interface Move {
   cut: CellDigit[];
   evidence?: number[];
   scope?: number[];
+  u?: number;
 }
 export interface Puzzle {
   b: string;

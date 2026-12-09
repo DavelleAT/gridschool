@@ -1,0 +1,496 @@
+import { AREA_SINGLES, ORDER, S, SINGLE_SQUARE_ANSWERS, applyTools, logicOrder } from './curriculum';
+import { IDS, skillName } from './lessons';
+import { APPLY_DONE_LIMIT, applyIsSolved, applyKey, checkMastered, newTask } from './practice';
+import { pool } from './catalog';
+import { blockersOf, emptyNotes, maskOf, readBoard } from './position';
+import { bit, candidates, cells, decodeNotes, encodeNotes, movesFor, peers, solutions, units, values } from './solver';
+import { maxHint, notesMultiTarget } from './hints';
+import { aN, list, sharedKind, unitKind, unitsOfCell } from './words';
+import { areaList, facts } from './facts';
+/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Solve state comes from a vetted catalog puzzle. */
+import type { Technique } from './curriculum';
+import type { Facts } from './facts';
+import type { FeedbackMarks, Position, Question } from './question';
+import type { LessonProgress } from './practice';
+import type { Board, CellDigit, Move, NoteDelta, Notes, Puzzle } from './types';
+
+export interface SolveMessage {
+  tone: '' | 'try';
+  text: string;
+  marks: FeedbackMarks;
+}
+export interface UseItBoard {
+  t: Technique;
+  idx: number;
+  p: Puzzle;
+  key: string;
+  b: Board;
+  m: Notes;
+  given: Board;
+  sol: Board;
+  sel: number;
+  mode: 'place' | 'erase';
+  msg: SolveMessage | null;
+  hint: number;
+  hints: number;
+  shown: Move | null;
+  mistakes: number;
+  done: boolean;
+  counted?: boolean;
+  placed: number;
+  order: number[];
+  nudged: Set<number>;
+}
+export interface UseItNotes {
+  t: typeof S.NOTES;
+  idx: number;
+  p: Puzzle;
+  key: string;
+  multi: Question;
+}
+export type UseItSession = UseItBoard | UseItNotes | { t: Technique; empty: true };
+export type SavedUseIt =
+  | { b: string; m: NoteDelta[]; order: number[]; mistakes: number; hints: number; hint: number }
+  | { cell: number; hints: number; hint: number; notesBy: Record<number, number> };
+
+export const APPLY_MAX_MISTAKES = 3;
+export const applySessionKey = (t: Technique, p: Puzzle) => 'apply:' + IDS[t] + ':' + applyKey(p);
+export const selfTidy = (t: Technique) => ORDER.indexOf(t) >= ORDER.indexOf(S.ELIM);
+export function applyIndex(t: Technique, lesson: LessonProgress) {
+  const n = pool(t, 'apply').length;
+  return n ? (((lesson.applyIdx ?? 0) % n) + n) % n : 0;
+}
+export function nextApplyIndex(t: Technique, lesson: LessonProgress, step: number | 'unsolved') {
+  const ps = pool(t, 'apply'),
+    n = ps.length,
+    k = applyIndex(t, lesson);
+  if (!n) return 0;
+  if (step === 'unsolved')
+    return ps.map((_, j) => (k + 1 + j) % n).find((j) => !applyIsSolved(lesson, ps[j]!)) ?? (k + 1) % n;
+  return (k + step + n) % n;
+}
+export function markApplied(t: Technique, p: Puzzle, lesson: LessonProgress) {
+  return checkMastered(t, {
+    ...lesson,
+    applied: true,
+    applyDone: [...new Set([...(lesson.applyDone ?? []), applyKey(p)])].slice(-APPLY_DONE_LIMIT),
+  });
+}
+export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseItSession {
+  const p = pool(t, 'apply')[idx];
+  if (!p) return { t, empty: true };
+  const b = readBoard(p.b),
+    key = applySessionKey(t, p);
+  if (t === S.NOTES) {
+    const cellsInBox = units[18 + p.x!]!.filter((i) => !b[i]);
+    const x: Position = {
+      t,
+      p,
+      kind: 'apply',
+      b,
+      m: emptyNotes(),
+      cells: cellsInBox,
+      id: p.b + '|apply',
+      move: null,
+      unit: -1,
+      digit: 0,
+      cell: -1,
+    };
+    const multi = newTask('notesMulti', x, 'apply');
+    if (saved && 'notesBy' in saved) {
+      if (cellsInBox.includes(saved.cell)) multi.cell = saved.cell;
+      for (const i of cellsInBox) {
+        const mask = saved.notesBy[i];
+        if (mask !== undefined && Number.isInteger(mask) && mask >= 0 && mask < 512)
+          multi.notesBy![i] = new Set(values(mask));
+      }
+    }
+    multi.hints = Math.max(0, (saved?.hints ?? 0) | 0);
+    multi.hint = Math.max(0, Math.min(maxHint(multi), (saved?.hint ?? 0) | 0));
+    return { t, idx, p, key, multi };
+  }
+  const m = t === S.SCAN ? emptyNotes() : decodeNotes(b, p.d);
+  const sol = solutions(b, 1)[0]!;
+  const s: UseItBoard = {
+    t,
+    idx,
+    p,
+    key,
+    b,
+    m,
+    given: [...b],
+    sol,
+    sel: -1,
+    mode: 'place',
+    msg: null,
+    hint: 0,
+    hints: 0,
+    shown: null,
+    mistakes: 0,
+    done: false,
+    placed: -1,
+    order: [],
+    nudged: new Set(),
+  };
+  if (!saved || !('b' in saved)) return s;
+  const nb = readBoard(saved.b);
+  if (nb.length !== 81 || nb.some((n, i) => !(n >= 0 && n <= 9) || (!!b[i] && n !== b[i]) || (!!n && n !== sol[i])))
+    return s;
+  const nm =
+    t === S.SCAN
+      ? emptyNotes()
+      : decodeNotes(
+          nb,
+          (Array.isArray(saved.m) ? saved.m : []).filter(
+            (e) =>
+              Array.isArray(e) &&
+              Number.isInteger(e[0]) &&
+              e[0] >= 0 &&
+              e[0] < 81 &&
+              Number.isInteger(e[1]) &&
+              e[1] >= 0 &&
+              e[1] < 512,
+          ),
+        );
+  for (const i of cells) if (nb[i]) nm[i] = 0;
+  Object.assign(s, {
+    b: nb,
+    m: nm,
+    mistakes: Math.max(0, saved.mistakes | 0),
+    hints: Math.max(0, saved.hints | 0),
+    hint: Math.min(3, Math.max(0, saved.hint | 0)),
+    order: (Array.isArray(saved.order) ? saved.order : []).filter((i) => Number.isInteger(i) && nb[i] && !b[i]),
+  });
+  if (s.hint) {
+    s.shown = solveNextMove(s);
+    if (s.shown) showSolveHint(s, s.shown, solveHintFacts(s, s.shown));
+    else s.hint = 0;
+  }
+  return s;
+}
+export function saveUseIt(s: UseItSession): SavedUseIt | null {
+  if ('empty' in s) return null;
+  if ('multi' in s) {
+    if (s.multi.state === 'right') return null;
+    const { cell, notesBy, hints, hint } = s.multi;
+    return {
+      cell,
+      hints: hints ?? 0,
+      hint,
+      notesBy: Object.fromEntries(Object.entries(notesBy!).map(([i, ns]) => [i, maskOf([...ns])])),
+    };
+  }
+  if (s.done) return null;
+  return {
+    b: s.b.join(''),
+    m: s.t === S.SCAN ? [] : encodeNotes(s.b, s.m),
+    order: s.order.slice(-81),
+    mistakes: s.mistakes,
+    hints: s.hints,
+    hint: s.hint < 4 ? s.hint : 0,
+  };
+}
+
+export function notesMultiAnswer(question: Question): Question {
+  const task = structuredClone(question),
+    i = notesMultiTarget(task);
+  if (i >= 0) {
+    task.notesBy![i] = new Set(values(candidates(task.x.b)[i]!));
+    task.cell = i;
+  }
+  task.hint = 0;
+  task.fb = null;
+  task.issue = '';
+  return task;
+}
+export type UseItAction = { type: 'place' | 'erase'; cell: number; digit: number } | { type: 'hint' };
+export function updateUseIt(board: UseItBoard, action: UseItAction, lesson: LessonProgress = {}) {
+  const s = structuredClone(board);
+  if (action.type === 'hint') solveHint(s);
+  else if (action.type === 'place') solvePlace(s, action.cell, action.digit);
+  else solveErase(s, action.cell, action.digit);
+  const practiced = !board.done && s.done;
+  return { board: s, lesson: practiced && s.counted ? markApplied(s.t, s.p, lesson) : lesson, practiced };
+}
+
+export const solveTools = (t: Technique): readonly Technique[] =>
+  t === S.SCAN || t === S.ELIM
+    ? [S.SCAN, S.NAKED_SINGLE]
+    : t === S.NAKED_SINGLE || t === S.HIDDEN_SINGLE
+      ? [S.NAKED_SINGLE, S.HIDDEN_SINGLE]
+      : t === S.TOGETHER
+        ? logicOrder
+        : applyTools(t);
+function solveNotesClean(s: UseItBoard): Notes {
+  const raw = candidates(s.b);
+  return s.t === S.SCAN ? raw : s.m.map((x, i) => (s.b[i] ? 0 : x & raw[i]!));
+}
+// Out-of-date notes: a note for a digit already placed in the square's row, column or box. As 'square:digit'.
+export function staleNotes(s: UseItBoard) {
+  if (s.t === S.SCAN || !selfTidy(s.t)) return [];
+  const c = candidates(s.b);
+  return cells.flatMap((j) => (s.b[j] ? [] : values(s.m[j]! & ~c[j]!).map((n) => j + ':' + n)));
+}
+// The placed digits that left those notes behind, newest first.
+export function staleSources(s: UseItBoard, ids: string[]) {
+  const src = new Set<number>();
+  for (const id of ids) {
+    const [j, n] = id.split(':').map(Number) as CellDigit;
+    for (const i of peers[j]!) if (s.b[i] === n) src.add(i);
+  }
+  return [...src].sort((a, b) => s.order.lastIndexOf(b) - s.order.lastIndexOf(a) || a - b);
+}
+// "Some notes are out of date": names the newest digit that left notes behind and outlines every old note.
+function staleNudge(s: UseItBoard, ids: string[]): SolveMessage {
+  const p = staleSources(s, ids)[0],
+    n = s.b[p!];
+  const kind = (j: number) => sharedKind(j, p!);
+  const mine = ids.map((id) => id.split(':').map(Number)).filter(([j, d]) => d === n && peers[p!]!.includes(j!));
+  const where = ['row', 'column', 'box'].filter((k) => mine.some(([j]) => kind(j!) === k));
+  const more = ids.length > mine.length;
+  return {
+    tone: '',
+    text:
+      'Some notes are out of date. The purple ' +
+      n +
+      ' is placed, so the outlined ' +
+      n +
+      (mine.length === 1 ? '' : 's') +
+      ' in its ' +
+      list(where) +
+      ' can go.' +
+      (more ? ' Other old notes are outlined too.' : ''),
+    marks: { key: [p], stale: ids, keyLabel: 'Placed digit' },
+  };
+}
+export function solveNextMove(s: UseItBoard) {
+  const m = solveNotesClean(s);
+  for (const k of solveTools(s.t)) {
+    const mv = movesFor(s.b, m, k)[0];
+    if (mv) return mv;
+  }
+  return null;
+}
+// Write a digit in. Before Elimination the notes it rules out go by themselves; from Elimination on they stay for you to erase.
+function solvePut(s: UseItBoard, i: number, d: number) {
+  s.b[i] = d;
+  s.m[i] = 0;
+  s.order.push(i);
+  if (!selfTidy(s.t)) for (const j of peers[i]!) s.m[j]! &= ~bit(d);
+  s.placed = i;
+}
+function solveFinish(s: UseItBoard) {
+  // solved: the selection and the coach's tints go, so the finished board reads clean
+  // a solve counts toward mastery with APPLY_MAX_MISTAKES wrong digits or fewer (the card says so when it doesn't)
+  if (!s.b.includes(0)) {
+    s.done = true;
+    s.sel = -1;
+    s.msg = null;
+    s.shown = null;
+    s.hint = 0;
+    s.counted = s.mistakes <= APPLY_MAX_MISTAKES;
+  }
+}
+// The right digit goes in. Any other digit is a mistake, as in Play: counted, the square goes red, and it isn't placed.
+// The reason shows when the board has one (a digit already in its row, column or box, or a note already erased).
+function solvePlace(s: UseItBoard, i: number, d: number) {
+  if (s.done || s.given[i] || s.b[i]) return;
+  s.placed = -1;
+  if (d !== s.sol[i]) {
+    const bl = blockersOf(s.b, i, d);
+    s.mistakes++;
+    // a digit that only looked possible because its note was never erased
+    if (bl.length && selfTidy(s.t) && s.m[i]! & bit(d)) {
+      const purple = units[bl[0]!]!.find((j) => j !== i && s.b[j] === d);
+      s.msg = {
+        tone: 'try',
+        text:
+          d +
+          ' can’t go there: there’s already ' +
+          aN(d) +
+          ' in its ' +
+          unitKind(bl[0]!) +
+          ' (purple), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',
+        marks: { bad: [i], key: [purple], stale: staleNotes(s), keyLabel: 'Already placed' },
+      };
+    } else
+      s.msg = {
+        tone: 'try',
+        text: bl.length
+          ? d + ' can’t go there: there’s already ' + aN(d) + ' in its ' + unitKind(bl[0]!) + '.'
+          : s.t !== S.SCAN && !(s.m[i]! & bit(d))
+            ? d + ' isn’t one of this square’s notes, so it can’t go there.'
+            : 'That’s not this square’s digit.',
+        marks: { bad: [i] },
+      };
+
+    return;
+  }
+  solvePut(s, i, d);
+  s.hint = 0;
+  s.shown = null;
+  s.msg = null;
+  solveFinish(s);
+}
+// Any note can be erased. If it was the square's answer, the coach's next hint puts it back (see solveHint).
+function solveErase(s: UseItBoard, i: number, d: number) {
+  if (s.done || s.b[i] || !(s.m[i]! & bit(d))) return;
+  s.m[i]! &= ~bit(d);
+  s.msg = null;
+  s.hint = 0;
+  s.shown = null;
+}
+// Empty squares whose answer was erased from their notes (never in Scanning, which has no notes).
+export const lostAnswers = (s: UseItBoard) =>
+  s.t === S.SCAN ? [] : cells.filter((j) => !s.b[j] && !(s.m[j]! & bit(s.sol[j]!)));
+// The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need
+// skills taught by then, so "later on" is only a safety net.
+function solveLook(s: UseItBoard, mv: Move) {
+  const name = aN(skillName(mv.t, 'solve', mv.key.length));
+  // a single from a later lesson is said in plain words (Scanning and Elimination come before the singles lessons)
+  if (SINGLE_SQUARE_ANSWERS.has(mv.t) && ORDER.indexOf(mv.t) > ORDER.indexOf(s.t))
+    return mv.t === S.NAKED_SINGLE
+      ? 'Look for a square where only one digit fits.'
+      : 'Look for a digit with just one place left in a row, column or box.';
+  if (SINGLE_SQUARE_ANSWERS.has(mv.t)) return 'Look for ' + name + '.';
+  if (mv.t === s.t || s.t === S.TOGETHER) return 'Singles have run out. Look for ' + name + '.';
+  return (
+    'Singles have run out. Look for ' +
+    name +
+    (ORDER.indexOf(mv.t) < ORDER.indexOf(s.t) ? ', from an earlier lesson.' : '. It has its own lesson later on.')
+  );
+}
+// The out-of-date notes a move's hint would talk about: the coach reads the board with them gone, so until they're
+// erased the hint wouldn't match what's on screen. A naked single needs its own square clean; a single by area needs
+// that digit clean in the area; a pattern needs its own squares clean, and its digits clean in the areas it uses.
+function staleFor(s: UseItBoard, mv: Move, f: Facts) {
+  const st = staleNotes(s);
+  if (!st.length) return [];
+  const own = new Set(mv.t === S.NAKED_SINGLE ? [mv.put![0]] : AREA_SINGLES.has(mv.t) ? [] : mv.key);
+  const ds = new Set([mv.put?.[1], ...mv.cut.map((c) => c[1]), ...f.group].filter(Boolean));
+  const area = new Set(mv.t === S.NAKED_SINGLE ? [] : f.focus.flatMap((u) => units[u] || []));
+  return st.filter((id) => {
+    const [j, d] = id.split(':').map(Number) as CellDigit;
+    return own.has(j) || (area.has(j) && ds.has(d));
+  });
+}
+// "Some notes are out of date, and the next step needs them gone": outlines just those notes and the digits behind them.
+function staleBlock(s: UseItBoard, ids: string[]): SolveMessage {
+  const src = staleSources(s, ids),
+    ds = [...new Set(src.map((i) => s.b[i]))].sort((a, b) => a! - b!),
+    one = ds.length === 1;
+  staleSources(s, staleNotes(s)).forEach((i) => s.nudged.add(i));
+  const many = (d: number) => src.filter((i) => s.b[i] === d).length > 1;
+  const purple = one
+    ? 'The purple ' + ds[0] + (many(ds[0]!) ? 's are' : ' is')
+    : 'The purple ' + list(ds.map((d) => d + (many(d!) ? 's' : ''))) + ' are';
+  const what = 'the outlined ' + list(ds) + (ids.length > 1 ? ' notes' : ' note');
+  return {
+    tone: '',
+    text:
+      'Some notes are out of date, and the next step needs them gone. ' + purple + ' placed, so ' + what + ' can go.',
+    marks: { key: src, stale: ids, keyLabel: 'Placed digit' },
+  };
+}
+export function solveHintFacts(s: UseItBoard, mv: Move) {
+  const m = solveNotesClean(s);
+  const unit =
+    mv.t === S.SCAN
+      ? unitsOfCell(mv.put![0]).find((u) => units[u]!.filter((j) => !s.b[j] && m[j]! & bit(mv.put![1])).length === 1)
+      : -1;
+  return facts(mv, s.b, m, { unit: unit! });
+}
+function solveHint(s: UseItBoard) {
+  if (s.done) return;
+  // an erased answer note: the coach only reads notes that still hold every answer, so it puts those back first (one hint)
+  const lost = lostAnswers(s);
+  if (lost.length) {
+    for (const j of lost) s.m[j]! |= bit(s.sol[j]!);
+    s.hints++;
+    s.hint = 0;
+    s.shown = null;
+    s.msg = {
+      tone: 'try',
+      text:
+        lost.length === 1
+          ? 'One note you erased was that square’s answer (red). It’s back now.'
+          : 'Some notes you erased were those squares’ answers (red). They’re back now.',
+      marks: { bad: lost },
+    };
+    return;
+  }
+  const mv = s.shown ?? solveNextMove(s);
+  if (!mv) {
+    s.msg = { tone: 'try', text: 'Something on the board doesn’t add up. Check your last few digits.', marks: {} };
+    return;
+  }
+  const f = solveHintFacts(s, mv);
+  // the hint never describes notes the player can't see gone: out-of-date notes it depends on are pointed out first
+  const block = staleFor(s, mv, f);
+  if (block.length) {
+    s.msg = staleBlock(s, block);
+    return;
+  }
+  // other out-of-date notes come first too, once for each new digit that left some behind, and never in the middle of a hint
+  if (s.hint === 0) {
+    const stale = staleNotes(s),
+      src = staleSources(s, stale);
+    if (src.some((i) => !s.nudged.has(i))) {
+      src.forEach((i) => s.nudged.add(i));
+      s.msg = staleNudge(s, stale);
+      return;
+    }
+  }
+  // one hint per move, however far down the ladder it goes (out-of-date nudges are free), as in Play. The count
+  // and the rung are saved straight away, so a reload in the middle of a hint carries on with the same one.
+  if (s.hint === 0) s.hints++;
+  s.shown = mv;
+  s.hint = Math.min(4, s.hint + 1);
+
+  if (s.hint === 4) {
+    // making the move also erases the notes a new digit makes out of date in its row, column and box
+    let tidied: number[] = [];
+    if (mv.put) {
+      const [i, n] = mv.put;
+      if (selfTidy(s.t)) tidied = peers[i]!.filter((j) => !s.b[j] && s.m[j]! & bit(n));
+      solvePut(s, i, n);
+      tidied.forEach((j) => (s.m[j]! &= ~bit(n)));
+    }
+    for (const [i, n] of mv.cut) s.m[i]! &= ~bit(n);
+    const kind = (j: number) => sharedKind(j, mv.put![0]);
+    const where = ['row', 'column', 'box'].filter((k) => tidied.some((j) => kind(j) === k));
+    s.msg = {
+      tone: '',
+      text:
+        'Done: ' +
+        f.why +
+        (tidied.length ? ' The ' + mv.put![1] + ' notes in its ' + list(where) + ' are erased too.' : ''),
+      marks: { answer: mv.put ? [mv.put[0]] : [] },
+    };
+    s.hint = 0;
+    s.shown = null;
+    solveFinish(s);
+    return;
+  }
+  showSolveHint(s, mv, f);
+}
+function showSolveHint(s: UseItBoard, mv: Move, f: Facts) {
+  // the second hint reads as it does in Play and Practice (Simple Coloring names its digit)
+  s.msg = {
+    tone: '',
+    text:
+      s.hint === 1
+        ? solveLook(s, mv)
+        : s.hint === 2
+          ? mv.t === S.COLORING
+            ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
+            : 'Look in ' + areaList(f.focus) + ' (outlined).'
+          : f.why,
+    marks:
+      s.hint === 1
+        ? {}
+        : s.hint === 2
+          ? { outline: f.focus }
+          : { key: mv.key, red: mv.cut.map((c) => c.join(':')), outline: f.focus },
+  };
+}

@@ -1,0 +1,93 @@
+import type { Technique } from './curriculum';
+import type { Facts, scanEvidence } from './facts';
+import type { Board, CellDigit, Move, Notes, PoolKind, Puzzle, Stage } from './types';
+
+export interface Position {
+  t: Technique;
+  p: Puzzle;
+  kind: PoolKind;
+  b: Board;
+  m: Notes | null;
+  move: Move | null;
+  unit: number;
+  digit: number;
+  cell: number;
+  id: string;
+  open?: number[];
+  notes?: number[];
+  missing?: number[];
+  cutAt?: number[];
+  land?: CellDigit[];
+  evidence?: ReturnType<typeof scanEvidence>;
+  placed?: number;
+  answer?: Technique | null;
+  single?: Move | null;
+  facts?: Facts;
+  anyLink?: boolean;
+  shownNotes?: number[];
+  wrongNote?: number | undefined;
+  askDigit?: number | undefined;
+  cells?: number[];
+}
+
+export interface FeedbackMarks {
+  outline?: number[];
+  bad?: number[];
+  miss?: number[];
+  key?: (number | undefined)[];
+  ruled?: number[];
+  links?: CellDigit[];
+  badNotes?: string[];
+  missNotes?: string[];
+  missingNotes?: string[];
+  markBad?: string[];
+  stale?: string[];
+  red?: string[];
+  answer?: number[];
+  keyLabel?: string;
+}
+
+export interface Feedback {
+  ok: boolean;
+  title: string;
+  text?: string | undefined;
+  marks: FeedbackMarks;
+}
+export interface AnswerOption {
+  text: string;
+  right?: boolean;
+  why?: string;
+  marks?: FeedbackMarks;
+}
+export type QuestionKind = 'find' | 'cut' | 'place' | 'notes' | 'notesMulti' | 'explain' | 'spot' | 'order';
+export type QuestionAction = QuestionKind | 'act';
+export type QuestionMode = Stage | 'spot';
+export type QuestionState = 'open' | 'right' | 'wrong' | 'shown';
+export type Hint = 'look' | 'area' | 'one' | 'why';
+export interface Question {
+  kind: QuestionKind;
+  x: Position;
+  mode: QuestionMode;
+  state: QuestionState;
+  sel: Set<number>;
+  cell: number;
+  digit: number;
+  notes: Set<number>;
+  cuts: Set<string>;
+  choice: number | null;
+  yes: number | null;
+  pick: Technique | null;
+  fb: Feedback | null;
+  hint: number;
+  tries: number;
+  example: number;
+  opts?: { q: string; all: AnswerOption[] };
+  cells?: number[];
+  notesBy?: Record<number, Set<number>>;
+  only?: number;
+  how?: boolean;
+  retry?: boolean;
+  counted?: boolean;
+  issue?: string;
+  hints?: number;
+}

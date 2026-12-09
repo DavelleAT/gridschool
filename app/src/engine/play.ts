@@ -1,0 +1,500 @@
+import { S, logicOrder, techRank } from './curriculum';
+import { playLibrary } from './catalog';
+import { spotSeed, symBoard, symmetry } from './spot-stream';
+import { emptyNotes, readBoard } from './position';
+import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
+import { SKILL_NAMES, T, skillName, techLabel } from './lessons';
+import { aN, cap, numWord, unitName } from './words';
+import { areaList, facts } from './facts';
+/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Play uses validated puzzle indices and legacy messages. */
+import type { PlayLevel } from './catalog';
+import type { Technique } from './curriculum';
+import type { Board, Move, Notes } from './types';
+import type { Facts } from './facts';
+import type { FeedbackMarks } from './question';
+
+export const PLAY_LEVEL_NAMES = ['Easy', 'Medium', 'Hard', 'Expert'] as const;
+export const PLAY_KEYS: readonly PlayLevel[] = ['easy', 'medium', 'hard', 'expert'];
+export const PLAY_HINTS = ['Hint', 'Where?', 'Show me', 'Do it'] as const;
+const UNDO_LIMIT = 81;
+const SAVED_UNDO_LIMIT = 40;
+const LOG_SIZED = new Set<Technique>([S.NAKED_SUBSET, S.HIDDEN_SUBSET, S.POINTING]);
+export type PlayMode = 'coach' | 'free';
+export type MarkMode = 'corner' | 'center';
+export type PlayUse = [name: string, technique: Technique, steps: number];
+export interface PlayReason {
+  cell: number;
+  text: string;
+}
+export interface PlayData {
+  b: Board;
+  notes: Notes;
+  corner: Notes;
+  center: Notes;
+  removed: Notes;
+  proven: Notes;
+  mistakes: number;
+  log: (Technique | [Technique, number])[];
+  hints: { t: Technique; tier: number }[];
+  last: PlayReason | null;
+  reasons: Record<number, PlayReason>;
+  seen?: string[];
+  finished?: number;
+}
+export interface PlayGame {
+  L: number;
+  s: number;
+  key: string;
+  given: Board;
+  solution: Board;
+  hardest: Technique;
+  data: PlayData;
+  undo: PlayData[];
+  redo: PlayData[];
+  selected: number;
+  noteMode: boolean;
+  markMode: MarkMode | null;
+  lastMark: MarkMode;
+  mode: PlayMode;
+  paused: boolean;
+  elapsed: number;
+  uses: PlayUse[] | null;
+  hint: number;
+  shown: Move | null;
+  message: string;
+  marks: FeedbackMarks;
+  placed: number;
+  hi?: { cell: number; d: number } | null;
+  toast?: string;
+  msgKind?: 'hint';
+}
+export type SavedPlay = Pick<
+  PlayGame,
+  'data' | 'undo' | 'redo' | 'noteMode' | 'elapsed' | 'uses' | 'mode' | 'paused' | 'markMode' | 'lastMark' | 'hint'
+>;
+export interface PlayPreferences {
+  auto: boolean;
+  marks: boolean;
+}
+export function playPuzzle(L: number, s: number) {
+  const list = playLibrary[PLAY_KEYS[L]!],
+    [p, hardest, uses] = list[s % list.length]!;
+  return { given: symBoard(symmetry(spotSeed(L + 1, s + 1, 4099)), readBoard(p), []).b, hardest, uses };
+}
+/* eslint-disable @typescript-eslint/no-unnecessary-condition -- Older saved games may omit fields added later. */
+export function startPlay(
+  L: number,
+  s: number,
+  mode: PlayMode = 'coach',
+  prefs: PlayPreferences = { auto: false, marks: false },
+  saved?: SavedPlay,
+): PlayGame {
+  const { given, hardest } = playPuzzle(L, s);
+  const g: PlayGame = {
+    L,
+    s,
+    key: 'play:' + L + ':' + s,
+    given,
+    solution: solutions(given, 1)[0]!,
+    hardest,
+    data: {
+      b: [...given],
+      notes: emptyNotes(),
+      corner: emptyNotes(),
+      center: emptyNotes(),
+      removed: emptyNotes(),
+      proven: emptyNotes(),
+      mistakes: 0,
+      log: [],
+      hints: [],
+      last: null,
+      reasons: {},
+    },
+    undo: [],
+    redo: [],
+    selected: -1,
+    noteMode: false,
+    markMode: null,
+    lastMark: 'center',
+    mode,
+    paused: false,
+    elapsed: 0,
+    uses: null,
+    hint: 0,
+    shown: null,
+    message: '',
+    marks: {},
+    placed: -1,
+  };
+  if (saved) {
+    const copy = structuredClone(saved),
+      data = repairPlayData(copy.data, given);
+    if (data) {
+      Object.assign(g, copy, {
+        data,
+        undo: (copy.undo ?? []).flatMap((d) => repairPlayData(d, given) ?? []),
+        redo: (copy.redo ?? []).flatMap((d) => repairPlayData(d, given) ?? []),
+        mode: copy.mode ?? (data.hints.length ? 'coach' : mode),
+      });
+      if (!data.finished && Number.isInteger(g.hint) && g.hint > 0 && g.hint < 4) {
+        g.shown = available(g)[0] ?? null;
+        if (g.shown) showPlayHint(g, prefs);
+        else g.hint = 0;
+      } else g.hint = 0;
+    }
+  }
+  return g;
+}
+function repairPlayData(d: PlayData, given: Board): PlayData | null {
+  if (
+    !d ||
+    !Array.isArray(d.b) ||
+    d.b.length !== 81 ||
+    !d.b.every((n, i) => Number.isInteger(n) && n >= 0 && n <= 9 && (!given[i] || n === given[i]))
+  )
+    return null;
+  for (const k of ['notes', 'corner', 'center', 'removed', 'proven'] as const) {
+    const a = d[k];
+    if (!Array.isArray(a) || a.length !== 81 || !a.every((n) => Number.isInteger(n) && n >= 0 && n < 1024))
+      d[k] = emptyNotes();
+  }
+  d.mistakes = Number.isInteger(d.mistakes) && d.mistakes >= 0 ? d.mistakes : 0;
+  d.log = Array.isArray(d.log)
+    ? d.log.filter((e) => Number.isInteger(e) || (Array.isArray(e) && Number.isInteger(e[0])))
+    : [];
+  d.hints = Array.isArray(d.hints) ? d.hints.filter((h) => h && Number.isInteger(h.tier)) : [];
+  if (d.seen !== undefined && !Array.isArray(d.seen)) delete d.seen;
+  const why = (r: PlayReason | null) => r && Number.isInteger(r.cell) && typeof r.text === 'string';
+  d.reasons =
+    d.reasons && typeof d.reasons === 'object' && !Array.isArray(d.reasons)
+      ? Object.fromEntries(Object.entries(d.reasons).filter(([, r]) => why(r)))
+      : {};
+  if (!why(d.last)) d.last = null;
+  return d;
+}
+/* eslint-enable @typescript-eslint/no-unnecessary-condition */
+export function savePlay(g: PlayGame): SavedPlay {
+  const { data, undo, redo, noteMode, markMode, lastMark, elapsed, uses, mode, paused, hint } = g;
+  return {
+    data,
+    undo: undo.slice(-SAVED_UNDO_LIMIT),
+    redo: redo.slice(-SAVED_UNDO_LIMIT),
+    noteMode,
+    markMode,
+    lastMark,
+    elapsed,
+    uses,
+    mode,
+    paused,
+    hint,
+  };
+}
+export const validBoard = (b: Board) => !b.some((n, i) => n && peers[i]!.some((j) => b[j] === n));
+export const logicalNotes = (g: Pick<PlayGame, 'data'>, b = g.data.b) =>
+  candidates(b).map((m, i) => m & ~g.data.removed[i]!);
+export function available(g: PlayGame): Move[] {
+  const b = g.data.b,
+    m = logicalNotes(g);
+  if (!validBoard(b) || b.some((n, i) => !n && !m[i])) return [];
+  for (const t of logicOrder) {
+    const mv = movesFor(b, m, t)[0];
+    if (mv) return [mv];
+  }
+  return [];
+}
+export function wrongEntries(g: PlayGame) {
+  return cells.filter((i) => g.data.b[i] && !g.given[i] && g.data.b[i] !== g.solution[i]);
+}
+export const playHintCount = (g: PlayGame) => g.data.hints.filter((h) => h.tier === 1).length;
+export const playWhy = (g: PlayGame) =>
+  g.mode === 'coach' &&
+  !g.data.finished &&
+  !g.paused &&
+  g.data.b[g.selected] === g.solution[g.selected] &&
+  !g.given[g.selected]
+    ? g.data.reasons[g.selected]
+    : null;
+export function playUses(given: Board): PlayUse[] | null {
+  const tr = trace(given);
+  if (!tr.done) return null;
+  const out = new Map<string, PlayUse>();
+  for (const mv of tr.steps) {
+    const k = skillName(mv.t, 'play', mv.key.length)!,
+      e = out.get(k) ?? [k, mv.t, 0];
+    e[2]++;
+    out.set(k, e);
+  }
+  return [...out.values()].sort((a, b) => techRank[b[1]]! - techRank[a[1]]! || b[2] - a[2]);
+}
+export function playUsed(g: PlayGame): PlayUse[] {
+  const out = new Map<string, PlayUse>();
+  for (const e of g.data.log) {
+    const [t, size] = typeof e === 'number' ? [e, undefined] : e;
+    if (!SKILL_NAMES[t] && !T[t]) continue;
+    const name = t === S.POINTING && size ? cap(skillName(t, 'move', size)!) : skillName(t, 'play', size)!;
+    const x = out.get(name) ?? [name, t, 0];
+    x[2]++;
+    out.set(name, x);
+  }
+  return [...out.values()].sort((a, b) => b[2] - a[2] || techRank[b[1]]! - techRank[a[1]]!);
+}
+function logMove(s: PlayData, mv: Pick<Move, 't'> & Partial<Move>) {
+  if (mv.key && !mv.put) {
+    const sig = mv.t + ':' + mv.key.join(',') + ':' + mv.cut!.map((c) => c.join('.')).join(',');
+    s.seen ??= [];
+    if (s.seen.includes(sig)) return;
+    s.seen.push(sig);
+  }
+  s.log.push(LOG_SIZED.has(mv.t) && mv.key ? [mv.t, mv.key.length] : mv.t);
+}
+function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g.data.b) {
+  if (!prefs.marks && prefs.auto) return f.why;
+  const m = logicalNotes(g, b),
+    own = g.data.notes,
+    area = new Set([...mv.key, ...mv.cut.map((c) => c[0]), ...(mv.put ? [mv.put[0]] : [])]);
+  f.focus.forEach((u) => units[u]?.forEach((i) => area.add(i)));
+  const full = !prefs.marks && [...area].every((i) => b[i] || (own[i]! & m[i]!) === m[i]);
+  if (full) return f.why;
+  const n = f.digit;
+  if (mv.t === S.NAKED_SINGLE)
+    return (
+      f.whyDigits ??
+      'This square’s row, column and box already use every digit except ' + n + '. Only one digit fits: ' + n + '.'
+    );
+  if (mv.t === S.HIDDEN_SINGLE)
+    return (
+      cap(unitName(f.focus[0]!)) +
+      ' needs ' +
+      aN(n) +
+      ', and this is the only square in it that can still take one. So the ' +
+      n +
+      ' goes here.'
+    );
+  return f.why
+    .replace(/any other notes in them can be erased/, 'no other digit can go in them')
+    .replace(/\bnotes\b/g, 'possible digits')
+    .replace(/\bnote\b/g, 'possible digit');
+}
+function rationale(g: PlayGame, i: number, n: number, prefs: PlayPreferences) {
+  const b = [...g.data.b],
+    m = logicalNotes(g);
+  if (!validBoard(b)) return null;
+  const steps: string[] = [],
+    cuts: Move[] = [],
+    why = (x: Move) => coachWhy(g, x, facts(x, b, m), prefs, b);
+  for (let k = 0; k < 40; k++) {
+    const place = [...movesFor(b, m, S.NAKED_SINGLE), ...movesFor(b, m, S.HIDDEN_SINGLE)].find(
+      (x) => x.put![0] === i && x.put![1] === n,
+    );
+    if (place) return { t: place.t, text: [...steps, why(place)].join(' '), cuts };
+    const cut = logicOrder
+      .slice(2)
+      .map((t) => movesFor(b, m, t)[0])
+      .find(Boolean);
+    if (!cut) break;
+    steps.push('First, ' + aN(techLabel(cut)) + ': ' + why(cut));
+    cuts.push(cut);
+    apply(b, m, cut);
+  }
+  return null;
+}
+function editGame(g: PlayGame, now: number, change: (s: PlayData) => void) {
+  g.undo.push(structuredClone(g.data));
+  if (g.undo.length > UNDO_LIMIT) g.undo.shift();
+  g.redo = [];
+  g.placed = -1;
+  change(g.data);
+  g.hint = 0;
+  g.shown = null;
+  g.message = '';
+  g.marks = {};
+  if (g.data.b.every((n, i) => n === g.solution[i]) && !g.data.finished) {
+    g.data.finished = now;
+    g.selected = -1;
+    g.uses = playUses(g.given);
+  }
+}
+export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now: number): PlayGame {
+  const g = structuredClone(game),
+    i = g.selected,
+    auto = prefs.auto && !prefs.marks,
+    marks = prefs.marks;
+  delete g.toast;
+  if (i < 0 || g.given[i] || g.data.finished || g.paused) return g;
+  const b = g.data.b;
+  if (n && marks && g.markMode) {
+    if (b[i]) return g;
+    const k = g.markMode;
+    editGame(g, now, (s) => {
+      s[k][i]! ^= bit(n);
+    });
+    g.hi = { cell: i, d: n };
+    return g;
+  }
+  if (n && g.noteMode && !marks) {
+    if (b[i]) return g;
+    const present = Boolean((auto ? logicalNotes(g) : g.data.notes)[i]! & bit(n));
+    if (auto) {
+      const proof: Move[] = [];
+      const logical =
+        present &&
+        (!!(g.data.proven[i]! & bit(n)) ||
+          (available(g).length > 0 && canProveErase(b, logicalNotes(g), i, n, (mv) => proof.push(mv))));
+      g.hi = { cell: i, d: n };
+      if (!logical) {
+        g.toast = 'No pattern rules that note out yet.';
+        return g;
+      }
+      editGame(g, now, (s) => {
+        s.removed[i]! |= bit(n);
+        for (const [j, e] of proof[0]?.cut ?? []) s.proven[j]! |= bit(e);
+        s.proven[i]! &= ~bit(n);
+      });
+      return g;
+    }
+    editGame(g, now, (s) => {
+      if (present) s.notes[i]! &= ~bit(n);
+      else s.notes[i]! |= bit(n);
+    });
+    g.hi = { cell: i, d: n };
+    return g;
+  }
+  if (n && b[i] === n) n = 0;
+  if ((n && b[i] === n) || (!n && !b[i] && (auto || !(marks ? g.data.corner[i] || g.data.center[i] : g.data.notes[i]))))
+    return g;
+  const prior = b[i]!;
+  let why: ReturnType<typeof rationale> = null;
+  if (n) {
+    b[i] = 0;
+    why = rationale(g, i, n, prefs);
+    b[i] = prior;
+  }
+  editGame(g, now, (s) => {
+    if (prior) {
+      s.removed.fill(0);
+      s.proven.fill(0);
+    }
+    s.b[i] = n;
+    s.notes[i] = 0;
+    if (n || marks) {
+      s.corner[i] = 0;
+      s.center[i] = 0;
+    }
+    if (n) {
+      for (const j of peers[i]!) {
+        s.notes[j]! &= ~bit(n);
+        s.corner[j]! &= ~bit(n);
+        s.center[j]! &= ~bit(n);
+      }
+      if (why) {
+        why.cuts.forEach((c) => {
+          logMove(s, c);
+        });
+        logMove(s, { t: why.t });
+      }
+      if (n !== g.solution[i]) s.mistakes++;
+    }
+    s.last = n
+      ? {
+          cell: i,
+          text:
+            why?.text ||
+            'This one wasn’t forced by any technique from the position before it. It may still be right, but you couldn’t have proved it yet.',
+        }
+      : null;
+    if (s.last) s.reasons[i] = s.last;
+    else Reflect.deleteProperty(s.reasons, i);
+  });
+  g.placed = n ? i : -1;
+  g.hi = null;
+  return g;
+}
+function showPlayHint(g: PlayGame, prefs: PlayPreferences) {
+  const mv = g.shown!,
+    f = facts(mv, g.data.b, logicalNotes(g));
+  g.msgKind = 'hint';
+  g.message =
+    g.hint === 1
+      ? 'Look for ' + aN(techLabel(mv)) + '.'
+      : g.hint === 2
+        ? mv.t === S.COLORING
+          ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
+          : 'Look in ' + areaList(f.focus) + ' (outlined).'
+        : coachWhy(g, mv, f, prefs);
+  g.marks =
+    g.hint === 2
+      ? { outline: f.focus }
+      : g.hint === 3
+        ? {
+            key: mv.key,
+            red: mv.cut.map((c) => c.join(':')),
+            answer: mv.put && !mv.key.includes(mv.put[0]) ? [mv.put[0]] : [],
+            outline: f.focus,
+          }
+        : {};
+}
+export function playHint(game: PlayGame, prefs: PlayPreferences, now: number) {
+  if (game.data.finished || game.paused) return game;
+  const g = structuredClone(game);
+  g.msgKind = 'hint';
+  const wrong = wrongEntries(g);
+  if (wrong.length) {
+    g.message = cap(
+      (wrong.length === 1 ? 'One of your digits isn’t right' : numWord(wrong.length) + ' of your digits aren’t right') +
+        ' (red). Fix ' +
+        (wrong.length === 1 ? 'it' : 'them') +
+        ' and the coach can help again.',
+    );
+    g.marks = { bad: wrong };
+    return g;
+  }
+  g.shown ??= available(g)[0] ?? null;
+  if (!g.shown) {
+    g.message = prefs.marks
+      ? 'The coach can’t find a step it can explain from here.'
+      : 'Your notes have hidden a possibility. Turn on auto-notes in Settings to let the coach see the full picture.';
+    return g;
+  }
+  const mv = g.shown;
+  if (g.hint === 3) {
+    const why = coachWhy(g, mv, facts(mv, g.data.b, logicalNotes(g)), prefs);
+    editGame(g, now, (s) => {
+      if (mv.put) {
+        const [i, n] = mv.put;
+        s.b[i] = n;
+        s.notes[i] = s.corner[i] = s.center[i] = 0;
+        for (const j of peers[i]!) {
+          s.notes[j]! &= ~bit(n);
+          s.corner[j]! &= ~bit(n);
+          s.center[j]! &= ~bit(n);
+        }
+        g.selected = i;
+        s.reasons[i] = { cell: i, text: why };
+      }
+      for (const [i, n] of mv.cut) {
+        s.removed[i]! |= bit(n);
+        s.notes[i]! &= ~bit(n);
+      }
+      logMove(s, mv);
+      s.hints.push({ t: mv.t, tier: 4 });
+    });
+    if (mv.put) g.placed = mv.put[0];
+    return g;
+  }
+  g.hint++;
+  g.data.hints.push({ t: mv.t, tier: g.hint });
+  showPlayHint(g, prefs);
+  return g;
+}
+export function playHistory(game: PlayGame, direction: 'undo' | 'redo') {
+  if (game.data.finished || game.paused || !game[direction].length) return game;
+  const g = structuredClone(game);
+  g[direction === 'undo' ? 'redo' : 'undo'].push(g.data);
+  g.data = g[direction].pop()!;
+  g.hint = 0;
+  g.shown = null;
+  g.message = '';
+  g.marks = {};
+  g.placed = -1;
+  return g;
+}

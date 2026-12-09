@@ -1,0 +1,588 @@
+import { S } from './curriculum';
+import { explainSet } from './explanations';
+import { digits } from './solver';
+import { cap, hash, seededShuffle } from './words';
+import { pool } from './catalog';
+import { findName, spotTaps } from './prompts';
+import { IDS, skillName, tIndex } from './lessons';
+import { position } from './position';
+import { checkTask, revealTask } from './check';
+import { maxHint } from './hints';
+/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Catalog and practice plan invariants. */
+import type { Technique } from './curriculum';
+import type { Position, Question, QuestionAction, QuestionKind, QuestionMode, QuestionState } from './question';
+import type { PoolKind, Puzzle } from './types';
+
+export type LessonStep = { type: 'intro' } | { type: 'task'; example: number; kind: QuestionAction };
+export type DrillKind = QuestionKind | 'spot+' | 'spot-';
+export type DrillStep = [Technique, DrillKind];
+export interface DrillSource {
+  t: Technique;
+  kind: DrillKind;
+  pk: PoolKind;
+  idx: number;
+}
+export interface DrillQuestion extends Question {
+  t: Technique;
+  src: DrillSource;
+  qi: number;
+}
+export interface PracticeRound {
+  t: Technique;
+  mode: 'drill';
+  plan: DrillStep[];
+  i: number;
+  retries: number;
+  seed: number;
+  used: Set<string>;
+  hist: DrillQuestion[];
+  task: DrillQuestion | null;
+  view: number | null;
+  clean?: boolean;
+  wasMastered?: boolean;
+}
+export interface LessonProgress {
+  learned?: boolean;
+  drilled?: boolean;
+  passed?: boolean;
+  mastered?: boolean;
+  cheer?: boolean;
+  warm?: boolean;
+  applied?: boolean;
+  applyDone?: string[];
+  recent?: string[];
+  attempts?: unknown[];
+  step?: number;
+  applyIdx?: number;
+}
+
+export const lessonKinds = (t: Technique): QuestionAction[] =>
+  t === S.CORNER
+    ? ['find', 'place']
+    : t === S.CENTER
+      ? ['notes', 'place']
+      : t === S.SCAN || t === S.STRONG
+        ? ['find']
+        : t === S.NOTES
+          ? ['notes']
+          : t === S.NAKED_SINGLE || t === S.HIDDEN_SINGLE
+            ? ['find', 'place']
+            : t === S.ELIM
+              ? ['cut']
+              : t === S.TOGETHER
+                ? ['order', 'act']
+                : ['find', 'cut'];
+// Step 0 is the walkthrough; the rest is the Practice warm-up: two guided examples, three for naked and hidden
+// groups (a pair, a triple and a quad).
+export function lessonSteps(t: Technique): LessonStep[] {
+  const s: LessonStep[] = [{ type: 'intro' }];
+  for (let e = 0; e < (t === S.NAKED_SUBSET || t === S.HIDDEN_SUBSET ? 3 : 2); e++)
+    for (const k of lessonKinds(t)) s.push({ type: 'task', example: e, kind: k });
+  return s;
+}
+export function newTask(
+  kind: QuestionAction,
+  source: Position,
+  mode: QuestionMode,
+  extra: Partial<Question> = {},
+): Question {
+  const x = structuredClone(source);
+  const task: Question = {
+    kind: kind === 'act' ? (x.move?.put ? 'place' : 'cut') : kind,
+    x,
+    mode,
+    sel: new Set(),
+    cell: -1,
+    digit: 0,
+    notes: new Set(),
+    cuts: new Set(),
+    choice: null,
+    yes: null,
+    pick: null,
+    state: 'open',
+    fb: null,
+    hint: 0,
+    tries: 0,
+    example: 0,
+    ...extra,
+  };
+  // a guided place step has its square picked; Corner marks asks for the square, Center marks always has it
+  if (task.kind === 'place' && ((mode === 'learn' && x.t !== S.TOGETHER && x.t !== S.CORNER) || x.t === S.CENTER))
+    task.cell = x.move!.put![0];
+  if (task.kind === 'notes') task.cell = x.cell;
+  if (kind === 'explain') task.opts = explainSet(x);
+  // Strong links' Find question in Practice names only the digit: any area where it has two notes is a right answer
+  if (kind === 'find' && x.t === S.STRONG && mode !== 'learn') x.anyLink = true;
+  if (task.kind === 'spot' && x.t === S.NOTES) {
+    if (x.kind === 'none') x.shownNotes = x.notes!;
+    else {
+      const extra = digits.filter((d) => !x.notes!.includes(d));
+      const r = hash(x.id) % 2;
+      x.shownNotes =
+        r && x.notes!.length > 2
+          ? x.notes!.filter((_, k) => k !== hash(x.id + 'd') % x.notes!.length)
+          : [...x.notes!, extra[hash(x.id + 'e') % extra.length]!].sort();
+      x.wrongNote = x.shownNotes.find((d) => !x.notes!.includes(d)) ?? x.notes!.find((d) => !x.shownNotes!.includes(d));
+    }
+  }
+  if (kind === 'notesMulti') {
+    task.cells = x.cells!;
+    task.notesBy = Object.fromEntries(x.cells!.map((i) => [i, new Set<number>()]));
+    task.cell = x.cells![0]!;
+  }
+  return task;
+}
+// Pools of positions, by technique and purpose. Every board appears in exactly one pool.
+// (only the skills with a yes-or-no question have "no move" boards: the rest have an empty pool)
+// avoid: boards already in this round, never shown twice. used also holds the boards of recent rounds: once those
+// run out, the one seen longest ago comes back first.
+export function pickPosition(
+  t: Technique,
+  k: PoolKind,
+  used: ReadonlySet<string>,
+  seed: number,
+  avoid: ReadonlySet<string> = new Set(),
+) {
+  const P = pool(t, k);
+  // the last drill board is the worked example on the lesson's intro, so drills skip it
+  const order = seededShuffle(
+    P.map((_, i) => i).filter((i) => k !== 'drill' || i < P.length - 1),
+    seed,
+  );
+  const free = order.filter((i) => !avoid.has(boardKey(t, k, i)));
+  const age = [...used];
+  const idx =
+    free.find((i) => !used.has(boardKey(t, k, i))) ??
+    free.sort((a, b) => age.indexOf(boardKey(t, k, a)) - age.indexOf(boardKey(t, k, b)))[0] ??
+    order[0];
+  const seen = boardKey(t, k, idx!);
+  return { p: P[idx!]!, idx: idx!, used: new Set([...used].filter((id) => id !== seen).concat(seen)) };
+}
+// The boards a round has shown so far (answered ones, similar questions included).
+export const roundBoards = (s: PracticeRound) =>
+  new Set(s.hist.map((task) => boardKey(task.src.t, task.src.pk, task.src.idx)));
+
+/* ============================================================
+   Sessions: warm-up and Practice rounds
+   ============================================================ */
+// A round's six questions. 'spot+' is a Find question (always on a board with the pattern); the slot a "none"
+// question took ("Is there one?" with nothing there) is a why question now. The plain yes-or-no questions ('spot')
+// are a yes ('spot+') or a no ('spot-') at random, so neither the order nor the answers can be learned by heart.
+// A Find question asks what a 'find' one does, so a round has at most two of them (maxFinds; Scanning, whose why
+// question is always the same idea, has three): the rest are why questions, and erasing notes where the skill has it.
+export const MAX_FINDS = 2;
+export const maxFinds = (t: Technique) => (t === S.SCAN ? 3 : MAX_FINDS);
+export const findLike = (t: Technique, k: DrillKind) => k === 'find' || (spotTaps(t) && k.startsWith('spot'));
+export const findSwap = (t: Technique): DrillKind => (lessonKinds(t).includes('cut') ? 'cut' : 'explain');
+// Scanning: three Find questions and three why. Strong links: "Find a strong link on 7" (any area), "Is this a
+// strong link?" (yes or no) and why, two of each. Putting it together: "What's next?" on four boards, two yes or no.
+export const drillPlanBase = (t: Technique): DrillKind[] =>
+  t === S.CORNER
+    ? ['find', 'place', 'explain', 'find', 'place', 'explain']
+    : t === S.CENTER
+      ? ['notes', 'place', 'explain', 'notes', 'place', 'explain']
+      : t === S.SCAN
+        ? ['find', 'explain', 'spot+', 'explain', 'spot+', 'explain']
+        : t === S.STRONG
+          ? ['find', 'spot', 'explain', 'find', 'spot', 'explain']
+          : t === S.NOTES
+            ? ['notes', 'explain', 'spot', 'notes', 'spot', 'explain']
+            : t === S.NAKED_SINGLE || t === S.HIDDEN_SINGLE
+              ? ['place', 'explain', 'spot+', 'place', 'explain', 'explain']
+              : t === S.ELIM
+                ? ['cut', 'explain', 'spot', 'cut', 'spot', 'explain']
+                : t === S.TOGETHER
+                  ? ['order', 'spot', 'order', 'spot', 'order', 'order']
+                  : ['find', 'cut', 'explain', 'spot+', 'cut', 'explain'];
+// A saved round from before MAX_FINDS: Find questions past the cap that are still to come take findSwap instead.
+export function capFinds(plan: DrillStep[], from: number): DrillStep[] {
+  let n = 0;
+  return plan.map(([t, k], j) => (findLike(t, k) && ++n > maxFinds(t) && j > from ? [t, findSwap(t)] : [t, k]));
+}
+export const drillPlan = (t: Technique, seed: number): DrillKind[] => {
+  const yes = hash('yes' + seed + ':' + t) % 3;
+  let s = 0;
+  return seededShuffle(
+    drillPlanBase(t).map((k) => (k === 'spot' ? (s++ < yes ? 'spot+' : 'spot-') : k)),
+    hash(seed + ':plan' + t),
+  );
+};
+export const HOW_BOARDS = 3;
+export const RECENT_BOARD_LIMIT = 10;
+export const APPLY_DONE_LIMIT = 30;
+export const boardKey = (t: Technique, k: PoolKind, i: number) => IDS[t] + ':' + k + ':' + i;
+export const boardHash = (p: Puzzle) => hash(p.b).toString(36);
+export const applyKey = boardHash;
+export const hasApply = (t: Technique) => pool(t, 'apply').length > 0;
+export const applyNeed = (t: Technique) => (pool(t, 'apply').length >= 5 ? 3 : 1);
+export function applySolved(t: Technique, lesson: LessonProgress) {
+  const done = new Set(lesson.applyDone);
+  const n = pool(t, 'apply').filter((p) => done.has(applyKey(p))).length;
+  return applyNeed(t) === 1 && lesson.applied ? Math.max(n, 1) : n;
+}
+export const applyMet = (t: Technique, l: LessonProgress) => !hasApply(t) || applySolved(t, l) >= applyNeed(t);
+export const applyIsSolved = (l: LessonProgress, p: Puzzle) => (l.applyDone ?? []).includes(applyKey(p));
+export function checkMastered(t: Technique, lesson: LessonProgress): LessonProgress {
+  return !lesson.mastered && lesson.passed && applyMet(t, lesson) ? { ...lesson, mastered: true, cheer: true } : lesson;
+}
+export const learnDone = (l: LessonProgress) => !!(l.learned || l.passed || l.mastered);
+export const drillDone = (l: LessonProgress) => !!(l.drilled || l.passed || l.mastered);
+export const applyDone = (t: Technique, l: LessonProgress) => !hasApply(t) || applySolved(t, l) > 0;
+export const pathDone = (t: Technique, l: LessonProgress, stage: 'learn' | 'drill' | 'apply') =>
+  stage === 'learn' ? learnDone(l) : stage === 'drill' ? !!(l.passed || l.mastered) : applyMet(t, l);
+export const lessonFinished = (t: Technique, l: LessonProgress) =>
+  l.mastered || (learnDone(l) && drillDone(l) && applyDone(t, l));
+export const warmDone = (l: LessonProgress, hasSavedRound = false) =>
+  !!(l.warm || l.drilled || l.passed || l.mastered || l.attempts?.length || hasSavedRound);
+export const MASTERY_PASS = 5;
+export const firstTime = (s: Pick<PracticeRound, 'hist'>, hinted = false) =>
+  s.hist.filter((q) => !q.retry && q.state === 'right' && !q.tries && (hinted || !q.hint)).length;
+export const cleanRound = (s: Pick<PracticeRound, 'hist'>) =>
+  firstTime(s) >= MASTERY_PASS && !s.hist.some((q) => q.hint > 0 || q.state === 'shown');
+export const hintOnly = (s: Pick<PracticeRound, 'hist'>) =>
+  !cleanRound(s) &&
+  firstTime(s, true) >= MASTERY_PASS &&
+  !s.hist.some((q) => q.state === 'shown') &&
+  s.hist.some((q) => q.hint > 0);
+export const shownTask = (s: PracticeRound | null) => (s ? (s.view != null ? s.hist[s.view]! : s.task) : null);
+export const drillKey = (t: Technique) => 'drill:' + IDS[t] + ':drill';
+
+export function buildDrillTask(t: Technique, kind: DrillKind, pk: PoolKind, idx: number, qi = 0): DrillQuestion {
+  const questionKind = kind === 'spot+' || kind === 'spot-' ? 'spot' : kind;
+  return { ...newTask(questionKind, position(t, pool(t, pk)[idx]!, pk), 'drill'), t, src: { t, kind, pk, idx }, qi };
+}
+export function buildLearnTask(t: Technique, step: number) {
+  const plan = lessonSteps(t);
+  const st = plan[Math.min(Math.max(0, step), plan.length - 1)]!;
+  if (st.type === 'intro') return null;
+  return newTask(st.kind, position(t, pool(t, 'ex')[st.example]!, 'ex'), 'learn', { example: st.example });
+}
+
+// The UI stores the returned lesson fields and how counter with the round.
+export interface PracticeState {
+  round: PracticeRound;
+  lesson: LessonProgress;
+  how: number;
+}
+function dealPractice(state: PracticeState): PracticeState {
+  const { round, lesson, how } = state;
+  const [t, kind] = round.plan[round.i]!;
+  const pk = kind === 'spot-' ? 'none' : 'drill';
+  const avoid = roundBoards(round);
+  let pick = pickPosition(t, pk, round.used, round.seed + round.i * 31 + round.retries * 7, avoid);
+  if (t === S.NOTES && kind === 'explain') {
+    for (let i = 0; i < pool(t, 'drill').length && !position(t, pick.p, pk).missing?.length; i++) {
+      pick = pickPosition(t, 'drill', pick.used, round.seed + i, avoid);
+    }
+  }
+  const task = buildDrillTask(t, kind, pk, pick.idx, round.i);
+  if (task.kind === 'spot' && spotTaps(t)) task.how = how < HOW_BOARDS;
+  const seen = boardKey(t, pk, pick.idx);
+  return {
+    how,
+    round: { ...round, used: pick.used, task },
+    lesson: {
+      ...lesson,
+      recent: [...(lesson.recent ?? []).filter((k) => k !== seen), seen].slice(-RECENT_BOARD_LIMIT),
+    },
+  };
+}
+export function startPractice(t: Technique, timestamp: number, lesson: LessonProgress = {}, how = 0): PracticeState {
+  const seed = (timestamp % 100000) + t * 977;
+  const plan = drillPlan(t, seed).map((k): DrillStep => [t, k]);
+  return dealPractice({
+    lesson,
+    how,
+    round: {
+      t,
+      mode: 'drill',
+      plan,
+      i: 0,
+      retries: 0,
+      seed,
+      used: new Set(lesson.recent),
+      hist: [],
+      view: null,
+      task: null,
+    },
+  });
+}
+export function nextPractice(state: PracticeState, retry = false): PracticeState {
+  const { round, lesson } = state;
+  if (!round.task) return state;
+  const how = round.task.how ? Math.min(HOW_BOARDS, state.how + 1) : state.how;
+  const next = {
+    ...round,
+    hist: [...round.hist, round.task],
+    view: null,
+    i: round.i + (retry ? 0 : 1),
+    retries: retry ? round.retries + 1 : 0,
+  };
+  if (next.i < round.plan.length) {
+    const dealt = dealPractice({ round: next, lesson, how });
+    if (retry) dealt.round.task!.retry = true;
+    return dealt;
+  }
+  const clean = cleanRound(next);
+  return {
+    how,
+    round: { ...next, task: null, clean, wasMastered: !!lesson.mastered },
+    lesson: checkMastered(round.t, { ...lesson, drilled: true, ...(clean ? { passed: true } : {}) }),
+  };
+}
+
+export function readyToCheck(task: Question) {
+  const k = task.kind;
+  if (k === 'find') return task.sel.size > 0;
+  if (k === 'cut') return task.cuts.size > 0;
+  if (k === 'place') return task.cell >= 0 && task.digit > 0;
+  if (k === 'notes') return task.notes.size > 0;
+  if (k === 'notesMulti') return task.cells!.some((i) => task.notesBy![i]!.size);
+  if (k === 'explain') return task.choice !== null;
+  if (k === 'spot') return spotTaps(task.x.t) ? task.sel.size > 0 : task.yes !== null;
+  return task.pick !== null;
+}
+
+export function submitQuestion<Q extends Question>(
+  question: Q,
+): { question: Q; attempt?: boolean; practiced?: boolean } {
+  const task = structuredClone(question);
+  if (task.state !== 'open') return { question };
+  if (!readyToCheck(task)) {
+    task.issue =
+      task.kind === 'cut'
+        ? 'Mark at least one note to erase first.'
+        : task.kind === 'place'
+          ? 'Choose a square and a digit first.'
+          : ['find', 'spot'].includes(task.kind)
+            ? cap(skillName(task.x.t, 'spotTap')!) + ' first.'
+            : ['explain', 'order'].includes(task.kind)
+              ? 'Pick an answer first.'
+              : task.kind === 'notes'
+                ? 'Tap at least one digit first.'
+                : 'Write at least one note first.';
+    return { question: task };
+  }
+  task.issue = '';
+  const ok = checkTask(task);
+  if (task.mode === 'spot') {
+    if (ok) {
+      task.state = 'right';
+      task.fb!.title = 'Right!';
+      const { x } = task,
+        mv = x.move!;
+      task.fb!.text = mv.put
+        ? 'That square has to be ' + mv.put[1] + '.'
+        : 'That’s the ' + findName(x) + '. The notes it erases are in red.';
+    } else {
+      task.tries++;
+      task.fb!.title = 'Not quite.';
+    }
+    return { question: task, practiced: ok };
+  }
+  const counting = task.mode === 'drill' && !task.counted;
+  if (counting) task.counted = true;
+  if (ok) task.state = 'right';
+  else if (task.mode === 'drill' && task.kind === 'spot' && !spotTaps(task.x.t)) task.state = 'wrong';
+  else task.tries++;
+  return { question: task, practiced: ok, ...(counting ? { attempt: ok } : {}) };
+}
+
+export function questionHint<Q extends Question>(question: Q): Q {
+  if (question.state !== 'open') return question;
+  const task = structuredClone(question);
+  task.fb = null;
+  if (task.kind === 'notesMulti') {
+    if (task.hint === 0) task.hints = (task.hints ?? 0) + 1;
+    task.hint = Math.min(task.hint + 1, maxHint(task));
+  } else {
+    task.hint++;
+    if (task.hint > maxHint(task)) revealTask(task);
+  }
+  return task;
+}
+
+export function questionAnswer<Q extends Question>(question: Q): Q {
+  const task = structuredClone(question);
+  revealTask(task);
+  return task;
+}
+
+export const ROUND_FORMAT = 3;
+const ROUND3_REMADE = new Set<Technique>([S.SCAN, S.STRONG, S.TOGETHER, S.NAKED_SUBSET, S.HIDDEN_SUBSET]);
+export interface SavedAnswer {
+  hint: number;
+  state: QuestionState;
+  tries: number;
+  sel: number[];
+  cell: number;
+  digit: number;
+  notes: number[];
+  cuts: string[];
+  choice: number | null;
+  yes: number | null;
+  pick: Technique | null;
+}
+export interface SavedDrillQuestion extends SavedAnswer {
+  src: { id: string; kind: DrillKind; pk: PoolKind; idx: number; h?: string };
+  qi: number;
+  retry: boolean;
+  counted: boolean;
+  correction: boolean;
+  notesBy: Record<number, number[]> | null;
+}
+export interface SavedPracticeRound {
+  r?: number;
+  plan: [string, DrillKind][];
+  i: number;
+  retries: number;
+  seed: number;
+  used: string[];
+  hist: SavedDrillQuestion[];
+  cur: SavedDrillQuestion | null;
+  view: number | null;
+  clean?: boolean;
+  wasMastered?: boolean;
+}
+function saveAnswer(task: Question): SavedAnswer {
+  const { hint, state, tries, sel, cell, digit, notes, cuts, choice, yes, pick } = task;
+  return { hint, state, tries, sel: [...sel], cell, digit, notes: [...notes], cuts: [...cuts], choice, yes, pick };
+}
+function restoreAnswer(task: Question, s: SavedAnswer) {
+  Object.assign(task, {
+    hint: s.hint || 0,
+    tries: s.tries || 0,
+    sel: new Set(s.sel),
+    cell: s.cell,
+    digit: s.digit,
+    notes: new Set(s.notes),
+    cuts: new Set(s.cuts),
+    choice: s.choice,
+    yes: s.yes,
+    pick: s.pick,
+  });
+}
+function saveDrillQuestion(task: DrillQuestion): SavedDrillQuestion {
+  const { t, kind, pk, idx } = task.src;
+  return {
+    ...saveAnswer(task),
+    src: { kind, pk, idx, id: IDS[t]!, h: boardHash(pool(t, pk)[idx]!) },
+    qi: task.qi,
+    retry: !!task.retry,
+    counted: !!task.counted,
+    correction: task.state === 'open' && task.fb?.ok === false,
+    notesBy: task.notesBy ? Object.fromEntries(Object.entries(task.notesBy).map(([k, v]) => [k, [...v]])) : null,
+  };
+}
+function restoreDrillQuestion(s: SavedDrillQuestion, how: number) {
+  const { id, kind, pk, idx, h } = s.src,
+    t = tIndex(id) as Technique;
+  const p = pool(t, pk)[idx];
+  if (!p || (h && h !== boardHash(p))) throw new Error('stale');
+  const task = buildDrillTask(t, kind, pk, idx, s.qi);
+  restoreAnswer(task, s);
+  task.retry = s.retry;
+  task.counted = s.counted;
+  if (task.kind === 'explain' && !h && s.state !== 'open') {
+    const all = task.opts!.all,
+      right = all.findIndex((a) => a.right);
+    if (s.state === 'right') task.choice = right;
+    else if (s.state === 'wrong' && (task.choice === right || !all[task.choice!]))
+      task.choice = all.findIndex((a) => !a.right);
+  }
+  if (s.notesBy) task.notesBy = Object.fromEntries(Object.entries(s.notesBy).map(([k, v]) => [k, new Set(v)]));
+  if (task.kind === 'spot' && spotTaps(t)) task.how = how < HOW_BOARDS;
+  if (s.state === 'right' || s.state === 'wrong' || s.correction) {
+    const tries = task.tries;
+    if (s.correction && tries > 0) task.tries--;
+    checkTask(task);
+    task.tries = tries;
+    task.state = s.state;
+  }
+  if (s.state === 'shown') revealTask(task);
+  return task;
+}
+export function savePractice(round: PracticeRound): SavedPracticeRound {
+  const { plan, i, retries, seed, used, hist, task, view, clean, wasMastered } = round;
+  return {
+    r: ROUND_FORMAT,
+    plan: plan.map(([t, k]) => [IDS[t]!, k]),
+    i,
+    retries,
+    seed,
+    used: [...used],
+    hist: hist.map(saveDrillQuestion),
+    cur: task ? saveDrillQuestion(task) : null,
+    view,
+    ...(clean === undefined ? {} : { clean }),
+    ...(wasMastered === undefined ? {} : { wasMastered }),
+  };
+}
+export function resumePractice(
+  t: Technique,
+  saved: SavedPracticeRound | undefined,
+  lesson: LessonProgress = {},
+  how = 0,
+): PracticeState | null {
+  if (!saved?.cur && !(saved && saved.i === saved.plan.length && saved.hist.length)) return null;
+  try {
+    const old = (q: SavedDrillQuestion) =>
+      spotTaps(tIndex(q.src.id) as Technique) && q.src.kind.startsWith('spot') && (q.src.pk === 'none' || q.yes === 0);
+    if (saved.hist.some(old) || (saved.r !== ROUND_FORMAT && ROUND3_REMADE.has(t))) return null;
+    const plan = capFinds(
+      saved.plan.map(([id, k]) => {
+        const tt = tIndex(id);
+        if (tt < 0) throw new Error('stale');
+        return [tt as Technique, spotTaps(tt as Technique) && k === 'spot-' ? 'explain' : k];
+      }),
+      saved.i,
+    );
+    const { i, retries, seed } = saved,
+      hist = saved.hist.map((q) => restoreDrillQuestion(q, how));
+    const view =
+      saved.view !== null && Number.isInteger(saved.view) && saved.view >= 0 && saved.view < hist.length
+        ? saved.view
+        : null;
+    const round: PracticeRound = {
+      t,
+      mode: 'drill',
+      plan,
+      i,
+      retries,
+      seed,
+      used: new Set(saved.used),
+      hist,
+      task: null,
+      view,
+    };
+    if (saved.cur) {
+      if (old(saved.cur)) return dealPractice({ round, lesson, how });
+      round.task = restoreDrillQuestion(saved.cur, how);
+    } else {
+      round.clean = !!saved.clean;
+      round.wasMastered = !!saved.wasMastered;
+    }
+    return { round, lesson, how };
+  } catch {
+    return null;
+  }
+}
+
+export interface SavedWarmStep extends SavedAnswer {
+  step: number;
+  h: string;
+}
+export function saveWarmStep(task: Question, step: number): SavedWarmStep {
+  return { ...saveAnswer(task), step, h: boardHash(task.x.p) };
+}
+export function resumeWarmStep(t: Technique, step: number, saved?: SavedWarmStep) {
+  const task = buildLearnTask(t, step);
+  if (!task || !saved || saved.step !== step || saved.h !== boardHash(task.x.p)) return task;
+  restoreAnswer(task, saved);
+  if (saved.state === 'right') {
+    checkTask(task);
+    task.state = 'right';
+  }
+  if (saved.state === 'shown') revealTask(task);
+  return task;
+}
