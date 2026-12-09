@@ -10,7 +10,7 @@ export default function TodayScreen() {
       <ScreenHeader
         title="Today"
         action={
-          <IconButton label="Settings" href={hrefFor('settings')} className="screen-action-phone">
+          <IconButton label="Settings" href={hrefFor('settings')}>
             <IconGear />
           </IconButton>
         }

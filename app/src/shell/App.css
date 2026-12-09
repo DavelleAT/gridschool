@@ -28,8 +28,4 @@
     margin: 0 auto;
     padding: 32px 40px 40px;
   }
-  /* the rail has the gear; the phone-only header gear goes */
-  .screen-action-phone {
-    display: none;
-  }
 }
