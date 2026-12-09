@@ -1,4 +1,4 @@
-// The switch migration (plan step 8): behind OWN_LIVE_KEYS, which stays off until then.
+// The switch migration (plan step 8): OWN_LIVE_KEYS is on since the switch; the preview (/next/) ran with it off.
 import { describe, expect, it } from 'vitest';
 import { canon, loadOldApp, oldTabGuard, viaJSON } from './__tests__/oldApp';
 import { memoryTabs, settle } from './__tests__/tabs';
@@ -14,13 +14,19 @@ import { PREVIEW_ASIDE_KEY, runSwitchMigration } from './switch';
 import { LIVE_CLAIM_PREFIX, tabWriter } from './writer';
 
 const old = loadOldApp();
+/** the live app's load (readProgress) over just these keys */
+function oldRead(entries: Record<string, string>): unknown {
+  for (const k of Object.keys(old.mem)) Reflect.deleteProperty(old.mem, k);
+  Object.assign(old.mem, entries);
+  return old.readProgress();
+}
 const v7 = JSON.stringify(SHAPES.find((s) => s.name === 'v7-full')?.save);
 const v3 = JSON.stringify(SHAPES.find((s) => s.name === 'v3-real')?.save);
 const owning = (init: Record<string, string> = {}): MemoryAdapter => memoryAdapter(init, { allowLiveKeys: true });
 /** a preview tester's save: imported from the live text, then played on in the preview */
 function previewOver(liveText: string): Record<string, string> {
-  const a = memoryAdapter({ [LIVE_KEYS.store]: liveText });
-  const s = new SaveStore({ adapter: a });
+  const a = memoryAdapter({ [LIVE_KEYS.store]: liveText }, { allowLiveKeys: false });
+  const s = new SaveStore({ adapter: a, ownLiveKeys: false });
   s.update((x) => ({ ...x, stats: { solved: [4, 0, 0, 0], best: [120, null, null, null] } }));
   s.setSettings({ numbersLeft: false });
   s.dispose();
@@ -28,12 +34,12 @@ function previewOver(liveText: string): Record<string, string> {
 }
 
 describe('the flag', () => {
-  it('is off', () => {
-    expect(OWN_LIVE_KEYS).toBe(false);
+  it('is on (the switch, plan step 8)', () => {
+    expect(OWN_LIVE_KEYS).toBe(true);
   });
-  it('off, the store never runs the migration nor writes the live key', () => {
-    const adapter = memoryAdapter({ [LIVE_KEYS.store]: v7, [LIVE_KEYS.oldStore]: v3 });
-    const store = new SaveStore({ adapter, writeDelay: 0 });
+  it('off (the preview), the store never runs the migration nor writes the live key', () => {
+    const adapter = memoryAdapter({ [LIVE_KEYS.store]: v7, [LIVE_KEYS.oldStore]: v3 }, { allowLiveKeys: false });
+    const store = new SaveStore({ adapter, writeDelay: 0, ownLiveKeys: false });
     store.setSettings({ sound: true });
     store.flush();
     expect(store.status.loadedFrom).toBe('live');
@@ -101,6 +107,27 @@ describe('with the flag on (the switch)', () => {
     expect(r.save.stats.solved[0]).toBe(4);
     expect(r.save.settings.numbersLeft).toBe(false);
     expect(parseSave(adapter.data.get(PREVIEW_ASIDE_KEY) ?? null).kind).toBe('ok');
+  });
+
+  // every save shape the live app can hold comes over as the live app itself reads it, and the rewritten live key
+  // reads back the same in the live app (a rollback keeps it all)
+  for (const shape of SHAPES.filter((x) => x.save !== null))
+    it(shape.name + ': comes over as the live app reads it; the rewritten key reads back the same', () => {
+      const text = JSON.stringify(shape.save);
+      const adapter = owning({ [LIVE_KEYS.store]: text });
+      const store = new SaveStore({ adapter, ownLiveKeys: true });
+      expect(store.status).toMatchObject({ loadedFrom: 'switch', canSave: true });
+      const expected = canon(viaJSON(old.toStored(oldRead({ [LIVE_KEYS.store]: text }))));
+      expect(canon(toLegacy(store.get()))).toBe(expected);
+      const rewritten = adapter.data.get(LIVE_KEYS.store) ?? '';
+      expect(canon(viaJSON(old.toStored(oldRead({ [LIVE_KEYS.store]: rewritten }))))).toBe(expected);
+      store.dispose(false);
+    });
+
+  it('nothing saved but a theme picked in the step 1 preview: the switch keeps that theme', () => {
+    const r = runSwitchMigration(owning({ [NEXT_KEYS.theme]: 'dark' }), 1);
+    expect(r).toMatchObject({ source: 'fresh', done: true });
+    expect(r.save.settings.theme).toBe('dark');
   });
 
   it('nobody has played: a fresh save', () => {

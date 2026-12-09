@@ -141,7 +141,7 @@ describe('review 4: the save comes before the spare copy', () => {
     // room for two copies of the save as it was, not for the old one next to the new one
     const limit = 2 * prev.length + Math.floor((next.length - prev.length) / 2);
     expect(small.length + next.length).toBeLessThan(limit);
-    const a = quota(limit, { [NEXT_KEYS.save]: prev, [NEXT_KEYS.lastGood]: small });
+    const a = quota(limit, { [NEXT_KEYS.switched]: '1', [NEXT_KEYS.save]: prev, [NEXT_KEYS.lastGood]: small });
     const store = new SaveStore({ adapter: a });
     store.update(change);
     expect(store.flush()).toBe(true);
@@ -173,7 +173,7 @@ describe('review 5: unreadable or newer data is never written over before it is 
 
   it('a newer app’s save stays, even when it can’t be copied aside', () => {
     const newer = JSON.stringify({ schema: 2, huge: 'z'.repeat(100) });
-    const a = noQuarantine({ [NEXT_KEYS.save]: newer, [NEXT_KEYS.lastGood]: good() });
+    const a = noQuarantine({ [NEXT_KEYS.switched]: '1', [NEXT_KEYS.save]: newer, [NEXT_KEYS.lastGood]: good() });
     const store = new SaveStore({ adapter: a });
     expect(a.data.get(NEXT_KEYS.save)).toBe(newer);
     expect(store.getStatus()).toMatchObject({ blocked: 'newer', canSave: false, recovered: true });

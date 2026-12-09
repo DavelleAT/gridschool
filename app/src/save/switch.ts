@@ -11,7 +11,7 @@
 //    everything), then gsnext.switched. Only then 'stillgrid-training-v1' goes. If any write fails, the switch runs
 //    again next load from the record, and the store doesn't write in the meantime.
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
-import { fingerprint, readLiveSave } from './live';
+import { fingerprint, importFromLive, readLiveSave } from './live';
 import { freshSave, fromLegacy, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
 import type { SaveV1 } from './types';
@@ -98,7 +98,7 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
       },
       rev: (extras?.rev ?? 0) + 1,
     });
-  } else save = preview ?? freshSave(now);
+  } else save = preview ?? importFromLive(adapter, now); // nothing saved: a fresh save (a theme picked in step 1 kept)
 
   // 3. the writes; the completion mark last
   const liveText = JSON.stringify(toLegacy(save));

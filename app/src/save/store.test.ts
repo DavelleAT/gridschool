@@ -28,13 +28,19 @@ function oldLoad(entries: Record<string, string>): string {
   return canon(viaJSON(old.toStored(old.readProgress())));
 }
 const liveOnly = (a: MemoryAdapter): string[] => a.writes.filter((k) => !k.startsWith('gsnext.'));
+/**
+ * Before the switch (OWN_LIVE_KEYS off, the /next/ preview): the import is read-only and the live keys are guarded.
+ * The module still supports it, so these tests pin it; with the flag on, the switch tests (switch.test.ts) cover the
+ * same saves.
+ */
+const preAdapter = (init: Record<string, string> = {}): MemoryAdapter => memoryAdapter(init, { allowLiveKeys: false });
 
 describe('first run: the live app save is imported, read-only', () => {
   for (const shape of SHAPES.filter((s) => s.save !== null))
     it(shape.name + ' from stillgrid-training', () => {
       const text = JSON.stringify(shape.save);
-      const adapter = memoryAdapter({ [LIVE_KEYS.store]: text });
-      const store = new SaveStore({ adapter });
+      const adapter = preAdapter({ [LIVE_KEYS.store]: text });
+      const store = new SaveStore({ ownLiveKeys: false, adapter });
       expect(canon(toLegacy(store.get()))).toBe(oldLoad({ [LIVE_KEYS.store]: text }));
       expect(store.status.loadedFrom).toBe('live');
       expect(store.get().meta).toMatchObject({
@@ -50,8 +56,8 @@ describe('first run: the live app save is imported, read-only', () => {
 
   it('the older stillgrid-training-v1 key, when the new key is missing', () => {
     const text = JSON.stringify(SHAPES.find((s) => s.name === 'v3-real')?.save);
-    const adapter = memoryAdapter({ [LIVE_KEYS.oldStore]: text });
-    const store = new SaveStore({ adapter });
+    const adapter = preAdapter({ [LIVE_KEYS.oldStore]: text });
+    const store = new SaveStore({ ownLiveKeys: false, adapter });
     expect(canon(toLegacy(store.get()))).toBe(oldLoad({ [LIVE_KEYS.oldStore]: text }));
     expect(store.get().meta.importedFrom).toBe('stillgrid-training-v1');
     expect(adapter.data.get(LIVE_KEYS.oldStore)).toBe(text);
@@ -63,14 +69,14 @@ describe('first run: the live app save is imported, read-only', () => {
     const v7 = JSON.stringify(SHAPES.find((s) => s.name === 'v7-full')?.save);
     for (const main of [v7, '{not json', 'null', '0', 'false', '""', '5']) {
       const entries = { [LIVE_KEYS.store]: main, [LIVE_KEYS.oldStore]: v3 };
-      const store = new SaveStore({ adapter: memoryAdapter(entries) });
+      const store = new SaveStore({ ownLiveKeys: false, adapter: preAdapter(entries) });
       expect(canon(toLegacy(store.get()))).toBe(oldLoad(entries));
     }
   });
 
   it('nothing saved anywhere: a fresh save, Auto theme, default settings', () => {
-    const adapter = memoryAdapter();
-    const store = new SaveStore({ adapter });
+    const adapter = preAdapter();
+    const store = new SaveStore({ ownLiveKeys: false, adapter });
     expect(store.status.loadedFrom).toBe('fresh');
     expect(store.get().settings).toEqual(DEFAULT_SETTINGS);
     expect(store.get().meta.importedFrom).toBe('none');
@@ -78,20 +84,20 @@ describe('first run: the live app save is imported, read-only', () => {
   });
 
   it('the theme picked in the preview before the save existed (gsnext.theme) wins over the live one', () => {
-    const adapter = memoryAdapter({
+    const adapter = preAdapter({
       [LIVE_KEYS.store]: JSON.stringify({ v: 7, theme: 'dark', lessons: {} }),
       [NEXT_KEYS.theme]: 'light',
     });
-    expect(new SaveStore({ adapter }).get().settings.theme).toBe('light');
+    expect(new SaveStore({ ownLiveKeys: false, adapter }).get().settings.theme).toBe('light');
   });
 
   it('imports once: later visits read gsnext.save, even after the live app moves on', () => {
-    const adapter = memoryAdapter({
+    const adapter = preAdapter({
       [LIVE_KEYS.store]: JSON.stringify({ v: 7, lessons: { scan: { mastered: true } } }),
     });
-    new SaveStore({ adapter }).dispose();
+    new SaveStore({ ownLiveKeys: false, adapter }).dispose();
     adapter.data.set(LIVE_KEYS.store, JSON.stringify({ v: 7, lessons: { notes: { mastered: true } } }));
-    const again = new SaveStore({ adapter });
+    const again = new SaveStore({ ownLiveKeys: false, adapter });
     expect(again.status.loadedFrom).toBe('save');
     expect(again.get().learn.lessons.scan?.mastered).toBe(true);
     expect(again.get().learn.lessons.notes?.mastered).toBe(false);
@@ -104,14 +110,14 @@ describe('first run: the live app save is imported, read-only', () => {
 
 describe('the live app keys are never written, moved or deleted (before the switch)', () => {
   it('the adapter refuses them', () => {
-    const a = memoryAdapter();
+    const a = preAdapter();
     for (const k of Object.values(LIVE_KEYS)) {
       expect(() => a.set(k, 'x')).toThrow(LiveKeyError);
       expect(() => {
         a.remove(k);
       }).toThrow(LiveKeyError);
     }
-    const ls = localStorageAdapter();
+    const ls = localStorageAdapter({ allowLiveKeys: false });
     expect(() => ls.set(LIVE_KEYS.store, '{}')).toThrow(LiveKeyError);
     expect(() => {
       ls.remove(LIVE_KEYS.tab);
@@ -128,7 +134,11 @@ describe('the live app keys are never written, moved or deleted (before the swit
       [LIVE_KEYS.tabRequest]: '{"from":"1","to":"2"}',
     };
     for (const [k, v] of Object.entries(live)) localStorage.setItem(k, v);
-    const store = new SaveStore({ adapter: localStorageAdapter(), writeDelay: 0 });
+    const store = new SaveStore({
+      ownLiveKeys: false,
+      adapter: localStorageAdapter({ allowLiveKeys: false }),
+      writeDelay: 0,
+    });
     store.setSettings({ theme: 'dark', numbersLeft: false });
     store.update(markPractice('play'));
     store.update(recordSolve(1, 300));
@@ -269,7 +279,11 @@ describe('bad data never wipes progress', () => {
   };
 
   it('bad JSON in gsnext.save: the last-good copy loads, the bad text is kept aside', () => {
-    const adapter = memoryAdapter({ [NEXT_KEYS.save]: '{"schema":1,"learn":', [NEXT_KEYS.lastGood]: good() });
+    const adapter = memoryAdapter({
+      [NEXT_KEYS.switched]: '1',
+      [NEXT_KEYS.save]: '{"schema":1,"learn":',
+      [NEXT_KEYS.lastGood]: good(),
+    });
     const store = new SaveStore({ adapter });
     expect(store.status).toMatchObject({ loadedFrom: 'last-good', recovered: true });
     expect(store.get().learn.lessons.scan?.mastered).toBe(true);
@@ -279,7 +293,7 @@ describe('bad data never wipes progress', () => {
 
   it('not a save: kept aside, then the last-good copy is written', () => {
     for (const bad of ['[1,2]', '{"rev":3}', '"text"']) {
-      const adapter = memoryAdapter({ [NEXT_KEYS.save]: bad, [NEXT_KEYS.lastGood]: good() });
+      const adapter = memoryAdapter({ [NEXT_KEYS.switched]: '1', [NEXT_KEYS.save]: bad, [NEXT_KEYS.lastGood]: good() });
       const store = new SaveStore({ adapter });
       expect(store.status.recovered).toBe(true);
       expect(adapter.data.get(NEXT_KEYS.corrupt)).toBe(bad);
@@ -290,7 +304,7 @@ describe('bad data never wipes progress', () => {
 
   it('a save from a newer app is left exactly as it is, and this tab says it can’t save', () => {
     const newer = '{"schema":2,"learn":{}}';
-    const adapter = memoryAdapter({ [NEXT_KEYS.save]: newer, [NEXT_KEYS.lastGood]: good() });
+    const adapter = memoryAdapter({ [NEXT_KEYS.switched]: '1', [NEXT_KEYS.save]: newer, [NEXT_KEYS.lastGood]: good() });
     const store = new SaveStore({ adapter });
     expect(store.status).toMatchObject({ recovered: true, blocked: 'newer', canSave: false });
     expect(store.get().learn.lessons.scan?.mastered).toBe(true);
@@ -302,6 +316,7 @@ describe('bad data never wipes progress', () => {
 
   it('both copies bad: the live save is imported again, the bad text kept aside', () => {
     const adapter = memoryAdapter({
+      [NEXT_KEYS.switched]: '1',
       [NEXT_KEYS.save]: 'garbage',
       [NEXT_KEYS.lastGood]: 'also garbage',
       [LIVE_KEYS.store]: JSON.stringify({ v: 7, lessons: { kite: { mastered: true } } }),
@@ -317,7 +332,9 @@ describe('bad data never wipes progress', () => {
     s.settings = { ...s.settings, sound: 'loud', numbersLeft: false };
     (s.play as Record<string, unknown>).level = 9;
     s.stats = { solved: 'x', best: [5, -1, null, 'y'] };
-    const store = new SaveStore({ adapter: memoryAdapter({ [NEXT_KEYS.save]: JSON.stringify(s) }) });
+    const store = new SaveStore({
+      adapter: memoryAdapter({ [NEXT_KEYS.switched]: '1', [NEXT_KEYS.save]: JSON.stringify(s) }),
+    });
     expect(store.status).toMatchObject({ loadedFrom: 'save', recovered: false });
     expect(store.get().settings).toMatchObject({ sound: false, numbersLeft: false });
     expect(store.get().play.level).toBe(0);

@@ -5,7 +5,7 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
 
 ## Rules
 
-- **Before the switch (plan step 8) the live app owns its keys** (`stillgrid-training`, `stillgrid-training-v1`,
+- **Before the switch (plan step 8, the /next/ preview) the live app owned its keys** (`stillgrid-training`, `stillgrid-training-v1`,
   `gridschool-tab`, `gridschool-tab-request`). The new app only READS them, once, on its first run. The storage
   adapter throws if anything tries to write, move or delete a key outside `gsnext.*`.
 - The new app writes `gsnext.save` (the save), `gsnext.save.last-good` (the previous good save),
@@ -22,7 +22,8 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
 - `legacy.ts` is a line-by-line port of the live app's `sanitize()` (js/progress.js). `legacy.test.ts` runs the live
   app's own code on every save shape and 5000 fuzzed ones and expects identical results. If the live app's save code
   changes before the switch, these tests fail: port the change.
-- `OWN_LIVE_KEYS` (config.ts) stays `false` until step 8. Turning it on runs the switch migration (switch.ts).
+- `OWN_LIVE_KEYS` (config.ts) is `true` since the switch (plan step 8): the first load runs the switch migration
+  (switch.ts) and every write keeps `stillgrid-training` in step. The /next/ preview ran with it off.
 
 ## Use
 

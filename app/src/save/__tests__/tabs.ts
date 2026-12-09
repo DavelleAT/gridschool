@@ -1,6 +1,7 @@
 // Test helpers: several tabs on one origin's storage, and a Web Locks stand-in.
 import type { MemoryAdapter } from '../storage';
 import { LiveKeyError } from '../storage';
+import { OWN_LIVE_KEYS } from '../config';
 import { NEXT_PREFIX } from '../ids';
 
 export interface Tabs {
@@ -24,7 +25,7 @@ export function memoryTabs(init: Record<string, string> = {}): Tabs {
     onSet: null,
     tab(opts = {}) {
       const guard = (key: string): void => {
-        if (!opts.allowLiveKeys && !key.startsWith(NEXT_PREFIX)) throw new LiveKeyError(key);
+        if (!(opts.allowLiveKeys ?? OWN_LIVE_KEYS) && !key.startsWith(NEXT_PREFIX)) throw new LiveKeyError(key);
       };
       const mine = new Set<(key: string | null) => void>();
       const a: MemoryAdapter = {

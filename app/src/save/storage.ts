@@ -1,5 +1,6 @@
 // Where a save lives. The store only talks to a StorageAdapter: localStorage today, a memory one in tests, and later
 // an account adapter can sit behind the same interface (see STEP3-REPORT.md, "How accounts plug in").
+import { OWN_LIVE_KEYS } from './config';
 import { NEXT_PREFIX } from './ids';
 
 export interface StorageAdapter {
@@ -21,14 +22,14 @@ export class LiveKeyError extends Error {
 
 export interface AdapterOptions {
   /**
-   * Allow writing keys outside gsnext.* (the live app's). Only the switch (plan step 8, OWN_LIVE_KEYS) turns this on.
+   * Allow writing keys outside gsnext.* (the live app's). Defaults to OWN_LIVE_KEYS (on since the switch, plan step 8).
    * Off, any attempt to write, move or delete another key throws, so a bug can't touch the live app's save.
    */
   allowLiveKeys?: boolean;
 }
 
 function guard(key: string, opts: AdapterOptions): void {
-  if (!opts.allowLiveKeys && !key.startsWith(NEXT_PREFIX)) throw new LiveKeyError(key);
+  if (!(opts.allowLiveKeys ?? OWN_LIVE_KEYS) && !key.startsWith(NEXT_PREFIX)) throw new LiveKeyError(key);
 }
 
 /** localStorage, with cross-tab changes from the storage event. */
