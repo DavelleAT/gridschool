@@ -36,7 +36,7 @@
   flex: none;
   border-radius: 11px;
   background: var(--sun);
-  color: #1c1838;
+  color: var(--ink-fixed);
   display: grid;
   place-items: center;
   box-shadow: 0 3px 0 var(--sun-d);

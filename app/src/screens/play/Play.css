@@ -17,7 +17,7 @@
   width: 44px;
   height: 44px;
   border-radius: var(--r-key);
-  background: #fff;
+  background: var(--white-fixed);
   color: var(--ink-fixed);
 }
 .play-continue-icon svg,
@@ -370,27 +370,27 @@ fieldset.play-pad {
   background: color-mix(in srgb, var(--c) 30%, var(--board));
   animation: play-popin 420ms var(--e-spring) both;
 }
-.play-cover-sun {
-  --c: var(--sun) !important;
+.play-cover i.play-cover-sun {
+  --c: var(--sun);
 }
-.play-cover-blue {
-  --c: var(--blue) !important;
+.play-cover i.play-cover-blue {
+  --c: var(--blue);
 }
-.play-cover-mint {
-  --c: var(--mint) !important;
+.play-cover i.play-cover-mint {
+  --c: var(--mint);
 }
-.play-cover-grape {
-  --c: var(--grape) !important;
+.play-cover i.play-cover-grape {
+  --c: var(--grape);
 }
-.play-cover-tang {
-  --c: var(--tang) !important;
+.play-cover i.play-cover-tang {
+  --c: var(--tang);
 }
 /* ink night: yellow and orange tiles turn muddy, so the covered board uses the cool colors there */
 [data-theme='dark'] .play-cover i {
   background: color-mix(in srgb, var(--c) 34%, var(--board));
 }
-[data-theme='dark'] .play-cover :is(.play-cover-sun, .play-cover-tang) {
-  --c: var(--grape) !important;
+[data-theme='dark'] .play-cover i:is(.play-cover-sun, .play-cover-tang) {
+  --c: var(--grape);
 }
 .play-nap {
   position: absolute;
@@ -727,20 +727,20 @@ fieldset.play-pad {
   background: var(--sun);
   animation: play-fall 2200ms var(--e-in) both;
 }
-.play-confetti-pink {
-  background: var(--pink) !important;
+.play-confetti i.play-confetti-pink {
+  background: var(--pink);
 }
-.play-confetti-mint {
-  background: var(--mint) !important;
+.play-confetti i.play-confetti-mint {
+  background: var(--mint);
 }
-.play-confetti-blue {
-  background: var(--blue) !important;
+.play-confetti i.play-confetti-blue {
+  background: var(--blue);
 }
-.play-confetti-tang {
-  background: var(--tang) !important;
+.play-confetti i.play-confetti-tang {
+  background: var(--tang);
 }
-.play-confetti-grape {
-  background: var(--grape) !important;
+.play-confetti i.play-confetti-grape {
+  background: var(--grape);
 }
 
 /* ---------------------------------------------------------------- motion */

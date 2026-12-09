@@ -187,8 +187,8 @@ export function SaveCover({ inline = false }: { inline?: boolean }) {
   return null;
 }
 
-/** Draft copy for the owner: the one line Learn and Play show too, so the app says one thing. */
-export const SAVE_FAILED_LINE = 'Couldn’t save on this device. Your progress is kept while this tab is open.';
+/** Draft copy for the owner: the one line every screen shows. */
+const SAVE_FAILED_LINE = 'Couldn’t save on this device. Your progress is kept while this tab is open.';
 
 /** Storage refused a write: say so once, calmly (the store keeps the progress in memory and tries again). */
 export function SaveFailedToast() {

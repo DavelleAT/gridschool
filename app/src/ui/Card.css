@@ -25,7 +25,7 @@
 .ui-sticker-grape {
   --stk-c: var(--grape-deep);
   --stk-cd: var(--tab-on-d);
-  color: #fff;
+  color: var(--white-fixed);
 }
 .ui-sticker-press {
   transition:
@@ -60,7 +60,7 @@
 .ui-hero-glyph svg {
   width: 36px;
   height: 36px;
-  color: #1c1838;
+  color: var(--ink-fixed);
 }
 .ui-hero-name {
   display: block;
@@ -96,9 +96,9 @@
   background: var(--on-mint);
 }
 .ui-hero .ui-hero-btn {
-  --btn-c: #fff;
-  --btn-cd: #b9eccd;
-  --btn-tc: #1c1838;
+  --btn-c: var(--white-fixed);
+  --btn-cd: var(--mint-lip-fixed);
+  --btn-tc: var(--ink-fixed);
 }
 
 /* ---- plain card (d.css .card) ---- */
@@ -193,5 +193,5 @@
 /* on bright stickers Pip's arms and feet stay ink, like the text, in both themes */
 .ui-sticker:not(.ui-sticker-grape),
 .ui-finished-ok {
-  --pip-ink: #1c1838;
+  --pip-ink: var(--ink-fixed);
 }

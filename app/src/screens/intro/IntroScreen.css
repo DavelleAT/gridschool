@@ -129,12 +129,16 @@
 }
 .intro-chip-col {
   background: color-mix(in srgb, var(--mint) 24%, var(--surface));
-  animation-delay: 300ms !important;
+}
+.intro-chips .intro-chip-col {
+  animation-delay: 300ms;
 }
 .intro-chip-box {
   background: var(--surface);
   box-shadow: inset 0 0 0 2px var(--grape);
-  animation-delay: 600ms !important;
+}
+.intro-chips .intro-chip-box {
+  animation-delay: 600ms;
 }
 
 /* ---- 3: a row and a box ---- */

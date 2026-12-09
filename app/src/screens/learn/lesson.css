@@ -351,7 +351,7 @@
 }
 .q-choice.is-wrong {
   background: var(--tang);
-  color: #1c1838;
+  color: var(--ink-fixed);
   box-shadow: none;
 }
 .q-choice:disabled {
@@ -456,7 +456,7 @@
 .use-fig {
   padding: 10px;
   border-radius: 16px;
-  color: #1c1838;
+  color: var(--ink-fixed);
   background: var(--sun);
   box-shadow: 0 4px 0 var(--sun-d);
 }
@@ -465,7 +465,7 @@
   box-shadow: 0 4px 0 var(--pink-d);
 }
 .use-fig-2 {
-  background: #fff;
+  background: var(--white-fixed);
   box-shadow: 0 4px 0 var(--mint-d);
 }
 .use-fig.is-again.use-fig-0 {
@@ -659,7 +659,7 @@
   border-radius: 16px;
   background: var(--sun);
   box-shadow: 0 4px 0 var(--sun-d);
-  color: #1c1838;
+  color: var(--ink-fixed);
   display: grid;
   place-items: center;
 }

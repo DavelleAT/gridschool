@@ -32,7 +32,7 @@ const STICKERS: [number, string, number, number, number, number][] = [
   [2, 'mint', 290, 34, 42, 8],
   [5, 'pink', 22, 218, 38, -6],
 ];
-const CONFETTI = ['var(--sun)', 'var(--pink)', 'var(--mint)', 'var(--blue)', 'var(--tang)', '#fff'];
+const CONFETTI = ['var(--sun)', 'var(--pink)', 'var(--mint)', 'var(--blue)', 'var(--tang)', 'var(--white-fixed)'];
 
 export default function Mastered({ t }: StageProps) {
   const L = useSave((s) => lessonOf(s, t));

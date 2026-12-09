@@ -50,17 +50,17 @@
   flex: 1;
 }
 .ui-panel .ui-btn-ink {
-  --btn-c: #1c1838;
-  --btn-cd: #000;
-  --btn-tc: #fff;
+  --btn-c: var(--ink-fixed);
+  --btn-cd: var(--black-fixed);
+  --btn-tc: var(--white-fixed);
 }
 .ui-panel .ui-btn-white {
-  --btn-c: #fff;
+  --btn-c: var(--white-fixed);
   --btn-cd: rgba(0, 0, 0, 0.18);
-  --btn-tc: #1c1838;
+  --btn-tc: var(--ink-fixed);
 }
 .ui-panel :focus-visible {
-  outline-color: #1c1838;
+  outline-color: var(--ink-fixed);
 }
 @keyframes ui-rise {
   from {
@@ -90,5 +90,5 @@
 }
 /* Pip's arms and feet stay ink on the bright panel in both themes (its text is ink too) */
 .ui-panel {
-  --pip-ink: #1c1838;
+  --pip-ink: var(--ink-fixed);
 }

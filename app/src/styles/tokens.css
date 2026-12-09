@@ -25,6 +25,12 @@
   --ink: #1c1838;
   --ink-fixed: #1c1838; /* text on bright fills (sun, mint, tang) in both themes */
   --on-mint: #0b2e1b; /* text and marks on mint, both themes */
+  /* the same in both themes (a white key or text on a color; lips under fixed-color buttons) */
+  --white-fixed: #ffffff;
+  --black-fixed: #000000;
+  --grape-lip-fixed: #4422b8;
+  --mint-lip-fixed: #b9eccd;
+  --night-lip-fixed: #06050f;
   --wrong-on-sun: #b3261e; /* a wrong digit on the yellow selected square: 4.8:1, both themes */
   --muted: #5f5a7d;
 

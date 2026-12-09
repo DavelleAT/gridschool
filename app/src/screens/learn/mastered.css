@@ -5,7 +5,7 @@
   z-index: 2;
   overflow-y: auto;
   background: var(--grape-deep);
-  color: #fff;
+  color: var(--white-fixed);
 }
 .mst-in {
   min-height: 100%;
@@ -23,7 +23,7 @@
 .mst .mst-close {
   background: rgba(255, 255, 255, 0.14);
   box-shadow: none;
-  color: #fff;
+  color: var(--white-fixed);
 }
 .mst-eyebrow {
   margin: 0;
@@ -43,7 +43,7 @@
   display: grid;
   place-items: center;
   border-radius: 30%;
-  color: #1c1838;
+  color: var(--ink-fixed);
   font: 900 24px/1 var(--f-display);
   animation: mst-pop 480ms var(--e-spring) both;
 }
@@ -72,20 +72,20 @@
   width: 140px;
   height: 140px;
   border-radius: 38px;
-  background: #fff;
-  box-shadow: 0 8px 0 #4422b8;
+  background: var(--white-fixed);
+  box-shadow: 0 8px 0 var(--grape-lip-fixed);
   display: grid;
   place-items: center;
   rotate: -4deg;
   animation: mst-stamp 700ms var(--e-spring) 200ms both;
 }
 [data-theme='dark'] .mst-seal {
-  box-shadow: 0 8px 0 #06050f;
+  box-shadow: 0 8px 0 var(--night-lip-fixed);
 }
 .mst-seal svg {
   width: 70px;
   height: 70px;
-  color: #1c1838;
+  color: var(--ink-fixed);
 }
 .mst-floor {
   position: absolute;
@@ -126,13 +126,13 @@
   font: var(--type-huge);
   font-size: 54px;
   letter-spacing: -0.045em;
-  color: #fff;
+  color: var(--white-fixed);
   animation: mst-up 420ms var(--e-out) 700ms both;
 }
 .mst-mk {
   position: relative;
   z-index: 0;
-  color: #1c1838;
+  color: var(--ink-fixed);
   white-space: nowrap;
 }
 .mst-mk::before {
@@ -154,7 +154,7 @@
   animation: mst-up 420ms var(--e-out) 800ms both;
 }
 .mst-lead .cap-chip {
-  box-shadow: inset 0 0 0 1.5px #fff;
+  box-shadow: inset 0 0 0 1.5px var(--white-fixed);
 }
 .mst-facts {
   list-style: none;
@@ -193,7 +193,7 @@
 }
 .mst-next:focus-visible,
 .mst-more a:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--white-fixed);
   outline-offset: 3px;
 }
 .mst-next-ic {
@@ -203,8 +203,8 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: #fff;
-  color: #1c1838;
+  background: var(--white-fixed);
+  color: var(--ink-fixed);
 }
 .mst-next-ic svg {
   width: 26px;
@@ -228,7 +228,7 @@
   padding-top: 20px;
 }
 .mst-act .ui-btn-ghost {
-  color: #fff;
+  color: var(--white-fixed);
 }
 .mst-more {
   display: flex;
@@ -243,7 +243,7 @@
   min-height: 44px;
   padding: 0 8px;
   font: 700 var(--fs-15)/1.2 var(--f-body);
-  color: #fff;
+  color: var(--white-fixed);
   text-underline-offset: 3px;
 }
 @keyframes mst-pop {

@@ -20,7 +20,7 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--white-fixed);
   box-shadow:
     0 3px 0 var(--lip-white),
     inset 0 0 0 1px var(--line);
@@ -107,7 +107,7 @@
   color: var(--ink-fixed);
 }
 [data-theme='light'] .welcome-box .is-found {
-  color: #fff;
+  color: var(--white-fixed);
 }
 .welcome-box .is-found::before {
   content: '';

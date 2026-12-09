@@ -1,0 +1,45 @@
+// The codebase rules (audit B): colors only from tokens.css, !important only where it must win everywhere, and one
+// copy of each piece of app-wide behavior. Read from the source files, so a slip fails here, not in review.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const SRC = join(import.meta.dirname, '..');
+function files(dir: string, ext: RegExp): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+    const p = join(dir, d.name);
+    if (d.isDirectory()) return d.name === 'dev' ? [] : files(p, ext);
+    return ext.test(d.name) ? [p] : [];
+  });
+}
+const css = files(SRC, /\.css$/);
+const rel = (p: string) => p.slice(SRC.length + 1);
+
+describe('codebase rules (audit B)', () => {
+  it('no hex colors outside tokens.css', () => {
+    const found = css
+      .filter((p) => !p.endsWith('tokens.css'))
+      .flatMap((p) =>
+        readFileSync(p, 'utf8')
+          .split('\n')
+          .flatMap((line, k) =>
+            /#[0-9a-fA-F]{3,8}\b/.test(line) ? [`${rel(p)}:${String(k + 1)}: ${line.trim()}`] : [],
+          ),
+      );
+    expect(found).toEqual([]);
+  });
+
+  it('!important only in the global overrides: [hidden], motion off, Pip held still', () => {
+    const allowed = new Set(['styles/base.css', 'ui/pip/Pip.css']);
+    const found = css.filter((p) => !allowed.has(rel(p)) && readFileSync(p, 'utf8').includes('!important')).map(rel);
+    expect(found).toEqual([]);
+  });
+
+  it('one save-failed toast and one toast provider for the whole app', () => {
+    const tsx = files(SRC, /\.tsx$/).filter((p) => !p.includes('.test.'));
+    const defs = tsx.filter((p) => /function SaveFailedToast\b/.test(readFileSync(p, 'utf8'))).map(rel);
+    expect(defs).toEqual(['screens/states/AppStates.tsx']);
+    const providers = tsx.filter((p) => /^\s*<ToastProvider>/m.test(readFileSync(p, 'utf8'))).map(rel);
+    expect(providers).toEqual(['shell/App.tsx']);
+  });
+});

@@ -32,7 +32,6 @@ export function App() {
   const where = [route.screen, ...route.rest].join('/');
   // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp and Play their own
   // "open in another tab" line with Use this tab
-  const ownToast = route.screen === 'learn' || route.screen === 'keep' || route.screen === 'play';
   const ownOtherTab =
     route.screen === 'keep' || route.screen === 'play' || (route.screen === 'learn' && route.rest.length > 0);
   const first = useRef(true);
@@ -64,7 +63,7 @@ export function App() {
   return (
     <ToastProvider>
       <SettingsBridge />
-      {ownToast ? null : <SaveFailedToast />}
+      <SaveFailedToast />
       <Backdrop kind={backdrop} />
       <div className={'app-frame' + (nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
