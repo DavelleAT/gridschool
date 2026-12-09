@@ -6,7 +6,7 @@ import { box, candidates, col, peers, row, solutions, units, values } from '../.
 export const PUZ = '53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79';
 const FILLED = [2, 3, 5, 6, 10, 11, 18, 22, 23, 28, 29, 32, 37, 38, 40, 46, 48, 56, 57, 62, 64, 65, 75];
 
-export const givens: readonly number[] = [...PUZ].map((c) => (c === '.' ? 0 : Number(c)));
+export const givens: readonly number[] = PUZ.split('').map((c) => (c === '.' ? 0 : Number(c)));
 const sols = solutions(givens, 2);
 if (sols.length !== 1) throw new Error('intro puzzle must have one solution');
 /** The solved grid, from the engine's solver. */

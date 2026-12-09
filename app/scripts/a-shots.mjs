@@ -26,6 +26,26 @@ export const SHOTS = [
   ['welcome', '#/welcome', fresh],
   ['firstrun', '#/today', { v: 7, welcomed: true }],
   ['today', '#/today', mid],
+  ['intro1', '#/intro/1', { v: 7, welcomed: true }],
+  ['intro2-tapped', '#/intro/2', { v: 7, welcomed: true }, async (p) => p.locator('.board-cell[data-i="40"]').click()],
+  ['intro3', '#/intro/3', { v: 7, welcomed: true }],
+  ['intro3-wrong', '#/intro/3', { v: 7, welcomed: true }, async (p) => p.locator('.intro-keys .pad-key').nth(6).click()],
+  ['intro4', '#/intro/4', { v: 7, welcomed: true }],
+  ['intro4-wrong', '#/intro/4', { v: 7, welcomed: true }, async (p) => p.locator('.intro-keys .pad-key').nth(2).click()],
+  ['intro5', '#/intro/5', { v: 7, welcomed: true }],
+  ['intro5-notes', '#/intro/5', { v: 7, welcomed: true }, async (p) => {
+    await p.getByRole('button', { name: /Notes/ }).click();
+    await p.getByRole('button', { name: 'Note 1' }).click();
+    await p.getByRole('button', { name: 'Note 2' }).click();
+  }],
+  ['intro6', '#/intro/6', { v: 7, welcomed: true }],
+  ['intro6-done', '#/intro/6', { v: 7, welcomed: true }, async (p) => {
+    for (const [i, d] of [[9, 6], [21, 3], [33, 4], [40, 5], [58, 3], [74, 5]]) {
+      await p.locator(`.board-cell[data-i="${i}"]`).click();
+      await p.getByRole('button', { name: String(d), exact: true }).click();
+      await p.waitForTimeout(450);
+    }
+  }],
 ];
 const browser = await chromium.launch();
 for (const [w, h, suffix] of [
@@ -35,7 +55,7 @@ for (const [w, h, suffix] of [
 ]) {
   for (const theme of ['light', 'dark']) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, colorScheme: theme });
-    for (const [name, hash, seed] of SHOTS) {
+    for (const [name, hash, seed, act] of SHOTS) {
       if (only.length && !only.includes(name)) continue;
       const page = await ctx.newPage();
       const errors = [];
@@ -48,7 +68,15 @@ for (const [w, h, suffix] of [
         if (seed) localStorage.setItem('stillgrid-training', JSON.stringify(seed));
       }, seed ? { ...seed, theme } : { v: 7, theme, welcomed: false });
       await page.goto(base + hash);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(1200);
+      if (act) {
+        try {
+          await act(page);
+        } catch (e) {
+          console.log(name, 'act failed', e.message.split('\n')[0]);
+        }
+        await page.waitForTimeout(1400);
+      }
       await page.screenshot({ path: `${out}/${name}-${suffix}-${theme}.png` });
       if (errors.length) console.log(name, suffix, theme, errors);
       await page.close();

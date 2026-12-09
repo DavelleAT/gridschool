@@ -9,10 +9,10 @@ const COLORS = ['sun', 'mint', 'tang', 'pink', 'blue', 'grape'] as const;
 export function Confetti({ seed = 1 }: { seed?: number }) {
   const motion = useMotionOn();
   const bits = useMemo(() => {
-    let x = seed * 9301 + 49297;
+    const state = { x: seed * 9301 + 49297 };
     const rnd = () => {
-      x = (x * 9301 + 49297) % 233280;
-      return x / 233280;
+      state.x = (state.x * 9301 + 49297) % 233280;
+      return state.x / 233280;
     };
     return Array.from({ length: 30 }, (_, k) => ({
       left: `${String(rnd() * 100)}%`,

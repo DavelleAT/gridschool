@@ -85,8 +85,8 @@ function Top({ step, onSkip }: { step: Step; onSkip: () => void }) {
 function Say({ pose, size = 96, children }: { pose: PipPose; size?: number; children: ReactNode }) {
   return (
     <div className="intro-say">
-      <Pip pose={pose} size={size} flip={pose === 'pointing'} />
-      <p className="intro-bubble" role="status" key={String(pose) + String(children as string)}>
+      <Pip pose={pose} size={size} />
+      <p className="intro-bubble" role="status" key={pose + (typeof children === 'string' ? children : '')}>
         {children}
       </p>
     </div>
@@ -275,12 +275,10 @@ function Step3() {
           {cells.map((v, k) => {
             const gap = v === 0;
             const cls =
-              'intro-cell' +
-              (gap ? (solved ? ' is-right' : ' is-gap') : '') +
-              (miss?.k === k ? ' is-miss' : '');
+              'intro-cell' + (gap ? (solved ? ' is-right' : ' is-gap') : '') + (miss?.k === k ? ' is-miss' : '');
             return (
-              <span key={(miss?.k === k ? miss.id : 0) + '-' + String(k)} className={cls} aria-hidden="true">
-                {gap ? (solved ? <b className="intro-pop">{answer}</b> : null) : <b>{v}</b>}
+              <span key={String(miss?.k === k ? miss.id : 0) + '-' + String(k)} className={cls} aria-hidden="true">
+                {gap ? solved ? <b className="intro-pop">{answer}</b> : null : <b>{v}</b>}
               </span>
             );
           })}
@@ -331,7 +329,9 @@ function Step4() {
       setFlash({ cell: i, kind: 'pop', id: flashId() });
       feedback('right');
       const list =
-        out.length === 1 ? `The ${String(out[0])} was` : `The ${out.slice(0, -1).join(', ')} and ${String(out.at(-1))} were`;
+        out.length === 1
+          ? `The ${String(out[0])} was`
+          : `The ${out.slice(0, -1).join(', ')} and ${String(out.at(-1))} were`;
       setLine({ pose: 'cheering', text: `Yes! ${list} out, so it’s ${String(n)}.` });
       return;
     }
@@ -432,7 +432,9 @@ function Step5() {
     if (st.notesOn) {
       if (st.values[i]) return;
       const cur = st.notes[i] ?? [];
-      const notes = st.notes.map((x, k) => (k === i ? (cur.includes(d) ? cur.filter((y) => y !== d) : [...cur, d]) : x));
+      const notes = st.notes.map((x, k) =>
+        k === i ? (cur.includes(d) ? cur.filter((y) => y !== d) : [...cur, d]) : x,
+      );
       const full = i === NOTES_CELL && maybe.every((m) => (notes[i] ?? []).includes(m));
       change({ ...st, notes, stage: st.stage === 'b' && full ? 'c' : st.stage });
       return;
@@ -568,7 +570,11 @@ function Step6({ onDone }: { onDone: () => void }) {
     const values = st.values.map((v, k) => (k === sel ? d : v));
     setArea([]);
     if (d === SOLUTION[sel]) {
-      const next = { values, notes: st.notes.map((x, k) => (k === sel ? [] : x)), wrong: st.wrong.filter((k) => k !== sel) };
+      const next = {
+        values,
+        notes: st.notes.map((x, k) => (k === sel ? [] : x)),
+        wrong: st.wrong.filter((k) => k !== sel),
+      };
       change(next);
       setFlash({ cell: sel, kind: 'pop', id: flashId() });
       const left = FIRST_GAPS.filter((i) => next.values[i] !== SOLUTION[i]);
@@ -584,9 +590,10 @@ function Step6({ onDone }: { onDone: () => void }) {
       }
       feedback('place');
       const nxt = left[0];
-      if (nxt !== undefined) later(400, () => {
-        setSel(nxt);
-      });
+      if (nxt !== undefined)
+        later(400, () => {
+          setSel(nxt);
+        });
       return;
     }
     change({ ...st, values, wrong: [...st.wrong.filter((k) => k !== sel), sel] });

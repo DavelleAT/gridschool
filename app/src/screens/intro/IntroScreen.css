@@ -1,0 +1,259 @@
+/* The intro, "How sudoku works" (D-screens d.css .dots .skip .say .bubble .ir-*, .strip .mini; more.css .ir-* .i2-* .i5) */
+.intro {
+  padding-top: var(--sp-2);
+  max-width: 480px;
+  margin: 0 auto;
+}
+.intro-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin-bottom: 12px;
+}
+.intro-dots {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+}
+.intro-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  transition:
+    width var(--t-base) var(--e-out),
+    background var(--t-base);
+}
+.intro-dots i.is-on {
+  width: 22px;
+  background: var(--grape);
+}
+.intro-dots i.is-done {
+  background: color-mix(in srgb, var(--grape) 50%, var(--bg));
+}
+.intro-skip {
+  font: 800 15px/1 var(--f-display);
+  color: var(--grape-ink);
+  padding: 0 4px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+/* ---- Pip says ---- */
+.intro-say {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 2px 0 14px;
+}
+.intro-say > .pip,
+.intro-say > svg {
+  flex: none;
+  margin-bottom: 4px;
+}
+.intro-bubble {
+  position: relative;
+  flex: 1;
+  background: var(--surface);
+  border-radius: 20px 20px 20px 6px;
+  padding: 14px 16px;
+  font: 600 17px/1.4 var(--f-body);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--line);
+  animation: intro-swap 260ms var(--e-out);
+}
+@keyframes intro-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.intro-text {
+  margin: 16px 2px;
+  font: 600 17px/1.45 var(--f-body);
+}
+.intro-muted {
+  color: var(--muted);
+}
+.intro-micro {
+  font: 600 13px/1.35 var(--f-body);
+  color: var(--muted);
+}
+.intro-q {
+  font: var(--type-section);
+  letter-spacing: var(--ls-section);
+  margin: 18px 0 14px;
+}
+.intro-next {
+  margin-top: 20px;
+}
+.intro-sees {
+  margin: 14px 2px 0;
+  font-size: 15px;
+}
+.intro-step {
+  font: var(--type-h3);
+  margin: 14px 2px 2px;
+}
+
+/* ---- 1: the finished grid pops in ---- */
+.intro-fill .board-digit {
+  animation: intro-popin 300ms var(--e-spring) both;
+  animation-delay: calc(var(--k) * 45ms);
+}
+@keyframes intro-popin {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* ---- 2: the chips ---- */
+.intro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 28px;
+}
+.intro-chips .ui-chip {
+  color: var(--ink);
+  animation: intro-popin 360ms var(--e-spring) both;
+}
+.intro-chip-row {
+  background: color-mix(in srgb, var(--blue) 22%, var(--surface));
+}
+.intro-chip-col {
+  background: color-mix(in srgb, var(--mint) 24%, var(--surface));
+  animation-delay: 300ms !important;
+}
+.intro-chip-box {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--grape);
+  animation-delay: 600ms !important;
+}
+
+/* ---- 3: a row and a box ---- */
+.intro-card {
+  padding: 18px 16px 20px;
+}
+.intro-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.intro-strip,
+.intro-mini {
+  display: grid;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 3px var(--grape);
+  background: var(--board);
+  padding: 3px;
+}
+.intro-strip {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+.intro-mini {
+  grid-template-columns: repeat(3, 56px);
+  width: max-content;
+  margin: 0 auto;
+}
+.intro-cell {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--board-line);
+  font: 700 clamp(20px, 6.2vw, 26px) / 1 var(--f-display);
+  color: var(--given);
+}
+.intro-strip .intro-cell:last-child,
+.intro-mini .intro-cell:nth-child(3n) {
+  border-right: 0;
+}
+.intro-mini .intro-cell:nth-child(-n + 6) {
+  border-bottom: 1px solid var(--board-line);
+}
+.intro-cell.is-gap {
+  background: var(--sun-soft);
+  box-shadow: inset 0 0 0 2.5px var(--sun-d);
+  border-radius: 8px;
+}
+.intro-cell.is-right {
+  background: var(--mint);
+  color: var(--ink-fixed);
+  border-radius: 8px;
+}
+.intro-cell.is-miss {
+  background: var(--tomato-soft);
+  box-shadow: inset 0 0 0 3px var(--tomato);
+  border-radius: 8px;
+  animation: intro-shake var(--t-shake) var(--e-out);
+}
+.intro-pop {
+  animation: intro-popin 300ms var(--e-spring) both;
+}
+@keyframes intro-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+.intro-keys {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* ---- 5 and 6: tools and keys under the board ---- */
+.intro-5 .tools,
+.intro-play .tools {
+  margin: 10px 0 8px;
+}
+.intro-after {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+/* short phones: the board gives way so the keys fit (D-screens 375x667) */
+@media (max-height: 700px) {
+  .intro-5 .board,
+  .intro-6 .board {
+    width: 86%;
+    margin: 0 auto;
+  }
+  .intro-5 .intro-say .pip svg,
+  .intro-6 .intro-say .pip svg {
+    width: 64px;
+    height: 64px;
+  }
+  .intro-5 .intro-say,
+  .intro-6 .intro-say {
+    margin-bottom: 8px;
+  }
+  .intro-5 .intro-step {
+    margin: 8px 2px 0;
+    font-size: 15px;
+  }
+  .intro-5 .intro-top,
+  .intro-6 .intro-top {
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+}
+@media (min-width: 900px) {
+  .intro {
+    max-width: 520px;
+  }
+}
+/* keys inside the card sit on the page color, so they read as keys in both themes */
+.intro-card .pad-key {
+  background: var(--bg);
+}
