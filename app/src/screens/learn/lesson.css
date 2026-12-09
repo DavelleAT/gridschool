@@ -878,12 +878,26 @@
   .q-screen .ui-hint {
     min-height: 63px;
   }
-  /* the reasons are a step tighter, so a Why question fits with its board (design review B3) */
+  /* the reasons are a step tighter, so a Why question fits with its board (design review B3), with ~40px to spare
+     for fonts that set a little taller (Linux CI, 12/9): the board can give that before its 72% floor */
   .q-screen .q-choice {
-    min-height: 48px;
-    padding-block: 8px;
+    min-height: 44px;
+    padding-block: 6px;
     font-size: var(--fs-15);
-    line-height: 1.3;
+    line-height: 1.25;
+  }
+  .q-screen .q-choices {
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .q-screen .q-ask {
+    margin-bottom: 8px;
+  }
+  .q-screen .q-keys {
+    margin-top: 8px;
+  }
+  .q-screen .ui-hint {
+    margin-top: 8px;
   }
   /* even the smallest board leaves too little room: the bar follows the keys, never over them */
   .q-screen:has(> .lesson-board-wrap[data-over]) .q-bar {

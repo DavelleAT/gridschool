@@ -386,6 +386,11 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
         // a short phone may not fit it all: then the bar follows the keys (Bob's addendum) instead of covering them
         const over = await page.locator('.lesson-board-wrap[data-over]').count();
         if (h >= 800) expect(over, 'everything fits on a tall phone').toBe(0);
+        // with headroom: a little taller text (Linux fonts, CI) must still fit, so the board has 40px to give
+        if (h >= 800) {
+          const full = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
+          expect(b.right - b.left - full * 0.72, 'board can give 40px before the floor').toBeGreaterThanOrEqual(40);
+        }
         if (!over) expect(bar.bottom, 'Check in view').toBeLessThanOrEqual(h);
         expect(hint.bottom, 'hint line above the bar').toBeLessThanOrEqual(bar.top + 1);
         const last = page.locator('.q-keys .pad-key, .q-choice').last();
