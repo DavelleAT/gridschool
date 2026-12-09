@@ -1,4 +1,5 @@
-// Screen tests for the new app: the built app (vite preview), at a phone (402x874) and a laptop (1280x800),
+// Screen tests for the new app: the built app (vite preview), at a phone (402x874) and a laptop (1280x800)
+// (the UI kit gallery also at a short phone, 375x667),
 // in Chromium and WebKit. Run `npm run build` first (npm run e2e does both).
 // The port comes from this folder's path, so worktrees running at once don't collide; E2E_PORT overrides it.
 import { createHash } from 'node:crypto';
@@ -13,6 +14,7 @@ const base = `http://localhost:${port}/gridschool/next/`;
 
 const phone = { viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 const laptop = { viewport: { width: 1280, height: 800 } };
+const small = { viewport: { width: 375, height: 667 }, hasTouch: true, deviceScaleFactor: 2 };
 
 export default defineConfig({
   testDir: 'e2e',
@@ -29,6 +31,9 @@ export default defineConfig({
     // WebKit desktop with a phone-sized window and touch (Playwright's WebKit doesn't support isMobile)
     { name: 'webkit-phone', use: { ...devices['Desktop Safari'], ...phone, isMobile: false } },
     { name: 'webkit-laptop', use: { ...devices['Desktop Safari'], ...laptop } },
+    // a short phone (375x667) for the UI kit gallery
+    { name: 'chromium-small', testMatch: /gallery/, use: { ...devices['Desktop Chrome'], ...small } },
+    { name: 'webkit-small', testMatch: /gallery/, use: { ...devices['Desktop Safari'], ...small } },
   ],
   webServer: {
     command: `npx vite preview --port ${port} --strictPort`,

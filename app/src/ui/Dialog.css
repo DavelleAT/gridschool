@@ -1,0 +1,63 @@
+/* Dialog (more.css .dlg-wrap / .dlg) */
+.ui-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 16px 16px calc(var(--safe-b) + 16px);
+  background: rgba(14, 12, 29, 0.48);
+  animation: ui-fade 200ms var(--e-out) both;
+}
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+}
+.ui-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 22px 20px 20px;
+  border-radius: var(--r-sheet);
+  background: var(--surface);
+  box-shadow: var(--dialog-shadow);
+  animation: ui-dialog-rise 380ms var(--e-spring) both;
+}
+.ui-dialog-inline {
+  max-width: 340px;
+  margin-top: 44px;
+  animation: none;
+}
+@keyframes ui-dialog-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+.ui-dialog-pip {
+  position: absolute;
+  right: 18px;
+  top: -44px;
+}
+.ui-dialog-title {
+  font: var(--type-section);
+  letter-spacing: var(--ls-section);
+  padding-right: 64px;
+}
+.ui-dialog-body {
+  margin: 8px 0 18px;
+  color: var(--muted);
+}
+.ui-dialog-title + .ui-dialog-actions {
+  margin-top: 18px;
+}
+.ui-dialog-actions {
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 900px) {
+  .ui-dialog-scrim {
+    align-items: center;
+  }
+}

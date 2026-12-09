@@ -25,6 +25,7 @@
   gap: 3px;
   width: 80px;
   height: 56px;
+  flex: none;
   border-radius: var(--r-tab);
   color: var(--tab-ink);
   font: var(--type-tab);
@@ -58,65 +59,98 @@
     transform: scale(1.18) translateY(-1px);
   }
 }
+/* something peeking over the pill (Pip on Learn): behind the pill, its head above the pill's top edge */
+.tabbar-peek {
+  position: fixed;
+  left: calc(50% + 70px);
+  bottom: calc(var(--safe-b) + 4px + 44px);
+  z-index: calc(var(--z-nav) - 1);
+  pointer-events: none;
+  line-height: 0;
+}
 
 /* ---- the rail (900px and wider) ---- */
 .rail {
   display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: calc(var(--rail-w) + var(--safe-l));
+  padding: 20px 0 20px var(--safe-l);
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--line);
+}
+.rail-logo {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  flex: none;
+}
+.rail-tab {
+  width: 72px;
+  height: 64px;
+  color: var(--muted);
+}
+.rail-tab[aria-current='page'] {
+  color: var(--tab-on-ink);
+}
+.rail-gear {
+  margin-top: auto;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-key);
+  background: var(--surface);
+  box-shadow: 0 var(--lip-ibtn) 0 var(--lip-white);
+  color: var(--ink);
+}
+.rail-gear[aria-current='page'] {
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+  box-shadow: 0 var(--lip-ibtn) 0 var(--tab-on-d);
+}
+.rail-gear svg {
+  width: 22px;
+  height: 22px;
 }
 @media (min-width: 900px) {
-  .tabbar {
+  .tabbar,
+  .tabbar-peek {
     display: none;
   }
   .rail {
+    display: flex;
     position: fixed;
     left: 0;
     top: 0;
     bottom: 0;
     z-index: var(--z-nav);
-    width: calc(var(--rail-w) + var(--safe-l));
-    padding: 20px 0 20px var(--safe-l);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
     overflow-y: auto;
-    background: var(--surface);
-    box-shadow: inset -1px 0 0 var(--line);
   }
-  .rail-logo {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 18px;
-    flex: none;
-  }
-  .rail-tab {
-    width: 72px;
-    height: 64px;
-    flex: none;
-    color: var(--muted);
-  }
-  .rail-tab[aria-current='page'] {
-    color: var(--tab-on-ink);
-  }
-  .rail-gear {
-    margin-top: auto;
-    width: var(--tap-min);
-    height: var(--tap-min);
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-key);
-    background: var(--surface);
-    box-shadow: 0 var(--lip-ibtn) 0 var(--lip-white);
-    color: var(--ink);
-  }
-  .rail-gear[aria-current='page'] {
-    background: var(--tab-on);
-    color: var(--tab-on-ink);
-    box-shadow: 0 var(--lip-ibtn) 0 var(--tab-on-d);
-  }
-  .rail-gear svg {
-    width: 22px;
-    height: 22px;
-  }
+}
+
+/* ---- in the page flow (the gallery) ---- */
+.tabbar.tabbar-inline {
+  display: flex;
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  z-index: auto;
+  width: max-content;
+}
+.rail.rail-inline {
+  display: flex;
+  position: relative;
+  left: auto;
+  top: auto;
+  bottom: auto;
+  z-index: auto;
+  width: var(--rail-w);
+  min-height: 300px;
+  padding: 20px 0;
+  border-radius: var(--r-card);
+  overflow: visible;
 }

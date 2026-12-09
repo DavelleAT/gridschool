@@ -1,0 +1,38 @@
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-chip);
+  font: var(--type-chip);
+  white-space: nowrap;
+  background: var(--grape-soft);
+  color: var(--grape-ink);
+}
+.ui-chip svg {
+  width: 16px;
+  height: 16px;
+}
+.ui-chip-sun {
+  background: var(--sun);
+  color: var(--ink-fixed);
+}
+.ui-chip-mint {
+  background: var(--mint);
+  color: var(--ink-fixed);
+}
+.ui-chip-white {
+  background: rgba(255, 255, 255, 0.55);
+  color: #0b2e1b;
+}
+.ui-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 4px;
+  color: var(--grape-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,135 @@
+/* Pip (D-blend d.css "Pip and speech" + "Pip standing on a line"). Animations are per pose; motion off stops them
+   all (base.css), leaving the pose's still frame. */
+.pip {
+  display: block;
+  flex: none;
+  line-height: 0;
+}
+.pip-svg {
+  display: block;
+  overflow: visible;
+}
+.pip-svg [data-part] {
+  transform-box: fill-box;
+}
+/* standing: the shadow (y 117 of the 144 box) sits on the line below */
+.pip-standing .pip-svg {
+  margin-bottom: calc(var(--pip-size) * -0.09);
+}
+.pip-flip {
+  transform: scaleX(-1); /* on the wrapper, so the pose animations (transforms on the svg) still run */
+}
+
+/* idle and thinking bob and blink; pointing blinks */
+.pip-pose-idle,
+.pip-pose-thinking {
+  animation: pip-bob 3.2s ease-in-out infinite;
+}
+@keyframes pip-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.pip-pose-idle [data-part='eyes'],
+.pip-pose-thinking [data-part='eyes'],
+.pip-pose-pointing [data-part='eyes'] {
+  animation: pip-blink 4.6s infinite;
+  transform-origin: center;
+}
+@keyframes pip-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+/* thinking: the two dots pulse */
+.pip-pose-thinking [data-part='fx'] circle {
+  animation: pip-think 1.6s ease-in-out infinite;
+}
+.pip-pose-thinking [data-part='fx'] circle + circle {
+  animation-delay: 0.3s;
+}
+@keyframes pip-think {
+  50% {
+    opacity: 0.1;
+  }
+}
+/* pointing: the highlight stroke draws up */
+.pip-pose-pointing [data-part='fx'] {
+  animation: pip-stroke 520ms var(--e-out) 200ms both;
+  transform-origin: bottom center;
+}
+@keyframes pip-stroke {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+/* cheering: two hops, the cap flies off */
+.pip-pose-cheering {
+  animation: pip-hop 700ms var(--e-spring) 2;
+}
+@keyframes pip-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-10px);
+  }
+}
+.pip-pose-cheering [data-part='cap'] {
+  animation: pip-capfly 700ms var(--e-spring) both;
+  transform-origin: center;
+}
+@keyframes pip-capfly {
+  from {
+    transform: translateY(34px) rotate(-18deg);
+  }
+}
+/* oops: one wobble */
+.pip-pose-oops {
+  animation: pip-wobble 520ms var(--e-out);
+  transform-origin: 50% 90%;
+}
+@keyframes pip-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-6deg);
+  }
+  65% {
+    transform: rotate(3deg);
+  }
+}
+/* sleeping: a slow breath, the z's drift */
+.pip-pose-sleeping {
+  animation: pip-breathe 3.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes pip-breathe {
+  50% {
+    transform: scaleY(1.04) translateY(-1px);
+  }
+}
+.pip-pose-sleeping [data-part='fx'] {
+  animation: pip-zfloat 3s ease-in-out infinite;
+}
+@keyframes pip-zfloat {
+  50% {
+    transform: translateY(-3px);
+    opacity: 0.6;
+  }
+}
+
+/* forced still */
+.pip-still,
+.pip-still * {
+  animation: none !important;
+}

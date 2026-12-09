@@ -1,0 +1,85 @@
+/* Number keys (d.css .pad / .key) */
+.pad {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.pad-key {
+  position: relative;
+  height: 60px;
+  border-radius: var(--r-key);
+  background: var(--surface);
+  box-shadow: var(--key-shadow);
+  font: 800 24px/1 var(--f-display);
+  color: var(--ink);
+  transition:
+    transform var(--t-fast) var(--e-out),
+    box-shadow var(--t-fast),
+    opacity var(--t-base);
+}
+.pad-key:active,
+.pad-key.is-pressed {
+  transform: translateY(3px);
+  box-shadow: 0 var(--lip-pressed) 0 var(--lip-white);
+}
+.pad-key small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  font: 700 10px/1 var(--f-body);
+  color: var(--muted);
+}
+.pad-key.is-done {
+  opacity: 0.35;
+  cursor: default;
+}
+.pad-key.is-done:active {
+  transform: none;
+  box-shadow: var(--key-shadow);
+}
+.pad-notes .pad-key:not(.pad-erase) {
+  color: var(--grape-ink);
+  box-shadow:
+    0 var(--lip-key) 0 var(--lip-white),
+    inset 0 0 0 2px var(--grape);
+}
+.pad-erase {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.pad-erase svg {
+  width: 26px;
+  height: 26px;
+}
+.pad-erase:disabled {
+  opacity: 0.45;
+}
+.pad-key:focus-visible {
+  border-radius: var(--r-key);
+}
+/* short phones (700px tall or less): 46px keys, 6px gaps */
+@media (max-height: 700px) {
+  .pad {
+    gap: 6px;
+  }
+  .pad-key {
+    height: 46px;
+  }
+  .pad-key:has(small) {
+    padding-bottom: 10px;
+  }
+  .pad-key small {
+    bottom: 3px;
+  }
+}
+/* laptops with the board beside the keys: three across, 72 high */
+.pad-wide {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.pad-wide .pad-key {
+  height: 72px;
+  font-size: 30px;
+}

@@ -1,0 +1,62 @@
+/* Tools (d.css .tools / .tool, more.css .tools.t5) */
+.tools {
+  display: grid;
+  gap: 4px;
+}
+.tools-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--tap-min);
+  padding: 8px 0 6px;
+  border-radius: var(--r-key);
+  font: 700 13px/1 var(--f-body);
+  color: var(--muted);
+  transition:
+    background-color var(--t-base),
+    color var(--t-base);
+}
+.tools-btn svg {
+  width: 24px;
+  height: 24px;
+  color: var(--ink);
+}
+.tools-btn[aria-pressed='true'] {
+  background: var(--grape-soft);
+  color: var(--grape-ink);
+}
+.tools-btn[aria-pressed='true'] svg {
+  color: var(--grape-ink);
+}
+.tools-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.tools-tag {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 26px);
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--tool-tag-bg);
+  color: var(--tool-tag-ink);
+  font: 800 11px/18px var(--f-display);
+}
+.tools-btn[aria-pressed='true'] .tools-tag {
+  background: var(--tool-tag-on-bg);
+  color: var(--tool-tag-on-ink);
+}
+@media (max-height: 700px) {
+  .tools-btn {
+    padding: 4px 0 2px;
+  }
+  .tools-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+}

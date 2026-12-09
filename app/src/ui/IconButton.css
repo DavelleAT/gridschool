@@ -19,3 +19,7 @@
   width: 22px;
   height: 22px;
 }
+.icon-btn.is-pressed {
+  transform: translateY(2px);
+  box-shadow: 0 var(--lip-pressed) 0 var(--lip-white);
+}

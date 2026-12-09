@@ -1,0 +1,94 @@
+/* Answer panels (d.css .panel) */
+.ui-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-sheet);
+  max-width: var(--phone-max);
+  margin: 0 auto;
+  padding: 22px var(--gutter) calc(var(--safe-b) + 12px);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  color: var(--ink-fixed);
+  animation: ui-rise var(--t-rise) var(--e-out) both;
+}
+.ui-panel-inline {
+  position: relative;
+  z-index: auto;
+  margin: 0;
+  max-width: none;
+  padding: 22px var(--gutter) 20px;
+  border-radius: var(--r-sheet);
+  animation: none;
+}
+.ui-panel-right {
+  background: var(--mint);
+}
+.ui-panel-wrong {
+  background: var(--tang);
+}
+.ui-panel-pip {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+}
+.ui-panel-title {
+  font: 900 24px/1.1 var(--f-display);
+  margin-bottom: 6px;
+  padding-right: 84px;
+}
+.ui-panel-body {
+  font: 500 17px/1.45 var(--f-body);
+  padding-right: 70px;
+}
+.ui-panel-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+.ui-panel-actions .ui-btn {
+  flex: 1;
+}
+.ui-panel .ui-btn-ink {
+  --btn-c: #1c1838;
+  --btn-cd: #000;
+  --btn-tc: #fff;
+}
+.ui-panel .ui-btn-white {
+  --btn-c: #fff;
+  --btn-cd: rgba(0, 0, 0, 0.18);
+  --btn-tc: #1c1838;
+}
+.ui-panel :focus-visible {
+  outline-color: #1c1838;
+}
+@keyframes ui-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (min-width: 900px) {
+  .ui-panel:not(.ui-panel-inline) {
+    left: var(--rail-w);
+  }
+}
+
+/* Hint row (more.css .hint-row) */
+.ui-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.ui-hint-text {
+  flex: 1;
+  font: 600 15px/1.4 var(--f-body);
+}
+.ui-hint-text.is-empty {
+  color: var(--muted);
+  font-weight: 400;
+}
+/* Pip's arms and feet stay ink on the bright panel in both themes (its text is ink too) */
+.ui-panel {
+  --pip-ink: #1c1838;
+}
