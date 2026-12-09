@@ -26,6 +26,34 @@ export const SHOTS = [
   ['welcome', '#/welcome', fresh],
   ['firstrun', '#/today', { v: 7, welcomed: true }],
   ['today', '#/today', mid],
+  ['settings', '#/settings', mid],
+  ['settings-full', '#/settings', mid, async (p) => p.setViewportSize({ width: p.viewportSize().width, height: 2200 })],
+  ['backup-copied', '#/settings/backup', mid, async (p) => {
+    await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+    await p.getByRole('button', { name: 'Copy code' }).click();
+  }],
+  ['restore', '#/settings/restore', mid],
+  ['restore-bad', '#/settings/restore', mid, async (p) => {
+    await p.locator('textarea').fill('GS1-7KQ2-M9XA');
+    await p.getByRole('button', { name: 'Restore', exact: true }).click();
+  }],
+  ['restore-confirm', '#/settings/backup', mid, async (p) => {
+    await p.locator('.settings-code').filter({ hasText: 'GS' }).waitFor();
+    const code = await p.locator('.settings-code').innerText();
+    await p.goto(p.url().replace(/#.*/, '#/settings/restore'));
+    await p.locator('textarea').fill(code);
+    await p.getByRole('button', { name: 'Restore', exact: true }).click();
+  }],
+  ['restore-ok', '#/settings/backup', mid, async (p) => {
+    await p.locator('.settings-code').filter({ hasText: 'GS' }).waitFor();
+    const code = await p.locator('.settings-code').innerText();
+    await p.goto(p.url().replace(/#.*/, '#/settings/restore'));
+    await p.locator('textarea').fill(code);
+    await p.getByRole('button', { name: 'Restore', exact: true }).click();
+    await p.getByRole('button', { name: 'Yes, replace' }).click();
+  }],
+  ['about', '#/settings/about', mid],
+  ['about-erase', '#/settings/about', mid, async (p) => p.getByRole('button', { name: 'Start over from scratch' }).click()],
   ['intro1', '#/intro/1', { v: 7, welcomed: true }],
   ['intro2-tapped', '#/intro/2', { v: 7, welcomed: true }, async (p) => p.locator('.board-cell[data-i="40"]').click()],
   ['intro3', '#/intro/3', { v: 7, welcomed: true }],

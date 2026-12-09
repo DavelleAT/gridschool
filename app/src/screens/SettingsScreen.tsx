@@ -1,56 +1,17 @@
-import { THEME_PREFS, useTheme, type ThemePref } from '../shell/theme';
-import { IconButton } from '../ui/IconButton';
-import { IconBack } from '../ui/icons';
-import { ScreenHeader } from '../ui/ScreenHeader';
-import './SettingsScreen.css';
-
-const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Match phone' };
+// Settings (D-screens settingsFull, backup, restore, about): the main list at #/settings, and its pages at
+// #/settings/backup, #/settings/restore and #/settings/about. Each page is its own screen, so it remounts and its
+// title takes focus.
+import { useRoute } from '../shell/router';
+import { AboutPage } from './settings/AboutPage';
+import { BackupPage } from './settings/BackupPage';
+import { RestorePage } from './settings/RestorePage';
+import { SettingsMain } from './settings/SettingsMain';
+import './settings/Settings.css';
 
 export default function SettingsScreen() {
-  const { pref, setPref } = useTheme();
-  return (
-    <>
-      <ScreenHeader
-        title="Settings"
-        leading={
-          <IconButton
-            label="Back"
-            onClick={() => {
-              if (window.history.length > 1) window.history.back();
-              else window.location.hash = '#/today';
-            }}
-          >
-            <IconBack />
-          </IconButton>
-        }
-      />
-      <section className="settings-group" aria-labelledby="settings-look">
-        <h2 id="settings-look" className="settings-group-title">
-          Look
-        </h2>
-        <div className="settings-row">
-          <p className="settings-row-label" id="settings-theme-label">
-            Theme
-          </p>
-          <div className="settings-seg" role="radiogroup" aria-labelledby="settings-theme-label">
-            {THEME_PREFS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="radio"
-                aria-checked={pref === p}
-                data-theme-choice={p}
-                className="settings-seg-option"
-                onClick={() => {
-                  setPref(p);
-                }}
-              >
-                {THEME_LABEL[p]}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
-  );
+  const page = useRoute().rest[0];
+  if (page === 'backup') return <BackupPage key="backup" />;
+  if (page === 'restore') return <RestorePage key="restore" />;
+  if (page === 'about') return <AboutPage key="about" />;
+  return <SettingsMain key="main" />;
 }
