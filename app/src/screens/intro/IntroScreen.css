@@ -257,3 +257,58 @@
 .intro-card .pad-key {
   background: var(--bg);
 }
+
+/* phones held sideways (874x402): the board on the left at the window's height, the rest beside it */
+@media (orientation: landscape) and (max-height: 520px) {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) {
+    display: grid;
+    grid-template-columns: min(calc(100dvh - 24px), 46vw) minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: start;
+    /* wider than the 480px phone frame: centered on the window, never wider than it */
+    max-width: none;
+    width: min(860px, calc(100vw - 48px - var(--safe-l) - var(--safe-r)));
+    position: relative;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > * {
+    grid-column: 2;
+  }
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > .board {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    position: sticky;
+    top: 12px;
+  }
+  .intro .intro-top {
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+  .intro .intro-say {
+    margin-bottom: 8px;
+  }
+  .intro .intro-say .pip svg {
+    width: 56px;
+    height: 56px;
+  }
+  .intro .intro-bubble {
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+  .intro .pad-key {
+    height: 48px;
+  }
+  .intro .intro-q,
+  .intro .intro-step {
+    margin: 8px 0;
+    font-size: 17px;
+  }
+  .intro .intro-text {
+    margin: 8px 2px;
+  }
+  .intro :is(.intro-5, .intro-play) .tools,
+  .intro-5 .tools {
+    margin: 4px 0;
+  }
+}

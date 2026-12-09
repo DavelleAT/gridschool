@@ -404,8 +404,10 @@ test('Today: the week, Up next by name only, Today’s three', async ({ page }) 
   await open(page, '#/today', MID);
   await expect(page.getByText('3 days in a row')).toBeVisible();
   const hero = page.locator('.ui-hero').first();
-  await expect(hero.getByText('Next up')).toBeVisible();
-  await expect(hero.locator('.ui-hero-meta')).toHaveCount(0);
+  // owner, 12/9: a small plain label right above the name, no chip, no line under it
+  await expect(hero.locator('.ui-hero-kicker')).toHaveText('Next up');
+  await expect(hero.locator('.ui-hero-text')).toHaveText(/^Next up\s*Elimination$/);
+  await expect(hero.locator('.ui-chip, .ui-hero-meta')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: /Today’s three|Also today/ })).toBeVisible();
 });
 
@@ -560,3 +562,27 @@ test('keys: T, L and P switch tabs, not while typing', async ({ page }) => {
   await page.keyboard.press('p');
   await expect(page).toHaveURL(/#\/settings\/restore$/);
 });
+
+// ---------------------------------------------------------------- phones held sideways (board screens)
+
+for (const step of [1, 2, 4, 5, 6]) {
+  test(`intro ${String(step)} sideways (874x402): the board and the keys fit beside each other`, async ({ page }) => {
+    test.skip(isLaptop(page), 'phones');
+    await page.setViewportSize({ width: 874, height: 402 });
+    await open(page, `#/intro/${String(step)}`, WELCOMED, { theme: 'dark' });
+    await noSideScroll(page);
+    const board = await page.locator('.board').first().boundingBox();
+    expect(board).toBeTruthy();
+    if (!board) return;
+    expect(board.y + board.height, 'board fits the height').toBeLessThanOrEqual(402 + 1);
+    expect(board.x).toBeGreaterThanOrEqual(0);
+    const keys = page.locator('.pad-key');
+    if (await keys.count()) {
+      const last = await keys.last().boundingBox();
+      expect(last && last.y + last.height <= 402 + 1, 'keys fit the height').toBe(true);
+      expect(last && last.x >= board.x + board.width, 'keys sit beside the board').toBe(true);
+    }
+    expect(await contrastFails(page), 'AA contrast').toEqual([]);
+    expect(await smallTargets(page), '44px targets').toEqual([]);
+  });
+}

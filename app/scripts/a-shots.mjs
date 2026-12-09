@@ -66,7 +66,7 @@ export const SHOTS = [
     mid,
     async (p) => {
       await p.route('**/LearnScreen*', (r) => r.abort());
-      await p.evaluate(() => (location.hash = '#/learn'));
+      await p.evaluate("location.hash = '#/learn'");
     },
   ],
   [
@@ -75,7 +75,7 @@ export const SHOTS = [
     mid,
     async (p) => {
       await p.route('**/LearnScreen*', () => new Promise(() => {}));
-      await p.evaluate(() => (location.hash = '#/learn'));
+      await p.evaluate("location.hash = '#/learn'");
     },
   ],
   ['welcome', '#/welcome', fresh],
@@ -190,6 +190,7 @@ for (const [w, h, suffix] of [
   [402, 874, '402'],
   [375, 667, '375'],
   [1280, 800, '1280'],
+  ...(process.env.SIDEWAYS ? [[874, 402, '874']] : []),
 ]) {
   for (const theme of ['light', 'dark']) {
     const ctx = await browser.newContext({
