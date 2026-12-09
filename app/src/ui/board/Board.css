@@ -243,10 +243,13 @@
 .board-cell.m-col {
   background: var(--cell-col);
 }
-.board-cell.m-row.m-col {
+/* :where keeps these at two classes, so the selected square's sun (below) still wins (design review B2) */
+.board-cell.m-row:where(.m-col) {
   background: var(--cell-rowcol);
 }
+/* the box tints lilac as a whole (D-screens intro 2, design review M7), with the violet outline */
 .board-cell.m-box {
+  background: var(--cell-area);
   box-shadow: inset 0 0 0 2px var(--grape);
 }
 /* selected wins every fill */

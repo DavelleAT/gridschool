@@ -493,6 +493,42 @@ test('Settings: Bigger text, Note style and row/column/box highlighting are back
   await expect(page.locator('.board-cell.is-peer')).toHaveCount(0);
 });
 
+test('Intro 2 (design review B2, M7): the tapped square is sun with a dark digit; its whole box tints lilac', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await open(page, '#/intro/2', WELCOMED, { theme });
+    await page.locator('.board-cell[data-i="40"]').click();
+    await page.waitForTimeout(800);
+    const look = await page.evaluate(() => {
+      const bg = (i: number) =>
+        getComputedStyle(document.querySelector(`.board-cell[data-i="${String(i)}"]`)!).backgroundColor;
+      const probe = document.createElement('i');
+      document.body.append(probe);
+      const tok = (v: string) => {
+        probe.style.background = `var(${v})`;
+        return getComputedStyle(probe).backgroundColor;
+      };
+      const ink = getComputedStyle(document.querySelector('.board-cell[data-i="40"] .board-digit')!).color;
+      const out = {
+        sel: bg(40),
+        sun: tok('--cell-sel'),
+        box: [30, 32, 48, 50].map(bg),
+        area: tok('--cell-area'),
+        ink,
+        inkFixed: '',
+      };
+      probe.style.color = 'var(--ink-fixed)';
+      out.inkFixed = getComputedStyle(probe).color;
+      probe.remove();
+      return out;
+    });
+    expect(look.sel, `${theme}: selected is sun`).toBe(look.sun);
+    expect(look.ink, `${theme}: dark digit on sun`).toBe(look.inkFixed);
+    for (const b of look.box) expect(b, `${theme}: box tinted`).toBe(look.area);
+  }
+});
+
 test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is cut off', () => {
   test.use({ viewport: { width: 375, height: 667 } });
   for (const route of [
