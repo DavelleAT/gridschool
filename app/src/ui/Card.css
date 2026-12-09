@@ -177,6 +177,35 @@
   color: var(--on-mint);
   box-shadow: 0 6px 0 var(--mint-d);
 }
+.ui-finished-st {
+  position: absolute;
+  top: -18px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--ink-fixed);
+  font: 900 22px/1 var(--f-display);
+  animation: ui-popin 460ms var(--e-spring) 200ms both;
+}
+.ui-finished-st-7 {
+  left: -8px;
+  rotate: -10deg;
+  background: var(--sun);
+  box-shadow: 0 4px 0 var(--sun-d);
+}
+.ui-finished-st-2 {
+  right: -6px;
+  top: -14px;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  rotate: 9deg;
+  background: var(--pink);
+  box-shadow: 0 4px 0 var(--pink-d);
+  animation-delay: 320ms;
+}
 .ui-finished-again {
   background: var(--surface);
   box-shadow: inset 0 0 0 2px var(--line);

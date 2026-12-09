@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S } from '../src/engine';
-import { finishedRound, roundOn, type Kind } from './round-end';
+import { finishedRound, roundOn, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -647,7 +647,7 @@ test('Use it: four wrong digits and the solve does not count', async ({ page }) 
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');
   for (let r = 0; r < 8; r++) {
-    if (/Wrong digits: [4-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if (/[4-9] wrong digits\./.test(await page.locator('.use-meta').innerText())) break;
     await page.locator('.board [aria-label*="empty"]').first().click();
     for (let d = 1; d <= 9; d++) {
       const key = page.locator('.pad-key').nth(d - 1);
@@ -1072,4 +1072,51 @@ test('Watch on a small phone (design review M4): the last step fits 375x667 with
   }
   await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(667);
+});
+
+test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
+  for (const [w, h] of [
+    [402, 874],
+    [375, 667],
+  ] as const)
+    for (const theme of ['light', 'dark'] as const)
+      test(`${String(w)}x${String(h)} ${theme}: stickers on the card, it all fits, and Spot practice is ink at 16px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: w, height: h });
+        const [key, kept] = solvedUseIt(0);
+        await open(page, 'learn/hiddensingle/useit', theme, (s) => {
+          s.learn.sessions[key] = kept;
+          Object.assign(s.learn.lessons.hiddensingle ?? {}, {
+            passed: true,
+            applied: true,
+            applyDone: [key.split(':')[2]],
+          });
+        });
+        await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
+        await expect(page.locator('.ui-finished .ui-finished-st')).toHaveCount(2);
+        const next = await page.locator('.ui-finished .ui-btn', { hasText: 'Next puzzle' }).boundingBox();
+        expect(next && next.y + next.height <= h, 'Next puzzle on screen').toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(h);
+        const spot = page.getByRole('link', { name: 'Spot practice' });
+        await expect(spot).toHaveCSS('font-size', '16px');
+        const ink = await page.evaluate(() => {
+          const probe = document.createElement('i');
+          probe.style.color = 'var(--ink-fixed)';
+          document.body.append(probe);
+          return getComputedStyle(probe).color;
+        });
+        await expect(spot).toHaveCSS('color', ink);
+      });
+});
+
+test('Use it past the limit (design review M12): the meta reads "4 wrong digits. This one won\'t count."', async ({
+  page,
+}) => {
+  const [key, kept] = solvedUseIt(4, false);
+  await open(page, 'learn/hiddensingle/useit', 'light', (s) => {
+    s.learn.sessions[key] = kept;
+  });
+  await expect(page.locator('.use-meta')).toContainText('4 wrong digits. This one won’t count.');
+  await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
 });

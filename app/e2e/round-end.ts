@@ -7,7 +7,12 @@ import {
   type DrillKind,
   type DrillQuestion,
   type Technique,
+  startUseIt,
+  updateUseIt,
+  applySessionKey,
+  type UseItBoard,
 } from '../src/engine';
+import { keepUseIt } from '../src/screens/learn/useItSave';
 
 export type Kind = 'first' | 'later' | 'hint';
 
@@ -35,4 +40,16 @@ export function finishedRound(kinds: Kind[], wasMastered = false) {
 export function roundOn(t: Technique, kind: DrillKind, idx = 0) {
   const base = startPractice(t, 1000).round;
   return savePractice({ ...base, task: buildDrillTask(t, kind, 'drill', idx, 0) });
+}
+
+/** Use it, Hidden singles puzzle 1, solved by the coach after `wrong` wrong digits: [session key, kept session]. */
+export function solvedUseIt(wrong = 0, solve = true) {
+  let s = startUseIt(S.HIDDEN_SINGLE, 0) as UseItBoard;
+  for (let k = 0; k < wrong; k++) {
+    const i = s.b.findIndex((n) => n === 0);
+    const d = ((s.sol[i] ?? 1) % 9) + 1;
+    s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
+  }
+  for (let k = 0; k < 400 && solve && !s.done; k++) s = updateUseIt(s, { type: 'hint' }).board;
+  return [applySessionKey(S.HIDDEN_SINGLE, s.p), keepUseIt(s)] as const;
 }

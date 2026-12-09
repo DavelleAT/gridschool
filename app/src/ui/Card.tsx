@@ -155,6 +155,17 @@ export interface FinishedCardProps {
 export function FinishedCard({ counts, title, line, children }: FinishedCardProps) {
   return (
     <section className={'ui-finished' + (counts ? ' ui-finished-ok' : ' ui-finished-again')}>
+      {counts ? (
+        <>
+          {/* the sun 7 and pink 2 on the card's corners, as D's finished card (design review M8) */}
+          <span className="ui-finished-st ui-finished-st-7" aria-hidden="true">
+            7
+          </span>
+          <span className="ui-finished-st ui-finished-st-2" aria-hidden="true">
+            2
+          </span>
+        </>
+      ) : null}
       <div className="ui-finished-top">
         <Pip pose={counts ? 'cheering' : 'thinking'} size={56} />
         <div>

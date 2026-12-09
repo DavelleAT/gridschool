@@ -151,7 +151,10 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
         <span className="lesson-micro">Use it</span>
       ) : (
         <span className={'lesson-micro' + (mistakes > APPLY_MAX_MISTAKES ? ' use-over' : '')}>
-          Wrong digits: {mistakes} of {APPLY_MAX_MISTAKES}
+          {/* past the limit, not "4 of 3" (design review M12) */}
+          {mistakes > APPLY_MAX_MISTAKES
+            ? `${String(mistakes)} wrong digits. This one won’t count.`
+            : `Wrong digits: ${String(mistakes)} of ${String(APPLY_MAX_MISTAKES)}`}
         </span>
       )}
       {n > 1 ? (
