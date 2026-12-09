@@ -90,7 +90,8 @@ export function cornerSlots(ds: readonly number[], withCenter: boolean): [Corner
   ];
 }
 
-export type CellMark = 'area' | 'key' | 'answer' | 'ruledout' | 'right' | 'gap';
+/** Lesson marks; row/col/box light up a square's row, column and box (the intro, "How sudoku works"). */
+export type CellMark = 'area' | 'key' | 'answer' | 'ruledout' | 'right' | 'gap' | 'row' | 'col' | 'box';
 
 export interface CellState {
   value: number;
@@ -108,6 +109,9 @@ const MARK_WORDS: Partial<Record<CellMark, string>> = {
   ruledout: 'ruled out',
   right: 'right',
   area: 'in the area',
+  row: 'same row',
+  col: 'same column',
+  box: 'same box',
 };
 
 /**

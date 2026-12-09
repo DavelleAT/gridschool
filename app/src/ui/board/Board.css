@@ -209,6 +209,19 @@
 .board-cell.m-answer :is(.board-notes i, .board-marks) {
   color: #1c1838;
 }
+/* a square's row, column and box (the intro): row blue, column mint, the box a violet outline */
+.board-cell.m-row {
+  background: color-mix(in srgb, var(--blue) 22%, var(--board));
+}
+.board-cell.m-col {
+  background: color-mix(in srgb, var(--mint) 24%, var(--board));
+}
+.board-cell.m-row.m-col {
+  background: color-mix(in srgb, var(--blue) 30%, var(--board));
+}
+.board-cell.m-box {
+  box-shadow: inset 0 0 0 2px var(--grape);
+}
 /* selected wins every fill */
 .board-cell.is-sel {
   background: var(--cell-sel);

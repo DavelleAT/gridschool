@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import {
+  NOTES_CELL,
+  NOTES_NEXT,
+  SEES_CELL,
+  SOLUTION,
+  couldBe,
+  firstSudoku,
+  midGame,
+  missingFrom,
+  oneGapArea,
+  rowLeaves,
+  RULE_BOX,
+  RULE_ROW,
+  seenIn,
+} from './introLogic';
+
+describe('the intro boards', () => {
+  it('screen 3: the row misses a 5, the box a 2 (as D-screens draws them)', () => {
+    expect(missingFrom(RULE_ROW)).toBe(5);
+    expect(missingFrom(RULE_BOX)).toBe(2);
+    for (const nine of [RULE_ROW, RULE_BOX]) expect(new Set(nine.filter(Boolean)).size).toBe(8);
+  });
+  it('screen 4: the outlined square can only be one digit, and its row alone leaves more', () => {
+    const g = midGame();
+    expect(couldBe(g.values, SEES_CELL)).toEqual([SOLUTION[SEES_CELL]]);
+    expect(rowLeaves(g.values, SEES_CELL).length).toBeGreaterThan(1);
+    const right = SOLUTION[SEES_CELL] ?? 0;
+    for (let d = 1; d <= 9; d++) if (d !== right) expect(seenIn(g.values, SEES_CELL, d)).not.toBeNull();
+  });
+  it('screen 5: the square could be two digits, and its neighbor takes one of them', () => {
+    const g = midGame();
+    expect(couldBe(g.values, NOTES_CELL)).toHaveLength(2);
+    expect(couldBe(g.values, NOTES_NEXT)).toEqual([SOLUTION[NOTES_NEXT]]);
+    const after = [...g.values];
+    after[NOTES_NEXT] = SOLUTION[NOTES_NEXT] ?? 0;
+    expect(couldBe(after, NOTES_CELL)).toEqual([SOLUTION[NOTES_CELL]]);
+  });
+  it('screen 6: six gaps, and a hint always finds an area with one gap', () => {
+    const g = firstSudoku();
+    expect(g.values.filter((v) => !v)).toHaveLength(6);
+    expect(oneGapArea(g.values)).not.toBeNull();
+  });
+});

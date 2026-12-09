@@ -1,0 +1,21 @@
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-toast);
+  overflow: hidden;
+}
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c);
+  animation: confetti-fall var(--dur) var(--e-in) var(--d) both;
+}
+@keyframes confetti-fall {
+  to {
+    transform: translate(var(--x), 110vh) rotate(var(--r));
+  }
+}
