@@ -96,13 +96,14 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
       digit: 0,
       cell: -1,
     };
-    const multi = newTask('notesMulti', x, 'apply');
+    const initial = newTask('notesMulti', x, 'apply');
+    const notesBy = { ...initial.notesBy };
+    const multi = { ...initial, notesBy };
     if (saved && 'notesBy' in saved) {
       if (cellsInBox.includes(saved.cell)) multi.cell = saved.cell;
       for (const i of cellsInBox) {
         const mask = saved.notesBy[i];
-        if (mask !== undefined && Number.isInteger(mask) && mask >= 0 && mask < 512)
-          multi.notesBy![i] = new Set(values(mask));
+        if (mask !== undefined && Number.isInteger(mask) && mask >= 0 && mask < 512) notesBy[i] = new Set(values(mask));
       }
     }
     multi.hints = Math.max(0, (saved?.hints ?? 0) | 0);
@@ -192,16 +193,14 @@ export function saveUseIt(s: UseItSession): SavedUseIt | null {
 }
 
 export function notesMultiAnswer(question: Question): Question {
-  const task = structuredClone(question),
-    i = notesMultiTarget(task);
-  if (i >= 0) {
-    task.notesBy![i] = new Set(values(candidates(task.x.b)[i]!));
-    task.cell = i;
-  }
-  task.hint = 0;
-  task.fb = null;
-  task.issue = '';
-  return task;
+  const i = notesMultiTarget(question);
+  const task = { ...question, hint: 0, fb: null, issue: '' };
+  if (i < 0) return task;
+  return {
+    ...task,
+    cell: i,
+    notesBy: { ...task.notesBy, [i]: new Set(values(candidates(task.x.b)[i]!)) },
+  };
 }
 export type UseItAction = { type: 'place' | 'erase'; cell: number; digit: number } | { type: 'hint' };
 export function updateUseIt(board: UseItBoard, action: UseItAction, lesson: LessonProgress = {}) {

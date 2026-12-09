@@ -182,7 +182,7 @@ function deal(
     return deal(picked, state, true, now, skills, due);
   }
   const active = B;
-  const task = spotQuestion(active);
+  const task = { ...spotQuestion(active), ...(a ? { sel: new Set(a.sel) } : {}) };
   const run: SpotRun = {
     t,
     board: active,
@@ -197,7 +197,6 @@ function deal(
   if (spot.seen?.n === spot.n && spot.seen.by === by && spot.seen.lv === run.lv) task.hint = spot.seen.hint ?? 0;
   else spot.seen = { n: spot.n, by, lv: run.lv };
   if (a) {
-    task.sel = new Set(a.sel);
     if (a.st === 'shown') run.task = questionAnswer(task);
     else if (a.st !== 'open' || a.correction) run.task = submitQuestion(task).question;
     Object.assign(run.task, { hint: a.hint, tries: a.tries, counted: a.counted });

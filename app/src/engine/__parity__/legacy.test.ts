@@ -208,15 +208,17 @@ function answer(task: Question, correct: boolean) {
   const { kind, x } = task,
     mv = x.move;
   if (kind === 'find' || (kind === 'spot' && engine.spotTaps(x.t))) {
-    task.sel = new Set(correct ? mv?.key : [engine.cells.find((i) => !x.b[i] && !mv?.key.includes(i)) ?? 0]);
+    Object.assign(task, {
+      sel: new Set(correct ? mv?.key : [engine.cells.find((i) => !x.b[i] && !mv?.key.includes(i)) ?? 0]),
+    });
   } else if (kind === 'spot') task.yes = (x.kind !== 'none' && !!mv) === correct ? 1 : 0;
   else if (kind === 'place' && mv?.put) {
     task.cell = mv.put[0];
     task.digit = correct ? mv.put[1] : (mv.put[1] % 9) + 1;
   } else if (kind === 'cut' && mv) {
     const wanted = mv.cut.map((c) => c.join(':'));
-    task.cuts = new Set(correct ? wanted : [`${String(mv.key[0])}:${mv.cut[0]?.[1] ?? 1}`]);
-  } else if (kind === 'notes') task.notes = new Set(correct ? x.notes : x.notes?.slice(0, -1));
+    Object.assign(task, { cuts: new Set(correct ? wanted : [`${String(mv.key[0])}:${mv.cut[0]?.[1] ?? 1}`]) });
+  } else if (kind === 'notes') Object.assign(task, { notes: new Set(correct ? x.notes : x.notes?.slice(0, -1)) });
   else if (kind === 'explain') task.choice = task.opts?.all.findIndex((o) => !!o.right === correct) ?? null;
   else if (kind === 'order')
     task.pick = correct
@@ -224,8 +226,10 @@ function answer(task: Question, correct: boolean) {
       : (engine.logicOrder.find((t) => !engine.movesFor(x.b, x.m ?? [], t).length) ?? engine.S.ER);
   else if (kind === 'notesMulti') {
     const m = engine.candidates(x.b);
-    for (const i of task.cells ?? [])
-      if (task.notesBy) task.notesBy[i] = new Set(correct ? engine.values(m[i] ?? 0) : [1]);
+    const notesBy = Object.fromEntries(
+      (task.cells ?? []).map((i) => [i, new Set(correct ? engine.values(m[i] ?? 0) : [1])]),
+    );
+    Object.assign(task, { notesBy });
   }
 }
 function compareQuestion(task: Question, reference: Question) {
@@ -733,4 +737,97 @@ test('Mastered recap and Spot completion text match their legacy screens', async
     return {title:html.match(/<h2>(.*?)<\\/h2>/)[1],text:html.match(/<p>(.*?)<\\/p>/)[1]};
   })()`);
   equal(engine.spotCompletionCopy(engine.S.NAKED_SINGLE), expected);
+});
+
+test('Readonly question edits match the legacy tap handlers and leave earlier snapshots intact', () => {
+  const taps = appSource.slice(
+    appSource.indexOf("  task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;\n  const k=task.kind;task.cursor=i;"),
+    appSource.indexOf("  if(task.mode==='drill')persistDrill();\n  if(task.mode==='apply')persistApply();"),
+  );
+  const controls = appSource.slice(
+    appSource.indexOf("  task.issue='';if(task.fb&&!task.fb.ok)task.fb=null;\n  if(id==='choice')"),
+    appSource.indexOf("  if(task.mode==='drill'&&['choice','pick','pad'].includes(id))"),
+  );
+  const track = (question: Question) => {
+    Object.assign(context, { inputTask: structuredClone(question) });
+    let next = question;
+    const edit = (update: (previous: Question) => Question, parameters: string, sourceCode: string) => {
+      const before = comparable(next);
+      const prev = next;
+      next = update(prev);
+      equal(prev, before);
+      const expected = evaluate<Question>(`(()=>{const task=inputTask;${parameters};${sourceCode};return task})()`);
+      const { sel, notes, cuts, notesBy, cell, digit, choice, pick, issue, fb } = expected;
+      equal(
+        {
+          sel: next.sel,
+          notes: next.notes,
+          cuts: next.cuts,
+          notesBy: next.notesBy,
+          cell: next.cell,
+          digit: next.digit,
+          choice: next.choice,
+          pick: next.pick,
+          issue: next.issue,
+          fb: next.fb,
+        },
+        { sel, notes, cuts, notesBy, cell, digit, choice, pick, issue, fb },
+      );
+      return next;
+    };
+    return {
+      tap: (cell: number, update: (previous: Question, cell: number) => Question) =>
+        edit((q) => update(q, cell), `const i=${cell}`, taps),
+      press: (id: string, digit: number, update: (previous: Question, digit: number) => Question) =>
+        edit((q) => update(q, digit), `const id=${JSON.stringify(id)},num=${digit}`, controls),
+    };
+  };
+
+  for (const t of [engine.S.SCAN, engine.S.XWING]) {
+    const q = engine.buildDrillTask(t, 'find', 'drill', 0);
+    q.fb = { ok: false, title: 'Not quite.', marks: {} };
+    const [first, second] = [...(engine.boardView(q).clickable ?? [])];
+    const inputs = track(q);
+    const a = inputs.tap(first!, engine.toggleSel);
+    const b = inputs.tap(second!, engine.toggleSel);
+    expect(a.sel.size).toBe(1);
+    expect(b.sel.size).toBe(t === engine.S.SCAN ? 1 : 2);
+    inputs.tap(second!, engine.toggleSel);
+  }
+
+  const thenPlace = engine.buildDrillTask(engine.S.NAKED_SINGLE, 'place', 'drill', 0);
+  const place = track(thenPlace);
+  place.tap(thenPlace.x.move!.put![0], engine.setQuestionCell);
+  place.press('pad', thenPlace.x.move!.put![1], engine.setDigit);
+
+  const notes = track(engine.buildDrillTask(engine.S.NOTES, 'notes', 'drill', 0));
+  notes.press('pad', 5, engine.toggleNote);
+  notes.press('pad', 5, engine.toggleNote);
+
+  const fullNotes = engine.startUseIt(engine.S.NOTES, 0);
+  if (!('multi' in fullNotes)) throw new Error('Expected a Full notes puzzle');
+  const cell = fullNotes.multi.cells!.at(-1)!;
+  const multi = track(fullNotes.multi);
+  multi.tap(cell, engine.setQuestionCell);
+  const edited = multi.press('pad', 4, engine.toggleNote);
+  const saved = engine.saveUseIt({ ...fullNotes, multi: edited });
+  const resumed = engine.startUseIt(engine.S.NOTES, 0, saved ?? undefined);
+  if (!('multi' in resumed)) throw new Error('Expected the saved Full notes question');
+  equal(resumed.multi.notesBy, edited.notesBy);
+
+  const cut = engine.buildDrillTask(engine.S.XWING, 'cut', 'drill', 0);
+  const erases = track(cut);
+  const [cutCell, cutDigit] = cut.x.move!.cut[0]!;
+  erases.tap(cutCell, engine.setQuestionCell);
+  const withCut = erases.press('pad', cutDigit, engine.toggleCut);
+  expect(withCut.cuts.has(`${cutCell}:${cutDigit}`)).toBe(true);
+  erases.press('pad', cutDigit, engine.toggleCut);
+
+  const explain = engine.buildDrillTask(engine.S.XWING, 'explain', 'drill', 0);
+  track(explain).press('choice', 1, engine.chooseOption);
+  const order = engine.buildDrillTask(engine.S.TOGETHER, 'order', 'drill', 0);
+  track(order).press('pick', engine.S.XYWING, (q) => engine.chooseTechnique(q, engine.S.XYWING));
+
+  const closed: Question = { ...explain, state: 'right' };
+  expect(engine.chooseOption(closed, 2)).toBe(closed);
 });

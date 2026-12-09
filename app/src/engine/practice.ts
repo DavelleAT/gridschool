@@ -126,9 +126,13 @@ export function newTask(
     }
   }
   if (kind === 'notesMulti') {
-    task.cells = x.cells!;
-    task.notesBy = Object.fromEntries(x.cells!.map((i) => [i, new Set<number>()]));
-    task.cell = x.cells![0]!;
+    const cells = x.cells!;
+    return {
+      ...task,
+      cells,
+      notesBy: Object.fromEntries(cells.map((i) => [i, new Set<number>()])),
+      cell: cells[0]!,
+    };
   }
   return task;
 }
@@ -450,8 +454,9 @@ function saveAnswer(task: Question): SavedAnswer {
   const { hint, state, tries, sel, cell, digit, notes, cuts, choice, yes, pick } = task;
   return { hint, state, tries, sel: [...sel], cell, digit, notes: [...notes], cuts: [...cuts], choice, yes, pick };
 }
-function restoreAnswer(task: Question, s: SavedAnswer) {
-  Object.assign(task, {
+function restoreAnswer<Q extends Question>(task: Q, s: SavedAnswer): Q {
+  return {
+    ...task,
     hint: s.hint || 0,
     tries: s.tries || 0,
     sel: new Set(s.sel),
@@ -462,7 +467,7 @@ function restoreAnswer(task: Question, s: SavedAnswer) {
     choice: s.choice,
     yes: s.yes,
     pick: s.pick,
-  });
+  };
 }
 function saveDrillQuestion(task: DrillQuestion): SavedDrillQuestion {
   const { t, kind, pk, idx } = task.src;
@@ -481,8 +486,11 @@ function restoreDrillQuestion(s: SavedDrillQuestion, how: number) {
     t = tIndex(id) as Technique;
   const p = pool(t, pk)[idx];
   if (!p || (h && h !== boardHash(p))) throw new Error('stale');
-  const task = buildDrillTask(t, kind, pk, idx, s.qi);
-  restoreAnswer(task, s);
+  const base = buildDrillTask(t, kind, pk, idx, s.qi);
+  const notesBy = s.notesBy
+    ? Object.fromEntries(Object.entries(s.notesBy).map(([k, v]) => [k, new Set(v)]))
+    : undefined;
+  const task = restoreAnswer(notesBy ? { ...base, notesBy } : base, s);
   task.retry = s.retry;
   task.counted = s.counted;
   if (task.kind === 'explain' && !h && s.state !== 'open') {
@@ -492,7 +500,6 @@ function restoreDrillQuestion(s: SavedDrillQuestion, how: number) {
     else if (s.state === 'wrong' && (task.choice === right || !all[task.choice!]))
       task.choice = all.findIndex((a) => !a.right);
   }
-  if (s.notesBy) task.notesBy = Object.fromEntries(Object.entries(s.notesBy).map(([k, v]) => [k, new Set(v)]));
   if (task.kind === 'spot' && spotTaps(t)) task.how = how < HOW_BOARDS;
   if (s.state === 'right' || s.state === 'wrong' || s.correction) {
     const tries = task.tries;
@@ -578,9 +585,9 @@ export function saveWarmStep(task: Question, step: number): SavedWarmStep {
   return { ...saveAnswer(task), step, h: boardHash(task.x.p) };
 }
 export function resumeWarmStep(t: Technique, step: number, saved?: SavedWarmStep) {
-  const task = buildLearnTask(t, step);
-  if (!task || !saved || saved.step !== step || saved.h !== boardHash(task.x.p)) return task;
-  restoreAnswer(task, saved);
+  const initial = buildLearnTask(t, step);
+  if (!initial || !saved || saved.step !== step || saved.h !== boardHash(initial.x.p)) return initial;
+  const task = restoreAnswer(initial, saved);
   if (saved.state === 'right') {
     checkTask(task);
     task.state = 'right';

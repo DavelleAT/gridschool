@@ -265,7 +265,7 @@ export const idleText = (t: Technique, key: number[], whole: boolean) =>
 // A wrong or unfinished pick on a naked or hidden group Find question is judged on the squares picked, never
 // against the answer (another group may be the one found, and the answer isn't shown yet): it doesn't say which
 // picks are right or how big the group is.
-export function groupPickText(x: Position, sel: Set<number>) {
+export function groupPickText(x: Position, sel: ReadonlySet<number>) {
   const picked = [...sel],
     { b, m } = x,
     k = picked.length,
@@ -316,7 +316,7 @@ export function groupPickText(x: Position, sel: Set<number>) {
   );
 }
 // A wrong pick on "Find a strong link on 7" (any area): judged on the squares picked, never against the answer.
-export function strongPickText(x: Position, sel: Set<number>): { text: string; marks: FeedbackMarks } {
+export function strongPickText(x: Position, sel: ReadonlySet<number>): { text: string; marks: FeedbackMarks } {
   const n = x.digit,
     picked = [...sel].sort((a, b) => a - b),
     none = picked.filter((i) => x.b[i] || !(x.m![i]! & bit(n)));
@@ -348,7 +348,7 @@ export function strongPickText(x: Position, sel: Set<number>): { text: string; m
 export function whyNotCell(
   x: Position,
   i: number,
-  sel: Set<number> | null = null,
+  sel: ReadonlySet<number> | null = null,
   d = 0,
 ): { text: string; marks: FeedbackMarks } {
   const { t, b, m, facts: f } = x,
