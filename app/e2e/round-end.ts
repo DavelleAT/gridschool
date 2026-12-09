@@ -53,3 +53,20 @@ export function solvedUseIt(wrong = 0, solve = true) {
   for (let k = 0; k < 400 && solve && !s.done; k++) s = updateUseIt(s, { type: 'hint' }).board;
   return [applySessionKey(S.HIDDEN_SINGLE, s.p), keepUseIt(s)] as const;
 }
+
+/** A round on its last question, already answered right (the next tap is "See results"); earlier answers as `kinds` says. */
+export function lastAnswered(kinds: Kind[]) {
+  const base = startPractice(S.HIDDEN_SINGLE, 1000).round;
+  const task = base.task;
+  if (!task) throw new Error('no question dealt');
+  const hist: DrillQuestion[] = kinds.map((k, qi) => ({
+    ...task,
+    qi,
+    state: k === 'later' ? 'wrong' : 'right',
+    tries: k === 'later' ? 1 : 0,
+    hint: k === 'hint' ? 1 : 0,
+  }));
+  const plan = base.plan.slice(0, kinds.length + 1);
+  const last = { ...task, qi: kinds.length, state: 'right' as const, tries: 0, hint: 0 };
+  return savePractice({ ...base, plan, i: kinds.length, task: last, hist, view: null });
+}

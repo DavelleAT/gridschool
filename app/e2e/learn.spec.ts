@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S } from '../src/engine';
-import { finishedRound, roundOn, solvedUseIt, type Kind } from './round-end';
+import { finishedRound, lastAnswered, roundOn, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -939,6 +939,55 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
     await expect(page.getByText(/Looking back/)).toBeVisible();
   });
+});
+
+test('Round end on a laptop (re-check N1): a centered column, the meter straight, Another round in view within 1s of the last answer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const theme of ['light', 'dark'] as const) {
+    await open(page, 'learn/hiddensingle/practice', theme, (s) => {
+      master(s);
+      s.learn.lessons.hiddensingle = {
+        ...(s.learn.lessons.hiddensingle ?? {}),
+        warm: true,
+        mastered: false,
+        passed: false,
+      } as never;
+      s.learn.sessions['drill:hiddensingle:drill'] = lastAnswered(['first', 'later', 'first', 'hint', 'first']);
+    });
+    // motion on: the entrance is what made the buttons late
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.getByRole('button', { name: 'See results' }).click();
+    const t0 = Date.now();
+    const again = page.getByRole('button', { name: 'Another round' });
+    await expect(async () => {
+      const box = await again.boundingBox();
+      expect(box && box.y + box.height <= 800, 'Another round in view').toBe(true);
+      const op = await page.evaluate(() => {
+        let el: Element | null = document.querySelector('.re-act .ui-btn');
+        let o = 1;
+        for (; el; el = el.parentElement) o *= Number(getComputedStyle(el).opacity);
+        return o;
+      });
+      expect(op).toBeGreaterThan(0.95);
+    }).toPass({ timeout: 3000, intervals: [50] });
+    expect(Date.now() - t0, `Another round shown within 1s (${theme})`).toBeLessThanOrEqual(1000);
+    // a column like the other full-screen flows, centered in the space right of the rail
+    const re = await page.locator('.re').boundingBox();
+    expect(re && re.width <= 560, `column width ${String(re?.width)}`).toBe(true);
+    const tile = await page.locator('.re-tile').first().boundingBox();
+    expect(tile && tile.width <= 100, `tile ${String(tile?.width)}`).toBe(true);
+    // meter segments are never drawn turned, even mid-entrance
+    const turned = await page.evaluate(() =>
+      [...document.querySelectorAll('.re-meter span')].some((el) => {
+        const m = new DOMMatrix(getComputedStyle(el).transform);
+        return Math.abs(m.b) > 0.001 || Math.abs(m.c) > 0.001;
+      }),
+    );
+    expect(turned, 'meter segments straight').toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800);
+  }
 });
 
 test('Mastered on the phone (design review M1): Next skill and Back to Today both show without scrolling', async ({

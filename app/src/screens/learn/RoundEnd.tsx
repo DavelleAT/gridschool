@@ -214,7 +214,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
                     '--c': `var(--${c})`,
                     '--cd': `var(--${c}-d)`,
                     rotate: `${String(turn)}deg`,
-                    '--d': `${String(500 + k * 110)}ms`,
+                    '--d': `${String(300 + k * 80)}ms`,
                   } as CSSProperties
                 }
               >
@@ -257,7 +257,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
               type="button"
               className="re-tile"
               style={
-                { '--c': `var(--${c})`, '--cd': `var(--${c}-d)`, '--d': `${String(700 + i * 90)}ms` } as CSSProperties
+                { '--c': `var(--${c})`, '--cd': `var(--${c}-d)`, '--d': `${String(200 + i * 50)}ms` } as CSSProperties
               }
               aria-label={`Question ${String(i + 1)}, ${what}. See your answer.`}
               onClick={() => {
