@@ -222,6 +222,9 @@ test.describe('behavior', () => {
       await expect(coachBtn(page)).toHaveText(word);
       await coachBtn(page).click();
       await expect(coachBtn(page)).toHaveText(next);
+      // plain words first, the technique's name on the second rung (audit C17)
+      if (word === 'Hint') await expect(page.locator('.play-coach-line')).toHaveText(/^(One|Some) .+ Find it\?$/);
+      if (word === 'Where?') await expect(page.locator('.play-coach-line')).toHaveText(/^It’s an? .+\. /);
       await expect(page.getByRole('toolbar').getByRole('button', { name: next })).toBeVisible();
     }
     await expect(page.locator('.board-cell.m-area').first()).toBeVisible();

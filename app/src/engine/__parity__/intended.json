@@ -48,6 +48,12 @@
       "file": "model/practice",
       "from": "let {p,idx}=pickPosition(t,pk,s.used,s.seed+s.i*31+s.retries*7,avoid);",
       "to": "let {p,idx}=pickPosition(t,pk,s.used,s.seed+s.i*31+s.retries*7,avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null);"
+    },
+    {
+      "why": "C17: the Play coach's first rung is in plain words; the second names the technique",
+      "file": "play",
+      "from": "g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):coachWhy(g,mv,f);",
+      "to": "g.message=g.hint===1?(mv.t===S.NAKED_SINGLE?'One square here can only be one number. Find it?':mv.put?'One number has only one place left in a row, column or box. Find it?':'Some notes here can go. A pattern in the notes shows which. Find it?'):g.hint===2?'It’s '+aN(techLabel(mv))+'. '+(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):coachWhy(g,mv,f);"
     }
   ]
 }

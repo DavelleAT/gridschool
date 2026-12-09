@@ -4,13 +4,16 @@ import {
   S,
   buildDrillTask,
   buildLearnTask,
+  coachLook,
   hintRungs,
   hintText,
   lessonSteps,
   nextPractice,
   pool,
   promptFor,
+  playHint,
   questionHint,
+  startPlay,
   startPractice,
   walkthrough,
 } from './index';
@@ -64,13 +67,34 @@ describe('E12: question quality', () => {
       const kinds: string[] = [];
       const boxes: boolean[] = [];
       while (st.round.task) {
-        const k = st.round.plan[st.round.i]![1];
+        const k = st.round.plan[st.round.i]?.[1] ?? '';
         kinds.push(k);
-        if (k === 'find') boxes.push(st.round.task.x.unit! >= 18);
+        if (k === 'find') boxes.push(st.round.task.x.unit >= 18);
         st = nextPractice(st);
       }
       expect(kinds.filter((k) => k === 'explain')).toHaveLength(2);
       expect(boxes).toEqual([true, true]);
     }
+  });
+});
+
+describe('C17: the Play coach starts in plain words', () => {
+  it('rung 1 names no technique; rung 2 names it with the area', async () => {
+    const prefs = { auto: true, marks: false };
+    for (const i of [0, 3, 7]) {
+      let g = await startPlay(0, i);
+      g = playHint(g, prefs, 1);
+      expect(g.message).toMatch(/Find it\?$/);
+      expect(g.message).not.toMatch(/single|pair|pointing|wing/i);
+      g = playHint(g, prefs, 2);
+      expect(g.message).toMatch(/^It’s an? (naked|hidden) single\. Look in .+ \(outlined\)\.$/);
+    }
+    // a pattern move (not a single) says notes can go
+    expect(coachLook({ t: S.POINTING, key: [0, 1], put: null, cut: [[2, 5]] })).toBe(
+      'Some notes here can go. A pattern in the notes shows which. Find it?',
+    );
+    expect(coachLook({ t: S.HIDDEN_SINGLE, key: [0], put: [0, 5], cut: [] })).toBe(
+      'One number has only one place left in a row, column or box. Find it?',
+    );
   });
 });

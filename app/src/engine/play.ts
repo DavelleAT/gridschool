@@ -417,17 +417,28 @@ export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now
   g.hi = null;
   return g;
 }
+// The coach's first rung is in plain words; the second names the technique (audit C17: "Look for a naked single." was
+// the first thing a player who just wants to play heard).
+export const coachLook = (mv: Move) =>
+  mv.t === S.NAKED_SINGLE
+    ? 'One square here can only be one number. Find it?'
+    : mv.put
+      ? 'One number has only one place left in a row, column or box. Find it?'
+      : 'Some notes here can go. A pattern in the notes shows which. Find it?';
 function showPlayHint(g: PlayGame, prefs: PlayPreferences) {
   const mv = g.shown!,
     f = facts(mv, g.data.b, logicalNotes(g));
   g.msgKind = 'hint';
   g.message =
     g.hint === 1
-      ? 'Look for ' + aN(techLabel(mv)) + '.'
+      ? coachLook(mv)
       : g.hint === 2
-        ? mv.t === S.COLORING
-          ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
-          : 'Look in ' + areaList(f.focus) + ' (outlined).'
+        ? 'It’s ' +
+          aN(techLabel(mv)) +
+          '. ' +
+          (mv.t === S.COLORING
+            ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
+            : 'Look in ' + areaList(f.focus) + ' (outlined).')
         : coachWhy(g, mv, f, prefs);
   g.marks =
     g.hint === 2
