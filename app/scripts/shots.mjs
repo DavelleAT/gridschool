@@ -43,8 +43,8 @@ for (const [screen, w, scheme] of SHOTS) {
   await page.goto(`${base}#/${screen}`);
   await page.locator('#screen-title').waitFor();
   await page.evaluate(async () => {
-    await document.fonts.ready;
-    document.documentElement.dataset.motion = 'off'; // shapes at rest, tab icon not mid-pop
+    await globalThis.document.fonts.ready;
+    globalThis.document.documentElement.dataset.motion = 'off'; // shapes at rest, tab icon not mid-pop
   });
   await page.waitForTimeout(150);
   await page.screenshot({ path: join(out, `${screen}-${w}-${scheme}.png`) });
