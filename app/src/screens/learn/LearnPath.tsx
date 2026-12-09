@@ -4,7 +4,7 @@
 // sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
 // (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { GROUPS, SIDE_BRANCH, T, openAfter, type Technique } from '../../engine';
+import { CHECKPOINTS, GROUPS, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
@@ -16,7 +16,9 @@ import { Pip } from '../../ui/pip/Pip';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { useToast } from '../../ui/useToast';
 import {
+  checkpointRecord,
   idOf,
+  lessonsOf,
   lessonOf,
   lessonStarted,
   levelDone,
@@ -148,10 +150,14 @@ export function LearnPath() {
           {top.map((k) => (
             <DoneLevel key={k} g={k} />
           ))}
+          {CHECKPOINTS.filter((c) => top.includes(c.level)).map((c) => (
+            <CheckpointRow key={c.id} level={c.level} />
+          ))}
         </div>
       ) : null}
       {g === SIDE_BRANCH.level ? null : <SideBranch />}
       {g >= 0 ? <CurrentLevel g={g} /> : <AllLearned />}
+      {CHECKPOINTS.some((c) => c.level === g) ? <CheckpointRow level={g} /> : null}
       {g === SIDE_BRANCH.level ? <SideBranch /> : null}
       {below.length ? (
         <>
@@ -197,6 +203,50 @@ export function LearnPath() {
           })}
         </>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A "Putting it together" checkpoint (audit E8): a short mixed round at the end of Basics and of Intermediate. It
+ * opens once the level's skills are all done; its best score shows when it's been done. Optional.
+ */
+function CheckpointRow({ level }: { level: number }) {
+  const save = useSave((s) => s);
+  const c = CHECKPOINTS.find((x) => x.level === level);
+  if (!c) return null;
+  const name = GROUPS[level]?.[0] ?? '';
+  const open = checkpointOpen(c, lessonsOf(save));
+  const rec = checkpointRecord(save.learn.sessions, c.id);
+  const sub = !open
+    ? `Opens when ${name} is done`
+    : rec
+      ? `Best: ${String(rec.best)} of ${String(rec.of)} right first time`
+      : `${name} checkpoint, ${String(c.plan.length)} questions`;
+  const inner = (
+    <>
+      <span className={'learn-intro-ic' + (open ? '' : ' learn-cp-locked')} aria-hidden="true">
+        <IconStar />
+      </span>
+      <span className="learn-row-text">
+        <b>Putting it together</b>
+        <span>{sub}</span>
+      </span>
+      <span className="learn-row-end" aria-hidden="true">
+        {open ? <IconChevron /> : <IconLock />}
+      </span>
+      {open ? null : <span className="sr-only">, locked</span>}
+    </>
+  );
+  return (
+    <div className={'learn-row-card learn-cp' + (open ? '' : ' learn-later')}>
+      {open ? (
+        <a className="learn-lvl-row" href={hrefFor('learn', 'checkpoint', c.id)}>
+          {inner}
+        </a>
+      ) : (
+        <div className="learn-lvl-row">{inner}</div>
+      )}
     </div>
   );
 }

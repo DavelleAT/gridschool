@@ -1155,3 +1155,69 @@ test('Watch caption (design review P5): the caption starts right under the step 
   const text = await page.locator('.watch-text').boundingBox();
   expect(top && text && text.y - (top.y + top.height)).toBeLessThan(16);
 });
+
+test('Putting it together (audit E8): a checkpoint after Basics opens once Basics is done, and keeps its best', async ({
+  page,
+}) => {
+  await open(page, 'learn');
+  const row = page.locator('.learn-cp');
+  await expect(row).toContainText('Opens when Basics is done');
+  // not open yet: its address goes back to the path
+  await page.goto('./#/learn/checkpoint/basics');
+  await expect(page).toHaveURL(/#\/learn$/);
+
+  await open(page, 'learn', 'light', (s) => {
+    for (const id of ['scan', 'notes', 'elim', 'nakedsingle', 'hiddensingle'])
+      Object.assign(s.learn.lessons[id] ?? {}, {
+        seen: true,
+        learned: true,
+        drilled: true,
+        passed: true,
+        mastered: true,
+      });
+  });
+  // Basics' checkpoint is open; Intermediate's waits for its level
+  await expect(page.locator('.learn-cp')).toHaveCount(2);
+  await expect(page.locator('.learn-cp').nth(1)).toContainText('Opens when Intermediate is done');
+  await page.locator('.learn-cp a').click();
+  await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Putting it together' })).toBeVisible();
+  await expect(page.getByText('Checkpoint, 1 of 4')).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
+    for (let k = 0; k < 5 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
+    await on.click();
+  }
+  await expect(page.getByRole('heading', { name: 'Checkpoint done' })).toBeVisible();
+  await expect(page.locator('.re-tally')).toHaveText('0 of 4 right first time.');
+  await page.getByRole('link', { name: 'Back to your path' }).click();
+  await expect(page.locator('.learn-cp').first()).toContainText('Best: 0 of 4 right first time');
+  await expect.poll(async () => (await readSave(page)).learn.sessions['checkpoint:basics']).toEqual({ best: 0, of: 4 });
+});
+
+test('Putting it together after Intermediate: What’s next? offers only what’s been taught', async ({ page }) => {
+  await open(page, 'learn/checkpoint/intermediate', 'light', (s) => {
+    for (const id of [
+      'scan',
+      'notes',
+      'elim',
+      'nakedsingle',
+      'hiddensingle',
+      'nakedsubset',
+      'hiddensubset',
+      'pointing',
+      'boxline',
+    ])
+      Object.assign(s.learn.lessons[id] ?? {}, {
+        seen: true,
+        learned: true,
+        drilled: true,
+        passed: true,
+        mastered: true,
+      });
+  });
+  await expect(page.getByText('Checkpoint, 1 of 5')).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Choose a technique' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Pointing/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /X-Wing/ })).toHaveCount(0);
+});

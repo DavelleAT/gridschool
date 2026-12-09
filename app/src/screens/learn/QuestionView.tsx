@@ -346,7 +346,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
   const live = locked && m ? logicOrder.filter((k) => movesFor(task.x.b, m, k).length) : [];
   return (
     <div className="q-choices q-tech" role="radiogroup" aria-label="Choose a technique">
-      {ORDER_SECTIONS.map(([name, ks]) => (
+      {ORDER_SECTIONS.slice(0, task.sections ?? ORDER_SECTIONS.length).map(([name, ks]) => (
         <div key={name} className="q-tech-group">
           <p className="q-tech-head">{name}</p>
           {ks.map((k) => {

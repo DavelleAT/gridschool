@@ -212,3 +212,11 @@ export const setHow =
   (kind: 'drill' | 'spot' | 'keep', n: number): Recipe =>
   (s) =>
     s.learn.how[kind] === n ? s : { ...s, learn: { ...s.learn, how: { ...s.learn.how, [kind]: n } } };
+
+/** A checkpoint's best score (audit E8), kept as session 'checkpoint:<id>'. */
+export interface CheckpointRecord {
+  best: number;
+  of: number;
+}
+export const checkpointRecord = (sessions: Record<string, unknown>, id: string): CheckpointRecord | undefined =>
+  sessions['checkpoint:' + id] as CheckpointRecord | undefined;

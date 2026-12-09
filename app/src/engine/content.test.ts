@@ -225,12 +225,17 @@ describe('E8: "Putting it together" checkpoints after Basics and Intermediate', 
   const mid = CHECKPOINTS.find((c) => c.id === 'intermediate') ?? CHECKPOINTS[0];
   if (!basics || !mid) throw new Error('no checkpoints');
   it('Basics is singles only; Intermediate adds its own patterns, and What’s next? answers stay in what’s taught', () => {
-    expect(basics.plan.map(([t]) => t).every((t) => [S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE].includes(t))).toBe(true);
+    expect(
+      basics.plan.map(([t]) => t).every((t) => new Set<number>([S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE]).has(t)),
+    ).toBe(true);
     for (let seed = 0; seed < 40; seed++) {
       let st = startCheckpoint(mid, seed * 7919);
       while (st.round.task) {
         const q = st.round.task;
-        if (q.kind === 'order') expect(orderSection(q.x.answer ?? S.XWING)).toBeLessThanOrEqual(1);
+        if (q.kind === 'order') {
+          expect(orderSection(q.x.answer ?? S.XWING)).toBeLessThanOrEqual(1);
+          expect(q.sections).toBe(2); // Singles and Intermediate only: nothing not taught yet
+        }
         st = nextPractice(st);
       }
       expect(st.round.hist).toHaveLength(5);

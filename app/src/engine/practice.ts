@@ -316,6 +316,7 @@ function dealPractice(state: PracticeState): PracticeState {
     }
   }
   const task = buildDrillTask(t, kind, pk, pick.idx, round.i);
+  if (round.cap !== undefined && task.kind === 'order') task.sections = round.cap + 1;
   if (task.kind === 'spot' && spotTaps(t)) task.how = how < HOW_BOARDS;
   const seen = boardKey(t, pk, pick.idx);
   return {

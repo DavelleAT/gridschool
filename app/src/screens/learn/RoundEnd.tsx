@@ -72,19 +72,48 @@ export interface RoundEndProps {
   actions: ReactNode;
   /** Opens one answer (an index into the round's answers). */
   onView: (i: number) => void;
+  /** A "Putting it together" checkpoint (audit E8): the level's name. No mastery here, only how it went. */
+  checkpoint?: string;
 }
 
-export function RoundEnd({ round, lesson, actions, onView }: RoundEndProps) {
-  const sum = roundSummary(round, lesson);
-  const r = roundEnd(round, lesson);
-  const counts = r.state === 'mastered' || r.state === 'clean' || (r.state === 'sharp' && !!round.clean);
+export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEndProps) {
+  const sum0 = roundSummary(round, lesson);
+  const r0 = roundEnd(round, lesson);
+  const allFirst = r0.first === r0.total;
+  // a checkpoint has no mastery: all right first time cheers, anything else is good practice
+  const r: typeof r0 = checkpoint
+    ? {
+        ...r0,
+        state: allFirst ? 'clean' : 'sharp',
+        pose: allFirst ? 'cheering' : 'idle',
+        say: allFirst ? 'Nailed it!' : 'Good practice!',
+        meter: null,
+      }
+    : r0;
+  const sum = checkpoint ? { ...sum0, title: 'Checkpoint done' } : sum0;
+  const counts = checkpoint
+    ? allFirst
+    : r.state === 'mastered' || r.state === 'clean' || (r.state === 'sharp' && !!round.clean);
   const name = nameOf(round.t);
   const used = [...new Set(r.tiles.map((x) => x.kind))];
   const stage = (st: 'mastered' | 'clean' | 'again' | 'sharp') => 're-' + st;
 
   let card: ReactNode;
   let said: string;
-  if (r.state === 'mastered') {
+  if (checkpoint) {
+    const line = allFirst
+      ? `You can put the ${checkpoint} skills together.`
+      : `Tap an answer above to see it again. Every skill can be practiced again from your path.`;
+    said = line;
+    card = (
+      <div className="re-card re-card-tip">
+        <span className="re-ic">{TARGET}</span>
+        <p>
+          <b>{allFirst ? 'All right first time.' : `${checkpoint} checkpoint done.`}</b> {line}
+        </p>
+      </div>
+    );
+  } else if (r.state === 'mastered') {
     said = `Skill mastered. ${name} will come back in Keep sharp now and then.`;
     card = (
       <div className="re-card re-card-mastered">

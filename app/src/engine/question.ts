@@ -85,6 +85,8 @@ export interface Question {
   cells?: number[];
   readonly notesBy?: Readonly<Record<number, ReadonlySet<number>>>;
   only?: number;
+  /** "What's next?" shows this many sections of the list (a checkpoint: only what's taught by then) */
+  sections?: number;
   how?: boolean;
   retry?: boolean;
   counted?: boolean;
