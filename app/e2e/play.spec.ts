@@ -400,7 +400,9 @@ test.describe('behavior', () => {
     });
     await empties(page).first().click();
     await page.keyboard.press('1');
-    await expect(page.locator('.ui-toast')).toHaveText('Couldn’t save on this device. Keep this tab open for now.');
+    await expect(page.locator('.ui-toast')).toHaveText(
+      'Couldn’t save on this device. Your progress is kept while this tab is open.',
+    );
     await expect(board(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
   });
