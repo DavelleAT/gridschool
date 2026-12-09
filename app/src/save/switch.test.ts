@@ -10,7 +10,7 @@ import { fingerprint } from './live';
 import { parseSave, toLegacy } from './model';
 import { memoryAdapter, type MemoryAdapter } from './storage';
 import { SaveStore } from './store';
-import { PREVIEW_ASIDE_KEY, reconcileFromLive, runSwitchMigration } from './switch';
+import { OLD_APP_ASIDE_KEY, PREVIEW_ASIDE_KEY, reconcileFromLive, runSwitchMigration } from './switch';
 import type { SaveV1 } from './types';
 import { LIVE_CLAIM_PREFIX, tabWriter } from './writer';
 
@@ -96,14 +96,17 @@ describe('with the flag on (the switch)', () => {
     expect(adapter.data.get(LIVE_KEYS.store)).toBe(JSON.stringify(toLegacy(r.save)));
   });
 
-  it('a preview tester who went back to the live app: the live save wins, the preview save is kept aside', () => {
+  it('a preview tester who went back to the live app: the two are merged, both originals are kept aside', () => {
     const init = previewOver(v7);
     const played = JSON.stringify({ ...(JSON.parse(v7) as object), days: ['2026-12-07'], v: 7 });
     init[LIVE_KEYS.store] = played;
     const adapter = owning(init);
     const r = runSwitchMigration(adapter, 1);
-    expect(r.source).toBe('live');
-    expect(r.save.today.days).toEqual(['2026-12-07']);
+    expect(r.source).toBe('merge');
+    // the live app's new day, and the days the preview had (merge.test.ts has the rest of the merge)
+    expect(r.save.today.days).toContain('2026-12-07');
+    expect(r.save.today.days.length).toBeGreaterThan(1);
+    expect(adapter.data.get(OLD_APP_ASIDE_KEY)).toBe(played);
     expect(r.save.meta.liveFingerprint).toBe(fingerprint(played));
     // the new app's own extras come along
     expect(r.save.stats.solved[0]).toBe(4);
@@ -245,8 +248,8 @@ describe('review 7: a switch that stops halfway is finished safely', () => {
     expect(runSwitchMigration(adapter, 1).done).toBe(false);
     failMark = false;
     const r = runSwitchMigration(adapter, 2);
-    expect(r).toMatchObject({ source: 'live', done: true });
-    expect(r.save.today.days).toEqual(['2026-12-07']);
+    expect(r).toMatchObject({ source: 'merge', done: true });
+    expect(r.save.today.days).toContain('2026-12-07');
     const aside = parseSave(adapter.data.get(PREVIEW_ASIDE_KEY) ?? null);
     expect(aside.kind === 'ok' && original.kind === 'ok' && canon(aside.save)).toBe(
       original.kind === 'ok' && canon(original.save),

@@ -1,25 +1,32 @@
 // The switch (plan step 8): the new app takes over /gridschool/ and with it the live app's keys. Runs only when
-// OWN_LIVE_KEYS is on (config.ts; OFF until step 8), only in the tab that saves (the store calls it as the writer,
+// OWN_LIVE_KEYS is on (config.ts; on since step 8), only in the tab that saves (the store calls it as the writer,
 // after the writer has taken the live app's tab claim, so a live-app tab still open can't save; see writer.ts).
 //
 // 1. Recovery first: an unreadable preview save is kept aside (or nothing happens) and its last-good copy stands in.
 // 2. The choice is made once and recorded (gsnext.switch), so a retry after a failure finishes the same switch:
-//    - the preview save, if the live save hasn't changed since the preview imported it, or there is no live save;
-//    - otherwise the live save (the player kept playing the live app). The preview save is kept aside in
-//      gsnext.save.preview before anything replaces it, exactly once; if that fails, nothing happens.
+//    - 'preview': the preview save, if the live save hasn't changed since the preview imported it, or there is none;
+//    - 'merge': both changed (the player used the preview and the old app after it): the two are merged so nothing
+//      either side made disappears (merge.ts, review B3). Both originals are parked first, exactly once
+//      (gsnext.save.preview, gsnext.save.old-app); if that fails, nothing happens;
+//    - 'live': only the live save (no preview save);  'fresh': nothing saved anywhere.
 // 3. Writes gsnext.save, then 'stillgrid-training' in the live format (so a rollback to the old app keeps
-//    everything), then gsnext.switched. Only then 'stillgrid-training-v1' goes. If any write fails, the switch runs
-//    again next load from the record, and the store doesn't write in the meantime.
+//    everything), then gsnext.live-sync, then gsnext.switched. Only then 'stillgrid-training-v1' goes. If any write
+//    fails, the switch runs again next load from the record and the parked copies, and the store doesn't write in the
+//    meantime.
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive, readLiveSave } from './live';
+import { decodeJSON, sanitizeLegacy } from './legacy';
+import { liveIsMoreRecent, mergeSaves } from './merge';
 import { freshSave, fromLegacy, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
 import type { SaveV1 } from './types';
 
 export const PREVIEW_ASIDE_KEY = 'gsnext.save.preview';
+/** the old app's save as it was at a merge (the raw text), before the merged save replaced it */
+export const OLD_APP_ASIDE_KEY = 'gsnext.save.old-app';
 export const SWITCH_RECORD_KEY = 'gsnext.switch';
 
-type Source = 'preview' | 'live' | 'fresh';
+type Source = 'preview' | 'merge' | 'live' | 'fresh';
 interface SwitchRecord {
   source: Source;
   liveFingerprint: string;
@@ -39,7 +46,7 @@ function readRecord(text: string | null): SwitchRecord | null {
   try {
     const r = JSON.parse(text) as Partial<SwitchRecord>;
     if (
-      (r.source === 'preview' || r.source === 'live' || r.source === 'fresh') &&
+      (r.source === 'preview' || r.source === 'merge' || r.source === 'live' || r.source === 'fresh') &&
       typeof r.liveFingerprint === 'string'
     )
       return { source: r.source, liveFingerprint: r.liveFingerprint };
@@ -69,25 +76,39 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
   // 2. the choice, made once
   let record = readRecord(adapter.get(SWITCH_RECORD_KEY));
   if (!record) {
-    const source: Source =
-      preview && (live.source === 'none' || live.fingerprint === preview.meta.liveFingerprint)
+    const source: Source = preview
+      ? live.source === 'none' || live.fingerprint === preview.meta.liveFingerprint
         ? 'preview'
-        : live.source !== 'none'
-          ? 'live'
-          : 'fresh';
+        : 'merge'
+      : live.source !== 'none'
+        ? 'live'
+        : 'fresh';
     const stop = (): SwitchResult => ({ save: preview ?? freshSave(now), source, done: false });
-    // keep the preview save before anything replaces it (once: an earlier attempt may have kept it already)
-    if (source !== 'preview' && preview && !aside && !adapter.set(PREVIEW_ASIDE_KEY, JSON.stringify(preview)))
-      return stop();
+    // keep both originals before anything replaces them (once: an earlier attempt may have kept them already)
+    if (source === 'merge') {
+      if (!aside && !adapter.set(PREVIEW_ASIDE_KEY, JSON.stringify(preview))) return stop();
+      if (adapter.get(OLD_APP_ASIDE_KEY) === null && !adapter.set(OLD_APP_ASIDE_KEY, live.text)) return stop();
+    }
     record = { source, liveFingerprint: live.fingerprint };
     if (!adapter.set(SWITCH_RECORD_KEY, JSON.stringify(record))) return stop();
   }
 
-  // the destination, the same on every attempt
+  // the destination, the same on every attempt (from the parked copies, once there are any)
   let save: SaveV1;
-  if (record.source === 'live' && live.source !== 'none') {
-    // the new app's own extras come from the preview save that was kept aside, if there was one
-    const extras = aside ?? (preview && preview.meta.liveFingerprint !== record.liveFingerprint ? preview : null);
+  const app = aside ?? preview;
+  if (record.source === 'merge' && app) {
+    const parkedOld = adapter.get(OLD_APP_ASIDE_KEY);
+    const oldRaw = parkedOld !== null ? decodeJSON(parkedOld) : null;
+    const old = fromLegacy(oldRaw ? sanitizeLegacy(oldRaw) : live.progress, { now });
+    save = mergeSaves(app, old, liveIsMoreRecent(app, old) ? 'live' : 'app', now);
+    save.meta = {
+      createdAt: app.meta.createdAt,
+      importedFrom: live.source === 'none' ? app.meta.importedFrom : live.source,
+      liveFingerprint: record.liveFingerprint,
+    };
+  } else if ((record.source === 'live' || record.source === 'merge') && live.source !== 'none') {
+    // the new app's own extras come from a preview save that was kept aside, if there was one
+    const extras = aside;
     save = fromLegacy(live.progress, {
       now,
       ...(extras ? { numbersLeft: extras.settings.numbersLeft, stats: extras.stats } : {}),
