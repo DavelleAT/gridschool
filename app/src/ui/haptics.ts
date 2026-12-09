@@ -21,6 +21,8 @@ export function hapticsEnabled(): boolean {
 
 export function buzz(name: HapticName): void {
   if (!enabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  // before the first tap the browser blocks it and logs an error (a screen that cheers as it opens)
+  if ('userActivation' in navigator && !navigator.userActivation.hasBeenActive) return;
   try {
     navigator.vibrate(HAPTICS[name]);
   } catch {

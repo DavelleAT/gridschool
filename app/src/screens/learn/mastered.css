@@ -1,0 +1,320 @@
+/* Mastered (d.css .ms, .stamp, .seal-tile, .ms-next, .ms-act; A's stickers and confetti) */
+.mst {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  background: var(--grape-deep);
+  color: #fff;
+}
+.mst-in {
+  min-height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--safe-t, 0px) + 20px) 24px calc(var(--safe-b, 0px) + 20px);
+}
+.mst-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mst .mst-close {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  color: #fff;
+}
+.mst-eyebrow {
+  margin: 0;
+  font: var(--type-label);
+  font-weight: 700;
+  opacity: 0.9;
+}
+.mst-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 300px;
+}
+.mst-st {
+  position: absolute;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 30%;
+  color: #1c1838;
+  font: 900 24px/1 var(--f-display);
+  animation: mst-pop 480ms var(--e-spring) both;
+}
+.mst-stamp {
+  position: relative;
+  width: 236px;
+  height: 236px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+}
+.mst-circ {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.mst-circ path {
+  stroke: var(--sun);
+  stroke-width: 6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 720;
+  animation: mst-draw 900ms var(--e-out) 900ms both;
+}
+.mst-seal {
+  width: 140px;
+  height: 140px;
+  border-radius: 38px;
+  background: #fff;
+  box-shadow: 0 8px 0 #4422b8;
+  display: grid;
+  place-items: center;
+  rotate: -4deg;
+  animation: mst-stamp 700ms var(--e-spring) 200ms both;
+}
+[data-theme='dark'] .mst-seal {
+  box-shadow: 0 8px 0 #06050f;
+}
+.mst-seal svg {
+  width: 70px;
+  height: 70px;
+  color: #1c1838;
+}
+.mst-floor {
+  position: absolute;
+  left: 40px;
+  right: 0;
+  bottom: 22px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+}
+.mst-pip {
+  position: absolute;
+  right: 2px;
+  bottom: 34px;
+  animation: mst-drop 620ms var(--e-spring) 600ms both;
+}
+.mst-confetti {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  pointer-events: none;
+}
+.mst-confetti i {
+  position: absolute;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: mst-burst 1100ms var(--e-out) both;
+}
+.mst-confetti i.is-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.mst-hx {
+  margin: 8px 0 0;
+  font: var(--type-huge);
+  font-size: 54px;
+  letter-spacing: -0.045em;
+  color: #fff;
+  animation: mst-up 420ms var(--e-out) 700ms both;
+}
+.mst-mk {
+  position: relative;
+  z-index: 0;
+  color: #1c1838;
+  white-space: nowrap;
+}
+.mst-mk::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -0.03em;
+  right: -0.12em;
+  top: 0.16em;
+  bottom: 0.02em;
+  background: var(--sun);
+  border-radius: 0.12em 0.3em 0.16em 0.34em;
+  transform: rotate(-1.4deg);
+  animation: mst-mark 460ms var(--e-spring) 1200ms both;
+}
+.mst-lead {
+  margin: 12px 0 0;
+  font: 400 18px/1.5 var(--f-body);
+  animation: mst-up 420ms var(--e-out) 800ms both;
+}
+.mst-lead .cap-chip {
+  box-shadow: inset 0 0 0 1.5px #fff;
+}
+.mst-facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  animation: mst-up 420ms var(--e-out) 860ms both;
+}
+.mst-facts li {
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.mst-facts b {
+  display: block;
+  font: 900 20px/1.1 var(--f-display);
+}
+.mst-facts span {
+  font: 600 13px/1.3 var(--f-body);
+}
+/* Next up: a small label above the big name, both centered on the icon tile (owner, 12/8) */
+.mst-next {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--mint);
+  color: #0b2e1b;
+  box-shadow: 0 5px 0 var(--mint-d);
+  text-decoration: none;
+  animation: mst-up 420ms var(--e-out) 900ms both;
+}
+.mst-next:focus-visible,
+.mst-more a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.mst-next-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #fff;
+  color: #1c1838;
+}
+.mst-next-ic svg {
+  width: 26px;
+  height: 26px;
+}
+.mst-next-t {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.mst-next-k {
+  font: 700 13px/1.2 var(--f-body);
+}
+.mst-next-t b {
+  font: 800 21px/1.15 var(--f-display);
+}
+.mst-act {
+  margin-top: auto;
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+}
+.mst-act .ui-btn-ghost {
+  color: #fff;
+}
+.mst-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 6px;
+  margin-top: 8px;
+}
+.mst-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  font: 700 15px/1.2 var(--f-body);
+  color: #fff;
+  text-underline-offset: 3px;
+}
+@keyframes mst-pop {
+  from {
+    transform: scale(0.2) rotate(-20deg);
+    opacity: 0;
+  }
+}
+@keyframes mst-draw {
+  from {
+    stroke-dashoffset: 720;
+  }
+}
+@keyframes mst-stamp {
+  0% {
+    transform: scale(1.8) rotate(-18deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.92) rotate(8deg);
+    opacity: 1;
+  }
+}
+@keyframes mst-drop {
+  from {
+    transform: translateY(-30px) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes mst-up {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@keyframes mst-mark {
+  from {
+    transform: rotate(-6deg) scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes mst-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r));
+  }
+}
+@media (max-height: 700px) {
+  .mst-stage {
+    height: 230px;
+  }
+  .mst-stamp {
+    width: 190px;
+    height: 190px;
+  }
+  .mst-seal {
+    width: 112px;
+    height: 112px;
+    border-radius: 30px;
+  }
+  .mst-hx {
+    font-size: 44px;
+  }
+  .mst-lead {
+    font-size: 16px;
+  }
+  .mst-st:nth-child(3) {
+    display: none;
+  }
+}
