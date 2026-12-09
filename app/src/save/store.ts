@@ -1,0 +1,519 @@
+// The save store: owns the save in memory and writes it (debounced). One tab saves at a time (writer.ts); the others
+// are read-only and follow its saves. Bad or newer data is never written over before it is kept. Restores are checked
+// again at the moment they are written. Screens use it through the hooks (hooks.ts); nothing else touches storage.
+import {
+  backupPayload,
+  makeBackupCode,
+  readBackupCode,
+  restoreErrorMessage,
+  restoredSave,
+  RESTORE_MESSAGES,
+  masteredIn,
+} from './backup';
+import type { RestorePreview } from './backup';
+import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
+import { LIVE_KEYS, NEXT_KEYS } from './ids';
+import { fingerprint, importFromLive } from './live';
+import { hasNoProgress, parseSave, toLegacy } from './model';
+import type { StorageAdapter } from './storage';
+import { reconcileFromLive, runSwitchMigration } from './switch';
+import type { SaveV1, Settings } from './types';
+import { tabWriter, type Writer, type WriterState } from './writer';
+
+/** A change: a pure function from one save to the next (return the same object for no change). */
+export type Recipe = (s: SaveV1) => SaveV1;
+
+export type LoadSource = 'save' | 'last-good' | 'live' | 'fresh' | 'switch';
+/**
+ * Why this tab won't write: gsnext.save is from a newer app version, or unreadable and couldn't be kept aside, or (after
+ * the switch only) the switch stopped halfway and runs again next load.
+ */
+export type BlockReason = 'newer' | 'unreadable' | 'switch';
+
+export interface SaveStatus {
+  /** where this visit's save came from */
+  loadedFrom: LoadSource;
+  /** gsnext.save couldn't be read when this visit started */
+  recovered: boolean;
+  /** the last write reached storage */
+  lastWriteOk: boolean;
+  /** storage refused the latest changes: they are only in memory (tell the player) */
+  saveFailed: boolean;
+  /** this tab saves ('active'), another tab does ('elsewhere'), or it's finding out ('starting') */
+  writer: WriterState;
+  /** changes made here will be saved: this tab is the writer and nothing blocks writing */
+  canSave: boolean;
+  blocked: BlockReason | null;
+}
+
+export interface SaveStoreOptions {
+  adapter: StorageAdapter;
+  /**
+   * Who may write. Default: the tab protocol on the storage claim alone. The page's store (hooks.ts) adds the
+   * browser's Web Locks; tests make many stores in one process, where one shared lock would be wrong.
+   */
+  writer?: Writer;
+  writeDelay?: number;
+  now?: () => number;
+  /** the switch flag; defaults to OWN_LIVE_KEYS (off) */
+  ownLiveKeys?: boolean;
+}
+
+export type RestoreCheck = { ok: false; message: string } | ({ ok: true } & RestorePreview);
+export interface RestoreResult {
+  ok: boolean;
+  message: string;
+  /** progress changed since the preview: check the code again (and ask again) */
+  stale?: boolean;
+}
+
+interface Loaded {
+  save: SaveV1;
+  loadedFrom: LoadSource;
+  recovered: boolean;
+  blocked: BlockReason | null;
+  lastWriteOk: boolean;
+}
+
+export class SaveStore {
+  private state: SaveV1;
+  private readonly adapter: StorageAdapter;
+  private readonly writer: Writer;
+  private readonly delay: number;
+  private readonly now: () => number;
+  private readonly ownLive: boolean;
+  private readonly listeners = new Set<() => void>();
+  /** changes not yet written (made by this tab while it saves) */
+  private pending: Recipe[] = [];
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  /** the text in gsnext.save this tab knows (read, or written by it): anything else there is someone else's */
+  private lastText: string | null = null;
+  /** counts every change to the save in memory: a restore preview remembers it */
+  private changes = 0;
+  private readonly unwatch: () => void;
+  /** read it with getStatus() or useSaveStatus(); replaced (never mutated) on every change */
+  status: SaveStatus;
+
+  constructor(opts: SaveStoreOptions) {
+    this.adapter = opts.adapter;
+    this.delay = opts.writeDelay ?? WRITE_DELAY_MS;
+    this.now = opts.now ?? Date.now;
+    this.ownLive = opts.ownLiveKeys ?? OWN_LIVE_KEYS;
+    this.writer = opts.writer ?? tabWriter(this.adapter, { liveTabKeys: this.ownLive });
+    // a first look, read-only, so the first render shows the right progress before this tab knows if it saves
+    const first = this.peek();
+    this.state = first.save;
+    this.status = this.makeStatus(first, 'starting');
+    this.unwatch = this.adapter.watch((key) => {
+      this.onExternal(key);
+    });
+    this.writer.start({
+      onChange: (s) => {
+        this.onWriter(s);
+      },
+      beforeHandoff: () => {
+        this.flush();
+      },
+    });
+  }
+
+  private makeStatus(l: Omit<Loaded, 'save'>, writer: WriterState): SaveStatus {
+    return {
+      loadedFrom: l.loadedFrom,
+      recovered: l.recovered,
+      lastWriteOk: l.lastWriteOk,
+      saveFailed: !l.lastWriteOk,
+      writer,
+      canSave: writer === 'active' && !l.blocked,
+      blocked: l.blocked,
+    };
+  }
+
+  private setStatus(patch: Partial<SaveStatus>): void {
+    const s = { ...this.status, ...patch };
+    s.saveFailed = !s.lastWriteOk;
+    s.canSave = s.writer === 'active' && !s.blocked;
+    const keys = Object.keys(s) as (keyof SaveStatus)[];
+    if (keys.every((k) => s[k] === this.status[k])) return;
+    this.status = s;
+  }
+
+  private notify(): void {
+    for (const l of [...this.listeners]) l();
+  }
+
+  // ---------------------------------------------------------------- loading
+
+  /** Reads what's stored, writing nothing. */
+  private peek(): Loaded {
+    const now = this.now();
+    const text = this.adapter.get(NEXT_KEYS.save);
+    const main = parseSave(text, now);
+    if (main.kind === 'ok') {
+      this.lastText = text;
+      return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
+    }
+    const fallback = this.fallback(now);
+    return {
+      ...fallback,
+      recovered: main.kind === 'unreadable',
+      blocked: main.kind === 'unreadable' && main.reason === 'newer' ? 'newer' : null,
+      lastWriteOk: true,
+    };
+  }
+
+  /** The save to use when gsnext.save can't be: the last-good copy, else the live app's save (or a fresh one). */
+  private fallback(now: number): { save: SaveV1; loadedFrom: LoadSource } {
+    const lastGood = parseSave(this.adapter.get(NEXT_KEYS.lastGood), now);
+    if (lastGood.kind === 'ok') return { save: lastGood.save, loadedFrom: 'last-good' };
+    const save = importFromLive(this.adapter, now);
+    return { save, loadedFrom: save.meta.importedFrom === 'none' ? 'fresh' : 'live' };
+  }
+
+  /** Loads as the writer: the first run's import, recovery and the switch write here, and only here. */
+  private load(): Loaded {
+    const now = this.now();
+    if (this.ownLive && this.adapter.get(NEXT_KEYS.switched) !== '1') {
+      const r = runSwitchMigration(this.adapter, now);
+      if (r.done) this.lastText = this.adapter.get(NEXT_KEYS.save);
+      // a switch that stopped halfway runs again next load; until then nothing else is written
+      const blocked = r.done ? null : (r.blocked ?? 'switch');
+      return { save: r.save, loadedFrom: 'switch', recovered: false, blocked, lastWriteOk: r.done };
+    }
+    const text = this.adapter.get(NEXT_KEYS.save);
+    const main = parseSave(text, now);
+    if (main.kind === 'ok') {
+      this.lastText = text;
+      // after the switch: progress made in the live app since this app last saved (a rollback) comes first
+      const fromLive = this.ownLive ? reconcileFromLive(this.adapter, main.save, now) : null;
+      if (fromLive) {
+        const ok = this.commit(fromLive);
+        return { save: fromLive, loadedFrom: 'live', recovered: false, blocked: null, lastWriteOk: ok };
+      }
+      return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
+    }
+    const { save, loadedFrom } = this.fallback(now);
+    if (main.kind === 'unreadable' && text !== null) {
+      this.lastText = null;
+      // a newer app's save stays untouched; an unreadable one is kept aside first, or not written over at all
+      if (main.reason === 'newer') return { save, loadedFrom, recovered: true, blocked: 'newer', lastWriteOk: true };
+      if (!this.keepAside(text)) return { save, loadedFrom, recovered: true, blocked: 'unreadable', lastWriteOk: true };
+      this.lastText = text; // kept aside: it may be replaced
+    }
+    // after the switch, a recovered copy is checked against the live app's key too
+    const fromLive = this.ownLive && loadedFrom === 'last-good' ? reconcileFromLive(this.adapter, save, now) : null;
+    const use = fromLive ?? save;
+    const ok = this.commit(use);
+    return {
+      save: use,
+      loadedFrom: fromLive ? 'live' : loadedFrom,
+      recovered: main.kind === 'unreadable',
+      blocked: null,
+      lastWriteOk: ok,
+    };
+  }
+
+  /** Copies text that can't be read to gsnext.save.corrupt. True when it's there. */
+  private keepAside(text: string): boolean {
+    return this.adapter.get(NEXT_KEYS.corrupt) === text || this.adapter.set(NEXT_KEYS.corrupt, text);
+  }
+
+  private onWriter(w: WriterState): void {
+    if (w === 'active') this.becomeActive();
+    else {
+      if (w === 'elsewhere') {
+        // changes another tab took over before they were written can't be saved here any more: show what's stored
+        if (this.timer !== null) clearTimeout(this.timer);
+        this.timer = null;
+        if (this.pending.length) {
+          this.pending = [];
+          this.adoptStored(true);
+        }
+      }
+      this.setStatus({ writer: w });
+      this.notify();
+    }
+  }
+
+  private becomeActive(): void {
+    // read everything again: the tab that saved before may have written up to the moment it handed over. Only then
+    // does this tab take changes (status.writer turns 'active' here, after the read), so nothing made on an older
+    // save can be written over a newer one.
+    this.pending = [];
+    const loaded = this.load();
+    if (loaded.save !== this.state) this.changes++;
+    this.state = loaded.save;
+    this.status = this.makeStatus(loaded, 'active');
+    this.mirrorTheme();
+    this.notify();
+  }
+
+  // ---------------------------------------------------------------- writing
+
+  /**
+   * The one way a save reaches storage. Only the writer writes; never over data that can't be read unless it has been
+   * kept aside; the save itself first, the last-good copy after (from memory), so the copy never takes the space the
+   * save needs.
+   */
+  private commit(save: SaveV1): boolean {
+    if (!this.writer.holds() || this.status.blocked) return false;
+    const cur = this.adapter.get(NEXT_KEYS.save);
+    if (cur !== null && cur !== this.lastText) {
+      const p = parseSave(cur, this.now());
+      if (p.kind === 'unreadable') {
+        if (p.reason === 'newer') {
+          this.setStatus({ blocked: 'newer' });
+          return false;
+        }
+        if (!this.keepAside(cur)) {
+          this.setStatus({ blocked: 'unreadable' });
+          return false;
+        }
+      }
+    }
+    const text = JSON.stringify(save);
+    let ok = this.adapter.set(NEXT_KEYS.save, text);
+    if (!ok && this.adapter.get(NEXT_KEYS.lastGood) !== null) {
+      // storage is full: the save matters more than the spare copy
+      this.adapter.remove(NEXT_KEYS.lastGood);
+      ok = this.adapter.set(NEXT_KEYS.save, text);
+    }
+    if (!ok) return false;
+    const previous = this.lastText;
+    this.lastText = text;
+    if (previous !== null && previous !== text && parseSave(previous, this.now()).kind === 'ok')
+      this.adapter.set(NEXT_KEYS.lastGood, previous);
+    if (this.ownLive) {
+      // the live app's key, in its format (a rollback keeps everything); then what was written there, so a later
+      // visit can tell if the live app saved since
+      const liveText = JSON.stringify(toLegacy(save));
+      if (this.adapter.set(LIVE_KEYS.store, liveText)) this.adapter.set(NEXT_KEYS.liveSync, fingerprint(liveText));
+    }
+    return true;
+  }
+
+  private mirrorTheme(): void {
+    // index.html reads gsnext.theme before first paint (no flash), so the writer keeps it in step
+    if (!this.writer.holds()) return;
+    const t = this.state.settings.theme;
+    if (this.adapter.get(NEXT_KEYS.theme) !== t) this.adapter.set(NEXT_KEYS.theme, t);
+  }
+
+  /** Shows what's in storage (a read-only tab following the writer). */
+  private adoptStored(force = false): void {
+    const text = this.adapter.get(NEXT_KEYS.save);
+    if (!force && text === this.lastText) return;
+    const r = parseSave(text, this.now());
+    if (r.kind !== 'ok') return;
+    this.lastText = text;
+    this.state = this.pending.reduce((s, f) => f(s), r.save);
+    this.changes++;
+    this.notify();
+  }
+
+  private onExternal(key: string | null): void {
+    if (key !== null && key !== NEXT_KEYS.save) return;
+    // the writer is the only tab writing; a read-only or starting tab follows it
+    if (this.writer.state === 'active') return;
+    this.adoptStored();
+  }
+
+  // ---------------------------------------------------------------- reading
+
+  get = (): SaveV1 => this.state;
+
+  getStatus = (): SaveStatus => this.status;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  // ---------------------------------------------------------------- changing
+
+  /**
+   * A change. Taken only once this tab saves and has read the latest save (status.writer 'active'). A tab still
+   * starting, or read-only (another tab saves), ignores it and returns false: it may be showing an older save, and a
+   * change made on that (a whole board, say) would erase newer progress. Screens disable editing until then.
+   */
+  update = (recipe: Recipe): boolean => {
+    if (this.status.writer !== 'active' || this.writer.state !== 'active') return false;
+    const next = recipe(this.state);
+    if (next === this.state) return true;
+    const themeChanged = next.settings.theme !== this.state.settings.theme;
+    this.state = next;
+    this.changes++;
+    this.pending.push(recipe);
+    if (themeChanged) this.mirrorTheme();
+    this.schedule();
+    this.notify();
+    return true;
+  };
+
+  setSettings = (patch: Partial<Settings>): boolean =>
+    this.update((s) => {
+      const keys = Object.keys(patch) as (keyof Settings)[];
+      if (keys.every((k) => s.settings[k] === patch[k])) return s;
+      return { ...s, settings: { ...s.settings, ...patch } };
+    });
+
+  private schedule(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.flush();
+    }, this.delay);
+  }
+
+  /** Writes waiting changes now (leaving the page, a handoff). True when storage has everything. */
+  flush = (): boolean => {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (!this.pending.length) return this.status.lastWriteOk;
+    if (!this.writer.holds()) return false;
+    // another writer shouldn't exist, but if something else saved a newer save, build on top of it
+    let base = this.state;
+    let storedRev = 0;
+    const storedText = this.adapter.get(NEXT_KEYS.save);
+    if (storedText !== this.lastText) {
+      const stored = parseSave(storedText, this.now());
+      if (stored.kind === 'ok') {
+        storedRev = stored.save.rev;
+        if (stored.save.rev > this.state.rev) {
+          this.lastText = storedText;
+          base = this.pending.reduce((s, f) => f(s), stored.save);
+        }
+      }
+    }
+    const next: SaveV1 = { ...base, rev: Math.max(base.rev, storedRev) + 1, updatedAt: this.now() };
+    const ok = this.commit(next);
+    if (ok) {
+      this.pending = [];
+      this.state = next;
+    } else if (base !== this.state) {
+      this.state = base;
+      this.changes++;
+    }
+    this.setStatus({ lastWriteOk: ok });
+    this.notify();
+    return ok;
+  };
+
+  /** "Use this tab": this tab saves from now on; the other tab writes what it has first. */
+  takeOver = (): void => {
+    this.writer.takeOver();
+  };
+
+  /** Leaving the page: write what's waiting and let another tab save at once. */
+  pause = (): void => {
+    this.flush();
+    this.writer.release();
+  };
+
+  /**
+   * The player chose to replace a save this version can't read (from a newer version, or broken). It is kept aside
+   * first if storage allows, then this tab's save is written over it.
+   */
+  replaceUnreadable = (): boolean => {
+    if (!this.status.blocked || !this.writer.holds()) return false;
+    const cur = this.adapter.get(NEXT_KEYS.save);
+    if (cur !== null) this.keepAside(cur);
+    this.lastText = cur;
+    this.setStatus({ blocked: null });
+    const next: SaveV1 = { ...this.state, rev: this.state.rev + 1, updatedAt: this.now() };
+    const ok = this.commit(next);
+    if (ok) {
+      this.pending = [];
+      this.state = next;
+    }
+    this.setStatus({ lastWriteOk: ok });
+    this.notify();
+    return ok;
+  };
+
+  // ---------------------------------------------------------------- backup codes
+
+  /** This device's backup code (the live app's format). */
+  makeBackupCode = (): Promise<string> => makeBackupCode(this.state);
+
+  /** The fields a code would carry, for tests and debugging. */
+  backupPayload = (): Record<string, unknown> => backupPayload(this.state);
+
+  /** Reads a pasted code. Nothing changes yet; the caller asks first when askFirst, then calls applyRestore. */
+  checkRestore = async (code: string, where: 'home' | 'play' = 'home'): Promise<RestoreCheck> => {
+    if (!code.trim()) return { ok: false, message: RESTORE_MESSAGES.empty };
+    if (!this.status.canSave) return { ok: false, message: this.cantSaveMessage() };
+    try {
+      const d = await readBackupCode(code);
+      const pending = restoredSave(this.state, d, where);
+      return {
+        ok: true,
+        pending,
+        masteredHere: masteredIn(this.state),
+        masteredInCode: masteredIn(pending),
+        askFirst: !hasNoProgress(this.state),
+        basis: this.changes,
+      };
+    } catch (e) {
+      return { ok: false, message: restoreErrorMessage(e) };
+    }
+  };
+
+  private cantSaveMessage(): string {
+    return this.status.writer === 'active' ? RESTORE_MESSAGES.cantSave : RESTORE_MESSAGES.otherTab;
+  }
+
+  /**
+   * Replaces this device's save with a checked restore. Checked again now: if progress changed since the preview
+   * (here, or in storage), nothing is written and the result says to check again. If it can't be saved, nothing
+   * changes.
+   */
+  applyRestore = (preview: RestorePreview): RestoreResult => {
+    if (!this.status.canSave || !this.writer.holds()) return { ok: false, message: this.cantSaveMessage() };
+    const stored = this.adapter.get(NEXT_KEYS.save);
+    if (preview.basis !== this.changes || stored !== this.lastText)
+      return { ok: false, stale: true, message: RESTORE_MESSAGES.changed };
+    const next = this.replace({ ...preview.pending, meta: this.state.meta });
+    return next
+      ? { ok: true, message: RESTORE_MESSAGES.restored(masteredIn(next)) }
+      : { ok: false, message: RESTORE_MESSAGES.cantSave };
+  };
+
+  /** Copies the live app's save in again, replacing this one (a preview tester who played on in the live app). */
+  reimportFromLive = (): boolean => this.replace(importFromLive(this.adapter, this.now())) !== null;
+
+  /** Writes a whole new save now; on failure nothing changes (unwritten changes stay waiting). */
+  private replace(save: SaveV1): SaveV1 | null {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    const stored = parseSave(this.adapter.get(NEXT_KEYS.save), this.now());
+    const storedRev = stored.kind === 'ok' ? stored.save.rev : 0;
+    const next: SaveV1 = { ...save, rev: Math.max(this.state.rev, storedRev) + 1, updatedAt: this.now() };
+    if (!this.commit(next)) {
+      this.setStatus({ lastWriteOk: false });
+      if (this.pending.length) this.schedule();
+      this.notify();
+      return null;
+    }
+    this.pending = [];
+    this.state = next;
+    this.changes++;
+    this.setStatus({ lastWriteOk: true });
+    this.mirrorTheme();
+    this.notify();
+    return next;
+  }
+
+  /** Stops following other tabs, and writes what's waiting (unless told not to, as tests do). */
+  dispose = (flush = true): void => {
+    if (flush) this.flush();
+    else if (this.timer !== null) clearTimeout(this.timer);
+    this.writer.stop();
+    this.unwatch();
+    this.listeners.clear();
+  };
+}

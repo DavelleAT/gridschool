@@ -1,0 +1,211 @@
+{
+  "_note": "A real v3 save made by the app at commit ebcc2ce: Scanning, Pencil marks, Naked singles mastered; Pointing passed; Elimination on step 2; X-Wing drill open on its first question.",
+  "save": {
+    "v": 3,
+    "theme": "light",
+    "lessons": [
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [
+          {
+            "ok": true,
+            "time": 1764000000000
+          }
+        ],
+        "mastered": true,
+        "applied": true,
+        "passed": true,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [
+          {
+            "ok": true,
+            "time": 1764000000001
+          }
+        ],
+        "mastered": true,
+        "applied": true,
+        "passed": true,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [
+          {
+            "ok": true,
+            "time": 1764000000002
+          }
+        ],
+        "mastered": true,
+        "applied": true,
+        "passed": true,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 2,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": true,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "apply",
+        "step": 0,
+        "attempts": [
+          {
+            "ok": false,
+            "time": 1764000000099
+          }
+        ],
+        "mastered": false,
+        "applied": false,
+        "passed": true,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "drill",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": true,
+        "recent": ["9drill7"]
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": false,
+        "recent": []
+      },
+      {
+        "stage": "learn",
+        "step": 0,
+        "attempts": [],
+        "mastered": false,
+        "applied": false,
+        "passed": false,
+        "seen": false,
+        "recent": []
+      }
+    ],
+    "days": ["2026-11-30", "2026-12-01"],
+    "last": {
+      "t": 9
+    },
+    "sessions": {
+      "drill:9:drill": {
+        "plan": [
+          [9, "find"],
+          [9, "cut"],
+          [9, "explain"],
+          [9, "spot+"],
+          [9, "find"],
+          [9, "spot-"]
+        ],
+        "i": 0,
+        "correct": 0,
+        "retries": 0,
+        "seed": 29862,
+        "used": ["9drill7"],
+        "hist": [],
+        "cur": {
+          "src": {
+            "t": 9,
+            "kind": "find",
+            "pk": "drill",
+            "idx": 7
+          },
+          "qi": 0,
+          "retry": false,
+          "counted": false,
+          "hint": 1,
+          "state": "open",
+          "tries": 0,
+          "sel": [],
+          "cell": -1,
+          "digit": 0,
+          "notes": [],
+          "cuts": [],
+          "choice": null,
+          "yes": null,
+          "pick": null,
+          "notesBy": null
+        }
+      }
+    },
+    "welcomed": true
+  },
+  "openQuestion": {
+    "t": 9,
+    "kind": "find",
+    "pk": "drill",
+    "idx": 7
+  }
+}
