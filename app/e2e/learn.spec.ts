@@ -43,6 +43,14 @@ async function open(page: Page, route: string, theme: 'light' | 'dark' = 'light'
   await page.goto('./#/' + route);
 }
 
+/** Today's Keep sharp round done (and today in the streak, which keeps it). */
+const keptToday = (s: Save) => {
+  const d = new Date();
+  const k = `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  s.today.days = [k];
+  s.today.streak = { days: [k], did: { [k]: ['keep'] } };
+};
+
 const master = (s: Save) => {
   for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle']) {
     Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
@@ -181,6 +189,16 @@ const SCREENS: { name: string; route: string; board: boolean; ready: string; mut
     ready: 'Keep sharp',
     mutate: master,
   },
+  {
+    name: 'All caught up',
+    route: 'keep',
+    board: false,
+    ready: 'Keep sharp',
+    mutate: (s) => {
+      master(s);
+      keptToday(s);
+    },
+  },
 ];
 
 for (const scr of SCREENS) {
@@ -244,6 +262,13 @@ test('Learn: the Up next card opens the first lesson on Watch; locked skills say
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'step');
   await expect.poll(async () => (await readSave(page)).learn.last?.id).toBe('scan');
+});
+
+test('Learn: a locked skill opens nothing; a toast with Pip says which skill comes first', async ({ page }) => {
+  await open(page, 'learn');
+  await page.getByLabel('Center marks, locked').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/learn$/);
 });
 
 test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
@@ -340,10 +365,46 @@ test('Spot practice: Skip moves on to the next board', async ({ page }) => {
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
 });
 
+test('Spot practice: the timer ring counts down from your best time and rests at 0; it shows your best', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/spot', 'light', (s) => {
+    Object.assign(s.learn.lessons.xwing ?? {}, {
+      spot: { level: 1, best: 1, streak: 0, n: 0, prev: '', spent: -1, fast: 5 },
+    });
+  });
+  const ring = page.getByRole('timer');
+  await expect(ring).toHaveAttribute('aria-label', /^[45] seconds left$/);
+  await expect(page.getByText('Your best: 5 seconds')).toBeVisible();
+  await expect(ring).toHaveClass(/is-low/, { timeout: 5000 });
+  await expect(ring).toHaveAttribute('aria-label', '0 seconds left', { timeout: 5000 });
+  await expect(ring).toHaveClass(/is-out/);
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
+});
+
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
   await open(page, 'keep');
   await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();
   await open(page, 'keep', 'light', master);
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
+});
+
+test('Keep sharp: with nothing due and today done it rests (All caught up); Keep sharp anyway once all is learned', async ({
+  page,
+}) => {
+  await open(page, 'keep', 'light', (s) => {
+    master(s);
+    keptToday(s);
+  });
+  await expect(page.getByRole('heading', { name: 'All caught up' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Learn something new' })).toHaveAttribute('href', /#\/learn$/);
+  await expect(page.getByRole('link', { name: 'Play a puzzle instead' })).toHaveAttribute('href', /#\/play$/);
+  await open(page, 'keep', 'light', (s) => {
+    for (const L of Object.values(s.learn.lessons))
+      Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
+    keptToday(s);
+  });
+  await page.getByRole('button', { name: 'Keep sharp anyway' }).click();
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
 });
 

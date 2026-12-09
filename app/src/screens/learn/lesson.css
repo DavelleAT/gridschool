@@ -588,3 +588,198 @@
     opacity: 0;
   }
 }
+
+/* Spot practice: the timer ring beside the question (the live app's .ls-timer), your best time under it */
+.q-ask.has-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.q-ask-main {
+  flex: 1;
+  min-width: 0;
+}
+.spot-timer {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  flex: none;
+}
+.spot-timer svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.spot-timer circle {
+  fill: none;
+  stroke-width: 8;
+}
+.spot-timer-track {
+  stroke: var(--line);
+}
+.spot-timer-fill {
+  stroke: var(--tang);
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 200ms linear,
+    stroke 160ms ease-out;
+}
+.spot-timer.is-low .spot-timer-fill {
+  stroke: var(--tomato);
+}
+.spot-timer.is-out .spot-timer-fill {
+  stroke: transparent;
+}
+.spot-timer-n {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 900 20px/1 var(--f-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.spot-timer.is-out .spot-timer-n {
+  color: var(--muted);
+}
+/* the last three seconds pop (with motion off, the tomato ring alone says so) */
+.spot-timer-n.is-tick {
+  animation: spot-tick 300ms var(--e-spring);
+}
+@keyframes spot-tick {
+  30% {
+    transform: scale(1.18);
+  }
+}
+.spot-best {
+  margin: 4px 0 0;
+  font: var(--type-small);
+  color: var(--muted);
+}
+@media (max-width: 380px) {
+  .spot-timer {
+    width: 52px;
+    height: 52px;
+  }
+  .spot-timer-n {
+    font-size: 17px;
+  }
+}
+/* Keep sharp: the skill's tile in sun beside the question */
+.spot-qtile {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 16px;
+  background: var(--sun);
+  box-shadow: 0 4px 0 var(--sun-d);
+  color: #1c1838;
+  display: grid;
+  place-items: center;
+}
+.spot-qtile svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* Keep sharp at rest (All caught up, Nothing to practice yet): the live app's .wl-rest. Pip naps on a blue
+   cushion with two stars floating over it. */
+.keep-rest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px 12px 24px;
+}
+.keep-rest-art {
+  position: relative;
+  width: 240px;
+  height: 200px;
+  animation: keep-rest-pop 520ms var(--e-spring) both;
+}
+.keep-rest-cushion {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  height: 60px;
+  border-radius: 30px;
+  background: var(--blue);
+  box-shadow: 0 5px 0 var(--blue-d);
+}
+.keep-rest-pip {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  margin-left: -70px;
+}
+.keep-rest-pip svg {
+  display: block;
+}
+.keep-rest-star {
+  position: absolute;
+  display: block;
+  animation: keep-rest-float 3.2s ease-in-out infinite;
+}
+.keep-rest-star svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.keep-rest-star-a {
+  right: 6px;
+  top: 10px;
+  width: 30px;
+  color: var(--sun);
+}
+.keep-rest-star-b {
+  left: 14px;
+  top: 40px;
+  width: 20px;
+  color: var(--pink);
+  animation-delay: 800ms;
+}
+.keep-rest-title {
+  margin: 22px 0 0;
+  font: var(--type-title);
+}
+.keep-rest-text {
+  margin: 10px 0 0;
+  max-width: 22em;
+  color: var(--muted);
+  font: var(--type-body);
+}
+.keep-rest-actions {
+  width: 100%;
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+@media (min-width: 700px) {
+  .keep-rest-actions {
+    flex-direction: row;
+  }
+  .keep-rest-actions > * {
+    flex: 1;
+  }
+}
+@keyframes keep-rest-pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+@keyframes keep-rest-float {
+  50% {
+    transform: translateY(-6px) rotate(12deg);
+  }
+}
+/* on a wide window, the header sits over the resting column, not at the page's edge */
+.keep-rest-page {
+  max-width: 560px;
+  margin-inline: auto;
+}

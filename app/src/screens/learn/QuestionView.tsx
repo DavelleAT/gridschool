@@ -55,6 +55,10 @@ export interface QuestionViewProps {
   extra?: ReactNode;
   /** A line above the question (Skip warm-up). */
   top?: ReactNode;
+  /** Beside the question (Spot practice's timer ring). */
+  side?: ReactNode;
+  /** Under the question's words (Spot practice's best time). */
+  under?: ReactNode;
   /** More in the answer panel, under its words (Spot practice's streak note, a level up). */
   panelExtra?: ReactNode;
 }
@@ -131,13 +135,17 @@ export function QuestionView(props: QuestionViewProps) {
   const title = task.kind === 'explain' ? p.title : p.text;
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
-      <div className="q-ask">
-        <div className="q-ask-top">
-          <p className="lesson-micro">{props.where}</p>
-          {props.top}
+      <div className={'q-ask' + (props.side ? ' has-side' : '')}>
+        {props.side}
+        <div className="q-ask-main">
+          <div className="q-ask-top">
+            <p className="lesson-micro">{props.where}</p>
+            {props.top}
+          </div>
+          <h2 className="q-title">{title}</h2>
+          {task.how && p.how ? <p className="q-how">{p.how}</p> : null}
+          {props.under}
         </div>
-        <h2 className="q-title">{title}</h2>
-        {task.how && p.how ? <p className="q-how">{p.how}</p> : null}
       </div>
       {props.extra}
       <div className="lesson-board-wrap">
