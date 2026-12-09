@@ -284,6 +284,17 @@ test('Watch: Next and Back step through, and where you are is saved', async ({ p
   await expect(page.getByText(/Step 2 of \d+/)).toBeVisible();
 });
 
+test('Watch it again (audit A4): a walkthrough watched to the end starts over, and Keep going stays on Practice', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/watch', 'light', (s) => {
+    Object.assign(s.learn.lessons.xwing ?? {}, { learned: true, seen: true, stage: 'drill', watchFrame: 999 });
+  });
+  await expect(page.getByText(/Step 1 of \d+/)).toBeVisible();
+  const s = await readSave(page);
+  expect(s.learn.lessons.xwing?.stage).toBe('drill');
+});
+
 test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the answer, saved', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, 'learn/hiddensingle/practice');

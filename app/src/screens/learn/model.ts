@@ -145,7 +145,8 @@ export const openLesson =
   (s) => {
     const L = lessonOf(s, t);
     const id = idOf(t);
-    const up = L.mastered ? s.learn.last?.up : id;
+    // Spot practice is optional review: it doesn't take Up next from the skill you're learning (audit A3)
+    const up = L.mastered || stage === 'spot' ? s.learn.last?.up : id;
     const last = up == null ? { id } : { id, up };
     const sameLast = s.learn.last?.id === last.id && s.learn.last.up === last.up;
     const s1: SaveV1 = sameLast ? s : { ...s, learn: { ...s.learn, last } };
@@ -163,8 +164,11 @@ export const enterStage =
     if (st === 'spot' && !hasSpot(t)) st = 'learn';
     if (st === 'apply' && !hasApply(t)) st = 'drill';
     const savedRound = !!s.learn.sessions[drillKey(t)];
+    // Review steps don't move where the skill picks up: Spot practice never does, and watching a learned skill
+    // again keeps the step after Watch (audit A3, A4)
+    const review = st === 'spot' || (st === 'learn' && !!L0.learned && L0.stage !== 'learn');
     return withLesson(t, (L) => {
-      let next: LessonProgress = L.stage === st ? L : { ...L, stage: st };
+      let next: LessonProgress = review || L.stage === st ? L : { ...L, stage: st };
       // Practice opens with the warm-up (steps 1 and on) until it's been done once
       if (st === 'drill' && !warmDone(L, savedRound) && next.step < 1) next = { ...next, step: 1 };
       if (st === 'done' && next.cheer) {

@@ -47,7 +47,8 @@ export default function Watch({ t, go, readOnly }: StageProps) {
     }).then((r) => {
       if (!live) return;
       setFrames(r.frames);
-      setK(r.index);
+      // a walkthrough already watched to the end plays again from the start (audit A4)
+      setK(lesson.learned && r.index === r.frames.length - 1 ? 0 : r.index);
     });
     return () => {
       live = false;
