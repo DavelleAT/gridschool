@@ -499,8 +499,8 @@ function UpNext({
     <div className={'ui-card learn-upnext' + (right ? ' is-r' : '')} style={style}>
       <p className="learn-micro">{fresh ? 'Start here' : `Up next, skill ${index + 1}`}</p>
       <p className="learn-up-name">{T[t]?.name}</p>
+      {/* no Pip of its own: Pip already peeks over the tab pill on Learn (owner), one Pip at a time (re-check N7) */}
       <div className="learn-up-row">
-        <Pip pose="pointing" size={54} />
         <Button
           onClick={() => {
             window.location.hash = lessonHref(t);

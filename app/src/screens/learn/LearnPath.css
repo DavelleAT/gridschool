@@ -289,7 +289,8 @@
 /* the Up next card, beside the current tile */
 .learn-upnext {
   position: absolute;
-  width: clamp(206px, calc(74% - 70px), 230px);
+  /* never closer than the page's gutter to the window's edge (re-check N7): the lane ends at the gutter */
+  width: min(clamp(206px, calc(74% - 70px), 230px), calc(74% - 60px));
   padding: 16px;
   border-radius: 22px;
   z-index: 1;
@@ -401,7 +402,7 @@
     font-size: var(--fs-15);
   }
   .learn-upnext {
-    width: calc(74% - 52px);
+    width: calc(74% - 60px);
     padding: 12px;
   }
 }
