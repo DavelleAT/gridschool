@@ -387,4 +387,21 @@ test.describe('behavior', () => {
     await expect(other.getByRole('button', { name: /^Continue your Easy puzzle/ })).toBeVisible();
     await other.close();
   });
+
+  test('storage refuses a save: a calm toast, and play goes on', async ({ page }) => {
+    await startEasy(page);
+    await page.evaluate(() => {
+      const proto = Storage.prototype;
+      const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as (k: string, v: string) => void;
+      proto.setItem = function (this: Storage, k: string, v: string) {
+        if (k.startsWith('gsnext.save')) throw new DOMException('full', 'QuotaExceededError');
+        set.call(this, k, v);
+      };
+    });
+    await empties(page).first().click();
+    await page.keyboard.press('1');
+    await expect(page.locator('.ui-toast')).toHaveText('Couldn’t save on this device. Keep this tab open for now.');
+    await expect(board(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
+  });
 });
