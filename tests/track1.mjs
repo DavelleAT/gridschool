@@ -180,7 +180,7 @@ console.log('\n== 6. Icon scripts');
   ok('the logo’s source files are there',['icons/favicon.svg','icons/mark.svg'].every(f=>fs.existsSync(path.join(root,f))));
 }
 
-// ---------- 7. CI: the browser suites split across parallel jobs; Pages deploys only after tests pass on main ----------
+// ---------- 7. CI: the browser suites split across parallel jobs; Pages deploys the new app after app.yml passes on main ----------
 console.log('\n== 7. CI');
 {
   const wf=f=>fs.readFileSync(path.join(root,'.github/workflows',f),'utf8');
@@ -194,7 +194,8 @@ console.log('\n== 7. CI');
   const off=names.filter(n=>runs(n)!==1);
   ok('test.yml: every suite runs in exactly one job ('+names.length+' suites, '+groups.length+' browser jobs + data)',groups.length>=2&&!off.length,off.map(n=>n+':'+runs(n)).join());
   ok('test.yml: the browser jobs use the parallel runner, 30 minutes each at most',/run: npm run test:par/.test(test)&&/browser:[\s\S]*timeout-minutes: 30/.test(test)&&!/timeout-minutes: 40/.test(test));
-  ok('deploy.yml: runs after test passes on a push to main (or app on the rebuild branch), publishing the tested main commit at /',/workflow_run:\s*\n\s*workflows: \[test, app\]\s*\n\s*types: \[completed\]\s*\n\s*branches: \[main, DavelleAT\/rebuild\]/.test(deploy)&&/conclusion == 'success'/.test(deploy)&&/event == 'push'/.test(deploy)&&/name == 'test' && github\.event\.workflow_run\.head_branch == 'main'/.test(deploy)&&/RUN_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/.test(deploy)&&/live="\$RUN_SHA"/.test(deploy)&&/ref: \$\{\{ steps\.pick\.outputs\.live \}\}/.test(deploy));
+  // since the switch (plan step 8) the new app (app.yml) gates main and is published at /; the old app is the rollback
+  ok('deploy.yml: runs after app passes on a push to main and publishes its build at /; site=legacy rolls back to the old app at tag legacy-v55',/workflow_run:\s*\n\s*workflows: \[app\]\s*\n\s*types: \[completed\]\s*\n\s*branches: \[main\]/.test(deploy)&&/conclusion == 'success'/.test(deploy)&&/event == 'push'/.test(deploy)&&/head_branch == 'main'/.test(deploy)&&/options: \[new, legacy\]/.test(deploy)&&/ref: legacy-v55/.test(deploy)&&/name: site/.test(deploy));
   ok('deploy.yml: pages: write and id-token: write, upload-pages-artifact then deploy-pages',/pages: write/.test(deploy)&&/id-token: write/.test(deploy)&&deploy.indexOf('actions/upload-pages-artifact')>0&&deploy.indexOf('actions/upload-pages-artifact')<deploy.indexOf('actions/deploy-pages'));
 }
 

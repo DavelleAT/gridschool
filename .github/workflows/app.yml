@@ -1,15 +1,16 @@
 name: app
 
-# The new app (app/, the rebuild): typecheck, lint, unit tests, build, then the screen tests in Chromium and
-# WebKit at 402x874 and 1280x800. A passing push to DavelleAT/rebuild leaves its build as the `next-site`
-# artifact, which deploy.yml (on main) publishes at /gridschool/next/. Nothing here touches the live app.
-# Runs on the rebuild branch only; at the switch (plan step 8) add main to the branches below.
+# The app (app/; live at /gridschool/ since the switch, plan step 8): typecheck, lint, unit tests, build, then the
+# screen tests in Chromium and WebKit at 402x874 and 1280x800, and the switch tests (e2e/switch.spec.ts: the old
+# app, the new one and a rollback, through their real workers). A passing push to main leaves its build as the `site`
+# artifact, which deploy.yml publishes at /gridschool/. This is what gates main (the old app's suite, test.yml, no
+# longer does).
 on:
   push:
-    branches: [DavelleAT/rebuild]
+    branches: [main, DavelleAT/rebuild]
     paths: ['app/**', '.github/workflows/app.yml']
   pull_request:
-    branches: [DavelleAT/rebuild]
+    branches: [main, DavelleAT/rebuild]
     paths: ['app/**', '.github/workflows/app.yml']
   workflow_dispatch:
 
@@ -41,14 +42,16 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npx vite build
-      - name: Check the build is the preview's
+      - name: Check the build is the app for /gridschool/
         run: |
           test -f dist/index.html && test -f dist/sw.js && test -f dist/manifest.webmanifest
-          grep -q '/gridschool/next/assets/' dist/index.html
-          grep -q "CACHE_PREFIX = 'gsnext-'" dist/sw.js
+          test -f dist/next/index.html && test -f dist/next/sw.js
+          grep -q '/gridschool/assets/' dist/index.html
+          grep -q "CACHE_PREFIX = 'gsapp-'" dist/sw.js
+          grep -q 'export const OWN_LIVE_KEYS = true;' src/save/config.ts
       - uses: actions/upload-artifact@v4
         with:
-          name: next-site
+          name: site
           path: app/dist
           retention-days: 30
           if-no-files-found: error
@@ -65,7 +68,10 @@ jobs:
       matrix:
         browser: [chromium, webkit]
     steps:
+      # the switch tests build the old app (tag legacy-v55) and the old preview (110d4fd) from history
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -74,11 +80,11 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          name: next-site
+          name: site
           path: app/dist
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         timeout-minutes: 18
-      - run: npx playwright test --project ${{ matrix.browser }}-phone --project ${{ matrix.browser }}-laptop
+      - run: npx playwright test --project ${{ matrix.browser }}-phone --project ${{ matrix.browser }}-laptop --project ${{ matrix.browser }}-switch
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
