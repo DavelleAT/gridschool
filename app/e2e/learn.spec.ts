@@ -803,3 +803,18 @@ test.describe('Use it on a small phone (audit C2)', () => {
       expect((await fit()).board).toBe(before.board);
     });
 });
+
+test('Today: no locked rows in the daily list, and the count and title match what is there (audit C14)', async ({
+  page,
+}) => {
+  // a first lesson under way, no skill finished: Keep sharp and Spot practice aren't open yet
+  await open(page, 'today', 'dark', (s) => {
+    Object.assign(s.learn.lessons.scan ?? {}, { learned: true, step: 1 });
+  });
+  const list = page.getByRole('list', { name: /Today’s three|Also today/ });
+  await expect(list).toBeVisible();
+  await expect(list.getByText(/Opens after|Finish a skill first/)).toHaveCount(0);
+  const n = await list.getByRole('listitem').count();
+  await expect(page.locator('#today-three-title')).toHaveText(n === 3 ? 'Today’s three' : 'Also today');
+  await expect(page.locator('.today-three .today-sec-count')).toHaveText(new RegExp(`of ${String(n)} done$`));
+});

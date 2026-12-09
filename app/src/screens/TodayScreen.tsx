@@ -123,8 +123,11 @@ function Hero({ hero }: { hero: HeroView }) {
 }
 
 function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
-  const rows = rowsOf(s, hero, { learn: learnHref(), keep: keepHref(), play: playHref(), spot: spotHref }, now);
-  const open = rows.filter((r) => !r.soon).length;
+  // only what can be done today: Keep sharp and Spot practice join once they open (audit C14)
+  const rows = rowsOf(s, hero, { learn: learnHref(), keep: keepHref(), play: playHref(), spot: spotHref }, now).filter(
+    (r) => !r.soon,
+  );
+  const open = rows.length;
   const done = rows.filter((r) => r.done).length;
   const streak = streakOf(s, now);
   const all = open > 0 && done === open;
@@ -145,7 +148,7 @@ function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
       </div>
       <OutlineList label={rows.length === 3 ? 'Today’s three' : 'Also today'}>
         {rows.map((r) => (
-          <CheckRow key={r.k} title={r.name} sub={r.sub} done={r.done} soon={r.soon} href={r.href} />
+          <CheckRow key={r.k} title={r.name} sub={r.sub} done={r.done} href={r.href} />
         ))}
       </OutlineList>
       <div className="today-pip">
