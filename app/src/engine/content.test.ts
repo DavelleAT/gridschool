@@ -1,6 +1,9 @@
 // Step 8 content round (owner, 12/9; STEP6-REPORT section 2): what each lesson says and teaches.
 import { describe, expect, it } from 'vitest';
 import {
+  PLAY_KEYS,
+  PLAY_LEVEL_NEEDS,
+  PLAY_LEVEL_SKILLS,
   REVIEW_DAYS,
   S,
   buildDrillTask,
@@ -13,6 +16,7 @@ import {
   hintText,
   isDue,
   lessonSteps,
+  loadPlayLibrary,
   masteryRule,
   nextPractice,
   pool,
@@ -20,10 +24,12 @@ import {
   playHint,
   questionAnswer,
   questionHint,
+  readBoard,
   reviewInterval,
   roundSummary,
   startPlay,
   startPractice,
+  trace,
   walkthrough,
 } from './index';
 
@@ -192,4 +198,19 @@ describe('E6: a hinted question isn’t right first time, but doesn’t void the
   it('the rule said as a round starts matches', () => {
     expect(masteryRule(6)).toBe('Get 5 of 6 right first time to count it toward mastery. Hinted ones don’t count.');
   });
+});
+
+describe('E5: Play levels in plain words, and what each needs', () => {
+  it('Easy is "Scanning and singles"', () => {
+    expect(PLAY_LEVEL_NEEDS[0]).toBe('Scanning and singles');
+  });
+  it('each level lists every technique its puzzles’ solutions use', async () => {
+    const lib = await loadPlayLibrary();
+    PLAY_KEYS.forEach((k, L) => {
+      const used = new Set<number>();
+      for (const [p] of lib[k]) for (const s of trace(readBoard(p)).steps) used.add(s.t);
+      for (const t of used) expect(PLAY_LEVEL_SKILLS[L], `${k} uses ${String(t)}`).toContain(t);
+    });
+    expect(PLAY_LEVEL_SKILLS[0]).toEqual([S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE]);
+  }, 300_000);
 });

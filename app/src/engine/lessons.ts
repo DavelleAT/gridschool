@@ -246,13 +246,21 @@ export const SKILL_NAMES: Partial<Record<Technique, Partial<Record<SkillForm, st
     play: 'Empty Rectangle',
   },
 };
-// The difficulty picker describes groups of skills.
+// The difficulty picker describes groups of skills (audit E5: plain words, no "Singles only").
 export const PLAY_LEVEL_NEEDS = [
-  'Singles only',
+  'Scanning and singles',
   'Needs pointing, box/line, pairs, triples or quads',
   'Needs Skyscraper, Kite, Coloring, Swordfish or Empty Rectangle',
   'Needs XY-Wing, XYZ-Wing or W-Wing',
 ];
+// The skills each Play level's puzzles need, in path order: the techniques its library's solutions use (checked in
+// content.test.ts), plus Scanning for Easy. Play setup says how many are learned, or which one to learn first.
+export const PLAY_LEVEL_SKILLS: readonly (readonly Technique[])[] = (() => {
+  const easy = [S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE];
+  const medium = [...easy, S.NAKED_SUBSET, S.HIDDEN_SUBSET, S.POINTING, S.BOXLINE];
+  const hard = [...medium, S.XWING, S.SKYSCRAPER, S.KITE, S.ER, S.COLORING, S.SWORDFISH];
+  return [easy, medium, hard, [...hard, S.XYWING, S.XYZWING, S.WWING]];
+})();
 export function skillName(t: Technique, form: SkillForm, size?: number): string | undefined {
   const names = SKILL_NAMES[t];
   const subset = t === S.NAKED_SUBSET || t === S.HIDDEN_SUBSET;

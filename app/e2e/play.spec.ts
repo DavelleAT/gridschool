@@ -265,6 +265,27 @@ test.describe('behavior', () => {
     await expect(page).toHaveURL(/#\/intro\/1$/);
   });
 
+  test('setup: levels in plain words, and what each needs, linked to the path (audit E5)', async ({ page }) => {
+    await openSetup(page);
+    await expect(page.getByRole('radio', { name: /Easy/ })).toContainText('Scanning and singles');
+    await expect(page.getByText('Singles only')).toHaveCount(0);
+    await expect(page.locator('.play-setup-needs')).toHaveText('Easy: Learn Scanning first');
+    await page.getByRole('radio', { name: /Medium/ }).click();
+    await expect(page.locator('.play-setup-needs')).toHaveText('Medium: Learn Scanning first');
+    // with the three skills Easy needs learned, it says so (no link)
+    await patchSave(
+      page,
+      "for (const id of ['scan','nakedsingle','hiddensingle']) s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? { step: 0, stage: 'learn', attempts: [] }), mastered: true };",
+    );
+    await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
+    await page.getByRole('radio', { name: /Easy/ }).click();
+    await expect(page.locator('.play-setup-needs')).toHaveText('Easy: You’ve learned 3 of the 3 skills this needs');
+    await expect(page.locator('.play-setup-needs a')).toHaveCount(0);
+    await page.getByRole('radio', { name: /Medium/ }).click();
+    await page.locator('.play-setup-needs').getByRole('link').click();
+    await expect(page).toHaveURL(/#\/learn$/);
+  });
+
   test('a reload while the clock runs keeps the time played (hunt B11)', async ({ page }) => {
     await startEasy(page);
     await expect(page.locator('.play-timer')).toHaveText(/^0?0:0[3-9]$/, { timeout: 8000 });
