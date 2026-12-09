@@ -27,7 +27,12 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
     peek: (rest) => rest.length === 0,
     Component: lazy(() => import('../screens/LearnScreen')),
   },
-  play: { title: 'Play', backdrop: 'question', nav: true, Component: lazy(() => import('../screens/PlayScreen')) },
+  play: {
+    title: 'Play',
+    backdrop: 'question',
+    nav: (rest) => rest[0] !== 'game',
+    Component: lazy(() => import('../screens/PlayScreen')),
+  },
   settings: {
     title: 'Settings',
     backdrop: 'page',
