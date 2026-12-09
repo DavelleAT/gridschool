@@ -151,9 +151,10 @@
   gap: var(--sp-2);
   margin-bottom: 8px;
 }
+/* Pip and the caption keep to the top of their room (design review P5) */
 .watch-say {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 6px;
   min-height: 92px;
 }

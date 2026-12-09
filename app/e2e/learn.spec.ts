@@ -1134,3 +1134,12 @@ test('Lesson stage chips (design review M10): each one takes a tap across a 44px
   );
   expect(hits).toEqual([true, true, true, true]);
 });
+
+test('Watch caption (design review P5): the caption starts right under the step chip, with no empty band above', async ({
+  page,
+}) => {
+  await open(page, 'learn/hiddensingle/watch');
+  const top = await page.locator('.watch-card-top').boundingBox();
+  const text = await page.locator('.watch-text').boundingBox();
+  expect(top && text && text.y - (top.y + top.height)).toBeLessThan(16);
+});
