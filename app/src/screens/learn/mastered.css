@@ -239,8 +239,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 6px;
-  margin-top: 8px;
+  gap: 0 4px;
+  margin-top: 4px;
 }
 .mst-more a {
   display: inline-flex;
@@ -323,6 +323,20 @@
   .mst-lead {
     font-size: var(--fs-17);
   }
+  /* re-check N2: a step tighter, so the practice links show too, with room for taller fonts */
+  .mst-stage {
+    height: 212px;
+  }
+  .mst-facts {
+    margin-top: 12px;
+  }
+  .mst-next {
+    margin-top: 16px;
+  }
+  .mst-act {
+    padding-top: 16px;
+    gap: 10px;
+  }
 }
 @media (max-height: 700px) {
   .mst-stage {
@@ -364,5 +378,76 @@
   }
   .mst-st:is(:nth-child(2), :nth-child(3)) {
     display: none;
+  }
+  /* re-check N2: everything on one small screen (375x667), with room for taller fonts */
+  .mst-in {
+    padding-top: calc(var(--safe-t, 0px) + 6px);
+    padding-bottom: calc(var(--safe-b, 0px) + 10px);
+  }
+  .mst-stage {
+    height: 124px;
+  }
+  .mst-stamp {
+    width: 116px;
+    height: 116px;
+    margin-bottom: 4px;
+  }
+  .mst-seal {
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+  }
+  .mst-seal svg {
+    width: 40px;
+    height: 40px;
+  }
+  .mst-circ path {
+    stroke-width: 9;
+  }
+  .mst-pip .pip-svg {
+    width: 72px;
+    height: 72px;
+  }
+  .mst-pip {
+    bottom: 14px;
+  }
+  .mst-floor {
+    bottom: 8px;
+    height: 18px;
+  }
+  .mst-st {
+    scale: 0.6;
+  }
+  .mst-hx {
+    margin-top: 2px;
+    font-size: 34px;
+  }
+  .mst-lead {
+    margin-top: 6px;
+    font-size: var(--fs-15);
+    line-height: 1.4;
+  }
+  .mst-facts {
+    margin-top: 8px;
+  }
+  .mst-facts li {
+    padding: 5px 10px;
+  }
+  .mst-facts b {
+    font-size: 17px;
+  }
+  .mst-next {
+    margin-top: 10px;
+    padding: 10px 12px;
+  }
+  .mst-next-t b {
+    font-size: 19px;
+  }
+  .mst-act {
+    padding-top: 10px;
+    gap: 8px;
+  }
+  .mst-more {
+    margin-top: 0;
   }
 }

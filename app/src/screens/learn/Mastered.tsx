@@ -1,7 +1,7 @@
 // Mastered (D-screens "mastered": B's layout, the huge headline; A's life: stickers, the stamp drawn round the
 // seal, Pip dropping in, confetti). Violet, full screen. "You've got <skill>", the skill's "In short" line from its
 // walkthrough, what you did (the engine's facts), the Next up card (the name alone), Next skill and Back to Today,
-// then the ways back into this lesson (Watch it again, Practice a round, Use it puzzles, Spot practice).
+// then the ways back into this lesson (Watch, Practice, Spot, Use it: one row).
 import { useEffect, useState } from 'react';
 import {
   hasApply,
@@ -59,11 +59,13 @@ export default function Mastered({ t }: StageProps) {
   const next = nextLesson(t);
   const last = next === t;
   const name = nameOf(t);
-  const more: [string, string][] = [
-    ['Watch it again', lessonHref(t, 'learn')],
-    ['Practice a round', lessonHref(t, 'drill')],
-    ...(hasApply(t) ? [['Use it puzzles', lessonHref(t, 'apply')] as [string, string]] : []),
-    ...(hasSpot(t) ? [['Spot practice', lessonHref(t, 'spot')] as [string, string]] : []),
+  // one row, named as the lesson's stage chips are, so all of it fits a small phone (re-check N2)
+  // (each keeps its full name for screen readers: the short word is the start of it)
+  const more: [string, string, string][] = [
+    ['Watch', 'Watch it again', lessonHref(t, 'learn')],
+    ['Practice', 'Practice a round', lessonHref(t, 'drill')],
+    ...(hasSpot(t) ? [['Spot', 'Spot practice', lessonHref(t, 'spot')] as [string, string, string]] : []),
+    ...(hasApply(t) ? [['Use it', 'Use it puzzles', lessonHref(t, 'apply')] as [string, string, string]] : []),
   ];
 
   return (
@@ -168,8 +170,8 @@ export default function Mastered({ t }: StageProps) {
           </LinkButton>
         </div>
         <nav className="mst-more" aria-label="Go back to this lesson">
-          {more.map(([label, href]) => (
-            <a key={label} href={href}>
+          {more.map(([label, full, href]) => (
+            <a key={label} href={href} aria-label={full}>
               {label}
             </a>
           ))}

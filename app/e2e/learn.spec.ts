@@ -1050,22 +1050,37 @@ test('Round end on a laptop (re-check N1): a centered column, the meter straight
   }
 });
 
-test('Mastered on the phone (design review M1): Next skill and Back to Today both show without scrolling', async ({
+test('Mastered on the phone (M1, re-check N2): Next skill, Back to Today and every practice link show without scrolling, with room to spare', async ({
   page,
 }) => {
-  for (const [w, h] of [
-    [402, 874],
-    [375, 667],
-  ] as const) {
-    await page.setViewportSize({ width: w, height: h });
-    await open(page, 'learn/hiddensingle/mastered', 'light', (s) => {
-      master(s);
-      Object.assign(s.learn.lessons.hiddensingle ?? {}, { applied: true, applyDone: ['x'] });
-    });
-    const back = await page.getByRole('link', { name: 'Back to Today' }).boundingBox();
-    if (w === 402) expect(back && back.y + back.height <= h, `Back to Today in view at ${String(w)}`).toBe(true);
-    const next = await page.getByRole('link', { name: 'Next skill' }).boundingBox();
-    expect(next && next.y + next.height <= h, `Next skill in view at ${String(w)}`).toBe(true);
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [w, h] of [
+      [402, 874],
+      [375, 667],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, 'learn/hiddensingle/mastered', theme, (s) => {
+        master(s);
+        Object.assign(s.learn.lessons.hiddensingle ?? {}, { applied: true, applyDone: ['x'] });
+      });
+      await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible();
+      const targets = [
+        page.getByRole('link', { name: 'Next skill' }),
+        page.getByRole('link', { name: 'Back to Today' }),
+        ...(await page.locator('.mst-more a').all()),
+      ];
+      expect(targets.length).toBe(6);
+      for (const l of targets) {
+        const b = await l.boundingBox();
+        expect(b && b.y + b.height <= h, `${await l.innerText()} in view at ${String(w)} ${theme}`).toBe(true);
+        expect(b && b.height >= 44, 'a 44px target').toBe(true);
+      }
+      // headroom for fonts that set taller (Linux CI): the column has 40px it can give before anything is cut
+      // (the buttons sit at the bottom on an auto margin: that margin is the room left)
+      const spare = await page.locator('.mst-act').evaluate((e) => parseFloat(getComputedStyle(e).marginTop));
+      expect(spare, `spare room at ${String(w)} ${theme}`).toBeGreaterThanOrEqual(40);
+      expect(await page.locator('.mst').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    }
   }
 });
 
