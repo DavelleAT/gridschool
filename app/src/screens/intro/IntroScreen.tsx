@@ -360,9 +360,9 @@ function Step4() {
         marks={marks}
         flash={flash}
         readOnly
-        label="Sudoku board with one square outlined"
+        label="Sudoku board with one square in purple"
       />
-      <h2 className="intro-q">What goes in the outlined square?</h2>
+      <h2 className="intro-q">What goes in the purple square?</h2>
       <AnswerKeys onDigit={press} label="Number keys" />
       <p className="intro-micro intro-sees">
         <b>Sees</b> = shares a row, column or box.

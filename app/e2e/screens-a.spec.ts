@@ -364,7 +364,8 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Now a box. Which number is missing?' })).toBeVisible();
   await keys.nth(1).click();
   await page.getByRole('button', { name: 'Next: a square follows all three' }).click();
-  // 4: "sees"
+  // 4: "sees" (the target is a purple fill, no outline: design re-check N8)
+  await expect(page.getByRole('heading', { name: 'What goes in the purple square?' })).toBeVisible();
   await keys.nth(2).click();
   await expect(page.getByText(/Its column already has a 3\. This square sees it\./)).toBeVisible();
   await keys.nth(6).click();
