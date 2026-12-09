@@ -1,0 +1,23 @@
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  margin-bottom: var(--sp-3);
+}
+.screen-header-text {
+  flex: 1;
+  min-width: 0;
+}
+.screen-header-kicker {
+  font: var(--type-label);
+  color: var(--muted);
+}
+.screen-header-title {
+  font: var(--type-title);
+  letter-spacing: var(--ls-title);
+  overflow-wrap: anywhere;
+}
+.screen-header-title:focus {
+  outline: none;
+}

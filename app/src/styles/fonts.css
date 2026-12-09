@@ -1,0 +1,16 @@
+/* Self-hosted fonts (SIL Open Font License), latin subsets copied from direction/_shared/fonts.
+   They live in public/fonts so their URLs are stable; index.html preloads both. */
+@font-face {
+  font-family: 'Gabarito';
+  src: url('/fonts/gabarito-latin.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fonts/atkinson-next-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}

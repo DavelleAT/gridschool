@@ -1,0 +1,39 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-bg);
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+.backdrop-shape {
+  position: absolute;
+  display: block;
+  background: color-mix(in srgb, var(--c) var(--a, 16%), var(--bg));
+  animation: backdrop-drift var(--dur, 44s) ease-in-out infinite alternate;
+}
+[data-theme='dark'] .backdrop-shape {
+  background: color-mix(in srgb, var(--c) var(--bg-shape-alpha), var(--bg));
+}
+.backdrop-shape[data-c='pink'] {
+  --c: var(--pink);
+}
+.backdrop-shape[data-c='sun'] {
+  --c: var(--sun);
+}
+.backdrop-shape[data-c='blue'] {
+  --c: var(--blue);
+}
+.backdrop-shape[data-c='mint'] {
+  --c: var(--mint);
+}
+/* on ink night, yellow shapes go muddy: they turn violet instead. (In D-blend's prototype this rule lost to an
+   inline style, so its dark shots still show yellow; card.html's rule is what's followed here.) */
+[data-theme='dark'] .backdrop-shape[data-c='sun'] {
+  --c: var(--grape);
+}
+@keyframes backdrop-drift {
+  to {
+    transform: translate(var(--dx, 12px), var(--dy, -10px)) rotate(var(--dr, 3deg));
+  }
+}

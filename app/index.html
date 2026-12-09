@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f3fb" />
+    <meta name="description" content="Learn sudoku one pattern at a time." />
+    <title>Gridschool</title>
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="icon" href="%BASE_URL%icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="%BASE_URL%icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
+    <link rel="preload" href="%BASE_URL%fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="%BASE_URL%fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Before first paint: pick the theme so the page never flashes the wrong one.
+      // Same key and rules as src/shell/theme.ts (THEME_KEY, resolveTheme); keep the two in step.
+      (function () {
+        var pref = 'auto';
+        try {
+          var v = localStorage.getItem('gsnext.theme');
+          if (v === 'light' || v === 'dark' || v === 'auto') pref = v;
+        } catch (e) {}
+        var dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.dataset.theme = dark ? 'dark' : 'light';
+        root.dataset.themePref = pref;
+        document.querySelector('meta[name=theme-color]').content = dark ? '#0e0c1d' : '#f5f3fb';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+/* The frame every screen sits in. Phones: one centered column up to 480px, room at the bottom for the tab pill.
+   900px and wider: the rail on the left, content up to 1120px. Safe areas (notch, home bar, sideways phones)
+   are padded here so screens don't have to. */
+.app-frame {
+  position: relative;
+  z-index: var(--z-app);
+  max-width: var(--phone-max);
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
+}
+.app-screen {
+  padding: var(--safe-t) var(--gutter) calc(var(--safe-b) + var(--sp-6));
+}
+.app-frame-nav .app-screen {
+  padding-bottom: calc(var(--safe-b) + var(--tabbar-clear));
+}
+@media (min-width: 900px) {
+  .app-frame {
+    max-width: none;
+    padding-left: calc(var(--rail-w) + var(--safe-l));
+  }
+  .app-screen,
+  .app-frame-nav .app-screen {
+    max-width: var(--laptop-max);
+    margin: 0 auto;
+    padding: 32px 40px 40px;
+  }
+  /* the rail has the gear; the phone-only header gear goes */
+  .screen-action-phone {
+    display: none;
+  }
+}

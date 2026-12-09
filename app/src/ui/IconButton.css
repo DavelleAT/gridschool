@@ -1,0 +1,21 @@
+.icon-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-key);
+  background: var(--surface);
+  box-shadow: 0 var(--lip-ibtn) 0 var(--lip-white);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--t-fast) var(--e-out);
+}
+.icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 var(--lip-pressed) 0 var(--lip-white);
+}
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+}

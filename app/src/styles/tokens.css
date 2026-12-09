@@ -1,0 +1,257 @@
+/* =====================================================================
+   Gridschool design tokens, from direction D ("the blend"):
+   /Users/davelleat/code/gridschool-review/direction/D-blend/card.html and src/d.css.
+   Every color, size, radius, lip and timing in the app comes from here. Components never hard-code a hex.
+
+   Themes: light is A's lilac day, dark is B's ink night. The app sets data-theme="light" | "dark" on <html>
+   (the "auto" choice resolves to one of them and follows the phone live; see src/shell/theme.ts).
+   Light is also declared on [data-theme=light] so a light pane can sit inside a dark page (the tokens page does).
+
+   Rules the tokens carry (from d.css):
+   - Lips only on things you can press. Cards sit flat on a 1px line (light) or a surface step (dark).
+   - Four radii: 10 board, 14 keys and icon buttons, 20 cards and buttons, 28 sheets. 999 for chips.
+   - 4px spacing base; screen gutter 20; section gap 28.
+   - Text on color is always ink (#1c1838), except white on violet (#6a3df0 or darker). No white on mint.
+   - The huge size appears only on Welcome, Solved and Mastered.
+   ===================================================================== */
+
+:root,
+[data-theme='light'] {
+  /* ---- surfaces and text ---- */
+  --bg: #f5f3fb; /* lilac */
+  --surface: #ffffff;
+  --surface-2: #faf9fe;
+  --line: #dedaee;
+  --ink: #1c1838;
+  --ink-fixed: #1c1838; /* text on bright fills (sun, mint, tang) in both themes */
+  --muted: #5f5a7d;
+
+  /* ---- the sticker colors: fills, their lips (-d), soft tints and text versions (-ink) ---- */
+  --grape: #7b4cff;
+  --grape-d: #5530d1;
+  --grape-deep: #6a3df0; /* the only fill white text may sit on */
+  --grape-soft: #efe9ff;
+  --grape-ink: #5a2ee6;
+  --sun: #ffcd2e;
+  --sun-d: #d9a400;
+  --sun-soft: #fff3c4;
+  --mint: #22c46c;
+  --mint-d: #139250;
+  --mint-soft: #dcf6e7;
+  --mint-ink: #0e7a41;
+  --tang: #ff9a1f;
+  --tang-d: #d27108;
+  --pink: #ff6fb1;
+  --pink-d: #db4790;
+  --blue: #2f6df6;
+  --blue-d: #1a4cc2;
+  --tomato: #d23a2a; /* wrong digit */
+  --tomato-soft: #ffe3e0;
+
+  /* ---- lips and shadows ---- */
+  --lip-white: #dedaee;
+  --shadow: 0 1px 0 rgba(40, 30, 90, 0.04), 0 8px 24px -12px rgba(40, 30, 90, 0.18);
+
+  /* ---- board ---- */
+  --board: #ffffff;
+  --board-line: #e6e2f3;
+  --board-box: #1c1838;
+  --cell-peer: #ede6ff;
+  --cell-same: #e3d9ff;
+  --cell-sel: #ffe27a;
+  --sel-ring: #8a6200;
+  --given: #1c1838;
+  --user: #5a2ee6;
+  --note: #57527a;
+
+  /* ---- switches ---- */
+  --sw-off: #8b86a8;
+  --sw-on: #139250;
+
+  /* ---- tab pill and rail ---- */
+  --tabbar: rgba(255, 255, 255, 0.97);
+  --tabbar-line: #dedaee;
+  --tabbar-shadow: rgba(40, 30, 90, 0.28);
+  --tab-ink: #5f5a7d;
+  --tab-on: #6a3df0;
+  --tab-on-ink: #ffffff;
+  --tab-on-d: #4422b8;
+
+  /* ---- focus, Pip ---- */
+  --focus: var(--blue);
+  --pip-ink: #1c1838;
+
+  /* ---- peeking shapes: how much color shows through ---- */
+  --bg-shape-alpha: 16%;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  /* ink night: near-black violet ink, bright colors glow on it */
+  --bg: #0e0c1d;
+  --surface: #181530;
+  --surface-2: #201c3d;
+  --line: #2d2853;
+  --ink: #f5f3ff;
+  --muted: #b3aed3;
+
+  --grape: #9d78ff;
+  --grape-d: #6a3df0;
+  --grape-deep: #1d1745;
+  --grape-soft: #241e52;
+  --grape-ink: #c8b4ff;
+  --sun: #ffd84a;
+  --sun-d: #c99a00;
+  --sun-soft: #3a3015;
+  --mint: #3ae08a;
+  --mint-d: #16a35a;
+  --mint-soft: #0f3326;
+  --mint-ink: #86f5b8;
+  --tang: #ffad3d;
+  --tang-d: #d27108;
+  --pink: #ff85c2;
+  --pink-d: #c94d8c;
+  --blue: #5b8dff;
+  --blue-d: #2f5fd6;
+  --tomato: #ff6f61;
+  --tomato-soft: #3d1520;
+
+  --lip-white: #06050f;
+  --shadow: none;
+
+  --board: #13102a;
+  --board-line: #2b2650;
+  --board-box: #c7c0ee;
+  --cell-peer: #201b44;
+  --cell-same: #342b7a;
+  --cell-sel: #ffd84a;
+  --sel-ring: #fff3b0;
+  --given: #f5f3ff;
+  --user: #c8b4ff;
+  --note: #b3aed3;
+
+  --sw-off: #6f6a99;
+  --sw-on: #3ae08a;
+
+  --tabbar: rgba(30, 26, 58, 0.97);
+  --tabbar-line: #2d2853;
+  --tabbar-shadow: rgba(0, 0, 0, 0.6);
+  --tab-ink: #b3aed3;
+  --tab-on: #9d78ff;
+  --tab-on-ink: #0e0c1d;
+  --tab-on-d: #6a3df0;
+
+  --pip-ink: #f5f3ff;
+
+  --bg-shape-alpha: 15%;
+
+  color-scheme: dark;
+}
+
+:root {
+  /* ---- type: Gabarito for headings, numbers and buttons; Atkinson Hyperlegible Next for reading ---- */
+  --f-display: 'Gabarito', system-ui, sans-serif;
+  --f-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  /* size / weight / line-height, as font shorthands: use `font: var(--type-title)` */
+  --type-huge: 900 clamp(42px, 13vw, 64px) / 0.96 var(--f-display); /* Welcome, Solved, Mastered only */
+  --type-display: 900 34px/1.06 var(--f-display);
+  --type-title: 800 28px/1.14 var(--f-display); /* screen titles, every day */
+  --type-section: 800 21px/1.24 var(--f-display); /* questions, sections */
+  --type-h3: 800 17px/1.3 var(--f-display);
+  --type-body: 400 17px/1.5 var(--f-body); /* body, Pip's lines */
+  --type-small: 400 15px/1.45 var(--f-body); /* secondary */
+  --type-label: 600 13px/1.35 var(--f-body); /* labels, sentence case */
+  --type-button: 800 18px/1 var(--f-display);
+  --type-tab: 800 12px/1 var(--f-display);
+  --type-chip: 800 13px/1 var(--f-display);
+
+  --ls-huge: -0.045em;
+  --ls-display: -0.025em;
+  --ls-title: -0.02em;
+  --ls-section: -0.01em;
+
+  /* ---- spacing: 4px base ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --gutter: 20px; /* screen side padding on phones */
+  --section-gap: 28px;
+
+  /* ---- radii ---- */
+  --r-board: 10px;
+  --r-key: 14px; /* keys and 44px icon buttons */
+  --r-card: 20px; /* cards and buttons */
+  --r-sheet: 28px;
+  --r-pill: 26px; /* the tab pill */
+  --r-tab: 20px; /* one tab inside it */
+  --r-chip: 999px;
+
+  /* ---- lips (only on things you can press) ---- */
+  --lip-btn: 4px; /* buttons: 0 4px 0 <color>-d */
+  --lip-ibtn: 3px; /* 44px icon buttons */
+  --lip-key: 4px; /* number keys */
+  --lip-pressed: 1px; /* while held down; the button moves down 3px */
+
+  /* ---- tap targets ---- */
+  --tap-min: 44px;
+  --btn-h: 54px;
+
+  /* ---- motion (A's): durations and easing ---- */
+  --t-fast: 120ms; /* press */
+  --t-base: 220ms; /* color and state changes */
+  --t-pop: 300ms; /* a digit pops in: .5 > 1.12 > 1 */
+  --t-shake: 320ms; /* a wrong digit shakes */
+  --t-rise: 360ms; /* an answer panel rises; the current tab's icon pops */
+  --t-slow: 420ms;
+  --e-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --e-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --e-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ---- layout ---- */
+  --phone-max: 480px; /* the phone column is centered and never wider */
+  --rail-w: 96px; /* laptop rail, at 900px and wider */
+  --laptop-max: 1120px;
+  --tabbar-clear: 96px; /* bottom padding so nothing hides under the tab pill */
+
+  /* ---- safe areas (notch, home bar) ---- */
+  --safe-t: max(env(safe-area-inset-top), 14px);
+  --safe-b: max(env(safe-area-inset-bottom), 14px);
+  --safe-l: env(safe-area-inset-left);
+  --safe-r: env(safe-area-inset-right);
+
+  /* ---- layers ---- */
+  --z-bg: 0;
+  --z-app: 1;
+  --z-nav: 20;
+  --z-sheet: 40;
+  --z-toast: 60;
+}
+
+/* Motion off: the phone's setting, or the app's own (data-motion="off" on <html>). Every end state shows at once. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-base: 0ms;
+    --t-pop: 0ms;
+    --t-shake: 0ms;
+    --t-rise: 0ms;
+    --t-slow: 0ms;
+  }
+}
+:root[data-motion='off'] {
+  --t-fast: 0ms;
+  --t-base: 0ms;
+  --t-pop: 0ms;
+  --t-shake: 0ms;
+  --t-rise: 0ms;
+  --t-slow: 0ms;
+}

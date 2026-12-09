@@ -1,0 +1,122 @@
+/* ---- the tab pill (under 900px): white on lilac, deep violet on ink night, slightly see-through ---- */
+.tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 4px);
+  transform: translateX(-50%);
+  z-index: var(--z-nav);
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-pill);
+  background: var(--tabbar);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 0 0 1px var(--tabbar-line),
+    0 12px 32px -12px var(--tabbar-shadow);
+}
+.tabbar-tab,
+.rail-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 80px;
+  height: 56px;
+  border-radius: var(--r-tab);
+  color: var(--tab-ink);
+  font: var(--type-tab);
+  text-decoration: none;
+  transition:
+    background-color var(--t-base) var(--e-out),
+    color var(--t-base),
+    transform var(--t-fast);
+}
+.tabbar-tab:active,
+.rail-tab:active {
+  transform: scale(0.95);
+}
+.tabbar-tab svg,
+.rail-tab svg {
+  width: 22px;
+  height: 22px;
+}
+.tabbar-tab[aria-current='page'],
+.rail-tab[aria-current='page'] {
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+  box-shadow: 0 3px 0 var(--tab-on-d);
+}
+.tabbar-tab[aria-current='page'] svg,
+.rail-tab[aria-current='page'] svg {
+  animation: tabbar-pop var(--t-rise) var(--e-spring);
+}
+@keyframes tabbar-pop {
+  40% {
+    transform: scale(1.18) translateY(-1px);
+  }
+}
+
+/* ---- the rail (900px and wider) ---- */
+.rail {
+  display: none;
+}
+@media (min-width: 900px) {
+  .tabbar {
+    display: none;
+  }
+  .rail {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: var(--z-nav);
+    width: calc(var(--rail-w) + var(--safe-l));
+    padding: 20px 0 20px var(--safe-l);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    overflow-y: auto;
+    background: var(--surface);
+    box-shadow: inset -1px 0 0 var(--line);
+  }
+  .rail-logo {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 18px;
+    flex: none;
+  }
+  .rail-tab {
+    width: 72px;
+    height: 64px;
+    flex: none;
+    color: var(--muted);
+  }
+  .rail-tab[aria-current='page'] {
+    color: var(--tab-on-ink);
+  }
+  .rail-gear {
+    margin-top: auto;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-key);
+    background: var(--surface);
+    box-shadow: 0 var(--lip-ibtn) 0 var(--lip-white);
+    color: var(--ink);
+  }
+  .rail-gear[aria-current='page'] {
+    background: var(--tab-on);
+    color: var(--tab-on-ink);
+    box-shadow: 0 var(--lip-ibtn) 0 var(--tab-on-d);
+  }
+  .rail-gear svg {
+    width: 22px;
+    height: 22px;
+  }
+}
