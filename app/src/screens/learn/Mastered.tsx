@@ -127,7 +127,7 @@ export default function Mastered({ t }: StageProps) {
             </span>
           ) : null}
         </div>
-        <h1 className="mst-hx" role="status">
+        <h1 className="mst-hx" id="screen-title" tabIndex={-1}>
           You’ve got <span className="mst-mk">{name}</span>
         </h1>
         {sum.recap ? (

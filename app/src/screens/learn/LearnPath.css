@@ -247,8 +247,7 @@
 /* the Up next card, beside the current tile */
 .learn-upnext {
   position: absolute;
-  width: calc(74% - 70px);
-  max-width: 230px;
+  width: clamp(206px, calc(74% - 70px), 230px);
   padding: 16px;
   border-radius: 22px;
   z-index: 1;
@@ -274,11 +273,6 @@
   font: var(--type-section);
   margin: 2px 0;
 }
-.learn-up-line {
-  font: var(--type-small);
-  color: var(--muted);
-  margin: 0;
-}
 .learn-up-row {
   display: flex;
   align-items: flex-end;
@@ -288,8 +282,10 @@
 .learn-up-row .ui-btn {
   flex: 1;
   min-height: 46px;
+  padding: 0 12px;
   border-radius: 16px;
   font-size: 16px;
+  white-space: nowrap;
 }
 
 /* the level's end */
@@ -366,4 +362,10 @@
     width: calc(74% - 52px);
     padding: 12px;
   }
+}
+
+/* the trail runs under the tiles: an outlined (locked) tile is filled so its dots don't show through */
+.learn-lane .ui-node-lock,
+.learn-node .ui-node-lock {
+  background: var(--bg);
 }

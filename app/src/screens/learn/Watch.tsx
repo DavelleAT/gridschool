@@ -100,11 +100,15 @@ export default function Watch({ t, go, readOnly }: StageProps) {
 
   if (!frames) {
     return (
-      <div className="lesson-page">
-        <LessonHeader t={t} stage="learn" />
-        <p className="lesson-loading" role="status">
-          Getting the lesson…
-        </p>
+      <div className="lesson-page lesson-watch">
+        <div className="lesson-wide">
+          <div>
+            <LessonHeader t={t} stage="learn" />
+            <p className="lesson-loading" role="status">
+              Getting the lesson…
+            </p>
+          </div>
+        </div>
       </div>
     );
   }

@@ -1,0 +1,363 @@
+// Learn and lessons (step 5, area B): the path, Watch, the warm-up and Practice, Use it, Spot practice, Mastered and
+// Keep sharp. Every screen at its project's size plus 375x667 (and 874x402 sideways for board screens on the phone
+// projects), light and dark, motion off: no console errors, no sideways scroll, nothing under the pill, AA contrast
+// computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
+import { expect, test, type Page } from '@playwright/test';
+import type { SaveV1 } from '../src/save';
+
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  (page as Page & { errors: string[] }).errors = errors;
+});
+test.afterEach(({ page }) => {
+  expect((page as Page & { errors: string[] }).errors, 'console errors').toEqual([]);
+});
+
+type Save = SaveV1;
+
+const readSave = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as Save);
+
+/** Opens the app once (it writes a fresh save), changes the save, then opens the route. */
+async function open(page: Page, route: string, theme: 'light' | 'dark' = 'light', mutate?: (s: Save) => void) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.waitForFunction(() => !!localStorage.getItem('gsnext.save'));
+  const s = await readSave(page);
+  s.settings.theme = theme;
+  s.app.welcomed = true;
+  mutate?.(s);
+  s.rev += 1;
+  await page.evaluate(
+    ([json, th]) => {
+      localStorage.setItem('gsnext.save', json);
+      localStorage.setItem('gsnext.theme', th);
+    },
+    [JSON.stringify(s), theme] as const,
+  );
+  // a fresh load of the route (a reload in the middle of a lazy load makes WebKit log a failed CSS preload)
+  await page.goto('about:blank');
+  await page.goto('./#/' + route);
+}
+
+const master = (s: Save) => {
+  for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle']) {
+    Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
+  }
+};
+
+// ---------------------------------------------------------------- the layout checks
+
+async function noSideScroll(page: Page) {
+  const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  expect(w[0], 'page is wider than the window').toBeLessThanOrEqual(w[1] ?? 0);
+}
+
+/** Text in the page with less than AA contrast (4.5, or 3 for large text) against what's under it. */
+function lowContrast(page: Page) {
+  return page.evaluate(() => {
+    const rgba = (c: string) => {
+      const m = /rgba?\(([^)]+)\)/.exec(c);
+      if (!m) return null;
+      const p = (m[1] ?? '')
+        .split(/[\s,/]+/)
+        .filter(Boolean)
+        .map(Number);
+      return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0, p[3] ?? 1] as [number, number, number, number];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const f = (v: number) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r ?? 0) + 0.7152 * f(g ?? 0) + 0.0722 * f(b ?? 0);
+    };
+    const under = (el: Element): number[] | null => {
+      const layers: number[][] = [];
+      // a highlighter mark drawn behind the text (::before) is what the text sits on
+      const mark = rgba(getComputedStyle(el, '::before').backgroundColor);
+      if (mark && mark[3] >= 1 && getComputedStyle(el, '::before').content !== 'none') return mark.slice(0, 3);
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.backgroundImage !== 'none' && !cs.backgroundImage.startsWith('linear-gradient')) return null;
+        const c = rgba(cs.backgroundColor);
+        if (c && c[3] > 0) {
+          layers.push(c);
+          if (c[3] >= 1) break;
+        }
+      }
+      let base = rgba(getComputedStyle(document.body).backgroundColor) ?? [255, 255, 255, 1];
+      if (base[3] < 1) base = [255, 255, 255, 1];
+      let out = base.slice(0, 3);
+      for (const l of layers.reverse()) out = out.map((v, k) => (l[k] ?? 0) * (l[3] ?? 1) + v * (1 - (l[3] ?? 1)));
+      return out;
+    };
+    const bad: string[] = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement;
+      if (!el || !n.textContent?.trim()) continue;
+      if (el.closest('[aria-hidden="true"], [inert], button:disabled, [aria-disabled="true"], .sr-only')) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.99) continue;
+      const fg = rgba(cs.color);
+      const bg = under(el);
+      if (!fg || !bg) continue;
+      const mixed = fg.slice(0, 3).map((v, k) => v * fg[3] + (bg[k] ?? 0) * (1 - fg[3]));
+      const [a, b] = [lum(mixed), lum(bg)].sort((x, y) => y - x);
+      const ratio = ((a ?? 0) + 0.05) / ((b ?? 0) + 0.05);
+      const size = parseFloat(cs.fontSize),
+        bold = Number(cs.fontWeight) >= 700;
+      const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+      if (ratio < need - 0.01) bad.push(`${n.textContent.trim().slice(0, 30)} ${ratio.toFixed(2)}`);
+    }
+    return bad;
+  });
+}
+
+/** Buttons and links smaller than 44px (the step chips' tap area is their ::before, 12px over and under). */
+function smallTargets(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('button, a[href], [role="radio"]')]
+      .filter((el) => {
+        if (el.closest('.board, [aria-hidden="true"], [inert]')) return false;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') return false;
+        const extra = el.classList.contains('lesson-stage') ? 24 : 0;
+        return r.width < 43.5 || r.height + extra < 43.5;
+      })
+      .map((el) => el.textContent.trim() || el.getAttribute('aria-label') || el.className),
+  );
+}
+
+/** Content under the tab pill (Learn's path; the lesson screens have none). */
+function underPill(page: Page) {
+  return page.evaluate(() => {
+    const pill = document.querySelector('nav.tabbar');
+    if (!pill || !(pill as HTMLElement).offsetParent) return [];
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const top = pill.getBoundingClientRect().top;
+    const last = [...document.querySelectorAll('main button, main a[href]')].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.height > 0 && r.bottom > top + 1 && r.top < window.innerHeight;
+    });
+    return last.map((e) => e.textContent.trim());
+  });
+}
+
+const SCREENS: { name: string; route: string; board: boolean; ready: string; mutate?: (s: Save) => void }[] = [
+  { name: 'Learn path', route: 'learn', board: false, ready: 'Your path' },
+  { name: 'Watch', route: 'learn/xwing/watch', board: true, ready: 'X-Wing' },
+  { name: 'Warm-up', route: 'learn/hiddensingle/practice', board: true, ready: 'Hidden singles' },
+  {
+    name: 'Practice',
+    route: 'learn/hiddensingle/practice',
+    board: true,
+    ready: 'Hidden singles',
+    mutate: (s) => {
+      Object.assign(s.learn.lessons.hiddensingle ?? {}, { warm: true });
+    },
+  },
+  { name: 'Use it', route: 'learn/hiddensingle/useit', board: true, ready: 'Hidden singles' },
+  { name: 'Spot practice', route: 'learn/xwing/spot', board: true, ready: 'X-Wing' },
+  {
+    name: 'Mastered',
+    route: 'learn/scan/mastered',
+    board: false,
+    ready: 'You’ve got Scanning',
+    mutate: (s) => {
+      Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
+    },
+  },
+  {
+    name: 'Keep sharp',
+    route: 'keep',
+    board: true,
+    ready: 'Keep sharp',
+    mutate: master,
+  },
+];
+
+for (const scr of SCREENS) {
+  test(`${scr.name}: sizes, themes, contrast, targets`, async ({ page }, info) => {
+    test.setTimeout(90_000);
+    const own = page.viewportSize() ?? { width: 402, height: 874 };
+    const phone = info.project.name.endsWith('phone');
+    const sizes = [own, ...(phone ? [{ width: 375, height: 667 }] : [])];
+    if (phone && scr.board) sizes.push({ width: 874, height: 402 });
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      for (const theme of ['light', 'dark'] as const) {
+        await open(page, scr.route, theme, scr.mutate);
+        await expect(page.getByRole('heading', { level: 1, name: scr.ready })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await noSideScroll(page);
+        expect(await lowContrast(page), `${scr.name} ${theme} ${String(size.width)}: low contrast`).toEqual([]);
+        expect(await smallTargets(page), `${scr.name} ${String(size.width)}: small targets`).toEqual([]);
+        expect(await underPill(page), `${scr.name}: under the pill`).toEqual([]);
+      }
+    }
+  });
+}
+
+// ---------------------------------------------------------------- focus
+
+test('a lesson: focus moves to its title; Tab goes to the steps with a visible ring, Shift+Tab to Close', async ({
+  page,
+  browserName,
+}) => {
+  // Safari tabs to links only with Option held
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await open(page, 'learn');
+  await page.getByLabel(/: Scanning$/).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
+  // the title sits after Close: Tab goes on to the steps, Shift+Tab back to Close
+  await page.keyboard.press(tab);
+  const ring = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const cs = getComputedStyle(el);
+    return { text: el.textContent, outline: cs.outlineStyle, width: cs.outlineWidth };
+  });
+  expect(ring.text).toContain('Watch');
+  expect(ring.outline).not.toBe('none');
+  expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(2);
+  // the title takes focus only from code (tabindex -1), so one step back is Close
+  await page.keyboard.press('Shift+' + tab);
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label')))
+    .toBe('Close the lesson');
+});
+
+// ---------------------------------------------------------------- flows that save
+
+test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {
+  await open(page, 'learn');
+  await expect(page.getByText('Opens after Scanning').first()).toBeVisible();
+  await page.getByLabel(/: Scanning$/).click();
+  await expect(page).toHaveURL(/#\/learn\/scan/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'step');
+  await expect.poll(async () => (await readSave(page)).learn.last?.id).toBe('scan');
+});
+
+test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
+  await open(page, 'learn/xwing/watch');
+  await expect(page.getByText(/Step 1 of \d+/)).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByText(/Step 3 of \d+/)).toBeVisible();
+  await page.getByRole('button', { name: 'Previous step' }).click();
+  await expect(page.getByText(/Step 2 of \d+/)).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.watchFrame).toBe(1);
+  await page.reload();
+  await expect(page.getByText(/Step 2 of \d+/)).toBeVisible();
+});
+
+test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the answer, saved', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, 'learn/hiddensingle/practice');
+  await expect(page.getByText(/Warm-up, 1 of \d+/)).toBeVisible();
+  await page.getByRole('button', { name: 'Skip warm-up' }).click();
+  await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).learn.lessons.hiddensingle?.warm).toBe(true);
+  // a Check with nothing picked says what to do first
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(page.locator('.q-issue')).toBeVisible();
+  // climb the ladder to the answer
+  for (let k = 0; k < 6; k++) {
+    const next = page.locator('.ui-hint button');
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  await expect(page.getByRole('heading', { name: 'Here it is' })).toBeVisible();
+  await page
+    .getByRole('button', { name: /Next|Try another/ })
+    .last()
+    .click();
+  await expect(page.getByText(/Practice, [12] of \d+/)).toBeVisible();
+  await expect.poll(async () => !!(await readSave(page)).learn.sessions['drill:hiddensingle:drill']).toBe(true);
+  await expect.poll(async () => (await readSave(page)).today.days.length).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByText(/Practice, [12] of \d+/)).toBeVisible();
+});
+
+test('Use it: the coach ladder, then solved by the coach counts, and the skill is recorded', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, 'learn/scan/useit');
+  await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
+  const coach = page.locator('.ui-coach button');
+  await expect(coach).toHaveText('Hint');
+  await coach.click();
+  await expect(page.getByText('Hint 1 of 3')).toBeVisible();
+  await expect(coach).toHaveText('Where?');
+  for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
+  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
+  await expect(page.getByText('That one counts.')).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).learn.lessons.scan?.applyDone?.length).toBe(1);
+  expect((await readSave(page)).learn.lessons.scan?.applied).toBe(true);
+});
+
+test('Use it: four wrong digits and the solve does not count', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, 'learn/scan/useit');
+  for (let r = 0; r < 8; r++) {
+    if (/Wrong digits: [4-9]/.test(await page.locator('.use-meta').innerText())) break;
+    await page.locator('.board [aria-label*="empty"]').first().click();
+    for (let d = 1; d <= 9; d++) {
+      const key = page.locator('.pad-key').nth(d - 1);
+      if ((await key.getAttribute('aria-disabled')) === 'true') continue;
+      await key.click();
+    }
+  }
+  const coach = page.locator('.ui-coach button');
+  for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
+  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible();
+  expect((await readSave(page)).learn.lessons.scan?.applyDone ?? []).toEqual([]);
+});
+
+test('Mastered: the Next up card names the next skill alone; the ways back open their step', async ({ page }) => {
+  await open(page, 'learn/scan/mastered', 'dark', (s) => {
+    Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
+  });
+  const card = page.locator('.mst-next');
+  await expect(card).toHaveText(/Next up\s*Corner marks/);
+  await page.getByRole('link', { name: 'Watch it again' }).click();
+  await expect(page).toHaveURL(/#\/learn\/scan\/watch$/);
+  await expect(page.getByText(/Step 1 of \d+/)).toBeVisible();
+});
+
+test('Spot practice: Skip moves on to the next board', async ({ page }) => {
+  await open(page, 'learn/xwing/spot');
+  await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
+});
+
+test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
+  await open(page, 'keep');
+  await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();
+  await open(page, 'keep', 'light', master);
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
+});
+
+test('a lesson open in another tab shows the line with Use this tab', async ({ page, context }) => {
+  await open(page, 'learn/scan/watch');
+  await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('./#/learn/scan/watch');
+  await expect(other.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
+  const line = 'Gridschool is open in another tab.';
+  await expect.poll(async () => (await page.getByText(line).count()) + (await other.getByText(line).count())).toBe(1);
+  const [held, free] = (await page.getByText(line).count()) ? [page, other] : [other, page];
+  await held.getByRole('button', { name: 'Use this tab' }).click();
+  await expect(held.getByText(line)).toBeHidden();
+  await expect(free.getByText(line)).toBeVisible();
+  await other.close();
+});
