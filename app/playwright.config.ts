@@ -10,7 +10,7 @@ const pathHash = createHash('sha1')
   .digest()
   .readUInt32BE(0);
 const port = Number(process.env.E2E_PORT) || 4300 + (pathHash % 600);
-const base = `http://localhost:${port}/gridschool/next/`;
+const base = `http://localhost:${port}/gridschool/`;
 
 const phone = { viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 const laptop = { viewport: { width: 1280, height: 800 } };

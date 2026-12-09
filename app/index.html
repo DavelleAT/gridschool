@@ -6,6 +6,37 @@
     <meta name="theme-color" content="#f5f3fb" />
     <meta name="description" content="Learn sudoku one pattern at a time." />
     <title>Gridschool</title>
+    <!-- link previews: the same card the old app had at this address -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gridschool" />
+    <meta property="og:title" content="Gridschool: learn sudoku techniques" />
+    <meta
+      property="og:description"
+      content="Short lessons, quick drills and full puzzles. Learn sudoku one technique at a time. Free, no account."
+    />
+    <meta property="og:url" content="https://davelleat.github.io/gridschool/" />
+    <meta property="og:image" content="https://davelleat.github.io/gridschool/icons/og-v2.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The gridschool wordmark over Pip, a yellow robot, waving among number stickers, with the line Get better at sudoku, one pattern at a time."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Gridschool: learn sudoku techniques" />
+    <meta
+      name="twitter:description"
+      content="Short lessons, quick drills and full puzzles. Learn sudoku one technique at a time. Free, no account."
+    />
+    <meta name="twitter:image" content="https://davelleat.github.io/gridschool/icons/og-v2.png" />
+    <meta
+      name="twitter:image:alt"
+      content="The gridschool wordmark over Pip, a yellow robot, waving among number stickers, with the line Get better at sudoku, one pattern at a time."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gridschool" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="icon" href="%BASE_URL%icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="%BASE_URL%icons/favicon-32.png" sizes="32x32" type="image/png" />
@@ -19,6 +50,8 @@
         var pref = 'auto';
         try {
           var v = localStorage.getItem('gsnext.theme');
+          // the first visit after the switch: the old app's choice, until the save takes over (a moment later)
+          if (v === null) v = (JSON.parse(localStorage.getItem('stillgrid-training') || 'null') || {}).theme;
           if (v === 'light' || v === 'dark' || v === 'auto') pref = v;
         } catch (e) {}
         var dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);

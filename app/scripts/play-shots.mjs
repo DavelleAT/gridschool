@@ -1,7 +1,7 @@
 // node shots.mjs <width> <height> <light|dark> <outdir> [engine=chromium]
 import { chromium, webkit } from '@playwright/test';
 const [w, h, scheme, out, eng = 'chromium'] = process.argv.slice(2);
-const base = process.env.BASE || 'http://localhost:5291/gridschool/next/';
+const base = process.env.BASE || 'http://localhost:5291/gridschool/';
 const b = await (eng === 'webkit' ? webkit : chromium).launch();
 const phone = +w < 900;
 const ctx = await b.newContext({

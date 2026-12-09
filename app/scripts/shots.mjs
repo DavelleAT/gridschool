@@ -15,7 +15,7 @@ const server = spawn('npx', ['vite', 'preview', '--port', String(port), '--stric
   cwd: resolve(import.meta.dirname, '..'),
   stdio: 'ignore',
 });
-const base = `http://localhost:${port}/gridschool/next/`;
+const base = `http://localhost:${port}/gridschool/`;
 for (let i = 0; i < 50; i++) {
   try {
     if ((await fetch(base)).ok) break;

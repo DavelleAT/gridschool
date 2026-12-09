@@ -1,7 +1,6 @@
-// Offline support for the new app only. The worker file sits at <base>sw.js (/gridschool/next/sw.js on Pages), so
-// the browser caps its scope at /gridschool/next/: it can never control the live app at /gridschool/. Its caches
-// are named gsnext-*, which the live app's worker (it clears gridschool-* only) never deletes, and it clears
-// gsnext-* only. Production builds only: in dev, Vite serves files the worker would go stale on.
+// Offline support. The worker is <base>sw.js (/gridschool/sw.js on Pages), the old app's worker address: since the
+// switch (plan step 8) it replaces the old app's worker and clears its caches (see build/sw-template.js). Production
+// builds only: in dev, Vite serves files the worker would go stale on.
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const base = import.meta.env.BASE_URL;
@@ -9,5 +8,21 @@ export function registerServiceWorker(): void {
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {
       /* the app still works online without an offline cache */
     });
+    retirePreview(`${base}next/`);
   });
+}
+
+/**
+ * The preview (until the switch at <base>next/) had its own worker. Ask it to update: its new version (public/next/
+ * sw.js) clears the preview's caches and unregisters itself. Nothing happens for someone who never used the preview.
+ */
+function retirePreview(scope: string): void {
+  navigator.serviceWorker
+    .getRegistration(scope)
+    .then((r) => {
+      if (r && new URL(r.scope).pathname === scope) return r.update();
+    })
+    .catch(() => {
+      /* it stays until the next visit */
+    });
 }

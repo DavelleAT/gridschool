@@ -1,4 +1,4 @@
-// The design tokens, shown: open the app with ?tokens (dev: http://localhost:5173/gridschool/next/?tokens).
+// The design tokens, shown: open the app with ?tokens (dev: http://localhost:5173/gridschool/?tokens).
 // Light and dark side by side, each color's contrast computed from the live CSS variables, not copied numbers.
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { contrast, rate } from '../styles/contrast';

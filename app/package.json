@@ -17,8 +17,7 @@
     "test:watch": "vitest",
     "e2e": "npm run build && playwright test",
     "shots": "node scripts/shots.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run e2e",
-    "pages:sim": "node scripts/pages-sim.mjs"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run e2e"
   },
   "dependencies": {
     "react": "^19.3.1",

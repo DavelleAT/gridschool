@@ -1,53 +1,56 @@
 import { expect, test } from '@playwright/test';
 
-// The service worker and manifest must stay inside /gridschool/next/ and never touch the live app's caches.
+// Offline support since the switch (plan step 8): the app's worker is /gridschool/sw.js (the old app's address), it
+// keeps gsapp-* caches, deletes the old app's gridschool-* ones, and never touches any other cache on the origin.
+// The manifest keeps the old app's identity, so installed apps update in place. (The switch itself, with the old
+// app, its worker and a rollback, is switch.spec.ts.)
 test.describe('offline support', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'checked once, in Chromium');
 
-  test('the worker is scoped to /gridschool/next/ and uses gsnext-* caches only', async ({ page, baseURL }) => {
-    // a cache the live app would own must survive the new worker's clean-up
+  test('the worker is scoped to /gridschool/, keeps gsapp-* caches, clears the old app’s and nobody else’s', async ({
+    page,
+    baseURL,
+  }) => {
+    // the old app's cache goes; another site's on the origin, and the retired preview's, stay
     await page.goto('./');
     await page.evaluate(async () => {
       await caches.open('gridschool-v55');
+      await caches.open('other-site-cache');
+      await caches.open('gsnext-0123456789ab');
     });
+    await page.reload();
     const info = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
-      // let install and activate finish
       await new Promise((r) => setTimeout(r, 300));
       return { scope: reg.scope, keys: await caches.keys() };
     });
     expect(info.scope).toBe(baseURL);
-    expect(new URL(info.scope).pathname).toBe('/gridschool/next/');
-    const own = info.keys.filter((k) => k !== 'gridschool-v55');
-    expect(own.length).toBeGreaterThan(0);
-    for (const k of own) expect(k).toMatch(/^gsnext-[0-9a-f]{12}$/);
-    expect(info.keys).toContain('gridschool-v55');
+    expect(new URL(info.scope).pathname).toBe('/gridschool/');
+    expect(info.keys).not.toContain('gridschool-v55');
+    expect(info.keys).toContain('other-site-cache');
+    expect(info.keys).toContain('gsnext-0123456789ab');
+    const own = info.keys.filter((k) => k.startsWith('gsapp-'));
+    expect(own).toHaveLength(1);
+    expect(own[0]).toMatch(/^gsapp-[0-9a-f]{12}$/);
   });
 
-  test('the worker cannot be registered for the live app’s scope', async ({ page }) => {
-    await page.goto('./');
-    const error = await page.evaluate(async () => {
-      try {
-        await navigator.serviceWorker.register('/gridschool/next/sw.js', { scope: '/gridschool/' });
-        return 'registered';
-      } catch (e) {
-        return (e as Error).name;
-      }
-    });
-    expect(error).toBe('SecurityError');
-  });
-
-  test('the manifest is scoped to /gridschool/next/', async ({ page, request }) => {
+  test('the manifest keeps the old app’s id, start and scope (installed apps update in place)', async ({
+    page,
+    request,
+  }) => {
     await page.goto('./');
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
-    expect(href).toBe('/gridschool/next/manifest.webmanifest');
+    expect(href).toBe('/gridschool/manifest.webmanifest');
     const res = await request.get(href ?? '');
     expect(res.ok()).toBe(true);
-    const m = (await res.json()) as { scope: string; start_url: string; id: string };
-    const abs = (u: string) => new URL(u, res.url()).pathname;
-    expect(abs(m.scope)).toBe('/gridschool/next/');
-    expect(abs(m.start_url)).toBe('/gridschool/next/');
-    expect(abs(m.id)).toBe('/gridschool/next/');
+    const m = (await res.json()) as { scope: string; start_url: string; id: string; name: string; short_name: string };
+    const abs = (u: string, base = res.url()) => new URL(u, base).pathname;
+    // the old app's manifest had no id: its id was its start_url, /gridschool/
+    expect(abs(m.start_url)).toBe('/gridschool/');
+    expect(abs(m.scope)).toBe('/gridschool/');
+    expect(abs(m.id, new URL(m.start_url, res.url()).href)).toBe('/gridschool/');
+    expect(m.short_name).toBe('Gridschool');
+    expect(m.name).toBe('Gridschool: learn sudoku techniques');
   });
 
   test('opens offline after the first visit', async ({ page, context }) => {
@@ -64,5 +67,17 @@ test.describe('offline support', () => {
     await page.goto('./#/learn');
     await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
     await context.setOffline(false);
+  });
+
+  test('the link preview card is there, and not kept offline', async ({ page, request }) => {
+    await page.goto('./');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      'https://davelleat.github.io/gridschool/icons/og-v2.png',
+    );
+    expect((await request.get('icons/og-v2.png')).ok()).toBe(true);
+    const sw = await (await request.get('sw.js')).text();
+    expect(sw).not.toContain('og-v2.png');
+    expect(sw).not.toContain('"next/');
   });
 });

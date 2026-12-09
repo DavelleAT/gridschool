@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { serviceWorker } from './build/sw-plugin.ts';
 
-// The new app is served at /gridschool/next/ (GitHub Pages, next to the live app at /gridschool/).
-// Dev: http://localhost:5173/gridschool/next/  (tokens: ...?tokens)
+// The app is served at /gridschool/ (GitHub Pages), where the old app was until the switch (plan step 8).
+// Dev: http://localhost:5173/gridschool/  (tokens: ...?tokens)
 export default defineConfig({
-  base: '/gridschool/next/',
+  base: '/gridschool/',
   plugins: [react(), serviceWorker()],
   build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
   server: { port: 5173 },

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Gridschool</title>
+    <!-- The preview of the new Gridschool lived here until the switch (plan step 8); the app is at /gridschool/ now.
+         This page sends visitors there (same screen: the routes are the same) and asks the preview's worker to
+         update: its new version (sw.js here) clears the preview's caches and unregisters itself. -->
+    <script>
+      try {
+        navigator.serviceWorker
+          .getRegistration('./')
+          .then(function (r) {
+            if (r && new URL(r.scope).pathname === location.pathname.replace(/[^/]*$/, '')) return r.update();
+          })
+          .catch(function () {});
+      } catch (e) {}
+      location.replace('../' + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=../" /></noscript>
+  </head>
+  <body>
+    <p>Gridschool has moved. <a href="../">Open Gridschool</a></p>
+  </body>
+</html>

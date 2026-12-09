@@ -1,4 +1,4 @@
-// The UI kit, shown: open the app with ?ui (dev: http://localhost:5173/gridschool/next/?ui).
+// The UI kit, shown: open the app with ?ui (dev: http://localhost:5173/gridschool/?ui).
 // Every component in every state from D-screens' component sheet, lilac light (left) and ink night (right),
 // side by side on laptops and stacked on phones. The top bar switches the page theme, motion and color-blind
 // shapes; ?theme=dark and ?motion=off set them from the address (the screen tests use that).
