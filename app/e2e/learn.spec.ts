@@ -43,6 +43,14 @@ async function open(page: Page, route: string, theme: 'light' | 'dark' = 'light'
   await page.goto('./#/' + route);
 }
 
+/** Today's Keep sharp round done (and today in the streak, which keeps it). */
+const keptToday = (s: Save) => {
+  const d = new Date();
+  const k = `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  s.today.days = [k];
+  s.today.streak = { days: [k], did: { [k]: ['keep'] } };
+};
+
 const master = (s: Save) => {
   for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle']) {
     Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
@@ -180,6 +188,16 @@ const SCREENS: { name: string; route: string; board: boolean; ready: string; mut
     board: true,
     ready: 'Keep sharp',
     mutate: master,
+  },
+  {
+    name: 'All caught up',
+    route: 'keep',
+    board: false,
+    ready: 'Keep sharp',
+    mutate: (s) => {
+      master(s);
+      keptToday(s);
+    },
   },
 ];
 
@@ -368,6 +386,25 @@ test('Keep sharp: nothing to practice until two skills are finished', async ({ p
   await open(page, 'keep');
   await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();
   await open(page, 'keep', 'light', master);
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
+});
+
+test('Keep sharp: with nothing due and today done it rests (All caught up); Keep sharp anyway once all is learned', async ({
+  page,
+}) => {
+  await open(page, 'keep', 'light', (s) => {
+    master(s);
+    keptToday(s);
+  });
+  await expect(page.getByRole('heading', { name: 'All caught up' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Learn something new' })).toHaveAttribute('href', /#\/learn$/);
+  await expect(page.getByRole('link', { name: 'Play a puzzle instead' })).toHaveAttribute('href', /#\/play$/);
+  await open(page, 'keep', 'light', (s) => {
+    for (const L of Object.values(s.learn.lessons))
+      Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
+    keptToday(s);
+  });
+  await page.getByRole('button', { name: 'Keep sharp anyway' }).click();
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
 });
 

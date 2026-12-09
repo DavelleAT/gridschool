@@ -7,12 +7,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   checkSpot,
   hintSpot,
-  IDS,
-  isDue,
-  keepSkills,
   keepStreakLine,
   nextSpot,
-  ORDER,
   saveSpot,
   skipSpot,
   spotCompletionCopy,
@@ -25,67 +21,20 @@ import {
   stayAtSpotLevel,
   T,
   type OpenSpot,
-  type SpotProgress as EngineSpot,
   type SpotRun,
   type SpotSettings,
   type Technique,
 } from '../../engine';
-import { getSaveStore, markPractice, useSaveActions, type Recipe, type SaveV1, type SpotProgress } from '../../save';
+import { getSaveStore, markPractice, useSaveActions, type Recipe } from '../../save';
 import { hrefFor } from '../../shell/router';
 import { LinkButton } from '../../ui/Button';
 import { FinishedCard } from '../../ui/Card';
 import { feedback } from '../../ui/feedback';
-import { changeLesson, lessonOf, logAttempt } from './model';
+import { logAttempt } from './model';
 import { QuestionView } from './QuestionView';
+import { keepOf, putSpotSettings, spotSettingsOf } from './spotSettings';
 import { SkillIcon } from './SkillIcon';
 import { SpotBest, SpotTimer } from './SpotTimer';
-
-// ---------------------------------------------------------------- the save <-> the engine's spot settings
-
-function spotSettingsOf(s: SaveV1): SpotSettings {
-  const skills: SpotSettings['skills'] = {};
-  for (const t of ORDER) {
-    const sp = s.learn.lessons[IDS[t] ?? '']?.spot;
-    if (sp) skills[t] = sp as unknown as EngineSpot;
-  }
-  return {
-    skills,
-    how: { keep: s.learn.how.keep, spot: s.learn.how.spot },
-    keep: structuredClone(s.learn.keep) as unknown as SpotSettings['keep'],
-  };
-}
-
-const putSpotSettings =
-  (st: SpotSettings): Recipe =>
-  (s) => {
-    let next = s;
-    for (const t of ORDER) {
-      const sp = st.skills[t];
-      if (!sp) continue;
-      next = changeLesson(t, (L) =>
-        JSON.stringify(L.spot) === JSON.stringify(sp) ? L : { ...L, spot: sp as unknown as SpotProgress },
-      )(next);
-    }
-    const how = { ...next.learn.how, keep: st.how.keep, spot: st.how.spot };
-    const keep = st.keep as unknown as SaveV1['learn']['keep'];
-    const sameHow = how.keep === next.learn.how.keep && how.spot === next.learn.how.spot;
-    const sameKeep = JSON.stringify(keep) === JSON.stringify(next.learn.keep);
-    if (sameHow && sameKeep) return next;
-    return { ...next, learn: { ...next.learn, how, keep } };
-  };
-
-/** Keep sharp's skills (finished, with Spot practice, not done) and which of them are due. */
-function keepOf(s: SaveV1, now: number) {
-  const lessons = Object.fromEntries(ORDER.map((k) => [k, lessonOf(s, k)])) as Parameters<typeof keepSkills>[0];
-  const skills = keepSkills(lessons, spotSettingsOf(s).skills);
-  const due = new Set(
-    skills.filter((k) => {
-      const L = lessonOf(s, k);
-      return isDue(L.attempts, L.mastered, now);
-    }),
-  );
-  return { skills, due };
-}
 
 // ---------------------------------------------------------------- the stream
 
