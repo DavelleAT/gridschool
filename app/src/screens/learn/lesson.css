@@ -530,3 +530,61 @@
     margin-top: 120px;
   }
 }
+
+/* Spot practice and Keep sharp (the live app's streak line and dots, level up in the panel) */
+.spot-streak {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: -6px 0 12px;
+}
+.spot-streak p {
+  margin: 0;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.spot-level {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: var(--type-chip);
+  background: var(--grape-soft);
+  color: var(--grape-ink);
+}
+.spot-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.spot-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.spot-dots i.is-on {
+  background: var(--mint-d);
+}
+.spot-dots i.is-new {
+  animation: lesson-pop 420ms var(--e-spring) both;
+}
+.spot-keep-streak {
+  margin: -6px 0 12px;
+  font: var(--type-small);
+  color: var(--muted);
+}
+.spot-keep-streak b {
+  font: var(--type-h3);
+  color: var(--ink);
+}
+.spot-note,
+.spot-up {
+  margin: 8px 0 0;
+  padding-right: 70px;
+  font: 600 15px/1.4 var(--f-body);
+}
+@keyframes lesson-pop {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}

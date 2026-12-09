@@ -55,6 +55,8 @@ export interface QuestionViewProps {
   extra?: ReactNode;
   /** A line above the question (Skip warm-up). */
   top?: ReactNode;
+  /** More in the answer panel, under its words (Spot practice's streak note, a level up). */
+  panelExtra?: ReactNode;
 }
 
 function panelTitle(task: Question) {
@@ -121,6 +123,7 @@ export function QuestionView(props: QuestionViewProps) {
         actions={actions}
       >
         {text ? <p>{text}</p> : null}
+        {props.panelExtra}
       </AnswerPanel>
     );
   }
