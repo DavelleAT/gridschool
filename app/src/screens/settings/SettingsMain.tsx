@@ -98,7 +98,7 @@ export function SettingsMain() {
             icon={<IconText />}
             tint="grape"
             title="Bigger text"
-            sub="For lessons and Pip."
+            sub="For lessons, Pip and the notes on the board."
             checked={settings.textSize === 'bigger'}
             onChange={(on) => {
               setSettings({ textSize: on ? 'bigger' : 'default' });

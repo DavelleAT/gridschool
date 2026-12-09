@@ -710,3 +710,36 @@ test('a lesson open in another tab shows the line with Use this tab', async ({ p
   await expect(free.getByText(line)).toBeVisible();
   await other.close();
 });
+
+test('Bigger text makes the notes on the board bigger and heavier too, and they still fit (audit C7)', async ({
+  page,
+}) => {
+  await open(page, 'learn/nakedsingle/useit');
+  const notes = page.locator('.board-notes i').first();
+  await expect(notes).toBeVisible();
+  const size = () =>
+    page.evaluate(() => {
+      const all = [...document.querySelectorAll<HTMLElement>('.board-notes i')];
+      const first = all[0],
+        ctx = document.createElement('canvas').getContext('2d');
+      if (!first || !ctx) return { px: 0, weight: 0, fits: false };
+      const cs = getComputedStyle(first);
+      // each note's digit, as drawn (its ink, measured in its own font), inside its slot of the square's 3x3 grid
+      const fits = all.every((n) => {
+        const ns = getComputedStyle(n);
+        ctx.font = `${ns.fontWeight} ${ns.fontSize} ${ns.fontFamily}`;
+        const m = ctx.measureText(n.textContent || '8');
+        const box = n.getBoundingClientRect();
+        return m.actualBoundingBoxAscent + m.actualBoundingBoxDescent <= box.height && m.width <= box.width;
+      });
+      return { px: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), fits };
+    });
+  const before = await size();
+  await page.evaluate(() => {
+    document.documentElement.dataset.text = 'bigger';
+  });
+  const after = await size();
+  expect(after.px).toBeGreaterThanOrEqual(before.px * 1.15);
+  expect(after.weight).toBeGreaterThan(before.weight);
+  expect(after.fits).toBe(true);
+});
