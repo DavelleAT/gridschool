@@ -904,6 +904,51 @@ test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip c
   await expect(page.locator('.pip-svg:visible')).toHaveCount(1);
 });
 
+// re-check N5: the owner's bar is "no cut-offs", so on a short phone (375x667) the intros and Welcome fit with no
+// scroll and 16px to spare past the bottom padding (room for fonts that set taller), even where D-screens cut
+for (const [name, hash, seed, main] of [
+  ['Welcome', '#/welcome', null, 'I’ve played before'],
+  ['Intro 1', '#/intro/1', WELCOMED, 'Show me the rule'],
+  ['Intro 2', '#/intro/2', WELCOMED, 'Next'],
+  ['Intro 3', '#/intro/3', WELCOMED, '9'],
+  ['Intro 4', '#/intro/4', WELCOMED, '9'],
+  ['Intro 5', '#/intro/5', WELCOMED, '9'],
+  ['Intro 6', '#/intro/6', WELCOMED, '9'],
+] as const) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`375x667 ${theme}: ${name} fits with nothing cut (N5)`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 667 });
+      await open(page, hash, seed, { theme });
+      if (hash.endsWith('/2')) await page.locator('.board-cell[data-i="40"]').click();
+      const btn = page.getByRole('button', { name: main, exact: true }).last();
+      await expect(btn).toBeVisible();
+      const b = await btn.boundingBox();
+      expect(b && b.y + b.height <= 667, `${name}: ${main} in view`).toBe(true);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight),
+        `${name}: no scroll`,
+      ).toBeLessThanOrEqual(667);
+      // room to spare: the lowest thing on screen ends 40px above the bottom (the screen's 24px padding and 16px
+      // more); intro 6 pins its keys to the bottom on purpose (P3), its room is the gap above them, and Welcome's
+      // picture takes up the room left
+      const spare = await page.evaluate(() => {
+        const six = document.querySelector('.intro-6 > .intro-play');
+        if (six) return parseFloat(getComputedStyle(six).marginTop) + 40;
+        // Welcome fills the screen: its picture grows into the room left, past its smallest height
+        const art = document.querySelector('.welcome-art');
+        if (art) {
+          const r = art.getBoundingClientRect();
+          const fill = document.querySelector('.welcome')?.getBoundingClientRect().bottom ?? innerHeight;
+          return r.height - parseFloat(getComputedStyle(art).minHeight) + innerHeight - fill;
+        }
+        const all = [...document.querySelectorAll('.app-screen *')].filter((e) => e.getClientRects().length);
+        return innerHeight - Math.max(...all.map((e) => e.getBoundingClientRect().bottom));
+      });
+      expect(spare, `${name}: room to spare`).toBeGreaterThanOrEqual(40);
+    });
+  }
+}
+
 test.describe('Learn loading', () => {
   // the screen's code must come over the network, not from the service worker's copy
   test.use({ serviceWorkers: 'block' });

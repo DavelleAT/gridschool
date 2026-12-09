@@ -270,6 +270,33 @@
     margin-bottom: 4px;
   }
 }
+/* short phones held upright (375x667): screens 1, 2 and 4 fit with no scroll too, so Next and the keys are never cut
+   (re-check N5; the owner's bar is "no cut-offs", even where D-screens cut): a smaller Pip, the board a step smaller */
+@media (max-width: 899px) and (min-height: 521px) and (max-height: 700px) {
+  :is(.intro-1, .intro-2, .intro-4) .intro-say .pip svg {
+    width: 64px;
+    height: 64px;
+  }
+  :is(.intro-1, .intro-2, .intro-4) .intro-say {
+    margin-bottom: 8px;
+  }
+  :is(.intro-1, .intro-2, .intro-4) .intro-top {
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+  :is(.intro-1, .intro-2, .intro-4) > .board {
+    margin-inline: auto;
+  }
+  .intro-1 > .board {
+    width: 86%;
+  }
+  .intro-2 > .board {
+    width: 80%;
+  }
+  .intro-4 > .board {
+    width: 76%;
+  }
+}
 @media (min-width: 900px) {
   .intro {
     max-width: 520px;
