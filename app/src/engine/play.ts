@@ -434,7 +434,7 @@ function showPlayHint(g: PlayGame, prefs: PlayPreferences) {
         : {};
 }
 export function playHint(game: PlayGame, prefs: PlayPreferences, now: number) {
-  if (game.data.finished || game.paused) return game;
+  if (game.mode !== 'coach' || game.data.finished || game.paused) return game;
   const g = structuredClone(game);
   g.msgKind = 'hint';
   const wrong = wrongEntries(g);
@@ -490,11 +490,14 @@ export function playHistory(game: PlayGame, direction: 'undo' | 'redo') {
   if (game.data.finished || game.paused || !game[direction].length) return game;
   const g = structuredClone(game);
   g[direction === 'undo' ? 'redo' : 'undo'].push(g.data);
+  const { mistakes, hints } = g.data;
   g.data = g[direction].pop()!;
+  Object.assign(g.data, { mistakes, hints });
   g.hint = 0;
   g.shown = null;
   g.message = '';
   g.marks = {};
   g.placed = -1;
+  g.hi = null;
   return g;
 }

@@ -1,9 +1,10 @@
+import { boardView } from './board-view';
 import { findInstances, findTarget, spotTaps } from './prompts';
-import { FISH_SKILLS, S, SPOT_ONE_DIGIT, SUBSET_SKILLS } from './curriculum';
+import { FISH_SKILLS, S, SPOT_ONE_DIGIT } from './curriculum';
 import { aN, hash, list, numWord, unitName, unitsOfCell } from './words';
 import { LOOK, fishLook, techLabel } from './lessons';
 import { areaList, lineList } from './facts';
-import { candidates, units, values } from './solver';
+import { candidates, values } from './solver';
 import { sameSet } from './check';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Question invariants and legacy message interpolation. */
 import type { Technique } from './curriculum';
@@ -41,7 +42,7 @@ export function hintRungs(task: Question): Hint[] {
   if (!given && !(ex0 && finding && !LOOK_ONE[t]) && !(ex0 && kind === 'notes')) out.push('look');
   // where to look: not when the board already outlines it (or shades it, on the first notes example). A why question
   // always gets it: it's that question's one hint before the answer, naming the area to look at.
-  const shown = initialOutline(task);
+  const shown = boardView(task, { noHints: true }).outline;
   if (f.focus.length && !f.focus.every((u) => shown.includes(u)) && !(ex0 && kind === 'notes')) out.push('area');
   if (hintCell(task)! >= 0) out.push('one');
   // an Erase question whose board already shows everything the rungs above would (the pattern, its area, and erases
@@ -360,35 +361,4 @@ export function hintText(task: Question) {
     );
   }
   return '';
-}
-
-// Areas already outlined before applying hints. Keep the feedback marks as the last layer.
-export function initialOutline(task: Question): number[] {
-  const { kind, x, mode, state } = task;
-  const { t, move, facts: f } = x;
-  const ex = mode === 'learn' ? task.example : 3;
-  const outline: number[] = [];
-  if (t === S.CORNER) outline.push(x.unit);
-  if (t === S.SCAN && ['find', 'spot', 'explain'].includes(kind)) outline.push(x.unit);
-  if (t === S.STRONG && (!x.anyLink || state !== 'open')) outline.push(x.unit);
-  if (kind === 'find' && f) {
-    if ((t === S.HIDDEN_SINGLE && ex === 0) || (SUBSET_SKILLS.has(t) && ex <= 1)) outline.push(f.unit!);
-    if (ex === 0) {
-      if (t === S.NAKED_SINGLE) outline.push(f.focus[0]!);
-      if (t === S.POINTING) outline.push(f.box!);
-      if (t === S.BOXLINE) outline.push(f.line!);
-      if (FISH_SKILLS.has(t)) outline.push(...f.shape!.baseU);
-      if (t === S.ER) outline.push(f.er!.boxU);
-      if (t === S.KITE) outline.push(f.kite!.rowU!, f.kite!.colU);
-      if (t === S.SKYSCRAPER) outline.push(...f.sky!.baseU);
-    }
-  }
-  if (kind === 'cut' && ex === 0 && f && move) {
-    outline.push(...f.focus.filter((u) => move.cut.some(([i]) => units[u]!.includes(i))));
-  }
-  if (t === S.COLORING && f?.colour?.rule === 'wrap' && (kind === 'cut' || (state !== 'open' && move))) {
-    outline.push(f.colour.clash!.u);
-  }
-  outline.push(...(task.fb?.marks.outline ?? []));
-  return outline;
 }

@@ -61,7 +61,7 @@ export interface AnswerOption {
 }
 export type QuestionKind = 'find' | 'cut' | 'place' | 'notes' | 'notesMulti' | 'explain' | 'spot' | 'order';
 export type QuestionAction = QuestionKind | 'act';
-export type QuestionMode = Stage | 'spot';
+export type QuestionMode = Exclude<Stage, 'done'>;
 export type QuestionState = 'open' | 'right' | 'wrong' | 'shown';
 export type Hint = 'look' | 'area' | 'one' | 'why';
 export interface Question {

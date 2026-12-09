@@ -1,6 +1,6 @@
 import { AREA_SINGLES, ORDER, S, SINGLE_SQUARE_ANSWERS, applyTools, logicOrder } from './curriculum';
 import { IDS, skillName } from './lessons';
-import { APPLY_DONE_LIMIT, applyIsSolved, applyKey, checkMastered, newTask } from './practice';
+import { APPLY_DONE_LIMIT, applyIsSolved, applyKey, checkMastered, newTask, submitQuestion } from './practice';
 import { pool } from './catalog';
 import { blockersOf, emptyNotes, maskOf, readBoard } from './position';
 import { bit, candidates, cells, decodeNotes, encodeNotes, movesFor, peers, solutions, units, values } from './solver';
@@ -494,3 +494,27 @@ function showSolveHint(s: UseItBoard, mv: Move, f: Facts) {
           : { key: mv.key, red: mv.cut.map((c) => c.join(':')), outline: f.focus },
   };
 }
+
+export function submitUseItNotes(session: UseItNotes, question: Question, lesson: LessonProgress = {}) {
+  const result = submitQuestion(question);
+  return {
+    session: { ...session, multi: result.question },
+    lesson: result.practiced ? markApplied(session.t, session.p, lesson) : lesson,
+    practiced: result.practiced,
+  };
+}
+
+export function useItPad(board: UseItBoard, digit: number, lesson: LessonProgress = {}) {
+  const cell = board.sel;
+  if (cell < 0) return { board, lesson, practiced: false };
+  const erasing = board.mode === 'erase' && board.t !== S.SCAN;
+  if (erasing && !board.done && !board.b[cell] && !((board.m[cell] ?? 0) & bit(digit))) {
+    const text = 'That one’s already ruled out.';
+    const msg: SolveMessage = { tone: 'try', text, marks: {} };
+    return { board: { ...board, msg }, lesson, practiced: false, toast: text };
+  }
+  return updateUseIt(board, { type: erasing ? 'erase' : 'place', cell, digit }, lesson);
+}
+
+export const useItCreditText = (board: UseItBoard) =>
+  board.counted === false ? `Try it again with fewer than ${APPLY_MAX_MISTAKES + 1} wrong digits to count it.` : '';

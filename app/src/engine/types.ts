@@ -28,5 +28,5 @@ export interface PuzzlePools extends Partial<Record<PoolKind, Puzzle[]>> {
   spot?: Partial<Record<SpotLevel, [source: string, squares: string][]>>;
 }
 export type Catalog = Record<number, PuzzlePools>;
-export type Stage = 'learn' | 'drill' | 'apply';
+export type Stage = 'learn' | 'drill' | 'apply' | 'spot' | 'done';
 import type { Technique } from './curriculum';

@@ -391,6 +391,7 @@ export function submitQuestion<Q extends Question>(
 export function questionHint<Q extends Question>(question: Q): Q {
   if (question.state !== 'open') return question;
   const task = structuredClone(question);
+  task.issue = '';
   task.fb = null;
   if (task.kind === 'notesMulti') {
     if (task.hint === 0) task.hints = (task.hints ?? 0) + 1;
@@ -404,6 +405,7 @@ export function questionHint<Q extends Question>(question: Q): Q {
 
 export function questionAnswer<Q extends Question>(question: Q): Q {
   const task = structuredClone(question);
+  task.issue = '';
   revealTask(task);
   return task;
 }
@@ -585,4 +587,15 @@ export function resumeWarmStep(t: Technique, step: number, saved?: SavedWarmStep
   }
   if (saved.state === 'shown') revealTask(task);
   return task;
+}
+
+export function viewPracticeHistory(round: PracticeRound, direction: 'back' | 'forward'): PracticeRound {
+  if (direction === 'back' && round.hist.length) {
+    return { ...round, view: round.view === null ? round.hist.length - 1 : Math.max(0, round.view - 1) };
+  }
+  if (direction === 'forward' && round.view !== null) {
+    const view = round.view + 1;
+    return { ...round, view: view < round.hist.length ? view : null };
+  }
+  return round;
 }
