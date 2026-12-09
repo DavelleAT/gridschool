@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { manifestIdentity, type ManifestLike } from './manifest-identity';
 
 // Offline support since the switch (plan step 8): the app's worker is /gridschool/sw.js (the old app's address), it
 // keeps gsapp-* caches, deletes the old app's gridschool-* ones, and never touches any other cache on the origin.
@@ -43,12 +44,12 @@ test.describe('offline support', () => {
     expect(href).toBe('/gridschool/manifest.webmanifest');
     const res = await request.get(href ?? '');
     expect(res.ok()).toBe(true);
-    const m = (await res.json()) as { scope: string; start_url: string; id: string; name: string; short_name: string };
-    const abs = (u: string, base = res.url()) => new URL(u, base).pathname;
-    // the old app's manifest had no id: its id was its start_url, /gridschool/
-    expect(abs(m.start_url)).toBe('/gridschool/');
-    expect(abs(m.scope)).toBe('/gridschool/');
-    expect(abs(m.id, new URL(m.start_url, res.url()).href)).toBe('/gridschool/');
+    const m = (await res.json()) as ManifestLike & { name: string };
+    // the live manifest (legacy-v55) has no id: its id is its start URL, https://<host>/gridschool/. An explicit id
+    // resolves against the start URL's ORIGIN, so "./" would be https://<host>/, another app to Chrome (review B1).
+    const me = manifestIdentity(m, res.url());
+    const root = new URL('/gridschool/', res.url()).href;
+    expect(me).toEqual({ id: root, start: root, scope: root, short: 'Gridschool', explicitId: false });
     expect(m.short_name).toBe('Gridschool');
     expect(m.name).toBe('Gridschool: learn sudoku techniques');
   });

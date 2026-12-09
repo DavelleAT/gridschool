@@ -9,6 +9,7 @@
 // two tabs during the handoff (REVIEW-STEP3 "Remaining blocker", fixed in 4bcfed7). Offline opens are checked after
 // each deploy. Run after `npm run build`.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { manifestIdentity, type ManifestLike } from './manifest-identity';
 import { pagesServer, type PagesServer } from './switch/sites';
 
 // the old app's globals (classic scripts, js/*.js at legacy-v55), used to save through its own code
@@ -480,18 +481,17 @@ test('the old app’s addresses and bookmarks open the new app on the right scre
 
 test('the manifest keeps the old app’s identity: installed apps update in place', async ({ request }) => {
   srv = await pagesServer('before');
-  const abs = (u: string, base: string) => new URL(u, base).href;
+  // the W3C id: an explicit id resolves against the start URL's origin, a missing one is the start URL (review B1)
   const identity = async () => {
     const res = await request.get(srv.base + 'manifest.webmanifest');
-    const m = (await res.json()) as { id?: string; start_url: string; scope: string; short_name: string };
-    const start = abs(m.start_url, res.url());
-    // no id: the start URL is the id (W3C manifest spec)
-    return { id: abs(m.id ?? m.start_url, start), start, scope: abs(m.scope, res.url()), short: m.short_name };
+    return manifestIdentity((await res.json()) as ManifestLike, res.url());
   };
   const old = await identity();
+  expect(old).toMatchObject({ id: srv.base, start: srv.base, explicitId: false });
   srv.publish('after');
   expect(await identity()).toEqual(old);
-  expect(old.id).toBe(srv.base);
+  srv.publish('rollback');
+  expect(await identity()).toEqual(old);
 });
 
 test('the first open after the switch paints in the theme chosen in the old app, light or dark', async ({
