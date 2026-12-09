@@ -1,0 +1,43 @@
+.ui-node {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: var(--r-card);
+  display: grid;
+  place-items: center;
+  color: #1c1838;
+}
+.ui-node svg {
+  width: 30px;
+  height: 30px;
+}
+.ui-node-done {
+  background: var(--mint);
+  box-shadow: 0 5px 0 var(--mint-d);
+}
+.ui-node-now {
+  width: 80px;
+  height: 80px;
+  background: var(--sun);
+  box-shadow:
+    0 6px 0 var(--sun-d),
+    0 0 0 8px color-mix(in srgb, var(--sun) 28%, transparent);
+  animation: ui-node-breathe 2.6s ease-in-out infinite;
+}
+@keyframes ui-node-breathe {
+  50% {
+    box-shadow:
+      0 6px 0 var(--sun-d),
+      0 0 0 14px color-mix(in srgb, var(--sun) 14%, transparent);
+  }
+}
+.ui-node-lock {
+  background: transparent;
+  box-shadow: inset 0 0 0 2.5px var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+.ui-node:focus-visible {
+  border-radius: var(--r-card);
+  outline-offset: 4px;
+}

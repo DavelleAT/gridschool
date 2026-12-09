@@ -1,0 +1,268 @@
+/* The board (D-screens d.css .bd / .c, more.css lesson marks, the live app's corner and center marks and
+   color-blind shapes). Sizes scale with the board's own width (container units), so one board works at 335px
+   on a 375 phone and 640px on a laptop: digits 7cqi (25px at 402, 30px max), notes 2.93cqi. */
+.board {
+  container-type: inline-size;
+  display: grid;
+  width: 100%;
+  padding: 3px;
+  border-radius: var(--r-board-outer, 14px);
+  background: var(--board);
+  box-shadow: inset 0 0 0 3px var(--board-box);
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+}
+.board-row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+.board-cell {
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-right: 1px solid var(--board-line);
+  border-bottom: 1px solid var(--board-line);
+  background: transparent;
+  color: var(--given);
+  transition: background-color var(--t-base) var(--e-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.board-row .board-cell:last-child {
+  border-right: 0;
+}
+.board-row:last-child .board-cell {
+  border-bottom: 0;
+}
+.board-cell.board-br {
+  border-right: 2.5px solid var(--board-box);
+}
+.board-cell.board-bb {
+  border-bottom: 2.5px solid var(--board-box);
+}
+.board-row:first-child .board-cell:first-child {
+  border-top-left-radius: 11px;
+}
+.board-row:first-child .board-cell:last-child {
+  border-top-right-radius: 11px;
+}
+.board-row:last-child .board-cell:first-child {
+  border-bottom-left-radius: 11px;
+}
+.board-row:last-child .board-cell:last-child {
+  border-bottom-right-radius: 11px;
+}
+.board-digit {
+  display: block;
+  font: 700 clamp(14px, 7cqi, 30px) / 1 var(--f-display);
+  color: var(--given);
+}
+.board-cell.is-user .board-digit {
+  color: var(--user);
+  font-weight: 800;
+}
+
+/* full notes: a 3x3 grid of small digits */
+.board-notes {
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+.board-notes i {
+  font: 700 clamp(8px, 2.93cqi, 13px) / 1 var(--f-body);
+  font-style: normal;
+  color: var(--note);
+  display: grid;
+  place-items: center;
+}
+
+/* corner and center marks (live app js/board.js + css/app.css): yours, so your digits' violet */
+.board-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--user);
+  font-family: var(--f-display);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.board-marks b {
+  font-weight: inherit;
+  display: inline-grid;
+  place-items: center;
+  min-width: 0.72em;
+  height: 1em;
+}
+.board-corner {
+  position: absolute;
+  display: flex;
+  gap: 0.12em;
+  font-size: max(8px, 2.67cqi);
+}
+.board-corner-tl {
+  top: 9%;
+  left: 13%;
+}
+.board-corner-tr {
+  top: 9%;
+  right: 13%;
+}
+.board-corner-bl {
+  bottom: 9%;
+  left: 13%;
+}
+.board-corner-br {
+  bottom: 9%;
+  right: 13%;
+}
+.board-corner-tm {
+  top: 9%;
+  left: 50%;
+  translate: -50% 0;
+}
+.board-corner-bm {
+  bottom: 9%;
+  left: 50%;
+  translate: -50% 0;
+}
+.board-corner-ml {
+  top: 50%;
+  left: 13%;
+  translate: 0 -50%;
+}
+.board-corner-mr {
+  top: 50%;
+  right: 13%;
+  translate: 0 -50%;
+}
+.board-corner-mm {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.board-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6%;
+  font-size: max(9px, 3cqi);
+}
+.board-center.is-wrap {
+  font-size: max(8px, 2.44cqi);
+}
+
+/* ---- states, weakest first ---- */
+.board-cell.is-peer {
+  background: var(--cell-peer);
+}
+.board-cell.is-same {
+  background: var(--cell-same);
+}
+.board-cell.is-wrong {
+  background: var(--tomato-soft);
+}
+.board-cell.is-wrong .board-digit {
+  color: var(--tomato);
+}
+/* lesson marks */
+.board-cell.m-area {
+  background: #e9e0ff;
+}
+[data-theme='dark'] .board-cell.m-area {
+  background: #2f2770;
+}
+.board-cell.m-ruledout {
+  background: color-mix(in srgb, var(--muted) 18%, var(--board));
+}
+.board-cell.m-ruledout :is(.board-notes, .board-marks) {
+  opacity: 0.35;
+}
+.board-cell.m-key {
+  background: var(--sun-soft);
+}
+.board-cell.m-key .board-digit {
+  color: var(--ink);
+}
+.board-cell.m-gap {
+  background: var(--sun-soft);
+  box-shadow: inset 0 0 0 2.5px var(--sun-d);
+  border-radius: 8px;
+}
+.board-cell.m-right {
+  background: var(--mint);
+  box-shadow: none;
+}
+.board-cell.m-right .board-digit {
+  color: #0b2e1b;
+}
+.board-cell.m-answer {
+  background: var(--cell-sel);
+  box-shadow: inset 0 0 0 3px var(--sel-ring);
+}
+.board-cell.m-answer :is(.board-notes i, .board-marks) {
+  color: #1c1838;
+}
+/* selected wins every fill */
+.board-cell.is-sel {
+  background: var(--cell-sel);
+  box-shadow: inset 0 0 0 2.5px var(--sel-ring);
+  border-radius: 4px;
+}
+.board-cell.is-sel .board-digit,
+.board-cell.is-sel .board-notes i,
+.board-cell.is-sel .board-marks {
+  color: #1c1838;
+}
+/* a wrong digit on the yellow selected square: 4.8:1 in both themes */
+.board-cell.is-sel.is-wrong .board-digit {
+  color: #b3261e;
+}
+
+.board-cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+  border-radius: 6px;
+  z-index: 2;
+}
+
+/* ---- color-blind shapes: a check on right squares, a warning triangle on wrong ones, top right, 34% of the
+   square (never under 12px), on a white ring; notes in a marked square step down ---- */
+.board-shapes .board-cell:is(.m-right, .is-wrong)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--shape-ok) no-repeat top 2px right 2px / max(12px, 34%) auto;
+}
+.board-shapes .board-cell.is-wrong::after {
+  background-image: var(--shape-bad);
+}
+.board {
+  --shape-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Ccircle cx='7.5' cy='7.5' r='7.5' fill='%23fff'/%3E%3Ccircle cx='7.5' cy='7.5' r='6' fill='%23139250'/%3E%3Cpath d='M4.5 7.7l2 2 4-4.3' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shape-bad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M7.5 1.2L14 13.4H1z' fill='%23c8261a' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7.5 5.6v3.5' stroke='%23fff' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='7.5' cy='11.3' r='.95' fill='%23fff'/%3E%3C/svg%3E");
+}
+
+/* ---- the Solved wave (read-only boards with .board-wave) ---- */
+.board-wave .board-cell {
+  animation: board-wave 760ms var(--e-out) both;
+  animation-delay: calc(var(--k) * 30ms + 300ms);
+}
+@keyframes board-wave {
+  35% {
+    background: var(--mint);
+  }
+  100% {
+    background: var(--board);
+  }
+}

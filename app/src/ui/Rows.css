@@ -1,0 +1,110 @@
+/* Outlined rows (d.css .olist / .orow / .chk) */
+.ui-olist {
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 2px var(--line);
+  background: var(--surface);
+}
+.ui-row-item + .ui-row-item {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.ui-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  min-height: 64px;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+}
+a.ui-row:focus-visible,
+button.ui-row:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--r-card);
+}
+.ui-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.ui-row-text b {
+  display: block;
+  font: 800 17px/1.25 var(--f-display);
+}
+.ui-row-text span {
+  font: var(--type-small);
+  color: var(--muted);
+}
+.ui-row-end {
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.ui-row-end svg {
+  width: 22px;
+  height: 22px;
+}
+.ui-check {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+  display: grid;
+  place-items: center;
+  color: #0b2e1b;
+  transition: background-color var(--t-base);
+}
+.ui-check svg {
+  width: 18px;
+  height: 18px;
+}
+.is-done .ui-check {
+  background: var(--mint);
+  box-shadow: inset 0 0 0 2px var(--mint-d);
+}
+.is-done .ui-check svg {
+  animation: ui-tick 360ms var(--e-spring) both;
+}
+@keyframes ui-tick {
+  from {
+    transform: scale(0) rotate(-20deg);
+  }
+}
+.is-done .ui-row-text b {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  color: var(--muted);
+}
+.ui-row-icon {
+  --tile: var(--grape);
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--r-key);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tile) 20%, var(--surface));
+  color: var(--ink);
+}
+.ui-row-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.ui-row-icon-mint {
+  --tile: var(--mint);
+  background: color-mix(in srgb, var(--mint) 22%, var(--surface));
+}
+.ui-row-icon-blue {
+  --tile: var(--blue);
+}
+.ui-row-icon-sun {
+  --tile: var(--sun);
+  background: color-mix(in srgb, var(--sun) 28%, var(--surface));
+}
+.ui-row-icon-pink {
+  --tile: var(--pink);
+}
+.ui-row-icon-tang {
+  --tile: var(--tang);
+}
