@@ -815,3 +815,33 @@ test('Settings at 375 (design review P10): "Match phone" stays on one line in th
   });
   expect(h).toBe(1);
 });
+
+test('Restore (design review P8, P9): one tomato ring on a bad code; Go to Today in view at 402', async ({ page }) => {
+  await open(page, '#/settings/backup', MID);
+  await expect(page.locator('.settings-code')).toContainText('GS1.');
+  const code = await page.locator('.settings-code').innerText();
+  await page.goto('./#/settings/restore');
+  const field = page.locator('textarea');
+  await field.fill('not a code');
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await field.focus();
+  await page.keyboard.press('End');
+  const ring = await field.evaluate((e) => {
+    const cs = getComputedStyle(e);
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--tomato)';
+    document.body.append(probe);
+    return { outline: cs.outlineColor, shadow: cs.boxShadow, tomato: getComputedStyle(probe).color };
+  });
+  expect(ring.outline).toBe(ring.tomato);
+  expect(ring.shadow).toBe('none');
+  await field.fill(code);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Replace your progress?' })
+    .getByRole('button', { name: 'Yes, replace' })
+    .click();
+  const go = await page.getByRole('link', { name: 'Go to Today' }).boundingBox();
+  expect(go && go.y + go.height <= 874).toBe(true);
+});

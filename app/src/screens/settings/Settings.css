@@ -119,7 +119,14 @@
   outline-offset: 2px;
 }
 .settings-input.is-bad {
-  box-shadow: inset 0 0 0 2.5px var(--tomato);
+  box-shadow: none;
+  outline: 2.5px solid var(--tomato);
+  outline-offset: -2.5px;
+}
+/* with an error, the focus ring is the tomato ring: one ring, not blue round red (design review P8) */
+.settings-input.is-bad:focus-visible {
+  outline: 3px solid var(--tomato);
+  outline-offset: 2px;
 }
 .settings-msg {
   display: flex;
@@ -152,6 +159,11 @@
   display: grid;
   place-items: center;
   margin: 10px 0 8px;
+}
+/* 24px less stage, so Go to Today is on screen at 402x874 (design review P9) */
+.settings-done-art .pip-svg {
+  width: 126px;
+  height: 126px;
 }
 .settings-done-title {
   font: 800 46px/1 var(--f-display);
