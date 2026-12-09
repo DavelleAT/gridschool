@@ -39,9 +39,13 @@ export function roundSummary(
       ? ''
       : hintOnly(round)
         ? 'You used a hint, so this one doesn’t count. Try a round without.'
-        : `Get ${MASTERY_PASS} of ${total} right first time, no hints, to count it toward mastery.`;
+        : masteryRule(total);
   return { tally, title: 'Round done', message };
 }
+
+/** The rule a round is held to: said as a round starts (audit E6) and again at its end when it fell short. */
+export const masteryRule = (total: number) =>
+  `Get ${String(MASTERY_PASS)} of ${String(total)} right first time, no hints, to count it toward mastery.`;
 
 export function useItIntro(t: Technique) {
   if (t === S.NOTES) return 'Write the notes for every purple square, then Check.';
