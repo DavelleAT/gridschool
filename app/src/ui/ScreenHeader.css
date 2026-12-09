@@ -2,7 +2,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  min-height: 56px;
+  /* D's header: the button sits right at --safe-t, with no extra band above (design review P11) */
+  min-height: 44px;
   margin-bottom: var(--sp-3);
 }
 .screen-header-text {
@@ -25,4 +26,8 @@
   font: var(--type-h3);
   font-size: 19px;
   letter-spacing: 0;
+}
+/* a header with a second row (a lesson's stage chips): the button keeps to the top line */
+.screen-header:has(.lesson-stages) {
+  align-items: flex-start;
 }

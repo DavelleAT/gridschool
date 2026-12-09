@@ -1,6 +1,5 @@
 /* The intro, "How sudoku works" (D-screens d.css .dots .skip .say .bubble .ir-*, .strip .mini; more.css .ir-* .i2-* .i5) */
 .intro {
-  padding-top: var(--sp-2);
   max-width: 480px;
   margin: 0 auto;
 }
@@ -8,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
+  min-height: 44px;
   margin-bottom: 12px;
 }
 .intro-dots {

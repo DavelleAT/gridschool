@@ -845,3 +845,16 @@ test('Restore (design review P8, P9): one tomato ring on a bad code; Go to Today
   const go = await page.getByRole('link', { name: 'Go to Today' }).boundingBox();
   expect(go && go.y + go.height <= 874).toBe(true);
 });
+
+test("Header top (design review P11): the first header button sits at D's 14px top on Settings, a lesson, Play and the intro", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, 'phones: the laptop has its own top bar');
+  for (const route of ['#/settings', '#/learn/hiddensingle/watch', '#/play', '#/intro/2']) {
+    await open(page, route, route.includes('intro') ? WELCOMED : MID);
+    const btn = page.locator(':is(.screen-header, .intro-top) .icon-btn').first();
+    await expect(btn).toBeVisible();
+    const box = await btn.boundingBox();
+    expect(Math.round(box?.y ?? -1), route).toBe(14);
+  }
+});
