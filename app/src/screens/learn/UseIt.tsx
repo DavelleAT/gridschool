@@ -36,6 +36,7 @@ import {
 import { getSaveStore, markPractice, useSave, useSaveActions, useSettings, type Recipe, type SaveV1 } from '../../save';
 import { announce, placedLine } from '../../ui/announce';
 import { Button } from '../../ui/Button';
+import { usePadHold } from '../../ui/board/usePadHold';
 import { CoachCard, FinishedCard } from '../../ui/Card';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack, IconChevron, IconNotes, IconRefresh } from '../../ui/icons';
@@ -314,10 +315,14 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     put(fresh);
   };
 
-  const press = (d: number) => {
-    if (readOnly || s.done) return;
+  // held: the other thing once, without switching (place mode rubs out that note, erase mode places the digit), as
+  // Play's hold does and live Use it did
+  const press = (d: number, held = false) => {
+    if (readOnly || s.done || (held && t === S.SCAN)) return;
     const was = s.mistakes;
-    const r = padPress(s, d, L);
+    const src: UseItBoard = held ? { ...s, mode: s.mode === 'erase' ? 'place' : 'erase' } : s;
+    const r = padPress(src, d, L);
+    if (held) r.board = { ...r.board, mode: s.mode };
     if ('toast' in r && r.toast) {
       toast(r.toast);
       set(r.board);
@@ -334,6 +339,10 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     }
     after(r);
   };
+
+  const hold = usePadHold((d) => {
+    press(d, true);
+  });
 
   if (s.done) {
     const sum = solvedSummary(t, s, L);
@@ -439,17 +448,19 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
             },
           ]}
         />
-        <NumberPad
-          notesMode={erase}
-          label={erase ? 'Erase a note' : 'Place a digit'}
-          counts={remainingCounts(s.b)}
-          showCounts={settings.numbersLeft && !erase}
-          on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}
-          enabled={erase && !sel ? new Set() : null}
-          noErase
-          onDigit={press}
-          onErase={() => undefined}
-        />
+        <div {...hold}>
+          <NumberPad
+            notesMode={erase}
+            label={erase ? 'Erase a note' : 'Place a digit'}
+            counts={remainingCounts(s.b)}
+            showCounts={settings.numbersLeft && !erase}
+            on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}
+            enabled={erase && !sel ? new Set() : null}
+            noErase
+            onDigit={press}
+            onErase={() => undefined}
+          />
+        </div>
       </div>
     </div>
   );

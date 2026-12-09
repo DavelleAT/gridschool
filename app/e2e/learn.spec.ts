@@ -565,6 +565,29 @@ test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page 
   await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Wrong digits: 1 of 3\.$/);
 });
 
+test('Use it: press and hold a key to do the other thing once: in place mode, a hold rubs out that note (parity)', async ({
+  page,
+}) => {
+  await open(page, 'learn/nakedsingle/useit');
+  const first = page.locator('.board [aria-label*="empty, notes"]').first();
+  const sq = page.locator(`.board [data-i="${(await first.getAttribute('data-i')) ?? ''}"]`);
+  await sq.click();
+  const label = (await sq.getAttribute('aria-label')) ?? '';
+  const d = Number(/notes (\d)/.exec(label)?.[1]);
+  const key = page.locator('.pad-key').nth(d - 1);
+  const k = await key.boundingBox();
+  if (!k) throw new Error('no key');
+  await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+  const after = (await sq.getAttribute('aria-label')) ?? '';
+  expect(after).toContain('empty');
+  expect(/notes ([\d ]+)/.exec(after)?.[1]?.split(' ') ?? []).not.toContain(String(d));
+  // still placing digits: the hold didn't switch the mode
+  await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('Use it: four wrong digits and the solve does not count', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');

@@ -52,7 +52,7 @@ import { PlayOtherTab } from './OtherTab';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved, PlaySolvedLine } from './PlaySolved';
 import { usePlayGame } from './usePlayGame';
-import { usePadHold } from './usePadHold';
+import { usePadHold } from '../../ui/board/usePadHold';
 import type { LevelIndex } from './model';
 import type { PlayGame as Game } from '../../engine';
 
