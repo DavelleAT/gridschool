@@ -91,7 +91,6 @@ function Hero({ hero }: { hero: HeroView }) {
         name="Keep sharp"
         done={0}
         total={0}
-        meta={<span>{hero.due.length ? dueLine(hero.due) : 'Mixed boards from finished skills.'}</span>}
         action={hero.started ? 'Keep going' : 'Start'}
         onClick={go(keepHref())}
       />
@@ -122,10 +121,6 @@ function Hero({ hero }: { hero: HeroView }) {
     />
   );
 }
-
-// the live app's dueWords
-const dueLine = (ts: readonly number[]) =>
-  'Due: ' + (ts.length > 2 ? `${String(ts.length)} skills` : ts.map((t) => skillName(t as never)).join(', '));
 
 function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
   const rows = rowsOf(s, hero, { learn: learnHref(), keep: keepHref(), play: playHref(), spot: spotHref }, now);

@@ -9,7 +9,6 @@ import type { ReactNode } from 'react';
 import { Pip } from './pip/Pip';
 import type { PipPose } from './pip/pipRig';
 import { Button } from './Button';
-import { Chip } from './Chip';
 import './Card.css';
 
 export type StickerTone = 'mint' | 'sun' | 'grape' | 'tang';
@@ -43,32 +42,26 @@ export interface HeroCardProps {
   total: number;
   action: string;
   onClick?: () => void;
-  /** Optional line under the segments. Unused on Up next cards (owner, 12/8: the name alone). */
-  meta?: ReactNode;
 }
 
-export function HeroCard({ glyph, kicker, name, done, total, action, onClick, meta }: HeroCardProps) {
+// Owner, 12/9: an Up next card is the name alone, a small label right above it, both centered on the icon tile.
+export function HeroCard({ glyph, kicker, name, done, total, action, onClick }: HeroCardProps) {
   return (
     <StickerCard tone="mint" className="ui-hero" {...(onClick ? { onClick } : {})}>
       <span className="ui-hero-top">
         <span className="ui-hero-glyph">{glyph}</span>
-        <span>
-          <Chip tone="white">{kicker}</Chip>
+        <span className="ui-hero-text">
+          <span className="ui-hero-kicker">{kicker}</span>
           <span className="ui-hero-name">{name}</span>
         </span>
       </span>
       {total > 0 ? (
-        <span
-          className={'ui-hero-segs' + (meta ? ' has-meta' : '')}
-          aria-label={`${String(done)} of ${String(total)} done`}
-          role="img"
-        >
+        <span className="ui-hero-segs" aria-label={`${String(done)} of ${String(total)} done`} role="img">
           {Array.from({ length: total }, (_, k) => (
             <i key={k} className={k < done ? 'is-on' : undefined} />
           ))}
         </span>
       ) : null}
-      {meta ? <span className="ui-hero-meta">{meta}</span> : null}
       <span className="ui-btn ui-btn-block ui-hero-btn">{action}</span>
     </StickerCard>
   );
