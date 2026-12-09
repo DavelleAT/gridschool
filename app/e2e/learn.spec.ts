@@ -775,3 +775,31 @@ test('Watch: one count for the walkthrough, the dots agree with Step n of N (aud
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
 });
+
+test.describe('Use it on a small phone (audit C2)', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+  for (const t of ['scan', 'nakedsingle'])
+    test(`${t}: board, coach, tools and pad all fit without scrolling, and a hint doesn't resize the board`, async ({
+      page,
+    }) => {
+      await open(page, `learn/${t}/useit`);
+      const board = page.getByRole('grid', { name: 'Puzzle' });
+      await expect(board).toBeVisible();
+      const fit = () =>
+        page.evaluate(() => {
+          const keys = [...document.querySelectorAll('.use-side button')].map((b) => b.getBoundingClientRect().bottom);
+          return {
+            scrolls: document.documentElement.scrollHeight > innerHeight + 1,
+            lowest: Math.max(...keys),
+            vh: innerHeight,
+            board: Math.round(document.querySelector('.use-wide .board')?.getBoundingClientRect().width ?? 0),
+          };
+        });
+      const before = await fit();
+      expect(before.scrolls).toBe(false);
+      expect(before.lowest).toBeLessThanOrEqual(before.vh);
+      expect(before.board).toBeGreaterThanOrEqual(256);
+      await page.locator('.use-side .ui-coach').getByRole('button').click();
+      expect((await fit()).board).toBe(before.board);
+    });
+});

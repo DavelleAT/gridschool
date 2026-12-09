@@ -830,3 +830,48 @@
     background: var(--bg);
   }
 }
+/* a short phone held upright (375x667): Use it's board takes the height the coach, the tools and the pad leave, so
+   they all fit without scrolling, as D-screens draws Use it at 375 (its coach type too) (audit C2) */
+@media (max-width: 899px) and (min-height: 501px) and (max-height: 780px) {
+  .app-screen:has(.use-wide) {
+    padding-bottom: var(--safe-b);
+  }
+  .use-wide {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+    height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  }
+  .use-board-col {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .use-meta {
+    margin: -8px 2px 0;
+  }
+  .use-board-fit {
+    flex: 1;
+    min-height: 256px;
+    container-type: size;
+  }
+  .use-board-fit .board {
+    width: min(100cqw, 100cqh);
+    margin-inline: auto;
+  }
+  .use-side {
+    flex: none;
+    margin-top: var(--sp-2);
+    gap: var(--sp-2);
+  }
+  /* three lines tall whatever it says, so the board doesn't change size as the hints climb */
+  .use-side .ui-coach {
+    min-height: 108px;
+    padding-block: 8px;
+  }
+  .use-side .ui-coach-line {
+    font-size: var(--fs-14);
+    line-height: 1.3;
+  }
+}

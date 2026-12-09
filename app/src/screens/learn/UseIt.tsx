@@ -395,18 +395,20 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       <div className="use-board-col">
         <LessonHeader t={t} stage="apply" />
         <PuzzleMeta {...props} mistakes={s.mistakes} />
-        <LessonBoard
-          view={v}
-          label="Puzzle"
-          flash={flash}
-          highlightPeers={!pointing && settings.highlightPeers}
-          highlightSame={!pointing && settings.highlightMatching}
-          shapes={settings.colorBlindShapes}
-          onSelect={(i) => {
-            if (!readOnly) set({ ...s, sel: i, placed: -1 });
-          }}
-          onDigit={press}
-        />
+        <div className="use-board-fit">
+          <LessonBoard
+            view={v}
+            label="Puzzle"
+            flash={flash}
+            highlightPeers={!pointing && settings.highlightPeers}
+            highlightSame={!pointing && settings.highlightMatching}
+            shapes={settings.colorBlindShapes}
+            onSelect={(i) => {
+              if (!readOnly) set({ ...s, sel: i, placed: -1 });
+            }}
+            onDigit={press}
+          />
+        </div>
       </div>
       <div className="use-side">
         <CoachCard
