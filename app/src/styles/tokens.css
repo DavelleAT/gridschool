@@ -84,6 +84,23 @@
   /* ---- peeking shapes: how much color shows through ---- */
   --bg-shape-alpha: 16%;
 
+  /* ---- component colors that change with the theme (the UI kit, src/ui). As tokens, not
+     [data-theme=dark] .x rules, so a light pane inside a dark page (the ?ui gallery) stays light. ---- */
+  --btn-grape-bg: #6a3df0; /* grape-deep */
+  --btn-grape-lip: #4422b8;
+  --btn-grape-ink: #ffffff;
+  --btn-ink-bg: #1c1838;
+  --btn-ink-lip: #000000;
+  --btn-ink-ink: #ffffff;
+  --card-shadow: var(--shadow), inset 0 0 0 1px var(--line); /* plain cards: a line and a soft shadow */
+  --key-shadow: 0 4px 0 var(--lip-white), inset 0 0 0 1px var(--line);
+  --dialog-shadow: 0 6px 0 var(--lip-white), 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+  --tool-tag-bg: #6a3df0;
+  --tool-tag-ink: #ffffff;
+  --tool-tag-on-bg: #5a2ee6; /* on a pressed tool */
+  --tool-tag-on-ink: #ffffff;
+  --cell-area: #e9e0ff; /* a lesson's area */
+
   color-scheme: light;
 }
 
@@ -145,6 +162,22 @@
   --pip-ink: #f5f3ff;
 
   --bg-shape-alpha: 15%;
+
+  /* white on #9d78ff is 3.2:1 (fails AA at 18px), so the dark grape button takes ink, like the dark current tab */
+  --btn-grape-bg: #9d78ff;
+  --btn-grape-lip: #6a3df0;
+  --btn-grape-ink: #0e0c1d;
+  --btn-ink-bg: #f4f2ff;
+  --btn-ink-lip: #b6afd9;
+  --btn-ink-ink: #1c1838;
+  --card-shadow: none; /* a surface step instead */
+  --key-shadow: 0 4px 0 var(--lip-white);
+  --dialog-shadow: inset 0 0 0 1px var(--line), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+  --tool-tag-bg: #9d78ff;
+  --tool-tag-ink: #1c1838;
+  --tool-tag-on-bg: #9d78ff;
+  --tool-tag-on-ink: #1c1838;
+  --cell-area: #2f2770;
 
   color-scheme: dark;
 }

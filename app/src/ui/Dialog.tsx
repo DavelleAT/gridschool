@@ -61,14 +61,11 @@ export function Dialog({
     if (e.key !== 'Tab' || !sheet.current) return;
     const f = [...sheet.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
     if (!f.length) return;
+    // Move focus ourselves on every Tab, wrapping: Safari's default Tab skips buttons and would leave the sheet.
+    e.preventDefault();
     const i = f.indexOf(document.activeElement as HTMLElement);
-    if (e.shiftKey && i <= 0) {
-      e.preventDefault();
-      f[f.length - 1]?.focus();
-    } else if (!e.shiftKey && i === f.length - 1) {
-      e.preventDefault();
-      f[0]?.focus();
-    }
+    const n = f.length;
+    f[e.shiftKey ? (i <= 0 ? n - 1 : i - 1) : (i + 1) % n]?.focus();
   };
 
   const box = (

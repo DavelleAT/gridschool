@@ -176,10 +176,7 @@
 }
 /* lesson marks */
 .board-cell.m-area {
-  background: #e9e0ff;
-}
-[data-theme='dark'] .board-cell.m-area {
-  background: #2f2770;
+  background: var(--cell-area);
 }
 .board-cell.m-ruledout {
   background: color-mix(in srgb, var(--muted) 18%, var(--board));

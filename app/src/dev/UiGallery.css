@@ -66,6 +66,7 @@
 }
 .gal-it {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* so a child's max-width: 100% caps it at the pane's width */
   gap: 6px;
   justify-items: start;
   min-width: 0;
@@ -182,7 +183,8 @@
 .gal-path {
   display: flex;
   align-items: center;
-  gap: 40px;
+  flex-wrap: wrap;
+  gap: 24px 32px;
   padding: 16px 10px;
 }
 .gal-floor {

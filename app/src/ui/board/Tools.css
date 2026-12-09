@@ -43,17 +43,13 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--grape-deep);
-  color: #fff;
+  background: var(--tool-tag-bg);
+  color: var(--tool-tag-ink);
   font: 800 11px/18px var(--f-display);
 }
 .tools-btn[aria-pressed='true'] .tools-tag {
-  background: var(--grape-ink);
-  color: var(--surface);
-}
-[data-theme='dark'] .tools-tag {
-  background: var(--grape);
-  color: #1c1838;
+  background: var(--tool-tag-on-bg);
+  color: var(--tool-tag-on-ink);
 }
 @media (max-height: 700px) {
   .tools-btn {

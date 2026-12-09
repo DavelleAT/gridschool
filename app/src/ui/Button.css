@@ -41,14 +41,9 @@
   flex: none;
 }
 .ui-btn-grape {
-  --btn-c: var(--grape-deep);
-  --btn-cd: var(--tab-on-d);
-  --btn-tc: #fff;
-}
-[data-theme='dark'] .ui-btn-grape {
-  --btn-c: var(--grape);
-  --btn-cd: var(--grape-d);
-  --btn-tc: #fff;
+  --btn-c: var(--btn-grape-bg);
+  --btn-cd: var(--btn-grape-lip);
+  --btn-tc: var(--btn-grape-ink);
 }
 .ui-btn-white {
   --btn-c: var(--surface);
@@ -56,14 +51,9 @@
   --btn-tc: var(--ink);
 }
 .ui-btn-ink {
-  --btn-c: #1c1838;
-  --btn-cd: #000;
-  --btn-tc: #fff;
-}
-[data-theme='dark'] .ui-btn-ink {
-  --btn-c: #f4f2ff;
-  --btn-cd: #b6afd9;
-  --btn-tc: #1c1838;
+  --btn-c: var(--btn-ink-bg);
+  --btn-cd: var(--btn-ink-lip);
+  --btn-tc: var(--btn-ink-ink);
 }
 .ui-btn-mint {
   --btn-c: var(--mint);

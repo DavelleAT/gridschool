@@ -9,18 +9,13 @@
   height: 60px;
   border-radius: var(--r-key);
   background: var(--surface);
-  box-shadow:
-    0 var(--lip-key) 0 var(--lip-white),
-    inset 0 0 0 1px var(--line);
+  box-shadow: var(--key-shadow);
   font: 800 24px/1 var(--f-display);
   color: var(--ink);
   transition:
     transform var(--t-fast) var(--e-out),
     box-shadow var(--t-fast),
     opacity var(--t-base);
-}
-[data-theme='dark'] .pad-key {
-  box-shadow: 0 var(--lip-key) 0 var(--lip-white);
 }
 .pad-key:active,
 .pad-key.is-pressed {
@@ -41,7 +36,7 @@
 }
 .pad-key.is-done:active {
   transform: none;
-  box-shadow: 0 var(--lip-key) 0 var(--lip-white);
+  box-shadow: var(--key-shadow);
 }
 .pad-notes .pad-key:not(.pad-erase) {
   color: var(--grape-ink);

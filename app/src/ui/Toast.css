@@ -27,7 +27,7 @@
   bottom: auto;
   transform: none;
   z-index: auto;
-  max-width: 340px;
+  max-width: min(340px, 100%);
   animation: none;
 }
 .ui-toast-icon {
