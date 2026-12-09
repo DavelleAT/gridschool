@@ -24,8 +24,11 @@ import { tabWriter, type Writer, type WriterState } from './writer';
 export type Recipe = (s: SaveV1) => SaveV1;
 
 export type LoadSource = 'save' | 'last-good' | 'live' | 'fresh' | 'switch';
-/** why this tab won't write: gsnext.save is from a newer app version, or unreadable and couldn't be kept aside */
-export type BlockReason = 'newer' | 'unreadable';
+/**
+ * Why this tab won't write: gsnext.save is from a newer app version, or unreadable and couldn't be kept aside, or (after
+ * the switch only) the switch stopped halfway and runs again next load.
+ */
+export type BlockReason = 'newer' | 'unreadable' | 'switch';
 
 export interface SaveStatus {
   /** where this visit's save came from */
@@ -173,7 +176,9 @@ export class SaveStore {
     if (this.ownLive && this.adapter.get(NEXT_KEYS.switched) !== '1') {
       const r = runSwitchMigration(this.adapter, now);
       if (r.done) this.lastText = this.adapter.get(NEXT_KEYS.save);
-      return { save: r.save, loadedFrom: 'switch', recovered: false, blocked: null, lastWriteOk: r.done };
+      // a switch that stopped halfway runs again next load; until then nothing else is written
+      const blocked = r.done ? null : (r.blocked ?? 'switch');
+      return { save: r.save, loadedFrom: 'switch', recovered: false, blocked, lastWriteOk: r.done };
     }
     const text = this.adapter.get(NEXT_KEYS.save);
     const main = parseSave(text, now);

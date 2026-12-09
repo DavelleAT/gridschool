@@ -90,6 +90,8 @@ export function tabWriter(adapter: StorageAdapter, opts: TabWriterOptions = {}):
   let timer: ReturnType<typeof setTimeout> | null = null;
   let releaseLock: (() => void) | null = null;
   let unwatch: (() => void) | null = null;
+  /** waiting for a live-app tab to hand over its claim */
+  let liveWaiting = false;
 
   const liveClaim = (): string => LIVE_CLAIM_PREFIX + token;
   const setState = (s: WriterState): void => {
@@ -109,6 +111,7 @@ export function tabWriter(adapter: StorageAdapter, opts: TabWriterOptions = {}):
   const toElsewhere = (): void => {
     clearTimer();
     claiming = '';
+    liveWaiting = false;
     dropLock();
     setState('elsewhere');
   };
@@ -147,6 +150,25 @@ export function tabWriter(adapter: StorageAdapter, opts: TabWriterOptions = {}):
     claiming = to;
     clearTimer();
     setState('starting');
+    if (opts.liveTabKeys) {
+      // a live-app tab holds its claim (open since before the switch): ask it to save and hand over first, as a new
+      // live tab would; take the claim anyway if it doesn't answer
+      const liveHolder = adapter.get(LIVE_KEYS.tab);
+      if (liveHolder && !liveHolder.startsWith(LIVE_CLAIM_PREFIX)) {
+        liveWaiting = true;
+        adapter.set(LIVE_KEYS.tabRequest, JSON.stringify({ from: liveHolder, to: LIVE_CLAIM_PREFIX + to }));
+        timer = setTimeout(() => {
+          if (claiming !== to) return;
+          liveWaiting = false;
+          claimWriter(to);
+        }, handoffMs);
+        return;
+      }
+    }
+    claimWriter(to);
+  }
+
+  function claimWriter(to: string): void {
     const holder = adapter.get(WRITER_KEY);
     if (!holder || holder === token) {
       acquire(to, false);
@@ -182,6 +204,18 @@ export function tabWriter(adapter: StorageAdapter, opts: TabWriterOptions = {}):
       return;
     }
     if (!opts.liveTabKeys) return;
+    if (
+      key === LIVE_KEYS.tab &&
+      liveWaiting &&
+      claiming &&
+      adapter.get(LIVE_KEYS.tab) === LIVE_CLAIM_PREFIX + claiming
+    ) {
+      // the live-app tab saved and handed its claim to this one
+      clearTimer();
+      liveWaiting = false;
+      claimWriter(claiming);
+      return;
+    }
     if (key === LIVE_KEYS.tabRequest) {
       // the live app (a rollback, or a tab from before the switch) asks for its claim back
       const req = readRequest(adapter.get(LIVE_KEYS.tabRequest));

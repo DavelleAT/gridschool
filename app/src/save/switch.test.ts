@@ -1,6 +1,8 @@
 // The switch migration (plan step 8): behind OWN_LIVE_KEYS, which stays off until then.
 import { describe, expect, it } from 'vitest';
-import { canon, loadOldApp, viaJSON } from './__tests__/oldApp';
+import { canon, loadOldApp, oldTabGuard, viaJSON } from './__tests__/oldApp';
+import { memoryTabs, settle } from './__tests__/tabs';
+import { markPractice } from './actions';
 import { SHAPES } from './__tests__/shapes';
 import { OWN_LIVE_KEYS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
@@ -9,6 +11,7 @@ import { parseSave, toLegacy } from './model';
 import { memoryAdapter, type MemoryAdapter } from './storage';
 import { SaveStore } from './store';
 import { PREVIEW_ASIDE_KEY, runSwitchMigration } from './switch';
+import { LIVE_CLAIM_PREFIX, tabWriter } from './writer';
 
 const old = loadOldApp();
 const v7 = JSON.stringify(SHAPES.find((s) => s.name === 'v7-full')?.save);
@@ -41,24 +44,30 @@ describe('the flag', () => {
 });
 
 describe('with the flag on (the switch)', () => {
-  it('a live player (no preview save): the live save comes over and the live key is rewritten in its format', () => {
+  it('a live player (no preview save): the live save comes over and the live key is rewritten in its format', async () => {
     const adapter = owning({
       [LIVE_KEYS.store]: v7,
       [LIVE_KEYS.oldStore]: v3,
       [LIVE_KEYS.tab]: '1:x',
       [LIVE_KEYS.tabRequest]: '{}',
     });
-    const store = new SaveStore({ adapter, ownLiveKeys: true });
+    // a live tab's claim is there: the new app asks it to hand over, then takes it when nobody answers
+    const store = new SaveStore({
+      adapter,
+      ownLiveKeys: true,
+      writer: tabWriter(adapter, { liveTabKeys: true, handoffMs: 10 }),
+    });
+    expect(store.status.writer).toBe('starting');
+    await settle(40);
     expect(store.status.loadedFrom).toBe('switch');
     expect(canon(toLegacy(store.get()))).toBe(canon(viaJSON(old.toStored(old.sanitize(JSON.parse(v7))))));
     expect(adapter.data.get(NEXT_KEYS.switched)).toBe('1');
     // the live app (a rollback) reads the rewritten key as the same progress
     const rewritten = adapter.data.get(LIVE_KEYS.store) ?? '';
     expect(canon(viaJSON(old.toStored(old.sanitize(JSON.parse(rewritten)))))).toBe(canon(toLegacy(store.get())));
-    // the old key and the old tab claims are gone
+    // the old key is gone; the live app's tab claim is the new app's now (a live tab can't save)
     expect(adapter.data.has(LIVE_KEYS.oldStore)).toBe(false);
-    expect(adapter.data.has(LIVE_KEYS.tab)).toBe(false);
-    expect(adapter.data.has(LIVE_KEYS.tabRequest)).toBe(false);
+    expect(adapter.data.get(LIVE_KEYS.tab)?.startsWith(LIVE_CLAIM_PREFIX)).toBe(true);
   });
 
   it('only the old v1 key: it comes over and goes', () => {
@@ -121,5 +130,124 @@ describe('with the flag on (the switch)', () => {
     expect(adapter.data.has(NEXT_KEYS.switched)).toBe(false);
     adapter.fail = false;
     expect(runSwitchMigration(adapter, 2).done).toBe(true);
+  });
+});
+
+describe('review 6: live-app tabs still open at the switch, and a rollback', () => {
+  const start = (init: Record<string, string>) => {
+    const tabs = memoryTabs(init);
+    const adapter = tabs.tab({ allowLiveKeys: true });
+    const store = new SaveStore({
+      adapter,
+      ownLiveKeys: true,
+      writer: tabWriter(adapter, { liveTabKeys: true, handoffMs: 20 }),
+    });
+    return { tabs, adapter, store };
+  };
+
+  it('a live tab that doesn’t answer can’t save after the switch (the new app holds its claim)', async () => {
+    const { tabs, store } = start({ [LIVE_KEYS.store]: v7, [LIVE_KEYS.tab]: 'old1' });
+    await settle(60);
+    expect(store.getStatus().canSave).toBe(true);
+    expect(tabs.data.get(LIVE_KEYS.tab)?.startsWith(LIVE_CLAIM_PREFIX)).toBe(true);
+    expect(oldTabGuard(tabs.data)('old1')).toBe(false);
+  });
+
+  it('a live tab that answers writes its last progress first, and the switch brings it over', async () => {
+    const tabs = memoryTabs({ [LIVE_KEYS.store]: v7, [LIVE_KEYS.tab]: 'old1' });
+    const oldTab = tabs.tab({ allowLiveKeys: true });
+    // the live app's answerTabRequest: save, then pass the claim
+    oldTab.watch((key) => {
+      if (key !== LIVE_KEYS.tabRequest) return;
+      const req = JSON.parse(oldTab.get(LIVE_KEYS.tabRequest) ?? '{}') as { from: string; to: string };
+      if (req.from !== 'old1') return;
+      oldTab.set(LIVE_KEYS.store, JSON.stringify({ ...(JSON.parse(v7) as object), days: ['2026-12-08'] }));
+      oldTab.set(LIVE_KEYS.tab, req.to);
+    });
+    const adapter = tabs.tab({ allowLiveKeys: true });
+    const store = new SaveStore({
+      adapter,
+      ownLiveKeys: true,
+      writer: tabWriter(adapter, { liveTabKeys: true, handoffMs: 200 }),
+    });
+    await settle(60);
+    expect(store.getStatus().canSave).toBe(true);
+    expect(store.get().today.days).toEqual(['2026-12-08']);
+    expect(oldTabGuard(tabs.data)('old1')).toBe(false);
+  });
+
+  it('a rolled-back live app asks for its claim back: the new app writes what it has, hands over, and stops saving', async () => {
+    const { tabs, store } = start({ [LIVE_KEYS.store]: v7 });
+    await settle(60);
+    store.update(markPractice('lesson', true, new Date(2026, 11, 9, 10)));
+    // the live app's requestTab
+    const oldTab = tabs.tab({ allowLiveKeys: true });
+    oldTab.set(LIVE_KEYS.tabRequest, JSON.stringify({ from: tabs.data.get(LIVE_KEYS.tab), to: 'old2' }));
+    await settle();
+    expect(tabs.data.get(LIVE_KEYS.tab)).toBe('old2');
+    expect(oldTabGuard(tabs.data)('old2')).toBe(true);
+    expect(store.getStatus().canSave).toBe(false);
+    // what the new app had went to the live key first
+    const live = JSON.parse(tabs.data.get(LIVE_KEYS.store) ?? '{}') as { days: string[] };
+    expect(live.days).toContain('2026-12-09');
+    // and nothing more is written there
+    const before = tabs.data.get(LIVE_KEYS.store);
+    store.update(markPractice('play'));
+    store.flush();
+    expect(tabs.data.get(LIVE_KEYS.store)).toBe(before);
+  });
+});
+
+describe('review 7: a switch that stops halfway is finished safely', () => {
+  const differs = (): Record<string, string> => {
+    const init = previewOver(v7);
+    init[LIVE_KEYS.store] = JSON.stringify({ ...(JSON.parse(v7) as object), days: ['2026-12-07'] });
+    return init;
+  };
+
+  it('the completion mark fails: the retry keeps the original preview save aside, not the half-switched one', () => {
+    const init = differs();
+    const original = parseSave(init[NEXT_KEYS.save] ?? null);
+    const adapter = owning(init);
+    const set = adapter.set.bind(adapter);
+    let failMark = true;
+    adapter.set = (k, v) => (k === NEXT_KEYS.switched && failMark ? false : set(k, v));
+    expect(runSwitchMigration(adapter, 1).done).toBe(false);
+    failMark = false;
+    const r = runSwitchMigration(adapter, 2);
+    expect(r).toMatchObject({ source: 'live', done: true });
+    expect(r.save.today.days).toEqual(['2026-12-07']);
+    const aside = parseSave(adapter.data.get(PREVIEW_ASIDE_KEY) ?? null);
+    expect(aside.kind === 'ok' && original.kind === 'ok' && canon(aside.save)).toBe(
+      original.kind === 'ok' && canon(original.save),
+    );
+  });
+
+  it('a broken preview save: recovery first (the last-good copy is what gets kept aside)', () => {
+    const init = differs();
+    init[NEXT_KEYS.lastGood] = init[NEXT_KEYS.save] ?? '';
+    init[NEXT_KEYS.save] = '{"schema":1,';
+    const adapter = owning(init);
+    const r = runSwitchMigration(adapter, 1);
+    expect(r.done).toBe(true);
+    expect(adapter.data.get(NEXT_KEYS.corrupt)).toBe('{"schema":1,');
+    const aside = parseSave(adapter.data.get(PREVIEW_ASIDE_KEY) ?? null);
+    expect(aside.kind === 'ok' && aside.save.stats.solved[0]).toBe(4);
+  });
+
+  it('if the preview save can’t be kept aside, nothing is switched (and the store won’t write)', () => {
+    const init = differs();
+    const adapter = owning(init);
+    const set = adapter.set.bind(adapter);
+    adapter.set = (k, v) => (k === PREVIEW_ASIDE_KEY ? false : set(k, v));
+    const r = runSwitchMigration(adapter, 1);
+    expect(r.done).toBe(false);
+    expect(adapter.data.get(NEXT_KEYS.save)).toBe(init[NEXT_KEYS.save]);
+    expect(adapter.data.get(LIVE_KEYS.store)).toBe(init[LIVE_KEYS.store]);
+    const store = new SaveStore({ adapter, ownLiveKeys: true, writer: tabWriter(adapter, { liveTabKeys: true }) });
+    expect(store.getStatus().canSave).toBe(false);
+    store.update(markPractice('lesson'));
+    store.flush();
+    expect(adapter.data.get(NEXT_KEYS.save)).toBe(init[NEXT_KEYS.save]);
   });
 });

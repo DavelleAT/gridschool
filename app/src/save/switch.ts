@@ -1,14 +1,15 @@
-// The switch (plan step 8): the new app takes over /gridschool/ and with it the live app's keys. Runs once, only when
-// OWN_LIVE_KEYS is on (config.ts; OFF until step 8). Tested in switch.test.ts.
+// The switch (plan step 8): the new app takes over /gridschool/ and with it the live app's keys. Runs only when
+// OWN_LIVE_KEYS is on (config.ts; OFF until step 8), only in the tab that saves (the store calls it as the writer,
+// after the writer has taken the live app's tab claim, so a live-app tab still open can't save; see writer.ts).
 //
-// Which progress wins:
-//  - the preview's save (gsnext.save), if the live save hasn't changed since the preview imported it (a preview
-//    tester kept going in the preview), or there is no live save;
-//  - otherwise the live save (the player kept playing the live app). A preview save that loses is kept aside in
-//    gsnext.save.preview so nothing is thrown away.
-// Then: gsnext.save is written; 'stillgrid-training' is rewritten in the live format (so a rollback to the old app
-// keeps everything); only after that succeeds the old 'stillgrid-training-v1' and the old tab-claim keys go, and
-// gsnext.switched is set. If writing gsnext.save fails, nothing else is touched and it runs again next time.
+// 1. Recovery first: an unreadable preview save is kept aside (or nothing happens) and its last-good copy stands in.
+// 2. The choice is made once and recorded (gsnext.switch), so a retry after a failure finishes the same switch:
+//    - the preview save, if the live save hasn't changed since the preview imported it, or there is no live save;
+//    - otherwise the live save (the player kept playing the live app). The preview save is kept aside in
+//      gsnext.save.preview before anything replaces it, exactly once; if that fails, nothing happens.
+// 3. Writes gsnext.save, then 'stillgrid-training' in the live format (so a rollback to the old app keeps
+//    everything), then gsnext.switched. Only then 'stillgrid-training-v1' goes. If any write fails, the switch runs
+//    again next load from the record, and the store doesn't write in the meantime.
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { readLiveSave } from './live';
 import { freshSave, fromLegacy, parseSave, toLegacy } from './model';
@@ -16,48 +17,94 @@ import type { StorageAdapter } from './storage';
 import type { SaveV1 } from './types';
 
 export const PREVIEW_ASIDE_KEY = 'gsnext.save.preview';
+export const SWITCH_RECORD_KEY = 'gsnext.switch';
+
+type Source = 'preview' | 'live' | 'fresh';
+interface SwitchRecord {
+  source: Source;
+  liveFingerprint: string;
+}
 
 export interface SwitchResult {
   save: SaveV1;
-  source: 'preview' | 'live' | 'fresh';
-  /** false: a write failed; the live keys were left as they were and the migration runs again next load */
+  source: Source;
+  /** false: it stopped (a write failed, or the preview save couldn't be kept); it runs again next load */
   done: boolean;
+  /** why it couldn't start: the preview save is from a newer app, or unreadable and couldn't be kept aside */
+  blocked?: 'newer' | 'unreadable';
+}
+
+function readRecord(text: string | null): SwitchRecord | null {
+  if (!text) return null;
+  try {
+    const r = JSON.parse(text) as Partial<SwitchRecord>;
+    if (
+      (r.source === 'preview' || r.source === 'live' || r.source === 'fresh') &&
+      typeof r.liveFingerprint === 'string'
+    )
+      return { source: r.source, liveFingerprint: r.liveFingerprint };
+  } catch {
+    /* not a record */
+  }
+  return null;
 }
 
 export function runSwitchMigration(adapter: StorageAdapter, now: number): SwitchResult {
+  // 1. the preview save, recovered as a normal load would
+  const text = adapter.get(NEXT_KEYS.save);
+  const main = parseSave(text, now);
+  let preview: SaveV1 | null = main.kind === 'ok' ? main.save : null;
+  if (main.kind === 'unreadable' && text !== null) {
+    const fallback = parseSave(adapter.get(NEXT_KEYS.lastGood), now);
+    const stand = fallback.kind === 'ok' ? fallback.save : freshSave(now);
+    if (main.reason === 'newer') return { save: stand, source: 'preview', done: false, blocked: 'newer' };
+    const kept = adapter.get(NEXT_KEYS.corrupt) === text || adapter.set(NEXT_KEYS.corrupt, text);
+    if (!kept) return { save: stand, source: 'preview', done: false, blocked: 'unreadable' };
+    preview = fallback.kind === 'ok' ? fallback.save : null;
+  }
   const live = readLiveSave(adapter);
-  const parsed = parseSave(adapter.get(NEXT_KEYS.save), now);
-  const preview = parsed.kind === 'ok' ? parsed.save : null;
-  let save: SaveV1, source: SwitchResult['source'];
-  if (preview && (live.source === 'none' || live.fingerprint === preview.meta.liveFingerprint)) {
-    save = preview;
-    source = 'preview';
-  } else if (live.source !== 'none') {
-    if (preview) adapter.set(PREVIEW_ASIDE_KEY, JSON.stringify(preview));
+  const parked = parseSave(adapter.get(PREVIEW_ASIDE_KEY), now);
+  const aside = parked.kind === 'ok' ? parked.save : null;
+
+  // 2. the choice, made once
+  let record = readRecord(adapter.get(SWITCH_RECORD_KEY));
+  if (!record) {
+    const source: Source =
+      preview && (live.source === 'none' || live.fingerprint === preview.meta.liveFingerprint)
+        ? 'preview'
+        : live.source !== 'none'
+          ? 'live'
+          : 'fresh';
+    const stop = (): SwitchResult => ({ save: preview ?? freshSave(now), source, done: false });
+    // keep the preview save before anything replaces it (once: an earlier attempt may have kept it already)
+    if (source !== 'preview' && preview && !aside && !adapter.set(PREVIEW_ASIDE_KEY, JSON.stringify(preview)))
+      return stop();
+    record = { source, liveFingerprint: live.fingerprint };
+    if (!adapter.set(SWITCH_RECORD_KEY, JSON.stringify(record))) return stop();
+  }
+
+  // the destination, the same on every attempt
+  let save: SaveV1;
+  if (record.source === 'live' && live.source !== 'none') {
+    // the new app's own extras come from the preview save that was kept aside, if there was one
+    const extras = aside ?? (preview && preview.meta.liveFingerprint !== record.liveFingerprint ? preview : null);
     save = fromLegacy(live.progress, {
       now,
-      // the new app's own extras survive from the preview save, if there was one
-      ...(preview ? { numbersLeft: preview.settings.numbersLeft, stats: preview.stats } : {}),
+      ...(extras ? { numbersLeft: extras.settings.numbersLeft, stats: extras.stats } : {}),
       meta: {
-        createdAt: preview?.meta.createdAt ?? now,
+        createdAt: extras?.meta.createdAt ?? now,
         importedFrom: live.source,
-        liveFingerprint: live.fingerprint,
+        liveFingerprint: record.liveFingerprint,
       },
-      rev: (preview?.rev ?? 0) + 1,
+      rev: (extras?.rev ?? 0) + 1,
     });
-    source = 'live';
-  } else {
-    save = freshSave(now);
-    source = 'fresh';
-  }
+  } else save = preview ?? freshSave(now);
+
+  // 3. the writes; the completion mark last
   const done =
     adapter.set(NEXT_KEYS.save, JSON.stringify(save)) &&
     adapter.set(LIVE_KEYS.store, JSON.stringify(toLegacy(save))) &&
     adapter.set(NEXT_KEYS.switched, '1');
-  if (done) {
-    adapter.remove(LIVE_KEYS.oldStore);
-    adapter.remove(LIVE_KEYS.tab);
-    adapter.remove(LIVE_KEYS.tabRequest);
-  }
-  return { save, source, done };
+  if (done) adapter.remove(LIVE_KEYS.oldStore);
+  return { save, source: record.source, done };
 }

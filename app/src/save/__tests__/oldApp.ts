@@ -101,3 +101,22 @@ export function canon(x: unknown): string {
 }
 /** a value as it would come out of storage (JSON round trip; the sandbox's objects become ordinary ones) */
 export const viaJSON = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/**
+ * The live app's tab guard (tabCanSave in js/app.js) over a storage: may a live-app tab holding `claim` save?
+ * (A tab that has saved its claim and isn't covered, as one that was open before the switch.)
+ */
+export function oldTabGuard(storage: Map<string, string>): (claim: string) => boolean {
+  const app = read('js/app.js');
+  const keys = /^const TAB_KEY=[^\n]*;$/m.exec(app)?.[0] ?? '';
+  const stored = /^function storedTabClaim\(\)\{[^\n]*\}$/m.exec(app)?.[0] ?? '';
+  const guard = between(app, 'function tabCanSave(){', '\n}') + '\n}';
+  const ctx: Record<string, unknown> = { localStorage: { getItem: (k: string) => storage.get(k) ?? null } };
+  vm.createContext(ctx);
+  vm.runInContext(
+    [keys, stored, "let tabClaim='',tabClaimSaved=true,tabCovered=false;", guard].join('\n') +
+      '\nthis.check=c=>{tabClaim=c;return tabCanSave()};',
+    ctx,
+  );
+  return ctx.check as (claim: string) => boolean;
+}
