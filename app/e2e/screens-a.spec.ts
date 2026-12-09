@@ -900,6 +900,8 @@ test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip c
   await expect(page.getByRole('dialog', { name: 'You solved your first sudoku!' })).toBeVisible();
   await expect(page.locator('.intro-say')).toContainText('You did it!');
   await expect(page.locator('.intro-play .tools')).toBeHidden();
+  // one Pip on screen: the sheet's, not a second one in the bubble behind it (P4)
+  await expect(page.locator('.pip-svg:visible')).toHaveCount(1);
 });
 
 test.describe('Learn loading', () => {

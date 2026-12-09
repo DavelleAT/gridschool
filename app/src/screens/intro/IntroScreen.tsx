@@ -82,10 +82,21 @@ function Top({ step, onSkip }: { step: Step; onSkip: () => void }) {
 }
 
 /** Pip and a speech bubble. The bubble is a live region, so a new line is read out. */
-function Say({ pose, size = 96, children }: { pose: PipPose; size?: number; children: ReactNode }) {
+function Say({
+  pose,
+  size = 96,
+  noPip = false,
+  children,
+}: {
+  pose: PipPose;
+  size?: number;
+  /** another Pip is on screen (the solved sheet's): one Pip at a time (design review P4) */
+  noPip?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="intro-say">
-      <Pip pose={pose} size={size} />
+      {noPip ? null : <Pip pose={pose} size={size} />}
       <p className="intro-bubble" role="status" key={pose + (typeof children === 'string' ? children : '')}>
         {children}
       </p>
@@ -634,7 +645,9 @@ function Step6({ onDone }: { onDone: () => void }) {
   });
   return (
     <>
-      <Say pose={say.pose}>{say.text}</Say>
+      <Say pose={say.pose} noPip={dialog}>
+        {say.text}
+      </Say>
       <Board
         values={st.values}
         given={start.given}
