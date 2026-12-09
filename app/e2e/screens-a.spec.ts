@@ -316,6 +316,27 @@ test('Welcome: "Let’s go" starts the intro; "I’ve played before" goes to Tod
   await expect(page.getByText('How sudoku works').first()).toBeVisible();
 });
 
+test('Welcome: a returning player can restore a backup code straight away (hunt B6)', async ({ page }) => {
+  await open(page, '#/settings/backup', MID);
+  const code = await page.locator('.settings-code').innerText();
+  // a new phone: nothing saved yet, Welcome first
+  await page.evaluate(() => {
+    localStorage.clear();
+  });
+  await page.goto('./');
+  await expect(page).toHaveURL(/#\/welcome$/);
+  await page.getByRole('link', { name: 'Restore your progress' }).click();
+  await expect(page).toHaveURL(/#\/settings\/restore$/);
+  await page.locator('textarea').fill(code);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  // nothing to replace on a new phone, so it doesn't ask
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome back!' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to Today' }).click();
+  await expect(page).toHaveURL(/#\/today$/);
+  await page.goto('./');
+  await expect(page).not.toHaveURL(/#\/welcome$/);
+});
+
 test('the intro: "I know the rules" skips to Learn, and Today moves on', async ({ page }) => {
   await open(page, '#/intro/3', WELCOMED);
   await page.getByRole('button', { name: 'I know the rules' }).click();

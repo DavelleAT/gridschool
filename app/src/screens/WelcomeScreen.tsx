@@ -6,7 +6,7 @@ import { markWelcomed, useSaveActions } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { Button } from '../ui/Button';
 import { Pip } from '../ui/pip/Pip';
-import { introHref, todayHref } from './links';
+import { introHref, settingsHref, todayHref } from './links';
 import './WelcomeScreen.css';
 
 // [digit, color, x, y, size, rotation] (D-screens WST, on the 402 design)
@@ -86,6 +86,10 @@ export default function WelcomeScreen() {
         <Button variant="white" onClick={leave(todayHref())}>
           I’ve played before
         </Button>
+        {/* a returning player with a backup code, as live Welcome offers (hunt B6) */}
+        <a className="welcome-restore" href={settingsHref('restore')}>
+          Restore your progress
+        </a>
       </div>
     </div>
   );

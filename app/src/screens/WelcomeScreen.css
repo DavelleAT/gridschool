@@ -141,6 +141,15 @@
   gap: 12px;
   animation: welcome-up 460ms var(--e-out) 680ms both;
 }
+.welcome-restore {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font: 700 var(--fs-15) / 1.2 var(--f-body);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @keyframes welcome-up {
   from {
     transform: translateY(12px);
