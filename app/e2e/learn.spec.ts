@@ -536,6 +536,35 @@ test("Use it coach at 375 (re-check N11): the words start at the top of the card
   }
 });
 
+test('Practice answer sheet (re-check N13): the page color fills behind its rounded top corners', async ({ page }) => {
+  await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
+    s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
+    s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'explain');
+  });
+  await page.locator('.q-choice').first().click();
+  await page.getByRole('button', { name: 'Check' }).click();
+  const panel = page.locator('.ui-panel').first();
+  await expect(panel).toBeVisible();
+  const r = await panel.evaluate((e) => {
+    const b = getComputedStyle(e, '::before');
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--bg)';
+    document.body.append(probe);
+    const bg = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      fill: b.backgroundColor,
+      bg,
+      h: parseFloat(b.height),
+      radius: parseFloat(getComputedStyle(e).borderTopLeftRadius),
+      z: b.zIndex,
+    };
+  });
+  expect(r.fill).toBe(r.bg);
+  expect(r.h).toBeGreaterThanOrEqual(r.radius);
+  expect(r.z).toBe('-1');
+});
+
 test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {
   await open(page, 'learn');
   await expect(page.getByText('Opens after Scanning').first()).toBeVisible();

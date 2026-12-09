@@ -12,6 +12,18 @@
   color: var(--ink-fixed);
   animation: ui-rise var(--t-rise) var(--e-out) both;
 }
+/* behind the rounded top corners, the page's own color: whatever scrolled under the sheet (a picked choice) doesn't
+   peek out at the corners (re-check N13) */
+.ui-panel:not(.ui-panel-inline)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--r-sheet);
+  background: var(--bg);
+}
 .ui-panel-inline {
   position: relative;
   z-index: auto;
