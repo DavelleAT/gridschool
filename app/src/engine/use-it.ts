@@ -516,5 +516,5 @@ export function useItPad(board: UseItBoard, digit: number, lesson: LessonProgres
   return updateUseIt(board, { type: erasing ? 'erase' : 'place', cell, digit }, lesson);
 }
 
-export const useItCreditText = (board: UseItBoard) =>
+export const useItCreditText = (board: Pick<UseItBoard, 'counted'>) =>
   board.counted === false ? `Try it again with fewer than ${APPLY_MAX_MISTAKES + 1} wrong digits to count it.` : '';

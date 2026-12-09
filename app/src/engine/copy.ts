@@ -1,0 +1,183 @@
+import { pool } from './catalog';
+import { ORDER, S } from './curriculum';
+import type { Technique } from './curriculum';
+import { T, nextLesson, skillName } from './lessons';
+import { MASTERY_PASS, applyNeed, applySolved, firstTime, hasApply, hintOnly } from './practice';
+import type { LessonProgress, PracticeRound } from './practice';
+import { SPOT_ENOUGH, SPOT_UP, hasSpot } from './spot';
+import type { SpotProgress, SpotRun } from './spot';
+import { selfTidy, useItCreditText } from './use-it';
+import type { UseItBoard } from './use-it';
+import { numWord, plural } from './words';
+
+// Indexed by the curriculum's Technique IDs.
+const lessonName = (t: Technique) => T[t]?.name ?? '';
+export function skillRef(t: Technique) {
+  const name = lessonName(t);
+  return /[A-Z]/.test(name.slice(1)) || !name.includes(' ') ? name : name.toLowerCase();
+}
+
+export function roundSummary(
+  round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>,
+  lesson: LessonProgress,
+) {
+  const total = round.plan.length;
+  const tally = `${firstTime(round)} of ${total} right first time`;
+  if (round.clean) {
+    return {
+      tally,
+      title: 'Clean round!',
+      message: lesson.mastered
+        ? round.wasMastered
+          ? ''
+          : 'Skill mastered.'
+        : 'It counts toward mastering ' + skillRef(round.t) + '.',
+    };
+  }
+  const message =
+    lesson.passed || lesson.mastered
+      ? ''
+      : hintOnly(round)
+        ? 'You used a hint, so this one doesn’t count. Try a round without.'
+        : `Get ${MASTERY_PASS} of ${total} right first time, no hints, to count it toward mastery.`;
+  return { tally, title: 'Round done', message };
+}
+
+export function useItIntro(t: Technique) {
+  if (t === S.NOTES) return 'Write the notes for every purple square, then Check.';
+  if (t === S.SCAN) return 'Fill every empty square by scanning.';
+  if (t === S.NAKED_SINGLE) return 'Solve it with naked singles.';
+  if (t === S.HIDDEN_SINGLE) return 'Solve it with hidden singles.';
+  if (t === S.ELIM) return 'Solve it by scanning. Erase the notes each digit rules out.';
+  if (t === S.TOGETHER) return 'Solve it: singles first, then a pattern.';
+  return 'Solve it. You’ll need ' + String(skillName(t, 'article')) + '.';
+}
+
+export function useItSubline(t: Technique, solve: Pick<UseItBoard, 'counted'>, lesson: LessonProgress) {
+  const credit = useItCreditText(solve);
+  if (credit) return credit;
+  if (lesson.mastered) return 'Skill mastered.';
+  const left = applyNeed(t) - applySolved(t, lesson);
+  if (left > 0) return 'Solve ' + numWord(left) + ' more to master ' + skillRef(t) + '.';
+  return lesson.passed ? '' : 'Last step: a clean Practice round.';
+}
+
+export function useItSolvedSummary(
+  t: Technique,
+  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'hints'>,
+  lesson: LessonProgress,
+) {
+  const need = applyNeed(t);
+  const done = applySolved(t, lesson);
+  const count = lesson.mastered ? `${done} of ${pool(t, 'apply').length}` : `${Math.min(done, need)} of ${need}`;
+  return {
+    title: 'Solved!',
+    message: useItSubline(t, solve, lesson),
+    stats: [
+      { value: solve.mistakes, label: 'wrong ' + plural(solve.mistakes, 'digit') },
+      { value: solve.hints, label: plural(solve.hints, 'hint') },
+      { value: count, label: 'solved' },
+    ],
+  };
+}
+
+export function useItTidyTip(
+  board: Pick<UseItBoard, 't' | 'msg' | 'order'>,
+  lessons: Partial<Record<Technique, LessonProgress>>,
+) {
+  if (board.msg || board.order.length || !selfTidy(board.t) || board.t === S.ELIM) return '';
+  const known = ORDER.some((t) => selfTidy(t) && hasApply(t) && applySolved(t, lessons[t] ?? {}) > 0);
+  return known ? '' : 'Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.';
+}
+
+export function spotStreakLine(run: Pick<SpotRun, 't' | 'lv' | 'up' | 'task'>, progress: SpotProgress) {
+  const enough = SPOT_ENOUGH[run.t];
+  if (enough) {
+    const got = Math.min(progress.got ?? 0, enough);
+    const text =
+      got >= enough
+        ? `${enough} right. Done here.`
+        : got
+          ? `${got} right. ${enough - got} more and you’re done.`
+          : `Get ${enough} right and you’re done here.`;
+    return {
+      text,
+      level: '',
+      dots: { on: got, fresh: run.task.counted && run.task.state === 'right' ? got - 1 : -1, total: enough },
+    };
+  }
+  const { streak } = progress;
+  const top = progress.level >= 3 && !run.up;
+  let text;
+  if (run.up) text = `${SPOT_UP} in a row!`;
+  else if (top) {
+    text = !streak
+      ? 'Top level. Keep spotting.'
+      : streak === 1
+        ? 'Top level. 1 right so far.'
+        : `Top level. ${streak} right in a row.`;
+  } else {
+    const left = SPOT_UP - streak;
+    text = !streak
+      ? `Get ${SPOT_UP} right in a row to level up.`
+      : `${streak === 1 ? '1 right. ' : `${streak} in a row. `}${left} more to level up.`;
+  }
+  const on = run.up ? SPOT_UP : Math.min(streak, SPOT_UP);
+  const fresh = run.up || run.task.counted ? on - 1 : -1;
+  return { text, level: `Level ${run.lv}`, dots: top ? null : { on, fresh, total: SPOT_UP } };
+}
+
+export function keepStreakLine(streak: number) {
+  return streak ? `${streak} in a row` : '';
+}
+
+export function spotStreakNote(run: Pick<SpotRun, 't' | 'up' | 'mixed' | 'broke' | 'task'>, progress: SpotProgress) {
+  const { task } = run;
+  if (task.state === 'open') return '';
+  if (run.up && run.mixed) return `${lessonName(run.t)}: up to level ${run.up}`;
+  if (run.broke) return 'Your streak starts again.' + (run.mixed ? '' : ` You stay on level ${progress.level}.`);
+  if (task.state === 'right' && !task.counted) {
+    return task.hint
+      ? 'Boards with a hint don’t count toward your streak.'
+      : 'Only right first time counts toward your streak.';
+  }
+  return '';
+}
+
+export function masteredSummary(
+  t: Technique,
+  frames: readonly { cap: string; short?: boolean }[],
+  lesson: LessonProgress,
+  attempts: readonly { ok: boolean }[],
+  spot?: SpotProgress,
+) {
+  const cap = (frames.find((f) => f.short) ?? frames.at(-1))?.cap.replace(/^In short: /, '') ?? '';
+  const recap = cap.charAt(0).toUpperCase() + cap.slice(1);
+  const last = attempts.slice(-10),
+    right = last.filter((a) => a.ok).length;
+  const got = applySolved(t, lesson);
+  const facts: { value: string | number; label: string }[] = [];
+  if (last.length) facts.push({ value: `${right}/${last.length}`, label: 'found in practice' });
+  if (hasSpot(t) && spot?.fast) facts.push({ value: `${spot.fast}s`, label: 'your best spot' });
+  else if (hasSpot(t) && spot?.best) facts.push({ value: `Level ${spot.best}`, label: 'in Spot practice' });
+  if (hasApply(t) && got) facts.push({ value: got, label: plural(got, 'puzzle') + ' solved' });
+  const next = nextLesson(t);
+  return {
+    title: 'You’ve mastered ' + lessonName(t),
+    eyebrow: `Skill ${ORDER.indexOf(t) + 1} of ${ORDER.length}`,
+    recap,
+    facts,
+    next:
+      next === t
+        ? { label: 'Back to Learn', action: 'learn' }
+        : { label: 'Next skill: ' + lessonName(next), action: `lesson:${next}` },
+  };
+}
+
+export function spotCompletionCopy(t: Technique) {
+  return {
+    title: 'You’ve got this one',
+    text:
+      'You’ll meet ' + skillRef(t) + ' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.',
+  };
+}

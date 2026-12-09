@@ -553,3 +553,183 @@ test('Today’s three preserve availability, row selection, labels and completio
       equal(engine.todayRows(hero, state), expected);
     }
 });
+
+test('Practice recap and Use it mastery copy match every legacy outcome', () => {
+  const screens = source('js/screens.js');
+  const skillRef = screens.slice(screens.indexOf('const skillRef='), screens.indexOf('// Buttons once a Use it'));
+  const round = screens.slice(screens.indexOf(" let title,msg='',next;"), screens.indexOf(' next=hasApply(s.t)'));
+  const subline = screens.slice(
+    screens.indexOf(' const sub=s.counted===false'),
+    screens.indexOf(' const stat=(v,label)'),
+  );
+  const intro = screens.slice(screens.indexOf('function applyIntro('), screens.indexOf('// The tidy tip'));
+  for (const t of engine.ORDER) {
+    const expectedIntro = evaluate<string>(`(()=>{${intro};return applyIntro(${t})})()`);
+    const notesIntro = screens.match(
+      /<p class="prompt">(Write the notes for every purple square, then Check\.)<\/p>/,
+    )?.[1];
+    expect(engine.useItIntro(t)).toBe(t === engine.S.NOTES ? notesIntro : expectedIntro);
+    const initial = engine.startPractice(t, 12345).round;
+    const q = initial.task!;
+    for (const status of ['clean', 'hinted', 'missed'] as const) {
+      const s = {
+        ...initial,
+        clean: status === 'clean',
+        hist: Array.from({ length: 6 }, (_, i): engine.DrillQuestion => ({
+          ...q,
+          state: status === 'missed' ? 'wrong' : 'right',
+          hint: status === 'hinted' && i === 0 ? 1 : 0,
+        })),
+      };
+      for (const L of [{}, { passed: true }, { mastered: true }]) {
+        for (const wasMastered of [false, true]) {
+          const fixture = { ...s, wasMastered };
+          equal(
+            engine.roundSummary(fixture, L),
+            evaluate(`(()=>{${skillRef};const s=${JSON.stringify(fixture)},L=${JSON.stringify(L)},total=s.plan.length;
+              ${round}
+              return {title,message:msg,tally:firstTime(s)+' of '+total+' right first time'};})()`),
+          );
+        }
+      }
+    }
+    for (const counted of [false, true]) {
+      for (const L of [{}, { applied: true }, { applied: true, passed: true }, { mastered: true }]) {
+        expect(engine.useItSubline(t, { counted }, L)).toBe(
+          evaluate(`(()=>{${skillRef};const t=${t},s={counted:${counted}},L=${JSON.stringify(L)};
+            progress.lessons[t]=L; const left=applyNeed(t)-applySolved(t);
+            ${subline}
+            return sub;})()`),
+        );
+      }
+    }
+  }
+});
+
+test('Spot and Keep sharp streak messages and dot counts match the legacy screen', () => {
+  const spot = source('js/spot.js');
+  const streak = spot.slice(spot.indexOf('function spotStreakHtml('), spot.indexOf('// The timer ring'));
+  const note = spot.slice(spot.indexOf('  const note=R.up'), spot.indexOf('  // a level up adds'));
+  for (const t of [engine.S.NAKED_SINGLE, engine.S.XWING]) {
+    const task = engine.startSpot(t, { skills: {}, how: { keep: 0, spot: 0 }, keep: engine.freshKeep() }, 1).run;
+    if (!('task' in task)) throw new Error('Expected a Spot task');
+    for (const level of [1, 2, 3] as const) {
+      for (let count = 0; count <= 4; count++) {
+        const S = { ...engine.freshSpot(), level, got: count, streak: count };
+        for (const scenario of [
+          {},
+          { counted: true },
+          { up: level, counted: true },
+          { up: level, mixed: true },
+          { broke: true },
+          { broke: true, mixed: true },
+          { hint: 1 },
+          { open: true },
+        ]) {
+          const run: engine.SpotRun = {
+            ...task,
+            lv: level,
+            up: scenario.up ?? 0,
+            mixed: !!scenario.mixed,
+            broke: !!scenario.broke,
+            task: {
+              ...task.task,
+              state: scenario.open ? 'open' : 'right',
+              hint: scenario.hint ?? 0,
+              counted: !!scenario.counted,
+            },
+          };
+          const expected = evaluate<{ text: string; level: string; dots: unknown; note: string }>(`
+            (()=>{
+              const S=${JSON.stringify(S)},R=${JSON.stringify(run)},t=R.t,task=R.task;
+              const spotRun=R,spotOf=()=>S,keepOf=()=>({streak:S.streak});
+              let dots=null;
+              const spotDots=(on,fresh,total=SPOT_UP)=>{dots={on,fresh,total};return ''};
+              ${streak}
+              const html=spotStreakHtml();
+              const text=R.mixed?html.replace(/<[^>]*>/g,''):html.match(/<p>(.*?)<\\/p>/)?.[1]??'';
+              const level=html.match(/class="spot-level">(.*?)<\\/span>/)?.[1]??'';
+              ${note}
+              return {text,level,dots,note:task.state==='open'?'':note.replace(/<[^>]*>/g,'')};
+            })()
+          `);
+          if (run.mixed) expect(engine.keepStreakLine(count)).toBe(expected.text);
+          else
+            equal(engine.spotStreakLine(run, S), { text: expected.text, level: expected.level, dots: expected.dots });
+          expect(engine.spotStreakNote(run, S)).toBe(expected.note);
+        }
+      }
+    }
+  }
+});
+
+test('Use it pad repeats the legacy already-ruled-out toast and feedback without a mistake', () => {
+  const start = engine.startUseIt(engine.S.ELIM, 0);
+  if (!('b' in start)) throw new Error('Expected a Use it board');
+  const cell = start.b.findIndex((n, i) => !n && start.m[i] !== 511);
+  const digit = engine.digits.find((n) => !((start.m[cell] ?? 0) & engine.bit(n)))!;
+  const board: engine.UseItBoard = { ...start, sel: cell, mode: 'erase' };
+  const pad = appSource.slice(
+    appSource.indexOf(
+      "  if(id==='pad'){",
+      appSource.indexOf(
+        "if(page==='lesson'&&progress.lessons[lesson].stage==='apply'&&solve&&!solve.multi&&!solve.empty)",
+      ),
+    ),
+    appSource.indexOf('  // the Notes tool:'),
+  );
+  const expected = evaluate(`(()=>{
+    const s=${JSON.stringify(board)},num=${digit},id='pad';
+    let toast='';
+    const useToastShow=text=>{toast=text};
+    const render=()=>({toast,msg:s.msg,b:s.b,m:s.m,mistakes:s.mistakes});
+    ${pad}
+  })()`);
+  const actual = engine.useItPad(board, digit);
+  const { msg, b, m, mistakes } = actual.board;
+  equal({ toast: 'toast' in actual ? actual.toast : '', msg, b, m, mistakes }, expected);
+  expect(actual.practiced).toBe(false);
+  expect(board.msg).toBeNull();
+});
+
+test('Mastered recap and Spot completion text match their legacy screens', () => {
+  const screens = source('js/screens.js');
+  const mastered = screens.slice(screens.indexOf('function masteredHtml('), screens.indexOf('// Keep sharp: mixed'));
+  const sourceFacts = mastered.slice(
+    mastered.indexOf(' const x=watchPosition'),
+    mastered.indexOf(' const next=nextLesson'),
+  );
+  for (const t of engine.ORDER) {
+    const lesson = { mastered: true, applied: true };
+    const attempts = [{ ok: true }, { ok: false }];
+    const spot = { ...engine.freshSpot(), best: 2, ...(t % 2 ? { fast: 17 } : {}) };
+    const frames = engine.walkthrough(t);
+    const actual = engine.masteredSummary(t, frames, lesson, attempts, spot);
+    const { recap, facts } = evaluate<{ recap: string; facts: [string | number, string][] }>(`(()=>{
+      const t=${t};progress.lessons[t]={...(${JSON.stringify(lesson)}),attempts:${JSON.stringify(attempts)},spot:${JSON.stringify(spot)}};
+      ${sourceFacts}
+      return {recap,facts};
+    })()`);
+    expect(actual.recap).toBe(recap);
+    equal(
+      actual.facts,
+      facts.map(([value, label]) => ({ value, label })),
+    );
+    expect(actual.title).toBe(evaluate(`'You’ve mastered '+T[${t}].name`));
+  }
+
+  const spot = source('js/spot.js');
+  const completion = spot.slice(spot.indexOf('const spotEnoughHtml='), spot.indexOf('// Spot practice buttons.'));
+  const screensSkillRef = screens.slice(
+    screens.indexOf('const skillRef='),
+    screens.indexOf('// Buttons once a Use it'),
+  );
+  const expected = evaluate<{ title: string; text: string }>(`(()=>{
+    ${screensSkillRef}
+    const tickSvg='';
+    ${completion}
+    const html=spotEnoughHtml(S.NAKED_SINGLE,false);
+    return {title:html.match(/<h2>(.*?)<\\/h2>/)[1],text:html.match(/<p>(.*?)<\\/p>/)[1]};
+  })()`);
+  equal(engine.spotCompletionCopy(engine.S.NAKED_SINGLE), expected);
+});
