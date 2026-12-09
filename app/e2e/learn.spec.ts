@@ -518,6 +518,24 @@ test("Watch, last step (re-check N9): the found answer in the corner keeps the b
   await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('clip-path', 'inset(0px round 11px)');
 });
 
+test("Use it coach at 375 (re-check N11): the words start at the top of the card; More has a word's fade before it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  for (const theme of ['light', 'dark'] as const) {
+    await open(page, 'learn/hiddensingle/useit', theme, master);
+    const card = await page.locator('.use-side .ui-coach').boundingBox();
+    const text = await page.locator('.use-side .ui-coach-text').boundingBox();
+    expect(card && text && text.y - card.y, 'no empty band above the words').toBeLessThanOrEqual(12);
+    const more = page.locator('.use-side .ui-coach-more');
+    if (await more.count()) {
+      const pad = await more.evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft));
+      const fs = await more.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+      expect(pad, 'a word of fade before More').toBeGreaterThanOrEqual(fs * 1.5);
+    }
+  }
+});
+
 test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {
   await open(page, 'learn');
   await expect(page.getByText('Opens after Scanning').first()).toBeVisible();

@@ -966,10 +966,15 @@
     margin-top: var(--sp-2);
     gap: var(--sp-2);
   }
-  /* three lines tall whatever it says, so the board doesn't change size as the hints climb */
+  /* three lines tall whatever it says, so the board doesn't change size as the hints climb; the words start at the
+     top (no empty band above them) and Pip stands beside them (re-check N11) */
   .use-side .ui-coach {
     min-height: 108px;
     padding-block: 8px;
+    align-items: flex-start;
+  }
+  .use-side .ui-coach > .ui-btn {
+    align-self: center;
   }
   .use-side .ui-coach-line {
     font-size: var(--fs-14);
