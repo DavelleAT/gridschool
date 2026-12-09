@@ -194,7 +194,7 @@ console.log('\n== 7. CI');
   const off=names.filter(n=>runs(n)!==1);
   ok('test.yml: every suite runs in exactly one job ('+names.length+' suites, '+groups.length+' browser jobs + data)',groups.length>=2&&!off.length,off.map(n=>n+':'+runs(n)).join());
   ok('test.yml: the browser jobs use the parallel runner, 30 minutes each at most',/run: npm run test:par/.test(test)&&/browser:[\s\S]*timeout-minutes: 30/.test(test)&&!/timeout-minutes: 40/.test(test));
-  ok('deploy.yml: runs after the test workflow on main, only when it passed on a push, from the tested commit',/workflow_run:\s*\n\s*workflows: \[test\]\s*\n\s*types: \[completed\]\s*\n\s*branches: \[main\]/.test(deploy)&&/conclusion == 'success'/.test(deploy)&&/event == 'push'/.test(deploy)&&/ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/.test(deploy));
+  ok('deploy.yml: runs after test passes on a push to main (or app on the rebuild branch), publishing the tested main commit at /',/workflow_run:\s*\n\s*workflows: \[test, app\]\s*\n\s*types: \[completed\]\s*\n\s*branches: \[main, DavelleAT\/rebuild\]/.test(deploy)&&/conclusion == 'success'/.test(deploy)&&/event == 'push'/.test(deploy)&&/name == 'test' && github\.event\.workflow_run\.head_branch == 'main'/.test(deploy)&&/RUN_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/.test(deploy)&&/live="\$RUN_SHA"/.test(deploy)&&/ref: \$\{\{ steps\.pick\.outputs\.live \}\}/.test(deploy));
   ok('deploy.yml: pages: write and id-token: write, upload-pages-artifact then deploy-pages',/pages: write/.test(deploy)&&/id-token: write/.test(deploy)&&deploy.indexOf('actions/upload-pages-artifact')>0&&deploy.indexOf('actions/upload-pages-artifact')<deploy.indexOf('actions/deploy-pages'));
 }
 
