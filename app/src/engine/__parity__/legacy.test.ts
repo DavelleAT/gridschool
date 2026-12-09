@@ -1,0 +1,555 @@
+// @vitest-environment node
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- Catalog fixtures guarantee these positions. */
+import { readFileSync } from 'node:fs';
+import { createContext, runInContext } from 'node:vm';
+import { expect, test } from 'vitest';
+import * as engine from '../index';
+import type {
+  Board,
+  DrillKind,
+  Move,
+  Notes,
+  PoolKind,
+  Position,
+  PlayGame,
+  Question,
+  QuestionAction,
+  QuestionMode,
+  SpotLevel,
+  Technique,
+  UseItSession,
+} from '../index';
+
+const root = new URL('../../../../', import.meta.url);
+const source = (path: string) => readFileSync(new URL(path, root), 'utf8');
+const paths = [
+  'core/curriculum',
+  'core/engine',
+  'core/spot-stream',
+  'data',
+  'lessons',
+  'board',
+  'teach/check',
+  'teach/hints',
+  'teach/prompts',
+  'ui/task-board',
+  'model/practice',
+  'model/use-it',
+  'walkthroughs',
+  'play',
+  'spot',
+];
+const legacySource = paths
+  .map((name) => {
+    const s = source('js/' + name + '.js');
+    return name === 'play'
+      ? s.split('/* ---------- Screens:')[0]!
+      : name === 'spot'
+        ? s.split('function spotDots(')[0]!
+        : s;
+  })
+  .join('\n');
+
+// Load classic scripts into one VM context, the same mechanism used by tools/engine.mjs.
+// Storage, practice logging and the clock are app boundary inputs.
+const harness = `
+const IDS=T.map(x=>x.id),tIndex=id=>IDS.indexOf(id),boardKey=(t,k,i)=>IDS[t]+':'+k+':'+i;
+const APPLY_DONE_LIMIT=30,RECENT_BOARD_LIMIT=10,HOW_BOARDS=3;
+const SPOT_GOAL=30,spotSecs=R=>R.stop??(R.t0?(now-R.t0)/1000:0);
+const freshKeep=()=>({n:0,id:'',sn:-1,streak:0});
+let solve,session,game,warmup,events=[],toast;
+const showToast=(_,text)=>{toast=text};
+const progress={lessons:T.map(()=>({attempts:[],mastered:false})),how:{drill:0,spot:0,keep:0},sessions:{},play:{},prefs:{auto:true,marks:false,mistakes:false}};
+const save=()=>{},markPractice=(finished=true)=>events.push(finished),logAttempt=(t,ok)=>events.push([t,ok]),tabActive=()=>true,tickPlayClock=()=>{},isDue=()=>false;
+
+`;
+type OldEngine = Pick<
+  typeof engine,
+  | 'catalog'
+  | 'playLibrary'
+  | 'findMoves'
+  | 'movesFor'
+  | 'solutions'
+  | 'trace'
+  | 'decodeNotes'
+  | 'hintRungs'
+  | 'hintText'
+  | 'hintCell'
+  | 'promptFor'
+  | 'boardView'
+  | 'position'
+  | 'facts'
+  | 'watchPosition'
+  | 'lessonSteps'
+  | 'spotSources'
+  | 'spotBoard'
+  | 'spotLevel'
+  | 'drillPlan'
+  | 'staleNotes'
+  | 'playPuzzle'
+  | 'logicalNotes'
+  | 'available'
+> & {
+  newTask(kind: QuestionAction, x: Position, mode: QuestionMode, extra?: Partial<Question>): Question;
+  buildDrillTask(t: Technique, kind: DrillKind, pk: PoolKind, idx: number, mode: QuestionMode): Question;
+  checkTask(q: Question): boolean;
+  revealTask(q: Question): void;
+  solveNextMove(): Move | null;
+  solvePlace(i: number, d: number): void;
+  solveErase(i: number, d: number): void;
+  solveHint(): void;
+  startApply(t: Technique): void;
+  startSession(t: Technique, mode: QuestionMode): void;
+  sessionNext(retry?: boolean): void;
+  spotJudge(q: Question): boolean;
+};
+const context = createContext({});
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- Typed access to the classic-script VM.
+const evaluate = <T>(script: string): T => runInContext(script, context) as T;
+const appSource = source('js/app.js');
+const oldCheck = appSource.slice(
+  appSource.indexOf('function readyToCheck('),
+  appSource.indexOf('function action(code)'),
+);
+const old = evaluate<OldEngine>(
+  'let now=12345;const Date={now:()=>now};\n' +
+    legacySource +
+    '\n' +
+    harness +
+    oldCheck +
+    `
+({
+ catalog,playLibrary,findMoves,movesFor,solutions,trace,decodeNotes,hintRungs,hintText,hintCell,promptFor,boardView,position,facts,watchPosition,
+ lessonSteps,spotSources,spotBoard,spotLevel,drillPlan,newTask,buildDrillTask,checkTask,revealTask,solveNextMove,solvePlace,solveErase,
+ solveHint,startApply,startSession,sessionNext,spotJudge,staleNotes,playPuzzle,logicalNotes,available
+})
+`,
+);
+
+// Give the runner stable comparisons across the VM's distinct Set, Map, Array and Object prototypes.
+export function comparable(value: unknown): unknown {
+  return JSON.parse(
+    JSON.stringify(value, function (_key, value: unknown): unknown {
+      if (Object.prototype.toString.call(value) === '[object Set]') return [...(value as Set<unknown>)];
+      if (Object.prototype.toString.call(value) === '[object Map]') return [...(value as Map<unknown, unknown>)];
+      return value;
+    }),
+  ) as unknown;
+}
+const equal = (actual: unknown, expected: unknown, label?: string) => {
+  expect(comparable(actual), label).toEqual(comparable(expected));
+};
+const allMoves = (E: Pick<OldEngine, 'findMoves'>, b: Board, m: Notes) =>
+  [engine.S.SCAN, ...engine.logicOrder].map((t) => E.findMoves(b, m, t));
+
+test('catalog and Play library match the legacy script', () => {
+  equal(engine.catalog, old.catalog);
+  equal(engine.playLibrary, old.playLibrary);
+});
+
+const catalogBoards = engine.ORDER.flatMap((t) =>
+  (['ex', 'drill', 'none', 'apply', 'watch'] as const).flatMap((kind) =>
+    engine.pool(t, kind).map((p, i) => ({ t, kind, p, i })),
+  ),
+);
+test.each(catalogBoards)('catalog $t $kind $i has identical moves and solutions', ({ p, t, kind, i }) => {
+  const b = engine.readBoard(p.b),
+    m = engine.decodeNotes(b, p.d);
+  equal(allMoves(engine, b, m), allMoves(old, b, m));
+  equal(engine.solutions(b), old.solutions(b));
+  equal(engine.trace(b, -1, engine.logicOrder, m), old.trace(b, -1, engine.logicOrder, m));
+  if (kind !== 'apply') equal(engine.position(t, p, kind), old.position(t, p, kind), String(i));
+});
+
+test.each(engine.PLAY_KEYS)(
+  '40 %s Play puzzles and first-round deals have identical moves and solutions',
+  (level) => {
+    for (const [i, [p]] of engine.playLibrary[level].entries()) {
+      const b = engine.readBoard(p);
+      equal(allMoves(engine, b, engine.candidates(b)), allMoves(old, b, engine.candidates(b)), p);
+      equal(engine.trace(b), old.trace(b), p);
+      equal(engine.solutions(b), old.solutions(b), p);
+      const L = engine.PLAY_KEYS.indexOf(level),
+        d = engine.playPuzzle(L, i);
+      equal(d, old.playPuzzle(L, i));
+      equal(engine.trace(d.given), old.trace(d.given));
+      let game = engine.startPlay(L, i);
+      const prefs = { auto: true, marks: false };
+      const seed = JSON.stringify({ ...game, auto: true, check: false });
+      evaluate(`game=${seed};progress.prefs.marks=false;`);
+      for (let rung = 0; rung < 4; rung++) {
+        game = engine.playHint(game, prefs, 12345);
+        evaluate('giveHint()');
+        const reference = evaluate<PlayGame>('game');
+        equal(game.data, reference.data);
+        equal(game.marks, reference.marks);
+        expect(game.message).toBe(reference.message);
+        expect(game.hint).toBe(reference.hint);
+      }
+      const cell = game.data.b.findIndex((n) => !n);
+      // Compare wrong-entry feedback late in each puzzle, after all other squares are filled.
+      game.data.b = [...game.solution];
+      game.data.b[cell] = 0;
+      evaluate(`game.data.b=[...game.solution];game.data.b[${cell}]=0;`);
+      const digit = (game.solution[cell]! % 9) + 1;
+      game = engine.playEnter({ ...game, selected: cell }, digit, prefs, 12345);
+      evaluate(`game.selected=${cell};enter(${digit});`);
+      equal(game.data, evaluate<PlayGame>('game').data);
+      game = engine.playHint(game, prefs, 12345);
+      evaluate('giveHint()');
+      expect(game.message).toBe(evaluate<PlayGame>('game').message);
+    }
+  },
+  60_000,
+);
+
+function answer(task: Question, correct: boolean) {
+  const { kind, x } = task,
+    mv = x.move;
+  if (kind === 'find' || (kind === 'spot' && engine.spotTaps(x.t))) {
+    task.sel = new Set(correct ? mv?.key : [engine.cells.find((i) => !x.b[i] && !mv?.key.includes(i)) ?? 0]);
+  } else if (kind === 'spot') task.yes = (x.kind !== 'none' && !!mv) === correct ? 1 : 0;
+  else if (kind === 'place' && mv?.put) {
+    task.cell = mv.put[0];
+    task.digit = correct ? mv.put[1] : (mv.put[1] % 9) + 1;
+  } else if (kind === 'cut' && mv) {
+    const wanted = mv.cut.map((c) => c.join(':'));
+    task.cuts = new Set(correct ? wanted : [`${String(mv.key[0])}:${mv.cut[0]?.[1] ?? 1}`]);
+  } else if (kind === 'notes') task.notes = new Set(correct ? x.notes : x.notes?.slice(0, -1));
+  else if (kind === 'explain') task.choice = task.opts?.all.findIndex((o) => !!o.right === correct) ?? null;
+  else if (kind === 'order')
+    task.pick = correct
+      ? (x.answer ?? engine.S.NAKED_SINGLE)
+      : (engine.logicOrder.find((t) => !engine.movesFor(x.b, x.m ?? [], t).length) ?? engine.S.ER);
+  else if (kind === 'notesMulti') {
+    const m = engine.candidates(x.b);
+    for (const i of task.cells ?? [])
+      if (task.notesBy) task.notesBy[i] = new Set(correct ? engine.values(m[i] ?? 0) : [1]);
+  }
+}
+function compareQuestion(task: Question, reference: Question) {
+  equal(engine.promptFor(task), old.promptFor(reference), 'prompt');
+  equal(engine.hintRungs(task), old.hintRungs(reference), 'hint rungs');
+  equal(engine.hintCell(task), old.hintCell(reference), 'hint cell');
+  equal(engine.boardView(task), old.boardView(reference), 'question board');
+  const count = engine.maxHint(task);
+  for (let i = 1; i <= count; i++) {
+    task.hint = reference.hint = i;
+    equal(engine.hintText(task), old.hintText(reference), `hint ${i}`);
+    equal(engine.boardView(task), old.boardView(reference), `hint board ${i}`);
+  }
+  task.hint = reference.hint = 0;
+  for (const correct of [false, true]) {
+    task.tries = reference.tries = 0;
+    answer(task, correct);
+    answer(reference, correct);
+    if (task.mode === 'spot') {
+      const got = engine.submitQuestion(task);
+      const ok = old.spotJudge(reference);
+      equal(got.practiced, ok, 'spot correctness');
+      equal(got.question.fb, reference.fb, 'spot feedback');
+      equal(got.question.tries, reference.tries, 'spot tries');
+    } else {
+      const got = engine.submitQuestion(task);
+      const ok = old.checkTask(reference);
+      // A missing input is handled by the submit wrapper. Check feedback uses a nonempty wrong selection.
+      if (engine.readyToCheck(task)) {
+        equal(got.practiced, ok, 'check result');
+        equal(got.question.fb, reference.fb, 'check feedback');
+      }
+    }
+  }
+  old.revealTask(reference);
+  equal(engine.questionAnswer(task).fb, reference.fb, 'answer feedback');
+}
+
+test.each(engine.ORDER)(
+  'skill %i warm-up and every applicable Practice question match',
+  (t) => {
+    const steps = engine.lessonSteps(t);
+    equal(steps, old.lessonSteps(t));
+    equal(engine.watchPosition(t), old.watchPosition(t));
+    for (const [step, st] of steps.entries()) {
+      if (st.type === 'intro') continue;
+      const p = engine.pool(t, 'ex')[st.example]!;
+      compareQuestion(
+        engine.buildLearnTask(t, step)!,
+        old.newTask(st.kind, old.position(t, p, 'ex'), 'learn', { example: st.example }),
+      );
+    }
+    const kinds = new Set<DrillKind>(
+      engine.drillPlanBase(t).flatMap((k) => (k === 'spot' ? (['spot+', 'spot-'] as const) : [k])),
+    );
+    for (const kind of kinds) {
+      const pk = kind === 'spot-' ? 'none' : 'drill';
+      for (const [i, p] of engine.pool(t, pk).entries()) {
+        // This explanatory board is skipped by the real round dealer.
+        if (t === engine.S.NOTES && kind === 'explain' && !engine.position(t, p, pk).missing?.length) continue;
+        compareQuestion(engine.buildDrillTask(t, kind, pk, i), old.buildDrillTask(t, kind, pk, i, 'drill'));
+      }
+    }
+  },
+  60_000,
+);
+
+const levels: SpotLevel[] = [1, 2, 3];
+test.each(engine.SPOT_SKILLS)(
+  'skill %i Spot sources, transformed boards and questions match',
+  (t) => {
+    const sources = engine.spotSources(engine.catalog, t);
+    equal(sources, old.spotSources(old.catalog, t));
+    for (const level of levels) {
+      const sourceKeys = new Set(sources[level].pos.map((p) => p.key));
+      let prev = '';
+      for (let n = 0; n < 1000 && (n < 100 || sourceKeys.size); n++) {
+        const b = engine.spotBoard(engine.catalog, t, level, n, prev, sources[level]);
+        const reference = old.spotBoard(old.catalog, t, level, n, prev);
+        equal(b, reference);
+        prev = b.src;
+        const firstVisit = sourceKeys.delete(b.src);
+        if (!firstVisit) continue;
+        equal(allMoves(engine, b.b, b.m), allMoves(old, b.b, b.m));
+        equal(engine.solutions(b.b), old.solutions(b.b));
+        const m =
+          reference.only && t !== engine.S.HIDDEN_SINGLE
+            ? reference.m.map((x) => x & engine.bit(reference.only))
+            : reference.m;
+        const q = old.newTask(
+          'spot',
+          old.position(t, { b: reference.b.join(''), d: engine.encodeNotes(reference.b, m) }, 'drill'),
+          'spot',
+        );
+        q.only = reference.only;
+        compareQuestion(engine.spotQuestion(b), q);
+      }
+      expect(sourceKeys.size).toBe(0);
+    }
+  },
+  60_000,
+);
+
+const useItPuzzles = catalogBoards.filter(({ kind }) => kind === 'apply');
+test.each(useItPuzzles)(
+  'Use it $t puzzle $i preserves hints, mistakes and mastery',
+  ({ t, i }) => {
+    const seed = engine.startUseIt(t, i);
+    const open = () => {
+      evaluate(`progress.lessons[${t}]={applyIdx:${i},attempts:[],passed:true,mastered:false};progress.sessions={};`);
+      old.startApply(t);
+    };
+    open();
+    const current = () => evaluate<UseItSession>('solve');
+    if ('empty' in seed) throw new Error('missing catalog puzzle');
+    if ('multi' in seed) {
+      const legacy = current();
+      if (!('multi' in legacy)) throw new Error('legacy expected a Full notes puzzle');
+      compareQuestion(seed.multi, legacy.multi);
+      return;
+    }
+    const fresh = () => {
+      const s = engine.startUseIt(t, i);
+      if (!('b' in s)) throw new Error('expected board');
+      return s;
+    };
+    const first = seed.b.findIndex((n) => !n);
+    let s = seed;
+    const update = (a: engine.UseItAction) => {
+      s = engine.updateUseIt(s, a, { passed: true }).board;
+      if (a.type === 'hint') old.solveHint();
+      else if (a.type === 'erase') old.solveErase(a.cell, a.digit);
+      else old.solvePlace(a.cell, a.digit);
+      equal(s, current());
+    };
+    for (let k = 0; k < 4; k++) update({ type: 'hint' });
+    if (t !== engine.S.SCAN) {
+      open();
+      s = fresh();
+      update({ type: 'erase', cell: first, digit: s.sol[first]! });
+      update({ type: 'hint' });
+    }
+    for (const mistakes of [3, 4]) {
+      open();
+      s = fresh();
+      for (let k = 0; k < mistakes; k++) update({ type: 'place', cell: first, digit: (s.sol[first]! % 9) + 1 });
+      let lesson: engine.LessonProgress = { passed: true };
+      for (const [cell, digit] of seed.sol.entries())
+        if (!seed.given[cell]) {
+          const result = engine.updateUseIt(s, { type: 'place', cell, digit }, lesson);
+          s = result.board;
+          lesson = result.lesson;
+          old.solvePlace(cell, digit);
+          equal(s, current());
+        }
+      expect(s.counted).toBe(mistakes === 3);
+      const legacy = evaluate<engine.LessonProgress>(`progress.lessons[${t}]`);
+      equal(lesson.applyDone ?? [], legacy.applyDone ?? []);
+      expect(lesson.mastered ?? false).toBe(legacy.mastered);
+    }
+  },
+  60_000,
+);
+
+test.each(engine.ORDER)('Practice round %i preserves dealing, retries and clean completion', (t) => {
+  evaluate(`progress.lessons[${t}]={attempts:[],mastered:false};progress.sessions={};progress.how.drill=0;now=12345;`);
+  old.startSession(t, 'drill');
+  let state = engine.startPractice(t, 12345, { mastered: false });
+  for (let step = 0; step < 7; step++) {
+    const q = state.round.task!;
+    const r = evaluate<engine.DrillQuestion>('session.task');
+    equal(q.src, r.src, `deal ${step}`);
+    expect(q.how).toBe(r.how);
+    answer(q, step !== 0);
+    answer(r, step !== 0);
+    state.round.task = engine.submitQuestion(q).question;
+    evaluate('check(session.task)');
+    state = engine.nextPractice(state, step === 0);
+    old.sessionNext(step === 0);
+  }
+  const round = evaluate<engine.PracticeRound>('session');
+  expect(state.round.clean).toBe(round.clean);
+  const lp = evaluate<engine.LessonProgress>(`progress.lessons[${t}]`);
+  expect(state.lesson.passed).toBe(lp.passed);
+  expect(state.lesson.mastered).toBe(lp.mastered);
+  const saved = engine.savePractice(state.round);
+  equal(saved, evaluate<engine.SavedPracticeRound>(`progress.sessions[drillKey(${t},'drill')]`));
+  equal(engine.savePractice(engine.resumePractice(t, saved, state.lesson, state.how)!.round), saved);
+});
+
+test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', (t) => {
+  const frames = engine.walkthrough(t);
+  const expected = evaluate<engine.WalkthroughFrame[]>(`
+ (()=>{
+  const t=${t},x=watchPosition(t),frames=tutFrames(t,x);
+  return frames.map(({fx,...fr},index)=>{
+   const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();
+   if(t===S.SCAN)v.m=emptyNotes();
+   if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
+   for(let k=0;k<=index;k++)frames[k].fx(v);
+   if(fr.rot)turnView(v);
+   v.dim=fr.dim??true;
+   v.keyLabel=t===S.SCAN?'Blocking digits':t===S.STRONG?'The two ends':t===S.CORNER?'Blocking digits':t===S.CENTER?'This square':'The pattern';
+   delete v._pre;delete v._save;
+   return {...fr,view:v};
+  });
+ })()`);
+  equal(frames, expected);
+  equal(engine.walkthroughSections(frames), evaluate(`tutSections(tutFrames(${t},watchPosition(${t})))`));
+  equal(
+    frames.map((fr) => engine.walkthroughDuration(t, fr)),
+    evaluate(`tutFrames(${t},watchPosition(${t})).map(fr=>tutDuration(${t},fr))`),
+  );
+});
+
+test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', () => {
+  const prefs = { auto: true, marks: false };
+  let game = engine.startPlay(2, 20);
+  evaluate(`game=${JSON.stringify({ ...game, auto: true, check: false })};progress.prefs.marks=false;toast='';`);
+  for (let k = 0; k < 34; k++) {
+    const move = engine.available(game)[0]!;
+    if (move.put) game.data.b[move.put[0]] = move.put[1];
+    for (const [i, n] of move.cut) game.data.removed[i] = (game.data.removed[i] ?? 0) | engine.bit(n);
+    evaluate(
+      `{const mv=available(game)[0];editGame(s=>{if(mv.put){const [i,n]=mv.put;s.b[i]=n}for(const [i,n] of mv.cut)s.removed[i]|=bit(n)})}`,
+    );
+  }
+  expect(engine.available(game)[0]?.t).toBe(engine.S.COLORING);
+  game.noteMode = true;
+  evaluate('game.noteMode=true;');
+  for (const cell of [33, 5]) {
+    game = engine.playEnter({ ...game, selected: cell }, 4, prefs, 12345);
+    evaluate(`game.selected=${cell};enter(4)`);
+    equal(game.data, evaluate<PlayGame>('game').data);
+    expect((engine.logicalNotes(game)[cell] ?? 0) & engine.bit(4)).toBe(0);
+    expect(game.toast ?? '').toBe(evaluate<string>('toast'));
+    if (cell === 33) expect(engine.canProveErase(game.data.b, engine.logicalNotes(game), 5, 4)).toBe(false);
+  }
+  game = engine.playHistory(game, 'undo');
+  evaluate(
+    `{const {mistakes,hints}=game.data;game.redo.push(clone(game.data));game.data=withMarks(game.undo.pop());Object.assign(game.data,{mistakes,hints})}`,
+  );
+  equal(game.data, evaluate<PlayGame>('game').data);
+  expect((engine.logicalNotes(game)[5] ?? 0) & engine.bit(4)).toBe(engine.bit(4));
+  game = engine.playEnter({ ...game, selected: 5 }, 4, prefs, 12345);
+  evaluate('enter(4)');
+  equal(game.data, evaluate<PlayGame>('game').data);
+  const cell = engine.cells.find((i) => game.data.b[i] && !game.given[i])!;
+  game = engine.playEnter({ ...game, selected: cell, noteMode: false }, 0, prefs, 12345);
+  evaluate(`game.selected=${cell};game.noteMode=false;enter(0)`);
+  equal(game.data, evaluate<PlayGame>('game').data);
+  expect(game.data.proven.every((n) => n === 0)).toBe(true);
+  const easy = engine.startPlay(0, 0);
+  const erased = easy.data.b.findIndex((n, i) => !n && engine.size(engine.logicalNotes(easy)[i] ?? 0) > 1);
+  const refused = engine.playEnter({ ...easy, selected: erased, noteMode: true }, easy.solution[erased]!, prefs, 12345);
+  evaluate(
+    `game=${JSON.stringify({ ...easy, selected: erased, noteMode: true, auto: true, check: false })};toast='';enter(${easy.solution[erased]!})`,
+  );
+  expect(refused.toast).toBe(evaluate<string>('toast'));
+  expect(refused.toast).toBe('No pattern rules that note out yet.');
+});
+
+test('Spot scoring preserves retries, saved answers, timing and level-ups', () => {
+  const t = engine.S.XWING;
+  let state: engine.SpotSettings = { skills: {}, keep: engine.freshKeep(), how: { spot: 0, keep: 0 } };
+  evaluate(
+    `progress.lessons[${t}]={attempts:[],mastered:false};progress.keep=freshKeep();progress.how.spot=0;now=10000;startSpot(${t})`,
+  );
+  let current = engine.startSpot(t, state, 10000);
+  for (let k = 0; k < 4; k++) {
+    for (const correct of k === 0 ? [false, true] : [true]) {
+      if (!('task' in current.run)) throw new Error('Spot run is closed');
+      const run = current.run,
+        q = run.task;
+      answer(q, correct);
+      const now = 12000 + k * 2000;
+      const scored = engine.checkSpot(run, q, current.state, now);
+      current = scored;
+      evaluate(`now=${now};spotRun.task.sel=new Set(${JSON.stringify([...q.sel])});spotCheck(spotRun.task)`);
+      const reference = evaluate<engine.SpotRun>('spotRun');
+      equal(scored.state.skills[t], evaluate(`progress.lessons[${t}].spot`));
+      equal(scored.run.task.fb, reference.task.fb);
+      expect(scored.run.task.state).toBe(reference.task.state);
+    }
+    if (!('task' in current.run)) throw new Error('Spot run is closed');
+    const reloaded = engine.startSpot(t, current.state, 20000);
+    if (!('task' in reloaded.run)) throw new Error('Spot run is closed after reload');
+    equal(reloaded.run.task.fb, current.run.task.fb);
+    expect(reloaded.run.task.state).toBe('right');
+    current = engine.nextSpot(current.run, current.state, 12000 + k * 2000);
+    evaluate('spotNext()');
+    if (!('task' in current.run)) throw new Error('Spot run is closed after Next');
+    equal(current.run.board, evaluate<engine.SpotRun>('spotRun').board);
+  }
+  state = current.state;
+  expect(state.skills[t]?.level).toBe(2);
+  expect(state.how.spot).toBe(3);
+});
+
+test('Today’s three preserve availability, row selection, labels and completion', () => {
+  const screens = source('js/screens.js');
+  const today = screens.slice(screens.indexOf('const dueWords='), screens.indexOf('function weekHtml('));
+  const heroCases: engine.TodayHero[] = [
+    { k: 'keep' },
+    { k: 'play' },
+    { k: 'lesson', t: engine.S.XWING, stage: 'spot' },
+    { k: 'lesson', t: engine.S.SCAN, stage: 'learn' },
+  ];
+  for (const hero of heroCases)
+    for (const skills of [[], [engine.S.XWING], [engine.S.HIDDEN_SINGLE, engine.S.XWING, engine.S.XYWING]]) {
+      const due = skills.slice(0, 2),
+        lastSkill = engine.S.XWING,
+        play = { level: 2 as const, mode: 'free' as const, open: hero.k === 'lesson' };
+      const finished = new Set<engine.TodayKind>(['keep', 'play', 'spot']);
+      const state = { skills, due, lastSkill, spotLevels: { [engine.S.XWING]: 2 }, play, finished };
+      const expected = evaluate(`
+      (()=>{
+       const skills=${JSON.stringify(skills)},due=${JSON.stringify(due)};
+       const keepSkills=()=>skills,keepOpen=()=>skills.length>=2,dueTechs=()=>due,glyphSvg=i=>i,keepIcon='keep';
+       const didToday=()=>true,playOpen=()=>${play.open};
+       const progress={last:{t:${lastSkill}},play:${JSON.stringify(play)},lessons:T.map((_,i)=>i===S.XWING?{spot:{level:2}}:{})};
+       ${today}
+       return todayRows(${JSON.stringify(hero)},0).map(({tile,...r})=>({...r,icon:tile}));
+      })()
+    `);
+      equal(engine.todayRows(hero, state), expected);
+    }
+});
