@@ -37,6 +37,8 @@ import { FinishedCard } from '../../ui/Card';
 import { feedback } from '../../ui/feedback';
 import { changeLesson, lessonOf, logAttempt } from './model';
 import { QuestionView } from './QuestionView';
+import { SkillIcon } from './SkillIcon';
+import { SpotBest, SpotTimer } from './SpotTimer';
 
 // ---------------------------------------------------------------- the save <-> the engine's spot settings
 
@@ -118,6 +120,29 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // the clock doesn't run while the app is in the background: its start moves on by the time away
+  useEffect(() => {
+    let away = 0;
+    const seen = () => {
+      if (document.hidden) {
+        away = Date.now();
+        return;
+      }
+      const gone = away ? Date.now() - away : 0;
+      away = 0;
+      if (!gone) return;
+      setLive((l) =>
+        l.run && !('enough' in l.run) && l.run.t0 && l.run.stop === undefined
+          ? { ...l, run: { ...l.run, t0: l.run.t0 + gone } }
+          : l,
+      );
+    };
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, []);
+
   const put = (next: Live, more?: Recipe) => {
     setLive(next);
     if (readOnly) return;
@@ -195,6 +220,16 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
         where={mixed ? (T[run.t]?.name ?? '') + ` · Level ${String(run.lv)}` : 'Spot practice'}
         readOnly={readOnly}
         extra={extra}
+        side={
+          mixed ? (
+            <span className="spot-qtile" aria-hidden="true">
+              <SkillIcon t={run.t} />
+            </span>
+          ) : (
+            <SpotTimer run={run} />
+          )
+        }
+        {...(mixed ? {} : { under: <SpotBest fast={progress.fast} best={!!run.best} /> })}
         onChange={(q) => {
           const r = { ...run, task: q };
           put({ run: r, state: saveSpot(r, state) });

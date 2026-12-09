@@ -347,6 +347,23 @@ test('Spot practice: Skip moves on to the next board', async ({ page }) => {
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
 });
 
+test('Spot practice: the timer ring counts down from your best time and rests at 0; it shows your best', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/spot', 'light', (s) => {
+    Object.assign(s.learn.lessons.xwing ?? {}, {
+      spot: { level: 1, best: 1, streak: 0, n: 0, prev: '', spent: -1, fast: 5 },
+    });
+  });
+  const ring = page.getByRole('timer');
+  await expect(ring).toHaveAttribute('aria-label', /^[45] seconds left$/);
+  await expect(page.getByText('Your best: 5 seconds')).toBeVisible();
+  await expect(ring).toHaveClass(/is-low/, { timeout: 5000 });
+  await expect(ring).toHaveAttribute('aria-label', '0 seconds left', { timeout: 5000 });
+  await expect(ring).toHaveClass(/is-out/);
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
+});
+
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
   await open(page, 'keep');
   await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();
