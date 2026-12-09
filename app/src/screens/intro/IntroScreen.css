@@ -219,6 +219,21 @@
 .intro-play .tools {
   margin: 10px 0 8px;
 }
+/* the tool row hides while the solved sheet is up, so its Off tag doesn't peek above it (design review P4) */
+.intro-play.is-sheet .tools {
+  visibility: hidden;
+}
+/* upright phones: the tools and keys sit in the thumb zone, the board takes the space above (design review P3) */
+@media (max-width: 899px) and (min-height: 521px) {
+  .intro-6 {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - var(--sp-6));
+  }
+  .intro-6 > .intro-play {
+    margin-top: auto;
+  }
+}
 .intro-after {
   display: grid;
   gap: 12px;
@@ -229,8 +244,12 @@
 @media (max-height: 700px) {
   .intro-5 .board,
   .intro-6 .board {
-    width: 86%;
+    width: 80%;
     margin: 0 auto;
+  }
+  /* intro 6 has no step line: its board takes the room the pinned keys leave (design review P3) */
+  .intro-6 .board {
+    width: 92%;
   }
   .intro-5 .intro-say .pip svg,
   .intro-6 .intro-say .pip svg {

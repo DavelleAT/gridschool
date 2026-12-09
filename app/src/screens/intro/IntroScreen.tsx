@@ -581,7 +581,7 @@ function Step6({ onDone }: { onDone: () => void }) {
       if (!left.length) {
         setSolved(true);
         feedback('solved');
-        setSay({ pose: 'cheering', text: 'You solved your first sudoku!' });
+        setSay({ pose: 'cheering', text: 'You did it!' });
         onDone();
         later(700, () => {
           setDialog(true);
@@ -648,7 +648,7 @@ function Step6({ onDone }: { onDone: () => void }) {
         flash={flash}
         label="Your first sudoku"
       />
-      <div className="intro-play">
+      <div className={'intro-play' + (dialog ? ' is-sheet' : '')}>
         <ToolRow
           items={[
             { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: undo, disabled: !hist.length || solved },

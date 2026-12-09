@@ -878,3 +878,25 @@ test('Intro keys (design review P1, P2): kit key colors on the card, and small d
   await page.getByRole('button', { name: /^Notes/ }).click();
   await expect(page.locator('.pad.pad-notes .pad-key').first()).toHaveCSS('font-size', '18px');
 });
+
+test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip cheers and the tools hide under the sheet', async ({
+  page,
+}) => {
+  await open(page, '#/intro/6', WELCOMED);
+  const last = await page.locator('.intro-play .pad-key').last().boundingBox();
+  expect(last && 874 - (last.y + last.height)).toBeLessThan(48);
+  for (const [i, d] of [
+    [9, 6],
+    [21, 3],
+    [33, 4],
+    [40, 5],
+    [58, 3],
+    [74, 5],
+  ] as const) {
+    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
+    await page.getByRole('button', { name: String(d), exact: true }).click();
+  }
+  await expect(page.getByRole('dialog', { name: 'You solved your first sudoku!' })).toBeVisible();
+  await expect(page.locator('.intro-say')).toContainText('You did it!');
+  await expect(page.locator('.intro-play .tools')).toBeHidden();
+});
