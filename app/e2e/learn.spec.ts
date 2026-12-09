@@ -306,6 +306,60 @@ test('Lesson keys (hunt B4): Enter steps Watch on; in Practice H takes the next 
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
+test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'layout is the same in both engines: once');
+  const box = (page: Page, sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+      });
+  const start = async (page: Page, route: string) => {
+    await open(page, route);
+    if (route.endsWith('practice')) await page.getByRole('button', { name: 'Skip warm-up' }).click();
+    await page.locator('.board').first().waitFor();
+  };
+
+  test('laptop 1280x800: Practice and Spot keep the whole board and Check in one view (B1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const route of ['learn/hiddensingle/practice', 'learn/xwing/spot']) {
+      await start(page, route);
+      const b = await box(page, '.lesson-board-wrap .board');
+      const c = await box(page, '.q-bar');
+      expect(b.bottom, `${route}: board bottom`).toBeLessThanOrEqual(800);
+      expect(c.bottom, `${route}: Check`).toBeLessThanOrEqual(800);
+      expect(c.left, `${route}: controls beside the board`).toBeGreaterThanOrEqual(b.right);
+    }
+  });
+
+  test('sideways 874x402: Practice, Spot and Use it boards fit the height; Use it keys beside the board (B2)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 874, height: 402 });
+    for (const route of ['learn/hiddensingle/practice', 'learn/xwing/spot', 'learn/scan/useit']) {
+      await start(page, route);
+      const b = await box(page, '.board');
+      expect(b.height, `${route}: board height`).toBeLessThanOrEqual(402 - 16);
+    }
+    const b = await box(page, '.board');
+    const pad = await box(page, '.pad');
+    expect(pad.left).toBeGreaterThanOrEqual(b.right);
+  });
+
+  test('phone 375x667: Check is in reach without scrolling (B7)', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await start(page, 'learn/hiddensingle/practice');
+    await page.locator('.board [aria-label*="empty"]').first().click();
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    const c = await box(page, '.q-bar');
+    expect(c.bottom).toBeLessThanOrEqual(667);
+  });
+});
+
 // ---------------------------------------------------------------- flows that save
 
 test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {

@@ -768,3 +768,65 @@
   max-width: 560px;
   margin-inline: auto;
 }
+
+/* ---- where the board goes (hunt B1, B2, B7) ---- */
+/* a wide window: a question puts its board on the left, sized to the window's height, and the question, its keys
+   and controls beside it, as Watch and Use it do (Practice, Spot and Keep sharp boards were 1,040px tall) */
+@media (min-width: 900px) {
+  .q-screen {
+    display: grid;
+    grid-template-columns: min(600px, calc(100dvh - 200px)) minmax(0, 380px);
+    column-gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .q-screen > * {
+    grid-column: 2;
+  }
+  .q-screen > .lesson-board-wrap {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+  }
+}
+/* a phone held sideways (Play's rule): every lesson board fits the window's height on the left and stays in view,
+   the rest beside it; the phone column would squeeze the two columns, so a lesson uses the whole width */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .app-frame:has(.lesson-page) {
+    max-width: none;
+  }
+  .lesson-page {
+    max-width: none;
+  }
+  .q-screen,
+  .use-wide,
+  .lesson-wide {
+    display: grid;
+    grid-template-columns: min(calc(100dvh - var(--safe-t) - var(--safe-b) - 8px), 52vw) minmax(0, 1fr);
+    column-gap: var(--sp-5);
+    align-items: start;
+  }
+  .q-screen > * {
+    grid-column: 2;
+  }
+  .q-screen > .lesson-board-wrap {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    position: sticky;
+    top: var(--safe-t);
+  }
+  .use-side,
+  .watch-side {
+    margin-top: 0;
+  }
+}
+/* a phone held upright: the question's bar stays at the bottom of the window, so Check is always in reach */
+@media (max-width: 899px) and (min-height: 501px) {
+  .q-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-inline: calc(-1 * var(--sp-2));
+    padding: 10px var(--sp-2) calc(10px + var(--safe-b) - 14px);
+    background: var(--bg);
+  }
+}
