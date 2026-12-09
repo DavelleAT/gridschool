@@ -15,7 +15,16 @@ const files = [
   'board',
   'walkthroughs',
 ];
-const src = files.map((name) => readFileSync(new URL('js/' + name + '.js', root), 'utf8')).join('\n');
+// the rebuild's intended differences (intended.json), applied as the parity suite applies them
+const { patches } = JSON.parse(readFileSync(new URL('./intended.json', import.meta.url), 'utf8'));
+const patch = (name, s) =>
+  patches
+    .filter((p) => p.file === name)
+    .reduce((acc, p) => {
+      if (acc.split(p.from).length !== 2) throw new Error('intended.json: stale patch: ' + p.why);
+      return acc.replace(p.from, () => p.to);
+    }, s);
+const src = files.map((name) => patch(name, readFileSync(new URL('js/' + name + '.js', root), 'utf8'))).join('\n');
 const build = `
 function snapshot(t,x,frames,index) {
   const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();

@@ -37,9 +37,10 @@ export function hintRungs(task: Question): Hint[] {
     ex0 = learn && task.example === 0;
   const out: Hint[] = [];
   // what to look for: not when the pattern or the square is given, nor on the warm-up's first example, whose question
-  // already says it (unless there's a way to count it, for one digit)
+  // already says it (unless there's a way to count it, for one digit). Scanning's first example keeps it (audit E9):
+  // its question is one short line now, and a beginner's first stuck moment should get a hint, not only Answer.
   const given = kind === 'cut' || (kind === 'place' && learn && t !== S.TOGETHER);
-  if (!given && !(ex0 && finding && !LOOK_ONE[t]) && !(ex0 && kind === 'notes')) out.push('look');
+  if (!given && !(ex0 && finding && !LOOK_ONE[t] && t !== S.SCAN) && !(ex0 && kind === 'notes')) out.push('look');
   // where to look: not when the board already outlines it (or shades it, on the first notes example). A why question
   // always gets it: it's that question's one hint before the answer, naming the area to look at.
   const shown = boardView(task, { noHints: true }).outline;

@@ -19,6 +19,7 @@ import type {
   Technique,
   UseItSession,
 } from '../index';
+import { patchLegacy } from './__tests__/intended';
 
 const root = new URL('../../../../', import.meta.url);
 const source = (path: string) => readFileSync(new URL(path, root), 'utf8');
@@ -41,7 +42,7 @@ const paths = [
 ];
 const legacySource = paths
   .map((name) => {
-    const s = source('js/' + name + '.js');
+    const s = patchLegacy(name, source('js/' + name + '.js'));
     return name === 'play'
       ? s.split('/* ---------- Screens:')[0]!
       : name === 'spot'

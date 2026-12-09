@@ -180,13 +180,7 @@ export function promptFor(task: Question): Prompt {
       title: 'Find it',
       text:
         ex === 0
-          ? 'Where can ' +
-            n +
-            ' go in ' +
-            unitName(x.unit) +
-            '? The ' +
-            n +
-            's doing the blocking are purple, and the squares they rule out are shaded. Tap the one square left.'
+          ? 'Where can ' + n + ' go in ' + unitName(x.unit) + '? Tap the one square left.'
           : 'Where can ' + n + ' go in ' + unitName(x.unit) + '? Tap the only square that works.',
     };
   if (t === S.NAKED_SINGLE) return { title: 'Find it', text: 'Tap the square that has only one note.' };

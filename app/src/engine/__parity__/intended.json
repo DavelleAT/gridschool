@@ -1,0 +1,23 @@
+{
+  "_": "Intended differences from the live app (owner, 12/9: the step 8 content round, STEP6-REPORT section 2). Each patch rewrites the live app's classic script the same way the rebuild changed, so the parity suite still compares everything else. generate-walkthroughs.mjs applies them too. Every 'from' must occur exactly once in its file.",
+  "patches": [
+    {
+      "why": "E11: the first Scanning warm-up question is one short line",
+      "file": "teach/prompts",
+      "from": "'? The '+n+'s doing the blocking are purple, and the squares they rule out are shaded. Tap the one square left.'",
+      "to": "'? Tap the one square left.'"
+    },
+    {
+      "why": "E11: Scanning walkthrough's extra board",
+      "file": "walkthroughs",
+      "from": "if(F.length<8)F.push(rotFrame());",
+      "to": "if(F.length<8)F.push({...rotFrame(),cap:'Same idea, in a column this time.'});"
+    },
+    {
+      "why": "E9: Scanning warm-up example 0 gets one hint rung (the namedLook text) before Answer",
+      "file": "teach/hints",
+      "from": "if(!given&&!(ex0&&finding&&!LOOK_ONE[t])&&",
+      "to": "if(!given&&!(ex0&&finding&&!LOOK_ONE[t]&&t!==S.SCAN)&&"
+    }
+  ]
+}
