@@ -30,10 +30,11 @@
   transition: background-color var(--t-base) var(--e-out);
   -webkit-tap-highlight-color: transparent;
 }
+/* (of-type: a lesson's overlay comes after the last row, so the last row isn't the last child: re-check N9) */
 .board-row .board-cell:last-child {
   border-right: 0;
 }
-.board-row:last-child .board-cell {
+.board-row:last-of-type .board-cell {
   border-bottom: 0;
 }
 .board-cell.board-br {
@@ -47,16 +48,16 @@
   --cell-line: var(--board-line-bright);
   --cell-box: var(--board-line-bright);
 }
-.board-row:first-child .board-cell:first-child {
+.board-row:first-of-type .board-cell:first-child {
   border-top-left-radius: 11px;
 }
-.board-row:first-child .board-cell:last-child {
+.board-row:first-of-type .board-cell:last-child {
   border-top-right-radius: 11px;
 }
-.board-row:last-child .board-cell:first-child {
+.board-row:last-of-type .board-cell:first-child {
   border-bottom-left-radius: 11px;
 }
-.board-row:last-child .board-cell:last-child {
+.board-row:last-of-type .board-cell:last-child {
   border-bottom-right-radius: 11px;
 }
 .board-digit {
@@ -216,7 +217,7 @@
 }
 /* the square a step asks about: a lilac fill inside the cell, as D's intro target (design review M6) */
 .board-cell.m-gap {
-  background: var(--cell-area);
+  background: var(--cell-gap);
 }
 .board-cell.m-right {
   background: var(--mint);
@@ -405,4 +406,6 @@
   height: calc(100% - 6px);
   pointer-events: none;
   overflow: visible;
+  /* lines round the board's corners and never run over its frame (re-check N9) */
+  clip-path: inset(0 round 11px);
 }

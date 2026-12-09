@@ -478,6 +478,46 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
 
 // ---------------------------------------------------------------- flows that save
 
+test('Learn path (re-check N7): one Pip at a time (the peek over the pill, none in the Up next card); the card keeps the 20px gutter', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, 'the peek is a phone thing');
+  for (const [w, h] of [
+    [402, 874],
+    [375, 667],
+    [320, 640],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn', 'light', (s) => {
+      s.learn.lessons.scan = { ...s.learn.lessons.scan, mastered: true, passed: true, learned: true } as never;
+    });
+    const card = page.locator('.learn-upnext');
+    await expect(card).toBeVisible();
+    await expect(card.locator('.pip-svg')).toHaveCount(0);
+    await expect(page.locator('.tabbar-peek .pip-svg')).toBeVisible();
+    const b = await card.boundingBox();
+    expect(b && b.x >= 20 - 0.5 && b.x + b.width <= w - 20 + 0.5, `card inside the gutter at ${String(w)}`).toBe(true);
+    const btn = await card.locator('.ui-btn').boundingBox();
+    expect(btn && b && btn.x + btn.width <= b.x + b.width, 'button inside the card').toBe(true);
+  }
+});
+
+test("Watch, last step (re-check N9): the found answer in the corner keeps the board's rounded corner; lines stay inside the frame", async ({
+  page,
+}) => {
+  await open(page, 'learn/hiddensingle/watch', 'light', master);
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  await expect(next).toBeVisible();
+  for (let i = 0; i < 20 && (await next.count()); i++) await next.click();
+  await expect(page.locator('.lesson-board-wrap .board-overlay')).toBeAttached();
+  const corner = page.locator('.lesson-board-wrap .board-row').last().locator('.board-cell').last();
+  await expect(corner).toHaveCSS('border-bottom-right-radius', '11px');
+  await expect(corner).toHaveCSS('border-bottom-width', '0px');
+  const first = page.locator('.lesson-board-wrap .board-row').last().locator('.board-cell').first();
+  await expect(first).toHaveCSS('border-bottom-left-radius', '11px');
+  await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('clip-path', 'inset(0px round 11px)');
+});
+
 test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {
   await open(page, 'learn');
   await expect(page.getByText('Opens after Scanning').first()).toBeVisible();
