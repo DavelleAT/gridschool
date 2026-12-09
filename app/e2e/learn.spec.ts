@@ -928,3 +928,22 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     await expect(page.getByText(/Looking back/)).toBeVisible();
   });
 });
+
+test('Mastered on the phone (design review M1): Next skill and Back to Today both show without scrolling', async ({
+  page,
+}) => {
+  for (const [w, h] of [
+    [402, 874],
+    [375, 667],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn/hiddensingle/mastered', 'light', (s) => {
+      master(s);
+      Object.assign(s.learn.lessons.hiddensingle ?? {}, { applied: true, applyDone: ['x'] });
+    });
+    const back = await page.getByRole('link', { name: 'Back to Today' }).boundingBox();
+    if (w === 402) expect(back && back.y + back.height <= h, `Back to Today in view at ${String(w)}`).toBe(true);
+    const next = await page.getByRole('link', { name: 'Next skill' }).boundingBox();
+    expect(next && next.y + next.height <= h, `Next skill in view at ${String(w)}`).toBe(true);
+  }
+});

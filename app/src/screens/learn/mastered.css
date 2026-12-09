@@ -170,8 +170,12 @@
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.14);
 }
+.mst-facts li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
 .mst-facts b {
-  display: block;
   font: 900 20px/1.1 var(--f-display);
 }
 .mst-facts span {
@@ -296,26 +300,69 @@
     transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r));
   }
 }
-@media (max-height: 700px) {
+/* phones up to 900px tall: D's shorter stage, so Next skill and Back to Today both show (design review M1) */
+@media (max-height: 900px) {
+  .mst-in {
+    padding-top: calc(var(--safe-t, 0px) + 10px);
+  }
   .mst-stage {
-    height: 230px;
+    height: 250px;
   }
   .mst-stamp {
-    width: 190px;
-    height: 190px;
+    width: 210px;
+    height: 210px;
   }
   .mst-seal {
-    width: 112px;
-    height: 112px;
-    border-radius: 30px;
+    width: 124px;
+    height: 124px;
+    border-radius: 34px;
   }
   .mst-hx {
-    font-size: 44px;
+    font-size: 50px;
   }
   .mst-lead {
+    font-size: var(--fs-17);
+  }
+}
+@media (max-height: 700px) {
+  .mst-stage {
+    height: 160px;
+  }
+  .mst-stamp {
+    width: 150px;
+    height: 150px;
+    margin-bottom: 6px;
+  }
+  .mst-seal {
+    width: 92px;
+    height: 92px;
+    border-radius: 26px;
+  }
+  .mst-pip .pip-svg {
+    width: 88px;
+    height: 88px;
+  }
+  .mst-pip {
+    bottom: 26px;
+  }
+  .mst-floor {
+    bottom: 16px;
+  }
+  .mst-hx {
+    font-size: 40px;
+  }
+  .mst-lead {
+    margin-top: 8px;
     font-size: var(--fs-16);
   }
-  .mst-st:nth-child(3) {
+  .mst-next {
+    margin-top: 14px;
+    padding: 12px 14px;
+  }
+  .mst-st {
+    scale: 0.8;
+  }
+  .mst-st:is(:nth-child(2), :nth-child(3)) {
     display: none;
   }
 }
