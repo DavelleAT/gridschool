@@ -776,6 +776,90 @@
       "file": "walkthroughs",
       "from": "  connects('pointing-connection','It’s like pointing, with a twist: either the box’s '+n+' points along '+FL+', or the far end is the '+n+' in '+X+'. Both see that square.',v=>{v.outline=[e.boxU,e.farU,e.crossU];v.miss=new Set([target])});\n",
       "to": ""
+    },
+    {
+      "why": "R4: Hidden singles opens by saying how it differs from Scanning",
+      "file": "walkthroughs",
+      "from": "  F.push({id:'one-digit',cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});",
+      "to": "  F.push({id:'vs-scanning',cap:'Scanning finds where a digit goes from the placed digits. Hidden singles finds it from your notes.',fx:v=>{}});\n  F.push({id:'one-digit',cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});"
+    },
+    {
+      "why": "R5: Elimination's notes line can't read as a count",
+      "file": "walkthroughs",
+      "from": "'…so these '+n+' notes are out of date.'",
+      "to": "'…so every '+n+' note here is out of date.'"
+    },
+    {
+      "why": "R10: a placed digit rules out the other squares of its areas, not its own",
+      "file": "walkthroughs",
+      "from": "' sees every square in its row, column and box.",
+      "to": "' sees every other square in its row, column and box."
+    },
+    {
+      "why": "R10: the placed-digits rule is for the first notes you write",
+      "file": "walkthroughs",
+      "from": "When you write notes, only placed digits rule a digit out.",
+      "to": "When you first write notes, only placed digits rule a digit out."
+    },
+    {
+      "why": "R12: Corner marks names the line's digit plainly",
+      "file": "walkthroughs",
+      "from": "So the '+n+' of '+LN+' is in this box.",
+      "to": "So the '+n+' for '+LN+' must be in this box."
+    },
+    {
+      "why": "R12: the previews name the lesson",
+      "file": "walkthroughs",
+      "from": "Pointing builds on this.",
+      "to": "The Pointing lesson builds on this."
+    },
+    {
+      "why": "R12: the previews name the lesson",
+      "file": "walkthroughs",
+      "from": "Naked pairs builds on this.",
+      "to": "The naked pairs lesson builds on this."
+    },
+    {
+      "why": "R12: mark lessons are optional, so the link to them says if",
+      "file": "walkthroughs",
+      "from": "'You’ve seen this with center marks: two squares in one area with the same two marks.'",
+      "to": "'If you use center marks: two squares in one area with the same two marks are a naked pair.'"
+    },
+    {
+      "why": "R12: mark lessons are optional, so the link to them says if",
+      "file": "walkthroughs",
+      "from": "'You’ve seen this with corner marks: two marks in one row of a box put the box’s digit in that row.'",
+      "to": "'If you use corner marks: two marks in one row of a box put the box’s digit in that row.'"
+    },
+    {
+      "why": "R13: Kite's In short gives the plain rule first",
+      "file": "walkthroughs",
+      "from": "inShort('two {string}strings tied in a {knot}knot put the digit on a {end}free end, so {red}squares that see both free ends lose it.');",
+      "to": "inShort('a {string}strong link in a row and one in a column meet in one box (the {knot}knot). {red}Squares that see both {end}free ends lose the digit.');"
+    },
+    {
+      "why": "R13: Skyscraper's In short gives the plain rule first",
+      "file": "walkthroughs",
+      "from": "inShort('two {wall}walls on a shared {floor}floor put the digit in a {roof}roof square, so {red}squares that see both roof squares lose it.');",
+      "to": "inShort('two {wall}strong links on one digit line up at one end (the {floor}floor). {red}Squares that see both {roof}other ends lose the digit.');"
+    },
+    {
+      "why": "R14: Putting it all together shows this board's quickest checks, not every pattern",
+      "file": "walkthroughs",
+      "from": "So try the patterns in turn: pointing and box/line, then pairs, then the bigger ones.",
+      "to": "So try the patterns, easiest first. On this board, the quickest checks are these."
+    },
+    {
+      "why": "R15: Scanning's column example plays out like the first one, instead of showing the answer already placed",
+      "file": "walkthroughs",
+      "from": "if(F.length<8)F.push({...rotFrame(),cap:'Same idea, in a column this time.'});",
+      "to": "if(F.length<8){const turned=(id,cap,fx)=>F.push({id,rot:true,cap,fx});\n   turned('turned-board','Same idea, in a column this time.',v=>{v.ghost=null;v.pop=-1;v.answer=new Set();v.key=new Set();v.ruled=new Set();v.links=[]});\n   turned('turned-blockers','The '+n+'s see every square but one.',v=>{ev.blockers.forEach(j=>v.key.add(j));ev.links.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})});\n   turned('turned-place','So the '+n+' goes here!',v=>{v.answer.add(mv.put[0]);v.ghost=mv.put;v.pop=mv.put[0]})}"
+    },
+    {
+      "why": "R6: Kite's Skyscraper aside said what its Tip says",
+      "file": "walkthroughs",
+      "from": "  connects('skyscraper-connection','It’s a Skyscraper with a box for a floor: one string runs along a row, the other down a column.');\n",
+      "to": ""
     }
   ]
 }

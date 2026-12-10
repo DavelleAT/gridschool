@@ -39,6 +39,7 @@ import {
   walkthrough,
 } from './index';
 import { orderSection } from './check';
+import type { Technique } from './index';
 
 const firstScanTask = () => {
   const step = lessonSteps(S.SCAN).findIndex((s) => s.type === 'task' && s.example === 0);
@@ -309,6 +310,43 @@ describe('R6: long Watch lessons drop the steps every lesson repeated', () => {
     expect(F[k - 1]?.view.only).toBeGreaterThan(0);
     expect(F[k]?.view.only).toBe(0);
     expect(F[k]?.sec).toBe('why');
+  });
+});
+
+describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
+  const cap = async (t: Technique, id: string) => (await walkthrough(t)).find((f) => f.id === id)?.cap ?? '';
+  it('R4: Hidden singles opens with how it differs from Scanning', async () => {
+    const F = await walkthrough(S.HIDDEN_SINGLE);
+    expect(F[0]?.cap).toMatch(/^Scanning .*placed digits\. Hidden singles .*notes\.$/);
+  });
+  it('R5: Elimination never says "these N notes"', async () => {
+    expect(await cap(S.ELIM, 'stale-notes')).toMatch(/^…so (every \d note here is|this \d note is) out of date\.$/);
+  });
+  it('R10: a placed digit sees every other square; the notes rule is for first notes', async () => {
+    expect(await cap(S.SCAN, 'area-rule')).toContain('sees every other square');
+    expect(await cap(S.NOTES, 'placed-digits-only')).toMatch(/^When you first write notes/);
+  });
+  it('R12: links to the optional mark lessons say "If you use"', async () => {
+    expect(await cap(S.NAKED_SUBSET, 'center-marks-connection')).toMatch(/^If you use center marks/);
+    expect(await cap(S.POINTING, 'corner-marks-connection')).toMatch(/^If you use corner marks/);
+    expect(await cap(S.CORNER, 'corner-marks-in-line')).toMatch(
+      /So the \d for the \w+ (row|column) must be in this box\./,
+    );
+  });
+  it('R13: Skyscraper and Kite In short start with the plain rule', async () => {
+    expect(await cap(S.SKYSCRAPER, 'in-short')).toMatch(/^In short: two \{wall\}strong links/);
+    expect(await cap(S.KITE, 'in-short')).toMatch(/^In short: a \{string\}strong link in a row/);
+  });
+  it('R14: Putting it all together promises this board’s checks, not every pattern', async () => {
+    expect(await cap(S.TOGETHER, 'try-patterns')).toContain('On this board, the quickest checks are these.');
+  });
+  it('R15: Scanning’s column example starts without its answer and places it at the end', async () => {
+    const F = await walkthrough(S.SCAN);
+    const at = (id: string) => F.find((f) => f.id === id)?.view;
+    expect(at('turned-board')?.ghost).toBeNull();
+    expect(at('turned-board')?.links).toEqual([]);
+    expect(at('turned-blockers')?.links.length).toBeGreaterThan(0);
+    expect(at('turned-place')?.ghost).not.toBeNull();
   });
 });
 
