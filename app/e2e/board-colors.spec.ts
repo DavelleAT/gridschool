@@ -50,6 +50,9 @@ const TEXTS: Record<string, { cls?: string; html: string }> = {
   'note bad': { html: '<span class="board-notes"><i class="n-bad">1</i></span>' },
   'note hi': { html: '<span class="board-notes"><i class="n-hi">1</i></span>' },
   'note missing': { html: '<span class="board-notes"><i class="n-missing">1</i></span>' },
+  // D1: a strong link's note and a note to erase are solid badges; the digit is read against the badge
+  'note link': { html: '<span class="board-notes"><i class="n-link">1</i></span>' },
+  'center red': { html: '<span class="board-marks"><span class="board-center"><b class="n-red">1</b></span></span>' },
   center: { html: '<span class="board-marks"><span class="board-center"><b>1</b><b>8</b></span></span>' },
   corner: { html: '<span class="board-marks"><span class="board-corner board-corner-tl"><b>1</b></span></span>' },
   'center hi': { html: '<span class="board-marks"><span class="board-center"><b class="n-hi">1</b></span></span>' },

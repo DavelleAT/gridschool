@@ -109,8 +109,9 @@ export type CellMark =
   | 'col'
   | 'box';
 
-/** A single note's mark in a lesson: to erase (red), yours to erase, wrong, the one to look at, missing, gone. */
-export type NoteMark = 'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new';
+/** A single note's mark in a lesson: to erase (red), yours to erase, wrong, the one to look at, missing, gone,
+ * one end of a strong link. */
+export type NoteMark = 'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new' | 'link';
 
 export interface CellState {
   value: number;
@@ -124,6 +125,8 @@ export interface CellState {
   ghost?: number;
   /** notes a lesson marks to erase */
   erase?: number[];
+  /** notes at one end of a strong link */
+  linked?: number[];
 }
 
 const MARK_WORDS: Partial<Record<CellMark, string>> = {
@@ -159,6 +162,7 @@ export function cellLabel(i: number, c: CellState): string {
     if (c.corner.length) parts.push(`corner marks ${c.corner.join(' ')}`);
     if (c.center.length) parts.push(`center marks ${c.center.join(' ')}`);
     if (c.erase?.length) parts.push(`to erase ${c.erase.join(' ')}`);
+    if (c.linked?.length) parts.push(`strong link ${c.linked.join(' ')}`);
   }
   for (const m of c.marks) {
     const w = MARK_WORDS[m];

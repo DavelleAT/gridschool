@@ -70,7 +70,7 @@
   --sel-ring: #8a6200;
   --given: #1c1838;
   --user: #5a2ee6;
-  --note: #57527a;
+  --note: #433e68; /* notes: 10:1 on the board, 8:1 on every lesson fill (D2) */
 
   /* ---- switches ---- */
   --sw-off: #8b86a8;
@@ -112,12 +112,17 @@
   --board-line-bright: #1c1838; /* grid lines on a bright fill (right, selected) */
   --wrong-ink: #b3261e; /* a wrong digit, a note to erase: 4.5:1 on the wrong square's pink and every fill */
   --note-grape: #5a2ee6; /* a missing note */
+  /* a marked note is a solid badge the digit sits on, never a ring over it (D1): blue a strong link, red to erase */
+  --note-link-bg: #1f5ae0;
+  --note-link-ink: #ffffff;
+  --note-erase-bg: #b3261e;
+  --note-erase-ink: #ffffff;
+  /* level numbers on the path: neutral, so color keeps one job each (D7) */
+  --lvl-bg: #e7e3f4;
+  --lvl-ink: #1c1838;
   --board-dim-ink: #68628a; /* digits and notes a lesson step fades back: still 4.5:1 */
   --note-hi-bg: color-mix(in srgb, var(--sun) 55%, transparent); /* a note picked out; ink on it */
   --cell-ruled: color-mix(in srgb, var(--muted) 18%, var(--board));
-  --cell-row: color-mix(in srgb, var(--blue) 22%, var(--board));
-  --cell-col: color-mix(in srgb, var(--mint) 24%, var(--board));
-  --cell-rowcol: color-mix(in srgb, var(--blue) 26%, var(--board));
   --cell-shade: color-mix(in srgb, var(--grape) 12%, var(--board));
   --cell-blue: color-mix(in srgb, var(--blue) 26%, var(--board));
   --cell-orange: color-mix(in srgb, var(--tang) 34%, var(--board));
@@ -167,7 +172,7 @@
   --sel-ring: #fff3b0;
   --given: #f5f3ff;
   --user: #c8b4ff;
-  --note: #b3aed3;
+  --note: #d4cff0;
 
   --sw-off: #6f6a99;
   --sw-on: #3ae08a;
@@ -201,12 +206,15 @@
   --cell-area: #2f2770;
   --wrong-ink: #ff9a90;
   --note-grape: #c8b4ff;
+  --note-link-bg: #5b8dff;
+  --note-link-ink: #0e0c1d;
+  --note-erase-bg: #ff6f61;
+  --note-erase-ink: #0e0c1d;
+  --lvl-bg: #2d2853;
+  --lvl-ink: #f5f3ff;
   --board-dim-ink: #8a84b5;
   --note-hi-bg: var(--sun); /* solid: sun over the night board turns muddy */
   --cell-ruled: color-mix(in srgb, var(--muted) 18%, var(--board));
-  --cell-row: color-mix(in srgb, var(--blue) 22%, var(--board));
-  --cell-col: color-mix(in srgb, var(--mint) 24%, var(--board));
-  --cell-rowcol: color-mix(in srgb, var(--blue) 30%, var(--board));
   --cell-shade: color-mix(in srgb, var(--grape) 12%, var(--board));
   --cell-blue: color-mix(in srgb, var(--blue) 26%, var(--board));
   --cell-orange: color-mix(in srgb, var(--tang) 20%, var(--board));

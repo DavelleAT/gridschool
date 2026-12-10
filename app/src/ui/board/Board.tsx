@@ -207,6 +207,8 @@ export function Board({
       if (nm) {
         const erase = DIGITS.filter((d) => nm[d] === 'red' || nm[d] === 'marked');
         if (erase.length) st.erase = erase;
+        const linked = DIGITS.filter((d) => nm[d] === 'link');
+        if (linked.length) st.linked = linked;
       }
       const k = ['board-cell'];
       if (v) k.push(st.given ? 'is-given' : 'is-user');

@@ -1,6 +1,7 @@
 // The engine's lesson board views (Watch frames, warm-up, Practice and Spot questions) as the kit Board's props:
 // areas tint (D-screens), key squares sun, answers yellow-ringed, ruled out grey, notes to erase red and circled,
-// Coloring's two colors, strong links as lines from note to note. The engine decides what's marked; this only maps it.
+// Coloring's two colors, strong links as a blue badge on each linked note joined by a line. The engine decides what's
+// marked; this only maps it.
 import { units, values, type CellDigit } from '../../engine';
 import type { BoardProps } from '../../ui/board/Board';
 import type { CellMark, NoteMark } from '../../ui/board/boardLogic';
@@ -90,6 +91,15 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
   for (const id of v.markBad ?? []) note(id, 'bad');
   for (const id of v.missingNotes ?? []) note(id, 'missing');
   for (const id of v.markMissing ?? []) note(id, 'missing');
+  // a strong link's two notes wear the badge; their squares lose the key fill, so one note never carries a fill, a
+  // badge and a line at once (D1)
+  for (const [a, b, d] of v.chains ?? []) {
+    for (const i of [a, b]) {
+      note(`${String(i)}:${String(d)}`, 'link');
+      const list = marks[i];
+      if (list) marks[i] = list.filter((m) => m !== 'key');
+    }
+  }
 
   const only = v.only ?? 0;
   const notes = v.m.map((mask, i) =>
@@ -118,11 +128,13 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
 
 const rowOf = (i: number) => Math.floor(i / 9);
 const colOf = (i: number) => i % 9;
-/** Where digit d's note sits in square i, in board units (0-9). */
+/** Where digit d's note sits in square i, in board units (0-9): the notes grid is the square less 1px a side. */
 const notePt = (i: number, d: number): [number, number] => [
-  colOf(i) + 0.04 + (0.92 * (((d - 1) % 3) + 0.5)) / 3,
-  rowOf(i) + 0.04 + (0.92 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
+  colOf(i) + 0.025 + (0.95 * (((d - 1) % 3) + 0.5)) / 3,
+  rowOf(i) + 0.025 + (0.95 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
 ];
+/** A link badge's radius, in board units (half a note slot), and a hair of air. */
+const BADGE_R = 0.95 / 6 + 0.02;
 
 function overlay({
   links,
@@ -141,19 +153,12 @@ function overlay({
         if (!cs) return null;
         const x = Math.min(...cs.map(colOf)),
           y = Math.min(...cs.map(rowOf));
-        const w = Math.max(...cs.map(colOf)) - x + 1,
-          h = Math.max(...cs.map(rowOf)) - y + 1;
-        return (
-          <rect
-            key={`u${u}`}
-            className="lesson-band"
-            x={x + 0.06}
-            y={y + 0.06}
-            width={w - 0.12}
-            height={h - 0.12}
-            rx={0.14}
-          />
-        );
+        // on the grid lines, so it never runs over a note; pulled in at the board's edge so the frame doesn't hide it
+        const x1 = Math.max(x, 0.04),
+          y1 = Math.max(y, 0.04),
+          x2 = Math.min(Math.max(...cs.map(colOf)) + 1, 8.96),
+          y2 = Math.min(Math.max(...cs.map(rowOf)) + 1, 8.96);
+        return <rect key={`u${u}`} className="lesson-band" x={x1} y={y1} width={x2 - x1} height={y2 - y1} rx={0.12} />;
       })}
       {links.map(([a, b], k) => {
         const dx = colOf(b) - colOf(a),
@@ -175,13 +180,11 @@ function overlay({
       {chains.map(([a, b, d], k) => {
         const [x1, y1] = notePt(a, d),
           [x2, y2] = notePt(b, d);
-        return (
-          <g key={`c${k}`} className="lesson-chain">
-            <line x1={x1} y1={y1} x2={x2} y2={y2} />
-            <circle cx={x1} cy={y1} r={0.17} />
-            <circle cx={x2} cy={y2} r={0.17} />
-          </g>
-        );
+        // the line runs badge edge to badge edge, never over either note (D1)
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const ux = ((x2 - x1) / len) * BADGE_R,
+          uy = ((y2 - y1) / len) * BADGE_R;
+        return <line key={`c${k}`} className="lesson-chain" x1={x1 + ux} y1={y1 + uy} x2={x2 - ux} y2={y2 - uy} />;
       })}
     </svg>
   );

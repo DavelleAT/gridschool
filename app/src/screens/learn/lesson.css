@@ -85,15 +85,10 @@
   stroke-dasharray: 4 3;
   vector-effect: non-scaling-stroke;
 }
-.lesson-overlay .lesson-chain line {
-  stroke: var(--blue);
+.lesson-overlay .lesson-chain {
+  stroke: var(--note-link-bg);
   stroke-width: 2.5px;
-  vector-effect: non-scaling-stroke;
-}
-.lesson-overlay .lesson-chain circle {
-  fill: none;
-  stroke: var(--blue);
-  stroke-width: 2px;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
@@ -490,6 +485,11 @@
   background: var(--sun);
   box-shadow: 0 4px 0 var(--sun-d);
 }
+/* mistakes are tang wherever they're counted (Play, Use it, a Practice round's later tries: D8) */
+.use-fig-0 {
+  background: var(--tang);
+  box-shadow: 0 4px 0 var(--tang-d);
+}
 .use-fig-1 {
   background: var(--pink);
   box-shadow: 0 4px 0 var(--pink-d);
@@ -497,10 +497,6 @@
 .use-fig-2 {
   background: var(--white-fixed);
   box-shadow: 0 4px 0 var(--mint-d);
-}
-.use-fig.is-again.use-fig-0 {
-  background: var(--tang);
-  box-shadow: 0 4px 0 var(--tang-d);
 }
 .use-fig.is-again.use-fig-2 {
   background: var(--surface-2, var(--surface));
