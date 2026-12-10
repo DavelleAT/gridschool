@@ -135,3 +135,14 @@ for (const theme of ['light', 'dark'] as const) {
     expect(shown.pad).toBeGreaterThanOrEqual(16);
   });
 }
+
+test('D12: on a wide screen the rail has the only Settings gear', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const route of ['today', 'learn']) {
+    await open(page, route);
+    await expect(page.locator('#screen-title')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
+  }
+  await page.setViewportSize({ width: 402, height: 874 });
+  await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
+});

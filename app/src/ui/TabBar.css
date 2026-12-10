@@ -120,6 +120,10 @@
   .tabbar-peek {
     display: none;
   }
+  /* the rail has the gear: a screen header's own gear would be a second one (D12) */
+  .icon-btn.header-gear {
+    display: none;
+  }
   .rail {
     display: flex;
     position: fixed;

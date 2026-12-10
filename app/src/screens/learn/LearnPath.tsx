@@ -125,7 +125,7 @@ export function LearnPath() {
             <Chip className="learn-count">
               {learned} of {total} learned
             </Chip>
-            <IconButton label="Settings" href={hrefFor('settings')}>
+            <IconButton label="Settings" href={hrefFor('settings')} className="header-gear">
               <IconGear />
             </IconButton>
           </>
