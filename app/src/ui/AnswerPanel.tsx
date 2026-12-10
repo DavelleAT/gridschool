@@ -103,7 +103,7 @@ export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
   return (
     <div className="ui-hint">
       <p className={'ui-hint-text' + (text ? '' : ' is-empty')} role="status">
-        {text ?? 'Stuck? A hint shows where to look.'}
+        {text ?? 'Stuck? Try a hint.'}
       </p>
       {onNext ? (
         <Button size="sm" variant="white" icon={<IconHint />} onClick={onNext}>

@@ -122,10 +122,10 @@ for (const theme of ['light', 'dark'] as const) {
     expect(wrong.bg).toBe(tang);
     expect(parseFloat(wrong.radius)).toBeGreaterThan(20);
     expect(wrong.pad).toBeGreaterThanOrEqual(16);
-    // Hint, then the hint row's Answer, shows the answer: not the wrong answer's tang
+    // Hint, then the hint row's Do it, shows the answer: not the wrong answer's tang
     for (let k = 0; k < 5 && !(await page.locator('.ui-panel-shown').count()); k++) {
       await page
-        .getByRole('button', { name: /^(Answer|Show me|Hint|Where\?)$/ })
+        .getByRole('button', { name: /^(Do it|Show me|Hint|Where\?)$/ })
         .first()
         .click();
     }

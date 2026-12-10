@@ -536,6 +536,26 @@ test("Use it coach at 375 (re-check N11): the words start at the top of the card
   }
 });
 
+test('Practice why-question: after Do it, each wrong reason says why it is wrong, with no marker words (R3)', async ({
+  page,
+}) => {
+  await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+    s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
+    s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'explain');
+  });
+  const rung = page.getByRole('button', { name: /^(Hint|Where\?|Show me|Do it)$/ });
+  for (let k = 0; k < 5; k++) {
+    const label = await rung.first().innerText();
+    await rung.first().click();
+    if (label === 'Do it') break;
+  }
+  const whys = page.locator('.q-choice-why');
+  await expect(whys.first()).toBeVisible();
+  await expect(whys).toHaveCount((await page.locator('.q-choice').count()) - 1);
+  for (const t of await whys.allInnerTexts()) expect(t).not.toMatch(/outlined|\(marked\)|\(red\)|shaded/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+});
+
 test('Practice answer sheet (re-check N13): the page color fills behind its rounded top corners', async ({ page }) => {
   await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
     s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
@@ -750,11 +770,18 @@ test('Use it: the coach ladder; Show me and Do it stop the solve counting, and t
   const coach = page.locator('.ui-coach .ui-btn');
   await expect(coach).toHaveText('Hint');
   await coach.click();
-  await expect(page.getByText('Hint 1 of 3')).toBeVisible();
+  // no "Hint 1 of 3" counter (R7: fewer words)
+  await expect(page.locator('.ui-coach-kicker')).toHaveText('Hint');
   await expect(coach).toHaveText('Where?');
   await coach.click();
   await expect(coach).toHaveText('Show me');
   await expect(page.locator('.ui-coach')).toContainText('Show me won’t count this solve.');
+  await coach.click();
+  // a hint is never cut on a phone with room (R1): no More, the whole line shows
+  if ((page.viewportSize()?.height ?? 0) > 700) {
+    await expect(page.locator('.ui-coach-more')).toHaveCount(0);
+    await expect(page.locator('.ui-coach-line.is-clamped')).toHaveCount(0);
+  }
   for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
   await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
   const why = 'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.';

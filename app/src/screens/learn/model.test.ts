@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { GROUPS, MAIN, ORDER, S, SIDE_BRANCH, applyKey, lessonFinished, pool, type Technique } from '../../engine';
+import {
+  GROUPS,
+  MAIN,
+  ORDER,
+  S,
+  SIDE_BRANCH,
+  applyKey,
+  buildDrillTask,
+  lessonFinished,
+  pool,
+  type Technique,
+} from '../../engine';
 import type { SaveV1 } from '../../save';
 import { freshSave, fromLegacy } from '../../save/model';
 import { sanitizeLegacy } from '../../save/legacy';
 import { heroOf } from '../today/todayModel';
 import {
   allMastered,
+  plainWhy,
   idOf,
   isOpen,
   lessonOf,
@@ -171,5 +183,29 @@ describe('Basics order and the side branch (E4)', () => {
       for (const t of BASICS_BEFORE)
         if (openBefore(s, t)) expect(isOpen(s, t), `mask ${String(mask)}, skill ${String(t)}`).toBe(true);
     }
+  });
+});
+
+describe('R3: a wrong reason’s why, with no marker words', () => {
+  it('drops markers the board no longer shows', () => {
+    expect(plainWhy('Not all of them: the outlined squares have no 5 in their row.')).toBe(
+      'Not all of them: some squares have no 5 in their row.',
+    );
+    expect(plainWhy('The outlined square has no 5 in its box either.')).toBe('One square has no 5 in its box either.');
+    expect(plainWhy('Check the 3rd row (outlined): it has 4s outside the box too.')).toBe(
+      'Check the 3rd row: it has 4s outside the box too.',
+    );
+    expect(plainWhy('Some of the marked 6s share only one of those with the new 6.')).toBe(
+      'Some of the 6s share only one of those with the new 6.',
+    );
+  });
+  it('every wrong reason in every lesson reads clean', () => {
+    for (const t of ORDER)
+      for (const [i] of pool(t, 'drill').entries()) {
+        const task = buildDrillTask(t, 'explain', 'drill', i);
+        for (const o of task.opts?.all ?? [])
+          if (!o.right)
+            expect(plainWhy(o.why ?? '')).not.toMatch(/outlined|\(marked\)|\(red\)|shaded|circled|highlighted/);
+      }
   });
 });
