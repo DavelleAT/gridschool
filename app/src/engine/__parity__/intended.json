@@ -902,6 +902,18 @@
       "file": "lessons",
       "from": "tip:'After each placement, glance at the neighbors. Erasing one note often leaves a new naked single next door.'",
       "to": "tip:'After each placement, check its row, column and box. Erasing one note often leaves a new naked single there.'"
+    },
+    {
+      "why": "R16: one Scanning question in a round: 'Where does the 3 go in the 8th row?'",
+      "file": "teach/prompts",
+      "from": "if(t===S.SCAN)return 'Find where '+x.digit+' goes in '+unitName(x.unit);",
+      "to": "if(t===S.SCAN)return 'Where does the '+x.digit+' go in '+unitName(x.unit)+'?';"
+    },
+    {
+      "why": "R16: one Scanning question in a round",
+      "file": "teach/prompts",
+      "from": "text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};",
+      "to": "text:ex===0?'Where does the '+n+' go in '+unitName(x.unit)+'? Tap the one square left.':'Where does the '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};"
     }
   ]
 }

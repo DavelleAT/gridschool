@@ -47,7 +47,7 @@ export function findName(x: Position) {
 export function findLine(x: Position) {
   const t = x.t;
   if (SUBSET_SKILLS.has(t)) return 'Find ' + (findInstances(x).length > 1 ? 'a ' : 'the ') + skillName(t, 'find');
-  if (t === S.SCAN) return 'Find where ' + x.digit + ' goes in ' + unitName(x.unit);
+  if (t === S.SCAN) return 'Where does the ' + x.digit + ' go in ' + unitName(x.unit) + '?';
   if (t === S.STRONG) return 'Find the strong link for ' + x.digit + ' in ' + unitName(x.unit);
   if (t === S.CORNER) return 'Find every place for the ' + x.digit + ' in ' + unitName(x.unit);
   if (t === S.CENTER) return 'Find the square that can only be ' + list(x.notes!, 'or');
@@ -236,8 +236,8 @@ export function promptFor(task: Question): Prompt {
       title: 'Find it',
       text:
         ex === 0
-          ? 'Where can ' + n + ' go in ' + unitName(x.unit) + '? Tap the one square left.'
-          : 'Where can ' + n + ' go in ' + unitName(x.unit) + '? Tap the only square that works.',
+          ? 'Where does the ' + n + ' go in ' + unitName(x.unit) + '? Tap the one square left.'
+          : 'Where does the ' + n + ' go in ' + unitName(x.unit) + '? Tap the only square that works.',
     };
   if (t === S.NAKED_SINGLE) return { title: 'Find it', text: 'Tap the square that has only one note.' };
   if (t === S.STRONG)

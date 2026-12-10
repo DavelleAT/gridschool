@@ -26,6 +26,7 @@ import {
   nextPractice,
   pool,
   promptFor,
+  shownTask,
   playHint,
   questionAnswer,
   questionHint,
@@ -52,7 +53,7 @@ const firstScanTask = () => {
 describe('E11: short first prompts', () => {
   it('Scanning warm-up 1 is one short question', () => {
     expect(promptFor(firstScanTask()).text).toMatch(
-      /^Where can \d go in the \w+ (row|column|box)\? Tap the one square left\.$/,
+      /^Where does the \d go in the [\w-]+ (row|column|box)\? Tap the one square left\.$/,
     );
   });
   it('Scanning walkthrough says "Same idea, in a column this time."', async () => {
@@ -368,5 +369,19 @@ describe('L3 + D9: Advanced is two levels, and every level before the Final step
 describe('R9: one word for what you learn', () => {
   it('lesson tips say "skill" and "row, column and box", never "technique" or "neighbors"', () => {
     for (const t of ORDER) expect(T[t]?.tip ?? '').not.toMatch(/technique|neighbo|next door/);
+  });
+});
+
+describe('R16: one Scanning question in a Practice round', () => {
+  it('every Find and Spot question reads "Where does the N go in …?"', () => {
+    for (const seed of [7777, 15554, 23331]) {
+      let st = startPractice(S.SCAN, seed);
+      for (let k = 0; k < 6 && st.round.task; k++) {
+        const q = shownTask(st.round) ?? st.round.task;
+        const p = promptFor(q);
+        if (p.title === 'Find it') expect(p.text).toMatch(/^Where does the \d go in the [\w-]+ (row|column|box)\?/);
+        st = nextPractice(st);
+      }
+    }
   });
 });
