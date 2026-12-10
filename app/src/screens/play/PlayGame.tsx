@@ -350,7 +350,7 @@ export function PlayGame() {
                   <p className="play-coach-line">{message || COACH_IDLE}</p>
                   {whyAvailable ? (
                     <button type="button" className="play-coach-why" onClick={api.explain}>
-                      Why is this digit here?
+                      Why is this number here?
                     </button>
                   ) : null}
                 </div>

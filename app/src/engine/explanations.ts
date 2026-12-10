@@ -148,7 +148,7 @@ export function explainSet(x: Position) {
         );
     W(
       'A square in its row already has ' + d + ' as a note.',
-      'A note is only a maybe. Only a placed digit stops a square from being ' + d + '.',
+      'A note is only a maybe. Only a placed number stops a square from being ' + d + '.',
       {},
     );
   }
@@ -156,12 +156,12 @@ export function explainSet(x: Position) {
     const i = move!.put![0];
     q = 'Why must ' + n + ' go here?';
     right = [
-      'Its row, column and box already contain every digit except ' + n + '.',
+      'Its row, column and box already contain every number except ' + n + '.',
       'This square has only one note left, so ' + n + ' is all that fits.',
     ];
     const rowMissing = digits.filter((d) => !units[rowOf(i)]!.some((j) => b[j] === d));
     W(
-      n + ' is the only digit missing from this square’s row.',
+      n + ' is the only number missing from this square’s row.',
       'The row alone is still missing ' + list(rowMissing) + '.',
       { outline: [rowOf(i)] },
       rowMissing.length > 1,
@@ -175,16 +175,16 @@ export function explainSet(x: Position) {
     );
     const colMissing = digits.filter((d) => !units[colOf(i)]!.some((j) => b[j] === d));
     W(
-      n + ' is the only digit missing from this square’s column.',
+      n + ' is the only number missing from this square’s column.',
       'The column alone is still missing ' + list(colMissing) + '.',
       { outline: [colOf(i)] },
       colMissing.length > 1,
     );
     W(
-      'Its box is missing only one digit, and that digit is ' + n + '.',
+      'Its box is missing only one number, and that number is ' + n + '.',
       'The box has ' +
         numWord(units[boxOf(i)]!.filter((j) => !b[j]).length) +
-        ' empty squares, so it’s missing more than one digit.',
+        ' empty squares, so it’s missing more than one number.',
       { outline: [boxOf(i)] },
       units[boxOf(i)]!.filter((j) => !b[j]).length > 1,
     );
@@ -206,16 +206,16 @@ export function explainSet(x: Position) {
       ns.length > 1,
     );
     W(
-      cap(U) + ' is missing only one digit, and that digit is ' + n + '.',
+      cap(U) + ' is missing only one number, and that number is ' + n + '.',
       cap(U) +
         ' has ' +
         numWord(units[u!]!.filter((j) => !b[j]).length) +
-        ' empty squares, so it’s missing more than one digit.',
+        ' empty squares, so it’s missing more than one number.',
       { outline: [u!] },
       units[u!]!.filter((j) => !b[j]).length > 1,
     );
     W(
-      'Its row, column and box already contain every digit except ' + n + '.',
+      'Its row, column and box already contain every number except ' + n + '.',
       'That would make it a naked single, but this square still has ' + list(ns) + ' as notes.',
       { outline: [u!] },
       ns.length > 1,
@@ -235,8 +235,8 @@ export function explainSet(x: Position) {
       'They can all see the new ' + n + ', and no row, column or box can hold two ' + n + 's.',
     ];
     W(
-      'Every note in a square next to a new digit has to be cleared.',
-      'A new ' + n + ' says nothing about the other digits, so they stay.',
+      'Every note in a square next to a new number has to be cleared.',
+      'A new ' + n + ' says nothing about the other numbers, so they stay.',
       {},
     );
     W(
@@ -268,24 +268,24 @@ export function explainSet(x: Position) {
       UA = cutIn.length ? list(cutIn.map(unitName)) : U;
     q = 'Why can the marked notes be erased?';
     right = [
-      'The ' + numWord(k) + ' pattern squares only hold ' + list(D) + ', so those digits are used up in ' + UA + '.',
+      'The ' + numWord(k) + ' pattern squares only hold ' + list(D) + ', so those numbers are used up in ' + UA + '.',
       cap(numWord(k)) +
         ' squares in ' +
         UA +
         ' share just ' +
         numWord(k) +
-        ' digits, ' +
+        ' numbers, ' +
         list(D) +
         ', so no other square there can be one of them.',
     ];
     W(
       'The pattern squares share a note, so that note can’t appear anywhere else in ' + U + '.',
-      'Sharing one note isn’t enough: squares share notes all the time. Count how many digits the pattern squares hold between them.',
+      'Sharing one note isn’t enough: squares share notes all the time. Count how many numbers the pattern squares hold between them.',
       {},
     );
     W(
-      'The pattern squares need ' + list(D) + ', so any square that sees one of them can drop those digits.',
-      'Seeing just one pattern square isn’t enough: that square might be a different digit from the one you’d erase. Only a square in ' +
+      'The pattern squares need ' + list(D) + ', so any square that sees one of them can drop those numbers.',
+      'Seeing just one pattern square isn’t enough: that square might be a different number from the one you’d erase. Only a square in ' +
         list(commonUnits(move!.key).map(unitName), 'or') +
         ' (outlined) sees ' +
         (k === 2 ? 'both' : 'all ' + numWord(k)) +
@@ -316,7 +316,7 @@ export function explainSet(x: Position) {
         ', so the pattern squares are taken by them and lose their other notes.',
     ];
     W(
-      'The pattern squares hold only ' + list(D) + ', so those digits can go from the rest of ' + U + '.',
+      'The pattern squares hold only ' + list(D) + ', so those numbers can go from the rest of ' + U + '.',
       'The pattern squares have other notes too, not only ' + list(D) + '.',
       {},
     );
@@ -514,7 +514,7 @@ export function explainSet(x: Position) {
     ];
     W(
       'One floor square must be ' + n + ', and these squares see both of them.',
-      'Nothing forces a floor square to be ' + n + ': both could be other digits.',
+      'Nothing forces a floor square to be ' + n + ': both could be other numbers.',
       {},
     );
     W(
@@ -552,7 +552,7 @@ export function explainSet(x: Position) {
     ];
     W(
       'One wing will be ' + z + ', so any square that sees either wing can drop its ' + z + '.',
-      'Seeing one wing isn’t enough: that wing might be its other digit, with the ' +
+      'Seeing one wing isn’t enough: that wing might be its other number, with the ' +
         z +
         ' in the other wing. A square has to see both.',
       {},
@@ -794,8 +794,8 @@ export function explainSet(x: Position) {
       missing = (u: number) => digits.filter((d) => !units[u]!.some((j) => b[j] === d));
     q = 'Why are ' + D + ' the center marks here?';
     right = [
-      'Every other digit is already in its row, column or box.',
-      'Its row, column and box already hold every other digit.',
+      'Every other number is already in its row, column or box.',
+      'Its row, column and box already hold every other number.',
     ];
     for (const [u, w] of [
       [rowOf(i), 'row'],
@@ -804,7 +804,7 @@ export function explainSet(x: Position) {
     ] as const) {
       const M = missing(u);
       W(
-        D + ' are the only digits missing from its ' + w + '.',
+        D + ' are the only numbers missing from its ' + w + '.',
         'Its ' + w + ' alone is still missing ' + list(M) + '.',
         { outline: [u] },
         M.length > ns!.length,
@@ -813,13 +813,13 @@ export function explainSet(x: Position) {
     const rc = digits.filter((d) => ![rowOf(i), colOf(i)].some((u) => units[u]!.some((j) => b[j] === d))),
       boxOnly = rc.filter((d) => !ns!.includes(d));
     W(
-      D + ' are the only digits its row and column don’t have.',
+      D + ' are the only numbers its row and column don’t have.',
       'Its row and column still leave ' + list(rc) + '.',
       { outline: [rowOf(i), colOf(i)] },
       boxOnly.length > 0,
     );
     W(
-      'Center marks list the digits this square can’t be.',
+      'Center marks list the numbers this square can’t be.',
       'It’s the other way round: center marks are what a square can still be.',
       {},
     );

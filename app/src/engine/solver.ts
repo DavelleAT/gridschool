@@ -119,7 +119,7 @@ export function findMoves(b: readonly number[], m: readonly number[], t: Techniq
                   k +
                   ' cells must use ' +
                   ns.join(', ') +
-                  '. Those digits can be erased from other cells in their shared unit.',
+                  '. Those numbers can be erased from other cells in their shared unit.',
                 null,
                 empty.filter((i) => !group.includes(i)).flatMap((i) => ns.map<CellDigit>((n) => [i, n])),
               );

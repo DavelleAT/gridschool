@@ -128,7 +128,7 @@ describe('E3: notes are defined, and Basics say "sees"', () => {
   const BASICS = [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.CORNER, S.CENTER];
   it('Full notes opens by saying what a note is', async () => {
     const [first] = await walkthrough(S.NOTES);
-    expect(first?.cap).toMatch(/^Notes are small digits you write in a square to remember what it could still be\./);
+    expect(first?.cap).toMatch(/^Notes are small numbers you write in a square to remember what it could still be\./);
   });
   it.each(BASICS)('skill %i: no "rules out", "ruled out" or "blocks" in its walkthrough', async (t) => {
     for (const f of await walkthrough(t)) expect(f.cap).not.toMatch(/rules? out|ruled out|\bblocks?\b/i);
@@ -319,7 +319,7 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
   const cap = async (t: Technique, id: string) => (await walkthrough(t)).find((f) => f.id === id)?.cap ?? '';
   it('R4: Hidden singles opens with how it differs from Scanning', async () => {
     const F = await walkthrough(S.HIDDEN_SINGLE);
-    expect(F[0]?.cap).toMatch(/^Scanning .*placed digits\. Hidden singles .*notes\.$/);
+    expect(F[0]?.cap).toMatch(/^Scanning .*placed numbers\. Hidden singles .*notes\.$/);
   });
   it('R5: Elimination never says "these N notes"', async () => {
     expect(await cap(S.ELIM, 'stale-notes')).toMatch(/^…so (every \d note here is|this \d note is) out of date\.$/);

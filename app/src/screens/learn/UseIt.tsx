@@ -559,7 +559,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
         <div {...hold}>
           <NumberPad
             notesMode={erase}
-            label={erase ? 'Erase a note' : 'Place a digit'}
+            label={erase ? 'Erase a note' : 'Place a number'}
             counts={remainingCounts(s.b)}
             showCounts={settings.numbersLeft && !erase}
             on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}

@@ -113,7 +113,7 @@ export const GROUPS: [string, string, Technique[]][] = [
   ['Basics', 'Fill the easy squares', [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE]],
   ['Intermediate', 'Patterns in the notes', [S.NAKED_SUBSET, S.HIDDEN_SUBSET, S.POINTING, S.BOXLINE]],
   // Advanced was half the course with no checkpoint (L3): one digit's patterns first, then chains, fish and wings
-  ['Advanced', 'One digit across the board', [S.STRONG, S.XWING, S.SKYSCRAPER, S.KITE, S.ER]],
+  ['Advanced', 'One number across the board', [S.STRONG, S.XWING, S.SKYSCRAPER, S.KITE, S.ER]],
   ['Expert', 'Chains, fish and wings', [S.COLORING, S.SWORDFISH, S.XYWING, S.XYZWING, S.WWING]],
   ['Final step', 'Everything on one board', [S.TOGETHER]],
 ];

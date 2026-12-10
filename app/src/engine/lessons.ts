@@ -16,8 +16,8 @@ export const T: Lesson[] = [
   {
     id: 'scan',
     name: 'Scanning',
-    tag: 'Find where a digit must go',
-    tip: 'Work one digit at a time. Digits that already appear a lot on the board are the easiest to scan.',
+    tag: 'Find where a number must go',
+    tip: 'Work one number at a time. Numbers that already appear a lot on the board are the easiest to scan.',
   },
   {
     id: 'notes',
@@ -34,56 +34,56 @@ export const T: Lesson[] = [
   {
     id: 'hiddensingle',
     name: 'Hidden singles',
-    tag: 'A digit with one place left',
-    tip: 'Boxes are the easiest place to spot hidden singles. Run through each digit and count its notes in the box.',
+    tag: 'A number with one place left',
+    tip: 'Boxes are the easiest place to spot hidden singles. Run through each number and count its notes in the box.',
   },
   {
     id: 'elim',
     name: 'Elimination',
     tag: 'Tidy notes after each placement',
-    tip: 'Make it a habit: place, then sweep the row, the column and the box for that digit.',
+    tip: 'Make it a habit: place, then sweep the row, the column and the box for that number.',
   },
   {
     id: 'nakedsubset',
     name: 'Naked pairs, triples & quads',
-    tag: 'Squares that share a small set of digits',
-    tip: 'Count digits, not squares: if N squares in one area only ever hold N digits between them, those digits are used up.',
+    tag: 'Squares that share a small set of numbers',
+    tip: 'Count numbers, not squares: if N squares in one area only ever hold N numbers between them, those numbers are used up.',
   },
   {
     id: 'hiddensubset',
     name: 'Hidden pairs, triples & quads',
-    tag: 'Digits that only fit in a few squares',
-    tip: 'Start from digits with few notes in the area. Two digits with exactly two notes each, in the same two squares, make a hidden pair.',
+    tag: 'Numbers that only fit in a few squares',
+    tip: 'Start from numbers with few notes in the area. Two numbers with exactly two notes each, in the same two squares, make a hidden pair.',
   },
   {
     id: 'pointing',
     name: 'Pointing pairs & triples',
-    tag: 'When a box’s digit lines up',
+    tag: 'When a box’s number lines up',
     tip: 'You only erase outside the box, along the line. Squares inside the box keep their notes.',
   },
   {
     id: 'boxline',
     name: 'Box/line reduction',
-    tag: 'When a line’s digit stays in one box',
+    tag: 'When a line’s number stays in one box',
     tip: 'Pointing starts in a box and erases along a line. Box/line starts in a line and erases inside the box.',
   },
   {
     id: 'xwing',
     name: 'X-Wing',
-    tag: 'Two rows, two columns, one digit',
-    tip: 'Look for a digit with exactly two notes in a row (or column). Then find another row (or column) where its two notes line up with the first two.',
+    tag: 'Two rows, two columns, one number',
+    tip: 'Look for a number with exactly two notes in a row (or column). Then find another row (or column) where its two notes line up with the first two.',
   },
   {
     id: 'swordfish',
     name: 'Swordfish',
-    tag: 'Three rows, three columns, one digit',
+    tag: 'Three rows, three columns, one number',
     tip: 'Swordfish are rare. Check for them only after pairs, pointing and X-Wings come up empty.',
   },
   {
     id: 'xywing',
     name: 'XY-Wing',
     tag: 'Follow both choices of a two-note square',
-    tip: 'Start from two-note squares: each could be a pivot. Look for two wings it sees, each with one of its digits plus the same new digit.',
+    tip: 'Start from two-note squares: each could be a pivot. Look for two wings it sees, each with one of its numbers plus the same new number.',
   },
   {
     id: 'together',
@@ -94,14 +94,14 @@ export const T: Lesson[] = [
   {
     id: 'strong',
     name: 'Strong links',
-    tag: 'A digit with exactly two places',
-    tip: 'Look at one digit at a time. Rows, columns and boxes with just two of its notes soon jump out.',
+    tag: 'A number with exactly two places',
+    tip: 'Look at one number at a time. Rows, columns and boxes with just two of its notes soon jump out.',
   },
   {
     id: 'skyscraper',
     name: 'Skyscraper',
     tag: 'Two links with a shared floor',
-    tip: 'Start from a digit with lots of two-note rows (or columns). Look for two that line up at one end only.',
+    tip: 'Start from a number with lots of two-note rows (or columns). Look for two that line up at one end only.',
   },
   {
     id: 'kite',
@@ -113,38 +113,38 @@ export const T: Lesson[] = [
     id: 'colouring',
     name: 'Simple Coloring',
     tag: 'Two colors along a chain of links',
-    tip: 'Pick a digit with lots of strong links. Color as far as the links go, then look for a square that sees both colors.',
+    tip: 'Pick a number with lots of strong links. Color as far as the links go, then look for a square that sees both colors.',
   },
   {
     id: 'xyzwing',
     name: 'XYZ-Wing',
     tag: 'An XY-Wing with a three-note pivot',
-    tip: 'Start from a three-note square. Find two two-note squares it sees, each using two of its digits, with one in common.',
+    tip: 'Start from a three-note square. Find two two-note squares it sees, each using two of its numbers, with one in common.',
   },
   // the notation many solvers use before full notes (shown in Basics, after Scanning)
   {
     id: 'corner',
     name: 'Corner marks',
-    tag: 'Last places for a digit',
-    tip: 'Take one digit through every box. Each box where it’s down to two or three places gets its corner marks.',
+    tag: 'Last places for a number',
+    tip: 'Take one number through every box. Each box where it’s down to two or three places gets its corner marks.',
   },
   {
     id: 'center',
     name: 'Center marks',
-    tag: 'A square’s last few digits',
-    tip: 'Start with squares in busy rows, columns and boxes. They’re the ones most likely to be down to two or three digits.',
+    tag: 'A square’s last few numbers',
+    tip: 'Start with squares in busy rows, columns and boxes. They’re the ones most likely to be down to two or three numbers.',
   },
   {
     id: 'wwing',
     name: 'W-Wing',
     tag: 'Twin pairs tied by a strong link',
-    tip: 'When two squares that don’t see each other hold the same pair, look for a strong link on one of its digits that joins them.',
+    tip: 'When two squares that don’t see each other hold the same pair, look for a strong link on one of its numbers that joins them.',
   },
   {
     id: 'er',
     name: 'Empty Rectangle',
     tag: 'A box’s row and column, and a strong link',
-    tip: 'Take one digit box by box. Find a box whose notes fit one row and one column, then a strong link in line with one of them.',
+    tip: 'Take one number box by box. Find a box whose notes fit one row and one column, then a strong link in line with one of them.',
   },
 ];
 export const SKILL_PREREQUISITES: Partial<Record<number, Technique[]>> = {
@@ -315,7 +315,7 @@ export const fishLook = (t: Technique, bk?: string | null, d?: number) => {
     C = bk ? (bk === 'row' ? 'columns' : 'rows') : 'columns (or rows)',
     has = (d || 'it') + ' has';
   return (
-    (d ? '' : 'Pick a digit. ') +
+    (d ? '' : 'Pick a number. ') +
     (t === S.XWING
       ? 'Look for ' +
         B +
@@ -331,28 +331,28 @@ export const fishLook = (t: Technique, bk?: string | null, d?: number) => {
 };
 // Hand-written "where to look" tips, shown as the first hint.
 export const LOOK = [
-  'Pick one digit and one row, column or box that is missing it. A square that sees a copy of that digit can’t take it; look for the one square left.',
-  'For the marked square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.',
-  'Run your eye over the notes and look for a square with only one small digit in it.',
-  'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.',
-  'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.',
-  'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three digits between them. Quads are rare: check for them after triples.',
-  'Pick a row, column or box and count where each digit can go. Two digits that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.',
-  'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.',
-  'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.',
+  'Pick one number and one row, column or box that is missing it. A square that sees a copy of that number can’t take it; look for the one square left.',
+  'For the marked square, go through 1 to 9 and drop any number already in its row, then its column, then its box.',
+  'Run your eye over the notes and look for a square with only one small number in it.',
+  'Pick a number and a box (or row, or column). Count how many squares there have that number as a note. If it is just one, that is your hidden single.',
+  'Find the number that was just placed. Check its row, its column and its box for notes of that number.',
+  'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three numbers between them. Quads are rare: check for them after triples.',
+  'Pick a row, column or box and count where each number can go. Two numbers that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.',
+  'Go box by box. Pick a number and check whether all its notes inside the box sit on one row or one column.',
+  'Go row by row (then column by column). Pick a number and check whether all its notes on that line sit inside one box.',
   fishLook(S.XWING),
   fishLook(S.SWORDFISH),
-  'Look for squares with exactly two notes. Pick one as the pivot and check the squares it sees for two wings: each shares one of its digits, and both share one new digit.',
-  'Start with singles: scan for a square with one note, or a digit with one place. Only when none are left, look for pointing, then pairs, then the bigger patterns.',
-  'Look only at the digit’s notes inside the outlined area. Count them: a strong link has exactly two.',
-  'Pick one digit and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
-  'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.',
-  'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.',
-  'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.',
-  'Pick one digit and one box. A square in the box that sees a copy of that digit can’t take it; count the squares left.',
-  'For the marked square, go through 1 to 9 and drop any digit already in its row, column or box. Every digit left is a center mark.',
-  'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those digits, with one end seeing each square.',
-  'Pick a digit and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that digit, with one end in line with that row or column.',
+  'Look for squares with exactly two notes. Pick one as the pivot and check the squares it sees for two wings: each shares one of its numbers, and both share one new number.',
+  'Start with singles: scan for a square with one note, or a number with one place. Only when none are left, look for pointing, then pairs, then the bigger patterns.',
+  'Look only at the number’s notes inside the outlined area. Count them: a strong link has exactly two.',
+  'Pick one number and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.',
+  'Pick one number and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.',
+  'Pick a number with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.',
+  'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three numbers and sharing one of them.',
+  'Pick one number and one box. A square in the box that sees a copy of that number can’t take it; count the squares left.',
+  'For the marked square, go through 1 to 9 and drop any number already in its row, column or box. Every number left is a center mark.',
+  'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those numbers, with one end seeing each square.',
+  'Pick a number and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that number, with one end in line with that row or column.',
 ];
 export const N = T.length;
 export const IDS = T.map((x) => x.id);

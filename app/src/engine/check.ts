@@ -301,7 +301,12 @@ export function groupPickText(x: Position, sel: ReadonlySet<number>) {
     const D = values(picked.reduce((a, i) => a | m![i]!, 0));
     if (D.length > k)
       return (
-        Yours + ' hold ' + numWord(D.length) + ' digits: ' + list(D) + '. A naked group has as many digits as squares.'
+        Yours +
+        ' hold ' +
+        numWord(D.length) +
+        ' numbers: ' +
+        list(D) +
+        '. A naked group has as many numbers as squares.'
       );
     return 'Those squares don’t make a naked group here.';
   }
@@ -328,12 +333,12 @@ export function groupPickText(x: Position, sel: ReadonlySet<number>) {
         yours +
         '. A hidden group needs ' +
         numWord(k) +
-        ' digits like that.'
-      : 'every digit in ' +
+        ' numbers like that.'
+      : 'every number in ' +
         yours +
         ' has another place too. A hidden group needs ' +
         numWord(k) +
-        ' digits that fit only in its squares.')
+        ' numbers that fit only in its squares.')
   );
 }
 // A wrong pick on "Find a strong link on 7" (any area): judged on the squares picked, never against the answer.
@@ -436,16 +441,16 @@ export function whyNotCell(
   if (t === S.HIDDEN_SINGLE) {
     return {
       text:
-        'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. ' +
+        'That square isn’t a hidden single: each number it could be still has another place in each of its row, column and box. ' +
         (d
           ? 'Look for a row, column or box where the ' + d + ' has just one place.'
-          : 'Look for a digit with only one possible square in a row, column or box.'),
+          : 'Look for a number with only one possible square in a row, column or box.'),
       marks: { bad: [i] },
     };
   }
   if (t === S.HIDDEN_SUBSET)
     return {
-      text: 'That square isn’t part of a hidden group. Look for two, three or four digits that can only go in the same few squares of one row, column or box.',
+      text: 'That square isn’t part of a hidden group. Look for two, three or four numbers that can only go in the same few squares of one row, column or box.',
       marks: { bad: [i] },
     };
   if (t === S.POINTING || t === S.BOXLINE) {
@@ -453,10 +458,10 @@ export function whyNotCell(
       text:
         t === S.POINTING
           ? 'That square isn’t part of a pointing group. Look for a box where every ' +
-            (d ? d + ' note' : 'note for one digit') +
+            (d ? d + ' note' : 'note for one number') +
             ' sits in a single row or column.'
           : 'That square isn’t part of a box/line group. Look for a row or column where every ' +
-            (d ? d + ' note' : 'note for one digit') +
+            (d ? d + ' note' : 'note for one number') +
             ' sits inside one box.',
       marks: { bad: [i] },
     };
@@ -475,7 +480,7 @@ export function whyNotCell(
             ' has only ' +
             (t === S.XWING ? 'two' : 'two or three') +
             ' notes, all lining up.'
-          : 'Look for a digit with only ' +
+          : 'Look for a number with only ' +
             (t === S.XWING ? 'two' : 'two or three') +
             ' notes in each of ' +
             (t === S.XWING ? 'two' : 'three') +
@@ -497,7 +502,7 @@ export function whyNotCell(
         'That square isn’t part of the kite. Look for ' +
         (d
           ? 'a row and a column with exactly two ' + d + ' notes each'
-          : 'a digit with exactly two notes in a row and two in a column') +
+          : 'a number with exactly two notes in a row and two in a column') +
         ', where one end of each sits in the same box.',
       marks: { bad: [i] },
     };
@@ -507,34 +512,34 @@ export function whyNotCell(
         'That square isn’t part of the Skyscraper. Look for ' +
         (d
           ? 'two rows (or columns) with exactly two ' + d + ' notes each'
-          : 'a digit with exactly two notes in each of two rows (or columns)') +
+          : 'a number with exactly two notes in each of two rows (or columns)') +
         ', where one end of each lines up and the other doesn’t.',
       marks: { bad: [i] },
     };
   }
   if (t === S.WWING)
     return {
-      text: 'That square isn’t part of the W-Wing. Look for two squares with the same two notes that don’t see each other, and a strong link on one of those digits with one end seeing each.',
+      text: 'That square isn’t part of the W-Wing. Look for two squares with the same two notes that don’t see each other, and a strong link on one of those numbers with one end seeing each.',
       marks: { bad: [i] },
     };
   if (t === S.ER)
     return {
       text:
         'That square isn’t part of the Empty Rectangle. Look for a box whose ' +
-        (d ? d + ' notes' : 'notes for one digit') +
+        (d ? d + ' notes' : 'notes for one number') +
         ' sit in one row and one column, and a strong link on ' +
-        (d || 'that digit') +
+        (d || 'that number') +
         ' in line with one of them.',
       marks: { bad: [i] },
     };
   if (t === S.XYZWING)
     return {
-      text: 'That square isn’t part of this wing. Look for a pivot with three notes, and two squares it sees with two notes each, both made from the pivot’s digits.',
+      text: 'That square isn’t part of this wing. Look for a pivot with three notes, and two squares it sees with two notes each, both made from the pivot’s numbers.',
       marks: { bad: [i] },
     };
   if (t === S.XYWING)
     return {
-      text: 'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third digit.',
+      text: 'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third number.',
       marks: { bad: [i] },
     };
   return { text: 'That square isn’t part of this move.', marks: { bad: [i] } };
@@ -547,16 +552,16 @@ export function whyKeepNote(x: Position, i: number, d: number) {
   if (t === S.ELIM)
     why = !peers[first!]!.includes(i)
       ? 'that square doesn’t share a row, column or box with the new ' + x.digit
-      : 'only ' + x.digit + ' notes go; other digits stay';
+      : 'only ' + x.digit + ' notes go; other numbers stay';
   if (t === S.NAKED_SUBSET)
     why = move!.key.includes(i)
-      ? 'that square is part of the group, so it keeps its own digits'
+      ? 'that square is part of the group, so it keeps its own numbers'
       : !f!.group.includes(d)
         ? 'the group only uses ' + list(f!.group)
         : 'that square isn’t in the same row, column or box as the group';
   if (t === S.HIDDEN_SUBSET)
     why = move!.key.includes(i)
-      ? d + ' is one of the digits the group needs'
+      ? d + ' is one of the numbers the group needs'
       : 'the erasing happens inside the pattern squares only';
   if (t === S.POINTING)
     why =
@@ -791,7 +796,7 @@ export function checkTask(task: Question) {
           ' in its ' +
           unitKind(bl[0]!) +
           ' (marked).'
-        : task.digit + ' is possible there, but it isn’t forced. Which digit has no other choice?';
+        : task.digit + ' is possible there, but it isn’t forced. Which number has no other choice?';
       if (bl.length) fb.marks = { key: [units[bl[0]!]!.find((j) => x.b[j] === task.digit)] };
     } else ok = true;
   }
@@ -810,7 +815,7 @@ export function checkTask(task: Question) {
       }
       if (missed.length)
         parts.push(
-          (missed.length === 1 ? 'One more digit fits' : cap(numWord(missed.length)) + ' more digits fit') +
+          (missed.length === 1 ? 'One more number fits' : cap(numWord(missed.length)) + ' more numbers fit') +
             '. Check its row, column and box again.',
         );
       fb.text = parts.join(' ');
@@ -831,7 +836,7 @@ export function checkTask(task: Question) {
       // a missing note is only counted, never named: naming it would give the answer away
       if (missed.length)
         parts.push(
-          (missed.length === 1 ? 'One more digit fits' : cap(numWord(missed.length)) + ' more digits fit') +
+          (missed.length === 1 ? 'One more number fits' : cap(numWord(missed.length)) + ' more numbers fit') +
             '. Check its row, column and box again.',
         );
       fb.text = parts.join(' ');
@@ -1012,7 +1017,7 @@ export function nearMiss(task: Question) {
 export function noMoveText(x: Position) {
   const t = x.t;
   if (t === S.NOTES)
-    return 'These notes are right: they list exactly the digits not already in the square’s row, column or box.';
+    return 'These notes are right: they list exactly the numbers not already in the square’s row, column or box.';
   if (t === S.ELIM)
     return (
       'The notes are already tidy: no square that sees the new ' + x.digit + ' still has ' + aN(x.digit) + ' note.'

@@ -221,7 +221,7 @@ test.describe('behavior', () => {
     await placeWrong(page);
     await coachBtn(page).click();
     await expect(page.locator('.play-coach-line')).toHaveText(
-      'One of your digits isn’t right (red). Fix it and the coach can help again.',
+      'One of your numbers isn’t right (red). Fix it and the coach can help again.',
     );
     await page.keyboard.press('Control+z');
     for (const [word, next] of [
@@ -246,7 +246,7 @@ test.describe('behavior', () => {
     // the coach's button counts the hints used, for screen readers
     await expect(coachBtn(page)).toHaveAccessibleName('Hint, 1 hint used');
     // why is this digit here? (the digit Do it placed is selected)
-    await page.getByRole('button', { name: 'Why is this digit here?' }).click();
+    await page.getByRole('button', { name: 'Why is this number here?' }).click();
     await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
   });
 
@@ -262,7 +262,7 @@ test.describe('behavior', () => {
     await expect(live).toHaveText(/^\d is not right\. Mistakes: \d+\.$/);
     await expect(board(page).locator('.board-cell.is-wrong')).toHaveAttribute('aria-label', /mistake/);
     await coachBtn(page).click();
-    await expect(live).toHaveText('One of your digits isn’t right (red). Fix it and the coach can help again.');
+    await expect(live).toHaveText('One of your numbers isn’t right (red). Fix it and the coach can help again.');
     await page.keyboard.press('Control+z');
     await page.getByRole('button', { name: 'New', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();

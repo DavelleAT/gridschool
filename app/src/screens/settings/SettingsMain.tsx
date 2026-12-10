@@ -152,7 +152,7 @@ export function SettingsMain() {
           <SwitchRow
             icon={<IconTarget />}
             tint="mint"
-            title="Highlight matching digits"
+            title="Highlight matching numbers"
             sub="Tap a 5 to see every 5."
             {...sw('highlightMatching')}
           />
@@ -178,7 +178,7 @@ export function SettingsMain() {
               icon={<IconAuto />}
               tint="mint"
               title="Auto-notes"
-              sub="Pencil in every possible digit for you."
+              sub="Pencil in every possible number for you."
               {...sw('autoNotes')}
             />
           )}
@@ -186,7 +186,7 @@ export function SettingsMain() {
             icon={<IconKeyCount />}
             tint="mint"
             title="Numbers left"
-            sub="How many of each digit are left, under the keys."
+            sub="How many of each number are left, under the keys."
             {...sw('numbersLeft')}
           />
         </OutlineList>

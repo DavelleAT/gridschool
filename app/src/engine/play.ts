@@ -273,7 +273,7 @@ function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g
   if (mv.t === S.NAKED_SINGLE)
     return (
       f.whyDigits ??
-      'This square’s row, column and box already use every digit except ' + n + '. Only one digit fits: ' + n + '.'
+      'This square’s row, column and box already use every number except ' + n + '. Only one number fits: ' + n + '.'
     );
   if (mv.t === S.HIDDEN_SINGLE)
     return (
@@ -285,9 +285,9 @@ function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g
       ' goes here.'
     );
   return f.why
-    .replace(/any other notes in them can be erased/, 'no other digit can go in them')
-    .replace(/\bnotes\b/g, 'possible digits')
-    .replace(/\bnote\b/g, 'possible digit');
+    .replace(/any other notes in them can be erased/, 'no other number can go in them')
+    .replace(/\bnotes\b/g, 'possible numbers')
+    .replace(/\bnote\b/g, 'possible number');
 }
 function rationale(g: PlayGame, i: number, n: number, prefs: PlayPreferences) {
   const b = [...g.data.b],
@@ -465,7 +465,9 @@ export function playHint(game: PlayGame, prefs: PlayPreferences, now: number) {
   const wrong = wrongEntries(g);
   if (wrong.length) {
     g.message = cap(
-      (wrong.length === 1 ? 'One of your digits isn’t right' : numWord(wrong.length) + ' of your digits aren’t right') +
+      (wrong.length === 1
+        ? 'One of your numbers isn’t right'
+        : numWord(wrong.length) + ' of your numbers aren’t right') +
         ' (red). Fix ' +
         (wrong.length === 1 ? 'it' : 'them') +
         ' and the coach can help again.',

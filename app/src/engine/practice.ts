@@ -477,13 +477,13 @@ export function submitQuestion<Q extends Question>(
       task.kind === 'cut'
         ? 'Mark at least one note to erase first.'
         : task.kind === 'place'
-          ? 'Choose a square and a digit first.'
+          ? 'Choose a square and a number first.'
           : ['find', 'spot'].includes(task.kind)
             ? cap(skillName(task.x.t, 'spotTap')!) + ' first.'
             : ['explain', 'order'].includes(task.kind)
               ? 'Pick an answer first.'
               : task.kind === 'notes'
-                ? 'Tap at least one digit first.'
+                ? 'Tap at least one number first.'
                 : 'Write at least one note first.';
     return { question: task };
   }

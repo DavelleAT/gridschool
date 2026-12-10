@@ -199,9 +199,9 @@ export const PAUSE_TIPS = [
   { t: S.HIDDEN_SINGLE, text: 'Boxes are the easiest place to spot hidden singles.' },
   {
     t: S.NAKED_SUBSET,
-    text: 'Two squares in an area with the same two notes? Those digits can’t go anywhere else in it.',
+    text: 'Two squares in an area with the same two notes? Those numbers can’t go anywhere else in it.',
   },
-  { t: S.STRONG, text: 'Pick one digit and look at its notes across the whole board. Patterns show up faster.' },
+  { t: S.STRONG, text: 'Pick one number and look at its notes across the whole board. Patterns show up faster.' },
   { t: S.XYWING, text: 'Look for a square with just two notes. Wings start there.' },
 ] as const;
 

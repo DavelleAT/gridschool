@@ -267,7 +267,7 @@ function staleNudge(s: UseItBoard, ids: string[]): SolveMessage {
       list(where) +
       ' can go.' +
       (more ? ' Other old notes are outlined too.' : ''),
-    marks: { key: [p], stale: ids, keyLabel: 'Placed digit' },
+    marks: { key: [p], stale: ids, keyLabel: 'Placed number' },
   };
 }
 export function solveNextMove(s: UseItBoard) {
@@ -330,7 +330,7 @@ function solvePlace(s: UseItBoard, i: number, d: number) {
           ? d + ' can’t go there: there’s already ' + aN(d) + ' in its ' + unitKind(bl[0]!) + '.'
           : s.t !== S.SCAN && !(s.m[i]! & bit(d))
             ? d + ' isn’t one of this square’s notes, so it can’t go there.'
-            : 'That’s not this square’s digit.',
+            : 'That’s not this square’s number.',
         marks: { bad: [i] },
       };
 
@@ -390,7 +390,7 @@ function staleBlock(s: UseItBoard, ids: string[]): SolveMessage {
     tone: '',
     text:
       'Some notes are out of date, and the next step needs them gone. ' + purple + ' placed, so ' + what + ' can go.',
-    marks: { key: src, stale: ids, keyLabel: 'Placed digit' },
+    marks: { key: src, stale: ids, keyLabel: 'Placed number' },
   };
 }
 export function solveHintFacts(s: UseItBoard, mv: Move) {
@@ -422,7 +422,7 @@ function solveHint(s: UseItBoard) {
   }
   const mv = s.shown ?? solveNextMove(s);
   if (!mv) {
-    s.msg = { tone: 'try', text: 'Something on the board doesn’t add up. Check your last few digits.', marks: {} };
+    s.msg = { tone: 'try', text: 'Something on the board doesn’t add up. Check your last few numbers.', marks: {} };
     return;
   }
   const f = solveHintFacts(s, mv);

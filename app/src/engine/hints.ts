@@ -141,18 +141,18 @@ export const GROUP_LOOK: Partial<Record<Technique, (k: number) => string>> = {
         numWord(k) +
         ' squares in the same row, column or box that hold only ' +
         numWord(k) +
-        ' digits between them, like ' +
+        ' numbers between them, like ' +
         (k === 3 ? '4 7, 7 9 and 4 7 9' : '1 4, 4 7, 7 9 and 1 9') +
         '. Not every square needs all ' +
         numWord(k) +
         '.',
   [S.HIDDEN_SUBSET]: (k) =>
-    'Pick a row, column or box and count where each digit can go. Look for ' +
+    'Pick a row, column or box and count where each number can go. Look for ' +
     numWord(k) +
-    ' digits that only fit in the same ' +
+    ' numbers that only fit in the same ' +
     numWord(k) +
     ' squares' +
-    (k === 2 ? '.' : '. Each digit doesn’t have to be in all ' + numWord(k) + '.'),
+    (k === 2 ? '.' : '. Each number doesn’t have to be in all ' + numWord(k) + '.'),
 };
 export function lookText(task: Question) {
   const x = task.x,
@@ -259,11 +259,11 @@ export function namedLook(task: Question) {
   if (e === 1) {
     if (t === S.HIDDEN_SUBSET)
       return (
-        'Count where each digit can go in ' +
+        'Count where each number can go in ' +
         unitName(f!.unit!) +
         '. Look for ' +
         numWord(k) +
-        ' digits that only fit in the same ' +
+        ' numbers that only fit in the same ' +
         numWord(k) +
         ' squares.'
       );
@@ -303,7 +303,7 @@ export function hintText(task: Question) {
     r = hintRungs(task)[Math.min(task.hint, maxHint(task)) - 1];
   if (task.kind === 'notesMulti') {
     if (r === 'look')
-      return 'For the marked square, go through 1 to 9 and drop any digit already in its row, column or box.';
+      return 'For the marked square, go through 1 to 9 and drop any number already in its row, column or box.';
     const i = notesMultiTarget(task);
     return i < 0
       ? 'All the notes are right. Check them.'
@@ -324,7 +324,7 @@ export function hintText(task: Question) {
       return x.t === S.CORNER
         ? 'Look at the new ' + x.digit + ' (marked). Which corner marks can it see?'
         : 'Look at the new ' +
-            (x.land!.length === 1 ? 'digit' : 'digits') +
+            (x.land!.length === 1 ? 'number' : 'numbers') +
             ' (marked). Which center marks can ' +
             (x.land!.length === 1 ? 'it' : 'they') +
             ' see?';

@@ -54,7 +54,7 @@ export function useItIntro(t: Technique) {
   if (t === S.SCAN) return 'Fill every empty square by scanning.';
   if (t === S.NAKED_SINGLE) return 'Solve it with naked singles.';
   if (t === S.HIDDEN_SINGLE) return 'Solve it with hidden singles.';
-  if (t === S.ELIM) return 'Solve it by scanning. When a digit goes in, erase its notes from every square it sees.';
+  if (t === S.ELIM) return 'Solve it by scanning. When a number goes in, erase its notes from every square it sees.';
   if (t === S.TOGETHER) return 'Solve it: singles first, then a pattern.';
   return 'Solve it. You’ll need ' + String(skillName(t, 'article')) + '.';
 }
@@ -100,7 +100,7 @@ export function useItTidyTip(
   const known = ORDER.some((t) => selfTidy(t) && hasApply(t) && applySolved(t, lessons[t] ?? {}) > 0);
   return known
     ? ''
-    : 'Notes don’t tidy themselves here: when you place a digit, erase its notes from every square it sees.';
+    : 'Notes don’t tidy themselves here: when you place a number, erase its notes from every square it sees.';
 }
 
 export function spotStreakLine(run: Pick<SpotRun, 't' | 'lv' | 'up' | 'task'>, progress: SpotProgress) {

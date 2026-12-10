@@ -268,7 +268,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const explain = useCallback(() => {
     const g = gameRef.current;
     if (!g) return;
-    const text = playWhy(g)?.text ?? 'Select a digit you placed to see the logic behind it.';
+    const text = playWhy(g)?.text ?? 'Select a number you placed to see the logic behind it.';
     setWhy(text);
     announce(text);
   }, []);

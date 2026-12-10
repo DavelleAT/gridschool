@@ -35,7 +35,7 @@ function snapshot(t,x,frames,index) {
   const fr=frames[index];
   if(fr.rot)turnView(v);
   v.dim=fr.dim??true;
-  v.keyLabel=t===S.SCAN?'Blocking digits':t===S.STRONG?'The two ends':t===S.CORNER?'Blocking digits':t===S.CENTER?'This square':'The pattern';
+  v.keyLabel=t===S.SCAN?'Blocking numbers':t===S.STRONG?'The two ends':t===S.CORNER?'Blocking numbers':t===S.CENTER?'This square':'The pattern';
   return JSON.parse(JSON.stringify(v,(k,y)=>k[0]==='_'?undefined:y instanceof Set||y instanceof Map?[...y]:y));
 }
 T.map(({id},t)=>{

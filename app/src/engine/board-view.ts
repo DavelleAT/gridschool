@@ -151,7 +151,7 @@ function marksView(task: Question, o: BoardViewOptions = {}): QuestionBoardView 
     const n = x.digit;
     v.outline.push(x.unit);
     v.outlineLabel = 'The box';
-    v.keyLabel = 'Blocking digits';
+    v.keyLabel = 'Blocking numbers';
     // a why question starts with just the marks and the box: the blockers are its hint, and part of the answer
     if (
       (kind === 'find' && (ex === 0 || done)) ||

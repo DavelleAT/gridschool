@@ -920,6 +920,1185 @@
       "file": "model/use-it",
       "from": "function solveLook(mv){\n const s=solve,name=aN(skillName(mv.t,'solve',mv.key.length));\n // a single from a later lesson is said in plain words (Scanning and Elimination come before the singles lessons)\n if(SINGLE_SQUARE_ANSWERS.has(mv.t)&&ORDER.indexOf(mv.t)>ORDER.indexOf(s.t))return mv.t===S.NAKED_SINGLE?'Look for a square where only one digit fits.':'Look for a digit with just one place left in a row, column or box.';\n if(SINGLE_SQUARE_ANSWERS.has(mv.t))return 'Look for '+name+'.';\n if(mv.t===s.t||s.t===S.TOGETHER)return 'Singles have run out. Look for '+name+'.';\n return 'Singles have run out. Look for '+name+(ORDER.indexOf(mv.t)<ORDER.indexOf(s.t)?', from an earlier lesson.':'. It has its own lesson later on.');\n}\n",
       "to": "function solveLook(mv){\n const name=aN(skillName(mv.t,'solve',mv.key.length));\n if(mv.put)return 'Look for '+aN(mv.put[1])+' to place.';\n return 'Singles have run out. Look for '+name+' that erases '+aN(mv.cut[0][1])+'.';\n}\n"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "core/engine",
+      "from": "'. Those digits can be erased from other cells in their shared unit.'",
+      "to": "'. Those numbers can be erased from other cells in their shared unit.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick a row, column or box and count where each digit can go. Two digits that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.'",
+      "to": "'Pick a row, column or box and count where each number can go. Two numbers that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick a digit with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.'",
+      "to": "'Pick a number with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three digits between them. Quads are rare: check for them after triples.'",
+      "to": "'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three numbers between them. Quads are rare: check for them after triples.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick a digit and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that digit, with one end in line with that row or column.'",
+      "to": "'Pick a number and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that number, with one end in line with that row or column.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Look for squares with exactly two notes. Pick one as the pivot and check the squares it sees for two wings: each shares one of its digits, and both share one new digit.'",
+      "to": "'Look for squares with exactly two notes. Pick one as the pivot and check the squares it sees for two wings: each shares one of its numbers, and both share one new number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three digits and sharing one of them.'",
+      "to": "'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three numbers and sharing one of them.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those digits, with one end seeing each square.'",
+      "to": "'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those numbers, with one end seeing each square.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Start with singles: scan for a square with one note, or a digit with one place. Only when none are left, look for pointing, then pairs, then the bigger patterns.'",
+      "to": "'Start with singles: scan for a square with one note, or a number with one place. Only when none are left, look for pointing, then pairs, then the bigger patterns.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick one digit and one row, column or box that is missing it. A square that sees a copy of that digit can’t take it; look for the one square left.'",
+      "to": "'Pick one number and one row, column or box that is missing it. A square that sees a copy of that number can’t take it; look for the one square left.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.'",
+      "to": "'Pick a number and a box (or row, or column). Count how many squares there have that number as a note. If it is just one, that is your hidden single.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Look for a digit with exactly two notes in a row (or column). Then find another row (or column) where its two notes line up with the first two.'",
+      "to": "'Look for a number with exactly two notes in a row (or column). Then find another row (or column) where its two notes line up with the first two.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick one digit and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.'",
+      "to": "'Pick one number and find two rows (or columns) where it has exactly two notes. Check whether one end of each lines up and the other doesn’t.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Start from two-note squares: each could be a pivot. Look for two wings it sees, each with one of its digits plus the same new digit.'",
+      "to": "'Start from two-note squares: each could be a pivot. Look for two wings it sees, each with one of its numbers plus the same new number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Start from digits with few notes in the area. Two digits with exactly two notes each, in the same two squares, make a hidden pair.'",
+      "to": "'Start from numbers with few notes in the area. Two numbers with exactly two notes each, in the same two squares, make a hidden pair.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'For the marked square, go through 1 to 9 and drop any digit already in its row, column or box. Every digit left is a center mark.'",
+      "to": "'For the marked square, go through 1 to 9 and drop any number already in its row, column or box. Every number left is a center mark.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Seeing just one pattern square isn’t enough: that square might be a different digit from the one you’d erase. Only a square in '",
+      "to": "'Seeing just one pattern square isn’t enough: that square might be a different number from the one you’d erase. Only a square in '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Sharing one note isn’t enough: squares share notes all the time. Count how many digits the pattern squares hold between them.'",
+      "to": "'Sharing one note isn’t enough: squares share notes all the time. Count how many numbers the pattern squares hold between them.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'When two squares that don’t see each other hold the same pair, look for a strong link on one of its digits that joins them.'",
+      "to": "'When two squares that don’t see each other hold the same pair, look for a strong link on one of its numbers that joins them.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick one digit and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.'",
+      "to": "'Pick one number and find a row and a column with exactly two notes each. Check whether one end of each sits in the same box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Take one digit box by box. Find a box whose notes fit one row and one column, then a strong link in line with one of them.'",
+      "to": "'Take one number box by box. Find a box whose notes fit one row and one column, then a strong link in line with one of them.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick one digit and one box. A square in the box that sees a copy of that digit can’t take it; count the squares left.'",
+      "to": "'Pick one number and one box. A square in the box that sees a copy of that number can’t take it; count the squares left.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Start from a three-note square. Find two two-note squares it sees, each using two of its digits, with one in common.'",
+      "to": "'Start from a three-note square. Find two two-note squares it sees, each using two of its numbers, with one in common.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Go row by row (then column by column). Pick a digit and check whether all its notes on that line sit inside one box.'",
+      "to": "'Go row by row (then column by column). Pick a number and check whether all its notes on that line sit inside one box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Count digits, not squares: if N squares in one area only ever hold N digits between them, those digits are used up.'",
+      "to": "'Count numbers, not squares: if N squares in one area only ever hold N numbers between them, those numbers are used up.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick a digit with lots of strong links. Color as far as the links go, then look for a square that sees both colors.'",
+      "to": "'Pick a number with lots of strong links. Color as far as the links go, then look for a square that sees both colors.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Start with squares in busy rows, columns and boxes. They’re the ones most likely to be down to two or three digits.'",
+      "to": "'Start with squares in busy rows, columns and boxes. They’re the ones most likely to be down to two or three numbers.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'For the marked square, go through 1 to 9 and drop any digit already in its row, then its column, then its box.'",
+      "to": "'For the marked square, go through 1 to 9 and drop any number already in its row, then its column, then its box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Boxes are the easiest place to spot hidden singles. Run through each digit and count its notes in the box.'",
+      "to": "'Boxes are the easiest place to spot hidden singles. Run through each number and count its notes in the box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Take one digit through every box. Each box where it’s down to two or three places gets its corner marks.'",
+      "to": "'Take one number through every box. Each box where it’s down to two or three places gets its corner marks.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Go box by box. Pick a digit and check whether all its notes inside the box sit on one row or one column.'",
+      "to": "'Go box by box. Pick a number and check whether all its notes inside the box sit on one row or one column.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Start from a digit with lots of two-note rows (or columns). Look for two that line up at one end only.'",
+      "to": "'Start from a number with lots of two-note rows (or columns). Look for two that line up at one end only.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Find the digit that was just placed. Check its row, its column and its box for notes of that digit.'",
+      "to": "'Find the number that was just placed. Check its row, its column and its box for notes of that number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Look only at the digit’s notes inside the outlined area. Count them: a strong link has exactly two.'",
+      "to": "'Look only at the number’s notes inside the outlined area. Count them: a strong link has exactly two.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Work one digit at a time. Digits that already appear a lot on the board are the easiest to scan.'",
+      "to": "'Work one number at a time. Numbers that already appear a lot on the board are the easiest to scan.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Look at one digit at a time. Rows, columns and boxes with just two of its notes soon jump out.'",
+      "to": "'Look at one number at a time. Rows, columns and boxes with just two of its notes soon jump out.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'. Every other digit is already placed somewhere in this square’s row, column or box.'",
+      "to": "'. Every other number is already placed somewhere in this square’s row, column or box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Make it a habit: place, then sweep the row, the column and the box for that digit.'",
+      "to": "'Make it a habit: place, then sweep the row, the column and the box for that number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Run your eye over the notes and look for a square with only one small digit in it.'",
+      "to": "'Run your eye over the notes and look for a square with only one small number in it.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Seeing one wing isn’t enough: that wing might be its other digit, with the '",
+      "to": "'Seeing one wing isn’t enough: that wing might be its other number, with the '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'A note is only a maybe. Only a placed digit stops a square from being '",
+      "to": "'A note is only a maybe. Only a placed number stops a square from being '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Every other digit is already in this square’s row, column or box. So '",
+      "to": "'Every other number is already in this square’s row, column or box. So '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' digits: they’ll use them all up between them. So no other square in '",
+      "to": "' numbers: they’ll use them all up between them. So no other square in '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'This square’s row, column and box already use every digit except '",
+      "to": "'This square’s row, column and box already use every number except '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Every note in a square next to a new digit has to be cleared.'",
+      "to": "'Every note in a square next to a new number has to be cleared.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "', so any square that sees one of them can drop those digits.'",
+      "to": "', so any square that sees one of them can drop those numbers.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Its row, column and box already contain every digit except '",
+      "to": "'Its row, column and box already contain every number except '",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Every other digit is already in its row, column or box.'",
+      "to": "'Every other number is already in its row, column or box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Its row, column and box already hold every other digit.'",
+      "to": "'Its row, column and box already hold every other number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' is the only digit missing from this square’s column.'",
+      "to": "' is the only number missing from this square’s column.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Its box is missing only one digit, and that digit is '",
+      "to": "'Its box is missing only one number, and that number is '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' empty squares, so it’s missing more than one digit.'",
+      "to": "' empty squares, so it’s missing more than one number.'",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' says nothing about the other digits, so they stay.'",
+      "to": "' says nothing about the other numbers, so they stay.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' are the only digits its row and column don’t have.'",
+      "to": "' are the only numbers its row and column don’t have.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' is the only digit missing from this square’s row.'",
+      "to": "' is the only number missing from this square’s row.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Center marks list the digits this square can’t be.'",
+      "to": "'Center marks list the numbers this square can’t be.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' is missing only one digit, and that digit is '",
+      "to": "' is missing only one number, and that number is '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' notes are out of date. Other digits stay.'",
+      "to": "' notes are out of date. Other numbers stay.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "', so those digits can go from the rest of '",
+      "to": "', so those numbers can go from the rest of '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Squares that share a small set of digits'",
+      "to": "'Squares that share a small set of numbers'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' are the only digits missing from its '",
+      "to": "' are the only numbers missing from its '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Digits that only fit in a few squares'",
+      "to": "'Numbers that only fit in a few squares'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'When a line’s digit stays in one box'",
+      "to": "'When a line’s number stays in one box'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Three rows, three columns, one digit'",
+      "to": "'Three rows, three columns, one number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'This square sees every digit except '",
+      "to": "'This square sees every number except '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "', so those digits are used up in '",
+      "to": "', so those numbers are used up in '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Two rows, two columns, one digit'",
+      "to": "'Two rows, two columns, one number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'A digit with exactly two places'",
+      "to": "'A number with exactly two places'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "': both could be other digits.'",
+      "to": "': both could be other numbers.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'A digit with one place left'",
+      "to": "'A number with one place left'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'When a box’s digit lines up'",
+      "to": "'When a box’s number lines up'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Find where a digit must go'",
+      "to": "'Find where a number must go'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'A square’s last few digits'",
+      "to": "'A square’s last few numbers'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Last places for a digit'",
+      "to": "'Last places for a number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' Only one digit fits: '",
+      "to": "' Only one number fits: '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "'Pick a digit. '",
+      "to": "'Pick a number. '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "lessons",
+      "from": "' digits, '",
+      "to": "' numbers, '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'That square isn’t part of the W-Wing. Look for two squares with the same two notes that don’t see each other, and a strong link on one of those digits with one end seeing each.'",
+      "to": "'That square isn’t part of the W-Wing. Look for two squares with the same two notes that don’t see each other, and a strong link on one of those numbers with one end seeing each.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'That square isn’t part of this wing. Look for a pivot with three notes, and two squares it sees with two notes each, both made from the pivot’s digits.'",
+      "to": "'That square isn’t part of this wing. Look for a pivot with three notes, and two squares it sees with two notes each, both made from the pivot’s numbers.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'That square isn’t part of a hidden group. Look for two, three or four digits that can only go in the same few squares of one row, column or box.'",
+      "to": "'That square isn’t part of a hidden group. Look for two, three or four numbers that can only go in the same few squares of one row, column or box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third digit.'",
+      "to": "'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. '",
+      "to": "'That square isn’t a hidden single: each number it could be still has another place in each of its row, column and box. '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'These notes are right: they list exactly the digits not already in the square’s row, column or box.'",
+      "to": "'These notes are right: they list exactly the numbers not already in the square’s row, column or box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "' is possible there, but it isn’t forced. Which digit has no other choice?'",
+      "to": "' is possible there, but it isn’t forced. Which number has no other choice?'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'Look for a digit with only one possible square in a row, column or box.'",
+      "to": "'Look for a number with only one possible square in a row, column or box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'a digit with exactly two notes in each of two rows (or columns)'",
+      "to": "'a number with exactly two notes in each of two rows (or columns)'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'that square is part of the group, so it keeps its own digits'",
+      "to": "'that square is part of the group, so it keeps its own numbers'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'a digit with exactly two notes in a row and two in a column'",
+      "to": "'a number with exactly two notes in a row and two in a column'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'. A naked group has as many digits as squares.'",
+      "to": "'. A naked group has as many numbers as squares.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "' digits that fit only in its squares.'",
+      "to": "' numbers that fit only in its squares.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "' is one of the digits the group needs'",
+      "to": "' is one of the numbers the group needs'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "' notes go; other digits stay'",
+      "to": "' notes go; other numbers stay'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'Look for a digit with only '",
+      "to": "'Look for a number with only '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'notes for one digit'",
+      "to": "'notes for one number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'One more digit fits'",
+      "to": "'One more number fits'",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "' digits like that.'",
+      "to": "' numbers like that.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'note for one digit'",
+      "to": "'note for one number'",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "' more digits fit'",
+      "to": "' more numbers fit'",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'every digit in '",
+      "to": "'every number in '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "'that digit'",
+      "to": "'that number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/check",
+      "from": "' digits: '",
+      "to": "' numbers: '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "'For the marked square, go through 1 to 9 and drop any digit already in its row, column or box.'",
+      "to": "'For the marked square, go through 1 to 9 and drop any number already in its row, column or box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "'Pick a row, column or box and count where each digit can go. Look for '",
+      "to": "'Pick a row, column or box and count where each number can go. Look for '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "'. Each digit doesn’t have to be in all '",
+      "to": "'. Each number doesn’t have to be in all '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "' digits that only fit in the same '",
+      "to": "' numbers that only fit in the same '",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "'Count where each digit can go in '",
+      "to": "'Count where each number can go in '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "' digits between them, like '",
+      "to": "' numbers between them, like '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "'digits'",
+      "to": "'numbers'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/hints",
+      "from": "'digit'",
+      "to": "'number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'This one is a quad: four digits that only fit in four squares of one row, column or box. Find the one that lets you erase a note and tap its squares.'",
+      "to": "'This one is a quad: four numbers that only fit in four squares of one row, column or box. Find the one that lets you erase a note and tap its squares.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'This one is a quad: four squares in one row, column or box that share just four digits. Find the one that lets you erase a note and tap its squares.'",
+      "to": "'This one is a quad: four squares in one row, column or box that share just four numbers. Find the one that lets you erase a note and tap its squares.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Which digits can go in the marked square? Tap them all, then Check. Its row, column and box are shaded to help.'",
+      "to": "'Which numbers can go in the marked square? Tap them all, then Check. Its row, column and box are shaded to help.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Write the notes for each marked square. Tap a square, then tap its digits. Check when all of them are done.'",
+      "to": "'Write the notes for each marked square. Tap a square, then tap its numbers. Check when all of them are done.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Find a three-note pivot and two two-note wings sharing one digit that let you erase a note. Tap all three.'",
+      "to": "'Find a three-note pivot and two two-note wings sharing one number that let you erase a note. Tap all three.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Find a two-note pivot and two wings that share a digit and let you erase a note. Tap all three.'",
+      "to": "'Find a two-note pivot and two wings that share a number and let you erase a note. Tap all three.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Tap every digit the marked square could still be. Its row, column and box are shaded to help.'",
+      "to": "'Tap every number the marked square could still be. Its row, column and box are shaded to help.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Find the hidden single: a digit with just one place in a row, column or box. Tap its square.'",
+      "to": "'Find the hidden single: a number with just one place in a row, column or box. Tap its square.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Write the center marks for the marked square: tap every digit it can still be.'",
+      "to": "'Write the center marks for the marked square: tap every number it can still be.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'What can the marked square still be? Tap every digit that fits, then Check.'",
+      "to": "'What can the marked square still be? Tap every number that fits, then Check.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'the group’s digits from every other square that sees the whole group'",
+      "to": "'the group’s numbers from every other square that sees the whole group'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Which digits can go in the marked square? Tap them all, then Check.'",
+      "to": "'Which numbers can go in the marked square? Tap them all, then Check.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Find the hidden single: tap its square, then choose the digit.'",
+      "to": "'Find the hidden single: tap its square, then choose the number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Find the naked single: tap its square, then choose the digit.'",
+      "to": "'Find the naked single: tap its square, then choose the number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Which digit goes in the outlined square? Tap it on the pad.'",
+      "to": "'Which number goes in the outlined square? Tap it on the pad.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Which digit goes in the square with center marks now?'",
+      "to": "'Which number goes in the square with center marks now?'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Place the last digit in the square with center marks.'",
+      "to": "'Place the last number in the square with center marks.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Tap every digit the marked square could still be.'",
+      "to": "'Tap every number the marked square could still be.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "' digits and let you erase a note. Tap them.'",
+      "to": "' numbers and let you erase a note. Tap them.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "'Tap the square and choose its digit.'",
+      "to": "'Tap the square and choose its number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "teach/prompts",
+      "from": "' digits that only fit in '",
+      "to": "' numbers that only fit in '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "ui/task-board",
+      "from": "'Blocking digits'",
+      "to": "'Blocking numbers'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "model/use-it",
+      "from": "'Something on the board doesn’t add up. Check your last few digits.'",
+      "to": "'Something on the board doesn’t add up. Check your last few numbers.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "model/use-it",
+      "from": "'That’s not this square’s digit.'",
+      "to": "'That’s not this square’s number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "model/use-it",
+      "from": "'Placed digit'",
+      "to": "'Placed number'",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'a {string}strong link in a row and one in a column meet in one box (the {knot}knot). {red}Squares that see both {end}free ends lose the digit.'",
+      "to": "'a {string}strong link in a row and one in a column meet in one box (the {knot}knot). {red}Squares that see both {end}free ends lose the number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'color the chain {cblue}blue and {corange}orange, and if two squares of one color share an area, {red}that whole color loses the digit.'",
+      "to": "'color the chain {cblue}blue and {corange}orange, and if two squares of one color share an area, {red}that whole color loses the number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'two {wall}strong links on one digit line up at one end (the {floor}floor). {red}Squares that see both {roof}other ends lose the digit.'",
+      "to": "'two {wall}strong links on one number line up at one end (the {floor}floor). {red}Squares that see both {roof}other ends lose the number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'the {pivot}pivot holds three digits, each {bwing}wing two of them. {red}Squares that see all three lose the one they share.'",
+      "to": "'the {pivot}pivot holds three numbers, each {bwing}wing two of them. {red}Squares that see all three lose the one they share.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'when a {link}strong link ties two {bwing}wings with the same pair, {red}squares that see both wings lose the other digit.'",
+      "to": "'when a {link}strong link ties two {bwing}wings with the same pair, {red}squares that see both wings lose the other number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'each {bwing}wing holds a different {pivot}pivot digit plus a shared one. {red}Squares that see both wings lose that one.'",
+      "to": "'each {bwing}wing holds a different {pivot}pivot number plus a shared one. {red}Squares that see both wings lose that one.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'color the chain {cblue}blue and {corange}orange, and {red}any square that sees both colors loses the digit.'",
+      "to": "'color the chain {cblue}blue and {corange}orange, and {red}any square that sees both colors loses the number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'Same with three squares and three digits (a triple), or four (a quad). A square needn’t hold them all.'",
+      "to": "'Same with three squares and three numbers (a triple), or four (a quad). A square needn’t hold them all.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'Notes are small digits you write in a square to remember what it could still be. Start with all nine.'",
+      "to": "'Notes are small numbers you write in a square to remember what it could still be. Start with all nine.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'if a digit fits in just one square of a row, column or box, it goes there. Other notes don’t matter.'",
+      "to": "'if a number fits in just one square of a row, column or box, it goes there. Other notes don’t matter.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'When you first write notes, only placed digits rule a digit out. A note in another square doesn’t.'",
+      "to": "'When you first write notes, only placed numbers rule a number out. A note in another square doesn’t.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'Scanning finds where a digit goes from the placed digits. Hidden singles finds it from your notes.'",
+      "to": "'Scanning finds where a number goes from the placed numbers. Hidden singles finds it from your notes.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'if a digit’s {gold}notes in a box all sit on one line, {red}erase it from the rest of that line.'",
+      "to": "'if a number’s {gold}notes in a box all sit on one line, {red}erase it from the rest of that line.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'if a digit’s {gold}notes on a line all sit in one box, {red}erase it from the rest of that box.'",
+      "to": "'if a number’s {gold}notes on a line all sit in one box, {red}erase it from the rest of that box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'when a digit has just two or three places left in a box, write it small in their corners.'",
+      "to": "'when a number has just two or three places left in a box, write it small in their corners.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'If you use corner marks: two marks in one row of a box put the box’s digit in that row.'",
+      "to": "'If you use corner marks: two marks in one row of a box put the box’s number in that row.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'when a digit has just {gold}two places in an area, one of them is always that digit.'",
+      "to": "'when a number has just {gold}two places in an area, one of them is always that number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'when a square can only be two or three digits, write them all small in its middle.'",
+      "to": "'when a square can only be two or three numbers, write them all small in its middle.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'when a digit lands, {red}erase its notes from the rest of its row, column and box.'",
+      "to": "'when a number lands, {red}erase its notes from the rest of its row, column and box.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'a square’s notes are the digits its row, column and box don’t have yet.'",
+      "to": "'a square’s notes are the numbers its row, column and box don’t have yet.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'A naked single is the same idea at its smallest: one square, one digit.'",
+      "to": "'A naked single is the same idea at its smallest: one square, one number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'Same with three digits in three squares (a triple), or four (a quad).'",
+      "to": "'Same with three numbers in three squares (a triple), or four (a quad).'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "' digits, {red}erase those digits from every other square that sees '",
+      "to": "' numbers, {red}erase those numbers from every other square that sees '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'Check its row, column and box. Every digit already there is out.'",
+      "to": "'Check its row, column and box. Every number already there is out.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'when a {gold}square has just one note left, that digit goes in.'",
+      "to": "'when a {gold}square has just one note left, that number goes in.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "' landed. Careful: list every digit that’s left. Leave out the '",
+      "to": "' landed. Careful: list every number that’s left. Leave out the '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'Its row, column and box already use every other digit.'",
+      "to": "'Its row, column and box already use every other number.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'if a digit’s {gold}two places in each of two '",
+      "to": "'if a number’s {gold}two places in each of two '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "': every digit already there is out.'",
+      "to": "': every number already there is out.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'if a digit’s {gold}places in three '",
+      "to": "'if a number’s {gold}places in three '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "' notes go. Other digits stay put.'",
+      "to": "' notes go. Other numbers stay put.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'All three share one digit: '",
+      "to": "'All three share one number: '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "' digits fit only in {gold}'",
+      "to": "' numbers fit only in {gold}'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'Pick one digit: '",
+      "to": "'Pick one number: '",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "' digits: '",
+      "to": "' numbers: '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "walkthroughs",
+      "from": "'digit'",
+      "to": "'number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'<span class=\"play-tip-hold\">Tip: press and hold a digit to add a note.</span><span class=\"play-tip-keys\">Tip: press N to switch to notes.</span>'",
+      "to": "'<span class=\"play-tip-hold\">Tip: press and hold a number to add a note.</span><span class=\"play-tip-keys\">Tip: press N to switch to notes.</span>'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'<p class=\"play-line-why\"><button class=\"link-inline\" data-a=\"why\">Why is this digit here?</button></p>'",
+      "to": "'<p class=\"play-line-why\"><button class=\"link-inline\" data-a=\"why\">Why is this number here?</button></p>'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'This square’s row, column and box already use every digit except '",
+      "to": "'This square’s row, column and box already use every number except '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'<span class=\"play-tip-hold\">Tip: press and hold a digit to add a '",
+      "to": "'<span class=\"play-tip-hold\">Tip: press and hold a number to add a '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'Select a digit you placed to see the logic behind it.'",
+      "to": "'Select a number you placed to see the logic behind it.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'One of your digits isn’t right'",
+      "to": "'One of your numbers isn’t right'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'Here’s why this digit is here.'",
+      "to": "'Here’s why this number is here.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'no other digit can go in them'",
+      "to": "'no other number can go in them'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "' of your digits aren’t right'",
+      "to": "' of your numbers aren’t right'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'. Only one digit fits: '",
+      "to": "'. Only one number fits: '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'Why is this digit here?'",
+      "to": "'Why is this number here?'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'possible digits'",
+      "to": "'possible numbers'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'possible digit'",
+      "to": "'possible number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "play",
+      "from": "'digit'",
+      "to": "'number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "spot",
+      "from": "'Next boards show every digit’s notes.'",
+      "to": "'Next boards show every number’s notes.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "spot",
+      "from": "'one digit’s notes'",
+      "to": "'one number’s notes'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "'<div class=\"notice apply-tidy\" role=\"status\"><p>Notes don’t tidy themselves here: when you place a digit, erase the notes it rules out.</p></div>'",
+      "to": "'<div class=\"notice apply-tidy\" role=\"status\"><p>Notes don’t tidy themselves here: when you place a number, erase the notes it rules out.</p></div>'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "'Solve it by scanning. When a digit goes in, erase its notes from every square it sees.'",
+      "to": "'Solve it by scanning. When a number goes in, erase its notes from every square it sees.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "' wrong digits. Try it again without them.'",
+      "to": "' wrong numbers. Try it again without them.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "'Choose the digit for the selected square'",
+      "to": "'Choose the number for the selected square'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "' wrong digits to count it.'",
+      "to": "' wrong numbers to count it.'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "'Blocking digits'",
+      "to": "'Blocking numbers'",
+      "all": true
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "'Place a digit'",
+      "to": "'Place a number'"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "'digit '",
+      "to": "'number '"
+    },
+    {
+      "why": "R9: number, not digit",
+      "file": "screens",
+      "from": "'digit'",
+      "to": "'number'"
     }
   ]
 }

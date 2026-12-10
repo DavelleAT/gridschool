@@ -97,23 +97,23 @@ export function promptFor(task: Question): Prompt {
       title: 'Write the notes',
       text:
         learn && e === 0
-          ? 'Tap every digit the marked square could still be. Its row, column and box are shaded to help.'
-          : 'Tap every digit the marked square could still be.',
+          ? 'Tap every number the marked square could still be. Its row, column and box are shaded to help.'
+          : 'Tap every number the marked square could still be.',
     };
   if (kind === 'notesMulti')
     return {
       title: 'Write the notes',
-      text: 'Write the notes for each marked square. Tap a square, then tap its digits. Check when all of them are done.',
+      text: 'Write the notes for each marked square. Tap a square, then tap its numbers. Check when all of them are done.',
     };
   if (kind === 'place') {
-    if (t === S.TOGETHER) return { title: 'Make the move', text: 'Tap the square and choose its digit.' };
-    if (learn) return { title: 'Place it', text: 'Which digit goes in the outlined square? Tap it on the pad.' };
+    if (t === S.TOGETHER) return { title: 'Make the move', text: 'Tap the square and choose its number.' };
+    if (learn) return { title: 'Place it', text: 'Which number goes in the outlined square? Tap it on the pad.' };
     return {
       title: 'Place it',
       text:
         t === S.NAKED_SINGLE
-          ? 'Find the naked single: tap its square, then choose the digit.'
-          : 'Find the hidden single: tap its square, then choose the digit.',
+          ? 'Find the naked single: tap its square, then choose the number.'
+          : 'Find the hidden single: tap its square, then choose the number.',
     };
   }
   if (kind === 'cut') {
@@ -202,7 +202,7 @@ export function promptFor(task: Question): Prompt {
     const d = x.facts ? x.facts.digit : 0;
     const E =
       t === S.NAKED_SUBSET
-        ? 'the group’s digits from every other square that sees the whole group'
+        ? 'the group’s numbers from every other square that sees the whole group'
         : t === S.HIDDEN_SUBSET
           ? 'the other notes from the pattern squares'
           : t === S.POINTING || t === S.BOXLINE
@@ -263,7 +263,7 @@ export function promptFor(task: Question): Prompt {
           ? 'In ' + unitName(f!.unit!) + ', where can ' + n + ' go? Tap the only square with ' + aN(n) + ' note.'
           : ex === 1
             ? 'Somewhere on this board, ' + n + ' has only one place in a row, column or box. Tap that square.'
-            : 'Find the hidden single: a digit with just one place in a row, column or box. Tap its square.',
+            : 'Find the hidden single: a number with just one place in a row, column or box. Tap its square.',
     };
   if (t === S.NAKED_SUBSET)
     return {
@@ -282,9 +282,9 @@ export function promptFor(task: Question): Prompt {
               numWord(k) +
               ' squares in one row, column or box that share just ' +
               numWord(k) +
-              ' digits and let you erase a note. Tap them.'
+              ' numbers and let you erase a note. Tap them.'
             : learn && k === 4
-              ? 'This one is a quad: four squares in one row, column or box that share just four digits. Find the one that lets you erase a note and tap its squares.'
+              ? 'This one is a quad: four squares in one row, column or box that share just four numbers. Find the one that lets you erase a note and tap its squares.'
               : 'Find the naked pair, triple or quad that lets you erase a note, and tap its squares.',
     };
   if (t === S.HIDDEN_SUBSET)
@@ -298,11 +298,11 @@ export function promptFor(task: Question): Prompt {
               unitName(f!.unit!) +
               ', find ' +
               numWord(k) +
-              ' digits that only fit in ' +
+              ' numbers that only fit in ' +
               numWord(k) +
               ' squares, where those squares have other notes to erase. Tap them.'
             : learn && k === 4
-              ? 'This one is a quad: four digits that only fit in four squares of one row, column or box. Find the one that lets you erase a note and tap its squares.'
+              ? 'This one is a quad: four numbers that only fit in four squares of one row, column or box. Find the one that lets you erase a note and tap its squares.'
               : 'Find the hidden pair, triple or quad that lets you erase a note, and tap its squares.',
     };
   if (t === S.POINTING)
@@ -416,7 +416,7 @@ export function promptFor(task: Question): Prompt {
         ex === 0
           ? 'The pivot is outlined. Tap it and the two wings that let you erase a note.'
           : ex === 1
-            ? 'Find a three-note pivot and two two-note wings sharing one digit that let you erase a note. Tap all three.'
+            ? 'Find a three-note pivot and two two-note wings sharing one number that let you erase a note. Tap all three.'
             : 'Find the XYZ-Wing that lets you erase a note and tap its three squares.',
     };
   if (t === S.WWING)
@@ -456,7 +456,7 @@ export function promptFor(task: Question): Prompt {
         ex === 0
           ? 'The pivot is outlined. Tap it and the two wings that let you erase a note.'
           : ex === 1
-            ? 'Find a two-note pivot and two wings that share a digit and let you erase a note. Tap all three.'
+            ? 'Find a two-note pivot and two wings that share a number and let you erase a note. Tap all three.'
             : 'Find the XY-Wing that lets you erase a note and tap its three squares.',
     };
   return { title: 'Find it', text: 'Tap every square in the pattern.' };
@@ -528,11 +528,11 @@ export function marksPrompt(task: Question): Prompt {
       title: 'Center marks',
       text:
         learn && e === 0
-          ? 'Which digits can go in the marked square? Tap them all, then Check. Its row, column and box are shaded to help.'
+          ? 'Which numbers can go in the marked square? Tap them all, then Check. Its row, column and box are shaded to help.'
           : [
-              'Which digits can go in the marked square? Tap them all, then Check.',
-              'Write the center marks for the marked square: tap every digit it can still be.',
-              'What can the marked square still be? Tap every digit that fits, then Check.',
+              'Which numbers can go in the marked square? Tap them all, then Check.',
+              'Write the center marks for the marked square: tap every number it can still be.',
+              'What can the marked square still be? Tap every number that fits, then Check.',
             ][r]!,
     };
   const L = x.land,
@@ -547,9 +547,9 @@ export function marksPrompt(task: Question): Prompt {
       came +
       ' ' +
       [
-        'Which digit goes in the square with center marks now?',
+        'Which number goes in the square with center marks now?',
         'What’s left for the square with center marks? Tap it on the pad.',
-        'Place the last digit in the square with center marks.',
+        'Place the last number in the square with center marks.',
       ][learn ? 0 : r]!,
   };
 }

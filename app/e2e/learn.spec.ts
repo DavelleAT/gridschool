@@ -418,7 +418,7 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
       await page.locator('.lesson-board-wrap .board').waitFor();
       await page.locator('.ui-hint button').click();
       await page.getByRole('button', { name: 'Check' }).click();
-      await expect(page.locator('.q-issue')).toHaveText('Choose a square and a digit first.');
+      await expect(page.locator('.q-issue')).toHaveText('Choose a square and a number first.');
       await page.evaluate(() => {
         window.scrollTo(0, 0);
       });

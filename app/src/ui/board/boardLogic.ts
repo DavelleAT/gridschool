@@ -130,7 +130,7 @@ export interface CellState {
 }
 
 const MARK_WORDS: Partial<Record<CellMark, string>> = {
-  key: 'key digit',
+  key: 'key number',
   answer: 'answer',
   ruledout: 'ruled out',
   right: 'right',

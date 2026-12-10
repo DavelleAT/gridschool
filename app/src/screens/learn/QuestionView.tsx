@@ -234,7 +234,7 @@ function QuestionInput({ task, onChange }: { task: Question; onChange: (t: Quest
     const ready = task.cell >= 0;
     return (
       <div className="q-keys">
-        <p className="q-keys-label">{ready ? 'Choose the digit for the selected square' : 'Tap a square first'}</p>
+        <p className="q-keys-label">{ready ? 'Choose the number for the selected square' : 'Tap a square first'}</p>
         <NumberPad
           on={new Set(task.digit ? [task.digit] : [])}
           enabled={ready ? null : new Set()}

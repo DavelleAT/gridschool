@@ -99,7 +99,7 @@ export const keepOpen = (skills: readonly Technique[]) => skills.length >= 2;
 export const spotLevelName = (t: Technique, lv: SpotLevel) =>
   lv === 1
     ? spotOneDigit(t)
-      ? 'one digit’s notes'
+      ? 'one number’s notes'
       : 'late in the game'
     : lv === 2
       ? spotOneDigit(t)
@@ -110,7 +110,7 @@ export const spotUpText = (t: Technique, lv: SpotLevel) =>
   lv === 3
     ? 'Next boards are from earlier in the game, with more notes.'
     : spotOneDigit(t)
-      ? 'Next boards show every digit’s notes.'
+      ? 'Next boards show every number’s notes.'
       : 'Next boards are from mid-game, with more notes.';
 export function keepDeal(
   skills: readonly Technique[],

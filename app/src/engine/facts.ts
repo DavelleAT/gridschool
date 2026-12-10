@@ -341,7 +341,7 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
     f.title = 'Center marks';
     f.focus = unitsOfCell(i!);
     f.why =
-      'Every other digit is already in this square’s row, column or box. So ' + list(ns!) + ' are its center marks.';
+      'Every other number is already in this square’s row, column or box. So ' + list(ns!) + ' are its center marks.';
     if (x.land) {
       const ds = x.land.map((l) => l[1]);
       f.whyPlace =
@@ -360,14 +360,14 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
     f.why =
       'The notes are ' +
       list(ns) +
-      '. Every other digit is already placed somewhere in this square’s row, column or box.';
+      '. Every other number is already placed somewhere in this square’s row, column or box.';
   }
   if (t === S.NAKED_SINGLE) {
     const i = put![0];
     f.title = 'Naked single';
     f.focus = [boxOf(i)];
     f.why =
-      'This square’s row, column and box already use every digit except ' +
+      'This square’s row, column and box already use every number except ' +
       n +
       '. With only one note left, ' +
       n +
@@ -380,9 +380,9 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
           gone.length === 1
             ? 'An earlier move erased its ' + gone[0] + ' note.'
             : 'Earlier moves erased its ' + list(gone) + ' notes.',
-        rule = 'This square sees every digit except ' + list(raw) + ' in its row, column and box. ' + by;
+        rule = 'This square sees every number except ' + list(raw) + ' in its row, column and box. ' + by;
       f.why = rule + ' With only one note left, ' + n + ' is the only thing that fits.';
-      f.whyDigits = rule + ' Only one digit fits: ' + n + '.';
+      f.whyDigits = rule + ' Only one number fits: ' + n + '.';
     }
   }
   if (t === S.HIDDEN_SINGLE) {
@@ -411,7 +411,7 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
       n +
       '. Those ' +
       n +
-      ' notes are out of date. Other digits stay.';
+      ' notes are out of date. Other numbers stay.';
   }
   if (t === S.NAKED_SUBSET) {
     const D = values(key.reduce((a, i) => a | m![i]!, 0)),
@@ -433,7 +433,7 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
       cap(numWord(k)) +
       ' squares, ' +
       numWord(k) +
-      ' digits: they’ll use them all up between them. So no other square in ' +
+      ' numbers: they’ll use them all up between them. So no other square in ' +
       where +
       ' can be ' +
       list(D, 'or') +

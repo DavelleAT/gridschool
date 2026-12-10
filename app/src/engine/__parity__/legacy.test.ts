@@ -450,7 +450,7 @@ test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section a
    for(let k=0;k<=index;k++)frames[k].fx(v);
    if(fr.rot)turnView(v);
    v.dim=fr.dim??true;
-   v.keyLabel=t===S.SCAN?'Blocking digits':t===S.STRONG?'The two ends':t===S.CORNER?'Blocking digits':t===S.CENTER?'This square':'The pattern';
+   v.keyLabel=t===S.SCAN?'Blocking numbers':t===S.STRONG?'The two ends':t===S.CORNER?'Blocking numbers':t===S.CENTER?'This square':'The pattern';
    delete v._pre;delete v._save;
    return {...fr,view:v};
   });
@@ -622,12 +622,12 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
     ];
     for (const solve of solves) {
       for (const L of [{}, { applied: true }, { applied: true, passed: true }, { mastered: true }]) {
-        // one name for mistakes everywhere (D8): the legacy line said "wrong digits"
+        // one name for mistakes everywhere (D8): the legacy line said "wrong digits" ("wrong numbers" after R9)
         expect(engine.useItSubline(t, solve, L)).toBe(
           evaluate<string>(`(()=>{${skillRef};const t=${t},s=${JSON.stringify(solve)},L=${JSON.stringify(L)};
             progress.lessons[t]=L; const left=applyNeed(t)-applySolved(t);
             ${subline}
-            return sub;})()`).replaceAll('wrong digits', 'mistakes'),
+            return sub;})()`).replaceAll('wrong numbers', 'mistakes'),
         );
       }
     }
