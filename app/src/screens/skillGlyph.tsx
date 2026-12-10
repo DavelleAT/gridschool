@@ -2,6 +2,8 @@
 // GLYPH, the approved path-v2 sheet) for the rest.
 // Each is drawn as what it's named for: line art in currentColor. Static strings from the app's own source.
 import type { CSSProperties } from 'react';
+import { IDS } from '../engine';
+import { D_ICON_PATHS } from './learn/skillIconPaths';
 
 const GLYPHS: readonly (readonly [number, string])[] = [
   [
@@ -96,22 +98,17 @@ const KEEP =
   '<circle cx="10.5" cy="13.5" r="7.5"/><circle cx="10.5" cy="13.5" r="3"/><path d="M10.5 13.5L20 4"/><path d="M16.5 3.5v4h4"/>';
 
 /** A skill glyph (t: the engine's technique number), or Keep sharp's. Decorative. */
-/** D-screens draws its own glyphs for the first seven skills on the path (d.js I.scan ... I.hidden): those win. */
-const D_GLYPHS: Partial<Record<number, readonly [number, string]>> = {
-  0: [2.4, '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8.5 10.5h4"/>'],
-  1: [2.4, '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'],
-  2: [2.2, '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M14.5 7.5H10l-.5 4a3 3 0 113 4.5"/>'],
-  3: [
-    1.6,
-    '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
-  ],
-  4: [2.6, '<path d="M7 17L17 7"/><path d="M8 7h9v9"/>'],
-  18: [2.8, '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7.5 7.5h.01M16.5 7.5h.01M7.5 16.5h.01"/>'],
-  19: [2.4, '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 12h7"/>'],
+/**
+ * The Basics on the path draw D-screens' own icons (d.js I.scan ... I.hidden): the Learn path's, so a skill looks the
+ * same on Today and on Learn (review2 #8: Today's Scanning still had the old zoom-out minus).
+ */
+const basicsGlyph = (t: number): readonly [number, string] | undefined => {
+  const d = D_ICON_PATHS[IDS[t] ?? ''];
+  return d ? [2.4, d] : undefined;
 };
 
 export function SkillGlyph({ t, className, style }: { t: number | 'keep'; className?: string; style?: CSSProperties }) {
-  const [w, g] = t === 'keep' ? [2.3, KEEP] : (D_GLYPHS[t] ?? GLYPHS[t] ?? GLYPHS[0] ?? [2, '']);
+  const [w, g] = t === 'keep' ? [2.3, KEEP] : (basicsGlyph(t) ?? GLYPHS[t] ?? GLYPHS[0] ?? [2, '']);
   return (
     <svg
       className={'skill-glyph' + (className ? ' ' + className : '')}
