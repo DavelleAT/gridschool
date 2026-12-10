@@ -732,6 +732,50 @@
       "file": "lessons",
       "from": "{id:'together',name:'Putting it together',",
       "to": "{id:'together',name:'Putting it all together',"
+    },
+    {
+      "why": "R6: 'All the notes are back. The pattern hasn’t moved.' is no longer its own step: its board change joins the next step (or the one before, when the next is an aside)",
+      "file": "walkthroughs",
+      "from": "const notesBack=()=>F.push({id:'notes-back',back:true,",
+      "to": "const notesBack=()=>F.push({id:'notes-back',fold:true,back:true,"
+    },
+    {
+      "why": "R6: fold the plain notes-back step into its neighbour",
+      "file": "walkthroughs",
+      "from": "function tutFrames(t,x){return addSections(t,linkAsides(shortLast(tutFrames0(t,x))))}",
+      "to": "// R6: a step marked fold has no caption of its own: its board change joins the next step, or the step before when\n// the next one is an aside (an aside puts the board back afterwards, so the change would be lost)\nfunction foldSteps(F){\n const G=[];\n F.forEach((f,k)=>{\n  if(!f.fold){G.push(f);return}\n  const n=F[k+1];\n  if(n&&!n.aside)F[k+1]={...n,back:true,fx:v=>{f.fx(v);n.fx(v)}};\n  else{const p=G.pop();G.push({...p,fx:v=>{p.fx(v);f.fx(v)}})}\n });\n return G;\n}\nfunction tutFrames(t,x){return addSections(t,linkAsides(shortLast(foldSteps(tutFrames0(t,x)))))}"
+    },
+    {
+      "why": "R6: no 'Same pattern, turned on its side' step after the Intermediate and Advanced lessons",
+      "file": "walkthroughs",
+      "all": true,
+      "from": "F.push(rotFrame());return F;",
+      "to": "return F;"
+    },
+    {
+      "why": "R6: no turned board after X-Wing and Swordfish",
+      "file": "walkthroughs",
+      "from": "  F.push(rotFrame());\n  return F;",
+      "to": "  return F;"
+    },
+    {
+      "why": "R6: no Careful look-alike that only erases nothing (Naked singles, Corner and Center marks keep their real traps)",
+      "file": "walkthroughs",
+      "all": true,
+      "from": "lookAlike();",
+      "to": ""
+    },
+    {
+      "why": "R6: one bigger example (the triple), not two",
+      "file": "walkthroughs",
+      "from": "const bigger=()=>pool(t,'watch').forEach(",
+      "to": "const bigger=()=>pool(t,'watch').slice(0,1).forEach("
+    },
+    {
+      "why": "R6: Empty Rectangle's pointing aside retold the proof",
+      "file": "walkthroughs",
+      "from": "  connects('pointing-connection','It’s like pointing, with a twist: either the box’s '+n+' points along '+FL+', or the far end is the '+n+' in '+X+'. Both see that square.',v=>{v.outline=[e.boxU,e.farU,e.crossU];v.miss=new Set([target])});\n",
+      "to": ""
     }
   ]
 }

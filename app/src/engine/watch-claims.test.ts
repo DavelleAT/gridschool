@@ -92,7 +92,6 @@ test('Empty Rectangle: the far end’s column is named with the ends, and each b
       id,
     ).toBe(true);
   }
-  expect(at('pointing-connection').cap).not.toMatch(/line runs through/);
 });
 
 // What each marker word in a caption needs on the board (T2). Colors are left to the board: the words name the

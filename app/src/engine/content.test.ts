@@ -293,22 +293,22 @@ describe('E8: "Putting it together" checkpoints after Basics and Intermediate', 
   });
 });
 
-describe('T18: X-Wing’s Careful step outlines its base lines and shades where it would erase', () => {
-  it('outlines two base lines holding the corners, and shades the two crossing lines', async () => {
-    const F = await walkthrough(S.XWING);
-    const frame = F.find((f) => f.id === 'look-alike');
-    expect(frame?.cap).toContain('(shaded)');
-    const v = frame?.view;
-    const corners = (v?.hiNotes ?? []).map((id) => Number(id.split(':')[0]));
-    const rows = (v?.outline ?? []).every((u) => u < 9);
-    expect(v?.outline).toHaveLength(2);
-    // each outlined line holds two of the corners
-    for (const u of v?.outline ?? [])
-      expect(corners.filter((i) => (rows ? Math.floor(i / 9) === u : (i % 9) + 9 === u))).toHaveLength(2);
-    // the shade runs along the other kind of line: two of them
-    const shade = [...(v?.shade ?? [])];
-    expect(shade.length).toBeGreaterThan(0);
-    expect(new Set(shade.map((i) => (rows ? i % 9 : Math.floor(i / 9)))).size).toBe(2);
+describe('R6: long Watch lessons drop the steps every lesson repeated', () => {
+  const careful = new Set<number>([S.NAKED_SINGLE, S.CORNER, S.CENTER]);
+  it.each(ORDER)('Watch %i: no turned board, no plain "notes are back", Careful only for a real trap', async (t) => {
+    const F = await walkthrough(t);
+    const ids = F.map((f) => f.id);
+    if (t !== S.SCAN) expect(ids).not.toContain('turned-board');
+    expect(F.map((f) => f.cap)).not.toContain('All the notes are back. The pattern hasn’t moved.');
+    if (!careful.has(t)) expect(ids).not.toContain('look-alike');
+    expect(ids).not.toContain('group-example-4');
+  });
+  it('the notes come back on the step after the either/or', async () => {
+    const F = await walkthrough(S.POINTING);
+    const k = F.findIndex((f) => f.id === 'digit-in-intersection');
+    expect(F[k - 1]?.view.only).toBeGreaterThan(0);
+    expect(F[k]?.view.only).toBe(0);
+    expect(F[k]?.sec).toBe('why');
   });
 });
 
