@@ -204,6 +204,14 @@ export function RestorePage() {
               window.location.hash = settingsHref('backup');
             },
           },
+          // a plain way out, back to the code field with this phone's progress kept (review2 #5)
+          {
+            label: 'Cancel',
+            variant: 'ghost',
+            onClick: () => {
+              setAsk(null);
+            },
+          },
         ]}
       >
         <p>This phone has progress of its own. Restoring replaces it with the code’s progress.</p>

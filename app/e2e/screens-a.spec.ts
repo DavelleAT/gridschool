@@ -679,6 +679,15 @@ test('Restore: asks first, then Welcome back with the code’s progress', async 
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
   await expect(ask).toBeVisible();
+  // a plain Cancel goes back to the code field, with the code and this phone's progress kept (review2 #5)
+  const before = await page.evaluate(() => localStorage.getItem('gsnext.save'));
+  await ask.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(ask).toBeHidden();
+  await expect(page.locator('textarea')).toHaveValue(code);
+  await expect(page).toHaveURL(/#\/settings\/restore$/);
+  expect(await page.evaluate(() => localStorage.getItem('gsnext.save'))).toBe(before);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Yes, replace' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome back!' })).toBeVisible();
   // the main path only (Bob, step 8): Scanning and Full notes; Corner and Center marks are extra
