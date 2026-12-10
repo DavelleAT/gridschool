@@ -3,6 +3,7 @@
 // skipping, records it in the save, so Today shows Up next instead of the intro.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { markIntro, useSaveActions } from '../../save';
+import { isGrid, keep, kept } from './introKeep';
 import { useRoute } from '../../shell/router';
 import { feedback } from '../../ui/feedback';
 import { Button } from '../../ui/Button';
@@ -222,13 +223,21 @@ function Step2() {
 // ---------------------------------------------------------------- 3: the one rule, hands-on
 
 function Step3() {
-  const [part, setPart] = useState<0 | 1>(0);
-  const [solved, setSolved] = useState(false);
+  // a reload keeps the row or box the player is on (fix T19)
+  const [back] = useState(() => kept<{ part: number; solved: boolean }>(3, (v) => v.part === 1));
+  const [part, setPart] = useState<0 | 1>(back ? 1 : 0);
+  const [solved, setSolved] = useState(!!back?.solved);
   const [miss, setMiss] = useState<{ k: number; id: number } | null>(null);
-  const [line, setLine] = useState<{ pose: PipPose; text: string }>({
-    pose: 'idle',
-    text: 'The rule: every row, column and box has 1 to 9, once each.',
-  });
+  const [line, setLine] = useState<{ pose: PipPose; text: string }>(
+    !back
+      ? { pose: 'idle', text: 'The rule: every row, column and box has 1 to 9, once each.' }
+      : back.solved
+        ? { pose: 'cheering', text: 'Right. Rows, columns and boxes all work the same way.' }
+        : { pose: 'idle', text: 'A box works the same way: 1 to 9, once each.' },
+  );
+  useEffect(() => {
+    keep(3, part === 1 ? { part, solved } : undefined);
+  }, [part, solved]);
   const cells = part === 0 ? RULE_ROW : RULE_BOX;
   const where = part === 0 ? 'row' : 'box';
   const answer = missingFrom(cells);
@@ -318,21 +327,31 @@ function Step3() {
 // ---------------------------------------------------------------- 4: "sees"
 
 function Step4() {
-  const [g, setG] = useState(midGame);
-  const [done, setDone] = useState(false);
-  const [seen, setSeen] = useState<number | null>(null);
-  const [flash, setFlash] = useState<BoardFlash | null>(null);
-  const [line, setLine] = useState<{ pose: PipPose; text: ReactNode }>({
-    pose: 'idle',
-    text: 'A square has to fit its row, its column AND its box.',
-  });
   const i = SEES_CELL;
   const right = SOLUTION[i] ?? 0;
+  // the digits the row allowed that something else rules out
+  const yes = () => {
+    const out = rowLeaves(midGame().values, i).filter((d) => d !== right);
+    const list =
+      out.length === 1
+        ? `The ${String(out[0])} was`
+        : `The ${out.slice(0, -1).join(', ')} and ${String(out.at(-1))} were`;
+    return { pose: 'cheering' as const, text: `Yes! ${list} out, so it’s ${String(right)}.` };
+  };
+  // a reload keeps the placed digit (fix T19)
+  const [done, setDone] = useState(() => !!kept<boolean>(4, (v) => v));
+  const [g, setG] = useState(() => (done ? notesGame() : midGame()));
+  const [seen, setSeen] = useState<number | null>(null);
+  const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [line, setLine] = useState<{ pose: PipPose; text: ReactNode }>(() =>
+    done ? yes() : { pose: 'idle', text: 'A square has to fit its row, its column AND its box.' },
+  );
+  useEffect(() => {
+    keep(4, done || undefined);
+  }, [done]);
   const press = (n: number) => {
     if (done) return;
     if (n === right) {
-      // the digits the row allowed that something else rules out
-      const out = rowLeaves(g.values, i).filter((d) => d !== n);
       const v = [...g.values];
       v[i] = n;
       setG({ ...g, values: v });
@@ -340,11 +359,7 @@ function Step4() {
       setSeen(null);
       setFlash({ cell: i, kind: 'pop', id: flashId() });
       feedback('right');
-      const list =
-        out.length === 1
-          ? `The ${String(out[0])} was`
-          : `The ${out.slice(0, -1).join(', ')} and ${String(out.at(-1))} were`;
-      setLine({ pose: 'cheering', text: `Yes! ${list} out, so it’s ${String(n)}.` });
+      setLine(yes());
       return;
     }
     const s = seenIn(g.values, i, n);
@@ -408,19 +423,27 @@ function Step5() {
   const maybe = couldBe(start.values, NOTES_CELL);
   const next = SOLUTION[NOTES_NEXT] ?? 0;
   const last = SOLUTION[NOTES_CELL] ?? 0;
-  const [st, setSt] = useState<NotesState>({
-    values: start.values,
-    notes: start.values.map(() => []),
-    sel: NOTES_CELL,
-    notesOn: false,
-    stage: 'a',
-  });
+  // a reload keeps the notes, the placed digits and the step (fix T19)
+  const [st, setSt] = useState<NotesState>(
+    () =>
+      kept<NotesState>(5, (v) => isGrid(v) && ['a', 'b', 'c', 'd', 'done'].includes(v.stage)) ?? {
+        values: start.values,
+        notes: start.values.map(() => []),
+        sel: NOTES_CELL,
+        notesOn: false,
+        stage: 'a',
+      },
+  );
+  useEffect(() => {
+    keep(5, st);
+  }, [st]);
   const [hist, setHist] = useState<NotesState[]>([]);
   const [flash, setFlash] = useState<BoardFlash | null>(null);
-  const [say, setSay] = useState<{ pose: PipPose; text: string }>({
-    pose: 'thinking',
-    text: 'Not sure yet? Write notes: small numbers for what a square could be.',
-  });
+  const [say, setSay] = useState<{ pose: PipPose; text: string }>(
+    st.stage === 'done'
+      ? { pose: 'cheering', text: 'Nice. Notes help you keep track.' }
+      : { pose: 'thinking', text: 'Not sure yet? Write notes: small numbers for what a square could be.' },
+  );
   const stepText: Record<NotesState['stage'], string> = {
     a: 'Step a: turn on Notes.',
     b: `Step b: this square could be ${maybe.join(' or ')}. Write both.`,
@@ -563,9 +586,20 @@ interface FirstState {
 
 function Step6({ onDone }: { onDone: () => void }) {
   const start = firstSudoku();
-  const [st, setSt] = useState<FirstState>({ values: start.values, notes: start.values.map(() => []), wrong: [] });
+  // a reload keeps the digits and notes entered so far (fix T19); a solved board starts over
+  const [st, setSt] = useState<FirstState>(
+    () =>
+      kept<FirstState>(6, (v) => isGrid(v) && Array.isArray(v.wrong)) ?? {
+        values: start.values,
+        notes: start.values.map(() => []),
+        wrong: [],
+      },
+  );
+  useEffect(() => {
+    keep(6, FIRST_GAPS.every((i) => st.values[i] === SOLUTION[i]) ? undefined : st);
+  }, [st]);
   const [hist, setHist] = useState<FirstState[]>([]);
-  const [sel, setSel] = useState<number>(FIRST_GAPS[0]);
+  const [sel, setSel] = useState<number>(() => FIRST_GAPS.find((i) => st.values[i] !== SOLUTION[i]) ?? FIRST_GAPS[0]);
   const [notesOn, setNotesOn] = useState(false);
   const [area, setArea] = useState<readonly number[]>([]);
   const [flash, setFlash] = useState<BoardFlash | null>(null);

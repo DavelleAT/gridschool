@@ -988,3 +988,35 @@ test.describe('Learn loading', () => {
     await expect(page.locator('.tabbar-peek')).toBeVisible();
   });
 });
+
+test('the intro keeps its place on a reload: the box part of screen 3, the 7 on screen 4, notes on 5, digits on 6 (T19)', async ({
+  page,
+}) => {
+  await open(page, '#/intro/3', WELCOMED);
+  await page.getByRole('button', { name: '5', exact: true }).click();
+  await expect(page.getByText('Now a box. Which number is missing?')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Now a box. Which number is missing?')).toBeVisible();
+
+  await page.goto('./#/intro/4');
+  await page.getByRole('button', { name: '7', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Next: notes' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Next: notes' })).toBeVisible();
+  await expect(page.getByText(/^Yes!/)).toBeVisible();
+
+  await page.goto('./#/intro/5');
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
+  await expect(page.locator('.board-cell[data-i="7"]')).toHaveAttribute('aria-label', /notes 1/);
+  await page.reload();
+  await expect(page.locator('.board-cell[data-i="7"]')).toHaveAttribute('aria-label', /notes 1/);
+  await expect(page.getByText('Step b:', { exact: false })).toBeVisible();
+
+  await page.goto('./#/intro/6');
+  await page.locator('.board-cell[data-i="9"]').click();
+  await page.getByRole('button', { name: '6', exact: true }).click();
+  await expect(page.locator('.board-cell[data-i="9"]')).toHaveAttribute('aria-label', /, 6/);
+  await page.reload();
+  await expect(page.locator('.board-cell[data-i="9"]')).toHaveAttribute('aria-label', /, 6/);
+});
