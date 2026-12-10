@@ -32,6 +32,7 @@ export function keepUseIt(s: UseItSession): KeptUseIt | undefined {
       mistakes: s.mistakes,
       hints: s.hints,
       hint: 0,
+      ...(s.told ? { told: true as const } : {}),
       done: true,
     };
   const saved = saveUseIt(s);
@@ -45,7 +46,7 @@ export function restoreUseIt(t: Technique, idx: number, kept: KeptUseIt | undefi
   if ('empty' in s || 'multi' in s || !kept || !('b' in kept)) return s;
   if (kept.done && !s.b.includes(0)) {
     const board: UseItBoard = { ...s, done: true, sel: -1, msg: null, shown: null, hint: 0 };
-    board.counted = board.mistakes <= APPLY_MAX_MISTAKES;
+    board.counted = board.mistakes <= APPLY_MAX_MISTAKES && !board.told;
     return board;
   }
   if (kept.mode === 'erase' && s.mode !== 'erase') return { ...s, mode: 'erase' };

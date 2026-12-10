@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ANNOUNCE_GAP_MS, announce, placedLine } from './announce';
+import { ANNOUNCE_GAP_MS, announce, clearAnnounce, placedLine } from './announce';
 
 const live = () => document.getElementById('app-live');
 
@@ -42,5 +42,24 @@ describe('announce: one live region for the app (audit D1, D3, D8)', () => {
   it('placedLine: placed, or not right with the count', () => {
     expect(placedLine(7, null)).toBe('7 placed');
     expect(placedLine(7, 'Mistakes: 2.')).toBe('7 is not right. Mistakes: 2.');
+  });
+});
+
+describe('a new question clears the live region (T15)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    live()?.remove();
+  });
+
+  it('the last round’s line leaves; a line just announced still goes out', () => {
+    vi.useFakeTimers();
+    announce('Round done.');
+    vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
+    clearAnnounce();
+    expect(live()?.textContent).toBe('');
+    announce('Question 1.');
+    clearAnnounce();
+    vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
+    expect(live()?.textContent).toBe('Question 1.');
   });
 });

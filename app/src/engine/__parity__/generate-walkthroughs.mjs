@@ -21,8 +21,9 @@ const patch = (name, s) =>
   patches
     .filter((p) => p.file === name)
     .reduce((acc, p) => {
-      if (acc.split(p.from).length !== 2) throw new Error('intended.json: stale patch: ' + p.why);
-      return acc.replace(p.from, () => p.to);
+      const n = acc.split(p.from).length - 1;
+      if (p.all ? n < 1 : n !== 1) throw new Error('intended.json: stale patch: ' + p.why);
+      return p.all ? acc.split(p.from).join(p.to) : acc.replace(p.from, () => p.to);
     }, s);
 const src = files.map((name) => patch(name, readFileSync(new URL('js/' + name + '.js', root), 'utf8'))).join('\n');
 const build = `

@@ -45,7 +45,7 @@ export const putSpotSettings =
     return { ...next, learn: { ...next.learn, how, keep } };
   };
 
-/** Keep sharp's skills (finished, with Spot practice, not done) and which of them are due. */
+/** Keep sharp's skills (learned, with Spot practice, not done) and which of them are due. */
 export function keepOf(s: SaveV1, now: number) {
   const lessons = Object.fromEntries(ORDER.map((k) => [k, lessonOf(s, k)])) as Parameters<typeof keepSkills>[0];
   const skills = keepSkills(lessons, spotSettingsOf(s).skills);

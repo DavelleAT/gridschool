@@ -22,7 +22,7 @@ import { feedback } from '../../ui/feedback';
 import { useMotionOn } from '../../ui/motion';
 import { Caption } from './Caption';
 import type { StageProps } from './Lesson';
-import { lessonHref, lessonOf, masteredCount, nameOf, spotOf } from './model';
+import { idOf, lessonHref, lessonOf, masteredCount, nameOf, passRecord, spotOf } from './model';
 import { SkillIcon } from './SkillIcon';
 import './mastered.css';
 
@@ -55,7 +55,8 @@ export default function Mastered({ t }: StageProps) {
     if (cheer) feedback('mastered');
   }, [cheer]);
 
-  const sum = masteredSummary(t, frames ?? [], L, L.attempts, spot);
+  const pass = useSave((s) => passRecord(s.learn.sessions, idOf(t)));
+  const sum = masteredSummary(t, frames ?? [], L, pass, spot);
   const next = nextLesson(t);
   const last = next === t;
   const name = nameOf(t);

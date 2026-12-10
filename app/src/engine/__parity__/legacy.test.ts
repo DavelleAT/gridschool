@@ -20,6 +20,7 @@ import type {
   UseItSession,
 } from '../index';
 import { patchLegacy } from './__tests__/intended';
+import { alikeShape } from '../check';
 
 const root = new URL('../../../../', import.meta.url);
 // the live app's scripts with the rebuild's intended differences applied (intended.json)
@@ -378,7 +379,13 @@ test.each(useItPuzzles)(
     for (const mistakes of [3, 4]) {
       open();
       s = fresh();
-      for (let k = 0; k < mistakes; k++) update({ type: 'place', cell: first, digit: (s.sol[first]! % 9) + 1 });
+      // different wrong digits: the same one again counts once (fix T11)
+      for (let k = 0; k < mistakes; k++) update({ type: 'place', cell: first, digit: ((s.sol[first]! + k) % 9) + 1 });
+      if (mistakes === 3) {
+        const again = s.mistakes;
+        update({ type: 'place', cell: first, digit: (s.sol[first]! % 9) + 1 });
+        expect(s.mistakes).toBe(again);
+      }
       let lesson: engine.LessonProgress = { passed: true };
       for (const [cell, digit] of seed.sol.entries())
         if (!seed.given[cell]) {
@@ -421,6 +428,12 @@ test.each(engine.ORDER)('Practice round %i preserves dealing, retries and clean 
   const saved = engine.savePractice(state.round);
   equal(saved, evaluate<engine.SavedPracticeRound>(`progress.sessions[drillKey(${t},'drill')]`));
   equal(engine.savePractice(engine.resumePractice(t, saved, state.lesson, state.how)!.round), saved);
+});
+
+test.each(engine.ORDER)('Watch skill %i picks the same Careful look-alike', (t) => {
+  const x = engine.watchPosition(t);
+  if (!x.move || !x.m) return;
+  equal(alikeShape(x), evaluate(`(()=>{const x=watchPosition(${t});return alikeShape(x)})()`));
 });
 
 test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', async (t) => {
@@ -572,7 +585,7 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
   for (const t of engine.ORDER) {
     const expectedIntro = evaluate<string>(`(()=>{${intro};return applyIntro(${t})})()`);
     const notesIntro = screens.match(
-      /<p class="prompt">(Write the notes for every purple square, then Check\.)<\/p>/,
+      /<p class="prompt">(Write the notes for every marked square, then Check\.)<\/p>/,
     )?.[1];
     expect(engine.useItIntro(t)).toBe(t === engine.S.NOTES ? notesIntro : expectedIntro);
     const initial = engine.startPractice(t, 12345).round;
@@ -594,15 +607,21 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
             engine.roundSummary(fixture, L),
             evaluate(`(()=>{${skillRef};const s=${JSON.stringify(fixture)},L=${JSON.stringify(L)},total=s.plan.length;
               ${round}
-              return {title,message:msg,tally:firstTime(s)+' of '+total+' right first time'};})()`),
+              return {title,message:msg,tally:firstTime(s)+' right first time. Pass is '+MASTERY_PASS+' of '+total};})()`),
           );
         }
       }
     }
-    for (const counted of [false, true]) {
+    const solves = [
+      { counted: true, mistakes: 0 },
+      { counted: false, mistakes: 4 },
+      { counted: false, mistakes: 1, told: true },
+      { counted: false, mistakes: 5, told: true },
+    ];
+    for (const solve of solves) {
       for (const L of [{}, { applied: true }, { applied: true, passed: true }, { mastered: true }]) {
-        expect(engine.useItSubline(t, { counted }, L)).toBe(
-          evaluate(`(()=>{${skillRef};const t=${t},s={counted:${counted}},L=${JSON.stringify(L)};
+        expect(engine.useItSubline(t, solve, L)).toBe(
+          evaluate(`(()=>{${skillRef};const t=${t},s=${JSON.stringify(solve)},L=${JSON.stringify(L)};
             progress.lessons[t]=L; const left=applyNeed(t)-applySolved(t);
             ${subline}
             return sub;})()`),
@@ -710,7 +729,7 @@ test('Mastered recap and Spot completion text match their legacy screens', async
     const attempts = [{ ok: true }, { ok: false }];
     const spot = { ...engine.freshSpot(), best: 2, ...(t % 2 ? { fast: 17 } : {}) };
     const frames = await engine.walkthrough(t);
-    const actual = engine.masteredSummary(t, frames, lesson, attempts, spot);
+    const actual = engine.masteredSummary(t, frames, lesson, undefined, spot);
     const { recap, facts } = evaluate<{ recap: string; facts: [string | number, string][] }>(`(()=>{
       const t=${t};progress.lessons[t]={...(${JSON.stringify(lesson)}),attempts:${JSON.stringify(attempts)},spot:${JSON.stringify(spot)}};
       ${sourceFacts}

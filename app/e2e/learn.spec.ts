@@ -4,7 +4,7 @@
 // computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { S } from '../src/engine';
+import { S, applyKey, pool } from '../src/engine';
 import { finishedRound, lastAnswered, roundOn, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
@@ -738,7 +738,9 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
   await expect(page.getByText(/Practice, [12] of \d+/)).toBeVisible();
 });
 
-test('Use it: the coach ladder, then solved by the coach counts, and the skill is recorded', async ({ page }) => {
+test('Use it: the coach ladder; Show me and Do it stop the solve counting, and the card says why (T10)', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');
   await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
@@ -747,15 +749,19 @@ test('Use it: the coach ladder, then solved by the coach counts, and the skill i
   await coach.click();
   await expect(page.getByText('Hint 1 of 3')).toBeVisible();
   await expect(coach).toHaveText('Where?');
+  await coach.click();
+  await expect(coach).toHaveText('Show me');
+  await expect(page.locator('.ui-coach')).toContainText('Show me won’t count this solve.');
   for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
-  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-  await expect(page.getByText('That one counts.')).toBeVisible();
-  await expect.poll(async () => (await readSave(page)).learn.lessons.scan?.applyDone?.length).toBe(1);
-  expect((await readSave(page)).learn.lessons.scan?.applied).toBe(true);
-  // audit A5: a reload keeps the Solved card and its result, not a new puzzle
+  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
+  const why = 'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.';
+  await expect(page.getByText(why)).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
+  expect((await readSave(page)).learn.lessons.scan?.applyDone ?? []).toEqual([]);
+  // audit A5: a reload keeps the finished card and its result, not a new puzzle
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-  await expect(page.getByText('That one counts.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
+  await expect(page.getByText(why)).toBeVisible();
   await expect(page.getByText('Puzzle 1 of', { exact: false })).toBeVisible();
 });
 
@@ -857,12 +863,12 @@ test('Spot practice: a board reopened after a reload has no clock, so it can’t
 }) => {
   await open(page, 'learn/xwing/spot');
   const timer = page.getByRole('timer');
-  await expect(timer).toHaveAttribute('aria-label', /seconds left/);
+  await expect(timer).toHaveAttribute('aria-label', /^\d+ seconds?$/);
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.seen?.n).toBe(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
   await page.waitForTimeout(1600);
-  await expect(timer).toHaveAttribute('aria-label', '30 seconds left');
+  await expect(timer).toHaveAttribute('aria-label', 'No clock on this board');
 });
 
 test('Spot practice: a fast double tap on Skip moves on one board, not two (hunt B3)', async ({ page }) => {
@@ -876,7 +882,7 @@ test('Spot practice: a fast double tap on Skip moves on one board, not two (hunt
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(2);
 });
 
-test('Spot practice: the timer ring counts down from your best time and rests at 0; it shows your best', async ({
+test('Spot practice: the timer counts up, nothing happens at any time, and the first board says why (T14)', async ({
   page,
 }) => {
   await open(page, 'learn/xwing/spot', 'light', (s) => {
@@ -885,12 +891,17 @@ test('Spot practice: the timer ring counts down from your best time and rests at
     });
   });
   const ring = page.getByRole('timer');
-  await expect(ring).toHaveAttribute('aria-label', /^[45] seconds left$/);
+  await expect(ring).toHaveAttribute('aria-label', /^[01] seconds?$/);
   await expect(page.getByText('Your best: 5 seconds')).toBeVisible();
-  await expect(ring).toHaveClass(/is-low/, { timeout: 5000 });
-  await expect(ring).toHaveAttribute('aria-label', '0 seconds left', { timeout: 5000 });
-  await expect(ring).toHaveClass(/is-out/);
+  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toBeVisible();
+  await expect(ring).toHaveAttribute('aria-label', /^[3-9] seconds$/, { timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
+  // only the first Spot board ever says it
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect.poll(async () => (await readSave(page)).learn.how.spot).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
+  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toHaveCount(0);
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
@@ -1066,7 +1077,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     [375, 667],
   ] as const;
 
-  test('not clean: Round done, 4 of 5 toward counting it, 1 to go; one sun button; fits with no scroll', async ({
+  test('not clean: Round done, one score line, 1 more to pass; one sun button; fits with no scroll (T12)', async ({
     page,
   }) => {
     for (const theme of ['light', 'dark'] as const) {
@@ -1078,11 +1089,10 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
           );
         });
         await expect(page.getByRole('heading', { level: 1, name: 'Round done' })).toBeVisible();
-        await expect(page.locator('.re-tally')).toHaveText('4 of 6 right first time.');
+        await expect(page.locator('.re-tally')).toHaveText('4 right first time. Pass is 5 of 6.');
         await expect(page.locator('.re-tile')).toHaveCount(6);
-        await expect(page.getByText('To count it, get 5 right first time.', { exact: true })).toBeVisible();
-        await expect(page.getByRole('img', { name: '4 of 5 right first time' })).toBeVisible();
-        await expect(page.getByText('1 to go', { exact: true })).toBeVisible();
+        await expect(page.getByText('1 more right first time to pass.', { exact: true })).toBeVisible();
+        await expect(page.locator('.re')).not.toContainText('of 5');
         await expect(page.locator('.re-act .ui-btn')).toHaveCount(1);
         const sh = await page.evaluate(() => document.documentElement.scrollHeight);
         expect(sh, `no scroll at ${String(w)}x${String(h)} ${theme}`).toBeLessThanOrEqual(h);
@@ -1093,7 +1103,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     }
   });
 
-  test('clean, not mastered: Clean round!, a checklist with Use it to do, Next: Use it; a tile opens its answer', async ({
+  test('passed, not mastered: Round passed! (not Clean, T12), a checklist with Use it to do, Next: Use it; a tile opens its answer', async ({
     page,
   }) => {
     await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
@@ -1105,8 +1115,11 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
         applyDone: [],
       })(s);
     });
-    await expect(page.getByRole('heading', { level: 1, name: 'Clean round!' })).toBeVisible();
-    await expect(page.getByText('A clean Practice round', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Round passed!' })).toBeVisible();
+    await expect(page.locator('.re-tally')).toHaveText('5 right first time. Pass is 5 of 6.');
+    await expect(page.getByText('Pass a Practice round', { exact: true })).toBeVisible();
+    // one "counts" line: the card's, not Pip's too
+    await expect(page.locator('#root').getByText(/counts/)).toHaveCount(1);
     await expect(page.getByText(/Solve \d puzzles? in Use it/)).toBeVisible();
     await expect(page.locator('.re-act .ui-btn').first()).toHaveText('Next: Use it');
     await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
@@ -1114,7 +1127,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
   });
 });
 
-test('Round end on a laptop (re-check N1): a centered column, the meter straight, Another round in view within 1s of the last answer', async ({
+test('Round end on a laptop (re-check N1): a centered column, Another round in view within 1s of the last answer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -1151,14 +1164,6 @@ test('Round end on a laptop (re-check N1): a centered column, the meter straight
     expect(re && re.width <= 560, `column width ${String(re?.width)}`).toBe(true);
     const tile = await page.locator('.re-tile').first().boundingBox();
     expect(tile && tile.width <= 100, `tile ${String(tile?.width)}`).toBe(true);
-    // meter segments are never drawn turned, even mid-entrance
-    const turned = await page.evaluate(() =>
-      [...document.querySelectorAll('.re-meter span')].some((el) => {
-        const m = new DOMMatrix(getComputedStyle(el).transform);
-        return Math.abs(m.b) > 0.001 || Math.abs(m.c) > 0.001;
-      }),
-    );
-    expect(turned, 'meter segments straight').toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800);
   }
 });
@@ -1412,7 +1417,7 @@ test('Watch caption (design review P5): the caption starts right under the step 
   expect(top && text && text.y - (top.y + top.height)).toBeLessThan(16);
 });
 
-test('Putting it together (audit E8): a checkpoint after Basics opens once Basics is done, and keeps its best', async ({
+test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics is done, and keeps its best', async ({
   page,
 }) => {
   await open(page, 'learn');
@@ -1434,10 +1439,14 @@ test('Putting it together (audit E8): a checkpoint after Basics opens once Basic
   });
   // Basics' checkpoint is open; Intermediate's waits for its level
   await expect(page.locator('.learn-cp')).toHaveCount(2);
+  // each check sits right under its own level, named for it (D9)
+  await expect(page.locator('.learn-levels > :nth-child(1)')).toContainText('Basics');
+  await expect(page.locator('.learn-levels > :nth-child(2)')).toContainText('Basics check');
+  await expect(page.locator('.learn-cp').nth(1)).toContainText('Intermediate check');
   await expect(page.locator('.learn-cp').nth(1)).toContainText('Opens when Intermediate is done');
   await page.locator('.learn-cp a').click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Putting it together' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeVisible();
   await expect(page.getByText('Checkpoint, 1 of 4')).toBeVisible();
   for (let i = 0; i < 4; i++) {
     const on = page.getByRole('button', { name: /^(Next|See results)$/ });
@@ -1451,7 +1460,7 @@ test('Putting it together (audit E8): a checkpoint after Basics opens once Basic
   await expect.poll(async () => (await readSave(page)).learn.sessions['checkpoint:basics']).toEqual({ best: 0, of: 4 });
 });
 
-test('Putting it together after Intermediate: What’s next? offers only what’s been taught', async ({ page }) => {
+test('Intermediate check: What’s next? offers only what’s been taught', async ({ page }) => {
   await open(page, 'learn/checkpoint/intermediate', 'light', (s) => {
     for (const id of [
       'scan',
@@ -1476,4 +1485,66 @@ test('Putting it together after Intermediate: What’s next? offers only what’
   await expect(page.getByRole('radiogroup', { name: 'Choose a technique' })).toBeVisible();
   await expect(page.getByRole('radio', { name: /Pointing/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: /X-Wing/ })).toHaveCount(0);
+});
+
+test('Learn: a later level opens and closes in place; its skills show, the locked ones aren’t links (T13)', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', master);
+  const row = page.getByRole('button', { name: /^Intermediate/ });
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await row.click();
+  await expect(page).toHaveURL(/#\/learn$/);
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  const list = page.locator('#learn-lvl-1');
+  await expect(list.locator('li')).not.toHaveCount(0);
+  // its first skill is open (Basics is done): a link to its lesson; the ones after it say locked and aren't links
+  await expect(list.getByRole('link')).toHaveCount(1);
+  await expect(list.locator('li').first().getByRole('link')).toHaveAttribute('href', /#\/learn\//);
+  await expect(list.locator('li').last()).toContainText('locked');
+  await expect(list.locator('li').last().getByRole('link')).toHaveCount(0);
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await expect(list).toHaveCount(0);
+});
+
+test('Watch: a word with a marker keeps its space in the page text, in WebKit too ("in two", not "intwo") (T15)', async ({
+  page,
+}) => {
+  await open(page, 'learn/hiddensubset/watch');
+  for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const cap = page.locator('.watch-card p').filter({ hasText: 'In short' }).first();
+  await expect(cap).toBeVisible();
+  expect(await cap.innerText()).toContain('fit only in two squares');
+});
+
+test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten answers (T17)', async ({ page }) => {
+  await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+    s.learn.lessons.hiddensingle = {
+      ...(s.learn.lessons.hiddensingle ?? {}),
+      warm: true,
+      learned: true,
+      mastered: false,
+      passed: false,
+      applyDone: pool(S.HIDDEN_SINGLE, 'apply').map(applyKey),
+      // older answers that the round end never showed: they don't reach Mastered
+      attempts: Array.from({ length: 10 }, () => ({ ok: false })),
+    } as never;
+    s.learn.sessions['drill:hiddensingle:drill'] = lastAnswered(['first', 'first', 'later', 'first', 'first']);
+  });
+  await page.getByRole('button', { name: 'See results' }).click();
+  await expect(page.locator('.re')).toContainText('5 right first time');
+  await page.goto('./#/learn/hiddensingle/mastered');
+  const facts = page.locator('.mst');
+  await expect(facts).toContainText('5 of 6');
+  await expect(facts).toContainText('Practice passed');
+  await expect(facts).not.toContainText('found in practice');
+});
+
+test('Learn: "Then Intermediate opens" shows only while Intermediate is still shut (T20)', async ({ page }) => {
+  await open(page, 'learn');
+  await expect(page.locator('.learn-star-l')).toContainText('Then Intermediate opens');
+  await open(page, 'learn', 'light', master);
+  await expect(page.locator('.learn-star-l')).toBeVisible();
+  await expect(page.locator('.learn-star-l')).not.toContainText('opens');
 });

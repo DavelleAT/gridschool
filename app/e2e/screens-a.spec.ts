@@ -304,16 +304,23 @@ for (const theme of ['light', 'dark'] as const) {
 
 // ---------------------------------------------------------------- Welcome and the intro
 
-test('Welcome: "Let’s go" starts the intro; "I’ve played before" goes to Today', async ({ page }) => {
+test('Welcome: "Let’s go" starts the intro; "I’ve played before" skips it to Scanning, and Today’s three are open (L2)', async ({
+  page,
+}) => {
   await open(page, '', FRESH);
   await expect(page).toHaveURL(/#\/welcome$/);
   await page.getByRole('button', { name: 'Let’s go' }).click();
   await expect(page).toHaveURL(/#\/intro\/1$/);
   await page.goto('./#/welcome');
   await page.getByRole('button', { name: 'I’ve played before' }).click();
-  await expect(page).toHaveURL(/#\/today$/);
-  // first run: the intro is Today's hero
-  await expect(page.getByText('How sudoku works').first()).toBeVisible();
+  await expect(page).toHaveURL(/#\/learn\/scan/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
+  // no placement test, and Today isn't waiting on the intro
+  await page.goto('./#/today');
+  await expect(page.getByText('Start here')).toHaveCount(0);
+  await expect(page.getByText('Opens after your first lesson')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Today’s three|Also today/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Next up Scanning/ })).toBeVisible();
 });
 
 test('Welcome: a returning player can restore a backup code straight away (hunt B6)', async ({ page }) => {
@@ -365,7 +372,7 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await keys.nth(1).click();
   await page.getByRole('button', { name: 'Next: a square follows all three' }).click();
   // 4: "sees" (the target is a purple fill, no outline: design re-check N8)
-  await expect(page.getByRole('heading', { name: 'What goes in the purple square?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What goes in the marked square?' })).toBeVisible();
   await keys.nth(2).click();
   await expect(page.getByText(/Its column already has a 3\. This square sees it\./)).toBeVisible();
   await keys.nth(6).click();
@@ -375,13 +382,19 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(page.getByText('Step a: turn on Notes.')).toBeVisible();
   await page.getByRole('button', { name: /^Notes/ }).click();
   await expect(page.getByText('Step b: this square could be 1 or 2. Write both.')).toBeVisible();
+  // a note the square can't be is named, and step b waits until it's off (T5)
+  await page.getByRole('button', { name: 'Note 3' }).click();
+  await expect(page.getByText(/Not 3: its \w+ already has a 3\./)).toBeVisible();
   await page.getByRole('button', { name: 'Note 1' }).click();
   await page.getByRole('button', { name: 'Note 2' }).click();
+  await expect(page.getByText('Step b: this square could be 1 or 2. Write both.')).toBeVisible();
+  await page.getByRole('button', { name: 'Note 3' }).click();
   await expect(page.getByText('Step c: turn Notes off and place the 2 next door.')).toBeVisible();
   await page.getByRole('button', { name: /^Notes/ }).click();
   await page.locator('.board-cell[data-i="8"]').click();
   await page.getByRole('button', { name: '2', exact: true }).click();
-  await expect(page.getByText('Step d: tap the outlined square and place the 1.')).toBeVisible();
+  await expect(page.getByText('Step d: tap the marked square and place the 1.')).toBeVisible();
+  await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveText('1');
   await page.locator('.board-cell[data-i="7"]').click();
   await page.getByRole('button', { name: '1', exact: true }).click();
   await expect(page.getByText('That’s notes. You’ll use them a lot.')).toBeVisible();
@@ -664,6 +677,11 @@ test('About: the maker’s note, and Start over asks first, then opens Welcome',
   await page.getByRole('button', { name: 'Start over from scratch' }).click();
   const ask = page.getByRole('dialog', { name: 'Erase all progress?' });
   await expect(ask).toBeVisible();
+  // a plain Cancel leaves everything as it was (T20)
+  await ask.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(ask).toBeHidden();
+  await expect(page).toHaveURL(/#\/settings\/about$/);
+  await page.getByRole('button', { name: 'Start over from scratch' }).click();
   await ask.getByRole('button', { name: 'Yes, start over' }).click();
   await expect(page).toHaveURL(/#\/welcome$/);
   // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)
@@ -981,4 +999,36 @@ test.describe('Learn loading', () => {
     await expect(page.locator('.learn-path')).toBeVisible();
     await expect(page.locator('.tabbar-peek')).toBeVisible();
   });
+});
+
+test('the intro keeps its place on a reload: the box part of screen 3, the 7 on screen 4, notes on 5, digits on 6 (T19)', async ({
+  page,
+}) => {
+  await open(page, '#/intro/3', WELCOMED);
+  await page.getByRole('button', { name: '5', exact: true }).click();
+  await expect(page.getByText('Now a box. Which number is missing?')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Now a box. Which number is missing?')).toBeVisible();
+
+  await page.goto('./#/intro/4');
+  await page.getByRole('button', { name: '7', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Next: notes' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Next: notes' })).toBeVisible();
+  await expect(page.getByText(/^Yes!/)).toBeVisible();
+
+  await page.goto('./#/intro/5');
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
+  await expect(page.locator('.board-cell[data-i="7"]')).toHaveAttribute('aria-label', /notes 1/);
+  await page.reload();
+  await expect(page.locator('.board-cell[data-i="7"]')).toHaveAttribute('aria-label', /notes 1/);
+  await expect(page.getByText('Step b:', { exact: false })).toBeVisible();
+
+  await page.goto('./#/intro/6');
+  await page.locator('.board-cell[data-i="9"]').click();
+  await page.getByRole('button', { name: '6', exact: true }).click();
+  await expect(page.locator('.board-cell[data-i="9"]')).toHaveAttribute('aria-label', /, 6/);
+  await page.reload();
+  await expect(page.locator('.board-cell[data-i="9"]')).toHaveAttribute('aria-label', /, 6/);
 });

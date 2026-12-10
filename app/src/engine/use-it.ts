@@ -35,6 +35,10 @@ export interface UseItBoard {
   hints: number;
   shown: Move | null;
   mistakes: number;
+  /** Show me or Do it was used: the solve doesn't count (fix T10, owner: Hint and Where? still count) */
+  told?: boolean;
+  /** wrong digits tried, as cell * 10 + digit: the same wrong digit in the same square counts once (fix T11) */
+  wrong?: number[];
   done: boolean;
   counted?: boolean;
   placed: number;
@@ -50,7 +54,7 @@ export interface UseItNotes {
 }
 export type UseItSession = UseItBoard | UseItNotes | { t: Technique; empty: true };
 export type SavedUseIt =
-  | { b: string; m: NoteDelta[]; order: number[]; mistakes: number; hints: number; hint: number }
+  | { b: string; m: NoteDelta[]; order: number[]; mistakes: number; hints: number; hint: number; told?: true }
   | { cell: number; hints: number; hint: number; notesBy: Record<number, number> };
 
 export const APPLY_MAX_MISTAKES = 3;
@@ -162,6 +166,7 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
     hint: Math.min(3, Math.max(0, saved.hint | 0)),
     order: (Array.isArray(saved.order) ? saved.order : []).filter((i) => Number.isInteger(i) && nb[i] && !b[i]),
   });
+  if (saved.told === true) s.told = true;
   if (s.hint) {
     s.shown = solveNextMove(s);
     if (s.shown) showSolveHint(s, s.shown, solveHintFacts(s, s.shown));
@@ -189,6 +194,7 @@ export function saveUseIt(s: UseItSession): SavedUseIt | null {
     mistakes: s.mistakes,
     hints: s.hints,
     hint: s.hint < 4 ? s.hint : 0,
+    ...(s.told ? { told: true as const } : {}),
   };
 }
 
@@ -289,17 +295,20 @@ function solveFinish(s: UseItBoard) {
     s.msg = null;
     s.shown = null;
     s.hint = 0;
-    s.counted = s.mistakes <= APPLY_MAX_MISTAKES;
+    s.counted = s.mistakes <= APPLY_MAX_MISTAKES && !s.told;
   }
 }
 // The right digit goes in. Any other digit is a mistake, as in Play: counted, the square goes red, and it isn't placed.
 // The reason shows when the board has one (a digit already in its row, column or box, or a note already erased).
 function solvePlace(s: UseItBoard, i: number, d: number) {
   if (s.done || s.given[i] || s.b[i]) return;
+  // the same wrong digit in the same square again (a fast double tap): already counted and said (fix T11)
+  if (d !== s.sol[i] && s.wrong?.includes(i * 10 + d)) return;
   s.placed = -1;
   if (d !== s.sol[i]) {
     const bl = blockersOf(s.b, i, d);
     s.mistakes++;
+    (s.wrong ??= []).push(i * 10 + d);
     // a digit that only looked possible because its note was never erased
     if (bl.length && selfTidy(s.t) && s.m[i]! & bit(d)) {
       const purple = units[bl[0]!]!.find((j) => j !== i && s.b[j] === d);
@@ -311,7 +320,7 @@ function solvePlace(s: UseItBoard, i: number, d: number) {
           aN(d) +
           ' in its ' +
           unitKind(bl[0]!) +
-          ' (purple), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',
+          ' (marked), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',
         marks: { bad: [i], key: [purple], stale: staleNotes(s), keyLabel: 'Already placed' },
       };
     } else
@@ -447,6 +456,7 @@ function solveHint(s: UseItBoard) {
   if (s.hint === 0) s.hints++;
   s.shown = mv;
   s.hint = Math.min(4, s.hint + 1);
+  if (s.hint >= 3) s.told = true;
 
   if (s.hint === 4) {
     // making the move also erases the notes a new digit makes out of date in its row, column and box
@@ -517,5 +527,12 @@ export function useItPad(board: UseItBoard, digit: number, lesson: LessonProgres
   return updateUseIt(board, { type: erasing ? 'erase' : 'place', cell, digit }, lesson);
 }
 
-export const useItCreditText = (board: Pick<UseItBoard, 'counted'>) =>
-  board.counted === false ? `Try it again with fewer than ${APPLY_MAX_MISTAKES + 1} wrong digits to count it.` : '';
+/** Why a solve didn't count, and how to count it (fix T10: Show me and Do it, or too many wrong digits). */
+export function useItCreditText(board: Pick<UseItBoard, 'counted' | 'mistakes' | 'told'>) {
+  if (board.counted !== false) return '';
+  const over = board.mistakes > APPLY_MAX_MISTAKES;
+  if (board.told && over)
+    return `It doesn’t count: Show me or Do it was used, and ${String(board.mistakes)} wrong digits. Try it again without them.`;
+  if (board.told) return 'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.';
+  return `Try it again with fewer than ${String(APPLY_MAX_MISTAKES + 1)} wrong digits to count it.`;
+}

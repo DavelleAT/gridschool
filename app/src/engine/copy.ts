@@ -22,11 +22,14 @@ export function roundSummary(
   lesson: LessonProgress,
 ) {
   const total = round.plan.length;
-  const tally = `${firstTime(round)} of ${total} right first time`;
+  const first = firstTime(round);
+  // one score line (fix T12): how many right first time, and the pass mark out of the round's total
+  const tally = `${first} right first time. Pass is ${String(MASTERY_PASS)} of ${String(total)}`;
   if (round.clean) {
     return {
       tally,
-      title: 'Clean round!',
+      // "Clean" only for every question right first time (fix T12)
+      title: first === total ? 'Clean round!' : 'Round passed!',
       message: lesson.mastered
         ? round.wasMastered
           ? ''
@@ -38,8 +41,8 @@ export function roundSummary(
     lesson.passed || lesson.mastered
       ? ''
       : hintOnly(round)
-        ? 'Questions with a hint don’t count as right first time. Try the next round with fewer.'
-        : masteryRule(total);
+        ? 'Questions with a hint don’t count as right first time.'
+        : '';
   return { tally, title: 'Round done', message };
 }
 
@@ -48,7 +51,7 @@ export const masteryRule = (total: number) =>
   `Get ${String(MASTERY_PASS)} of ${String(total)} right first time to count it toward mastery. Hinted ones don’t count.`;
 
 export function useItIntro(t: Technique) {
-  if (t === S.NOTES) return 'Write the notes for every purple square, then Check.';
+  if (t === S.NOTES) return 'Write the notes for every marked square, then Check.';
   if (t === S.SCAN) return 'Fill every empty square by scanning.';
   if (t === S.NAKED_SINGLE) return 'Solve it with naked singles.';
   if (t === S.HIDDEN_SINGLE) return 'Solve it with hidden singles.';
@@ -57,18 +60,22 @@ export function useItIntro(t: Technique) {
   return 'Solve it. You’ll need ' + String(skillName(t, 'article')) + '.';
 }
 
-export function useItSubline(t: Technique, solve: Pick<UseItBoard, 'counted'>, lesson: LessonProgress) {
+export function useItSubline(
+  t: Technique,
+  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'told'>,
+  lesson: LessonProgress,
+) {
   const credit = useItCreditText(solve);
   if (credit) return credit;
   if (lesson.mastered) return 'Skill mastered.';
   const left = applyNeed(t) - applySolved(t, lesson);
   if (left > 0) return 'Solve ' + numWord(left) + ' more to master ' + skillRef(t) + '.';
-  return lesson.passed ? '' : 'Last step: a clean Practice round.';
+  return lesson.passed ? '' : 'Last step: pass a Practice round.';
 }
 
 export function useItSolvedSummary(
   t: Technique,
-  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'hints'>,
+  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'hints' | 'told'>,
   lesson: LessonProgress,
 ) {
   const need = applyNeed(t);
@@ -154,16 +161,16 @@ export function masteredSummary(
   t: Technique,
   frames: readonly { cap: string; short?: boolean }[],
   lesson: LessonProgress,
-  attempts: readonly { ok: boolean }[],
+  /** the Practice round that passed: right first time, out of (fix T17; none in a save from before it was kept) */
+  pass?: { best: number; of: number },
   spot?: SpotProgress,
 ) {
   const cap = (frames.find((f) => f.short) ?? frames.at(-1))?.cap.replace(/^In short: /, '') ?? '';
   const recap = cap.charAt(0).toUpperCase() + cap.slice(1);
-  const last = attempts.slice(-10),
-    right = last.filter((a) => a.ok).length;
   const got = applySolved(t, lesson);
   const facts: { value: string | number; label: string }[] = [];
-  if (last.length) facts.push({ value: `${right}/${last.length}`, label: 'found in practice' });
+  // the round that passed, as the player saw it ("5 of 6"), not the last ten answers (fix T17)
+  if (pass) facts.push({ value: `${String(pass.best)} of ${String(pass.of)}`, label: 'Practice passed' });
   if (hasSpot(t) && spot?.fast) facts.push({ value: `${spot.fast}s`, label: 'your best spot' });
   else if (hasSpot(t) && spot?.best) facts.push({ value: `Level ${spot.best}`, label: 'in Spot practice' });
   if (hasApply(t) && got) facts.push({ value: got, label: plural(got, 'puzzle') + ' solved' });

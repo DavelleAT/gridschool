@@ -192,7 +192,7 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
             <SpotTimer run={run} />
           )
         }
-        {...(mixed ? {} : { under: <SpotBest fast={progress.fast} best={!!run.best} /> })}
+        {...(mixed ? {} : { under: <SpotBest fast={progress.fast} best={!!run.best} first={state.how.spot === 0} /> })}
         onChange={(q) => {
           const r = { ...run, task: q };
           put({ run: r, state: saveSpot(r, state) });

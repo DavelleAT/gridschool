@@ -4,7 +4,7 @@
 // Once answered, the answer panel rises over the bottom: mint "Right!", tang "Not quite" (Hint, Try again) or
 // "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
 // and saves it.
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import {
   boardView,
   hintRungs,
@@ -27,7 +27,7 @@ import {
   type Question,
   chooseYesNo,
 } from '../../engine';
-import { Announce } from '../../ui/announce';
+import { Announce, clearAnnounce } from '../../ui/announce';
 import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -84,6 +84,11 @@ export function QuestionView(props: QuestionViewProps) {
   const missed = task.state === 'open' && task.fb?.ok === false;
   const answered = task.state !== 'open';
   const panelUp = !!task.fb && (answered || missed);
+
+  // each question mounts fresh (keyed): the previous one's spoken lines leave the live region (fix T15)
+  useEffect(() => {
+    clearAnnounce();
+  }, []);
 
   const tap = (i: number) => {
     if (!open) return;
@@ -253,8 +258,8 @@ function QuestionInput({ task, onChange }: { task: Question; onChange: (t: Quest
               ? 'Notes for the selected square'
               : 'Tap a square first'
             : center
-              ? 'Center marks for the purple square'
-              : 'Notes for the purple square'}
+              ? 'Center marks for the marked square'
+              : 'Notes for the marked square'}
         </p>
         <NumberPad
           notesMode

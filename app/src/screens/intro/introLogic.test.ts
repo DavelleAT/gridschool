@@ -7,6 +7,7 @@ import {
   couldBe,
   firstSudoku,
   midGame,
+  notesGame,
   missingFrom,
   oneGapArea,
   rowLeaves,
@@ -40,5 +41,15 @@ describe('the intro boards', () => {
     const g = firstSudoku();
     expect(g.values.filter((v) => !v)).toHaveLength(6);
     expect(oneGapArea(g.values)).not.toBeNull();
+  });
+});
+
+describe('screen 5 starts where screen 4 left off (T16)', () => {
+  it('the 7 placed on screen 4 is still there, and the notes lesson is unchanged', () => {
+    const g = notesGame();
+    expect(g.values[SEES_CELL]).toBe(SOLUTION[SEES_CELL]);
+    expect(g.given[SEES_CELL]).toBe(false);
+    expect(couldBe(g.values, NOTES_CELL)).toEqual(couldBe(midGame().values, NOTES_CELL));
+    expect(couldBe(g.values, NOTES_NEXT)).toEqual(couldBe(midGame().values, NOTES_NEXT));
   });
 });

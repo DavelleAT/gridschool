@@ -11,10 +11,11 @@ import {
   makeBackupCode,
   readBackupCode,
   restoreErrorMessage,
+  restoredSave,
 } from './backup';
 import { NEXT_KEYS } from './ids';
 import { sanitizeLegacy } from './legacy';
-import { fromLegacy, toLegacy } from './model';
+import { fromLegacy, playGameKey, readPlayGame, toLegacy } from './model';
 import { memoryAdapter } from './storage';
 import { SaveStore } from './store';
 import type { LegacyStored, SaveV1 } from './types';
@@ -100,10 +101,24 @@ describe('a code from here restores in the live app', () => {
     expect(direct.stats).toEqual({ solved: [3, 1, 0, 2], best: [200, 300, null, 900] });
   });
 
-  it('carries the live app list of fields, plus the two extras', () => {
+  it('carries the live app list of fields, plus the three extras', () => {
     const p = backupPayload(fromLegacy(sanitizeLegacy(null)));
     expect(Object.keys(p).sort()).toEqual(
-      ['v', 'theme', 'prefs', 'play', 'lessons', 'days', 'last', 'welcomed', 'keep', 'how', 'streak', 'stats'].sort(),
+      [
+        'v',
+        'theme',
+        'prefs',
+        'play',
+        'lessons',
+        'days',
+        'last',
+        'welcomed',
+        'keep',
+        'how',
+        'streak',
+        'stats',
+        'games',
+      ].sort(),
     );
     expect(p.v).toBe(7);
     expect((p.prefs as Record<string, unknown>).numbersLeft).toBe(true);
@@ -196,6 +211,20 @@ describe('restoring through the store', () => {
     expect(check.ok && check.askFirst).toBe(false);
   });
 
+  it.each([
+    [
+      'a checkpoint score',
+      (x: SaveV1): SaveV1 => ({ ...x, learn: { ...x.learn, sessions: { 'checkpoint:basics': { best: 5, of: 6 } } } }),
+    ],
+    ['Keep sharp progress', (x: SaveV1): SaveV1 => ({ ...x, learn: { ...x.learn, keep: { ...x.learn.keep, n: 3 } } })],
+  ])('a device whose only progress is %s asks first (T6)', async (_name, change) => {
+    const store = new SaveStore({ adapter: memoryAdapter() });
+    await new Promise((r) => setTimeout(r, 0));
+    store.update(change);
+    const check = await store.checkRestore(await oldCode({ v: 7, lessons: { scan: { mastered: true } } }));
+    expect(check.ok && check.askFirst).toBe(true);
+  });
+
   it('an empty paste, junk and newer codes say so and change nothing', async () => {
     const { store, adapter } = started();
     const before = adapter.data.get(NEXT_KEYS.save);
@@ -228,5 +257,64 @@ describe('the restore message counts the main path (Bob, step 8)', () => {
     expect(
       masteredCount({ scan: { mastered: true }, corner: { mastered: true }, center: { mastered: true } } as never),
     ).toBe(1);
+  });
+});
+
+describe('unfinished Play puzzles ride along in a code (T3, P1)', () => {
+  const board = (b0: number) => ({
+    b: Array.from({ length: 81 }, (_, i) => (i === 0 ? b0 : 0)),
+    notes: Array.from({ length: 81 }, () => 0),
+    mistakes: 1,
+    log: [],
+    hints: [],
+    reasons: {},
+    last: null,
+  });
+  const withGames = (): SaveV1 => {
+    const s = fromLegacy(sanitizeLegacy(null));
+    return {
+      ...s,
+      play: {
+        ...s.play,
+        n: [3, 2, 1, 0],
+        cur: [2, 1, 0, -1],
+        games: {
+          [playGameKey(0, 2)]: { data: board(5), undo: [board(0)], redo: [], elapsed: 61, mode: 'coach', paused: true },
+          [playGameKey(1, 1)]: { data: board(7), undo: [], redo: [], elapsed: 9, mode: 'free', paused: false },
+          [playGameKey(2, 0)]: { data: { ...board(1), finished: 1 }, undo: [], redo: [], elapsed: 400 },
+        },
+      },
+    };
+  };
+
+  it('every unfinished puzzle comes back on restore, without its undo steps; a finished one stays behind', async () => {
+    const code = await makeBackupCode(withGames());
+    const fresh = fromLegacy(sanitizeLegacy(null));
+    const back = restoredSave(fresh, await readBackupCode(code));
+    expect(Object.keys(back.play.games).sort()).toEqual([playGameKey(0, 2), playGameKey(1, 1)]);
+    const easy = readPlayGame(back, 0),
+      medium = readPlayGame(back, 1);
+    expect(easy?.data.b[0]).toBe(5);
+    expect(easy?.elapsed).toBe(61);
+    expect(easy?.data.mistakes).toBe(1);
+    expect(easy?.undo).toEqual([]);
+    expect(medium?.data.b[0]).toBe(7);
+    expect(medium?.mode).toBe('free');
+    expect(readPlayGame(back, 2)).toBeNull();
+  });
+
+  it('a code without games (the live app, or before T3) restores with none, as before', async () => {
+    const d = await readBackupCode(await oldCode({ v: 7, lessons: { scan: { mastered: true } } }));
+    expect(d.games).toEqual({});
+    expect(restoredSave(fromLegacy(sanitizeLegacy(null)), d).play.games).toEqual({});
+  });
+
+  it('junk under games is dropped, not restored', async () => {
+    const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+    const d = await readBackupCode(
+      enc({ v: 7, lessons: {}, games: { 'play:0:0': 5, 'play:9:0': {}, 'spot:1': {}, 'play:1:0': {} } }),
+    );
+    expect(Object.keys(d.games)).toEqual(['play:1:0']);
+    expect((await readBackupCode(enc({ v: 7, lessons: {}, games: [1] }))).games).toEqual({});
   });
 });

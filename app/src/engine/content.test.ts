@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHECKPOINTS,
+  GROUPS,
   ORDER,
   PLAY_KEYS,
   PLAY_LEVEL_NEEDS,
@@ -167,7 +168,7 @@ describe('Step 8 copy (Bob): later lessons say "sees" for pattern erases, not "r
       said.push(questionAnswer(q).fb?.text ?? '');
       for (const s of said) expect(s).not.toMatch(/rules? out|ruled out/i);
       if (q.kind === 'notesMulti' || /^Erase/.test(promptFor(q).title))
-        expect(promptFor(q).text).toMatch(/\bsees?\b|purple squares|in line with/);
+        expect(promptFor(q).text).toMatch(/\bsees?\b|pattern squares|in line with/);
     }
   });
 });
@@ -226,7 +227,7 @@ describe('E6: a hinted question isn’t right first time, but doesn’t void the
       },
       {},
     );
-    expect(sum.message).toBe('Questions with a hint don’t count as right first time. Try the next round with fewer.');
+    expect(sum.message).toBe('Questions with a hint don’t count as right first time.');
   });
   it('the rule said as a round starts matches', () => {
     expect(masteryRule(6)).toBe('Get 5 of 6 right first time to count it toward mastery. Hinted ones don’t count.');
@@ -289,5 +290,38 @@ describe('E8: "Putting it together" checkpoints after Basics and Intermediate', 
     expect(checkpointOpen(basics, {})).toBe(false);
     expect(checkpointOpen(basics, basicsDone)).toBe(true);
     expect(checkpointOpen(mid, basicsDone)).toBe(false);
+  });
+});
+
+describe('T18: X-Wing’s Careful step outlines its base lines and shades where it would erase', () => {
+  it('outlines two base lines holding the corners, and shades the two crossing lines', async () => {
+    const F = await walkthrough(S.XWING);
+    const frame = F.find((f) => f.id === 'look-alike');
+    expect(frame?.cap).toContain('(shaded)');
+    const v = frame?.view;
+    const corners = (v?.hiNotes ?? []).map((id) => Number(id.split(':')[0]));
+    const rows = (v?.outline ?? []).every((u) => u < 9);
+    expect(v?.outline).toHaveLength(2);
+    // each outlined line holds two of the corners
+    for (const u of v?.outline ?? [])
+      expect(corners.filter((i) => (rows ? Math.floor(i / 9) === u : (i % 9) + 9 === u))).toHaveLength(2);
+    // the shade runs along the other kind of line: two of them
+    const shade = [...(v?.shade ?? [])];
+    expect(shade.length).toBeGreaterThan(0);
+    expect(new Set(shade.map((i) => (rows ? i % 9 : Math.floor(i / 9)))).size).toBe(2);
+  });
+});
+
+describe('L3 + D9: Advanced is two levels, and every level before the Final step ends with its own check', () => {
+  it('splits Advanced in skill order, five and five, with plain names', () => {
+    expect(GROUPS.map((g) => g[0])).toEqual(['Basics', 'Intermediate', 'Advanced', 'Expert', 'Final step']);
+    expect(GROUPS[2]?.[2]).toEqual([S.STRONG, S.XWING, S.SKYSCRAPER, S.KITE, S.ER]);
+    expect(GROUPS[3]?.[2]).toEqual([S.COLORING, S.SWORDFISH, S.XYWING, S.XYZWING, S.WWING]);
+  });
+  it('one check per level, asking only about that level’s skills (or What’s next? within it)', () => {
+    expect(CHECKPOINTS.map((c) => c.level)).toEqual([0, 1, 2, 3]);
+    for (const c of CHECKPOINTS)
+      for (const [t] of c.plan)
+        expect(t === S.TOGETHER || GROUPS[c.level]?.[2].includes(t), `${c.id}: ${String(t)}`).toBe(true);
   });
 });

@@ -370,6 +370,27 @@ test.describe('behavior', () => {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   });
 
+  test('each difficulty keeps its own puzzle: Easy stays open after a Medium starts, each with Continue (P1)', async ({
+    page,
+  }) => {
+    await startEasy(page);
+    await empties(page).first().click();
+    await placeWrong(page, true); // any digit the player typed keeps the puzzle theirs
+    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('radio', { name: /^Medium/ }).click();
+    await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
+    await expect(board(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Back to Play' }).click();
+    const medium = page.getByRole('button', { name: /^Continue your Medium puzzle/ }),
+      easy = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
+    await expect(medium).toBeVisible();
+    await expect(easy).toBeVisible();
+    await expect.poll(async () => (await stored(page)).play.cur.slice(0, 2).every((n) => n >= 0)).toBe(true);
+    await easy.click();
+    await expect(board(page)).toBeVisible();
+    await expect(board(page).locator('.is-user, .is-wrong')).not.toHaveCount(0);
+  });
+
   test('a game saved before modes were kept: coached if it used a hint, else the mode Play is on', async ({ page }) => {
     await openSetup(page);
     await page.getByRole('radio', { name: 'On my own' }).click();
@@ -523,4 +544,13 @@ test('Play on a laptop (re-check N14): the keys are three across with Erase as a
     const b = await board(page).boundingBox();
     expect(b && b.y + b.height, `board bottom at ${String(h)}`).toBeLessThanOrEqual(h - 40);
   }
+});
+
+test('the timer’s spoken name is the time on the clock, not the time it started (T15)', async ({ page }) => {
+  await startEasy(page);
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveAttribute('aria-label', /^Time [0-2] seconds?$/);
+  await expect(timer).toHaveAttribute('aria-label', /^Time [3-9] seconds$/, { timeout: 8000 });
+  // the name follows the visible clock (no live region: it isn't read out every second)
+  await expect(timer).not.toHaveAttribute('aria-live', /./);
 });

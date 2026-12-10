@@ -9,9 +9,14 @@ export function Caption({ text }: { text: string }) {
   let at = 0;
   for (const m of text.matchAll(CHIP)) {
     const i = m.index;
-    if (i > at) out.push(text.slice(at, i));
+    // the space before a chip goes inside its span: WebKit dropped it otherwise, and screen readers heard "intwo"
+    // (fix T15)
+    const before = text.slice(at, i);
+    const space = /\s$/.test(before);
+    if (before.trimEnd()) out.push(before.trimEnd());
     out.push(
       <span key={i} className="cap-nw">
+        {space ? ' ' : null}
         <i className={`cap-chip cap-chip-${m[1] ?? ''}`} aria-hidden="true" />
         {m[2]}
       </span>,

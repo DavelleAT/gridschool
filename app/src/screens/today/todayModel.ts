@@ -3,6 +3,7 @@
 import {
   GROUPS,
   MAIN,
+  PLAY_LEVEL_NAMES,
   SIDE_BRANCH,
   isSide,
   IDS,
@@ -21,8 +22,8 @@ import {
   type Technique,
   type TodayHero,
 } from '../../engine';
-import { didToday, hasNoProgress, kindStreak, readPlayGame, weekStrip } from '../../save';
-import type { LessonProgress, LessonStage, SaveV1, SpotProgress, StreakKind } from '../../save';
+import { didToday, hasNoProgress, kindStreak, localDay, readPlayGame, weekStrip } from '../../save';
+import type { Level, LessonProgress, LessonStage, PlayGameSave, SaveV1, SpotProgress, StreakKind } from '../../save';
 
 const FRESH: LessonProgress = {
   stage: 'learn',
@@ -151,10 +152,12 @@ const dueOf = (s: SaveV1, skills: readonly Technique[], now: number): Technique[
   });
 
 /** Nothing done yet on this device: Today shows its first-run look (no streak, an empty Today's three). */
-export const firstRun = (s: SaveV1): boolean => hasNoProgress(s);
+// a player who skipped the intro knows the rules: Today's three are open from the start (owner, L2)
+export const firstRun = (s: SaveV1): boolean => hasNoProgress(s) && s.app.intro !== 'skipped';
 
 export interface TodayRowView {
-  k: StreakKind;
+  /** one of Today's three, or 'resume': an unfinished puzzle once today's puzzle is done (not one of the three) */
+  k: StreakKind | 'resume';
   href: string;
   name: string;
   sub: string;
@@ -184,31 +187,71 @@ export function rowsOf(
   });
   const finished = new Set((['keep', 'spot', 'play'] as const).filter((k) => didToday(s, k, now)));
   const lastSkill = techOf(s.learn.last?.id);
-  const level = s.play.level;
+  // the puzzle item (fix T8): once today's puzzle is solved it stays the one solved (its level, done); a puzzle
+  // left open is its own item after the three
+  const played = finished.has('play');
+  const level = (played ? solvedToday(s, now) : null) ?? s.play.level;
   const rows = todayRows(engineHero, {
     skills,
     due: dueOf(s, skills, now.getTime()),
     ...(lastSkill !== undefined ? { lastSkill } : {}),
     spotLevels,
-    play: { level, open: !!readPlayGame(s, level) && !readPlayGame(s, level)?.data.finished, mode: s.play.mode },
+    play: { level, open: !played && openAt(s, level), mode: s.play.mode },
     finished,
   });
-  return rows.map((r) => ({
-    k: r.k,
-    href:
-      r.a === 'keep'
-        ? links.keep
-        : r.a === 'learn'
-          ? links.learn
-          : r.a === 'play'
-            ? links.play
-            : links.spot(IDS[Number(r.a.slice(5))] ?? ''),
-    name: r.name,
-    sub: r.sub,
-    icon: r.icon,
-    soon: !!r.soon,
-    done: r.done,
+  const resume = played && engineHero.k !== 'play' ? openLevels(s) : [];
+  const extra: TodayRowView[] = resume.slice(0, 1).map((L) => ({
+    k: 'resume',
+    href: links.play,
+    name: `Your ${PLAY_LEVEL_NAMES[L].toLowerCase()} puzzle`,
+    sub: 'Pick up where you left off',
+    icon: S.NOTES,
+    soon: false,
+    done: false,
   }));
+  return [
+    ...rows.map((r) => ({
+      k: r.k,
+      href:
+        r.a === 'keep'
+          ? links.keep
+          : r.a === 'learn'
+            ? links.learn
+            : r.a === 'play'
+              ? links.play
+              : links.spot(IDS[Number(r.a.slice(5))] ?? ''),
+      name: r.name,
+      sub: r.sub,
+      icon: r.icon,
+      soon: !!r.soon,
+      done: r.done,
+      ...(r.k === 'play' && r.done ? { sub: 'Solved today' } : {}),
+    })),
+    ...extra,
+  ];
+}
+
+const openAt = (s: SaveV1, L: number): boolean => {
+  const g = readPlayGame(s, L);
+  return !!g && !g.data.finished;
+};
+/** Difficulties with a puzzle open (not finished): the one chosen last first. */
+const openLevels = (s: SaveV1): Level[] =>
+  ([s.play.level, 0, 1, 2, 3] as Level[]).filter((L, i, all) => all.indexOf(L) === i && openAt(s, L));
+
+/** The difficulty of the last puzzle solved today, or null (fix T8). */
+function solvedToday(s: SaveV1, now: Date): Level | null {
+  const day = localDay(now);
+  let out: Level | null = null;
+  let at = -1;
+  for (const [k, g] of Object.entries(s.play.games)) {
+    const f = (g as PlayGameSave | undefined)?.data.finished;
+    const L = Number(/^play:([0-3]):/.exec(k)?.[1] ?? -1);
+    if (L < 0 || typeof f !== 'number' || f <= at || localDay(new Date(f)) !== day) continue;
+    at = f;
+    out = L as Level;
+  }
+  return out;
 }
 
 export const streakOf = (s: SaveV1, now = new Date()) => kindStreak(s, now);
@@ -240,4 +283,16 @@ export function levelCardOf(s: SaveV1): {
       return { t, state: L.mastered ? 'done' : t === cur ? 'now' : lessonStarted(L) ? 'started' : 'later' };
     }),
   };
+}
+
+/** Today already counts toward the streak: something was done today (a lesson step too, not only the three). */
+export const dayCounts = (s: SaveV1, now = new Date()): boolean => s.today.streak.days.includes(localDay(now));
+
+/** Pip's line under Today's three (fix T9): says when the day already counts; "any one" only over a list of more. */
+export function threeLine(x: { open: number; done: number; streak: number; counts: boolean }): string {
+  const { open, done, streak, counts } = x;
+  if (open > 0 && done === open)
+    return (open === 3 ? 'All three.' : 'All done.') + ' That’s day ' + String(streak) + ' in a row.';
+  if (counts) return 'Today counts. ' + String(open - done) + ' to go.';
+  return (open === 1 ? 'Do this one' : 'Do any one') + ' and the day counts toward your streak.';
 }

@@ -1,5 +1,5 @@
 {
-  "_": "Intended differences from the live app (owner, 12/9: the step 8 content round, STEP6-REPORT section 2). Each patch rewrites the live app's classic script the same way the rebuild changed, so the parity suite still compares everything else. generate-walkthroughs.mjs applies them too. Every 'from' must occur exactly once in its file.",
+  "_": "Intended differences from the live app (owner, 12/9: the step 8 content round, STEP6-REPORT section 2). Each patch rewrites the live app's classic script the same way the rebuild changed, so the parity suite still compares everything else. generate-walkthroughs.mjs applies them too. Every 'from' must occur exactly once in its file (at least once when the patch has all: true, which replaces each).",
   "patches": [
     {
       "why": "E11: the first Scanning warm-up question is one short line",
@@ -308,10 +308,430 @@
       "to": "{red}erase those digits from every other square that sees '+(K==='two'?'both':'all '+K)+'.');"
     },
     {
-      "why": "Empty Rectangle: no 'ruled out'",
+      "why": "Empty Rectangle: no 'ruled out'. T1 (fix round): the real reason, one branch per line: the box points along its row, or the far end takes the crossing column; the square is marked",
       "file": "walkthroughs",
-      "from": "and either way that square is ruled out.'",
-      "to": "and either way the box’s line runs through that square.'"
+      "from": "connects('pointing-connection','It’s pointing with a twist: the box points along its row or its column, and either way that square is ruled out.',v=>{v.outline=[e.boxU]});",
+      "to": "connects('pointing-connection','It’s like pointing, with a twist: either the box’s '+n+' points along '+FL+', or the far end is the '+n+' in '+X+'. Both see that square.',v=>{v.outline=[e.boxU,e.farU,e.crossU];v.miss=new Set([target])});"
+    },
+    {
+      "why": "T1 (fix round 12/9): a walkthrough's Careful look-alike holds on the board's real candidates. Its erase zone with every candidate the placed digits allow written in must still erase nothing; one that only looks idle because its notes were already cut is never shown",
+      "file": "teach/check",
+      "from": " const ok=idleShapes(x).filter(k=>k.every(i=>!skip.has(i))&&alikeParts(x,k));",
+      "to": " const ok=idleShapes(x).filter(k=>k.every(i=>!skip.has(i))&&alikeParts(x,k)&&alikeHolds(x,k));"
+    },
+    {
+      "why": "T1: alikeHolds, the real-candidate test a look-alike passes",
+      "file": "teach/check",
+      "from": "// What a look-alike is made of and where it would erase: its caption,",
+      "to": "// A look-alike's erase zone (the rest of the line or box, the other squares of its areas, the squares it shades, or\n// for a hidden group its own squares) with every candidate the placed digits allow written in: still nothing to erase.\nfunction alikeHolds(x,k){\n const t=x.t,a=alikeParts(x,k),inU=u=>i=>units[u].includes(i),c=candidates(x.b),m=[...x.m];\n const z=t===S.HIDDEN_SUBSET?k:t===S.POINTING?units[a.units[1]].filter(i=>!inU(a.units[0])(i)):t===S.BOXLINE?units[a.units[0]].filter(i=>!inU(a.units[1])(i)):t===S.NAKED_SUBSET||FISH_SKILLS.has(t)?cells.filter(i=>a.units.some(u=>inU(u)(i))&&!k.includes(i)):a.shade;\n z.forEach(i=>{if(!x.b[i])m[i]|=c[i]});\n return !findMoves(x.b,m,t).some(mv=>mv.cut.length&&mv.key.join(',')===k.join(','));\n}\n// What a look-alike is made of and where it would erase: its caption,"
+    },
+    {
+      "why": "T1: Empty Rectangle names the far end's line (X) as soon as the far end is named",
+      "file": "walkthroughs",
+      "from": "const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n));",
+      "to": "const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n)),X=unitName(e.crossU),boxEnd=e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i));"
+    },
+    {
+      "why": "T1: Empty Rectangle step 9 says where the far end is",
+      "file": "walkthroughs",
+      "from": "', in line with the box. The other is the far end.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU]}});",
+      "to": "', in line with the box. The far end sits in '+X+'.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU,e.crossU]}});"
+    },
+    {
+      "why": "T1: Empty Rectangle, one frame per branch, the erase square marked in both and the line that reaches it outlined",
+      "file": "walkthroughs",
+      "from": "whyFrame('near-end','Either the near end is '+n+'. Then '+NL+' has its '+n+' there, so the box’s '+n+' is in '+FL+'…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.outline=[e.boxU,e.farU]});\n  whyFrame('far-end','…or the far end is '+n+'.',v=>{v.ghosts=[[e2,n]];v.outline=[e.linkU]});",
+      "to": "whyFrame('near-end','Either the near end is '+n+'. Then the box’s '+n+' is in '+FL+', and it sees this square…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids([...e.box.filter(i=>!units[e.nearU].includes(i)),target]);v.outline=[e.boxU,e.farU];v.miss=new Set([target]);v.links=[[boxEnd,target]]});\n  whyFrame('far-end','…or the far end is '+n+'. It sees this square down '+X+'.',v=>{v.ghosts=[[e2,n]];v.ruled=new Set();v.hiNotes=ids([target]);v.outline=[e.linkU,e.crossU];v.miss=new Set([target]);v.links=[[e2,target]]});"
+    },
+    {
+      "why": "T1: Empty Rectangle, after both branches: either way",
+      "file": "walkthroughs",
+      "from": "F.push({id:'sees-both',spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([target]);v.miss=new Set([target]);v.links=[[e2,target],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),target]]}});",
+      "to": "F.push({id:'sees-both',spot:true,cap:'Either way, a '+n+' sees this square.',fx:v=>{v.ghosts=null;v.ruled=new Set();v.outline=[e.boxU,e.farU,e.crossU];v.hiNotes=ids([target]);v.miss=new Set([target]);v.links=[[e2,target],[boxEnd,target]]}});"
+    },
+    {
+      "why": "T1: Empty Rectangle's In short in plain sentences",
+      "file": "walkthroughs",
+      "from": "inShort('if a {boxn}box’s notes fit a row and column and a {link}link lines up with one, {red}erase from the other in line with the far end.');",
+      "to": "inShort('a {boxn}box’s notes fit one row and one column. A {link}strong link starts in line with one of them. {red}Erase where the other one meets the far end’s line.');"
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/check",
+      "from": " (purple)",
+      "to": " (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/check",
+      "from": "purple squares",
+      "to": "pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/check",
+      "from": " (circled), so it isn",
+      "to": " (highlighted), so it isn",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": " (purple)",
+      "to": " (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "For the purple square",
+      "to": "For the marked square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "purple squares",
+      "to": "pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "see the purple ones",
+      "to": "see the pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "with a circled ",
+      "to": "with a highlighted ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": " (purple)",
+      "to": " (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "purple squares",
+      "to": "pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "purple square",
+      "to": "marked square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The pattern is purple.",
+      "to": "The pattern is marked.",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "' is purple.",
+      "to": "' is marked.",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The purple '",
+      "to": "The marked '",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The kite is marked: the knot in purple, the free ends solid purple. ",
+      "to": "The kite is marked: its knot and its two free ends. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. ",
+      "to": "The XY-Wing is marked: the pivot and its two wings. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. ",
+      "to": "The XYZ-Wing is marked: the pivot and its two wings. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The W-Wing is marked: the wings and the strong link in purple. ",
+      "to": "The W-Wing is marked: the wings and the strong link. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The Empty Rectangle is marked: box squares blue, strong link purple. ",
+      "to": "The Empty Rectangle is marked: the box’s squares and the strong link. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": " are circled. Tap",
+      "to": " are highlighted. Tap",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "lessons",
+      "from": "For the purple square",
+      "to": "For the marked square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "lessons",
+      "from": "purple square",
+      "to": "pattern square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "ui/task-board",
+      "from": "The purple squares",
+      "to": "The pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "model/use-it",
+      "from": "' (purple), so that note was out of date",
+      "to": "' (marked), so that note was out of date",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "The other two are the free ends (solid purple).",
+      "to": "The other two are the free ends."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": " (solid purple).",
+      "to": " (marked).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "nearby (purple)",
+      "to": "nearby (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "That’s the group (purple).",
+      "to": "That’s the group (marked).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "purple square",
+      "to": "pattern square",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "It sees two wings (purple).",
+      "to": "It sees two wings (shaded).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "(outlined in purple)",
+      "to": "(shaded)"
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": " (circled). Now try",
+      "to": " (highlighted). Now try"
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "They’re the wings (purple).",
+      "to": "They’re the wings (shaded)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "a strong link (purple).",
+      "to": "a strong link (blue line).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "These are the box’s '+n+'s (blue).",
+      "to": "These are the box’s '+n+'s (shaded)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "That’s the empty rectangle (shaded).",
+      "to": "That’s the empty rectangle."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "Those four squares are the corners (purple).",
+      "to": "Those four squares are the corners (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "Those squares are the pattern (purple).",
+      "to": "Those squares are the pattern (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "That’s the knot (purple).",
+      "to": "That’s the knot (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "strong links on '+n+' (circled).",
+      "to": "strong links on '+n+' (highlighted)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "These two squares are the ends (purple).",
+      "to": "These two squares are the ends (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "v.outline=[];v.near=new Set([two]);",
+      "to": "v.outline=[];v.near=new Set([two]);v.miss=new Set([two]);"
+    },
+    {
+      "why": "T2: Full notes' Practice line names the marked square (key squares are sun, not purple)",
+      "file": "screens",
+      "from": "Write the notes for every purple square, then Check.",
+      "to": "Write the notes for every marked square, then Check."
+    },
+    {
+      "why": "T11: the same wrong digit in the same square counts once (a fast double tap counted two wrong digits)",
+      "file": "model/use-it",
+      "from": " if(s.done||s.given[i]||s.b[i])return;\n s.placed=-1;\n if(d!==s.sol[i]){\n  const bl=blockersOf(s.b,i,d);\n  s.mistakes++;",
+      "to": " if(s.done||s.given[i]||s.b[i])return;\n if(d!==s.sol[i]&&s.wrong?.includes(i*10+d))return;\n s.placed=-1;\n if(d!==s.sol[i]){\n  const bl=blockersOf(s.b,i,d);\n  s.mistakes++;\n  (s.wrong??=[]).push(i*10+d);"
+    },
+    {
+      "why": "T10 (owner): in Use it, Show me and Do it stop a solve counting; Hint and Where? still count; the card says why",
+      "file": "model/use-it",
+      "from": "hint:Math.min(3,Math.max(0,o.hint|0)),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i])});",
+      "to": "hint:Math.min(3,Math.max(0,o.hint|0)),order:(Array.isArray(o.order)?o.order:[]).filter(i=>Number.isInteger(i)&&nb[i]&&!b[i])});if(o.told===true)solve.told=true;"
+    },
+    {
+      "why": "T10 (owner): in Use it, Show me and Do it stop a solve counting; Hint and Where? still count; the card says why",
+      "file": "model/use-it",
+      "from": "hints:s.hints,hint:s.hint<4?s.hint:0};",
+      "to": "hints:s.hints,hint:s.hint<4?s.hint:0,...(s.told?{told:true}:{})};"
+    },
+    {
+      "why": "T10 (owner): in Use it, Show me and Do it stop a solve counting; Hint and Where? still count; the card says why",
+      "file": "model/use-it",
+      "from": "s.counted=s.mistakes<=APPLY_MAX_MISTAKES;",
+      "to": "s.counted=s.mistakes<=APPLY_MAX_MISTAKES&&!s.told;"
+    },
+    {
+      "why": "T10 (owner): in Use it, Show me and Do it stop a solve counting; Hint and Where? still count; the card says why",
+      "file": "model/use-it",
+      "from": " s.hint=Math.min(4,s.hint+1);",
+      "to": " s.hint=Math.min(4,s.hint+1);if(s.hint>=3)s.told=true;"
+    },
+    {
+      "why": "T10 (owner): in Use it, Show me and Do it stop a solve counting; Hint and Where? still count; the card says why",
+      "file": "screens",
+      "from": "const sub=s.counted===false?'Try it again with fewer than '+(APPLY_MAX_MISTAKES+1)+' wrong digits to count it.':",
+      "to": "const sub=s.counted===false?(s.told&&s.mistakes>APPLY_MAX_MISTAKES?'It doesn’t count: Show me or Do it was used, and '+s.mistakes+' wrong digits. Try it again without them.':s.told?'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.':'Try it again with fewer than '+(APPLY_MAX_MISTAKES+1)+' wrong digits to count it.'):"
+    },
+    {
+      "why": "T12: one score line; 'Clean round!' only for every question right first time; the end card doesn't repeat the pass rule",
+      "file": "screens",
+      "from": "if(s.clean){title='Clean round!';",
+      "to": "if(s.clean){title=firstTime(s)===total?'Clean round!':'Round passed!';"
+    },
+    {
+      "why": "T12: one score line; 'Clean round!' only for every question right first time; the end card doesn't repeat the pass rule",
+      "file": "screens",
+      "from": "msg=hintOnly(s)?'Questions with a hint don’t count as right first time. Try the next round with fewer.':'Get '+MASTERY_PASS+' of '+total+' right first time to count it toward mastery. Hinted ones don’t count.'",
+      "to": "msg=hintOnly(s)?'Questions with a hint don’t count as right first time.':''"
+    },
+    {
+      "why": "T12: 'clean' means every question right first time; the step is passing a round",
+      "file": "screens",
+      "from": "'Last step: a clean Practice round.'",
+      "to": "'Last step: pass a Practice round.'"
+    },
+    {
+      "why": "T16: a step keeps what the steps before it placed and erased",
+      "file": "walkthroughs",
+      "from": "const inShort=cap=>F.push({id:'in-short',short:true,cap:'In short: '+cap,fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});",
+      "to": "const inShort=cap=>F.push({id:'in-short',short:true,cap:'In short: '+cap,fx:v=>{v.pop=-1}});"
+    },
+    {
+      "why": "T16: a step keeps what the steps before it placed and erased",
+      "file": "walkthroughs",
+      "from": "Wait until one of them goes.',fx:v=>{v.ghost=null;v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);",
+      "to": "Wait until one of them goes.',fx:v=>{v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);"
+    },
+    {
+      "why": "T17: Mastered shows the round that passed, kept by the new app; the last ten answers matched nothing on screen",
+      "file": "screens",
+      "from": "const facts=[last.length?[right+'/'+last.length,'found in practice']:null,",
+      "to": "const facts=[null,"
+    },
+    {
+      "why": "T18: X-Wing's Careful step outlines the base lines the lesson taught, and shades the lines it would erase from",
+      "file": "walkthroughs",
+      "from": "v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';\n   if(ch){",
+      "to": "v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';\n   // a fish: outline its base lines, as the lesson just did, and shade the lines it would erase from (fix T18)\n   if(t===S.XWING||t===S.SWORDFISH){const cu=a.units;v.outline=[...new Set(k.map(i=>cu[0]>=9?row(i):9+col(i)))].sort((p,q)=>p-q);v.shade=new Set(cu.flatMap(u=>units[u]).filter(i=>!x.b[i]&&!k.includes(i)));v.outlineLabel='Base '+(cu[0]>=9?'rows':'columns');v.shadeLabel='Where it would erase'}\n   if(ch){"
+    },
+    {
+      "why": "T18: X-Wing's Careful step outlines the base lines the lesson taught, and shades the lines it would erase from",
+      "file": "walkthroughs",
+      "from": "F.push({id:'look-alike',aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(",
+      "to": "F.push({id:'look-alike',aside:true,alike:true,cap:t===S.XWING||t===S.SWORDFISH?a.cap.replace(' have no other',' (shaded) have no other'):a.cap,fx:v=>{v.gone?.forEach("
+    },
+    {
+      "why": "D9: the final skill is 'Putting it all together'; the level checks are named for their level",
+      "file": "lessons",
+      "from": "{id:'together',name:'Putting it together',",
+      "to": "{id:'together',name:'Putting it all together',"
     }
   ]
 }

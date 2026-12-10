@@ -1,4 +1,4 @@
-// Play setup (D-screens playsetup): Continue on top as a sun sticker card, then a new puzzle's Level (four tiles)
+// Play setup (D-screens playsetup): Continue on top as a sun sticker card per difficulty with a puzzle open, then a new puzzle's Level (four tiles)
 // and How (with a coach or on my own), Start, and where the habits live (Settings). Starting a level that already
 // has a puzzle open asks first: one puzzle per difficulty is kept (the live app's rule).
 import { useEffect, useState } from 'react';
@@ -61,6 +61,26 @@ function useOpenLine(L: number): { open: boolean; line: string; done: string } {
   return { open, line: [settings.showTimer ? clock(g.elapsed) : '', done].filter(Boolean).join(', '), done };
 }
 
+/** Continue the puzzle open at L (P1: each difficulty keeps its own, so each open one gets a card). */
+function ContinueCard({ L, onOpen }: { L: LevelIndex; onOpen: () => void }) {
+  const cont = useOpenLine(L);
+  if (!cont.open) return null;
+  return (
+    <StickerCard tone="sun" className="play-continue" onClick={onOpen}>
+      <span className="play-continue-icon" aria-hidden="true">
+        <IconPlayTri />
+      </span>
+      <span className="play-continue-text">
+        <b>Continue your {LEVELS[L].name} puzzle</b>
+        {cont.line ? <span>{cont.line}</span> : null}
+      </span>
+      <span className="play-continue-end" aria-hidden="true">
+        <IconChevron />
+      </span>
+    </StickerCard>
+  );
+}
+
 export function PlaySetup() {
   const save = useSaveActions();
   const status = useSaveStatus();
@@ -69,7 +89,6 @@ export function PlaySetup() {
   const [pick, setPick] = useState<LevelIndex>(level);
   const [how, setHow] = useState<PlayMode>(mode);
   const [confirm, setConfirm] = useState(false);
-  const cont = useOpenLine(level);
   const picked = useOpenLine(pick);
   const name = LEVELS[pick].name;
   const needs = levelNeeds(
@@ -100,26 +119,15 @@ export function PlaySetup() {
         }
       />
       <PlayOtherTab />
-      {cont.open ? (
-        <StickerCard
-          tone="sun"
-          className="play-continue"
-          onClick={() => {
-            go();
+      {[level, ...([0, 1, 2, 3] as const).filter((L) => L !== level)].map((L) => (
+        <ContinueCard
+          key={L}
+          L={L}
+          onOpen={() => {
+            if (save.update(chooseLevel(L))) go();
           }}
-        >
-          <span className="play-continue-icon" aria-hidden="true">
-            <IconPlayTri />
-          </span>
-          <span className="play-continue-text">
-            <b>Continue your {LEVELS[level].name} puzzle</b>
-            {cont.line ? <span>{cont.line}</span> : null}
-          </span>
-          <span className="play-continue-end" aria-hidden="true">
-            <IconChevron />
-          </span>
-        </StickerCard>
-      ) : null}
+        />
+      ))}
 
       <h2 className="play-setup-h">New puzzle</h2>
       <Card as="section" className="play-setup-card">

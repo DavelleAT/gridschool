@@ -3,7 +3,7 @@
 // a green tile alone means learned (no badge, no Done line; screen readers still hear "learned"). Up next is a big
 // sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
 // (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { CHECKPOINTS, GROUPS, MAIN, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
@@ -51,18 +51,32 @@ function LevelSegs({ ks, states }: { ks: Technique[]; states: NodeState[] }) {
 }
 
 /**
- * A level above the current one: finished, a row with a check ("All 7 learned"); not finished (you moved ahead),
- * its number and how many are learned (audit B9). Open, its skills as small tiles (each opens its lesson).
+ * A level other than the current one, as a row that opens and closes in place (fix T13): above the current level,
+ * finished (a check, "All 7 learned") or moved past (its number, how many are learned, audit B9); after it, its
+ * number and its skills, with a lock until its first skill opens. Open, its skills as small tiles: an open skill
+ * opens its lesson; one not open yet shows a lock and isn't a link.
  */
-function DoneLevel({ g }: { g: number }) {
+function LevelRow({ g, later = false }: { g: number; later?: boolean }) {
   const save = useSave((s) => s);
   const [open, setOpen] = useState(false);
   const [name, , ks] = GROUPS[g] ?? ['', '', []];
-  const id = `learn-done-${g}`;
+  const id = `learn-lvl-${String(g)}`;
   const n = ks.filter((k) => lessonOf(save, k).mastered).length;
   const all = n === ks.length;
+  const first = ks[0];
+  // a later level's first skill opens once the skill before it is done (owner rule, 12/9)
+  const locked = later && !(first !== undefined && isOpen(save, first));
+  const sub = later
+    ? n
+      ? `${String(n)} of ${String(ks.length)} learned`
+      : ks.length === 1
+        ? '1 skill'
+        : `${String(ks.length)} skills`
+    : all
+      ? `All ${String(ks.length)} learned`
+      : `${String(n)} of ${String(ks.length)} learned`;
   return (
-    <div className="learn-row-card">
+    <div className={'learn-row-card' + (locked ? ' learn-later' : '')}>
       <button
         type="button"
         className="learn-lvl-row"
@@ -72,7 +86,7 @@ function DoneLevel({ g }: { g: number }) {
           setOpen(!open);
         }}
       >
-        {all ? (
+        {all && !later ? (
           <span className="learn-lvl-n is-sm is-done" aria-hidden="true">
             <IconCheck />
           </span>
@@ -83,25 +97,48 @@ function DoneLevel({ g }: { g: number }) {
         )}
         <span className="learn-row-text">
           <b>{name}</b>
-          <span>{all ? `All ${String(ks.length)} learned` : `${String(n)} of ${String(ks.length)} learned`}</span>
+          <span>{sub}</span>
         </span>
+        {locked ? (
+          <span className="learn-row-lock" aria-hidden="true">
+            <IconLock />
+          </span>
+        ) : null}
+        {locked ? <span className="sr-only">, locked</span> : null}
         <span className={'learn-row-end' + (open ? ' is-open' : '')} aria-hidden="true">
           <IconChevron />
         </span>
       </button>
       {open ? (
         <ul className="learn-mini" id={id}>
-          {ks.map((k) => (
-            <li key={k}>
-              <a className="learn-mini-tile" href={lessonHref(k)}>
-                <span className="learn-mini-icon" aria-hidden="true">
-                  <SkillIcon t={k} />
-                </span>
-                <span>{T[k]?.name}</span>
-                <span className="sr-only">{lessonOf(save, k).mastered ? ', learned' : ', not learned yet'}</span>
-              </a>
-            </li>
-          ))}
+          {ks.map((k) => {
+            const L = lessonOf(save, k);
+            const can = L.mastered || lessonStarted(L) || isOpen(save, k);
+            const icon = (
+              <span className="learn-mini-icon" aria-hidden="true">
+                {can ? <SkillIcon t={k} /> : <IconLock />}
+              </span>
+            );
+            const state = L.mastered ? 'learned' : can ? 'not learned yet' : 'locked';
+            const cls = 'learn-mini-tile' + (L.mastered ? '' : can ? ' is-open' : ' is-locked');
+            return (
+              <li key={k}>
+                {can ? (
+                  <a className={cls} href={lessonHref(k)}>
+                    {icon}
+                    <span>{T[k]?.name}</span>
+                    <span className="sr-only">, {state}</span>
+                  </a>
+                ) : (
+                  <span className={cls}>
+                    {icon}
+                    <span>{T[k]?.name}</span>
+                    <span className="sr-only">, {state}</span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>
@@ -148,60 +185,25 @@ export function LearnPath() {
       </div>
       {top.length ? (
         <div className="learn-levels">
+          {/* each level's check right under it (D9) */}
           {top.map((k) => (
-            <DoneLevel key={k} g={k} />
-          ))}
-          {CHECKPOINTS.filter((c) => top.includes(c.level)).map((c) => (
-            <CheckpointRow key={c.id} level={c.level} />
+            <Fragment key={k}>
+              <LevelRow g={k} />
+              <CheckpointRow level={k} />
+            </Fragment>
           ))}
         </div>
       ) : null}
       {g === SIDE_BRANCH.level ? null : <SideBranch />}
       {g >= 0 ? <CurrentLevel g={g} /> : <AllLearned />}
-      {CHECKPOINTS.some((c) => c.level === g) ? <CheckpointRow level={g} /> : null}
+      <CheckpointRow level={g} />
       {g === SIDE_BRANCH.level ? <SideBranch /> : null}
       {below.length ? (
         <>
           <h2 className="learn-next-h">After {GROUPS[g]?.[0]}</h2>
-          {below.map((k) => {
-            const [name, , ks] = GROUPS[k] ?? ['', '', []];
-            const n = ks.filter((t) => lessonOf(save, t).mastered).length;
-            const first = ks[0];
-            // the level's first skill opens once the skill before it is done (owner rule, 12/9)
-            const opens = first !== undefined && isOpen(save, first);
-            const inner = (
-              <>
-                <span
-                  className="learn-lvl-n is-sm"
-                  style={{ '--c': LEVEL_TINT[k] } as CSSProperties}
-                  aria-hidden="true"
-                >
-                  {k + 1}
-                </span>
-                <span className="learn-row-text">
-                  <b>{name}</b>
-                  <span>
-                    {n ? `${n} of ${ks.length} learned` : ks.length === 1 ? '1 skill' : `${ks.length} skills`}
-                  </span>
-                </span>
-                <span className="learn-row-end" aria-hidden="true">
-                  {opens ? <IconChevron /> : <IconLock />}
-                </span>
-                {opens ? null : <span className="sr-only">, locked</span>}
-              </>
-            );
-            return (
-              <div key={k} className={'learn-row-card' + (opens ? '' : ' learn-later')}>
-                {opens ? (
-                  <a className="learn-lvl-row" href={lessonHref(first)}>
-                    {inner}
-                  </a>
-                ) : (
-                  <div className="learn-lvl-row">{inner}</div>
-                )}
-              </div>
-            );
-          })}
+          {below.map((k) => (
+            <LevelRow key={k} g={k} later />
+          ))}
         </>
       ) : null}
     </div>
@@ -209,7 +211,7 @@ export function LearnPath() {
 }
 
 /**
- * A "Putting it together" checkpoint (audit E8): a short mixed round at the end of Basics and of Intermediate. It
+ * A level's check (audit E8, D9): a short mixed round at the end of the level, named for it ("Basics check"). It
  * opens once the level's skills are all done; its best score shows when it's been done. Optional.
  */
 function CheckpointRow({ level }: { level: number }) {
@@ -223,14 +225,14 @@ function CheckpointRow({ level }: { level: number }) {
     ? `Opens when ${name} is done`
     : rec
       ? `Best: ${String(rec.best)} of ${String(rec.of)} right first time`
-      : `${name} checkpoint, ${String(c.plan.length)} questions`;
+      : `${String(c.plan.length)} questions from ${name}`;
   const inner = (
     <>
       <span className={'learn-intro-ic' + (open ? '' : ' learn-cp-locked')} aria-hidden="true">
         <IconStar />
       </span>
       <span className="learn-row-text">
-        <b>Putting it together</b>
+        <b>{name} check</b>
         <span>{sub}</span>
       </span>
       <span className="learn-row-end" aria-hidden="true">
@@ -336,7 +338,10 @@ function CurrentLevel({ g }: { g: number }) {
   const n = states.filter((s) => s === 'done').length;
   const ni = now === undefined ? -1 : ks.indexOf(now);
   const nextGroup = GROUPS.findIndex((_, k) => k > g && !levelDone(save, k));
-  const after = nextGroup >= 0 ? GROUPS[nextGroup]?.[0] : undefined;
+  const nextFirst = GROUPS[nextGroup]?.[2][0];
+  // "Then X opens" only while X is still shut (fix T20)
+  const after =
+    nextGroup >= 0 && !(nextFirst !== undefined && isOpen(save, nextFirst)) ? GROUPS[nextGroup]?.[0] : undefined;
   const fresh = learnedNothing(save);
   const toast = useToast();
   // a locked skill opens nothing: a small Pip says what comes first (the skill before it)

@@ -268,7 +268,7 @@ export function explainSet(x: Position) {
       UA = cutIn.length ? list(cutIn.map(unitName)) : U;
     q = 'Why can the marked notes be erased?';
     right = [
-      'The ' + numWord(k) + ' purple squares only hold ' + list(D) + ', so those digits are used up in ' + UA + '.',
+      'The ' + numWord(k) + ' pattern squares only hold ' + list(D) + ', so those digits are used up in ' + UA + '.',
       cap(numWord(k)) +
         ' squares in ' +
         UA +
@@ -279,13 +279,13 @@ export function explainSet(x: Position) {
         ', so no other square there can be one of them.',
     ];
     W(
-      'The purple squares share a note, so that note can’t appear anywhere else in ' + U + '.',
-      'Sharing one note isn’t enough: squares share notes all the time. Count how many digits the purple squares hold between them.',
+      'The pattern squares share a note, so that note can’t appear anywhere else in ' + U + '.',
+      'Sharing one note isn’t enough: squares share notes all the time. Count how many digits the pattern squares hold between them.',
       {},
     );
     W(
-      'The purple squares need ' + list(D) + ', so any square that sees one of them can drop those digits.',
-      'Seeing just one purple square isn’t enough: that square might be a different digit from the one you’d erase. Only a square in ' +
+      'The pattern squares need ' + list(D) + ', so any square that sees one of them can drop those digits.',
+      'Seeing just one pattern square isn’t enough: that square might be a different digit from the one you’d erase. Only a square in ' +
         list(commonUnits(move!.key).map(unitName), 'or') +
         ' (outlined) sees ' +
         (k === 2 ? 'both' : 'all ' + numWord(k)) +
@@ -293,8 +293,8 @@ export function explainSet(x: Position) {
       { outline: commonUnits(move!.key) },
     );
     W(
-      list(D) + ' have nowhere else to go in ' + U + ', so the purple squares drop their other notes.',
-      'That’s a hidden group. The purple squares hold only ' +
+      list(D) + ' have nowhere else to go in ' + U + ', so the pattern squares drop their other notes.',
+      'That’s a hidden group. The pattern squares hold only ' +
         list(D) +
         ', and the rest of ' +
         U +
@@ -309,15 +309,15 @@ export function explainSet(x: Position) {
       U = unitName(f!.unit!);
     q = 'Why can the marked notes be erased?';
     right = [
-      'In ' + U + ', ' + list(D) + ' only fit in the purple squares, so those squares must hold ' + list(D) + '.',
+      'In ' + U + ', ' + list(D) + ' only fit in the pattern squares, so those squares must hold ' + list(D) + '.',
       list(D) +
         ' have no other place in ' +
         U +
-        ', so the purple squares are taken by them and lose their other notes.',
+        ', so the pattern squares are taken by them and lose their other notes.',
     ];
     W(
-      'The purple squares hold only ' + list(D) + ', so those digits can go from the rest of ' + U + '.',
-      'The purple squares have other notes too, not only ' + list(D) + '.',
+      'The pattern squares hold only ' + list(D) + ', so those digits can go from the rest of ' + U + '.',
+      'The pattern squares have other notes too, not only ' + list(D) + '.',
       {},
     );
     W(
@@ -325,7 +325,7 @@ export function explainSet(x: Position) {
         U +
         ', ' +
         list(D) +
-        ' only fit in the purple squares, so the other squares in ' +
+        ' only fit in the pattern squares, so the other squares in ' +
         U +
         ' lose their ' +
         list(D, 'and') +
@@ -334,11 +334,11 @@ export function explainSet(x: Position) {
         U +
         ' (outlined) has ' +
         list(D, 'or') +
-        ' notes. The notes to erase (red) are in the purple squares.',
+        ' notes. The notes to erase (red) are in the pattern squares.',
       { outline: [f!.unit!] },
     );
     W(
-      'Every other square in ' + U + ' is full, so the purple squares keep only ' + list(D) + '.',
+      'Every other square in ' + U + ' is full, so the pattern squares keep only ' + list(D) + '.',
       'Other squares in ' + U + ' are still empty.',
       {},
       units[f!.unit!]!.some((i) => !b[i] && !move!.key.includes(i)),
@@ -382,10 +382,10 @@ export function explainSet(x: Position) {
       );
     }
     W(
-      'The purple squares share ' + aN(n) + ', so any square that sees one of them loses its ' + n + '.',
-      'Seeing one purple square isn’t enough: the ' +
+      'The pattern squares share ' + aN(n) + ', so any square that sees one of them loses its ' + n + '.',
+      'Seeing one pattern square isn’t enough: the ' +
         n +
-        ' might be in another purple square. Only squares that see every purple square can lose it.',
+        ' might be in another pattern square. Only squares that see every pattern square can lose it.',
       { outline: [t === S.POINTING ? f!.line! : f!.box!] },
     );
     W(
@@ -408,12 +408,12 @@ export function explainSet(x: Position) {
     );
     W(
       cap(C) + ' must put their ' + n + 's in ' + B + ', so the rest of ' + B + ' can’t be ' + n + '.',
-      'Check ' + C + ' (outlined): they have ' + n + 's outside the purple squares too.',
+      'Check ' + C + ' (outlined): they have ' + n + 's outside the pattern squares too.',
       { outline: s!.crossU },
       !crossAlso,
     );
     W(
-      'The purple squares form a ' +
+      'The pattern squares form a ' +
         (t === S.XWING ? 'rectangle' : 'grid') +
         ', so any ' +
         n +

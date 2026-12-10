@@ -73,9 +73,9 @@ export function promptFor(task: Question): Prompt {
   if (kind === 'explain') return { title: task.opts!.q, text: '' };
   if ((t === S.CORNER || t === S.CENTER) && kind !== 'spot') return marksPrompt(task);
   if (kind === 'spot') {
-    if (t === S.NOTES) return { title: 'Spot it', text: 'Do the purple square’s notes need fixing?' };
+    if (t === S.NOTES) return { title: 'Spot it', text: 'Do the marked square’s notes need fixing?' };
     if (t === S.ELIM)
-      return { title: 'Spot it', text: 'Does the new ' + x.digit + ' (purple) leave any notes to erase?' };
+      return { title: 'Spot it', text: 'Does the new ' + x.digit + ' (marked) leave any notes to erase?' };
     if (t === S.TOGETHER)
       return { title: 'Spot it', text: 'Do you need anything beyond singles to make progress here?' };
     if (t === S.STRONG)
@@ -97,13 +97,13 @@ export function promptFor(task: Question): Prompt {
       title: 'Write the notes',
       text:
         learn && e === 0
-          ? 'Tap every digit the purple square could still be. Its row, column and box are shaded to help.'
-          : 'Tap every digit the purple square could still be.',
+          ? 'Tap every digit the marked square could still be. Its row, column and box are shaded to help.'
+          : 'Tap every digit the marked square could still be.',
     };
   if (kind === 'notesMulti')
     return {
       title: 'Write the notes',
-      text: 'Write the notes for each purple square. Tap a square, then tap its digits. Check when all of them are done.',
+      text: 'Write the notes for each marked square. Tap a square, then tap its digits. Check when all of them are done.',
     };
   if (kind === 'place') {
     if (t === S.TOGETHER) return { title: 'Make the move', text: 'Tap the square and choose its digit.' };
@@ -122,15 +122,15 @@ export function promptFor(task: Question): Prompt {
         title: 'Tidy the notes',
         text: learn
           ? cap(aN(x.digit)) +
-            ' was just placed (purple). Tap each square with an out-of-date ' +
+            ' was just placed (marked). Tap each square with an out-of-date ' +
             x.digit +
             ' note, then erase it.'
-          : 'Erase every ' + x.digit + ' note the new ' + x.digit + ' (purple) sees. Tap a square, then the note.',
+          : 'Erase every ' + x.digit + ' note the new ' + x.digit + ' (marked) sees. Tap a square, then the note.',
       };
     if (t === S.TOGETHER)
       return {
         title: 'Make the move',
-        text: 'The pattern is purple. Tap a square, then tap the notes it lets you erase.',
+        text: 'The pattern is marked. Tap a square, then tap the notes it lets you erase.',
       };
     if (t === S.COLORING && learn)
       return {
@@ -154,7 +154,7 @@ export function promptFor(task: Question): Prompt {
       return {
         title: 'Erase the notes',
         text:
-          'The kite is marked: the knot in purple, the free ends solid purple. Erase the ' +
+          'The kite is marked: its knot and its two free ends. Erase the ' +
           x.facts!.digit +
           's from every square that sees both free ends: tap a square, then its notes.',
       };
@@ -162,7 +162,7 @@ export function promptFor(task: Question): Prompt {
       return {
         title: 'Erase the notes',
         text:
-          'The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase the ' +
+          'The XY-Wing is marked: the pivot and its two wings. Erase the ' +
           x.facts!.digit +
           's from every square that sees both wings: tap a square, then its notes.',
       };
@@ -170,7 +170,7 @@ export function promptFor(task: Question): Prompt {
       return {
         title: 'Erase the notes',
         text:
-          'The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. Erase the ' +
+          'The XYZ-Wing is marked: the pivot and its two wings. Erase the ' +
           x.facts!.digit +
           's from every square that sees the pivot and both wings: tap a square, then its notes.',
       };
@@ -186,7 +186,7 @@ export function promptFor(task: Question): Prompt {
       return {
         title: 'Erase the notes',
         text:
-          'The W-Wing is marked: the wings and the strong link in purple. Erase the ' +
+          'The W-Wing is marked: the wings and the strong link. Erase the ' +
           x.facts!.digit +
           's from every square that sees both wings: tap a square, then its notes.',
       };
@@ -194,7 +194,7 @@ export function promptFor(task: Question): Prompt {
       return {
         title: 'Erase the notes',
         text:
-          'The Empty Rectangle is marked: box squares blue, strong link purple. Erase the ' +
+          'The Empty Rectangle is marked: the box’s squares and the strong link. Erase the ' +
           x.facts!.digit +
           ' from the square in line with both the box and the far end of the link.',
       };
@@ -204,11 +204,11 @@ export function promptFor(task: Question): Prompt {
       t === S.NAKED_SUBSET
         ? 'the group’s digits from every other square that sees the whole group'
         : t === S.HIDDEN_SUBSET
-          ? 'the other notes from the purple squares'
+          ? 'the other notes from the pattern squares'
           : t === S.POINTING || t === S.BOXLINE
-            ? 'the ' + d + 's from every square that sees all the purple squares'
+            ? 'the ' + d + 's from every square that sees all the pattern squares'
             : t === S.XWING || t === S.SWORDFISH
-              ? 'the ' + d + 's from every other square that sees two purple squares in one line'
+              ? 'the ' + d + 's from every other square that sees two pattern squares in one line'
               : t === S.SKYSCRAPER
                 ? 'the ' + d + 's from every square that sees both roof squares'
                 : t === S.KITE
@@ -226,7 +226,7 @@ export function promptFor(task: Question): Prompt {
       title: 'Erase the notes',
       text: learn
         ? 'Now erase ' + E + '. Tap a square, then tap the notes to erase.'
-        : 'The ' + techLabel(x.move) + ' is purple. Erase ' + E + ': tap a square, then its notes.',
+        : 'The ' + techLabel(x.move) + ' is marked. Erase ' + E + ': tap a square, then its notes.',
     };
   }
   // find
@@ -246,7 +246,13 @@ export function promptFor(task: Question): Prompt {
       text: x.anyLink
         ? 'Find a strong link on ' + n + ' and tap its two squares.'
         : ex === 0
-          ? 'The ' + n + ' notes in ' + unitName(x.unit) + ' are circled. Tap the two squares that could be ' + n + '.'
+          ? 'The ' +
+            n +
+            ' notes in ' +
+            unitName(x.unit) +
+            ' are highlighted. Tap the two squares that could be ' +
+            n +
+            '.'
           : 'Tap the two squares that form a strong link for ' + n + ' in ' + unitName(x.unit) + '.',
     };
   if (t === S.HIDDEN_SINGLE)
@@ -360,7 +366,7 @@ export function promptFor(task: Question): Prompt {
       title: 'Find it',
       text:
         ex === 0
-          ? 'The ' + n + 's in the chain are circled. Tap every square in the chain.'
+          ? 'The ' + n + 's in the chain are highlighted. Tap every square in the chain.'
           : ex === 1
             ? 'Follow the strong links on the ' +
               n +
@@ -476,7 +482,7 @@ export function marksPrompt(task: Question): Prompt {
               n +
               ' go in ' +
               U +
-              '? The purple ' +
+              '? The marked ' +
               n +
               's see most of it. Tap every square left, then Check.'
             : [
@@ -496,10 +502,10 @@ export function marksPrompt(task: Question): Prompt {
           N +
           ' just landed in ' +
           unitName(f!.line!) +
-          ' (purple). Place the box’s ' +
+          ' (marked). Place the box’s ' +
           n +
           '.',
-        'The purple ' +
+        'The marked ' +
           n +
           ' just landed and sees a corner mark. Where does the ' +
           n +
@@ -509,7 +515,7 @@ export function marksPrompt(task: Question): Prompt {
           n +
           '.',
         N +
-          ' just landed (purple), and one corner mark is left standing. Place the ' +
+          ' just landed (marked), and one corner mark is left standing. Place the ' +
           n +
           ' there: tap its square, then ' +
           n +
@@ -522,19 +528,19 @@ export function marksPrompt(task: Question): Prompt {
       title: 'Center marks',
       text:
         learn && e === 0
-          ? 'Which digits can go in the purple square? Tap them all, then Check. Its row, column and box are shaded to help.'
+          ? 'Which digits can go in the marked square? Tap them all, then Check. Its row, column and box are shaded to help.'
           : [
-              'Which digits can go in the purple square? Tap them all, then Check.',
-              'Write the center marks for the purple square: tap every digit it can still be.',
-              'What can the purple square still be? Tap every digit that fits, then Check.',
+              'Which digits can go in the marked square? Tap them all, then Check.',
+              'Write the center marks for the marked square: tap every digit it can still be.',
+              'What can the marked square still be? Tap every digit that fits, then Check.',
             ][r]!,
     };
   const L = x.land,
     i = x.cell,
     came =
       L!.length === 1
-        ? cap(aN(L![0]![1])) + ' just landed in its ' + sharedKind(L![0]![0], i) + ' (purple).'
-        : cap(aN(L![0]![1])) + ' and ' + aN(L![1]![1]) + ' just landed (purple).';
+        ? cap(aN(L![0]![1])) + ' just landed in its ' + sharedKind(L![0]![0], i) + ' (marked).'
+        : cap(aN(L![0]![1])) + ' and ' + aN(L![1]![1]) + ' just landed (marked).';
   return {
     title: 'Place it',
     text:

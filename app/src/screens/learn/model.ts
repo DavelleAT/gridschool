@@ -204,7 +204,7 @@ export const setSession =
   };
 
 const ATTEMPT_LIMIT = 60;
-/** A Practice question's first answer (logAttempt): it feeds "found in practice" and accuracy. */
+/** A Practice question's first answer (logAttempt): it feeds accuracy. */
 export const logAttempt = (t: Technique, ok: boolean, time = Date.now()): Recipe =>
   withLesson(t, (L) => ({ ...L, attempts: [...L.attempts, { ok, time }].slice(-ATTEMPT_LIMIT) }));
 
@@ -213,6 +213,16 @@ export const setHow =
   (kind: 'drill' | 'spot' | 'keep', n: number): Recipe =>
   (s) =>
     s.learn.how[kind] === n ? s : { ...s, learn: { ...s.learn, how: { ...s.learn.how, [kind]: n } } };
+
+/** The Practice round that first passed a skill (fix T17), kept as session 'pass:<id>': Mastered shows it. */
+export interface PassRecord {
+  best: number;
+  of: number;
+}
+export const passRecord = (sessions: Record<string, unknown>, id: string): PassRecord | undefined => {
+  const r = sessions['pass:' + id] as Partial<PassRecord> | undefined;
+  return r && Number.isInteger(r.best) && Number.isInteger(r.of) ? (r as PassRecord) : undefined;
+};
 
 /** A checkpoint's best score (audit E8), kept as session 'checkpoint:<id>'. */
 export interface CheckpointRecord {

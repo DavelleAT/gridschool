@@ -76,7 +76,7 @@
   height: 22px;
 }
 
-/* a finished level opened: its skills */
+/* a level opened in place: its skills */
 .learn-mini {
   list-style: none;
   margin: 0;
@@ -111,6 +111,28 @@
 .learn-mini-icon svg {
   width: 24px;
   height: 24px;
+}
+/* a skill not learned yet: a white tile; not open yet: a muted lock (fix T13) */
+.learn-mini-tile.is-open .learn-mini-icon,
+.learn-mini-tile.is-locked .learn-mini-icon {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
+  color: var(--ink);
+}
+.learn-mini-tile.is-locked {
+  color: var(--muted);
+}
+.learn-mini-tile.is-locked .learn-mini-icon {
+  color: var(--muted);
+}
+.learn-row-lock {
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.learn-row-lock svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* a "Putting it together" checkpoint (audit E8) */
