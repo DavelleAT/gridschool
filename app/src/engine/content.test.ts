@@ -291,3 +291,22 @@ describe('E8: "Putting it together" checkpoints after Basics and Intermediate', 
     expect(checkpointOpen(mid, basicsDone)).toBe(false);
   });
 });
+
+describe('T18: X-Wing’s Careful step outlines its base lines and shades where it would erase', () => {
+  it('outlines two base lines holding the corners, and shades the two crossing lines', async () => {
+    const F = await walkthrough(S.XWING);
+    const frame = F.find((f) => f.id === 'look-alike');
+    expect(frame?.cap).toContain('(shaded)');
+    const v = frame?.view;
+    const corners = (v?.hiNotes ?? []).map((id) => Number(id.split(':')[0]));
+    const rows = (v?.outline ?? []).every((u) => u < 9);
+    expect(v?.outline).toHaveLength(2);
+    // each outlined line holds two of the corners
+    for (const u of v?.outline ?? [])
+      expect(corners.filter((i) => (rows ? Math.floor(i / 9) === u : (i % 9) + 9 === u))).toHaveLength(2);
+    // the shade runs along the other kind of line: two of them
+    const shade = [...(v?.shade ?? [])];
+    expect(shade.length).toBeGreaterThan(0);
+    expect(new Set(shade.map((i) => (rows ? i % 9 : Math.floor(i / 9)))).size).toBe(2);
+  });
+});

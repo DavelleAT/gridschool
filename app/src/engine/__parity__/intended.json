@@ -714,6 +714,18 @@
       "file": "screens",
       "from": "const facts=[last.length?[right+'/'+last.length,'found in practice']:null,",
       "to": "const facts=[null,"
+    },
+    {
+      "why": "T18: X-Wing's Careful step outlines the base lines the lesson taught, and shades the lines it would erase from",
+      "file": "walkthroughs",
+      "from": "v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';\n   if(ch){",
+      "to": "v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';\n   // a fish: outline its base lines, as the lesson just did, and shade the lines it would erase from (fix T18)\n   if(t===S.XWING||t===S.SWORDFISH){const cu=a.units;v.outline=[...new Set(k.map(i=>cu[0]>=9?row(i):9+col(i)))].sort((p,q)=>p-q);v.shade=new Set(cu.flatMap(u=>units[u]).filter(i=>!x.b[i]&&!k.includes(i)));v.outlineLabel='Base '+(cu[0]>=9?'rows':'columns');v.shadeLabel='Where it would erase'}\n   if(ch){"
+    },
+    {
+      "why": "T18: X-Wing's Careful step outlines the base lines the lesson taught, and shades the lines it would erase from",
+      "file": "walkthroughs",
+      "from": "F.push({id:'look-alike',aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(",
+      "to": "F.push({id:'look-alike',aside:true,alike:true,cap:t===S.XWING||t===S.SWORDFISH?a.cap.replace(' have no other',' (shaded) have no other'):a.cap,fx:v=>{v.gone?.forEach("
     }
   ]
 }
