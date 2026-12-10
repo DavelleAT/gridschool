@@ -100,6 +100,29 @@
   --btn-cd: var(--mint-lip-fixed);
   --btn-tc: var(--ink-fixed);
 }
+/* ink night: a dark card with a mint edge, not a bright mint slab on navy (D17) */
+[data-theme='dark'] .ui-hero {
+  --pip-ink: var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 2px var(--mint-d),
+    0 6px 0 var(--mint-d);
+}
+[data-theme='dark'] .ui-hero .ui-hero-kicker {
+  color: var(--mint-ink);
+}
+[data-theme='dark'] .ui-hero .ui-hero-segs i {
+  background: var(--line);
+}
+[data-theme='dark'] .ui-hero .ui-hero-segs i.is-on {
+  background: var(--mint);
+}
+[data-theme='dark'] .ui-hero .ui-hero-btn {
+  --btn-c: var(--sun);
+  --btn-cd: var(--sun-d);
+  --btn-tc: var(--ink-fixed);
+}
 
 /* ---- plain card (d.css .card) ---- */
 .ui-card {

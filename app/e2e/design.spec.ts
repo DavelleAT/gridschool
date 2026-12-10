@@ -146,3 +146,28 @@ test('D12: on a wide screen the rail has the only Settings gear', async ({ page 
   await page.setViewportSize({ width: 402, height: 874 });
   await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
 });
+
+test('D17: in dark mode the Next-up card is a dark card with a mint edge, and done lesson tabs are soft mint', async ({
+  page,
+}) => {
+  await open(page, 'today', 'dark');
+  const hero = page.locator('.ui-hero');
+  await expect(hero).toBeVisible();
+  const [heroBg, surface] = await hero.evaluate((e) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--surface)';
+    document.body.append(probe);
+    const s = getComputedStyle(probe).color;
+    probe.remove();
+    return [getComputedStyle(e).backgroundColor, s];
+  });
+  expect(heroBg).toBe(surface);
+  await open(page, 'learn/scan/practice', 'dark', (s) => {
+    Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true });
+  });
+  const done = page.locator('.lesson-stage.is-done').first();
+  await expect(done).toBeVisible();
+  const [bg, ink] = await done.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
+  expect(contrast(bg ?? '', ink ?? '')).toBeGreaterThanOrEqual(4.5);
+  expect(bg).not.toBe('rgb(58, 224, 138)'); // not the bright mint (#3ae08a)
+});

@@ -60,6 +60,11 @@
   background: var(--mint);
   color: var(--on-mint);
 }
+/* ink night: a soft mint tab, not a bright slab (D17) */
+[data-theme='dark'] .lesson-stage.is-done {
+  background: var(--mint-soft);
+  color: var(--mint-ink);
+}
 .lesson-stage.is-now {
   background: var(--tab-on);
   color: var(--tab-on-ink);
