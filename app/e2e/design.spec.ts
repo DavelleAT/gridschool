@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S } from '../src/engine';
-import { roundOn } from './round-end';
+import { finishedRound, roundOn } from './round-end';
 
 type Save = SaveV1;
 
@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark'] as const) {
         .find(Boolean) ?? '',
       getComputedStyle(e.closest('.q-choice') ?? e).backgroundColor,
     ]);
-    expect(contrast(ring ?? '', card ?? '')).toBeGreaterThanOrEqual(3);
+    expect(contrast(ring, card)).toBeGreaterThanOrEqual(3);
   });
 }
 
@@ -168,6 +168,79 @@ test('D17: in dark mode the Next-up card is a dark card with a mint edge, and do
   const done = page.locator('.lesson-stage.is-done').first();
   await expect(done).toBeVisible();
   const [bg, ink] = await done.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
-  expect(contrast(bg ?? '', ink ?? '')).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(bg, ink)).toBeGreaterThanOrEqual(4.5);
   expect(bg).not.toBe('rgb(58, 224, 138)'); // not the bright mint (#3ae08a)
 });
+
+for (const vp of [
+  { width: 402, height: 874 },
+  { width: 375, height: 667 },
+]) {
+  test.describe(`D13 at ${String(vp.width)}x${String(vp.height)}`, () => {
+    test.use({ viewport: vp });
+    /** No shown sticker digit overlaps any of the given boxes (text, Pip's line, Pip). */
+    const clear = async (page: Page, sticker: string, others: string) => {
+      const hits = await page.evaluate(
+        ([st, ot]) => {
+          const boxes = (sel: string) =>
+            [...document.querySelectorAll(sel)]
+              .filter((e) => getComputedStyle(e).display !== 'none')
+              .map((e) => ({ e: e.getAttribute('class') ?? '', r: e.getBoundingClientRect() }));
+          const out: string[] = [];
+          for (const a of boxes(st))
+            for (const b of boxes(ot)) {
+              const { r: p } = a;
+              const { r: q } = b;
+              if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom)
+                out.push(`${a.e} over ${b.e}`);
+            }
+          return out;
+        },
+        [sticker, others] as const,
+      );
+      expect(hits).toEqual([]);
+    };
+
+    test('Mastered: the stickers stay off the headline and Pip, and Pip has one shadow', async ({ page }) => {
+      await open(page, 'learn/scan/mastered', 'light', (s) => {
+        Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
+      });
+      await expect(page.locator('.mst-hx')).toBeVisible();
+      await expect(page.locator('.mst-pip [data-part="cap"]')).toHaveCount(1);
+      await clear(
+        page,
+        '.mst-st',
+        '.mst-hx, .mst-lead, .mst-close, .mst-eyebrow, .mst-pip [data-part="cap"], .mst-pip [data-part="body"]',
+      );
+      await expect(page.locator('.mst-pip [data-part="shadow"]')).toBeHidden();
+    });
+
+    test('Practice round end: the stickers stay off the headline and Pip’s line; confetti stays in the stage', async ({
+      page,
+    }) => {
+      await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+        for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle'])
+          Object.assign(s.learn.lessons[id] ?? {}, { learned: true, drilled: true });
+        s.learn.sessions['drill:hiddensingle:drill'] = finishedRound([
+          'first',
+          'first',
+          'later',
+          'first',
+          'first',
+          'first',
+        ]);
+      });
+      await expect(page.locator('.re-hx')).toBeVisible();
+      await expect(page.locator('.re-pip [data-part="cap"]')).toHaveCount(1);
+      await clear(page, '.re-st', '.re-hx, .re-tally, .re-say, .re-pip [data-part="cap"], .re-pip [data-part="body"]');
+      await expect(page.locator('.re-pip [data-part="shadow"]')).toBeHidden();
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.reload();
+      const confetti = page.locator('.re-stage .confetti');
+      await expect(confetti).toBeAttached();
+      const [c, h] = await Promise.all([confetti.boundingBox(), page.locator('.re-hx').boundingBox()]);
+      expect((c?.y ?? 0) + (c?.height ?? 0)).toBeLessThanOrEqual(h?.y ?? 0);
+      expect(await confetti.evaluate((e) => getComputedStyle(e).overflow)).toBe('hidden');
+    });
+  });
+}

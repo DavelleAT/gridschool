@@ -26,11 +26,12 @@ import { lessonHref, lessonOf, masteredCount, nameOf, spotOf } from './model';
 import { SkillIcon } from './SkillIcon';
 import './mastered.css';
 
-// sticker digits around the stamp: digit, color, lip, left, top, size, turn
-const STICKERS: [number, string, number, number, number, number][] = [
-  [7, 'sun', 6, 22, 48, -10],
-  [2, 'mint', 290, 34, 42, 8],
-  [5, 'pink', 22, 218, 38, -6],
+// sticker digits around the stamp: digit, color, side, inset from that side, top (% of the stage, so they stay in
+// it however short it gets), size, turn. Clear of the headline and of Pip and his cap (D13).
+const STICKERS: [number, string, 'left' | 'right', number, number, number, number][] = [
+  [7, 'sun', 'left', 6, 6, 48, -10],
+  [2, 'mint', 'left', 18, 52, 42, 8],
+  [5, 'pink', 'right', 10, 0, 38, -6],
 ];
 const CONFETTI = ['var(--sun)', 'var(--pink)', 'var(--mint)', 'var(--blue)', 'var(--tang)', 'var(--white-fixed)'];
 
@@ -80,13 +81,13 @@ export default function Mastered({ t }: StageProps) {
           </p>
         </div>
         <div className="mst-stage" aria-hidden="true">
-          {STICKERS.map(([n, c, x, y, size, turn], k) => (
+          {STICKERS.map(([n, c, side, x, y, size, turn], k) => (
             <span
               key={n}
               className="mst-st"
               style={{
-                left: x,
-                top: y,
+                [side]: x,
+                top: `${String(y)}%`,
                 width: size,
                 height: size,
                 rotate: `${String(turn)}deg`,

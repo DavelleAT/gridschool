@@ -28,6 +28,10 @@
   justify-content: center;
   gap: 4px;
 }
+/* the confetti falls in Pip's stage only, never through the words below it (D13) */
+.re-stage .confetti {
+  position: absolute;
+}
 .re-floor {
   position: absolute;
   left: 50%;
@@ -40,6 +44,10 @@
 }
 :root[data-theme='dark'] .re-floor {
   background: color-mix(in srgb, var(--black-fixed) 45%, transparent);
+}
+/* the floor is Pip's one shadow (D13) */
+.re-pip [data-part='shadow'] {
+  display: none;
 }
 .re-pip {
   position: relative;
@@ -355,7 +363,7 @@
   .re-st {
     scale: 0.8;
   }
-  .re-st:nth-child(3) {
+  .re-st-5 {
     display: none;
   }
   .re-say {

@@ -57,11 +57,12 @@ const TARGET = svg(
   </>,
   2.4,
 );
-// the sticker digits in the stage's corners: digit, color, side, top, size, turn
+// the sticker digits in the stage's corners: digit, color, side, inset, top (% of the stage, so they stay in it
+// however short it gets), size, turn; clear of Pip's line and the headline (D13)
 const STICKERS: [number, string, 'left' | 'right', number, number, number, number][] = [
-  [7, 'sun', 'left', 18, 18, 44, -10],
-  [2, 'pink', 'right', 6, 8, 38, 8],
-  [5, 'blue', 'right', 30, 120, 32, -6],
+  [7, 'sun', 'left', 18, 8, 44, -10],
+  [2, 'pink', 'left', 6, 60, 38, 8],
+  [5, 'blue', 'right', 30, 50, 32, -6],
 ];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -198,18 +199,18 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
 
   return (
     <div className={'re ' + stage(r.state)}>
-      {counts ? <Confetti seed={round.hist.length} /> : null}
       <div className="re-stage">
+        {counts ? <Confetti seed={round.hist.length} /> : null}
         {counts
           ? STICKERS.map(([d, c, side, x, top, size, turn], k) => (
               <span
                 key={d}
-                className="re-st"
+                className={`re-st re-st-${String(d)}`}
                 aria-hidden="true"
                 style={
                   {
                     [side]: x,
-                    top,
+                    top: `${String(top)}%`,
                     '--s': `${String(size)}px`,
                     '--c': `var(--${c})`,
                     '--cd': `var(--${c}-d)`,

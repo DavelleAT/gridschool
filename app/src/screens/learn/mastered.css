@@ -96,6 +96,10 @@
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.18);
 }
+/* the floor is Pip's one shadow (D13) */
+.mst-pip [data-part='shadow'] {
+  display: none;
+}
 .mst-pip {
   position: absolute;
   right: 2px;
