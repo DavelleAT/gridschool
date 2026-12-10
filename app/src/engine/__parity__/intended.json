@@ -308,10 +308,52 @@
       "to": "{red}erase those digits from every other square that sees '+(K==='two'?'both':'all '+K)+'.');"
     },
     {
-      "why": "Empty Rectangle: no 'ruled out'",
+      "why": "Empty Rectangle: no 'ruled out'. T1 (fix round): the real reason, one branch per line: the box points along its row, or the far end takes the crossing column; the square is marked",
       "file": "walkthroughs",
-      "from": "and either way that square is ruled out.'",
-      "to": "and either way the box’s line runs through that square.'"
+      "from": "connects('pointing-connection','It’s pointing with a twist: the box points along its row or its column, and either way that square is ruled out.',v=>{v.outline=[e.boxU]});",
+      "to": "connects('pointing-connection','It’s like pointing, with a twist: either the box’s '+n+' points along '+FL+', or the far end is the '+n+' in '+X+'. Both see that square.',v=>{v.outline=[e.boxU,e.farU,e.crossU];v.miss=new Set([target])});"
+    },
+    {
+      "why": "T1 (fix round 12/9): a walkthrough's Careful look-alike holds on the board's real candidates. Its erase zone with every candidate the placed digits allow written in must still erase nothing; one that only looks idle because its notes were already cut is never shown",
+      "file": "teach/check",
+      "from": " const ok=idleShapes(x).filter(k=>k.every(i=>!skip.has(i))&&alikeParts(x,k));",
+      "to": " const ok=idleShapes(x).filter(k=>k.every(i=>!skip.has(i))&&alikeParts(x,k)&&alikeHolds(x,k));"
+    },
+    {
+      "why": "T1: alikeHolds, the real-candidate test a look-alike passes",
+      "file": "teach/check",
+      "from": "// What a look-alike is made of and where it would erase: its caption,",
+      "to": "// A look-alike's erase zone (the rest of the line or box, the other squares of its areas, the squares it shades, or\n// for a hidden group its own squares) with every candidate the placed digits allow written in: still nothing to erase.\nfunction alikeHolds(x,k){\n const t=x.t,a=alikeParts(x,k),inU=u=>i=>units[u].includes(i),c=candidates(x.b),m=[...x.m];\n const z=t===S.HIDDEN_SUBSET?k:t===S.POINTING?units[a.units[1]].filter(i=>!inU(a.units[0])(i)):t===S.BOXLINE?units[a.units[0]].filter(i=>!inU(a.units[1])(i)):t===S.NAKED_SUBSET||FISH_SKILLS.has(t)?cells.filter(i=>a.units.some(u=>inU(u)(i))&&!k.includes(i)):a.shade;\n z.forEach(i=>{if(!x.b[i])m[i]|=c[i]});\n return !findMoves(x.b,m,t).some(mv=>mv.cut.length&&mv.key.join(',')===k.join(','));\n}\n// What a look-alike is made of and where it would erase: its caption,"
+    },
+    {
+      "why": "T1: Empty Rectangle names the far end's line (X) as soon as the far end is named",
+      "file": "walkthroughs",
+      "from": "const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n));",
+      "to": "const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n)),X=unitName(e.crossU),boxEnd=e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i));"
+    },
+    {
+      "why": "T1: Empty Rectangle step 9 says where the far end is",
+      "file": "walkthroughs",
+      "from": "', in line with the box. The other is the far end.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU]}});",
+      "to": "', in line with the box. The far end sits in '+X+'.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU,e.crossU]}});"
+    },
+    {
+      "why": "T1: Empty Rectangle, one frame per branch, the erase square marked in both and the line that reaches it outlined",
+      "file": "walkthroughs",
+      "from": "whyFrame('near-end','Either the near end is '+n+'. Then '+NL+' has its '+n+' there, so the box’s '+n+' is in '+FL+'…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.outline=[e.boxU,e.farU]});\n  whyFrame('far-end','…or the far end is '+n+'.',v=>{v.ghosts=[[e2,n]];v.outline=[e.linkU]});",
+      "to": "whyFrame('near-end','Either the near end is '+n+'. Then the box’s '+n+' is in '+FL+', and it sees this square…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids([...e.box.filter(i=>!units[e.nearU].includes(i)),target]);v.outline=[e.boxU,e.farU];v.miss=new Set([target]);v.links=[[boxEnd,target]]});\n  whyFrame('far-end','…or the far end is '+n+'. It sees this square down '+X+'.',v=>{v.ghosts=[[e2,n]];v.ruled=new Set();v.hiNotes=ids([target]);v.outline=[e.linkU,e.crossU];v.miss=new Set([target]);v.links=[[e2,target]]});"
+    },
+    {
+      "why": "T1: Empty Rectangle, after both branches: either way",
+      "file": "walkthroughs",
+      "from": "F.push({id:'sees-both',spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([target]);v.miss=new Set([target]);v.links=[[e2,target],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),target]]}});",
+      "to": "F.push({id:'sees-both',spot:true,cap:'Either way, a '+n+' sees this square.',fx:v=>{v.ghosts=null;v.ruled=new Set();v.outline=[e.boxU,e.farU,e.crossU];v.hiNotes=ids([target]);v.miss=new Set([target]);v.links=[[e2,target],[boxEnd,target]]}});"
+    },
+    {
+      "why": "T1: Empty Rectangle's In short in plain sentences",
+      "file": "walkthroughs",
+      "from": "inShort('if a {boxn}box’s notes fit a row and column and a {link}link lines up with one, {red}erase from the other in line with the far end.');",
+      "to": "inShort('a {boxn}box’s notes fit one row and one column. A {link}strong link starts in line with one of them. {red}Erase where the other one meets the far end’s line.');"
     }
   ]
 }

@@ -16,7 +16,7 @@ import {
   values,
 } from './solver';
 import { aN, boxOf, cap, colOf, hash, list, numWord, plural, rowOf, sharedKind, unitKind, unitName } from './words';
-import { ONE_DIGIT_IDLE_SHAPES, S, SUBSET_SKILLS, logicOrder } from './curriculum';
+import { FISH_SKILLS, ONE_DIGIT_IDLE_SHAPES, S, SUBSET_SKILLS, logicOrder } from './curriculum';
 import { colourName, commonUnits, erShape, kiteShape, lineList, skyShape, wwShape } from './facts';
 import { erWide } from './spot-stream';
 import { blockersOf } from './position';
@@ -64,12 +64,33 @@ export const compactFirst = (a: number[], b: number[]) => a.length - b.length ||
 export function alikeShape(x: Position) {
   const mv = x.move,
     skip = new Set([...mv!.key, ...mv!.cut.map(([i]) => i)]);
-  const ok = idleShapes(x).filter((k) => k.every((i) => !skip.has(i)) && alikeParts(x, k));
+  const ok = idleShapes(x).filter((k) => k.every((i) => !skip.has(i)) && alikeParts(x, k) && alikeHolds(x, k));
   // ones with squares to look at in the would-be erase area come first
   return (
     ok.sort((a, b) => Number(alikeParts(x, a)?.empty) - Number(alikeParts(x, b)?.empty) || compactFirst(a, b))[0] ??
     null
   );
+}
+// A look-alike's erase zone (the rest of the line or box, the other squares of its areas, the squares it shades, or
+// for a hidden group its own squares) with every candidate the placed digits allow written in: still nothing to erase.
+function alikeHolds(x: Position, k: number[]) {
+  const t = x.t,
+    a = alikeParts(x, k)!,
+    inU = (u: number) => (i: number) => units[u]!.includes(i),
+    c = candidates(x.b),
+    m = [...x.m!];
+  const z =
+    t === S.HIDDEN_SUBSET
+      ? k
+      : t === S.POINTING
+        ? units[a.units[1]!]!.filter((i) => !inU(a.units[0]!)(i))
+        : t === S.BOXLINE
+          ? units[a.units[0]!]!.filter((i) => !inU(a.units[1]!)(i))
+          : t === S.NAKED_SUBSET || FISH_SKILLS.has(t)
+            ? cells.filter((i) => a.units.some((u) => inU(u)(i)) && !k.includes(i))
+            : a.shade;
+  for (const i of z) if (!x.b[i]) m[i] = m[i]! | c[i]!;
+  return !findMoves(x.b, m, t).some((mv) => mv.cut.length && mv.key.join(',') === k.join(','));
 }
 // What a look-alike is made of and where it would erase: its caption, the areas to outline, the squares to
 // shade (for shapes that erase from squares seeing several others), the notes to circle, the one digit to show.

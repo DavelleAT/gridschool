@@ -20,6 +20,7 @@ import type {
   UseItSession,
 } from '../index';
 import { patchLegacy } from './__tests__/intended';
+import { alikeShape } from '../check';
 
 const root = new URL('../../../../', import.meta.url);
 // the live app's scripts with the rebuild's intended differences applied (intended.json)
@@ -421,6 +422,12 @@ test.each(engine.ORDER)('Practice round %i preserves dealing, retries and clean 
   const saved = engine.savePractice(state.round);
   equal(saved, evaluate<engine.SavedPracticeRound>(`progress.sessions[drillKey(${t},'drill')]`));
   equal(engine.savePractice(engine.resumePractice(t, saved, state.lesson, state.how)!.round), saved);
+});
+
+test.each(engine.ORDER)('Watch skill %i picks the same Careful look-alike', (t) => {
+  const x = engine.watchPosition(t);
+  if (!x.move || !x.m) return;
+  equal(alikeShape(x), evaluate(`(()=>{const x=watchPosition(${t});return alikeShape(x)})()`));
 });
 
 test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', async (t) => {
