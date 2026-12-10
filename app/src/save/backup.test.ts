@@ -211,6 +211,20 @@ describe('restoring through the store', () => {
     expect(check.ok && check.askFirst).toBe(false);
   });
 
+  it.each([
+    [
+      'a checkpoint score',
+      (x: SaveV1): SaveV1 => ({ ...x, learn: { ...x.learn, sessions: { 'checkpoint:basics': { best: 5, of: 6 } } } }),
+    ],
+    ['Keep sharp progress', (x: SaveV1): SaveV1 => ({ ...x, learn: { ...x.learn, keep: { ...x.learn.keep, n: 3 } } })],
+  ])('a device whose only progress is %s asks first (T6)', async (_name, change) => {
+    const store = new SaveStore({ adapter: memoryAdapter() });
+    await new Promise((r) => setTimeout(r, 0));
+    store.update(change);
+    const check = await store.checkRestore(await oldCode({ v: 7, lessons: { scan: { mastered: true } } }));
+    expect(check.ok && check.askFirst).toBe(true);
+  });
+
   it('an empty paste, junk and newer codes say so and change nothing', async () => {
     const { store, adapter } = started();
     const before = adapter.data.get(NEXT_KEYS.save);

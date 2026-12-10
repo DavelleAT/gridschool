@@ -336,6 +336,9 @@ export function hasNoProgress(s: SaveV1): boolean {
     s.stats.solved.every((n) => !n) &&
     !Object.keys(s.play.games).length &&
     s.play.n.every((n) => !n) &&
+    // an unfinished round, a warm-up, a Use it board, a checkpoint score, Keep sharp: a restore would lose them (T6)
+    !Object.keys(s.learn.sessions).length &&
+    !s.learn.keep.n &&
     LESSON_IDS.every((id) => {
       const L = s.learn.lessons[id];
       return !L || (!L.seen && !L.attempts.length && !L.mastered && !L.learned && !L.passed);
