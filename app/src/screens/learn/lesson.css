@@ -479,7 +479,9 @@
 }
 .use-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* two tiles once mastered (D11), three before: they share the row either way */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 8px;
   margin: 16px 0 14px;
 }
