@@ -1,11 +1,11 @@
 // Backup codes, in the live app's format both ways: 'GS1.' + base64url(deflate-raw(JSON)), or 'GS0.' + base64url(JSON)
 // where the browser can't compress. The JSON is the live app's stored save minus unfinished games and sessions
 // (see makeBackupCode / readBackupCode in the live app's js/app.js). A code from the live app restores here, and a
-// code from here restores in the live app. Two extras ride along that the live app ignores: prefs.numbersLeft and
-// stats.
+// code from here restores in the live app. Three extras ride along that the live app ignores: prefs.numbersLeft,
+// stats and games (every unfinished Play puzzle, one per difficulty, without its undo steps: T3).
 import { LESSON_IDS } from './ids';
 import { LEGACY_VERSION, sanitizeLegacy } from './legacy';
-import { LESSON_COUNT, fromLegacy, masteredCount, sanitizeStats, toLegacy } from './model';
+import { LESSON_COUNT, fromLegacy, masteredCount, playGameKey, readPlayGame, sanitizeStats, toLegacy } from './model';
 import type { LegacyStored, SaveV1, Stats } from './types';
 
 /** What a player reads, word for word as the live app says it. */
@@ -71,8 +71,21 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
     how,
     streak,
     stats: s.stats,
+    games: openGames(s),
   };
 }
+
+/** Every unfinished Play puzzle, keyed as the save keys it. Undo and redo stay behind: they'd make a code long. */
+function openGames(s: SaveV1): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const L of [0, 1, 2, 3]) {
+    const g = readPlayGame(s, L);
+    const n = s.play.cur[L] ?? -1;
+    if (g && !g.data.finished && n >= 0) out[playGameKey(L, n)] = { ...g, undo: [], redo: [] };
+  }
+  return out;
+}
+const GAME_KEY = /^play:[0-3]:\d+$/;
 
 export interface CodeOptions {
   /** tests: make the uncompressed GS0 form, as a browser without CompressionStream does */
@@ -106,6 +119,8 @@ export interface DecodedCode {
   /** the new app's extras, when the code came from the new app */
   numbersLeft: boolean | null;
   stats: Stats | null;
+  /** unfinished Play puzzles, when the code carries them ('play:<level>:<n>' -> the saved game) */
+  games: Record<string, unknown>;
 }
 
 /**
@@ -149,6 +164,12 @@ export async function readBackupCode(code: string): Promise<DecodedCode> {
     progress: sanitizeLegacy(raw),
     numbersLeft,
     stats: typeof r.stats === 'object' && r.stats !== null ? sanitizeStats(r.stats) : null,
+    games:
+      typeof r.games === 'object' && r.games !== null && !Array.isArray(r.games)
+        ? Object.fromEntries(
+            Object.entries(r.games).filter(([k, g]) => GAME_KEY.test(k) && typeof g === 'object' && g !== null),
+          )
+        : {},
   };
 }
 
@@ -158,13 +179,14 @@ export const restoreErrorMessage = (e: unknown): string =>
 
 /**
  * The save a restore would leave, from a decoded code and this device's save. Like the live app: the code replaces
- * progress and settings, unfinished games and sessions go (codes don't carry them), Welcome counts as done. This
+ * progress and settings, Practice and lesson sessions go (codes don't carry them), Welcome counts as done. The code's
+ * unfinished Play puzzles come back (a code from the live app has none). This
  * device keeps its own numbersLeft when the code has none (a live-app code), and its history of where the save came
  * from.
  */
 export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'play' = 'home'): SaveV1 {
   const next = fromLegacy(
-    { ...d.progress, welcomed: true, where, sessions: {} },
+    { ...d.progress, welcomed: true, where, sessions: { ...d.games } },
     {
       numbersLeft: d.numbersLeft ?? current.settings.numbersLeft,
       stats: d.stats ?? current.stats,
