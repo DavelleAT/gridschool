@@ -1,17 +1,16 @@
 name: app
 
-# The app (app/; live at /gridschool/ since the switch, plan step 8): typecheck, lint, unit tests, build, then the
-# screen tests in Chromium and WebKit at 402x874 and 1280x800, and the switch tests (e2e/switch.spec.ts: the old
-# app, the new one and a rollback, through their real workers). A passing push to main leaves its build as the `site`
-# artifact, which deploy.yml publishes at /gridschool/. This is what gates main (the old app's suite, test.yml, no
-# longer does).
+# The app (app/; live at /gridschool/): typecheck, lint, unit tests, build, then the screen tests in Chromium and
+# WebKit at 402x874 and 1280x800, and the switch tests (e2e/switch.spec.ts: the old app, the new one and a rollback,
+# through their real workers). A passing push to main leaves its build as the `site` artifact, which deploy.yml
+# publishes at /gridschool/. The parity tests read the old app in legacy/, so changes there run this too.
 on:
   push:
-    branches: [main, DavelleAT/rebuild]
-    paths: ['app/**', '.github/workflows/app.yml']
+    branches: [main]
+    paths: ['app/**', 'legacy/js/**', 'legacy/tools/**', 'legacy/tests/**', '.github/workflows/app.yml']
   pull_request:
-    branches: [main, DavelleAT/rebuild]
-    paths: ['app/**', '.github/workflows/app.yml']
+    branches: [main]
+    paths: ['app/**', 'legacy/js/**', 'legacy/tools/**', 'legacy/tests/**', '.github/workflows/app.yml']
   workflow_dispatch:
 
 permissions:
@@ -45,6 +44,7 @@ jobs:
       - name: Check the build is the app for /gridschool/
         run: |
           test -f dist/index.html && test -f dist/sw.js && test -f dist/manifest.webmanifest
+          # deploy.yml publishes next/: the page telling old /next/ links the app has moved
           test -f dist/next/index.html && test -f dist/next/sw.js
           grep -q '/gridschool/assets/' dist/index.html
           grep -q "CACHE_PREFIX = 'gsapp-'" dist/sw.js
