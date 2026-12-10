@@ -7,12 +7,12 @@ import { expect, test } from 'vitest';
 import * as engine from '../index';
 import type { Catalog, SpotLevel, Technique } from '../index';
 
-const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const root = fileURLToPath(new URL('../../../../legacy/', import.meta.url));
 
 type LegacyModule = Record<string, unknown>;
 const [playBuilder, playInjector] = await Promise.all([
-  import(new URL('../../../../tools/build-play.mjs', import.meta.url).href) as Promise<LegacyModule>,
-  import(new URL('../../../../tools/inject-play.mjs', import.meta.url).href) as Promise<LegacyModule>,
+  import(new URL('../../../../legacy/tools/build-play.mjs', import.meta.url).href) as Promise<LegacyModule>,
+  import(new URL('../../../../legacy/tools/inject-play.mjs', import.meta.url).href) as Promise<LegacyModule>,
 ]);
 
 // Run the existing numerical checks against the TypeScript export surface. This keeps the

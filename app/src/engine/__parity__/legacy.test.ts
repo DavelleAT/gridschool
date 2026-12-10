@@ -22,7 +22,7 @@ import type {
 import { patchLegacy } from './__tests__/intended';
 import { alikeShape } from '../check';
 
-const root = new URL('../../../../', import.meta.url);
+const root = new URL('../../../../legacy/', import.meta.url);
 // the live app's scripts with the rebuild's intended differences applied (intended.json)
 const source = (path: string) =>
   patchLegacy(path.replace(/^js\//, '').replace(/\.js$/, ''), readFileSync(new URL(path, root), 'utf8'));

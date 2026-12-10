@@ -1,14 +1,14 @@
 // The live app's own save code, run in a sandbox, so tests compare the new module with the real thing.
-// Reads js/lessons.js, js/core/curriculum.js, js/progress.js and js/app.js from the repo root (the live app stays
-// there until the switch). Same slicing as the live app's tests/progress-ids.mjs.
+// Reads js/lessons.js, js/core/curriculum.js, js/progress.js and js/app.js from legacy/ (the old app, kept for the
+// rollback). Same slicing as the old app's tests/progress-ids.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 // (a path, not new URL(): jsdom's URL can't make file URLs)
-export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const read = (f: string): string => fs.readFileSync(path.join(REPO_ROOT, f), 'utf8');
+export const LEGACY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../legacy');
+const read = (f: string): string => fs.readFileSync(path.join(LEGACY_ROOT, f), 'utf8');
 const between = (text: string, from: string, to: string): string => {
   const a = text.indexOf(from);
   const b = text.indexOf(to, a);

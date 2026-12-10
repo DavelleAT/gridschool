@@ -4,14 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { REPO_ROOT, canon, viaJSON } from './__tests__/oldApp';
+import { LEGACY_ROOT, canon, viaJSON } from './__tests__/oldApp';
 import { sanitizeLegacy } from './legacy';
 import { freshSave, fromLegacy, playGameKey, readPlayGame } from './model';
 import type { SaveV1 } from './types';
 
 /** the live app's playRepair (the board shape checks), with no givens */
 function oldRepair(): (d: unknown) => unknown {
-  const play = fs.readFileSync(path.join(REPO_ROOT, 'js/play.js'), 'utf8');
+  const play = fs.readFileSync(path.join(LEGACY_ROOT, 'js/play.js'), 'utf8');
   const a = play.indexOf('const playMasks=');
   const b = play.indexOf('const playSaved=');
   const ctx: Record<string, unknown> = {};

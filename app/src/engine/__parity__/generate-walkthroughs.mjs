@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const root = new URL('../../../../', import.meta.url);
+const root = new URL('../../../../legacy/', import.meta.url);
 const files = [
   'core/curriculum',
   'core/engine',

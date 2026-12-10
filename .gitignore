@@ -1,8 +1,9 @@
 node_modules/
-tests/screenshots/
-tests/tmp/
-/test-logs/
-tools/build.log
 .DS_Store
-# stray screenshots at the repo root (icons/ is not affected)
+# the old app's test output (legacy/)
+legacy/tests/screenshots/
+legacy/tests/tmp/
+legacy/test-logs/
+legacy/tools/build.log
+# stray screenshots at the repo root
 /*.png
