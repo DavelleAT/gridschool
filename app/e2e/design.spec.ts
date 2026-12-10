@@ -86,3 +86,52 @@ for (const theme of ['light', 'dark'] as const) {
     expect(contrast(ring ?? '', card ?? '')).toBeGreaterThanOrEqual(3);
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`D15 ${theme}: the answer sheets show their rounded top and padding; a shown answer is a neutral sheet`, async ({
+    page,
+  }) => {
+    await open(page, 'learn/strong/practice', theme, (s) => {
+      Object.assign(s.learn.lessons.strong ?? {}, { warm: true });
+      s.learn.sessions['drill:strong:drill'] = roundOn(S.STRONG, 'explain');
+    });
+    await page.getByText(/Both squares will end up/).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    const sheet = page.locator('.ui-panel');
+    await expect(sheet).toHaveClass(/ui-panel-wrong/);
+    // the color is drawn by ::after, which paints over the corner patch (::before): before, the patch hid the top
+    const look = () =>
+      sheet.evaluate((e) => {
+        const after = getComputedStyle(e, '::after');
+        const title = e.querySelector('.ui-panel-title')?.getBoundingClientRect().top ?? 0;
+        return {
+          bg: after.backgroundColor,
+          radius: after.borderTopLeftRadius,
+          pad: title - e.getBoundingClientRect().top,
+        };
+      });
+    const wrong = await look();
+    const tang = await page.evaluate(() => {
+      const d = document.createElement('i');
+      d.style.color = 'var(--tang)';
+      document.body.append(d);
+      const c = getComputedStyle(d).color;
+      d.remove();
+      return c;
+    });
+    expect(wrong.bg).toBe(tang);
+    expect(parseFloat(wrong.radius)).toBeGreaterThan(20);
+    expect(wrong.pad).toBeGreaterThanOrEqual(16);
+    // Hint, then the hint row's Answer, shows the answer: not the wrong answer's tang
+    for (let k = 0; k < 5 && !(await page.locator('.ui-panel-shown').count()); k++) {
+      await page
+        .getByRole('button', { name: /^(Answer|Show me|Hint|Where\?)$/ })
+        .first()
+        .click();
+    }
+    await expect(sheet).toHaveClass(/ui-panel-shown/);
+    const shown = await look();
+    expect(shown.bg).not.toBe(tang);
+    expect(shown.pad).toBeGreaterThanOrEqual(16);
+  });
+}
