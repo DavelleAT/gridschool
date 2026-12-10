@@ -253,8 +253,8 @@ function QuestionInput({ task, onChange }: { task: Question; onChange: (t: Quest
               ? 'Notes for the selected square'
               : 'Tap a square first'
             : center
-              ? 'Center marks for the purple square'
-              : 'Notes for the purple square'}
+              ? 'Center marks for the marked square'
+              : 'Notes for the marked square'}
         </p>
         <NumberPad
           notesMode

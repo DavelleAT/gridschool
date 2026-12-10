@@ -254,7 +254,7 @@ export function namedLook(task: Question) {
         n +
         ' notes.'
       );
-    if (t === S.COLORING) return 'Every square with a circled ' + n + ' is part of the chain.';
+    if (t === S.COLORING) return 'Every square with a highlighted ' + n + ' is part of the chain.';
   }
   if (e === 1) {
     if (t === S.HIDDEN_SUBSET)
@@ -278,14 +278,14 @@ export function cutLook(task: Question) {
     t = x.t,
     f = x.facts;
   if (t === S.HIDDEN_SUBSET)
-    return 'The purple squares have to hold ' + list(f!.group) + '. Which of their notes are something else?';
+    return 'The pattern squares have to hold ' + list(f!.group) + '. Which of their notes are something else?';
   if (t === S.XYZWING)
     return (
       'Only a square that sees the pivot and both wings can lose its ' + f!.digit + '. Which squares see all three?'
     );
   if (t === S.XYWING)
     return 'Only a square that sees both wings can lose its ' + f!.digit + '. Which squares see both?';
-  return 'Which notes can go? Check the squares that see the purple ones.';
+  return 'Which notes can go? Check the squares that see the pattern squares.';
 }
 // The first purple square whose notes are wrong or missing (in board order), or -1 when they're all right.
 export const notesMultiTarget = (task: Question) => {
@@ -303,7 +303,7 @@ export function hintText(task: Question) {
     r = hintRungs(task)[Math.min(task.hint, maxHint(task)) - 1];
   if (task.kind === 'notesMulti') {
     if (r === 'look')
-      return 'For the purple square, go through 1 to 9 and drop any digit already in its row, column or box.';
+      return 'For the marked square, go through 1 to 9 and drop any digit already in its row, column or box.';
     const i = notesMultiTarget(task);
     return i < 0
       ? 'All the notes are right. Check them.'
@@ -322,10 +322,10 @@ export function hintText(task: Question) {
     if (one && LOOK_ONE[x.t]) return LOOK_ONE[x.t]!(one, x);
     if (marks)
       return x.t === S.CORNER
-        ? 'Look at the new ' + x.digit + ' (purple). Which corner marks can it see?'
+        ? 'Look at the new ' + x.digit + ' (marked). Which corner marks can it see?'
         : 'Look at the new ' +
             (x.land!.length === 1 ? 'digit' : 'digits') +
-            ' (purple). Which center marks can ' +
+            ' (marked). Which center marks can ' +
             (x.land!.length === 1 ? 'it' : 'they') +
             ' see?';
     return (

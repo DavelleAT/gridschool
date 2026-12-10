@@ -48,7 +48,7 @@ export const masteryRule = (total: number) =>
   `Get ${String(MASTERY_PASS)} of ${String(total)} right first time to count it toward mastery. Hinted ones don’t count.`;
 
 export function useItIntro(t: Technique) {
-  if (t === S.NOTES) return 'Write the notes for every purple square, then Check.';
+  if (t === S.NOTES) return 'Write the notes for every marked square, then Check.';
   if (t === S.SCAN) return 'Fill every empty square by scanning.';
   if (t === S.NAKED_SINGLE) return 'Solve it with naked singles.';
   if (t === S.HIDDEN_SINGLE) return 'Solve it with hidden singles.';

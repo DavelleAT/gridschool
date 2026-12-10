@@ -579,7 +579,7 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
   for (const t of engine.ORDER) {
     const expectedIntro = evaluate<string>(`(()=>{${intro};return applyIntro(${t})})()`);
     const notesIntro = screens.match(
-      /<p class="prompt">(Write the notes for every purple square, then Check\.)<\/p>/,
+      /<p class="prompt">(Write the notes for every marked square, then Check\.)<\/p>/,
     )?.[1];
     expect(engine.useItIntro(t)).toBe(t === engine.S.NOTES ? notesIntro : expectedIntro);
     const initial = engine.startPractice(t, 12345).round;

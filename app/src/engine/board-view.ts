@@ -343,8 +343,8 @@ export function boardView(task: Question, o: BoardViewOptions = {}): QuestionBoa
       {
         [S.NAKED_SUBSET]: 'The group',
         [S.HIDDEN_SUBSET]: 'The group',
-        [S.POINTING]: 'The purple squares',
-        [S.BOXLINE]: 'The purple squares',
+        [S.POINTING]: 'The pattern squares',
+        [S.BOXLINE]: 'The pattern squares',
         [S.XYWING]: 'Pivot and wings',
         [S.XYZWING]: 'Pivot and wings',
         [S.WWING]: 'Wings and link',

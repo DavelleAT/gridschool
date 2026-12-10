@@ -167,7 +167,7 @@ describe('Step 8 copy (Bob): later lessons say "sees" for pattern erases, not "r
       said.push(questionAnswer(q).fb?.text ?? '');
       for (const s of said) expect(s).not.toMatch(/rules? out|ruled out/i);
       if (q.kind === 'notesMulti' || /^Erase/.test(promptFor(q).title))
-        expect(promptFor(q).text).toMatch(/\bsees?\b|purple squares|in line with/);
+        expect(promptFor(q).text).toMatch(/\bsees?\b|pattern squares|in line with/);
     }
   });
 });

@@ -311,7 +311,7 @@ function solvePlace(s: UseItBoard, i: number, d: number) {
           aN(d) +
           ' in its ' +
           unitKind(bl[0]!) +
-          ' (purple), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',
+          ' (marked), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',
         marks: { bad: [i], key: [purple], stale: staleNotes(s), keyLabel: 'Already placed' },
       };
     } else

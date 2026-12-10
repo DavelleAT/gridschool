@@ -389,7 +389,7 @@ export function whyNotCell(
       const k = bl[0];
       const kind = sharedKind(k!, i);
       return {
-        text: 'That square can’t be ' + n + ': there’s already ' + aN(n) + ' in its ' + kind + ' (purple).',
+        text: 'That square can’t be ' + n + ': there’s already ' + aN(n) + ' in its ' + kind + ' (marked).',
         marks: { bad: [i], key: [k], links: [[k!, i]] },
       };
     }
@@ -410,7 +410,7 @@ export function whyNotCell(
           unitName(sharedKind(k, i) === 'row' ? rowOf(i) : sharedKind(k, i) === 'column' ? colOf(i) : boxOf(i)) +
           ' already has ' +
           aN(n) +
-          ' (purple).',
+          ' (marked).',
         marks: { bad: [i], key: [k], links: [[k, i]] },
       };
   }
@@ -557,7 +557,7 @@ export function whyKeepNote(x: Position, i: number, d: number) {
   if (t === S.HIDDEN_SUBSET)
     why = move!.key.includes(i)
       ? d + ' is one of the digits the group needs'
-      : 'the erasing happens inside the purple squares only';
+      : 'the erasing happens inside the pattern squares only';
   if (t === S.POINTING)
     why =
       box(i) === box(first!)
@@ -651,7 +651,7 @@ export function notesFix(x: Position) {
   if (x.shownNotes!.includes(d!)) {
     const u = blockersOf(x.b, i, d!)[0];
     return {
-      text: d + ' shouldn’t be there: ' + unitName(u!) + ' already has ' + aN(d) + ' (purple).',
+      text: d + ' shouldn’t be there: ' + unitName(u!) + ' already has ' + aN(d) + ' (marked).',
       marks: { missNotes: [i + ':' + d], key: [units[u!]!.find((j) => x.b[j] === d)], outline: [u!] },
     };
   }
@@ -790,7 +790,7 @@ export function checkTask(task: Question) {
           aN(task.digit) +
           ' in its ' +
           unitKind(bl[0]!) +
-          ' (purple).'
+          ' (marked).'
         : task.digit + ' is possible there, but it isn’t forced. Which digit has no other choice?';
       if (bl.length) fb.marks = { key: [units[bl[0]!]!.find((j) => x.b[j] === task.digit)] };
     } else ok = true;
@@ -806,7 +806,7 @@ export function checkTask(task: Question) {
       for (const d of extra) {
         const u = blockersOf(x.b, x.cell, d)[0];
         key.push(units[u!]!.find((j) => x.b[j] === d));
-        parts.push(d + ' is out: ' + unitName(u!) + ' already has ' + aN(d) + ' (purple).');
+        parts.push(d + ' is out: ' + unitName(u!) + ' already has ' + aN(d) + ' (marked).');
       }
       if (missed.length)
         parts.push(
@@ -826,7 +826,7 @@ export function checkTask(task: Question) {
       for (const d of extra) {
         const u = blockersOf(x.b, x.cell, d)[0];
         key.push(units[u!]!.find((j) => x.b[j] === d));
-        parts.push(d + ' is out: there’s already ' + aN(d) + ' in its ' + unitKind(u!) + ' (purple).');
+        parts.push(d + ' is out: there’s already ' + aN(d) + ' in its ' + unitKind(u!) + ' (marked).');
       }
       // a missing note is only counted, never named: naming it would give the answer away
       if (missed.length)
@@ -960,7 +960,7 @@ export function marksCheck(task: Question): { ok: boolean; fb: FeedbackDetails }
         ok: false,
         fb: {
           text:
-            'The red square can’t be ' + n + ' now: the new ' + n + ' (purple) shares its ' + sharedKind(j, i) + '.',
+            'The red square can’t be ' + n + ' now: the new ' + n + ' (marked) shares its ' + sharedKind(j, i) + '.',
           marks: { bad: [i], key: [j], links: [[j, i]] },
         },
       };
@@ -976,7 +976,7 @@ export function marksCheck(task: Question): { ok: boolean; fb: FeedbackDetails }
     return {
       ok: false,
       fb: {
-        text: d + ' is out now: ' + unitName(u) + ' has ' + aN(d) + ' (purple).',
+        text: d + ' is out now: ' + unitName(u) + ' has ' + aN(d) + ' (marked).',
         marks: { key: [L[0]], outline: [u] },
       },
     };
@@ -985,7 +985,7 @@ export function marksCheck(task: Question): { ok: boolean; fb: FeedbackDetails }
   return {
     ok: false,
     fb: {
-      text: d + ' can’t go there: ' + unitName(u!) + ' already has ' + aN(d) + ' (purple).',
+      text: d + ' can’t go there: ' + unitName(u!) + ' already has ' + aN(d) + ' (marked).',
       marks: { key: [units[u!]!.find((j) => x.b[j] === d)] },
     },
   };
@@ -1027,7 +1027,7 @@ export function noMoveText(x: Position) {
       numWord(k) +
       ' places in ' +
       unitName(x.unit) +
-      ' (circled), so it isn’t a strong link. A strong link has exactly two.'
+      ' (highlighted), so it isn’t a strong link. A strong link has exactly two.'
     );
   }
   return 'There’s still a single here (green). Always take singles first; save patterns for when they run out.';

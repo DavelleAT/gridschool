@@ -50,8 +50,7 @@ test.each(ORDER)(
       const s = sol[0]!;
       // a note list never leaves out the square's own answer
       for (const i of cells)
-        if (!v.b[i] && v.m[i])
-          expect(v.m[i] & bit(s[i]!), `${at}: notes at ${String(i)} miss its answer`).toBeTruthy();
+        if (!v.b[i] && v.m[i]) expect(v.m[i] & bit(s[i]!), `${at}: notes at ${String(i)} miss its answer`).toBeTruthy();
       // every note shown in red (to erase) or erased is really wrong ("what if" frames use red for what breaks)
       if (!fr.why)
         for (const id of [...v.red, ...v.gone]) {
@@ -94,4 +93,42 @@ test('Empty Rectangle: the far end’s column is named with the ends, and each b
     ).toBe(true);
   }
   expect(at('pointing-connection').cap).not.toMatch(/line runs through/);
+});
+
+// What each marker word in a caption needs on the board (T2). Colors are left to the board: the words name the
+// marker's role or shape, except Simple Coloring's two colors, which are the lesson.
+const KEY_ROLES = ['pivot', 'knot', 'link'],
+  SHADE_ROLES = ['bwing', 'floor', 'boxn'];
+const MARKER: [RegExp, string, (v: WalkthroughFrame['view']) => boolean][] = [
+  [/\(outlined\)/, 'an outline', (v) => v.outline.length > 0 || v.miss.length > 0],
+  [/\(marked\)/, 'a marked square', (v) => v.key.length > 0 || !!v.roles?.some(([, r]) => KEY_ROLES.includes(r))],
+  [/\(shaded\)/, 'a shaded square', (v) => v.shade.length > 0 || !!v.roles?.some(([, r]) => SHADE_ROLES.includes(r))],
+  [/\(highlighted\)/, 'a highlighted note', (v) => !!v.hiNotes?.length],
+  [/\(red\)/, 'a red note or line', (v) => v.red.length > 0 || v.links.length > 0 || v.bad.length > 0],
+  [/\(blue line\)/, 'a strong link line', (v) => !!v.chains?.length],
+  [/\bblue\b(?! line)/, 'a blue square', (v) => !!v.roles?.some(([, r]) => r === 'cblue')],
+  [/\borange\b/, 'an orange square', (v) => !!v.roles?.some(([, r]) => r === 'corange')],
+  [
+    /[Tt]his square /,
+    'the square marked',
+    (v) =>
+      v.miss.length + v.key.length + (v.whatIf?.length ?? 0) > 0 ||
+      !!v.ghosts?.length ||
+      !!v.hiNotes?.length ||
+      v.red.length > 0 ||
+      !!v.roles?.some(([, r]) => KEY_ROLES.includes(r)),
+  ],
+];
+test.each(ORDER)('Watch %i: every marker a caption names is on the board', async (t) => {
+  for (const [n, fr] of (await walkthrough(t)).entries()) {
+    const cap = fr.cap.replace(/\{\w+\}/g, ''),
+      at = `${IDS[t] ?? ''} step ${String(n + 1)}: ${fr.cap}`;
+    expect(cap, at).not.toMatch(/purple|yellow|circled|\(blue\)/);
+    for (const [word, what, ok] of MARKER) if (word.test(cap)) expect(ok(fr.view), `${at} needs ${what}`).toBe(true);
+  }
+});
+
+test('Naked singles: the Careful square with two notes is drawn', async () => {
+  const fr = (await walkthrough(S.NAKED_SINGLE)).find((f) => f.alike)!;
+  expect(fr.view.miss).toEqual(fr.view.near);
 });

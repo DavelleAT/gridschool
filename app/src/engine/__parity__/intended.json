@@ -1,5 +1,5 @@
 {
-  "_": "Intended differences from the live app (owner, 12/9: the step 8 content round, STEP6-REPORT section 2). Each patch rewrites the live app's classic script the same way the rebuild changed, so the parity suite still compares everything else. generate-walkthroughs.mjs applies them too. Every 'from' must occur exactly once in its file.",
+  "_": "Intended differences from the live app (owner, 12/9: the step 8 content round, STEP6-REPORT section 2). Each patch rewrites the live app's classic script the same way the rebuild changed, so the parity suite still compares everything else. generate-walkthroughs.mjs applies them too. Every 'from' must occur exactly once in its file (at least once when the patch has all: true, which replaces each).",
   "patches": [
     {
       "why": "E11: the first Scanning warm-up question is one short line",
@@ -354,6 +354,294 @@
       "file": "walkthroughs",
       "from": "inShort('if a {boxn}box’s notes fit a row and column and a {link}link lines up with one, {red}erase from the other in line with the far end.');",
       "to": "inShort('a {boxn}box’s notes fit one row and one column. A {link}strong link starts in line with one of them. {red}Erase where the other one meets the far end’s line.');"
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/check",
+      "from": " (purple)",
+      "to": " (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/check",
+      "from": "purple squares",
+      "to": "pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/check",
+      "from": " (circled), so it isn",
+      "to": " (highlighted), so it isn",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": " (purple)",
+      "to": " (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "For the purple square",
+      "to": "For the marked square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "purple squares",
+      "to": "pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "see the purple ones",
+      "to": "see the pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/hints",
+      "from": "with a circled ",
+      "to": "with a highlighted ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": " (purple)",
+      "to": " (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "purple squares",
+      "to": "pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "purple square",
+      "to": "marked square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The pattern is purple.",
+      "to": "The pattern is marked.",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "' is purple.",
+      "to": "' is marked.",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The purple '",
+      "to": "The marked '",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The kite is marked: the knot in purple, the free ends solid purple. ",
+      "to": "The kite is marked: its knot and its two free ends. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The XY-Wing is marked: the pivot solid purple, the wings outlined in purple. ",
+      "to": "The XY-Wing is marked: the pivot and its two wings. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The XYZ-Wing is marked: the pivot solid purple, the wings outlined in purple. ",
+      "to": "The XYZ-Wing is marked: the pivot and its two wings. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The W-Wing is marked: the wings and the strong link in purple. ",
+      "to": "The W-Wing is marked: the wings and the strong link. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": "The Empty Rectangle is marked: box squares blue, strong link purple. ",
+      "to": "The Empty Rectangle is marked: the box’s squares and the strong link. ",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "teach/prompts",
+      "from": " are circled. Tap",
+      "to": " are highlighted. Tap",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "lessons",
+      "from": "For the purple square",
+      "to": "For the marked square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "lessons",
+      "from": "purple square",
+      "to": "pattern square",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "ui/task-board",
+      "from": "The purple squares",
+      "to": "The pattern squares",
+      "all": true
+    },
+    {
+      "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
+      "file": "model/use-it",
+      "from": "' (purple), so that note was out of date",
+      "to": "' (marked), so that note was out of date",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "The other two are the free ends (solid purple).",
+      "to": "The other two are the free ends."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": " (solid purple).",
+      "to": " (marked).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "nearby (purple)",
+      "to": "nearby (marked)",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "That’s the group (purple).",
+      "to": "That’s the group (marked).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "purple square",
+      "to": "pattern square",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "It sees two wings (purple).",
+      "to": "It sees two wings (shaded).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "(outlined in purple)",
+      "to": "(shaded)"
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": " (circled). Now try",
+      "to": " (highlighted). Now try"
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "They’re the wings (purple).",
+      "to": "They’re the wings (shaded)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "a strong link (purple).",
+      "to": "a strong link (blue line).",
+      "all": true
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "These are the box’s '+n+'s (blue).",
+      "to": "These are the box’s '+n+'s (shaded)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "That’s the empty rectangle (shaded).",
+      "to": "That’s the empty rectangle."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "Those four squares are the corners (purple).",
+      "to": "Those four squares are the corners (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "Those squares are the pattern (purple).",
+      "to": "Those squares are the pattern (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "That’s the knot (purple).",
+      "to": "That’s the knot (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "strong links on '+n+' (circled).",
+      "to": "strong links on '+n+' (highlighted)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "These two squares are the ends (purple).",
+      "to": "These two squares are the ends (marked)."
+    },
+    {
+      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
+      "file": "walkthroughs",
+      "from": "v.outline=[];v.near=new Set([two]);",
+      "to": "v.outline=[];v.near=new Set([two]);v.miss=new Set([two]);"
+    },
+    {
+      "why": "T2: Full notes' Practice line names the marked square (key squares are sun, not purple)",
+      "file": "screens",
+      "from": "Write the notes for every purple square, then Check.",
+      "to": "Write the notes for every marked square, then Check."
     }
   ]
 }
