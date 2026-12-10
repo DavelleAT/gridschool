@@ -1,9 +1,9 @@
 # Gridschool, the new app (the rebuild)
 
 React 19 + TypeScript (strict) + Vite 8. Built to `app/dist` with base `/gridschool/`: since the switch (plan step 8)
-this is the app at https://davelleat.github.io/gridschool/. The old app's files at the repo root stay as they were
-(tag `legacy-v55` is what a rollback publishes). `public/next/` retires the old /next/ preview. Full setup notes:
-gridschool-review/rebuild/STEP1-REPORT.md; the switch: gridschool-review/rebuild/SWITCH-RUNBOOK.md.
+this is the app at https://davelleat.github.io/gridschool/. The old app is in `../legacy/` (the parity tests read it;
+tag `legacy-v55` is what a rollback publishes). `public/next/` retires the old /next/ preview. How it deploys and the
+rollback: the repo's README.md.
 
 ```sh
 cd app && npm ci

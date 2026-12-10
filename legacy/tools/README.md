@@ -6,7 +6,7 @@ Scripts that build the puzzle data. They load the app's own solver from `js/core
 
 ## Build order
 
-Run from the repo root. Runtimes are rough and the generators are random, so each run can differ.
+Run from `legacy/`. Runtimes are rough and the generators are random, so each run can differ.
 
 1. `node tools/build-catalog.mjs [minutes] [skills]`
    Lesson, drill and "no move" boards for every technique, plus Apply boards for the skills it handles, into `catalog.json`. Only the skills with a yes-or-no Practice question (Full notes, Elimination, Putting it together, Strong links) have "no move" boards. Some pools keep a mix (naked and hidden groups: about 6 pairs, 6 triples, 2 quads; Putting it together: two boards at most per technique): a board over its share is replaced in place. It skips the two marks lessons (Corner marks and Center marks; step 3 rebuilds both) and leaves the W-Wing and Empty Rectangle Apply boards to step 2. Time-boxed: default 12 minutes. Pass skill numbers (for example `20,21`) to fill only those.
