@@ -225,8 +225,8 @@ export const PAUSE_TIPS = [
  */
 export function pauseTip(level: number, lessons: SaveV1['learn']['lessons']): string {
   for (let k = Math.min(level, PAUSE_TIPS.length - 1); k >= 0; k--) {
-    const tip = PAUSE_TIPS[k]!;
-    if (lessons[T[tip.t]?.id ?? '']?.mastered) return tip.text;
+    const tip = PAUSE_TIPS[k];
+    if (tip && lessons[T[tip.t]?.id ?? '']?.mastered) return tip.text;
   }
   return '';
 }
