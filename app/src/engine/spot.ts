@@ -3,7 +3,7 @@ import { ORDER, S } from './curriculum';
 import type { Technique } from './curriculum';
 import { IDS, tIndex } from './lessons';
 import { maxHint } from './hints';
-import { HOW_BOARDS, lessonFinished, newTask, questionAnswer, submitQuestion } from './practice';
+import { HOW_BOARDS, newTask, questionAnswer, submitQuestion } from './practice';
 import type { LessonProgress } from './practice';
 import { position } from './position';
 import type { Question, QuestionState } from './question';
@@ -89,8 +89,12 @@ export function spotDone(t: Technique, s?: SpotProgress) {
   const enough = SPOT_ENOUGH[t];
   return !!enough && (s?.got ?? 0) >= enough;
 }
+/**
+ * Keep sharp's and Today's Spot practice skills: learned (mastered), with Spot practice not ended. A skill only
+ * finished (watched, a round, a Use it) isn't in review yet (fix T7; the live app took finished skills).
+ */
 export const keepSkills = (lessons: Partial<Record<Technique, LessonProgress>>, spots: SpotSettings['skills']) =>
-  ORDER.filter((t) => hasSpot(t) && lessonFinished(t, lessons[t] ?? {}) && !spotDone(t, spots[t]));
+  ORDER.filter((t) => hasSpot(t) && !!lessons[t]?.mastered && !spotDone(t, spots[t]));
 export const keepOpen = (skills: readonly Technique[]) => skills.length >= 2;
 export const spotLevelName = (t: Technique, lv: SpotLevel) =>
   lv === 1
@@ -116,6 +120,9 @@ export function keepDeal(
 ): Technique | -1 {
   if (!skills.length) return -1;
   const ks = skills.length > 1 ? skills.filter((t) => t !== prev) : skills;
+  // a due skill first, in the order Today's preview names them (fix T7: "Due: X-Wing" opens X-Wing)
+  const first = ks.find((t) => due.has(t));
+  if (first !== undefined) return first;
   const w = ks.map((t) => (due.has(t) ? 3 : 1));
   let r = hash(`keep${n}`) % w.reduce<number>((a, b) => a + b, 0);
   for (const [k, weight] of w.entries()) {
@@ -219,7 +226,9 @@ export function startKeep(
   const state = structuredClone(settings),
     K = state.keep,
     t = tIndex(K.id) as Technique;
-  if (!(t >= 0 && skills.includes(t) && K.sn === progressFor(state, t).n)) {
+  // a board dealt before stays, unless a skill is due and it isn't one (nothing answered on it yet)
+  const stale = due.size > 0 && !due.has(t) && !K.ans;
+  if (stale || !(t >= 0 && skills.includes(t) && K.sn === progressFor(state, t).n)) {
     const next = keepDeal(skills, due, K.n, t);
     if (next === -1) return { state, run: null };
     K.id = IDS[next] ?? '';
