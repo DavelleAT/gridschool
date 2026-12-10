@@ -35,6 +35,8 @@ export interface UseItBoard {
   hints: number;
   shown: Move | null;
   mistakes: number;
+  /** wrong digits tried, as cell * 10 + digit: the same wrong digit in the same square counts once (fix T11) */
+  wrong?: number[];
   done: boolean;
   counted?: boolean;
   placed: number;
@@ -296,10 +298,13 @@ function solveFinish(s: UseItBoard) {
 // The reason shows when the board has one (a digit already in its row, column or box, or a note already erased).
 function solvePlace(s: UseItBoard, i: number, d: number) {
   if (s.done || s.given[i] || s.b[i]) return;
+  // the same wrong digit in the same square again (a fast double tap): already counted and said (fix T11)
+  if (d !== s.sol[i] && s.wrong?.includes(i * 10 + d)) return;
   s.placed = -1;
   if (d !== s.sol[i]) {
     const bl = blockersOf(s.b, i, d);
     s.mistakes++;
+    (s.wrong ??= []).push(i * 10 + d);
     // a digit that only looked possible because its note was never erased
     if (bl.length && selfTidy(s.t) && s.m[i]! & bit(d)) {
       const purple = units[bl[0]!]!.find((j) => j !== i && s.b[j] === d);

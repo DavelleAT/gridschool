@@ -309,6 +309,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const travel = (to: UseItBoard, from: 'past' | 'future') => {
     const keep = {
       mistakes: s.mistakes,
+      ...(s.wrong ? { wrong: s.wrong } : {}),
       hints: s.hints,
       hint: 0,
       msg: null,

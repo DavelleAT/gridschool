@@ -10,9 +10,10 @@ function solveByCoach(s: UseItBoard): UseItBoard {
   return b;
 }
 
-function wrongDigit(s: UseItBoard): UseItBoard {
+/** A wrong digit in the first empty square: the k-th one tried there (the same one again counts once, T11). */
+function wrongDigit(s: UseItBoard, k = 0): UseItBoard {
   const i = s.b.findIndex((n) => n === 0);
-  const d = ((s.sol[i] ?? 1) % 9) + 1;
+  const d = (((s.sol[i] ?? 1) + k) % 9) + 1;
   return updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
 }
 
@@ -29,7 +30,7 @@ describe('Use it between visits', () => {
 
   it('A5: a solve with too many wrong digits comes back as not counted', () => {
     let s = startUseIt(T, 0) as UseItBoard;
-    for (let k = 0; k < 4; k++) s = wrongDigit(s);
+    for (let k = 0; k < 4; k++) s = wrongDigit(s, k);
     expect(s.mistakes).toBe(4);
     const back = restoreUseIt(T, 0, keepUseIt(solveByCoach(s))) as UseItBoard;
     expect(back.done).toBe(true);

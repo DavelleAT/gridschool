@@ -379,7 +379,13 @@ test.each(useItPuzzles)(
     for (const mistakes of [3, 4]) {
       open();
       s = fresh();
-      for (let k = 0; k < mistakes; k++) update({ type: 'place', cell: first, digit: (s.sol[first]! % 9) + 1 });
+      // different wrong digits: the same one again counts once (fix T11)
+      for (let k = 0; k < mistakes; k++) update({ type: 'place', cell: first, digit: ((s.sol[first]! + k) % 9) + 1 });
+      if (mistakes === 3) {
+        const again = s.mistakes;
+        update({ type: 'place', cell: first, digit: (s.sol[first]! % 9) + 1 });
+        expect(s.mistakes).toBe(again);
+      }
       let lesson: engine.LessonProgress = { passed: true };
       for (const [cell, digit] of seed.sol.entries())
         if (!seed.given[cell]) {

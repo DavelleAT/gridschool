@@ -642,6 +642,12 @@
       "file": "screens",
       "from": "Write the notes for every purple square, then Check.",
       "to": "Write the notes for every marked square, then Check."
+    },
+    {
+      "why": "T11: the same wrong digit in the same square counts once (a fast double tap counted two wrong digits)",
+      "file": "model/use-it",
+      "from": " if(s.done||s.given[i]||s.b[i])return;\n s.placed=-1;\n if(d!==s.sol[i]){\n  const bl=blockersOf(s.b,i,d);\n  s.mistakes++;",
+      "to": " if(s.done||s.given[i]||s.b[i])return;\n if(d!==s.sol[i]&&s.wrong?.includes(i*10+d))return;\n s.placed=-1;\n if(d!==s.sol[i]){\n  const bl=blockersOf(s.b,i,d);\n  s.mistakes++;\n  (s.wrong??=[]).push(i*10+d);"
     }
   ]
 }
