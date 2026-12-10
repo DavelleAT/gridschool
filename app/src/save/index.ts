@@ -23,4 +23,5 @@ export {
   weekStrip,
 } from './actions';
 export { LESSON_IDS, isLessonId } from './ids';
+export { localDay } from './legacy';
 export type * from './types';

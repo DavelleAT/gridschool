@@ -3,9 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { IDS, ORDER, S, T, hasSpot, keepDeal, startKeep, type Technique } from '../../engine';
 import type { LessonProgress, SaveV1 } from '../../save';
+import { markPractice } from '../../save/actions';
 import { freshSave } from '../../save/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
-import { heroOf, rowsOf } from './todayModel';
+import { dayCounts, heroOf, rowsOf, threeLine } from './todayModel';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 9, 12);
@@ -64,5 +65,69 @@ describe('Today’s review picks (T7)', () => {
     st.keep = { ...st.keep, id: IDS[learned[0] as Technique] ?? '', sn: 0 };
     const out = startKeep(st, skills, dueSet, NOW);
     expect(out.run && out.run.t).toBe(due);
+  });
+});
+
+describe('Today’s puzzle item (T8)', () => {
+  const board = (finished?: number) => ({
+    data: { b: Array.from({ length: 81 }, () => 0), ...(finished ? { finished } : {}) },
+    elapsed: 0,
+  });
+  /** Easy solved today, then an Expert puzzle started and left open. */
+  function played(): SaveV1 {
+    const s = markPractice('play', true, new Date(NOW))(save([]));
+    return {
+      ...s,
+      play: {
+        ...s.play,
+        level: 3,
+        n: [1, 0, 0, 1],
+        cur: [0, -1, -1, 0],
+        games: { 'play:0:0': board(NOW - 60000), 'play:3:0': board() },
+      },
+    };
+  }
+
+  it('the done item keeps the level solved; the open puzzle is its own item', () => {
+    const r = rows(played());
+    expect(r.find((x) => x.k === 'play')).toMatchObject({ name: 'An easy puzzle', sub: 'Solved today', done: true });
+    expect(r.find((x) => x.k === 'resume')).toMatchObject({
+      name: 'Your expert puzzle',
+      sub: 'Pick up where you left off',
+      done: false,
+    });
+  });
+
+  it('before today’s puzzle, the open one is the puzzle item itself', () => {
+    const s = played();
+    const fresh = { ...s, today: { days: [], streak: { days: [], did: {} } } };
+    const r = rows(fresh);
+    expect(r.find((x) => x.k === 'play')).toMatchObject({
+      name: 'An expert puzzle',
+      sub: 'Pick up where you left off',
+      done: false,
+    });
+    expect(r.some((x) => x.k === 'resume')).toBe(false);
+  });
+});
+
+describe('Pip’s line under Today’s three (T9)', () => {
+  it('says the day counts once it does, and "any one" only over more than one item', () => {
+    expect(threeLine({ open: 3, done: 0, streak: 1, counts: false })).toBe(
+      'Do any one and the day counts toward your streak.',
+    );
+    expect(threeLine({ open: 1, done: 0, streak: 1, counts: false })).toBe(
+      'Do this one and the day counts toward your streak.',
+    );
+    expect(threeLine({ open: 3, done: 0, streak: 2, counts: true })).toBe('Today counts. 3 to go.');
+    expect(threeLine({ open: 3, done: 1, streak: 2, counts: true })).toBe('Today counts. 2 to go.');
+    expect(threeLine({ open: 3, done: 3, streak: 2, counts: true })).toBe('All three. That’s day 2 in a row.');
+    expect(threeLine({ open: 1, done: 1, streak: 2, counts: true })).toBe('All done. That’s day 2 in a row.');
+  });
+
+  it('a lesson step done today makes the day count', () => {
+    const s = markPractice('lesson', false, new Date(NOW))(save([]));
+    expect(dayCounts(s, new Date(NOW))).toBe(true);
+    expect(dayCounts(save([]), new Date(NOW))).toBe(false);
   });
 });

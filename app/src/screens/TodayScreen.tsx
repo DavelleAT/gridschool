@@ -20,6 +20,8 @@ import {
   heroOf,
   levelCardOf,
   rowsOf,
+  threeLine,
+  dayCounts,
   skillName,
   streakOf,
   weekOfSave,
@@ -124,18 +126,17 @@ function Hero({ hero }: { hero: HeroView }) {
 
 function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
   // only what can be done today: Keep sharp and Spot practice join once they open (audit C14)
-  const rows = rowsOf(s, hero, { learn: learnHref(), keep: keepHref(), play: playHref(), spot: spotHref }, now).filter(
+  const all3 = rowsOf(s, hero, { learn: learnHref(), keep: keepHref(), play: playHref(), spot: spotHref }, now).filter(
     (r) => !r.soon,
   );
+  // a puzzle left open once today's is done: its own item after the three, not counted (fix T8)
+  const rows = all3.filter((r) => r.k !== 'resume');
+  const resume = all3.filter((r) => r.k === 'resume');
   const open = rows.length;
   const done = rows.filter((r) => r.done).length;
   const streak = streakOf(s, now);
   const all = open > 0 && done === open;
-  const line = all
-    ? (rows.length === 3 ? 'All three.' : 'All done.') + ' That’s day ' + String(streak) + ' in a row.'
-    : done > 0
-      ? 'Nice. ' + String(open - done) + ' to go.'
-      : 'Do any one and the day counts toward your streak.';
+  const line = threeLine({ open, done, streak, counts: dayCounts(s, now) });
   return (
     <section className="today-three" aria-labelledby="today-three-title">
       <div className="today-sec">
@@ -151,6 +152,15 @@ function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
           <CheckRow key={r.k} title={r.name} sub={r.sub} done={r.done} href={r.href} />
         ))}
       </OutlineList>
+      {resume.length ? (
+        <div className="today-resume">
+          <OutlineList label="Still open">
+            {resume.map((r) => (
+              <CheckRow key={r.k} title={r.name} sub={r.sub} done={false} href={r.href} />
+            ))}
+          </OutlineList>
+        </div>
+      ) : null}
       <div className="today-pip">
         <Pip pose={all ? 'cheering' : 'idle'} size={52} />
         <p role="status">{line}</p>

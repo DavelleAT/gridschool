@@ -73,6 +73,10 @@
   color: var(--muted);
   text-align: right;
 }
+/* a puzzle left open once today's is done: its own item under the three (fix T8) */
+.today-resume {
+  margin-top: 12px;
+}
 .today-pip {
   display: flex;
   align-items: center;
