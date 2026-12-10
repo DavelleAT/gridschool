@@ -57,7 +57,11 @@ export function useItIntro(t: Technique) {
   return 'Solve it. You’ll need ' + String(skillName(t, 'article')) + '.';
 }
 
-export function useItSubline(t: Technique, solve: Pick<UseItBoard, 'counted'>, lesson: LessonProgress) {
+export function useItSubline(
+  t: Technique,
+  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'told'>,
+  lesson: LessonProgress,
+) {
   const credit = useItCreditText(solve);
   if (credit) return credit;
   if (lesson.mastered) return 'Skill mastered.';
@@ -68,7 +72,7 @@ export function useItSubline(t: Technique, solve: Pick<UseItBoard, 'counted'>, l
 
 export function useItSolvedSummary(
   t: Technique,
-  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'hints'>,
+  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'hints' | 'told'>,
   lesson: LessonProgress,
 ) {
   const need = applyNeed(t);

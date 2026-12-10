@@ -429,7 +429,9 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const M = s.msg?.marks ?? {};
   const pointing = !!(M.key?.length || M.answer?.length);
   const tidy = tidyTip(s, Object.fromEntries(ORDER.map((k) => [k, lessonOf(save, k)])));
-  const line = s.msg?.text ?? (tidy || introLine(t));
+  // the rung before Show me says what it costs (fix T10, owner: Hint and Where? still count)
+  const cost = s.hint === 2 && !s.told ? ' Show me won’t count this solve.' : '';
+  const line = s.msg ? s.msg.text + cost : tidy || introLine(t);
   const pose = s.msg
     ? s.msg.tone === 'try'
       ? 'thinking'

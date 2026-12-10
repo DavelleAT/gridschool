@@ -738,7 +738,9 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
   await expect(page.getByText(/Practice, [12] of \d+/)).toBeVisible();
 });
 
-test('Use it: the coach ladder, then solved by the coach counts, and the skill is recorded', async ({ page }) => {
+test('Use it: the coach ladder; Show me and Do it stop the solve counting, and the card says why (T10)', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');
   await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
@@ -747,15 +749,19 @@ test('Use it: the coach ladder, then solved by the coach counts, and the skill i
   await coach.click();
   await expect(page.getByText('Hint 1 of 3')).toBeVisible();
   await expect(coach).toHaveText('Where?');
+  await coach.click();
+  await expect(coach).toHaveText('Show me');
+  await expect(page.locator('.ui-coach')).toContainText('Show me won’t count this solve.');
   for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
-  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-  await expect(page.getByText('That one counts.')).toBeVisible();
-  await expect.poll(async () => (await readSave(page)).learn.lessons.scan?.applyDone?.length).toBe(1);
-  expect((await readSave(page)).learn.lessons.scan?.applied).toBe(true);
-  // audit A5: a reload keeps the Solved card and its result, not a new puzzle
+  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
+  const why = 'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.';
+  await expect(page.getByText(why)).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
+  expect((await readSave(page)).learn.lessons.scan?.applyDone ?? []).toEqual([]);
+  // audit A5: a reload keeps the finished card and its result, not a new puzzle
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-  await expect(page.getByText('That one counts.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
+  await expect(page.getByText(why)).toBeVisible();
   await expect(page.getByText('Puzzle 1 of', { exact: false })).toBeVisible();
 });
 

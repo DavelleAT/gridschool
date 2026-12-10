@@ -47,10 +47,13 @@ export function solvedUseIt(wrong = 0, solve = true) {
   let s = startUseIt(S.HIDDEN_SINGLE, 0) as UseItBoard;
   for (let k = 0; k < wrong; k++) {
     const i = s.b.findIndex((n) => n === 0);
-    const d = ((s.sol[i] ?? 1) % 9) + 1;
+    // a different wrong digit each time: the same one again counts once (T11)
+    const d = (((s.sol[i] ?? 1) + k) % 9) + 1;
     s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
   }
-  for (let k = 0; k < 400 && solve && !s.done; k++) s = updateUseIt(s, { type: 'hint' }).board;
+  // solved by hand: Show me and Do it would stop it counting (T10)
+  for (const [i, d] of s.sol.entries())
+    if (solve && !s.done && !s.b[i]) s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
   return [applySessionKey(S.HIDDEN_SINGLE, s.p), keepUseIt(s)] as const;
 }
 

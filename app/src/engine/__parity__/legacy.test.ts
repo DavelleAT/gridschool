@@ -612,10 +612,16 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
         }
       }
     }
-    for (const counted of [false, true]) {
+    const solves = [
+      { counted: true, mistakes: 0 },
+      { counted: false, mistakes: 4 },
+      { counted: false, mistakes: 1, told: true },
+      { counted: false, mistakes: 5, told: true },
+    ];
+    for (const solve of solves) {
       for (const L of [{}, { applied: true }, { applied: true, passed: true }, { mastered: true }]) {
-        expect(engine.useItSubline(t, { counted }, L)).toBe(
-          evaluate(`(()=>{${skillRef};const t=${t},s={counted:${counted}},L=${JSON.stringify(L)};
+        expect(engine.useItSubline(t, solve, L)).toBe(
+          evaluate(`(()=>{${skillRef};const t=${t},s=${JSON.stringify(solve)},L=${JSON.stringify(L)};
             progress.lessons[t]=L; const left=applyNeed(t)-applySolved(t);
             ${subline}
             return sub;})()`),
