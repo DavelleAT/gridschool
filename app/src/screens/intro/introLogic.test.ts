@@ -12,7 +12,10 @@ import {
   oneGapArea,
   rowLeaves,
   RULE_BOX,
+  RULE_COL,
   RULE_ROW,
+  FIRST_GAPS,
+  clashArea,
   seenIn,
 } from './introLogic';
 
@@ -55,5 +58,28 @@ describe('screen 5 starts where screen 4 left off (T16)', () => {
     expect(g.given[SEES_CELL]).toBe(false);
     expect(couldBe(g.values, NOTES_CELL)).toEqual(couldBe(midGame().values, NOTES_CELL));
     expect(couldBe(g.values, NOTES_NEXT)).toEqual(couldBe(midGame().values, NOTES_NEXT));
+  });
+});
+
+describe('R11 + R2: the intro says why, and its hint goes further', () => {
+  it('screen 3 has a row, a column and a box, each missing a different number', () => {
+    expect([RULE_ROW, RULE_COL, RULE_BOX].map(missingFrom)).toEqual([5, 8, 2]);
+    expect(new Set(RULE_COL.filter(Boolean)).size).toBe(8);
+  });
+  it('screen 5: the square to the right can’t be the other note, because its column has one', () => {
+    const g = notesGame();
+    const maybe = couldBe(g.values, NOTES_CELL);
+    const next = SOLUTION[NOTES_NEXT] ?? 0;
+    const other = maybe.find((d) => d !== next) ?? 0;
+    expect(NOTES_NEXT % 9).toBeGreaterThan(NOTES_CELL % 9);
+    expect(seenIn(g.values, NOTES_NEXT, other)?.where).toBe('column');
+  });
+  it('screen 6: a wrong digit’s clash is found in its row, column or box', () => {
+    const g = firstSudoku();
+    const i = FIRST_GAPS[0];
+    // a digit the row already has
+    const d = g.values.find((v, k) => v && Math.floor(k / 9) === Math.floor(i / 9)) ?? 1;
+    const vals = g.values.map((v, k) => (k === i ? d : v));
+    expect(clashArea(vals, i)).toEqual({ unit: Math.floor(i / 9), where: 'row' });
   });
 });
