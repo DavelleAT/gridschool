@@ -249,7 +249,7 @@ for (const [w, h] of [
   [402, 874],
   [375, 667],
 ] as const)
-  test(`Mastered shelf (round 3 B) at ${String(w)}x${String(h)}: Advanced's ten skills sit in two rows of five, clear of the words and the buttons`, async ({
+  test(`Mastered shelf (round 3 B) at ${String(w)}x${String(h)}: Advanced's five skills sit in one row, clear of the words and the buttons`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: w, height: h });
@@ -258,10 +258,11 @@ for (const [w, h] of [
         Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
     });
     const items = page.locator('.mst-shelf-row li');
-    await expect(items).toHaveCount(10);
-    await expect(page.locator('.mst-shelf-cap')).toHaveText('Advanced · 2 of 10 mastered · Skyscraper is next');
+    // L3: Advanced is five skills now (Expert has the other five)
+    await expect(items).toHaveCount(5);
+    await expect(page.locator('.mst-shelf-cap')).toHaveText('Advanced · 2 of 5 mastered · Skyscraper is next');
     const tops = await items.evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetTop));
-    expect(new Set(tops).size).toBe(2);
+    expect(new Set(tops).size).toBe(1);
     const box = (sel: string) =>
       page
         .locator(sel)
@@ -377,8 +378,13 @@ for (const [w, h, route] of [
           spacer.style.height = '900px';
           document.querySelector('.screen-header')?.parentElement?.append(spacer);
         });
-        await page.mouse.wheel(0, 600);
-        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+        // WebKit sometimes drops a wheel sent right after the page grows: wheel again until it scrolls
+        await expect
+          .poll(async () => {
+            await page.mouse.wheel(0, 600);
+            return page.evaluate(() => window.scrollY);
+          })
+          .toBeGreaterThan(50);
         const head = page.locator('.screen-header');
         const box = await head.boundingBox();
         expect(box?.y).toBe(0);
