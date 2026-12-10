@@ -615,11 +615,6 @@ function restoreDrillQuestion(s: SavedDrillQuestion, how: number) {
   const task = restoreAnswer(notesBy ? { ...base, notesBy } : base, s);
   task.retry = s.retry;
   task.counted = s.counted;
-  if (task.kind === 'explain' && Array.isArray(s.missed)) {
-    const all = task.opts?.all ?? [];
-    const missed = s.missed.filter((k) => Number.isInteger(k) && all[k] && !all[k].right);
-    if (missed.length) task.missed = [...new Set(missed)];
-  }
   if (task.kind === 'explain' && !h && s.state !== 'open') {
     const all = task.opts!.all,
       right = all.findIndex((a) => a.right);
@@ -634,6 +629,13 @@ function restoreDrillQuestion(s: SavedDrillQuestion, how: number) {
     checkTask(task);
     task.tries = tries;
     task.state = s.state;
+  }
+  // the options picked wrong are as saved (checking again above mustn't add one)
+  delete task.missed;
+  if (task.kind === 'explain' && Array.isArray(s.missed)) {
+    const all = task.opts?.all ?? [];
+    const missed = s.missed.filter((k) => Number.isInteger(k) && all[k] && !all[k].right);
+    if (missed.length) task.missed = [...new Set(missed)];
   }
   if (s.state === 'shown') revealTask(task);
   return task;

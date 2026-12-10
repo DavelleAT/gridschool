@@ -428,7 +428,17 @@ test.each(engine.ORDER)('Practice round %i preserves dealing, retries and clean 
   expect(state.lesson.passed).toBe(lp.passed);
   expect(state.lesson.mastered).toBe(lp.mastered);
   const saved = engine.savePractice(state.round);
-  equal(saved, evaluate<engine.SavedPracticeRound>(`progress.sessions[drillKey(${t},'drill')]`));
+  // the old app doesn't keep a why-question's options picked wrong (new in review2 #6)
+  const noMissed = (q: engine.SavedDrillQuestion | null) => {
+    if (!q) return q;
+    const rest = { ...q };
+    delete rest.missed;
+    return rest;
+  };
+  equal(
+    { ...saved, hist: saved.hist.map(noMissed), cur: noMissed(saved.cur) },
+    evaluate<engine.SavedPracticeRound>(`progress.sessions[drillKey(${t},'drill')]`),
+  );
   equal(engine.savePractice(engine.resumePractice(t, saved, state.lesson, state.how)!.round), saved);
 });
 
