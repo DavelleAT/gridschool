@@ -558,6 +558,8 @@ test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is 
         for (const el of document.querySelectorAll<HTMLElement>('main *')) {
           const cs = getComputedStyle(el);
           if (!el.textContent.trim() || el.closest('.sr-only, .board, svg') || cs.display === 'none') continue;
+          // a clamped coach line with More beside it is cut on purpose (D4): More opens the rest
+          if (el.matches('.ui-coach-line.is-clamped') && el.parentElement?.querySelector('.ui-coach-more')) continue;
           const clips = /hidden|clip/.test(cs.overflowX + cs.overflowY) || cs.textOverflow === 'ellipsis';
           if (clips && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2))
             out.push(`${el.className || el.tagName}: ${el.textContent.trim().slice(0, 40)}`);

@@ -409,3 +409,27 @@ test.describe('D3 at 874x402 (a phone held sideways)', () => {
       }
     });
 });
+
+test.describe('D4 at 375x667 (a short phone)', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+  test('Use it: the coach is one line (More opens the rest), and the board takes the room: 310px or more', async ({
+    page,
+  }) => {
+    for (const theme of ['light', 'dark'] as const) {
+      await open(page, 'learn/wwing/useit', theme);
+      const board = page.locator('.use-board-fit .board');
+      await expect(board).toBeVisible();
+      expect((await board.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(310);
+      const coach = page.locator('.use-side .ui-coach');
+      expect((await coach.boundingBox())?.height ?? 999).toBeLessThanOrEqual(64);
+      const line = coach.locator('.ui-coach-line');
+      const lines = await line.evaluate((e) => Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)));
+      expect(lines).toBe(1);
+      const more = coach.getByRole('button', { name: 'More' });
+      await more.click();
+      await expect(coach.getByRole('button', { name: 'Less' })).toHaveAttribute('aria-expanded', 'true');
+      // everything still on screen, with no page scroll
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(667);
+    }
+  });
+});
