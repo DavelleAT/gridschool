@@ -545,3 +545,12 @@ test('Play on a laptop (re-check N14): the keys are three across with Erase as a
     expect(b && b.y + b.height, `board bottom at ${String(h)}`).toBeLessThanOrEqual(h - 40);
   }
 });
+
+test('the timer’s spoken name is the time on the clock, not the time it started (T15)', async ({ page }) => {
+  await startEasy(page);
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveAttribute('aria-label', /^Time [0-2] seconds?$/);
+  await expect(timer).toHaveAttribute('aria-label', /^Time [3-9] seconds$/, { timeout: 8000 });
+  // the name follows the visible clock (no live region: it isn't read out every second)
+  await expect(timer).not.toHaveAttribute('aria-live', /./);
+});

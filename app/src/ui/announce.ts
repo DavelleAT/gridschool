@@ -7,6 +7,7 @@ const ID = 'app-live';
 /** The region empties first and fills a moment later, so the same line twice in a row is heard twice. */
 export const ANNOUNCE_GAP_MS = 60;
 let timer = 0;
+let pending = false;
 
 function region(): HTMLElement {
   const found = document.getElementById(ID);
@@ -26,9 +27,21 @@ export function announce(text: string): void {
   const el = region();
   el.textContent = '';
   window.clearTimeout(timer);
+  pending = true;
   timer = window.setTimeout(() => {
+    pending = false;
     el.textContent = line;
   }, ANNOUNCE_GAP_MS);
+}
+
+/**
+ * A new question is on screen (fix T15): the last round's result or answer leaves the region, so a screen reader
+ * reading through the page doesn't find it there. A line on its way (just announced) still goes out.
+ */
+export function clearAnnounce(): void {
+  if (pending) return;
+  const el = document.getElementById(ID);
+  if (el) el.textContent = '';
 }
 
 /** Speaks the line whenever it changes to something new (an empty line says nothing). */

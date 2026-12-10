@@ -327,7 +327,7 @@ export function PlayGame() {
             <span
               className="play-timer"
               role="timer"
-              aria-label={'Time ' + clockWords(Math.floor(g.elapsed / 60000) * 60000)}
+              aria-label={'Time ' + clockWords(g.elapsed)}
             >
               {clock(g.elapsed)}
             </span>

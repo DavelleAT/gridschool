@@ -1503,3 +1503,13 @@ test('Learn: a later level opens and closes in place; its skills show, the locke
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await expect(list).toHaveCount(0);
 });
+
+test('Watch: a word with a marker keeps its space in the page text, in WebKit too ("in two", not "intwo") (T15)', async ({
+  page,
+}) => {
+  await open(page, 'learn/hiddensubset/watch');
+  for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const cap = page.locator('.watch-card p').filter({ hasText: 'In short' }).first();
+  await expect(cap).toBeVisible();
+  expect(await cap.innerText()).toContain('fit only in two squares');
+});
