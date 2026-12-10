@@ -10,7 +10,7 @@ import { useSave } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { IconButton } from '../../ui/IconButton';
-import { IconCheck, IconChevron, IconGear, IconLock, IconStar } from '../../ui/icons';
+import { IconBook, IconCheck, IconChevron, IconFlag, IconGear, IconLock, IconStar } from '../../ui/icons';
 import { PathNode } from '../../ui/PathNode';
 import { Pip } from '../../ui/pip/Pip';
 import { ScreenHeader } from '../../ui/ScreenHeader';
@@ -33,7 +33,6 @@ import { SkillIcon } from './SkillIcon';
 import '../../ui/Card.css';
 import './LearnPath.css';
 
-const LEVEL_TINT = ['var(--mint)', 'var(--blue)', 'var(--grape)', 'var(--tang)'];
 const TOP = 60;
 const STEP = 120;
 const CARD_ROOM = 70; // extra room under the current tile for the Up next card
@@ -91,7 +90,7 @@ function LevelRow({ g, later = false }: { g: number; later?: boolean }) {
             <IconCheck />
           </span>
         ) : (
-          <span className="learn-lvl-n is-sm" style={{ '--c': LEVEL_TINT[g] } as CSSProperties} aria-hidden="true">
+          <span className="learn-lvl-n is-sm" aria-hidden="true">
             {g + 1}
           </span>
         )}
@@ -163,7 +162,7 @@ export function LearnPath() {
             <Chip className="learn-count">
               {learned} of {total} learned
             </Chip>
-            <IconButton label="Settings" href={hrefFor('settings')}>
+            <IconButton label="Settings" href={hrefFor('settings')} className="header-gear">
               <IconGear />
             </IconButton>
           </>
@@ -172,7 +171,7 @@ export function LearnPath() {
       <div className="learn-row-card learn-intro">
         <a className="learn-lvl-row" href="#/intro/1">
           <span className="learn-intro-ic" aria-hidden="true">
-            <IconStar />
+            <IconBook />
           </span>
           <span className="learn-row-text">
             <b>How sudoku works</b>
@@ -229,7 +228,7 @@ function CheckpointRow({ level }: { level: number }) {
   const inner = (
     <>
       <span className={'learn-intro-ic' + (open ? '' : ' learn-cp-locked')} aria-hidden="true">
-        <IconStar />
+        <IconFlag />
       </span>
       <span className="learn-row-text">
         <b>{name} check</b>
@@ -401,7 +400,7 @@ function CurrentLevel({ g }: { g: number }) {
   return (
     <section className="learn-level" aria-labelledby="learn-level-title">
       <div className="ui-card learn-lvl-card">
-        <span className="learn-lvl-n" style={{ '--c': LEVEL_TINT[g] } as CSSProperties} aria-hidden="true">
+        <span className="learn-lvl-n" aria-hidden="true">
           {g + 1}
         </span>
         <div className="learn-lvl-t">

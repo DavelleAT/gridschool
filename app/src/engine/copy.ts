@@ -1,4 +1,3 @@
-import { pool } from './catalog';
 import { ORDER, S } from './curriculum';
 import type { Technique } from './curriculum';
 import { T, nextLesson, skillName } from './lessons';
@@ -80,14 +79,15 @@ export function useItSolvedSummary(
 ) {
   const need = applyNeed(t);
   const done = applySolved(t, lesson);
-  const count = lesson.mastered ? `${done} of ${pool(t, 'apply').length}` : `${Math.min(done, need)} of ${need}`;
+  // the "n of m solved" count is the way to mastering: once mastered it has no job (D11)
+  const count = lesson.mastered ? [] : [{ value: `${Math.min(done, need)} of ${need}`, label: 'solved' }];
   return {
     title: 'Solved!',
     message: useItSubline(t, solve, lesson),
     stats: [
-      { value: solve.mistakes, label: 'wrong ' + plural(solve.mistakes, 'digit') },
+      { value: solve.mistakes, label: plural(solve.mistakes, 'mistake') },
       { value: solve.hints, label: plural(solve.hints, 'hint') },
-      { value: count, label: 'solved' },
+      ...count,
     ],
   };
 }

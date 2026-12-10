@@ -1,6 +1,6 @@
 /* The board (D-screens d.css .bd / .c, more.css lesson marks, the live app's corner and center marks and
    color-blind shapes). Sizes scale with the board's own width (container units), so one board works at 335px
-   on a 375 phone and 640px on a laptop: digits 7cqi (25px at 402, 30px max), notes 2.93cqi. */
+   on a 375 phone and 640px on a laptop: digits 7cqi (25px at 402, 30px max), notes 3.5cqi (12.5px at 402, D2). */
 .board {
   container-type: inline-size;
   display: grid;
@@ -73,13 +73,20 @@
 /* full notes: a 3x3 grid of small digits */
 .board-notes {
   position: absolute;
-  inset: 2px;
+  inset: 1px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  /* minmax(0, 1fr): nine equal slots, whatever the text size, so a note never pushes its neighbours (D2) */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+/* a square with an inner ring (selected, the answer, a pick, the dark theme's key and asked-about squares) pulls its
+   notes in, so no ring runs over a note */
+.board-cell:is(.is-sel, .m-answer, .m-picked, .m-bad) .board-notes,
+[data-theme='dark'] .board-cell:is(.m-key, .m-gap) .board-notes {
+  inset: 3px;
 }
 .board-notes i {
-  font: 700 clamp(8px, 2.93cqi, 13px) / 1 var(--f-body);
+  font: 700 clamp(9px, 3.5cqi, 15px) / 1 var(--f-body);
   font-style: normal;
   color: var(--note);
   display: grid;
@@ -109,7 +116,7 @@
   position: absolute;
   display: flex;
   gap: 0.12em;
-  font-size: max(8px, 2.67cqi);
+  font-size: max(9px, 3.1cqi);
 }
 .board-corner-tl {
   top: 9%;
@@ -161,28 +168,28 @@
   align-items: center;
   justify-content: center;
   padding: 0 6%;
-  font-size: max(9px, 3cqi);
+  font-size: max(10px, 3.5cqi);
 }
 .board-center.is-wrap {
-  font-size: max(8px, 2.44cqi);
+  font-size: max(9px, 2.8cqi);
 }
 
 /* Bigger text (Settings): notes and marks a size up and a weight heavier, still inside their square (audit C7) */
 :root[data-text='bigger'] .board-notes i {
-  font-size: clamp(10px, 3.4cqi, 15px);
+  font-size: clamp(10.5px, 4.05cqi, 17.5px);
   font-weight: 800;
 }
 :root[data-text='bigger'] .board-marks {
   font-weight: 800;
 }
 :root[data-text='bigger'] .board-corner {
-  font-size: max(9px, 2.9cqi);
+  font-size: max(10px, 3.4cqi);
 }
 :root[data-text='bigger'] .board-center {
-  font-size: max(10px, 3.3cqi);
+  font-size: max(11px, 3.9cqi);
 }
 :root[data-text='bigger'] .board-center.is-wrap {
-  font-size: max(8.5px, 2.6cqi);
+  font-size: max(9.5px, 3.1cqi);
 }
 
 /* ---- states, weakest first ---- */
@@ -252,16 +259,10 @@
 .lesson-watch .board-cell.m-answer:has(> .board-digit) .board-digit {
   color: var(--on-mint);
 }
-/* a square's row, column and box (the intro): row blue, column mint, the box a violet outline */
-.board-cell.m-row {
-  background: var(--cell-row);
-}
-.board-cell.m-col {
-  background: var(--cell-col);
-}
-/* :where keeps these at two classes, so the selected square's sun (below) still wins (design review B2) */
-.board-cell.m-row:where(.m-col) {
-  background: var(--cell-rowcol);
+/* a square's row, column and box (the intro): areas, so lilac like every lesson area (D7: blue is for links, green
+   for right); the box adds the violet outline. :where keeps these at two classes so the selected sun still wins. */
+.board-cell:where(.m-row, .m-col) {
+  background: var(--cell-area);
 }
 /* the box tints lilac as a whole (D-screens intro 2, design review M7), with the violet outline */
 .board-cell.m-box {
@@ -349,42 +350,11 @@
 .board-cell.m-orange {
   background: var(--cell-orange);
 }
-.board-notes i.n-red,
-.board-marks b.n-red {
-  color: var(--wrong-ink);
-  font-weight: 800;
-}
-.board-notes i.n-red::after,
-.board-notes i.n-marked::after {
-  content: '';
-  position: absolute;
-  width: 1.4em;
-  height: 1.4em;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-.board-notes i {
-  position: relative;
-}
-.board-notes i.n-marked,
-.board-marks b.n-marked {
-  color: var(--wrong-ink);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
 .board-notes i.n-bad,
 .board-marks b.n-bad {
   color: var(--wrong-ink);
   outline: 1.5px solid var(--wrong-ink);
   outline-offset: -1px;
-  border-radius: 3px;
-}
-.board-notes i.n-hi,
-.board-marks b.n-hi,
-.board-marks b.n-new {
-  color: var(--ink-fixed);
-  font-weight: 800;
-  background: var(--note-hi-bg);
   border-radius: 3px;
 }
 .board-notes i.n-missing,
@@ -404,7 +374,7 @@
   opacity: 0.9;
 }
 /* a lesson step fades the squares it isn't about: a lighter ink, not opacity, so they still read at 4.5:1 */
-.board-dim .board-cell:not([class*=' m-']):not(.is-sel) :is(.board-digit, .board-notes i, .board-marks) {
+.board-dim .board-cell:not([class*=' m-']):not(.is-sel) :is(.board-digit, .board-notes i:not([class]), .board-marks) {
   color: var(--board-dim-ink);
 }
 .board-overlay {
@@ -416,4 +386,41 @@
   overflow: visible;
   /* lines round the board's corners and never run over its frame (re-check N9) */
   clip-path: inset(0 round 11px);
+}
+
+/* ---- a marked note is a solid badge with the digit on it (D1): it fills its own slot and never leaves it, so no
+   ring, line or square fill sits over the digit. Blue: one end of a strong link (the link line stops at its edge).
+   Red: a note to erase. Sun: the note to look at. Last in the file so it wins over selected, right and dim inks. ---- */
+.board-cell .board-notes i:is(.n-link, .n-red, .n-marked, .n-hi),
+.board-cell .board-marks b:is(.n-link, .n-red, .n-marked, .n-hi, .n-new) {
+  font-weight: 800;
+  border-radius: 50%;
+  /* a hair of board round the badge keeps it apart from a square's ring or an outline */
+  box-shadow: 0 0 0 1px var(--board);
+}
+/* the digit a step smaller than the slot's circle, so it sits on the badge with room round it */
+.board-cell .board-notes i:is(.n-link, .n-red, .n-marked, .n-hi) {
+  font-size: clamp(8px, 3cqi, 13px);
+}
+:root[data-text='bigger'] .board-cell .board-notes i:is(.n-link, .n-red, .n-marked, .n-hi) {
+  font-size: clamp(9px, 3.35cqi, 14.5px);
+}
+.board-cell .board-marks b:is(.n-link, .n-red, .n-marked, .n-hi, .n-new) {
+  width: 1.3em;
+  height: 1.3em;
+}
+.board-cell .board-notes i.n-link,
+.board-cell .board-marks b.n-link {
+  color: var(--note-link-ink);
+  background: var(--note-link-bg);
+}
+.board-cell .board-notes i:is(.n-red, .n-marked),
+.board-cell .board-marks b:is(.n-red, .n-marked) {
+  color: var(--note-erase-ink);
+  background: var(--note-erase-bg);
+}
+.board-cell .board-notes i.n-hi,
+.board-cell .board-marks b:is(.n-hi, .n-new) {
+  color: var(--ink-fixed);
+  background: var(--note-hi-bg);
 }

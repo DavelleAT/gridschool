@@ -130,7 +130,7 @@ export function QuestionView(props: QuestionViewProps) {
     panel = (
       <AnswerPanel
         key={`${task.x.id}${task.state}${String(task.tries)}`}
-        tone={fb.ok ? 'right' : 'wrong'}
+        tone={task.state === 'shown' ? 'shown' : fb.ok ? 'right' : 'wrong'}
         title={panelTitle(task)}
         {...(task.state === 'shown' ? { pose: 'pointing' as const } : {})}
         actions={actions}
@@ -200,7 +200,9 @@ export function QuestionView(props: QuestionViewProps) {
               >
                 No
               </Button>
+              {/* two equal buttons, so neither one's look hints the answer (D6) */}
               <Button
+                variant="white"
                 onClick={() => {
                   props.onCheck(chooseYesNo(task, true));
                 }}

@@ -249,7 +249,7 @@ export default function TodayScreen() {
           kicker={WEEKDAYS[now.getDay()] ?? ''}
           title={first ? 'Welcome!' : greeting(now.getHours())}
           action={
-            <IconButton label="Settings" href={settingsHref()}>
+            <IconButton label="Settings" href={settingsHref()} className="header-gear">
               <IconGear />
             </IconButton>
           }

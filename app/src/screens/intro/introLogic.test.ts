@@ -22,6 +22,10 @@ describe('the intro boards', () => {
     expect(missingFrom(RULE_BOX)).toBe(2);
     for (const nine of [RULE_ROW, RULE_BOX]) expect(new Set(nine.filter(Boolean)).size).toBe(8);
   });
+  it('screens 2-5 (D7): every digit already on the board is a given, so only what the player places is violet', () => {
+    const g = midGame();
+    expect(g.given).toEqual(g.values.map((v) => v > 0));
+  });
   it('screen 4: the outlined square can only be one digit, and its row alone leaves more', () => {
     const g = midGame();
     expect(couldBe(g.values, SEES_CELL)).toEqual([SOLUTION[SEES_CELL]]);

@@ -135,7 +135,9 @@ for (const scheme of ['light', 'dark'] as const) {
       const t = await page.locator('.play-paused .play-timer').textContent();
       await page.waitForTimeout(1500);
       expect(await page.locator('.play-paused .play-timer').textContent()).toBe(t);
-      await expect(page.getByRole('button', { name: 'Keep playing' })).toHaveCount(2);
+      // one way back in, one clock (D10)
+      await expect(page.getByRole('button', { name: 'Keep playing' })).toHaveCount(1);
+      await expect(page.locator('.play-paused')).not.toContainText('stopped at');
       await expect(page.getByRole('button', { name: 'New puzzle' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Today' })).toBeVisible();
       await noSideScroll(page);
@@ -225,15 +227,16 @@ test.describe('behavior', () => {
       // plain words first, the technique's name on the second rung (audit C17)
       if (word === 'Hint') await expect(page.locator('.play-coach-line')).toHaveText(/^(One|Some) .+ Find it\?$/);
       if (word === 'Where?') await expect(page.locator('.play-coach-line')).toHaveText(/^It’s an? .+\. /);
-      await expect(page.getByRole('toolbar').getByRole('button', { name: next })).toBeVisible();
+      // one Hint, the coach's (D10): the tools have none
+      await expect(page.getByRole('toolbar').getByRole('button', { name: next })).toHaveCount(0);
     }
     await expect(page.locator('.board-cell.m-area').first()).toBeVisible();
     const filled = await board(page).locator('.is-user').count();
     await coachBtn(page).click();
     await expect(board(page).locator('.is-user')).toHaveCount(filled + 1);
     await expect(coachBtn(page)).toHaveText('Hint');
-    // the Hint tool counts the hints used
-    await expect(page.getByRole('toolbar').getByRole('button', { name: 'Hint, 1 hint used' })).toBeVisible();
+    // the coach's button counts the hints used, for screen readers
+    await expect(coachBtn(page)).toHaveAccessibleName('Hint, 1 hint used');
     // why is this digit here? (the digit Do it placed is selected)
     await page.getByRole('button', { name: 'Why is this digit here?' }).click();
     await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
@@ -253,8 +256,9 @@ test.describe('behavior', () => {
     await coachBtn(page).click();
     await expect(live).toHaveText('One of your digits isn’t right (red). Fix it and the coach can help again.');
     await page.keyboard.press('Control+z');
-    await page.getByRole('button', { name: 'Auto-notes' }).click();
-    await expect(live).toHaveText('Auto-notes on: every possible digit is penciled in.');
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Yes, start over' }).click();
+    await expect(live).toHaveText('New Easy puzzle. Good luck!');
     // the toast itself is no longer a status line, so it isn't heard twice
     await expect(page.locator('.ui-toast')).not.toHaveAttribute('role', 'status');
   });
@@ -301,7 +305,7 @@ test.describe('behavior', () => {
     await placeWrong(page, true);
     await patchSave(
       page,
-      's.settings.showMistakes = false; s.settings.numbersLeft = false; s.settings.colorBlindShapes = true;',
+      's.settings.showMistakes = false; s.settings.numbersLeft = false; s.settings.colorBlindShapes = true; s.settings.autoNotes = true;',
     );
     // a reload opens the puzzle paused, as the live app does
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
@@ -315,10 +319,16 @@ test.describe('behavior', () => {
     await expect(page.locator('.play-coach-line')).not.toContainText('(red)');
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     await page.keyboard.press('Control+z');
-    // auto-notes: every possible digit, and a toast
-    await page.getByRole('button', { name: 'Auto-notes' }).click();
-    await expect(page.getByRole('button', { name: 'Auto-notes' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.ui-toast')).toHaveText('Auto-notes on: every possible digit is penciled in.');
+    // auto-notes (set in Settings: the tools have no Auto, D10): every possible digit
+    await expect(page.getByRole('button', { name: 'Auto-notes' })).toHaveCount(0);
+    await expect(board(page).locator('.board-notes').first()).toBeVisible();
+    // with auto-notes, a note only goes when a pattern rules it out
+    await empties(page).first().click();
+    await page.keyboard.press('n');
+    const label = (await empties(page).first().getAttribute('aria-label')) ?? '';
+    const note = /notes ([\d ]+)/.exec(label)?.[1]?.split(' ')[0] ?? '1';
+    await page.keyboard.press(note);
+    await expect(page.locator('.ui-toast')).toHaveText(/No pattern rules that note out yet\.|Auto-notes/);
     // design review B4: with no tab pill, a toast never covers the keys, the tools or the coach
     const t = await page.locator('.ui-toast').boundingBox();
     for (const sel of ['.pad-key', '.play-tools button', '.play-coach']) {
@@ -329,14 +339,6 @@ test.describe('behavior', () => {
         expect(apart, `toast covers ${sel}`).toBe(true);
       }
     }
-    await expect(board(page).locator('.board-notes').first()).toBeVisible();
-    // with auto-notes, a note only goes when a pattern rules it out
-    await empties(page).first().click();
-    await page.keyboard.press('n');
-    const label = (await empties(page).first().getAttribute('aria-label')) ?? '';
-    const note = /notes ([\d ]+)/.exec(label)?.[1]?.split(' ')[0] ?? '1';
-    await page.keyboard.press(note);
-    await expect(page.locator('.ui-toast')).toHaveText(/No pattern rules that note out yet\.|Auto-notes/);
   });
 
   test('saved and resumed: reload opens paused with the clock kept; back keeps it for Continue', async ({ page }) => {

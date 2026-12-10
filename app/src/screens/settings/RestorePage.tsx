@@ -22,10 +22,11 @@ interface Done {
 }
 
 /** Pip's line for each answer (D-screens restore). Messages D-screens doesn't show keep the opening line. */
-function pipLine(message: string): [PipPose, string] {
-  if (message === RESTORE_MESSAGES.bad) return ['oops', 'Hmm, part of it went missing. Try copying it again.'];
-  if (message === RESTORE_MESSAGES.newer) return ['thinking', 'This code is ahead of this app. An update fixes it.'];
-  return ['pointing', 'Paste the whole code, from GS to the end.'];
+/** Pip's pose follows the error, but the error itself is said once, under the field (D12). */
+function pipPose(message: string): PipPose {
+  if (message === RESTORE_MESSAGES.bad) return 'oops';
+  if (message === RESTORE_MESSAGES.newer) return 'thinking';
+  return 'pointing';
 }
 
 /** Restore (D-screens restore): paste a code, ask first when this phone has progress, then "Welcome back!". */
@@ -126,7 +127,7 @@ export function RestorePage() {
     );
   }
 
-  const [pose, line] = pipLine(error);
+  const pose = pipPose(error);
   return (
     <div className="settings settings-page">
       <SubHeader title="Restore" />
@@ -139,7 +140,7 @@ export function RestorePage() {
         ref={input}
         className={'settings-input' + (error ? ' is-bad' : '')}
         rows={3}
-        placeholder="GS1-…"
+        placeholder="GS1.…"
         spellCheck={false}
         autoCapitalize="characters"
         autoComplete="off"
@@ -181,7 +182,7 @@ export function RestorePage() {
       </div>
       <div className="settings-pip settings-pip-restore">
         <Pip pose={pose} size={64} />
-        <p>{line}</p>
+        <p>Paste the whole code, from GS to the end.</p>
       </div>
       <Dialog
         open={ask !== null}

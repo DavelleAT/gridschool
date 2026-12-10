@@ -104,8 +104,12 @@ export function CoachCard({ pose = 'thinking', kicker = 'Coach', line, action, p
       setCut(el.scrollHeight > el.clientHeight + 1);
     };
     check();
+    // the line's own box, not only the window: a text-size change (Bigger text) or a narrower column clamps it too
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    ro?.observe(el);
     window.addEventListener('resize', check);
     return () => {
+      ro?.disconnect();
       window.removeEventListener('resize', check);
     };
   }, [clamp, text, open]);

@@ -681,14 +681,17 @@ test('Watch (owner 12/9): no self-play and no section row; arrow keys and a side
   await swipe(200, 215); // a tap: nothing
   await swipe(200, 120, 520); // mostly down: a scroll, nothing
   await expect.poll(() => watchStep(page)).toBe(2);
-  // a later section's first step names the section in the chip
+  // D11: the chip names the part you're in on every step, and nothing beside it repeats the count
   const top = page.locator('.watch-card-top');
+  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText('What it is');
   for (let k = 0; k < 30; k++) {
     if (/Why|More|Careful|In short/.test(await top.locator('[aria-hidden="true"]').first().innerText())) break;
     await page.keyboard.press('ArrowRight');
   }
-  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText(/^(Why|More|Careful|In short)$/);
-  await expect(top.locator('.lesson-micro')).toHaveText(/Step \d+ of \d+/);
+  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText(
+    /^(Why it works|More examples|Careful|In short)$/,
+  );
+  await expect(top.locator('.lesson-micro')).toHaveCount(0);
 });
 
 test('Watch it again (audit A4): a walkthrough watched to the end starts over, and Keep going stays on Practice', async ({
@@ -743,7 +746,7 @@ test('Use it: the coach ladder; Show me and Do it stop the solve counting, and t
 }) => {
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');
-  await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
+  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
   const coach = page.locator('.ui-coach .ui-btn');
   await expect(coach).toHaveText('Hint');
   await coach.click();
@@ -769,14 +772,14 @@ test('Use it: a wrong digit counts as practice today (audit A10); Notes on comes
   page,
 }) => {
   await open(page, 'learn/nakedsingle/useit');
-  await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
+  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
   expect((await readSave(page)).today.days).toEqual([]);
   await page.locator('.board [aria-label*="empty"]').first().click();
   for (let d = 1; d <= 9; d++) {
     const key = page.locator('.pad-key').nth(d - 1);
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     await key.click();
-    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
   }
   await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
   await page.getByRole('button', { name: /^Notes/ }).click();
@@ -793,9 +796,9 @@ test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page 
     const key = page.locator('.pad-key').nth(d - 1);
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     await key.click();
-    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
   }
-  await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Wrong digits: 1 of 3\.$/);
+  await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Mistakes: 1 of 3\.$/);
 });
 
 test('Use it: press and hold a key to do the other thing once: in place mode, a hold rubs out that note (parity)', async ({
@@ -825,7 +828,7 @@ test('Use it: four wrong digits and the solve does not count', async ({ page }) 
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');
   for (let r = 0; r < 8; r++) {
-    if (/[4-9] wrong digits\./.test(await page.locator('.use-meta').innerText())) break;
+    if (/[4-9] mistakes\./.test(await page.locator('.use-meta').innerText())) break;
     await page.locator('.board [aria-label*="empty"]').first().click();
     for (let d = 1; d <= 9; d++) {
       const key = page.locator('.pad-key').nth(d - 1);
@@ -840,15 +843,17 @@ test('Use it: four wrong digits and the solve does not count', async ({ page }) 
   expect((await readSave(page)).learn.lessons.scan?.applyDone ?? []).toEqual([]);
 });
 
-test('Mastered: the Next up card names the next skill alone; the ways back open their step', async ({ page }) => {
+test('Mastered (D11): one way on, "Next skill: <name>", and Back to Today; no Next up card or extra links', async ({
+  page,
+}) => {
   await open(page, 'learn/scan/mastered', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
   });
-  const card = page.locator('.mst-next');
-  await expect(card).toHaveText(/Next up\s*Full notes/);
-  await page.getByRole('link', { name: 'Watch it again' }).click();
-  await expect(page).toHaveURL(/#\/learn\/scan\/watch$/);
-  await expect.poll(() => watchStep(page)).toBe(1);
+  const links = page.locator('.mst a');
+  await expect(links).toHaveCount(3); // Close, Next skill, Back to Today
+  await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible();
+  await page.getByRole('link', { name: 'Next skill: Full notes' }).click();
+  await expect(page).toHaveURL(/#\/learn\/notes/);
 });
 
 test('Spot practice: Skip moves on to the next board', async ({ page }) => {
@@ -991,20 +996,27 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
   expect(after.fits).toBe(true);
 });
 
-test('Mastered: the top line counts what you have mastered, and Next up is in place at once (audit C22)', async ({
+test('Mastered: the level shelf counts what you have mastered in this level, and Next skill is in place at once (audit C22, round 3 B)', async ({
   page,
 }) => {
   await open(page, 'learn/scan/mastered', 'light', (s) => {
     for (const id of ['scan', 'corner'])
       Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
   });
-  await expect(page.locator('.mst-eyebrow')).toHaveText('1 of 20 mastered');
+  // Corner is a side branch: it is in no level, so the shelf counts Basics only
+  await expect(page.locator('.mst-shelf-cap')).toHaveText('Basics · 1 of 5 mastered · Full notes is next');
+  await expect(page.locator('.mst-shelf-row li.is-done')).toHaveCount(1);
+  await expect(page.locator('.mst-shelf-row li.is-next')).toHaveCount(1);
+  await expect(page.getByRole('list', { name: 'Basics' }).getByRole('listitem').first()).toHaveText(
+    'Scanning, mastered',
+  );
   // with motion on, a fast tap doesn't land on a half-faded card
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
-  await page.locator('.mst-next').waitFor();
+  const nextSkill = page.getByRole('link', { name: /^Next skill/ });
+  await nextSkill.waitFor();
   await page.waitForTimeout(350);
-  const opacity = await page.locator('.mst-next').evaluate((e) => Number(getComputedStyle(e).opacity));
+  const opacity = await nextSkill.evaluate((e) => Number(getComputedStyle(e).opacity));
   expect(opacity).toBeGreaterThan(0.99);
 });
 
@@ -1103,7 +1115,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     }
   });
 
-  test('passed, not mastered: Round passed! (not Clean, T12), a checklist with Use it to do, Next: Use it; a tile opens its answer', async ({
+  test('passed, not mastered: Round passed! (not Clean, T12), the Up next card for Use it is the way on; the tiles are colored digit squares with no legend; a tile opens its answer', async ({
     page,
   }) => {
     await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
@@ -1117,13 +1129,34 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     });
     await expect(page.getByRole('heading', { level: 1, name: 'Round passed!' })).toBeVisible();
     await expect(page.locator('.re-tally')).toHaveText('5 right first time. Pass is 5 of 6.');
-    await expect(page.getByText('Pass a Practice round', { exact: true })).toBeVisible();
-    // one "counts" line: the card's, not Pip's too
-    await expect(page.locator('#root').getByText(/counts/)).toHaveCount(1);
-    await expect(page.getByText(/Solve \d puzzles? in Use it/)).toBeVisible();
-    await expect(page.locator('.re-act .ui-btn').first()).toHaveText('Next: Use it');
+    // rounds 3-5 (owner's picks): Today's Up next card, its button the one way to Use it; Another round under it
+    const card = page.locator('.re-next .ui-hero');
+    await expect(card).toContainText(/Use it puzzles?/);
+    await expect(card).toContainText('Next: Use it');
+    await expect(page.getByRole('img', { name: /^1 of \d done$/ })).toBeVisible();
+    await expect(page.locator('.re-act .ui-btn')).toHaveText(['Another round']);
+    // each tile shows its question's digit on a square colored for how it went; no legend
+    await expect(page.locator('.re-key')).toHaveCount(0);
+    const tiles = page.locator('.re-tile');
+    for (const d of await tiles.allInnerTexts()) expect(d).toMatch(/^[1-9]$/);
+    const bg = (i: number) => tiles.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await bg(0)).not.toBe(await bg(2));
     await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
     await expect(page.getByText(/Looking back/)).toBeVisible();
+  });
+
+  test('clean, not mastered: the Up next card takes you to Use it', async ({ page }) => {
+    await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+      seed(['first', 'first', 'first', 'first', 'first', 'first'], {
+        warm: true,
+        mastered: false,
+        passed: true,
+        applied: false,
+        applyDone: [],
+      })(s);
+    });
+    await page.locator('.re-next .ui-hero').click();
+    await expect(page).toHaveURL(/#\/learn\/hiddensingle\/useit/);
   });
 });
 
@@ -1168,7 +1201,7 @@ test('Round end on a laptop (re-check N1): a centered column, Another round in v
   }
 });
 
-test('Mastered on the phone (M1, re-check N2): Next skill, Back to Today and every practice link show without scrolling, with room to spare', async ({
+test('Mastered on the phone (M1, re-check N2, D11): Next skill and Back to Today show without scrolling, with room to spare', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -1183,19 +1216,24 @@ test('Mastered on the phone (M1, re-check N2): Next skill, Back to Today and eve
       });
       await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible();
       const targets = [
-        page.getByRole('link', { name: 'Next skill' }),
+        page.getByRole('link', { name: /^Next skill: / }),
         page.getByRole('link', { name: 'Back to Today' }),
-        ...(await page.locator('.mst-more a').all()),
       ];
-      expect(targets.length).toBe(6);
       for (const l of targets) {
         const b = await l.boundingBox();
         expect(b && b.y + b.height <= h, `${await l.innerText()} in view at ${String(w)} ${theme}`).toBe(true);
         expect(b && b.height >= 44, 'a 44px target').toBe(true);
       }
       // headroom for fonts that set taller (Linux CI): the column has 40px it can give before anything is cut
-      // (the buttons sit at the bottom on an auto margin: that margin is the room left)
-      const spare = await page.locator('.mst-act').evaluate((e) => parseFloat(getComputedStyle(e).marginTop));
+      // (the buttons sit at the bottom on an auto margin, and the level shelf floats in the middle on two: those margins
+      // are the room left)
+      const spare = await page.evaluate(() => {
+        const m = (sel: string, side: 'marginTop' | 'marginBottom') => {
+          const e = document.querySelector(sel);
+          return e ? parseFloat(getComputedStyle(e)[side]) : 0;
+        };
+        return m('.mst-act', 'marginTop') + m('.mst-shelf', 'marginTop') + m('.mst-shelf', 'marginBottom');
+      });
       expect(spare, `spare room at ${String(w)} ${theme}`).toBeGreaterThanOrEqual(40);
       expect(await page.locator('.mst').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
     }
@@ -1226,15 +1264,15 @@ test('Use it tools (design review M3): Undo and Redo as in Play; a wrong digit s
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     const placed = await page.locator('.board-cell.is-user').count();
     await key.click();
-    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
     if ((await page.locator('.board-cell.is-user').count()) > placed) {
       await undo.click();
       await page.locator('.board [aria-label*="empty"]').first().click();
     }
   }
-  await expect(page.locator('.use-meta').getByText('Wrong digits: 1 of 3')).toBeVisible();
+  await expect(page.locator('.use-meta').getByText('Mistakes: 1 of 3')).toBeVisible();
   await undo.click();
-  await expect(page.locator('.use-meta').getByText('Wrong digits: 1 of 3')).toBeVisible();
+  await expect(page.locator('.use-meta').getByText('Mistakes: 1 of 3')).toBeVisible();
 });
 
 test('Use it after Show me (design review M2): the coach keeps to three lines with More, so the keys stay on screen', async ({
@@ -1334,7 +1372,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
     [375, 667],
   ] as const)
     for (const theme of ['light', 'dark'] as const)
-      test(`${String(w)}x${String(h)} ${theme}: stickers on the card, it all fits, and Spot practice is ink at 16px`, async ({
+      test(`${String(w)}x${String(h)} ${theme}: stickers on the card, it all fits, and Spot practice is the card's link violet at 16px`, async ({
         page,
       }) => {
         await page.setViewportSize({ width: w, height: h });
@@ -1348,7 +1386,9 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
           });
         });
         await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-        await expect(page.locator('.ui-finished .ui-finished-st')).toHaveCount(2);
+        // rounds 4-5 (U3b): the stats are the stickers (mistakes, hints, puzzles solved); no corner 7 and 2
+        for (const st of await page.locator('.ui-finished .ui-finished-st').all()) await expect(st).toBeHidden();
+        await expect(page.locator('.ui-finished .use-fig b')).toHaveCount(3);
         const next = await page.locator('.ui-finished .ui-btn', { hasText: 'Next puzzle' }).boundingBox();
         expect(next && next.y + next.height <= h, 'Next puzzle on screen').toBe(true);
         expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(h);
@@ -1356,7 +1396,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
         await expect(spot).toHaveCSS('font-size', '16px');
         const ink = await page.evaluate(() => {
           const probe = document.createElement('i');
-          probe.style.color = 'var(--ink-fixed)';
+          probe.style.color = 'var(--grape-ink)';
           document.body.append(probe);
           return getComputedStyle(probe).color;
         });
@@ -1364,7 +1404,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
       });
 });
 
-test('Use it past the limit (M12, re-check N4): a "4 wrong digits" chip on one line; Puzzle 1 of 2 stays on one line', async ({
+test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line; Puzzle 1 of 2 stays on one line', async ({
   page,
 }) => {
   const [key, kept] = solvedUseIt(4, false);
@@ -1378,7 +1418,7 @@ test('Use it past the limit (M12, re-check N4): a "4 wrong digits" chip on one l
         s.learn.sessions[key] = kept;
       });
       const chip = page.locator('.use-meta .use-over');
-      await expect(chip).toHaveText('4 wrong digits. This one won’t count.');
+      await expect(chip).toHaveText('4 mistakes. This one won’t count.');
       await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
       const one = async (sel: string) =>
         page.locator(sel).evaluate((e) => {

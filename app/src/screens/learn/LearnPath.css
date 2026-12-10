@@ -192,9 +192,10 @@
   border-radius: 15px;
   display: grid;
   place-items: center;
-  background: var(--c, var(--mint));
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--c, var(--mint)) 70%, var(--black-fixed));
-  color: var(--ink-fixed);
+  /* neutral: a level is a place on the path, not a color with a job (D7); a done level turns mint */
+  background: var(--lvl-bg);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--lvl-bg) 75%, var(--black-fixed));
+  color: var(--lvl-ink);
   font: 900 24px/1 var(--f-display);
   grid-row: span 2;
 }
@@ -208,6 +209,7 @@
 }
 .learn-lvl-n.is-done {
   background: var(--mint);
+  color: var(--ink-fixed);
 }
 .learn-lvl-n svg {
   width: 22px;

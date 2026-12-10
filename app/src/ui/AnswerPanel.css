@@ -12,6 +12,16 @@
   color: var(--ink-fixed);
   animation: ui-rise var(--t-rise) var(--e-out) both;
 }
+/* The sheet's color is its own layer (::after), above the corner patch (::before): the sheet makes a stacking context,
+   so a patch at z-index -1 painted over its own background and hid its rounded top and padding (D15). */
+.ui-panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--panel-bg);
+}
 /* behind the rounded top corners, the page's own color: whatever scrolled under the sheet (a picked choice) doesn't
    peek out at the corners (re-check N13) */
 .ui-panel:not(.ui-panel-inline)::before {
@@ -34,10 +44,19 @@
   animation: none;
 }
 .ui-panel-right {
-  background: var(--mint);
+  --panel-bg: var(--mint);
 }
 .ui-panel-wrong {
-  background: var(--tang);
+  --panel-bg: var(--tang);
+}
+/* the answer shown: the page's surface with a line on top, ink buttons from the theme (D15) */
+.ui-panel-shown {
+  --panel-bg: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -12px 32px -16px rgba(0, 0, 0, 0.35);
+}
+.ui-panel-shown::after {
+  box-shadow: inset 0 1px 0 var(--line);
 }
 .ui-panel-pip {
   position: absolute;
@@ -61,17 +80,17 @@
 .ui-panel-actions .ui-btn {
   flex: 1;
 }
-.ui-panel .ui-btn-ink {
+.ui-panel:not(.ui-panel-shown) .ui-btn-ink {
   --btn-c: var(--ink-fixed);
   --btn-cd: var(--black-fixed);
   --btn-tc: var(--white-fixed);
 }
-.ui-panel .ui-btn-white {
+.ui-panel:not(.ui-panel-shown) .ui-btn-white {
   --btn-c: var(--white-fixed);
   --btn-cd: rgba(0, 0, 0, 0.18);
   --btn-tc: var(--ink-fixed);
 }
-.ui-panel :focus-visible {
+.ui-panel:not(.ui-panel-shown) :focus-visible {
   outline-color: var(--ink-fixed);
 }
 @keyframes ui-rise {

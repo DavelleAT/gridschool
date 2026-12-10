@@ -83,7 +83,7 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
             <b aria-hidden="true">{clock(game.elapsed)}</b>
             <span aria-hidden="true">time</span>
           </li>
-          <li className="play-fig play-fig-mint">
+          <li className="play-fig play-fig-tang">
             <b>{mistakes}</b>
             <span>{mistakes === 1 ? 'mistake' : 'mistakes'}</span>
           </li>

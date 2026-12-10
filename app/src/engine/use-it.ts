@@ -527,12 +527,12 @@ export function useItPad(board: UseItBoard, digit: number, lesson: LessonProgres
   return updateUseIt(board, { type: erasing ? 'erase' : 'place', cell, digit }, lesson);
 }
 
-/** Why a solve didn't count, and how to count it (fix T10: Show me and Do it, or too many wrong digits). */
+/** Why a solve didn't count, and how to count it (fix T10: Show me and Do it, or too many mistakes). */
 export function useItCreditText(board: Pick<UseItBoard, 'counted' | 'mistakes' | 'told'>) {
   if (board.counted !== false) return '';
   const over = board.mistakes > APPLY_MAX_MISTAKES;
   if (board.told && over)
-    return `It doesn’t count: Show me or Do it was used, and ${String(board.mistakes)} wrong digits. Try it again without them.`;
+    return `It doesn’t count: Show me or Do it was used, and ${String(board.mistakes)} mistakes. Try it again without them.`;
   if (board.told) return 'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.';
-  return `Try it again with fewer than ${String(APPLY_MAX_MISTAKES + 1)} wrong digits to count it.`;
+  return `Try it again with fewer than ${String(APPLY_MAX_MISTAKES + 1)} mistakes to count it.`;
 }

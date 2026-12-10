@@ -13,3 +13,16 @@ describe('progress wording', () => {
     }
   });
 });
+
+describe('mistakes (D8)', () => {
+  it('Use it calls them mistakes, as Play and Practice do', async () => {
+    const { useItSolvedSummary, useItCreditText, S } = await import('./index');
+    const one = useItSolvedSummary(S.HIDDEN_SINGLE, { counted: true, mistakes: 1, hints: 0 }, {});
+    expect(one.stats[0]?.label).toBe('mistake');
+    const two = useItSolvedSummary(S.HIDDEN_SINGLE, { counted: true, mistakes: 2, hints: 0 }, {});
+    expect(two.stats[0]?.label).toBe('mistakes');
+    expect(useItCreditText({ counted: false, mistakes: 4 })).toBe(
+      'Try it again with fewer than 4 mistakes to count it.',
+    );
+  });
+});

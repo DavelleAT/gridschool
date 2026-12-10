@@ -24,7 +24,7 @@
   flex: 1;
 }
 
-/* the step chips under the title (a 44px tap area around a 20px chip) */
+/* the step chips under the title: 24px chips, with a 44px tap area round each (D5) */
 .lesson-stages {
   display: flex;
   gap: 6px;
@@ -39,9 +39,10 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
+  min-height: 24px;
   padding: 4px 0;
-  border-radius: 8px;
-  font: 800 var(--fs-12)/1 var(--f-display);
+  border-radius: 9px;
+  font: 800 var(--fs-13)/1 var(--f-display);
   color: var(--muted);
   background: var(--line);
   text-decoration: none;
@@ -50,7 +51,7 @@
 .lesson-stage::before {
   content: '';
   position: absolute;
-  inset: -12px 0;
+  inset: -10px 0;
 }
 .lesson-stage svg {
   width: 12px;
@@ -59,6 +60,11 @@
 .lesson-stage.is-done {
   background: var(--mint);
   color: var(--on-mint);
+}
+/* ink night: a soft mint tab, not a bright slab (D17) */
+[data-theme='dark'] .lesson-stage.is-done {
+  background: var(--mint-soft);
+  color: var(--mint-ink);
 }
 .lesson-stage.is-now {
   background: var(--tab-on);
@@ -79,21 +85,20 @@
   stroke-width: 2.5px;
   vector-effect: non-scaling-stroke;
 }
+/* overlapping areas: one outline round them all, its corners closed (D14) */
+.lesson-overlay .lesson-band-union {
+  stroke-linecap: square;
+}
 .lesson-overlay .lesson-link {
   stroke: var(--tomato);
   stroke-width: 2px;
   stroke-dasharray: 4 3;
   vector-effect: non-scaling-stroke;
 }
-.lesson-overlay .lesson-chain line {
-  stroke: var(--blue);
+.lesson-overlay .lesson-chain {
+  stroke: var(--note-link-bg);
   stroke-width: 2.5px;
-  vector-effect: non-scaling-stroke;
-}
-.lesson-overlay .lesson-chain circle {
-  fill: none;
-  stroke: var(--blue);
-  stroke-width: 2px;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
@@ -392,7 +397,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--line);
+  box-shadow: inset 0 0 0 2px var(--radio-ring);
 }
 .q-choice.is-on .q-choice-mark {
   box-shadow: inset 0 0 0 7px var(--tab-on);
@@ -479,7 +484,9 @@
 }
 .use-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* two tiles once mastered (D11), three before: they share the row either way */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 8px;
   margin: 16px 0 14px;
 }
@@ -490,6 +497,11 @@
   background: var(--sun);
   box-shadow: 0 4px 0 var(--sun-d);
 }
+/* mistakes are tang wherever they're counted (Play, Use it, a Practice round's later tries: D8) */
+.use-fig-0 {
+  background: var(--tang);
+  box-shadow: 0 4px 0 var(--tang-d);
+}
 .use-fig-1 {
   background: var(--pink);
   box-shadow: 0 4px 0 var(--pink-d);
@@ -497,10 +509,6 @@
 .use-fig-2 {
   background: var(--white-fixed);
   box-shadow: 0 4px 0 var(--mint-d);
-}
-.use-fig.is-again.use-fig-0 {
-  background: var(--tang);
-  box-shadow: 0 4px 0 var(--tang-d);
 }
 .use-fig.is-again.use-fig-2 {
   background: var(--surface-2, var(--surface));
@@ -542,6 +550,11 @@
   .use-done .use-fig {
     padding: 8px;
   }
+  .use-done .ui-finished-ok .use-fig b {
+    min-width: 52px;
+    height: 52px;
+    font-size: 26px;
+  }
   .use-done .use-fig span {
     font-size: var(--fs-12);
   }
@@ -554,6 +567,103 @@
   font: var(--type-body);
   font-size: var(--fs-16);
   margin: 0 0 16px;
+}
+/* Use it Solved (rounds 3-5, owner's picks A + U3b): the normal surface card, green says solved (a mint edge and a tick
+   after the title); the stats are chunky tilted stickers centred under it, colored for what they count (tang mistakes,
+   pink hints, mint puzzles solved; a zero stays white paper); confetti falls inside the card, behind the words */
+.use-done .ui-finished-ok {
+  --pip-ink: var(--ink);
+  isolation: isolate;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--mint),
+    0 6px 0 var(--mint-d);
+}
+.use-done .ui-finished-ok .ui-finished-st {
+  display: none;
+}
+.use-done .ui-finished-ok .ui-finished-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.use-done .ui-finished-ok .ui-finished-title::after {
+  content: '';
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--mint)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b2e1b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / 18px no-repeat;
+  box-shadow: 0 3px 0 var(--mint-d);
+}
+.use-done .ui-finished-ok :is(.ui-finished-line, .use-next-line) {
+  color: var(--muted);
+  text-align: center;
+}
+.use-done .ui-finished-ok .ui-finished-line {
+  text-align: start;
+}
+.use-done .ui-finished-ok .q-skip-btn {
+  color: var(--grape-ink);
+}
+.use-done .ui-finished-ok .use-stats {
+  grid-auto-columns: max-content;
+  justify-content: center;
+  gap: 24px;
+  margin: 18px 0 12px;
+}
+.use-done .ui-finished-ok .use-fig {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.use-done .ui-finished-ok .use-fig b {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 64px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background: var(--fig-c, var(--white-fixed));
+  box-shadow: 0 5px 0 var(--fig-cd, var(--lip-white));
+  color: var(--ink-fixed);
+  font-size: 30px;
+  rotate: -6deg;
+}
+.use-done .ui-finished-ok .use-fig:nth-child(even) b {
+  rotate: 5deg;
+}
+.use-done .ui-finished-ok .use-fig span {
+  color: var(--muted);
+}
+.use-done .ui-finished-ok .use-fig-0 {
+  --fig-c: var(--tang);
+  --fig-cd: var(--tang-d);
+}
+.use-done .ui-finished-ok .use-fig-1 {
+  --fig-c: var(--pink);
+  --fig-cd: var(--pink-d);
+}
+.use-done .ui-finished-ok .use-fig-2 {
+  --fig-c: var(--mint);
+  --fig-cd: var(--mint-d);
+}
+.use-done .ui-finished-ok .use-fig.is-zero {
+  --fig-c: var(--white-fixed);
+  --fig-cd: var(--lip-white);
+}
+/* the confetti starts under the title and falls out of the card's bottom: nothing rests on the words or buttons */
+.use-done .ui-finished-ok .confetti {
+  position: absolute;
+  inset: 70px 0 0;
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
 }
 .use-done.is-new .ui-finished {
   animation: lesson-rise 420ms var(--e-out) both;
@@ -851,11 +961,102 @@
   .watch-side {
     margin-top: 0;
   }
+  /* D3: the board starts at the top of the window, as Play's does; the title, the stage chips and everything else go in
+     the side column. One grid for the whole page (only while a lesson board is up: not a round end or a solved Use it,
+     which keep their own layouts); the stage's own wrappers are no boxes of their own. */
+  .lesson-page:has(
+    > .q-screen > .lesson-board-wrap,
+    .watch-board-col > .lesson-board-wrap,
+    .use-board-col > .use-board-fit
+  ) {
+    display: grid;
+    grid-template-columns: min(calc(100dvh - var(--safe-t) - var(--safe-b) - 8px), 52vw) minmax(0, 1fr);
+    column-gap: var(--sp-5);
+    align-items: start;
+  }
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    > *,
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    :is(.q-screen, .lesson-wide, .use-wide, .watch-board-col, .use-board-col)
+    > * {
+    grid-column: 2;
+  }
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    :is(.q-screen, .lesson-wide, .use-wide, .watch-board-col, .use-board-col) {
+    display: contents;
+  }
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    > .screen-header,
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    .watch-board-col
+    > .screen-header,
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    .use-board-col
+    > .screen-header {
+    grid-row: 1;
+    margin-left: 0;
+  }
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    .q-screen
+    > .lesson-board-wrap,
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    .watch-board-col
+    > .lesson-board-wrap,
+  .lesson-page:has(
+      > .q-screen > .lesson-board-wrap,
+      .watch-board-col > .lesson-board-wrap,
+      .use-board-col > .use-board-fit
+    )
+    .use-board-col
+    > .use-board-fit {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    position: sticky;
+    top: calc(var(--safe-t) + 4px);
+    width: 100%;
+    margin: 0;
+  }
 }
 /* a phone held upright: the question's bar stays at the bottom of the window, so Check is always in reach; the board
    takes the height the rest leaves (QuestionView's useFitBoard), and the hint line keeps three lines' room so a
    hint never pushes Check off the screen (design review B3) */
 @media (max-width: 899px) and (min-height: 501px) {
+  /* the board's column is no box of its own here, so the lesson header sticks for the whole page (D5) */
+  .watch-board-col {
+    display: contents;
+  }
   .app-screen:has(.q-screen) {
     padding-bottom: var(--safe-b);
   }
@@ -900,6 +1101,13 @@
     margin-inline: calc(-1 * var(--sp-2));
     padding: 10px var(--sp-2) calc(10px + var(--safe-b) - 14px);
     background: var(--bg);
+  }
+}
+/* a tall phone held upright: Use it can scroll, so its board column is no box of its own and the lesson header
+   sticks for the whole page (D5); a short phone keeps the column (Use it fits its window there) */
+@media (max-width: 899px) and (min-height: 781px) {
+  .use-board-col {
+    display: contents;
   }
 }
 /* a short phone held upright (375x667): Use it's board takes the height the coach, the tools and the pad leave, so
@@ -950,6 +1158,26 @@
   .use-side .ui-coach-line {
     font-size: var(--fs-14);
     line-height: 1.3;
+  }
+}
+/* D4: a short phone (375x667): the coach collapses to one line (More opens the rest), with a smaller Pip, so the Use it
+   board gets the room; one height whatever the line says, so the board doesn't change size as the hints climb */
+@media (max-width: 899px) and (min-height: 501px) and (max-height: 700px) {
+  .use-side .ui-coach {
+    min-height: 0;
+    padding-block: 6px;
+    align-items: center;
+  }
+  .use-side .ui-coach .pip-svg {
+    width: 34px;
+    height: 34px;
+  }
+  .use-side .ui-coach-line.is-clamped {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .use-side .ui-coach-kicker {
+    line-height: 1.2;
   }
 }
 /* a short phone: the walkthrough board gives up a little width so the longest caption and its controls fit (M4) */

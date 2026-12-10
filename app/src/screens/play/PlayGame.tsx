@@ -13,11 +13,9 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import {
-  IconAuto,
   IconBack,
   IconCenter,
   IconCorner,
-  IconHint,
   IconNotes,
   IconPause,
   IconRedo,
@@ -31,7 +29,6 @@ import { ToolRow, type ToolItem } from '../../ui/board/Tools';
 import { Pip } from '../../ui/pip/Pip';
 import { useToast } from '../../ui/useToast';
 import {
-  autoOn,
   canErase,
   clock,
   clockWords,
@@ -66,7 +63,7 @@ function useOpenIntent() {
 export function PlayGame() {
   const { intent, toast: openToast } = useOpenIntent();
   const toast = useToast();
-  const [settings, setSettings] = useSettings();
+  const [settings] = useSettings();
   const status = useSaveStatus();
   const [confirm, setConfirm] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
@@ -96,12 +93,6 @@ export function PlayGame() {
     api.startFresh(startNewPuzzle(g.L as LevelIndex, g.mode));
     setResultsHidden(false);
     toast(`New ${levelName(g.L)} puzzle. Good luck!`);
-  };
-
-  const toggleAuto = () => {
-    const on = !settings.autoNotes;
-    setSettings({ autoNotes: on });
-    toast(on ? 'Auto-notes on: every possible digit is penciled in.' : 'Auto-notes off.', <IconAuto />);
   };
 
   // keys on a laptop (the live app's table): digits, Backspace/Delete, N notes (C/N marks), H the next hint,
@@ -228,7 +219,7 @@ export function PlayGame() {
   const toggle = (m: 'notes' | 'corner' | 'center') => {
     api.setNoteMode(mode === m ? 'off' : m);
   };
-  // Undo, Redo, Notes (or Corner and Center), Auto, and with a coach Hint, named for the ladder's next rung
+  // Undo, Redo, Notes (or Corner and Center). Hint is the coach's button alone and Auto-notes lives in Settings (D10)
   const tools: ToolItem[] = [
     { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: api.undo, disabled: !canAct || !g.undo.length },
     { id: 'redo', label: 'Redo', icon: <IconRedo />, onClick: api.redo, disabled: !canAct || !g.redo.length },
@@ -259,45 +250,19 @@ export function PlayGame() {
       },
     );
   else {
-    tools.push(
-      {
-        id: 'notes',
-        label: 'Notes',
-        icon: <IconNotes />,
-        onClick: () => {
-          toggle('notes');
-        },
-        pressed: notesOn,
-        tag: notesOn ? 'On' : 'Off',
-        disabled: !canAct,
-      },
-      {
-        id: 'auto',
-        label: 'Auto',
-        icon: <IconAuto />,
-        onClick: toggleAuto,
-        pressed: autoOn(settings),
-        ariaLabel: 'Auto-notes',
-        disabled: !canAct,
-      },
-    );
-  }
-  // the tag counts the hints used so far (the live app has no limit, so there is no "left")
-  const hintsUsed = playHintCount(g);
-  if (coached)
     tools.push({
-      id: 'hint',
-      label: PLAY_HINTS[g.hint] ?? 'Hint',
-      icon: <IconHint />,
-      onClick: api.hint,
+      id: 'notes',
+      label: 'Notes',
+      icon: <IconNotes />,
+      onClick: () => {
+        toggle('notes');
+      },
+      pressed: notesOn,
+      tag: notesOn ? 'On' : 'Off',
       disabled: !canAct,
-      ...(hintsUsed
-        ? {
-            tag: String(hintsUsed),
-            ariaLabel: `${PLAY_HINTS[g.hint] ?? 'Hint'}, ${String(hintsUsed)} ${hintsUsed === 1 ? 'hint' : 'hints'} used`,
-          }
-        : {}),
     });
+  }
+  const hintsUsed = playHintCount(g);
   const counts = remainingCounts(g.data.b, wrong);
   const sameDigit = noteDigit(g);
   const why = api.why;
@@ -324,11 +289,7 @@ export function PlayGame() {
             {name} puzzle
           </h1>
           {settings.showTimer ? (
-            <span
-              className="play-timer"
-              role="timer"
-              aria-label={'Time ' + clockWords(g.elapsed)}
-            >
+            <span className="play-timer" role="timer" aria-label={'Time ' + clockWords(g.elapsed)}>
               {clock(g.elapsed)}
             </span>
           ) : (
@@ -400,6 +361,11 @@ export function PlayGame() {
                   onClick={api.hint}
                   disabled={!api.canAct}
                   aria-keyshortcuts={g.hint === 2 ? 'S H' : 'H'}
+                  {...(hintsUsed
+                    ? {
+                        'aria-label': `${PLAY_HINTS[g.hint] ?? 'Hint'}, ${String(hintsUsed)} ${hintsUsed === 1 ? 'hint' : 'hints'} used`,
+                      }
+                    : {})}
                 >
                   {PLAY_HINTS[g.hint]}
                 </Button>

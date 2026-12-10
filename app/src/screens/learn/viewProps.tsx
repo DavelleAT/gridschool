@@ -1,6 +1,7 @@
 // The engine's lesson board views (Watch frames, warm-up, Practice and Spot questions) as the kit Board's props:
 // areas tint (D-screens), key squares sun, answers yellow-ringed, ruled out grey, notes to erase red and circled,
-// Coloring's two colors, strong links as lines from note to note. The engine decides what's marked; this only maps it.
+// Coloring's two colors, strong links as a blue badge on each linked note joined by a line. The engine decides what's
+// marked; this only maps it.
 import { units, values, type CellDigit } from '../../engine';
 import type { BoardProps } from '../../ui/board/Board';
 import type { CellMark, NoteMark } from '../../ui/board/boardLogic';
@@ -90,6 +91,15 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
   for (const id of v.markBad ?? []) note(id, 'bad');
   for (const id of v.missingNotes ?? []) note(id, 'missing');
   for (const id of v.markMissing ?? []) note(id, 'missing');
+  // a strong link's two notes wear the badge; their squares lose the key fill, so one note never carries a fill, a
+  // badge and a line at once (D1)
+  for (const [a, b, d] of v.chains ?? []) {
+    for (const i of [a, b]) {
+      note(`${String(i)}:${String(d)}`, 'link');
+      const list = marks[i];
+      if (list) marks[i] = list.filter((m) => m !== 'key');
+    }
+  }
 
   const only = v.only ?? 0;
   const notes = v.m.map((mask, i) =>
@@ -110,7 +120,7 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     ghosts,
     selected: v.active >= 0 ? v.active : null,
     dim: !!v.dim,
-    overlay: overlay({ links: v.links, chains: v.chains ?? [], outline: v.outline }),
+    overlay: overlay({ links: v.links, chains: v.chains ?? [], outline: v.outline, filled: v.b }),
     highlightPeers: false,
     highlightSame: false,
   };
@@ -118,70 +128,111 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
 
 const rowOf = (i: number) => Math.floor(i / 9);
 const colOf = (i: number) => i % 9;
-/** Where digit d's note sits in square i, in board units (0-9). */
+/** Where digit d's note sits in square i, in board units (0-9): the notes grid is the square less 1px a side. */
 const notePt = (i: number, d: number): [number, number] => [
-  colOf(i) + 0.04 + (0.92 * (((d - 1) % 3) + 0.5)) / 3,
-  rowOf(i) + 0.04 + (0.92 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
+  colOf(i) + 0.025 + (0.95 * (((d - 1) % 3) + 0.5)) / 3,
+  rowOf(i) + 0.025 + (0.95 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
 ];
+/** A link badge's radius, in board units (half a note slot), and a hair of air. */
+const BADGE_R = 0.95 / 6 + 0.02;
+
+/** Pulled in at the board's edge, so the frame doesn't hide a line drawn on it. */
+const edge = (x: number) => Math.min(Math.max(x, 0.04), 8.96);
+
+/** The outline of a set of squares: each square side with no square of the set beyond it, as one path (D14). */
+export function unionOutline(cells: ReadonlySet<number>): string {
+  const segs: string[] = [];
+  const has = (r: number, c: number) => r >= 0 && r < 9 && c >= 0 && c < 9 && cells.has(r * 9 + c);
+  for (const i of cells) {
+    const r = rowOf(i),
+      c = colOf(i);
+    const [x0, x1, y0, y1] = [edge(c), edge(c + 1), edge(r), edge(r + 1)];
+    if (!has(r - 1, c)) segs.push(`M${String(x0)} ${String(y0)}H${String(x1)}`);
+    if (!has(r + 1, c)) segs.push(`M${String(x0)} ${String(y1)}H${String(x1)}`);
+    if (!has(r, c - 1)) segs.push(`M${String(x0)} ${String(y0)}V${String(y1)}`);
+    if (!has(r, c + 1)) segs.push(`M${String(x1)} ${String(y0)}V${String(y1)}`);
+  }
+  return segs.join('');
+}
+
+/**
+ * A "sees" line from a digit to the area it rules out, broken at every filled square it passes, so no digit looks
+ * crossed out (D14). Straight lines along a row or column only; the pieces in board units.
+ */
+export function seesSegments(a: number, b: number, filled: readonly number[]): [number, number, number, number][] {
+  const dx = colOf(b) - colOf(a),
+    dy = rowOf(b) - rowOf(a),
+    len = Math.hypot(dx, dy) || 1;
+  const ox = (0.3 * dx) / len,
+    oy = (0.3 * dy) / len;
+  const from: [number, number] = [colOf(a) + 0.5 + ox, rowOf(a) + 0.5 + oy];
+  const to: [number, number] = [colOf(b) + 0.5 - ox, rowOf(b) + 0.5 - oy];
+  if (dx && dy) return [[...from, ...to]];
+  // along the line, in steps of a square: t from 0 (a's center) to n (b's center)
+  const n = Math.abs(dx || dy);
+  const sx = Math.sign(dx),
+    sy = Math.sign(dy);
+  const cuts: [number, number][] = [];
+  for (let k = 1; k < n; k++) if (filled[a + k * (sx + 9 * sy)]) cuts.push([k - 0.32, k + 0.32]);
+  const out: [number, number, number, number][] = [];
+  let t = 0.3;
+  const at = (u: number) => [colOf(a) + 0.5 + sx * u, rowOf(a) + 0.5 + sy * u] as const;
+  for (const [c0, c1] of [...cuts, [n - 0.3, n - 0.3] as [number, number]]) {
+    // no stub between two filled squares side by side: a piece under half a square is left out (the last piece,
+    // the one that reaches the area, always shows)
+    if (c0 - t >= (c0 === n - 0.3 ? 0.05 : 0.5)) out.push([...at(t), ...at(c0)]);
+    t = Math.max(t, c1);
+  }
+  return out;
+}
 
 function overlay({
   links,
   chains,
   outline,
+  filled,
 }: {
   links: readonly CellDigit[];
   chains: readonly (readonly [number, number, number, string?])[];
   outline: readonly number[];
+  filled: readonly number[];
 }) {
   if (!links.length && !chains.length && !outline.length) return null;
+  const areas = [...new Set(outline)];
+  // areas that share squares (a square's row, column and box) are one shaded shape with one outline, not three
+  // stacked frames (D14); areas apart keep their own rounded frames
+  const cellsOf = (u: number) => units[u] ?? [];
+  const overlaps = areas.some((u, k) => areas.slice(k + 1).some((w) => cellsOf(u).some((i) => cellsOf(w).includes(i))));
   return (
     <svg className="board-overlay lesson-overlay" viewBox="0 0 9 9" aria-hidden="true" preserveAspectRatio="none">
-      {[...new Set(outline)].map((u) => {
+      {overlaps ? (
+        <path className="lesson-band lesson-band-union" d={unionOutline(new Set(areas.flatMap(cellsOf)))} />
+      ) : null}
+      {(overlaps ? [] : areas).map((u) => {
         const cs = units[u];
         if (!cs) return null;
         const x = Math.min(...cs.map(colOf)),
           y = Math.min(...cs.map(rowOf));
-        const w = Math.max(...cs.map(colOf)) - x + 1,
-          h = Math.max(...cs.map(rowOf)) - y + 1;
-        return (
-          <rect
-            key={`u${u}`}
-            className="lesson-band"
-            x={x + 0.06}
-            y={y + 0.06}
-            width={w - 0.12}
-            height={h - 0.12}
-            rx={0.14}
-          />
-        );
+        // on the grid lines, so it never runs over a note; pulled in at the board's edge so the frame doesn't hide it
+        const x1 = edge(x),
+          y1 = edge(y),
+          x2 = edge(Math.max(...cs.map(colOf)) + 1),
+          y2 = edge(Math.max(...cs.map(rowOf)) + 1);
+        return <rect key={`u${u}`} className="lesson-band" x={x1} y={y1} width={x2 - x1} height={y2 - y1} rx={0.12} />;
       })}
-      {links.map(([a, b], k) => {
-        const dx = colOf(b) - colOf(a),
-          dy = rowOf(b) - rowOf(a),
-          len = Math.hypot(dx, dy) || 1;
-        const ox = (0.3 * dx) / len,
-          oy = (0.3 * dy) / len;
-        return (
-          <line
-            key={`l${k}`}
-            className="lesson-link"
-            x1={colOf(a) + 0.5 + ox}
-            y1={rowOf(a) + 0.5 + oy}
-            x2={colOf(b) + 0.5 - ox}
-            y2={rowOf(b) + 0.5 - oy}
-          />
-        );
-      })}
+      {links.flatMap(([a, b], k) =>
+        seesSegments(a, b, filled).map(([x1, y1, x2, y2], j) => (
+          <line key={`l${String(k)}-${String(j)}`} className="lesson-link" x1={x1} y1={y1} x2={x2} y2={y2} />
+        )),
+      )}
       {chains.map(([a, b, d], k) => {
         const [x1, y1] = notePt(a, d),
           [x2, y2] = notePt(b, d);
-        return (
-          <g key={`c${k}`} className="lesson-chain">
-            <line x1={x1} y1={y1} x2={x2} y2={y2} />
-            <circle cx={x1} cy={y1} r={0.17} />
-            <circle cx={x2} cy={y2} r={0.17} />
-          </g>
-        );
+        // the line runs badge edge to badge edge, never over either note (D1)
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const ux = ((x2 - x1) / len) * BADGE_R,
+          uy = ((y2 - y1) / len) * BADGE_R;
+        return <line key={`c${k}`} className="lesson-chain" x1={x1 + ux} y1={y1 + uy} x2={x2 - ux} y2={y2 - uy} />;
       })}
     </svg>
   );

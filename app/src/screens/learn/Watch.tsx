@@ -115,13 +115,11 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   // one count for the walkthrough (audit C5): a dot per step, agreeing with Step n of N; past 8 steps a progress bar
   // instead, so it stays on one line (design review M4)
   const dots = frames.length <= 8 ? frames.map((_, j) => j) : null;
-  // the chip: Step n of N, or Tip; a frame that starts a later section shows that section's name instead (the
-  // label beside it then says the step). Screen readers hear both.
+  // D11: one job each, always in the same place. The chip names the part you're in (What it is, Why it works, Tip…);
+  // the dots or bar below are the one count. Screen readers hear the step too.
   const stepText = `Step ${String(k + 1)} of ${String(frames.length)}`;
   const secName = sec ? TUT_SECS[sec.sec] : null;
-  const opens = !!sec && sec.ks[0] === k && secs[0] !== sec;
-  const chip = fr.tip ? 'Tip' : opens && secName ? secName[1] : stepText;
-  const micro = opens ? stepText : (secName?.[0] ?? 'Pip shows you how');
+  const chip = fr.tip ? 'Tip' : (secName?.[0] ?? 'Watch');
   const spoken = [fr.tip ? 'Tip' : '', stepText, secName?.[0] ?? ''].filter(Boolean).join(', ');
   const pose = fr.short || last ? 'cheering' : k === 0 ? 'idle' : 'pointing';
   const view = fr.view;
@@ -146,7 +144,7 @@ export default function Watch({ t, go, readOnly }: StageProps) {
           if (by) step(by);
         }}
       >
-        <div>
+        <div className="watch-board-col">
           <LessonHeader t={t} stage="learn" />
           <div className="lesson-board-wrap" inert>
             <LessonBoard view={view} label="Lesson board" />
@@ -159,9 +157,6 @@ export default function Watch({ t, go, readOnly }: StageProps) {
                 <span aria-hidden="true">{chip}</span>
                 <span className="sr-only">{spoken}</span>
               </Chip>
-              <span className="lesson-micro" aria-hidden="true">
-                {micro}
-              </span>
             </div>
             <div className="watch-say" role="status" aria-live="polite">
               <Pip pose={pose} size={60} />

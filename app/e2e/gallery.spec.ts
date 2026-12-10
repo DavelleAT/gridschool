@@ -66,7 +66,17 @@ async function addColorMath(page: Page) {
     const bgOf = (el: Element): RGBA => {
       const layers: RGBA[] = [];
       for (let e: Element | null = el; e; e = e.parentElement) {
-        const c = parse(getComputedStyle(e).backgroundColor);
+        let c = parse(getComputedStyle(e).backgroundColor);
+        // a color on its own full-cover layer (the answer sheet's ::after, D15) is the element's background
+        if (c[3] === 0) {
+          const a = getComputedStyle(e, '::after');
+          if (
+            a.content !== 'none' &&
+            a.position === 'absolute' &&
+            [a.top, a.right, a.bottom, a.left].every((v) => v === '0px')
+          )
+            c = parse(a.backgroundColor);
+        }
         if (c[3] > 0) layers.push(c);
         if (c[3] >= 1) break;
       }

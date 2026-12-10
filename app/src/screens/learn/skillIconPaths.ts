@@ -27,12 +27,14 @@ export const SKILL_ICON_PATHS: readonly string[] = [
 
 // D-blend's own seven for the Basics (d.js I.scan … I.hidden), drawn at 2.2: they're what the path shows in D-screens.
 export const D_ICON_PATHS: Readonly<Partial<Record<string, string>>> = {
-  scan: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8.5 10.5h4"/>',
+  // a magnifier zooming in (D18: the minus read as zoom out)
+  scan: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8.5 10.5h4M10.5 8.5v4"/>',
   corner: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7.5 7.5h.01M16.5 7.5h.01M7.5 16.5h.01"/>',
   center: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 12h7"/>',
   notes: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
   elim: '<path d="M7 17L17 7"/><path d="M8 7h9v9"/>',
   nakedsingle: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M14.5 7.5H10l-.5 4a3 3 0 113 4.5"/>',
+  // a box with one place left for the digit (D18: the 3x3 grid was the Play tab's icon)
   hiddensingle:
-    '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 8h.01M12 8h.01M16 8h.01M8 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>',
 };

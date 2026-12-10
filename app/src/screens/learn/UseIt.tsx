@@ -5,6 +5,7 @@
 // has its own Use it: write every note in a box, then Check. Every word and rule is the engine's; the board is
 // saved as the live app saves it (apply:<id>:<board>), and a counted solve is recorded (markApplied, mastery).
 import { useEffect, useState } from 'react';
+import { Confetti } from '../Confetti';
 import {
   APPLY_MAX_MISTAKES,
   ORDER,
@@ -139,7 +140,7 @@ function storeSession(
   };
 }
 
-/** Wrong digits, which puzzle, and the arrows to the others. */
+/** Mistakes, which puzzle, and the arrows to the others. */
 function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: number | null }) {
   const L = useSave((s) => lessonOf(s, t));
   const ps = pool(t, 'apply');
@@ -155,11 +156,11 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
               finished card says how to count it, and screen readers hear it here */}
           {mistakes > APPLY_MAX_MISTAKES ? (
             <>
-              {`${String(mistakes)} wrong digits`}
+              {`${String(mistakes)} mistakes`}
               <span className="sr-only">. This one won’t count.</span>
             </>
           ) : (
-            `Wrong digits: ${String(mistakes)} of ${String(APPLY_MAX_MISTAKES)}`
+            `Mistakes: ${String(mistakes)} of ${String(APPLY_MAX_MISTAKES)}`
           )}
         </span>
       )}
@@ -206,16 +207,18 @@ function useNext({ t, idx, setIdx, go }: PuzzleProps, restart?: () => void) {
   const out: NextAction[] = [];
   if (restart) out.push({ label: 'Start over', onClick: restart });
   else if (L.mastered) {
+    // one way on once mastered (D11): the arrows above the board still reach the other puzzles
     out.push(
       L.cheer
         ? {
-            label: 'Next',
+            label: 'See your new skill',
             onClick: () => {
               go('done');
             },
           }
         : { label: 'Next skill', onClick: () => (window.location.hash = lessonHref(nextLesson(t))) },
     );
+    return { actions: out, spot: hasSpot(t) && !spotDone(t, spot) };
   } else if (applyMet(t, L))
     out.push({
       label: 'Practice a round',
@@ -375,8 +378,8 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
         placedLine(
           d,
           m > APPLY_MAX_MISTAKES
-            ? `${String(m)} wrong digits. This one won’t count.`
-            : `Wrong digits: ${String(m)} of ${String(APPLY_MAX_MISTAKES)}.`,
+            ? `${String(m)} mistakes. This one won’t count.`
+            : `Mistakes: ${String(m)} of ${String(APPLY_MAX_MISTAKES)}.`,
         ),
       );
       if (s.sel >= 0) setFlash({ cell: s.sel, kind: 'shake', id: Date.now() });
@@ -408,9 +411,16 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
             title={ok ? sum.title : 'You finished it'}
             line={ok ? 'That one counts.' : 'Nice work getting to the end.'}
           >
+            {/* rounds 4-5 (owner's pick U3b): confetti falls inside the card, behind the words, and is gone at rest */}
+            {ok ? <Confetti seed={s.mistakes + 3} /> : null}
             <div className="use-stats">
               {sum.stats.map((x, k) => (
-                <div key={x.label} className={'use-fig use-fig-' + String(k) + (ok ? '' : ' is-again')}>
+                <div
+                  key={x.label}
+                  className={
+                    'use-fig use-fig-' + String(k) + (ok ? '' : ' is-again') + (x.value === 0 ? ' is-zero' : '')
+                  }
+                >
                   <b>{x.value}</b>
                   <span>{x.label}</span>
                 </div>

@@ -1,10 +1,9 @@
 // Paused (D-screens): Pip naps on the covered board (nine soft color tiles, floating z's, a breathing nap). The
 // board itself isn't drawn at all, so the clock stays fair. The card shows how far you've come, one tip, and every
-// way out: Keep playing, New puzzle (behind the dialog), Today.
+// way out: Keep playing, New puzzle (behind the dialog), Today. One clock (the header's) and one way back in (D10).
 import type { PlayGame } from '../../engine';
 import { Button, LinkButton } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
-import { IconButton } from '../../ui/IconButton';
 import { IconPlayTri } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { ProgressBar } from '../../ui/Progress';
@@ -30,9 +29,6 @@ export function PlayPaused({
   return (
     <div className="play-paused">
       <header className="play-head">
-        <IconButton label="Keep playing" onClick={onResume}>
-          <IconPlayTri />
-        </IconButton>
         <span className="play-level-chip">{levelName(game.L)}</span>
         {showTimer ? (
           <span className="play-timer" aria-label={'Clock stopped at ' + clockWords(game.elapsed)}>
@@ -57,11 +53,7 @@ export function PlayPaused({
         <h1 id="screen-title" className="play-paused-title" tabIndex={-1}>
           Paused
         </h1>
-        <p className="play-paused-line">
-          {showTimer
-            ? `Pip’s taking five too. The clock stopped at ${time}.`
-            : 'Pip’s taking five too. The clock stopped.'}
-        </p>
+        <p className="play-paused-line">Pip’s taking five too.</p>
         <div className="play-paused-prog">
           <ProgressBar
             value={filled}

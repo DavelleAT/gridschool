@@ -31,3 +31,21 @@
 .screen-header:has(.lesson-stages) {
   align-items: flex-start;
 }
+/* a lesson's header stays put when the page scrolls, on a solid band that clears the status bar, so the step chips
+   never slide under it half cut (D5) */
+.screen-header:has(.lesson-stages) {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  margin-top: calc(-1 * var(--safe-t));
+  padding-top: var(--safe-t);
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+  background: var(--bg);
+}
+@media (max-width: 899px) {
+  .screen-header:has(.lesson-stages) {
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+}

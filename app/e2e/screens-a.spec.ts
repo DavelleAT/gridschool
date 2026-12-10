@@ -571,6 +571,8 @@ test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is 
         for (const el of document.querySelectorAll<HTMLElement>('main *')) {
           const cs = getComputedStyle(el);
           if (!el.textContent.trim() || el.closest('.sr-only, .board, svg') || cs.display === 'none') continue;
+          // a clamped coach line with More beside it is cut on purpose (D4): More opens the rest
+          if (el.matches('.ui-coach-line.is-clamped') && el.parentElement?.querySelector('.ui-coach-more')) continue;
           const clips = /hidden|clip/.test(cs.overflowX + cs.overflowY) || cs.textOverflow === 'ellipsis';
           if (clips && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2))
             out.push(`${el.className || el.tagName}: ${el.textContent.trim().slice(0, 40)}`);
@@ -640,14 +642,16 @@ test('Restore: empty, bad and newer codes each say so; nothing changes', async (
   await page.locator('textarea').fill('GS1-7KQ2-M9XA');
   await go.click();
   await expect(page.getByRole('alert')).toHaveText('That code didn’t work. Copy the whole thing, starting with GS.');
-  await expect(page.getByText('Hmm, part of it went missing. Try copying it again.')).toBeVisible();
+  // one error, under the field (D12): Pip doesn't say it a second way
+  await expect(page.getByText(/went missing|didn’t work/)).toHaveCount(1);
+  await expect(page.locator('textarea')).toHaveAttribute('placeholder', /^GS1\./);
   await expect(page.locator('textarea')).toHaveAttribute('aria-invalid', 'true');
   await page.locator('textarea').fill(NEWER);
   await go.click();
   await expect(page.getByRole('alert')).toHaveText(
     'This code is from a newer Gridschool. Close and reopen the app to update it, then try again.',
   );
-  await expect(page.getByText('This code is ahead of this app. An update fixes it.')).toBeVisible();
+  await expect(page.getByText(/ahead of this app|newer Gridschool/)).toHaveCount(1);
 });
 
 test('Restore: asks first, then Welcome back with the code’s progress', async ({ page }) => {

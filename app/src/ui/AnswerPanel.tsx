@@ -1,5 +1,5 @@
 // Answer panels (D-screens sheet, "Answer panels"): a sheet that rises 360ms over the bottom of the board.
-// Mint = right, tang = not quite. Ink text, an ink focus ring, Pip in the top right (cheering on right, oops
+// Mint = right, tang = not quite, the page's own surface = the answer shown (neutral: not a mistake, D15). Ink text, an ink focus ring, Pip in the top right (cheering on right, oops
 // with its cap dropped on not quite). Actions are ink and white buttons, side by side.
 // HintRow is the hint "panel": D-screens shows a hint as a line beside the board with the next rung's button
 // (Hint, Where?, Show me), not as a sheet, so the board stays in view.
@@ -20,7 +20,7 @@ export interface PanelAction {
 }
 
 export interface AnswerPanelProps {
-  tone: 'right' | 'wrong';
+  tone: 'right' | 'wrong' | 'shown';
   title: string;
   children: ReactNode;
   actions?: readonly PanelAction[];

@@ -1,12 +1,17 @@
 // The round end (step7-design/round-end, owner approved 12/9): the results screen after a Practice round. Big Pip
 // on a floor with a line, the engine's title and tally, one tile per question (each opens its answer), a card for
-// what the round did for the skill, and the buttons pinned to the bottom (one sun button).
+// what the round did for the skill, and the buttons pinned to the bottom (one sun button). Rounds 3-5 (owner's picks):
+// each tile is a little board square with the question's digit, the square itself colored for how it went (mint right
+// first time, tang a later try, pink a hint), no legend; a clean round with Use it still to do shows Today's Up next
+// card, and its button is the way on.
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { roundSummary, type LessonProgress, type PracticeRound } from '../../engine';
 import { announce } from '../../ui/announce';
 import { Pip } from '../../ui/pip/Pip';
 import { Confetti } from '../Confetti';
+import { HeroCard } from '../../ui/Card';
 import { nameOf } from './model';
+import { SkillIcon } from './SkillIcon';
 import { roundEnd, type TileKind } from './roundEndModel';
 import './roundend.css';
 
@@ -24,30 +29,12 @@ const svg = (d: ReactNode, w = 2.6) => (
   </svg>
 );
 const TICK = svg(<path d="M5 12.5l4.5 4.5L19 7.5" />, 3);
-const KIND: Record<TileKind, [string, ReactNode, string]> = {
-  first: ['mint', TICK, 'right first time'],
-  later: [
-    'tang',
-    svg(
-      <>
-        <path d="M4 12a8 8 0 1 0 2.5-5.8" />
-        <path d="M4 4.5V9h4.5" />
-      </>,
-    ),
-    'right on a later try',
-  ],
-  hint: [
-    'pink',
-    svg(
-      <>
-        <path d="M9 18h6M10 21h4" />
-        <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
-      </>,
-      2.2,
-    ),
-    'used a hint',
-  ],
-  missed: ['tang', svg(<path d="M6 12h12" />, 3), 'not right yet'],
+// each tile's color and what it says to a screen reader
+const KIND: Record<TileKind, [string, string]> = {
+  first: ['mint', 'right first time'],
+  later: ['tang', 'right on a later try'],
+  hint: ['pink', 'used a hint'],
+  missed: ['tang', 'not right yet'],
 };
 const STAR = svg(<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z" />, 2.2);
 const TARGET = svg(
@@ -57,13 +44,13 @@ const TARGET = svg(
   </>,
   2.4,
 );
-// the sticker digits in the stage's corners: digit, color, side, top, size, turn
+// the sticker digits in the stage's corners: digit, color, side, inset, top (% of the stage, so they stay in it
+// however short it gets), size, turn; clear of Pip's line and the headline (D13)
 const STICKERS: [number, string, 'left' | 'right', number, number, number, number][] = [
-  [7, 'sun', 'left', 18, 18, 44, -10],
-  [2, 'pink', 'right', 6, 8, 38, 8],
-  [5, 'blue', 'right', 30, 120, 32, -6],
+  [7, 'sun', 'left', 18, 8, 44, -10],
+  [2, 'pink', 'left', 6, 60, 38, 8],
+  [5, 'blue', 'right', 30, 50, 32, -6],
 ];
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export interface RoundEndProps {
   round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>;
@@ -74,9 +61,12 @@ export interface RoundEndProps {
   onView: (i: number) => void;
   /** A level's check (audit E8, D9): the level's name. No mastery here, only how it went. */
   checkpoint?: string;
+  /** Go to Use it: given, a clean round with Use it puzzles left shows the Up next card with this as its button
+   *  (the screen's actions then leave out their own "Next: Use it"). */
+  onUseIt?: () => void;
 }
 
-export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEndProps) {
+export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }: RoundEndProps) {
   const sum0 = roundSummary(round, lesson);
   const r0 = roundEnd(round, lesson);
   const allFirst = r0.first === r0.total;
@@ -98,7 +88,6 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
     ? allFirst
     : r.state === 'mastered' || r.state === 'clean' || (r.state === 'sharp' && !!round.clean);
   const name = nameOf(round.t);
-  const used = [...new Set(r.tiles.map((x) => x.kind))];
   const stage = (st: 'mastered' | 'clean' | 'again' | 'sharp') => 're-' + st;
 
   let card: ReactNode;
@@ -124,6 +113,22 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
         <p>
           <b>Skill mastered.</b> {name} will come back in Keep sharp now and then.
         </p>
+      </div>
+    );
+  } else if (r.state === 'clean' && onUseIt && r.applyLeft > 0) {
+    const left = r.applyLeft;
+    said = sum.message;
+    card = (
+      <div className="re-next">
+        <HeroCard
+          glyph={<SkillIcon t={round.t} />}
+          kicker={left === 1 ? 'Last step to master it' : 'Next step to master it'}
+          name={left === 1 ? 'One Use it puzzle' : `${String(left)} Use it puzzles`}
+          done={1}
+          total={1 + left}
+          action="Next: Use it"
+          onClick={onUseIt}
+        />
       </div>
     );
   } else if (r.state === 'clean') {
@@ -189,18 +194,18 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
 
   return (
     <div className={'re ' + stage(r.state)}>
-      {counts ? <Confetti seed={round.hist.length} /> : null}
       <div className="re-stage">
+        {counts ? <Confetti seed={round.hist.length} /> : null}
         {counts
           ? STICKERS.map(([d, c, side, x, top, size, turn], k) => (
               <span
                 key={d}
-                className="re-st"
+                className={`re-st re-st-${String(d)}`}
                 aria-hidden="true"
                 style={
                   {
                     [side]: x,
-                    top,
+                    top: `${String(top)}%`,
                     '--s': `${String(size)}px`,
                     '--c': `var(--${c})`,
                     '--cd': `var(--${c}-d)`,
@@ -241,7 +246,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
         style={{ '--n': r.tiles.length } as CSSProperties}
       >
         {r.tiles.map((x, i) => {
-          const [c, ic, what] = KIND[x.kind];
+          const [c, what] = KIND[x.kind];
           return (
             <button
               key={i}
@@ -255,22 +260,14 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
                 onView(x.view);
               }}
             >
-              {ic}
+              <span className="re-tile-d" aria-hidden="true">
+                {x.digit || i + 1}
+              </span>
             </button>
           );
         })}
       </div>
-      <p className="re-key">
-        {used.map((k) => {
-          const c = KIND[k][0];
-          return (
-            <span key={k} style={{ '--c': `var(--${c})`, '--cd': `var(--${c}-d)` } as CSSProperties}>
-              <i aria-hidden="true" />
-              {cap(KIND[k][2])}
-            </span>
-          );
-        })}
-      </p>
+
       {card}
       <div className="re-act">
         {actions}
