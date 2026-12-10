@@ -601,11 +601,12 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
     }
     for (const counted of [false, true]) {
       for (const L of [{}, { applied: true }, { applied: true, passed: true }, { mastered: true }]) {
+        // one name for mistakes everywhere (D8): the legacy line said "wrong digits"
         expect(engine.useItSubline(t, { counted }, L)).toBe(
-          evaluate(`(()=>{${skillRef};const t=${t},s={counted:${counted}},L=${JSON.stringify(L)};
+          evaluate<string>(`(()=>{${skillRef};const t=${t},s={counted:${counted}},L=${JSON.stringify(L)};
             progress.lessons[t]=L; const left=applyNeed(t)-applySolved(t);
             ${subline}
-            return sub;})()`),
+            return sub;})()`).replace('wrong digits', 'mistakes'),
         );
       }
     }

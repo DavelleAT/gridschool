@@ -518,4 +518,4 @@ export function useItPad(board: UseItBoard, digit: number, lesson: LessonProgres
 }
 
 export const useItCreditText = (board: Pick<UseItBoard, 'counted'>) =>
-  board.counted === false ? `Try it again with fewer than ${APPLY_MAX_MISTAKES + 1} wrong digits to count it.` : '';
+  board.counted === false ? `Try it again with fewer than ${APPLY_MAX_MISTAKES + 1} mistakes to count it.` : '';

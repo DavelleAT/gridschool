@@ -139,7 +139,7 @@ function storeSession(
   };
 }
 
-/** Wrong digits, which puzzle, and the arrows to the others. */
+/** Mistakes, which puzzle, and the arrows to the others. */
 function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: number | null }) {
   const L = useSave((s) => lessonOf(s, t));
   const ps = pool(t, 'apply');
@@ -155,11 +155,11 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
               finished card says how to count it, and screen readers hear it here */}
           {mistakes > APPLY_MAX_MISTAKES ? (
             <>
-              {`${String(mistakes)} wrong digits`}
+              {`${String(mistakes)} mistakes`}
               <span className="sr-only">. This one won’t count.</span>
             </>
           ) : (
-            `Wrong digits: ${String(mistakes)} of ${String(APPLY_MAX_MISTAKES)}`
+            `Mistakes: ${String(mistakes)} of ${String(APPLY_MAX_MISTAKES)}`
           )}
         </span>
       )}
@@ -374,8 +374,8 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
         placedLine(
           d,
           m > APPLY_MAX_MISTAKES
-            ? `${String(m)} wrong digits. This one won’t count.`
-            : `Wrong digits: ${String(m)} of ${String(APPLY_MAX_MISTAKES)}.`,
+            ? `${String(m)} mistakes. This one won’t count.`
+            : `Mistakes: ${String(m)} of ${String(APPLY_MAX_MISTAKES)}.`,
         ),
       );
       if (s.sel >= 0) setFlash({ cell: s.sel, kind: 'shake', id: Date.now() });

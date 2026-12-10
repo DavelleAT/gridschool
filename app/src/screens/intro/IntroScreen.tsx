@@ -193,7 +193,7 @@ function Step2() {
         onSelect={pick}
         marks={marks}
         highlightPeers={false}
-        highlightSame
+        highlightSame={false}
         label="Sudoku board: tap a square to see its row, column and box"
       />
       <div className="intro-chips" aria-live="polite">

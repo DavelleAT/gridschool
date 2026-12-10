@@ -78,7 +78,7 @@ export function useItSolvedSummary(
     title: 'Solved!',
     message: useItSubline(t, solve, lesson),
     stats: [
-      { value: solve.mistakes, label: 'wrong ' + plural(solve.mistakes, 'digit') },
+      { value: solve.mistakes, label: plural(solve.mistakes, 'mistake') },
       { value: solve.hints, label: plural(solve.hints, 'hint') },
       { value: count, label: 'solved' },
     ],

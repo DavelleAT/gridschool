@@ -741,7 +741,7 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
 test('Use it: the coach ladder, then solved by the coach counts, and the skill is recorded', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');
-  await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
+  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
   const coach = page.locator('.ui-coach .ui-btn');
   await expect(coach).toHaveText('Hint');
   await coach.click();
@@ -763,14 +763,14 @@ test('Use it: a wrong digit counts as practice today (audit A10); Notes on comes
   page,
 }) => {
   await open(page, 'learn/nakedsingle/useit');
-  await expect(page.getByText('Wrong digits: 0 of 3')).toBeVisible();
+  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
   expect((await readSave(page)).today.days).toEqual([]);
   await page.locator('.board [aria-label*="empty"]').first().click();
   for (let d = 1; d <= 9; d++) {
     const key = page.locator('.pad-key').nth(d - 1);
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     await key.click();
-    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
   }
   await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
   await page.getByRole('button', { name: /^Notes/ }).click();
@@ -787,9 +787,9 @@ test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page 
     const key = page.locator('.pad-key').nth(d - 1);
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     await key.click();
-    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
   }
-  await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Wrong digits: 1 of 3\.$/);
+  await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Mistakes: 1 of 3\.$/);
 });
 
 test('Use it: press and hold a key to do the other thing once: in place mode, a hold rubs out that note (parity)', async ({
@@ -1221,15 +1221,15 @@ test('Use it tools (design review M3): Undo and Redo as in Play; a wrong digit s
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     const placed = await page.locator('.board-cell.is-user').count();
     await key.click();
-    if (/Wrong digits: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
+    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
     if ((await page.locator('.board-cell.is-user').count()) > placed) {
       await undo.click();
       await page.locator('.board [aria-label*="empty"]').first().click();
     }
   }
-  await expect(page.locator('.use-meta').getByText('Wrong digits: 1 of 3')).toBeVisible();
+  await expect(page.locator('.use-meta').getByText('Mistakes: 1 of 3')).toBeVisible();
   await undo.click();
-  await expect(page.locator('.use-meta').getByText('Wrong digits: 1 of 3')).toBeVisible();
+  await expect(page.locator('.use-meta').getByText('Mistakes: 1 of 3')).toBeVisible();
 });
 
 test('Use it after Show me (design review M2): the coach keeps to three lines with More, so the keys stay on screen', async ({
@@ -1359,7 +1359,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
       });
 });
 
-test('Use it past the limit (M12, re-check N4): a "4 wrong digits" chip on one line; Puzzle 1 of 2 stays on one line', async ({
+test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line; Puzzle 1 of 2 stays on one line', async ({
   page,
 }) => {
   const [key, kept] = solvedUseIt(4, false);
@@ -1373,7 +1373,7 @@ test('Use it past the limit (M12, re-check N4): a "4 wrong digits" chip on one l
         s.learn.sessions[key] = kept;
       });
       const chip = page.locator('.use-meta .use-over');
-      await expect(chip).toHaveText('4 wrong digits. This one won’t count.');
+      await expect(chip).toHaveText('4 mistakes. This one won’t count.');
       await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
       const one = async (sel: string) =>
         page.locator(sel).evaluate((e) => {

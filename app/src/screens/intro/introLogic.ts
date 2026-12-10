@@ -16,12 +16,11 @@ export interface IntroGrid {
   values: number[];
   given: boolean[];
 }
-/** The puzzle part-way through: the givens plus a player's squares (violet), as in Play. */
+/** The puzzle part-way through. Every digit already there is ink, as a given: violet is only for what the player
+ * places here (D7). */
 export function midGame(): IntroGrid {
-  return {
-    values: givens.map((v, i) => v || (FILLED.includes(i) ? (SOLUTION[i] ?? 0) : 0)),
-    given: givens.map((v) => v > 0),
-  };
+  const values = givens.map((v, i) => v || (FILLED.includes(i) ? (SOLUTION[i] ?? 0) : 0));
+  return { values, given: values.map((v) => v > 0) };
 }
 /** A finished grid, every square a given (screen 1). */
 export const solvedGrid = (): IntroGrid => ({ values: [...SOLUTION], given: SOLUTION.map(() => true) });

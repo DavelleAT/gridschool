@@ -626,9 +626,9 @@ fieldset.play-pad {
   box-shadow: 0 4px 0 var(--sun-d);
   animation-delay: 900ms;
 }
-.play-fig-mint {
-  background: var(--mint);
-  box-shadow: 0 4px 0 var(--mint-d);
+.play-fig-tang {
+  background: var(--tang);
+  box-shadow: 0 4px 0 var(--tang-d);
   animation-delay: 980ms;
 }
 .play-fig-pink {

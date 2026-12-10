@@ -33,7 +33,6 @@ import { SkillIcon } from './SkillIcon';
 import '../../ui/Card.css';
 import './LearnPath.css';
 
-const LEVEL_TINT = ['var(--mint)', 'var(--blue)', 'var(--grape)', 'var(--tang)'];
 const TOP = 60;
 const STEP = 120;
 const CARD_ROOM = 70; // extra room under the current tile for the Up next card
@@ -77,7 +76,7 @@ function DoneLevel({ g }: { g: number }) {
             <IconCheck />
           </span>
         ) : (
-          <span className="learn-lvl-n is-sm" style={{ '--c': LEVEL_TINT[g] } as CSSProperties} aria-hidden="true">
+          <span className="learn-lvl-n is-sm" aria-hidden="true">
             {g + 1}
           </span>
         )}
@@ -171,11 +170,7 @@ export function LearnPath() {
             const opens = first !== undefined && isOpen(save, first);
             const inner = (
               <>
-                <span
-                  className="learn-lvl-n is-sm"
-                  style={{ '--c': LEVEL_TINT[k] } as CSSProperties}
-                  aria-hidden="true"
-                >
+                <span className="learn-lvl-n is-sm" aria-hidden="true">
                   {k + 1}
                 </span>
                 <span className="learn-row-text">
@@ -396,7 +391,7 @@ function CurrentLevel({ g }: { g: number }) {
   return (
     <section className="learn-level" aria-labelledby="learn-level-title">
       <div className="ui-card learn-lvl-card">
-        <span className="learn-lvl-n" style={{ '--c': LEVEL_TINT[g] } as CSSProperties} aria-hidden="true">
+        <span className="learn-lvl-n" aria-hidden="true">
           {g + 1}
         </span>
         <div className="learn-lvl-t">

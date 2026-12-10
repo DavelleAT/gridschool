@@ -123,11 +123,9 @@
   color: var(--ink);
   animation: intro-popin 360ms var(--e-spring) both;
 }
-.intro-chip-row {
-  background: color-mix(in srgb, var(--blue) 22%, var(--surface));
-}
+.intro-chip-row,
 .intro-chip-col {
-  background: color-mix(in srgb, var(--mint) 24%, var(--surface));
+  background: var(--cell-area);
 }
 .intro-chips .intro-chip-col {
   animation-delay: 300ms;
