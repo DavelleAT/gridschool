@@ -1581,7 +1581,7 @@ test('Watch: a word with a marker keeps its space in the page text, in WebKit to
   page,
 }) => {
   await open(page, 'learn/hiddensubset/watch');
-  for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  for (let i = 0; i < 14; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   const cap = page.locator('.watch-card p').filter({ hasText: 'In short' }).first();
   await expect(cap).toBeVisible();
   expect(await cap.innerText()).toContain('fit only in two squares');
