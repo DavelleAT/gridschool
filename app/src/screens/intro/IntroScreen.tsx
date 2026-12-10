@@ -33,6 +33,7 @@ import {
   couldBe,
   firstSudoku,
   midGame,
+  notesGame,
   missingFrom,
   oneGapArea,
   rowLeaves,
@@ -403,7 +404,7 @@ interface NotesState {
 }
 
 function Step5() {
-  const start = midGame();
+  const start = notesGame();
   const maybe = couldBe(start.values, NOTES_CELL);
   const next = SOLUTION[NOTES_NEXT] ?? 0;
   const last = SOLUTION[NOTES_CELL] ?? 0;

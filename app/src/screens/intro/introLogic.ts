@@ -23,6 +23,11 @@ export function midGame(): IntroGrid {
     given: givens.map((v) => v > 0),
   };
 }
+/** Screen 5's board: screen 4's, with the digit the player placed there still in (fix T16). */
+export function notesGame(): IntroGrid {
+  const g = midGame();
+  return { ...g, values: g.values.map((v, i) => (i === SEES_CELL ? (SOLUTION[i] ?? 0) : v)) };
+}
 /** A finished grid, every square a given (screen 1). */
 export const solvedGrid = (): IntroGrid => ({ values: [...SOLUTION], given: SOLUTION.map(() => true) });
 /** Screen 6: the solved grid with six gaps to fill. */

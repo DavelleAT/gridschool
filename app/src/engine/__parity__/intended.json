@@ -696,6 +696,18 @@
       "file": "screens",
       "from": "'Last step: a clean Practice round.'",
       "to": "'Last step: pass a Practice round.'"
+    },
+    {
+      "why": "T16: a step keeps what the steps before it placed and erased",
+      "file": "walkthroughs",
+      "from": "const inShort=cap=>F.push({id:'in-short',short:true,cap:'In short: '+cap,fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});",
+      "to": "const inShort=cap=>F.push({id:'in-short',short:true,cap:'In short: '+cap,fx:v=>{v.pop=-1}});"
+    },
+    {
+      "why": "T16: a step keeps what the steps before it placed and erased",
+      "file": "walkthroughs",
+      "from": "Wait until one of them goes.',fx:v=>{v.ghost=null;v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);",
+      "to": "Wait until one of them goes.',fx:v=>{v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);"
     }
   ]
 }
