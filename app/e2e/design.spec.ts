@@ -294,6 +294,63 @@ test('D11: a Use it solve that masters the skill has one way on, "See your new s
   await expect(page).toHaveURL(/#\/learn\/hiddensingle\/mastered$/);
 });
 
+for (const theme of ['light', 'dark'] as const)
+  test(`Use it Solved (picks A + U3b) ${theme}: the stat stickers sit centred under the title, confetti falls inside the card and nothing rests on the words; none with reduced motion`, async ({
+    page,
+  }) => {
+    const [key, kept] = solvedUseIt(1);
+    await open(page, 'learn/hiddensingle/useit', theme, (s) => {
+      s.learn.sessions[key] = kept;
+      Object.assign(s.learn.lessons.hiddensingle ?? {}, { passed: true, applied: true, applyDone: [] });
+    });
+    const card = page.locator('.use-done .ui-finished-ok');
+    await expect(card.getByRole('heading', { name: 'Solved!' })).toBeVisible();
+    // reduced motion (the helper's default): no confetti at all
+    await expect(card.locator('.confetti')).toHaveCount(0);
+    // centred: the stickers' middle is the card's middle
+    const mid = await card.evaluate((c) => {
+      const r = c.getBoundingClientRect();
+      const s = c.querySelector('.use-stats > :first-child')?.getBoundingClientRect();
+      const e = c.querySelector('.use-stats > :last-child')?.getBoundingClientRect();
+      return s && e ? Math.abs((s.left + e.right) / 2 - (r.left + r.right) / 2) : 99;
+    });
+    expect(mid).toBeLessThanOrEqual(2);
+    // a mistake is tang, hints pink, puzzles solved mint (each sticker's own color)
+    const colors = await card
+      .locator('.use-fig b')
+      .evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    expect(new Set(colors).size).toBe(colors.length);
+    // motion on: the bits stay inside the card (under the title) and, at rest, none is left in view
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.reload();
+    const bits = card.locator('.confetti');
+    await expect(bits).toBeAttached();
+    const inside = await card.evaluate((c) => {
+      const box = c.querySelector('.confetti')?.getBoundingClientRect();
+      const title = c.querySelector('.ui-finished-title')?.getBoundingClientRect();
+      const r = c.getBoundingClientRect();
+      return !!box && !!title && box.top >= title.bottom - 1 && box.bottom <= r.bottom + 1;
+    });
+    expect(inside).toBe(true);
+    await card.evaluate((c) =>
+      Promise.all(
+        c
+          .querySelector('.confetti')
+          ?.getAnimations({ subtree: true })
+          .map((a) => a.finished) ?? [],
+      ),
+    );
+    const resting = await card.evaluate((c) => {
+      const box = c.querySelector('.confetti')?.getBoundingClientRect();
+      if (!box) return -1;
+      return [...c.querySelectorAll('.confetti i')].filter((i) => {
+        const r = i.getBoundingClientRect();
+        return r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+      }).length;
+    });
+    expect(resting).toBe(0);
+  });
+
 for (const [w, h, route] of [
   [375, 667, 'learn/strong/practice'],
   [375, 667, 'learn/wwing/watch'],

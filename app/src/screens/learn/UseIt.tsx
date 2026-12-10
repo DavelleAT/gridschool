@@ -5,6 +5,7 @@
 // has its own Use it: write every note in a box, then Check. Every word and rule is the engine's; the board is
 // saved as the live app saves it (apply:<id>:<board>), and a counted solve is recorded (markApplied, mastery).
 import { useEffect, useState } from 'react';
+import { Confetti } from '../Confetti';
 import {
   APPLY_MAX_MISTAKES,
   ORDER,
@@ -409,9 +410,16 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
             title={ok ? sum.title : 'You finished it'}
             line={ok ? 'That one counts.' : 'Nice work getting to the end.'}
           >
+            {/* rounds 4-5 (owner's pick U3b): confetti falls inside the card, behind the words, and is gone at rest */}
+            {ok ? <Confetti seed={s.mistakes + 3} /> : null}
             <div className="use-stats">
               {sum.stats.map((x, k) => (
-                <div key={x.label} className={'use-fig use-fig-' + String(k) + (ok ? '' : ' is-again')}>
+                <div
+                  key={x.label}
+                  className={
+                    'use-fig use-fig-' + String(k) + (ok ? '' : ' is-again') + (x.value === 0 ? ' is-zero' : '')
+                  }
+                >
                   <b>{x.value}</b>
                   <span>{x.label}</span>
                 </div>
