@@ -681,14 +681,17 @@ test('Watch (owner 12/9): no self-play and no section row; arrow keys and a side
   await swipe(200, 215); // a tap: nothing
   await swipe(200, 120, 520); // mostly down: a scroll, nothing
   await expect.poll(() => watchStep(page)).toBe(2);
-  // a later section's first step names the section in the chip
+  // D11: the chip names the part you're in on every step, and nothing beside it repeats the count
   const top = page.locator('.watch-card-top');
+  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText('What it is');
   for (let k = 0; k < 30; k++) {
     if (/Why|More|Careful|In short/.test(await top.locator('[aria-hidden="true"]').first().innerText())) break;
     await page.keyboard.press('ArrowRight');
   }
-  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText(/^(Why|More|Careful|In short)$/);
-  await expect(top.locator('.lesson-micro')).toHaveText(/Step \d+ of \d+/);
+  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText(
+    /^(Why it works|More examples|Careful|In short)$/,
+  );
+  await expect(top.locator('.lesson-micro')).toHaveCount(0);
 });
 
 test('Watch it again (audit A4): a walkthrough watched to the end starts over, and Keep going stays on Practice', async ({
