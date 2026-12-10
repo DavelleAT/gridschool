@@ -206,16 +206,18 @@ function useNext({ t, idx, setIdx, go }: PuzzleProps, restart?: () => void) {
   const out: NextAction[] = [];
   if (restart) out.push({ label: 'Start over', onClick: restart });
   else if (L.mastered) {
+    // one way on once mastered (D11): the arrows above the board still reach the other puzzles
     out.push(
       L.cheer
         ? {
-            label: 'Next',
+            label: 'See your new skill',
             onClick: () => {
               go('done');
             },
           }
         : { label: 'Next skill', onClick: () => (window.location.hash = lessonHref(nextLesson(t))) },
     );
+    return { actions: out, spot: hasSpot(t) && !spotDone(t, spot) };
   } else if (applyMet(t, L))
     out.push({
       label: 'Practice a round',

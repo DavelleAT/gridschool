@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S } from '../src/engine';
-import { finishedRound, roundOn } from './round-end';
+import { finishedRound, roundOn, solvedUseIt } from './round-end';
 
 type Save = SaveV1;
 
@@ -244,3 +244,25 @@ for (const vp of [
     });
   });
 }
+
+test('D11: a Use it solve that masters the skill has one way on, "See your new skill", and no "1 of 2 solved"', async ({
+  page,
+}) => {
+  const [key, kept] = solvedUseIt(0);
+  await open(page, 'learn/hiddensingle/useit', 'light', (s) => {
+    s.learn.sessions[key] = kept;
+    Object.assign(s.learn.lessons.hiddensingle ?? {}, {
+      passed: true,
+      applied: true,
+      mastered: true,
+      cheer: true,
+      applyDone: [key.split(':')[2]],
+    });
+  });
+  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
+  const card = page.locator('.ui-finished');
+  await expect(card.locator('.ui-btn')).toHaveCount(1);
+  await expect(card.getByText(/solved$/)).toHaveCount(0);
+  await card.getByRole('button', { name: 'See your new skill' }).click();
+  await expect(page).toHaveURL(/#\/learn\/hiddensingle\/mastered$/);
+});

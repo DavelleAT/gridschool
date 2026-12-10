@@ -834,15 +834,17 @@ test('Use it: four wrong digits and the solve does not count', async ({ page }) 
   expect((await readSave(page)).learn.lessons.scan?.applyDone ?? []).toEqual([]);
 });
 
-test('Mastered: the Next up card names the next skill alone; the ways back open their step', async ({ page }) => {
+test('Mastered (D11): one way on, "Next skill: <name>", and Back to Today; no Next up card or extra links', async ({
+  page,
+}) => {
   await open(page, 'learn/scan/mastered', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
   });
-  const card = page.locator('.mst-next');
-  await expect(card).toHaveText(/Next up\s*Full notes/);
-  await page.getByRole('link', { name: 'Watch it again' }).click();
-  await expect(page).toHaveURL(/#\/learn\/scan\/watch$/);
-  await expect.poll(() => watchStep(page)).toBe(1);
+  const links = page.locator('.mst a');
+  await expect(links).toHaveCount(3); // Close, Next skill, Back to Today
+  await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible();
+  await page.getByRole('link', { name: 'Next skill: Full notes' }).click();
+  await expect(page).toHaveURL(/#\/learn\/notes/);
 });
 
 test('Spot practice: Skip moves on to the next board', async ({ page }) => {
@@ -980,7 +982,7 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
   expect(after.fits).toBe(true);
 });
 
-test('Mastered: the top line counts what you have mastered, and Next up is in place at once (audit C22)', async ({
+test('Mastered: the top line counts what you have mastered, and Next skill is in place at once (audit C22)', async ({
   page,
 }) => {
   await open(page, 'learn/scan/mastered', 'light', (s) => {
@@ -991,9 +993,10 @@ test('Mastered: the top line counts what you have mastered, and Next up is in pl
   // with motion on, a fast tap doesn't land on a half-faded card
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
-  await page.locator('.mst-next').waitFor();
+  const nextSkill = page.getByRole('link', { name: /^Next skill/ });
+  await nextSkill.waitFor();
   await page.waitForTimeout(350);
-  const opacity = await page.locator('.mst-next').evaluate((e) => Number(getComputedStyle(e).opacity));
+  const opacity = await nextSkill.evaluate((e) => Number(getComputedStyle(e).opacity));
   expect(opacity).toBeGreaterThan(0.99);
 });
 
@@ -1163,7 +1166,7 @@ test('Round end on a laptop (re-check N1): a centered column, the meter straight
   }
 });
 
-test('Mastered on the phone (M1, re-check N2): Next skill, Back to Today and every practice link show without scrolling, with room to spare', async ({
+test('Mastered on the phone (M1, re-check N2, D11): Next skill and Back to Today show without scrolling, with room to spare', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -1178,11 +1181,9 @@ test('Mastered on the phone (M1, re-check N2): Next skill, Back to Today and eve
       });
       await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible();
       const targets = [
-        page.getByRole('link', { name: 'Next skill' }),
+        page.getByRole('link', { name: /^Next skill: / }),
         page.getByRole('link', { name: 'Back to Today' }),
-        ...(await page.locator('.mst-more a').all()),
       ];
-      expect(targets.length).toBe(6);
       for (const l of targets) {
         const b = await l.boundingBox();
         expect(b && b.y + b.height <= h, `${await l.innerText()} in view at ${String(w)} ${theme}`).toBe(true);

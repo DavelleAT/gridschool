@@ -185,50 +185,9 @@
 .mst-facts span {
   font: 600 var(--fs-13)/1.3 var(--f-body);
 }
-/* Next up: a small label above the big name, both centered on the icon tile (owner, 12/8) */
-.mst-next {
-  margin-top: 20px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 22px;
-  background: var(--mint);
-  color: var(--on-mint);
-  box-shadow: 0 5px 0 var(--mint-d);
-  text-decoration: none;
-  /* the one big tap target: in place by 300ms, so a fast tap never lands on a half-faded card (audit C22) */
-  animation: mst-up 280ms var(--e-out) both;
-}
-.mst-next:focus-visible,
-.mst-more a:focus-visible {
+.mst-act a:focus-visible {
   outline: 3px solid var(--white-fixed);
   outline-offset: 3px;
-}
-.mst-next-ic {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--white-fixed);
-  color: var(--ink-fixed);
-}
-.mst-next-ic svg {
-  width: 26px;
-  height: 26px;
-}
-.mst-next-t {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.mst-next-k {
-  font: 700 var(--fs-13)/1.2 var(--f-body);
-}
-.mst-next-t b {
-  font: 800 21px/1.15 var(--f-display);
 }
 .mst-act {
   margin-top: auto;
@@ -238,22 +197,6 @@
 }
 .mst-act .ui-btn-ghost {
   color: var(--white-fixed);
-}
-.mst-more {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 4px;
-  margin-top: 4px;
-}
-.mst-more a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 8px;
-  font: 700 var(--fs-15)/1.2 var(--f-body);
-  color: var(--white-fixed);
-  text-underline-offset: 3px;
 }
 @keyframes mst-pop {
   from {
@@ -334,9 +277,6 @@
   .mst-facts {
     margin-top: 12px;
   }
-  .mst-next {
-    margin-top: 16px;
-  }
   .mst-act {
     padding-top: 16px;
     gap: 10px;
@@ -372,10 +312,6 @@
   .mst-lead {
     margin-top: 8px;
     font-size: var(--fs-16);
-  }
-  .mst-next {
-    margin-top: 14px;
-    padding: 12px 14px;
   }
   .mst-st {
     scale: 0.8;
@@ -440,18 +376,8 @@
   .mst-facts b {
     font-size: 17px;
   }
-  .mst-next {
-    margin-top: 10px;
-    padding: 10px 12px;
-  }
-  .mst-next-t b {
-    font-size: 19px;
-  }
   .mst-act {
     padding-top: 10px;
     gap: 8px;
-  }
-  .mst-more {
-    margin-top: 0;
   }
 }
