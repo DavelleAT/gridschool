@@ -146,7 +146,7 @@ export function SettingsMain() {
             icon={<IconEye />}
             tint="mint"
             title="Show mistakes"
-            sub="Wrong digits turn red and shake."
+            sub="Mistakes turn red and shake."
             {...sw('showMistakes')}
           />
           <SwitchRow

@@ -732,6 +732,194 @@
       "file": "lessons",
       "from": "{id:'together',name:'Putting it together',",
       "to": "{id:'together',name:'Putting it all together',"
+    },
+    {
+      "why": "R6: 'All the notes are back. The pattern hasn’t moved.' is no longer its own step: its board change joins the next step (or the one before, when the next is an aside)",
+      "file": "walkthroughs",
+      "from": "const notesBack=()=>F.push({id:'notes-back',back:true,",
+      "to": "const notesBack=()=>F.push({id:'notes-back',fold:true,back:true,"
+    },
+    {
+      "why": "R6: fold the plain notes-back step into its neighbour",
+      "file": "walkthroughs",
+      "from": "function tutFrames(t,x){return addSections(t,linkAsides(shortLast(tutFrames0(t,x))))}",
+      "to": "// R6: a step marked fold has no caption of its own: its board change joins the next step, or the step before when\n// the next one is an aside (an aside puts the board back afterwards, so the change would be lost)\nfunction foldSteps(F){\n const G=[];\n F.forEach((f,k)=>{\n  if(!f.fold){G.push(f);return}\n  const n=F[k+1];\n  if(n&&!n.aside)F[k+1]={...n,back:true,fx:v=>{f.fx(v);n.fx(v)}};\n  else{const p=G.pop();G.push({...p,fx:v=>{p.fx(v);f.fx(v)}})}\n });\n return G;\n}\nfunction tutFrames(t,x){return addSections(t,linkAsides(shortLast(foldSteps(tutFrames0(t,x)))))}"
+    },
+    {
+      "why": "R6: no 'Same pattern, turned on its side' step after the Intermediate and Advanced lessons",
+      "file": "walkthroughs",
+      "all": true,
+      "from": "F.push(rotFrame());return F;",
+      "to": "return F;"
+    },
+    {
+      "why": "R6: no turned board after X-Wing and Swordfish",
+      "file": "walkthroughs",
+      "from": "  F.push(rotFrame());\n  return F;",
+      "to": "  return F;"
+    },
+    {
+      "why": "R6: no Careful look-alike that only erases nothing (Naked singles, Corner and Center marks keep their real traps)",
+      "file": "walkthroughs",
+      "all": true,
+      "from": "lookAlike();",
+      "to": ""
+    },
+    {
+      "why": "R6: one bigger example (the triple), not two",
+      "file": "walkthroughs",
+      "from": "const bigger=()=>pool(t,'watch').forEach(",
+      "to": "const bigger=()=>pool(t,'watch').slice(0,1).forEach("
+    },
+    {
+      "why": "R6: Empty Rectangle's pointing aside retold the proof",
+      "file": "walkthroughs",
+      "from": "  connects('pointing-connection','It’s like pointing, with a twist: either the box’s '+n+' points along '+FL+', or the far end is the '+n+' in '+X+'. Both see that square.',v=>{v.outline=[e.boxU,e.farU,e.crossU];v.miss=new Set([target])});\n",
+      "to": ""
+    },
+    {
+      "why": "R4: Hidden singles opens by saying how it differs from Scanning",
+      "file": "walkthroughs",
+      "from": "  F.push({id:'one-digit',cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});",
+      "to": "  F.push({id:'vs-scanning',cap:'Scanning finds where a digit goes from the placed digits. Hidden singles finds it from your notes.',fx:v=>{}});\n  F.push({id:'one-digit',cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});"
+    },
+    {
+      "why": "R5: Elimination's notes line can't read as a count",
+      "file": "walkthroughs",
+      "from": "'…so these '+n+' notes are out of date.'",
+      "to": "'…so every '+n+' note here is out of date.'"
+    },
+    {
+      "why": "R10: a placed digit rules out the other squares of its areas, not its own",
+      "file": "walkthroughs",
+      "from": "' sees every square in its row, column and box.",
+      "to": "' sees every other square in its row, column and box."
+    },
+    {
+      "why": "R10: the placed-digits rule is for the first notes you write",
+      "file": "walkthroughs",
+      "from": "When you write notes, only placed digits rule a digit out.",
+      "to": "When you first write notes, only placed digits rule a digit out."
+    },
+    {
+      "why": "R12: Corner marks names the line's digit plainly",
+      "file": "walkthroughs",
+      "from": "So the '+n+' of '+LN+' is in this box.",
+      "to": "So the '+n+' for '+LN+' must be in this box."
+    },
+    {
+      "why": "R12: the previews name the lesson",
+      "file": "walkthroughs",
+      "from": "Pointing builds on this.",
+      "to": "The Pointing lesson builds on this."
+    },
+    {
+      "why": "R12: the previews name the lesson",
+      "file": "walkthroughs",
+      "from": "Naked pairs builds on this.",
+      "to": "The naked pairs lesson builds on this."
+    },
+    {
+      "why": "R12: mark lessons are optional, so the link to them says if",
+      "file": "walkthroughs",
+      "from": "'You’ve seen this with center marks: two squares in one area with the same two marks.'",
+      "to": "'If you use center marks: two squares in one area with the same two marks are a naked pair.'"
+    },
+    {
+      "why": "R12: mark lessons are optional, so the link to them says if",
+      "file": "walkthroughs",
+      "from": "'You’ve seen this with corner marks: two marks in one row of a box put the box’s digit in that row.'",
+      "to": "'If you use corner marks: two marks in one row of a box put the box’s digit in that row.'"
+    },
+    {
+      "why": "R13: Kite's In short gives the plain rule first",
+      "file": "walkthroughs",
+      "from": "inShort('two {string}strings tied in a {knot}knot put the digit on a {end}free end, so {red}squares that see both free ends lose it.');",
+      "to": "inShort('a {string}strong link in a row and one in a column meet in one box (the {knot}knot). {red}Squares that see both {end}free ends lose the digit.');"
+    },
+    {
+      "why": "R13: Skyscraper's In short gives the plain rule first",
+      "file": "walkthroughs",
+      "from": "inShort('two {wall}walls on a shared {floor}floor put the digit in a {roof}roof square, so {red}squares that see both roof squares lose it.');",
+      "to": "inShort('two {wall}strong links on one digit line up at one end (the {floor}floor). {red}Squares that see both {roof}other ends lose the digit.');"
+    },
+    {
+      "why": "R14: Putting it all together shows this board's quickest checks, not every pattern",
+      "file": "walkthroughs",
+      "from": "So try the patterns in turn: pointing and box/line, then pairs, then the bigger ones.",
+      "to": "So try the patterns, easiest first. On this board, the quickest checks are these."
+    },
+    {
+      "why": "R15: Scanning's column example plays out like the first one, instead of showing the answer already placed",
+      "file": "walkthroughs",
+      "from": "if(F.length<8)F.push({...rotFrame(),cap:'Same idea, in a column this time.'});",
+      "to": "if(F.length<8){const turned=(id,cap,fx)=>F.push({id,rot:true,cap,fx});\n   turned('turned-board','Same idea, in a column this time.',v=>{v.ghost=null;v.pop=-1;v.answer=new Set();v.key=new Set();v.ruled=new Set();v.links=[]});\n   turned('turned-blockers','The '+n+'s see every square but one.',v=>{ev.blockers.forEach(j=>v.key.add(j));ev.links.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})});\n   turned('turned-place','So the '+n+' goes here!',v=>{v.answer.add(mv.put[0]);v.ghost=mv.put;v.pop=mv.put[0]})}"
+    },
+    {
+      "why": "R6: Kite's Skyscraper aside said what its Tip says",
+      "file": "walkthroughs",
+      "from": "  connects('skyscraper-connection','It’s a Skyscraper with a box for a floor: one string runs along a row, the other down a column.');\n",
+      "to": ""
+    },
+    {
+      "why": "R17: Spot's 'streak' meant days elsewhere: its notes say 'in a row' and 'this Spot goal'",
+      "file": "spot",
+      "from": "Your streak starts again.",
+      "to": "Back to 0 in a row."
+    },
+    {
+      "why": "R17: Spot's 'streak' meant days elsewhere",
+      "file": "spot",
+      "from": "(task.hint?'Boards with a hint don’t count toward your streak.':'Only right first time counts toward your streak.')",
+      "to": "(task.hint?'Boards with a hint don’t count toward this Spot goal.':'Only first tries count toward this Spot goal.')"
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "play",
+      "from": "This one wasn’t forced by any technique from the position before it.",
+      "to": "This one wasn’t forced by any skill from the position before it."
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "teach/prompts",
+      "from": "learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'",
+      "to": "learn?'There are no singles on this board. Which skill gives you the next move?':'Which skill gives you the next move here?'"
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "teach/check",
+      "from": "That’s the groundwork for every other technique.",
+      "to": "That’s the groundwork for every other skill."
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "lessons",
+      "from": "tip:'Every later technique needs accurate notes.",
+      "to": "tip:'Every later skill needs accurate notes."
+    },
+    {
+      "why": "R9: row, column and box, not 'neighbors' and 'next door'",
+      "file": "lessons",
+      "from": "tip:'After each placement, glance at the neighbors. Erasing one note often leaves a new naked single next door.'",
+      "to": "tip:'After each placement, check its row, column and box. Erasing one note often leaves a new naked single there.'"
+    },
+    {
+      "why": "R16: one Scanning question in a round: 'Where does the 3 go in the 8th row?'",
+      "file": "teach/prompts",
+      "from": "if(t===S.SCAN)return 'Find where '+x.digit+' goes in '+unitName(x.unit);",
+      "to": "if(t===S.SCAN)return 'Where does the '+x.digit+' go in '+unitName(x.unit)+'?';"
+    },
+    {
+      "why": "R16: one Scanning question in a round",
+      "file": "teach/prompts",
+      "from": "text:ex===0?'Where can '+n+' go in '+unitName(x.unit)+'? Tap the one square left.':'Where can '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};",
+      "to": "text:ex===0?'Where does the '+n+' go in '+unitName(x.unit)+'? Tap the one square left.':'Where does the '+n+' go in '+unitName(x.unit)+'? Tap the only square that works.'};"
+    },
+    {
+      "why": "R7: Use it's first hint names the digit ('Look for a 6 to place.'); a pattern also names its skill",
+      "file": "model/use-it",
+      "from": "function solveLook(mv){\n const s=solve,name=aN(skillName(mv.t,'solve',mv.key.length));\n // a single from a later lesson is said in plain words (Scanning and Elimination come before the singles lessons)\n if(SINGLE_SQUARE_ANSWERS.has(mv.t)&&ORDER.indexOf(mv.t)>ORDER.indexOf(s.t))return mv.t===S.NAKED_SINGLE?'Look for a square where only one digit fits.':'Look for a digit with just one place left in a row, column or box.';\n if(SINGLE_SQUARE_ANSWERS.has(mv.t))return 'Look for '+name+'.';\n if(mv.t===s.t||s.t===S.TOGETHER)return 'Singles have run out. Look for '+name+'.';\n return 'Singles have run out. Look for '+name+(ORDER.indexOf(mv.t)<ORDER.indexOf(s.t)?', from an earlier lesson.':'. It has its own lesson later on.');\n}\n",
+      "to": "function solveLook(mv){\n const name=aN(skillName(mv.t,'solve',mv.key.length));\n if(mv.put)return 'Look for '+aN(mv.put[1])+' to place.';\n return 'Singles have run out. Look for '+name+' that erases '+aN(mv.cut[0][1])+'.';\n}\n"
     }
   ]
 }

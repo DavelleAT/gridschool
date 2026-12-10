@@ -4,7 +4,7 @@
 // card says whether it counts (3 wrong digits or fewer), with the stats and what's next. Notes (the first lesson)
 // has its own Use it: write every note in a box, then Check. Every word and rule is the engine's; the board is
 // saved as the live app saves it (apply:<id>:<board>), and a counted solve is recorded (markApplied, mastery).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Confetti } from '../Confetti';
 import {
   APPLY_MAX_MISTAKES,
@@ -66,6 +66,25 @@ function keptAt(s: SaveV1, t: Technique, idx: number): KeptUseIt | undefined {
 const openIndex = (s: SaveV1, t: Technique): number => openUseItIndex(t, lessonOf(s, t), (k) => keptAt(s, t, k));
 
 const load = (t: Technique, idx: number): UseItSession => restoreUseIt(t, idx, keptAt(getSaveStore().get(), t, idx));
+
+// A hint is never cut on a phone with room (R1): the coach line clamps (with More) only on a short window, where D4's
+// one-line coach keeps the board big.
+const SHORT = '(max-height: 700px)';
+const shortNow = () => typeof window.matchMedia === 'function' && window.matchMedia(SHORT).matches;
+function useShortWindow() {
+  return useSyncExternalStore(
+    (cb) => {
+      if (typeof window.matchMedia !== 'function') return () => undefined;
+      const mq = window.matchMedia(SHORT);
+      mq.addEventListener('change', cb);
+      return () => {
+        mq.removeEventListener('change', cb);
+      };
+    },
+    shortNow,
+    () => false,
+  );
+}
 
 export default function UseIt(props: StageProps) {
   const { t, readOnly } = props;
@@ -299,6 +318,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const L = useSave((x) => lessonOf(x, t));
   const toast = useToast();
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const short = useShortWindow();
   const [cheered, setCheered] = useState(false);
   // Undo and Redo, as Play has (design review M3): the boards before each move, for this visit. Wrong digits and
   // hints stay counted whatever is undone, so undo is never a way round the three-wrong-digits rule.
@@ -441,7 +461,12 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const tidy = tidyTip(s, Object.fromEntries(ORDER.map((k) => [k, lessonOf(save, k)])));
   // the rung before Show me says what it costs (fix T10, owner: Hint and Where? still count)
   const cost = s.hint === 2 && !s.told ? ' Show me won’t count this solve.' : '';
-  const line = s.msg ? s.msg.text + cost : tidy || introLine(t);
+  // the first mistake says once what the limit does (R17)
+  const limit =
+    s.mistakes === 1 && s.msg?.tone === 'try' && s.msg.marks.bad?.length
+      ? ` More than ${String(APPLY_MAX_MISTAKES)} mistakes and this one won’t count.`
+      : '';
+  const line = s.msg ? s.msg.text + cost + limit : tidy || introLine(t);
   const pose = s.msg
     ? s.msg.tone === 'try'
       ? 'thinking'
@@ -472,9 +497,9 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       </div>
       <div className="use-side">
         <CoachCard
-          clamp={3}
+          {...(short ? { clamp: 3 } : {})}
           pose={pose}
-          kicker={s.hint > 0 ? `Hint ${s.hint} of 3` : 'Coach'}
+          kicker={s.hint > 0 ? 'Hint' : 'Coach'}
           line={line}
           action={{
             label: LADDER[s.hint] ?? 'Hint',

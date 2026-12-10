@@ -27,10 +27,12 @@ import {
   NOTES_CELL,
   NOTES_NEXT,
   RULE_BOX,
+  RULE_COL,
   RULE_ROW,
   SEES_CELL,
   SOLUTION,
   cellsOf,
+  clashArea,
   couldBe,
   firstSudoku,
   midGame,
@@ -222,26 +224,33 @@ function Step2() {
 
 // ---------------------------------------------------------------- 3: the one rule, hands-on
 
+// a row, then a column, then a box (R11: the column was never shown)
+type Part = 0 | 1 | 2;
+const RULE_PARTS = [RULE_ROW, RULE_COL, RULE_BOX] as const;
+const PART_NAME = ['row', 'column', 'box'] as const;
+const PART_CHIP = ['Row', 'Column', 'Box'] as const;
+const NEXT_PART = ['', 'Same for a column: 1 to 9, once each.', 'Same for a box: 1 to 9, once each.'] as const;
+
 function Step3() {
   // a reload keeps the row or box the player is on (fix T19)
-  const [back] = useState(() => kept<{ part: number; solved: boolean }>(3, (v) => v.part === 1));
-  const [part, setPart] = useState<0 | 1>(back ? 1 : 0);
+  const [back] = useState(() => kept<{ part: number; solved: boolean }>(3, (v) => v.part === 1 || v.part === 2));
+  const [part, setPart] = useState<Part>(back?.part === 2 ? 2 : back ? 1 : 0);
   const [solved, setSolved] = useState(!!back?.solved);
   const [miss, setMiss] = useState<{ k: number; id: number } | null>(null);
   const [line, setLine] = useState<{ pose: PipPose; text: string }>(
     !back
       ? { pose: 'idle', text: 'The rule: every row, column and box has 1 to 9, once each.' }
-      : back.solved
+      : back.solved && back.part === 2
         ? { pose: 'cheering', text: 'Right. Rows, columns and boxes all work the same way.' }
-        : { pose: 'idle', text: 'A box works the same way: 1 to 9, once each.' },
+        : { pose: 'idle', text: NEXT_PART[back.part === 2 ? 2 : 1] },
   );
   useEffect(() => {
-    keep(3, part === 1 ? { part, solved } : undefined);
+    keep(3, part ? { part, solved } : undefined);
   }, [part, solved]);
-  const cells = part === 0 ? RULE_ROW : RULE_BOX;
-  const where = part === 0 ? 'row' : 'box';
+  const cells = RULE_PARTS[part];
+  const where = PART_NAME[part];
   const answer = missingFrom(cells);
-  const done = solved && part === 1;
+  const done = solved && part === 2;
   const timer = useRef(0);
   useEffect(
     () => () => {
@@ -257,14 +266,20 @@ function Step3() {
       feedback('right');
       setLine({
         pose: 'cheering',
-        text: part === 0 ? 'That’s it. Each number once.' : 'Right. Rows, columns and boxes all work the same way.',
+        text:
+          part === 0
+            ? 'That’s it. Each number once.'
+            : part === 1
+              ? 'Right.'
+              : 'Right. Rows, columns and boxes all work the same way.',
       });
-      if (part === 0)
+      if (part < 2)
         timer.current = window.setTimeout(
           () => {
-            setPart(1);
+            const p = (part + 1) as 1 | 2;
+            setPart(p);
             setSolved(false);
-            setLine({ pose: 'idle', text: 'A box works the same way: 1 to 9, once each.' });
+            setLine({ pose: 'idle', text: NEXT_PART[p] });
           },
           motionOn() ? 1300 : 300,
         );
@@ -272,7 +287,8 @@ function Step3() {
     }
     feedback('wrong');
     setMiss({ k: cells.indexOf(n), id: flashId() });
-    setLine({ pose: 'oops', text: `There’s already a ${String(n)} in this ${where}. Try another.` });
+    // the rule stays in the line (R11)
+    setLine({ pose: 'oops', text: `There’s already a ${String(n)} in this ${where}. 1 to 9, once each.` });
   };
   return (
     <>
@@ -281,17 +297,13 @@ function Step3() {
       </Say>
       <section className="ui-card intro-card">
         <div className="intro-card-top">
-          <Chip>{part === 0 ? 'Row' : 'Box'}</Chip>
-          <span className="intro-micro">Step {part + 1} of 2</span>
+          <Chip>{PART_CHIP[part]}</Chip>
+          <span className="intro-micro">Step {part + 1} of 3</span>
         </div>
         <div
-          className={part === 0 ? 'intro-strip' : 'intro-mini'}
+          className={part === 0 ? 'intro-strip' : part === 1 ? 'intro-strip intro-col' : 'intro-mini'}
           role="group"
-          aria-label={
-            part === 0
-              ? `A row of nine squares, one empty: ${cells.map((v) => (v ? String(v) : 'empty')).join(', ')}`
-              : `A box of nine squares, one empty: ${cells.map((v) => (v ? String(v) : 'empty')).join(', ')}`
-          }
+          aria-label={`A ${where} of nine squares, one empty: ${cells.map((v) => (v ? String(v) : 'empty')).join(', ')}`}
         >
           {cells.map((v, k) => {
             const gap = v === 0;
@@ -305,7 +317,8 @@ function Step3() {
           })}
         </div>
         <h2 className="intro-q">
-          {part === 0 ? 'Which number is missing from this row?' : 'Now a box. Which number is missing?'}
+          {/* the chip names the row, column or box: one short question (it keeps the column on a small phone) */}
+          Which number is missing?
         </h2>
         <AnswerKeys onDigit={press} label="Number keys" />
         {done ? (
@@ -391,9 +404,6 @@ function Step4() {
       />
       <h2 className="intro-q">What goes in the marked square?</h2>
       <AnswerKeys onDigit={press} label="Number keys" />
-      <p className="intro-micro intro-sees">
-        <b>Sees</b> = shares a row, column or box.
-      </p>
       {done ? (
         <Button
           className="intro-next"
@@ -444,11 +454,14 @@ function Step5() {
       ? { pose: 'cheering', text: 'Nice. Notes help you keep track.' }
       : { pose: 'thinking', text: 'Not sure yet? Write notes: small numbers for what a square could be.' },
   );
+  // the square beside it can't be the other note: its column already has one (R11: say why, and which side)
+  const other = maybe.find((d) => d !== next) ?? 0;
+  const side = NOTES_NEXT % 9 > NOTES_CELL % 9 ? 'right' : 'left';
   const stepText: Record<NotesState['stage'], string> = {
-    a: 'Step a: turn on Notes.',
-    b: `Step b: this square could be ${maybe.join(' or ')}. Write both.`,
-    c: `Step c: turn Notes off and place the ${String(next)} next door.`,
-    d: `Step d: tap the marked square and place the ${String(last)}.`,
+    a: 'Step 1 of 4: turn on Notes.',
+    b: `Step 2 of 4: this square could be ${maybe.join(' or ')}. Write both.`,
+    c: `Step 3 of 4: the square to its ${side} can’t be ${String(other)} (its column has one), so it’s ${String(next)}. Turn Notes off and place it.`,
+    d: `Step 4 of 4: tap the marked square and place the ${String(last)}.`,
     done: 'That’s notes. You’ll use them a lot.',
   };
   const change = (n: NotesState) => {
@@ -609,9 +622,12 @@ function Step6({ onDone }: { onDone: () => void }) {
   });
   const [solved, setSolved] = useState(false);
   const [dialog, setDialog] = useState(false);
+  // how far the hint has gone since the board last changed: the first press points, the second says more (R2)
+  const [rung, setRung] = useState(0);
   const change = (n: FirstState) => {
     setHist((h) => [...h, st]);
     setSt(n);
+    setRung(0);
   };
   const digit = (d: number) => {
     if (start.given[sel] || solved) return;
@@ -638,7 +654,8 @@ function Step6({ onDone }: { onDone: () => void }) {
       if (!left.length) {
         setSolved(true);
         feedback('solved');
-        setSay({ pose: 'cheering', text: 'You did it!' });
+        // the sheet's title is the one solved line (R11)
+        setSay({ pose: 'cheering', text: 'What’s next?' });
         onDone();
         later(700, () => {
           setDialog(true);
@@ -677,13 +694,34 @@ function Step6({ onDone }: { onDone: () => void }) {
     setSt(prev);
   };
   const hint = () => {
+    setRung(1);
+    // a wrong digit first: the hint points at the clash, then says what goes there (R2)
+    const w = st.wrong.find((k) => st.values[k]);
+    if (w !== undefined) {
+      const d = st.values[w] ?? 0,
+        c = clashArea(st.values, w);
+      setSel(w);
+      setArea(c ? cellsOf(c.unit) : [w]);
+      setSay(
+        rung && c
+          ? { pose: 'pointing', text: `Erase the ${String(d)}. This square is ${String(SOLUTION[w] ?? 0)}.` }
+          : c
+            ? { pose: 'pointing', text: `This ${c.where} has two ${String(d)}s. One of them is wrong.` }
+            : { pose: 'pointing', text: `The ${String(d)} doesn’t fit here. Erase it.` },
+      );
+      return;
+    }
     // only right digits count: a wrong digit's square is still open
     const vals = st.values.map((v, k) => (v === SOLUTION[k] ? v : 0));
     const a = oneGapArea(vals);
     if (!a) return;
     setSel(a.cell);
     setArea(cellsOf(a.unit));
-    setSay({ pose: 'pointing', text: `This ${a.kind} is missing just one number.` });
+    setSay(
+      rung
+        ? { pose: 'pointing', text: `It’s ${String(SOLUTION[a.cell] ?? 0)}: the one number this ${a.kind} is missing.` }
+        : { pose: 'pointing', text: `This ${a.kind} is missing just one number.` },
+    );
   };
   const marks: Marks = {};
   area.forEach((i) => {
@@ -770,7 +808,7 @@ function Step6({ onDone }: { onDone: () => void }) {
           },
         ]}
       >
-        <p>The pros use tricks to find numbers faster. Want to learn the first one?</p>
+        <p>The pros use skills to find numbers faster. Want to learn the first one?</p>
       </Dialog>
     </>
   );

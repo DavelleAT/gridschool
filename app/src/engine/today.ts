@@ -125,7 +125,11 @@ export function todayRows(hero: TodayHero, state: TodayState): TodayRow[] {
       k: 'play',
       a: 'play',
       name: PLAY_ARTICLE[level] + ' puzzle',
-      sub: open ? 'Pick up where you left off' : mode === 'coach' ? 'The coach is in' : 'A full board, on your own',
+      sub: open
+        ? 'Pick up where you left off'
+        : mode === 'coach'
+          ? 'Hints when you’re stuck'
+          : 'A full board, on your own',
       icon: S.NOTES,
       c: 4,
     });

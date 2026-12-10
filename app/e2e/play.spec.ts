@@ -257,7 +257,7 @@ test.describe('behavior', () => {
     await expect(live).toHaveText('One of your digits isn’t right (red). Fix it and the coach can help again.');
     await page.keyboard.press('Control+z');
     await page.getByRole('button', { name: 'New', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Yes, start over' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
     await expect(live).toHaveText('New Easy puzzle. Good luck!');
     // the toast itself is no longer a status line, so it isn't heard twice
     await expect(page.locator('.ui-toast')).not.toHaveAttribute('role', 'status');
@@ -426,7 +426,7 @@ test.describe('behavior', () => {
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
     await expect(dlg).toBeHidden();
     await page.getByRole('button', { name: 'New', exact: true }).click();
-    await dlg.getByRole('button', { name: 'Yes, start over' }).click();
+    await dlg.getByRole('button', { name: 'Yes, new puzzle' }).click();
     await expect(page.locator('.ui-toast')).toHaveText('New Easy puzzle. Good luck!');
     await expect.poll(async () => Object.keys((await stored(page)).play.games)).toEqual(['play:0:1']);
     expect((await stored(page)).play.cur[0]).toBe(1);

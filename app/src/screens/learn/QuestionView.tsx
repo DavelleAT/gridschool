@@ -1,9 +1,10 @@
 // One lesson question (D-screens "practice"): where you are, the question in the engine's words, the board, what
 // the question needs to answer it (the number keys, the choices), the hint line with the next rung's button
-// (Hint, Where?, Show me, then Answer), and the bar: Back and Check (No and Yes for a yes-or-no question).
+// (Hint, Where?, Show me, then Do it), and the bar: Back and Check (No and Yes for a yes-or-no question).
 // Once answered, the answer panel rises over the bottom: mint "Right!", tang "Not quite" (Hint, Try again) or
 // "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
 // and saves it.
+import { plainWhy } from './model';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import {
   boardView,
@@ -98,7 +99,7 @@ export function QuestionView(props: QuestionViewProps) {
 
   // the hint line: the hint so far, and the next rung (Answer once they're used up)
   const rungs = hintRungs(task);
-  const hintNext = task.hint < rungs.length ? (RUNG_WORDS[rungs[task.hint] ?? ''] ?? 'Hint') : 'Answer';
+  const hintNext = task.hint < rungs.length ? (RUNG_WORDS[rungs[task.hint] ?? ''] ?? 'Hint') : 'Do it';
 
   let panel: ReactNode = null;
   if (panelUp && task.fb) {
@@ -343,6 +344,10 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
               <span>
                 {o.text}
                 {said(right, wrong)}
+                {/* after Answer, each wrong reason says why it's wrong (R3) */}
+                {task.state === 'shown' && !o.right && o.why ? (
+                  <small className="q-choice-why">{plainWhy(o.why)}</small>
+                ) : null}
               </span>
             </button>
           );
@@ -353,7 +358,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
   const m = task.x.m;
   const live = locked && m ? logicOrder.filter((k) => movesFor(task.x.b, m, k).length) : [];
   return (
-    <div className="q-choices q-tech" role="radiogroup" aria-label="Choose a technique">
+    <div className="q-choices q-tech" role="radiogroup" aria-label="Choose a skill">
       {ORDER_SECTIONS.slice(0, task.sections ?? ORDER_SECTIONS.length).map(([name, ks]) => (
         <div key={name} className="q-tech-group">
           <p className="q-tech-head">{name}</p>

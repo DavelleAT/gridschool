@@ -61,8 +61,10 @@ export const rowLeaves = (vals: readonly number[], i: number): number[] =>
 export const missingFrom = (nine: readonly number[]): number =>
   [1, 2, 3, 4, 5, 6, 7, 8, 9].find((d) => !nine.includes(d)) ?? 0;
 
-/** Screen 3's row and box (D-screens' own), each with one square empty (0). The answer is worked out. */
+/** Screen 3's row, column and box (D-screens' own; the column for R11), each with one square empty (0). The answer
+ * is worked out. */
 export const RULE_ROW: readonly number[] = [3, 1, 0, 7, 9, 4, 8, 2, 6];
+export const RULE_COL: readonly number[] = [4, 9, 2, 6, 0, 1, 3, 7, 5];
 export const RULE_BOX: readonly number[] = [8, 6, 1, 3, 0, 9, 7, 5, 4];
 
 /** The row, column and box a square sits in (screen 2). */
@@ -82,4 +84,14 @@ export function oneGapArea(vals: readonly number[]): { unit: number; cell: numbe
   return null;
 }
 export const cellsOf = (u: number): readonly number[] => units[u] ?? [];
+/** Screen 6's hint when a wrong digit is on the board (R2): the area where it clashes with a digit already there. */
+export function clashArea(vals: readonly number[], i: number): { unit: number; where: Where } | null {
+  const s = seenIn(
+    vals.map((v, k) => (k === i ? 0 : v)),
+    i,
+    vals[i] ?? 0,
+  );
+  if (!s) return null;
+  return { unit: s.where === 'row' ? row(i) : s.where === 'column' ? 9 + col(i) : 18 + box(i), where: s.where };
+}
 export const sees = (i: number, j: number): boolean => peers[i]?.includes(j) ?? false;

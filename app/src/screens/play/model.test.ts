@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { playEnter, playHint, startPlay } from '../../engine';
 import { freshSave } from '../../save/model';
 import { freshLessonFor } from '../learn/fresh';
-import { levelNeeds, needsLine, quietMistakeHint, wrongSquares } from './model';
+import { LEVELS, PAUSE_TIPS, levelNeeds, needsLine, pauseTip, quietMistakeHint, wrongSquares } from './model';
 
 const prefs = { auto: false, marks: false };
 
@@ -48,5 +48,29 @@ describe('what a Play level needs (audit E5)', () => {
     expect(needsLine(levelNeeds(learned(['scan', 'nakedsingle', 'hiddensingle']), 0))).toBe(
       'You’ve learned 3 of the 3 skills this needs',
     );
+  });
+});
+
+describe('R18: the start button reads right for every level', () => {
+  it('says "an" before Easy and Expert, "a" before Medium and Hard', () => {
+    expect(LEVELS.map((l) => `Start ${l.article} ${l.name} puzzle`)).toEqual([
+      'Start an Easy puzzle',
+      'Start a Medium puzzle',
+      'Start a Hard puzzle',
+      'Start an Expert puzzle',
+    ]);
+  });
+});
+
+describe('R17: the paused tip is only about a learned skill', () => {
+  const learned = (...ids: string[]) =>
+    Object.fromEntries(ids.map((id) => [id, { ...freshLessonFor(), mastered: true }]));
+  it('shows nothing with no skill learned, even on Easy', () => {
+    expect(pauseTip(0, {})).toBe('');
+  });
+  it('shows the level’s tip when its skill is learned, else the hardest learned one before it', () => {
+    expect(pauseTip(0, learned('hiddensingle'))).toBe(PAUSE_TIPS[0].text);
+    expect(pauseTip(3, learned('hiddensingle', 'nakedsubset'))).toBe(PAUSE_TIPS[1].text);
+    expect(pauseTip(1, learned('xywing'))).toBe('');
   });
 });

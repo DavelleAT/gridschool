@@ -86,7 +86,7 @@ describe('Dialog', () => {
           onClose={close}
           actions={[
             { label: 'Keep playing', onClick: close },
-            { label: 'Yes, start over', onClick: close },
+            { label: 'Yes, new puzzle', onClick: close },
           ]}
         >
           <p>Your Easy puzzle is about 40% done.</p>
@@ -103,7 +103,7 @@ describe('Dialog', () => {
     const dlg = screen.getByRole('dialog', { name: 'Start a new puzzle?' });
     expect(dlg.getAttribute('aria-modal')).toBe('true');
     const keep = screen.getByRole('button', { name: 'Keep playing' });
-    const over = screen.getByRole('button', { name: 'Yes, start over' });
+    const over = screen.getByRole('button', { name: 'Yes, new puzzle' });
     expect(document.activeElement).toBe(keep);
     over.focus();
     fireEvent.keyDown(over, { key: 'Tab' });

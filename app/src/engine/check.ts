@@ -898,8 +898,7 @@ export function checkTask(task: Question) {
     };
   if (ok && kind === 'notes') fb.text = f!.why;
   if (ok && kind === 'place' && f?.whyPlace) fb.text = f.whyPlace;
-  if (ok && kind === 'notesMulti')
-    fb.text = 'All the notes are right. That’s the groundwork for every other technique.';
+  if (ok && kind === 'notesMulti') fb.text = 'All the notes are right. That’s the groundwork for every other skill.';
   if (ok && kind === 'order')
     fb.text =
       'Yes: ' +

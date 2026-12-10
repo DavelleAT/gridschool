@@ -1,4 +1,4 @@
-import { AREA_SINGLES, S, SINGLE_SQUARE_ANSWERS, applyTools, logicOrder, rank } from './curriculum';
+import { AREA_SINGLES, S, applyTools, logicOrder, rank } from './curriculum';
 import { IDS, skillName } from './lessons';
 import { APPLY_DONE_LIMIT, applyIsSolved, applyKey, checkMastered, newTask, submitQuestion } from './practice';
 import { pool } from './catalog';
@@ -355,20 +355,11 @@ export const lostAnswers = (s: UseItBoard) =>
   s.t === S.SCAN ? [] : cells.filter((j) => !s.b[j] && !(s.m[j]! & bit(s.sol[j]!)));
 // The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need
 // skills taught by then, so "later on" is only a safety net.
-function solveLook(s: UseItBoard, mv: Move) {
+function solveLook(_s: UseItBoard, mv: Move) {
+  // R7: the first hint names the digit; a pattern names its skill too
   const name = aN(skillName(mv.t, 'solve', mv.key.length));
-  // a single from a later lesson is said in plain words (Scanning and Elimination come before the singles lessons)
-  if (SINGLE_SQUARE_ANSWERS.has(mv.t) && rank(mv.t) > rank(s.t))
-    return mv.t === S.NAKED_SINGLE
-      ? 'Look for a square where only one digit fits.'
-      : 'Look for a digit with just one place left in a row, column or box.';
-  if (SINGLE_SQUARE_ANSWERS.has(mv.t)) return 'Look for ' + name + '.';
-  if (mv.t === s.t || s.t === S.TOGETHER) return 'Singles have run out. Look for ' + name + '.';
-  return (
-    'Singles have run out. Look for ' +
-    name +
-    (rank(mv.t) < rank(s.t) ? ', from an earlier lesson.' : '. It has its own lesson later on.')
-  );
+  if (mv.put) return 'Look for ' + aN(mv.put[1]) + ' to place.';
+  return 'Singles have run out. Look for ' + name + ' that erases ' + aN(mv.cut[0]![1]) + '.';
 }
 // The out-of-date notes a move's hint would talk about: the coach reads the board with them gone, so until they're
 // erased the hint wouldn't match what's on screen. A naked single needs its own square clean; a single by area needs

@@ -90,10 +90,6 @@
 .intro-next {
   margin-top: 20px;
 }
-.intro-sees {
-  margin: 14px 2px 0;
-  font-size: var(--fs-15);
-}
 .intro-step {
   font: var(--type-h3);
   margin: 14px 2px 2px;
@@ -175,6 +171,22 @@
 .intro-strip .intro-cell:last-child,
 .intro-mini .intro-cell:nth-child(3n) {
   border-right: 0;
+}
+/* the column (R11): nine squares stacked, the row's squares turned on end */
+/* (short squares, so the column takes no more height than a small phone has: 375x667 fits) */
+.intro-strip.intro-col {
+  grid-template-columns: 48px;
+  width: max-content;
+  margin: 0 auto;
+}
+.intro-col .intro-cell {
+  aspect-ratio: auto;
+  height: 22px;
+  border-right: 0;
+  font-size: 17px;
+}
+.intro-col .intro-cell:not(:last-child) {
+  border-bottom: 1px solid var(--board-line);
 }
 .intro-mini .intro-cell:nth-child(-n + 6) {
   border-bottom: 1px solid var(--board-line);

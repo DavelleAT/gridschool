@@ -188,7 +188,7 @@ export function PlaySetup() {
             },
           },
           {
-            label: 'Yes, start over',
+            label: 'Yes, new puzzle',
             onClick: () => {
               setConfirm(false);
               if (save.update(startNewPuzzle(pick, how))) go(`New ${name} puzzle. Good luck!`);

@@ -3,6 +3,7 @@
 import {
   ORDER,
   PLAY_LEVEL_SKILLS,
+  S,
   T,
   logicalNotes,
   peers,
@@ -20,7 +21,7 @@ export const LEVELS = [
   { name: 'Easy', sub: 'Scanning and singles', article: 'an' },
   { name: 'Medium', sub: 'Pairs and pointing', article: 'a' },
   { name: 'Hard', sub: 'X-Wings and more', article: 'a' },
-  { name: 'Expert', sub: 'Everything', article: 'a' },
+  { name: 'Expert', sub: 'Everything', article: 'an' },
 ] as const;
 export type LevelIndex = 0 | 1 | 2 | 3;
 
@@ -207,10 +208,25 @@ export const noteDigit = (g: PlayGame): number =>
 
 // ---------------------------------------------------------------- the paused card's tip
 
-/** One tip per difficulty, about the skills that level needs. */
+/** One tip per difficulty, each about a skill that level needs. */
 export const PAUSE_TIPS = [
-  'Boxes are the easiest place to spot hidden singles.',
-  'Two squares in an area with the same two notes? Those digits can’t go anywhere else in it.',
-  'Pick one digit and look at its notes across the whole board. Patterns show up faster.',
-  'Look for a square with just two notes. Wings start there.',
+  { t: S.HIDDEN_SINGLE, text: 'Boxes are the easiest place to spot hidden singles.' },
+  {
+    t: S.NAKED_SUBSET,
+    text: 'Two squares in an area with the same two notes? Those digits can’t go anywhere else in it.',
+  },
+  { t: S.STRONG, text: 'Pick one digit and look at its notes across the whole board. Patterns show up faster.' },
+  { t: S.XYWING, text: 'Look for a square with just two notes. Wings start there.' },
 ] as const;
+
+/**
+ * The paused card's tip: this level's, or the hardest one before it, and only about a skill the player has learned
+ * (R17: an easy puzzle's tip taught hidden singles to a player with none learned). Empty when none is learned.
+ */
+export function pauseTip(level: number, lessons: SaveV1['learn']['lessons']): string {
+  for (let k = Math.min(level, PAUSE_TIPS.length - 1); k >= 0; k--) {
+    const tip = PAUSE_TIPS[k];
+    if (tip && lessons[T[tip.t]?.id ?? '']?.mastered) return tip.text;
+  }
+  return '';
+}

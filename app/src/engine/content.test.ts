@@ -9,6 +9,7 @@ import {
   PLAY_LEVEL_SKILLS,
   REVIEW_DAYS,
   S,
+  T,
   buildDrillTask,
   checkpointOpen,
   buildLearnTask,
@@ -25,6 +26,7 @@ import {
   nextPractice,
   pool,
   promptFor,
+  shownTask,
   playHint,
   questionAnswer,
   questionHint,
@@ -39,6 +41,7 @@ import {
   walkthrough,
 } from './index';
 import { orderSection } from './check';
+import type { Technique } from './index';
 
 const firstScanTask = () => {
   const step = lessonSteps(S.SCAN).findIndex((s) => s.type === 'task' && s.example === 0);
@@ -50,7 +53,7 @@ const firstScanTask = () => {
 describe('E11: short first prompts', () => {
   it('Scanning warm-up 1 is one short question', () => {
     expect(promptFor(firstScanTask()).text).toMatch(
-      /^Where can \d go in the \w+ (row|column|box)\? Tap the one square left\.$/,
+      /^Where does the \d go in the [\w-]+ (row|column|box)\? Tap the one square left\.$/,
     );
   });
   it('Scanning walkthrough says "Same idea, in a column this time."', async () => {
@@ -293,22 +296,59 @@ describe('E8: "Putting it together" checkpoints after Basics and Intermediate', 
   });
 });
 
-describe('T18: X-Wing’s Careful step outlines its base lines and shades where it would erase', () => {
-  it('outlines two base lines holding the corners, and shades the two crossing lines', async () => {
-    const F = await walkthrough(S.XWING);
-    const frame = F.find((f) => f.id === 'look-alike');
-    expect(frame?.cap).toContain('(shaded)');
-    const v = frame?.view;
-    const corners = (v?.hiNotes ?? []).map((id) => Number(id.split(':')[0]));
-    const rows = (v?.outline ?? []).every((u) => u < 9);
-    expect(v?.outline).toHaveLength(2);
-    // each outlined line holds two of the corners
-    for (const u of v?.outline ?? [])
-      expect(corners.filter((i) => (rows ? Math.floor(i / 9) === u : (i % 9) + 9 === u))).toHaveLength(2);
-    // the shade runs along the other kind of line: two of them
-    const shade = [...(v?.shade ?? [])];
-    expect(shade.length).toBeGreaterThan(0);
-    expect(new Set(shade.map((i) => (rows ? i % 9 : Math.floor(i / 9)))).size).toBe(2);
+describe('R6: long Watch lessons drop the steps every lesson repeated', () => {
+  const careful = new Set<number>([S.NAKED_SINGLE, S.CORNER, S.CENTER]);
+  it.each(ORDER)('Watch %i: no turned board, no plain "notes are back", Careful only for a real trap', async (t) => {
+    const F = await walkthrough(t);
+    const ids = F.map((f) => f.id);
+    if (t !== S.SCAN) expect(ids).not.toContain('turned-board');
+    expect(F.map((f) => f.cap)).not.toContain('All the notes are back. The pattern hasn’t moved.');
+    if (!careful.has(t)) expect(ids).not.toContain('look-alike');
+    expect(ids).not.toContain('group-example-4');
+  });
+  it('the notes come back on the step after the either/or', async () => {
+    const F = await walkthrough(S.POINTING);
+    const k = F.findIndex((f) => f.id === 'digit-in-intersection');
+    expect(F[k - 1]?.view.only).toBeGreaterThan(0);
+    expect(F[k]?.view.only).toBe(0);
+    expect(F[k]?.sec).toBe('why');
+  });
+});
+
+describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
+  const cap = async (t: Technique, id: string) => (await walkthrough(t)).find((f) => f.id === id)?.cap ?? '';
+  it('R4: Hidden singles opens with how it differs from Scanning', async () => {
+    const F = await walkthrough(S.HIDDEN_SINGLE);
+    expect(F[0]?.cap).toMatch(/^Scanning .*placed digits\. Hidden singles .*notes\.$/);
+  });
+  it('R5: Elimination never says "these N notes"', async () => {
+    expect(await cap(S.ELIM, 'stale-notes')).toMatch(/^…so (every \d note here is|this \d note is) out of date\.$/);
+  });
+  it('R10: a placed digit sees every other square; the notes rule is for first notes', async () => {
+    expect(await cap(S.SCAN, 'area-rule')).toContain('sees every other square');
+    expect(await cap(S.NOTES, 'placed-digits-only')).toMatch(/^When you first write notes/);
+  });
+  it('R12: links to the optional mark lessons say "If you use"', async () => {
+    expect(await cap(S.NAKED_SUBSET, 'center-marks-connection')).toMatch(/^If you use center marks/);
+    expect(await cap(S.POINTING, 'corner-marks-connection')).toMatch(/^If you use corner marks/);
+    expect(await cap(S.CORNER, 'corner-marks-in-line')).toMatch(
+      /So the \d for the \w+ (row|column) must be in this box\./,
+    );
+  });
+  it('R13: Skyscraper and Kite In short start with the plain rule', async () => {
+    expect(await cap(S.SKYSCRAPER, 'in-short')).toMatch(/^In short: two \{wall\}strong links/);
+    expect(await cap(S.KITE, 'in-short')).toMatch(/^In short: a \{string\}strong link in a row/);
+  });
+  it('R14: Putting it all together promises this board’s checks, not every pattern', async () => {
+    expect(await cap(S.TOGETHER, 'try-patterns')).toContain('On this board, the quickest checks are these.');
+  });
+  it('R15: Scanning’s column example starts without its answer and places it at the end', async () => {
+    const F = await walkthrough(S.SCAN);
+    const at = (id: string) => F.find((f) => f.id === id)?.view;
+    expect(at('turned-board')?.ghost).toBeNull();
+    expect(at('turned-board')?.links).toEqual([]);
+    expect(at('turned-blockers')?.links.length).toBeGreaterThan(0);
+    expect(at('turned-place')?.ghost).not.toBeNull();
   });
 });
 
@@ -323,5 +363,25 @@ describe('L3 + D9: Advanced is two levels, and every level before the Final step
     for (const c of CHECKPOINTS)
       for (const [t] of c.plan)
         expect(t === S.TOGETHER || GROUPS[c.level]?.[2].includes(t), `${c.id}: ${String(t)}`).toBe(true);
+  });
+});
+
+describe('R9: one word for what you learn', () => {
+  it('lesson tips say "skill" and "row, column and box", never "technique" or "neighbors"', () => {
+    for (const t of ORDER) expect(T[t]?.tip ?? '').not.toMatch(/technique|neighbo|next door/);
+  });
+});
+
+describe('R16: one Scanning question in a Practice round', () => {
+  it('every Find and Spot question reads "Where does the N go in …?"', () => {
+    for (const seed of [7777, 15554, 23331]) {
+      let st = startPractice(S.SCAN, seed);
+      for (let k = 0; k < 6 && st.round.task; k++) {
+        const q = shownTask(st.round) ?? st.round.task;
+        const p = promptFor(q);
+        if (p.title === 'Find it') expect(p.text).toMatch(/^Where does the \d go in the [\w-]+ (row|column|box)\?/);
+        st = nextPractice(st);
+      }
+    }
   });
 });
