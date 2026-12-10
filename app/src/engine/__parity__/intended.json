@@ -872,6 +872,36 @@
       "file": "spot",
       "from": "(task.hint?'Boards with a hint don’t count toward your streak.':'Only right first time counts toward your streak.')",
       "to": "(task.hint?'Boards with a hint don’t count toward this Spot goal.':'Only first tries count toward this Spot goal.')"
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "play",
+      "from": "This one wasn’t forced by any technique from the position before it.",
+      "to": "This one wasn’t forced by any skill from the position before it."
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "teach/prompts",
+      "from": "learn?'There are no singles on this board. Which technique gives you the next move?':'Which technique gives you the next move here?'",
+      "to": "learn?'There are no singles on this board. Which skill gives you the next move?':'Which skill gives you the next move here?'"
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "teach/check",
+      "from": "That’s the groundwork for every other technique.",
+      "to": "That’s the groundwork for every other skill."
+    },
+    {
+      "why": "R9: one word for what you learn: skill",
+      "file": "lessons",
+      "from": "tip:'Every later technique needs accurate notes.",
+      "to": "tip:'Every later skill needs accurate notes."
+    },
+    {
+      "why": "R9: row, column and box, not 'neighbors' and 'next door'",
+      "file": "lessons",
+      "from": "tip:'After each placement, glance at the neighbors. Erasing one note often leaves a new naked single next door.'",
+      "to": "tip:'After each placement, check its row, column and box. Erasing one note often leaves a new naked single there.'"
     }
   ]
 }

@@ -141,13 +141,13 @@ function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
     <section className="today-three" aria-labelledby="today-three-title">
       <div className="today-sec">
         <h2 className="today-sec-title" id="today-three-title">
-          {rows.length === 3 ? 'Today’s three' : 'Also today'}
+          Today’s list
         </h2>
         <span className="today-sec-count">
           {done} of {open} done
         </span>
       </div>
-      <OutlineList label={rows.length === 3 ? 'Today’s three' : 'Also today'}>
+      <OutlineList label="Today’s list">
         {rows.map((r) => (
           <CheckRow key={r.k} title={r.name} sub={r.sub} done={r.done} href={r.href} />
         ))}
@@ -174,7 +174,7 @@ function EmptyThree({ introDone }: { introDone: boolean }) {
     <section className="today-three" aria-labelledby="today-three-title">
       <div className="today-sec">
         <h2 className="today-sec-title" id="today-three-title">
-          Today’s three
+          Today’s list
         </h2>
         <span className="today-sec-count">Opens after your first lesson</span>
       </div>

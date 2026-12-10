@@ -407,7 +407,7 @@ export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now
           cell: i,
           text:
             why?.text ||
-            'This one wasn’t forced by any technique from the position before it. It may still be right, but you couldn’t have proved it yet.',
+            'This one wasn’t forced by any skill from the position before it. It may still be right, but you couldn’t have proved it yet.',
         }
       : null;
     if (s.last) s.reasons[i] = s.last;

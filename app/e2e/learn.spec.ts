@@ -1072,11 +1072,11 @@ test('Today: no locked rows in the daily list, and the count and title match wha
   await open(page, 'today', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { learned: true, step: 1 });
   });
-  const list = page.getByRole('list', { name: /Today’s three|Also today/ });
+  const list = page.getByRole('list', { name: 'Today’s list' });
   await expect(list).toBeVisible();
   await expect(list.getByText(/Opens after|Finish a skill first/)).toHaveCount(0);
   const n = await list.getByRole('listitem').count();
-  await expect(page.locator('#today-three-title')).toHaveText(n === 3 ? 'Today’s three' : 'Also today');
+  await expect(page.locator('#today-three-title')).toHaveText('Today’s list');
   await expect(page.locator('.today-three .today-sec-count')).toHaveText(new RegExp(`of ${String(n)} done$`));
 });
 
@@ -1524,7 +1524,7 @@ test('Intermediate check: What’s next? offers only what’s been taught', asyn
       });
   });
   await expect(page.getByText('Checkpoint, 1 of 5')).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Choose a technique' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Choose a skill' })).toBeVisible();
   await expect(page.getByRole('radio', { name: /Pointing/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: /X-Wing/ })).toHaveCount(0);
 });

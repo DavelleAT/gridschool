@@ -578,7 +578,7 @@ export default function UiGallery() {
             <>
               <It label="Today’s three rows">
                 <div className="gal-w340">
-                  <OutlineList label="Today’s three">
+                  <OutlineList label="Today’s list">
                     <CheckRow title="Spot practice" sub="Rest" onClick={noop} />
                     <CheckRow title="Keep sharp" sub="Done" done onClick={noop} />
                     <CheckRow title="An easy puzzle" sub="Not started" onClick={noop} />

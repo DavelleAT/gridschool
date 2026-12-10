@@ -108,9 +108,6 @@ export function RestorePage() {
           Welcome back!
         </h1>
         <p className="settings-done-sum">Everything from your code is here.</p>
-        <p className="sr-only" role="status">
-          {done.message}
-        </p>
         <div className="settings-figs">
           {figs.map(([n, label, c, d]) => (
             <div key={label} className={'settings-fig settings-fig-' + c} style={{ '--d': d } as CSSProperties}>

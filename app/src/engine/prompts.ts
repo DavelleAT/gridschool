@@ -89,8 +89,8 @@ export function promptFor(task: Question): Prompt {
     return {
       title: 'What’s next?',
       text: learn
-        ? 'There are no singles on this board. Which technique gives you the next move?'
-        : 'Which technique gives you the next move here?',
+        ? 'There are no singles on this board. Which skill gives you the next move?'
+        : 'Which skill gives you the next move here?',
     };
   if (kind === 'notes')
     return {

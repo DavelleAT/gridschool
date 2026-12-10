@@ -319,7 +319,7 @@ test('Welcome: "Let’s go" starts the intro; "I’ve played before" skips it to
   await page.goto('./#/today');
   await expect(page.getByText('Start here')).toHaveCount(0);
   await expect(page.getByText('Opens after your first lesson')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: /Today’s three|Also today/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Next up Scanning/ })).toBeVisible();
 });
 
@@ -443,7 +443,7 @@ test('Today: the week, Up next by name only, Today’s three', async ({ page }) 
   await expect(hero.locator('.ui-hero-kicker')).toHaveText('Next up');
   await expect(hero.locator('.ui-hero-text')).toHaveText(/^Next up\s*Elimination$/);
   await expect(hero.locator('.ui-chip, .ui-hero-meta')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: /Today’s three|Also today/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
 });
 
 test('Today, first run: the intro is the hero and the three wait', async ({ page }) => {

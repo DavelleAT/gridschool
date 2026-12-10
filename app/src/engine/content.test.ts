@@ -9,6 +9,7 @@ import {
   PLAY_LEVEL_SKILLS,
   REVIEW_DAYS,
   S,
+  T,
   buildDrillTask,
   checkpointOpen,
   buildLearnTask,
@@ -361,5 +362,11 @@ describe('L3 + D9: Advanced is two levels, and every level before the Final step
     for (const c of CHECKPOINTS)
       for (const [t] of c.plan)
         expect(t === S.TOGETHER || GROUPS[c.level]?.[2].includes(t), `${c.id}: ${String(t)}`).toBe(true);
+  });
+});
+
+describe('R9: one word for what you learn', () => {
+  it('lesson tips say "skill" and "row, column and box", never "technique" or "neighbors"', () => {
+    for (const t of ORDER) expect(T[t]?.tip ?? '').not.toMatch(/technique|neighbo|next door/);
   });
 });

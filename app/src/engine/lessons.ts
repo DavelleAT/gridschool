@@ -23,13 +23,13 @@ export const T: Lesson[] = [
     id: 'notes',
     name: 'Full notes',
     tag: 'Write down what each square could be',
-    tip: 'Every later technique needs accurate notes. One missing note can hide a move for the rest of the puzzle.',
+    tip: 'Every later skill needs accurate notes. One missing note can hide a move for the rest of the puzzle.',
   },
   {
     id: 'nakedsingle',
     name: 'Naked singles',
     tag: 'A square with one note left',
-    tip: 'After each placement, glance at the neighbors. Erasing one note often leaves a new naked single next door.',
+    tip: 'After each placement, check its row, column and box. Erasing one note often leaves a new naked single there.',
   },
   {
     id: 'hiddensingle',
