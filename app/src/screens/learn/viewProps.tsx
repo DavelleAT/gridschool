@@ -120,7 +120,7 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     ghosts,
     selected: v.active >= 0 ? v.active : null,
     dim: !!v.dim,
-    overlay: overlay({ links: v.links, chains: v.chains ?? [], outline: v.outline, filled: v.b }),
+    overlay: overlay({ links: v.links, chains: v.chains ?? [], outline: v.outline, filled: v.b, notes }),
     highlightPeers: false,
     highlightSame: false,
   };
@@ -135,6 +135,11 @@ const notePt = (i: number, d: number): [number, number] => [
 ];
 /** A link badge's radius, in board units (half a note slot), and a hair of air. */
 const BADGE_R = 0.95 / 6 + 0.02;
+/** Half the width and height of a square's number, with a little air, in board units; the shortest piece of a
+ * broken line worth drawing. */
+const DIGIT_W = 0.26,
+  DIGIT_H = 0.34;
+const MIN_PIECE = 0.2;
 
 /** Pulled in at the board's edge, so the frame doesn't hide a line drawn on it. */
 const edge = (x: number) => Math.min(Math.max(x, 0.04), 8.96);
@@ -186,16 +191,73 @@ export function seesSegments(a: number, b: number, filled: readonly number[]): [
   return out;
 }
 
+/**
+ * A strong link's line, note d in square a to note d in square b: from badge edge to badge edge, broken wherever it
+ * would cross a number or another note on the way, so nothing it passes looks struck through (review2 #3). The
+ * pieces in board units; one under a fifth of a square is left out.
+ */
+export function chainSegments(
+  a: number,
+  b: number,
+  d: number,
+  filled: readonly number[],
+  notes: readonly (readonly number[])[],
+): [number, number, number, number][] {
+  const [x1, y1] = notePt(a, d),
+    [x2, y2] = notePt(b, d);
+  const dx = x2 - x1,
+    dy = y2 - y1,
+    len = Math.hypot(dx, dy) || 1;
+  // what's in the way: each filled square's number, and every other note, as a box round it (centre, half sizes)
+  const boxes: [number, number, number, number][] = [];
+  for (let i = 0; i < 81; i++) {
+    if (filled[i]) boxes.push([colOf(i) + 0.5, rowOf(i) + 0.5, DIGIT_W, DIGIT_H]);
+    else
+      for (const n of notes[i] ?? [])
+        if (!(n === d && (i === a || i === b))) boxes.push([...notePt(i, n), BADGE_R, BADGE_R]);
+  }
+  // the stretches of the line (as distances along it) inside a box
+  const cuts: [number, number][] = [
+    [-1, BADGE_R],
+    [len - BADGE_R, len + 1],
+  ];
+  const span = (p0: number, v: number, lo: number, hi: number): [number, number] | null => {
+    if (Math.abs(v) < 1e-9) return p0 > lo && p0 < hi ? [-Infinity, Infinity] : null;
+    const u0 = (lo - p0) / v,
+      u1 = (hi - p0) / v;
+    return [Math.min(u0, u1), Math.max(u0, u1)];
+  };
+  for (const [cx, cy, w, h] of boxes) {
+    const sx = span(x1, dx / len, cx - w, cx + w),
+      sy = span(y1, dy / len, cy - h, cy + h);
+    if (!sx || !sy) continue;
+    const c0 = Math.max(sx[0], sy[0]),
+      c1 = Math.min(sx[1], sy[1]);
+    if (c0 < c1) cuts.push([c0, c1]);
+  }
+  cuts.sort((p, q) => p[0] - q[0]);
+  const out: [number, number, number, number][] = [];
+  const at = (u: number) => [x1 + (dx / len) * u, y1 + (dy / len) * u] as const;
+  let t = 0;
+  for (const [c0, c1] of cuts) {
+    if (c0 - t >= MIN_PIECE) out.push([...at(t), ...at(c0)]);
+    t = Math.max(t, c1);
+  }
+  return out;
+}
+
 function overlay({
   links,
   chains,
   outline,
   filled,
+  notes,
 }: {
   links: readonly CellDigit[];
   chains: readonly (readonly [number, number, number, string?])[];
   outline: readonly number[];
   filled: readonly number[];
+  notes: readonly (readonly number[])[];
 }) {
   if (!links.length && !chains.length && !outline.length) return null;
   const areas = [...new Set(outline)];
@@ -225,15 +287,12 @@ function overlay({
           <line key={`l${String(k)}-${String(j)}`} className="lesson-link" x1={x1} y1={y1} x2={x2} y2={y2} />
         )),
       )}
-      {chains.map(([a, b, d], k) => {
-        const [x1, y1] = notePt(a, d),
-          [x2, y2] = notePt(b, d);
-        // the line runs badge edge to badge edge, never over either note (D1)
-        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-        const ux = ((x2 - x1) / len) * BADGE_R,
-          uy = ((y2 - y1) / len) * BADGE_R;
-        return <line key={`c${k}`} className="lesson-chain" x1={x1 + ux} y1={y1 + uy} x2={x2 - ux} y2={y2 - uy} />;
-      })}
+      {chains.flatMap(([a, b, d], k) =>
+        // badge edge to badge edge (D1), broken round any number or note on the way (review2 #3)
+        chainSegments(a, b, d, filled, notes).map(([x1, y1, x2, y2], j) => (
+          <line key={`c${String(k)}-${String(j)}`} className="lesson-chain" x1={x1} y1={y1} x2={x2} y2={y2} />
+        )),
+      )}
     </svg>
   );
 }

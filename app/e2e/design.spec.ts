@@ -439,3 +439,49 @@ test.describe('D4 at 375x667 (a short phone)', () => {
     }
   });
 });
+
+test('review2 #3: a strong link’s line never runs over a number or a note, on any Strong links Watch step', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await open(page, 'learn/strong/watch', theme);
+    const top = page.locator('.watch-card-top .sr-only');
+    await expect(top).toContainText('Step 1 of');
+    const total = Number(/of (\d+)/.exec(await top.innerText())?.[1] ?? 0);
+    let lines = 0;
+    for (let k = 1; k <= total; k++) {
+      await expect(top).toContainText(`Step ${String(k)} of`);
+      const hits = await page.evaluate(() => {
+        const out: string[] = [];
+        const glyphs = [...document.querySelectorAll('.board .board-digit, .board .board-notes i:not(.n-link)')].filter(
+          (e) => e.textContent.trim(),
+        );
+        const chains = [...document.querySelectorAll<SVGLineElement>('.lesson-overlay .lesson-chain')];
+        for (const ln of chains) {
+          const m = ln.getScreenCTM();
+          if (!m) continue;
+          const p = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(m);
+          const a = p(ln.x1.baseVal.value, ln.y1.baseVal.value),
+            b = p(ln.x2.baseVal.value, ln.y2.baseVal.value);
+          for (let u = 0; u <= 1; u += 0.02) {
+            const x = a.x + (b.x - a.x) * u,
+              y = a.y + (b.y - a.y) * u;
+            for (const g of glyphs) {
+              // the glyph's ink: its box less the line-height padding round the number
+              const r = g.getBoundingClientRect();
+              const padY = r.height * 0.18,
+                padX = r.width * 0.12;
+              if (x > r.left + padX && x < r.right - padX && y > r.top + padY && y < r.bottom - padY)
+                out.push(`${g.className || 'note'} ${g.textContent}`);
+            }
+          }
+        }
+        return { hits: [...new Set(out)], n: chains.length };
+      });
+      lines += hits.n;
+      expect(hits.hits, `${theme} step ${String(k)}`).toEqual([]);
+      if (k < total) await page.keyboard.press('ArrowRight');
+    }
+    expect(lines).toBeGreaterThan(0);
+  }
+});

@@ -120,7 +120,7 @@ describe('what counts in Use it (T10, owner: Hint and Where? count; Show me and 
   it('review2 #1: Scanning: a number placed, Show me, then Undo to before it, then solved by hand: still doesn’t count, after a reload too', () => {
     const start = startUseIt(S.SCAN, 0) as UseItBoard;
     const i = start.b.findIndex((n) => n === 0);
-    const placed = updateUseIt({ ...start, sel: i }, { type: 'place', cell: i, digit: start.sol[i]! }).board;
+    const placed = updateUseIt({ ...start, sel: i }, { type: 'place', cell: i, digit: start.sol[i] ?? 0 }).board;
     let shown = placed;
     for (let k = 0; k < 10 && !shown.told; k++) shown = hint(shown);
     expect(shown.told).toBe(true);

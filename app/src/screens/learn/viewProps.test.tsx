@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Board } from '../../ui/board/Board';
-import { seesSegments, unionOutline, viewProps, type AnyView } from './viewProps';
+import { chainSegments, seesSegments, unionOutline, viewProps, type AnyView } from './viewProps';
 
 const EMPTY81 = Array.from({ length: 81 }, () => 0);
 // squares 20 and 23 (row 3, columns 3 and 6) both have a 9 note; the link joins them
@@ -53,6 +53,34 @@ describe('viewProps: strong links (D1)', () => {
     expect(x1).toBeGreaterThan(noteX(2) + 0.95 / 6);
     expect(x2).toBeLessThan(noteX(5) - 0.95 / 6);
     expect(container.querySelectorAll('.n-link')).toHaveLength(2);
+  });
+
+  it('review2 #3: breaks the line round a number and a note it would cross, and keeps the pieces between', () => {
+    // the 5 notes sit in the middle of their squares, so the line from square 20 to 23 runs through 21 and 22
+    const notes: number[][] = EMPTY81.map(() => []);
+    notes[20] = [5];
+    notes[23] = [5];
+    notes[22] = [4, 6];
+    const filled = EMPTY81.map((_, i) => (i === 21 ? 6 : 0));
+    const segs = chainSegments(20, 23, 5, filled, notes);
+    const covers = (x: number) => segs.some(([x1, , x2]) => Math.min(x1, x2) <= x && x <= Math.max(x1, x2));
+    for (const [, y1, , y2] of segs) expect([y1, y2]).toEqual([2.5, 2.5]);
+    // nothing over the 6 in square 21, or the 4 and 6 notes in square 22
+    for (const x of [3.3, 3.5, 3.7, 4.2, 4.35, 4.65, 4.8]) expect(covers(x)).toBe(false);
+    // the line still shows near both badges and in the gap between the two squares in the way
+    expect(covers(2.8)).toBe(true);
+    expect(covers(5.2)).toBe(true);
+    expect(covers(3.95)).toBe(true);
+    // with nothing in the way it's one line, badge edge to badge edge
+    expect(
+      chainSegments(
+        20,
+        23,
+        5,
+        EMPTY81,
+        EMPTY81.map(() => []),
+      ),
+    ).toHaveLength(1);
   });
 
   it('says the link in the square’s spoken name', () => {
