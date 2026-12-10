@@ -863,12 +863,12 @@ test('Spot practice: a board reopened after a reload has no clock, so it can’t
 }) => {
   await open(page, 'learn/xwing/spot');
   const timer = page.getByRole('timer');
-  await expect(timer).toHaveAttribute('aria-label', /seconds left/);
+  await expect(timer).toHaveAttribute('aria-label', /^\d+ seconds?$/);
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.seen?.n).toBe(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
   await page.waitForTimeout(1600);
-  await expect(timer).toHaveAttribute('aria-label', '30 seconds left');
+  await expect(timer).toHaveAttribute('aria-label', 'No clock on this board');
 });
 
 test('Spot practice: a fast double tap on Skip moves on one board, not two (hunt B3)', async ({ page }) => {
@@ -882,7 +882,7 @@ test('Spot practice: a fast double tap on Skip moves on one board, not two (hunt
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(2);
 });
 
-test('Spot practice: the timer ring counts down from your best time and rests at 0; it shows your best', async ({
+test('Spot practice: the timer counts up, nothing happens at any time, and the first board says why (T14)', async ({
   page,
 }) => {
   await open(page, 'learn/xwing/spot', 'light', (s) => {
@@ -891,12 +891,17 @@ test('Spot practice: the timer ring counts down from your best time and rests at
     });
   });
   const ring = page.getByRole('timer');
-  await expect(ring).toHaveAttribute('aria-label', /^[45] seconds left$/);
+  await expect(ring).toHaveAttribute('aria-label', /^[01] seconds?$/);
   await expect(page.getByText('Your best: 5 seconds')).toBeVisible();
-  await expect(ring).toHaveClass(/is-low/, { timeout: 5000 });
-  await expect(ring).toHaveAttribute('aria-label', '0 seconds left', { timeout: 5000 });
-  await expect(ring).toHaveClass(/is-out/);
+  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toBeVisible();
+  await expect(ring).toHaveAttribute('aria-label', /^[3-9] seconds$/, { timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
+  // only the first Spot board ever says it
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect.poll(async () => (await readSave(page)).learn.how.spot).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
+  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toHaveCount(0);
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
