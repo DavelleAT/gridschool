@@ -51,18 +51,32 @@ function LevelSegs({ ks, states }: { ks: Technique[]; states: NodeState[] }) {
 }
 
 /**
- * A level above the current one: finished, a row with a check ("All 7 learned"); not finished (you moved ahead),
- * its number and how many are learned (audit B9). Open, its skills as small tiles (each opens its lesson).
+ * A level other than the current one, as a row that opens and closes in place (fix T13): above the current level,
+ * finished (a check, "All 7 learned") or moved past (its number, how many are learned, audit B9); after it, its
+ * number and its skills, with a lock until its first skill opens. Open, its skills as small tiles: an open skill
+ * opens its lesson; one not open yet shows a lock and isn't a link.
  */
-function DoneLevel({ g }: { g: number }) {
+function LevelRow({ g, later = false }: { g: number; later?: boolean }) {
   const save = useSave((s) => s);
   const [open, setOpen] = useState(false);
   const [name, , ks] = GROUPS[g] ?? ['', '', []];
-  const id = `learn-done-${g}`;
+  const id = `learn-lvl-${String(g)}`;
   const n = ks.filter((k) => lessonOf(save, k).mastered).length;
   const all = n === ks.length;
+  const first = ks[0];
+  // a later level's first skill opens once the skill before it is done (owner rule, 12/9)
+  const locked = later && !(first !== undefined && isOpen(save, first));
+  const sub = later
+    ? n
+      ? `${String(n)} of ${String(ks.length)} learned`
+      : ks.length === 1
+        ? '1 skill'
+        : `${String(ks.length)} skills`
+    : all
+      ? `All ${String(ks.length)} learned`
+      : `${String(n)} of ${String(ks.length)} learned`;
   return (
-    <div className="learn-row-card">
+    <div className={'learn-row-card' + (locked ? ' learn-later' : '')}>
       <button
         type="button"
         className="learn-lvl-row"
@@ -72,7 +86,7 @@ function DoneLevel({ g }: { g: number }) {
           setOpen(!open);
         }}
       >
-        {all ? (
+        {all && !later ? (
           <span className="learn-lvl-n is-sm is-done" aria-hidden="true">
             <IconCheck />
           </span>
@@ -83,25 +97,48 @@ function DoneLevel({ g }: { g: number }) {
         )}
         <span className="learn-row-text">
           <b>{name}</b>
-          <span>{all ? `All ${String(ks.length)} learned` : `${String(n)} of ${String(ks.length)} learned`}</span>
+          <span>{sub}</span>
         </span>
+        {locked ? (
+          <span className="learn-row-lock" aria-hidden="true">
+            <IconLock />
+          </span>
+        ) : null}
+        {locked ? <span className="sr-only">, locked</span> : null}
         <span className={'learn-row-end' + (open ? ' is-open' : '')} aria-hidden="true">
           <IconChevron />
         </span>
       </button>
       {open ? (
         <ul className="learn-mini" id={id}>
-          {ks.map((k) => (
-            <li key={k}>
-              <a className="learn-mini-tile" href={lessonHref(k)}>
-                <span className="learn-mini-icon" aria-hidden="true">
-                  <SkillIcon t={k} />
-                </span>
-                <span>{T[k]?.name}</span>
-                <span className="sr-only">{lessonOf(save, k).mastered ? ', learned' : ', not learned yet'}</span>
-              </a>
-            </li>
-          ))}
+          {ks.map((k) => {
+            const L = lessonOf(save, k);
+            const can = L.mastered || lessonStarted(L) || isOpen(save, k);
+            const icon = (
+              <span className="learn-mini-icon" aria-hidden="true">
+                {can ? <SkillIcon t={k} /> : <IconLock />}
+              </span>
+            );
+            const state = L.mastered ? 'learned' : can ? 'not learned yet' : 'locked';
+            const cls = 'learn-mini-tile' + (L.mastered ? '' : can ? ' is-open' : ' is-locked');
+            return (
+              <li key={k}>
+                {can ? (
+                  <a className={cls} href={lessonHref(k)}>
+                    {icon}
+                    <span>{T[k]?.name}</span>
+                    <span className="sr-only">, {state}</span>
+                  </a>
+                ) : (
+                  <span className={cls}>
+                    {icon}
+                    <span>{T[k]?.name}</span>
+                    <span className="sr-only">, {state}</span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>
@@ -149,7 +186,7 @@ export function LearnPath() {
       {top.length ? (
         <div className="learn-levels">
           {top.map((k) => (
-            <DoneLevel key={k} g={k} />
+            <LevelRow key={k} g={k} />
           ))}
           {CHECKPOINTS.filter((c) => top.includes(c.level)).map((c) => (
             <CheckpointRow key={c.id} level={c.level} />
@@ -163,45 +200,9 @@ export function LearnPath() {
       {below.length ? (
         <>
           <h2 className="learn-next-h">After {GROUPS[g]?.[0]}</h2>
-          {below.map((k) => {
-            const [name, , ks] = GROUPS[k] ?? ['', '', []];
-            const n = ks.filter((t) => lessonOf(save, t).mastered).length;
-            const first = ks[0];
-            // the level's first skill opens once the skill before it is done (owner rule, 12/9)
-            const opens = first !== undefined && isOpen(save, first);
-            const inner = (
-              <>
-                <span
-                  className="learn-lvl-n is-sm"
-                  style={{ '--c': LEVEL_TINT[k] } as CSSProperties}
-                  aria-hidden="true"
-                >
-                  {k + 1}
-                </span>
-                <span className="learn-row-text">
-                  <b>{name}</b>
-                  <span>
-                    {n ? `${n} of ${ks.length} learned` : ks.length === 1 ? '1 skill' : `${ks.length} skills`}
-                  </span>
-                </span>
-                <span className="learn-row-end" aria-hidden="true">
-                  {opens ? <IconChevron /> : <IconLock />}
-                </span>
-                {opens ? null : <span className="sr-only">, locked</span>}
-              </>
-            );
-            return (
-              <div key={k} className={'learn-row-card' + (opens ? '' : ' learn-later')}>
-                {opens ? (
-                  <a className="learn-lvl-row" href={lessonHref(first)}>
-                    {inner}
-                  </a>
-                ) : (
-                  <div className="learn-lvl-row">{inner}</div>
-                )}
-              </div>
-            );
-          })}
+          {below.map((k) => (
+            <LevelRow key={k} g={k} later />
+          ))}
         </>
       ) : null}
     </div>

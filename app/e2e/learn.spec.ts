@@ -1114,7 +1114,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     await expect(page.locator('.re-tally')).toHaveText('5 right first time. Pass is 5 of 6.');
     await expect(page.getByText('Pass a Practice round', { exact: true })).toBeVisible();
     // one "counts" line: the card's, not Pip's too
-    await expect(page.getByText(/counts/)).toHaveCount(1);
+    await expect(page.locator('#root').getByText(/counts/)).toHaveCount(1);
     await expect(page.getByText(/Solve \d puzzles? in Use it/)).toBeVisible();
     await expect(page.locator('.re-act .ui-btn').first()).toHaveText('Next: Use it');
     await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
@@ -1476,4 +1476,25 @@ test('Putting it together after Intermediate: What’s next? offers only what’
   await expect(page.getByRole('radiogroup', { name: 'Choose a technique' })).toBeVisible();
   await expect(page.getByRole('radio', { name: /Pointing/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: /X-Wing/ })).toHaveCount(0);
+});
+
+test('Learn: a later level opens and closes in place; its skills show, the locked ones aren’t links (T13)', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', master);
+  const row = page.getByRole('button', { name: /^Intermediate/ });
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await row.click();
+  await expect(page).toHaveURL(/#\/learn$/);
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  const list = page.locator('#learn-lvl-1');
+  await expect(list.locator('li')).not.toHaveCount(0);
+  // its first skill is open (Basics is done): a link to its lesson; the ones after it say locked and aren't links
+  await expect(list.getByRole('link')).toHaveCount(1);
+  await expect(list.locator('li').first().getByRole('link')).toHaveAttribute('href', /#\/learn\//);
+  await expect(list.locator('li').last()).toContainText('locked');
+  await expect(list.locator('li').last().getByRole('link')).toHaveCount(0);
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await expect(list).toHaveCount(0);
 });
