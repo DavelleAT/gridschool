@@ -189,7 +189,7 @@ function DialogButton() {
         onClose={close}
         actions={[
           { label: 'Keep playing', onClick: close },
-          { label: 'Yes, start over', onClick: close },
+          { label: 'Yes, new puzzle', onClick: close },
         ]}
       >
         <p>Your Easy puzzle is about 40% done.</p>
@@ -974,7 +974,7 @@ export default function UiGallery() {
                   onClose={noop}
                   actions={[
                     { label: 'Keep playing', onClick: noop },
-                    { label: 'Yes, start over', onClick: noop },
+                    { label: 'Yes, new puzzle', onClick: noop },
                   ]}
                 >
                   <p>Your Easy puzzle is about 40% done.</p>

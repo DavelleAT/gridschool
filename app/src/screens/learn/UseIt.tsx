@@ -441,7 +441,12 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const tidy = tidyTip(s, Object.fromEntries(ORDER.map((k) => [k, lessonOf(save, k)])));
   // the rung before Show me says what it costs (fix T10, owner: Hint and Where? still count)
   const cost = s.hint === 2 && !s.told ? ' Show me won’t count this solve.' : '';
-  const line = s.msg ? s.msg.text + cost : tidy || introLine(t);
+  // the first mistake says once what the limit does (R17)
+  const limit =
+    s.mistakes === 1 && s.msg?.tone === 'try' && s.msg.marks.bad?.length
+      ? ` More than ${String(APPLY_MAX_MISTAKES)} mistakes and this one won’t count.`
+      : '';
+  const line = s.msg ? s.msg.text + cost + limit : tidy || introLine(t);
   const pose = s.msg
     ? s.msg.tone === 'try'
       ? 'thinking'

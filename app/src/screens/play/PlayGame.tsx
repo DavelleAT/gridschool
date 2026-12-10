@@ -425,7 +425,7 @@ function NewDialog({
       onClose={onClose}
       actions={[
         { label: 'Keep playing', onClick: onKeep },
-        { label: 'Yes, start over', onClick: onNew },
+        { label: 'Yes, new puzzle', onClick: onNew },
       ]}
     >
       {done === 'just started'

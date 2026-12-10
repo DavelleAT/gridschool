@@ -799,6 +799,8 @@ test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page 
     if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
   }
   await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Mistakes: 1 of 3\.$/);
+  // the first mistake says once what the limit does (R17)
+  await expect(page.locator('.ui-coach')).toContainText('More than 3 mistakes and this one won’t count.');
 });
 
 test('Use it: press and hold a key to do the other thing once: in place mode, a hold rubs out that note (parity)', async ({

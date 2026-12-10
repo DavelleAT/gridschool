@@ -860,6 +860,18 @@
       "file": "walkthroughs",
       "from": "  connects('skyscraper-connection','It’s a Skyscraper with a box for a floor: one string runs along a row, the other down a column.');\n",
       "to": ""
+    },
+    {
+      "why": "R17: Spot's 'streak' meant days elsewhere: its notes say 'in a row' and 'this Spot goal'",
+      "file": "spot",
+      "from": "Your streak starts again.",
+      "to": "Back to 0 in a row."
+    },
+    {
+      "why": "R17: Spot's 'streak' meant days elsewhere",
+      "file": "spot",
+      "from": "(task.hint?'Boards with a hint don’t count toward your streak.':'Only right first time counts toward your streak.')",
+      "to": "(task.hint?'Boards with a hint don’t count toward this Spot goal.':'Only first tries count toward this Spot goal.')"
     }
   ]
 }

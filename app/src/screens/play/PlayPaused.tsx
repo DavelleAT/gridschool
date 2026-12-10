@@ -8,8 +8,9 @@ import { IconPlayTri } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { ProgressBar } from '../../ui/Progress';
 import { todayHref } from '../links';
+import { useSave } from '../../save';
 import { PlayOtherTab } from './OtherTab';
-import { clock, clockWords, filledOf, levelName, PAUSE_TIPS } from './model';
+import { clock, clockWords, filledOf, levelName, pauseTip } from './model';
 
 const TILES = ['pink', 'sun', 'blue', 'mint', 'grape', 'tang', 'sun', 'pink', 'mint'] as const;
 
@@ -26,6 +27,10 @@ export function PlayPaused({
 }) {
   const { filled, total } = filledOf(game.data.b, game.given);
   const time = clock(game.elapsed);
+  const tip = pauseTip(
+    game.L,
+    useSave((s) => s.learn.lessons),
+  );
   return (
     <div className="play-paused">
       <header className="play-head">
@@ -67,10 +72,12 @@ export function PlayPaused({
           </span>
         </div>
         <PlayOtherTab />
-        <p className="play-tip">
-          <Chip tone="sun">Tip</Chip>
-          <span>{PAUSE_TIPS[game.L] ?? PAUSE_TIPS[0]}</span>
-        </p>
+        {tip ? (
+          <p className="play-tip">
+            <Chip tone="sun">Tip</Chip>
+            <span>{tip}</span>
+          </p>
+        ) : null}
         <div className="play-paused-acts">
           <Button icon={<IconPlayTri />} onClick={onResume}>
             Keep playing

@@ -148,11 +148,11 @@ export function spotStreakNote(run: Pick<SpotRun, 't' | 'up' | 'mixed' | 'broke'
   const { task } = run;
   if (task.state === 'open') return '';
   if (run.up && run.mixed) return `${lessonName(run.t)}: up to level ${run.up}`;
-  if (run.broke) return 'Your streak starts again.' + (run.mixed ? '' : ` You stay on level ${progress.level}.`);
+  if (run.broke) return 'Back to 0 in a row.' + (run.mixed ? '' : ` You stay on level ${progress.level}.`);
   if (task.state === 'right' && !task.counted) {
     return task.hint
-      ? 'Boards with a hint don’t count toward your streak.'
-      : 'Only right first time counts toward your streak.';
+      ? 'Boards with a hint don’t count toward this Spot goal.'
+      : 'Only first tries count toward this Spot goal.';
   }
   return '';
 }
