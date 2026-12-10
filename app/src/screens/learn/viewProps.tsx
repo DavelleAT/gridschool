@@ -120,7 +120,7 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     ghosts,
     selected: v.active >= 0 ? v.active : null,
     dim: !!v.dim,
-    overlay: overlay({ links: v.links, chains: v.chains ?? [], outline: v.outline }),
+    overlay: overlay({ links: v.links, chains: v.chains ?? [], outline: v.outline, filled: v.b }),
     highlightPeers: false,
     highlightSame: false,
   };
@@ -136,47 +136,95 @@ const notePt = (i: number, d: number): [number, number] => [
 /** A link badge's radius, in board units (half a note slot), and a hair of air. */
 const BADGE_R = 0.95 / 6 + 0.02;
 
+/** Pulled in at the board's edge, so the frame doesn't hide a line drawn on it. */
+const edge = (x: number) => Math.min(Math.max(x, 0.04), 8.96);
+
+/** The outline of a set of squares: each square side with no square of the set beyond it, as one path (D14). */
+export function unionOutline(cells: ReadonlySet<number>): string {
+  const segs: string[] = [];
+  const has = (r: number, c: number) => r >= 0 && r < 9 && c >= 0 && c < 9 && cells.has(r * 9 + c);
+  for (const i of cells) {
+    const r = rowOf(i),
+      c = colOf(i);
+    const [x0, x1, y0, y1] = [edge(c), edge(c + 1), edge(r), edge(r + 1)];
+    if (!has(r - 1, c)) segs.push(`M${String(x0)} ${String(y0)}H${String(x1)}`);
+    if (!has(r + 1, c)) segs.push(`M${String(x0)} ${String(y1)}H${String(x1)}`);
+    if (!has(r, c - 1)) segs.push(`M${String(x0)} ${String(y0)}V${String(y1)}`);
+    if (!has(r, c + 1)) segs.push(`M${String(x1)} ${String(y0)}V${String(y1)}`);
+  }
+  return segs.join('');
+}
+
+/**
+ * A "sees" line from a digit to the area it rules out, broken at every filled square it passes, so no digit looks
+ * crossed out (D14). Straight lines along a row or column only; the pieces in board units.
+ */
+export function seesSegments(a: number, b: number, filled: readonly number[]): [number, number, number, number][] {
+  const dx = colOf(b) - colOf(a),
+    dy = rowOf(b) - rowOf(a),
+    len = Math.hypot(dx, dy) || 1;
+  const ox = (0.3 * dx) / len,
+    oy = (0.3 * dy) / len;
+  const from: [number, number] = [colOf(a) + 0.5 + ox, rowOf(a) + 0.5 + oy];
+  const to: [number, number] = [colOf(b) + 0.5 - ox, rowOf(b) + 0.5 - oy];
+  if (dx && dy) return [[...from, ...to]];
+  // along the line, in steps of a square: t from 0 (a's center) to n (b's center)
+  const n = Math.abs(dx || dy);
+  const sx = Math.sign(dx),
+    sy = Math.sign(dy);
+  const cuts: [number, number][] = [];
+  for (let k = 1; k < n; k++) if (filled[a + k * (sx + 9 * sy)]) cuts.push([k - 0.32, k + 0.32]);
+  const out: [number, number, number, number][] = [];
+  let t = 0.3;
+  const at = (u: number) => [colOf(a) + 0.5 + sx * u, rowOf(a) + 0.5 + sy * u] as const;
+  for (const [c0, c1] of [...cuts, [n - 0.3, n - 0.3] as [number, number]]) {
+    // no stub between two filled squares side by side: a piece under half a square is left out (the last piece,
+    // the one that reaches the area, always shows)
+    if (c0 - t >= (c0 === n - 0.3 ? 0.05 : 0.5)) out.push([...at(t), ...at(c0)]);
+    t = Math.max(t, c1);
+  }
+  return out;
+}
+
 function overlay({
   links,
   chains,
   outline,
+  filled,
 }: {
   links: readonly CellDigit[];
   chains: readonly (readonly [number, number, number, string?])[];
   outline: readonly number[];
+  filled: readonly number[];
 }) {
   if (!links.length && !chains.length && !outline.length) return null;
+  const areas = [...new Set(outline)];
+  // areas that share squares (a square's row, column and box) are one shaded shape with one outline, not three
+  // stacked frames (D14); areas apart keep their own rounded frames
+  const cellsOf = (u: number) => units[u] ?? [];
+  const overlaps = areas.some((u, k) => areas.slice(k + 1).some((w) => cellsOf(u).some((i) => cellsOf(w).includes(i))));
   return (
     <svg className="board-overlay lesson-overlay" viewBox="0 0 9 9" aria-hidden="true" preserveAspectRatio="none">
-      {[...new Set(outline)].map((u) => {
+      {overlaps ? (
+        <path className="lesson-band lesson-band-union" d={unionOutline(new Set(areas.flatMap(cellsOf)))} />
+      ) : null}
+      {(overlaps ? [] : areas).map((u) => {
         const cs = units[u];
         if (!cs) return null;
         const x = Math.min(...cs.map(colOf)),
           y = Math.min(...cs.map(rowOf));
         // on the grid lines, so it never runs over a note; pulled in at the board's edge so the frame doesn't hide it
-        const x1 = Math.max(x, 0.04),
-          y1 = Math.max(y, 0.04),
-          x2 = Math.min(Math.max(...cs.map(colOf)) + 1, 8.96),
-          y2 = Math.min(Math.max(...cs.map(rowOf)) + 1, 8.96);
+        const x1 = edge(x),
+          y1 = edge(y),
+          x2 = edge(Math.max(...cs.map(colOf)) + 1),
+          y2 = edge(Math.max(...cs.map(rowOf)) + 1);
         return <rect key={`u${u}`} className="lesson-band" x={x1} y={y1} width={x2 - x1} height={y2 - y1} rx={0.12} />;
       })}
-      {links.map(([a, b], k) => {
-        const dx = colOf(b) - colOf(a),
-          dy = rowOf(b) - rowOf(a),
-          len = Math.hypot(dx, dy) || 1;
-        const ox = (0.3 * dx) / len,
-          oy = (0.3 * dy) / len;
-        return (
-          <line
-            key={`l${k}`}
-            className="lesson-link"
-            x1={colOf(a) + 0.5 + ox}
-            y1={rowOf(a) + 0.5 + oy}
-            x2={colOf(b) + 0.5 - ox}
-            y2={rowOf(b) + 0.5 - oy}
-          />
-        );
-      })}
+      {links.flatMap(([a, b], k) =>
+        seesSegments(a, b, filled).map(([x1, y1, x2, y2], j) => (
+          <line key={`l${String(k)}-${String(j)}`} className="lesson-link" x1={x1} y1={y1} x2={x2} y2={y2} />
+        )),
+      )}
       {chains.map(([a, b, d], k) => {
         const [x1, y1] = notePt(a, d),
           [x2, y2] = notePt(b, d);

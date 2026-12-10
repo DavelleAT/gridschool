@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Board } from '../../ui/board/Board';
-import { viewProps, type AnyView } from './viewProps';
+import { seesSegments, unionOutline, viewProps, type AnyView } from './viewProps';
 
 const EMPTY81 = Array.from({ length: 81 }, () => 0);
 // squares 20 and 23 (row 3, columns 3 and 6) both have a 9 note; the link joins them
@@ -67,5 +67,43 @@ describe('viewProps: strong links (D1)', () => {
     expect(Number(band?.getAttribute('y'))).toBe(2);
     expect(Number(band?.getAttribute('height'))).toBe(1);
     expect(Number(band?.getAttribute('x'))).toBeGreaterThan(0);
+  });
+});
+
+describe('Scanning lines (D14)', () => {
+  it('a "sees" line breaks at every filled square it passes, so no digit looks crossed out', () => {
+    // from square 0 to square 8 along row 1; squares 3 and 4 hold digits
+    const filled = EMPTY81.map((_, i) => (i === 3 || i === 4 ? 5 : 0));
+    const segs = seesSegments(0, 8, filled);
+    expect(segs.length).toBe(2);
+    for (const [x1, , x2] of segs) for (const c of [3, 4]) expect(x2 <= c + 0.2 || x1 >= c + 0.8).toBe(true);
+    expect(segs[0]?.[0]).toBeCloseTo(0.8);
+    expect(segs.at(-1)?.[2]).toBeCloseTo(8.2);
+  });
+  it('a line to the next square still shows', () => {
+    expect(seesSegments(0, 1, EMPTY81)).toHaveLength(1);
+  });
+  it('a line through empty squares stays whole', () => {
+    expect(seesSegments(0, 72, EMPTY81)).toEqual([[0.5, 0.8, 0.5, 8.2]]);
+  });
+  it('a square’s row, column and box are one shaded shape with one outline, not three frames', () => {
+    // row 7, column 2 and the bottom-left box (units 6, 10 and 24) all hold square 55
+    const { container } = render(
+      <Board {...viewProps(view({ chains: [], key: [], outline: [6, 10, 24], m: EMPTY81 }))} label="b" />,
+    );
+    expect(container.querySelectorAll('.lesson-band')).toHaveLength(1);
+    expect(container.querySelector('.lesson-band-union')).not.toBeNull();
+  });
+  it('areas apart keep their own frames', () => {
+    const { container } = render(
+      <Board {...viewProps(view({ chains: [], key: [], outline: [0, 8], m: EMPTY81 }))} label="b" />,
+    );
+    expect(container.querySelectorAll('rect.lesson-band')).toHaveLength(2);
+  });
+  it('the union outline has no side between two squares of the set', () => {
+    const d = unionOutline(new Set([0, 1]));
+    // square 0's right side (x=1) is shared with square 1: not drawn
+    expect(d).not.toMatch(/M1 0\.04V1(?![\d.])/);
+    expect(d.match(/M/g)).toHaveLength(6);
   });
 });

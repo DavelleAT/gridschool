@@ -84,6 +84,10 @@
   stroke-width: 2.5px;
   vector-effect: non-scaling-stroke;
 }
+/* overlapping areas: one outline round them all, its corners closed (D14) */
+.lesson-overlay .lesson-band-union {
+  stroke-linecap: square;
+}
 .lesson-overlay .lesson-link {
   stroke: var(--tomato);
   stroke-width: 2px;
