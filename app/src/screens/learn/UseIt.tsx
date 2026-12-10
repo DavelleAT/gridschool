@@ -52,7 +52,15 @@ import { LessonHeader } from './LessonHeader';
 import { LessonBoard } from './lessonBoard';
 import { changeLesson, lessonHref, lessonOf, nextLesson, setSession, spotOf } from './model';
 import { QuestionView } from './QuestionView';
-import { isKeptResult, keepUseIt, openUseItIndex, practicedMove, restoreUseIt, type KeptUseIt } from './useItSave';
+import {
+  isKeptResult,
+  keepUseIt,
+  openUseItIndex,
+  practicedMove,
+  restoreUseIt,
+  travelUseIt,
+  type KeptUseIt,
+} from './useItSave';
 import type { AnyView } from './viewProps';
 
 const LADDER = ['Hint', 'Where?', 'Show me', 'Do it'];
@@ -321,7 +329,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const short = useShortWindow();
   const [cheered, setCheered] = useState(false);
   // Undo and Redo, as Play has (design review M3): the boards before each move, for this visit. Wrong digits and
-  // hints stay counted whatever is undone, so undo is never a way round the three-wrong-digits rule.
+  // hints stay counted whatever is undone (travelUseIt), so undo is never a way round the three-wrong-digits rule.
   const [past, setPast] = useState<UseItBoard[]>([]);
   const [future, setFuture] = useState<UseItBoard[]>([]);
   const remember = (next: UseItBoard) => {
@@ -330,15 +338,6 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     setFuture([]);
   };
   const travel = (to: UseItBoard, from: 'past' | 'future') => {
-    const keep = {
-      mistakes: s.mistakes,
-      ...(s.wrong ? { wrong: s.wrong } : {}),
-      hints: s.hints,
-      hint: 0,
-      msg: null,
-      shown: null,
-      ...(s.counted === undefined ? {} : { counted: s.counted }),
-    };
     if (from === 'past') {
       setPast((p) => p.slice(0, -1));
       setFuture((f) => [s, ...f]);
@@ -346,7 +345,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       setFuture((f) => f.slice(1));
       setPast((p) => [...p, s]);
     }
-    put({ ...to, ...keep, mode: s.mode, placed: -1 });
+    put(travelUseIt(s, to));
   };
 
   const put = (next: UseItBoard, lesson?: Parameters<typeof storeSession>[2], more?: Recipe) => {

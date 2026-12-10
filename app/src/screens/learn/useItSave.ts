@@ -73,3 +73,23 @@ export function openUseItIndex(t: Technique, L: LessonProgress, keptOf: (idx: nu
 /** A move that counts as practice for the day: a digit placed (by you or Do it) or a counted wrong digit. */
 export const practicedMove = (before: UseItBoard, after: UseItBoard): boolean =>
   after.order.length > before.order.length || after.mistakes > before.mistakes;
+
+/**
+ * Undo or Redo to an earlier or later board. The board's squares and notes travel; what belongs to the attempt
+ * stays: mistakes, wrong numbers tried, hints, and whether Show me or Do it was used (fix review2 #1).
+ */
+export function travelUseIt(now: UseItBoard, to: UseItBoard): UseItBoard {
+  return {
+    ...to,
+    mistakes: now.mistakes,
+    ...(now.wrong ? { wrong: now.wrong } : {}),
+    hints: now.hints,
+    hint: 0,
+    msg: null,
+    shown: null,
+    ...(now.told || to.told ? { told: true } : {}),
+    ...(now.counted === undefined ? {} : { counted: now.counted }),
+    mode: now.mode,
+    placed: -1,
+  };
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { S, applyKey, pool, startUseIt, updateUseIt, useItSubline, type UseItBoard } from '../../engine';
-import { keepUseIt, openUseItIndex, practicedMove, restoreUseIt } from './useItSave';
+import { keepUseIt, openUseItIndex, practicedMove, restoreUseIt, travelUseIt } from './useItSave';
 
 const T = S.NAKED_SINGLE;
 
@@ -106,5 +106,35 @@ describe('what counts in Use it (T10, owner: Hint and Where? count; Show me and 
 
   it('Do it all the way: it doesn’t count', () => {
     expect(solveByCoach(startUseIt(T, 0) as UseItBoard).counted).toBe(false);
+  });
+
+  it('review2 #1: Scanning: a number placed, Show me, then Undo to before it, then solved by hand: still doesn’t count, after a reload too', () => {
+    const start = startUseIt(S.SCAN, 0) as UseItBoard;
+    const i = start.b.findIndex((n) => n === 0);
+    const placed = updateUseIt({ ...start, sel: i }, { type: 'place', cell: i, digit: start.sol[i]! }).board;
+    let shown = placed;
+    for (let k = 0; k < 10 && !shown.told; k++) shown = hint(shown);
+    expect(shown.told).toBe(true);
+    expect(shown.order.length).toBe(1);
+    const undone = travelUseIt(shown, start);
+    expect(undone.told).toBe(true);
+    const redone = travelUseIt(undone, placed);
+    expect(redone.told).toBe(true);
+    const back = restoreUseIt(S.SCAN, 0, keepUseIt(undone)) as UseItBoard;
+    expect(back.told).toBe(true);
+    const s = solveByHand(back);
+    expect(s.done).toBe(true);
+    expect(s.counted).toBe(false);
+    expect(solveByHand(undone).counted).toBe(false);
+  });
+
+  it('review2 #1: Do it, then Undo the move it made: still doesn’t count', () => {
+    const start = startUseIt(S.SCAN, 0) as UseItBoard;
+    let b = start;
+    while (b.order.length === 0) b = hint(b);
+    expect(b.told).toBe(true);
+    const undone = travelUseIt(b, start);
+    expect(undone.told).toBe(true);
+    expect(solveByHand(undone).counted).toBe(false);
   });
 });
