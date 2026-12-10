@@ -210,7 +210,7 @@ for (const vp of [
       await clear(
         page,
         '.mst-st',
-        '.mst-hx, .mst-lead, .mst-close, .mst-eyebrow, .mst-pip [data-part="cap"], .mst-pip [data-part="body"]',
+        '.mst-hx, .mst-lead, .mst-close, .mst-pip [data-part="cap"], .mst-pip [data-part="body"]',
       );
       await expect(page.locator('.mst-pip [data-part="shadow"]')).toBeHidden();
     });
@@ -244,6 +244,33 @@ for (const vp of [
     });
   });
 }
+
+for (const [w, h] of [
+  [402, 874],
+  [375, 667],
+] as const)
+  test(`Mastered shelf (round 3 B) at ${String(w)}x${String(h)}: Advanced's ten skills sit in two rows of five, clear of the words and the buttons`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn/xwing/mastered', 'dark', (s) => {
+      for (const id of ['strong', 'xwing'])
+        Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
+    });
+    const items = page.locator('.mst-shelf-row li');
+    await expect(items).toHaveCount(10);
+    await expect(page.locator('.mst-shelf-cap')).toHaveText('Advanced · 2 of 10 mastered · Skyscraper is next');
+    const tops = await items.evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetTop));
+    expect(new Set(tops).size).toBe(2);
+    const box = (sel: string) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect);
+    const [shelf, words, act] = await Promise.all([box('.mst-shelf-row'), box('.mst-hx'), box('.mst-act')]);
+    expect(shelf.top).toBeGreaterThanOrEqual(words.bottom);
+    expect(shelf.bottom + 20).toBeLessThanOrEqual(act.top);
+  });
 
 test('D11: a Use it solve that masters the skill has one way on, "See your new skill", and no "1 of 2 solved"', async ({
   page,

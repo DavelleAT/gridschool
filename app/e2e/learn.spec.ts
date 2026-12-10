@@ -985,14 +985,20 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
   expect(after.fits).toBe(true);
 });
 
-test('Mastered: the top line counts what you have mastered, and Next skill is in place at once (audit C22)', async ({
+test('Mastered: the level shelf counts what you have mastered in this level, and Next skill is in place at once (audit C22, round 3 B)', async ({
   page,
 }) => {
   await open(page, 'learn/scan/mastered', 'light', (s) => {
     for (const id of ['scan', 'corner'])
       Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
   });
-  await expect(page.locator('.mst-eyebrow')).toHaveText('1 of 20 mastered');
+  // Corner is a side branch: it is in no level, so the shelf counts Basics only
+  await expect(page.locator('.mst-shelf-cap')).toHaveText('Basics · 1 of 5 mastered · Full notes is next');
+  await expect(page.locator('.mst-shelf-row li.is-done')).toHaveCount(1);
+  await expect(page.locator('.mst-shelf-row li.is-next')).toHaveCount(1);
+  await expect(page.getByRole('list', { name: 'Basics' }).getByRole('listitem').first()).toHaveText(
+    'Scanning, mastered',
+  );
   // with motion on, a fast tap doesn't land on a half-faded card
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
@@ -1193,8 +1199,15 @@ test('Mastered on the phone (M1, re-check N2, D11): Next skill and Back to Today
         expect(b && b.height >= 44, 'a 44px target').toBe(true);
       }
       // headroom for fonts that set taller (Linux CI): the column has 40px it can give before anything is cut
-      // (the buttons sit at the bottom on an auto margin: that margin is the room left)
-      const spare = await page.locator('.mst-act').evaluate((e) => parseFloat(getComputedStyle(e).marginTop));
+      // (the buttons sit at the bottom on an auto margin, and the level shelf floats in the middle on two: those margins
+      // are the room left)
+      const spare = await page.evaluate(() => {
+        const m = (sel: string, side: 'marginTop' | 'marginBottom') => {
+          const e = document.querySelector(sel);
+          return e ? parseFloat(getComputedStyle(e)[side]) : 0;
+        };
+        return m('.mst-act', 'marginTop') + m('.mst-shelf', 'marginTop') + m('.mst-shelf', 'marginBottom');
+      });
       expect(spare, `spare room at ${String(w)} ${theme}`).toBeGreaterThanOrEqual(40);
       expect(await page.locator('.mst').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
     }

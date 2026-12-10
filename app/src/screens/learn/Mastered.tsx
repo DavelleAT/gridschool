@@ -1,9 +1,18 @@
 // Mastered (D-screens "mastered": B's layout, the huge headline; A's life: stickers, the stamp drawn round the
 // seal, Pip dropping in, confetti). Violet, full screen. "You've got <skill>", the skill's "In short" line from its
 // walkthrough, what you did (the engine's facts), then two ways on: "Next skill: <name>" and Back to Today (D11: one
-// next step, not a card, a button and four more links; the Learn path is the way back into this lesson).
+// next step, not a card, a button and four more links; the Learn path is the way back into this lesson). Round 3
+// (owner's pick B): the level this skill is in, as a shelf of its skills' icon stickers, fills the room above the
+// buttons; it replaces the top "n of 20 mastered".
 import { useEffect, useState } from 'react';
-import { masteredSummary, nextLesson, MAIN, walkthroughResume, type WalkthroughFrame } from '../../engine';
+import {
+  GROUPS,
+  masteredSummary,
+  nextLesson,
+  walkthroughResume,
+  type Technique,
+  type WalkthroughFrame,
+} from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { LinkButton } from '../../ui/Button';
@@ -14,7 +23,7 @@ import { feedback } from '../../ui/feedback';
 import { useMotionOn } from '../../ui/motion';
 import { Caption } from './Caption';
 import type { StageProps } from './Lesson';
-import { lessonHref, lessonOf, masteredCount, nameOf, spotOf } from './model';
+import { lessonHref, lessonOf, nameOf, spotOf } from './model';
 import { SkillIcon } from './SkillIcon';
 import './mastered.css';
 
@@ -31,7 +40,6 @@ export default function Mastered({ t }: StageProps) {
   const L = useSave((s) => lessonOf(s, t));
   const spot = useSave((s) => spotOf(s, t));
   const motion = useMotionOn();
-  const count = useSave(masteredCount);
   // the cheer plays once, the first time Mastered opens after mastering (the lesson clears it on entering)
   const [cheer] = useState(() => !!L.cheer);
   const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
@@ -60,9 +68,6 @@ export default function Mastered({ t }: StageProps) {
           <IconButton label="Close" href={hrefFor('learn')} className="mst-close">
             <IconClose />
           </IconButton>
-          <p className="mst-eyebrow">
-            {count} of {MAIN.length} mastered
-          </p>
         </div>
         <div className="mst-stage" aria-hidden="true">
           {STICKERS.map(([n, c, side, x, y, size, turn], k) => (
@@ -133,6 +138,7 @@ export default function Mastered({ t }: StageProps) {
             ))}
           </ul>
         ) : null}
+        <LevelShelf t={t} next={last ? null : next} />
         <div className="mst-act">
           {last ? (
             <LinkButton href={hrefFor('learn')}>Back to Learn</LinkButton>
@@ -144,6 +150,51 @@ export default function Mastered({ t }: StageProps) {
           </LinkButton>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The level this skill is in, its skills as stickers on a shelf: mastered ones white with a mint tick, the next one sun,
+ *  the rest outlined. Corner and Center (a side branch, in no level) show none. */
+function LevelShelf({ t, next }: { t: Technique; next: Technique | null }) {
+  // a string, so the selector's answer is stable between renders (a new array each time loops)
+  const mastered = useSave((s) =>
+    GROUPS.flatMap((g) => g[2])
+      .filter((k) => lessonOf(s, k).mastered)
+      .join(' '),
+  )
+    .split(' ')
+    .filter(Boolean)
+    .map((k) => Number(k) as Technique);
+  const g = GROUPS.find((x) => x[2].includes(t));
+  if (!g) return null;
+  const [level, , skills] = g;
+  const done = skills.filter((k) => mastered.includes(k)).length;
+  const lit = next && skills.includes(next) && !mastered.includes(next) ? next : null;
+  const state = (k: Technique) => (mastered.includes(k) ? 'is-done' : k === lit ? 'is-next' : 'is-later');
+  const what = (k: Technique) => (mastered.includes(k) ? 'mastered' : k === lit ? 'next' : 'not yet');
+  return (
+    <div className="mst-shelf">
+      <ol className="mst-shelf-row" aria-label={level}>
+        {skills.map((k) => (
+          <li key={k} className={state(k)}>
+            <SkillIcon t={k} />
+            <span className="sr-only">
+              {nameOf(k)}, {what(k)}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mst-shelf-cap">
+        <b>{level}</b> ·{' '}
+        {done === skills.length ? 'all ' + String(done) : `${String(done)} of ${String(skills.length)}`} mastered
+        {lit ? (
+          <>
+            {' '}
+            · <b>{nameOf(lit)}</b> is next
+          </>
+        ) : null}
+      </p>
     </div>
   );
 }
