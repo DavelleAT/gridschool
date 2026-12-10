@@ -195,7 +195,9 @@ export function QuestionView(props: QuestionViewProps) {
               >
                 No
               </Button>
+              {/* two equal buttons, so neither one's look hints the answer (D6) */}
               <Button
+                variant="white"
                 onClick={() => {
                   props.onCheck(chooseYesNo(task, true));
                 }}
