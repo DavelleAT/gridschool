@@ -337,7 +337,10 @@ function CurrentLevel({ g }: { g: number }) {
   const n = states.filter((s) => s === 'done').length;
   const ni = now === undefined ? -1 : ks.indexOf(now);
   const nextGroup = GROUPS.findIndex((_, k) => k > g && !levelDone(save, k));
-  const after = nextGroup >= 0 ? GROUPS[nextGroup]?.[0] : undefined;
+  const nextFirst = GROUPS[nextGroup]?.[2][0];
+  // "Then X opens" only while X is still shut (fix T20)
+  const after =
+    nextGroup >= 0 && !(nextFirst !== undefined && isOpen(save, nextFirst)) ? GROUPS[nextGroup]?.[0] : undefined;
   const fresh = learnedNothing(save);
   const toast = useToast();
   // a locked skill opens nothing: a small Pip says what comes first (the skill before it)

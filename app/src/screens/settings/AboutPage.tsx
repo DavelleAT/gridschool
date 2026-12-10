@@ -140,6 +140,14 @@ export function AboutPage() {
               toast('Everything was erased. Fresh start!', <IconRefresh />);
             },
           },
+          // a plain way out, not only the corner close (fix T20)
+          {
+            label: 'Cancel',
+            variant: 'ghost',
+            onClick: () => {
+              setErase(false);
+            },
+          },
         ]}
       >
         <p>

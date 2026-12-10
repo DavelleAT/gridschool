@@ -670,6 +670,11 @@ test('About: the maker’s note, and Start over asks first, then opens Welcome',
   await page.getByRole('button', { name: 'Start over from scratch' }).click();
   const ask = page.getByRole('dialog', { name: 'Erase all progress?' });
   await expect(ask).toBeVisible();
+  // a plain Cancel leaves everything as it was (T20)
+  await ask.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(ask).toBeHidden();
+  await expect(page).toHaveURL(/#\/settings\/about$/);
+  await page.getByRole('button', { name: 'Start over from scratch' }).click();
   await ask.getByRole('button', { name: 'Yes, start over' }).click();
   await expect(page).toHaveURL(/#\/welcome$/);
   // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)

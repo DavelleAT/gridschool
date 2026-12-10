@@ -1536,3 +1536,11 @@ test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten
   await expect(facts).toContainText('Practice passed');
   await expect(facts).not.toContainText('found in practice');
 });
+
+test('Learn: "Then Intermediate opens" shows only while Intermediate is still shut (T20)', async ({ page }) => {
+  await open(page, 'learn');
+  await expect(page.locator('.learn-star-l')).toContainText('Then Intermediate opens');
+  await open(page, 'learn', 'light', master);
+  await expect(page.locator('.learn-star-l')).toBeVisible();
+  await expect(page.locator('.learn-star-l')).not.toContainText('opens');
+});
