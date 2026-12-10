@@ -9,7 +9,7 @@ import {
   IconHand,
   IconShapes,
   IconSound,
-  IconToday,
+  IconClock,
   IconVibrate,
 } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
@@ -136,7 +136,7 @@ export function SettingsMain() {
       <div className="settings-gap">
         <OutlineList>
           <SwitchRow
-            icon={<IconToday />}
+            icon={<IconClock />}
             tint="mint"
             title="Show timer"
             sub="The clock at the top of the board."

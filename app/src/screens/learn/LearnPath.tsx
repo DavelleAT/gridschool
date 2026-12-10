@@ -10,7 +10,7 @@ import { useSave } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { IconButton } from '../../ui/IconButton';
-import { IconCheck, IconChevron, IconGear, IconLock, IconStar } from '../../ui/icons';
+import { IconBook, IconCheck, IconChevron, IconFlag, IconGear, IconLock, IconStar } from '../../ui/icons';
 import { PathNode } from '../../ui/PathNode';
 import { Pip } from '../../ui/pip/Pip';
 import { ScreenHeader } from '../../ui/ScreenHeader';
@@ -134,7 +134,7 @@ export function LearnPath() {
       <div className="learn-row-card learn-intro">
         <a className="learn-lvl-row" href="#/intro/1">
           <span className="learn-intro-ic" aria-hidden="true">
-            <IconStar />
+            <IconBook />
           </span>
           <span className="learn-row-text">
             <b>How sudoku works</b>
@@ -222,7 +222,7 @@ function CheckpointRow({ level }: { level: number }) {
   const inner = (
     <>
       <span className={'learn-intro-ic' + (open ? '' : ' learn-cp-locked')} aria-hidden="true">
-        <IconStar />
+        <IconFlag />
       </span>
       <span className="learn-row-text">
         <b>Putting it together</b>

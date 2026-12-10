@@ -113,9 +113,25 @@ export const IconScan = () =>
     <>
       <circle cx="10.5" cy="10.5" r="6" />
       <path d="M15 15l5 5" />
-      <path d="M8.5 10.5h4" />
+      <path d="M8.5 10.5h4M10.5 8.5v4" />
     </>,
     2.4,
+  );
+/** A checkpoint: a flag at the end of a level (D18: the star is for a level done). */
+export const IconFlag = () =>
+  icon(
+    <>
+      <path d="M5 21V4" />
+      <path d="M5 4.5h11l-2.5 4 2.5 4H5" />
+    </>,
+  );
+/** Time (the Show timer setting). */
+export const IconClock = () =>
+  icon(
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>,
   );
 export const IconCorner = () =>
   icon(
