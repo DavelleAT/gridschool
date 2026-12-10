@@ -118,6 +118,7 @@
   --note-erase-bg: #b3261e;
   --note-erase-ink: #ffffff;
   /* level numbers on the path: neutral, so color keeps one job each (D7) */
+  --radio-ring: #756d99; /* an unselected choice's circle: 3:1 or more on the card (D16) */
   --lvl-bg: #e7e3f4;
   --lvl-ink: #1c1838;
   --board-dim-ink: #68628a; /* digits and notes a lesson step fades back: still 4.5:1 */
@@ -210,6 +211,7 @@
   --note-link-ink: #0e0c1d;
   --note-erase-bg: #ff6f61;
   --note-erase-ink: #0e0c1d;
+  --radio-ring: #8981b1;
   --lvl-bg: #2d2853;
   --lvl-ink: #f5f3ff;
   --board-dim-ink: #8a84b5;

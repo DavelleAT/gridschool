@@ -53,3 +53,36 @@ test('D6: a yes-or-no question has two equal buttons, so the look never hints th
   const bg = (l: typeof yes) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await bg(yes)).toBe(await bg(no));
 });
+
+/** WCAG contrast of two rgb() colors. */
+const contrast = (a: string, b: string) => {
+  const lum = (c: string) => {
+    const [r = 0, g = 0, bl = 0] = (/rgba?\(([^)]+)\)/.exec(c)?.[1] ?? '0,0,0')
+      .split(/[\s,/]+/)
+      .map(Number)
+      .map((v) => v / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+};
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`D16 ${theme}: an unselected answer's circle stands out from its card (3:1)`, async ({ page }) => {
+    await open(page, 'learn/strong/practice', theme, (s) => {
+      Object.assign(s.learn.lessons.strong ?? {}, { warm: true });
+      s.learn.sessions['drill:strong:drill'] = roundOn(S.STRONG, 'explain');
+    });
+    const mark = page.locator('.q-choice-mark').first();
+    await expect(mark).toBeVisible();
+    const [ring, card] = await mark.evaluate((e) => [
+      /inset 0px 0px 0px 2px (rgba?\([^)]+\))|(rgba?\([^)]+\)) 0px 0px 0px 2px inset/
+        .exec(getComputedStyle(e).boxShadow)
+        ?.slice(1)
+        .find(Boolean) ?? '',
+      getComputedStyle(e.closest('.q-choice') ?? e).backgroundColor,
+    ]);
+    expect(contrast(ring ?? '', card ?? '')).toBeGreaterThanOrEqual(3);
+  });
+}
