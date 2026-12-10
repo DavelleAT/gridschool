@@ -334,7 +334,7 @@ export const LOOK = [
   'Pick one number and one row, column or box that is missing it. A square that sees a copy of that number can’t take it; look for the one square left.',
   'For the marked square, go through 1 to 9 and drop any number already in its row, then its column, then its box.',
   'Run your eye over the notes and look for a square with only one small number in it.',
-  'Pick a number and a box (or row, or column). Count how many squares there have that number as a note. If it is just one, that is your hidden single.',
+  'Pick a number and a box (or row, or column). Count its notes there. Just one? That’s your hidden single.',
   'Find the number that was just placed. Check its row, its column and its box for notes of that number.',
   'Look for two squares in the same row, column or box with exactly the same two notes, like 4 7 and 4 7, or three squares that hold only three numbers between them. Quads are rare: check for them after triples.',
   'Pick a row, column or box and count where each number can go. Two numbers that only fit in the same two squares form a hidden pair; three in the same three squares, a hidden triple. Quads are rare: check for them after triples.',

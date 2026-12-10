@@ -985,7 +985,7 @@
       "why": "R9: number, not digit",
       "file": "lessons",
       "from": "'Pick a digit and a box (or row, or column). Count how many squares there have that digit as a note. If it is just one, that is your hidden single.'",
-      "to": "'Pick a number and a box (or row, or column). Count how many squares there have that number as a note. If it is just one, that is your hidden single.'"
+      "to": "'Pick a number and a box (or row, or column). Count its notes there. Just one? That’s your hidden single.'"
     },
     {
       "why": "R9: number, not digit",
