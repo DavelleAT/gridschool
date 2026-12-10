@@ -463,3 +463,11 @@
     transform: scale(0) rotate(-20deg);
   }
 }
+
+/* a phone held sideways: one centred column, as on a laptop, so the tiles don't spread across the whole window */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .re {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+}

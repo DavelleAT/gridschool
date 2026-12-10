@@ -389,3 +389,23 @@ for (const [w, h, route] of [
       }
     });
   });
+
+test.describe('D3 at 874x402 (a phone held sideways)', () => {
+  test.use({ viewport: { width: 874, height: 402 } });
+  for (const route of ['learn/strong/watch', 'learn/xwing/practice', 'learn/hiddensingle/spot', 'learn/wwing/useit'])
+    test(`${route}: the board starts at the top and all nine rows are in view; title and stage chips sit beside it`, async ({
+      page,
+    }) => {
+      for (const theme of ['light', 'dark'] as const) {
+        await open(page, route, theme);
+        const board = page.locator('.board').first();
+        await expect(board).toBeVisible();
+        const b = await board.boundingBox();
+        const head = await page.locator('.screen-header').boundingBox();
+        expect(b?.y ?? 99).toBeLessThanOrEqual(20);
+        expect((b?.y ?? 0) + (b?.height ?? 999)).toBeLessThanOrEqual(402);
+        expect(head?.x ?? 0).toBeGreaterThanOrEqual((b?.x ?? 0) + (b?.width ?? 0));
+        await expect(page.locator('.lesson-stage').first()).toBeVisible();
+      }
+    });
+});
