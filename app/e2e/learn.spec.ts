@@ -1105,7 +1105,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     }
   });
 
-  test('clean, not mastered: Clean round!, a checklist with Use it to do, Next: Use it; a tile opens its answer', async ({
+  test('clean, not mastered: Clean round!, the Up next card for Use it is the way on; the tiles are colored digit squares with no legend; a tile opens its answer', async ({
     page,
   }) => {
     await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
@@ -1118,11 +1118,34 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
       })(s);
     });
     await expect(page.getByRole('heading', { level: 1, name: 'Clean round!' })).toBeVisible();
-    await expect(page.getByText('A clean Practice round', { exact: true })).toBeVisible();
-    await expect(page.getByText(/Solve \d puzzles? in Use it/)).toBeVisible();
-    await expect(page.locator('.re-act .ui-btn').first()).toHaveText('Next: Use it');
+    // rounds 3-5 (owner's picks): Today's Up next card, its button the one way to Use it; Another round under it
+    const card = page.locator('.re-next .ui-hero');
+    await expect(card).toContainText(/Use it puzzles?/);
+    await expect(card).toContainText('Next: Use it');
+    await expect(page.getByRole('img', { name: /^1 of \d done$/ })).toBeVisible();
+    await expect(page.locator('.re-act .ui-btn')).toHaveText(['Another round']);
+    // each tile shows its question's digit on a square colored for how it went; no legend
+    await expect(page.locator('.re-key')).toHaveCount(0);
+    const tiles = page.locator('.re-tile');
+    for (const d of await tiles.allInnerTexts()) expect(d).toMatch(/^[1-9]$/);
+    const bg = (i: number) => tiles.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await bg(0)).not.toBe(await bg(2));
     await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
     await expect(page.getByText(/Looking back/)).toBeVisible();
+  });
+
+  test('clean, not mastered: the Up next card takes you to Use it', async ({ page }) => {
+    await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+      seed(['first', 'first', 'first', 'first', 'first', 'first'], {
+        warm: true,
+        mastered: false,
+        passed: true,
+        applied: false,
+        applyDone: [],
+      })(s);
+    });
+    await page.locator('.re-next .ui-hero').click();
+    await expect(page).toHaveURL(/#\/learn\/hiddensingle\/useit/);
   });
 });
 

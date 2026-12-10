@@ -23,7 +23,8 @@ export interface RoundEnd {
   first: number;
   total: number;
   /** One per question in the plan, in order; `view` is the answer it opens (an index into hist). */
-  tiles: { kind: TileKind; view: number }[];
+  /** `digit` is the digit the question is about (what the tile shows; 0 when it has none: the tile shows its number). */
+  tiles: { kind: TileKind; view: number; digit: number }[];
   pose: 'cheering' | 'thinking' | 'idle';
   say: string;
   /** Use it puzzles still to solve before the skill is mastered (the checklist in the clean state). */
@@ -35,6 +36,16 @@ export interface RoundEnd {
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The digit a question is about: the one it places, else the one it erases when every erase is that digit; 0 for
+ *  none (a subset erases several digits): the tile then shows the question's number. */
+function moveDigit(q: PracticeRound['hist'][number] | undefined): number {
+  const m = q?.x.move;
+  if (!m) return 0;
+  if (m.put) return m.put[1];
+  const ds = new Set(m.cut.map((c) => c[1]));
+  return ds.size === 1 ? ([...ds][0] ?? 0) : 0;
+}
 
 export function roundEnd(
   round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>,
@@ -52,7 +63,7 @@ export function roundEnd(
         : tries.some((q) => q.state === 'right')
           ? 'later'
           : 'missed';
-    return { kind, view: one ? round.hist.indexOf(one) : 0 };
+    return { kind, view: one ? round.hist.indexOf(one) : 0, digit: moveDigit(one) };
   });
   const applyLeft = hasApply(round.t) ? Math.max(0, applyNeed(round.t) - applySolved(round.t, L)) : 0;
   const state: RoundEndState = round.clean

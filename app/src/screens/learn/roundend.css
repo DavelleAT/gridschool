@@ -127,10 +127,12 @@
   color: var(--ink);
 }
 
-/* one tile per question: mint right first time, tang a later try, pink a hint */
+/* one tile per question, a little board square with the question's digit: the square itself is the color (mint right
+   first time, tang a later try, pink a hint), no badge and no legend (rounds 3-5, owner's pick T2c) */
 .re-tiles {
   display: grid;
-  grid-template-columns: repeat(var(--n, 6), 1fr);
+  grid-template-columns: repeat(var(--n, 6), minmax(0, 50px));
+  justify-content: space-between;
   gap: 8px;
   margin-top: 18px;
 }
@@ -139,50 +141,40 @@
   aspect-ratio: 1;
   min-height: 44px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   background: var(--c);
   box-shadow: 0 4px 0 var(--cd);
   color: var(--ink-fixed);
+  font: 900 26px/1 var(--f-display);
   cursor: pointer;
+  rotate: -3deg;
   animation: re-popin 420ms var(--e-spring) var(--d) both;
   transition:
     transform var(--t-fast) var(--e-out),
     box-shadow var(--t-fast) var(--e-out);
 }
+.re-tile:nth-child(even) {
+  rotate: 2deg;
+}
 .re-tile:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--cd);
-}
-.re-tile svg {
-  width: 22px;
-  height: 22px;
 }
 .re-tile:focus-visible {
   outline: 3px solid var(--grape-ink);
   outline-offset: 3px;
 }
-.re-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 12px 0 0;
-  font: 700 var(--fs-13) / 1.3 var(--f-body);
-  color: var(--muted);
-  animation: re-up 380ms var(--e-out) 420ms both;
+
+/* what's next for a clean round with Use it to do: Today's Up next card, sitting right on Another round */
+.re-next {
+  margin-top: 22px;
+  animation: re-up 380ms var(--e-out) 300ms both;
 }
-.re-key span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.re-key i {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  background: var(--c);
-  box-shadow: 0 2px 0 var(--cd);
+.re:has(.re-next) .re-act {
+  margin-top: 0;
+  padding-top: 18px;
 }
 
 /* what the round did for the skill */
@@ -384,11 +376,10 @@
     gap: 7px;
   }
   .re-tile {
-    aspect-ratio: auto;
-    height: 44px;
+    font-size: 22px;
   }
-  .re-key {
-    margin-top: 8px;
+  .re-next {
+    margin-top: 14px;
   }
   .re-card {
     margin-top: 12px;
@@ -427,9 +418,8 @@
   .re-stage {
     height: 200px;
   }
-  .re-tile {
-    aspect-ratio: auto;
-    height: 64px;
+  .re-tiles {
+    grid-template-columns: repeat(var(--n, 6), minmax(0, 64px));
   }
 }
 

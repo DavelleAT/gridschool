@@ -27,6 +27,42 @@ function finished(kinds: Kind[], wasMastered = false): PracticeRound {
 }
 
 describe('the round end (step 7 round-end design)', () => {
+  it('each tile carries the digit its question is about: the placed digit, the one erased, or 0 for several', () => {
+    const r0 = finished(['first', 'first', 'first']);
+    const q0 = r0.hist[0];
+    const m = q0?.x.move;
+    if (!q0 || !m) throw new Error('no move');
+    const at = (move: NonNullable<DrillQuestion['x']['move']>) => ({ ...q0, x: { ...q0.x, move } });
+    const round = {
+      ...r0,
+      hist: [
+        at({ ...m, put: [10, 7], cut: [] }),
+        {
+          ...at({
+            ...m,
+            put: null,
+            cut: [
+              [3, 4],
+              [5, 4],
+            ],
+          }),
+          qi: 1,
+        },
+        {
+          ...at({
+            ...m,
+            put: null,
+            cut: [
+              [3, 4],
+              [5, 8],
+            ],
+          }),
+          qi: 2,
+        },
+      ],
+    };
+    expect(roundEnd(round, { passed: true }).tiles.map((x) => x.digit)).toEqual([7, 4, 0]);
+  });
   it('a clean round that masters the skill: six mint tiles, cheering, the mastered card', () => {
     const r = roundEnd(finished(['first', 'first', 'first', 'first', 'first', 'first']), {
       passed: true,

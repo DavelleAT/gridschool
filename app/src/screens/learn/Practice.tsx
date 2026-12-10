@@ -35,6 +35,7 @@ import { LessonHeader } from './LessonHeader';
 import { changeLesson, idOf, lessonHref, lessonOf, logAttempt, nextLesson, setHow, setSession } from './model';
 import { QuestionView } from './QuestionView';
 import { RoundEnd } from './RoundEnd';
+import { roundEnd } from './roundEndModel';
 
 export default function Practice(props: StageProps) {
   const { t } = props;
@@ -198,6 +199,9 @@ function Round({ t, go, readOnly }: StageProps) {
 
   if (!task) {
     const nextT = nextLesson(t);
+    // the round end shows Today's Up next card for Use it (a clean round with Use it puzzles left)
+    const end = roundEnd(round, L);
+    const upNext = end.state === 'clean' && end.applyLeft > 0;
     const another = (variant: 'sun' | 'white') => (
       <Button variant={variant} onClick={again}>
         Another round
@@ -210,21 +214,29 @@ function Round({ t, go, readOnly }: StageProps) {
         onView={(i) => {
           put({ ...ps, round: { ...round, view: i } });
         }}
+        onUseIt={() => {
+          go('apply');
+        }}
         actions={
           // a round that didn't count (on a skill not yet passed) has one way on: another round (round-end design)
           !round.clean && !L.passed && !L.mastered ? (
             another('sun')
           ) : hasApply(t) && !applyMet(t, L) ? (
-            <>
-              <Button
-                onClick={() => {
-                  go('apply');
-                }}
-              >
-                Next: Use it
-              </Button>
-              {another('white')}
-            </>
+            // a clean round shows the Up next card instead, its button the way to Use it (RoundEnd's onUseIt)
+            upNext ? (
+              another('white')
+            ) : (
+              <>
+                <Button
+                  onClick={() => {
+                    go('apply');
+                  }}
+                >
+                  Next: Use it
+                </Button>
+                {another('white')}
+              </>
+            )
           ) : L.mastered ? (
             <>
               {L.cheer ? (
