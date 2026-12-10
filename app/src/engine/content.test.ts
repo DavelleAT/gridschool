@@ -226,7 +226,7 @@ describe('E6: a hinted question isn’t right first time, but doesn’t void the
       },
       {},
     );
-    expect(sum.message).toBe('Questions with a hint don’t count as right first time. Try the next round with fewer.');
+    expect(sum.message).toBe('Questions with a hint don’t count as right first time.');
   });
   it('the rule said as a round starts matches', () => {
     expect(masteryRule(6)).toBe('Get 5 of 6 right first time to count it toward mastery. Hinted ones don’t count.');

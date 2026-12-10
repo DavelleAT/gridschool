@@ -678,6 +678,24 @@
       "file": "screens",
       "from": "const sub=s.counted===false?'Try it again with fewer than '+(APPLY_MAX_MISTAKES+1)+' wrong digits to count it.':",
       "to": "const sub=s.counted===false?(s.told&&s.mistakes>APPLY_MAX_MISTAKES?'It doesn’t count: Show me or Do it was used, and '+s.mistakes+' wrong digits. Try it again without them.':s.told?'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.':'Try it again with fewer than '+(APPLY_MAX_MISTAKES+1)+' wrong digits to count it.'):"
+    },
+    {
+      "why": "T12: one score line; 'Clean round!' only for every question right first time; the end card doesn't repeat the pass rule",
+      "file": "screens",
+      "from": "if(s.clean){title='Clean round!';",
+      "to": "if(s.clean){title=firstTime(s)===total?'Clean round!':'Round passed!';"
+    },
+    {
+      "why": "T12: one score line; 'Clean round!' only for every question right first time; the end card doesn't repeat the pass rule",
+      "file": "screens",
+      "from": "msg=hintOnly(s)?'Questions with a hint don’t count as right first time. Try the next round with fewer.':'Get '+MASTERY_PASS+' of '+total+' right first time to count it toward mastery. Hinted ones don’t count.'",
+      "to": "msg=hintOnly(s)?'Questions with a hint don’t count as right first time.':''"
+    },
+    {
+      "why": "T12: 'clean' means every question right first time; the step is passing a round",
+      "file": "screens",
+      "from": "'Last step: a clean Practice round.'",
+      "to": "'Last step: pass a Practice round.'"
     }
   ]
 }

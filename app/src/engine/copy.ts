@@ -22,11 +22,14 @@ export function roundSummary(
   lesson: LessonProgress,
 ) {
   const total = round.plan.length;
-  const tally = `${firstTime(round)} of ${total} right first time`;
+  const first = firstTime(round);
+  // one score line (fix T12): how many right first time, and the pass mark out of the round's total
+  const tally = `${first} right first time. Pass is ${String(MASTERY_PASS)} of ${String(total)}`;
   if (round.clean) {
     return {
       tally,
-      title: 'Clean round!',
+      // "Clean" only for every question right first time (fix T12)
+      title: first === total ? 'Clean round!' : 'Round passed!',
       message: lesson.mastered
         ? round.wasMastered
           ? ''
@@ -38,8 +41,8 @@ export function roundSummary(
     lesson.passed || lesson.mastered
       ? ''
       : hintOnly(round)
-        ? 'Questions with a hint don’t count as right first time. Try the next round with fewer.'
-        : masteryRule(total);
+        ? 'Questions with a hint don’t count as right first time.'
+        : '';
   return { tally, title: 'Round done', message };
 }
 
@@ -67,7 +70,7 @@ export function useItSubline(
   if (lesson.mastered) return 'Skill mastered.';
   const left = applyNeed(t) - applySolved(t, lesson);
   if (left > 0) return 'Solve ' + numWord(left) + ' more to master ' + skillRef(t) + '.';
-  return lesson.passed ? '' : 'Last step: a clean Practice round.';
+  return lesson.passed ? '' : 'Last step: pass a Practice round.';
 }
 
 export function useItSolvedSummary(

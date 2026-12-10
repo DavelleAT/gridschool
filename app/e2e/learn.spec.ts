@@ -1072,7 +1072,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     [375, 667],
   ] as const;
 
-  test('not clean: Round done, 4 of 5 toward counting it, 1 to go; one sun button; fits with no scroll', async ({
+  test('not clean: Round done, one score line, 1 more to pass; one sun button; fits with no scroll (T12)', async ({
     page,
   }) => {
     for (const theme of ['light', 'dark'] as const) {
@@ -1084,11 +1084,10 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
           );
         });
         await expect(page.getByRole('heading', { level: 1, name: 'Round done' })).toBeVisible();
-        await expect(page.locator('.re-tally')).toHaveText('4 of 6 right first time.');
+        await expect(page.locator('.re-tally')).toHaveText('4 right first time. Pass is 5 of 6.');
         await expect(page.locator('.re-tile')).toHaveCount(6);
-        await expect(page.getByText('To count it, get 5 right first time.', { exact: true })).toBeVisible();
-        await expect(page.getByRole('img', { name: '4 of 5 right first time' })).toBeVisible();
-        await expect(page.getByText('1 to go', { exact: true })).toBeVisible();
+        await expect(page.getByText('1 more right first time to pass.', { exact: true })).toBeVisible();
+        await expect(page.locator('.re')).not.toContainText('of 5');
         await expect(page.locator('.re-act .ui-btn')).toHaveCount(1);
         const sh = await page.evaluate(() => document.documentElement.scrollHeight);
         expect(sh, `no scroll at ${String(w)}x${String(h)} ${theme}`).toBeLessThanOrEqual(h);
@@ -1099,7 +1098,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     }
   });
 
-  test('clean, not mastered: Clean round!, a checklist with Use it to do, Next: Use it; a tile opens its answer', async ({
+  test('passed, not mastered: Round passed! (not Clean, T12), a checklist with Use it to do, Next: Use it; a tile opens its answer', async ({
     page,
   }) => {
     await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
@@ -1111,8 +1110,11 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
         applyDone: [],
       })(s);
     });
-    await expect(page.getByRole('heading', { level: 1, name: 'Clean round!' })).toBeVisible();
-    await expect(page.getByText('A clean Practice round', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Round passed!' })).toBeVisible();
+    await expect(page.locator('.re-tally')).toHaveText('5 right first time. Pass is 5 of 6.');
+    await expect(page.getByText('Pass a Practice round', { exact: true })).toBeVisible();
+    // one "counts" line: the card's, not Pip's too
+    await expect(page.getByText(/counts/)).toHaveCount(1);
     await expect(page.getByText(/Solve \d puzzles? in Use it/)).toBeVisible();
     await expect(page.locator('.re-act .ui-btn').first()).toHaveText('Next: Use it');
     await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
@@ -1120,7 +1122,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
   });
 });
 
-test('Round end on a laptop (re-check N1): a centered column, the meter straight, Another round in view within 1s of the last answer', async ({
+test('Round end on a laptop (re-check N1): a centered column, Another round in view within 1s of the last answer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -1157,14 +1159,6 @@ test('Round end on a laptop (re-check N1): a centered column, the meter straight
     expect(re && re.width <= 560, `column width ${String(re?.width)}`).toBe(true);
     const tile = await page.locator('.re-tile').first().boundingBox();
     expect(tile && tile.width <= 100, `tile ${String(tile?.width)}`).toBe(true);
-    // meter segments are never drawn turned, even mid-entrance
-    const turned = await page.evaluate(() =>
-      [...document.querySelectorAll('.re-meter span')].some((el) => {
-        const m = new DOMMatrix(getComputedStyle(el).transform);
-        return Math.abs(m.b) > 0.001 || Math.abs(m.c) > 0.001;
-      }),
-    );
-    expect(turned, 'meter segments straight').toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800);
   }
 });

@@ -87,10 +87,13 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
         state: allFirst ? 'clean' : 'sharp',
         pose: allFirst ? 'cheering' : 'idle',
         say: allFirst ? 'Nailed it!' : 'Good practice!',
-        meter: null,
+        left: 0,
       }
     : r0;
-  const sum = checkpoint ? { ...sum0, title: 'Checkpoint done' } : sum0;
+  // a checkpoint has no pass mark: just how many were right first time
+  const sum = checkpoint
+    ? { ...sum0, title: 'Checkpoint done', tally: `${String(r0.first)} of ${String(r0.total)} right first time` }
+    : sum0;
   const counts = checkpoint
     ? allFirst
     : r.state === 'mastered' || r.state === 'clean' || (r.state === 'sharp' && !!round.clean);
@@ -131,7 +134,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
         <p className="re-card-h">{sum.message}</p>
         <p className="re-step is-ok">
           <span className="re-tk">{TICK}</span>
-          <span>A clean Practice round</span>
+          <span>Pass a Practice round</span>
           <span className="re-done">Done</span>
         </p>
         {left > 0 ? (
@@ -144,31 +147,19 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint }: RoundEn
         ) : null}
       </div>
     );
-  } else if (r.state === 'again' && r.meter) {
-    const { on, of, left } = r.meter;
-    said = `To count it, get ${String(of)} right first time. ${String(on)} of ${String(of)}.`;
+  } else if (r.state === 'again') {
+    // the score line already says the pass mark: the card says only what's left (fix T12)
+    const more = `${String(r.left)} more right first time to pass.`;
+    said = r.hinted ? `${more} ${sum.message}` : more;
     card = (
-      <div className="re-card re-card-steps">
-        <p className="re-card-h">To count it, get {of} right first time.</p>
-        <div className="re-meter" role="img" aria-label={`${String(on)} of ${String(of)} right first time`}>
-          {Array.from({ length: of }, (_, k) => (
-            <span
-              key={k}
-              className={k < on ? 'is-on' : k === on ? 'is-next' : undefined}
-              style={{ '--i': k } as CSSProperties}
-            />
-          ))}
-        </div>
-        <p className="re-goal">
-          <span>
-            {on} of {of}
-          </span>
-          {left > 0 ? <b>{left} to go</b> : null}
+      <div className="re-card re-card-tip">
+        <span className="re-ic">{TARGET}</span>
+        <p>
+          <b>{more}</b>
+          {r.hinted ? ` ${sum.message}` : ''}
         </p>
       </div>
     );
-    if (r.hinted) said += ' ' + sum.message;
-    else said += ` ${String(left)} to go.`;
   } else {
     said = `Nice round. ${name} stays sharp.`;
     card = (

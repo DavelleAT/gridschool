@@ -28,8 +28,8 @@ export interface RoundEnd {
   say: string;
   /** Use it puzzles still to solve before the skill is mastered (the checklist in the clean state). */
   applyLeft: number;
-  /** Toward counting the round (the not-clean state only). */
-  meter: { on: number; of: number; left: number } | null;
+  /** Right-first-time answers still needed to pass (the not-clean state only; 0 otherwise). */
+  left: number;
   /** Only a hint kept the round from counting: the card adds the engine's hint line. */
   hinted: boolean;
 }
@@ -65,20 +65,18 @@ export function roundEnd(
       ? 'sharp'
       : 'again';
   const perfect = first === total;
+  // the card says it counts; Pip doesn't say it again (fix T12)
   const say =
     state === 'mastered' || state === 'clean'
       ? perfect && total < 10
         ? `${cap(numWord(total))} for ${numWord(total)}!`
-        : 'That one counts!'
+        : 'Passed!'
       : state === 'sharp'
         ? round.clean
           ? 'Still sharp!'
           : 'Good practice!'
         : 'So close. One more go?';
   const pose = state === 'again' ? 'thinking' : state === 'sharp' && !round.clean ? 'idle' : 'cheering';
-  const meter =
-    state === 'again'
-      ? { on: Math.min(first, MASTERY_PASS), of: MASTERY_PASS, left: Math.max(0, MASTERY_PASS - first) }
-      : null;
-  return { state, first, total, tiles, pose, say, applyLeft, meter, hinted: state === 'again' && hintOnly(round) };
+  const left = state === 'again' ? Math.max(0, MASTERY_PASS - first) : 0;
+  return { state, first, total, tiles, pose, say, applyLeft, left, hinted: state === 'again' && hintOnly(round) };
 }

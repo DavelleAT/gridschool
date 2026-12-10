@@ -607,7 +607,7 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
             engine.roundSummary(fixture, L),
             evaluate(`(()=>{${skillRef};const s=${JSON.stringify(fixture)},L=${JSON.stringify(L)},total=s.plan.length;
               ${round}
-              return {title,message:msg,tally:firstTime(s)+' of '+total+' right first time'};})()`),
+              return {title,message:msg,tally:firstTime(s)+' right first time. Pass is '+MASTERY_PASS+' of '+total};})()`),
           );
         }
       }
