@@ -65,6 +65,15 @@ describe('Use it between visits', () => {
     expect(openUseItIndex(T, L, () => undefined)).not.toBe(0);
   });
 
+  it('review2 #2: the same wrong number in the same square after a reload counts once', () => {
+    const once = wrongDigit(startUseIt(T, 0) as UseItBoard);
+    expect(once.mistakes).toBe(1);
+    const back = restoreUseIt(T, 0, keepUseIt(once)) as UseItBoard;
+    expect(back.mistakes).toBe(1);
+    expect(wrongDigit(back).mistakes).toBe(1);
+    expect(wrongDigit(back, 1).mistakes).toBe(2);
+  });
+
   it('A11: Notes on (erasing notes) comes back on', () => {
     const s = { ...(startUseIt(T, 0) as UseItBoard), mode: 'erase' as const };
     expect((restoreUseIt(T, 0, keepUseIt(s)) as UseItBoard).mode).toBe('erase');

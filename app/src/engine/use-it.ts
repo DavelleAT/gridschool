@@ -54,7 +54,16 @@ export interface UseItNotes {
 }
 export type UseItSession = UseItBoard | UseItNotes | { t: Technique; empty: true };
 export type SavedUseIt =
-  | { b: string; m: NoteDelta[]; order: number[]; mistakes: number; hints: number; hint: number; told?: true }
+  | {
+      b: string;
+      m: NoteDelta[];
+      order: number[];
+      mistakes: number;
+      hints: number;
+      hint: number;
+      told?: true;
+      wrong?: number[];
+    }
   | { cell: number; hints: number; hint: number; notesBy: Record<number, number> };
 
 export const APPLY_MAX_MISTAKES = 3;
@@ -167,6 +176,11 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
     order: (Array.isArray(saved.order) ? saved.order : []).filter((i) => Number.isInteger(i) && nb[i] && !b[i]),
   });
   if (saved.told === true) s.told = true;
+  // the wrong numbers already tried, so the same mistake after a reload isn't counted twice (review2 #2)
+  const wrong = (Array.isArray(saved.wrong) ? saved.wrong : []).filter(
+    (w) => Number.isInteger(w) && w >= 0 && w < 810 && w % 10 > 0 && !b[Math.floor(w / 10)],
+  );
+  if (wrong.length) s.wrong = [...new Set(wrong)];
   if (s.hint) {
     s.shown = solveNextMove(s);
     if (s.shown) showSolveHint(s, s.shown, solveHintFacts(s, s.shown));
@@ -195,6 +209,7 @@ export function saveUseIt(s: UseItSession): SavedUseIt | null {
     hints: s.hints,
     hint: s.hint < 4 ? s.hint : 0,
     ...(s.told ? { told: true as const } : {}),
+    ...(s.wrong?.length ? { wrong: s.wrong.slice(-200) } : {}),
   };
 }
 
