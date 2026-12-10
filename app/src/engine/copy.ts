@@ -161,16 +161,16 @@ export function masteredSummary(
   t: Technique,
   frames: readonly { cap: string; short?: boolean }[],
   lesson: LessonProgress,
-  attempts: readonly { ok: boolean }[],
+  /** the Practice round that passed: right first time, out of (fix T17; none in a save from before it was kept) */
+  pass?: { best: number; of: number },
   spot?: SpotProgress,
 ) {
   const cap = (frames.find((f) => f.short) ?? frames.at(-1))?.cap.replace(/^In short: /, '') ?? '';
   const recap = cap.charAt(0).toUpperCase() + cap.slice(1);
-  const last = attempts.slice(-10),
-    right = last.filter((a) => a.ok).length;
   const got = applySolved(t, lesson);
   const facts: { value: string | number; label: string }[] = [];
-  if (last.length) facts.push({ value: `${right}/${last.length}`, label: 'found in practice' });
+  // the round that passed, as the player saw it ("5 of 6"), not the last ten answers (fix T17)
+  if (pass) facts.push({ value: `${String(pass.best)} of ${String(pass.of)}`, label: 'Practice passed' });
   if (hasSpot(t) && spot?.fast) facts.push({ value: `${spot.fast}s`, label: 'your best spot' });
   else if (hasSpot(t) && spot?.best) facts.push({ value: `Level ${spot.best}`, label: 'in Spot practice' });
   if (hasApply(t) && got) facts.push({ value: got, label: plural(got, 'puzzle') + ' solved' });

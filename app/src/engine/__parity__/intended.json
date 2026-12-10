@@ -708,6 +708,12 @@
       "file": "walkthroughs",
       "from": "Wait until one of them goes.',fx:v=>{v.ghost=null;v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);",
       "to": "Wait until one of them goes.',fx:v=>{v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);"
+    },
+    {
+      "why": "T17: Mastered shows the round that passed, kept by the new app; the last ten answers matched nothing on screen",
+      "file": "screens",
+      "from": "const facts=[last.length?[right+'/'+last.length,'found in practice']:null,",
+      "to": "const facts=[null,"
     }
   ]
 }

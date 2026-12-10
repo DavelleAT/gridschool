@@ -7,6 +7,7 @@ import {
   masteryRule,
   applyMet,
   drillKey,
+  firstTime,
   hasApply,
   lessonSteps as warmSteps,
   nextPractice,
@@ -171,6 +172,9 @@ function Round({ t, go, readOnly }: StageProps) {
     (next: PracticeState, more?: Recipe): Recipe =>
     (s) => {
       let s1 = setSession(drillKey(t), savePractice(next.round))(s);
+      // the round that first passes the skill: its score, for Mastered (fix T17)
+      if (next.lesson.passed && !lessonOf(s, t).passed && !lessonOf(s, t).mastered)
+        s1 = setSession('pass:' + idOf(t), { best: firstTime(next.round), of: next.round.plan.length })(s1);
       s1 = changeLesson(t, (x) => roundLesson(x, next.lesson))(s1);
       s1 = setHow('drill', next.how)(s1);
       return more ? more(s1) : s1;

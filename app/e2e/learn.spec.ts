@@ -4,7 +4,7 @@
 // computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { S } from '../src/engine';
+import { S, applyKey, pool } from '../src/engine';
 import { finishedRound, lastAnswered, roundOn, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
@@ -1512,4 +1512,27 @@ test('Watch: a word with a marker keeps its space in the page text, in WebKit to
   const cap = page.locator('.watch-card p').filter({ hasText: 'In short' }).first();
   await expect(cap).toBeVisible();
   expect(await cap.innerText()).toContain('fit only in two squares');
+});
+
+test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten answers (T17)', async ({ page }) => {
+  await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+    s.learn.lessons.hiddensingle = {
+      ...(s.learn.lessons.hiddensingle ?? {}),
+      warm: true,
+      learned: true,
+      mastered: false,
+      passed: false,
+      applyDone: pool(S.HIDDEN_SINGLE, 'apply').map(applyKey),
+      // older answers that the round end never showed: they don't reach Mastered
+      attempts: Array.from({ length: 10 }, () => ({ ok: false })),
+    } as never;
+    s.learn.sessions['drill:hiddensingle:drill'] = lastAnswered(['first', 'first', 'later', 'first', 'first']);
+  });
+  await page.getByRole('button', { name: 'See results' }).click();
+  await expect(page.locator('.re')).toContainText('5 right first time');
+  await page.goto('./#/learn/hiddensingle/mastered');
+  const facts = page.locator('.mst');
+  await expect(facts).toContainText('5 of 6');
+  await expect(facts).toContainText('Practice passed');
+  await expect(facts).not.toContainText('found in practice');
 });

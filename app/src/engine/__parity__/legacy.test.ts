@@ -729,7 +729,7 @@ test('Mastered recap and Spot completion text match their legacy screens', async
     const attempts = [{ ok: true }, { ok: false }];
     const spot = { ...engine.freshSpot(), best: 2, ...(t % 2 ? { fast: 17 } : {}) };
     const frames = await engine.walkthrough(t);
-    const actual = engine.masteredSummary(t, frames, lesson, attempts, spot);
+    const actual = engine.masteredSummary(t, frames, lesson, undefined, spot);
     const { recap, facts } = evaluate<{ recap: string; facts: [string | number, string][] }>(`(()=>{
       const t=${t};progress.lessons[t]={...(${JSON.stringify(lesson)}),attempts:${JSON.stringify(attempts)},spot:${JSON.stringify(spot)}};
       ${sourceFacts}
