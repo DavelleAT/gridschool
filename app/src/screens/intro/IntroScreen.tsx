@@ -371,9 +371,9 @@ function Step4() {
         marks={marks}
         flash={flash}
         readOnly
-        label="Sudoku board with one square in purple"
+        label="Sudoku board with one square marked"
       />
-      <h2 className="intro-q">What goes in the purple square?</h2>
+      <h2 className="intro-q">What goes in the marked square?</h2>
       <AnswerKeys onDigit={press} label="Number keys" />
       <p className="intro-micro intro-sees">
         <b>Sees</b> = shares a row, column or box.
@@ -424,7 +424,7 @@ function Step5() {
     a: 'Step a: turn on Notes.',
     b: `Step b: this square could be ${maybe.join(' or ')}. Write both.`,
     c: `Step c: turn Notes off and place the ${String(next)} next door.`,
-    d: `Step d: tap the outlined square and place the ${String(last)}.`,
+    d: `Step d: tap the marked square and place the ${String(last)}.`,
     done: 'That’s notes. You’ll use them a lot.',
   };
   const change = (n: NotesState) => {
@@ -446,8 +446,17 @@ function Step5() {
       const notes = st.notes.map((x, k) =>
         k === i ? (cur.includes(d) ? cur.filter((y) => y !== d) : [...cur, d]) : x,
       );
-      const full = i === NOTES_CELL && maybe.every((m) => (notes[i] ?? []).includes(m));
-      change({ ...st, notes, stage: st.stage === 'b' && full ? 'c' : st.stage });
+      // step b moves on only when the notes are exactly what the square could be; a note it can't be is named
+      const mine = notes[i] ?? [];
+      const exact = i === NOTES_CELL && mine.length === maybe.length && maybe.every((m) => mine.includes(m));
+      const s = mine.includes(d) && !maybe.includes(d) ? seenIn(st.values, i, d) : null;
+      if (s)
+        setSay({
+          pose: 'oops',
+          text: `Not ${String(d)}: its ${s.where} already has a ${String(d)}. Tap ${String(d)} again to take it off.`,
+        });
+      else if (st.stage === 'b' && exact) setSay({ pose: 'pointing', text: `That’s it: ${maybe.join(' or ')}.` });
+      change({ ...st, notes, stage: st.stage === 'b' && exact ? 'c' : st.stage });
       return;
     }
     if (st.values[i]) return;
@@ -457,7 +466,7 @@ function Step5() {
       const s = seenIn(st.values, i, d);
       feedback('wrong');
       setFlash({ cell: i, kind: 'shake', id: flashId() });
-      if (!ready && st.stage === 'c') setSay({ pose: 'idle', text: 'Tap the square right next to the outlined one.' });
+      if (!ready && st.stage === 'c') setSay({ pose: 'idle', text: 'Tap the square right next to the marked one.' });
       else if (s) setSay({ pose: 'oops', text: `Its ${s.where} already has a ${String(d)}.` });
       return;
     }
@@ -507,6 +516,8 @@ function Step5() {
         onErase={erase}
         flash={flash}
         highlightSame={false}
+        // no row/column/box tint: the marked square's fill would look like it (T2, T5)
+        highlightPeers={false}
         label="Sudoku board"
       />
       <p className="intro-step" aria-live="polite">

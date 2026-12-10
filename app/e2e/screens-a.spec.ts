@@ -365,7 +365,7 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await keys.nth(1).click();
   await page.getByRole('button', { name: 'Next: a square follows all three' }).click();
   // 4: "sees" (the target is a purple fill, no outline: design re-check N8)
-  await expect(page.getByRole('heading', { name: 'What goes in the purple square?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What goes in the marked square?' })).toBeVisible();
   await keys.nth(2).click();
   await expect(page.getByText(/Its column already has a 3\. This square sees it\./)).toBeVisible();
   await keys.nth(6).click();
@@ -375,13 +375,19 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(page.getByText('Step a: turn on Notes.')).toBeVisible();
   await page.getByRole('button', { name: /^Notes/ }).click();
   await expect(page.getByText('Step b: this square could be 1 or 2. Write both.')).toBeVisible();
+  // a note the square can't be is named, and step b waits until it's off (T5)
+  await page.getByRole('button', { name: 'Note 3' }).click();
+  await expect(page.getByText(/Not 3: its \w+ already has a 3\./)).toBeVisible();
   await page.getByRole('button', { name: 'Note 1' }).click();
   await page.getByRole('button', { name: 'Note 2' }).click();
+  await expect(page.getByText('Step b: this square could be 1 or 2. Write both.')).toBeVisible();
+  await page.getByRole('button', { name: 'Note 3' }).click();
   await expect(page.getByText('Step c: turn Notes off and place the 2 next door.')).toBeVisible();
   await page.getByRole('button', { name: /^Notes/ }).click();
   await page.locator('.board-cell[data-i="8"]').click();
   await page.getByRole('button', { name: '2', exact: true }).click();
-  await expect(page.getByText('Step d: tap the outlined square and place the 1.')).toBeVisible();
+  await expect(page.getByText('Step d: tap the marked square and place the 1.')).toBeVisible();
+  await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveText('1');
   await page.locator('.board-cell[data-i="7"]').click();
   await page.getByRole('button', { name: '1', exact: true }).click();
   await expect(page.getByText('That’s notes. You’ll use them a lot.')).toBeVisible();
