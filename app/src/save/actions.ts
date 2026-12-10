@@ -47,13 +47,14 @@ export const setPlayGame =
     return { ...s, play: { ...s.play, games } };
   };
 
-/** A puzzle solved: counts it, and keeps the best time (seconds). */
+/** A puzzle solved: counts it, and keeps the best time (seconds) unless a hint helped. */
 export const recordSolve =
-  (level: number, seconds: number): Recipe =>
+  (level: number, seconds: number, hinted = false): Recipe =>
   (s) => {
     const solved = s.stats.solved.map((x, l) => (l === level ? x + 1 : x));
     const t = Math.max(1, Math.round(seconds));
-    const best = s.stats.best.map((b, l) => (l === level ? (b === null || t < b ? t : b) : b));
+    // a solve with any hint never counts toward a best (P3)
+    const best = s.stats.best.map((b, l) => (l === level && !hinted && (b === null || t < b) ? t : b));
     return { ...s, stats: { solved, best } };
   };
 

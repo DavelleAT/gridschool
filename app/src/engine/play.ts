@@ -2,7 +2,7 @@ import { S, logicOrder, techRank } from './curriculum';
 import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
 import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
-import { SKILL_NAMES, T, skillName, techLabel } from './lessons';
+import { T, skillName, techLabel } from './lessons';
 import { aN, cap, numWord, unitName } from './words';
 import { areaList, facts } from './facts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Play uses validated puzzle indices and legacy messages. */
@@ -42,11 +42,14 @@ export interface PlayData {
   proven: Notes;
   mistakes: number;
   log: (Technique | [Technique, number])[];
-  hints: { t: Technique; tier: number }[];
+  /** the coach's help, step by step; n: a pair's, triple's or pointing move's size (for its name) */
+  hints: { t: Technique; tier: number; n?: number }[];
   last: PlayReason | null;
   reasons: Record<number, PlayReason>;
   seen?: string[];
   finished?: number;
+  /** the level's best time (seconds) before this puzzle was solved: null with none yet (P3) */
+  was?: number | null;
 }
 export interface PlayGame {
   L: number;
@@ -172,6 +175,7 @@ function repairPlayData(d: PlayData, given: Board): PlayData | null {
     : [];
   d.hints = Array.isArray(d.hints) ? d.hints.filter((h) => h && Number.isInteger(h.tier)) : [];
   if (d.seen !== undefined && !Array.isArray(d.seen)) delete d.seen;
+  if (d.was !== undefined && d.was !== null && !(Number.isInteger(d.was) && d.was > 0)) delete d.was;
   const why = (r: PlayReason | null) => r && Number.isInteger(r.cell) && typeof r.text === 'string';
   d.reasons =
     d.reasons && typeof d.reasons === 'object' && !Array.isArray(d.reasons)
@@ -234,18 +238,20 @@ export function playUses(given: Board): PlayUse[] | null {
   }
   return [...out.values()].sort((a, b) => techRank[b[1]]! - techRank[a[1]]! || b[2] - a[2]);
 }
-export function playUsed(g: PlayGame): PlayUse[] {
-  const out = new Map<string, PlayUse>();
-  for (const e of g.data.log) {
-    const [t, size] = typeof e === 'number' ? [e, undefined] : e;
-    if (!SKILL_NAMES[t] && !T[t]) continue;
-    const name = t === S.POINTING && size ? cap(skillName(t, 'move', size)!) : skillName(t, 'play', size)!;
-    const x = out.get(name) ?? [name, t, 0];
-    x[2]++;
-    out.set(name, x);
-  }
-  return [...out.values()].sort((a, b) => b[2] - a[2] || techRank[b[1]]! - techRank[a[1]]!);
+/** A hint's technique as the Solved card names it: "scanning", "pointing pair", "naked pair", "X-Wing". */
+export const hintName = (t: Technique, n?: number): string =>
+  t === S.SCAN ? 'scanning' : (skillName(t, 'move', n) ?? T[t]?.name ?? '');
+/** The coach's hints in a game (each Hint pressed), named, each name once, in the order they came (P2). */
+export function playHintsGiven(g: PlayGame): { t: Technique; name: string }[] {
+  const out = new Map<string, Technique>();
+  for (const h of g.data.hints) if (h.tier === 1) out.set(hintName(h.t, h.n), h.t);
+  return [...out].map(([name, t]) => ({ t, name }));
 }
+/** The technique to practise after a coached game: the hardest one the coach hinted (every one has a Spot round). P5. */
+export const playStuckOn = (g: PlayGame): Technique | null =>
+  playHintsGiven(g)
+    .map((h) => h.t)
+    .sort((a, b) => techRank[b]! - techRank[a]!)[0] ?? null;
 function logMove(s: PlayData, mv: Pick<Move, 't'> & Partial<Move>) {
   if (mv.key && !mv.put) {
     const sig = mv.t + ':' + mv.key.join(',') + ':' + mv.cut!.map((c) => c.join('.')).join(',');
@@ -501,7 +507,7 @@ export function playHint(game: PlayGame, prefs: PlayPreferences, now: number) {
     return g;
   }
   g.hint++;
-  g.data.hints.push({ t: mv.t, tier: g.hint });
+  g.data.hints.push(LOG_SIZED.has(mv.t) ? { t: mv.t, tier: g.hint, n: mv.key.length } : { t: mv.t, tier: g.hint });
   showPlayHint(g, prefs);
   return g;
 }

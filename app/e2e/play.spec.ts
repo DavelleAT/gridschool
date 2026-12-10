@@ -2,6 +2,7 @@
 // 1280x800 and sideways 874x402, in Chromium and WebKit, light and dark, motion off. Every test fails on a console
 // error.
 import { expect, test, type Page } from '@playwright/test';
+import { startPlay } from '../src/engine';
 import { contrastAA, focusRings, noRunningAnimations, noSideScroll, nothingUnderPill, targets44 } from './play-checks';
 
 test.beforeEach(async ({ page }) => {
@@ -159,8 +160,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await targets44(page);
       await focusRings(page);
       await noRunningAnimations(page);
-      await expect(page.locator('.play-fig')).toHaveCount(3);
-      await expect(page.locator('.play-solved-line')).toHaveText('Your first Easy puzzle. Nice work.');
+      // time and mistakes; no "What you used"; the coach's hints by name; a hinted solve sets no best (P2, P3)
+      await expect(page.locator('.play-fig')).toHaveCount(2);
+      await expect(page.getByText('What you used')).toHaveCount(0);
+      await expect(page.locator('.play-solved-line')).toHaveText('No best time: you used a hint.');
+      await expect(page.locator('.play-solved-hints')).toHaveText(/^\d+ hints?: [a-z]/);
+      await expect(page.getByRole('link', { name: 'Practice what you got stuck on' })).toHaveAttribute(
+        'href',
+        /#\/learn\/[a-z]+\/spot$/,
+      );
       await page.getByRole('button', { name: 'Close and see the board' }).click();
       await expect(page.getByRole('grid', { name: 'Solved board' })).toBeVisible();
       await page.getByRole('button', { name: 'See results' }).click();
@@ -169,7 +177,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect.poll(async () => (await stored(page)).stats.solved[0]).toBe(1);
       const s = await stored(page);
       const st = s.stats;
-      expect(st.best[0]).toBeGreaterThan(0);
+      expect(st.best[0]).toBeNull();
       expect(JSON.stringify(s.today)).toContain('play');
       // New puzzle starts the next Easy one, running
       await page.getByRole('button', { name: 'New puzzle' }).click();
@@ -277,6 +285,37 @@ test.describe('behavior', () => {
       await page.getByRole('radio', { name: new RegExp(level) }).click();
       await expect(page.getByText(/Learn .+ first|skills this needs/)).toHaveCount(0);
     }
+  });
+
+  test('a new best: a mint "New best!" with the time it beat, and the best on Play home (P3, P4)', async ({ page }) => {
+    const g = await startPlay(0, 0, 'free');
+    const last = g.given.findIndex((n) => !n);
+    await openSetup(page);
+    await page.getByRole('radio', { name: 'On my own' }).click();
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+    await expect(board(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Back to Play' }).click();
+    // one square left, 4:10 on the clock, and an Easy best of 5:03 to beat
+    const b = g.solution.map((n, i) => (i === last ? 0 : n));
+    await patchSave(
+      page,
+      `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)}; q.elapsed = 250000; q.paused = false;` +
+        `s.stats = { solved: [1, 0, 0, 0], best: [303, null, null, null] };`,
+    );
+    await expect(page.getByRole('radio', { name: /^Easy/ })).toContainText('Best 05:03');
+    await page.getByRole('button', { name: /^Continue your Easy puzzle/ }).click();
+    await board(page)
+      .locator(`[data-i="${String(last)}"]`)
+      .click();
+    await page.keyboard.press(String(g.solution[last]));
+    await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
+    await expect(page.locator('.play-best-badge')).toHaveText('New best!');
+    await expect(page.locator('.play-solved-best')).toContainText(/04:1\d, beat 05:03/);
+    await expect(page.locator('.play-solved-hints')).toHaveCount(0); // on my own: time and mistakes only
+    await expect(page.getByRole('link', { name: 'Practice what you got stuck on' })).toHaveCount(0);
+    await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
+    await page.goto('./#/play');
+    await expect(page.getByRole('radio', { name: /^Easy/ })).toContainText(/Best 04:1\d/);
   });
 
   test('a reload while the clock runs keeps the time played (hunt B11)', async ({ page }) => {

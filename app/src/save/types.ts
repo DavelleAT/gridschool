@@ -137,6 +137,8 @@ export interface PlayBoardSave {
   seen?: unknown[];
   /** when it was finished (ms) */
   finished?: number;
+  /** the level's best time (seconds) before this puzzle was solved; null: none yet (P3) */
+  was?: number | null;
 }
 
 /** A puzzle in progress, saved per difficulty under the session key 'play:<level>:<n>'. */

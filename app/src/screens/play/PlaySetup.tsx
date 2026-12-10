@@ -80,6 +80,8 @@ export function PlaySetup() {
   const [how, setHow] = useState<PlayMode>(mode);
   const [confirm, setConfirm] = useState(false);
   const picked = useOpenLine(pick);
+  // each level's best time (P4), unhinted solves only
+  const bests = useSave((s) => s.stats.best);
   const name = LEVELS[pick].name;
 
   const go = (toast = '') => {
@@ -123,7 +125,22 @@ export function PlaySetup() {
         <OptionTiles
           label="Level"
           className="play-levels"
-          choices={LEVELS.map((l, k) => ({ value: String(k), label: l.name, sub: l.sub }))}
+          choices={LEVELS.map((l, k) => {
+            const best = bests[k] ?? null;
+            return {
+              value: String(k),
+              label: l.name,
+              sub:
+                best === null ? (
+                  l.sub
+                ) : (
+                  <>
+                    {l.sub}
+                    <span className="play-level-best">Best {clock(best * 1000)}</span>
+                  </>
+                ),
+            };
+          })}
           value={String(pick)}
           onChange={(v) => {
             setPick(Number(v) as LevelIndex);

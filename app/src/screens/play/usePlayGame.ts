@@ -188,13 +188,16 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
 
   // ---------------------------------------------------------------- moves
   const commit = useCallback(
-    (next: PlayGame) => {
+    (move: PlayGame) => {
       const prev = gameRef.current;
+      const store = getSaveStore();
+      const solving = !!move.data.finished && !!prev && !prev.data.finished && store.getStatus().canSave;
+      // the best before this solve stays with the puzzle, so its Solved card can say what it beat (P3)
+      const next = solving ? { ...move, data: { ...move.data, was: store.get().stats.best[move.L] ?? null } } : move;
       setGame(next);
       persist(next);
-      if (next.data.finished && prev && !prev.data.finished && getSaveStore().getStatus().canSave) {
-        const store = getSaveStore();
-        store.update(recordSolve(next.L, next.elapsed / 1000));
+      if (solving) {
+        store.update(recordSolve(next.L, next.elapsed / 1000, next.data.hints.length > 0));
         store.update(markPractice('play'));
         store.update(tipSeen);
         feedback('solved');

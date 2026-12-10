@@ -140,6 +140,8 @@ export function comparable(value: unknown): unknown {
     }),
   ) as unknown;
 }
+// The new app keeps a hint's size (n) too, to name it on the Solved card (P2); the rest of a game matches.
+const legacyData = (g: PlayGame) => ({ ...g.data, hints: g.data.hints.map(({ t, tier }) => ({ t, tier })) });
 const equal = (actual: unknown, expected: unknown, label?: string) => {
   expect(comparable(actual), label).toEqual(comparable(expected));
 };
@@ -186,7 +188,7 @@ test.each(engine.PLAY_KEYS)(
         game = engine.playHint(game, prefs, 12345);
         evaluate('giveHint()');
         const reference = evaluate<PlayGame>('game');
-        equal(game.data, reference.data);
+        equal(legacyData(game), reference.data);
         equal(game.marks, reference.marks);
         expect(game.message).toBe(reference.message);
         expect(game.hint).toBe(reference.hint);
@@ -199,7 +201,7 @@ test.each(engine.PLAY_KEYS)(
       const digit = (game.solution[cell]! % 9) + 1;
       game = engine.playEnter({ ...game, selected: cell }, digit, prefs, 12345);
       evaluate(`game.selected=${cell};enter(${digit});`);
-      equal(game.data, evaluate<PlayGame>('game').data);
+      equal(legacyData(game), evaluate<PlayGame>('game').data);
       game = engine.playHint(game, prefs, 12345);
       evaluate('giveHint()');
       expect(game.message).toBe(evaluate<PlayGame>('game').message);
@@ -475,7 +477,7 @@ test('Track 1 Play Auto-notes remembers the other coloring cuts, including throu
   for (const cell of [33, 5]) {
     game = engine.playEnter({ ...game, selected: cell }, 4, prefs, 12345);
     evaluate(`game.selected=${cell};enter(4)`);
-    equal(game.data, evaluate<PlayGame>('game').data);
+    equal(legacyData(game), evaluate<PlayGame>('game').data);
     expect((engine.logicalNotes(game)[cell] ?? 0) & engine.bit(4)).toBe(0);
     expect(game.toast ?? '').toBe(evaluate<string>('toast'));
     if (cell === 33) expect(engine.canProveErase(game.data.b, engine.logicalNotes(game), 5, 4)).toBe(false);
@@ -484,15 +486,15 @@ test('Track 1 Play Auto-notes remembers the other coloring cuts, including throu
   evaluate(
     `{const {mistakes,hints}=game.data;game.redo.push(clone(game.data));game.data=withMarks(game.undo.pop());Object.assign(game.data,{mistakes,hints})}`,
   );
-  equal(game.data, evaluate<PlayGame>('game').data);
+  equal(legacyData(game), evaluate<PlayGame>('game').data);
   expect((engine.logicalNotes(game)[5] ?? 0) & engine.bit(4)).toBe(engine.bit(4));
   game = engine.playEnter({ ...game, selected: 5 }, 4, prefs, 12345);
   evaluate('enter(4)');
-  equal(game.data, evaluate<PlayGame>('game').data);
+  equal(legacyData(game), evaluate<PlayGame>('game').data);
   const cell = engine.cells.find((i) => game.data.b[i] && !game.given[i])!;
   game = engine.playEnter({ ...game, selected: cell, noteMode: false }, 0, prefs, 12345);
   evaluate(`game.selected=${cell};game.noteMode=false;enter(0)`);
-  equal(game.data, evaluate<PlayGame>('game').data);
+  equal(legacyData(game), evaluate<PlayGame>('game').data);
   expect(game.data.proven.every((n) => n === 0)).toBe(true);
   const easy = await engine.startPlay(0, 0);
   const erased = easy.data.b.findIndex((n, i) => !n && engine.size(engine.logicalNotes(easy)[i] ?? 0) > 1);
