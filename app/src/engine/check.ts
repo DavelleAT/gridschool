@@ -884,6 +884,7 @@ export function checkTask(task: Question) {
     const o = task.opts!.all[task.choice!];
     ok = !!o?.right;
     if (!ok) {
+      if (!task.missed?.includes(task.choice!)) task.missed = [...(task.missed ?? []), task.choice!];
       fb.text = o!.why;
       fb.marks = o!.marks || {};
     }

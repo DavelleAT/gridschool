@@ -556,6 +556,38 @@ test('Practice why-question: after Do it, each wrong reason says why it is wrong
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
 });
 
+test('Practice why-question: a wrong pick keeps its reason on its own row, and only that one (review2 #6)', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await open(page, 'learn/hiddensingle/practice', theme, (s) => {
+      s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
+      s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'explain');
+    });
+    const choices = page.locator('.q-choice');
+    await expect(choices.first()).toBeVisible();
+    let wrong = -1;
+    for (let k = 0; k < (await choices.count()) && wrong < 0; k++) {
+      await choices.nth(k).click();
+      await page.getByRole('button', { name: 'Check' }).click();
+      const again = page.getByRole('button', { name: 'Try again' });
+      if (await again.isVisible()) {
+        wrong = k;
+        await again.click();
+      } else break;
+    }
+    expect(wrong, 'a wrong option was picked').toBeGreaterThanOrEqual(0);
+    const whys = page.locator('.q-choice-why');
+    await expect(whys).toHaveCount(1);
+    await expect(choices.nth(wrong).locator('.q-choice-why')).toBeVisible();
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${theme}.png` });
+    // it's saved with the question
+    await page.reload();
+    await expect(page.locator('.q-choice').nth(wrong).locator('.q-choice-why')).toBeVisible();
+    await expect(page.locator('.q-choice-why')).toHaveCount(1);
+  }
+});
+
 test('Practice answer sheet (re-check N13): the page color fills behind its rounded top corners', async ({ page }) => {
   await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
     s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;

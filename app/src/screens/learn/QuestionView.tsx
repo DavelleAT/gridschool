@@ -344,8 +344,9 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
               <span>
                 {o.text}
                 {said(right, wrong)}
-                {/* after Answer, each wrong reason says why it's wrong (R3) */}
-                {task.state === 'shown' && !o.right && o.why ? (
+                {/* each reason already picked wrong says why on its own row; once the question is over, every wrong
+                    one does (R3, review2 #6) */}
+                {!o.right && o.why && (task.state === 'shown' || task.state === 'wrong' || task.missed?.includes(k)) ? (
                   <small className="q-choice-why">{plainWhy(o.why)}</small>
                 ) : null}
               </span>

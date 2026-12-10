@@ -92,4 +92,6 @@ export interface Question {
   counted?: boolean;
   issue?: string;
   hints?: number;
+  /** a why-question's options already picked wrong: each shows its reason on its own row (review2 #6) */
+  missed?: number[];
 }

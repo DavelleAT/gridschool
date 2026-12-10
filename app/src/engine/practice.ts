@@ -556,6 +556,7 @@ export interface SavedDrillQuestion extends SavedAnswer {
   counted: boolean;
   correction: boolean;
   notesBy: Record<number, number[]> | null;
+  missed?: number[];
 }
 export interface SavedPracticeRound {
   r?: number;
@@ -598,6 +599,7 @@ function saveDrillQuestion(task: DrillQuestion): SavedDrillQuestion {
     retry: !!task.retry,
     counted: !!task.counted,
     correction: task.state === 'open' && task.fb?.ok === false,
+    ...(task.missed?.length ? { missed: [...task.missed] } : {}),
     notesBy: task.notesBy ? Object.fromEntries(Object.entries(task.notesBy).map(([k, v]) => [k, [...v]])) : null,
   };
 }
@@ -613,6 +615,11 @@ function restoreDrillQuestion(s: SavedDrillQuestion, how: number) {
   const task = restoreAnswer(notesBy ? { ...base, notesBy } : base, s);
   task.retry = s.retry;
   task.counted = s.counted;
+  if (task.kind === 'explain' && Array.isArray(s.missed)) {
+    const all = task.opts?.all ?? [];
+    const missed = s.missed.filter((k) => Number.isInteger(k) && all[k] && !all[k].right);
+    if (missed.length) task.missed = [...new Set(missed)];
+  }
   if (task.kind === 'explain' && !h && s.state !== 'open') {
     const all = task.opts!.all,
       right = all.findIndex((a) => a.right);
