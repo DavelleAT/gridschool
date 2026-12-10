@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playEnter, playHint, startPlay } from '../../engine';
-import { freshSave } from '../../save/model';
-import { freshLessonFor } from '../learn/fresh';
-import { levelNeeds, needsLine, quietMistakeHint, wrongSquares } from './model';
+import { quietMistakeHint, wrongSquares } from './model';
 
 const prefs = { auto: false, marks: false };
 
@@ -27,26 +25,5 @@ describe('the coach and Show mistakes (audit A6)', () => {
   it('mistakes shown: the hint is the engine’s', async () => {
     const raw = playHint(await withWrongDigit(), prefs, 0);
     expect(quietMistakeHint(raw, true)).toBe(raw);
-  });
-});
-
-describe('what a Play level needs (audit E5)', () => {
-  const learned = (ids: string[]) => {
-    const s = freshSave(0);
-    for (const id of ids) s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? freshLessonFor()), mastered: true };
-    return s;
-  };
-  it('a new player: learn the first skill on the path first', () => {
-    expect(needsLine(levelNeeds(freshSave(0), 0))).toBe('Learn Scanning first');
-    expect(needsLine(levelNeeds(freshSave(0), 3))).toBe('Learn Scanning first');
-  });
-  it('the next one not learned yet, in path order', () => {
-    expect(needsLine(levelNeeds(learned(['scan', 'nakedsingle']), 0))).toBe('Learn Hidden singles first');
-    expect(needsLine(levelNeeds(learned(['scan', 'nakedsingle', 'hiddensingle']), 1))).toMatch(/^Learn .+ first$/);
-  });
-  it('all learned: "You’ve learned 3 of the 3 skills this needs"', () => {
-    expect(needsLine(levelNeeds(learned(['scan', 'nakedsingle', 'hiddensingle']), 0))).toBe(
-      'You’ve learned 3 of the 3 skills this needs',
-    );
   });
 });

@@ -58,11 +58,6 @@
   margin-top: var(--sp-4);
 }
 /* what the picked level needs, linked to the path (audit E5) */
-.play-setup-needs {
-  margin-top: var(--sp-2);
-  font: var(--type-small);
-  color: var(--muted);
-}
 .play-setup-sub {
   margin-top: var(--sp-2);
   font: var(--type-small);

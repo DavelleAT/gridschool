@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { playPuzzle } from '../../engine';
 import { readPlayGame, useSave, useSaveActions, useSaveStatus, useSettings, type PlayMode } from '../../save';
-import { hrefFor, navigate } from '../../shell/router';
+import { navigate } from '../../shell/router';
 import { introHref, settingsHref } from '../links';
 import { Button } from '../../ui/Button';
 import { Card, StickerCard } from '../../ui/Card';
@@ -14,17 +14,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconChevron, IconGear, IconPlayTri } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { OptionTiles, Segmented } from '../../ui/Switch';
-import {
-  chooseLevel,
-  clock,
-  doneWords,
-  filledOf,
-  levelNeeds,
-  LEVELS,
-  needsLine,
-  startNewPuzzle,
-  type LevelIndex,
-} from './model';
+import { chooseLevel, clock, doneWords, filledOf, LEVELS, startNewPuzzle, type LevelIndex } from './model';
 import { openPuzzle } from './intent';
 import { PlayOtherTab } from './OtherTab';
 
@@ -91,10 +81,6 @@ export function PlaySetup() {
   const [confirm, setConfirm] = useState(false);
   const picked = useOpenLine(pick);
   const name = LEVELS[pick].name;
-  const needs = levelNeeds(
-    useSave((s) => s),
-    pick,
-  );
 
   const go = (toast = '') => {
     openPuzzle('resume', toast);
@@ -143,16 +129,6 @@ export function PlaySetup() {
             setPick(Number(v) as LevelIndex);
           }}
         />
-        <p className="play-setup-needs" aria-live="polite">
-          {name}:{' '}
-          {needs.next ? (
-            <TextLink className="ui-link-inline" href={hrefFor('learn')}>
-              {needsLine(needs)}
-            </TextLink>
-          ) : (
-            needsLine(needs)
-          )}
-        </p>
         <h3 className="play-setup-label play-setup-how">How</h3>
         <Segmented label="How" choices={HOW} value={how} onChange={setHow} />
         <p className="play-setup-sub">
