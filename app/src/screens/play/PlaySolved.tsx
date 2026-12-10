@@ -1,6 +1,6 @@
 // Solved (B's layout, A's life): a huge "Solved!" on a sun marker, Pip cheering, the solved board with a color wave,
-// and the numbers as stickers (time, mistakes). One line on the best time (a mint "New best!" with the time it beat;
-// none after a hint), and with a coach the hints it gave and a Spot round on the hardest (P2, P3, P5). Then New
+// and the numbers as stickers (time in pink, mistakes in orange only when there are some). A new best turns the time
+// sticker into the moment (a mint "New best!", confetti inside, the time it beat); else one line (none after a hint), and with a coach the hints it gave and a Spot round on the hardest (P2, P3, P5). Then New
 // puzzle and Back to Today. The X shows the solved board itself, with See results to come back.
 import { useEffect } from 'react';
 import { T, playHintCount, playHintsGiven, playStuckOn, type PlayGame } from '../../engine';
@@ -13,6 +13,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { motionOn } from '../../ui/motion';
 import { Pip } from '../../ui/pip/Pip';
+import { Confetti as Burst } from '../Confetti';
 import { spotHref, todayHref } from '../links';
 import { clock, clockWords, levelName, ordinal } from './model';
 
@@ -37,7 +38,7 @@ function Confetti() {
   );
 }
 
-type BestLine = { best: true; now: string; was: string } | { best: false; line: string };
+type BestLine = { best: true; was: string; line: '' } | { best: false; line: string };
 
 /**
  * The best-time line (P3): a new best ("4:12, beat 5:03"), none after a hint ("No best time: you used a hint"), or
@@ -50,7 +51,7 @@ function useBestLine(game: PlayGame): BestLine {
   const secs = Math.max(1, Math.round(game.elapsed / 1000));
   const was = game.data.was;
   if (game.data.hints.length) return { best: false, line: 'No best time: you used a hint.' };
-  if (typeof was === 'number' && secs < was) return { best: true, now: clock(game.elapsed), was: clock(was * 1000) };
+  if (typeof was === 'number' && secs < was) return { best: true, was: clock(was * 1000), line: '' };
   if (n <= 1) return { best: false, line: `Your first ${name} puzzle. Nice work.` };
   const best = stats.best[game.L] ?? secs;
   return { best: false, line: `Your ${ordinal(n)} ${name} puzzle. Your best ${name} time is ${clock(best * 1000)}.` };
@@ -94,34 +95,38 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
           label="Solved board"
         />
         <ul className="play-figs" aria-label="How it went">
-          <li className="play-fig play-fig-sun" aria-label={'Time ' + clockWords(game.elapsed)}>
+          {/* the time tile is the new-best moment (P3): a mint sticker, confetti inside, and the time it beat */}
+          <li
+            className={'play-fig play-fig-time' + (best.best ? ' is-best' : '')}
+            aria-label={'Time ' + clockWords(game.elapsed) + (best.best ? ', a new best, beat ' + best.was : '')}
+          >
+            {best.best ? <Burst seed={game.s + 7} /> : null}
+            {best.best ? (
+              <span className="play-best-badge" aria-hidden="true">
+                New best!
+              </span>
+            ) : null}
             <b aria-hidden="true">{clock(game.elapsed)}</b>
-            <span aria-hidden="true">time</span>
+            <span aria-hidden="true">{best.best ? 'beat ' + best.was : 'time'}</span>
           </li>
-          <li className="play-fig play-fig-tang">
+          {/* orange only when there are mistakes; a zero is calm white paper */}
+          <li className={'play-fig ' + (mistakes ? 'play-fig-tang' : 'play-fig-zero')}>
             <b>{mistakes}</b>
             <span>{mistakes === 1 ? 'mistake' : 'mistakes'}</span>
           </li>
         </ul>
       </div>
-      <div className="play-solved-words">
-        {best.best ? (
-          <p className="play-solved-best">
-            <span className="play-best-badge">New best!</span>
-            <span>
-              <b>{best.now}</b>, beat {best.was}
-            </span>
-          </p>
-        ) : (
-          <p className="play-solved-line">{best.line}</p>
-        )}
-        {coached ? <p className="play-solved-hints">{hintsLine(game)}</p> : null}
-        {stuck !== null ? (
-          <TextLink className="play-solved-practice" href={spotHref(T[stuck]?.id ?? 'scan')}>
-            Practice what you got stuck on
-          </TextLink>
-        ) : null}
-      </div>
+      {best.line || coached ? (
+        <div className="play-solved-words">
+          {best.line ? <p className="play-solved-line">{best.line}</p> : null}
+          {coached ? <p className="play-solved-hints">{hintsLine(game)}</p> : null}
+          {stuck !== null ? (
+            <TextLink className="play-solved-practice ui-link-inline" href={spotHref(T[stuck]?.id ?? 'scan')}>
+              Practice what you got stuck on
+            </TextLink>
+          ) : null}
+        </div>
+      ) : null}
       <div className="play-solved-acts">
         <Button onClick={onNew}>New puzzle</Button>
         <LinkButton variant="white" href={todayHref()}>

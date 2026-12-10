@@ -64,10 +64,16 @@
   margin-top: 6px;
   padding: 2px 8px;
   border-radius: 8px;
-  background: var(--sun);
+  background: var(--pink);
   color: var(--ink-fixed);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+/* How: selected like the Level tiles above it, so the only yellow here is Start */
+.play-setup-card .ui-seg-opt[aria-checked='true'] {
+  background: color-mix(in srgb, var(--grape) 16%, var(--surface));
+  box-shadow: inset 0 0 0 2.5px var(--grape);
+  color: var(--ink);
 }
 .play-setup-sub {
   margin-top: var(--sp-2);
@@ -627,14 +633,58 @@ fieldset.play-pad {
 .play-fig span {
   font: 700 var(--fs-13)/1.3 var(--f-body);
 }
-.play-fig-sun {
-  background: var(--sun);
-  box-shadow: 0 4px 0 var(--sun-d);
+.play-fig-time {
+  position: relative;
+  isolation: isolate;
+  background: var(--pink);
+  box-shadow: 0 4px 0 var(--pink-d);
   animation-delay: 900ms;
+}
+/* a new best (P3): confetti falls inside the time sticker, behind its words (Use it Solved U3b), and a mint
+   "New best!" sticker sits on its top edge */
+.play-fig-time.is-best {
+  margin-top: 14px;
+  padding-top: 30px;
+}
+.play-fig-time .confetti {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* a tile's height, not the screen's, and only once the tile has popped in */
+.play-fig-time .confetti i {
+  width: 9px;
+  height: 9px;
+  animation-name: play-tile-fall;
+  animation-delay: calc(var(--d) + 900ms);
+}
+@keyframes play-tile-fall {
+  to {
+    transform: translate(var(--x), 150px) rotate(var(--r));
+  }
+}
+.play-best-badge {
+  position: absolute;
+  top: -14px;
+  left: -6px;
+  padding: 6px 10px 7px;
+  border-radius: 12px 8px 12px 9px;
+  background: var(--mint);
+  box-shadow: 0 3px 0 var(--mint-d);
+  color: var(--on-mint);
+  font: 900 var(--fs-15)/1 var(--f-display);
+  white-space: nowrap;
+  rotate: -6deg;
+  animation: play-popin 500ms var(--e-spring) 1100ms both;
 }
 .play-fig-tang {
   background: var(--tang);
   box-shadow: 0 4px 0 var(--tang-d);
+  animation-delay: 980ms;
+}
+.play-fig-zero {
+  background: var(--white-fixed);
+  box-shadow: 0 4px 0 var(--lip-white);
   animation-delay: 980ms;
 }
 .play-solved-words {
@@ -648,31 +698,11 @@ fieldset.play-pad {
   color: var(--muted);
   font: var(--type-body);
 }
-/* a new best (P3): a mint sticker that pops in after the figures, the time it beat beside it */
-.play-solved-best {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  font: var(--type-body);
-}
-.play-solved-best b {
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-.play-best-badge {
-  display: inline-block;
-  padding: 6px 12px 7px;
-  border-radius: 14px 8px 14px 10px;
-  background: var(--mint);
-  box-shadow: 0 4px 0 var(--mint-d);
-  color: var(--on-mint);
-  font: 900 var(--fs-17)/1 var(--f-display);
-  rotate: -4deg;
-  animation: play-popin 500ms var(--e-spring) 1100ms both;
-}
 .play-solved-practice {
   font-weight: 700;
+}
+.play-solved-row + .play-solved-acts {
+  margin-top: var(--sp-6);
 }
 .play-solved-acts {
   display: grid;

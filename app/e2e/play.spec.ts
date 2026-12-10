@@ -310,7 +310,8 @@ test.describe('behavior', () => {
     await page.keyboard.press(String(g.solution[last]));
     await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
     await expect(page.locator('.play-best-badge')).toHaveText('New best!');
-    await expect(page.locator('.play-solved-best')).toContainText(/04:1\d, beat 05:03/);
+    await expect(page.locator('.play-fig-time')).toContainText(/04:1\d\s*beat 05:03/);
+    await expect(page.locator('.play-fig-zero')).toContainText('0'); // no mistakes: calm, not orange
     await expect(page.locator('.play-solved-hints')).toHaveCount(0); // on my own: time and mistakes only
     await expect(page.getByRole('link', { name: 'Practice what you got stuck on' })).toHaveCount(0);
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
