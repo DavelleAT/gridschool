@@ -266,3 +266,42 @@ test('D11: a Use it solve that masters the skill has one way on, "See your new s
   await card.getByRole('button', { name: 'See your new skill' }).click();
   await expect(page).toHaveURL(/#\/learn\/hiddensingle\/mastered$/);
 });
+
+for (const [w, h, route] of [
+  [375, 667, 'learn/strong/practice'],
+  [375, 667, 'learn/wwing/watch'],
+  [402, 874, 'learn/hiddensingle/useit'],
+] as const)
+  test.describe(`D5 at ${String(w)}x${String(h)}, ${route}`, () => {
+    test.use({ viewport: { width: w, height: h } });
+    test('lesson tabs: a 44px tap height, and the header stays whole on a solid band when the page scrolls', async ({
+      page,
+    }) => {
+      for (const theme of ['light', 'dark'] as const) {
+        await open(page, route, theme);
+        const tab = page.locator('.lesson-stage').first();
+        await expect(tab).toBeVisible();
+        const tap = await tab.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          const b = getComputedStyle(e, '::before');
+          return r.height - parseFloat(b.top) - parseFloat(b.bottom);
+        });
+        expect(tap).toBeGreaterThanOrEqual(44);
+        // more below the board than the screen holds (a long answer sheet, bigger text): the page scrolls
+        await page.evaluate(() => {
+          const spacer = document.createElement('div');
+          spacer.style.height = '900px';
+          document.querySelector('.screen-header')?.parentElement?.append(spacer);
+        });
+        await page.mouse.wheel(0, 600);
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+        const head = page.locator('.screen-header');
+        const box = await head.boundingBox();
+        expect(box?.y).toBe(0);
+        const tabs = await page.locator('.lesson-stages').boundingBox();
+        expect((tabs?.y ?? 0) > 0 && (tabs?.y ?? 0) + (tabs?.height ?? 0) <= (box?.height ?? 0)).toBe(true);
+        const bg = await head.evaluate((e) => getComputedStyle(e).backgroundColor);
+        expect(bg).toMatch(/^rgb\(/); // opaque, not rgba(…, 0)
+      }
+    });
+  });

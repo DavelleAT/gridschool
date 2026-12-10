@@ -144,7 +144,7 @@ export default function Watch({ t, go, readOnly }: StageProps) {
           if (by) step(by);
         }}
       >
-        <div>
+        <div className="watch-board-col">
           <LessonHeader t={t} stage="learn" />
           <div className="lesson-board-wrap" inert>
             <LessonBoard view={view} label="Lesson board" />

@@ -24,7 +24,7 @@
   flex: 1;
 }
 
-/* the step chips under the title (a 44px tap area around a 20px chip) */
+/* the step chips under the title: 24px chips, with a 44px tap area round each (D5) */
 .lesson-stages {
   display: flex;
   gap: 6px;
@@ -39,9 +39,10 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
+  min-height: 24px;
   padding: 4px 0;
-  border-radius: 8px;
-  font: 800 var(--fs-12)/1 var(--f-display);
+  border-radius: 9px;
+  font: 800 var(--fs-13)/1 var(--f-display);
   color: var(--muted);
   background: var(--line);
   text-decoration: none;
@@ -50,7 +51,7 @@
 .lesson-stage::before {
   content: '';
   position: absolute;
-  inset: -12px 0;
+  inset: -10px 0;
 }
 .lesson-stage svg {
   width: 12px;
@@ -894,6 +895,10 @@
    takes the height the rest leaves (QuestionView's useFitBoard), and the hint line keeps three lines' room so a
    hint never pushes Check off the screen (design review B3) */
 @media (max-width: 899px) and (min-height: 501px) {
+  /* the board's column is no box of its own here, so the lesson header sticks for the whole page (D5) */
+  .watch-board-col {
+    display: contents;
+  }
   .app-screen:has(.q-screen) {
     padding-bottom: var(--safe-b);
   }
@@ -938,6 +943,13 @@
     margin-inline: calc(-1 * var(--sp-2));
     padding: 10px var(--sp-2) calc(10px + var(--safe-b) - 14px);
     background: var(--bg);
+  }
+}
+/* a tall phone held upright: Use it can scroll, so its board column is no box of its own and the lesson header
+   sticks for the whole page (D5); a short phone keeps the column (Use it fits its window there) */
+@media (max-width: 899px) and (min-height: 781px) {
+  .use-board-col {
+    display: contents;
   }
 }
 /* a short phone held upright (375x667): Use it's board takes the height the coach, the tools and the pad leave, so
