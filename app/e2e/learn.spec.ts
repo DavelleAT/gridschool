@@ -1417,7 +1417,7 @@ test('Watch caption (design review P5): the caption starts right under the step 
   expect(top && text && text.y - (top.y + top.height)).toBeLessThan(16);
 });
 
-test('Putting it together (audit E8): a checkpoint after Basics opens once Basics is done, and keeps its best', async ({
+test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics is done, and keeps its best', async ({
   page,
 }) => {
   await open(page, 'learn');
@@ -1439,10 +1439,14 @@ test('Putting it together (audit E8): a checkpoint after Basics opens once Basic
   });
   // Basics' checkpoint is open; Intermediate's waits for its level
   await expect(page.locator('.learn-cp')).toHaveCount(2);
+  // each check sits right under its own level, named for it (D9)
+  await expect(page.locator('.learn-levels > :nth-child(1)')).toContainText('Basics');
+  await expect(page.locator('.learn-levels > :nth-child(2)')).toContainText('Basics check');
+  await expect(page.locator('.learn-cp').nth(1)).toContainText('Intermediate check');
   await expect(page.locator('.learn-cp').nth(1)).toContainText('Opens when Intermediate is done');
   await page.locator('.learn-cp a').click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Putting it together' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeVisible();
   await expect(page.getByText('Checkpoint, 1 of 4')).toBeVisible();
   for (let i = 0; i < 4; i++) {
     const on = page.getByRole('button', { name: /^(Next|See results)$/ });
@@ -1456,7 +1460,7 @@ test('Putting it together (audit E8): a checkpoint after Basics opens once Basic
   await expect.poll(async () => (await readSave(page)).learn.sessions['checkpoint:basics']).toEqual({ best: 0, of: 4 });
 });
 
-test('Putting it together after Intermediate: What’s next? offers only what’s been taught', async ({ page }) => {
+test('Intermediate check: What’s next? offers only what’s been taught', async ({ page }) => {
   await open(page, 'learn/checkpoint/intermediate', 'light', (s) => {
     for (const id of [
       'scan',

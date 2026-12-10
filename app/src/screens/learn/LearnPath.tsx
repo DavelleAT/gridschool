@@ -3,7 +3,7 @@
 // a green tile alone means learned (no badge, no Done line; screen readers still hear "learned"). Up next is a big
 // sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
 // (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { CHECKPOINTS, GROUPS, MAIN, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
@@ -185,17 +185,18 @@ export function LearnPath() {
       </div>
       {top.length ? (
         <div className="learn-levels">
+          {/* each level's check right under it (D9) */}
           {top.map((k) => (
-            <LevelRow key={k} g={k} />
-          ))}
-          {CHECKPOINTS.filter((c) => top.includes(c.level)).map((c) => (
-            <CheckpointRow key={c.id} level={c.level} />
+            <Fragment key={k}>
+              <LevelRow g={k} />
+              <CheckpointRow level={k} />
+            </Fragment>
           ))}
         </div>
       ) : null}
       {g === SIDE_BRANCH.level ? null : <SideBranch />}
       {g >= 0 ? <CurrentLevel g={g} /> : <AllLearned />}
-      {CHECKPOINTS.some((c) => c.level === g) ? <CheckpointRow level={g} /> : null}
+      <CheckpointRow level={g} />
       {g === SIDE_BRANCH.level ? <SideBranch /> : null}
       {below.length ? (
         <>
@@ -210,7 +211,7 @@ export function LearnPath() {
 }
 
 /**
- * A "Putting it together" checkpoint (audit E8): a short mixed round at the end of Basics and of Intermediate. It
+ * A level's check (audit E8, D9): a short mixed round at the end of the level, named for it ("Basics check"). It
  * opens once the level's skills are all done; its best score shows when it's been done. Optional.
  */
 function CheckpointRow({ level }: { level: number }) {
@@ -224,14 +225,14 @@ function CheckpointRow({ level }: { level: number }) {
     ? `Opens when ${name} is done`
     : rec
       ? `Best: ${String(rec.best)} of ${String(rec.of)} right first time`
-      : `${name} checkpoint, ${String(c.plan.length)} questions`;
+      : `${String(c.plan.length)} questions from ${name}`;
   const inner = (
     <>
       <span className={'learn-intro-ic' + (open ? '' : ' learn-cp-locked')} aria-hidden="true">
         <IconStar />
       </span>
       <span className="learn-row-text">
-        <b>Putting it together</b>
+        <b>{name} check</b>
         <span>{sub}</span>
       </span>
       <span className="learn-row-end" aria-hidden="true">

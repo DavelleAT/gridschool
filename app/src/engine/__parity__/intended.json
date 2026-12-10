@@ -726,6 +726,12 @@
       "file": "walkthroughs",
       "from": "F.push({id:'look-alike',aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(",
       "to": "F.push({id:'look-alike',aside:true,alike:true,cap:t===S.XWING||t===S.SWORDFISH?a.cap.replace(' have no other',' (shaded) have no other'):a.cap,fx:v=>{v.gone?.forEach("
+    },
+    {
+      "why": "D9: the final skill is 'Putting it all together'; the level checks are named for their level",
+      "file": "lessons",
+      "from": "{id:'together',name:'Putting it together',",
+      "to": "{id:'together',name:'Putting it all together',"
     }
   ]
 }

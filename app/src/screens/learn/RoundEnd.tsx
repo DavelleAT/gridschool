@@ -72,7 +72,7 @@ export interface RoundEndProps {
   actions: ReactNode;
   /** Opens one answer (an index into the round's answers). */
   onView: (i: number) => void;
-  /** A "Putting it together" checkpoint (audit E8): the level's name. No mastery here, only how it went. */
+  /** A level's check (audit E8, D9): the level's name. No mastery here, only how it went. */
   checkpoint?: string;
 }
 

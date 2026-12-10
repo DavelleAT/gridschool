@@ -1,4 +1,4 @@
-// "Putting it together" checkpoints (owner, 12/9, audit E8): #/learn/checkpoint/<basics|intermediate>. A short mixed
+// A level's check (owner, 12/9, audit E8; D9 names it "Basics check"): #/learn/checkpoint/<basics|intermediate|advanced|expert>. A short mixed
 // round from questions the level's lessons already ask, in Practice's frame (header, QuestionView, the round end).
 // Optional and blocks nothing: it opens once the level's skills are all done. It records only its best score
 // (sessions 'checkpoint:<id>') and a practice day; no attempts or mastery.
@@ -62,7 +62,7 @@ function Round({ id }: { id: string }) {
   const withTask = (q: Question): PracticeState => ({ ...ps, round: { ...round, task: q as typeof round.task } });
   const header = (
     <ScreenHeader
-      title="Putting it together"
+      title={`${level} check`}
       size="small"
       leading={
         <IconButton

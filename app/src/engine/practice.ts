@@ -349,12 +349,12 @@ export function startPractice(t: Technique, timestamp: number, lesson: LessonPro
   });
 }
 /*
- * Checkpoints, "Putting it together" (owner, 12/9, audit E8): a short mixed round at the end of Basics (singles only)
- * and after Intermediate, from the questions those lessons already ask. Optional: it opens once the level's skills are
- * all done and blocks nothing. The full Putting it together lesson stays at the end.
+ * Checkpoints (owner, 12/9, audit E8; L3, D9): a short mixed round at the end of each level before the Final step
+ * ("Basics check", ...), from the questions those lessons already ask. Optional: it opens once the level's skills are
+ * all done and blocks nothing. The full Putting it all together lesson stays at the end.
  */
 export interface Checkpoint {
-  id: 'basics' | 'intermediate';
+  id: 'basics' | 'intermediate' | 'advanced' | 'expert';
   /** the level it ends (GROUPS index) */
   level: number;
   plan: DrillStep[];
@@ -382,6 +382,29 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
       [S.HIDDEN_SUBSET, 'find'],
     ],
     cap: 1,
+  },
+  // no "What's next?" here: its boards can need a skill from later in Advanced
+  {
+    id: 'advanced',
+    level: 2,
+    plan: [
+      [S.STRONG, 'find'],
+      [S.XWING, 'cut'],
+      [S.SKYSCRAPER, 'find'],
+      [S.KITE, 'cut'],
+      [S.ER, 'find'],
+    ],
+  },
+  {
+    id: 'expert',
+    level: 3,
+    plan: [
+      [S.COLORING, 'cut'],
+      [S.SWORDFISH, 'find'],
+      [S.XYWING, 'cut'],
+      [S.XYZWING, 'find'],
+      [S.WWING, 'cut'],
+    ],
   },
 ];
 export const checkpointKey = (c: Pick<Checkpoint, 'id'>) => 'checkpoint:' + c.id;

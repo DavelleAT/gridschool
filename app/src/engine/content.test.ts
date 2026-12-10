@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHECKPOINTS,
+  GROUPS,
   ORDER,
   PLAY_KEYS,
   PLAY_LEVEL_NEEDS,
@@ -308,5 +309,19 @@ describe('T18: X-Wing’s Careful step outlines its base lines and shades where 
     const shade = [...(v?.shade ?? [])];
     expect(shade.length).toBeGreaterThan(0);
     expect(new Set(shade.map((i) => (rows ? i % 9 : Math.floor(i / 9)))).size).toBe(2);
+  });
+});
+
+describe('L3 + D9: Advanced is two levels, and every level before the Final step ends with its own check', () => {
+  it('splits Advanced in skill order, five and five, with plain names', () => {
+    expect(GROUPS.map((g) => g[0])).toEqual(['Basics', 'Intermediate', 'Advanced', 'Expert', 'Final step']);
+    expect(GROUPS[2]?.[2]).toEqual([S.STRONG, S.XWING, S.SKYSCRAPER, S.KITE, S.ER]);
+    expect(GROUPS[3]?.[2]).toEqual([S.COLORING, S.SWORDFISH, S.XYWING, S.XYZWING, S.WWING]);
+  });
+  it('one check per level, asking only about that level’s skills (or What’s next? within it)', () => {
+    expect(CHECKPOINTS.map((c) => c.level)).toEqual([0, 1, 2, 3]);
+    for (const c of CHECKPOINTS)
+      for (const [t] of c.plan)
+        expect(t === S.TOGETHER || GROUPS[c.level]?.[2].includes(t), `${c.id}: ${String(t)}`).toBe(true);
   });
 });

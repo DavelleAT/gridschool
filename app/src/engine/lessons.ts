@@ -87,7 +87,7 @@ export const T: Lesson[] = [
   },
   {
     id: 'together',
-    name: 'Putting it together',
+    name: 'Putting it all together',
     tag: 'Choose what to look for next',
     tip: 'Easy checks first, every time. Hard patterns are only worth hunting when the easy ones are gone.',
   },

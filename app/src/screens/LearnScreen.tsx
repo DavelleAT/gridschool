@@ -1,5 +1,5 @@
 // #/learn is the path; #/learn/<skill id>[/<step>] is a lesson (Watch, Practice, Use it, Spot practice, Mastered);
-// #/learn/checkpoint/<basics|intermediate> is a "Putting it together" checkpoint (audit E8).
+// #/learn/checkpoint/<basics|intermediate|advanced|expert> is a level's check (audit E8, D9).
 import { lazy, Suspense } from 'react';
 import { useRoute } from '../shell/router';
 import { LearnPath } from './learn/LearnPath';
