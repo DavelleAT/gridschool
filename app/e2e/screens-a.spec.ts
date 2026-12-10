@@ -304,16 +304,23 @@ for (const theme of ['light', 'dark'] as const) {
 
 // ---------------------------------------------------------------- Welcome and the intro
 
-test('Welcome: "Let’s go" starts the intro; "I’ve played before" goes to Today', async ({ page }) => {
+test('Welcome: "Let’s go" starts the intro; "I’ve played before" skips it to Scanning, and Today’s three are open (L2)', async ({
+  page,
+}) => {
   await open(page, '', FRESH);
   await expect(page).toHaveURL(/#\/welcome$/);
   await page.getByRole('button', { name: 'Let’s go' }).click();
   await expect(page).toHaveURL(/#\/intro\/1$/);
   await page.goto('./#/welcome');
   await page.getByRole('button', { name: 'I’ve played before' }).click();
-  await expect(page).toHaveURL(/#\/today$/);
-  // first run: the intro is Today's hero
-  await expect(page.getByText('How sudoku works').first()).toBeVisible();
+  await expect(page).toHaveURL(/#\/learn\/scan/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
+  // no placement test, and Today isn't waiting on the intro
+  await page.goto('./#/today');
+  await expect(page.getByText('Start here')).toHaveCount(0);
+  await expect(page.getByText('Opens after your first lesson')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Today’s three|Also today/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Next up Scanning/ })).toBeVisible();
 });
 
 test('Welcome: a returning player can restore a backup code straight away (hunt B6)', async ({ page }) => {

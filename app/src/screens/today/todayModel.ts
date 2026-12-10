@@ -152,7 +152,8 @@ const dueOf = (s: SaveV1, skills: readonly Technique[], now: number): Technique[
   });
 
 /** Nothing done yet on this device: Today shows its first-run look (no streak, an empty Today's three). */
-export const firstRun = (s: SaveV1): boolean => hasNoProgress(s);
+// a player who skipped the intro knows the rules: Today's three are open from the start (owner, L2)
+export const firstRun = (s: SaveV1): boolean => hasNoProgress(s) && s.app.intro !== 'skipped';
 
 export interface TodayRowView {
   /** one of Today's three, or 'resume': an unfinished puzzle once today's puzzle is done (not one of the three) */

@@ -6,7 +6,7 @@ import type { LessonProgress, SaveV1 } from '../../save';
 import { markPractice } from '../../save/actions';
 import { freshSave } from '../../save/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
-import { dayCounts, heroOf, rowsOf, threeLine } from './todayModel';
+import { dayCounts, firstRun, heroOf, rowsOf, threeLine } from './todayModel';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 9, 12);
@@ -129,5 +129,16 @@ describe('Pip’s line under Today’s three (T9)', () => {
     const s = markPractice('lesson', false, new Date(NOW))(save([]));
     expect(dayCounts(s, new Date(NOW))).toBe(true);
     expect(dayCounts(save([]), new Date(NOW))).toBe(false);
+  });
+});
+
+describe('L2: a player who skipped the intro has Today open', () => {
+  it('a new save waits on the intro; a skipped intro opens the three, with no lesson done', () => {
+    const s = freshSave();
+    expect(firstRun(s)).toBe(true);
+    expect(heroOf(s, Date.now()).k).toBe('intro');
+    const played = { ...s, app: { ...s.app, welcomed: true, intro: 'skipped' as const } };
+    expect(firstRun(played)).toBe(false);
+    expect(heroOf(played, Date.now()).k).not.toBe('intro');
   });
 });

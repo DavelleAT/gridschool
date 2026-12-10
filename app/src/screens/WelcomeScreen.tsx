@@ -2,11 +2,11 @@
 // stickers in a loose arc over a box with its found 7, Pip leaning in, one line, and two ways in.
 // Leaving it either way counts as welcomed, so a new visit opens on Today.
 import { useEffect, type CSSProperties } from 'react';
-import { markWelcomed, useSaveActions } from '../save';
+import { markIntro, markWelcomed, useSaveActions } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { Button } from '../ui/Button';
 import { Pip } from '../ui/pip/Pip';
-import { introHref, settingsHref, todayHref } from './links';
+import { introHref, lessonHref, settingsHref } from './links';
 import './WelcomeScreen.css';
 
 // [digit, color, x, y, size, rotation] (D-screens WST, on the 402 design)
@@ -37,6 +37,11 @@ export default function WelcomeScreen() {
   const leave = (href: string) => () => {
     save.update(markWelcomed);
     window.location.hash = href;
+  };
+  // a player who knows the rules skips the intro and starts on Scanning, with Today's three open (owner, L2)
+  const played = () => {
+    save.update(markIntro('skipped'));
+    window.location.hash = lessonHref('scan');
   };
   return (
     <div className="welcome">
@@ -83,7 +88,7 @@ export default function WelcomeScreen() {
       </p>
       <div className="welcome-acts">
         <Button onClick={leave(introHref(1))}>Let’s go</Button>
-        <Button variant="white" onClick={leave(todayHref())}>
+        <Button variant="white" onClick={played}>
           I’ve played before
         </Button>
         {/* a returning player with a backup code, as live Welcome offers (hunt B6) */}
