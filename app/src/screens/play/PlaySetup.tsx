@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { playPuzzle } from '../../engine';
 import { readPlayGame, useSave, useSaveActions, useSaveStatus, useSettings, type PlayMode } from '../../save';
-import { hrefFor, navigate } from '../../shell/router';
+import { navigate } from '../../shell/router';
 import { introHref, settingsHref } from '../links';
 import { Button } from '../../ui/Button';
 import { Card, StickerCard } from '../../ui/Card';
@@ -14,17 +14,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconChevron, IconGear, IconPlayTri } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { OptionTiles, Segmented } from '../../ui/Switch';
-import {
-  chooseLevel,
-  clock,
-  doneWords,
-  filledOf,
-  levelNeeds,
-  LEVELS,
-  needsLine,
-  startNewPuzzle,
-  type LevelIndex,
-} from './model';
+import { chooseLevel, clock, doneWords, filledOf, LEVELS, startNewPuzzle, type LevelIndex } from './model';
 import { openPuzzle } from './intent';
 import { PlayOtherTab } from './OtherTab';
 
@@ -90,11 +80,9 @@ export function PlaySetup() {
   const [how, setHow] = useState<PlayMode>(mode);
   const [confirm, setConfirm] = useState(false);
   const picked = useOpenLine(pick);
+  // each level's best time (P4), unhinted solves only
+  const bests = useSave((s) => s.stats.best);
   const name = LEVELS[pick].name;
-  const needs = levelNeeds(
-    useSave((s) => s),
-    pick,
-  );
 
   const go = (toast = '') => {
     openPuzzle('resume', toast);
@@ -137,22 +125,27 @@ export function PlaySetup() {
         <OptionTiles
           label="Level"
           className="play-levels"
-          choices={LEVELS.map((l, k) => ({ value: String(k), label: l.name, sub: l.sub }))}
+          choices={LEVELS.map((l, k) => {
+            const best = bests[k] ?? null;
+            return {
+              value: String(k),
+              label: l.name,
+              sub:
+                best === null ? (
+                  l.sub
+                ) : (
+                  <>
+                    {l.sub}
+                    <span className="play-level-best">Best {clock(best * 1000)}</span>
+                  </>
+                ),
+            };
+          })}
           value={String(pick)}
           onChange={(v) => {
             setPick(Number(v) as LevelIndex);
           }}
         />
-        <p className="play-setup-needs" aria-live="polite">
-          {name}:{' '}
-          {needs.next ? (
-            <TextLink className="ui-link-inline" href={hrefFor('learn')}>
-              {needsLine(needs)}
-            </TextLink>
-          ) : (
-            needsLine(needs)
-          )}
-        </p>
         <h3 className="play-setup-label play-setup-how">How</h3>
         <Segmented label="How" choices={HOW} value={how} onChange={setHow} />
         <p className="play-setup-sub">

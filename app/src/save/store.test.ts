@@ -230,6 +230,15 @@ describe('writing', () => {
     expect(adapter.data.get(NEXT_KEYS.lastGood)).toBe(second);
   });
 
+  it('a solve with any hint counts as solved but never sets a best time (P3)', () => {
+    const store = new SaveStore({ adapter: memoryAdapter() });
+    store.update(recordSolve(0, 120, true));
+    expect(store.get().stats).toEqual({ solved: [1, 0, 0, 0], best: [null, null, null, null] });
+    store.update(recordSolve(0, 300));
+    store.update(recordSolve(0, 90, true));
+    expect(store.get().stats).toEqual({ solved: [3, 0, 0, 0], best: [300, null, null, null] });
+  });
+
   it('a puzzle in progress, the stats and Today ticks are saved and read back', () => {
     const adapter = memoryAdapter();
     const store = new SaveStore({ adapter });

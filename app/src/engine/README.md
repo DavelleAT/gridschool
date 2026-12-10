@@ -12,7 +12,7 @@ Import from `src/engine/index.ts`. State transitions take their state, settings 
 | Use it              | `startUseIt`, `updateUseIt`, `submitUseItNotes`, `notesMultiAnswer`, `saveUseIt`, `useItPad`, `applyIndex`, `nextApplyIndex`                     |
 | Progress            | `pathDone`, `lessonFinished`, `warmDone`, `applyNeed`, `applySolved`, `cleanRound`, `hintOnly`                                                   |
 | Spot and Keep sharp | `startSpot`, `startKeep`, `checkSpot`, `hintSpot`, `nextSpot`, `skipSpot`, `stayAtSpotLevel`, `keepSkills`                                       |
-| Play                | `playPuzzle`, `startPlay`, `playEnter`, `playHint`, `playHistory`, `savePlay`, `logicalNotes`, `playWhy`, `playUsed`                             |
+| Play                | `playPuzzle`, `startPlay`, `playEnter`, `playHint`, `playHistory`, `savePlay`, `logicalNotes`, `playWhy`, `playHintsGiven`, `playStuckOn`        |
 
 ## Board contract
 

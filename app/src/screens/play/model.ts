@@ -1,8 +1,6 @@
 // Play's pure helpers: save recipes (as the live app's js/play.js changes progress.play and progress.sessions), what
 // the board shows (notes, wrong squares, the coach's marks), and the numbers the screens print. No React here.
 import {
-  ORDER,
-  PLAY_LEVEL_SKILLS,
   S,
   T,
   logicalNotes,
@@ -25,18 +23,6 @@ export const LEVELS = [
 ] as const;
 export type LevelIndex = 0 | 1 | 2 | 3;
 
-/**
- * What a level needs, from the learner's side (audit E5): "You’ve learned 3 of the 3 skills this needs", or the first
- * skill on the path still to learn ("Learn Pointing first"). Learned means mastered, as on the path.
- */
-export function levelNeeds(s: SaveV1, L: number): { learned: number; total: number; next: string | null } {
-  const ks = [...(PLAY_LEVEL_SKILLS[L] ?? [])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-  const learned = ks.filter((t) => s.learn.lessons[T[t]?.id ?? '']?.mastered);
-  const next = ks.find((t) => !learned.includes(t));
-  return { learned: learned.length, total: ks.length, next: next === undefined ? null : (T[next]?.name ?? null) };
-}
-export const needsLine = (n: ReturnType<typeof levelNeeds>): string =>
-  n.next ? `Learn ${n.next} first` : `You’ve learned ${String(n.learned)} of the ${String(n.total)} skills this needs`;
 export const levelName = (L: number): string => LEVELS[L]?.name ?? 'Easy';
 
 /** Settings as the engine reads them: auto-notes works with full notes only (the live game.auto). */

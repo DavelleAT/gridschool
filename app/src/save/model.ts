@@ -280,6 +280,7 @@ export function repairBoard(d: unknown, now = Date.now()): PlayBoardSave | null 
   out.reasons = isPlain(d.reasons) ? Object.fromEntries(Object.entries(d.reasons).filter(([, r]) => isWhy(r))) : {};
   if (!isWhy(d.last)) out.last = null;
   if (d.finished && typeof d.finished !== 'number') out.finished = now;
+  if (d.was !== undefined && d.was !== null && !(Number.isInteger(d.was) && (d.was as number) > 0)) delete out.was;
   return out as unknown as PlayBoardSave;
 }
 

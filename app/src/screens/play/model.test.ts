@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { playEnter, playHint, startPlay } from '../../engine';
-import { freshSave } from '../../save/model';
+import { S, hintName, playEnter, playHint, playHintsGiven, playStuckOn, startPlay, type PlayGame } from '../../engine';
+import { repairBoard } from '../../save/model';
 import { freshLessonFor } from '../learn/fresh';
-import { LEVELS, PAUSE_TIPS, levelNeeds, needsLine, pauseTip, quietMistakeHint, wrongSquares } from './model';
+import { LEVELS, PAUSE_TIPS, pauseTip, quietMistakeHint, wrongSquares } from './model';
 
 const prefs = { auto: false, marks: false };
 
@@ -30,24 +30,50 @@ describe('the coach and Show mistakes (audit A6)', () => {
   });
 });
 
-describe('what a Play level needs (audit E5)', () => {
-  const learned = (ids: string[]) => {
-    const s = freshSave(0);
-    for (const id of ids) s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? freshLessonFor()), mastered: true };
-    return s;
-  };
-  it('a new player: learn the first skill on the path first', () => {
-    expect(needsLine(levelNeeds(freshSave(0), 0))).toBe('Learn Scanning first');
-    expect(needsLine(levelNeeds(freshSave(0), 3))).toBe('Learn Scanning first');
+describe('the Solved card’s hints and practice (P2, P5)', () => {
+  const withHints = (hints: PlayGame['data']['hints']) =>
+    startPlay(0, 0, 'coach', prefs).then((g) => {
+      g.data.hints = hints;
+      return g;
+    });
+  it('names each hinted technique once, in order; only Hint presses count, not their later rungs', async () => {
+    const g = await withHints([
+      { t: S.POINTING, tier: 1, n: 2 },
+      { t: S.POINTING, tier: 2, n: 2 },
+      { t: S.NAKED_SUBSET, tier: 1, n: 2 },
+      { t: S.POINTING, tier: 1, n: 2 },
+      { t: S.SCAN, tier: 1 },
+    ]);
+    expect(playHintsGiven(g).map((h) => h.name)).toEqual(['pointing pair', 'naked pair', 'scanning']);
+    expect(hintName(S.NAKED_SINGLE)).toBe('naked single');
+    expect(hintName(S.XWING)).toBe('X-Wing');
   });
-  it('the next one not learned yet, in path order', () => {
-    expect(needsLine(levelNeeds(learned(['scan', 'nakedsingle']), 0))).toBe('Learn Hidden singles first');
-    expect(needsLine(levelNeeds(learned(['scan', 'nakedsingle', 'hiddensingle']), 1))).toMatch(/^Learn .+ first$/);
+  it('practice goes to the hardest technique hinted, and nothing without hints', async () => {
+    expect(
+      playStuckOn(
+        await withHints([
+          { t: S.NAKED_SUBSET, tier: 1, n: 2 },
+          { t: S.SCAN, tier: 1 },
+        ]),
+      ),
+    ).toBe(S.NAKED_SUBSET);
+    expect(playStuckOn(await withHints([]))).toBeNull();
   });
-  it('all learned: "You’ve learned 3 of the 3 skills this needs"', () => {
-    expect(needsLine(levelNeeds(learned(['scan', 'nakedsingle', 'hiddensingle']), 0))).toBe(
-      'You’ve learned 3 of the 3 skills this needs',
-    );
+  it('a Hint press keeps a pair’s size so its name is right', async () => {
+    let g = await startPlay(0, 0, 'coach', prefs);
+    g = playHint({ ...g, paused: false }, prefs, 0);
+    expect(g.data.hints).toHaveLength(1);
+    expect(playHintsGiven(g)).toHaveLength(1);
+  });
+});
+
+describe('the best before a solve, kept with the puzzle (P3)', () => {
+  const board = (was: unknown) => ({ b: Array.from({ length: 81 }, () => 0), was });
+  it('a time or null stays; anything else goes', () => {
+    expect(repairBoard(board(303))?.was).toBe(303);
+    expect(repairBoard(board(null))?.was).toBeNull();
+    expect(repairBoard(board('5:03'))).not.toHaveProperty('was');
+    expect(repairBoard(board(-1))).not.toHaveProperty('was');
   });
 });
 

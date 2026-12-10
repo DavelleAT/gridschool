@@ -58,10 +58,22 @@
   margin-top: var(--sp-4);
 }
 /* what the picked level needs, linked to the path (audit E5) */
-.play-setup-needs {
-  margin-top: var(--sp-2);
-  font: var(--type-small);
-  color: var(--muted);
+.play-levels .play-level-best {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--pink);
+  color: var(--ink-fixed);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+/* How: selected like the Level tiles above it, so the only yellow here is Start */
+.play-setup-card .ui-seg-opt[aria-checked='true'] {
+  background: color-mix(in srgb, var(--grape) 16%, var(--surface));
+  box-shadow: inset 0 0 0 2.5px var(--grape);
+  color: var(--ink);
 }
 .play-setup-sub {
   margin-top: var(--sp-2);
@@ -621,48 +633,76 @@ fieldset.play-pad {
 .play-fig span {
   font: 700 var(--fs-13)/1.3 var(--f-body);
 }
-.play-fig-sun {
-  background: var(--sun);
-  box-shadow: 0 4px 0 var(--sun-d);
+.play-fig-time {
+  position: relative;
+  isolation: isolate;
+  background: var(--pink);
+  box-shadow: 0 4px 0 var(--pink-d);
   animation-delay: 900ms;
+}
+/* a new best (P3): confetti falls inside the time sticker, behind its words (Use it Solved U3b), and a mint
+   "New best!" sticker sits on its top edge */
+.play-fig-time.is-best {
+  margin-top: 14px;
+  padding-top: 30px;
+}
+.play-fig-time .confetti {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* a tile's height, not the screen's, and only once the tile has popped in */
+.play-fig-time .confetti i {
+  width: 9px;
+  height: 9px;
+  animation-name: play-tile-fall;
+  animation-delay: calc(var(--d) + 900ms);
+}
+@keyframes play-tile-fall {
+  to {
+    transform: translate(var(--x), 150px) rotate(var(--r));
+  }
+}
+.play-best-badge {
+  position: absolute;
+  top: -14px;
+  left: -6px;
+  padding: 6px 10px 7px;
+  border-radius: 12px 8px 12px 9px;
+  background: var(--mint);
+  box-shadow: 0 3px 0 var(--mint-d);
+  color: var(--on-mint);
+  font: 900 var(--fs-15)/1 var(--f-display);
+  white-space: nowrap;
+  rotate: -6deg;
+  animation: play-popin 500ms var(--e-spring) 1100ms both;
 }
 .play-fig-tang {
   background: var(--tang);
   box-shadow: 0 4px 0 var(--tang-d);
   animation-delay: 980ms;
 }
-.play-fig-pink {
-  background: var(--pink);
-  box-shadow: 0 4px 0 var(--pink-d);
-  animation-delay: 1060ms;
+.play-fig-zero {
+  background: var(--white-fixed);
+  box-shadow: 0 4px 0 var(--lip-white);
+  animation-delay: 980ms;
 }
-.play-solved-line {
-  margin: var(--sp-5) 0 var(--sp-4);
+.play-solved-words {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  margin: var(--sp-5) 0;
+}
+.play-solved-line,
+.play-solved-hints {
   color: var(--muted);
   font: var(--type-body);
 }
-.play-used {
-  margin-bottom: var(--sp-5);
+.play-solved-practice {
+  font-weight: 700;
 }
-.play-used-h {
-  font: var(--type-label);
-  color: var(--muted);
-  margin-bottom: var(--sp-2);
-}
-.play-used-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.play-used-chip {
-  padding: 6px 12px;
-  border-radius: var(--r-chip);
-  background: var(--grape-soft);
-  color: var(--grape-ink);
-  font: 700 var(--fs-14)/1.2 var(--f-body);
+.play-solved-row + .play-solved-acts {
+  margin-top: var(--sp-6);
 }
 .play-solved-acts {
   display: grid;
@@ -678,8 +718,8 @@ fieldset.play-pad {
   .play-solved {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'head top' 'row line' 'row used' 'row acts';
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'head top' 'row words' 'row acts';
+    grid-template-rows: auto auto 1fr;
     column-gap: var(--sp-6);
     max-width: 820px;
     margin: 0 auto;
@@ -707,13 +747,9 @@ fieldset.play-pad {
   .play-fig b {
     font-size: 22px;
   }
-  .play-solved-line {
-    grid-area: line;
+  .play-solved-words {
+    grid-area: words;
     margin: var(--sp-3) 0;
-  }
-  .play-used {
-    grid-area: used;
-    margin-bottom: var(--sp-3);
   }
   .play-solved-acts {
     grid-area: acts;
