@@ -20,6 +20,7 @@ export interface AnyView {
   picked: Many<number>;
   outline: readonly number[];
   links: readonly CellDigit[];
+  clash?: readonly CellDigit[] | undefined;
   ruled: Many<number>;
   red: Many<string>;
   marked: Many<string>;
@@ -120,7 +121,14 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     ghosts,
     selected: v.active >= 0 ? v.active : null,
     dim: !!v.dim,
-    overlay: overlay({ links: v.links, chains: v.chains ?? [], outline: v.outline, filled: v.b, notes }),
+    overlay: overlay({
+      links: v.links,
+      clash: v.clash ?? [],
+      chains: v.chains ?? [],
+      outline: v.outline,
+      filled: v.b,
+      notes,
+    }),
     highlightPeers: false,
     highlightSame: false,
   };
@@ -248,18 +256,20 @@ export function chainSegments(
 
 function overlay({
   links,
+  clash,
   chains,
   outline,
   filled,
   notes,
 }: {
   links: readonly CellDigit[];
+  clash: readonly CellDigit[];
   chains: readonly (readonly [number, number, number, string?])[];
   outline: readonly number[];
   filled: readonly number[];
   notes: readonly (readonly number[])[];
 }) {
-  if (!links.length && !chains.length && !outline.length) return null;
+  if (!links.length && !clash.length && !chains.length && !outline.length) return null;
   const areas = [...new Set(outline)];
   // areas that share squares (a square's row, column and box) are one shaded shape with one outline, not three
   // stacked frames (D14); areas apart keep their own rounded frames
@@ -282,9 +292,13 @@ function overlay({
           y2 = edge(Math.max(...cs.map(rowOf)) + 1);
         return <rect key={`u${u}`} className="lesson-band" x={x1} y={y1} width={x2 - x1} height={y2 - y1} rx={0.12} />;
       })}
-      {links.flatMap(([a, b], k) =>
+      {/* the why in purple (look here); red only for a wrong try's conflict, so it never lingers as one */}
+      {[
+        ...links.map((l) => [l, 'lesson-link'] as const),
+        ...clash.map((l) => [l, 'lesson-link lesson-clash'] as const),
+      ].flatMap(([[a, b], cls], k) =>
         seesSegments(a, b, filled).map(([x1, y1, x2, y2], j) => (
-          <line key={`l${String(k)}-${String(j)}`} className="lesson-link" x1={x1} y1={y1} x2={x2} y2={y2} />
+          <line key={`l${String(k)}-${String(j)}`} className={cls} x1={x1} y1={y1} x2={x2} y2={y2} />
         )),
       )}
       {chains.flatMap(([a, b, d], k) =>

@@ -1,6 +1,7 @@
 // D1: a strong link's notes are badges the line stops at, never a ring, a line and a square fill on one note.
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { S, boardView, nextPractice, startPractice, submitQuestion, toggleSel, type Question } from '../../engine';
 import { Board } from '../../ui/board/Board';
 import { chainSegments, seesSegments, unionOutline, viewProps, type AnyView } from './viewProps';
 
@@ -133,5 +134,30 @@ describe('Scanning lines (D14)', () => {
     // square 0's right side (x=1) is shared with square 1: not drawn
     expect(d).not.toMatch(/M1 0\.04V1(?![\d.])/);
     expect(d.match(/M/g)).toHaveLength(6);
+  });
+});
+
+// Alive fix 5: a wrong try's conflict line is red; once the answer is right the board shows only the why, in purple,
+// so nothing red is left to read as a conflict that's still there.
+describe('the conflict line goes when the answer is right', () => {
+  const lines = (q: Question) => {
+    const { container } = render(<Board {...viewProps(boardView(q))} label="Question board" />);
+    const all = [...container.querySelectorAll('line.lesson-link')];
+    return { all: all.length, red: all.filter((l) => l.classList.contains('lesson-clash')).length };
+  };
+  it('Scanning Find: wrong, Try again, right', () => {
+    let st = startPractice(S.SCAN, 1);
+    while (st.round.task && st.round.task.kind !== 'find') st = nextPractice(st);
+    const q = st.round.task;
+    if (!q?.x.move?.put || !q.x.evidence) throw new Error('no Find dealt');
+    const ans = q.x.move.put[0];
+    const blank = q.x.evidence.blocked[0] ?? -1;
+    const wrong = submitQuestion(toggleSel(q, blank)).question;
+    expect(lines(wrong).red).toBeGreaterThan(0);
+    const right = submitQuestion(toggleSel(toggleSel({ ...wrong, fb: null }, blank), ans)).question;
+    expect(right.state).toBe('right');
+    const after = lines(right);
+    expect(after.all).toBeGreaterThan(0); // the why stays
+    expect(after.red).toBe(0);
   });
 });

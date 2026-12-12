@@ -90,10 +90,13 @@
   stroke-linecap: square;
 }
 .lesson-overlay .lesson-link {
-  stroke: var(--tomato);
+  stroke: var(--grape-ink); /* the why: purple, look here */
   stroke-width: 2px;
   stroke-dasharray: 4 3;
   vector-effect: non-scaling-stroke;
+}
+.lesson-overlay .lesson-clash {
+  stroke: var(--tomato); /* a wrong try's conflict */
 }
 .lesson-overlay .lesson-chain {
   stroke: var(--note-link-bg);

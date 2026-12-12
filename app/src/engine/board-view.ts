@@ -25,6 +25,8 @@ export interface QuestionBoardView {
   picked: Set<number>;
   outline: number[];
   links: CellDigit[];
+  /** A wrong try's conflict: the number it clashes with, joined to the wrong square (red). `links` are the why (purple). */
+  clash?: CellDigit[];
   ruled: Set<number>;
   red: Set<string>;
   marked: Set<string>;
@@ -249,7 +251,7 @@ function marksView(task: Question, o: BoardViewOptions = {}): QuestionBoardView 
     (M.outline || []).forEach((u) => v.outline.push(u));
     (M.ruled || []).forEach((i) => v.ruled.add(i));
     (M.markBad || []).forEach((id) => v.markBad!.add(id));
-    if (M.links) v.links = [...v.links, ...M.links];
+    if (M.links) v.clash = [...M.links];
     // a wrong square shows red, not as the selection
     if (M.bad?.includes(v.active)) v.active = -1;
   }
@@ -516,7 +518,7 @@ export function boardView(task: Question, o: BoardViewOptions = {}): QuestionBoa
     (M.outline || []).forEach((u) => v.outline.push(u));
     (M.ruled || []).forEach((i) => v.ruled.add(i));
     v.missingNotes = new Set(M.missingNotes || []);
-    if (M.links) v.links = [...v.links, ...M.links];
+    if (M.links) v.clash = [...M.links];
   }
   // clickable cells
   if (state !== 'open') v.clickable = new Set();
