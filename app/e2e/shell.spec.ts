@@ -179,3 +179,45 @@ test('the tokens page computes contrast in light and dark', async ({ page }) => 
   expect(await ratios.count()).toBeGreaterThan(20);
   await expect(page.locator('.tokens-ratio[data-grade="fail"]')).toHaveCount(0);
 });
+
+// Alive fix 3: with motion on, tabs slide in tab order (Today, Learn, Play) and the pill moves across; going back
+// slides the other way. Without view transitions or with motion off the switch is instant (the tests above).
+test('tabs slide: a tab to the right slides forward, back slides back, and the screen arrives', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./#/today');
+  await expect(todayTitle(page)).toBeVisible();
+  const can = await page.evaluate(() => typeof document.startViewTransition === 'function');
+  test.skip(!can, 'no view transitions in this browser: the switch is instant');
+  const watch = () =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const seen: string[] = [];
+          const mo = new MutationObserver(() => {
+            const d = document.documentElement.dataset.slide;
+            if (d) seen.push(d);
+          });
+          mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-slide'] });
+          window.setTimeout(() => {
+            mo.disconnect();
+            resolve(seen);
+          }, 900);
+        }),
+    );
+  let seen = watch();
+  await tab(page, 'Play').click();
+  expect(await seen).toContain('forward');
+  await expect(page).toHaveURL(/#\/play$/);
+  await expect(tab(page, 'Play')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide', /./);
+  seen = watch();
+  await tab(page, 'Learn').click();
+  expect(await seen).toContain('back');
+  await expect(page).toHaveURL(/#\/learn$/);
+  await expect(tab(page, 'Learn')).toHaveAttribute('aria-current', 'page');
+  // Back is not a tab change: no slide
+  seen = watch();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/play$/);
+  expect(await seen).toEqual([]);
+});

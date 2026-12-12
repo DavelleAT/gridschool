@@ -124,6 +124,8 @@ for (const theme of ['light', 'dark'] as const) {
           opacityOf: (el: Element) => number;
           exempt: (el: Element) => boolean;
         };
+        // gentle motion fades colors in 150-180ms: measure where they end
+        for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
         const cm = (window as unknown as { __cm: CM }).__cm;
         const seen = new Set<Element>();
         const out: string[] = [];
@@ -300,8 +302,8 @@ test('motion off: nothing moves (only fades and color changes, 200ms at most), P
       .flatMap((a) => {
         const e = a.effect as KeyframeEffect | null;
         const props = (e?.getKeyframes() ?? []).flatMap((k) => Object.keys(k));
-        const long = Number(e?.getTiming().duration) > 200;
-        return props.some((p) => /transform|translate|scale|rotate|offset-/.test(p)) || long
+        const long = Number(e?.getTiming().duration) > 200 || e?.getTiming().iterations === Infinity;
+        return props.some((p) => /transform|translate|scale|rotate/.test(p)) || long
           ? [(a as CSSAnimation).animationName || props.join()]
           : [];
       }),

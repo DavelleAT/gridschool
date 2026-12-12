@@ -156,6 +156,8 @@ async function contrastFails(page: Page): Promise<string[]> {
       opacityOf: (el: Element) => number;
       exempt: (el: Element) => boolean;
     };
+    // gentle motion fades colors in 150-180ms: measure where they end
+    for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
     const cm = (window as unknown as { __cm: CM }).__cm;
     const seen = new Set<Element>();
     const out: string[] = [];

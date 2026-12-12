@@ -585,3 +585,40 @@ test('the timer’s spoken name is the time on the clock, not the time it starte
   // the name follows the visible clock (no live region: it isn't read out every second)
   await expect(timer).not.toHaveAttribute('aria-live', /./);
 });
+
+// Alive fix 1: on an iPhone each key carries an invisible native switch, so the finger's own tap gives iOS's tick.
+// The tick itself needs a real iPhone; here: the switch is there, hidden from screen readers and the tab order,
+// and tapping where the key is (on the switch) still places the number.
+test.describe('iPhone haptics', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1',
+  });
+  test('a tap on a key lands on its switch and still places the number', async ({ page }) => {
+    await page.goto('./#/play');
+    const hasSwitch = await page.evaluate(() => 'switch' in HTMLInputElement.prototype);
+    test.skip(!hasSwitch, 'this browser has no native switch (only Safari does)');
+    await openSetup(page);
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+    await expect(board(page)).toBeVisible();
+    const cell = empties(page).first();
+    await cell.click();
+    const key = page.locator('.play-keys .pad-key:not(.pad-erase, .is-done)').first();
+    const tick = key.locator('input.haptic-tick');
+    await expect(tick).toHaveAttribute('aria-hidden', 'true');
+    await expect(tick).toHaveAttribute('tabindex', '-1');
+    const digit = (await key.evaluate((k) => k.firstChild?.textContent ?? '')).trim();
+    // the point the finger lands on is the switch
+    const hit = await key.evaluate((k) => {
+      const r = k.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className;
+    });
+    expect(hit).toBe('haptic-tick');
+    // a phone taps; the laptop window clicks the same point
+    if (test.info().project.use.hasTouch) await key.tap();
+    else await key.click();
+    await expect(cell.locator('.board-digit')).toHaveText(digit);
+    // the key's name is unchanged for screen readers
+    await expect(key).toHaveAccessibleName(new RegExp('^' + digit + '\\b'));
+  });
+});

@@ -85,6 +85,8 @@ type CM = {
 export async function contrastAA(page: Page): Promise<number> {
   await addColorMath(page);
   const res = await page.evaluate(() => {
+    // gentle motion fades colors in 150-180ms: measure where they end
+    for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
     const cm = (window as unknown as { __pcm: CM }).__pcm;
     const out: string[] = [];
     const seen = new Set<Element>();
@@ -200,7 +202,20 @@ export async function nothingUnderPill(page: Page) {
   expect(overlap).toEqual([]);
 }
 
+/** Motion off: nothing moves. Gentle motion's short fades and color changes (200ms at most) may still be running. */
 export async function noRunningAnimations(page: Page) {
-  const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
-  expect(running).toBe(0);
+  const moving = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.playState === 'running')
+      .flatMap((a) => {
+        const e = a.effect as KeyframeEffect | null;
+        const props = (e?.getKeyframes() ?? []).flatMap((k) => Object.keys(k));
+        const long = Number(e?.getTiming().duration) > 200 || e?.getTiming().iterations === Infinity;
+        return props.some((p) => /transform|translate|scale|rotate/.test(p)) || long
+          ? [(a as CSSAnimation).animationName || props.join()]
+          : [];
+      }),
+  );
+  expect(moving).toEqual([]);
 }

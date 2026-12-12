@@ -117,6 +117,11 @@ for (const theme of ['light', 'dark'] as const) {
         board.className = 'board';
         board.style.width = '402px';
         const wrap = document.createElement('div');
+        // the colors each fill ends at: gentle motion's 150-180ms color fades don't run in this copy
+        const still = document.createElement('style');
+        still.textContent = '.board-still * { transition: none !important; }';
+        wrap.className = 'board-still';
+        wrap.append(still);
         wrap.dataset.theme = theme;
         wrap.style.background = 'var(--bg)';
         wrap.append(board);

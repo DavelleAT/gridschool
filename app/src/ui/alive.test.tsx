@@ -57,7 +57,8 @@ describe('haptics: the invisible switch on iPhone', () => {
     expect(tick?.getAttribute('aria-hidden')).toBe('true');
     expect(tick?.getAttribute('tabindex')).toBe('-1');
     expect(key.firstChild?.textContent).toBe('3'); // usePadHold reads the digit from the first child
-    fireEvent.click(tick!);
+    if (!tick) throw new Error('no switch');
+    fireEvent.click(tick);
     expect(onDigit).toHaveBeenCalledWith(3);
     // a key with none left can't be pressed, and doesn't tick
     const none = screen.getByRole('button', { name: '5, none left' });
@@ -88,11 +89,11 @@ describe('motion: springs and gentle', () => {
   const fake = () => {
     const anims: { keyframes: Keyframe[]; options: KeyframeAnimationOptions; a: Partial<Animation> }[] = [];
     const el = document.createElement('div');
-    el.animate = ((keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+    el.animate = (keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
       const a: Partial<Animation> = { id: '', playState: 'running', cancel: vi.fn() };
       anims.push({ keyframes, options, a });
       return a as Animation;
-    }) as typeof el.animate;
+    };
     el.getAnimations = () => anims.map((x) => x.a as Animation).filter((a) => a.playState === 'running');
     return { el, anims };
   };
@@ -105,15 +106,15 @@ describe('motion: springs and gentle', () => {
     media(false);
     const { el, anims } = fake();
     play(el, 'pop');
-    const first = anims[0]!.a;
+    const first = anims[0]?.a;
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({
       opacity: '0.8',
       transform: 'matrix(0.9, 0, 0, 0.9, 0, 0)',
       getPropertyValue: () => '',
     } as unknown as CSSStyleDeclaration);
     play(el, 'pop');
-    expect(first.cancel).toHaveBeenCalled();
-    expect(anims[1]!.keyframes[0]).toMatchObject({ opacity: '0.8', transform: 'matrix(0.9, 0, 0, 0.9, 0, 0)' });
+    expect(first?.cancel).toHaveBeenCalled();
+    expect(anims[1]?.keyframes[0]).toMatchObject({ opacity: '0.8', transform: 'matrix(0.9, 0, 0, 0.9, 0, 0)' });
   });
   it('gentle motion (Motion off or the phone’s reduced motion) only fades, about 180ms, and never moves', () => {
     media(true);

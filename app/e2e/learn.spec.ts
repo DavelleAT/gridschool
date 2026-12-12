@@ -105,6 +105,8 @@ function lowContrast(page: Page) {
       for (const l of layers.reverse()) out = out.map((v, k) => (l[k] ?? 0) * (l[3] ?? 1) + v * (1 - (l[3] ?? 1)));
       return out;
     };
+    // gentle motion fades colors in 150-180ms: measure where they end
+    for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
     const bad: string[] = [];
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -1400,6 +1402,8 @@ test('Watch, last step (design review M4, M5): a long walkthrough shows a one-li
     expect(box && box.height <= 10).toBe(true);
     await expect(page.locator('.watch-progress i')).toHaveAttribute('style', /100%/);
     const look = await page.evaluate(() => {
+      // gentle motion fades colors in 150-180ms: measure where they end
+      for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
       const cell = document.querySelector('.board-cell.m-answer');
       const probe = document.createElement('i');
       probe.style.background = 'var(--mint)';
