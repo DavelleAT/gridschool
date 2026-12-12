@@ -5,7 +5,8 @@
 // `peek` puts something (Pip, on Learn) behind the pill's top edge so it peeks over it; it never takes taps.
 // `layout`/`placement` are for the gallery: show just the pill or just the rail, in the page flow.
 import type { ReactElement, ReactNode } from 'react';
-import { hrefFor, type ScreenId } from '../shell/router';
+import { hrefFor, navigate, type ScreenId } from '../shell/router';
+import { canSlide, slideTab } from '../shell/slide';
 import { IconGear, IconLearn, IconPlay, IconToday } from './icons';
 import './TabBar.css';
 
@@ -23,6 +24,14 @@ function Tabs({ current, prefix }: { current: ScreenId; prefix: 'tabbar' | 'rail
       href={hrefFor(id)}
       data-tab={id}
       aria-current={current === id ? 'page' : undefined}
+      onClick={(e) => {
+        // a plain tap slides (a new-tab click, or no view transitions, follows the link as before)
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !canSlide(current, id)) return;
+        e.preventDefault();
+        slideTab(current, id, () => {
+          navigate(id);
+        });
+      }}
     >
       <Icon />
       <span>{label}</span>

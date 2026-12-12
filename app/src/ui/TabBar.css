@@ -50,13 +50,44 @@
   color: var(--tab-on-ink);
   box-shadow: 0 3px 0 var(--tab-on-d);
 }
-.tabbar-tab[aria-current='page'] svg,
-.rail-tab[aria-current='page'] svg {
-  animation: tabbar-pop var(--t-rise) var(--e-spring);
+/* a tab slide (shell/slide.ts): the page slides and crossfades; the nav stays put and the current-tab pill moves
+   across to the new tab. The names are only set during a slide. */
+:root[data-slide='forward'] {
+  --slide-x: 24px;
 }
-@keyframes tabbar-pop {
-  40% {
-    transform: scale(1.18) translateY(-1px);
+:root[data-slide='back'] {
+  --slide-x: -24px;
+}
+:root[data-slide] .tabbar {
+  view-transition-name: gs-tabbar;
+}
+:root[data-slide] .rail {
+  view-transition-name: gs-rail;
+}
+:root[data-slide] .tabbar-tab[aria-current='page'],
+:root[data-slide] .rail-tab[aria-current='page'] {
+  view-transition-name: gs-tab-on;
+}
+:root[data-slide]::view-transition-group(*) {
+  animation-duration: 250ms;
+  animation-timing-function: var(--e-rise);
+}
+:root[data-slide]::view-transition-old(root) {
+  animation: gs-slide-out 250ms var(--e-rise) both;
+}
+:root[data-slide]::view-transition-new(root) {
+  animation: gs-slide-in 250ms var(--e-rise) both;
+}
+@keyframes gs-slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--slide-x) * -1));
+  }
+}
+@keyframes gs-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide-x));
   }
 }
 /* something peeking over the pill (Pip on Learn): behind the pill, its head above the pill's top edge */

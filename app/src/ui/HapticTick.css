@@ -1,0 +1,16 @@
+/* The invisible switch over a key or button (HapticTick.tsx): it covers the whole thing so the finger lands on it.
+   Not 0 opacity: a nearly invisible switch is still a shown control, so iOS plays its tick. */
+:where(:has(> .haptic-tick)) {
+  position: relative;
+}
+.haptic-tick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0.01;
+  cursor: inherit;
+  -webkit-tap-highlight-color: transparent;
+}

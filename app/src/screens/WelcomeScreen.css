@@ -56,7 +56,7 @@
   color: var(--ink-fixed);
   font: 900 calc(var(--s) * 0.52) / 1 var(--f-display);
   animation:
-    welcome-pop 480ms var(--e-spring) both,
+    welcome-pop 480ms var(--e-wobble) both,
     welcome-float 5s ease-in-out infinite;
   animation-delay: var(--d), calc(var(--d) + 600ms);
 }
@@ -84,7 +84,7 @@
     inset 0 0 0 4px var(--board-box),
     0 8px 0 var(--lip-white);
   padding: 4px;
-  animation: welcome-drop 600ms var(--e-spring) 200ms both;
+  animation: welcome-drop 600ms var(--e-wobble) 200ms both;
 }
 .welcome-box span {
   height: 62px;
@@ -117,14 +117,14 @@
   background: var(--grape);
   border-radius: 6px 14px 8px 16px;
   transform: rotate(-6deg);
-  animation: welcome-mark 460ms var(--e-spring) 900ms both;
+  animation: welcome-mark 460ms var(--e-wobble) 900ms both;
 }
 .welcome-pip {
   position: absolute;
   right: 0;
   bottom: 30px;
   line-height: 0;
-  animation: welcome-lean 700ms var(--e-spring) 500ms both;
+  animation: welcome-lean 700ms var(--e-wobble) 500ms both;
 }
 .welcome-pip .pip {
   margin-bottom: -11px;

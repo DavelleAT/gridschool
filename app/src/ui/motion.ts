@@ -1,15 +1,19 @@
-// Motion (A's, from D-blend card.html): what moves, how long, and when it doesn't.
+// Motion: what moves, how long, and when it only fades.
 //   Press        120ms, down 3px, the lip shrinks (CSS :active on buttons and keys).
-//   Place digit  pops in .5 > 1.12 > 1, 300ms spring.
-//   Wrong        the square shakes, 320ms. The panel says why; nothing is drawn on the board.
-//   Right        the square fills mint, the panel rises 360ms, Pip cheers and its cap pops.
+//   Place digit  pops in .7 > 1.02 > 1, 200ms, on the pop spring (--e-pop).
+//   Wrong        the square shakes, 300ms, settling like a spring.
+//   Right        the square fills mint, the panel rises (--e-rise), Pip cheers and its cap pops.
 //   Solve        a mint wave across the board.
-// Never moves: the board grid, digits you didn't touch, text you're reading. Motion off gives every end state at once.
-// Motion is off when the phone asks for reduced motion or the app's Motion switch sets data-motion="off" on <html>.
+// The curves are real springs (CSS linear(), from scripts/springs.mjs, in tokens.css). A motion that starts again
+// while it's still running picks up from where the element is, instead of jumping back to its start.
+// Never moves: the board grid, digits you didn't touch, text you're reading.
+// Gentle motion: when the phone asks for reduced motion or the app's Motion switch sets data-motion="off" on <html>,
+// nothing slides, springs or bounces; changes still fade in about 180ms so right and wrong stay easy to see.
 import { useSyncExternalStore } from 'react';
 
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
+/** Full motion (slides, springs, confetti). Off means gentle: fades only. */
 export function motionOn(): boolean {
   if (typeof window === 'undefined') return false;
   if (document.documentElement.dataset.motion === 'off') return false;
@@ -40,42 +44,89 @@ export function useMotionOn(): boolean {
 
 export type MotionName = 'pop' | 'shake' | 'rise' | 'press';
 
-const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
-const OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+interface Motion {
+  keyframes: Keyframe[];
+  duration: number;
+  /** A spring token from tokens.css, or a plain easing. */
+  easing: string;
+}
 
-export const MOTIONS: Record<MotionName, { keyframes: Keyframe[]; options: KeyframeAnimationOptions }> = {
+/** Full motion. */
+export const MOTIONS: Record<MotionName, Motion> = {
   pop: {
     keyframes: [
-      { transform: 'scale(.5)', opacity: 0 },
-      { transform: 'scale(1.12)', opacity: 1, offset: 0.7 },
+      { transform: 'scale(.7)', opacity: 0 },
       { transform: 'scale(1)', opacity: 1 },
     ],
-    options: { duration: 300, easing: SPRING },
+    duration: 200,
+    easing: '--e-pop',
   },
   shake: {
     keyframes: [
       { transform: 'translateX(0)' },
-      { transform: 'translateX(-4px)', offset: 0.2 },
-      { transform: 'translateX(4px)', offset: 0.4 },
-      { transform: 'translateX(-3px)', offset: 0.6 },
-      { transform: 'translateX(2px)', offset: 0.8 },
+      { transform: 'translateX(-4px)', offset: 0.18 },
+      { transform: 'translateX(3.5px)', offset: 0.38 },
+      { transform: 'translateX(-2.5px)', offset: 0.58 },
+      { transform: 'translateX(1.5px)', offset: 0.78 },
       { transform: 'translateX(0)' },
     ],
-    options: { duration: 320, easing: OUT },
+    duration: 300,
+    easing: 'linear', // the decaying swings are the spring
   },
   rise: {
     keyframes: [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
-    options: { duration: 360, easing: OUT },
+    duration: 360,
+    easing: '--e-rise',
   },
   press: {
     keyframes: [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }],
-    options: { duration: 240, easing: OUT },
+    duration: 240,
+    easing: '--e-press',
   },
 };
 
-/** Plays one of the named motions on an element; does nothing with motion off (the end state is the rest state). */
+/** Gentle motion: fades only (no transform), 180ms. Press has none: the key's color change is enough. */
+export const GENTLE: Record<MotionName, Motion | null> = {
+  pop: { keyframes: [{ opacity: 0 }, { opacity: 1 }], duration: 180, easing: 'ease-out' },
+  shake: { keyframes: [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], duration: 200, easing: 'ease-in-out' },
+  rise: { keyframes: [{ opacity: 0 }, { opacity: 1 }], duration: 180, easing: 'ease-out' },
+  press: null,
+};
+
+const easings = new Map<string, string>();
+function easing(e: string): string {
+  if (!e.startsWith('--')) return e;
+  let v = easings.get(e);
+  if (v === undefined) {
+    v = getComputedStyle(document.documentElement).getPropertyValue(e).trim();
+    if (v) easings.set(e, v);
+  }
+  return v || 'ease-out';
+}
+
+const ID = 'gs-motion';
+
+/**
+ * Plays one of the named motions on an element. Full motion springs; gentle motion only fades. If one is still
+ * running on the element, the new one starts from where the element is now (no jump back to the start).
+ */
 export function play(el: Element | null | undefined, name: MotionName): Animation | null {
-  if (!el || !motionOn() || typeof el.animate !== 'function') return null;
-  const m = MOTIONS[name];
-  return el.animate(m.keyframes, m.options);
+  if (!el || typeof el.animate !== 'function') return null;
+  const full = motionOn();
+  const m = full ? MOTIONS[name] : GENTLE[name];
+  if (!m) return null;
+  let keyframes = m.keyframes;
+  const running = el.getAnimations().filter((a) => a.id === ID && a.playState === 'running');
+  if (running.length) {
+    const now = getComputedStyle(el);
+    const from: Keyframe = { opacity: now.opacity };
+    if (full) from.transform = now.transform === 'none' ? 'none' : now.transform;
+    running.forEach((a) => {
+      a.cancel();
+    });
+    keyframes = [{ ...keyframes[0], ...from }, ...keyframes.slice(1)];
+  }
+  const a = el.animate(keyframes, { duration: m.duration, easing: easing(m.easing) });
+  a.id = ID;
+  return a;
 }

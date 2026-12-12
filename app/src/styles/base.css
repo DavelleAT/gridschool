@@ -59,18 +59,35 @@ button {
   left: 0;
 }
 
-/* Motion off (phone setting or the app's own): every animation and transition ends at once. */
+/* Gentle motion (phone setting or the app's own Motion switch): no slides, springs, bounces or confetti. Animations
+   stop at their end state; only opacity and color still transition (150-180ms, tokens.css), and sheets, dialogs and
+   toasts fade in, so a change of state still shows. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
-    transition: none !important;
+    transition-property: opacity, color, background-color, border-color, fill, stroke !important;
+  }
+  .ui-panel:not(.ui-panel-inline),
+  .ui-dialog:not(.ui-dialog-inline),
+  .ui-toast:not(.ui-toast-inline, .is-leaving) {
+    animation: gentle-in 180ms ease-out both !important;
   }
 }
 :root[data-motion='off'] *,
 :root[data-motion='off'] *::before,
 :root[data-motion='off'] *::after {
   animation: none !important;
-  transition: none !important;
+  transition-property: opacity, color, background-color, border-color, fill, stroke !important;
+}
+:root[data-motion='off'] .ui-panel:not(.ui-panel-inline),
+:root[data-motion='off'] .ui-dialog:not(.ui-dialog-inline),
+:root[data-motion='off'] .ui-toast:not(.ui-toast-inline, .is-leaving) {
+  animation: gentle-in 180ms ease-out both !important;
+}
+@keyframes gentle-in {
+  from {
+    opacity: 0;
+  }
 }

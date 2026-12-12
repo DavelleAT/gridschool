@@ -71,7 +71,7 @@
 }
 /* cheering: two hops, the cap flies off */
 .pip-pose-cheering {
-  animation: pip-hop 700ms var(--e-spring) 2;
+  animation: pip-hop 700ms var(--e-wobble) 2;
 }
 @keyframes pip-hop {
   0%,
@@ -83,7 +83,7 @@
   }
 }
 .pip-pose-cheering [data-part='cap'] {
-  animation: pip-capfly 700ms var(--e-spring) both;
+  animation: pip-capfly 700ms var(--e-wobble) both;
   transform-origin: center;
 }
 @keyframes pip-capfly {

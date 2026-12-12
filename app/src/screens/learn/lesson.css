@@ -734,7 +734,7 @@
   background: var(--mint-d);
 }
 .spot-dots i.is-new {
-  animation: lesson-pop 420ms var(--e-spring) both;
+  animation: lesson-pop 420ms var(--e-rise) both;
 }
 .spot-keep-streak {
   margin: -6px 0 12px;
@@ -836,7 +836,7 @@
   position: relative;
   width: 240px;
   height: 200px;
-  animation: keep-rest-pop 520ms var(--e-spring) both;
+  animation: keep-rest-pop 520ms var(--e-rise) both;
 }
 .keep-rest-cushion {
   position: absolute;

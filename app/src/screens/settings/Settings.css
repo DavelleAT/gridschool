@@ -186,7 +186,7 @@
   padding: 14px 6px 12px;
   border-radius: 16px;
   color: var(--ink-fixed);
-  animation: settings-pop 420ms var(--e-spring) var(--d) both;
+  animation: settings-pop 420ms var(--e-rise) var(--d) both;
 }
 .settings-fig b {
   font: 800 26px/1 var(--f-display);

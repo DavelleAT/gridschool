@@ -1,6 +1,7 @@
 // The app-wide states' hooks and helpers (AppStates.tsx has the components).
 import { useEffect, useSyncExternalStore } from 'react';
-import { navigate, type ScreenId } from '../../shell/router';
+import { navigate, parseHash, type ScreenId } from '../../shell/router';
+import { slideTab } from '../../shell/slide';
 
 // ---------------------------------------------------------------- laptop keys
 
@@ -19,7 +20,9 @@ export function useTabKeys(enabled: boolean) {
       const to = TAB_KEYS[e.key.toLowerCase()];
       if (to === undefined) return;
       e.preventDefault();
-      navigate(to);
+      slideTab(parseHash(window.location.hash).screen, to, () => {
+        navigate(to);
+      });
     };
     window.addEventListener('keydown', onKey);
     return () => {

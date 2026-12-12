@@ -97,7 +97,7 @@
 
 /* ---- 1: the finished grid pops in ---- */
 .intro-fill .board-digit {
-  animation: intro-popin 300ms var(--e-spring) both;
+  animation: intro-popin 300ms var(--e-pop) both;
   animation-delay: calc(var(--k) * 45ms);
 }
 @keyframes intro-popin {
@@ -117,7 +117,7 @@
 }
 .intro-chips .ui-chip {
   color: var(--ink);
-  animation: intro-popin 360ms var(--e-spring) both;
+  animation: intro-popin 360ms var(--e-rise) both;
 }
 .intro-chip-row,
 .intro-chip-col {
@@ -208,7 +208,7 @@
   animation: intro-shake var(--t-shake) var(--e-out);
 }
 .intro-pop {
-  animation: intro-popin 300ms var(--e-spring) both;
+  animation: intro-popin 300ms var(--e-rise) both;
 }
 @keyframes intro-shake {
   20%,

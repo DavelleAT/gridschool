@@ -292,12 +292,103 @@
   /* ---- motion (A's): durations and easing ---- */
   --t-fast: 120ms; /* press */
   --t-base: 220ms; /* color and state changes */
-  --t-pop: 300ms; /* a digit pops in: .5 > 1.12 > 1 */
+  --t-pop: 200ms; /* a digit pops in: .7 > 1.02 > 1 (was 300ms, .5 > 1.12 > 1) */
   --t-shake: 320ms; /* a wrong digit shakes */
   --t-rise: 360ms; /* an answer panel rises; the current tab's icon pops */
   --t-slow: 420ms;
   --e-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --e-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* real springs as linear() curves (Safari 17.2+), made by scripts/springs.mjs: the duration sets the speed.
+     Bounce only where something small lands (pop) or in a celebration (wobble); everything else settles flat. */
+  --e-pop: linear(
+    0,
+    0.013 1.7%,
+    0.047 3.3%,
+    0.098 5%,
+    0.162 6.7%,
+    0.312 10%,
+    0.551 15%,
+    0.696 18.3%,
+    0.819 21.7%,
+    0.871 23.3%,
+    0.917 25%,
+    0.989 28.3%,
+    1.038 31.7%,
+    1.068 35%,
+    1.081 38.3%,
+    1.081 43.3%,
+    1.008 65%,
+    0.995 75%,
+    0.997 96.7%,
+    1
+  ); /* damping 0.62, peak 1.083 */
+  --e-press: linear(
+    0,
+    0.011 1.7%,
+    0.039 3.3%,
+    0.079 5%,
+    0.18 8.3%,
+    0.403 15%,
+    0.505 18.3%,
+    0.594 21.7%,
+    0.671 25%,
+    0.736 28.3%,
+    0.812 33.3%,
+    0.868 38.3%,
+    0.909 43.3%,
+    0.944 50%,
+    0.971 58.3%,
+    0.99 71.7%,
+    1
+  ); /* damping 1, peak 1.000 */
+  --e-rise: linear(
+    0,
+    0.006 1.7%,
+    0.021 3.3%,
+    0.044 5%,
+    0.107 8.3%,
+    0.222 13.3%,
+    0.421 21.7%,
+    0.528 26.7%,
+    0.621 31.7%,
+    0.699 36.7%,
+    0.782 43.3%,
+    0.844 50%,
+    0.899 58.3%,
+    0.941 68.3%,
+    0.972 81.7%,
+    0.989 98.3%,
+    1
+  ); /* damping 1, peak 1.000 */
+  --e-wobble: linear(
+    0,
+    0.019 1.7%,
+    0.072 3.3%,
+    0.151 5%,
+    0.249 6.7%,
+    0.36 8.3%,
+    0.712 13.3%,
+    0.82 15%,
+    0.918 16.7%,
+    1.003 18.3%,
+    1.076 20%,
+    1.134 21.7%,
+    1.178 23.3%,
+    1.209 25%,
+    1.227 26.7%,
+    1.234 28.3%,
+    1.231 30%,
+    1.202 33.3%,
+    1.127 38.3%,
+    1.023 45%,
+    0.985 48.3%,
+    0.96 51.7%,
+    0.948 55%,
+    0.948 60%,
+    1.003 76.7%,
+    1.013 85%,
+    1.004 98.3%,
+    1
+  ); /* damping 0.42, peak 1.234 */
   --e-in: cubic-bezier(0.4, 0, 1, 1);
 
   /* ---- layout ---- */
@@ -320,7 +411,6 @@
   --z-toast: 60;
 }
 
-/* Motion off: the phone's setting, or the app's own (data-motion="off" on <html>). Every end state shows at once. */
 :root[data-text='bigger'] {
   --fs-12: 13.5px;
   --fs-13: 14.5px;
@@ -330,21 +420,23 @@
   --fs-17: 19px;
 }
 
+/* Gentle motion (the phone's reduced motion, or the app's Motion switch off): nothing moves (base.css lets only
+   opacity and color transition), and those changes take 150-180ms so they still read. */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --t-fast: 0ms;
-    --t-base: 0ms;
-    --t-pop: 0ms;
-    --t-shake: 0ms;
-    --t-rise: 0ms;
-    --t-slow: 0ms;
+    --t-fast: 150ms;
+    --t-base: 180ms;
+    --t-pop: 180ms;
+    --t-shake: 180ms;
+    --t-rise: 180ms;
+    --t-slow: 180ms;
   }
 }
 :root[data-motion='off'] {
-  --t-fast: 0ms;
-  --t-base: 0ms;
-  --t-pop: 0ms;
-  --t-shake: 0ms;
-  --t-rise: 0ms;
-  --t-slow: 0ms;
+  --t-fast: 150ms;
+  --t-base: 180ms;
+  --t-pop: 180ms;
+  --t-shake: 180ms;
+  --t-rise: 180ms;
+  --t-slow: 180ms;
 }

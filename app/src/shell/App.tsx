@@ -15,6 +15,7 @@ import { ToastProvider } from '../ui/Toast';
 import { Pip } from '../ui/pip/Pip';
 import { useRoute } from './router';
 import { requestTitleFocus } from './focus';
+import { screenShown } from './slide';
 import { warmScreens } from './lazyScreen';
 import { SCREEN_DEFS } from './screens';
 import { useTheme } from './theme';
@@ -62,6 +63,8 @@ export function App() {
     window.scrollTo(0, 0);
     requestTitleFocus();
   }, [where]);
+  // a tab slide waits for the new screen (scrolled to the top) before it starts
+  useEffect(screenShown, [where]);
 
   const Screen = def.Component;
   return (

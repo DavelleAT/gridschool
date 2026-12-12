@@ -23,7 +23,7 @@
   border-radius: var(--r-sheet);
   background: var(--surface);
   box-shadow: var(--dialog-shadow);
-  animation: ui-dialog-rise 380ms var(--e-spring) both;
+  animation: ui-dialog-rise 380ms var(--e-rise) both;
 }
 .ui-dialog-inline {
   max-width: 340px;

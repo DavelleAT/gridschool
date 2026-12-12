@@ -162,8 +162,9 @@ function SamplePane({ theme }: { theme: 'light' | 'dark' }) {
         ))}
       </div>
       <p className="tokens-meta">
-        Easing: <code>--e-out</code> <code>--e-spring</code> <code>--e-in</code>. With motion off (phone setting or
-        data-motion=&quot;off&quot;) every duration is 0ms.
+        Easing: <code>--e-out</code> <code>--e-in</code>, and the springs <code>--e-pop</code> <code>--e-press</code>{' '}
+        <code>--e-rise</code> <code>--e-wobble</code> (celebrations only). With gentle motion (phone setting or
+        data-motion=&quot;off&quot;) nothing moves; colors and fades take 150-180ms.
       </p>
     </div>
   );

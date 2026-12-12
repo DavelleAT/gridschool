@@ -32,6 +32,7 @@ import { Announce, clearAnnounce } from '../../ui/announce';
 import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
+import { HapticTick } from '../../ui/HapticTick';
 import { IconBack, IconCheck, IconClose } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { LessonBoard } from './lessonBoard';
@@ -195,6 +196,7 @@ export function QuestionView(props: QuestionViewProps) {
             <>
               <Button
                 variant="white"
+                haptic
                 onClick={() => {
                   props.onCheck(chooseYesNo(task, false));
                 }}
@@ -204,6 +206,7 @@ export function QuestionView(props: QuestionViewProps) {
               {/* two equal buttons, so neither one's look hints the answer (D6) */}
               <Button
                 variant="white"
+                haptic
                 onClick={() => {
                   props.onCheck(chooseYesNo(task, true));
                 }}
@@ -213,6 +216,7 @@ export function QuestionView(props: QuestionViewProps) {
             </>
           ) : (
             <Button
+              haptic
               onClick={() => {
                 props.onCheck(task);
               }}
@@ -350,6 +354,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
                   <small className="q-choice-why">{plainWhy(o.why)}</small>
                 ) : null}
               </span>
+              <HapticTick disabled={locked} />
             </button>
           );
         })}
@@ -382,6 +387,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
                   {skillName(k, 'family')}
                   {said(right, wrong)}
                 </span>
+                <HapticTick disabled={locked} />
               </button>
             );
           })}

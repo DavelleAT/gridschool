@@ -10,7 +10,7 @@
   padding: 22px var(--gutter) calc(var(--safe-b) + 12px);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   color: var(--ink-fixed);
-  animation: ui-rise var(--t-rise) var(--e-out) both;
+  animation: ui-rise var(--t-rise) var(--e-rise) both;
 }
 /* The sheet's color is its own layer (::after), above the corner patch (::before): the sheet makes a stacking context,
    so a patch at z-index -1 painted over its own background and hid its rounded top and padding (D15). */

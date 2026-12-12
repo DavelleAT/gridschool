@@ -64,7 +64,7 @@ button.ui-row:focus-visible {
   box-shadow: inset 0 0 0 2px var(--mint-d);
 }
 .is-done .ui-check svg {
-  animation: ui-tick 360ms var(--e-spring) both;
+  animation: ui-tick 360ms var(--e-pop) both;
 }
 @keyframes ui-tick {
   from {

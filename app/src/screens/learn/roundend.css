@@ -52,7 +52,7 @@
 .re-pip {
   position: relative;
   z-index: 1;
-  animation: re-drop 560ms var(--e-spring) 80ms both;
+  animation: re-drop 560ms var(--e-wobble) 80ms both;
 }
 .re-say {
   position: relative;
@@ -69,7 +69,7 @@
     inset 0 0 0 1px var(--line);
   font: 800 var(--fs-17) / 1.25 var(--f-display);
   transform-origin: 0 100%;
-  animation: re-popin 380ms var(--e-spring) 320ms both;
+  animation: re-popin 380ms var(--e-wobble) 320ms both;
 }
 .re-st {
   position: absolute;
@@ -84,7 +84,7 @@
   color: var(--ink-fixed);
   font: 900 calc(var(--s) * 0.52) / 1 var(--f-display);
   animation:
-    re-popin 460ms var(--e-spring) var(--d) both,
+    re-popin 460ms var(--e-wobble) var(--d) both,
     re-float 5s ease-in-out calc(var(--d) + 600ms) infinite;
 }
 
@@ -115,7 +115,7 @@
   background: var(--sun);
   border-radius: 0.12em 0.3em 0.16em 0.34em;
   transform: rotate(-1.4deg);
-  animation: re-mark 460ms var(--e-spring) both;
+  animation: re-mark 460ms var(--e-wobble) both;
 }
 .re-tally {
   margin: 8px 0 0;
@@ -150,7 +150,7 @@
   font: 900 26px/1 var(--f-display);
   cursor: pointer;
   rotate: -3deg;
-  animation: re-popin 420ms var(--e-spring) var(--d) both;
+  animation: re-popin 420ms var(--e-wobble) var(--d) both;
   transition:
     transform var(--t-fast) var(--e-out),
     box-shadow var(--t-fast) var(--e-out);
@@ -243,7 +243,7 @@
   background: var(--mint);
   box-shadow: none;
   color: var(--on-mint);
-  animation: re-tick 380ms var(--e-spring) 620ms both;
+  animation: re-tick 380ms var(--e-wobble) 620ms both;
 }
 .re-step.is-ok .re-tk svg {
   width: 15px;

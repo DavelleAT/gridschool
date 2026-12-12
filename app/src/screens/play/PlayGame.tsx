@@ -359,6 +359,7 @@ export function PlayGame() {
                   variant="white"
                   block={false}
                   onClick={api.hint}
+                  haptic
                   disabled={!api.canAct}
                   aria-keyshortcuts={g.hint === 2 ? 'S H' : 'H'}
                   {...(hintsUsed

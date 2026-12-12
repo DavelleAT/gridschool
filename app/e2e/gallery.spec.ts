@@ -288,11 +288,25 @@ test('the toast shows above everything and goes after 2.6s', async ({ page }) =>
   await expect(toast).toBeHidden({ timeout: 4000 });
 });
 
-test('motion off: nothing animates, Pip shows still poses', async ({ page }) => {
+test('motion off: nothing moves (only fades and color changes, 200ms at most), Pip shows still poses', async ({
+  page,
+}) => {
   await open(page, '&motion=off');
   expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('off');
-  const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
-  expect(running).toBe(0);
+  const moving = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.playState === 'running')
+      .flatMap((a) => {
+        const e = a.effect as KeyframeEffect | null;
+        const props = (e?.getKeyframes() ?? []).flatMap((k) => Object.keys(k));
+        const long = Number(e?.getTiming().duration) > 200;
+        return props.some((p) => /transform|translate|scale|rotate|offset-/.test(p)) || long
+          ? [(a as CSSAnimation).animationName || props.join()]
+          : [];
+      }),
+  );
+  expect(moving).toEqual([]);
 });
 
 test('motion on: Pip moves', async ({ page }) => {

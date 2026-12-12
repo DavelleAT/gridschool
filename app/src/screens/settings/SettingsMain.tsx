@@ -12,6 +12,7 @@ import {
   IconClock,
   IconVibrate,
 } from '../../ui/icons';
+import { hapticWay } from '../../ui/haptics';
 import { Pip } from '../../ui/pip/Pip';
 import { LinkRow, OutlineList, SwitchRow } from '../../ui/Rows';
 import { ScreenHeader } from '../../ui/ScreenHeader';
@@ -84,7 +85,7 @@ export function SettingsMain() {
             icon={<IconHand />}
             tint="grape"
             title="Motion"
-            sub="Buttons bounce and boards animate."
+            sub="Screens slide and numbers pop."
             {...sw('motion')}
           />
           <SwitchRow
@@ -110,13 +111,16 @@ export function SettingsMain() {
       <h2 className="settings-h">Sound and touch</h2>
       <OutlineList>
         <SwitchRow icon={<IconSound />} tint="sun" title="Sound" sub="Soft ticks and chimes." {...sw('sound')} />
-        <SwitchRow
-          icon={<IconVibrate />}
-          tint="sun"
-          title="Haptics"
-          sub="A light buzz on taps, right and wrong."
-          {...sw('haptics')}
-        />
+        {/* only where the phone can give one (an iPhone or a phone that vibrates) */}
+        {hapticWay() !== 'none' ? (
+          <SwitchRow
+            icon={<IconVibrate />}
+            tint="sun"
+            title="Haptics"
+            sub="A light tick when you tap keys and answers."
+            {...sw('haptics')}
+          />
+        ) : null}
       </OutlineList>
 
       <h2 className="settings-h">In Play</h2>

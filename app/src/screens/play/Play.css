@@ -392,7 +392,7 @@ fieldset.play-pad {
   --c: var(--pink);
   border-radius: 14px;
   background: color-mix(in srgb, var(--c) 30%, var(--board));
-  animation: play-popin 420ms var(--e-spring) both;
+  animation: play-popin 420ms var(--e-rise) both;
 }
 .play-cover i.play-cover-sun {
   --c: var(--sun);
@@ -594,7 +594,7 @@ fieldset.play-pad {
   background: var(--sun);
   color: var(--ink-fixed);
   rotate: -2deg;
-  animation: play-popin 500ms var(--e-spring) both;
+  animation: play-popin 500ms var(--e-wobble) both;
 }
 .play-solved-row {
   display: flex;
@@ -622,7 +622,7 @@ fieldset.play-pad {
   padding: var(--sp-3) var(--sp-3);
   border-radius: 18px;
   color: var(--ink-fixed);
-  animation: play-popin 460ms var(--e-spring) both;
+  animation: play-popin 460ms var(--e-wobble) both;
 }
 .play-fig b {
   display: block;
@@ -675,7 +675,7 @@ fieldset.play-pad {
   font: 900 var(--fs-15)/1 var(--f-display);
   white-space: nowrap;
   rotate: -6deg;
-  animation: play-popin 500ms var(--e-spring) 1100ms both;
+  animation: play-popin 500ms var(--e-wobble) 1100ms both;
 }
 .play-fig-tang {
   background: var(--tang);

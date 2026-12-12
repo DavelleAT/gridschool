@@ -79,6 +79,7 @@ export function AnswerPanel({
               key={a.label}
               variant={a.variant ?? (k === 0 ? 'ink' : 'white')}
               onClick={a.onClick}
+              haptic={!!a.shortcut}
               {...(a.shortcut ? { 'data-lesson-key': a.shortcut } : {})}
               {...(k === 0 ? { ref: first } : {})}
             >
@@ -106,7 +107,7 @@ export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
         {text ?? 'Stuck? Try a hint.'}
       </p>
       {onNext ? (
-        <Button size="sm" variant="white" icon={<IconHint />} onClick={onNext}>
+        <Button size="sm" variant="white" icon={<IconHint />} onClick={onNext} haptic>
           {next}
         </Button>
       ) : null}

@@ -27,7 +27,7 @@
   border-radius: 50%;
   background: var(--white-fixed);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
-  transition: transform var(--t-base) var(--e-spring);
+  transition: transform var(--t-base) var(--e-press);
 }
 .ui-switch[aria-checked='true']::before {
   background: var(--sw-on);

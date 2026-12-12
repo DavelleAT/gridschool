@@ -1,0 +1,156 @@
+// The alive fixes: iPhone haptics (an invisible switch under the tap), springs that pick up where they are,
+// gentle motion that only fades, and tab slides that fall back to an instant switch.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { canSlide, slideTab } from '../shell/slide';
+import { Button } from './Button';
+import { NumberPad } from './board/NumberPad';
+import { hapticWay, setHapticsEnabled } from './haptics';
+import { GENTLE, MOTIONS, play, setAppMotion } from './motion';
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 Version/26.5 Mobile/15E148';
+
+function asIPhone() {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+  Object.defineProperty(HTMLInputElement.prototype, 'switch', { configurable: true, value: false, writable: true });
+}
+const media = (matches: boolean) =>
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+  );
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  delete (HTMLInputElement.prototype as { switch?: boolean }).switch;
+  act(() => {
+    setHapticsEnabled(true);
+  });
+  setAppMotion(true);
+});
+
+describe('haptics: which way this phone ticks', () => {
+  it('an iPhone ticks through the switch; a phone that vibrates buzzes; a laptop has none', () => {
+    media(false);
+    expect(hapticWay()).toBe('none'); // jsdom: no switch, no coarse pointer
+    asIPhone();
+    expect(hapticWay()).toBe('switch');
+    delete (HTMLInputElement.prototype as { switch?: boolean }).switch;
+    vi.restoreAllMocks();
+    media(true);
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as Navigator, { vibrate: () => true }));
+    expect(hapticWay()).toBe('vibrate');
+  });
+});
+
+describe('haptics: the invisible switch on iPhone', () => {
+  it('sits in each number key, hidden from screen readers and the tab order; a tap on it still presses the key', () => {
+    asIPhone();
+    const onDigit = vi.fn();
+    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} counts={[9, 9, 9, 9, 0, 9, 9, 9, 9]} />);
+    const key = screen.getByRole('button', { name: '3, 9 left' });
+    const tick = key.querySelector('input.haptic-tick');
+    expect(tick).not.toBeNull();
+    expect(tick?.getAttribute('switch')).toBe('');
+    expect(tick?.getAttribute('aria-hidden')).toBe('true');
+    expect(tick?.getAttribute('tabindex')).toBe('-1');
+    expect(key.firstChild?.textContent).toBe('3'); // usePadHold reads the digit from the first child
+    fireEvent.click(tick!);
+    expect(onDigit).toHaveBeenCalledWith(3);
+    // a key with none left can't be pressed, and doesn't tick
+    const none = screen.getByRole('button', { name: '5, none left' });
+    expect(none.querySelector<HTMLInputElement>('input.haptic-tick')?.disabled).toBe(true);
+  });
+  it('a Button asked to tick (Check) carries one; others and the Haptics switch off carry none', () => {
+    asIPhone();
+    render(
+      <>
+        <Button haptic>Check</Button>
+        <Button>Next</Button>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Check' }).querySelector('.haptic-tick')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Next' }).querySelector('.haptic-tick')).toBeNull();
+    act(() => {
+      setHapticsEnabled(false);
+    });
+    expect(screen.getByRole('button', { name: 'Check' }).querySelector('.haptic-tick')).toBeNull();
+  });
+  it('off iPhone there is no switch at all', () => {
+    render(<Button haptic>Check</Button>);
+    expect(document.querySelector('.haptic-tick')).toBeNull();
+  });
+});
+
+describe('motion: springs and gentle', () => {
+  const fake = () => {
+    const anims: { keyframes: Keyframe[]; options: KeyframeAnimationOptions; a: Partial<Animation> }[] = [];
+    const el = document.createElement('div');
+    el.animate = ((keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+      const a: Partial<Animation> = { id: '', playState: 'running', cancel: vi.fn() };
+      anims.push({ keyframes, options, a });
+      return a as Animation;
+    }) as typeof el.animate;
+    el.getAnimations = () => anims.map((x) => x.a as Animation).filter((a) => a.playState === 'running');
+    return { el, anims };
+  };
+  it('the per-number pop is 200ms or less, from .7, on the pop spring', () => {
+    expect(MOTIONS.pop.duration).toBeLessThanOrEqual(220);
+    expect(MOTIONS.pop.keyframes[0]?.transform).toBe('scale(.7)');
+    expect(MOTIONS.pop.easing).toBe('--e-pop');
+  });
+  it('played again while running, it starts from where the element is, not from the start', () => {
+    media(false);
+    const { el, anims } = fake();
+    play(el, 'pop');
+    const first = anims[0]!.a;
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      opacity: '0.8',
+      transform: 'matrix(0.9, 0, 0, 0.9, 0, 0)',
+      getPropertyValue: () => '',
+    } as unknown as CSSStyleDeclaration);
+    play(el, 'pop');
+    expect(first.cancel).toHaveBeenCalled();
+    expect(anims[1]!.keyframes[0]).toMatchObject({ opacity: '0.8', transform: 'matrix(0.9, 0, 0, 0.9, 0, 0)' });
+  });
+  it('gentle motion (Motion off or the phone’s reduced motion) only fades, about 180ms, and never moves', () => {
+    media(true);
+    const { el, anims } = fake();
+    play(el, 'pop');
+    play(el, 'shake');
+    expect(play(el, 'press')).toBeNull();
+    for (const { keyframes, options } of anims) {
+      expect(keyframes.every((k) => k.transform === undefined)).toBe(true);
+      expect(options.duration).toBeGreaterThanOrEqual(150);
+      expect(options.duration).toBeLessThanOrEqual(200);
+    }
+    for (const g of Object.values(GENTLE)) if (g) expect(g.keyframes.some((k) => 'transform' in k)).toBe(false);
+  });
+});
+
+describe('tab slides', () => {
+  it('slide only between tabs, with view transitions and full motion; otherwise the switch is instant', () => {
+    media(false);
+    const go = vi.fn();
+    expect(canSlide('today', 'learn')).toBe(false); // jsdom has no view transitions
+    slideTab('today', 'learn', go);
+    expect(go).toHaveBeenCalledTimes(1);
+    const start = vi.fn((cb: () => Promise<void>) => {
+      void cb();
+      return { finished: Promise.resolve() };
+    });
+    Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
+    expect(canSlide('today', 'learn')).toBe(true);
+    expect(canSlide('learn', 'settings')).toBe(false);
+    expect(canSlide('play', 'play')).toBe(false);
+    slideTab('play', 'today', go);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledTimes(2);
+    expect(document.documentElement.dataset.slide).toBe('back');
+    setAppMotion(false);
+    expect(canSlide('today', 'learn')).toBe(false);
+    delete (document as { startViewTransition?: unknown }).startViewTransition;
+  });
+});

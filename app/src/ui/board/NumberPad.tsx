@@ -3,6 +3,7 @@
 // "n left" under it. Notes mode: violet outline and violet digit, nothing else changes. A digit with none left
 // dims to 35% and can't be pressed (every copy is placed). The counts are a Setting: `showCounts` false hides
 // them, and the dimming with them.
+import { HapticTick } from '../HapticTick';
 import { IconErase } from '../icons';
 import { DIGITS } from './boardLogic';
 import './NumberPad.css';
@@ -68,6 +69,7 @@ export function NumberPad({
           >
             {d}
             {show ? <small aria-hidden="true">{left} left</small> : null}
+            <HapticTick disabled={done} />
           </button>
         );
       })}
@@ -80,6 +82,7 @@ export function NumberPad({
           onClick={onErase}
         >
           <IconErase />
+          <HapticTick disabled={eraseDisabled} />
         </button>
       )}
     </div>
