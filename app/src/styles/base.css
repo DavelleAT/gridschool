@@ -21,6 +21,21 @@ body {
   overflow-x: hidden; /* belt and braces; layouts themselves never go wider than the window */
   transition: background-color var(--t-base);
 }
+/* the paper grain (the Alive direction): one static tile of gray noise (public/grain.png, scripts/grain.mjs) over the
+   page at a few percent. Never a live filter, never moves; it replaced the drifting background shapes. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-bg);
+  pointer-events: none;
+  background: url('/grain.png') 0 0 / 160px 160px;
+  opacity: var(--grain-a);
+  mix-blend-mode: multiply;
+}
+[data-theme='dark'] body::before {
+  mix-blend-mode: screen;
+}
 h1,
 h2,
 h3,

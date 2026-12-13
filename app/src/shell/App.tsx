@@ -9,7 +9,6 @@ import {
   SettingsBridge,
 } from '../screens/states/AppStates';
 import { useOnline, useTabKeys } from '../screens/states/appHooks';
-import { Backdrop } from '../ui/Backdrop';
 import { TabBar } from '../ui/TabBar';
 import { ToastProvider } from '../ui/Toast';
 import { Pip } from '../ui/pip/Pip';
@@ -29,7 +28,6 @@ export function App() {
   useTheme(); // starts the theme store: applies the saved choice and follows the phone
   const def = SCREEN_DEFS[route.screen];
   const nav = typeof def.nav === 'function' ? def.nav(route.rest) : def.nav;
-  const backdrop = def.backdropFor ? def.backdropFor(route.rest) : def.backdrop;
   const peek = def.peek?.(route.rest) ?? false;
   const where = [route.screen, ...route.rest].join('/');
   // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp and Play their own
@@ -71,7 +69,6 @@ export function App() {
     <ToastProvider>
       <SettingsBridge />
       <SaveFailedToast />
-      <Backdrop kind={backdrop} />
       <div className={'app-frame' + (nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
           {!online && nav && OFFLINE_NOTE.has(route.screen) ? <OfflineBanner /> : null}
