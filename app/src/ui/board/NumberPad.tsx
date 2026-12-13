@@ -82,6 +82,9 @@ export function NumberPad({
           onClick={onErase}
         >
           <IconErase />
+          <span className="pad-erase-l" aria-hidden="true">
+            Erase
+          </span>
           <HapticTick disabled={eraseDisabled} />
         </button>
       )}

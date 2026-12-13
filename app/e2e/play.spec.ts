@@ -121,7 +121,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // one stop for the board; tools and keys follow
       expect(stops.filter((s) => s.startsWith('Row ')).length).toBe(1);
       // the order a person reads it: the top bar, the board, the coach, the tools, the keys
-      expect(stops.slice(0, 3)).toEqual(['Back to Play', 'Pause', 'New']);
+      expect(stops.slice(0, 3)).toEqual(['Back to Play', 'New puzzle', 'Pause']);
       expect(stops[3]).toMatch(/^Row /);
       expect(stops.at(-1)).toMatch(/^9, \d left$/);
       await placeWrong(page);
@@ -160,12 +160,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await targets44(page);
       await focusRings(page);
       await noRunningAnimations(page);
-      // time and mistakes; no "What you used"; the coach's hints by name; a hinted solve sets no best (P2, P3)
-      await expect(page.locator('.play-fig')).toHaveCount(2);
+      // the banner, the time with one line, what you needed a hint for (a Spot round); a hinted solve sets no best
+      // (P2, P3; the Alive direction, screen change 2)
+      await expect(page.locator('.play-solved-mark')).toHaveText('Solved!');
+      await expect(page.locator('.play-solved-time b')).toHaveText(/^\d\d:\d\d$/);
       await expect(page.getByText('What you used')).toHaveCount(0);
       await expect(page.locator('.play-solved-line')).toHaveText('No best time: you used a hint.');
-      await expect(page.locator('.play-solved-hints')).toHaveText(/^\d+ hints?: [a-z]/);
-      await expect(page.getByRole('link', { name: 'Practice what you got stuck on' })).toHaveAttribute(
+      await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveAttribute(
         'href',
         /#\/learn\/[a-z]+\/spot$/,
       );
@@ -180,7 +182,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(st.best[0]).toBeNull();
       expect(JSON.stringify(s.today)).toContain('play');
       // New puzzle starts the next Easy one, running
-      await page.getByRole('button', { name: 'New puzzle' }).click();
+      await page.getByRole('button', { name: 'New Easy puzzle' }).click();
       await expect(board(page)).toBeVisible();
       await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(1);
     });
@@ -193,13 +195,13 @@ test.describe('behavior', () => {
   test('digits, mistakes, undo and redo, erase, notes, numbers left', async ({ page }) => {
     await startEasy(page);
     const d = await placeWrong(page);
-    await expect(page.locator('.play-mistakes')).toHaveText('Mistakes 1');
+    await expect(page.locator('.play-mistakes')).toHaveText('1 mistake');
     const sq = empties(page).first();
     await expect(sq).toHaveAttribute('aria-label', new RegExp(`, ${String(d)}, yours, mistake$`));
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(sq).toHaveAttribute('aria-label', /empty$/);
     // mistakes count even after undo (the live app)
-    await expect(page.locator('.play-mistakes')).toHaveText('Mistakes 1');
+    await expect(page.locator('.play-mistakes')).toHaveText('1 mistake');
     await page.getByRole('button', { name: 'Redo' }).click();
     await expect(sq).toHaveAttribute('aria-label', /mistake$/);
     await page.getByRole('button', { name: 'Erase' }).click();
@@ -264,7 +266,7 @@ test.describe('behavior', () => {
     await coachBtn(page).click();
     await expect(live).toHaveText('One of your numbers isn’t right (red). Fix it and the coach can help again.');
     await page.keyboard.press('Control+z');
-    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
     await expect(live).toHaveText('New Easy puzzle. Good luck!');
     // the toast itself is no longer a status line, so it isn't heard twice
@@ -310,10 +312,10 @@ test.describe('behavior', () => {
     await page.keyboard.press(String(g.solution[last]));
     await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
     await expect(page.locator('.play-best-badge')).toHaveText('New best!');
-    await expect(page.locator('.play-fig-time')).toContainText(/04:1\d\s*beat 05:03/);
-    await expect(page.locator('.play-fig-zero')).toContainText('0'); // no mistakes: calm, not orange
-    await expect(page.locator('.play-solved-hints')).toHaveCount(0); // on my own: time and mistakes only
-    await expect(page.getByRole('link', { name: 'Practice what you got stuck on' })).toHaveCount(0);
+    await expect(page.locator('.play-solved-time')).toContainText(/04:1\d\s*New best! It beat 05:03\./);
+    await expect(page.locator('.play-solved-mistakes')).toHaveCount(0); // no mistakes: nothing said
+    await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toHaveCount(0); // on my own
+    await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveCount(0);
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
     await page.goto('./#/play');
     await expect(page.getByRole('radio', { name: /^Easy/ })).toContainText(/Best 04:1\d/);
@@ -338,7 +340,7 @@ test.describe('behavior', () => {
     );
     // a reload opens the puzzle paused, as the live app does
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    await expect(page.locator('.play-mistakes')).toHaveText('Mistakes hidden');
+    await expect(page.locator('.play-mistakes')).toHaveCount(0);
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     await expect(page.locator('.play-keys small')).toHaveCount(0);
     await expect(board(page)).toHaveClass(/board-shapes/);
@@ -446,7 +448,7 @@ test.describe('behavior', () => {
 
   test('New asks first; the clock stops while it asks; Yes starts the next puzzle', async ({ page }) => {
     await startEasy(page);
-    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
     const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
     await expect(dlg).toContainText('You just started your Easy puzzle. Starting a new one ends it.');
     const t = await page.locator('.play-timer').textContent();
@@ -454,7 +456,7 @@ test.describe('behavior', () => {
     expect(await page.locator('.play-timer').textContent()).toBe(t);
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
     await expect(dlg).toBeHidden();
-    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
     await dlg.getByRole('button', { name: 'Yes, new puzzle' }).click();
     await expect(page.locator('.ui-toast')).toHaveText('New Easy puzzle. Good luck!');
     await expect.poll(async () => Object.keys((await stored(page)).play.games)).toEqual(['play:0:1']);

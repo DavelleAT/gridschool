@@ -12,7 +12,7 @@ import { useSave } from '../../save';
 import { PlayOtherTab } from './OtherTab';
 import { clock, clockWords, filledOf, levelName, pauseTip } from './model';
 
-const TILES = ['pink', 'sun', 'blue', 'mint', 'grape', 'tang', 'sun', 'pink', 'mint'] as const;
+const TILES = ['pink', 'sun', 'blue', 'mint', 'coral', 'tang', 'sun', 'pink', 'mint'] as const;
 
 export function PlayPaused({
   game,

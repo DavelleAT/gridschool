@@ -1,5 +1,5 @@
 // A puzzle (D-screens playfull, paused, Solved): the board is the hero and Play stays quiet while you play. The
-// header has back, the level, the clock and pause; under it the mistakes count and New (always behind a dialog).
+// header has back, the level, the clock with the mistakes under it, New (always behind a dialog) and pause.
 // With a coach, the coach card sits above the tools and its button names the next rung of the ladder (Hint,
 // Where?, Show me, Do it). Tools: Undo, Redo, Notes (or Corner and Center), Auto, Hint; Erase is on the keys.
 // Laptops: the board on the left, the coach, tools and keys beside it. Phones held sideways: the same, sized to
@@ -16,6 +16,7 @@ import {
   IconBack,
   IconCenter,
   IconCorner,
+  IconHint,
   IconNotes,
   IconPause,
   IconRedo,
@@ -288,12 +289,23 @@ export function PlayGame() {
           <h1 id="screen-title" className="sr-only" tabIndex={-1}>
             {name} puzzle
           </h1>
-          {settings.showTimer ? (
-            <span className="play-timer" role="timer" aria-label={'Time ' + clockWords(g.elapsed)}>
-              {clock(g.elapsed)}
-            </span>
-          ) : (
-            <span className="play-timer" />
+          {/* the clock and the mistakes stack on the right (the Alive direction, screen change 1) */}
+          <span className="play-clock">
+            {settings.showTimer ? (
+              <span className="play-timer" role="timer" aria-label={'Time ' + clockWords(g.elapsed)}>
+                {clock(g.elapsed)}
+              </span>
+            ) : null}
+            {settings.showMistakes ? (
+              <span className="play-mistakes">
+                {String(g.data.mistakes)} {g.data.mistakes === 1 ? 'mistake' : 'mistakes'}
+              </span>
+            ) : null}
+          </span>
+          {finished ? null : (
+            <IconButton label="New puzzle" onClick={askNew} className="play-new-btn" disabled={!status.canSave}>
+              <IconRefresh />
+            </IconButton>
           )}
           {finished ? null : (
             <IconButton label="Pause" onClick={api.pause} className="play-pause-btn">
@@ -301,17 +313,6 @@ export function PlayGame() {
             </IconButton>
           )}
         </header>
-        <div className="play-meta">
-          <span className="play-mistakes">
-            {settings.showMistakes ? `Mistakes ${String(g.data.mistakes)}` : 'Mistakes hidden'}
-          </span>
-          {finished ? null : (
-            <button type="button" className="play-new-btn" onClick={askNew} disabled={!status.canSave}>
-              <IconRefresh />
-              New
-            </button>
-          )}
-        </div>
         <PlayOtherTab />
         <Board
           className="play-board"
@@ -358,6 +359,7 @@ export function PlayGame() {
                   size="sm"
                   variant="white"
                   block={false}
+                  className="play-hint-btn"
                   onClick={api.hint}
                   haptic
                   disabled={!api.canAct}
@@ -368,6 +370,7 @@ export function PlayGame() {
                       }
                     : {})}
                 >
+                  <IconHint />
                   {PLAY_HINTS[g.hint]}
                 </Button>
               </section>

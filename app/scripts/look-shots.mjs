@@ -19,6 +19,7 @@ const opt = (name, dflt) => {
 const [w, h] = opt('--size', '402x874').split('x').map(Number);
 const waitFor = opt('--wait', '#screen-title');
 const clickSel = opt('--click', '');
+const pressUntil = opt('--press-until', ''); // key|selector: press the key until the selector shows (e.g. h|.play-solved)
 const [outArg, prefix, seedName, ...hashes] = args;
 const out = resolve(outArg);
 mkdirSync(out, { recursive: true });
@@ -117,6 +118,11 @@ try {
       await page.goto(base + hash);
       await page.locator(waitFor).first().waitFor({ state: 'attached', timeout: 10000 });
       if (clickSel) for (const s of clickSel.split('|')) await page.locator(s).first().click();
+      if (pressUntil) {
+        const [key, sel] = pressUntil.split('|');
+        for (let k = 0; k < 500 && !(await page.locator(sel).count()); k++) await page.keyboard.press(key);
+        await page.locator(sel).first().waitFor();
+      }
       await page.evaluate(() => globalThis.document.fonts.ready);
       await page.waitForTimeout(400);
       const name = hash.replace(/^#\/?/, '').replace(/\//g, '_') || 'home';
