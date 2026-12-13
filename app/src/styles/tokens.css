@@ -191,9 +191,10 @@
   --shadow: none;
 
   --board: #171d36;
-  --board-line: #7a82aa;
+  /* the thin line keeps 3:1 on the blue same-number fill; the peer band dark enough that faded lesson text keeps 4.5:1 */
+  --board-line: #8890b8;
   --board-box: #d8d2c4;
-  --cell-peer: #2d3354;
+  --cell-peer: #272c4a;
   --cell-same: #213f79;
   --cell-sel: #ffd84a;
   --sel-ring: #fff3b0;
@@ -216,6 +217,8 @@
   --tab-on-d: #8f95ad;
 
   --pip-ink: #f3efe6;
+  /* declared here too, so a dark pane inside a light page (the ?ui gallery) gets the dark blue ring */
+  --focus: var(--blue);
 
   --btn-grape-bg: #f3efe6;
   --btn-grape-lip: #8f95ad;

@@ -1501,7 +1501,9 @@ test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line;
         page.locator(sel).evaluate((e) => {
           const r = document.createRange();
           r.selectNodeContents(e);
-          const lines = new Set([...r.getClientRects()].map((x) => Math.round(x.top)));
+          // the 1px screen-reader-only part (". This one won’t count.") is no line of its own: WebKit rounds its top
+          // a pixel off the visible text's
+          const lines = new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top)));
           return lines.size;
         });
       expect(await one('.use-meta .use-over'), `chip on one line at ${String(w)}`).toBe(1);
