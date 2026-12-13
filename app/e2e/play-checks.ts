@@ -85,8 +85,10 @@ type CM = {
 export async function contrastAA(page: Page): Promise<number> {
   await addColorMath(page);
   const res = await page.evaluate(() => {
-    // gentle motion fades colors in 150-180ms: measure where they end
-    for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
+    // gentle motion fades colors in 150-180ms, and a placed digit pops in 200ms: measure where they end (a slow
+    // WebKit on CI caught a digit mid-pop at 2.90:1); a looping animation has no end and stays as it is
+    for (const a of document.getAnimations())
+      if (a instanceof CSSTransition || a.effect?.getTiming().iterations !== Infinity) a.finish();
     const cm = (window as unknown as { __pcm: CM }).__pcm;
     const out: string[] = [];
     const seen = new Set<Element>();
