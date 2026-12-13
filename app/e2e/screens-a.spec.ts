@@ -306,12 +306,12 @@ for (const theme of ['light', 'dark'] as const) {
 
 // ---------------------------------------------------------------- Welcome and the intro
 
-test('Welcome: "Let’s go" starts the intro; "I’ve played before" skips it to Scanning, and Today’s three are open (L2)', async ({
+test('Welcome: "Start with the basics" starts the intro; "I’ve played before" skips it to Scanning, and Today’s three are open (L2)', async ({
   page,
 }) => {
   await open(page, '', FRESH);
   await expect(page).toHaveURL(/#\/welcome$/);
-  await page.getByRole('button', { name: 'Let’s go' }).click();
+  await page.getByRole('button', { name: 'Start with the basics' }).click();
   await expect(page).toHaveURL(/#\/intro\/1$/);
   await page.goto('./#/welcome');
   await page.getByRole('button', { name: 'I’ve played before' }).click();

@@ -58,7 +58,7 @@ export const recordSolve =
     return { ...s, stats: { solved, best } };
   };
 
-/** Welcome is done (Let's go, I've played before, or any way into the app). */
+/** Welcome is done (Start with the basics, I've played before, or any way into the app). */
 export const markWelcomed: Recipe = (s) => (s.app.welcomed ? s : { ...s, app: { ...s.app, welcomed: true } });
 
 /** The beginner intro was finished or skipped (Today then shows Up next instead of "How sudoku works"). */

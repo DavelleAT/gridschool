@@ -69,7 +69,7 @@ export default function WelcomeScreen() {
         Short lessons show you where to look. Small puzzles let you try it. Pip helps when you’re stuck.
       </p>
       <div className="welcome-acts">
-        <Button onClick={leave(introHref(1))}>Let’s go</Button>
+        <Button onClick={leave(introHref(1))}>Start with the basics</Button>
         <Button variant="white" onClick={played}>
           I’ve played before
         </Button>
