@@ -50,11 +50,11 @@ describe('theme store', () => {
     const phone = fakeMatchMedia(true);
     expect(getThemeState()).toEqual({ pref: 'auto', theme: 'dark' });
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#0e0c1d');
+    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#10152a');
     phone.flip(false);
     expect(getThemeState()).toEqual({ pref: 'auto', theme: 'light' });
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#f5f3fb');
+    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#e8f0ff');
   });
 
   it('a chosen theme is saved and ignores the phone', () => {

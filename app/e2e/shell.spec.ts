@@ -98,12 +98,12 @@ test('theme: light, dark and auto, saved and live', async ({ page }) => {
   const choice = (name: string) => page.getByRole('radio', { name });
   // a new install is auto
   await expect(choice('Match phone')).toHaveAttribute('aria-checked', 'true');
-  await expectBg(page, 'rgb(245, 243, 251)');
+  await expectBg(page, 'rgb(232, 240, 255)');
 
   await choice('Dark').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expectBg(page, 'rgb(14, 12, 29)');
-  expect(await themeColor(page)).toBe('#0e0c1d');
+  await expectBg(page, 'rgb(16, 21, 42)');
+  expect(await themeColor(page)).toBe('#10152a');
   // saved: a reload keeps it, with no flash (set before first paint)
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -120,14 +120,14 @@ test('theme: light, dark and auto, saved and live', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  expect(await themeColor(page)).toBe('#f5f3fb');
+  expect(await themeColor(page)).toBe('#e8f0ff');
 });
 
 test('a new install on a dark phone opens dark', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expectBg(page, 'rgb(14, 12, 29)');
+  await expectBg(page, 'rgb(16, 21, 42)');
 });
 
 for (const scheme of ['light', 'dark'] as const) {

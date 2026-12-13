@@ -14,7 +14,7 @@ export type Theme = 'light' | 'dark';
 export const THEME_KEY = 'gsnext.theme';
 export const THEME_PREFS: readonly ThemePref[] = ['light', 'dark', 'auto'];
 /** The page background per theme, for the browser bar (meta theme-color). Same as --bg in tokens.css. */
-export const THEME_COLOR: Record<Theme, string> = { light: '#f5f3fb', dark: '#0e0c1d' };
+export const THEME_COLOR: Record<Theme, string> = { light: '#e8f0ff', dark: '#10152a' };
 
 export const parsePref = parseThemePref;
 
