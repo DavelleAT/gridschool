@@ -13,12 +13,17 @@ interface Props {
   below?: ReactNode;
   /** 'small': the title at h3 size (a lesson, where the board is the page). */
   size?: 'title' | 'small';
+  className?: string;
 }
 
-export function ScreenHeader({ title, kicker, leading, action, below, size = 'title' }: Props) {
+export function ScreenHeader({ title, kicker, leading, action, below, size = 'title', className }: Props) {
   useEffect(takeTitleFocus, []);
   return (
-    <header className={'screen-header' + (size === 'small' ? ' screen-header-small' : '')}>
+    <header
+      className={
+        'screen-header' + (size === 'small' ? ' screen-header-small' : '') + (className ? ' ' + className : '')
+      }
+    >
       {leading}
       <div className="screen-header-text">
         {kicker ? <p className="screen-header-kicker">{kicker}</p> : null}

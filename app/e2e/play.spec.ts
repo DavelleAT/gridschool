@@ -304,7 +304,7 @@ test.describe('behavior', () => {
       `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)}; q.elapsed = 250000; q.paused = false;` +
         `s.stats = { solved: [1, 0, 0, 0], best: [303, null, null, null] };`,
     );
-    await expect(page.getByRole('radio', { name: /^Easy/ })).toContainText('Best 05:03');
+    await expect(page.locator('.play-bests li').first()).toHaveText(/^Easy\s*05:03$/);
     await page.getByRole('button', { name: /^Continue your Easy puzzle/ }).click();
     await board(page)
       .locator(`[data-i="${String(last)}"]`)
@@ -318,7 +318,7 @@ test.describe('behavior', () => {
     await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveCount(0);
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
     await page.goto('./#/play');
-    await expect(page.getByRole('radio', { name: /^Easy/ })).toContainText(/Best 04:1\d/);
+    await expect(page.locator('.play-bests li').first()).toHaveText(/^Easy\s*04:1\d$/);
   });
 
   test('a reload while the clock runs keeps the time played (hunt B11)', async ({ page }) => {

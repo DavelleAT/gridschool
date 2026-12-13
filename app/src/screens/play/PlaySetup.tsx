@@ -119,34 +119,19 @@ export function PlaySetup() {
 
       <h2 className="play-setup-h">New puzzle</h2>
       <Card as="section" className="play-setup-card">
-        <h3 className="play-setup-label" id="play-level-label">
+        <h3 className="play-setup-label sr-only" id="play-level-label">
           Level
         </h3>
         <OptionTiles
           label="Level"
           className="play-levels"
-          choices={LEVELS.map((l, k) => {
-            const best = bests[k] ?? null;
-            return {
-              value: String(k),
-              label: l.name,
-              sub:
-                best === null ? (
-                  l.sub
-                ) : (
-                  <>
-                    {l.sub}
-                    <span className="play-level-best">Best {clock(best * 1000)}</span>
-                  </>
-                ),
-            };
-          })}
+          choices={LEVELS.map((l, k) => ({ value: String(k), label: l.name, sub: l.sub }))}
           value={String(pick)}
           onChange={(v) => {
             setPick(Number(v) as LevelIndex);
           }}
         />
-        <h3 className="play-setup-label play-setup-how">How</h3>
+        <h3 className="play-setup-label play-setup-how sr-only">How</h3>
         <Segmented label="How" choices={HOW} value={how} onChange={setHow} />
         <p className="play-setup-sub">
           {how === 'coach' ? 'Hints when you’re stuck.' : 'No hints. Just you and the puzzle.'}
@@ -155,6 +140,23 @@ export function PlaySetup() {
       <Button className="play-start" onClick={start} disabled={!status.canSave}>
         Start {LEVELS[pick].article} {name} puzzle
       </Button>
+      {/* each level's best time (P4), unhinted solves only: a ruled list under Start (the Alive direction) */}
+      <section className="play-bests" aria-labelledby="play-bests-h">
+        <h2 id="play-bests-h" className="play-bests-h">
+          Best times
+        </h2>
+        <ul>
+          {LEVELS.map((l, k) => {
+            const best = bests[k] ?? null;
+            return (
+              <li key={l.name} className={best === null ? 'is-none' : undefined}>
+                <span>{l.name}</span>
+                <b>{best === null ? 'Not yet' : clock(best * 1000)}</b>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <p className="play-setup-note">
         Timer, mistakes and auto-notes are in{' '}
         <TextLink className="ui-link-inline" href={settingsHref()}>

@@ -24,51 +24,85 @@
   flex: 1;
 }
 
-/* the step chips under the title: 24px chips, with a 44px tap area round each (D5) */
+/* the skill's name: a tilted sticker in its level's color (the Alive direction) */
+.lesson-tone-mint {
+  --lv: var(--mint);
+  --lv-d: var(--mint-d);
+}
+.lesson-tone-blue {
+  --lv: var(--blue);
+  --lv-d: var(--blue-d);
+}
+.lesson-tone-pink {
+  --lv: var(--pink);
+  --lv-d: var(--pink-d);
+}
+.lesson-tone-coral {
+  --lv: var(--coral);
+  --lv-d: var(--coral-d);
+}
+.lesson-tone-sun {
+  --lv: var(--sun);
+  --lv-d: var(--sun-d);
+}
+.lesson-head .screen-header-title {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 11px 4px;
+  border-radius: 10px;
+  background: var(--lv);
+  box-shadow: 0 3px 0 var(--lv-d);
+  color: var(--ink-fixed);
+  font: 800 20px/1.1 var(--f-display);
+  letter-spacing: -0.02em;
+  rotate: -1.5deg;
+}
+
+/* the steps under the title: tabs on a rule, the current one ink and underlined, with a 44px tap area round each */
 .lesson-stages {
+  position: relative;
+  z-index: 1;
   display: flex;
-  gap: 6px;
+  gap: 16px;
   margin-top: 6px;
+  border-bottom: 1.5px solid var(--line);
 }
 .lesson-stage {
   position: relative;
-  flex: 1;
-  /* on a laptop they stop at a chip's width, left-aligned (re-check N15) */
+  /* on a laptop they stop at a tab's width, left-aligned (re-check N15) */
   max-width: 140px;
+  min-width: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 3px;
   min-height: 24px;
-  padding: 4px 0;
-  border-radius: 9px;
-  font: 800 var(--fs-13)/1 var(--f-display);
+  padding: 3px 0 5px;
+  margin-bottom: -1.5px;
+  border-bottom: 3px solid transparent;
+  font: 800 var(--fs-15)/1 var(--f-display);
   color: var(--muted);
-  background: var(--line);
   text-decoration: none;
   white-space: nowrap;
 }
 .lesson-stage::before {
   content: '';
   position: absolute;
-  inset: -10px 0;
+  inset: -10px -6px;
 }
+/* a done step: its tick on a small mint tile, as in the mock */
 .lesson-stage svg {
-  width: 12px;
-  height: 12px;
-}
-.lesson-stage.is-done {
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  margin-right: 3px;
+  border-radius: 5px;
   background: var(--mint);
-  color: var(--on-mint);
-}
-/* ink night: a soft mint tab, not a bright slab (D17) */
-[data-theme='dark'] .lesson-stage.is-done {
-  background: var(--mint-soft);
-  color: var(--mint-ink);
+  color: var(--ink-fixed);
 }
 .lesson-stage.is-now {
-  background: var(--tab-on);
-  color: var(--tab-on-ink);
+  color: var(--ink);
+  border-bottom-color: var(--ink);
 }
 .lesson-stage:focus-visible {
   outline: 3px solid var(--focus);
@@ -150,9 +184,21 @@
 }
 
 /* Watch */
-.watch-card {
-  margin-top: 14px;
-  padding: 14px 14px 12px;
+/* the caption sits on the page, no card; Back and Next go to the bottom of the screen */
+.watch-card.ui-card {
+  margin-top: 12px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.watch-card-top .ui-chip {
+  padding: 0;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: 700 var(--fs-15)/1.2 var(--f-display);
 }
 .watch-card-top {
   display: flex;
@@ -165,7 +211,7 @@
 .watch-say {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 10px;
   min-height: 92px;
 }
 .watch-say .pip {
@@ -184,18 +230,24 @@
     translate: 0 6px;
   }
 }
-/* Back, the dots, Next: the two buttons get equal columns so the dots sit in the middle of the card */
+/* Back, the dots, then Next across the rest of the row */
 .watch-ctl {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 112px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 10px;
 }
-.watch-ctl > :first-child {
-  justify-self: start;
+.watch-ctl .watch-dots,
+.watch-ctl .watch-progress {
+  order: -1;
+  flex-basis: 100%;
+  justify-content: flex-start;
+  margin-inline: 0;
+  margin-bottom: 4px;
 }
-.watch-next {
+.watch-next.ui-btn {
+  flex: 1;
   min-width: 112px;
 }
 /* a sideways swipe steps through; up and down still scroll */
@@ -1067,6 +1119,25 @@
   /* the board's column is no box of its own here, so the lesson header sticks for the whole page (D5) */
   .watch-board-col {
     display: contents;
+  }
+  /* Watch fills the screen: the caption under the board, Back and Next at the bottom where the thumb is */
+  .lesson-watch .watch-swipe {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - var(--sp-6));
+  }
+  .lesson-watch .watch-side,
+  .lesson-watch .watch-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .lesson-watch .watch-ctl {
+    margin-top: auto;
+  }
+  /* Pip narrates; the caption a little larger beside it, which also closes some of the empty height */
+  .lesson-watch .watch-text {
+    font-size: calc(var(--fs-17) * 1.12);
   }
   .app-screen:has(.q-screen) {
     padding-bottom: var(--safe-b);

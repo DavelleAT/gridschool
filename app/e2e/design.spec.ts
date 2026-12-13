@@ -147,7 +147,7 @@ test('D12: on a wide screen the rail has the only Settings gear', async ({ page 
   await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
 });
 
-test('D17 + the Alive direction: in dark mode Next up sits on the page (no card), and done lesson tabs are soft mint', async ({
+test('D17 + the Alive direction: in dark mode Next up sits on the page (no card), and a done lesson tab reads (its tick on mint)', async ({
   page,
 }) => {
   await open(page, 'today', 'dark');
@@ -159,9 +159,11 @@ test('D17 + the Alive direction: in dark mode Next up sits on the page (no card)
   });
   const done = page.locator('.lesson-stage.is-done').first();
   await expect(done).toBeVisible();
-  const [bg, ink] = await done.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
+  // the tab is a word on the page now; the tick sits on a small mint tile in ink, so both read in the dark
+  const tick = done.locator('svg');
+  const [bg, ink] = await tick.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
   expect(contrast(bg, ink)).toBeGreaterThanOrEqual(4.5);
-  expect(bg).not.toBe('rgb(58, 224, 138)'); // not the bright mint (#3ae08a)
+  expect(await done.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
 });
 
 for (const vp of [

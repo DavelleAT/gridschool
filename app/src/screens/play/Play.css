@@ -43,37 +43,63 @@
   display: grid;
 }
 .play-setup-h {
-  font: var(--type-h3);
+  font: 700 var(--fs-15)/1.2 var(--f-display);
   color: var(--muted);
-  margin: var(--sp-6) var(--sp-2) var(--sp-3);
+  margin: var(--sp-4) 0 var(--sp-1);
 }
-.play-setup-card {
-  padding: var(--sp-4) var(--sp-4) var(--sp-4);
+/* the levels as a ruled list with round radios; How as a segmented switch with an ink fill (the Alive direction) */
+.play-setup-card.ui-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
 }
-.play-setup-label {
-  font: var(--type-h3);
-  margin-bottom: var(--sp-3);
+.play-levels.ui-tiles {
+  grid-template-columns: 1fr;
+  gap: 0;
 }
-.play-setup-how {
+.play-levels .ui-tile {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  column-gap: 16px;
+  align-items: center;
+  min-height: 72px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-bottom: 1.5px solid var(--line);
+}
+.play-levels .ui-tile::before {
+  content: '';
+  grid-row: 1 / span 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  /* the muted ring, not the ruled line, so an empty radio still shows (3:1 against the page) */
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.play-levels .ui-tile[aria-checked='true'] {
+  background: none;
+  box-shadow: none;
+}
+.play-levels .ui-tile[aria-checked='true']::before {
+  background: var(--acc-fg);
+  box-shadow: inset 0 0 0 9px var(--acc-bg);
+}
+.play-levels .ui-tile b {
+  font-size: var(--fs-18, 18px);
+}
+.play-levels .ui-tile span {
+  font-size: var(--fs-15);
+}
+.play-setup-card .ui-seg {
   margin-top: var(--sp-4);
 }
-/* what the picked level needs, linked to the path (audit E5) */
-.play-levels .play-level-best {
-  display: block;
-  width: fit-content;
-  margin-top: 6px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: var(--pink);
-  color: var(--ink-fixed);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-/* How: selected like the Level tiles above it, so the only yellow here is Start */
 .play-setup-card .ui-seg-opt[aria-checked='true'] {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 2.5px var(--acc-bg);
-  color: var(--ink);
+  background: var(--acc-bg);
+  color: var(--acc-fg);
+  box-shadow: none;
 }
 .play-setup-sub {
   margin-top: var(--sp-2);
@@ -81,7 +107,36 @@
   color: var(--muted);
 }
 .play-start {
-  margin-top: var(--sp-5);
+  margin-top: var(--sp-4);
+}
+.play-bests {
+  margin-top: var(--sp-6);
+}
+.play-bests-h {
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+  font: 800 var(--fs-20, 20px)/1.1 var(--f-display);
+}
+.play-bests ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.play-bests li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 1.5px solid var(--line);
+  font: 700 var(--fs-16)/1.2 var(--f-display);
+}
+.play-bests b {
+  font: 800 var(--fs-18, 18px)/1 var(--f-board);
+  font-variant-numeric: tabular-nums;
+}
+.play-bests .is-none b {
+  font: 600 var(--fs-16)/1 var(--f-display);
+  color: var(--muted);
 }
 .play-setup-note {
   margin-top: var(--sp-3);

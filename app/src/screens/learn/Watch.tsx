@@ -1,6 +1,7 @@
-// Watch (D-screens "watch"): the walkthrough, one step at a time, with Pip as the coach. The frames are the
-// engine's (the live app's captions and boards, word for word), loaded only for this skill. Step chip, Pip and the
-// caption, then Back, a dot per step, and Next (Practice at the end); a swipe or the arrow keys step too. A step that
+// Watch (D-screens "watch", the Alive direction): the walkthrough, one step at a time. The frames are the
+// engine's (the live app's captions and boards, word for word), loaded only for this skill. The step line, then Pip
+// beside the caption as the narrator, on the page; a dot per step, Back and Next at the bottom (Practice at the end);
+// a swipe or the arrow keys step too. A step that
 // opens a section (What it is, Why it works, ...) names it in the chip. Where you are is saved as the
 // live app saves it (watchStep, watchFrame); reaching the end the first time marks Watch learned.
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -121,6 +122,7 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   const secName = sec ? TUT_SECS[sec.sec] : null;
   const chip = fr.tip ? 'Tip' : (secName?.[0] ?? 'Watch');
   const spoken = [fr.tip ? 'Tip' : '', stepText, secName?.[0] ?? ''].filter(Boolean).join(', ');
+  // Pip narrates the step beside the caption (the owner's change to the mock: it keeps the personality)
   const pose = fr.short || last ? 'cheering' : k === 0 ? 'idle' : 'pointing';
   const view = fr.view;
 
@@ -159,7 +161,7 @@ export default function Watch({ t, go, readOnly }: StageProps) {
               </Chip>
             </div>
             <div className="watch-say" role="status" aria-live="polite">
-              <Pip pose={pose} size={60} />
+              <Pip pose={pose} size={46} />
               <p className="watch-text" key={fr.id}>
                 <Caption text={fr.cap} />
               </p>

@@ -1,14 +1,16 @@
-// The lesson header (D-screens lessonHdr): Close, the skill's name, and its steps as chips under it: Watch,
-// Practice, (Spot, while it runs), Use it. Done steps are mint with a tick, the current one violet, the rest grey,
-// so they differ by more than color. Each chip opens its step (a 44px tap area around a small chip).
+// The lesson header (the Alive direction, section 12): Close, the skill's name as a tilted sticker in its level's
+// color, and its steps as tabs under it: Watch, Practice, (Spot, while it runs), Use it. The current one is ink and
+// underlined, done ones carry a tick, so they differ by more than color. Each tab opens its step (a 44px tap area).
 import { pathDone, type Stage, type Technique } from '../../engine';
 import { closeTo } from '../../shell/router';
 import { useSave } from '../../save';
 import { IconButton } from '../../ui/IconButton';
 import { IconCheck, IconClose } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { lessonHref, lessonOf, lessonSteps, nameOf, spotEnded } from './model';
+import { lessonHref, lessonOf, lessonSteps, levelOf, nameOf, spotEnded } from './model';
 import { hasSpot } from '../../engine';
+
+const TONE = ['mint', 'blue', 'pink', 'coral', 'sun'] as const;
 
 const NAMES: Record<Stage, string> = { learn: 'Watch', drill: 'Practice', apply: 'Use it', spot: 'Spot', done: '' };
 
@@ -23,6 +25,7 @@ export function LessonHeader({ t, stage, back = 'learn' }: { t: Technique; stage
     <ScreenHeader
       title={nameOf(t)}
       size="small"
+      className={'lesson-head lesson-tone-' + (TONE[levelOf(t)] ?? 'mint')}
       leading={
         <IconButton
           label={back === 'learn' ? 'Close the lesson' : 'Back to Today'}

@@ -103,6 +103,7 @@ export interface HintRowProps {
 export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
   return (
     <div className="ui-hint">
+      <Pip pose={text ? 'pointing' : 'idle'} size={40} standing={false} className="ui-hint-pip" />
       <p className={'ui-hint-text' + (text ? '' : ' is-empty')} role="status">
         {text ?? 'Stuck? Try a hint.'}
       </p>
