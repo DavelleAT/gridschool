@@ -13,7 +13,6 @@ import {
   IconVibrate,
 } from '../../ui/icons';
 import { hapticWay } from '../../ui/haptics';
-import { Pip } from '../../ui/pip/Pip';
 import { LinkRow, OutlineList, SwitchRow } from '../../ui/Rows';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Segmented } from '../../ui/Switch';
@@ -67,19 +66,16 @@ export function SettingsMain() {
           </IconButton>
         }
       />
-      <div className="settings-hello">
-        <Pip pose="pointing" size={64} flip />
-        <p>Make gridschool yours. Changes save right away.</p>
-      </div>
+      <p className="settings-hello">Changes save right away.</p>
 
       <h2 className="settings-h">Look</h2>
-      <div className="settings-theme">
+      <div className="settings-theme settings-theme-top">
         <p className="settings-theme-label" aria-hidden="true">
           Theme
         </p>
         <Segmented choices={THEME_CHOICES} value={pref} onChange={setPref} label="Theme" />
       </div>
-      <div className="settings-gap">
+      <div className="settings-join">
         <OutlineList>
           <SwitchRow
             icon={<IconHand />}
@@ -124,7 +120,7 @@ export function SettingsMain() {
       </OutlineList>
 
       <h2 className="settings-h">In Play</h2>
-      <div className="settings-theme">
+      <div className="settings-theme settings-theme-top">
         <p className="settings-theme-label" aria-hidden="true">
           Note style
         </p>
@@ -137,7 +133,7 @@ export function SettingsMain() {
           label="Note style"
         />
       </div>
-      <div className="settings-gap">
+      <div className="settings-join">
         <OutlineList>
           <SwitchRow
             icon={<IconClock />}

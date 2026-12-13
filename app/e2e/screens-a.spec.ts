@@ -504,7 +504,7 @@ test('Settings: Bigger text, Note style and row/column/box highlighting are back
   await open(page, '#/settings', MID);
   const bodySize = () =>
     page.evaluate(() =>
-      parseFloat(getComputedStyle(document.querySelector('.settings-hello p') ?? document.body).fontSize),
+      parseFloat(getComputedStyle(document.querySelector('.settings-hello') ?? document.body).fontSize),
     );
   const before = await bodySize();
   const bigger = page.getByRole('switch', { name: 'Bigger text' });

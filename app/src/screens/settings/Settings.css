@@ -2,17 +2,38 @@
 .settings {
   max-width: 560px;
 }
-.settings-hello {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  margin: -4px 0 4px;
+.settings .screen-header-title {
+  font: 800 40px/1 var(--f-display);
+  letter-spacing: -0.035em;
 }
-.settings-hello p {
-  flex: 1;
-  font: 600 var(--fs-16)/1.4 var(--f-body);
-  padding-bottom: 8px;
+.settings-hello {
+  margin: -6px 0 0;
+  font: 400 var(--fs-16)/1.4 var(--f-body);
   color: var(--muted);
+}
+/* the Alive direction: plain rows, no icon tiles; Theme opens the Look card, its switches under it in the same card */
+.settings .ui-row-icon {
+  display: none;
+}
+.settings-theme.settings-theme-top {
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  box-shadow:
+    inset 2px 0 0 var(--line),
+    inset -2px 0 0 var(--line),
+    inset 0 2px 0 var(--line);
+}
+.settings-join .ui-olist {
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+.settings .ui-seg-opt {
+  font-family: var(--f-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.settings .ui-seg-opt[aria-checked='true'] {
+  background: var(--acc-bg);
+  color: var(--acc-fg);
+  box-shadow: none;
 }
 .settings-h {
   font: 800 var(--fs-15)/1 var(--f-display);
@@ -28,9 +49,6 @@
 .settings-theme-label {
   font: var(--type-h3);
   margin-bottom: 10px;
-}
-.settings-gap {
-  margin-top: 10px;
 }
 .settings-foot {
   text-align: center;
