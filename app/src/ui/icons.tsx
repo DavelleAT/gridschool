@@ -1,6 +1,9 @@
-// Line icons from D-blend / D-screens (d.js `I`). 24x24, stroke currentColor, hidden from screen readers:
-// the button or link around an icon carries the name.
+// Line icons, 24x24, hidden from screen readers: the button or link around an icon carries the name.
+// The tabs, Settings, Hint, Undo, Redo, Notes, Erase, Back and the book are the Alive direction's offset-print icons
+// (printIcons.ts): an ink line over a sticker-color shape printed slightly off register. The rest stay plain lines.
 import type { ReactElement } from 'react';
+import { PRINT, printInner, type PrintIconName } from './printIcons';
+import './icons.css';
 
 const icon = (paths: ReactElement, width = 2.2) => (
   <svg
@@ -17,78 +20,32 @@ const icon = (paths: ReactElement, width = 2.2) => (
   </svg>
 );
 
-export const IconToday = () =>
-  icon(
-    <>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
-    </>,
-  );
-export const IconLearn = () =>
-  icon(
-    <>
-      <path d="M5 19c3-1 3-5 7-6s4-5 7-6" />
-      <circle cx="5" cy="19" r="2" />
-      <circle cx="19" cy="7" r="2" />
-    </>,
-  );
-export const IconPlay = () =>
-  icon(
-    <>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
-      <path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17" />
-    </>,
-    1.9,
-  );
-export const IconGear = () =>
-  icon(
-    <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.3 1.6-1.1 2.5 1.1 2.5-2.3 1.6-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L5.9 12 4.8 9.5l2.3-1.6.6-2.7 2.7.6z" />
-    </>,
-    1.8,
-  );
-export const IconBack = () => icon(<path d="M15 5l-7 7 7 7" />, 2.6);
+/** An offset-print icon by name. */
+export const PrintSvg = ({ name }: { name: PrintIconName }) => (
+  <svg
+    className="ic"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+    dangerouslySetInnerHTML={{ __html: printInner(PRINT[name]) }}
+  />
+);
+
+export const IconToday = () => <PrintSvg name="today" />;
+export const IconLearn = () => <PrintSvg name="learn" />;
+export const IconPlay = () => <PrintSvg name="play" />;
+/** Settings: two sliders (the offset-print set's settings icon). */
+export const IconGear = () => <PrintSvg name="settings" />;
+export const IconBack = () => <PrintSvg name="back" />;
 export const IconClose = () => icon(<path d="M6 6l12 12M18 6L6 18" />, 2.6);
 export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />, 2.8);
 /** D-screens' play triangle (Continue, Keep playing). */
 export const IconPlayTri = () => icon(<path d="M8 5.5v13l10-6.5z" />);
-export const IconUndo = () =>
-  icon(
-    <>
-      <path d="M9 14L4 9l5-5" />
-      <path d="M4 9h10a6 6 0 010 12h-3" />
-    </>,
-  );
-// Redo: Undo mirrored (D-screens more.js `I.redo`).
-export const IconRedo = () =>
-  icon(
-    <>
-      <path d="M15 14l5-5-5-5" />
-      <path d="M20 9H10a6 6 0 000 12h3" />
-    </>,
-  );
-export const IconErase = () =>
-  icon(
-    <>
-      <path d="M20 20H9L4 15l9.5-9.5a2 2 0 012.8 0l3.2 3.2a2 2 0 010 2.8L12 19" />
-      <path d="M8.5 10.5l6 6" />
-    </>,
-  );
-export const IconNotes = () =>
-  icon(
-    <>
-      <path d="M4 20l4-1 11-11-3-3L5 16z" />
-      <path d="M14 6l3 3" />
-    </>,
-  );
-export const IconHint = () =>
-  icon(
-    <>
-      <path d="M9 18h6M10 21h4" />
-      <path d="M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0012 3z" />
-    </>,
-  );
+export const IconUndo = () => <PrintSvg name="undo" />;
+export const IconRedo = () => <PrintSvg name="redo" />;
+export const IconErase = () => <PrintSvg name="erase" />;
+export const IconNotes = () => <PrintSvg name="notes" />;
+export const IconHint = () => <PrintSvg name="hint" />;
 // Auto-notes: a wand with two sparks (D-screens more.js `I.auto`).
 export const IconAuto = () =>
   icon(
@@ -190,13 +147,7 @@ export const IconShapes = () =>
       <path d="M7.5 13.5l4 7h-8z" />
     </>,
   );
-export const IconBook = () =>
-  icon(
-    <>
-      <path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z" />
-      <path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5" />
-    </>,
-  );
+export const IconBook = () => <PrintSvg name="book" />;
 export const IconOffline = () =>
   icon(
     <>

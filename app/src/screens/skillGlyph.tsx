@@ -1,8 +1,11 @@
-// The 22 skill glyphs in the engine's T order: D-screens' own for the seven it draws, the live app's (js/lessons.js
+// The 22 skill glyphs in the engine's T order: the offset-print icons where the Alive direction drew one, D-screens'
+// own for Corner and Center marks, the live app's (js/lessons.js
 // GLYPH, the approved path-v2 sheet) for the rest.
 // Each is drawn as what it's named for: line art in currentColor. Static strings from the app's own source.
 import type { CSSProperties } from 'react';
 import { IDS } from '../engine';
+import { SKILL_PRINT, printInner } from '../ui/printIcons';
+import '../ui/icons.css';
 import { D_ICON_PATHS } from './learn/skillIconPaths';
 
 const GLYPHS: readonly (readonly [number, string])[] = [
@@ -108,6 +111,18 @@ const basicsGlyph = (t: number): readonly [number, string] | undefined => {
 };
 
 export function SkillGlyph({ t, className, style }: { t: number | 'keep'; className?: string; style?: CSSProperties }) {
+  const p = t === 'keep' ? undefined : SKILL_PRINT[IDS[t] ?? ''];
+  if (p)
+    return (
+      <svg
+        className={'skill-glyph ic' + (className ? ' ' + className : '')}
+        style={style}
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+        dangerouslySetInnerHTML={{ __html: printInner(p) }}
+      />
+    );
   const [w, g] = t === 'keep' ? [2.3, KEEP] : (basicsGlyph(t) ?? GLYPHS[t] ?? GLYPHS[0] ?? [2, '']);
   return (
     <svg

@@ -1,0 +1,37 @@
+/* The offset-print icons (printIcons.ts): the sticker-color shape under the ink line */
+.ic {
+  overflow: visible;
+}
+.pf-sun {
+  fill: var(--sun);
+}
+.pf-mint {
+  fill: var(--mint);
+}
+.pf-blue {
+  fill: var(--blue);
+}
+.pf-pink {
+  fill: var(--pink);
+}
+.pf-tang {
+  fill: var(--tang);
+}
+.pf-half {
+  opacity: 0.55;
+}
+.pf-strong {
+  opacity: 0.7;
+}
+.pf-light {
+  opacity: 0.45;
+}
+/* on a colored sticker, or "you are here", only the line shows */
+.ui-sticker .ic-fill,
+.ic-on-color .ic-fill,
+[aria-current='page'] .ic-fill {
+  opacity: 0;
+}
+.ic-fill {
+  transition: opacity 160ms ease;
+}

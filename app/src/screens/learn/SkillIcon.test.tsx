@@ -9,8 +9,15 @@ import { SkillIcon } from './SkillIcon';
 const html = (el: React.ReactElement) => render(el).container.innerHTML;
 
 describe('icons (D18)', () => {
-  it('Scanning is a magnifier zooming in: a plus, not a minus', () => {
-    expect(html(<SkillIcon t={S.SCAN} />)).toMatch(/M8\.5 10\.5h4M10\.5 8\.5v4/);
+  it('Scanning is the offset-print scan: a dotted scan line to the sun square, the line over the color', () => {
+    const scan = html(<SkillIcon t={S.SCAN} />);
+    expect(scan).toMatch(/stroke-dasharray="0\.1 3\.4"/);
+    expect(scan).toMatch(/class="ic-fill" transform="translate\(1\.3 1\.3\)"><rect class="pf-sun"/);
+  });
+  it('the Basics, X-Wing and Simple Coloring are offset print; the tabs and tools are too', () => {
+    for (const t of [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.XWING])
+      expect(html(<SkillIcon t={t} />)).toMatch(/ic-fill/);
+    expect(html(<IconToday />)).toMatch(/pf-sun/);
   });
   it('Hidden singles has its own icon, not the Play tab’s grid', () => {
     const hidden = html(<SkillIcon t={S.HIDDEN_SINGLE} />);
