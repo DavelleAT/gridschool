@@ -112,7 +112,8 @@
   min-height: 48px;
 }
 .ui-hint-pip {
-  flex: none;
+  float: left;
+  margin: -4px 6px 0 -4px;
 }
 .ui-hint-text {
   flex: 1;

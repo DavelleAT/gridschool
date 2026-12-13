@@ -303,10 +303,29 @@
     width: 86%;
   }
   .intro-2 > .board {
-    width: 80%;
+    width: 76%;
   }
   .intro-4 > .board {
     width: 76%;
+  }
+  /* Intro 2's chips and line set wider with Linux fonts (CI, 12/13): smaller chips, Row and Box share the first line
+     (they fit with room to spare) and Column takes the second, so it's two lines on any font; the line a step smaller
+     so it stays one line; the board as Intro 4's */
+  .intro-2 .intro-chips .intro-chip-col {
+    order: 1;
+  }
+  .intro-2 .intro-chips {
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .intro-2 .intro-chips .ui-chip {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .intro-2 .intro-text {
+    margin: 10px 2px;
+    font-size: var(--fs-15);
   }
 }
 @media (min-width: 900px) {
