@@ -1,17 +1,18 @@
-// Learn: your path (D-screens "learn", A's winding path). The current level's skills wind down the page on two lanes;
-// (Up next: a small label over the skill's name, nothing else: owner, 12/8.)
-// a green tile alone means learned (no badge, no Done line; screen readers still hear "learned"). Up next is a big
-// sun tile with the Up next card beside it, locked skills are outlined with a lock. Finished levels sit above
-// (tap one to see its skills), later ones below. Pip peeks over the tab pill (the shell's TabBar peek).
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { CHECKPOINTS, GROUPS, MAIN, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
+// Learn (the Alive direction, section 14 and the owner's mock fixes, December 13): every level in one ruled list,
+// in the engine's order (GROUPS). Each level is a header with a round badge in its color (option A: a circle, bigger
+// than the lessons' rounded squares, so it never reads as a sixth lesson), its name and "n of m"; under it the
+// lessons hang on a line in the level color (dashed while the level is shut). Levels open and close (the current one
+// opens by default; what you open or close is remembered for the session). A lesson row is its name only: the icon
+// carries the state (mint mastered, sun current and a little larger, outline not yet), and the row's accessible name
+// says it. The current lesson has a compact Start or Continue under its name. "Another way to take notes" (Corner
+// and Center marks, optional) hangs under Full notes. Each level's check sits right under its level (D9).
+import { useLayoutEffect, useRef, useState } from 'react';
+import { CHECKPOINTS, GROUPS, MAIN, S, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
-import { Button, LinkButton } from '../../ui/Button';
-import { Chip } from '../../ui/Chip';
+import { LinkButton } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
-import { IconBook, IconCheck, IconChevron, IconFlag, IconGear, IconLock, IconStar } from '../../ui/icons';
-import { PathNode } from '../../ui/PathNode';
+import { IconBook, IconCheck, IconChevron, IconFlag, IconGear, IconLock } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { useToast } from '../../ui/useToast';
@@ -22,7 +23,6 @@ import {
   lessonOf,
   lessonStarted,
   levelDone,
-  isOpen,
   masteredCount,
   nodeState,
   pathLevel,
@@ -30,182 +30,231 @@ import {
   type NodeState,
 } from './model';
 import { SkillIcon } from './SkillIcon';
-import '../../ui/Card.css';
 import './LearnPath.css';
 
-const TOP = 60;
-const STEP = 120;
-const CARD_ROOM = 70; // extra room under the current tile for the Up next card
-
 const lessonHref = (t: Technique) => hrefFor('learn', idOf(t));
+/** The level colors (the direction's final picks): no violet. */
+const LEVEL_TONE = ['mint', 'blue', 'pink', 'coral', 'sun'] as const;
+/** What a row's state says to a screen reader (the icon shows it). */
+const SAY: Record<NodeState, string> = {
+  done: 'mastered',
+  now: 'up next',
+  started: 'started',
+  open: 'open',
+  lock: 'locked',
+};
 
-function LevelSegs({ ks, states }: { ks: Technique[]; states: NodeState[] }) {
-  return (
-    <span className="learn-lvl-segs" aria-hidden="true">
-      {ks.map((k, i) => (
-        <i key={k} className={states[i] === 'done' ? 'is-on' : states[i] === 'now' ? 'is-now' : undefined} />
-      ))}
+// which levels are open, for this session only (tap to open or close; the current one starts open)
+const OPEN_KEY = 'gs.learn.open';
+const readOpen = (): Record<string, boolean> => {
+  try {
+    return JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+};
+const writeOpen = (v: Record<string, boolean>) => {
+  try {
+    sessionStorage.setItem(OPEN_KEY, JSON.stringify(v));
+  } catch {
+    /* private mode: open state just isn't kept */
+  }
+};
+
+function useLockedToast() {
+  const toast = useToast();
+  return (k: Technique) => {
+    const before = openAfter(k);
+    if (before !== undefined)
+      toast(
+        `Opens after ${T[before]?.name ?? ''}.`,
+        <Pip pose="idle" size={30} standing={false} className="learn-lock-pip" />,
+      );
+  };
+}
+
+/** One lesson: its icon in the column, its name; the current one with its Start or Continue. */
+function LessonRow({ t, state, n, onLocked }: { t: Technique; state: NodeState; n: number; onLocked: () => void }) {
+  const save = useSave((s) => s);
+  const name = T[t]?.name ?? '';
+  const icon = (
+    <span className={'learn-ic learn-ic-' + state} aria-hidden="true">
+      {state === 'lock' ? <span className="learn-ic-n">{n}</span> : <SkillIcon t={t} />}
     </span>
+  );
+  // the row's name says its state (the icon shows it); the text copy keeps it in the row's text too
+  const label = `${name}, ${SAY[state]}`;
+  const say = (
+    <span className="sr-only" aria-hidden="true">
+      , {SAY[state]}
+    </span>
+  );
+  if (state === 'now') {
+    const started = lessonStarted(lessonOf(save, t));
+    const go = started ? 'Continue' : 'Start';
+    return (
+      <li className="learn-lesson is-now">
+        {icon}
+        <div className="learn-lesson-text">
+          <a className="learn-lesson-name" href={lessonHref(t)} aria-label={label}>
+            {name}
+            {say}
+          </a>
+          <LinkButton className="learn-start" href={lessonHref(t)} aria-label={`${go}: ${name}`}>
+            {go}
+          </LinkButton>
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li className={'learn-lesson is-' + state}>
+      {state === 'lock' ? (
+        <button type="button" className="learn-lesson-row" onClick={onLocked} aria-label={label}>
+          {icon}
+          <span className="learn-lesson-name">
+            {name}
+            {say}
+          </span>
+        </button>
+      ) : (
+        <a className="learn-lesson-row" href={lessonHref(t)} aria-label={label}>
+          {icon}
+          <span className="learn-lesson-name">
+            {name}
+            {say}
+          </span>
+        </a>
+      )}
+    </li>
   );
 }
 
-/**
- * A level other than the current one, as a row that opens and closes in place (fix T13): above the current level,
- * finished (a check, "All 7 learned") or moved past (its number, how many are learned, audit B9); after it, its
- * number and its skills, with a lock until its first skill opens. Open, its skills as small tiles: an open skill
- * opens its lesson; one not open yet shows a lock and isn't a link.
- */
-function LevelRow({ g, later = false }: { g: number; later?: boolean }) {
+/** Corner and Center marks: optional, hanging off Basics under Full notes; blocks nothing (owner, 12/9, 12/13). */
+function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const save = useSave((s) => s);
-  const [open, setOpen] = useState(false);
-  const [name, , ks] = GROUPS[g] ?? ['', '', []];
-  const id = `learn-lvl-${String(g)}`;
-  const n = ks.filter((k) => lessonOf(save, k).mastered).length;
-  const all = n === ks.length;
-  const first = ks[0];
-  // a later level's first skill opens once the skill before it is done (owner rule, 12/9)
-  const locked = later && !(first !== undefined && isOpen(save, first));
-  const sub = later
-    ? n
-      ? `${String(n)} of ${String(ks.length)} learned`
-      : ks.length === 1
-        ? '1 skill'
-        : `${String(ks.length)} skills`
-    : all
-      ? `All ${String(ks.length)} learned`
-      : `${String(n)} of ${String(ks.length)} learned`;
+  const locked = useLockedToast();
   return (
-    <div className={'learn-row-card' + (locked ? ' learn-later' : '')}>
-      <button
-        type="button"
-        className="learn-lvl-row"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
-        {all && !later ? (
-          <span className="learn-lvl-n is-sm is-done" aria-hidden="true">
-            <IconCheck />
+    <li className="learn-side">
+      <h3 className="learn-side-h">
+        <button
+          type="button"
+          className="learn-side-head"
+          id="learn-side-title"
+          aria-expanded={open}
+          aria-controls="learn-side-list"
+          onClick={onToggle}
+        >
+          <span>{SIDE_BRANCH.name}</span> <span className="learn-tag">Optional</span>
+          <span className={'learn-lvl-chev' + (open ? ' is-open' : '')} aria-hidden="true">
+            <IconChevron />
           </span>
-        ) : (
-          <span className="learn-lvl-n is-sm" aria-hidden="true">
-            {g + 1}
-          </span>
-        )}
-        <span className="learn-row-text">
-          <b>{name}</b>
-          <span>{sub}</span>
-        </span>
-        {locked ? (
-          <span className="learn-row-lock" aria-hidden="true">
-            <IconLock />
-          </span>
-        ) : null}
-        {locked ? <span className="sr-only">, locked</span> : null}
-        <span className={'learn-row-end' + (open ? ' is-open' : '')} aria-hidden="true">
-          <IconChevron />
-        </span>
-      </button>
+        </button>
+      </h3>
       {open ? (
-        <ul className="learn-mini" id={id}>
-          {ks.map((k) => {
+        <ul className="learn-lessons" id="learn-side-list" aria-labelledby="learn-side-title">
+          {SIDE_BRANCH.skills.map((k, i) => {
             const L = lessonOf(save, k);
-            const can = L.mastered || lessonStarted(L) || isOpen(save, k);
-            const icon = (
-              <span className="learn-mini-icon" aria-hidden="true">
-                {can ? <SkillIcon t={k} /> : <IconLock />}
-              </span>
-            );
-            const state = L.mastered ? 'learned' : can ? 'not learned yet' : 'locked';
-            const cls = 'learn-mini-tile' + (L.mastered ? '' : can ? ' is-open' : ' is-locked');
+            const state: NodeState = L.mastered
+              ? 'done'
+              : lessonStarted(L)
+                ? 'started'
+                : nodeState(save, k, undefined) === 'lock'
+                  ? 'lock'
+                  : 'open';
+            if (state !== 'lock') return <LessonRow key={k} t={k} state={state} n={i + 1} onLocked={() => undefined} />;
+            const before = T[openAfter(k) ?? k]?.name ?? '';
             return (
-              <li key={k}>
-                {can ? (
-                  <a className={cls} href={lessonHref(k)}>
-                    {icon}
-                    <span>{T[k]?.name}</span>
-                    <span className="sr-only">, {state}</span>
-                  </a>
-                ) : (
-                  <span className={cls}>
-                    {icon}
-                    <span>{T[k]?.name}</span>
-                    <span className="sr-only">, {state}</span>
+              <li key={k} className="learn-lesson is-lock">
+                <button
+                  type="button"
+                  className="learn-lesson-row"
+                  aria-label={`${T[k]?.name ?? ''}, opens after ${before}`}
+                  onClick={() => {
+                    locked(k);
+                  }}
+                >
+                  <span className="learn-ic learn-ic-lock" aria-hidden="true">
+                    <span className="learn-ic-n">{i + 1}</span>
                   </span>
-                )}
+                  <span className="learn-lesson-name">
+                    {T[k]?.name}
+                    <span className="sr-only" aria-hidden="true">
+                      , opens after {before}
+                    </span>
+                  </span>
+                </button>
               </li>
             );
           })}
         </ul>
       ) : null}
-    </div>
+    </li>
   );
 }
 
-export function LearnPath() {
+function Level({
+  g,
+  current,
+  open,
+  onToggle,
+  side,
+}: {
+  g: number;
+  current: number;
+  open: boolean;
+  onToggle: () => void;
+  side: { open: boolean; onToggle: () => void };
+}) {
   const save = useSave((s) => s);
-  const g = pathLevel(save);
-  const learned = masteredCount(save);
-  // toward "all": the main path's skills, not the optional side branch
-  const total = MAIN.length;
-  const top = GROUPS.map((_, k) => k).filter((k) => g < 0 || k < g);
-  const below = g < 0 ? [] : GROUPS.map((_, k) => k).filter((k) => k > g);
-
+  const [name, , ks] = GROUPS[g] ?? ['', '', []];
+  const now = g === current ? pathNow(save, g) : undefined;
+  const states = ks.map((k) => nodeState(save, k, now));
+  const n = ks.filter((k) => lessonOf(save, k).mastered).length;
+  const shut = states.every((s) => s === 'lock');
+  const locked = useLockedToast();
+  const id = `learn-lvl-${String(g)}`;
+  const tone = LEVEL_TONE[g] ?? 'mint';
   return (
-    <div className="learn-page">
-      <ScreenHeader
-        title="Your path"
-        action={
-          <>
-            <Chip className="learn-count">
-              {learned} of {total} learned
-            </Chip>
-            <IconButton label="Settings" href={hrefFor('settings')} className="header-gear">
-              <IconGear />
-            </IconButton>
-          </>
-        }
-      />
-      <div className="learn-row-card learn-intro">
-        <a className="learn-lvl-row" href="#/intro/1">
-          <span className="learn-intro-ic" aria-hidden="true">
-            <IconBook />
+    <section className={`learn-lvl learn-tone-${tone}` + (shut ? ' is-shut' : '')} aria-labelledby={id + '-h'}>
+      <h2 className="learn-lvl-h" id={id + '-h'}>
+        <button type="button" className="learn-lvl-btn" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+          <span className="learn-badge" aria-hidden="true">
+            {levelDone(save, g) ? <IconCheck /> : g + 1}
           </span>
-          <span className="learn-row-text">
-            <b>How sudoku works</b>
-            <span>The rules, hands-on</span>
+          <span className="learn-lvl-text">
+            <span className="learn-lvl-k" aria-hidden="true">
+              Level {g + 1}
+            </span>
+            <span className="learn-lvl-name">{name}</span>{' '}
+            <span className="learn-lvl-count">
+              {n} of {ks.length}
+            </span>
           </span>
-          <span className="learn-row-end" aria-hidden="true">
+          <span className={'learn-lvl-chev' + (open ? ' is-open' : '')} aria-hidden="true">
             <IconChevron />
           </span>
-        </a>
-      </div>
-      {top.length ? (
-        <div className="learn-levels">
-          {/* each level's check right under it (D9) */}
-          {top.map((k) => (
-            <Fragment key={k}>
-              <LevelRow g={k} />
-              <CheckpointRow level={k} />
-            </Fragment>
-          ))}
-        </div>
+        </button>
+      </h2>
+      {open ? (
+        <ul className="learn-lessons learn-lvl-body" id={id}>
+          {ks.map((k, i) => {
+            const row = (
+              <LessonRow
+                key={k}
+                t={k}
+                state={states[i] ?? 'lock'}
+                n={i + 1}
+                onLocked={() => {
+                  locked(k);
+                }}
+              />
+            );
+            return k === S.NOTES && g === SIDE_BRANCH.level ? [row, <SideBranch key="side" {...side} />] : row;
+          })}
+        </ul>
       ) : null}
-      {g === SIDE_BRANCH.level ? null : <SideBranch />}
-      {g >= 0 ? <CurrentLevel g={g} /> : <AllLearned />}
-      <CheckpointRow level={g} />
-      {g === SIDE_BRANCH.level ? <SideBranch /> : null}
-      {below.length ? (
-        <>
-          <h2 className="learn-next-h">After {GROUPS[g]?.[0]}</h2>
-          {below.map((k) => (
-            <LevelRow key={k} g={k} later />
-          ))}
-        </>
-      ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -227,7 +276,7 @@ function CheckpointRow({ level }: { level: number }) {
       : `${String(c.plan.length)} questions from ${name}`;
   const inner = (
     <>
-      <span className={'learn-intro-ic' + (open ? '' : ' learn-cp-locked')} aria-hidden="true">
+      <span className={'learn-ic learn-ic-cp' + (open ? '' : ' is-locked')} aria-hidden="true">
         <IconFlag />
       </span>
       <span className="learn-row-text">
@@ -241,84 +290,21 @@ function CheckpointRow({ level }: { level: number }) {
     </>
   );
   return (
-    <div className={'learn-row-card learn-cp' + (open ? '' : ' learn-later')}>
+    <div className={'learn-cp' + (open ? '' : ' is-locked')}>
       {open ? (
-        <a className="learn-lvl-row" href={hrefFor('learn', 'checkpoint', c.id)}>
+        <a className="learn-row" href={hrefFor('learn', 'checkpoint', c.id)}>
           {inner}
         </a>
       ) : (
-        <div className="learn-lvl-row">{inner}</div>
+        <div className="learn-row">{inner}</div>
       )}
     </div>
   );
 }
 
-/**
- * Corner and Center marks: "Another way to take notes", an optional side branch of Basics that blocks nothing (owner,
- * 12/9, audit E4). Under Basics while it's the current level, above the current level after. Each skill opens its
- * lesson; one not open yet says what opens it.
- */
-function SideBranch() {
-  const save = useSave((s) => s);
-  const toast = useToast();
-  return (
-    <section className="learn-row-card learn-side" aria-labelledby="learn-side-title">
-      <div className="learn-lvl-row learn-side-head">
-        <span className="learn-intro-ic learn-side-ic" aria-hidden="true">
-          <SkillIcon t={SIDE_BRANCH.skills[0] ?? SIDE_BRANCH.after} />
-        </span>
-        <span className="learn-row-text">
-          <b id="learn-side-title">{SIDE_BRANCH.name}</b>
-          <span>Optional. Nothing waits on it.</span>
-        </span>
-      </div>
-      <ul className="learn-mini">
-        {SIDE_BRANCH.skills.map((k) => {
-          const L = lessonOf(save, k);
-          const open = L.mastered || lessonStarted(L) || isOpen(save, k);
-          const before = openAfter(k);
-          const status = L.mastered ? 'learned' : lessonStarted(L) ? 'started' : open ? 'open' : 'locked';
-          const inner = (
-            <>
-              <span className={'learn-mini-icon learn-side-' + status} aria-hidden="true">
-                {open ? <SkillIcon t={k} /> : <IconLock />}
-              </span>
-              <span>{T[k]?.name}</span>
-            </>
-          );
-          const label = `${T[k]?.name ?? ''}, ${status === 'locked' ? `opens after ${T[before ?? k]?.name ?? ''}` : status}`;
-          return (
-            <li key={k}>
-              {open ? (
-                <a className="learn-mini-tile" href={lessonHref(k)} aria-label={label}>
-                  {inner}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  className="learn-mini-tile learn-side-locked-btn"
-                  aria-label={label}
-                  onClick={() => {
-                    toast(
-                      `Opens after ${T[before ?? k]?.name ?? ''}.`,
-                      <Pip pose="idle" size={30} standing={false} className="learn-lock-pip" />,
-                    );
-                  }}
-                >
-                  {inner}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 function AllLearned() {
   return (
-    <section className="ui-card learn-all">
+    <section className="learn-all">
       <Pip pose="cheering" size={76} />
       <div>
         <h2 className="learn-all-title">All {T.length} learned</h2>
@@ -329,192 +315,86 @@ function AllLearned() {
   );
 }
 
-function CurrentLevel({ g }: { g: number }) {
+export function LearnPath() {
   const save = useSave((s) => s);
-  const [name, , ks] = GROUPS[g] ?? ['', '', []];
-  const now = pathNow(save, g);
-  const states = ks.map((k) => nodeState(save, k, now));
-  const n = states.filter((s) => s === 'done').length;
-  const ni = now === undefined ? -1 : ks.indexOf(now);
-  const nextGroup = GROUPS.findIndex((_, k) => k > g && !levelDone(save, k));
-  const nextFirst = GROUPS[nextGroup]?.[2][0];
-  // "Then X opens" only while X is still shut (fix T20)
-  const after =
-    nextGroup >= 0 && !(nextFirst !== undefined && isOpen(save, nextFirst)) ? GROUPS[nextGroup]?.[0] : undefined;
-  const fresh = learnedNothing(save);
-  const toast = useToast();
-  // a locked skill opens nothing: a small Pip says what comes first (the skill before it)
-  const locked = (k: Technique) => {
-    const before = openAfter(k);
-    if (before !== undefined)
-      toast(
-        `Opens after ${T[before]?.name ?? ''}.`,
-        <Pip pose="idle" size={30} standing={false} className="learn-lock-pip" />,
-      );
+  const g = pathLevel(save);
+  const learned = masteredCount(save);
+  // toward "all": the main path's skills, not the optional side branch
+  const total = MAIN.length;
+  const [opened, setOpened] = useState(readOpen);
+  // the optional branch starts shut, unless one of its lessons is the one you're on (owner, 12/13)
+  const sideNow = SIDE_BRANCH.skills.some((k) => {
+    const L = lessonOf(save, k);
+    return lessonStarted(L) && !L.mastered;
+  });
+  const isOpenLevel = (k: number | 'side') => opened[String(k)] ?? (k === 'side' ? sideNow : k === g);
+  const toggle = (k: number | 'side') => {
+    const next = { ...opened, [String(k)]: !isOpenLevel(k) };
+    setOpened(next);
+    writeOpen(next);
   };
 
-  // tile positions: two lanes, a step apart, with room under the current tile for its card
-  const ys: number[] = [];
-  ks.forEach((_, i) =>
-    ys.push(i ? (ys[i - 1] ?? 0) + STEP + (i - 1 === ni ? CARD_ROOM : 0) : TOP + (ni === 0 ? 50 : 0)),
-  );
-  const endY = (ys.at(-1) ?? TOP) + STEP + (ks.length - 1 === ni ? CARD_ROOM : 0);
-  const H = endY + 90;
-  const xOf = (i: number) => (i % 2 ? 74 : 26);
-  const pts: [number, number][] = [...ks.map((_, i): [number, number] => [xOf(i), ys[i] ?? 0]), [50, endY]];
-  const seg = (a: [number, number], b: [number, number]) => {
-    const h = (b[1] - a[1]) * 0.52;
-    return `M${a[0]} ${a[1]}C${a[0]} ${a[1] + h} ${b[0]} ${b[1] - h} ${b[0]} ${b[1]}`;
-  };
-  // the solid trail runs through learned skills only, up to the first one not learned
-  const lead = states.findIndex((s) => s !== 'done');
-  const solidTo = lead < 0 ? pts.length - 1 : lead;
-  const done = pts
-    .slice(0, solidTo + 1)
-    .map((p, k, a) => (k ? seg(a[k - 1] ?? p, p) : ''))
-    .join('');
-  const todo = pts
-    .slice(solidTo)
-    .map((p, k, a) => (k ? seg(a[k - 1] ?? p, p) : ''))
-    .join('');
-
-  const pathRef = useRef<HTMLDivElement>(null);
-  // Learn opens with the Up next card just above the tab pill (D-screens' learn mount)
+  // Learn opens with the current lesson in view, above the tab pill
+  const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const card = pathRef.current?.querySelector('.learn-upnext');
-    const node = pathRef.current?.querySelector('.ui-node-now');
-    if (!card || !node) return;
+    const row = ref.current?.querySelector('.learn-lesson.is-now');
+    if (!row) return;
     const pill = document.querySelector('.tabbar');
     const room =
       (pill && getComputedStyle(pill).display !== 'none' ? pill.getBoundingClientRect().top : window.innerHeight) - 20;
-    const r = card.getBoundingClientRect(),
-      nr = node.getBoundingClientRect();
-    const t = Math.min(r.top, nr.top) - 16,
-      b = Math.max(r.bottom, nr.bottom);
-    window.scrollTo({
-      top: Math.max(0, Math.min(t + window.scrollY - 70, b + window.scrollY - room)),
-      behavior: 'instant',
-    });
+    const r = row.getBoundingClientRect();
+    if (r.bottom > room) window.scrollTo({ top: r.bottom + window.scrollY - room, behavior: 'instant' });
   }, []);
 
   return (
-    <section className="learn-level" aria-labelledby="learn-level-title">
-      <div className="ui-card learn-lvl-card">
-        <span className="learn-lvl-n" aria-hidden="true">
-          {g + 1}
+    <div className="learn-page" ref={ref}>
+      <ScreenHeader
+        title="Learn"
+        below={
+          <p className="learn-count">
+            {learned} of {total} learned
+          </p>
+        }
+        action={
+          <IconButton label="Settings" href={hrefFor('settings')} className="header-gear">
+            <IconGear />
+          </IconButton>
+        }
+      />
+      <a className="learn-row learn-intro" href="#/intro/1">
+        <span className="learn-ic learn-ic-book" aria-hidden="true">
+          <IconBook />
         </span>
-        <div className="learn-lvl-t">
-          <p className="learn-micro">Level {g + 1}</p>
-          <h2 className="learn-lvl-name" id="learn-level-title">
-            {name}
-          </h2>
-        </div>
-        <span className="learn-micro learn-lvl-c">
-          {n} of {ks.length}
+        <span className="learn-row-text">
+          <b>How sudoku works</b>
+          <span>The rules, hands-on</span>
         </span>
-        <div className="learn-lvl-segs-wrap" role="img" aria-label={`${n} of ${ks.length} skills learned`}>
-          <LevelSegs ks={ks} states={states} />
-        </div>
+        <span className="learn-row-end" aria-hidden="true">
+          <IconChevron />
+        </span>
+      </a>
+      <div className="learn-levels">
+        {GROUPS.map((_, k) => (
+          <div key={k} className="learn-lvl-wrap">
+            <Level
+              g={k}
+              current={g}
+              open={isOpenLevel(k)}
+              onToggle={() => {
+                toggle(k);
+              }}
+              side={{
+                open: isOpenLevel('side'),
+                onToggle: () => {
+                  toggle('side');
+                },
+              }}
+            />
+            <CheckpointRow level={k} />
+          </div>
+        ))}
       </div>
-      <div className="learn-path" ref={pathRef} style={{ height: H }}>
-        <svg className="learn-trail" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true">
-          <path d={todo} className="learn-tr-todo" vectorEffect="non-scaling-stroke" />
-          {done ? <path d={done} className="learn-tr-under" vectorEffect="non-scaling-stroke" /> : null}
-          {done ? <path d={done} className="learn-tr-done" vectorEffect="non-scaling-stroke" /> : null}
-        </svg>
-        <ol className="learn-nodes">
-          {ks.map((k, i) => {
-            const st = states[i] ?? 'lock';
-            const right = i % 2 === 1;
-            const pos = { left: `${xOf(i)}%`, top: ys[i] } as CSSProperties;
-            const prev = ks[i - 1];
-            return (
-              <li key={k} className={`learn-node learn-node-${st}`}>
-                <span className="learn-node-at" style={pos}>
-                  <PathNode
-                    state={st}
-                    icon={<SkillIcon t={k} />}
-                    name={T[k]?.name ?? ''}
-                    onClick={() => {
-                      window.location.hash = lessonHref(k);
-                    }}
-                    onLocked={() => {
-                      locked(k);
-                    }}
-                  />
-                </span>
-                {st === 'now' ? (
-                  <UpNext t={k} index={i} right={right} y={ys[i] ?? 0} fresh={fresh} />
-                ) : (
-                  <div
-                    className={'learn-node-l' + (right ? ' is-r' : '') + (st === 'lock' ? ' is-lock' : '')}
-                    style={{
-                      top: (ys[i] ?? 0) - 22,
-                      ...(right ? { right: `calc(${100 - xOf(i)}% + 50px)` } : { left: `calc(${xOf(i)}% + 50px)` }),
-                    }}
-                    aria-hidden="true"
-                  >
-                    <small>Skill {i + 1}</small>
-                    {T[k]?.name}
-                    {st === 'lock' ? (
-                      <span>
-                        {prev !== undefined && i - 1 === ni ? `Opens after ${T[prev]?.name ?? ''}` : 'Locked'}
-                      </span>
-                    ) : st === 'started' ? (
-                      <span>Started</span>
-                    ) : null}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        <div className="learn-star" style={{ top: endY }} aria-hidden="true">
-          <IconStar />
-        </div>
-        <p className="learn-star-l" style={{ top: endY + 46 }}>
-          {name} done{after ? <span>Then {after} opens</span> : null}
-        </p>
-      </div>
-    </section>
-  );
-}
-
-const learnedNothing = (s: Parameters<typeof masteredCount>[0]) =>
-  masteredCount(s) === 0 && T.every((_, t) => !lessonStarted(lessonOf(s, t as Technique)));
-
-function UpNext({
-  t,
-  index,
-  right,
-  y,
-  fresh,
-}: {
-  t: Technique;
-  index: number;
-  right: boolean;
-  y: number;
-  fresh: boolean;
-}) {
-  const save = useSave((s) => s);
-  const L = lessonOf(save, t);
-  const started = lessonStarted(L);
-  const style = { top: y - 78, ...(right ? { right: 'calc(26% + 56px)' } : { left: 'calc(26% + 56px)' }) };
-  return (
-    <div className={'ui-card learn-upnext' + (right ? ' is-r' : '')} style={style}>
-      <p className="learn-micro">{fresh ? 'Start here' : `Up next, skill ${index + 1}`}</p>
-      <p className="learn-up-name">{T[t]?.name}</p>
-      {/* no Pip of its own: Pip already peeks over the tab pill on Learn (owner), one Pip at a time (re-check N7) */}
-      <div className="learn-up-row">
-        <Button
-          onClick={() => {
-            window.location.hash = lessonHref(t);
-          }}
-          aria-label={`${fresh ? 'Let’s go' : started ? 'Keep going' : 'Start'}: ${T[t]?.name ?? ''}`}
-        >
-          {fresh ? 'Let’s go' : started ? 'Keep going' : 'Start'}
-        </Button>
-      </div>
+      {g < 0 ? <AllLearned /> : null}
     </div>
   );
 }

@@ -163,7 +163,7 @@ function underPill(page: Page) {
 }
 
 const SCREENS: { name: string; route: string; board: boolean; ready: string; mutate?: (s: Save) => void }[] = [
-  { name: 'Learn path', route: 'learn', board: false, ready: 'Your path' },
+  { name: 'Learn path', route: 'learn', board: false, ready: 'Learn' },
   { name: 'Watch', route: 'learn/xwing/watch', board: true, ready: 'X-Wing' },
   { name: 'Warm-up', route: 'learn/hiddensingle/practice', board: true, ready: 'Hidden singles' },
   {
@@ -261,7 +261,7 @@ test('Learn: Close on a lesson steps back, so browser Back goes to Today, not th
 }) => {
   await open(page, 'today');
   await page.getByRole('link', { name: 'Learn', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   await page.getByLabel(/: Scanning$/).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
   // a step chip inside the lesson is part of the same trip
@@ -276,7 +276,7 @@ test('Learn: Close on a lesson opened straight from its address goes to Learn', 
   await open(page, 'learn/scan/watch');
   await page.getByLabel('Close the lesson').click();
   await expect(page).toHaveURL(/#\/learn$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
 });
 
 test('Lesson keys (hunt B4): Enter steps Watch on; in Practice H takes the next hint, S only Show me, Escape closes the panel and then the lesson', async ({
@@ -480,10 +480,9 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
 
 // ---------------------------------------------------------------- flows that save
 
-test('Learn path (re-check N7): one Pip at a time (the peek over the pill, none in the Up next card); the card keeps the 20px gutter', async ({
+test('Learn (the Alive direction): the current lesson sits in the icon column with a compact Start inside the gutter, in view above the pill; no Pip on the list', async ({
   page,
 }) => {
-  test.skip((page.viewportSize()?.width ?? 0) >= 900, 'the peek is a phone thing');
   for (const [w, h] of [
     [402, 874],
     [375, 667],
@@ -493,14 +492,19 @@ test('Learn path (re-check N7): one Pip at a time (the peek over the pill, none 
     await open(page, 'learn', 'light', (s) => {
       s.learn.lessons.scan = { ...s.learn.lessons.scan, mastered: true, passed: true, learned: true } as never;
     });
-    const card = page.locator('.learn-upnext');
-    await expect(card).toBeVisible();
-    await expect(card.locator('.pip-svg')).toHaveCount(0);
-    await expect(page.locator('.tabbar-peek .pip-svg')).toBeVisible();
-    const b = await card.boundingBox();
-    expect(b && b.x >= 20 - 0.5 && b.x + b.width <= w - 20 + 0.5, `card inside the gutter at ${String(w)}`).toBe(true);
-    const btn = await card.locator('.ui-btn').boundingBox();
-    expect(btn && b && btn.x + btn.width <= b.x + b.width, 'button inside the card').toBe(true);
+    const row = page.locator('.learn-lesson.is-now');
+    await expect(row).toContainText('Full notes');
+    await expect(page.locator('.learn-page .pip-svg, .tabbar-peek')).toHaveCount(0);
+    const btn = row.getByRole('link', { name: 'Start: Full notes' });
+    await expect(btn).toBeInViewport();
+    const b = await btn.boundingBox();
+    expect(b && b.x >= 20 - 0.5 && b.x + b.width <= w - 20 + 0.5, `Start inside the gutter at ${String(w)}`).toBe(true);
+    // one straight column: the current icon's center lines up with the others'
+    const cx = async (sel: string) => {
+      const r = await page.locator(sel).first().boundingBox();
+      return r ? r.x + r.width / 2 : -1;
+    };
+    expect(Math.abs((await cx('.learn-ic-now')) - (await cx('.learn-ic-done')))).toBeLessThan(1);
   }
 });
 
@@ -632,10 +636,10 @@ test('Lesson stage chips on a laptop (re-check N15): at most 140px each, left-al
   expect(nav && Math.abs((chips[0]?.left ?? 0) - nav.x) < 1, 'left-aligned').toBe(true);
 });
 
-test('Learn: the Up next card opens the first lesson on Watch; locked skills say what opens them', async ({ page }) => {
+test('Learn: Start on the current lesson opens it on Watch; locked lessons say they are locked', async ({ page }) => {
   await open(page, 'learn');
-  await expect(page.getByText('Opens after Scanning').first()).toBeVisible();
-  await page.getByLabel(/: Scanning$/).click();
+  await expect(page.getByRole('button', { name: 'Full notes, locked' })).toBeVisible();
+  await page.getByRole('link', { name: 'Start: Scanning' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'step');
@@ -644,11 +648,12 @@ test('Learn: the Up next card opens the first lesson on Watch; locked skills say
 
 test('Learn: a locked skill opens nothing; a toast with Pip says which skill comes first', async ({ page }) => {
   await open(page, 'learn');
-  await page.getByLabel('Elimination, locked').click();
+  await page.getByRole('button', { name: 'Elimination, locked' }).click();
   await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Full notes.' })).toBeVisible();
   await expect(page.locator('#app-live')).toHaveText('Opens after Full notes.');
   await expect(page).toHaveURL(/#\/learn$/);
-  // the side branch's skills too (audit E4)
+  // the side branch's skills too (audit E4), once its group is open
+  await page.getByRole('button', { name: /^Another way to take notes/ }).click();
   await page.getByRole('button', { name: 'Center marks, opens after Corner marks' }).click();
   await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
   await expect(page).toHaveURL(/#\/learn$/);
@@ -666,9 +671,10 @@ test('Learn after opening an advanced lesson: earlier levels say what is really 
   await expect(page.locator('.learn-count')).toHaveText('0 of 20 learned');
   await expect(page.getByText('All 5 learned')).toHaveCount(0);
   await expect(page.getByText('All 4 learned')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Basics\s*0 of 5 learned/ })).toBeVisible();
-  await page.getByRole('button', { name: /Basics/ }).click();
-  await expect(page.getByRole('link', { name: /Scanning.*not learned yet/ })).toBeVisible();
+  // the level's header says only how many: no description (owner, 12/13)
+  const basics = page.getByRole('button', { name: /^Basics\s*0 of 5$/ });
+  if ((await basics.getAttribute('aria-expanded')) === 'false') await basics.click();
+  await expect(page.getByRole('link', { name: /^Scanning, (open|up next)$/ })).toBeVisible();
 });
 
 test('Learn (owner rule 12/9): the next skill opens once all three steps are done; done is not learned', async ({
@@ -685,11 +691,17 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
   });
   await expect(page.locator('.learn-count')).toHaveText('0 of 20 learned');
   // the main path goes on to Full notes; the side branch's Corner marks opens too, Center after it (audit E4)
-  await expect(page.getByRole('button', { name: 'Full notes, open' })).toBeVisible();
+  const notes = page.getByRole('link', { name: /^Full notes, (open|up next)$/ });
+  await expect(notes).toBeVisible();
   await expect(page.getByRole('button', { name: 'Elimination, locked' })).toBeVisible();
+  // the optional branch hangs right under Full notes, shut until you open it (owner, 12/13)
+  await expect(page.locator('.learn-lesson, .learn-side').nth(2)).toHaveClass(/learn-side/);
+  const side = page.getByRole('button', { name: /^Another way to take notes/ });
+  await expect(side).toHaveAttribute('aria-expanded', 'false');
+  await side.click();
   await expect(page.getByRole('link', { name: 'Corner marks, open' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Center marks, opens after Corner marks' })).toBeVisible();
-  await page.getByRole('button', { name: 'Full notes, open' }).click();
+  await notes.click();
   await expect(page).toHaveURL(/#\/learn\/notes$/);
 });
 
@@ -1437,7 +1449,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
     [375, 667],
   ] as const)
     for (const theme of ['light', 'dark'] as const)
-      test(`${String(w)}x${String(h)} ${theme}: stickers on the card, it all fits, and Spot practice is the card's link violet at 16px`, async ({
+      test(`${String(w)}x${String(h)} ${theme}: stickers on the card, it all fits, and Spot practice is the card's ink link at 16px`, async ({
         page,
       }) => {
         await page.setViewportSize({ width: w, height: h });
@@ -1461,7 +1473,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
         await expect(spot).toHaveCSS('font-size', '16px');
         const ink = await page.evaluate(() => {
           const probe = document.createElement('i');
-          probe.style.color = 'var(--grape-ink)';
+          probe.style.color = 'var(--ink-fixed)'; // links are ink now; violet only means "look here"
           document.body.append(probe);
           return getComputedStyle(probe).color;
         });
@@ -1526,7 +1538,7 @@ test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics i
   page,
 }) => {
   await open(page, 'learn');
-  const row = page.locator('.learn-cp');
+  const row = page.locator('.learn-cp').first();
   await expect(row).toContainText('Opens when Basics is done');
   // not open yet: its address goes back to the path
   await page.goto('./#/learn/checkpoint/basics');
@@ -1543,10 +1555,9 @@ test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics i
       });
   });
   // Basics' checkpoint is open; Intermediate's waits for its level
-  await expect(page.locator('.learn-cp')).toHaveCount(2);
   // each check sits right under its own level, named for it (D9)
-  await expect(page.locator('.learn-levels > :nth-child(1)')).toContainText('Basics');
-  await expect(page.locator('.learn-levels > :nth-child(2)')).toContainText('Basics check');
+  await expect(page.locator('.learn-lvl-wrap').first().locator('.learn-lvl')).toContainText('Basics');
+  await expect(page.locator('.learn-lvl-wrap').first().locator('.learn-cp')).toContainText('Basics check');
   await expect(page.locator('.learn-cp').nth(1)).toContainText('Intermediate check');
   await expect(page.locator('.learn-cp').nth(1)).toContainText('Opens when Intermediate is done');
   await page.locator('.learn-cp a').click();
@@ -1646,10 +1657,17 @@ test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten
   await expect(facts).not.toContainText('found in practice');
 });
 
-test('Learn: "Then Intermediate opens" shows only while Intermediate is still shut (T20)', async ({ page }) => {
+test('Learn: what you open or close stays that way for the session (owner, 12/13)', async ({ page }) => {
   await open(page, 'learn');
-  await expect(page.locator('.learn-star-l')).toContainText('Then Intermediate opens');
-  await open(page, 'learn', 'light', master);
-  await expect(page.locator('.learn-star-l')).toBeVisible();
-  await expect(page.locator('.learn-star-l')).not.toContainText('opens');
+  const basics = page.getByRole('button', { name: /^Basics/ });
+  const advanced = page.getByRole('button', { name: /^Advanced/ });
+  await expect(basics).toHaveAttribute('aria-expanded', 'true');
+  await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+  await basics.click();
+  await advanced.click();
+  await page.goto('./#/today');
+  await page.goto('./#/learn');
+  await expect(basics).toHaveAttribute('aria-expanded', 'false');
+  await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#learn-lvl-2 li')).toHaveCount(5);
 });

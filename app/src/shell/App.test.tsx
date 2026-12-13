@@ -54,7 +54,7 @@ describe('App shell', () => {
       name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/,
     });
     await go('#/learn');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your path' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Learn' })).toBeTruthy();
     expect(document.querySelector('.tabbar [aria-current="page"]')?.textContent).toBe('Learn');
     expect(document.title).toBe('Learn · Gridschool');
     await go('#/play');

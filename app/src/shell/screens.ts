@@ -23,7 +23,6 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
     title: 'Learn',
     // #/learn is the path; #/learn/<skill>[/<step>] is a lesson, full screen
     nav: (rest) => rest.length === 0,
-    peek: (rest) => rest.length === 0,
     Component: lazyScreen(() => import('../screens/LearnScreen')),
   },
   play: {

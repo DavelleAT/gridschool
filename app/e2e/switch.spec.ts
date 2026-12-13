@@ -404,7 +404,7 @@ test('the preview at /next/ after the switch: its players land on the same scree
     await expect(P).toHaveURL(srv.base + '#/learn', { timeout: 15_000 });
     await Q.close();
   }
-  await expect(P.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+  await expect(P.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   await newAppSaves(P);
   // the preview's progress came over (the live save hadn't changed since the preview imported it)
   expect((await saveOf(P)).settings.sound).toBe(true);
@@ -462,7 +462,7 @@ test('the old app’s addresses and bookmarks open the new app on the right scre
     await p.goto(srv.base + path);
     expect(await shows(p)).toBe('new');
     await expect(p.locator('#screen-title')).toBeAttached();
-    await expect(p.getByRole('heading', { level: 1, name: 'Your path' })).toHaveCount(0);
+    await expect(p.getByRole('heading', { level: 1, name: 'Learn' })).toHaveCount(0);
   }
   // a bookmark whose fragment has a broken escape (old URLs could carry any fragment): the normal route, no error
   for (const hash of ['#%', '#/learn/%E0%A4%A', '#%zz']) {
@@ -475,7 +475,7 @@ test('the old app’s addresses and bookmarks open the new app on the right scre
     await r.goto(srv.base + hash);
     expect(await shows(r)).toBe('new');
     await expect(r.locator('#screen-title')).toBeAttached();
-    await expect(r.getByRole('heading', { level: 1, name: 'Your path' })).toHaveCount(0);
+    await expect(r.getByRole('heading', { level: 1, name: 'Learn' })).toHaveCount(0);
     expect(errors).toEqual([]);
     await r.close();
   }
@@ -484,7 +484,7 @@ test('the old app’s addresses and bookmarks open the new app on the right scre
   expect(await shows(p)).toBe('new');
   // the new app's own links
   await p.goto(srv.base + '#/learn');
-  await expect(p.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+  await expect(p.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   // someone new opens the old app's address: Welcome
   const q = await (await context.browser()?.newContext())?.newPage();
   if (q) {

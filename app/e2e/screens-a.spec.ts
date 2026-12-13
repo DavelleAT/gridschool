@@ -1019,11 +1019,7 @@ for (const [name, hash, seed, main] of [
 test.describe('Learn loading', () => {
   // the screen's code must come over the network, not from the service worker's copy
   test.use({ serviceWorkers: 'block' });
-  test('Learn loading (design review P7): a path skeleton, and Pip peeks over the pill only once Learn has drawn', async ({
-    page,
-    context,
-  }) => {
-    test.skip(isLaptop(page), 'the peek is a phone thing');
+  test('Learn loading (design review P7): a skeleton, then the list', async ({ page, context }) => {
     let release: () => void = () => undefined;
     const held = new Promise<void>((r) => {
       release = r;
@@ -1037,10 +1033,8 @@ test.describe('Learn loading', () => {
       window.location.hash = '#/learn';
     });
     await expect(page.locator('.state-loading .state-ld-path')).toBeVisible();
-    await expect(page.locator('.tabbar-peek')).toBeHidden();
     release();
-    await expect(page.locator('.learn-path')).toBeVisible();
-    await expect(page.locator('.tabbar-peek')).toBeVisible();
+    await expect(page.locator('.learn-levels')).toBeVisible();
   });
 });
 

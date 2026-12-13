@@ -68,7 +68,7 @@ test.describe('offline support', () => {
       page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ }),
     ).toBeVisible();
     await page.goto('./#/learn');
-    await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
     await context.setOffline(false);
   });
 

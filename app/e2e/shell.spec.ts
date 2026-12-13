@@ -62,7 +62,7 @@ test('tabs switch screens', async ({ page }) => {
   await page.goto('./#/today');
   await tab(page, 'Learn').click();
   await expect(page).toHaveURL(/#\/learn$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   await expect(tab(page, 'Learn')).toHaveAttribute('aria-current', 'page');
   await expect(tab(page, 'Today')).not.toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveTitle('Learn · Gridschool');
