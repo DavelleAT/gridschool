@@ -209,7 +209,7 @@ for (const vp of [
       await expect(page.locator('.mst-pip [data-part="shadow"]')).toBeHidden();
     });
 
-    test('Practice round end: the stickers stay off the headline and Pip’s line; confetti stays in the stage', async ({
+    test('Practice round end (the Alive direction): Pip beside the headline, clear of it; no stickers and no confetti', async ({
       page,
     }) => {
       await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
@@ -226,15 +226,16 @@ for (const vp of [
       });
       await expect(page.locator('.re-hx')).toBeVisible();
       await expect(page.locator('.re-pip [data-part="cap"]')).toHaveCount(1);
-      await clear(page, '.re-st', '.re-hx, .re-tally, .re-say, .re-pip [data-part="cap"], .re-pip [data-part="body"]');
-      await expect(page.locator('.re-pip [data-part="shadow"]')).toBeHidden();
+      // Pip sits right of the words, never on them, and the headline stays one line
+      const [pip, hx, tally] = await Promise.all(
+        ['.re-pip', '.re-hx', '.re-tally'].map((s) => page.locator(s).boundingBox()),
+      );
+      for (const w of [hx, tally]) expect((w?.x ?? 0) + (w?.width ?? 0)).toBeLessThanOrEqual((pip?.x ?? 0) + 1);
+      expect(hx?.height ?? 99).toBeLessThan(48);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.reload();
-      const confetti = page.locator('.re-stage .confetti');
-      await expect(confetti).toBeAttached();
-      const [c, h] = await Promise.all([confetti.boundingBox(), page.locator('.re-hx').boundingBox()]);
-      expect((c?.y ?? 0) + (c?.height ?? 0)).toBeLessThanOrEqual(h?.y ?? 0);
-      expect(await confetti.evaluate((e) => getComputedStyle(e).overflow)).toBe('hidden');
+      await expect(page.locator('.re-hx')).toBeVisible();
+      await expect(page.locator('.re .confetti, .re-st')).toHaveCount(0);
     });
   });
 }

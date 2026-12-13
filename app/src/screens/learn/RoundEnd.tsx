@@ -1,14 +1,13 @@
-// The round end (step7-design/round-end, owner approved 12/9): the results screen after a Practice round. Big Pip
-// on a floor with a line, the engine's title and tally, one tile per question (each opens its answer), a card for
-// what the round did for the skill, and the buttons pinned to the bottom (one sun button). Rounds 3-5 (owner's picks):
-// each tile is a little board square with the question's digit, the square itself colored for how it went (mint right
-// first time, tang a later try, pink a hint), no legend; a clean round with Use it still to do shows Today's Up next
-// card, and its button is the way on.
+// The round end (the Alive direction, section 12): the results screen after a Practice round. The answers lead, as
+// tilted number tiles (each opens its answer), the square itself colored for how it went (mint right first time, tang
+// a later try, pink a hint) with a small key for the colors shown; then the engine's title and tally with Pip beside
+// them as the narrator (the owner kept Pip; no stage, no stickers, no confetti); a card for what the round did for the
+// skill, and the buttons pinned to the bottom (one sun button). A clean round with Use it still to do shows Today's Up
+// next card, and its button is the way on.
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { roundSummary, type LessonProgress, type PracticeRound } from '../../engine';
 import { announce } from '../../ui/announce';
 import { Pip } from '../../ui/pip/Pip';
-import { Confetti } from '../Confetti';
 import { HeroCard } from '../../ui/Card';
 import { nameOf } from './model';
 import { SkillIcon } from './SkillIcon';
@@ -44,13 +43,13 @@ const TARGET = svg(
   </>,
   2.4,
 );
-// the sticker digits in the stage's corners: digit, color, side, inset, top (% of the stage, so they stay in it
-// however short it gets), size, turn; clear of Pip's line and the headline (D13)
-const STICKERS: [number, string, 'left' | 'right', number, number, number, number][] = [
-  [7, 'sun', 'left', 18, 8, 44, -10],
-  [2, 'pink', 'left', 6, 60, 38, 8],
-  [5, 'blue', 'right', 30, 50, 32, -6],
-];
+// the key under the tiles: only the colors the round shows, in this order
+const KEY: Record<TileKind, string> = {
+  first: 'right first time',
+  later: 'on a later try',
+  hint: 'with a hint',
+  missed: 'not right yet',
+};
 
 export interface RoundEndProps {
   round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>;
@@ -84,9 +83,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
   const sum = checkpoint
     ? { ...sum0, title: 'Checkpoint done', tally: `${String(r0.first)} of ${String(r0.total)} right first time` }
     : sum0;
-  const counts = checkpoint
-    ? allFirst
-    : r.state === 'mastered' || r.state === 'clean' || (r.state === 'sharp' && !!round.clean);
+  const kinds = (['first', 'later', 'hint', 'missed'] as const).filter((k) => r.tiles.some((x) => x.kind === k));
   const name = nameOf(round.t);
   const stage = (st: 'mastered' | 'clean' | 'again' | 'sharp') => 're-' + st;
 
@@ -194,51 +191,27 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
 
   return (
     <div className={'re ' + stage(r.state)}>
-      <div className="re-stage">
-        {counts ? <Confetti seed={round.hist.length} /> : null}
-        {counts
-          ? STICKERS.map(([d, c, side, x, top, size, turn], k) => (
-              <span
-                key={d}
-                className={`re-st re-st-${String(d)}`}
-                aria-hidden="true"
-                style={
-                  {
-                    [side]: x,
-                    top: `${String(top)}%`,
-                    '--s': `${String(size)}px`,
-                    '--c': `var(--${c})`,
-                    '--cd': `var(--${c}-d)`,
-                    rotate: `${String(turn)}deg`,
-                    '--d': `${String(300 + k * 80)}ms`,
-                  } as CSSProperties
-                }
-              >
-                {d}
-              </span>
-            ))
-          : null}
-        <span className="re-floor" />
+      {/* the headline first (focus lands on it), Pip beside it as the narrator */}
+      <div className="re-head">
+        <div className="re-head-text">
+          <h1 className="re-hx" id="screen-title" tabIndex={-1}>
+            {title}
+          </h1>
+          <p className="re-tally">
+            {tally ? (
+              <>
+                <b>{tally[1]}</b>
+                {tally[2]}.
+              </>
+            ) : (
+              sum.tally + '.'
+            )}
+          </p>
+        </div>
         <span className="re-pip">
-          <Pip pose={r.pose} size={176} />
+          <Pip pose={r.pose} size={72} />
         </span>
-        <p className="re-say" aria-hidden="true">
-          {r.say}
-        </p>
       </div>
-      <h1 className="re-hx" id="screen-title" tabIndex={-1}>
-        {title}
-      </h1>
-      <p className="re-tally">
-        {tally ? (
-          <>
-            <b>{tally[1]}</b>
-            {tally[2]}.
-          </>
-        ) : (
-          sum.tally + '.'
-        )}
-      </p>
       <div
         className="re-tiles"
         role="group"
@@ -267,6 +240,13 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
           );
         })}
       </div>
+      <p className="re-key" aria-hidden="true">
+        {kinds.map((k) => (
+          <span key={k} style={{ '--c': `var(--${KIND[k][0]})` } as CSSProperties}>
+            {KEY[k]}
+          </span>
+        ))}
+      </p>
 
       {card}
       <div className="re-act">

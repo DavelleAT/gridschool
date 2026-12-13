@@ -19,79 +19,27 @@
   width: 100%;
 }
 
-/* the stage: Pip big on a floor, Pip's line in a bubble, stickers only when the round counts */
-.re-stage {
-  position: relative;
-  height: 238px;
+/* the headline with Pip beside it as the narrator: no stage, no stickers, no confetti (the Alive direction) */
+.re-head {
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  gap: 4px;
+  gap: 10px;
+  margin-top: 14px;
 }
-/* the confetti falls in Pip's stage only, never through the words below it (D13) */
-.re-stage .confetti {
-  position: absolute;
-}
-.re-floor {
-  position: absolute;
-  left: 50%;
-  width: 190px;
-  translate: -62% 0;
-  bottom: 6px;
-  height: 24px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-}
-:root[data-theme='dark'] .re-floor {
-  background: color-mix(in srgb, var(--black-fixed) 45%, transparent);
-}
-/* the floor is Pip's one shadow (D13) */
-.re-pip [data-part='shadow'] {
-  display: none;
+.re-head-text {
+  flex: 1;
+  min-width: 0;
 }
 .re-pip {
-  position: relative;
-  z-index: 1;
+  flex: none;
   animation: re-drop 560ms var(--e-wobble) 80ms both;
-}
-.re-say {
-  position: relative;
-  z-index: 2;
-  align-self: flex-start;
-  margin: 34px 0 0 -14px;
-  max-width: 160px;
-  padding: 12px 14px;
-  border-radius: 20px 20px 20px 6px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow:
-    var(--shadow),
-    inset 0 0 0 1px var(--line);
-  font: 800 var(--fs-17) / 1.25 var(--f-display);
-  transform-origin: 0 100%;
-  animation: re-popin 380ms var(--e-wobble) 320ms both;
-}
-.re-st {
-  position: absolute;
-  z-index: 0;
-  display: grid;
-  place-items: center;
-  width: var(--s);
-  height: var(--s);
-  border-radius: calc(var(--s) * 0.3);
-  background: var(--c);
-  box-shadow: 0 5px 0 var(--cd);
-  color: var(--ink-fixed);
-  font: 900 calc(var(--s) * 0.52) / 1 var(--f-board);
-  animation:
-    re-popin 460ms var(--e-wobble) var(--d) both,
-    re-float 5s ease-in-out calc(var(--d) + 600ms) infinite;
 }
 
 /* the headline, as on Solved and Mastered */
 .re-hx {
-  margin: 10px 0 0;
-  font: 900 46px/0.94 var(--f-display);
+  margin: 0;
+  /* 40px so 'Round passed!' stays one line beside Pip on a phone */
+  font: 900 40px/0.94 var(--f-display);
   letter-spacing: -0.045em;
   animation: re-up 380ms var(--e-out) 120ms both;
 }
@@ -127,14 +75,15 @@
   color: var(--ink);
 }
 
-/* one tile per question, a little board square with the question's digit: the square itself is the color (mint right
-   first time, tang a later try, pink a hint), no badge and no legend (rounds 3-5, owner's pick T2c) */
+/* one tile per question, a tilted number sticker with the question's digit: the square itself is the color (mint
+   right first time, tang a later try, pink a hint); as big as the row allows, up to 76px (the Alive direction) */
 .re-tiles {
+  --tw: min(76px, (100vw - 2 * var(--gutter) - (var(--n, 6) - 1) * 10px) / var(--n, 6));
   display: grid;
-  grid-template-columns: repeat(var(--n, 6), minmax(0, 50px));
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 18px;
+  grid-template-columns: repeat(var(--n, 6), minmax(0, 76px));
+  justify-content: start;
+  gap: 10px;
+  margin-top: 20px;
 }
 .re-tile {
   position: relative;
@@ -147,7 +96,7 @@
   background: var(--c);
   box-shadow: 0 4px 0 var(--cd);
   color: var(--ink-fixed);
-  font: 900 26px/1 var(--f-board);
+  font: 900 max(22px, calc(var(--tw) * 0.5)) / 1 var(--f-board);
   cursor: pointer;
   rotate: -3deg;
   animation: re-popin 420ms var(--e-wobble) var(--d) both;
@@ -157,6 +106,30 @@
 }
 .re-tile:nth-child(even) {
   rotate: 2deg;
+}
+.re-tile:nth-child(3n) {
+  rotate: -1deg;
+}
+/* the key: only the colors the round shows */
+.re-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+  font: 700 var(--fs-14) / 1.3 var(--f-display);
+  color: var(--muted);
+}
+.re-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.re-key span::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--c);
 }
 .re-tile:active {
   transform: translateY(3px);
@@ -294,37 +267,11 @@
   text-decoration-thickness: 2px;
 }
 
-/* the app's lesson header is taller than the mock's: a little less stage on phones up to 900px tall */
-@media (max-height: 900px) {
-  .re-stage {
-    height: 214px;
-  }
-}
-
-/* short phones (375x667): a shorter stage, smaller Pip and headline, so the buttons stay on screen */
+/* short phones (375x667): a smaller Pip and headline, so the buttons stay on screen */
 @media (max-height: 720px) {
-  .re-stage {
-    height: 102px;
-  }
   .re-pip .pip-svg {
-    width: 104px;
-    height: 104px;
-    margin-bottom: -10px;
-  }
-  .re-floor {
-    width: 130px;
-    height: 18px;
-  }
-  .re-st {
-    scale: 0.8;
-  }
-  .re-st-5 {
-    display: none;
-  }
-  .re-say {
-    margin-top: 14px;
-    font-size: var(--fs-16);
-    padding: 10px 12px;
+    width: 56px;
+    height: 56px;
   }
   .re-hx {
     margin-top: 2px;
@@ -377,9 +324,6 @@
   .re {
     max-width: 560px;
     margin-inline: auto;
-  }
-  .re-stage {
-    height: 200px;
   }
   .re-tiles {
     grid-template-columns: repeat(var(--n, 6), minmax(0, 64px));

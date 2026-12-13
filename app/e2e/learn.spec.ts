@@ -1190,7 +1190,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     }
   });
 
-  test('passed, not mastered: Round passed! (not Clean, T12), the Up next card for Use it is the way on; the tiles are colored digit squares with no legend; a tile opens its answer', async ({
+  test('passed, not mastered: Round passed! (not Clean, T12), the Up next card for Use it is the way on; the tiles are colored digit squares with a key for the colors shown (the Alive mock); a tile opens its answer', async ({
     page,
   }) => {
     await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
@@ -1210,8 +1210,8 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     await expect(card).toContainText('Next: Use it');
     await expect(page.getByRole('img', { name: /^1 of \d done$/ })).toBeVisible();
     await expect(page.locator('.re-act .ui-btn')).toHaveText(['Another round']);
-    // each tile shows its question's digit on a square colored for how it went; no legend
-    await expect(page.locator('.re-key')).toHaveCount(0);
+    // each tile shows its question's digit on a square colored for how it went; the key names only the colors shown
+    await expect(page.locator('.re-key span')).toHaveText(['right first time', 'on a later try']);
     const tiles = page.locator('.re-tile');
     for (const d of await tiles.allInnerTexts()) expect(d).toMatch(/^[1-9]$/);
     const bg = (i: number) => tiles.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
