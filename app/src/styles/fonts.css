@@ -1,5 +1,14 @@
-/* Self-hosted fonts (SIL Open Font License), latin subsets copied from direction/_shared/fonts.
-   They live in public/fonts so their URLs are stable; index.html preloads both. */
+/* Self-hosted fonts (SIL Open Font License), latin subsets copied from the design directions' fonts folders.
+   They live in public/fonts so their URLs are stable; index.html preloads all three, and the service worker
+   precaches them. Bricolage Grotesque (headlines) is variable: weight 200-800, width 75-100%. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/bricolage-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Gabarito';
   src: url('/fonts/gabarito-latin.woff2') format('woff2');

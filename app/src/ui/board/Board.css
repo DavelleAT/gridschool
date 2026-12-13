@@ -62,7 +62,7 @@
 }
 .board-digit {
   display: block;
-  font: 700 clamp(14px, 7cqi, 30px) / 1 var(--f-display);
+  font: 700 clamp(14px, 7cqi, 30px) / 1 var(--f-board);
   color: var(--given);
 }
 .board-cell.is-user .board-digit {
@@ -100,7 +100,7 @@
   overflow: hidden;
   pointer-events: none;
   color: var(--user);
-  font-family: var(--f-display);
+  font-family: var(--f-board);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;

@@ -82,7 +82,7 @@
   background: var(--c);
   box-shadow: 0 5px 0 var(--cd);
   color: var(--ink-fixed);
-  font: 900 calc(var(--s) * 0.52) / 1 var(--f-display);
+  font: 900 calc(var(--s) * 0.52) / 1 var(--f-board);
   animation:
     re-popin 460ms var(--e-wobble) var(--d) both,
     re-float 5s ease-in-out calc(var(--d) + 600ms) infinite;
@@ -147,7 +147,7 @@
   background: var(--c);
   box-shadow: 0 4px 0 var(--cd);
   color: var(--ink-fixed);
-  font: 900 26px/1 var(--f-display);
+  font: 900 26px/1 var(--f-board);
   cursor: pointer;
   rotate: -3deg;
   animation: re-popin 420ms var(--e-wobble) var(--d) both;

@@ -64,7 +64,7 @@ export function AboutPage() {
           <div className="ui-row">
             <span className="ui-row-text">
               <b>Fonts</b>
-              <span>Gabarito and Atkinson Hyperlegible Next, under the SIL Open Font License</span>
+              <span>Bricolage Grotesque, Gabarito and Atkinson Hyperlegible Next, under the SIL Open Font License</span>
             </span>
           </div>
         </div>

@@ -41,7 +41,7 @@
   --night-lip-fixed: #06050f;
   --wrong-on-sun: #b3261e; /* a wrong digit on the yellow selected square: 4.8:1, both themes */
   --muted: #4a4f66;
-  --grain-a: 0.06; /* the paper grain's strength */
+  --grain-a: 0.04; /* the paper grain's strength: 2-4% (build brief) */
 
   /* ---- "you are here": ink ---- */
   --acc-bg: #1d1a2b;
@@ -156,7 +156,7 @@
   --line: #2b3356;
   --ink: #f3efe6;
   --muted: #b7bbcf;
-  --grain-a: 0.1;
+  --grain-a: 0.04;
 
   /* the ink accent in dark: a paper-light pill with ink text */
   --acc-bg: #f3efe6;
@@ -253,8 +253,10 @@
 }
 
 :root {
-  /* ---- type: Gabarito for headings, numbers and buttons; Atkinson Hyperlegible Next for reading ---- */
-  --f-display: 'Gabarito', system-ui, sans-serif;
+  /* ---- type: Bricolage Grotesque for headlines, buttons and labels; Gabarito for board numbers, keys, answer tiles
+     and the timer; Atkinson Hyperlegible Next for reading and Pip's lines ---- */
+  --f-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --f-board: 'Gabarito', system-ui, sans-serif;
   --f-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --f-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; /* the backup code */
 

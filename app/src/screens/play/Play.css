@@ -115,7 +115,7 @@
 }
 .play-timer {
   margin-left: auto;
-  font: 800 var(--fs-17)/1 var(--f-display);
+  font: 800 var(--fs-17)/1 var(--f-board);
   font-variant-numeric: tabular-nums;
 }
 
