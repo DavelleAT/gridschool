@@ -1,7 +1,8 @@
-// Welcome (D-screens "welcome"): B's layout with A's color and motion. The wordmark, the huge headline, number
-// stickers in a loose arc over a box with its found 7, Pip leaning in, one line, and two ways in.
+// Welcome (the Alive direction, fix 4 and section 16): the wordmark, the huge headline, a tilted board with a square
+// picked, Pip cheering beside it, one line, then the stacked ways in: the sun button, "I've played before" full
+// width under it, and "Restore your progress" as a small link.
 // Leaving it either way counts as welcomed, so a new visit opens on Today.
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect } from 'react';
 import { markIntro, markWelcomed, useSaveActions } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { Button } from '../ui/Button';
@@ -9,14 +10,15 @@ import { Pip } from '../ui/pip/Pip';
 import { introHref, lessonHref, settingsHref } from './links';
 import './WelcomeScreen.css';
 
-// [digit, color, x, y, size, rotation] (D-screens WST, on the 402 design)
-const STICKERS: readonly [number, string, number, number, number, number][] = [
-  [3, 'mint', 18, 18, 48, -8],
-  [9, 'tang', 112, 0, 42, 6],
-  [4, 'pink', 206, 14, 44, -5],
-  [5, 'blue', 300, 40, 40, 9],
-];
-const BOX = ['8', '', '1', '', '6', '', '3', '', '7'];
+// The board on the page (the Alive direction, fix 4 and section 16): a whole puzzle, tilted like a sticker, one square
+// picked with its row, column and box in pale sun, as Play shows them. Decorative.
+const PUZZLE = '53.6..9.26..1.5..81..3.2.6.8..7.1..34.6...7.17..9.4..69.1..7.8.2..4.9..53.5..6.7.';
+const SEL = 40;
+const peer = (i: number) =>
+  i !== SEL &&
+  (Math.floor(i / 9) === Math.floor(SEL / 9) ||
+    i % 9 === SEL % 9 ||
+    (Math.floor(i / 27) === Math.floor(SEL / 27) && Math.floor((i % 9) / 3) === Math.floor((SEL % 9) / 3)));
 
 export function Wordmark() {
   return (
@@ -52,35 +54,15 @@ export default function WelcomeScreen() {
         at a time.
       </h1>
       <div className="welcome-art" aria-hidden="true">
-        {STICKERS.map(([n, c, x, y, s, r], k) => (
-          <span
-            key={n}
-            className="welcome-sticker"
-            style={
-              {
-                left: `${String((x / 402) * 100)}%`,
-                top: `${String(y)}px`,
-                '--s': `${String(s)}px`,
-                '--c': `var(--${c})`,
-                '--cd': `var(--${c}-d)`,
-                rotate: `${String(r)}deg`,
-                '--d': `${String(300 + k * 80)}ms`,
-              } as CSSProperties
-            }
-          >
-            {n}
-          </span>
-        ))}
-        <span className="welcome-floor" />
-        <div className="welcome-box">
-          {BOX.map((d, k) => (
-            <span key={k} className={k === 8 ? 'is-found' : undefined}>
-              {d}
+        <div className="welcome-board">
+          {Array.from(PUZZLE).map((d, i) => (
+            <span key={i} className={i === SEL ? 'is-sel' : peer(i) ? 'is-peer' : undefined}>
+              {d === '.' ? '' : d}
             </span>
           ))}
         </div>
         <span className="welcome-pip">
-          <Pip pose="pointing" size={128} flip />
+          <Pip pose="cheering" size={64} />
         </span>
       </div>
       <p className="welcome-sub">
