@@ -1449,7 +1449,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
     [375, 667],
   ] as const)
     for (const theme of ['light', 'dark'] as const)
-      test(`${String(w)}x${String(h)} ${theme}: stickers on the card, it all fits, and Spot practice is the card's ink link at 16px`, async ({
+      test(`${String(w)}x${String(h)} ${theme}: the counts under the title, it all fits, and Spot practice is an ink link at 16px`, async ({
         page,
       }) => {
         await page.setViewportSize({ width: w, height: h });
@@ -1463,7 +1463,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
           });
         });
         await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-        // rounds 4-5 (U3b): the stats are the stickers (mistakes, hints, puzzles solved); no corner 7 and 2
+        // the Alive direction: the counts (mistakes, hints, puzzles solved) as words on the page; no corner 7 and 2
         for (const st of await page.locator('.ui-finished .ui-finished-st').all()) await expect(st).toBeHidden();
         await expect(page.locator('.ui-finished .use-fig b')).toHaveCount(3);
         const next = await page.locator('.ui-finished .ui-btn', { hasText: 'Next puzzle' }).boundingBox();
@@ -1473,7 +1473,7 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
         await expect(spot).toHaveCSS('font-size', '16px');
         const ink = await page.evaluate(() => {
           const probe = document.createElement('i');
-          probe.style.color = 'var(--ink-fixed)'; // links are ink now; violet only means "look here"
+          probe.style.color = 'var(--ink)'; // on the page, not a card: the theme's ink; violet only means "look here"
           document.body.append(probe);
           return getComputedStyle(probe).color;
         });
