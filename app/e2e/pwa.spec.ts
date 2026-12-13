@@ -63,8 +63,10 @@ test.describe('offline support', () => {
     await page.reload(); // now controlled by the worker
     await context.setOffline(true);
     await page.reload();
-    // Today's title is a greeting; with no progress yet it reads "Welcome!"
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome!' })).toBeVisible();
+    // Today's title is the date (the Alive direction)
+    await expect(
+      page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ }),
+    ).toBeVisible();
     await page.goto('./#/learn');
     await expect(page.getByRole('heading', { level: 1, name: 'Your path' })).toBeVisible();
     await context.setOffline(false);

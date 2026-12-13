@@ -147,21 +147,13 @@ test('D12: on a wide screen the rail has the only Settings gear', async ({ page 
   await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
 });
 
-test('D17: in dark mode the Next-up card is a dark card with a mint edge, and done lesson tabs are soft mint', async ({
+test('D17 + the Alive direction: in dark mode Next up sits on the page (no card), and done lesson tabs are soft mint', async ({
   page,
 }) => {
   await open(page, 'today', 'dark');
-  const hero = page.locator('.ui-hero');
-  await expect(hero).toBeVisible();
-  const [heroBg, surface] = await hero.evaluate((e) => {
-    const probe = document.createElement('i');
-    probe.style.color = 'var(--surface)';
-    document.body.append(probe);
-    const s = getComputedStyle(probe).color;
-    probe.remove();
-    return [getComputedStyle(e).backgroundColor, s];
-  });
-  expect(heroBg).toBe(surface);
+  const next = page.locator('.today-next');
+  await expect(next).toBeVisible();
+  expect(await next.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   await open(page, 'learn/scan/practice', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true });
   });

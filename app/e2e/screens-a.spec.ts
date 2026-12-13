@@ -322,7 +322,8 @@ test('Welcome: "Let’s go" starts the intro; "I’ve played before" skips it to
   await expect(page.getByText('Start here')).toHaveCount(0);
   await expect(page.getByText('Opens after your first lesson')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Next up Scanning/ })).toBeVisible();
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
+  await expect(page.locator('.today-next').getByRole('link', { name: /^(Start Scanning|Keep going)$/ })).toBeVisible();
 });
 
 test('Welcome: a returning player can restore a backup code straight away (hunt B6)', async ({ page }) => {
@@ -453,21 +454,29 @@ test('the intro, screen 6: a wrong digit, a hint, then solved: Today moves on', 
 
 // ---------------------------------------------------------------- Today
 
-test('Today: the week, Up next by name only, Today’s three', async ({ page }) => {
+test('Today: the week, Next up by name with its own board and steps, Today’s list', async ({ page }) => {
   await open(page, '#/today', MID);
   await expect(page.getByText('3 days in a row')).toBeVisible();
-  const hero = page.locator('.ui-hero').first();
-  // owner, 12/9: a small plain label right above the name, no chip, no line under it
-  await expect(hero.locator('.ui-hero-kicker')).toHaveText('Next up');
-  await expect(hero.locator('.ui-hero-text')).toHaveText(/^Next up\s*Elimination$/);
-  await expect(hero.locator('.ui-chip, .ui-hero-meta')).toHaveCount(0);
+  const next = page.locator('.today-next');
+  // owner, 12/9: a small plain label right above the name, no chip; the Alive direction: the name on the page, big
+  await expect(next.locator('.today-next-k')).toHaveText('Next up');
+  await expect(next.getByRole('heading', { level: 2, name: 'Elimination' })).toBeVisible();
+  await expect(next.locator('.ui-chip, .ui-card')).toHaveCount(0);
+  // the skill's own picture, drawn from its lesson: Elimination's notes, some struck
+  await expect(next.locator('.today-mini .tm-notes .is-gone').first()).toBeVisible();
+  await expect(next.locator('.today-steps li')).toHaveText([/Watch$/, /Practice$/, /Use it$/]);
+  await expect(next.locator('.today-steps .is-now')).toHaveText(/^2\s*Practice$/);
+  await expect(next.getByRole('link', { name: 'Keep going' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
 });
 
 test('Today, first run: the intro is the hero and the three wait', async ({ page }) => {
   await open(page, '#/today', WELCOMED);
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome!' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ }),
+  ).toBeVisible();
   await expect(page.getByText('Start here')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'How sudoku works' })).toBeVisible();
   await expect(page.getByText('Opens after your first lesson')).toBeVisible();
 });
 
@@ -718,7 +727,9 @@ test('About: the maker’s note, and Start over asks first, then opens Welcome',
   // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)
   await expect(page.locator('#root').getByText('Everything was erased. Fresh start!')).toBeVisible();
   await page.goto('./#/today');
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome!' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ }),
+  ).toBeVisible();
 });
 
 // ---------------------------------------------------------------- app-wide states

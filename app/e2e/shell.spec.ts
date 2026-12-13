@@ -17,9 +17,10 @@ const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
 const nav = (page: Page) => page.locator(isLaptop(page) ? 'nav.rail' : 'nav.tabbar');
 const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
 
-// Today's title is a greeting; a fresh install (no progress yet) reads "Welcome!". A first visit with no
+// Today's title is the date (the Alive direction). A first visit with no
 // screen in the address goes to Welcome, so these tests open Today by name.
-const todayTitle = (page: Page) => page.getByRole('heading', { level: 1, name: 'Welcome!' });
+const todayTitle = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ });
 
 async function noSideScroll(page: Page) {
   const { scroll, client } = await page.evaluate(() => ({
@@ -46,13 +47,15 @@ test('the shell loads on Today with the fonts', async ({ page }) => {
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     return {
-      display: document.fonts.check('800 28px Gabarito'),
+      display: document.fonts.check('800 28px "Bricolage Grotesque"'),
       body: document.fonts.check('400 17px "Atkinson Hyperlegible Next"'),
-      title: getComputedStyle(document.querySelector('h1') as Element).fontFamily,
+      board: document.fonts.check('800 28px Gabarito'),
+      // Today's headline is the skill's name; its h1 is the date, set in the body face
+      title: getComputedStyle(document.querySelector('h2') as Element).fontFamily,
     };
   });
-  expect(fonts.display && fonts.body).toBe(true);
-  expect(fonts.title).toContain('Gabarito');
+  expect(fonts.display && fonts.body && fonts.board).toBe(true);
+  expect(fonts.title).toContain('Bricolage Grotesque');
 });
 
 test('tabs switch screens', async ({ page }) => {

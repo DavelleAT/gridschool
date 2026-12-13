@@ -1,22 +1,21 @@
-// Today (D-screens "today", "today-three", "firstrun"; laptop: "today-1280"). The day and a greeting, this week's
-// strip with the streak, Up next as a mint sticker, and Today's three from the engine's todayRows. A first run shows
-// "How sudoku works" as Up next and an empty Today's three with a sleeping Pip.
+// Today (the Alive direction, sections 6 and 12 and mock fix 3; laptop: D-screens "today-1280"). The date, this
+// week's strip as slightly askew stickers with the streak, Next up as the skill's name on the page with its own small
+// board and steps and the sun button, and Today's list as ruled rows, from the engine's todayRows. A first run shows
+// "How sudoku works" as Up next and an empty Today's list. Pip is off this screen (the direction).
 import { IDS, MAIN } from '../engine';
 import { useSave } from '../save';
 import type { SaveV1 } from '../save';
-import { HeroCard } from '../ui/Card';
+import { LinkButton } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
-import { IconBook, IconGear } from '../ui/icons';
-import { Pip } from '../ui/pip/Pip';
+import { IconCheck, IconGear } from '../ui/icons';
 import { ProgressBar } from '../ui/Progress';
 import { CheckRow, OutlineList } from '../ui/Rows';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { introHref, keepHref, learnHref, lessonHref, playHref, settingsHref, spotHref } from './links';
 import { SkillGlyph } from './skillGlyph';
+import { TodayMini } from './today/TodayMini';
 import {
-  WEEKDAYS,
   firstRun,
-  greeting,
   heroOf,
   levelCardOf,
   rowsOf,
@@ -29,9 +28,6 @@ import {
 } from './today/todayModel';
 import './TodayScreen.css';
 
-const go = (href: string) => () => {
-  window.location.hash = href;
-};
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 const DAY_SAY = {
@@ -72,55 +68,75 @@ function Week({ s, now, first }: { s: SaveV1; now: Date; first: boolean }) {
   );
 }
 
-function Hero({ hero }: { hero: HeroView }) {
-  if (hero.k === 'intro')
-    return (
-      <HeroCard
-        glyph={<IconBook />}
-        kicker="Start here"
-        name="How sudoku works"
-        done={0}
-        total={6}
-        action="Start"
-        onClick={go(introHref(1))}
-      />
-    );
-  if (hero.k === 'keep')
-    return (
-      <HeroCard
-        glyph={<SkillGlyph t="keep" />}
-        kicker={`All ${String(MAIN.length)} learned`}
-        name="Keep sharp"
-        done={0}
-        total={0}
-        action={hero.started ? 'Keep going' : 'Start'}
-        onClick={go(keepHref())}
-      />
-    );
-  if (hero.k === 'play')
-    return (
-      <HeroCard
-        glyph={<SkillGlyph t={1} />}
-        kicker={`All ${String(MAIN.length)} learned`}
-        name="Play a puzzle"
-        done={0}
-        total={0}
-        action="Play"
-        onClick={go(playHref())}
-      />
-    );
-  // Owner, 12/8: an Up next card is the skill's name alone, under a small "Next up" label (no steps line)
-  const id = IDS[hero.t] ?? '';
+/** Next up (the Alive direction): the skill's name, big, on the page; its own small board beside the steps; the
+ * sun button. No card (the card kit is broken here on purpose). */
+function Next({ hero }: { hero: HeroView }) {
+  const v =
+    hero.k === 'intro'
+      ? {
+          kicker: 'Start here',
+          name: 'How sudoku works',
+          t: null,
+          steps: [],
+          done: 0,
+          action: 'Start',
+          href: introHref(1),
+        }
+      : hero.k === 'keep'
+        ? {
+            kicker: `All ${String(MAIN.length)} learned`,
+            name: 'Keep sharp',
+            t: null,
+            steps: [],
+            done: 0,
+            action: hero.started ? 'Keep going' : 'Start',
+            href: keepHref(),
+          }
+        : hero.k === 'play'
+          ? {
+              kicker: `All ${String(MAIN.length)} learned`,
+              name: 'Play a puzzle',
+              t: null,
+              steps: [],
+              done: 0,
+              action: 'Play',
+              href: playHref(),
+            }
+          : {
+              // Owner, 12/8: the skill's name alone, under a small "Next up" label
+              kicker: 'Next up',
+              name: skillName(hero.t),
+              t: hero.t,
+              steps: hero.steps,
+              done: hero.done,
+              action: hero.action,
+              href: hero.spot ? spotHref(IDS[hero.t] ?? '') : lessonHref(IDS[hero.t] ?? ''),
+            };
+  // a skill not begun says its name on the button ("Start Naked singles"); a started one just goes on
+  const label = v.action === 'Start' && v.t !== null ? `Start ${v.name}` : v.action;
   return (
-    <HeroCard
-      glyph={<SkillGlyph t={hero.t} />}
-      kicker="Next up"
-      name={skillName(hero.t)}
-      done={hero.done}
-      total={hero.steps.length}
-      action={hero.action}
-      onClick={go(hero.spot ? spotHref(id) : lessonHref(id))}
-    />
+    <section className="today-next" aria-labelledby="today-next-title">
+      <p className="today-next-k">{v.kicker}</p>
+      <h2 className="today-next-t" id="today-next-title">
+        {v.name}
+      </h2>
+      <div className="today-next-row">
+        <TodayMini t={v.t} />
+        {v.steps.length ? (
+          <ol className="today-steps" aria-label={`${String(v.done)} of ${String(v.steps.length)} done`}>
+            {v.steps.map((name, k) => (
+              <li key={name} className={k < v.done ? 'is-done' : k === v.done ? 'is-now' : undefined}>
+                <i aria-hidden="true">{k < v.done ? <IconCheck /> : k + 1}</i>
+                {name}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+      <LinkButton variant="sun" block className="today-next-go" href={v.href}>
+        {label}
+      </LinkButton>
+    </section>
   );
 }
 
@@ -135,7 +151,6 @@ function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
   const open = rows.length;
   const done = rows.filter((r) => r.done).length;
   const streak = streakOf(s, now);
-  const all = open > 0 && done === open;
   const line = threeLine({ open, done, streak, counts: dayCounts(s, now) });
   return (
     <section className="today-three" aria-labelledby="today-three-title">
@@ -161,10 +176,9 @@ function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
           </OutlineList>
         </div>
       ) : null}
-      <div className="today-pip">
-        <Pip pose={all ? 'cheering' : 'idle'} size={52} />
-        <p role="status">{line}</p>
-      </div>
+      <p className="today-line" role="status">
+        {line}
+      </p>
     </section>
   );
 }
@@ -179,7 +193,6 @@ function EmptyThree({ introDone }: { introDone: boolean }) {
         <span className="today-sec-count">Opens after your first lesson</span>
       </div>
       <div className="ui-olist today-empty">
-        <Pip pose="sleeping" size={72} />
         <p>
           {introDone
             ? 'Nothing here yet. Finish your first lesson and your three daily picks show up here.'
@@ -246,8 +259,7 @@ export default function TodayScreen() {
     <div className="today-wide">
       <div className="today-main">
         <ScreenHeader
-          kicker={WEEKDAYS[now.getDay()] ?? ''}
-          title={first ? 'Welcome!' : greeting(now.getHours())}
+          title={now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           action={
             <IconButton label="Settings" href={settingsHref()} className="header-gear">
               <IconGear />
@@ -255,7 +267,7 @@ export default function TodayScreen() {
           }
         />
         <Week s={s} now={now} first={first} />
-        <Hero hero={hero} />
+        <Next hero={hero} />
         {first ? <EmptyThree introDone={!!s.app.intro} /> : <Three s={s} hero={hero} now={now} />}
       </div>
       <aside className="today-aside" aria-label="Your level">
