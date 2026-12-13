@@ -48,7 +48,7 @@
 .lesson-head .screen-header-title {
   display: inline-block;
   max-width: 100%;
-  padding: 3px 11px 4px;
+  padding: 2px 11px 3px;
   border-radius: 10px;
   background: var(--lv);
   box-shadow: 0 3px 0 var(--lv-d);
@@ -58,13 +58,18 @@
   rotate: -1.5deg;
 }
 
+/* the rule under the tabs ends the band, so it needs little room below (the board keeps its 40px headroom, B3) */
+.screen-header.lesson-head {
+  padding-bottom: 3px;
+}
+
 /* the steps under the title: tabs on a rule, the current one ink and underlined, with a 44px tap area round each */
 .lesson-stages {
   position: relative;
   z-index: 1;
   display: flex;
   gap: 16px;
-  margin-top: 6px;
+  margin-top: 3px;
   border-bottom: 1.5px solid var(--line);
 }
 .lesson-stage {
@@ -77,7 +82,7 @@
   justify-content: center;
   gap: 3px;
   min-height: 24px;
-  padding: 3px 0 5px;
+  padding: 2px 0 4px;
   margin-bottom: -1.5px;
   border-bottom: 3px solid transparent;
   font: 800 var(--fs-15)/1 var(--f-display);
@@ -88,7 +93,8 @@
 .lesson-stage::before {
   content: '';
   position: absolute;
-  inset: -10px -6px;
+  /* the bottom counts from inside the 3px underline, so it reaches 3px further to keep the 44px band centred */
+  inset: -10px -6px -13px;
 }
 /* a done step: its tick on a small mint tile, as in the mock */
 .lesson-stage svg {
