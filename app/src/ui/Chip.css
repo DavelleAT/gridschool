@@ -7,8 +7,9 @@
   border-radius: var(--r-chip);
   font: var(--type-chip);
   white-space: nowrap;
-  background: var(--grape-soft);
-  color: var(--grape-ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .ui-chip svg {
   width: 16px;
@@ -35,7 +36,7 @@
   align-items: center;
   min-height: var(--tap-min);
   padding: 0 4px;
-  color: var(--grape-ink);
+  color: var(--ink);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;

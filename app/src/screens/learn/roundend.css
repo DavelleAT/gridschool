@@ -163,7 +163,7 @@
   box-shadow: 0 1px 0 var(--cd);
 }
 .re-tile:focus-visible {
-  outline: 3px solid var(--grape-ink);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -288,7 +288,7 @@
   background: none;
   cursor: pointer;
   font: 800 var(--fs-16) / 44px var(--f-display);
-  color: var(--grape-ink);
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;

@@ -13,7 +13,7 @@
   letter-spacing: -0.04em;
 }
 .welcome-brand b {
-  color: var(--grape-ink);
+  color: var(--ink);
   font-weight: 900;
 }
 .welcome-brand-mark {
@@ -106,15 +106,12 @@
 .welcome-box .is-found {
   color: var(--ink-fixed);
 }
-[data-theme='light'] .welcome-box .is-found {
-  color: var(--white-fixed);
-}
 .welcome-box .is-found::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 9px 4px 9px 3px;
-  background: var(--grape);
+  background: var(--sun);
   border-radius: 6px 14px 8px 16px;
   transform: rotate(-6deg);
   animation: welcome-mark 460ms var(--e-wobble) 900ms both;

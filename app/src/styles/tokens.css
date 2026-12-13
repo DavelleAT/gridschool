@@ -1,29 +1,37 @@
 /* =====================================================================
-   Gridschool design tokens, from direction D ("the blend"):
-   /Users/davelleat/code/gridschool-review/direction/D-blend/card.html and src/d.css.
+   Gridschool design tokens. Colors from the Alive direction's final picks (December 12):
+   /Users/davelleat/code/gridschool-review/alive-research/DIRECTION-REPORT.md ("Final picks" and the color role
+   table) and direction/css/schemes.css. Light is "Sky + paper" (a sky page; sheets, keys and the board stay warm
+   paper), dark is "Deep ink" (blue-black navy). Each set is tuned as a whole: never mix values across them.
    Every color, size, radius, lip and timing in the app comes from here. Components never hard-code a hex.
 
-   Themes: light is A's lilac day, dark is B's ink night. The app sets data-theme="light" | "dark" on <html>
-   (the "auto" choice resolves to one of them and follows the phone live; see src/shell/theme.ts).
-   Light is also declared on [data-theme=light] so a light pane can sit inside a dark page (the tokens page does).
+   Roles (the role table):
+   - Sun is "press this": the main button. Ink (--acc-*) is "you are here": the current tab, step, picked option.
+   - Violet means "look here" in a lesson (--grape, --cell-area) and your own numbers (--user). Nowhere else; Pip
+     keeps its violet because Pip is a character.
+   - The board's focus is sun (the selected square and its row, column and box); same numbers are pale blue.
+   - Mint is done and right. Red is wrong. Text on a sticker is always ink.
 
-   Rules the tokens carry (from d.css):
-   - Lips only on things you can press. Cards sit flat on a 1px line (light) or a surface step (dark).
+   Themes: the app sets data-theme="light" | "dark" on <html> (the "auto" choice resolves to one of them and
+   follows the phone live; see src/shell/theme.ts). Light is also declared on [data-theme=light] so a light pane
+   can sit inside a dark page (the tokens page does).
+
+   Rules the tokens carry:
+   - Lips only on things you can press. Sheets sit flat on a 1px ruled line.
    - Four radii: 10 board, 14 keys and icon buttons, 20 cards and buttons, 28 sheets. 999 for chips.
    - 4px spacing base; screen gutter 20; section gap 28.
-   - Text on color is always ink (#1c1838), except white on violet (#6a3df0 or darker). No white on mint.
    - The huge size appears only on Welcome, Solved and Mastered.
    ===================================================================== */
 
 :root,
 [data-theme='light'] {
-  /* ---- surfaces and text ---- */
-  --bg: #f5f3fb; /* lilac */
-  --surface: #ffffff;
-  --surface-2: #faf9fe;
-  --line: #dedaee;
-  --ink: #1c1838;
-  --ink-fixed: #1c1838; /* text on bright fills (sun, mint, tang) in both themes */
+  /* ---- surfaces and text (Sky + paper) ---- */
+  --bg: #e8f0ff; /* the page: sky */
+  --surface: #fffaf0; /* sheets, keys: warm paper */
+  --surface-2: #fbf3e3;
+  --line: #c9d8f3; /* the ruled line */
+  --ink: #1d1a2b;
+  --ink-fixed: #1d1a2b; /* text on bright fills (sun, mint, tang, every sticker) in both themes */
   --on-mint: #0b2e1b; /* text and marks on mint, both themes */
   /* the same in both themes (a white key or text on a color; lips under fixed-color buttons) */
   --white-fixed: #ffffff;
@@ -32,194 +40,214 @@
   --mint-lip-fixed: #b9eccd;
   --night-lip-fixed: #06050f;
   --wrong-on-sun: #b3261e; /* a wrong digit on the yellow selected square: 4.8:1, both themes */
-  --muted: #5f5a7d;
+  --muted: #4a4f66;
+  --grain-a: 0.06; /* the paper grain's strength */
+
+  /* ---- "you are here": ink ---- */
+  --acc-bg: #1d1a2b;
+  --acc-fg: #fffaf0;
+  --acc-lip: #000000;
 
   /* ---- the sticker colors: fills, their lips (-d), soft tints and text versions (-ink) ---- */
-  --grape: #7b4cff;
+  --grape: #6b3cf0; /* lesson "look here" line: 5.6:1 on the board */
   --grape-d: #5530d1;
-  --grape-deep: #6a3df0; /* the only fill white text may sit on */
-  --grape-soft: #efe9ff;
+  --grape-deep: #6a3df0;
+  --grape-soft: #ece4ff;
   --grape-ink: #5a2ee6;
   --sun: #ffcd2e;
-  --sun-d: #d9a400;
-  --sun-soft: #fff3c4;
-  --mint: #22c46c;
-  --mint-d: #139250;
-  --mint-soft: #dcf6e7;
-  --mint-ink: #0e7a41;
-  --tang: #ff9a1f;
-  --tang-d: #d27108;
-  --pink: #ff6fb1;
-  --pink-d: #db4790;
-  --blue: #2f6df6;
-  --blue-d: #1a4cc2;
-  --tomato: #d23a2a; /* wrong digit */
-  --tomato-soft: #ffe3e0;
+  --sun-d: #d39d00;
+  --sun-soft: #fff0b8;
+  --mint: #1fbf68;
+  --mint-d: #118548;
+  --mint-soft: #c8f0d8;
+  --mint-ink: #0b6d38;
+  --tang: #ff951a;
+  --tang-d: #c96500;
+  --pink: #ff66ab;
+  --pink-d: #d23b84;
+  --blue: #2457e8;
+  --blue-d: #153fb0;
+  --coral: #ff6e4f;
+  --coral-d: #cf4426;
+  --tomato: #c42f1c; /* wrong digit, the why line */
+  --tomato-soft: #ffe1db;
 
   /* ---- lips and shadows ---- */
-  --lip-white: #dedaee;
-  --shadow: 0 1px 0 rgba(40, 30, 90, 0.04), 0 8px 24px -12px rgba(40, 30, 90, 0.18);
+  --lip-white: #d9ccb0;
+  --shadow: 0 1px 0 rgba(29, 26, 43, 0.04), 0 8px 24px -14px rgba(29, 26, 43, 0.22);
 
   /* ---- board ---- */
-  --board: #ffffff;
-  --board-line: #6e6890; /* thin lines: 3:1 on the board and every fill (board-colors.spec) */
-  --board-box: #1c1838;
-  --cell-peer: #ede6ff;
-  --cell-same: #e3d9ff;
+  --board: #fffdf8;
+  --board-line: #6f7792; /* thin lines: 3:1 on the board and every fill (board-colors.spec) */
+  --board-box: #1d1a2b;
+  --cell-peer: #ffefbe; /* the selected square's row, column and box: pale sun */
+  --cell-same: #dbe6ff; /* same numbers: pale blue */
   --cell-sel: #ffe27a;
   --sel-ring: #8a6200;
-  --given: #1c1838;
-  --user: #5a2ee6;
-  --note: #433e68; /* notes: 10:1 on the board, 8:1 on every lesson fill (D2) */
+  --given: #1d1a2b;
+  --user: #4e27d6; /* your numbers: a deep violet ink */
+  --note: #3c4460;
+  --key-sq: #fff0b8; /* a lesson's key square */
+  --chain: #2457d6; /* link lines, under the digits */
+  --flash: #b5ecc9; /* a right answer's flash */
 
   /* ---- switches ---- */
-  --sw-off: #8b86a8;
-  --sw-on: #139250;
+  --sw-off: #7d8299;
+  --sw-on: #118548;
 
   /* ---- tab pill and rail ---- */
-  --tabbar: rgba(255, 255, 255, 0.97);
-  --tabbar-line: #dedaee;
-  --tabbar-shadow: rgba(40, 30, 90, 0.28);
-  --tab-ink: #5f5a7d;
-  --tab-on: #6a3df0;
-  --tab-on-ink: #ffffff;
-  --tab-on-d: #4422b8;
+  --tabbar: rgba(255, 250, 240, 0.97);
+  --tabbar-line: #c9d8f3;
+  --tabbar-shadow: rgba(29, 26, 43, 0.22);
+  --tab-ink: #4a4f66;
+  --tab-on: #1d1a2b;
+  --tab-on-ink: #fffaf0;
+  --tab-on-d: #000000;
 
   /* ---- focus, Pip ---- */
   --focus: var(--blue);
-  --pip-ink: #1c1838;
-
-  /* ---- peeking shapes: how much color shows through ---- */
-  --bg-shape-alpha: 16%;
+  --pip-ink: #1d1a2b;
 
   /* ---- component colors that change with the theme (the UI kit, src/ui). As tokens, not
      [data-theme=dark] .x rules, so a light pane inside a dark page (the ?ui gallery) stays light. ---- */
-  --btn-grape-bg: #6a3df0; /* grape-deep */
-  --btn-grape-lip: #4422b8;
-  --btn-grape-ink: #ffffff;
-  --btn-ink-bg: #1c1838;
+  --btn-grape-bg: #1d1a2b; /* the old violet button is ink now */
+  --btn-grape-lip: #000000;
+  --btn-grape-ink: #fffaf0;
+  --btn-ink-bg: #1d1a2b;
   --btn-ink-lip: #000000;
-  --btn-ink-ink: #ffffff;
-  --card-shadow: var(--shadow), inset 0 0 0 1px var(--line); /* plain cards: a line and a soft shadow */
+  --btn-ink-ink: #fffaf0;
+  --card-shadow: inset 0 0 0 1px var(--line); /* sheets: flat on a ruled line */
   --key-shadow: 0 4px 0 var(--lip-white), inset 0 0 0 1px var(--line);
   --dialog-shadow: 0 6px 0 var(--lip-white), 0 30px 60px -20px rgba(0, 0, 0, 0.5);
-  --tool-tag-bg: #6a3df0;
-  --tool-tag-ink: #ffffff;
-  --tool-tag-on-bg: #5a2ee6; /* on a pressed tool */
-  --tool-tag-on-ink: #ffffff;
-  --cell-area: #e9e0ff; /* a lesson's area */
+  --tool-tag-bg: #1d1a2b;
+  --tool-tag-ink: #fffaf0;
+  --tool-tag-on-bg: #1d1a2b; /* on a pressed tool */
+  --tool-tag-on-ink: #fffaf0;
+  --cell-area: #ece4ff; /* a lesson's "look here" area */
   /* board fills and the marks on them; each pair is checked in e2e/board-colors.spec.ts */
-  --board-line-bright: #1c1838; /* grid lines on a bright fill (right, selected) */
+  --board-line-bright: #1d1a2b; /* grid lines on a bright fill (right, selected) */
   --wrong-ink: #b3261e; /* a wrong digit, a note to erase: 4.5:1 on the wrong square's pink and every fill */
-  --note-grape: #5a2ee6; /* a missing note */
-  /* a marked note is a solid badge the digit sits on, never a ring over it (D1): blue a strong link, red to erase */
+  --note-grape: #4e27d6; /* a missing note */
+  /* a marked note is a solid badge the digit sits on, never a ring over it: blue a strong link, red to erase */
   --note-link-bg: #1f5ae0;
   --note-link-ink: #ffffff;
-  --note-erase-bg: #b3261e;
+  --note-erase-bg: #c42f1c;
   --note-erase-ink: #ffffff;
-  /* level numbers on the path: neutral, so color keeps one job each (D7) */
-  --radio-ring: #756d99; /* an unselected choice's circle: 3:1 or more on the card (D16) */
-  --lvl-bg: #e7e3f4;
-  --lvl-ink: #1c1838;
-  --board-dim-ink: #68628a; /* digits and notes a lesson step fades back: still 4.5:1 */
+  --radio-ring: #6f7792; /* an unselected choice's circle: 3:1 or more on the sheet */
+  --lvl-bg: #dbe6ff;
+  --lvl-ink: #1d1a2b;
+  --board-dim-ink: #646a82; /* digits and notes a lesson step fades back: still 4.5:1 */
   --note-hi-bg: color-mix(in srgb, var(--sun) 55%, transparent); /* a note picked out; ink on it */
-  --cell-ruled: color-mix(in srgb, var(--muted) 18%, var(--board));
-  --cell-shade: color-mix(in srgb, var(--grape) 12%, var(--board));
-  --cell-blue: color-mix(in srgb, var(--blue) 26%, var(--board));
-  --cell-orange: color-mix(in srgb, var(--tang) 34%, var(--board));
+  --cell-ruled: #e9edf5;
+  --cell-shade: #ece4ff;
+  --cell-blue: #d4e2ff; /* technique role A, coloring blue (a solid ring goes with it) */
+  --cell-blue-line: #2457d6;
+  --cell-orange: #ffdfb8; /* technique role B, coloring orange (a dashed ring goes with it) */
+  --cell-orange-line: #c25e00;
 
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  /* ink night: near-black violet ink, bright colors glow on it */
-  --bg: #0e0c1d;
-  --surface: #181530;
-  --surface-2: #201c3d;
-  --line: #2d2853;
-  --ink: #f5f3ff;
-  --muted: #b3aed3;
+  /* Deep ink: blue-black, like fountain-pen ink. Big surfaces dark, color in small doses */
+  --bg: #10152a;
+  --surface: #1b2240;
+  --surface-2: #222a4c;
+  --line: #2b3356;
+  --ink: #f3efe6;
+  --muted: #b7bbcf;
+  --grain-a: 0.1;
 
-  --grape: #9d78ff;
-  --grape-d: #6a3df0;
-  --grape-deep: #1d1745;
-  --grape-soft: #241e52;
-  --grape-ink: #c8b4ff;
+  /* the ink accent in dark: a paper-light pill with ink text */
+  --acc-bg: #f3efe6;
+  --acc-fg: #141a2e;
+  --acc-lip: #8f95ad;
+
+  /* softened stickers; anything printed on one is ink */
+  --grape: #a98bff;
+  --grape-d: #6b3cf0;
+  --grape-deep: #2f2575;
+  --grape-soft: #2f2575;
+  --grape-ink: #c9b6ff;
   --sun: #ffd84a;
   --sun-d: #c99a00;
-  --sun-soft: #3a3015;
-  --mint: #3ae08a;
-  --mint-d: #16a35a;
-  --mint-soft: #0f3326;
-  --mint-ink: #86f5b8;
+  --sun-soft: #3d3418;
+  --mint: #3ddc89;
+  --mint-d: #18a35b;
+  --mint-soft: #123b2a;
+  --mint-ink: #86f0b6;
   --tang: #ffad3d;
-  --tang-d: #d27108;
-  --pink: #ff85c2;
-  --pink-d: #c94d8c;
-  --blue: #5b8dff;
-  --blue-d: #2f5fd6;
-  --tomato: #ff6f61;
-  --tomato-soft: #3d1520;
+  --tang-d: #c97a12;
+  --pink: #ff86c2;
+  --pink-d: #c4558f;
+  --blue: #7aa2ff;
+  --blue-d: #3f68d6;
+  --coral: #ff8a6e;
+  --coral-d: #c75a40;
+  --tomato: #ff7a6b;
+  --tomato-soft: #45202a;
 
-  --lip-white: #06050f;
+  --lip-white: #05070f;
   --shadow: none;
 
-  --board: #13102a;
-  --board-line: #8a84b5;
-  --board-box: #c7c0ee;
-  --cell-peer: #201b44;
-  --cell-same: #342b7a;
+  --board: #171d36;
+  --board-line: #7a82aa;
+  --board-box: #d8d2c4;
+  --cell-peer: #2d3354;
+  --cell-same: #213f79;
   --cell-sel: #ffd84a;
   --sel-ring: #fff3b0;
-  --given: #f5f3ff;
-  --user: #c8b4ff;
-  --note: #d4cff0;
+  --given: #f3efe6;
+  --user: #c9b6ff;
+  --note: #d6d2ea;
+  --key-sq: #3a3116;
+  --chain: #7aa2ff;
+  --flash: #186340;
 
-  --sw-off: #6f6a99;
-  --sw-on: #3ae08a;
+  --sw-off: #7a82aa;
+  --sw-on: #3ddc89;
 
-  --tabbar: rgba(30, 26, 58, 0.97);
-  --tabbar-line: #2d2853;
+  --tabbar: rgba(27, 34, 64, 0.97);
+  --tabbar-line: #2b3356;
   --tabbar-shadow: rgba(0, 0, 0, 0.6);
-  --tab-ink: #b3aed3;
-  --tab-on: #9d78ff;
-  --tab-on-ink: #0e0c1d;
-  --tab-on-d: #6a3df0;
+  --tab-ink: #b7bbcf;
+  --tab-on: #f3efe6;
+  --tab-on-ink: #141a2e;
+  --tab-on-d: #8f95ad;
 
-  --pip-ink: #f5f3ff;
+  --pip-ink: #f3efe6;
 
-  --bg-shape-alpha: 15%;
-
-  /* white on #9d78ff is 3.2:1 (fails AA at 18px), so the dark grape button takes ink, like the dark current tab */
-  --btn-grape-bg: #9d78ff;
-  --btn-grape-lip: #6a3df0;
-  --btn-grape-ink: #0e0c1d;
-  --btn-ink-bg: #f4f2ff;
-  --btn-ink-lip: #b6afd9;
-  --btn-ink-ink: #1c1838;
+  --btn-grape-bg: #f3efe6;
+  --btn-grape-lip: #8f95ad;
+  --btn-grape-ink: #141a2e;
+  --btn-ink-bg: #f3efe6;
+  --btn-ink-lip: #8f95ad;
+  --btn-ink-ink: #141a2e;
   --card-shadow: none; /* a surface step instead */
   --key-shadow: 0 4px 0 var(--lip-white);
   --dialog-shadow: inset 0 0 0 1px var(--line), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
-  --tool-tag-bg: #9d78ff;
-  --tool-tag-ink: #1c1838;
-  --tool-tag-on-bg: #9d78ff;
-  --tool-tag-on-ink: #1c1838;
-  --cell-area: #2f2770;
+  --tool-tag-bg: #f3efe6;
+  --tool-tag-ink: #141a2e;
+  --tool-tag-on-bg: #f3efe6;
+  --tool-tag-on-ink: #141a2e;
+  --cell-area: #2f2575;
   --wrong-ink: #ff9a90;
-  --note-grape: #c8b4ff;
-  --note-link-bg: #5b8dff;
-  --note-link-ink: #0e0c1d;
-  --note-erase-bg: #ff6f61;
-  --note-erase-ink: #0e0c1d;
-  --radio-ring: #8981b1;
-  --lvl-bg: #2d2853;
-  --lvl-ink: #f5f3ff;
-  --board-dim-ink: #8a84b5;
+  --note-grape: #c9b6ff;
+  --note-link-bg: #7aa2ff;
+  --note-link-ink: #141a2e;
+  --note-erase-bg: #ff7a6b;
+  --note-erase-ink: #141a2e;
+  --radio-ring: #8f95ad;
+  --lvl-bg: #2b3356;
+  --lvl-ink: #f3efe6;
+  --board-dim-ink: #8f95ad;
   --note-hi-bg: var(--sun); /* solid: sun over the night board turns muddy */
-  --cell-ruled: color-mix(in srgb, var(--muted) 18%, var(--board));
-  --cell-shade: color-mix(in srgb, var(--grape) 12%, var(--board));
-  --cell-blue: color-mix(in srgb, var(--blue) 26%, var(--board));
-  --cell-orange: color-mix(in srgb, var(--tang) 20%, var(--board));
+  --cell-ruled: #222842;
+  --cell-shade: #2f2575;
+  --cell-blue: #1b3470;
+  --cell-blue-line: #7aa2ff;
+  --cell-orange: #54300e;
+  --cell-orange-line: #ffad3d;
 
   color-scheme: dark;
 }

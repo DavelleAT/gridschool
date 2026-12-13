@@ -27,14 +27,16 @@
 }
 .intro-dots i.is-on {
   width: 22px;
-  background: var(--grape);
+  background: var(--acc-bg);
 }
 .intro-dots i.is-done {
-  background: color-mix(in srgb, var(--grape) 50%, var(--bg));
+  background: var(--mint);
 }
 .intro-skip {
   font: 800 var(--fs-15)/1 var(--f-display);
-  color: var(--grape-ink);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   padding: 0 4px;
   min-height: 44px;
   border-radius: 10px;

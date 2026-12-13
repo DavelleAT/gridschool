@@ -25,11 +25,11 @@
   color: var(--ink);
 }
 .tools-btn[aria-pressed='true'] {
-  background: var(--grape-soft);
-  color: var(--grape-ink);
+  background: var(--acc-bg);
+  color: var(--acc-fg);
 }
 .tools-btn[aria-pressed='true'] svg {
-  color: var(--grape-ink);
+  color: var(--acc-fg);
 }
 .tools-btn:disabled {
   opacity: 0.45;

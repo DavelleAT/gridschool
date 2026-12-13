@@ -71,8 +71,8 @@
 }
 /* How: selected like the Level tiles above it, so the only yellow here is Start */
 .play-setup-card .ui-seg-opt[aria-checked='true'] {
-  background: color-mix(in srgb, var(--grape) 16%, var(--surface));
-  box-shadow: inset 0 0 0 2.5px var(--grape);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2.5px var(--acc-bg);
   color: var(--ink);
 }
 .play-setup-sub {
@@ -153,8 +153,9 @@
   min-height: var(--tap-min);
   padding: 0 var(--sp-3);
   border-radius: 12px;
-  background: var(--grape-soft);
-  color: var(--grape-ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   font: 800 var(--fs-14)/1 var(--f-display);
 }
 .play-new-btn svg {
@@ -212,7 +213,7 @@ fieldset.play-pad {
 .play-coach-why {
   min-height: var(--tap-min);
   font: 700 var(--fs-15)/1.2 var(--f-body);
-  color: var(--grape-ink);
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -404,7 +405,7 @@ fieldset.play-pad {
   --c: var(--mint);
 }
 .play-cover i.play-cover-grape {
-  --c: var(--grape);
+  --c: var(--pink);
 }
 .play-cover i.play-cover-tang {
   --c: var(--tang);
@@ -426,7 +427,7 @@ fieldset.play-pad {
 .play-z {
   position: absolute;
   font: 900 22px/1 var(--f-display);
-  color: var(--grape-ink);
+  color: var(--muted);
   animation: play-zfloat 3s ease-in-out infinite;
   opacity: 0;
 }
@@ -786,7 +787,7 @@ fieldset.play-pad {
   background: var(--tang);
 }
 .play-confetti i.play-confetti-grape {
-  background: var(--grape);
+  background: var(--pink);
 }
 
 /* ---------------------------------------------------------------- motion */

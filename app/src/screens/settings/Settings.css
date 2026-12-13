@@ -240,7 +240,9 @@
   gap: 6px;
   min-height: 44px;
   font: 800 var(--fs-16)/1 var(--f-display);
-  color: var(--grape-ink);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .settings-link svg {
   width: 18px;

@@ -77,7 +77,7 @@ button.ui-row:focus-visible {
   color: var(--muted);
 }
 .ui-row-icon {
-  --tile: var(--grape);
+  --tile: var(--blue);
   width: 44px;
   height: 44px;
   flex: none;
