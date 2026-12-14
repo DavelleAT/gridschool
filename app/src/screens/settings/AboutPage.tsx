@@ -56,7 +56,7 @@ export function AboutPage() {
           <div className="ui-row">
             <span className="ui-row-text">
               <b>Version</b>
-              <span>2.0 (preview)</span>
+              <span>3.0</span>
             </span>
           </div>
         </div>
