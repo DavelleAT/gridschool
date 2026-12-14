@@ -1410,10 +1410,10 @@
       "to": "'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third number.'"
     },
     {
-      "why": "R9: number, not digit",
+      "why": "R9, and the fix round: the square’s own numbers named, in plain words",
       "file": "teach/check",
       "from": "'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. '",
-      "to": "'That square isn’t a hidden single: each number it could be still has another place in each of its row, column and box. '"
+      "to": "'That square isn’t a hidden single. Its '+list(values(m[i]))+' could '+(size(m[i])>1?'each ':'')+'still go elsewhere in its row, column and box. '"
     },
     {
       "why": "R9: number, not digit",
@@ -2099,6 +2099,24 @@
       "file": "screens",
       "from": "'digit'",
       "to": "'number'"
+    },
+    {
+      "why": "Fix round: a singles round varies the number asked (pickPosition takes a repeat count)",
+      "file": "model/practice",
+      "from": "seed,avoid=new Set(),keep=null){",
+      "to": "seed,avoid=new Set(),keep=null,repeats=null){"
+    },
+    {
+      "why": "Fix round: with a repeat count, the last round goes last, then the least-asked number",
+      "file": "model/practice",
+      "from": "const idx=free.find(i=>!used.has(boardKey(t,k,i)))??",
+      "to": "const seenAt=i=>age.indexOf(boardKey(t,k,i)),just=i=>Number(used.has(boardKey(t,k,i))&&seenAt(i)>=age.length-6);\n const idx=repeats?(free.sort((a,b)=>just(a)-just(b)||repeats(P[a])-repeats(P[b])||seenAt(a)-seenAt(b))[0]??order[0]):free.find(i=>!used.has(boardKey(t,k,i)))??"
+    },
+    {
+      "why": "Fix round: Naked and Hidden singles count the numbers the round has asked",
+      "file": "model/practice",
+      "from": "s.seed+s.i*31+s.retries*7,avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null);",
+      "to": "s.seed+s.i*31+s.retries*7,avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null,t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?p=>{const n=position(t,p,pk).move?.put?.[1];return n===undefined?0:(s.hist||[]).filter(q=>q.x.move?.put?.[1]===n).length}:null);"
     }
   ]
 }

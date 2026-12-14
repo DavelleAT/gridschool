@@ -183,6 +183,12 @@
   font: 700 var(--fs-13)/1 var(--f-display);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 340px) {
+  .play-head {
+    gap: 6px;
+  }
 }
 
 /* ---------------------------------------------------------------- playing */
@@ -220,6 +226,17 @@ fieldset.play-pad {
 }
 .play-board {
   grid-area: board;
+}
+/* the coach's "look here": an ink outline and a quiet tint, no violet */
+.play-board .board-cell.m-area:not(.is-sel) {
+  background: var(--cell-ruled);
+}
+.play-look path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
 }
 /* the coach's line hangs under the board; the spare height goes above the tools, so the keys sit at the thumb */
 .play-side {
@@ -344,6 +361,56 @@ fieldset.play-pad {
   .play-tools .tools-btn svg {
     width: 22px;
     height: 22px;
+  }
+}
+
+/* the smallest phones (320x568): the tools are icons alone and the keys a step shorter, so both rows show */
+@media (max-height: 600px) and (max-width: 899px) {
+  .app-screen:has(.play-game, .play-paused, .play-solved) {
+    padding-bottom: var(--safe-b);
+  }
+  .play-game,
+  .play-solved {
+    min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  }
+  .play-head {
+    min-height: 44px;
+  }
+  .play-game .play-head {
+    min-height: 44px;
+    margin-bottom: 2px;
+  }
+  .play-keys .pad-key {
+    height: 40px;
+  }
+  .play-tools .tools-btn > span:not(.tools-tag) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .play-coach .pip-svg {
+    width: 32px;
+    height: 32px;
+  }
+  .play-coach {
+    gap: var(--sp-2);
+  }
+  .play-coach-line {
+    font-size: var(--fs-13);
+  }
+  .play-coach .ui-btn {
+    padding-inline: 10px;
+  }
+  .play-bed {
+    height: 176px;
+  }
+  .play-cover {
+    width: 160px;
+    height: 160px;
+    margin-left: -80px;
   }
 }
 
@@ -750,7 +817,7 @@ fieldset.play-pad {
     font-size: 40px;
   }
   .play-solved-board {
-    width: 72%;
+    width: 66%;
   }
   .play-solved-time {
     margin-top: var(--sp-4);
@@ -772,7 +839,16 @@ fieldset.play-pad {
     font-size: 34px;
   }
   .play-solved-board {
-    width: 62%;
+    width: 52%;
+  }
+  .play-solved-time {
+    margin-top: var(--sp-3);
+  }
+  .play-solved-stuck {
+    margin-top: var(--sp-2);
+  }
+  .play-solved-acts {
+    padding-top: var(--sp-3);
   }
 }
 /* sideways: the board on the left, the rest beside it */
@@ -827,6 +903,12 @@ fieldset.play-pad {
   align-self: flex-start;
   margin: var(--sp-7) 0 0;
   padding: 0 14px;
+}
+/* upright: the time and Pip sit in the middle of the space above the buttons, not stuck to the top */
+@media (min-height: 501px) and (max-width: 899px) {
+  .play-newbest .play-best-time {
+    margin-top: auto;
+  }
 }
 .play-best-hl {
   position: absolute;

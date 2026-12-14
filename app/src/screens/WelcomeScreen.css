@@ -37,7 +37,9 @@
   position: relative;
   flex: 1 1 0;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
   min-height: 150px;
   margin: 18px 0 0;
 }
@@ -47,7 +49,8 @@
   grid-template-columns: repeat(9, 1fr);
   height: 100%;
   max-height: 360px;
-  max-width: 86%;
+  /* Pip stands right beside it, at every size */
+  max-width: calc(100% - 66px);
   aspect-ratio: 1;
   container-type: inline-size;
   border: 3px solid var(--board-box);
@@ -90,9 +93,7 @@
   box-shadow: inset 0 0 0 2.5px var(--sel-ring);
 }
 .welcome-pip {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  flex: none;
   line-height: 0;
   animation: welcome-up 480ms var(--e-out) 500ms both;
 }
@@ -139,6 +140,31 @@
   .welcome-pip svg {
     width: 52px;
     height: 52px;
+  }
+}
+/* the smallest phones (320x568): everything down to "Restore your progress" on screen */
+@media (max-height: 600px) {
+  .welcome {
+    padding-top: 2px;
+  }
+  .welcome-title {
+    font-size: 32px;
+    margin-top: 4px;
+  }
+  .welcome-art {
+    min-height: 120px;
+    margin-top: 8px;
+  }
+  .welcome-sub {
+    font-size: var(--fs-14);
+    line-height: 1.4;
+    margin: 6px 0 8px;
+  }
+  .welcome-acts {
+    gap: 8px;
+  }
+  .welcome-acts .ui-btn {
+    min-height: 44px;
   }
 }
 @media (min-width: 900px) {

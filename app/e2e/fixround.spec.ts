@@ -1,0 +1,152 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- a missing box should fail the test */
+// The owner's phone finds after the Alive build (fix round): long names wrap between words, four lesson tabs fit,
+// the answer sheet never covers the board, picked squares are sun (not violet), a wrong square stays readable.
+import { expect, test, type Page } from '@playwright/test';
+import type { SaveV1 } from '../src/save';
+import { S, T } from '../src/engine';
+import { roundOn } from './round-end';
+
+async function open(page: Page, route: string, theme: 'light' | 'dark', mutate?: (s: SaveV1) => void) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.waitForFunction(() => !!localStorage.getItem('gsnext.save'));
+  const s = await page.evaluate(() => JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as SaveV1);
+  s.settings.theme = theme;
+  s.app.welcomed = true;
+  mutate?.(s);
+  s.rev += 1;
+  await page.evaluate(
+    ([json, th]) => {
+      localStorage.setItem('gsnext.save', json);
+      localStorage.setItem('gsnext.theme', th);
+    },
+    [JSON.stringify(s), theme] as const,
+  );
+  await page.goto('about:blank');
+  await page.goto('./#/' + route);
+  await page.locator('#screen-title').waitFor({ state: 'attached' });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const PHONES = [
+  [402, 874],
+  [375, 667],
+  [320, 568],
+] as const;
+
+test('Today: no skill name breaks inside a word, at 320, 375 and 402 wide', async ({ page }) => {
+  for (const [width, height] of PHONES) {
+    await page.setViewportSize({ width, height });
+    await open(page, 'today', 'light', (s) => {
+      Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true });
+    });
+    const bad = await page.evaluate(
+      (names) => {
+        const h = document.querySelector<HTMLElement>('.today-next-t')!;
+        return names.flatMap((n) => {
+          h.textContent = n;
+          h.style.setProperty('--longest', String(Math.max(...n.split(' ').map((w) => w.length))));
+          const text = h.firstChild!;
+          const broken: string[] = [];
+          let i = 0;
+          for (const w of n.split(' ')) {
+            const r = document.createRange();
+            r.setStart(text, i);
+            r.setEnd(text, i + w.length);
+            if (r.getClientRects().length > 1) broken.push(`${n}: ${w} split`);
+            i += w.length + 1;
+          }
+          if (h.scrollWidth > h.clientWidth + 1) broken.push(`${n}: too wide`);
+          return broken;
+        });
+      },
+      T.map((x) => x.name),
+    );
+    expect(bad, `at ${String(width)}`).toEqual([]);
+  }
+});
+
+test('a lesson with four steps, all ticked, keeps every tab on screen (bigger text too)', async ({ page }) => {
+  for (const [width, height] of PHONES) {
+    await page.setViewportSize({ width, height });
+    await open(page, 'learn/xwing/useit', 'light', (s) => {
+      s.settings.textSize = 'bigger';
+      Object.assign(s.learn.lessons.xwing ?? {}, {
+        learned: true,
+        drilled: true,
+        passed: true,
+        spot: { level: 2, best: 2, streak: 0, n: 0, prev: '', spent: -1 },
+      });
+    });
+    const tabs = page.locator('.lesson-stage');
+    await expect(tabs).toHaveCount(4);
+    const last = await tabs.last().boundingBox();
+    expect(last!.x + last!.width, `"Use it" at ${String(width)}`).toBeLessThanOrEqual(width - 16);
+  }
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Practice ${theme}: the answer sheet never covers the board, and a wrong square reads at 4.5:1`, async ({
+    page,
+  }) => {
+    for (const [width, height] of PHONES) {
+      await page.setViewportSize({ width, height });
+      await open(page, 'learn/hiddensingle/practice', theme, (s) => {
+        Object.assign(s.learn.lessons.hiddensingle ?? {}, { warm: true });
+        s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'find');
+      });
+      const square = page.locator('.q-screen .board-cell:has(.board-notes)').first();
+      await square.click();
+      // a picked square is the selection's sun, not the violet of "look here"
+      const colors = await square.evaluate((e) => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--cell-sel)';
+        document.body.append(probe);
+        const sun = getComputedStyle(probe).color;
+        probe.remove();
+        return { sun, bg: getComputedStyle(e).backgroundColor };
+      });
+      await expect.poll(() => square.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(colors.sun);
+      await page.getByRole('button', { name: 'Check', exact: true }).click();
+      const sheet = page.locator('.ui-panel');
+      await expect(sheet).toHaveClass(/ui-panel-wrong/);
+      const b = await page.locator('.lesson-board-wrap .board').boundingBox();
+      const p = await sheet.boundingBox();
+      expect(p!.y, `sheet under the board at ${String(width)}`).toBeGreaterThanOrEqual(b!.y + b!.height - 1);
+      const head = await page.locator('.lesson-head').boundingBox();
+      expect(b!.y, `board clear of the header at ${String(width)}`).toBeGreaterThanOrEqual(head!.y + head!.height - 1);
+      const tryAgain = await page.getByRole('button', { name: 'Try again' }).boundingBox();
+      expect(tryAgain!.y + tryAgain!.height, `"Try again" on screen at ${String(width)}`).toBeLessThanOrEqual(height);
+      const ratio = () =>
+        page.locator('.board-cell.m-bad').evaluate((e) => {
+          const lum = (c: string) => {
+            const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).map(Number);
+            const f = (v = 0) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl);
+          };
+          const note = [...e.querySelectorAll('.board-notes i')].find((i) => i.textContent)!;
+          const [x, y] = [lum(getComputedStyle(note).color), lum(getComputedStyle(e).backgroundColor)].sort(
+            (m, n) => n - m,
+          );
+          return (x! + 0.05) / (y! + 0.05);
+        });
+      await expect.poll(ratio).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}
+
+test('Today: a rest day inside the streak looks and reads different from a missed one', async ({ page }) => {
+  // a Sunday, so the week before it is all in view
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 0, 0));
+  await open(page, 'today', 'light', (s) => {
+    Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true });
+    const days = ['2026-12-10', '2026-12-12', '2026-12-13'];
+    s.today.days = days;
+    s.today.streak = { days, did: {} };
+  });
+  const day = (name: string) => page.locator('.today-week-day', { hasText: name });
+  await expect(day('Friday')).toContainText('rest day');
+  await expect(day('Wednesday')).toContainText('no practice');
+  const bg = (name: string) => day(name).evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await bg('Friday')).not.toBe(await bg('Wednesday'));
+});

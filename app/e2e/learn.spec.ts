@@ -524,7 +524,7 @@ test("Watch, last step (re-check N9): the found answer in the corner keeps the b
   await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('clip-path', 'inset(0px round 11px)');
 });
 
-test("Use it coach at 375 (re-check N11): the words start at the top of the card; More has a word's fade before it", async ({
+test('Use it coach at 375 (re-check N11): the words start at the top of the card; More never covers a word', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -535,9 +535,10 @@ test("Use it coach at 375 (re-check N11): the words start at the top of the card
     expect(card && text && text.y - card.y, 'no empty band above the words').toBeLessThanOrEqual(12);
     const more = page.locator('.use-side .ui-coach-more');
     if (await more.count()) {
-      const pad = await more.evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft));
-      const fs = await more.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-      expect(pad, 'a word of fade before More').toBeGreaterThanOrEqual(fs * 1.5);
+      // it stands beside the clamped line (the fix round: a word was cut in half under it)
+      const m = await more.boundingBox();
+      const line = await page.locator('.use-side .ui-coach-line').boundingBox();
+      expect(m && line && m.x - (line.x + line.width), 'More after the line').toBeGreaterThanOrEqual(0);
     }
   }
 });
@@ -592,35 +593,6 @@ test('Practice why-question: a wrong pick keeps its reason on its own row, and o
     await expect(page.locator('.q-choice').nth(wrong).locator('.q-choice-why')).toBeVisible();
     await expect(page.locator('.q-choice-why')).toHaveCount(1);
   }
-});
-
-test('Practice answer sheet (re-check N13): the page color fills behind its rounded top corners', async ({ page }) => {
-  await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
-    s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-    s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'explain');
-  });
-  await page.locator('.q-choice').first().click();
-  await page.getByRole('button', { name: 'Check' }).click();
-  const panel = page.locator('.ui-panel').first();
-  await expect(panel).toBeVisible();
-  const r = await panel.evaluate((e) => {
-    const b = getComputedStyle(e, '::before');
-    const probe = document.createElement('i');
-    probe.style.color = 'var(--bg)';
-    document.body.append(probe);
-    const bg = getComputedStyle(probe).color;
-    probe.remove();
-    return {
-      fill: b.backgroundColor,
-      bg,
-      h: parseFloat(b.height),
-      radius: parseFloat(getComputedStyle(e).borderTopLeftRadius),
-      z: b.zIndex,
-    };
-  });
-  expect(r.fill).toBe(r.bg);
-  expect(r.h).toBeGreaterThanOrEqual(r.radius);
-  expect(r.z).toBe('-1');
 });
 
 test('Lesson stage chips on a laptop (re-check N15): at most 140px each, left-aligned under the title', async ({
@@ -992,7 +964,7 @@ test('Spot practice: the timer counts up, nothing happens at any time, and the f
   const ring = page.getByRole('timer');
   await expect(ring).toHaveAttribute('aria-label', /^[01] seconds?$/);
   await expect(page.getByText('Your best: 5 seconds')).toBeVisible();
-  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toBeVisible();
+  await expect(page.getByText('Drills to get faster. No penalty.')).toBeVisible();
   await expect(ring).toHaveAttribute('aria-label', /^[3-9] seconds$/, { timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
   // only the first Spot board ever says it
@@ -1000,7 +972,7 @@ test('Spot practice: the timer counts up, nothing happens at any time, and the f
   await expect.poll(async () => (await readSave(page)).learn.how.spot).toBeGreaterThan(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
-  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toHaveCount(0);
+  await expect(page.getByText('Drills to get faster. No penalty.')).toHaveCount(0);
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {

@@ -99,27 +99,32 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Check', exact: true }).click();
     const sheet = page.locator('.ui-panel');
     await expect(sheet).toHaveClass(/ui-panel-wrong/);
-    // the color is drawn by ::after, which paints over the corner patch (::before): before, the patch hid the top
+    // the sheet is the page's surface; the answer's color is only an edge along its top, drawn by ::after
     const look = () =>
       sheet.evaluate((e) => {
         const after = getComputedStyle(e, '::after');
         const title = e.querySelector('.ui-panel-title')?.getBoundingClientRect().top ?? 0;
         return {
           bg: after.backgroundColor,
+          edge: after.boxShadow,
           radius: after.borderTopLeftRadius,
           pad: title - e.getBoundingClientRect().top,
         };
       });
     const wrong = await look();
-    const tang = await page.evaluate(() => {
-      const d = document.createElement('i');
-      d.style.color = 'var(--tang)';
-      document.body.append(d);
-      const c = getComputedStyle(d).color;
-      d.remove();
-      return c;
-    });
-    expect(wrong.bg).toBe(tang);
+    const tokens = await page.evaluate(() =>
+      ['--tang', '--surface'].map((v) => {
+        const d = document.createElement('i');
+        d.style.color = `var(${v})`;
+        document.body.append(d);
+        const c = getComputedStyle(d).color;
+        d.remove();
+        return c;
+      }),
+    );
+    const [tang, surface] = [tokens[0] ?? '', tokens[1] ?? ''];
+    expect(wrong.bg).toBe(surface);
+    expect(wrong.edge).toContain(tang);
     expect(parseFloat(wrong.radius)).toBeGreaterThan(20);
     expect(wrong.pad).toBeGreaterThanOrEqual(16);
     // Hint, then the hint row's Do it, shows the answer: not the wrong answer's tang
@@ -131,7 +136,8 @@ for (const theme of ['light', 'dark'] as const) {
     }
     await expect(sheet).toHaveClass(/ui-panel-shown/);
     const shown = await look();
-    expect(shown.bg).not.toBe(tang);
+    expect(shown.bg).toBe(surface);
+    expect(shown.edge).not.toContain(tang);
     expect(shown.pad).toBeGreaterThanOrEqual(16);
   });
 }

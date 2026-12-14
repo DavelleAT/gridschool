@@ -24,7 +24,13 @@
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  margin-top: 14px;
+  /* the result sits in the middle of the room over the buttons (the fix round: no empty lower third) */
+  margin-top: auto;
+  padding-top: 14px;
+}
+.re:has(.re-next)::after {
+  content: '';
+  margin-top: auto;
 }
 .re-head-text {
   flex: 1;
