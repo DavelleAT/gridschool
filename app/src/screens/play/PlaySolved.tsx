@@ -2,6 +2,7 @@
 // cheering, the solved board in a mint frame, the time big with one line beside it (a new best and the time it beat,
 // none after a hint, else how many and the best so far), what you needed a hint for (a Spot round on it), then New
 // puzzle and Done. No confetti: the banner and the frame carry it. The X shows the board, with See results to come back.
+// A new best has a screen of its own (BestSolved).
 import { useEffect } from 'react';
 import { T, playStuckOn, type PlayGame } from '../../engine';
 import { useSave } from '../../save';
@@ -13,12 +14,13 @@ import { IconClose } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { SkillIcon } from '../learn/SkillIcon';
 import { spotHref, todayHref } from '../links';
+import { BestSolved } from './BestSolved';
 import { clock, clockWords, levelName, ordinal } from './model';
 
-type BestLine = { best: true; was: string; line: '' } | { best: false; line: string };
+type BestLine = { best: true; was: number; line: '' } | { best: false; line: string };
 
 /**
- * The best-time line (P3): a new best ("4:12, beat 5:03"), none after a hint ("No best time: you used a hint"), or
+ * The best-time line (P3): a new best (and the seconds it beat), none after a hint ("No best time: you used a hint"), or
  * how many puzzles and the best so far. game.data.was is the best before this solve, kept with the puzzle.
  */
 function useBestLine(game: PlayGame): BestLine {
@@ -28,7 +30,7 @@ function useBestLine(game: PlayGame): BestLine {
   const secs = Math.max(1, Math.round(game.elapsed / 1000));
   const was = game.data.was;
   if (game.data.hints.length) return { best: false, line: 'No best time: you used a hint.' };
-  if (typeof was === 'number' && secs < was) return { best: true, was: clock(was * 1000), line: '' };
+  if (typeof was === 'number' && secs < was) return { best: true, was, line: '' };
   if (n <= 1) return { best: false, line: `Your first ${name} puzzle. Nice work.` };
   const best = stats.best[game.L] ?? secs;
   return { best: false, line: `Your ${ordinal(n)} ${name} puzzle. Your best ${name} time is ${clock(best * 1000)}.` };
@@ -40,7 +42,22 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
   const stuck = game.mode === 'coach' ? playStuckOn(game) : null;
   const skill = stuck !== null ? T[stuck] : undefined;
   const name = levelName(game.L);
-  useEffect(takeTitleFocus, []);
+  useEffect(() => {
+    // a new best takes its own title's focus
+    if (!best.best) takeTitleFocus();
+  }, [best.best]);
+  if (best.best)
+    return (
+      <BestSolved
+        id={`${String(game.L)}:${String(game.s)}:${String(game.elapsed)}`}
+        name={name}
+        elapsed={game.elapsed}
+        was={best.was}
+        mistakes={mistakes}
+        onClose={onClose}
+        onNew={onNew}
+      />
+    );
   return (
     <div className="play-solved">
       <header className="play-head">
@@ -62,20 +79,10 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
         given={game.given.map(Boolean)}
         label="Solved board"
       />
-      <div
-        className={'play-solved-time' + (best.best ? ' is-best' : '')}
-        role="group"
-        aria-label={'Time ' + clockWords(game.elapsed) + (best.best ? ', a new best, beat ' + best.was : '')}
-      >
+      <div className="play-solved-time" role="group" aria-label={'Time ' + clockWords(game.elapsed)}>
         <b aria-hidden="true">{clock(game.elapsed)}</b>
-        <p className="play-solved-line" aria-hidden={best.best}>
-          {best.best ? (
-            <>
-              <span className="play-best-badge">New best!</span> It beat {best.was}.
-            </>
-          ) : (
-            best.line
-          )}
+        <p className="play-solved-line">
+          {best.line}
           {mistakes ? (
             <span className="play-solved-mistakes">
               {' '}

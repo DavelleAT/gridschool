@@ -289,7 +289,7 @@ test.describe('behavior', () => {
     }
   });
 
-  test('a new best: a mint "New best!" with the time it beat, and the best on Play home (P3, P4)', async ({ page }) => {
+  test('a new best: its own screen with the time it beat, and the best on Play home (P3, P4)', async ({ page }) => {
     const g = await startPlay(0, 0, 'free');
     const last = g.given.findIndex((n) => !n);
     await openSetup(page);
@@ -311,8 +311,9 @@ test.describe('behavior', () => {
       .click();
     await page.keyboard.press(String(g.solution[last]));
     await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
-    await expect(page.locator('.play-best-badge')).toHaveText('New best!');
-    await expect(page.locator('.play-solved-time')).toContainText(/04:1\d\s*New best! It beat 05:03\./);
+    await expect(page.getByRole('group', { name: /a new best, beat 05:03$/ })).toBeVisible();
+    await expect(page.locator('.play-best-beat')).toHaveText('beat 05:03');
+    await expect(page.locator('.play-best-line')).toHaveText(/^Your best Easy time, by \d+ seconds\.$/);
     await expect(page.locator('.play-solved-mistakes')).toHaveCount(0); // no mistakes: nothing said
     await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toHaveCount(0); // on my own
     await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveCount(0);
