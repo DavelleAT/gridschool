@@ -152,6 +152,15 @@ export function quietMistakeHint(g: PlayGame, showMistakes: boolean): PlayGame {
   return { ...g, marks: {}, message: g.message.replace(' (red)', '') };
 }
 
+/**
+ * A Hint that points out a wrong number is help too: the solve can't set a best (Codex C3). Kept with the game's
+ * hints (so it survives Undo, a reload and a backup) as tier 0, which names no skill and counts as no coach hint.
+ */
+export function countWarning(g: PlayGame): PlayGame {
+  if (!g.marks.bad?.length || g.data.hints.some((h) => h.tier === 0)) return g;
+  return { ...g, data: { ...g.data, hints: [...g.data.hints, { t: S.SCAN, tier: 0 }] } };
+}
+
 /** The coach's marks on the board: the outlined areas, the pattern's key squares, the answer, the notes it cuts. */
 export function coachMarks(g: PlayGame): Partial<Record<number, CellMark[]>> {
   const M = g.marks,

@@ -266,6 +266,40 @@ test.describe('behavior', () => {
     await expect(page.locator('.play-coach .pip-live')).toHaveAttribute('data-state', 'pointing');
   });
 
+  test('with Show mistakes off, the coach never offers Why (it would say which numbers are right, Codex C2)', async ({
+    page,
+  }) => {
+    await startEasy(page);
+    await patchSave(page, 's.settings.showMistakes = false;');
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    const sq = empties(page).first();
+    await sq.click();
+    for (let d = 1; d <= 9; d++) {
+      await page.keyboard.press(String(d));
+      await expect(page.getByRole('button', { name: 'Why is this number here?' })).toHaveCount(0);
+    }
+  });
+
+  test('a Hint that points out a wrong number counts as help: no best time, after a reload too (Codex C3)', async ({
+    page,
+  }) => {
+    const g = await startPlay(0, 0, 'coach');
+    const last = g.given.findIndex((n) => !n);
+    await startEasy(page);
+    await placeWrong(page);
+    await coachBtn(page).click();
+    await page.keyboard.press('Control+z');
+    const b = g.solution.map((n, i) => (i === last ? 0 : n));
+    await patchSave(page, `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)};`);
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    await board(page)
+      .locator(`[data-i="${String(last)}"]`)
+      .click();
+    await page.keyboard.press(String(g.solution[last]));
+    await expect(page.locator('.play-solved-line')).toContainText('No best time: you used a hint.');
+    expect((await stored(page)).stats.best[0]).toBeNull();
+  });
+
   test('screen readers hear a wrong digit, the coach and toasts through one live region (audit D1, D3, D8)', async ({
     page,
   }) => {
@@ -283,8 +317,8 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
     await expect(live).toHaveText('New Easy puzzle. Good luck!');
-    // the toast itself is no longer a status line, so it isn't heard twice
-    await expect(page.locator('.ui-toast')).not.toHaveAttribute('role', 'status');
+    // heard only: nothing drops over the board's top rows (Codex C5)
+    await expect(page.locator('.ui-toast')).toHaveCount(0);
   });
 
   test('setup: someone new can reach the rules from Play (audit E13)', async ({ page }) => {
@@ -473,7 +507,8 @@ test.describe('behavior', () => {
     await expect(dlg).toBeHidden();
     await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
     await dlg.getByRole('button', { name: 'Yes, new puzzle' }).click();
-    await expect(page.locator('.ui-toast')).toHaveText('New Easy puzzle. Good luck!');
+    await expect(page.locator('#app-live')).toHaveText('New Easy puzzle. Good luck!');
+    await expect(page.locator('.ui-toast')).toHaveCount(0);
     await expect.poll(async () => Object.keys((await stored(page)).play.games)).toEqual(['play:0:1']);
     expect((await stored(page)).play.cur[0]).toBe(1);
   });

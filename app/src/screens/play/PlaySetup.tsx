@@ -15,6 +15,7 @@ import { IconChevron, IconGear, IconPlayTri } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { OptionTiles, Segmented } from '../../ui/Switch';
 import { chooseLevel, clock, doneWords, filledOf, LEVELS, startNewPuzzle, type LevelIndex } from './model';
+import { announce } from '../../ui/announce';
 import { openPuzzle } from './intent';
 import { PlayOtherTab } from './OtherTab';
 
@@ -84,8 +85,8 @@ export function PlaySetup() {
   const bests = useSave((s) => s.stats.best);
   const name = LEVELS[pick].name;
 
-  const go = (toast = '') => {
-    openPuzzle('resume', toast);
+  const go = () => {
+    openPuzzle('resume');
     navigate('play', 'game');
   };
   const start = () => {
@@ -186,7 +187,9 @@ export function PlaySetup() {
             label: 'Yes, new puzzle',
             onClick: () => {
               setConfirm(false);
-              if (save.update(startNewPuzzle(pick, how))) go(`New ${name} puzzle. Good luck!`);
+              if (!save.update(startNewPuzzle(pick, how))) return;
+              announce(`New ${name} puzzle. Good luck!`);
+              go();
             },
           },
         ]}

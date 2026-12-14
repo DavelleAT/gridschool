@@ -34,6 +34,27 @@ const PHONES = [
   [320, 568],
 ] as const;
 
+test('Settings: tapping a row’s words flips its switch, once (Codex C20)', async ({ page }) => {
+  await open(page, 'settings', 'light');
+  for (const name of ['Sound', 'Show mistakes']) {
+    const sw = page.getByRole('switch', { name });
+    const before = await sw.getAttribute('aria-checked');
+    await page.getByText(name, { exact: true }).click();
+    await expect(sw).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+  }
+});
+
+test('Intro 6: a corrected number takes Pip’s complaint with it (Codex C6)', async ({ page }) => {
+  await open(page, 'intro/6', 'light');
+  const bubble = page.locator('.intro-bubble');
+  // the first gap, row 2 column 1, takes a 6; a 9 is already in that row
+  await page.locator('.board [data-i="9"]').click();
+  await page.getByRole('button', { name: /^9/ }).click();
+  await expect(bubble).toContainText('There’s already a 9');
+  await page.getByRole('button', { name: /^6/ }).click();
+  await expect(bubble).toHaveText('Yes, that one fits.');
+});
+
 test('Today: no skill name breaks inside a word, at 320, 375 and 402 wide', async ({ page }) => {
   for (const [width, height] of PHONES) {
     await page.setViewportSize({ width, height });

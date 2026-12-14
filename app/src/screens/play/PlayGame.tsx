@@ -5,6 +5,7 @@
 // Laptops: the board on the left, the coach, tools and keys beside it. Phones held sideways: the same, sized to
 // the window's height.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount } from '../../engine';
 import { useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
@@ -65,7 +66,7 @@ function useOpenIntent() {
 }
 
 export function PlayGame() {
-  const { intent, toast: openToast } = useOpenIntent();
+  const intent = useOpenIntent();
   const toast = useToast();
   const [settings] = useSettings();
   const status = useSaveStatus();
@@ -73,10 +74,6 @@ export function PlayGame() {
   const [resultsHidden, setResultsHidden] = useState(false);
   const api = usePlayGame(intent, confirm, toast);
   const { game: g, prefs } = api;
-
-  useEffect(() => {
-    if (openToast) toast(openToast);
-  }, [openToast, toast]);
 
   // a puzzle that isn't there (none open at this difficulty): back to setup
   useEffect(() => {
@@ -96,7 +93,8 @@ export function PlayGame() {
     setConfirm(false);
     api.startFresh(startNewPuzzle(g.L as LevelIndex, g.mode));
     setResultsHidden(false);
-    toast(`New ${levelName(g.L)} puzzle. Good luck!`);
+    // heard, not shown: a toast here covered the board's top rows (Codex C5)
+    announce(`New ${levelName(g.L)} puzzle. Good luck!`);
   };
 
   // keys on a laptop (the live app's table): digits, Backspace/Delete, N notes (C/N marks), H the next hint,
@@ -285,8 +283,10 @@ export function PlayGame() {
       cue={`${String(g.selected)}:${String(g.hint)}`}
     />
   );
+  // With Show mistakes off, offering "Why" only under right numbers would give the answer away (Codex C2)
   const whyAvailable =
     coached &&
+    settings.showMistakes &&
     !why &&
     !g.message &&
     g.selected >= 0 &&

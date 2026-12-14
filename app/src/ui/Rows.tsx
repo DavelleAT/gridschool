@@ -3,7 +3,7 @@
 // - CheckRow: a 30x30 checkbox (outline at rest, mint with a darker edge when done, the title struck through).
 // - SwitchRow: an icon tile, title and line, and a Switch.
 // - LinkRow: an icon tile, title and line, and a chevron (or the leave-the-app icon).
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { IconCheck, IconChevron, IconExternal } from './icons';
 import { Switch } from './Switch';
 import './Rows.css';
@@ -84,15 +84,17 @@ export interface SwitchRowProps extends IconTileProps {
 }
 
 export function SwitchRow({ icon, tint, title, sub, checked, onChange, disabled }: SwitchRowProps) {
+  const id = useId();
   return (
     <div role="listitem" className="ui-row-item">
       <div className="ui-row">
         <IconTile icon={icon} {...(tint ? { tint } : {})} />
-        <span className="ui-row-text">
+        {/* the words flip the switch too (Codex C20); its spoken name stays the title */}
+        <label className="ui-row-text" htmlFor={id}>
           <b>{title}</b>
           {sub ? <span>{sub}</span> : null}
-        </span>
-        <Switch checked={checked} onChange={onChange} label={title} {...(disabled ? { disabled } : {})} />
+        </label>
+        <Switch id={id} checked={checked} onChange={onChange} label={title} {...(disabled ? { disabled } : {})} />
       </div>
     </div>
   );

@@ -29,7 +29,7 @@ import { setHapticsEnabled } from '../../ui/haptics';
 import { setSoundEnabled } from '../../ui/sound';
 import type { BoardFlash } from '../../ui/board/Board';
 import { clashOf, doneUnits, type UnitName } from '../../ui/board/boardLogic';
-import { fromSave, playPrefs, quietMistakeHint, tipSeen, toSave } from './model';
+import { countWarning, fromSave, playPrefs, quietMistakeHint, tipSeen, toSave } from './model';
 
 /** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
 export type OpenIntent = 'resume' | 'paused';
@@ -304,8 +304,9 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const hint = useCallback(() => {
     const g = gameRef.current;
     if (!g || !canSaveRef.current) return;
-    const next = quietMistakeHint(playHint(g, prefsRef.current, Date.now()), showMistakesRef.current);
-    if (next === g) return;
+    const hinted = playHint(g, prefsRef.current, Date.now());
+    if (hinted === g) return;
+    const next = quietMistakeHint(countWarning(hinted), showMistakesRef.current);
     setWhy('');
     setNote(null);
     commit(next);

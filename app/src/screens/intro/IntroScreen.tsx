@@ -649,6 +649,8 @@ function Step6({ onDone }: { onDone: () => void }) {
         wrong: st.wrong.filter((k) => k !== sel),
       };
       change(next);
+      // a corrected number takes Pip's complaint with it (Codex C6)
+      if (say.pose === 'oops') setSay({ pose: 'cheering', text: 'Yes, that one fits.' });
       setFlash({ cell: sel, kind: 'pop', id: flashId() });
       const left = FIRST_GAPS.filter((i) => next.values[i] !== SOLUTION[i]);
       if (!left.length) {
@@ -681,6 +683,7 @@ function Step6({ onDone }: { onDone: () => void }) {
   };
   const erase = () => {
     if (start.given[sel] || solved) return;
+    if (say.pose === 'oops') setSay({ pose: 'pointing', text: 'Gone. Try another number.' });
     change({
       values: st.values.map((v, k) => (k === sel ? 0 : v)),
       notes: st.notes.map((x, k) => (k === sel ? [] : x)),
@@ -692,6 +695,7 @@ function Step6({ onDone }: { onDone: () => void }) {
     if (!prev || solved) return;
     setHist(hist.slice(0, -1));
     setSt(prev);
+    if (say.pose === 'oops') setSay({ pose: 'pointing', text: 'Undone. Try another number.' });
   };
   const hint = () => {
     setRung(1);

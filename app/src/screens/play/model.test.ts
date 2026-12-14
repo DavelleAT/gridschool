@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { S, hintName, playEnter, playHint, playHintsGiven, playStuckOn, startPlay, type PlayGame } from '../../engine';
+import {
+  S,
+  hintName,
+  playEnter,
+  playHint,
+  playHintsGiven,
+  playHistory,
+  playStuckOn,
+  savePlay,
+  startPlay,
+  type PlayGame,
+} from '../../engine';
 import { repairBoard } from '../../save/model';
 import { freshLessonFor } from '../learn/fresh';
-import { LEVELS, PAUSE_TIPS, pauseTip, quietMistakeHint, wrongSquares } from './model';
+import { LEVELS, PAUSE_TIPS, countWarning, pauseTip, quietMistakeHint, wrongSquares } from './model';
 
 const prefs = { auto: false, marks: false };
 
@@ -27,6 +38,24 @@ describe('the coach and Show mistakes (audit A6)', () => {
   it('mistakes shown: the hint is the engine’s', async () => {
     const raw = playHint(await withWrongDigit(), prefs, 0);
     expect(quietMistakeHint(raw, true)).toBe(raw);
+  });
+});
+
+describe('a wrong-number warning is help (Codex C3)', () => {
+  it('is kept once, survives Undo, the save and a backup repair, and names no skill', async () => {
+    const warned = countWarning(playHint(await withWrongDigit(), prefs, 0));
+    expect(warned.data.hints).toEqual([{ t: S.SCAN, tier: 0 }]);
+    expect(countWarning(warned).data.hints).toHaveLength(1);
+    expect(playHistory(warned, 'undo').data.hints).toHaveLength(1);
+    const g = await startPlay(0, 0, 'coach', prefs, savePlay(warned));
+    expect(g.data.hints).toHaveLength(1);
+    expect(repairBoard(savePlay(warned).data)?.hints).toHaveLength(1);
+    expect(playHintsGiven(warned)).toEqual([]);
+    expect(playStuckOn(warned)).toBeNull();
+  });
+  it('asking the coach on a right board adds nothing', async () => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    expect(countWarning(g)).toBe(g);
   });
 });
 

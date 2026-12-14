@@ -1,19 +1,16 @@
 // How the next puzzle view opens, set just before navigating to it: from Continue or Start the clock runs; a
-// reload (nothing set) opens the puzzle paused, as the live app does. Also a toast to show when it opens.
+// reload (nothing set) opens the puzzle paused, as the live app does.
 import type { OpenIntent } from './usePlayGame';
 
 let next: OpenIntent = 'paused';
-let message = '';
 
-export function openPuzzle(intent: OpenIntent, toast = ''): void {
+export function openPuzzle(intent: OpenIntent): void {
   next = intent;
-  message = toast;
 }
 
 /** Read once by the puzzle view. */
-export function takeOpenIntent(): { intent: OpenIntent; toast: string } {
-  const out = { intent: next, toast: message };
+export function takeOpenIntent(): OpenIntent {
+  const out = next;
   next = 'paused';
-  message = '';
   return out;
 }
