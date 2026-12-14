@@ -456,7 +456,10 @@ function useFitBoard(hint: number, panelUp: boolean, issue?: string) {
       const header = document.querySelector('.lesson-head')?.getBoundingClientRect().bottom ?? 0;
       const below = sheet.getBoundingClientRect().bottom + 8 - window.innerHeight;
       const spare = wrap.getBoundingClientRect().top - Math.max(0, header);
-      if (below > 0 && spare > 0) window.scrollBy(0, Math.min(below, spare));
+      // down to the sheet's buttons, but never past the board's top; a board already scrolled under the header
+      // (on the way to Check) comes back
+      const by = Math.min(Math.max(below, 0), spare);
+      if (by) window.scrollBy(0, by);
     }
     window.addEventListener('resize', size);
     return () => {
