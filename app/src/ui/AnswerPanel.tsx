@@ -29,7 +29,8 @@ export interface AnswerPanelProps {
   pip?: boolean;
   /** fixed: over the bottom of the screen (default). inline: in the flow (the gallery). */
   placement?: 'fixed' | 'inline';
-  /** Move focus to the first action when the panel opens (default true when there are actions). */
+  /** Move focus to the main action (the first ink one, else the first) when the panel opens (default true when there
+   *  are actions). */
   autoFocus?: boolean;
   /** Pip's pose (default: cheering on right, oops on not quite). */
   pose?: PipPose;
@@ -46,6 +47,11 @@ export function AnswerPanel({
   pose,
 }: AnswerPanelProps) {
   const first = useRef<HTMLButtonElement>(null);
+  // the main action takes focus: Try again after a miss, not Hint (Codex C10)
+  const main = Math.max(
+    0,
+    actions.findIndex((a, k) => (a.variant ?? (k === 0 ? 'ink' : 'white')) === 'ink'),
+  );
   const box = useRef<HTMLElement>(null);
   // heard through the app's live region as it opens or changes (audit D3): a region inserted with its text is often
   // skipped by VoiceOver on iOS
@@ -84,7 +90,7 @@ export function AnswerPanel({
               onClick={a.onClick}
               haptic={!!a.shortcut}
               {...(a.shortcut ? { 'data-lesson-key': a.shortcut } : {})}
-              {...(k === 0 ? { ref: first } : {})}
+              {...(k === main ? { ref: first } : {})}
             >
               {a.label}
             </Button>

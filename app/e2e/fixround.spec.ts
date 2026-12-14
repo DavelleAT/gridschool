@@ -258,3 +258,26 @@ test('320x568: the tabs dock as a solid bar along the bottom; Today’s list hea
     expect(last, route).toBeLessThanOrEqual(top);
   }
 });
+
+test('a miss: focus goes to Try again, and Try again gives it back to the board, not the page (Codex C10)', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones');
+  await open(page, 'learn/scan/practice', 'light');
+  const cells = page.locator('.lesson-board-wrap .board-cell:not(.is-given)');
+  const active = () =>
+    page.evaluate(() => {
+      const e = document.activeElement;
+      return e === document.body || !e ? 'body' : e.closest('.board-cell') ? 'board' : e.textContent.trim();
+    });
+  for (let i = 0, n = await cells.count(); i < n; i++) {
+    await cells.nth(i).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    if (await page.getByRole('button', { name: 'Try again' }).count()) break;
+  }
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect.poll(active).toBe('Try again');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await expect.poll(active).toBe('board');
+});

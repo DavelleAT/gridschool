@@ -5,7 +5,7 @@
 // "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
 // and saves it.
 import { plainWhy } from './model';
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import {
   boardView,
   hintRungs,
@@ -147,6 +147,7 @@ export function QuestionView(props: QuestionViewProps) {
 
   const title = task.kind === 'explain' ? p.title : p.text;
   const fit = useFitBoard(task.hint, panelUp, task.issue, viewing);
+  useFocusBack(fit, panelUp, open);
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
       <div className={'q-ask' + (props.side ? ' has-side' : '')}>
@@ -416,6 +417,23 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 export const FIT_MIN = 0.72;
 const FIT_MIN_BARE = 0.6;
+/** The sheet closed on an open question (Try again): focus goes back to where the answer is made, the selected
+ *  square or the board's one stop, else the first key or choice, never the page itself (Codex C10). */
+function useFocusBack(fit: RefObject<HTMLDivElement | null>, panelUp: boolean, open: boolean) {
+  const was = useRef(panelUp);
+  useEffect(() => {
+    const closed = was.current && !panelUp;
+    was.current = panelUp;
+    if (!closed || !open) return;
+    const screen = fit.current?.closest('.q-screen');
+    const to =
+      screen?.querySelector<HTMLElement>('.board-cell.is-sel') ??
+      screen?.querySelector<HTMLElement>('.board-cell[tabindex="0"]') ??
+      screen?.querySelector<HTMLElement>('.q-keys button:not(:disabled), .q-choices [role="radio"]');
+    to?.focus({ preventScroll: true });
+  }, [fit, panelUp, open]);
+}
+
 function useFitBoard(hint: number, panelUp: boolean, issue: string | undefined, viewing: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
