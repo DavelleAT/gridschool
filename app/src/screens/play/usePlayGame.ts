@@ -303,13 +303,14 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     setNote(null);
     commit(next);
     if (next.message) announce(next.message);
-    // Do it: the coach's number lands like your own right one
-    if (next.placed >= 0) {
+    // Do it: the coach's number lands like your own right one. (placed still names your last number on the other
+    // rungs, so it's the board that says whether this one put a number in)
+    if (next.placed >= 0 && next.data.b[next.placed] !== g.data.b[next.placed]) {
       const units = doneUnits(next.data.b, next.placed, next.solution);
       flashId.current++;
       setFlash({ cell: next.placed, kind: 'right', id: flashId.current, sweep: units.flatMap((u) => u.cells) });
       if (!next.data.finished) feedback(units.length ? 'unit' : 'right');
-    }
+    } else setFlash(null);
   }, [commit]);
   const explain = useCallback(() => {
     const g = gameRef.current;

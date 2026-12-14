@@ -252,6 +252,20 @@ test.describe('behavior', () => {
     await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
   });
 
+  test('a hint after your own number doesn’t replay its mint flash; Pip points', async ({ page }) => {
+    await startEasy(page);
+    const sq = empties(page).first();
+    await sq.click();
+    for (let d = 1; d <= 9 && !(await board(page).locator('.board-fx').count()); d++) {
+      await page.keyboard.press(String(d));
+      if (await page.locator('.board-cell.is-wrong').count()) await page.keyboard.press('Control+z');
+    }
+    await expect(board(page).locator('.board-fx')).not.toHaveCount(0);
+    await coachBtn(page).click();
+    await expect(board(page).locator('.board-fx')).toHaveCount(0);
+    await expect(page.locator('.play-coach .pip-live')).toHaveAttribute('data-state', 'pointing');
+  });
+
   test('screen readers hear a wrong digit, the coach and toasts through one live region (audit D1, D3, D8)', async ({
     page,
   }) => {
@@ -261,7 +275,7 @@ test.describe('behavior', () => {
     await expect(live).toHaveAttribute('aria-live', 'polite');
     await expect(live).toHaveText('');
     await placeWrong(page);
-    await expect(live).toHaveText(/^\d is not right\. Mistakes: \d+\.$/);
+    await expect(live).toHaveText(/^\d is not right\. .+\. Mistakes: \d+\.$/);
     await expect(board(page).locator('.board-cell.is-wrong')).toHaveAttribute('aria-label', /mistake/);
     await coachBtn(page).click();
     await expect(live).toHaveText('One of your numbers isn’t right (red). Fix it and the coach can help again.');

@@ -839,7 +839,7 @@ fieldset.play-pad {
 .play-best-clock {
   position: relative;
   display: flex;
-  font: 800 clamp(64px, 28vw, 112px) / 1 var(--f-display);
+  font: 800 clamp(72px, 32vw, 132px) / 1 var(--f-display);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--ink-fixed);

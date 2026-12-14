@@ -65,6 +65,8 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
     before = clock(was * 1000);
   const by = was - Math.max(1, Math.round(elapsed / 1000));
   const [first] = useState(() => !shown.has(id));
+  // Pip watches the time roll, then cheers from its rare move on
+  const [cheers, setCheers] = useState(!first);
   useEffect(takeTitleFocus, []);
 
   // Pip's rare move, as "beat ..." has been written
@@ -73,6 +75,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
     if (!first) return;
     const t = window.setTimeout(
       () => {
+        setCheers(true);
         pip.react('best');
       },
       motionOn() ? 1500 : 200,
@@ -160,7 +163,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
         <span>beat {before}</span>
       </p>
       <div className="play-best-pipline">
-        <LivePip pose="cheering" size={96} />
+        <LivePip pose={cheers ? 'cheering' : 'idle'} size={96} />
         <p className="play-best-line">
           Your best {name} time{by > 0 ? `, by ${secondsWords(by)}` : ''}.
           {mistakes ? (
