@@ -366,7 +366,7 @@ export function PlayGame() {
               <section className="play-coach" aria-label="Coach">
                 {watch}
                 <div className="play-coach-text">
-                  <p className="play-coach-line">{message || COACH_IDLE}</p>
+                  <p className={'play-coach-line' + (message ? '' : ' is-idle')}>{message || COACH_IDLE}</p>
                   {whyAvailable ? (
                     <button type="button" className="play-coach-why" onClick={api.explain}>
                       Why is this number here?

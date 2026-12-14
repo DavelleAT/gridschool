@@ -38,7 +38,7 @@ export function ToolRow({ items, className }: { items: readonly ToolItem[]; clas
           onClick={t.onClick}
         >
           {t.icon}
-          {t.label}
+          <span className="tools-label">{t.label}</span>
           {t.tag ? (
             <span className="tools-tag" aria-hidden="true">
               {t.tag}

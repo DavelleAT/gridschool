@@ -629,6 +629,47 @@ test('Play on a laptop (re-check N14): the keys are three across with Erase as a
   }
 });
 
+test('short phones: a right number’s Why keeps the keys where they were, all on screen; 320 tools are icons with names, keys 44px (Codex C7, C15)', async ({
+  page,
+}) => {
+  test.skip(!test.info().project.name.endsWith('-phone'), 'sets its own phone sizes');
+  await page.setViewportSize({ width: 375, height: 667 });
+  await startEasy(page);
+  const sq = empties(page).first();
+  await sq.click();
+  for (let d = 1; d <= 9 && !(await board(page).locator('.board-fx').count()); d++) {
+    await page.keyboard.press(String(d));
+    if (await page.locator('.board-cell.is-wrong').count()) await page.keyboard.press('Control+z');
+  }
+  const why = page.getByRole('button', { name: 'Why is this number here?' });
+  const keysBottom = () => page.locator('.play-keys').evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+  for (const [width, height] of [
+    [375, 667],
+    [320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    // a given number: no Why, the coach's idle line
+    await board(page).locator('.is-given').first().click();
+    await expect(why).toHaveCount(0);
+    const before = await keysBottom();
+    await sq.click();
+    await expect(why).toBeVisible();
+    expect(Math.abs((await keysBottom()) - before), `keys stay put at ${String(width)}`).toBeLessThanOrEqual(1);
+    expect(await keysBottom()).toBeLessThanOrEqual(height);
+    if (height < 600) {
+      for (const name of ['Undo', 'Redo', 'Notes']) {
+        const label = page.locator('.play-tools .tools-btn', { hasText: name }).locator('.tools-label');
+        expect((await label.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+        await expect(page.locator('.play-tools').getByRole('button', { name: new RegExp('^' + name) })).toHaveCount(1);
+      }
+      const keyH = await page
+        .locator('.play-keys .pad-key')
+        .evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
+      expect(keyH).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
 test('the timer’s spoken name is the time on the clock, not the time it started (T15)', async ({ page }) => {
   await startEasy(page);
   const timer = page.getByRole('timer');

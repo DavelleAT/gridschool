@@ -352,6 +352,10 @@ fieldset.play-pad {
     font-size: var(--fs-14);
     line-height: 1.3;
   }
+  /* "Why is this number here?" takes the idle line's place, so the coach keeps its height and the keys stay in view (C7) */
+  .play-coach-text:has(.play-coach-why) .play-coach-line.is-idle {
+    display: none;
+  }
   .play-tools {
     margin: var(--sp-1) 0;
   }
@@ -381,9 +385,9 @@ fieldset.play-pad {
     margin-bottom: 2px;
   }
   .play-keys .pad-key {
-    height: 40px;
+    height: 44px;
   }
-  .play-tools .tools-btn > span:not(.tools-tag) {
+  .play-tools .tools-btn > .tools-label {
     position: absolute;
     width: 1px;
     height: 1px;
