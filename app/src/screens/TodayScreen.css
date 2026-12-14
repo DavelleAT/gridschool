@@ -267,6 +267,10 @@
   .today-next-go {
     margin-top: 14px;
   }
+  /* the list's first task sits above the tab bar (Codex C17) */
+  .today-sec {
+    margin-top: 14px;
+  }
 }
 
 /* ---- Today's list: a ruled line under the heading, rows on the page ---- */

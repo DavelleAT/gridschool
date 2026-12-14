@@ -100,6 +100,31 @@
   line-height: 0;
 }
 
+/* the smallest phones (568 tall): the pill docks as a solid bar along the bottom edge, a step shorter, so a row it
+   meets reads as running on under a bar, not as something covered (Codex C17) */
+@media (max-width: 899px) and (max-height: 600px) {
+  :root:root {
+    --tabbar-clear: 68px;
+  }
+  .tabbar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    justify-content: center;
+    padding: 4px 6px calc(4px + var(--safe-b));
+    border-radius: 0;
+    background: var(--tabbar);
+    box-shadow: inset 0 1px 0 var(--tabbar-line);
+  }
+  .tabbar-tab {
+    height: 48px;
+  }
+  .tabbar-peek {
+    bottom: calc(var(--safe-b) + 40px);
+  }
+}
+
 /* ---- the rail (900px and wider) ---- */
 .rail {
   display: none;

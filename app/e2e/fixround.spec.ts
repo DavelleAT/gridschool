@@ -228,3 +228,30 @@ test('Intro 3 at 320x568: the column stands beside its question and both rows of
     .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
   expect(keys).toBeLessThanOrEqual(568);
 });
+
+test('320x568: the tabs dock as a solid bar along the bottom; Today’s list heading is above it; the end of a page clears it (Codex C17)', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones only');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'today', 'light', (s) => {
+    s.app.intro = 'done';
+  });
+  const bar = await page.locator('nav.tabbar').boundingBox();
+  expect(bar && Math.round(bar.x)).toBe(0);
+  expect(bar && Math.round(bar.width)).toBe(320);
+  expect(bar && Math.round(bar.y + bar.height)).toBe(568);
+  const heading = await page.locator('.today-sec-title').first().boundingBox();
+  expect(heading && heading.y + heading.height).toBeLessThanOrEqual(bar!.y);
+  for (const route of ['today', 'learn', 'play']) {
+    await open(page, route, 'light');
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const top = await page.locator('nav.tabbar').evaluate((e) => e.getBoundingClientRect().top);
+    const last = await page
+      .locator('#main :is(a, button, p, h2, h3)')
+      .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
+    expect(last, route).toBeLessThanOrEqual(top);
+  }
+});
