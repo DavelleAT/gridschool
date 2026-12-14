@@ -266,6 +266,18 @@ fieldset.play-pad {
 .play-tools {
   margin: var(--sp-2) 0;
 }
+/* on your own: Pip and its line, the same height whether it says anything or not (nothing jumps) */
+.play-buddy {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 50px;
+}
+.play-buddy-line {
+  flex: 1;
+  min-width: 0;
+  font: 500 var(--fs-16)/1.4 var(--f-body);
+}
 .play-solo .play-side {
   padding-top: var(--sp-4);
 }
@@ -670,18 +682,6 @@ fieldset.play-pad {
   font: 400 var(--fs-16)/1.35 var(--f-body);
   color: var(--muted);
 }
-.play-best-badge {
-  display: inline-block;
-  margin-right: 4px;
-  padding: 4px 8px 5px;
-  border-radius: 9px;
-  background: var(--mint);
-  box-shadow: 0 3px 0 var(--mint-d);
-  color: var(--on-mint);
-  font: 800 var(--fs-15)/1 var(--f-display);
-  white-space: nowrap;
-  rotate: -4deg;
-}
 .play-solved-stuck {
   margin-top: var(--sp-4);
 }
@@ -810,6 +810,104 @@ fieldset.play-pad {
     grid-area: acts;
     align-self: start;
     margin-top: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- a new best: the time is the whole screen */
+.play-newbest .play-best-done {
+  margin-left: auto;
+  font: 800 var(--fs-17)/1.2 var(--f-display);
+  color: var(--mint-ink);
+}
+.play-best-done:focus {
+  outline: none;
+}
+.play-best-time {
+  position: relative;
+  align-self: flex-start;
+  margin: var(--sp-7) 0 0;
+  padding: 0 14px;
+}
+.play-best-hl {
+  position: absolute;
+  inset: 4px 0 2px;
+  border-radius: 14px;
+  background: var(--sun);
+  rotate: -1.5deg;
+  transform-origin: left center;
+}
+.play-best-clock {
+  position: relative;
+  display: flex;
+  font: 800 clamp(64px, 28vw, 112px) / 1 var(--f-display);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-fixed);
+}
+.play-best-col {
+  display: block;
+  height: 1em;
+  overflow: hidden;
+}
+.play-best-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.play-best-strip > span {
+  display: block;
+  height: 1em;
+  flex: none;
+}
+.play-best-beat {
+  margin: var(--sp-3) 0 0;
+  font: 800 26px/1.2 var(--f-display);
+  color: var(--muted);
+}
+.play-best-beat span {
+  display: inline-block;
+}
+.play-best-pipline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-top: var(--sp-6);
+  padding-left: 10px;
+}
+.play-best-line {
+  flex: 1;
+  font: 400 var(--fs-17)/1.45 var(--f-body);
+}
+@media (max-height: 700px) {
+  .play-best-time {
+    margin-top: var(--sp-4);
+  }
+  .play-best-pipline {
+    margin-top: var(--sp-4);
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .play-solved.play-newbest {
+    display: flex;
+  }
+  .play-best-time {
+    margin-top: 0;
+  }
+  .play-best-clock {
+    font-size: 72px;
+  }
+  .play-best-beat,
+  .play-best-pipline {
+    margin-top: var(--sp-2);
+  }
+  .play-newbest .pip-svg {
+    width: 64px;
+    height: 64px;
+  }
+  .play-newbest .play-solved-acts {
+    align-self: stretch;
+    margin-top: auto;
+    padding-top: var(--sp-2);
   }
 }
 

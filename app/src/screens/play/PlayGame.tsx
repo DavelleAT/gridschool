@@ -27,7 +27,9 @@ import { Board } from '../../ui/board/Board';
 import { remainingCounts } from '../../ui/board/boardLogic';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow, type ToolItem } from '../../ui/board/Tools';
+import { LivePip } from '../../ui/pip/LivePip';
 import { Pip } from '../../ui/pip/Pip';
+import { Roll } from '../../ui/Roll';
 import { useToast } from '../../ui/useToast';
 import {
   canErase,
@@ -49,7 +51,7 @@ import { takeOpenIntent } from './intent';
 import { PlayOtherTab } from './OtherTab';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved, PlaySolvedLine } from './PlaySolved';
-import { usePlayGame } from './usePlayGame';
+import { noteLine, usePlayGame } from './usePlayGame';
 import { usePadHold } from '../../ui/board/usePadHold';
 import type { LevelIndex } from './model';
 import type { PlayGame as Game } from '../../engine';
@@ -267,8 +269,21 @@ export function PlayGame() {
   const counts = remainingCounts(g.data.b, wrong);
   const sameDigit = noteDigit(g);
   const why = api.why;
-  const message = why || g.message;
-  const pose = why ? 'pointing' : g.hint >= 3 ? 'pointing' : g.hint >= 1 ? 'thinking' : 'idle';
+  const said = api.note ? noteLine(api.note) : '';
+  const message = why || said || g.message;
+  // pointing on every hint step, at what it marks; else watching the selected square
+  const pose = why || g.hint >= 1 ? 'pointing' : 'idle';
+  const marked = !why && g.hint >= 2;
+  const watch = (
+    <LivePip
+      pose={pose}
+      size={coached ? 52 : 44}
+      target={
+        pose === 'pointing' && marked ? '.play-board .board-cell:is(.m-answer, .m-key, .m-area)' : '.play-board .is-sel'
+      }
+      cue={`${String(g.selected)}:${String(g.hint)}`}
+    />
+  );
   const whyAvailable =
     coached &&
     !why &&
@@ -293,7 +308,7 @@ export function PlayGame() {
           <span className="play-clock">
             {settings.showTimer ? (
               <span className="play-timer" role="timer" aria-label={'Time ' + clockWords(g.elapsed)}>
-                {clock(g.elapsed)}
+                <Roll text={clock(g.elapsed)} />
               </span>
             ) : null}
             {settings.showMistakes ? (
@@ -330,6 +345,7 @@ export function PlayGame() {
           highlightSame={settings.highlightMatching && !quiet && (!!g.data.b[g.selected] || sameDigit > 0)}
           shapes={settings.colorBlindShapes}
           flash={api.flash}
+          clash={api.clash}
           label={finished ? 'Solved board' : 'Sudoku board'}
         />
       </div>
@@ -346,7 +362,7 @@ export function PlayGame() {
           <>
             {coached ? (
               <section className="play-coach" aria-label="Coach">
-                <Pip pose={pose} size={52} />
+                {watch}
                 <div className="play-coach-text">
                   <p className="play-coach-line">{message || COACH_IDLE}</p>
                   {whyAvailable ? (
@@ -374,7 +390,13 @@ export function PlayGame() {
                   {PLAY_HINTS[g.hint]}
                 </Button>
               </section>
-            ) : null}
+            ) : (
+              // on your own: Pip and one quiet line under the board (empty until there's something to say)
+              <div className="play-buddy">
+                {watch}
+                <p className="play-buddy-line">{said}</p>
+              </div>
+            )}
             <ToolRow className="play-tools" items={tools} />
             {/* a read-only tab: the keys are off until "Use this tab" */}
             <fieldset className="play-pad" disabled={!status.canSave} {...pad}>

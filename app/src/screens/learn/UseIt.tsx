@@ -42,7 +42,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconBack, IconChevron, IconNotes, IconRedo, IconRefresh, IconUndo } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow } from '../../ui/board/Tools';
-import { remainingCounts } from '../../ui/board/boardLogic';
+import { doneUnits, remainingCounts } from '../../ui/board/boardLogic';
 import type { BoardFlash } from '../../ui/board/Board';
 import { feedback } from '../../ui/feedback';
 import { useToast } from '../../ui/useToast';
@@ -400,11 +400,14 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
             : `Mistakes: ${String(m)} of ${String(APPLY_MAX_MISTAKES)}.`,
         ),
       );
-      if (s.sel >= 0) setFlash({ cell: s.sel, kind: 'shake', id: Date.now() });
+      if (s.sel >= 0) setFlash({ cell: s.sel, kind: 'wrong', id: Date.now() });
     } else if (r.board.placed >= 0 && r.board.placed !== s.placed) {
-      feedback('place');
+      // only a right number is placed here
+      const units = doneUnits(r.board.b, r.board.placed);
+      // the solve has its own sound and haptic (after), so this tap stays one
+      if (!r.practiced) feedback(units.length ? 'unit' : 'right');
       announce(placedLine(d, null));
-      setFlash({ cell: r.board.placed, kind: 'pop', id: Date.now() });
+      setFlash({ cell: r.board.placed, kind: 'right', id: Date.now(), sweep: units.flatMap((u) => u.cells) });
     }
     after(r);
   };
@@ -463,13 +466,14 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       ? ` More than ${String(APPLY_MAX_MISTAKES)} mistakes and this one won’t count.`
       : '';
   const line = s.msg ? s.msg.text + cost + limit : tidy || introLine(t);
+  // watching the selected square; pointing at what a hint marks
   const pose = s.msg
     ? s.msg.tone === 'try'
       ? 'thinking'
       : /^Done/.test(s.msg.text)
         ? 'cheering'
         : 'pointing'
-    : 'thinking';
+    : 'idle';
   const v = boardViewOf(s);
   return (
     <div className="use-wide">
@@ -495,6 +499,12 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
         <CoachCard
           {...(short ? { clamp: 3 } : {})}
           pose={pose}
+          target={
+            pose === 'pointing' && pointing
+              ? '.use-wide .board-cell:is(.m-answer, .m-key, .m-area)'
+              : '.use-wide .board-cell.is-sel'
+          }
+          cue={`${String(s.sel)}:${String(s.hint)}`}
           kicker={s.hint > 0 ? 'Hint' : 'Coach'}
           line={line}
           action={{

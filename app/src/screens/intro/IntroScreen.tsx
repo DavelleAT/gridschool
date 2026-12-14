@@ -12,7 +12,7 @@ import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack, IconHint, IconNotes, IconUndo } from '../../ui/icons';
 import { motionOn } from '../../ui/motion';
-import { Pip } from '../../ui/pip/Pip';
+import { LivePip } from '../../ui/pip/LivePip';
 import type { PipPose } from '../../ui/pip/pipRig';
 import { Board, type BoardFlash } from '../../ui/board/Board';
 import type { CellMark } from '../../ui/board/boardLogic';
@@ -100,7 +100,7 @@ function Say({
 }) {
   return (
     <div className="intro-say">
-      {noPip ? null : <Pip pose={pose} size={size} />}
+      {noPip ? null : <LivePip pose={pose} size={size} />}
       <p className="intro-bubble" role="status" key={pose + (typeof children === 'string' ? children : '')}>
         {children}
       </p>
@@ -377,7 +377,7 @@ function Step4() {
     }
     const s = seenIn(g.values, i, n);
     feedback('wrong');
-    setFlash({ cell: i, kind: 'shake', id: flashId() });
+    setFlash({ cell: i, kind: 'wrong', id: flashId() });
     if (!s) return;
     setSeen(s.cell);
     setLine({
@@ -502,7 +502,7 @@ function Step5() {
     if (!right || !ready) {
       const s = seenIn(st.values, i, d);
       feedback('wrong');
-      setFlash({ cell: i, kind: 'shake', id: flashId() });
+      setFlash({ cell: i, kind: 'wrong', id: flashId() });
       if (!ready && st.stage === 'c') setSay({ pose: 'idle', text: 'Tap the square right next to the marked one.' });
       else if (s) setSay({ pose: 'oops', text: `Its ${s.where} already has a ${String(d)}.` });
       return;
@@ -671,7 +671,7 @@ function Step6({ onDone }: { onDone: () => void }) {
       return;
     }
     change({ ...st, values, wrong: [...st.wrong.filter((k) => k !== sel), sel] });
-    setFlash({ cell: sel, kind: 'shake', id: flashId() });
+    setFlash({ cell: sel, kind: 'wrong', id: flashId() });
     feedback('wrong');
     const s = seenIn(st.values, sel, d);
     setSay({

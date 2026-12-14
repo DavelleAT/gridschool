@@ -1,7 +1,7 @@
 // Motion: what moves, how long, and when it only fades.
 //   Press        120ms, down 3px, the lip shrinks (CSS :active on buttons and keys).
 //   Place digit  pops in .7 > 1.02 > 1, 200ms, on the pop spring (--e-pop).
-//   Wrong        the square shakes, 300ms, settling like a spring.
+//   Wrong        the digit turns red and nudges 2px (no shake).
 //   Right        the square fills mint, the panel rises (--e-rise), Pip cheers and its cap pops.
 //   Solve        a mint wave across the board.
 // The curves are real springs (CSS linear(), from scripts/springs.mjs, in tokens.css). A motion that starts again
@@ -42,7 +42,7 @@ export function useMotionOn(): boolean {
   return useSyncExternalStore(subscribe, motionOn, () => false);
 }
 
-export type MotionName = 'pop' | 'shake' | 'rise' | 'press';
+export type MotionName = 'pop' | 'nudge' | 'rise' | 'press';
 
 interface Motion {
   keyframes: Keyframe[];
@@ -61,17 +61,15 @@ export const MOTIONS: Record<MotionName, Motion> = {
     duration: 200,
     easing: '--e-pop',
   },
-  shake: {
+  nudge: {
     keyframes: [
       { transform: 'translateX(0)' },
-      { transform: 'translateX(-4px)', offset: 0.18 },
-      { transform: 'translateX(3.5px)', offset: 0.38 },
-      { transform: 'translateX(-2.5px)', offset: 0.58 },
-      { transform: 'translateX(1.5px)', offset: 0.78 },
+      { transform: 'translateX(-2px)', offset: 0.3 },
+      { transform: 'translateX(2px)', offset: 0.65 },
       { transform: 'translateX(0)' },
     ],
-    duration: 300,
-    easing: 'linear', // the decaying swings are the spring
+    duration: 220,
+    easing: 'ease-out',
   },
   rise: {
     keyframes: [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
@@ -88,7 +86,7 @@ export const MOTIONS: Record<MotionName, Motion> = {
 /** Gentle motion: fades only (no transform), 180ms. Press has none: the key's color change is enough. */
 export const GENTLE: Record<MotionName, Motion | null> = {
   pop: { keyframes: [{ opacity: 0 }, { opacity: 1 }], duration: 180, easing: 'ease-out' },
-  shake: { keyframes: [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], duration: 200, easing: 'ease-in-out' },
+  nudge: { keyframes: [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], duration: 200, easing: 'ease-in-out' },
   rise: { keyframes: [{ opacity: 0 }, { opacity: 1 }], duration: 180, easing: 'ease-out' },
   press: null,
 };

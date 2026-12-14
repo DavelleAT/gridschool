@@ -61,6 +61,8 @@
   border-bottom-right-radius: 11px;
 }
 .board-digit {
+  position: relative;
+  z-index: 1;
   display: block;
   font: 700 clamp(14px, 7cqi, 30px) / 1 var(--f-board);
   color: var(--given);
@@ -308,6 +310,28 @@
 .board {
   --shape-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Ccircle cx='7.5' cy='7.5' r='7.5' fill='%23fff'/%3E%3Ccircle cx='7.5' cy='7.5' r='6' fill='%23139250'/%3E%3Cpath d='M4.5 7.7l2 2 4-4.3' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --shape-bad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M7.5 1.2L14 13.4H1z' fill='%23c8261a' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7.5 5.6v3.5' stroke='%23fff' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='7.5' cy='11.3' r='.95' fill='%23fff'/%3E%3C/svg%3E");
+}
+
+/* ---- the feedback ladder: the mint under a right number (and along a finished unit), and the clash line ---- */
+.board-fx {
+  position: absolute;
+  inset: 0;
+  background: var(--flash);
+  opacity: 0;
+  pointer-events: none;
+}
+.board-clash {
+  z-index: 2;
+  fill: none;
+  stroke: var(--tomato);
+  stroke-linecap: round;
+}
+.board-clash line {
+  stroke-width: 0.075;
+  stroke-dasharray: 0.16 0.14;
+}
+.board-clash circle {
+  stroke-width: 0.065;
 }
 
 /* ---- the Solved wave (read-only boards with .board-wave) ---- */

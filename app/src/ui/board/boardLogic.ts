@@ -170,3 +170,43 @@ export function cellLabel(i: number, c: CellState): string {
   }
   return parts.join(', ');
 }
+
+export type UnitName = 'row' | 'column' | 'box';
+
+/** The row, column and box of square i. */
+function unitsOf(i: number): [UnitName, number[]][] {
+  const r = Math.floor(i / 9),
+    c = i % 9,
+    br = r - (r % 3),
+    bc = c - (c % 3);
+  const nine = Array.from({ length: 9 }, (_, k) => k);
+  return [
+    ['row', nine.map((k) => r * 9 + k)],
+    ['column', nine.map((k) => k * 9 + c)],
+    ['box', nine.map((k) => (br + Math.floor(k / 3)) * 9 + bc + (k % 3))],
+  ];
+}
+
+/**
+ * The row, column and box of square i that are now finished. With a solution (mistakes shown): every square right.
+ * Without (mistakes hidden): 1 to 9 once each, which shows on the board anyway and gives nothing away.
+ */
+export function doneUnits(values: readonly number[], i: number, solution?: readonly number[]) {
+  return unitsOf(i)
+    .filter(([, cells]) =>
+      solution
+        ? cells.every((j) => values[j] === solution[j])
+        : cells.every((j) => values[j]) && new Set(cells.map((j) => values[j])).size === 9,
+    )
+    .map(([name, cells]) => ({ name, cells }));
+}
+
+/** The square the digit in i clashes with: its row first, then column, then box; the farthest one reads best. */
+export function clashOf(values: readonly number[], i: number): { to: number; where: UnitName } | null {
+  const far = (j: number) => Math.hypot(Math.floor(j / 9) - Math.floor(i / 9), (j % 9) - (i % 9));
+  for (const [where, cells] of unitsOf(i)) {
+    const to = cells.filter((j) => j !== i && values[j] === values[i]).sort((a, b) => far(b) - far(a))[0];
+    if (to !== undefined) return { to, where };
+  }
+  return null;
+}

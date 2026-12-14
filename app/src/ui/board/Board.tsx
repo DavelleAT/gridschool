@@ -1,7 +1,7 @@
 // The board (D-screens sheet, "Board squares"; D-blend: A's board).
 // 9x9, box lines 2.5px, square lines 1px. Square = (board width - 6) / 9: 40 at 402, 37 at 375.
 // States: given (ink), yours (violet, heavier), selected (sun fill + 2.5px ring), its row/column/box (tint),
-// the same digit (deeper tint), wrong (tomato on pale tomato, with a shake), notes (3x3, or corner and center
+// the same digit (deeper tint), wrong (tomato on pale tomato, with a nudge), notes (3x3, or corner and center
 // marks), and the lesson marks (area, key digit, answer, ruled out, right, gap). A placed digit pops in.
 // Color-blind shapes (the Setting) add a small shape to right and wrong squares, so color never carries it alone.
 //
@@ -10,8 +10,8 @@
 // Each square's name says where it is in words and what's in it ("Row 3, column 7, 5, given").
 //
 // Props are plain: 81 values, 81 given flags, notes as arrays per square. Screens wire the engine to these.
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { play } from '../motion';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { motionOn, play } from '../motion';
 import {
   DIGITS,
   cellLabel,
@@ -29,9 +29,12 @@ type Digits = readonly number[] | undefined;
 
 export interface BoardFlash {
   cell: number;
-  kind: 'pop' | 'shake';
+  /** pop: a digit placed. right: and a mint flash. wrong: it nudges (and the clash, if any, draws). */
+  kind: 'pop' | 'right' | 'wrong';
   /** Change it to play the same motion again. */
   id: number;
+  /** A finished row, column or box: a mint sweep along it, outward from `cell`. */
+  sweep?: readonly number[];
 }
 
 export interface BoardProps {
@@ -66,8 +69,10 @@ export interface BoardProps {
   highlightSame?: boolean;
   /** Color-blind shapes (a Setting). */
   shapes?: boolean;
-  /** Play the pop (a digit placed) or the shake (a wrong digit) on one square. */
+  /** The feedback for the number just entered. */
   flash?: BoardFlash | null;
+  /** A wrong number and the one it clashes with: a dashed line between them, while the square stays wrong. */
+  clash?: { from: number; to: number } | null;
   label?: string;
   /** A picture of a board (Solved, thumbnails): no buttons, one spoken name. */
   readOnly?: boolean;
@@ -117,6 +122,86 @@ function Marks({ corner, center, nm }: { corner: number[]; center: number[]; nm?
   );
 }
 
+/** The mint on a right number's square, or running along what it finished (opacity and transform only). */
+function sweep(cells: readonly (HTMLElement | null)[], flash: BoardFlash) {
+  const full = motionOn();
+  const swept = new Set(flash.sweep);
+  cells.forEach((cell, i) => {
+    const fx = cell?.querySelector('.board-fx');
+    if (!fx || typeof fx.animate !== 'function') return;
+    const dist = Math.max(
+      Math.abs(Math.floor(i / 9) - Math.floor(flash.cell / 9)),
+      Math.abs((i % 9) - (flash.cell % 9)),
+    );
+    // a single right square: a subtle flash (it happens dozens of times a puzzle). A sweep is stronger and travels
+    const along = swept.has(i);
+    const peak = along ? 0.95 : 0.55;
+    const delay = along && full ? 120 + dist * 34 : 0;
+    fx.animate([{ opacity: 0 }, { opacity: peak, offset: 0.25 }, { opacity: 0 }], {
+      duration: along && full ? 620 : 700,
+      delay,
+      easing: 'ease-out',
+      fill: 'backwards',
+    });
+    if (along && full)
+      cell
+        ?.querySelector('.board-digit')
+        ?.animate(
+          [{ transform: 'none' }, { transform: 'translateY(-3px) scale(1.06)', offset: 0.35 }, { transform: 'none' }],
+          { duration: 420, delay, easing: 'ease-out' },
+        );
+  });
+}
+
+/** The dashed line from a wrong number to the one it clashes with, ringed, on the 9x9 grid. */
+function Clash({ from, to, ref }: { from: number; to: number; ref: Ref<SVGSVGElement> }) {
+  const at = (i: number): [number, number] => [(i % 9) + 0.5, Math.floor(i / 9) + 0.5];
+  const [x1, y1] = at(from),
+    [x2, y2] = at(to);
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const ux = (x2 - x1) / len,
+    uy = (y2 - y1) / len;
+  return (
+    <svg ref={ref} className="board-overlay board-clash" viewBox="0 0 9 9" aria-hidden="true">
+      {len > 1 ? <line x1={x1 + ux * 0.32} y1={y1 + uy * 0.32} x2={x2 - ux * 0.42} y2={y2 - uy * 0.42} /> : null}
+      <circle cx={x2} cy={y2} r="0.4" />
+    </svg>
+  );
+}
+
+/** The cause pulses, then the line draws to it, so the eye goes from the mistake to why. */
+function drawClash(svg: SVGSVGElement | null, cause: HTMLElement | null | undefined) {
+  if (!svg || typeof svg.animate !== 'function') return;
+  if (!motionOn()) {
+    svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    return;
+  }
+  cause
+    ?.querySelector('.board-digit')
+    ?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.4 }, { transform: 'scale(1)' }], {
+      duration: 320,
+      delay: 140,
+      easing: 'ease-out',
+    });
+  svg
+    .querySelector('circle')
+    ?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 140, fill: 'backwards' });
+  const line = svg.querySelector('line');
+  if (!line) return;
+  const long = Math.hypot(line.x2.baseVal.value - line.x1.baseVal.value, line.y2.baseVal.value - line.y1.baseVal.value);
+  // solid while it draws, dashed once there
+  line.style.strokeDasharray = `${String(long)} ${String(long)}`;
+  const draw = line.animate([{ strokeDashoffset: long }, { strokeDashoffset: 0 }], {
+    duration: 220,
+    delay: 340,
+    easing: 'ease-out',
+    fill: 'backwards',
+  });
+  draw.onfinish = () => {
+    line.style.strokeDasharray = '';
+  };
+}
+
 export function Board({
   values,
   given,
@@ -137,6 +222,7 @@ export function Board({
   highlightSame = true,
   shapes = false,
   flash,
+  clash,
   label = 'Sudoku board',
   readOnly = false,
   className,
@@ -146,16 +232,25 @@ export function Board({
   const [focusIdx, setFocusIdx] = useState(0);
   const stop = selected ?? focusIdx;
 
-  // the pop and the shake
+  // the feedback for a number just entered
   const flashId = flash?.id;
+  const clashLine = useRef<SVGSVGElement>(null);
   useEffect(() => {
     if (!flash) return;
     const el = cells.current[flash.cell];
-    if (flash.kind === 'shake') play(el, 'shake');
-    else play(el?.querySelector('.board-digit'), 'pop');
+    const digit = el?.querySelector('.board-digit');
+    if (flash.kind === 'wrong') {
+      play(digit ?? el, 'nudge');
+      drawClash(clashLine.current, clash ? cells.current[clash.to] : null);
+      return;
+    }
+    play(digit, 'pop');
+    sweep(cells.current, flash);
     // only when a new flash arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flashId]);
+  const lit = new Set(flash && flash.kind !== 'wrong' ? (flash.sweep ?? []) : []);
+  if (flash?.kind === 'right') lit.add(flash.cell);
 
   const selV = selected !== null ? (values[selected] ?? 0) : 0;
   const selWrong = selected !== null && !!wrong?.has(selected);
@@ -253,6 +348,7 @@ export function Board({
               onSelect?.(i);
             }}
           >
+            {lit.has(i) ? <span key={flash?.id} className="board-fx" aria-hidden="true" /> : null}
             {inner}
           </button>,
         );
@@ -282,6 +378,7 @@ export function Board({
     <div className={cls} role="grid" aria-label={label} onKeyDown={onKeyDown} style={style}>
       {items}
       {overlay}
+      {clash ? <Clash ref={clashLine} {...clash} /> : null}
     </div>
   );
 }

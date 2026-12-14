@@ -2,7 +2,7 @@
 // Every component in every state from D-screens' component sheet, lilac light (left) and ink night (right),
 // side by side on laptops and stacked on phones. The top bar switches the page theme, motion and color-blind
 // shapes; ?theme=dark and ?motion=off set them from the address (the screen tests use that).
-// The "Try it" section at the end is live: select squares, type or tap digits, notes, a wrong digit shakes.
+// The "Try it" section at the end is live: select squares, type or tap digits, notes, a wrong digit nudges.
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnswerPanel, HintRow } from '../ui/AnswerPanel';
 import { Board, type BoardFlash } from '../ui/board/Board';
@@ -198,7 +198,7 @@ function DialogButton() {
   );
 }
 
-// ---------- the live board: select, type or tap, notes, wrong digits shake ----------
+// ---------- the live board: select, type or tap, notes, wrong digits nudge ----------
 function TryIt({
   shapes,
   showCounts,
@@ -240,7 +240,7 @@ function TryIt({
       else n.delete(sel);
       return n;
     });
-    setFlash({ cell: sel, kind: bad ? 'shake' : 'pop', id: Date.now() });
+    setFlash({ cell: sel, kind: bad ? 'wrong' : 'pop', id: Date.now() });
     feedback(bad ? 'wrong' : 'place');
   };
   const erase = () => {
@@ -741,7 +741,7 @@ export default function UiGallery() {
 
         <Section
           title="Board squares"
-          note="Square = (board width − 6) / 9: 40 at 402, 37 at 375. Box lines 2.5px, square lines 1px. Selected: sun fill + 2.5px ring. Row/column/box: tint. Same digit: deeper tint. Wrong: tomato digit on pale tomato, with a shake. Right: mint. Lesson marks: area tint, key digit (sun), answer (ring), ruled out (grey)."
+          note="Square = (board width − 6) / 9: 40 at 402, 37 at 375. Box lines 2.5px, square lines 1px. Selected: sun fill + 2.5px ring. Row/column/box: tint. Same digit: deeper tint. Wrong: tomato digit on pale tomato, with a nudge. Right: mint. Lesson marks: area tint, key digit (sun), answer (ring), ruled out (grey)."
         >
           {() => (
             <>
@@ -1044,7 +1044,7 @@ export default function UiGallery() {
           <h2 id="gal-try">Try it</h2>
           <p className="gal-note">
             Live: tap a square or Tab to the board and use the arrow keys; tap or type 1–9; a wrong digit turns tomato
-            and shakes, a right one pops. Notes, Undo and Erase work. {motion ? '' : 'Motion is off, so nothing moves.'}
+            and nudges, a right one pops. Notes, Undo and Erase work. {motion ? '' : 'Motion is off, so nothing moves.'}
           </p>
           <div className="gal-try-row">
             <TryIt shapes={shapes} showCounts={counts} noteStyle={marks ? 'marks' : 'notes'} />
@@ -1055,7 +1055,7 @@ export default function UiGallery() {
                   size="sm"
                   variant="white"
                   onClick={(e) => {
-                    play(e.currentTarget, 'shake');
+                    play(e.currentTarget, 'nudge');
                     feedback('wrong');
                   }}
                 >

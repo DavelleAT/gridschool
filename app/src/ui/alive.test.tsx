@@ -120,7 +120,7 @@ describe('motion: springs and gentle', () => {
     media(true);
     const { el, anims } = fake();
     play(el, 'pop');
-    play(el, 'shake');
+    play(el, 'nudge');
     expect(play(el, 'press')).toBeNull();
     for (const { keyframes, options } of anims) {
       expect(keyframes.every((k) => k.transform === undefined)).toBe(true);
