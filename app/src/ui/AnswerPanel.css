@@ -84,6 +84,8 @@
 }
 .ui-panel-actions .ui-btn {
   flex: 1;
+  padding-inline: 8px;
+  white-space: nowrap;
 }
 @keyframes ui-rise {
   from {
@@ -128,4 +130,30 @@
 .ui-hint-text.is-empty {
   color: var(--muted);
   font-weight: 400;
+}
+/* the smallest phones (320x568): a tighter sheet under the board, without Pip, so its buttons show */
+@media (max-width: 899px) and (max-height: 600px) {
+  .ui-panel-inline {
+    padding: 14px var(--gutter) 10px;
+  }
+  .ui-panel-inline .ui-panel-pip {
+    display: none;
+  }
+  .ui-panel-inline .ui-panel-title,
+  .ui-panel-inline .ui-panel-body {
+    padding-right: 0;
+  }
+  .ui-panel-inline .ui-panel-title {
+    font-size: 19px;
+  }
+  .ui-panel-inline .ui-panel-body {
+    font-size: var(--fs-15);
+    line-height: 1.35;
+  }
+  .ui-panel-inline .ui-panel-actions {
+    margin-top: 10px;
+  }
+  .ui-panel-inline .ui-panel-actions .ui-btn {
+    min-height: 44px;
+  }
 }

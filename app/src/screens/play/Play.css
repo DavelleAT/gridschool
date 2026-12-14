@@ -904,6 +904,12 @@ fieldset.play-pad {
   margin: var(--sp-7) 0 0;
   padding: 0 14px;
 }
+/* upright: the time and Pip sit in the middle of the space above the buttons, not stuck to the top */
+@media (min-height: 501px) and (max-width: 899px) {
+  .play-newbest .play-best-time {
+    margin-top: auto;
+  }
+}
 .play-best-hl {
   position: absolute;
   inset: 4px 0 2px;

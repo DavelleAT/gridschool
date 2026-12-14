@@ -115,10 +115,8 @@ for (const theme of ['light', 'dark'] as const) {
       expect(p!.y, `sheet under the board at ${String(width)}`).toBeGreaterThanOrEqual(b!.y + b!.height - 1);
       const head = await page.locator('.lesson-head').boundingBox();
       expect(b!.y, `board clear of the header at ${String(width)}`).toBeGreaterThanOrEqual(head!.y + head!.height - 1);
-      if (height >= 800) {
-        const tryAgain = await page.getByRole('button', { name: 'Try again' }).boundingBox();
-        expect(tryAgain!.y + tryAgain!.height).toBeLessThanOrEqual(height);
-      }
+      const tryAgain = await page.getByRole('button', { name: 'Try again' }).boundingBox();
+      expect(tryAgain!.y + tryAgain!.height, `"Try again" on screen at ${String(width)}`).toBeLessThanOrEqual(height);
       const ratio = () =>
         page.locator('.board-cell.m-bad').evaluate((e) => {
           const lum = (c: string) => {
