@@ -347,7 +347,7 @@
   margin-top: 12px;
 }
 .q-ask {
-  margin: 2px 0 8px;
+  margin: 4px 0 14px;
 }
 .q-title {
   font: var(--type-section);
@@ -384,7 +384,7 @@
   outline-offset: 2px;
 }
 .q-keys {
-  margin-top: 10px;
+  margin-top: 14px;
 }
 .q-keys-label {
   display: flex;
@@ -1174,10 +1174,10 @@
     margin-top: 8px;
   }
   .q-screen .q-ask {
-    margin-bottom: 8px;
+    margin-block: 2px 6px;
   }
   .q-screen .q-keys {
-    margin-top: 8px;
+    margin-top: 6px;
   }
   .q-screen .ui-hint {
     margin-top: 8px;
