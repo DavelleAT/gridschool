@@ -1174,7 +1174,10 @@
     margin-top: 8px;
   }
   .q-screen .q-ask {
-    margin-block: 2px 6px;
+    margin-block: 0 4px;
+  }
+  .q-screen .q-ask-top {
+    margin-bottom: 2px;
   }
   .q-screen .q-keys {
     margin-top: 6px;
