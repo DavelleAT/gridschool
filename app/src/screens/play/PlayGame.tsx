@@ -47,6 +47,7 @@ import {
   toolMode,
   wrongSquares,
 } from './model';
+import { unionOutline } from '../learn/viewProps';
 import { takeOpenIntent } from './intent';
 import { PlayOtherTab } from './OtherTab';
 import { PlayPaused } from './PlayPaused';
@@ -337,6 +338,7 @@ export function PlayGame() {
           {...(marksStyle ? { corner: maskLists(g.data.corner), center: maskLists(g.data.center) } : {})}
           wrong={wrong}
           marks={coachMarks(g)}
+          overlay={<LookOutline marks={coachMarks(g)} />}
           selected={finished || g.selected < 0 ? null : g.selected}
           onSelect={api.select}
           onDigit={api.digit}
@@ -471,4 +473,18 @@ function PlayLoading() {
       <p>Getting your puzzle…</p>
     </div>
   );
+}
+
+/** Where the coach says to look, outlined in ink: violet belongs to lessons (the Alive direction, section 13). */
+function LookOutline({ marks }: { marks: ReturnType<typeof coachMarks> }) {
+  const area = new Set(
+    Object.entries(marks)
+      .filter(([, m]) => m?.includes('area'))
+      .map(([i]) => Number(i)),
+  );
+  return area.size ? (
+    <svg className="board-overlay play-look" viewBox="0 0 9 9" aria-hidden="true">
+      <path d={unionOutline(area)} />
+    </svg>
+  ) : null;
 }

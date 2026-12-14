@@ -221,6 +221,17 @@ fieldset.play-pad {
 .play-board {
   grid-area: board;
 }
+/* the coach's "look here": an ink outline and a quiet tint, no violet */
+.play-board .board-cell.m-area:not(.is-sel) {
+  background: var(--cell-ruled);
+}
+.play-look path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
 /* the coach's line hangs under the board; the spare height goes above the tools, so the keys sit at the thumb */
 .play-side {
   grid-area: side;
