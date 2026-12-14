@@ -1209,6 +1209,16 @@
   .use-board-col {
     display: contents;
   }
+  /* Watch: the room under the board goes to a bigger caption and Pip beside it, so they read as one with Next; the
+     caption still starts in the same place every step (nothing jumps) (Codex C22) */
+  .lesson-watch .watch-text {
+    font-size: calc(var(--fs-17) * 1.24);
+    line-height: 1.42;
+  }
+  .lesson-watch .watch-say .pip-svg {
+    width: 58px;
+    height: 58px;
+  }
 }
 /* a short phone held upright (375x667): Use it's board takes the height the coach, the tools and the pad leave, so
    they all fit without scrolling, as D-screens draws Use it at 375 (its coach type too) (audit C2) */
