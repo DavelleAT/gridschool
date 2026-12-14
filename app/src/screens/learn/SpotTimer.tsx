@@ -38,10 +38,13 @@ export function SpotBest({ fast, best, first }: { fast: number | undefined; best
     <>
       {/* the first Spot board ever: what the clock is for (fix T14) */}
       {first ? <p className="spot-why">Drills to get faster. No penalty.</p> : null}
-      <p className="spot-best">
-        {best ? 'New best: ' : 'Your best: '}
-        {fast ? `${String(fast)} ${fast === 1 ? 'second' : 'seconds'}` : 'none yet'}
-      </p>
+      {/* no line until there is a best to beat (Codex C8: less to read above the board) */}
+      {fast ? (
+        <p className="spot-best">
+          {best ? 'New best: ' : 'Your best: '}
+          {`${String(fast)} ${fast === 1 ? 'second' : 'seconds'}`}
+        </p>
+      ) : null}
     </>
   );
 }

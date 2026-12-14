@@ -171,3 +171,39 @@ test('Today: a rest day inside the streak looks and reads different from a misse
   const bg = (name: string) => day(name).evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await bg('Friday')).not.toBe(await bg('Wednesday'));
 });
+
+test.describe('short phones and sideways: the main action is on screen (Codex C8)', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) > 899, 'phones only');
+
+  test('320x568 Watch: Next is on screen at every step', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const id of ['scan', 'nakedsubset', 'er']) {
+      await open(page, `learn/${id}/watch`, 'light');
+      const next = page.locator('.watch-next');
+      for (let k = 0; k < 40; k++) {
+        const box = await next.boundingBox();
+        expect(box && box.y + box.height, `${id} step ${String(k + 1)}`).toBeLessThanOrEqual(568);
+        if ((await next.textContent()) !== 'Next') break;
+        await next.click();
+      }
+    }
+  });
+
+  test('320x568 Spot: Check is on screen, and no "Your best" line before there is one', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const id of ['xwing', 'pointing']) {
+      await open(page, `learn/${id}/spot`, 'light');
+      await expect(page.locator('.lesson-board-wrap')).toBeVisible();
+      await expect(page.getByText(/^Your best/)).toHaveCount(0);
+      const box = await page.getByRole('button', { name: 'Check', exact: true }).boundingBox();
+      expect(box && box.y + box.height, id).toBeLessThanOrEqual(568);
+    }
+  });
+
+  test('sideways: Check stays at the bottom of the window while the side scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 874, height: 402 });
+    await open(page, 'learn/xwing/spot', 'dark');
+    const box = await page.getByRole('button', { name: 'Check', exact: true }).boundingBox();
+    expect(box && box.y + box.height).toBeLessThanOrEqual(402);
+  });
+});

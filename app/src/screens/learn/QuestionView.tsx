@@ -415,6 +415,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
  * the keys instead of over them (Bob's 12/9 addendum), and the page scrolls to it. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 export const FIT_MIN = 0.72;
+const FIT_MIN_BARE = 0.6;
 function useFitBoard(hint: number, panelUp: boolean, issue?: string) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -435,12 +436,16 @@ function useFitBoard(hint: number, panelUp: boolean, issue?: string) {
       const others = document.documentElement.scrollHeight - wrap.offsetHeight - pad;
       const w = wrap.clientWidth;
       const room = window.innerHeight - others;
-      let floor = w * FIT_MIN;
+      // the smallest phones (568 tall): a board with no notes may shrink to 60% of the column, and one with notes a
+      // few px under 72%, when that puts Check on screen (Codex C8)
+      const small = window.innerHeight <= 600;
+      const notes = !!wrap.querySelector('.board-notes');
+      let floor = small ? w * (notes ? FIT_MIN : FIT_MIN_BARE) - (notes ? 8 : 0) : w * FIT_MIN;
       if (room < floor) {
         wrap.dataset.over = '';
         // it scrolls to Check anyway (a short phone), so the board keeps 72% of the window's width, where its notes
         // can still be read (re-check N6)
-        floor = Math.min(w, Math.max(floor, window.innerWidth * FIT_MIN));
+        floor = Math.min(w, Math.max(w * FIT_MIN, window.innerWidth * FIT_MIN));
       }
       const px = Math.floor(Math.max(floor, Math.min(w, room)));
       wrap.style.setProperty('--q-board', `${String(px)}px`);
