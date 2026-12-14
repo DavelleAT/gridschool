@@ -207,3 +207,24 @@ test.describe('short phones and sideways: the main action is on screen (Codex C8
     expect(box && box.y + box.height).toBeLessThanOrEqual(402);
   });
 });
+
+test('Intro 3 at 320x568: the column stands beside its question and both rows of keys are on screen (Codex C16)', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones only');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'intro/3', 'light');
+  const missing = await page
+    .locator('.intro-strip .intro-cell b')
+    .evaluateAll((els) => [1, 2, 3, 4, 5, 6, 7, 8, 9].find((d) => !els.some((e) => e.textContent === String(d))));
+  await page
+    .getByRole('group', { name: 'Number keys' })
+    .getByRole('button', { name: new RegExp('^' + String(missing)) })
+    .click();
+  await expect(page.locator('.intro-col')).toBeVisible();
+  const keys = await page
+    .getByRole('group', { name: 'Number keys' })
+    .getByRole('button')
+    .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
+  expect(keys).toBeLessThanOrEqual(568);
+});

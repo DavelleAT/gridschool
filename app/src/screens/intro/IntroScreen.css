@@ -390,6 +390,39 @@
   }
 }
 
+/* the smallest phones (320x568): the column stands beside its question, under a smaller Pip, so both rows of keys
+   are on screen (Codex C16) */
+@media (max-width: 899px) and (min-height: 521px) and (max-height: 600px) {
+  .intro-3 .intro-say .pip svg {
+    width: 64px;
+    height: 64px;
+  }
+  .intro-3 .intro-say {
+    margin-bottom: 8px;
+  }
+  .intro-3 .intro-top {
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+  .intro-card:has(> .intro-col) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: center;
+  }
+  .intro-card:has(> .intro-col) > :not(.intro-col, .intro-q) {
+    grid-column: 1 / -1;
+  }
+  .intro-card > .intro-col {
+    margin: 0;
+  }
+  .intro-card:has(> .intro-col) > .intro-q {
+    margin: 0;
+  }
+  .intro-card:has(> .intro-col) > .intro-col + .intro-q + * {
+    margin-top: 14px;
+  }
+}
 /* the smallest phones (320x568): a step smaller again, so the button and the keys are on screen */
 @media (max-width: 340px) and (max-height: 600px) {
   .app-screen:has(.intro-1, .intro-5) {
