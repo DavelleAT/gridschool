@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S, applyKey, pool } from '../src/engine';
-import { finishedRound, lastAnswered, roundOn, solvedUseIt, type Kind } from './round-end';
+import { finishedRound, lastAnswered, roundOn, shownRound, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -1177,6 +1177,35 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
         const look = await page.getByRole('button', { name: 'See your answers' }).boundingBox();
         expect(look && look.y + look.height <= h, 'See your answers in view').toBe(true);
         expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
+      }
+    }
+  });
+
+  test('See your answers opens each answer from the top: the question reads whole under the header, its board in view (Codex C23)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones');
+    for (const [w, h] of [
+      [320, 568],
+      [375, 667],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      // every answer shown ("Here it is"): the longest sheets
+      await open(page, 'learn/scan/practice', 'light', (s) => {
+        s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
+        s.learn.sessions['drill:scan:drill'] = shownRound(S.SCAN);
+      });
+      await page.getByRole('button', { name: 'See your answers' }).click();
+      for (let k = 0; k < 6; k++) {
+        await expect(page.locator('.q-title')).toBeVisible();
+        const head = await page.locator('.lesson-head').evaluate((e) => e.getBoundingClientRect().bottom);
+        const title = await page.locator('.q-title').evaluate((e) => e.getBoundingClientRect().top);
+        expect(title, `question ${String(k + 1)} at ${String(w)}`).toBeGreaterThanOrEqual(head - 1);
+        const board = await page.locator('.lesson-board-wrap').evaluate((e) => e.getBoundingClientRect().top);
+        expect(board).toBeLessThan(h);
+        const next = page.getByRole('button', { name: 'Next', exact: true });
+        if (!(await next.count())) break;
+        await next.click();
       }
     }
   });

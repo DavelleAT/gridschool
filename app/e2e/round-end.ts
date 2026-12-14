@@ -36,6 +36,18 @@ export function finishedRound(kinds: Kind[], wasMastered = false) {
   return savePractice({ ...base, plan, i: plan.length, task: null, hist, view: null, clean, wasMastered });
 }
 
+/** A finished Practice round of `t` where every answer was shown ("Here it is"), its six questions dealt as Practice deals them. */
+export function shownRound(t: Technique) {
+  const base = startPractice(t, 1000).round;
+  const hist: DrillQuestion[] = base.plan.map(([pt, kind], qi) => ({
+    ...buildDrillTask(pt, kind, 'drill', qi, qi),
+    state: 'shown',
+    tries: 1,
+    hint: 0,
+  }));
+  return savePractice({ ...base, i: base.plan.length, task: null, hist, view: null, clean: false, wasMastered: false });
+}
+
 /** A Practice round on its first question, of the kind asked for (the layout tests deal each kind on purpose). */
 export function roundOn(t: Technique, kind: DrillKind, idx = 0) {
   const base = startPractice(t, 1000).round;

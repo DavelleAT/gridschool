@@ -146,7 +146,7 @@ export function QuestionView(props: QuestionViewProps) {
   }
 
   const title = task.kind === 'explain' ? p.title : p.text;
-  const fit = useFitBoard(task.hint, panelUp, task.issue);
+  const fit = useFitBoard(task.hint, panelUp, task.issue, viewing);
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
       <div className={'q-ask' + (props.side ? ' has-side' : '')}>
@@ -416,7 +416,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 export const FIT_MIN = 0.72;
 const FIT_MIN_BARE = 0.6;
-function useFitBoard(hint: number, panelUp: boolean, issue?: string) {
+function useFitBoard(hint: number, panelUp: boolean, issue: string | undefined, viewing: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const wrap = ref.current;
@@ -453,7 +453,10 @@ function useFitBoard(hint: number, panelUp: boolean, issue?: string) {
     };
     size();
     const sheet = panelUp ? screen.querySelector('.ui-panel') : null;
-    if (sheet) {
+    if (viewing) {
+      // looking back at an answer: from the top, so the question reads whole above its board (Codex C23)
+      window.scrollTo(0, 0);
+    } else if (sheet) {
       const header = document.querySelector('.lesson-head')?.getBoundingClientRect().bottom ?? 0;
       const below = sheet.getBoundingClientRect().bottom + 8 - window.innerHeight;
       const spare = wrap.getBoundingClientRect().top - Math.max(0, header);
@@ -466,6 +469,6 @@ function useFitBoard(hint: number, panelUp: boolean, issue?: string) {
     return () => {
       window.removeEventListener('resize', size);
     };
-  }, [hint, panelUp, issue]);
+  }, [hint, panelUp, issue, viewing]);
   return ref;
 }
