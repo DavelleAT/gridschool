@@ -7,7 +7,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { announce } from './announce';
 import { Button } from './Button';
 import { IconHint } from './icons';
-import { Pip } from './pip/Pip';
+import { LivePip } from './pip/LivePip';
 import type { PipPose } from './pip/pipRig';
 import './AnswerPanel.css';
 
@@ -63,11 +63,12 @@ export function AnswerPanel({
       ref={box}
     >
       {pip ? (
-        <Pip
+        <LivePip
           pose={pose ?? (tone === 'right' ? 'cheering' : 'oops')}
           size={76}
           standing={false}
           className="ui-panel-pip"
+          enter
         />
       ) : null}
       <h2 className="ui-panel-title">{title}</h2>
@@ -106,7 +107,14 @@ export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
       <p className={'ui-hint-text' + (text ? '' : ' is-empty')} role="status">
         {/* Pip floats at the start of the line (hidden from screen readers), so a long hint wraps under it and keeps
             the full width below: the board keeps its headroom (B3) */}
-        <Pip pose={text ? 'pointing' : 'idle'} size={34} standing={false} className="ui-hint-pip" />
+        <LivePip
+          pose={text ? 'pointing' : 'idle'}
+          size={34}
+          standing={false}
+          className="ui-hint-pip"
+          target=".q-screen .board-cell:is(.is-sel, .m-answer, .m-key, .m-area, .m-picked)"
+          cue={text}
+        />
         {text ?? 'Stuck? Try a hint.'}
       </p>
       {onNext ? (

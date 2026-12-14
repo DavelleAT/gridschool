@@ -6,6 +6,7 @@
 // - FinishedCard: a finished puzzle or practice: mint sticker when it counts, outlined when it doesn't.
 // - Banner: a sun note on top of a screen (offline).
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { LivePip } from './pip/LivePip';
 import { Pip } from './pip/Pip';
 import type { PipPose } from './pip/pipRig';
 import { Button } from './Button';
@@ -88,9 +89,21 @@ export interface CoachCardProps {
   pipSize?: number;
   /** Show at most this many lines, with More to see the rest (Use it on phones, design review M2). */
   clamp?: number;
+  /** What Pip watches or points at, and when to look again (LivePip). */
+  target?: string;
+  cue?: unknown;
 }
 
-export function CoachCard({ pose = 'thinking', kicker = 'Coach', line, action, pipSize = 52, clamp }: CoachCardProps) {
+export function CoachCard({
+  pose = 'thinking',
+  kicker = 'Coach',
+  line,
+  action,
+  pipSize = 52,
+  clamp,
+  target,
+  cue,
+}: CoachCardProps) {
   const ref = useRef<HTMLParagraphElement>(null);
   const text = typeof line === 'string' ? line : '';
   // opened for one line only: a new line starts clamped again
@@ -116,7 +129,7 @@ export function CoachCard({ pose = 'thinking', kicker = 'Coach', line, action, p
   const clamped = !!clamp && !open;
   return (
     <section className="ui-coach" aria-label={kicker}>
-      <Pip pose={pose} size={pipSize} />
+      <LivePip pose={pose} size={pipSize} {...(target ? { target } : {})} cue={cue} />
       <div className="ui-coach-text">
         <p className="ui-coach-kicker">{kicker}</p>
         <p

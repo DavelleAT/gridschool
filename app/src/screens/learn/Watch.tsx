@@ -11,7 +11,7 @@ import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
+import { LivePip } from '../../ui/pip/LivePip';
 import { Caption } from './Caption';
 import { LessonBoard } from './lessonBoard';
 import { LessonHeader } from './LessonHeader';
@@ -161,7 +161,12 @@ export default function Watch({ t, go, readOnly }: StageProps) {
               </Chip>
             </div>
             <div className="watch-say" role="status" aria-live="polite">
-              <Pip pose={pose} size={46} />
+              <LivePip
+                pose={pose}
+                size={46}
+                target=".lesson-watch .board-cell:is(.m-answer, .m-key, .m-picked, .m-bad, .m-gap, .m-area)"
+                cue={fr.id}
+              />
               <p className="watch-text" key={fr.id}>
                 <Caption text={fr.cap} />
               </p>

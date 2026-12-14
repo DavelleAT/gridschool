@@ -5,9 +5,20 @@
 // Geometry is in the sheet's 144x144 box (viewBox -12 -14 144 144); nothing here is eyeballed.
 import type { ReactElement, ReactNode } from 'react';
 
-export type PipPose = 'idle' | 'thinking' | 'pointing' | 'cheering' | 'oops' | 'sleeping';
+/** happy (a nod), wince (the cap stays on) and proud (the rare new-best move) are LivePip's reactions. */
+export type PipPose = 'idle' | 'thinking' | 'pointing' | 'cheering' | 'oops' | 'sleeping' | 'happy' | 'wince' | 'proud';
 export type PipView = 'front' | '34';
-export const PIP_POSES: readonly PipPose[] = ['idle', 'thinking', 'pointing', 'cheering', 'oops', 'sleeping'];
+export const PIP_POSES: readonly PipPose[] = [
+  'idle',
+  'thinking',
+  'pointing',
+  'cheering',
+  'oops',
+  'sleeping',
+  'happy',
+  'wince',
+  'proud',
+];
 
 /** Pip's own colors (the same violet as the logo). Arms, feet and lines use var(--pip-ink) so they show on ink night. */
 export const PIP_COLORS = {
@@ -20,6 +31,7 @@ export const PIP_COLORS = {
   ink: '#17142e',
   hl: '#ab93ff',
   drop: '#7fc4ff',
+  sun: '#ffcd2e',
 } as const;
 
 const P = PIP_COLORS;
@@ -43,14 +55,14 @@ export interface RigOptions {
 /** The figure's parts, in paint order, for one pose. */
 export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOptions = {}): ReactElement {
   const q = view === '34';
-  const capOn = pose === 'idle' || pose === 'thinking' || pose === 'sleeping';
+  const capOn = ['idle', 'thinking', 'sleeping', 'happy', 'wince'].includes(pose);
   // barrel geometry, upright, before the pose tilt
   const bx = 40,
     bw = 40,
     by = 40,
     bh = 64,
     cx = 60;
-  const tilt = { thinking: 6, pointing: 38, oops: -8, sleeping: -90 }[pose as string] ?? 0;
+  const tilt = { thinking: 6, pointing: 38, oops: -8, wince: -7, sleeping: -90 }[pose as string] ?? 0;
   const pivot = pose === 'sleeping' ? '60 88' : '60 106';
 
   const body = (
@@ -69,7 +81,7 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
       <path d={`M${bx + 6} ${by}L${bx + 10} ${by - 10}H${bx + 30}L${bx + 34} ${by}Z`} fill={P.barrelD} />
       <path
         d={`M${bx + 12} ${by - 10}L${bx + 15} ${by - 21}L${bx + 28} ${by - 17}L${bx + 28} ${by - 10}Z`}
-        fill={P.nib}
+        fill={pose === 'proud' ? P.sun : P.nib}
       />
     </>
   );
@@ -88,6 +100,9 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
     pointing: capShape(bx - 18, by + 52, -70),
     cheering: capShape(cx + 8, by - 40, 18),
     oops: capShape(bx + bw + 26, by + 70, 80),
+    happy: capShape(cx, by - 8),
+    wince: capShape(cx, by - 8),
+    proud: capShape(cx - 30, by - 46, -32),
   };
 
   // face
@@ -96,9 +111,11 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
     fx = cx - (q ? 3 : 0);
   const look = ({ thinking: [2, -2], pointing: [3, -1] } as Record<string, [number, number]>)[pose] ?? [0, 0];
   let eyes: ReactNode;
-  if (pose === 'cheering')
+  if (pose === 'cheering' || pose === 'happy' || pose === 'proud')
     eyes = line(`M${fx - ex - 4} ${ey + 1}q4 -6 8 0M${fx + ex - 4} ${ey + 1}q4 -6 8 0`, 2.8, P.face);
   else if (pose === 'sleeping') eyes = line(`M${fx - ex - 4} ${ey}q4 4 8 0M${fx + ex - 4} ${ey}q4 4 8 0`, 2.6, P.face);
+  else if (pose === 'wince')
+    eyes = line(`M${fx - ex - 4} ${ey - 3}l7 3l-7 3M${fx + ex + 4} ${ey - 3}l-7 3l7 3`, 2.6, P.face);
   else
     eyes = [-1, 1].map((s) => {
       const x = fx + s * ex + look[0],
@@ -119,6 +136,9 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
     cheering: line(`M${fx - ex - 3} ${bry - 3}q3 -3 6 0M${fx + ex - 3} ${bry - 3}q3 -3 6 0`, 2.2, P.face),
     oops: line(`M${fx - ex - 4} ${bry + 1}l7 -3M${fx + ex + 4} ${bry + 1}l-7 -3`, 2.2, P.face),
     sleeping: null,
+    happy: line(`M${fx - ex - 3} ${bry - 2}q3 -3 6 0M${fx + ex - 3} ${bry - 2}q3 -3 6 0`, 2.2, P.face),
+    wince: line(`M${fx - ex - 4} ${bry + 1}l7 -3M${fx + ex + 4} ${bry + 1}l-7 -3`, 2.2, P.face),
+    proud: line(`M${fx - ex - 3} ${bry - 4}q3 -3 6 0M${fx + ex - 3} ${bry - 4}q3 -3 6 0`, 2.2, P.face),
   };
 
   const my = ey + 12,
@@ -130,6 +150,9 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
     cheering: <path d={`M${mx - 8} ${my - 3}q8 13 16 0z`} fill={P.face} />,
     oops: line(`M${mx - 7} ${my + 1}q3.5 -4 7 0t7 0`, 2.4, P.face),
     sleeping: line(`M${mx - 3} ${my}h6`, 2.4, P.face),
+    happy: <path d={`M${mx - 6} ${my - 2}q6 9 12 0z`} fill={P.face} />,
+    wince: line(`M${mx - 7} ${my + 1}q3.5 -4 7 0t7 0`, 2.4, P.face),
+    proud: <path d={`M${mx - 9} ${my - 3}q9 15 18 0z`} fill={P.face} />,
   };
 
   // arms: ink strokes from the barrel sides; small Pip's arms are 70% long
@@ -155,6 +178,9 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
     cheering: [arm(sl, sy - 4, sl - 16, sy - 30), arm(sr, sy - 4, sr + 16, sy - 30)],
     oops: [arm(sl, sy, sl - 18, sy - 4), arm(sr, sy, sr + 18, sy - 4)],
     sleeping: [arm(sl, sy + 4, sl - 6, sy + 14), arm(sr, sy + 4, sr + 6, sy + 14)],
+    happy: [arm(sl, sy, sl - 12, sy + 18), arm(sr, sy, sr + 17, sy - 14)],
+    wince: [arm(sl, sy, sl - 10, sy - 8), arm(sr, sy, sr + 10, sy - 8)],
+    proud: [arm(sl, sy - 4, sl - 18, sy - 32), arm(sr, sy - 4, sr + 18, sy - 32)],
   };
 
   const feet =
@@ -168,6 +194,11 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
   const FX: Partial<Record<PipPose, ReactNode>> = {
     pointing: <rect x={bx + 5} y={by - 52} width="30" height="34" rx="6" fill={P.hl} opacity=".9" />,
     cheering: line(`M${cx - 10} ${by - 64}l-4 -7M${cx + 26} ${by - 64}l4 -7M${cx + 8} ${by - 68}v-8`, 2.6),
+    proud: line(
+      `M${cx - 14} ${by - 58}l-6 -8M${cx + 30} ${by - 58}l6 -8M${cx + 8} ${by - 64}v-10M${cx - 30} ${by - 34}h-9M${cx + 46} ${by - 34}h9`,
+      2.8,
+    ),
+    wince: <path d={`M${sr + 6} ${by - 2}q-4 7 0 9q4 -2 0 -9z`} fill={P.drop} />,
     oops: <path d={`M${sr + 6} ${by - 2}q-4 7 0 9q4 -2 0 -9z`} fill={P.drop} />,
     thinking: (
       <>
@@ -214,7 +245,8 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
         {part('arm-r', ARMS[pose][1])}
         {part('nib', nib)}
         {part('body', body)}
-        {part('eyes', eyes)}
+        {/* the eyes sit in their own group, so watching can turn them while a blink squashes them */}
+        {part('look', part('eyes', eyes))}
         {part('brows', small ? null : BROWS[pose])}
         {part('mouth', MOUTH[pose])}
         {capOn ? part('cap', CAP[pose]) : null}

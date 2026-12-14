@@ -133,3 +133,27 @@
 .pip-still * {
   animation: none !important;
 }
+
+/* LivePip: its moves come from LivePip.tsx (no idle bob, no metronome blink); the wrappers carry the transforms */
+.pip-live {
+  display: block;
+  flex: none;
+  line-height: 0;
+  transform-origin: 50% 85%;
+}
+.pip-lean {
+  display: block;
+  transform-origin: 50% 85%;
+  transition: transform 260ms var(--e-out);
+}
+.pip-live .pip-svg:not(.pip-pose-sleeping),
+.pip-live [data-part='eyes'],
+.pip-live [data-part='cap'] {
+  animation: none;
+}
+.pip-live [data-part='look'] {
+  transition: transform 220ms var(--e-out);
+}
+.pip-live [data-part='eyes'] {
+  transform-origin: center;
+}
