@@ -2,6 +2,7 @@
 // week's strip as slightly askew stickers with the streak, Next up as the skill's name on the page with its own small
 // board and steps and the sun button, and Today's list as ruled rows, from the engine's todayRows. A first run shows
 // "How sudoku works" as Up next and an empty Today's list. Pip is off this screen (the direction).
+import type { CSSProperties } from 'react';
 import { IDS, MAIN } from '../engine';
 import { useSave } from '../save';
 import type { SaveV1 } from '../save';
@@ -32,7 +33,7 @@ const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 const DAY_SAY = {
   on: 'practiced',
-  rest: 'rest day',
+  rest: 'rest day, counted in your streak',
   off: 'no practice',
   later: 'still to come',
   today: 'today',
@@ -117,7 +118,12 @@ function Next({ hero }: { hero: HeroView }) {
   return (
     <section className="today-next" aria-labelledby="today-next-title">
       <p className="today-next-k">{v.kicker}</p>
-      <h2 className="today-next-t" id="today-next-title">
+      {/* the longest word sets the size, so a name wraps between words and never inside one */}
+      <h2
+        className="today-next-t"
+        id="today-next-title"
+        style={{ '--longest': Math.max(...v.name.split(' ').map((w) => w.length)) } as CSSProperties}
+      >
         {v.name}
       </h2>
       <div className="today-next-row">
