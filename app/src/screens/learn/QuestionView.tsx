@@ -153,7 +153,7 @@ export function QuestionView(props: QuestionViewProps) {
         {props.side}
         <div className="q-ask-main">
           <div className="q-ask-top">
-            <p className="lesson-micro">{props.where}</p>
+            {props.where ? <p className="lesson-micro">{props.where}</p> : null}
             {props.top}
           </div>
           <h2 className="q-title">{title}</h2>

@@ -369,6 +369,10 @@
 .q-ask-top .q-skip-btn {
   margin: -10px 0;
 }
+/* nothing to say above the question (a check: its count is under the heading) */
+.q-ask-top:empty {
+  display: none;
+}
 .q-skip-btn {
   min-height: 44px;
   padding: 0 4px;
@@ -1355,8 +1359,9 @@
   }
 }
 
-/* a checkpoint's header chip (audit E8) */
-.cp-chip {
-  margin-top: 4px;
-  align-self: flex-start;
+/* a checkpoint's question count, under its one heading (Codex C21) */
+.cp-count {
+  margin: 2px 0 0;
+  font: 600 var(--fs-13)/1.35 var(--f-body);
+  color: var(--muted);
 }

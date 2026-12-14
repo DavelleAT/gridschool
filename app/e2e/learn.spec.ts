@@ -1556,7 +1556,7 @@ test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics i
   await page.locator('.learn-cp a').click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeVisible();
-  await expect(page.getByText('Checkpoint, 1 of 4')).toBeVisible();
+  await expect(page.getByText('Question 1 of 4')).toBeVisible();
   for (let i = 0; i < 4; i++) {
     const on = page.getByRole('button', { name: /^(Next|See results)$/ });
     for (let k = 0; k < 5 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
@@ -1590,7 +1590,11 @@ test('Intermediate check: What’s next? offers only what’s been taught', asyn
         mastered: true,
       });
   });
-  await expect(page.getByText('Checkpoint, 1 of 5')).toBeVisible();
+  await expect(page.getByText('Question 1 of 5')).toBeVisible();
+  // one heading, the level's, with the count under it: no "checkpoint" chip, no count line over the question (C21)
+  await expect(page.locator('.screen-header')).toContainText('Intermediate checkQuestion 1 of 5');
+  await expect(page.getByText(/checkpoint/i)).toHaveCount(0);
+  await expect(page.locator('.q-ask-top')).toBeHidden();
   await expect(page.getByRole('radiogroup', { name: 'Choose a skill' })).toBeVisible();
   await expect(page.getByRole('radio', { name: /Pointing/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: /X-Wing/ })).toHaveCount(0);

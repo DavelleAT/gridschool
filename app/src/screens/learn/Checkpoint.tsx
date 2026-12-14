@@ -22,7 +22,6 @@ import {
 import { closeTo, navigate } from '../../shell/router';
 import { markPractice, useSave, useSaveActions, useSaveStatus, type Recipe } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
-import { Chip } from '../../ui/Chip';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
@@ -60,6 +59,10 @@ function Round({ id }: { id: string }) {
   const task = shownTask(round);
   const viewing = round.view !== null;
   const withTask = (q: Question): PracticeState => ({ ...ps, round: { ...round, task: q as typeof round.task } });
+  // one heading, the level's; the question count under it (Codex C21)
+  const progress = task
+    ? `Question ${String(((task as { qi?: number }).qi ?? round.i) + 1)} of ${String(round.plan.length)}`
+    : '';
   const header = (
     <ScreenHeader
       title={`${level} check`}
@@ -74,7 +77,7 @@ function Round({ id }: { id: string }) {
           <IconClose />
         </IconButton>
       }
-      below={<Chip className="cp-chip">{level} checkpoint</Chip>}
+      {...(progress ? { below: <p className="cp-count">{progress}</p> } : {})}
     />
   );
 
@@ -109,10 +112,7 @@ function Round({ id }: { id: string }) {
 
   const n = round.plan.length;
   const qi = (task as { qi?: number }).qi ?? round.i;
-  const where =
-    `Checkpoint, ${String(qi + 1)} of ${String(n)}` +
-    (task.retry ? ' · Another question' : '') +
-    (viewing ? ' · Looking back' : '');
+  const where = [task.retry ? 'Another question' : '', viewing ? 'Looking back' : ''].filter(Boolean).join(' · ');
   const missed = task.state !== 'right' || task.tries > 0;
   const lastQ = round.i + 1 >= n;
   const next = (retry: boolean) => {
