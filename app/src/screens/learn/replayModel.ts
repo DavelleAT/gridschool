@@ -1,7 +1,9 @@
 // Mastered's board replay: each skill plays its own pattern on the real puzzle from its Watch lesson, then stamps
 // the answer. Built here as a flat list of steps (pure and testable); MasteredReplay.tsx plays them.
 //   outline the units involved > light the deciding numbers > draw the links > cross out or fly off what goes >
-//   stamp the answer (the real solution's digit), then a mint wave from the stamp.
+//   stamp the answer only when the pattern proves one, then a mint wave.
+// A pattern that only erases notes stops there: the cuts are exactly the lesson's "erase" step (never a note from a
+// what-if step), and the squares it changed keep a ring. No number is stamped that the pattern doesn't prove.
 // Today's "Next up" picture is built from the same Watch frames (miniModel.ts), and `pattern` below is its own
 // pattern-cell set, so the two always show the same squares.
 import {
@@ -28,7 +30,11 @@ export type ReplayStep =
   /** a note of the target square is crossed out by a digit in its units (naked singles, full notes) */
   | { k: 'strike'; cell: number; digit: number }
   /** notes that go: crossed, then flown off */
-  | { k: 'cut'; ids: string[] };
+  | { k: 'cut'; ids: string[] }
+  /** write the corner or center marks */
+  | { k: 'mark' }
+  /** a number lands on the board (Corner and Center marks: the one that rules a mark out) */
+  | { k: 'place'; cell: number; digit: number };
 
 export interface ReplayStamp {
   cell: number;
@@ -44,8 +50,15 @@ export interface ReplayPlan {
   /** every square, by `id`, the real solution */
   solution: number[];
   steps: ReplayStep[];
-  stamp: ReplayStamp;
-  /** the squares the mint wave settles */
+  /** the number the pattern proves, or null: it only erases notes (or, Strong links, ties two squares) */
+  stamp: ReplayStamp | null;
+  /** Corner and Center marks: the small candidates, where the lesson writes them */
+  marks: { kind: 'corner' | 'center'; at: Record<number, number[]> } | null;
+  /** the squares that keep a ring at the end: where the outcome is */
+  outcome: number[];
+  /** one sentence for a screen reader: what the replay proved */
+  said: string;
+  /** the squares the mint wave passes over */
   wave: number[];
   /** the squares the pattern touches, the same set Today's mini board marks */
   pattern: number[];
@@ -56,6 +69,13 @@ const noteId = (id: string): [number, number] => {
   return [i ?? 0, d ?? 0];
 };
 const SWEEP = new Set(['nakedsingle', 'notes']);
+/** the two note-taking lessons: their own marks, and the lesson's own order (look, write, a number lands, erase) */
+const MARKS: Partial<Record<string, { kind: 'corner' | 'center'; look: string; land: string }>> = {
+  corner: { kind: 'corner', look: 'remaining-squares', land: 'digit-lands' },
+  center: { kind: 'center', look: 'remaining-digits', land: 'digits-land' },
+};
+/** the other skills whose pattern proves a number */
+const PLACES = new Set(['scan', 'hiddensingle']);
 const rowOf = (i: number) => Math.floor(i / 9);
 const colOf = (i: number) => i % 9;
 const boxOf = (i: number) => 18 + Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3);
@@ -66,6 +86,7 @@ function uniq<T>(xs: Iterable<T>): T[] {
 
 export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): ReplayPlan {
   const id = IDS[t] ?? '';
+  if (MARKS[id]) return marksReplay(t, frames, MARKS[id]);
   const base: WalkthroughView | null = pickFrame(frames);
   const fin = (frames.find((f) => f.short) ?? frames.at(-1))?.view;
   if (!fin) throw new Error(`no frames for ${id}`);
@@ -74,8 +95,13 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
   const solution = solutions(given, 1)[0] ?? [...fin.b];
   const m = fin.m;
 
-  // the notes that go: every frame's, the last word is the final frame's (it holds all of them)
-  const cutIds = uniq(frames.flatMap((f) => [...f.view.red, ...f.view.gone]));
+  // the notes that go: exactly what the lesson's proof erases. `red` also marks what-if notes in its contradiction
+  // steps (some of them true), and more examples use other boards, so neither counts
+  const cutIds = frames.find((f) => f.id === 'erase')?.view.gone ?? [];
+  // the digits the lesson talks about on this board (their notes show)
+  const talked = frames
+    .filter((f) => f.view.given.join() === given.join())
+    .flatMap((f) => [...f.view.red, ...f.view.gone]);
   const hiIds = uniq(views.flatMap((v) => v.hiNotes ?? []));
   const chainFrame = frames.reduce<WalkthroughView>(
     (best, f) => ((f.view.chains?.length ?? 0) > (best.chains?.length ?? 0) ? f.view : best),
@@ -91,43 +117,38 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
 
   // the digits the pattern is about, so only their notes show
   const D = new Set<number>([
-    ...cutIds.map((x) => noteId(x)[1]),
+    ...talked.map((x) => noteId(x)[1]),
     ...hiIds.map((x) => noteId(x)[1]),
     ...chains.map(([a, b]) => chainDigit(chainFrame, a, b)).filter((d) => d > 0),
     ...(fin.only ? [fin.only] : []),
     ...(base?.only ? [base.only] : []),
   ]);
 
-  // ---- the stamp: the ghost digit when the lesson places one, else a pattern square whose real digit is one
-  // the pattern is about (a corner of the X-Wing, a wing, a roof)
-  let stampCell: number;
-  if (fin.ghost) stampCell = fin.ghost[0];
-  else if (SWEEP.has(id)) stampCell = fin.key[0] ?? key[0] ?? 0;
-  else {
-    const cutDigits = new Set(cutIds.map((x) => noteId(x)[1]));
-    const hit = (pool: number[]) => pool.find((i) => cutDigits.has(solution[i] ?? 0));
-    stampCell = hit(lit) ?? lit.find((i) => D.has(solution[i] ?? 0)) ?? lit[0] ?? fin.answer[0] ?? 0;
-  }
-  const stampDigits =
-    SWEEP.has(id) && id === 'notes' ? values(candidatesOf(fin.b, stampCell)) : [solution[stampCell] ?? 0];
+  // ---- the stamp: only a number the pattern proves (the lesson's ghost digit, or the sweep's one square)
+  let stampCell: number | null = null;
+  if (SWEEP.has(id)) stampCell = fin.key[0] ?? key[0] ?? 0;
+  else if (PLACES.has(id)) stampCell = fin.ghost?.[0] ?? null;
+  const stamp: ReplayStamp | null =
+    stampCell === null
+      ? null
+      : {
+          cell: stampCell,
+          digits: id === 'notes' ? values(candidatesOf(fin.b, stampCell)) : [solution[stampCell] ?? 0],
+        };
 
   // ---- the board as shown: the stamp's square empty; notes for the digits it is about
   const shown = [...fin.b];
-  shown[stampCell] = 0;
+  if (stampCell !== null) shown[stampCell] = 0;
   const notes: Record<number, number[]> = {};
-  if (SWEEP.has(id)) notes[stampCell] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  if (SWEEP.has(id) && stampCell !== null) notes[stampCell] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   else {
     for (let i = 0; i < 81; i++) {
       if (shown[i]) continue;
       const ds = values(m[i] ?? 0).filter((d) => D.has(d));
       if (ds.length) notes[i] = ds;
     }
-    const mine = (notes[stampCell] ??= []);
-    const d = solution[stampCell] ?? 0;
-    if (D.has(d) || !fin.ghost) {
-      if (d && !mine.includes(d)) mine.push(d);
-      mine.sort((x, y) => x - y);
-    } else notes[stampCell] = [];
+    // the stamp's square keeps the one note it ends with
+    if (stampCell !== null) notes[stampCell] = D.has(solution[stampCell] ?? 0) ? [solution[stampCell] ?? 0] : [];
     for (const x of cutIds) {
       const [i, d2] = noteId(x);
       if (!shown[i] && !(notes[i] ?? []).includes(d2)) (notes[i] ??= []).push(d2);
@@ -137,7 +158,7 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
 
   // ---- the steps
   const steps: ReplayStep[] = [];
-  if (SWEEP.has(id)) {
+  if (SWEEP.has(id) && stampCell !== null) {
     const target = stampCell;
     const left = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const u of [rowOf(target), 9 + colOf(target), boxOf(target)]) {
@@ -177,18 +198,118 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
     if (cutIds.length || marks.length) steps.push({ k: 'cut', ids: uniq([...cutIds, ...marks]) });
   }
 
-  // ---- the mint wave: what the stamp settles
-  const wave = uniq([...outline.flatMap((u) => units[u] ?? []), ...lit, stampCell]);
+  // ---- where the outcome is, and what a screen reader is told
+  const cutCells = uniq(cutIds.map((x) => noteId(x)[0]));
+  const ends = id === 'strong' ? uniq((fin.hiNotes ?? []).map((x) => noteId(x)[0])) : [];
+  const outcome = stampCell !== null ? [stampCell] : cutCells.length ? cutCells : ends;
+  const said = sayOf(id, stamp, cutIds, ends, D);
+  const wave = uniq([...outline.flatMap((u) => units[u] ?? []), ...lit, ...outcome]);
   return {
     t,
     values: shown,
     notes,
     solution,
     steps,
-    stamp: { cell: stampCell, digits: stampDigits },
-    wave: wave.length > 1 ? wave : (units[boxOf(stampCell)] ?? []),
+    stamp,
+    marks: null,
+    outcome,
+    said,
+    wave: wave.length > 1 ? wave : (units[boxOf(outcome[0] ?? 0)] ?? []),
     pattern,
   };
+}
+
+/** Corner and Center marks: the real small marks, one erased by a number that lands, then the number left. */
+function marksReplay(
+  t: Technique,
+  frames: readonly WalkthroughFrame[],
+  how: { kind: 'corner' | 'center'; look: string; land: string },
+): ReplayPlan {
+  const view = (step: string) => {
+    const f = frames.find((x) => x.id === step);
+    if (!f) throw new Error(`no ${step} step for ${how.kind}`);
+    return f.view;
+  };
+  const look = view(how.look);
+  const land = view(how.land);
+  const erase = view('erase-marks');
+  const fin = view('place');
+  const [cell, digit] = fin.ghost ?? [0, 0];
+  const landed = land.b.findIndex((d, i) => d > 0 && !look.b[i]);
+  const solution = solutions(fin.given, 1)[0] ?? [...fin.b];
+  const shown = [...fin.b];
+  shown[cell] = 0;
+  shown[landed] = 0;
+  const at: Record<number, number[]> = {};
+  for (const [i, mask] of (fin[how.kind] ?? []).entries()) if (mask) at[i] = values(mask);
+  const cutIds = erase.markCut ?? [];
+
+  const steps: ReplayStep[] = [];
+  for (const u of look.outline) steps.push({ k: 'outline', u });
+  if (look.key.length) steps.push({ k: 'light', cells: look.key, tone: 'key' });
+  if (look.ruled.length) steps.push({ k: 'hatch', cells: look.ruled });
+  for (const [a, b] of look.links) steps.push({ k: 'line', a, b, look: true });
+  steps.push({ k: 'mark' });
+  steps.push({ k: 'place', cell: landed, digit: land.b[landed] ?? 0 });
+  for (const [a, b] of erase.links) steps.push({ k: 'line', a, b, look: true });
+  steps.push({ k: 'cut', ids: cutIds });
+
+  const said =
+    how.kind === 'corner'
+      ? `One corner mark is left, so the ${String(digit)} goes in ${square(cell)}.`
+      : `One center mark is left in ${square(cell)}, so the ${String(digit)} goes there.`;
+  const pick = pickFrame(frames);
+  return {
+    t,
+    values: shown,
+    notes: {},
+    solution,
+    steps,
+    stamp: { cell, digits: [digit] },
+    marks: { kind: how.kind, at },
+    outcome: [cell],
+    said,
+    wave: uniq([...look.outline.flatMap((u) => units[u] ?? []), ...(units[boxOf(cell)] ?? [])]),
+    pattern: pick ? patternCells(pick) : [],
+  };
+}
+
+const square = (i: number) => `row ${String(rowOf(i) + 1)}, column ${String(colOf(i) + 1)}`;
+const list = (xs: readonly string[], sep = ', ') =>
+  xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(sep)}${sep === ', ' ? '' : ';'} and ${xs.at(-1) ?? ''}`;
+
+/** One sentence: what the replay proved. */
+function sayOf(
+  id: string,
+  stamp: ReplayStamp | null,
+  cutIds: readonly string[],
+  ends: readonly number[],
+  D: ReadonlySet<number>,
+): string {
+  if (stamp) {
+    const at = square(stamp.cell);
+    const d = String(stamp.digits[0]);
+    if (id === 'notes') return `The notes for ${at} are ${list(stamp.digits.map(String))}.`;
+    if (id === 'nakedsingle') return `One note is left in ${at}, so the ${d} goes there.`;
+    return `Only one square can take the ${d}: ${at}.`;
+  }
+  if (cutIds.length) {
+    const by = new Map<number, number[]>();
+    for (const x of cutIds) {
+      const [i, d] = noteId(x);
+      by.set(i, [...(by.get(i) ?? []), d]);
+    }
+    const digits = (ds: readonly number[]) => list([...ds].sort((a, b) => a - b).map(String));
+    const same = new Set([...by.values()].map(digits)).size === 1;
+    const body = same
+      ? `${digits([...by.values()][0] ?? [])} from ${list([...by.keys()].map(square), '; ')}`
+      : list(
+          [...by].map(([i, ds]) => `${digits(ds)} from ${square(i)}`),
+          '; ',
+        );
+    return `${cutIds.length === 1 ? 'One note is' : `${String(cutIds.length)} notes are`} erased: ${body}.`;
+  }
+  return `One of these two squares must be ${[...D].join()}: ${ends.map(square).join(' or ')}.`;
 }
 
 const ROLE_A = new Set(['cblue', 'bwing', 'floor']);
@@ -219,4 +340,6 @@ export const STEP_MS: Record<ReplayStep['k'], number> = {
   line: 300,
   strike: 140,
   cut: 800,
+  mark: 420,
+  place: 420,
 };

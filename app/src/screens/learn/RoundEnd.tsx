@@ -112,11 +112,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
           <b>Skill mastered.</b> {name} will come back in Keep sharp now and then.
         </p>
         <div className="re-replay">
-          <MasteredReplay
-            t={round.t}
-            runKey={0}
-            label={`${name}, replayed on a board: the pattern, then the answer.`}
-          />
+          <MasteredReplay t={round.t} name={name} />
         </div>
       </div>
     );

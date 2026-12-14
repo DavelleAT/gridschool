@@ -1,4 +1,4 @@
-/* Mastered (Alive pass 3): a plain page, a board that replays the skill, the one-sentence rule, the level shelf. */
+/* Mastered (Alive pass 3): a plain page, a board that replays the skill, the counts, the level shelf with names. */
 .mst {
   position: fixed;
   inset: 0;
@@ -35,6 +35,7 @@
   outline: none;
 }
 .mst-mk {
+  display: inline-block;
   position: relative;
   z-index: 0;
   color: var(--ink-fixed);
@@ -53,25 +54,16 @@
 }
 /* the board: as big as the screen's height allows (a 9x9 never gets smaller than 176px) */
 .mst-replay {
-  width: min(100%, clamp(176px, calc(100dvh - 570px), 380px));
+  width: min(100%, clamp(176px, calc(100dvh - 530px), 380px));
   margin: 14px auto 0;
-}
-.mst-say {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 12px;
-}
-.mst-words {
-  flex: 1;
-  min-width: 0;
 }
 .mst-facts {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   padding: 0;
+  justify-content: center;
   list-style: none;
   font: 600 var(--fs-13) / 1.3 var(--f-body);
   color: var(--muted);
@@ -79,14 +71,6 @@
 .mst-facts b {
   color: var(--ink);
   font-weight: 900;
-}
-.mst-lead {
-  flex: none;
-  margin: 0;
-  font: 400 var(--fs-16) / 1.4 var(--f-body);
-}
-.mst-again {
-  flex: none;
 }
 .mst-act {
   margin-top: auto;
@@ -109,40 +93,38 @@
   animation: none;
 }
 
-/* the level shelf (round 3, owner's pick B): sits in the middle of the room between the words and the buttons */
+/* the level shelf (round 3, owner's pick B): named stickers, in the middle of the room between the counts and the
+   buttons. Mastered ones are white and solid, the next one sun and tilted, the rest outlined. */
 .mst-shelf {
-  --mst-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b2e1b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
   margin-block: auto;
   padding-block: 14px 4px;
+  /* a little wider than the page's column, so five names fit a 320 phone */
+  margin-inline: -10px;
   color: var(--ink);
-}
-/* short screens: smaller stickers, so the buttons keep their room */
-@media (max-height: 760px) {
-  .mst-shelf-row li {
-    max-width: 48px;
-    border-radius: 14px;
-  }
-  .mst-shelf-row li svg {
-    width: 22px;
-    height: 22px;
-  }
 }
 .mst-shelf-row {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-/* a one-skill level (Final step) and short ones sit centred, not stretched */
-.mst-shelf-row:has(> li:only-child) {
-  justify-content: center;
-}
 .mst-shelf-row li {
+  /* equal columns: five to a row, four get a little more room for their longer names */
+  flex: 1 1 0;
+  max-width: 84px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.mst-tile {
   position: relative;
-  flex: 1;
-  max-width: 64px;
+  width: 100%;
+  max-width: 56px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -150,49 +132,59 @@
   box-shadow: inset 0 0 0 2px var(--line);
   color: var(--muted);
 }
-.mst-shelf-row li svg {
+.mst-tile svg {
   width: 26px;
   height: 26px;
 }
-.mst-shelf-row li.is-done {
+.mst-name {
+  font: 800 var(--fs-12) / 1.2 var(--f-body);
+  text-align: center;
+  color: var(--muted);
+}
+.mst-name span {
+  white-space: nowrap;
+}
+.mst-name.is-long {
+  font-size: 11px;
+}
+.mst-name.is-xlong {
+  font-size: 10px;
+}
+.is-done .mst-name,
+.is-next .mst-name {
+  color: var(--ink);
+}
+.mst-shelf-row li.is-done .mst-tile {
   background: var(--white-fixed);
   color: var(--ink-fixed);
   box-shadow:
     0 4px 0 var(--lip-white),
     inset 0 0 0 1px var(--line);
 }
-[data-theme='dark'] .mst-shelf-row li.is-done {
+[data-theme='dark'] .mst-shelf-row li.is-done .mst-tile {
   box-shadow: 0 4px 0 var(--night-lip-fixed);
 }
-.mst-shelf-row li.is-done::after {
-  content: '';
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--mint) var(--mst-tick) center / 13px no-repeat;
-  box-shadow: 0 2px 0 var(--mint-d);
-}
-.mst-shelf-row li.is-next {
+.mst-shelf-row li.is-next .mst-tile {
   background: var(--sun);
   color: var(--ink-fixed);
   box-shadow: 0 4px 0 var(--sun-d);
   rotate: -4deg;
 }
 .mst-shelf-cap {
-  margin: 14px 0 0;
+  margin: 12px 10px 0;
   font: 600 var(--fs-15) / 1.4 var(--f-body);
   text-align: center;
 }
-/* Advanced has ten skills: two rows of five */
-.mst-shelf-row:has(> li:nth-child(6)) {
-  flex-wrap: wrap;
-  row-gap: 14px;
-}
-.mst-shelf-row:has(> li:nth-child(6)) li {
-  flex: 0 0 calc((100% - 32px) / 5);
+@media (max-width: 340px) {
+  .mst-name {
+    font-size: 11px;
+  }
+  .mst-name.is-long {
+    font-size: 10px;
+  }
+  .mst-name.is-xlong {
+    font-size: 9px;
+  }
 }
 
 /* short phones: a smaller headline (two lines, not three) gives the board its height back */
@@ -201,14 +193,19 @@
     font-size: 31px;
   }
   .mst-replay {
-    width: min(100%, clamp(148px, calc(100dvh - 560px), 380px));
+    width: min(100%, clamp(148px, calc(100dvh - 460px), 380px));
     margin-top: 8px;
   }
-  .mst-say {
+  .mst-facts {
     margin-top: 8px;
   }
-  .mst-lead {
-    font-size: var(--fs-15);
+  .mst-tile {
+    max-width: 48px;
+    border-radius: 14px;
+  }
+  .mst-tile svg {
+    width: 22px;
+    height: 22px;
   }
   .mst-act {
     padding-top: 8px;
@@ -236,13 +233,10 @@
     padding-top: calc(var(--safe-t, 0px) + 6px);
     padding-bottom: calc(var(--safe-b, 0px) + 10px);
   }
-  .mst-lead {
-    font-size: var(--fs-14);
-  }
   .mst-hx {
     font-size: 27px;
   }
-  .mst-shelf-row li {
+  .mst-tile {
     max-width: 42px;
   }
 }

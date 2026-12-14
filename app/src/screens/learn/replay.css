@@ -34,14 +34,26 @@
   background: repeating-linear-gradient(135deg, transparent 0 4px, var(--board-line) 4px 5px);
   opacity: 0.55;
 }
-/* the mint wave from the stamp */
+/* the mint wave from the outcome: it passes and recedes, so the board stays readable */
 .rp .board-cell.rp-wave::after {
-  opacity: 1;
-  transition-delay: var(--wd);
   background: var(--mint-soft);
+  animation: rp-wave 900ms var(--e-out) var(--wd) both;
 }
-.rp .board-cell.rp-wave .board-digit {
-  color: var(--mint-ink);
+@keyframes rp-wave {
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* what stays: a ring on the squares the pattern changed, filled or tied (drawn over the squares' own fills) */
+.rp-ring {
+  fill: none;
+  stroke: var(--mint-ink);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  animation: rp-in 260ms var(--e-out) both;
 }
 .rp .board-digit,
 .rp .board-notes i {
@@ -79,6 +91,27 @@
 .rp .board-notes i.rp-keep {
   color: var(--mint-ink);
   font-weight: 800;
+}
+/* corner and center marks: written small, one crossed out and flown off; a number that lands pops in */
+.rp .board-marks b {
+  display: inline-block;
+  transition:
+    opacity 220ms var(--e-out),
+    transform 300ms var(--e-out);
+  animation: rp-fade 240ms var(--e-out) both;
+}
+.rp .board-marks b.rp-cut {
+  color: var(--wrong-ink);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.rp .board-marks b.rp-fly {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.5);
+  animation: none;
+}
+.rp .board-digit.rp-landed {
+  animation: rp-stamp 420ms var(--e-pop) both;
 }
 /* the stamp: the answer lands big and turned, the board takes a little jolt */
 .rp .board-cell.rp-stamp .board-digit {
@@ -141,11 +174,16 @@
 /* reduced motion or Motion off: still frames that fade, nothing springs or flies */
 .rp-still .board-cell::before,
 .rp-still .board-cell::after,
+.rp-still .board-marks b,
 .rp-still .board-notes i {
   transition: opacity 180ms linear;
   transition-delay: 0s;
 }
+.rp-still .board-cell.rp-wave::after {
+  animation-delay: 0s;
+}
 .rp-still .board-cell.rp-pop .board-digit,
+.rp-still .board-digit.rp-landed,
 .rp-still .board-cell.rp-stamp .board-digit {
   animation: rp-fade 180ms linear both;
 }
@@ -164,6 +202,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rp .board-cell.rp-pop .board-digit,
+  .rp .board-digit.rp-landed,
   .rp .board-cell.rp-stamp .board-digit,
   .rp.is-stamped {
     animation: rp-fade 180ms linear both;

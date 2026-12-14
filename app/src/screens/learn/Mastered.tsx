@@ -1,8 +1,8 @@
 // Mastered (Alive pass 3, mock sections 4 and 15): the skill replays its own pattern on a board, the last number lands
-// like a stamp and a mint wave goes out from it. Then "You've mastered <skill>." and the skill's "In short" line from
-// its walkthrough, and its sticker flies onto its level's shelf. Two ways on: "Next skill: <name>" and Back to Today
-// (D11: one next step). Replay plays it again; nothing waits for the replay, Continue works from the first frame.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// like a stamp (when the pattern proves one) and a mint wave goes out. Then its sticker flies onto its level's shelf.
+// Two ways on: "Next skill: <name>" and Back to Today (D11: one next step). The replay plays once as the screen
+// opens; nothing waits for it, Continue works from the first frame.
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   GROUPS,
   masteredSummary,
@@ -13,12 +13,11 @@ import {
 } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
-import { Button, LinkButton } from '../../ui/Button';
+import { LinkButton } from '../../ui/Button';
 import { IconClose } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
 import { pip } from '../../ui/pip/pipBus';
 import { useMotionOn } from '../../ui/motion';
-import { Caption } from './Caption';
 import { MasteredReplay } from './MasteredReplay';
 import type { StageProps } from './Lesson';
 import { idOf, lessonHref, lessonOf, nameOf, passRecord, spotOf } from './model';
@@ -31,7 +30,6 @@ export default function Mastered({ t }: StageProps) {
   // the cheer plays once, the first time Mastered opens after mastering (the lesson clears it on entering)
   const [cheer] = useState(() => !!L.cheer);
   const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
-  const [run, setRun] = useState(0);
   const [ended, setEnded] = useState(false);
   const shelf = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -53,7 +51,7 @@ export default function Mastered({ t }: StageProps) {
   // the sticker flies from the board onto its place on the shelf (transform only), once the replay ends
   const onDone = useCallback(() => {
     setEnded(true);
-    const tile = shelf.current?.querySelector<HTMLElement>('li.is-this');
+    const tile = shelf.current?.querySelector<HTMLElement>('li.is-this .mst-tile');
     const from = board.current?.getBoundingClientRect();
     if (!tile || !from || !motion) return;
     const to = tile.getBoundingClientRect();
@@ -86,41 +84,17 @@ export default function Mastered({ t }: StageProps) {
           </IconButton>
         </div>
         <div className="mst-replay" ref={board}>
-          <MasteredReplay
-            t={t}
-            runKey={run}
-            label={`${name}, replayed on a board: the pattern, then the answer.`}
-            onDone={onDone}
-          />
+          <MasteredReplay t={t} name={name} onDone={onDone} />
         </div>
-        <div className="mst-say">
-          <div className="mst-words">
-            {sum.recap ? (
-              <p className="mst-lead">
-                <Caption text={sum.recap} />
-              </p>
-            ) : null}
-            {sum.facts.length ? (
-              <ul className="mst-facts">
-                {sum.facts.map((f) => (
-                  <li key={f.label}>
-                    <b>{f.value}</b> {f.label}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mst-again"
-            onClick={() => {
-              setRun((n) => n + 1);
-            }}
-          >
-            Replay
-          </Button>
-        </div>
+        {sum.facts.length ? (
+          <ul className="mst-facts">
+            {sum.facts.map((f) => (
+              <li key={f.label}>
+                <b>{f.value}</b> {f.label}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div ref={shelf} className={'mst-shelf-wrap' + (ended ? ' is-ended' : '')}>
           <LevelShelf t={t} next={last ? null : next} />
         </div>
@@ -139,7 +113,13 @@ export default function Mastered({ t }: StageProps) {
   );
 }
 
-/** The level this skill is in, its skills as stickers on a shelf: mastered ones white with a mint tick, the next one sun,
+// long words get a smaller size, so a name wraps between words only, never inside one
+const sizeOf = (name: string) => {
+  const long = Math.max(...name.split(' ').map((w) => w.length));
+  return long >= 10 ? ' is-xlong' : long >= 8 ? ' is-long' : '';
+};
+
+/** The level this skill is in, its skills as named stickers on a shelf: mastered ones white, the next one sun,
  *  the rest outlined. Corner and Center (a side branch, in no level) show none. */
 function LevelShelf({ t, next }: { t: Technique; next: Technique | null }) {
   // a string, so the selector's answer is stable between renders (a new array each time loops)
@@ -163,7 +143,19 @@ function LevelShelf({ t, next }: { t: Technique; next: Technique | null }) {
       <ol className="mst-shelf-row" aria-label={level}>
         {skills.map((k) => (
           <li key={k} className={state(k) + (k === t ? ' is-this' : '')}>
-            <SkillIcon t={k} />
+            <span className="mst-tile">
+              <SkillIcon t={k} />
+            </span>
+            <span className={'mst-name' + sizeOf(nameOf(k))} aria-hidden="true">
+              {nameOf(k)
+                .split(' ')
+                .map((w, i) => (
+                  <Fragment key={i}>
+                    {i ? ' ' : ''}
+                    <span>{w}</span>
+                  </Fragment>
+                ))}
+            </span>
             <span className="sr-only">
               {nameOf(k)}, {what(k)}
             </span>

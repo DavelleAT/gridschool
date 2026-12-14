@@ -1073,9 +1073,9 @@ test('Mastered: the level shelf counts what you have mastered in this level, and
   await expect(page.locator('.mst-shelf-cap')).toHaveText('Basics · 1 of 5 mastered · Full notes is next');
   await expect(page.locator('.mst-shelf-row li.is-done')).toHaveCount(1);
   await expect(page.locator('.mst-shelf-row li.is-next')).toHaveCount(1);
-  await expect(page.getByRole('list', { name: 'Basics' }).getByRole('listitem').first()).toHaveText(
-    'Scanning, mastered',
-  );
+  const first = page.getByRole('list', { name: 'Basics' }).getByRole('listitem').first();
+  await expect(first.locator('.mst-name')).toHaveText('Scanning');
+  await expect(first.locator('.sr-only')).toHaveText('Scanning, mastered');
   // with motion on, a fast tap doesn't land on a half-faded card
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();

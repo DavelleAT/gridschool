@@ -193,10 +193,9 @@ for (const vp of [
       await expect(page.locator('.mst-replay .rp-wave').first()).toBeVisible();
       // Continue never waits for the replay
       await expect(page.getByRole('link', { name: /^Next skill: / })).toBeVisible();
-      // Replay plays it again from a clean board
-      await page.getByRole('button', { name: 'Replay' }).click();
-      await expect(page.locator('.mst-replay .rp-stamp')).toHaveCount(0);
-      await expect(page.locator('.mst-replay .rp.is-stamped')).toBeVisible({ timeout: 6000 });
+      // it plays once by itself: no Replay button, and no explanation line (owner, 3.0 fix round)
+      await expect(page.getByRole('button', { name: 'Replay' })).toHaveCount(0);
+      await expect(page.locator('.mst-lead')).toHaveCount(0);
     });
 
     test('Practice round end (the Alive direction): Pip beside the headline, clear of it; no stickers and no confetti', async ({

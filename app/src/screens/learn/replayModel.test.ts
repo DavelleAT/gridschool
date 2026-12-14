@@ -18,12 +18,13 @@ describe('Mastered replay plans', () => {
       const given = frames[0]?.view.given ?? [];
       const sol = solutions(given, 1)[0] ?? [];
       expect(p.solution).toEqual(sol);
-      // the stamp is the real digit of its square (Full notes: every note that is left, holding the real digit)
-      expect(p.stamp.digits.length).toBeGreaterThan(0);
-      expect(p.stamp.digits).toContain(sol[p.stamp.cell]);
-      if (IDS[t] !== 'notes') expect(p.stamp.digits).toEqual([sol[p.stamp.cell]]);
-      // the stamp lands on an empty square of the board as shown
-      expect(p.values[p.stamp.cell]).toBe(0);
+      // a stamp is the real digit of its square (Full notes: every note that is left, holding the real digit)
+      if (p.stamp) {
+        expect(p.stamp.digits).toContain(sol[p.stamp.cell]);
+        if (IDS[t] !== 'notes') expect(p.stamp.digits).toEqual([sol[p.stamp.cell]]);
+        // it lands on an empty square of the board as shown
+        expect(p.values[p.stamp.cell]).toBe(0);
+      }
       // the board as shown agrees with the solution everywhere it has a digit
       for (const [i, d] of p.values.entries()) if (d) expect(d).toBe(sol[i]);
       // it has something to play, and every square it names is on the board
@@ -33,7 +34,29 @@ describe('Mastered replay plans', () => {
         if (s.k === 'light' || s.k === 'hatch') for (const i of s.cells) expect(i >= 0 && i < 81).toBe(true);
       }
       expect(p.wave.length).toBeGreaterThan(1);
-      expect(p.wave).toContain(p.stamp.cell);
+      expect(p.outcome.length).toBeGreaterThan(0);
+      for (const i of p.outcome) expect(p.wave).toContain(i);
+      expect(p.said).toMatch(/row \d, column \d|notes for|erased/);
+    });
+    // Codex C1: the intermediate board too, not only the stamp
+    it(`${IDS[t] ?? String(t)}: cuts exactly the proof's notes, and never a right one`, async () => {
+      const frames = await walkthrough(t);
+      const p = replayOf(t, frames);
+      const cut = p.steps.flatMap((s) => (s.k === 'cut' ? s.ids : []));
+      const erase =
+        frames.find((f) => f.id === 'erase')?.view.gone ??
+        frames.find((f) => f.id === 'erase-marks')?.view.markCut ??
+        [];
+      expect([...cut].sort()).toEqual([...erase].sort());
+      for (const id of cut) {
+        const [i = 0, d = 0] = id.split(':').map(Number);
+        expect(p.solution[i], id).not.toBe(d);
+      }
+      // every note of a solution number that is on the board is still there after the cuts
+      for (const [k, ds] of Object.entries(p.notes)) {
+        const sol = p.solution[Number(k)] ?? 0;
+        if (ds.includes(sol)) expect(cut).not.toContain(`${k}:${String(sol)}`);
+      }
     });
     it(`${IDS[t] ?? String(t)}: agrees with its Next up picture`, async () => {
       const frames = await walkthrough(t);
@@ -52,13 +75,42 @@ describe('Mastered replay plans', () => {
     const p = await plan(S.NAKED_SINGLE);
     const struck = p.steps.flatMap((s) => (s.k === 'strike' ? [s.digit] : []));
     expect(new Set(struck).size).toBe(8);
-    expect(struck).not.toContain(p.stamp.digits[0]);
+    expect(struck).not.toContain(p.stamp?.digits[0]);
   });
-  it('X-Wing: four corners lit, the crossing 1s cut, a corner stamped with the real digit', async () => {
+  // Codex C11: a pattern that only erases notes stamps no number
+  it('only the patterns that prove a number stamp one', async () => {
+    const stamped = [];
+    for (const t of ALL) if ((await plan(t)).stamp) stamped.push(IDS[t]);
+    expect(stamped.sort()).toEqual(['center', 'corner', 'hiddensingle', 'nakedsingle', 'notes', 'scan']);
+  });
+  it('X-Wing: four 1s cut, none stamped, and it says which', async () => {
     const p = await plan(S.XWING);
-    const cut = p.steps.flatMap((s) => (s.k === 'cut' ? s.ids : []));
-    expect(cut.length).toBeGreaterThanOrEqual(4);
+    expect(p.stamp).toBeNull();
+    expect(p.steps.flatMap((s) => (s.k === 'cut' ? s.ids : []))).toHaveLength(4);
+    expect(p.said).toBe(
+      '4 notes are erased: 1 from row 3, column 3; row 3, column 6; row 4, column 2; and row 4, column 6.',
+    );
     expect(p.steps.filter((s) => s.k === 'outline').length).toBeGreaterThanOrEqual(4);
+  });
+  // Codex C9: the two note-taking lessons show their own marks
+  it('Corner and Center marks: the real small marks, then the one left goes in', async () => {
+    for (const [t, kind, cell, digit] of [
+      [S.CORNER, 'corner', 16, 2],
+      [S.CENTER, 'center', 57, 1],
+    ] as const) {
+      const p = await plan(t);
+      expect(p.marks?.kind).toBe(kind);
+      expect(p.marks?.at[cell]).toContain(digit);
+      expect(p.notes).toEqual({});
+      expect(p.stamp).toEqual({ cell, digits: [digit] });
+      expect(p.steps.map((x) => x.k)).toEqual(expect.arrayContaining(['mark', 'place', 'cut']));
+    }
+  });
+  it('Strong links: nothing is erased or stamped; the two ends keep a ring', async () => {
+    const p = await plan(S.STRONG);
+    expect(p.stamp).toBeNull();
+    expect(p.steps.some((s) => s.k === 'cut')).toBe(false);
+    expect(p.outcome).toHaveLength(2);
   });
   it('Simple Coloring: the chain is drawn link by link, in two colours', async () => {
     const p = await plan(S.COLORING);
