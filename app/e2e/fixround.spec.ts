@@ -167,6 +167,9 @@ test('Today: a rest day inside the streak looks and reads different from a misse
   });
   const day = (name: string) => page.locator('.today-week-day', { hasText: name });
   await expect(day('Friday')).toContainText('rest day');
+  // a rest day keeps the streak going but adds no day; the count says "streak", not "in a row" (Codex C19)
+  await expect(day('Friday')).toContainText('with no day added');
+  await expect(page.locator('.today-week-label')).toHaveText(/^\d+-day streak$/);
   await expect(day('Wednesday')).toContainText('no practice');
   const bg = (name: string) => day(name).evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await bg('Friday')).not.toBe(await bg('Wednesday'));

@@ -456,7 +456,7 @@ test('the intro, screen 6: a wrong digit, a hint, then solved: Today moves on', 
 
 test('Today: the week, Next up by name with its own board and steps, Today’s list', async ({ page }) => {
   await open(page, '#/today', MID);
-  await expect(page.getByText('3 days in a row')).toBeVisible();
+  await expect(page.getByText('3-day streak')).toBeVisible();
   const next = page.locator('.today-next');
   // owner, 12/9: a small plain label right above the name, no chip; the Alive direction: the name on the page, big
   await expect(next.locator('.today-next-k')).toHaveText('Next up');

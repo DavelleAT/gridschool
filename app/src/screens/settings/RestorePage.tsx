@@ -91,7 +91,7 @@ export function RestorePage() {
   if (done) {
     const figs: [number, string, string, string][] = [
       [done.learned, 'skills learned', 'mint', '300ms'],
-      [done.streak, done.streak === 1 ? 'day in a row' : 'days in a row', 'sun', '380ms'],
+      [done.streak, 'day streak', 'sun', '380ms'],
       [done.solved, done.solved === 1 ? 'puzzle solved' : 'puzzles solved', 'pink', '460ms'],
     ];
     return (

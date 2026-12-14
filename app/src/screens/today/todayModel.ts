@@ -292,7 +292,7 @@ export const dayCounts = (s: SaveV1, now = new Date()): boolean => s.today.strea
 export function threeLine(x: { open: number; done: number; streak: number; counts: boolean }): string {
   const { open, done, streak, counts } = x;
   if (open > 0 && done === open)
-    return (open === 3 ? 'All three.' : 'All done.') + ' That’s day ' + String(streak) + ' in a row.';
+    return (open === 3 ? 'All three.' : 'All done.') + ' That’s a ' + String(streak) + '-day streak.';
   if (counts) return 'Today counts. ' + String(open - done) + ' to go.';
   return (open === 1 ? 'Do this one' : 'Do any one') + ' and the day counts toward your streak.';
 }

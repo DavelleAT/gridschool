@@ -33,17 +33,17 @@ const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 const DAY_SAY = {
   on: 'practiced',
-  rest: 'rest day, counted in your streak',
+  rest: 'rest day: your streak keeps going, with no day added',
   off: 'no practice',
   later: 'still to come',
   today: 'today',
 } as const;
-const plural = (n: number, w: string) => String(n) + ' ' + w + (n === 1 ? '' : 's');
 
 function Week({ s, now, first }: { s: SaveV1; now: Date; first: boolean }) {
   const days = weekOfSave(s, now);
   const streak = streakOf(s, now);
-  const label = streak > 0 ? plural(streak, 'day') + ' in a row' : first ? 'Day 1' : '';
+  // a streak, not "in a row": up to two rest days keep it going without adding to it (Codex C19)
+  const label = streak > 0 ? String(streak) + '-day streak' : first ? 'Day 1' : '';
   return (
     <div className="today-week">
       <ol className="today-week-days" aria-label="This week">
