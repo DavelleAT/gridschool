@@ -252,9 +252,12 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       // one call per tap (a solve has its own, in commit)
       if (!next.data.finished) feedback(wrong ? 'wrong' : units.length ? 'unit' : right ? 'right' : 'place');
       // heard too (audit D1); with Show mistakes off, only that it went in
-      const more =
-        wrong && said ? `${noteLine(said)} Mistakes: ${String(next.data.mistakes)}.` : said && noteLine(said);
-      announce(placedLine(d, more || null));
+      const line = said ? noteLine(said) : '';
+      announce(
+        wrong
+          ? placedLine(d, `${line} Mistakes: ${String(next.data.mistakes)}.`)
+          : [placedLine(d, null) + (line ? '.' : ''), line].join(' ').trim(),
+      );
     },
     [showMistakes],
   );
