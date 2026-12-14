@@ -142,10 +142,11 @@ export function playSound(name: SoundName, step = 0): number {
     if (!c || !out) return 0;
     const o = out;
     const t = c.currentTime + 0.01;
-    const arp = (names: string[], gap: number, dur: number, vol: number, at = t) =>
+    const arp = (names: string[], gap: number, dur: number, vol: number, at = t) => {
       names.forEach((n, i) => {
         note(c, o, at + i * gap, N(n), dur, vol);
       });
+    };
     switch (name) {
       case 'tap':
         tick(c, o, t, 0.05, 1.6, 0.6);
