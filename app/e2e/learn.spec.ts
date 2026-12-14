@@ -705,6 +705,25 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
   await expect(page).toHaveURL(/#\/learn\/notes$/);
 });
 
+test('Learn (owner 12/13): the optional notes group starts shut, open only while one of its lessons is current', async ({
+  page,
+}) => {
+  const side = page.getByRole('button', { name: /^Another way to take notes/ });
+  await open(page, 'learn');
+  await expect(side).toHaveAttribute('aria-expanded', 'false');
+  // Corner was opened once, then Scanning: it isn't current any more
+  await open(page, 'learn', 'light', (s) => {
+    Object.assign(s.learn.lessons.corner ?? {}, { seen: true });
+    Object.assign(s.learn, { last: { id: 'scan', up: 'scan' } });
+  });
+  await expect(side).toHaveAttribute('aria-expanded', 'false');
+  await open(page, 'learn', 'light', (s) => {
+    Object.assign(s.learn.lessons.corner ?? {}, { seen: true });
+    Object.assign(s.learn, { last: { id: 'corner', up: 'corner' } });
+  });
+  await expect(side).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
   await open(page, 'learn/xwing/watch');
   await expect.poll(() => watchStep(page)).toBe(1);

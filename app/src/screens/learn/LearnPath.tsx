@@ -7,7 +7,18 @@
 // says it. The current lesson has a compact Start or Continue under its name. "Another way to take notes" (Corner
 // and Center marks, optional) hangs under Full notes. Each level's check sits right under its level (D9).
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CHECKPOINTS, GROUPS, MAIN, S, SIDE_BRANCH, T, checkpointOpen, openAfter, type Technique } from '../../engine';
+import {
+  CHECKPOINTS,
+  GROUPS,
+  MAIN,
+  S,
+  SIDE_BRANCH,
+  T,
+  checkpointOpen,
+  isSide,
+  openAfter,
+  type Technique,
+} from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { LinkButton } from '../../ui/Button';
@@ -28,6 +39,7 @@ import {
   pathLevel,
   pathNow,
   type NodeState,
+  upNext,
 } from './model';
 import { SkillIcon } from './SkillIcon';
 import './LearnPath.css';
@@ -322,11 +334,9 @@ export function LearnPath() {
   // toward "all": the main path's skills, not the optional side branch
   const total = MAIN.length;
   const [opened, setOpened] = useState(readOpen);
-  // the optional branch starts shut, unless one of its lessons is the one you're on (owner, 12/13)
-  const sideNow = SIDE_BRANCH.skills.some((k) => {
-    const L = lessonOf(save, k);
-    return lessonStarted(L) && !L.mastered;
-  });
+  // the optional branch starts shut, unless one of its lessons is the current one (owner, 12/13): a side lesson
+  // once opened and since left behind doesn't hold it open
+  const sideNow = isSide(upNext(save));
   const isOpenLevel = (k: number | 'side') => opened[String(k)] ?? (k === 'side' ? sideNow : k === g);
   const toggle = (k: number | 'side') => {
     const next = { ...opened, [String(k)]: !isOpenLevel(k) };
