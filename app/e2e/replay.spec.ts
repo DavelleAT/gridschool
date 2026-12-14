@@ -61,7 +61,7 @@ test('the shelf names every skill, wrapping between words only, with no ticks (3
           const column = (e.closest('li') as HTMLElement).getBoundingClientRect();
           // a word on one line, inside its own column (2px of slack each side)
           const ok = e.getClientRects().length === 1 && word.left >= column.left - 2 && word.right <= column.right + 2;
-          return ok ? [] : [`${e.textContent ?? ''} ${String(word.width)} in ${String(column.width)}`];
+          return ok ? [] : [`${e.textContent} ${String(word.width)} in ${String(column.width)}`];
         }),
       );
       expect(bad, `${id} at ${String(w)}`).toEqual([]);

@@ -209,7 +209,7 @@ function Board({
             const l = lit.get(i);
             const isStamp = i === stamp?.cell;
             const digit = isStamp
-              ? shown.stamped && stamp?.digits.length === 1
+              ? shown.stamped && stamp.digits.length === 1
                 ? (stamp.digits[0] ?? 0)
                 : 0
               : (landed.get(i) ?? plan.values[i]);
@@ -219,7 +219,7 @@ function Board({
               return [gone ? 'rp-cut' : '', gone && shown.flown ? 'rp-fly' : ''].join(' ');
             };
             const ns = isStamp && shown.stamped ? [] : (plan.notes[i] ?? []);
-            const finalNotes = isStamp && shown.stamped && (stamp?.digits.length ?? 0) > 1 ? (stamp?.digits ?? []) : [];
+            const finalNotes = isStamp && shown.stamped && stamp.digits.length > 1 ? stamp.digits : [];
             const dist = Math.max(Math.abs(r - sr), Math.abs(c - sc));
             const cls = [
               'board-cell',
