@@ -47,7 +47,7 @@ const rc = (i: number): [number, number] => [Math.floor(i / 9), i % 9];
 const cellOf = (id: string) => Number(id.split(':')[0]);
 const digitOf = (id: string) => Number(id.split(':')[1]);
 
-function patternCells(v: WalkthroughView): number[] {
+export function patternCells(v: WalkthroughView): number[] {
   const out = new Set<number>();
   for (const i of v.key) out.add(i);
   for (const i of v.answer) out.add(i);

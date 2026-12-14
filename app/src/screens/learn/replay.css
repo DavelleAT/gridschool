@@ -1,0 +1,171 @@
+/* Mastered's board replay. Layers fade (opacity) and digits pop (transform); nothing changes size or position. */
+.rp {
+  position: relative;
+}
+.rp-wait {
+  aspect-ratio: 1;
+}
+.rp .board-cell::before,
+.rp .board-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--e-out);
+}
+/* lit squares: sun for the deciding squares, the two technique colors for blue and orange */
+.rp .board-cell.rp-lit::before {
+  opacity: 1;
+  transition-delay: var(--rd);
+  background: var(--key-sq);
+}
+.rp .board-cell.rp-a::before {
+  background: var(--cell-blue);
+  box-shadow: inset 0 0 0 2.5px var(--cell-blue-line);
+}
+.rp .board-cell.rp-b::before {
+  background: var(--cell-orange);
+  box-shadow: inset 0 0 0 2.5px var(--cell-orange-line);
+}
+/* ruled out: hatched */
+.rp .board-cell.rp-hatch::before {
+  opacity: 1;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, var(--board-line) 4px 5px);
+  opacity: 0.55;
+}
+/* the mint wave from the stamp */
+.rp .board-cell.rp-wave::after {
+  opacity: 1;
+  transition-delay: var(--wd);
+  background: var(--mint-soft);
+}
+.rp .board-cell.rp-wave .board-digit {
+  color: var(--mint-ink);
+}
+.rp .board-digit,
+.rp .board-notes i {
+  position: relative;
+  z-index: 1;
+}
+.rp .board-cell.rp-pop .board-digit {
+  animation: rp-pop 320ms var(--e-pop) var(--rd) both;
+}
+@keyframes rp-pop {
+  50% {
+    transform: scale(1.3);
+  }
+}
+/* notes: struck by a digit in the unit, or cut and flown off */
+.rp .board-notes i {
+  transition:
+    opacity 220ms var(--e-out),
+    transform 300ms var(--e-out);
+}
+.rp .board-notes i.rp-struck,
+.rp .board-notes i.rp-cut {
+  color: var(--wrong-ink);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.rp .board-notes i.rp-struck {
+  opacity: 0.35;
+  color: var(--muted);
+}
+.rp .board-notes i.rp-fly {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.5);
+}
+.rp .board-notes i.rp-keep {
+  color: var(--mint-ink);
+  font-weight: 800;
+}
+/* the stamp: the answer lands big and turned, the board takes a little jolt */
+.rp .board-cell.rp-stamp .board-digit {
+  color: var(--user);
+  animation: rp-stamp 520ms var(--e-pop) both;
+}
+.rp.is-stamped:not(.rp-still) {
+  animation: rp-jolt 320ms 90ms var(--e-out);
+}
+@keyframes rp-stamp {
+  from {
+    transform: scale(2.2) rotate(-10deg);
+    opacity: 0;
+  }
+}
+@keyframes rp-jolt {
+  20% {
+    transform: translateY(3px);
+  }
+}
+.rp-svg {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  pointer-events: none;
+  overflow: visible;
+}
+.rp-band {
+  fill: none;
+  stroke: var(--grape);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  animation: rp-in 260ms var(--e-out) both;
+}
+.rp-chain,
+.rp-look {
+  stroke: var(--chain);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  animation: rp-in 260ms var(--e-out) both;
+}
+.rp-look {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.is-stamped .rp-band,
+.is-stamped .rp-chain,
+.is-stamped .rp-look {
+  opacity: 0.3;
+  transition: opacity 400ms var(--e-out);
+}
+@keyframes rp-in {
+  from {
+    opacity: 0;
+  }
+}
+/* reduced motion or Motion off: still frames that fade, nothing springs or flies */
+.rp-still .board-cell::before,
+.rp-still .board-cell::after,
+.rp-still .board-notes i {
+  transition: opacity 180ms linear;
+  transition-delay: 0s;
+}
+.rp-still .board-cell.rp-pop .board-digit,
+.rp-still .board-cell.rp-stamp .board-digit {
+  animation: rp-fade 180ms linear both;
+}
+.rp-still .board-notes i.rp-fly {
+  transform: none;
+}
+.rp-still .rp-band,
+.rp-still .rp-chain,
+.rp-still .rp-look {
+  animation: rp-fade 180ms linear both;
+}
+@keyframes rp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp .board-cell.rp-pop .board-digit,
+  .rp .board-cell.rp-stamp .board-digit,
+  .rp.is-stamped {
+    animation: rp-fade 180ms linear both;
+  }
+}

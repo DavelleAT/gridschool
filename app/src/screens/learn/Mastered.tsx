@@ -1,10 +1,8 @@
-// Mastered (D-screens "mastered": B's layout, the huge headline; A's life: stickers, the stamp drawn round the
-// seal, Pip dropping in, confetti). Violet, full screen. "You've got <skill>", the skill's "In short" line from its
-// walkthrough, what you did (the engine's facts), then two ways on: "Next skill: <name>" and Back to Today (D11: one
-// next step, not a card, a button and four more links; the Learn path is the way back into this lesson). Round 3
-// (owner's pick B): the level this skill is in, as a shelf of its skills' icon stickers, fills the room above the
-// buttons; it replaces the top "n of 20 mastered".
-import { useEffect, useState } from 'react';
+// Mastered (Alive pass 3, mock sections 4 and 15): the skill replays its own pattern on a board, the last number lands
+// like a stamp and a mint wave goes out from it. Then "You've mastered <skill>." and the skill's "In short" line from
+// its walkthrough, and its sticker flies onto its level's shelf. Two ways on: "Next skill: <name>" and Back to Today
+// (D11: one next step). Replay plays it again; nothing waits for the replay, Continue works from the first frame.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GROUPS,
   masteredSummary,
@@ -15,34 +13,29 @@ import {
 } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
-import { LinkButton } from '../../ui/Button';
+import { Button, LinkButton } from '../../ui/Button';
 import { IconClose } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
-import { Pip } from '../../ui/pip/Pip';
-import { feedback } from '../../ui/feedback';
+import { pip } from '../../ui/pip/pipBus';
 import { useMotionOn } from '../../ui/motion';
 import { Caption } from './Caption';
+import { MasteredReplay } from './MasteredReplay';
 import type { StageProps } from './Lesson';
 import { idOf, lessonHref, lessonOf, nameOf, passRecord, spotOf } from './model';
 import { SkillIcon } from './SkillIcon';
 import './mastered.css';
 
-// sticker digits around the stamp: digit, color, side, inset from that side, top (% of the stage, so they stay in
-// it however short it gets), size, turn. Clear of the headline and of Pip and his cap (D13).
-const STICKERS: [number, string, 'left' | 'right', number, number, number, number][] = [
-  [7, 'sun', 'left', 6, 6, 48, -10],
-  [2, 'mint', 'left', 18, 52, 42, 8],
-  [5, 'pink', 'right', 10, 0, 38, -6],
-];
-const CONFETTI = ['var(--sun)', 'var(--pink)', 'var(--mint)', 'var(--blue)', 'var(--tang)', 'var(--white-fixed)'];
-
 export default function Mastered({ t }: StageProps) {
   const L = useSave((s) => lessonOf(s, t));
   const spot = useSave((s) => spotOf(s, t));
-  const motion = useMotionOn();
   // the cheer plays once, the first time Mastered opens after mastering (the lesson clears it on entering)
   const [cheer] = useState(() => !!L.cheer);
   const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
+  const [run, setRun] = useState(0);
+  const [ended, setEnded] = useState(false);
+  const shelf = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const motion = useMotionOn();
   useEffect(() => {
     let live = true;
     void walkthroughResume(t, {}).then((r) => {
@@ -52,9 +45,28 @@ export default function Mastered({ t }: StageProps) {
       live = false;
     };
   }, [t]);
+  // the replay's own stamp sounds the Mastered chord (MasteredReplay); the cheer is Pip's and the haptic's
   useEffect(() => {
-    if (cheer) feedback('mastered');
+    if (cheer) pip.react('solved');
   }, [cheer]);
+
+  // the sticker flies from the board onto its place on the shelf (transform only), once the replay ends
+  const onDone = useCallback(() => {
+    setEnded(true);
+    const tile = shelf.current?.querySelector<HTMLElement>('li.is-this');
+    const from = board.current?.getBoundingClientRect();
+    if (!tile || !from || !motion) return;
+    const to = tile.getBoundingClientRect();
+    tile.animate(
+      [
+        {
+          transform: `translate(${String(from.left + from.width / 2 - to.left - to.width / 2)}px, ${String(from.top + from.height / 2 - to.top - to.height / 2)}px) scale(2.4) rotate(-12deg)`,
+        },
+        { transform: 'none' },
+      ],
+      { duration: 620, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    );
+  }, [motion]);
 
   const pass = useSave((s) => passRecord(s.learn.sessions, idOf(t)));
   const sum = masteredSummary(t, frames ?? [], L, pass, spot);
@@ -66,80 +78,52 @@ export default function Mastered({ t }: StageProps) {
     <div className="mst">
       <div className="mst-in">
         <div className="mst-top">
+          <h1 className="mst-hx" id="screen-title" tabIndex={-1}>
+            You’ve mastered <span className="mst-mk">{name}</span>
+          </h1>
           <IconButton label="Close" href={hrefFor('learn')} className="mst-close">
             <IconClose />
           </IconButton>
         </div>
-        <div className="mst-stage" aria-hidden="true">
-          {STICKERS.map(([n, c, side, x, y, size, turn], k) => (
-            <span
-              key={n}
-              className="mst-st"
-              style={{
-                [side]: x,
-                top: `${String(y)}%`,
-                width: size,
-                height: size,
-                rotate: `${String(turn)}deg`,
-                background: `var(--${c})`,
-                boxShadow: `0 5px 0 var(--${c}-d)`,
-                animationDelay: `${String(500 + k * 90)}ms`,
-              }}
-            >
-              {n}
-            </span>
-          ))}
-          <div className="mst-stamp">
-            <svg className="mst-circ" viewBox="0 0 236 236">
-              <path d="M212 100c8 56-36 116-98 112S14 162 20 106 74 18 126 22c46 4 76 32 89 64 3 10 2 22-7 30" />
-            </svg>
-            <div className="mst-seal">
-              <SkillIcon t={t} />
-            </div>
-          </div>
-          <span className="mst-floor" />
-          <Pip pose="cheering" size={116} className="mst-pip" />
-          {cheer && motion ? (
-            <span className="mst-confetti">
-              {Array.from({ length: 22 }, (_, k) => {
-                const a = (k * 137.5) % 360;
-                const r = 70 + ((k * 53) % 90);
-                return (
-                  <i
-                    key={k}
-                    style={{
-                      ['--x' as string]: `${String(Math.round(Math.cos((a * Math.PI) / 180) * r * 1.4))}px`,
-                      ['--y' as string]: `${String(Math.round(-40 - Math.abs(Math.sin((a * Math.PI) / 180)) * r))}px`,
-                      ['--r' as string]: `${String(((k * 97) % 540) - 270)}deg`,
-                      background: CONFETTI[k % CONFETTI.length],
-                      animationDelay: `${String(900 + (k % 6) * 30)}ms`,
-                    }}
-                    className={k % 3 === 1 ? 'is-dot' : undefined}
-                  />
-                );
-              })}
-            </span>
-          ) : null}
+        <div className="mst-replay" ref={board}>
+          <MasteredReplay
+            t={t}
+            runKey={run}
+            label={`${name}, replayed on a board: the pattern, then the answer.`}
+            onDone={onDone}
+          />
         </div>
-        <h1 className="mst-hx" id="screen-title" tabIndex={-1}>
-          You’ve got <span className="mst-mk">{name}</span>
-        </h1>
-        {sum.recap ? (
-          <p className="mst-lead">
-            <Caption text={sum.recap} />
-          </p>
-        ) : null}
-        {sum.facts.length ? (
-          <ul className="mst-facts">
-            {sum.facts.map((f) => (
-              <li key={f.label}>
-                <b>{f.value}</b>
-                <span>{f.label}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <LevelShelf t={t} next={last ? null : next} />
+        <div className="mst-say">
+          <div className="mst-words">
+            {sum.recap ? (
+              <p className="mst-lead">
+                <Caption text={sum.recap} />
+              </p>
+            ) : null}
+            {sum.facts.length ? (
+              <ul className="mst-facts">
+                {sum.facts.map((f) => (
+                  <li key={f.label}>
+                    <b>{f.value}</b> {f.label}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mst-again"
+            onClick={() => {
+              setRun((n) => n + 1);
+            }}
+          >
+            Replay
+          </Button>
+        </div>
+        <div ref={shelf} className={'mst-shelf-wrap' + (ended ? ' is-ended' : '')}>
+          <LevelShelf t={t} next={last ? null : next} />
+        </div>
         <div className="mst-act">
           {last ? (
             <LinkButton href={hrefFor('learn')}>Back to Learn</LinkButton>
@@ -178,7 +162,7 @@ function LevelShelf({ t, next }: { t: Technique; next: Technique | null }) {
     <div className="mst-shelf">
       <ol className="mst-shelf-row" aria-label={level}>
         {skills.map((k) => (
-          <li key={k} className={state(k)}>
+          <li key={k} className={state(k) + (k === t ? ' is-this' : '')}>
             <SkillIcon t={k} />
             <span className="sr-only">
               {nameOf(k)}, {what(k)}

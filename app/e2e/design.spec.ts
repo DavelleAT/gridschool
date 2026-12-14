@@ -178,41 +178,25 @@ for (const vp of [
 ]) {
   test.describe(`D13 at ${String(vp.width)}x${String(vp.height)}`, () => {
     test.use({ viewport: vp });
-    /** No shown sticker digit overlaps any of the given boxes (text, Pip's line, Pip). */
-    const clear = async (page: Page, sticker: string, others: string) => {
-      const hits = await page.evaluate(
-        ([st, ot]) => {
-          const boxes = (sel: string) =>
-            [...document.querySelectorAll(sel)]
-              .filter((e) => getComputedStyle(e).display !== 'none')
-              .map((e) => ({ e: e.getAttribute('class') ?? '', r: e.getBoundingClientRect() }));
-          const out: string[] = [];
-          for (const a of boxes(st))
-            for (const b of boxes(ot)) {
-              const { r: p } = a;
-              const { r: q } = b;
-              if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom)
-                out.push(`${a.e} over ${b.e}`);
-            }
-          return out;
-        },
-        [sticker, others] as const,
-      );
-      expect(hits).toEqual([]);
-    };
-
-    test('Mastered: the stickers stay off the headline and Pip, and Pip has one shadow', async ({ page }) => {
+    test('Mastered: the skill replays on a board, ends on the stamp, and the page has no confetti or stickers', async ({
+      page,
+    }) => {
       await open(page, 'learn/scan/mastered', 'light', (s) => {
         Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
       });
       await expect(page.locator('.mst-hx')).toBeVisible();
-      await expect(page.locator('.mst-pip [data-part="cap"]')).toHaveCount(1);
-      await clear(
-        page,
-        '.mst-st',
-        '.mst-hx, .mst-lead, .mst-close, .mst-pip [data-part="cap"], .mst-pip [data-part="body"]',
-      );
-      await expect(page.locator('.mst-pip [data-part="shadow"]')).toBeHidden();
+      await expect(page.locator('.mst-replay .rp')).toBeVisible();
+      await expect(page.locator('.mst-confetti, .mst-st, .mst-pip')).toHaveCount(0);
+      // reduced motion: still frames, and it ends with the stamp and the mint wave
+      await expect(page.locator('.mst-replay .rp.is-stamped')).toBeVisible({ timeout: 6000 });
+      await expect(page.locator('.mst-replay .rp-stamp')).toHaveCount(1);
+      await expect(page.locator('.mst-replay .rp-wave').first()).toBeVisible();
+      // Continue never waits for the replay
+      await expect(page.getByRole('link', { name: /^Next skill: / })).toBeVisible();
+      // Replay plays it again from a clean board
+      await page.getByRole('button', { name: 'Replay' }).click();
+      await expect(page.locator('.mst-replay .rp-stamp')).toHaveCount(0);
+      await expect(page.locator('.mst-replay .rp.is-stamped')).toBeVisible({ timeout: 6000 });
     });
 
     test('Practice round end (the Alive direction): Pip beside the headline, clear of it; no stickers and no confetti', async ({
