@@ -3,7 +3,7 @@
 // random every 3-6s, sometimes twice; each reaction has 2-3 variants. With motion off (the phone's reduced motion or
 // the app's Motion switch) Pip holds still poses that change with state, with a short fade.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motionOn } from '../motion';
+import { motionOn, useMotionOn } from '../motion';
 import { Pip, type PipProps } from './Pip';
 import { pip, type PipEvent } from './pipBus';
 import type { PipPose } from './pipRig';
@@ -227,6 +227,16 @@ export function LivePip({ pose = 'idle', size = 52, target, cue, enter, classNam
     const fly = CAP[shown];
     if (cap && fly) run(cap, fly, 'ease-out');
   }, [shown, n, enter, size]);
+
+  // Motion switched off with a move already under way (the switch, or a page that turns it off as it opens): stop it
+  const moving = useMotionOn();
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (moving || !el || typeof el.getAnimations !== 'function') return;
+    el.getAnimations({ subtree: true }).forEach((a) => {
+      if (a.id === 'pip') a.cancel();
+    });
+  }, [moving]);
 
   // watching: the eyes follow the target; pointing: the tip leans at it
   useLayoutEffect(() => {
