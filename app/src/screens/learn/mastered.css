@@ -201,7 +201,7 @@
     font-size: 31px;
   }
   .mst-replay {
-    width: min(100%, clamp(168px, calc(100dvh - 540px), 380px));
+    width: min(100%, clamp(148px, calc(100dvh - 560px), 380px));
     margin-top: 8px;
   }
   .mst-say {
@@ -224,5 +224,25 @@
 @media (max-height: 600px) {
   .mst-hx {
     font-size: 25px;
+  }
+}
+
+/* the smallest screens give up the practice line (it stays in Learn) so the board and both buttons fit */
+@media (max-height: 700px) {
+  .mst-facts {
+    display: none;
+  }
+  .mst-in {
+    padding-top: calc(var(--safe-t, 0px) + 6px);
+    padding-bottom: calc(var(--safe-b, 0px) + 10px);
+  }
+  .mst-lead {
+    font-size: var(--fs-14);
+  }
+  .mst-hx {
+    font-size: 27px;
+  }
+  .mst-shelf-row li {
+    max-width: 42px;
   }
 }
