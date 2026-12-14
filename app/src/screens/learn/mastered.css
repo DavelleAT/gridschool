@@ -4,8 +4,8 @@
   inset: 0;
   z-index: 2;
   overflow-y: auto;
-  background: var(--grape-deep);
-  color: var(--white-fixed);
+  background: var(--bg);
+  color: var(--ink);
 }
 .mst-in {
   min-height: 100%;
@@ -19,11 +19,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.mst .mst-close {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: none;
-  color: var(--white-fixed);
 }
 .mst-stage {
   position: relative;
@@ -67,7 +62,9 @@
   height: 140px;
   border-radius: 38px;
   background: var(--white-fixed);
-  box-shadow: 0 8px 0 var(--grape-lip-fixed);
+  box-shadow:
+    0 8px 0 var(--lip-white),
+    inset 0 0 0 1px var(--line);
   display: grid;
   place-items: center;
   rotate: -4deg;
@@ -124,7 +121,7 @@
   font: var(--type-huge);
   font-size: 54px;
   letter-spacing: -0.045em;
-  color: var(--white-fixed);
+  color: var(--ink);
   animation: mst-up 420ms var(--e-out) 700ms both;
 }
 .mst-mk {
@@ -151,9 +148,6 @@
   font: 400 18px/1.5 var(--f-body);
   animation: mst-up 420ms var(--e-out) 800ms both;
 }
-.mst-lead .cap-chip {
-  box-shadow: inset 0 0 0 1.5px var(--white-fixed);
-}
 .mst-facts {
   list-style: none;
   display: flex;
@@ -166,7 +160,7 @@
 .mst-facts li {
   padding: 8px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--surface);
 }
 .mst-facts li {
   display: flex;
@@ -179,18 +173,11 @@
 .mst-facts span {
   font: 600 var(--fs-13)/1.3 var(--f-body);
 }
-.mst-act a:focus-visible {
-  outline: 3px solid var(--white-fixed);
-  outline-offset: 3px;
-}
 .mst-act {
   margin-top: auto;
   display: grid;
   gap: 12px;
   padding-top: 20px;
-}
-.mst-act .ui-btn-ghost {
-  color: var(--white-fixed);
 }
 @keyframes mst-pop {
   from {
@@ -376,12 +363,47 @@
   }
 }
 
+/* the smallest phones (320x568): a step tighter again, so both buttons show */
+@media (max-height: 600px) {
+  .mst-stage {
+    height: 92px;
+  }
+  .mst-stamp {
+    width: 88px;
+    height: 88px;
+  }
+  .mst-seal {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+  }
+  .mst-hx {
+    font-size: 28px;
+  }
+  .mst-lead {
+    font-size: var(--fs-14);
+  }
+  .mst-shelf {
+    padding-block: 8px 0;
+  }
+  .mst-shelf-cap {
+    margin-top: 8px;
+    font-size: var(--fs-13);
+  }
+  .mst-act {
+    padding-top: 8px;
+  }
+  .mst-act .ui-btn {
+    min-height: 44px;
+  }
+}
+
 /* the level shelf (round 3, owner's pick B): sits in the middle of the room between the words and the buttons */
 .mst-shelf {
   --mst-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b2e1b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
   margin-block: auto;
   padding-block: 14px 4px;
-  color: var(--white-fixed);
+  color: var(--ink);
 }
 /* short screens: smaller stickers, so the buttons keep their room */
 @media (max-height: 760px) {
@@ -414,8 +436,8 @@
   display: grid;
   place-items: center;
   border-radius: 18px;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--white-fixed) 35%, transparent);
-  color: color-mix(in srgb, var(--white-fixed) 55%, transparent);
+  box-shadow: inset 0 0 0 2px var(--line);
+  color: var(--muted);
 }
 .mst-shelf-row li svg {
   width: 26px;
@@ -424,7 +446,9 @@
 .mst-shelf-row li.is-done {
   background: var(--white-fixed);
   color: var(--ink-fixed);
-  box-shadow: 0 4px 0 var(--grape-lip-fixed);
+  box-shadow:
+    0 4px 0 var(--lip-white),
+    inset 0 0 0 1px var(--line);
 }
 [data-theme='dark'] .mst-shelf-row li.is-done {
   box-shadow: 0 4px 0 var(--night-lip-fixed);

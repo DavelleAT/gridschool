@@ -37,7 +37,7 @@ export function SpotBest({ fast, best, first }: { fast: number | undefined; best
   return (
     <>
       {/* the first Spot board ever: what the clock is for (fix T14) */}
-      {first ? <p className="spot-why">Drills to get faster. No penalty. Take your time.</p> : null}
+      {first ? <p className="spot-why">Drills to get faster. No penalty.</p> : null}
       <p className="spot-best">
         {best ? 'New best: ' : 'Your best: '}
         {fast ? `${String(fast)} ${fast === 1 ? 'second' : 'seconds'}` : 'none yet'}

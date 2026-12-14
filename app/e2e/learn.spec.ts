@@ -992,7 +992,7 @@ test('Spot practice: the timer counts up, nothing happens at any time, and the f
   const ring = page.getByRole('timer');
   await expect(ring).toHaveAttribute('aria-label', /^[01] seconds?$/);
   await expect(page.getByText('Your best: 5 seconds')).toBeVisible();
-  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toBeVisible();
+  await expect(page.getByText('Drills to get faster. No penalty.')).toBeVisible();
   await expect(ring).toHaveAttribute('aria-label', /^[3-9] seconds$/, { timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
   // only the first Spot board ever says it
@@ -1000,7 +1000,7 @@ test('Spot practice: the timer counts up, nothing happens at any time, and the f
   await expect.poll(async () => (await readSave(page)).learn.how.spot).toBeGreaterThan(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
-  await expect(page.getByText('Drills to get faster. No penalty. Take your time.')).toHaveCount(0);
+  await expect(page.getByText('Drills to get faster. No penalty.')).toHaveCount(0);
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {

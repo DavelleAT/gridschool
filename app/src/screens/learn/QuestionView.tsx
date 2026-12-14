@@ -131,6 +131,8 @@ export function QuestionView(props: QuestionViewProps) {
       : [...props.done];
     panel = (
       <AnswerPanel
+        placement="inline"
+        autoFocus
         key={`${task.x.id}${task.state}${String(task.tries)}`}
         tone={task.state === 'shown' ? 'shown' : fb.ok ? 'right' : 'wrong'}
         title={panelTitle(task)}
@@ -144,7 +146,7 @@ export function QuestionView(props: QuestionViewProps) {
   }
 
   const title = task.kind === 'explain' ? p.title : p.text;
-  const fit = useFitBoard(task.hint, task.issue);
+  const fit = useFitBoard(task.hint, panelUp, task.issue);
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
       <div className={'q-ask' + (props.side ? ' has-side' : '')}>
@@ -163,7 +165,17 @@ export function QuestionView(props: QuestionViewProps) {
       <div className="lesson-board-wrap" ref={fit}>
         <LessonBoard view={v} label="Question board" {...(open ? { onSelect: tap } : {})} />
       </div>
-      {open ? <QuestionInput task={task} onChange={onChange} /> : <ChoicesAfter task={task} />}
+      {/* while the answer sheet is up it takes the keys', hint's and bar's place, so the board stays whole; the
+          choices stay, with their reasons */}
+      {task.kind === 'explain' || task.kind === 'order' ? (
+        open ? (
+          <QuestionInput task={task} onChange={onChange} />
+        ) : (
+          <ChoicesAfter task={task} />
+        )
+      ) : open && !panelUp ? (
+        <QuestionInput task={task} onChange={onChange} />
+      ) : null}
       {open && !panelUp ? (
         <>
           {props.onSkip ? null : (
@@ -175,58 +187,60 @@ export function QuestionView(props: QuestionViewProps) {
           )}
         </>
       ) : null}
-      <div className="q-bar" role="group" aria-label="Question controls">
-        <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
-          <IconBack />
-        </IconButton>
-        {open && !panelUp && task.issue ? (
-          // in the bar, next to Check, so the note never pushes the hint line under the bar (re-check N3)
-          <p className="q-issue">
-            {task.issue}
-            <Announce text={task.issue} />
-          </p>
-        ) : null}
-        {open && props.onSkip ? (
-          <Button variant="white" block={false} className="q-bar-skip" onClick={props.onSkip}>
-            Skip
-          </Button>
-        ) : null}
-        {open && !panelUp ? (
-          yesNo ? (
-            <>
-              <Button
-                variant="white"
-                haptic
-                onClick={() => {
-                  props.onCheck(chooseYesNo(task, false));
-                }}
-              >
-                No
-              </Button>
-              {/* two equal buttons, so neither one's look hints the answer (D6) */}
-              <Button
-                variant="white"
-                haptic
-                onClick={() => {
-                  props.onCheck(chooseYesNo(task, true));
-                }}
-              >
-                Yes
-              </Button>
-            </>
-          ) : (
-            <Button
-              haptic
-              onClick={() => {
-                props.onCheck(task);
-              }}
-            >
-              Check
-            </Button>
-          )
-        ) : null}
-      </div>
       {panel}
+      {panelUp ? null : (
+        <div className="q-bar" role="group" aria-label="Question controls">
+          <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
+            <IconBack />
+          </IconButton>
+          {open && !panelUp && task.issue ? (
+            // in the bar, next to Check, so the note never pushes the hint line under the bar (re-check N3)
+            <p className="q-issue">
+              {task.issue}
+              <Announce text={task.issue} />
+            </p>
+          ) : null}
+          {open && props.onSkip ? (
+            <Button variant="white" block={false} className="q-bar-skip" onClick={props.onSkip}>
+              Skip
+            </Button>
+          ) : null}
+          {open && !panelUp ? (
+            yesNo ? (
+              <>
+                <Button
+                  variant="white"
+                  haptic
+                  onClick={() => {
+                    props.onCheck(chooseYesNo(task, false));
+                  }}
+                >
+                  No
+                </Button>
+                {/* two equal buttons, so neither one's look hints the answer (D6) */}
+                <Button
+                  variant="white"
+                  haptic
+                  onClick={() => {
+                    props.onCheck(chooseYesNo(task, true));
+                  }}
+                >
+                  Yes
+                </Button>
+              </>
+            ) : (
+              <Button
+                haptic
+                onClick={() => {
+                  props.onCheck(task);
+                }}
+              >
+                Check
+              </Button>
+            )
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }
@@ -398,13 +412,14 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
 }
 
 /** Upright phones (design review B3): the board gets the height the header, question, answers, hint line and Check
- * leave, between 72% and 100% of the width, so they all fit. Measured as the question opens, when a hint is taken
- * and on a resize, and held otherwise, so the board doesn't jump as the answer panel comes and goes. When even the
+ * (or the answer sheet, which takes their place) leave, between 72% and 100% of the width, so they all fit. Measured as the question opens, when a hint is taken
+ * and on a resize, as the answer sheet comes and goes, and held otherwise. A sheet that still doesn't fit is scrolled into view, never
+ * past the board's top under the header. When even the
  * smallest board leaves too little room (a short phone), the board's wrap is marked data-over: the bar then sits under
  * the keys instead of over them (Bob's 12/9 addendum), and the page scrolls to it. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 export const FIT_MIN = 0.72;
-function useFitBoard(hint: number, issue?: string) {
+function useFitBoard(hint: number, panelUp: boolean, issue?: string) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const wrap = ref.current;
@@ -413,7 +428,13 @@ function useFitBoard(hint: number, issue?: string) {
     const size = () => {
       wrap.style.removeProperty('--q-board');
       delete wrap.dataset.over;
-      if (!window.matchMedia(FIT).matches) return;
+      // measured without the stretch that pins the actions to the bottom
+      const page = screen.closest<HTMLElement>('.lesson-page');
+      if (page) page.dataset.measure = '';
+      if (!window.matchMedia(FIT).matches) {
+        delete page?.dataset.measure;
+        return;
+      }
       const pad = parseFloat(getComputedStyle(screen).paddingBottom) || 0;
       const others = document.documentElement.scrollHeight - wrap.offsetHeight - pad;
       const w = wrap.clientWidth;
@@ -427,12 +448,20 @@ function useFitBoard(hint: number, issue?: string) {
       }
       const px = Math.floor(Math.max(floor, Math.min(w, room)));
       wrap.style.setProperty('--q-board', `${String(px)}px`);
+      delete page?.dataset.measure;
     };
     size();
+    const sheet = panelUp ? screen.querySelector('.ui-panel') : null;
+    if (sheet) {
+      const header = document.querySelector('.lesson-head')?.getBoundingClientRect().bottom ?? 0;
+      const below = sheet.getBoundingClientRect().bottom + 8 - window.innerHeight;
+      const spare = wrap.getBoundingClientRect().top - Math.max(0, header);
+      if (below > 0 && spare > 0) window.scrollBy(0, Math.min(below, spare));
+    }
     window.addEventListener('resize', size);
     return () => {
       window.removeEventListener('resize', size);
     };
-  }, [hint, issue]);
+  }, [hint, panelUp, issue]);
   return ref;
 }

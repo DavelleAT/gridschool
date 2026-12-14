@@ -58,9 +58,27 @@
   rotate: -1.5deg;
 }
 
-/* the rule under the tabs ends the band, so it needs little room below (the board keeps its 40px headroom, B3) */
+/* Close and the name on the top line, the steps across the whole width under them, from the left edge */
 .screen-header.lesson-head {
-  padding-bottom: 3px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--sp-3);
+}
+.lesson-head .screen-header-text {
+  display: contents;
+}
+.lesson-head .screen-header-title {
+  justify-self: start;
+}
+.lesson-head .lesson-stages {
+  grid-column: 1 / -1;
+}
+
+/* the rule under the tabs ends the band, so it needs no room below (the board keeps its 40px headroom, B3) */
+.screen-header.lesson-head {
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 /* the steps under the title: tabs on a rule, the current one ink and underlined, with a 44px tap area round each */
@@ -68,8 +86,8 @@
   position: relative;
   z-index: 1;
   display: flex;
-  gap: 16px;
-  margin-top: 3px;
+  gap: clamp(9px, 4vw, 18px);
+  margin-top: 0;
   border-bottom: 1.5px solid var(--line);
 }
 .lesson-stage {
@@ -85,7 +103,8 @@
   padding: 2px 0 4px;
   margin-bottom: -1.5px;
   border-bottom: 3px solid transparent;
-  font: 800 var(--fs-15)/1 var(--f-display);
+  /* four steps with their ticks fit a 320px phone */
+  font: 800 clamp(13px, 4vw, var(--fs-15)) / 1 var(--f-display);
   color: var(--muted);
   text-decoration: none;
   white-space: nowrap;
@@ -323,8 +342,8 @@
 }
 
 /* a question (d.css .q-ask, more.css .hint-row, the live app's choices and erase sheet) */
-.q-screen.has-panel {
-  padding-bottom: 300px;
+.q-screen > .ui-panel {
+  margin-top: 12px;
 }
 .q-ask {
   margin: 4px 0 14px;
@@ -396,6 +415,17 @@
   font: 700 var(--fs-14) / 1.25 var(--f-body);
   color: var(--ink);
 }
+.q-bar:has(> .q-bar-skip):has(> .q-issue) {
+  flex-wrap: wrap;
+}
+.q-bar:has(> .q-bar-skip) > .q-issue {
+  order: -1;
+  flex-basis: 100%;
+  text-align: center;
+}
+.q-bar:has(> .q-bar-skip):has(> .q-issue) > .ui-btn:not(.q-bar-skip) {
+  flex: 1;
+}
 .q-bar:has(> .q-issue) > .ui-btn {
   flex: none;
   width: auto;
@@ -455,6 +485,10 @@
   color: var(--ink-fixed);
   box-shadow: none;
 }
+/* the reason on a filled row takes the row's own ink: muted grey on tang or mint could not be read */
+.q-choice:is(.is-right, .is-wrong) .q-choice-why {
+  color: inherit;
+}
 .q-choice:disabled {
   cursor: default;
 }
@@ -511,7 +545,7 @@
   align-items: center;
   gap: var(--sp-2);
   min-height: 44px;
-  margin: -4px 2px 8px;
+  margin: -4px 2px 0;
 }
 .use-nav {
   display: inline-flex;
@@ -533,6 +567,9 @@
   font-weight: 800;
 }
 .use-nav .lesson-micro {
+  white-space: nowrap;
+}
+.use-meta > :first-child {
   white-space: nowrap;
 }
 .use-side {
@@ -767,9 +804,11 @@
 }
 
 /* Spot practice: the timer ring beside the question (the live app's .ls-timer), your best time under it */
+/* the timer (or Keep sharp's tile) sits at the right, so the title and text keep the page's left edge */
 .q-ask.has-side {
   display: flex;
-  align-items: center;
+  flex-direction: row-reverse;
+  align-items: flex-start;
   gap: 14px;
 }
 .q-ask-main {
@@ -1097,6 +1136,22 @@
   .app-screen:has(.q-screen) {
     padding-bottom: var(--safe-b);
   }
+  /* a tall phone's spare height goes above the hint line and Check, which stay by the thumb. Nothing above them
+     moves as a hint grows (not while the board is measured) */
+  .lesson-q:has(.q-screen):not([data-measure]) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  }
+  .lesson-q:not([data-measure]) .q-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .lesson-q:not([data-measure]) .q-screen > .ui-hint,
+  .lesson-q:not([data-measure]) .q-screen:not(:has(> .ui-hint)) > :is(.q-bar, .ui-panel) {
+    margin-top: auto;
+  }
   .q-screen > .lesson-board-wrap {
     width: var(--q-board, 100%);
     margin-inline: auto;
@@ -1213,8 +1268,35 @@
     -webkit-line-clamp: 1;
     line-clamp: 1;
   }
+  /* More stands after the line, never over its words (the fix round: a word was cut in half under it) */
+  .use-side .ui-coach-text:has(.ui-coach-line.is-clamped + .ui-coach-more) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 8px;
+  }
+  .use-side .ui-coach-kicker {
+    grid-column: 1 / -1;
+  }
+  .use-side .ui-coach-line.is-clamped + .ui-coach-more {
+    position: static;
+    margin-block: -26px -2px;
+    padding: 0;
+    background: none;
+  }
   .use-side .ui-coach-kicker {
     line-height: 1.2;
+  }
+}
+@media (max-width: 340px) and (max-height: 600px) {
+  .use-done-board {
+    width: 40%;
+  }
+}
+/* the smallest phones (320x568): Use it's board gives up more, so nothing slides under the header */
+@media (max-width: 899px) and (min-height: 501px) and (max-height: 600px) {
+  .use-board-fit {
+    min-height: 200px;
   }
 }
 /* a short phone: the walkthrough board gives up a little width so the longest caption and its controls fit (M4) */

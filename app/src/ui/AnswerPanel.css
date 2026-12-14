@@ -7,9 +7,9 @@
   z-index: var(--z-sheet);
   max-width: var(--phone-max);
   margin: 0 auto;
-  padding: 22px var(--gutter) calc(var(--safe-b) + 12px);
+  padding: 20px var(--gutter) calc(var(--safe-b) + 12px);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  color: var(--ink-fixed);
+  color: var(--ink);
   animation: ui-rise var(--t-rise) var(--e-rise) both;
 }
 /* The sheet's color is its own layer (::after), above the corner patch (::before): the sheet makes a stacking context,
@@ -36,27 +36,32 @@
 }
 .ui-panel-inline {
   position: relative;
-  z-index: auto;
+  z-index: 0;
   margin: 0;
   max-width: none;
-  padding: 22px var(--gutter) 20px;
+  padding: 20px var(--gutter) 16px;
   border-radius: var(--r-sheet);
-  animation: none;
+  animation: ui-appear var(--t-base) var(--e-out) both;
+}
+/* one sheet for every answer, the page's own surface: the color is only an edge along its top (small, clear and
+   kind): mint for right, tang for not quite, a plain line for the answer shown (not a mistake, D15) */
+.ui-panel {
+  --panel-bg: var(--surface);
+  --panel-edge: var(--line);
 }
 .ui-panel-right {
-  --panel-bg: var(--mint);
+  --panel-edge: var(--mint);
 }
 .ui-panel-wrong {
-  --panel-bg: var(--tang);
+  --panel-edge: var(--tang);
 }
-/* the answer shown: the page's surface with a line on top, ink buttons from the theme (D15) */
-.ui-panel-shown {
-  --panel-bg: var(--surface);
-  color: var(--ink);
+.ui-panel:not(.ui-panel-inline) {
   box-shadow: 0 -12px 32px -16px rgba(0, 0, 0, 0.35);
 }
-.ui-panel-shown::after {
-  box-shadow: inset 0 1px 0 var(--line);
+.ui-panel::after {
+  box-shadow:
+    inset 0 6px 0 var(--panel-edge),
+    inset 0 0 0 1px var(--line);
 }
 .ui-panel-pip {
   position: absolute;
@@ -64,38 +69,31 @@
   top: 12px;
 }
 .ui-panel-title {
-  font: 900 24px/1.1 var(--f-display);
+  font: 900 21px/1.15 var(--f-display);
   margin-bottom: 6px;
   padding-right: 84px;
 }
 .ui-panel-body {
-  font: 500 var(--fs-17)/1.45 var(--f-body);
+  font: 500 var(--fs-16)/1.45 var(--f-body);
   padding-right: 70px;
 }
 .ui-panel-actions {
   display: flex;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 .ui-panel-actions .ui-btn {
   flex: 1;
 }
-.ui-panel:not(.ui-panel-shown) .ui-btn-ink {
-  --btn-c: var(--ink-fixed);
-  --btn-cd: var(--black-fixed);
-  --btn-tc: var(--white-fixed);
-}
-.ui-panel:not(.ui-panel-shown) .ui-btn-white {
-  --btn-c: var(--white-fixed);
-  --btn-cd: rgba(0, 0, 0, 0.18);
-  --btn-tc: var(--ink-fixed);
-}
-.ui-panel:not(.ui-panel-shown) :focus-visible {
-  outline-color: var(--ink-fixed);
-}
 @keyframes ui-rise {
   from {
     transform: translateY(100%);
+  }
+}
+@keyframes ui-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
   }
 }
 @media (min-width: 900px) {
@@ -112,18 +110,22 @@
   min-height: 48px;
 }
 .ui-hint-pip {
-  float: left;
-  margin: -4px 10px 0 -4px;
+  flex: none;
+  margin: -4px 0 0 -4px;
 }
 .ui-hint-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   flex: 1;
+  min-width: 0;
   font: 600 var(--fs-15)/1.4 var(--f-body);
+}
+.ui-hint-words {
+  flex: 1;
+  min-width: 0;
 }
 .ui-hint-text.is-empty {
   color: var(--muted);
   font-weight: 400;
-}
-/* Pip's arms and feet stay ink on the bright panel in both themes (its text is ink too) */
-.ui-panel {
-  --pip-ink: var(--ink-fixed);
 }

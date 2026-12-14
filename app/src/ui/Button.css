@@ -79,3 +79,11 @@
   width: 18px;
   height: 18px;
 }
+
+/* 320px phones: a step tighter, so a button's words stay on one line */
+@media (max-width: 340px) {
+  .ui-btn {
+    padding-inline: 12px;
+    font-size: 16px;
+  }
+}

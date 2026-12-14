@@ -1,6 +1,7 @@
-// Answer panels (D-screens sheet, "Answer panels"): a sheet that rises 360ms over the bottom of the board.
-// Mint = right, tang = not quite, the page's own surface = the answer shown (neutral: not a mistake, D15). Ink text, an ink focus ring, Pip in the top right (cheering on right, oops
-// with its cap dropped on not quite). Actions are ink and white buttons, side by side.
+// Answer panels (D-screens sheet, "Answer panels"): the page's own surface with a colored edge along the top (mint =
+// right, tang = not quite, a plain line = the answer shown, D15), Pip in the top right (cheering on right, oops with
+// its cap dropped on not quite). Actions are ink and white buttons, side by side. In a lesson the sheet is in the
+// flow, under the board (inline), so it never covers it.
 // HintRow is the hint "panel": D-screens shows a hint as a line beside the board with the next rung's button
 // (Hint, Where?, Show me), not as a sheet, so the board stays in view.
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -53,8 +54,9 @@ export function AnswerPanel({
   }, [title]);
   const focus = autoFocus ?? (actions.length > 0 && placement === 'fixed');
   useEffect(() => {
-    if (focus) first.current?.focus();
-  }, [focus]);
+    // a sheet in the flow is already placed where it shows: focusing it must not scroll the board away
+    if (focus) first.current?.focus({ preventScroll: placement === 'inline' });
+  }, [focus, placement]);
   return (
     <section
       className={`ui-panel ui-panel-${tone}` + (placement === 'inline' ? ' ui-panel-inline' : '')}
@@ -105,8 +107,7 @@ export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
   return (
     <div className="ui-hint">
       <p className={'ui-hint-text' + (text ? '' : ' is-empty')} role="status">
-        {/* Pip floats at the start of the line (hidden from screen readers), so a long hint wraps under it and keeps
-            the full width below: the board keeps its headroom (B3) */}
+        {/* Pip has its own column, so the words read as one clean block beside it */}
         <LivePip
           pose={text ? 'pointing' : 'idle'}
           size={34}
@@ -115,7 +116,7 @@ export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
           target=".q-screen .board-cell:is(.is-sel, .m-answer, .m-key, .m-area, .m-picked)"
           cue={text}
         />
-        {text ?? 'Stuck? Try a hint.'}
+        <span className="ui-hint-words">{text ?? 'Stuck? Try a hint.'}</span>
       </p>
       {onNext ? (
         <Button size="sm" variant="white" icon={<IconHint />} onClick={onNext} haptic>
