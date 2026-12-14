@@ -1,4 +1,4 @@
-/* Mastered (d.css .ms, .stamp, .seal-tile, .ms-next, .ms-act; A's stickers and confetti) */
+/* Mastered (Alive pass 3): a plain page, a board that replays the skill, the one-sentence rule, the level shelf. */
 .mst {
   position: fixed;
   inset: 0;
@@ -13,122 +13,31 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--safe-t, 0px) + 20px) 24px calc(var(--safe-b, 0px) + 20px);
+  padding: calc(var(--safe-t, 0px) + 12px) 24px calc(var(--safe-b, 0px) + 16px);
 }
+/* the headline and Close on one row, so the board gets the height */
 .mst-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
 }
-.mst-stage {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 300px;
-}
-.mst-st {
-  position: absolute;
-  z-index: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 30%;
-  color: var(--ink-fixed);
-  font: 900 24px/1 var(--f-display);
-  animation: mst-pop 480ms var(--e-wobble) both;
-}
-.mst-stamp {
-  position: relative;
-  width: 236px;
-  height: 236px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 14px;
-}
-.mst-circ {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-.mst-circ path {
-  stroke: var(--sun);
-  stroke-width: 6;
-  fill: none;
-  stroke-linecap: round;
-  stroke-dasharray: 720;
-  animation: mst-draw 900ms var(--e-out) 900ms both;
-}
-.mst-seal {
-  width: 140px;
-  height: 140px;
-  border-radius: 38px;
-  background: var(--white-fixed);
-  box-shadow:
-    0 8px 0 var(--lip-white),
-    inset 0 0 0 1px var(--line);
-  display: grid;
-  place-items: center;
-  rotate: -4deg;
-  animation: mst-stamp 700ms var(--e-wobble) 200ms both;
-}
-[data-theme='dark'] .mst-seal {
-  box-shadow: 0 8px 0 var(--night-lip-fixed);
-}
-.mst-seal svg {
-  width: 70px;
-  height: 70px;
-  color: var(--ink-fixed);
-}
-.mst-floor {
-  position: absolute;
-  left: 40px;
-  right: 0;
-  bottom: 22px;
-  height: 24px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.18);
-}
-/* the floor is Pip's one shadow (D13) */
-.mst-pip [data-part='shadow'] {
-  display: none;
-}
-.mst-pip {
-  position: absolute;
-  right: 2px;
-  bottom: 34px;
-  animation: mst-drop 620ms var(--e-wobble) 600ms both;
-}
-.mst-confetti {
-  position: absolute;
-  left: 50%;
-  top: 40%;
-  pointer-events: none;
-}
-.mst-confetti i {
-  position: absolute;
-  width: 9px;
-  height: 14px;
-  border-radius: 2px;
-  opacity: 0;
-  animation: mst-burst 1100ms var(--e-out) both;
-}
-.mst-confetti i.is-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
 .mst-hx {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font: var(--type-huge);
-  font-size: 54px;
+  font-size: 40px;
+  line-height: 1.02;
   letter-spacing: -0.045em;
   color: var(--ink);
-  animation: mst-up 420ms var(--e-out) 700ms both;
+  animation: mst-up 420ms var(--e-out) both;
+}
+.mst-hx:focus {
+  outline: none;
 }
 .mst-mk {
   position: relative;
   z-index: 0;
   color: var(--ink-fixed);
-  white-space: nowrap;
 }
 .mst-mk::before {
   content: '';
@@ -138,73 +47,52 @@
   right: -0.12em;
   top: 0.16em;
   bottom: 0.02em;
-  background: var(--sun);
+  background: var(--mint);
   border-radius: 0.12em 0.3em 0.16em 0.34em;
   transform: rotate(-1.4deg);
-  animation: mst-mark 460ms var(--e-wobble) 1200ms both;
 }
-.mst-lead {
-  margin: 12px 0 0;
-  font: 400 18px/1.5 var(--f-body);
-  animation: mst-up 420ms var(--e-out) 800ms both;
+/* the board: as big as the screen's height allows (a 9x9 never gets smaller than 176px) */
+.mst-replay {
+  width: min(100%, clamp(176px, calc(100dvh - 570px), 380px));
+  margin: 14px auto 0;
+}
+.mst-say {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.mst-words {
+  flex: 1;
+  min-width: 0;
 }
 .mst-facts {
-  list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0 0;
+  gap: 2px 12px;
+  margin: 6px 0 0;
   padding: 0;
-  animation: mst-up 420ms var(--e-out) 860ms both;
-}
-.mst-facts li {
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: var(--surface);
-}
-.mst-facts li {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
+  list-style: none;
+  font: 600 var(--fs-13) / 1.3 var(--f-body);
+  color: var(--muted);
 }
 .mst-facts b {
-  font: 900 20px/1.1 var(--f-display);
+  color: var(--ink);
+  font-weight: 900;
 }
-.mst-facts span {
-  font: 600 var(--fs-13)/1.3 var(--f-body);
+.mst-lead {
+  flex: none;
+  margin: 0;
+  font: 400 var(--fs-16) / 1.4 var(--f-body);
+}
+.mst-again {
+  flex: none;
 }
 .mst-act {
   margin-top: auto;
   display: grid;
-  gap: 12px;
-  padding-top: 20px;
-}
-@keyframes mst-pop {
-  from {
-    transform: scale(0.2) rotate(-20deg);
-    opacity: 0;
-  }
-}
-@keyframes mst-draw {
-  from {
-    stroke-dashoffset: 720;
-  }
-}
-@keyframes mst-stamp {
-  0% {
-    transform: scale(1.8) rotate(-18deg);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(0.92) rotate(8deg);
-    opacity: 1;
-  }
-}
-@keyframes mst-drop {
-  from {
-    transform: translateY(-30px) scale(0.9);
-    opacity: 0;
-  }
+  gap: 10px;
+  padding-top: 14px;
 }
 @keyframes mst-up {
   from {
@@ -212,190 +100,13 @@
     opacity: 0;
   }
 }
-@keyframes mst-mark {
-  from {
-    transform: rotate(-6deg) scale(0.4);
-    opacity: 0;
+@media (prefers-reduced-motion: reduce) {
+  .mst-hx {
+    animation: none;
   }
 }
-@keyframes mst-burst {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r));
-  }
-}
-/* phones up to 900px tall: D's shorter stage, so Next skill and Back to Today both show (design review M1) */
-@media (max-height: 900px) {
-  .mst-in {
-    padding-top: calc(var(--safe-t, 0px) + 10px);
-  }
-  .mst-stage {
-    height: 250px;
-  }
-  .mst-stamp {
-    width: 210px;
-    height: 210px;
-  }
-  .mst-seal {
-    width: 124px;
-    height: 124px;
-    border-radius: 34px;
-  }
-  .mst-hx {
-    font-size: 50px;
-  }
-  .mst-lead {
-    font-size: var(--fs-17);
-  }
-  /* re-check N2: a step tighter, so the practice links show too, with room for taller fonts */
-  .mst-stage {
-    height: 212px;
-  }
-  .mst-facts {
-    margin-top: 12px;
-  }
-  .mst-act {
-    padding-top: 16px;
-    gap: 10px;
-  }
-}
-@media (max-height: 700px) {
-  .mst-stage {
-    height: 160px;
-  }
-  .mst-stamp {
-    width: 150px;
-    height: 150px;
-    margin-bottom: 6px;
-  }
-  .mst-seal {
-    width: 92px;
-    height: 92px;
-    border-radius: 26px;
-  }
-  .mst-pip .pip-svg {
-    width: 88px;
-    height: 88px;
-  }
-  .mst-pip {
-    bottom: 26px;
-  }
-  .mst-floor {
-    bottom: 16px;
-  }
-  .mst-hx {
-    font-size: 40px;
-  }
-  .mst-lead {
-    margin-top: 8px;
-    font-size: var(--fs-16);
-  }
-  .mst-st {
-    scale: 0.8;
-  }
-  .mst-st:is(:nth-child(2), :nth-child(3)) {
-    display: none;
-  }
-  /* re-check N2: everything on one small screen (375x667), with room for taller fonts */
-  .mst-in {
-    padding-top: calc(var(--safe-t, 0px) + 6px);
-    padding-bottom: calc(var(--safe-b, 0px) + 10px);
-  }
-  .mst-stage {
-    height: 124px;
-  }
-  .mst-stamp {
-    width: 116px;
-    height: 116px;
-    margin-bottom: 4px;
-  }
-  .mst-seal {
-    width: 72px;
-    height: 72px;
-    border-radius: 22px;
-  }
-  .mst-seal svg {
-    width: 40px;
-    height: 40px;
-  }
-  .mst-circ path {
-    stroke-width: 9;
-  }
-  .mst-pip .pip-svg {
-    width: 72px;
-    height: 72px;
-  }
-  .mst-pip {
-    bottom: 14px;
-  }
-  .mst-floor {
-    bottom: 8px;
-    height: 18px;
-  }
-  .mst-st {
-    scale: 0.6;
-  }
-  .mst-hx {
-    margin-top: 2px;
-    font-size: 34px;
-  }
-  .mst-lead {
-    margin-top: 6px;
-    font-size: var(--fs-15);
-    line-height: 1.4;
-  }
-  .mst-facts {
-    margin-top: 8px;
-  }
-  .mst-facts li {
-    padding: 5px 10px;
-  }
-  .mst-facts b {
-    font-size: 17px;
-  }
-  .mst-act {
-    padding-top: 10px;
-    gap: 8px;
-  }
-}
-
-/* the smallest phones (320x568): a step tighter again, so both buttons show */
-@media (max-height: 600px) {
-  .mst-stage {
-    height: 92px;
-  }
-  .mst-stamp {
-    width: 88px;
-    height: 88px;
-  }
-  .mst-seal {
-    width: 56px;
-    height: 56px;
-    border-radius: 18px;
-  }
-  .mst-hx {
-    font-size: 28px;
-  }
-  .mst-lead {
-    font-size: var(--fs-14);
-  }
-  .mst-shelf {
-    padding-block: 8px 0;
-  }
-  .mst-shelf-cap {
-    margin-top: 8px;
-    font-size: var(--fs-13);
-  }
-  .mst-act {
-    padding-top: 8px;
-  }
-  .mst-act .ui-btn {
-    min-height: 44px;
-  }
+[data-motion='off'] .mst-hx {
+  animation: none;
 }
 
 /* the level shelf (round 3, owner's pick B): sits in the middle of the room between the words and the buttons */
@@ -482,4 +193,56 @@
 }
 .mst-shelf-row:has(> li:nth-child(6)) li {
   flex: 0 0 calc((100% - 32px) / 5);
+}
+
+/* short phones: a smaller headline (two lines, not three) gives the board its height back */
+@media (max-height: 760px) {
+  .mst-hx {
+    font-size: 31px;
+  }
+  .mst-replay {
+    width: min(100%, clamp(148px, calc(100dvh - 560px), 380px));
+    margin-top: 8px;
+  }
+  .mst-say {
+    margin-top: 8px;
+  }
+  .mst-lead {
+    font-size: var(--fs-15);
+  }
+  .mst-act {
+    padding-top: 8px;
+    gap: 8px;
+  }
+  .mst-shelf {
+    padding-block: 8px 0;
+  }
+  .mst-shelf-cap {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 600px) {
+  .mst-hx {
+    font-size: 25px;
+  }
+}
+
+/* the smallest screens give up the practice line (it stays in Learn) so the board and both buttons fit */
+@media (max-height: 700px) {
+  .mst-facts {
+    display: none;
+  }
+  .mst-in {
+    padding-top: calc(var(--safe-t, 0px) + 6px);
+    padding-bottom: calc(var(--safe-b, 0px) + 10px);
+  }
+  .mst-lead {
+    font-size: var(--fs-14);
+  }
+  .mst-hx {
+    font-size: 27px;
+  }
+  .mst-shelf-row li {
+    max-width: 42px;
+  }
 }

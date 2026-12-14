@@ -106,7 +106,7 @@ export function SettingsMain() {
 
       <h2 className="settings-h">Sound and touch</h2>
       <OutlineList>
-        <SwitchRow icon={<IconSound />} tint="sun" title="Sound" sub="Soft ticks and chimes." {...sw('sound')} />
+        <SwitchRow icon={<IconSound />} tint="sun" title="Sound" sub="Soft glass ticks and chimes." {...sw('sound')} />
         {/* only where the phone can give one (an iPhone or a phone that vibrates) */}
         {hapticWay() !== 'none' ? (
           <SwitchRow

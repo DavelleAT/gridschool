@@ -181,7 +181,7 @@ const SCREENS: { name: string; route: string; board: boolean; ready: string; mut
     name: 'Mastered',
     route: 'learn/scan/mastered',
     board: false,
-    ready: 'You’ve got Scanning',
+    ready: 'You’ve mastered Scanning',
     mutate: (s) => {
       Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
     },

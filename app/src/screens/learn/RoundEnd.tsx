@@ -10,6 +10,7 @@ import { announce } from '../../ui/announce';
 import { Pip } from '../../ui/pip/Pip';
 import { HeroCard } from '../../ui/Card';
 import { nameOf } from './model';
+import { MasteredReplay } from './MasteredReplay';
 import { SkillIcon } from './SkillIcon';
 import { roundEnd, type TileKind } from './roundEndModel';
 import './roundend.css';
@@ -110,6 +111,13 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
         <p>
           <b>Skill mastered.</b> {name} will come back in Keep sharp now and then.
         </p>
+        <div className="re-replay">
+          <MasteredReplay
+            t={round.t}
+            runKey={0}
+            label={`${name}, replayed on a board: the pattern, then the answer.`}
+          />
+        </div>
       </div>
     );
   } else if (r.state === 'clean' && onUseIt && r.applyLeft > 0) {

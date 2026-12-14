@@ -182,14 +182,28 @@
   width: 22px;
   height: 22px;
 }
+/* a mastered skill: a star, the line, and the skill replaying itself on a board (Alive pass 3; no green card) */
 .re-card-mastered {
-  background: var(--mint);
-  color: var(--on-mint);
-  box-shadow: 0 5px 0 var(--mint-d);
+  flex-wrap: wrap;
+  justify-content: center;
+  background: var(--surface);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--line);
+}
+.re-card-mastered p {
+  flex: 1;
+  min-width: 0;
 }
 .re-card-mastered .re-ic {
-  background: var(--white-fixed);
-  color: var(--mint-ink);
+  background: var(--mint);
+  color: var(--on-mint);
+  box-shadow: 0 3px 0 var(--mint-d);
+}
+.re-replay {
+  flex: none;
+  width: min(100%, clamp(150px, calc(100dvh - 640px), 300px));
+  margin: 4px auto 0;
 }
 .re-card-steps {
   display: block;
