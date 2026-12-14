@@ -1410,10 +1410,10 @@
       "to": "'That square isn’t part of this wing. The pivot has two notes, and each wing shares one of them plus the same third number.'"
     },
     {
-      "why": "R9: number, not digit",
+      "why": "R9, and the fix round: the square’s own numbers named, in plain words",
       "file": "teach/check",
       "from": "'That square isn’t a hidden single: each digit it could be still has another place in each of its row, column and box. '",
-      "to": "'That square isn’t a hidden single: each number it could be still has another place in each of its row, column and box. '"
+      "to": "'That square isn’t a hidden single. Its '+list(values(m[i]))+' could '+(size(m[i])>1?'each ':'')+'still go elsewhere in its row, column and box. '"
     },
     {
       "why": "R9: number, not digit",
