@@ -219,7 +219,13 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
         store.update(recordSolve(next.L, next.elapsed / 1000, next.data.hints.length > 0));
         store.update(markPractice('play'));
         store.update(tipSeen);
-        feedback('solved');
+        const was = next.data.was;
+        feedback(
+          next.data.hints.length === 0 &&
+            (was === null || was === undefined || Math.max(1, Math.round(next.elapsed / 1000)) < was)
+            ? 'best'
+            : 'solved',
+        );
       }
     },
     [persist, setGame],
@@ -267,6 +273,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       const g = gameRef.current;
       if (!g || g.data.finished || g.paused) return;
       setGame({ ...g, selected: i });
+      feedback('tap');
       setWhy('');
       setNote((n) => (n?.kind === 'unit' ? null : n));
     },
