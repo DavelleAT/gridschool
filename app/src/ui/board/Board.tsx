@@ -15,6 +15,7 @@ import { motionOn, play } from '../motion';
 import {
   DIGITS,
   cellLabel,
+  clashSegments,
   cleanDigits,
   cornerSlots,
   moveIndex,
@@ -153,18 +154,25 @@ function sweep(cells: readonly (HTMLElement | null)[], flash: BoardFlash) {
   });
 }
 
-/** The dashed line from a wrong number to the one it clashes with, ringed, on the 9x9 grid. */
-function Clash({ from, to, ref }: { from: number; to: number; ref: Ref<SVGSVGElement> }) {
-  const at = (i: number): [number, number] => [(i % 9) + 0.5, Math.floor(i / 9) + 0.5];
-  const [x1, y1] = at(from),
-    [x2, y2] = at(to);
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  const ux = (x2 - x1) / len,
-    uy = (y2 - y1) / len;
+/** The dashed line from a wrong number to the one it clashes with, ringed, on the 9x9 grid. It breaks around any
+ *  number it would cross, so it never strikes through a number between them (Codex C14, as Watch's links do). */
+function Clash({
+  from,
+  to,
+  values,
+  ref,
+}: {
+  from: number;
+  to: number;
+  values: readonly number[];
+  ref: Ref<SVGSVGElement>;
+}) {
   return (
     <svg ref={ref} className="board-overlay board-clash" viewBox="0 0 9 9" aria-hidden="true">
-      {len > 1 ? <line x1={x1 + ux * 0.32} y1={y1 + uy * 0.32} x2={x2 - ux * 0.42} y2={y2 - uy * 0.42} /> : null}
-      <circle cx={x2} cy={y2} r="0.4" />
+      {clashSegments(from, to, values).map(([a, b, c, d], k) => (
+        <line key={k} x1={a} y1={b} x2={c} y2={d} />
+      ))}
+      <circle cx={(to % 9) + 0.5} cy={Math.floor(to / 9) + 0.5} r="0.4" />
     </svg>
   );
 }
@@ -186,20 +194,23 @@ function drawClash(svg: SVGSVGElement | null, cause: HTMLElement | null | undefi
   svg
     .querySelector('circle')
     ?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 140, fill: 'backwards' });
-  const line = svg.querySelector('line');
-  if (!line) return;
-  const long = Math.hypot(line.x2.baseVal.value - line.x1.baseVal.value, line.y2.baseVal.value - line.y1.baseVal.value);
-  // solid while it draws, dashed once there
-  line.style.strokeDasharray = `${String(long)} ${String(long)}`;
-  const draw = line.animate([{ strokeDashoffset: long }, { strokeDashoffset: 0 }], {
-    duration: 220,
-    delay: 340,
-    easing: 'ease-out',
-    fill: 'backwards',
-  });
-  draw.onfinish = () => {
-    line.style.strokeDasharray = '';
-  };
+  for (const line of svg.querySelectorAll('line')) {
+    const long = Math.hypot(
+      line.x2.baseVal.value - line.x1.baseVal.value,
+      line.y2.baseVal.value - line.y1.baseVal.value,
+    );
+    // solid while it draws, dashed once there
+    line.style.strokeDasharray = `${String(long)} ${String(long)}`;
+    const draw = line.animate([{ strokeDashoffset: long }, { strokeDashoffset: 0 }], {
+      duration: 220,
+      delay: 340,
+      easing: 'ease-out',
+      fill: 'backwards',
+    });
+    draw.onfinish = () => {
+      line.style.strokeDasharray = '';
+    };
+  }
 }
 
 export function Board({
@@ -378,7 +389,7 @@ export function Board({
     <div className={cls} role="grid" aria-label={label} onKeyDown={onKeyDown} style={style}>
       {items}
       {overlay}
-      {clash ? <Clash ref={clashLine} {...clash} /> : null}
+      {clash ? <Clash ref={clashLine} {...clash} values={values} /> : null}
     </div>
   );
 }

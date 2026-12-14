@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clashSegments,
   cellLabel,
   cleanDigits,
   cornerSlots,
@@ -139,5 +140,21 @@ describe('helpers', () => {
   it('parseGrid takes . or 0 for empty and needs 81 squares', () => {
     expect(parseGrid('1.0'.padEnd(81, '.')).slice(0, 3)).toEqual([1, 0, 0]);
     expect(() => parseGrid('123')).toThrow();
+  });
+});
+
+describe('clashSegments (Codex C14)', () => {
+  it('breaks around a number between the wrong one and its cause, and runs whole when nothing is between', () => {
+    const v = Array<number>(81).fill(0);
+    // row 1: a 4 at column 1, a 3 at column 2, the wrong 4 at column 3
+    v[0] = 4;
+    v[1] = 3;
+    v[2] = 4;
+    const across = clashSegments(2, 0, v);
+    expect(across).toHaveLength(2);
+    // no piece covers the 3's middle (x 1.5)
+    for (const [x1, , x2] of across) expect(Math.min(x1, x2) > 1.5 || Math.max(x1, x2) < 1.5).toBe(true);
+    v[1] = 0;
+    expect(clashSegments(2, 0, v)).toHaveLength(1);
   });
 });

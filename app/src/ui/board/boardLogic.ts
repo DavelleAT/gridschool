@@ -210,3 +210,31 @@ export function clashOf(values: readonly number[], i: number): { to: number; whe
   }
   return null;
 }
+
+/** The clash line's pieces, in grid units: from beside the wrong number to the ring, minus a gap at each number on
+ *  the way. */
+export function clashSegments(from: number, to: number, values: readonly number[]) {
+  const at = (i: number): [number, number] => [(i % 9) + 0.5, Math.floor(i / 9) + 0.5];
+  const [x1, y1] = at(from),
+    [x2, y2] = at(to);
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len <= 1) return [];
+  const ux = (x2 - x1) / len,
+    uy = (y2 - y1) / len;
+  const gaps: [number, number][] = [];
+  values.forEach((v, i) => {
+    if (!v || i === from || i === to) return;
+    const [cx, cy] = at(i);
+    const along = (cx - x1) * ux + (cy - y1) * uy;
+    const off = Math.abs((cx - x1) * uy - (cy - y1) * ux);
+    if (off < 0.4 && along > 0 && along < len) gaps.push([along - 0.3, along + 0.3]);
+  });
+  gaps.sort((a, b) => a[0] - b[0]);
+  const out: [number, number, number, number][] = [];
+  let s = 0.32;
+  for (const [g0, g1] of [...gaps, [len - 0.42, Infinity] as [number, number]]) {
+    if (g0 - s > 0.05) out.push([x1 + ux * s, y1 + uy * s, x1 + ux * g0, y1 + uy * g0]);
+    s = Math.max(s, g1);
+  }
+  return out;
+}
