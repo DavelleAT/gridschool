@@ -467,6 +467,12 @@ test.describe('behavior', () => {
       easy = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
     await expect(medium).toBeVisible();
     await expect(easy).toBeVisible();
+    // the one played last is the sun card; the other a compact row under it (Codex C18)
+    await expect(page.locator('.play-continue')).toHaveCount(1);
+    await expect(page.locator('.play-continue')).toContainText('Medium');
+    await expect(page.locator('.play-continue-row')).toHaveCount(1);
+    const row = await page.locator('.play-continue-row').boundingBox();
+    expect(row && row.height).toBeLessThan(64);
     await expect.poll(async () => (await stored(page)).play.cur.slice(0, 2).every((n) => n >= 0)).toBe(true);
     await easy.click();
     await expect(board(page)).toBeVisible();

@@ -52,10 +52,27 @@ function useOpenLine(L: number): { open: boolean; line: string; done: string } {
   return { open, line: [settings.showTimer ? clock(g.elapsed) : '', done].filter(Boolean).join(', '), done };
 }
 
-/** Continue the puzzle open at L (P1: each difficulty keeps its own, so each open one gets a card). */
-function ContinueCard({ L, onOpen }: { L: LevelIndex; onOpen: () => void }) {
+/** Continue the puzzle open at L (P1: each difficulty keeps its own, so each open one gets a way back in). The most
+ *  recent is the sun card; any others are compact rows under it, level and time (Codex C18). */
+function ContinueCard({ L, compact, onOpen }: { L: LevelIndex; compact: boolean; onOpen: () => void }) {
   const cont = useOpenLine(L);
   if (!cont.open) return null;
+  if (compact)
+    return (
+      <li>
+        <button type="button" className="play-continue-row" onClick={onOpen}>
+          <b>
+            <span className="sr-only">Continue your </span>
+            {LEVELS[L].name}
+            <span className="sr-only"> puzzle</span>
+          </b>
+          {cont.line ? <span>{cont.line}</span> : null}
+          <span className="play-continue-end" aria-hidden="true">
+            <IconChevron />
+          </span>
+        </button>
+      </li>
+    );
   return (
     <StickerCard tone="sun" className="play-continue" onClick={onOpen}>
       <span className="play-continue-icon" aria-hidden="true">
@@ -89,6 +106,15 @@ export function PlaySetup() {
     openPuzzle('resume');
     navigate('play', 'game');
   };
+  // the puzzles going, the one played last first
+  const all = useSave((s) => s);
+  const open = [level, ...([0, 1, 2, 3] as const).filter((L) => L !== level)].filter((L) => {
+    const g = readPlayGame(all, L);
+    return !!g && !g.data.finished;
+  });
+  const resume = (L: LevelIndex | undefined) => {
+    if (L !== undefined && save.update(chooseLevel(L))) go();
+  };
   const start = () => {
     if (picked.open) {
       setConfirm(true);
@@ -108,15 +134,29 @@ export function PlaySetup() {
         }
       />
       <PlayOtherTab />
-      {[level, ...([0, 1, 2, 3] as const).filter((L) => L !== level)].map((L) => (
+      {open[0] !== undefined ? (
         <ContinueCard
-          key={L}
-          L={L}
+          L={open[0]}
+          compact={false}
           onOpen={() => {
-            if (save.update(chooseLevel(L))) go();
+            resume(open[0]);
           }}
         />
-      ))}
+      ) : null}
+      {open.length > 1 ? (
+        <ul className="play-continue-more" aria-label="Other puzzles you have going">
+          {open.slice(1).map((L) => (
+            <ContinueCard
+              key={L}
+              L={L}
+              compact
+              onOpen={() => {
+                resume(L);
+              }}
+            />
+          ))}
+        </ul>
+      ) : null}
 
       <h2 className="play-setup-h">New puzzle</h2>
       <Card as="section" className="play-setup-card">

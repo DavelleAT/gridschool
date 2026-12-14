@@ -42,6 +42,44 @@
   flex: none;
   display: grid;
 }
+/* the other puzzles going: plain rows under the card, level and time (Codex C18) */
+.play-continue-more {
+  list-style: none;
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+}
+.play-continue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 4px;
+  border-bottom: 1.5px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.play-continue-row b {
+  flex: none;
+  min-width: 4.6em;
+  font: 700 var(--fs-16)/1.2 var(--f-display);
+}
+.play-continue-row > span:not(.play-continue-end) {
+  flex: 1;
+  min-width: 0;
+  font: 500 var(--fs-15)/1.3 var(--f-body);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.play-continue-row .play-continue-end {
+  margin-left: auto;
+}
+.play-continue-row:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
 .play-setup-h {
   font: 700 var(--fs-15)/1.2 var(--f-display);
   color: var(--muted);
