@@ -176,16 +176,12 @@ export function QuestionView(props: QuestionViewProps) {
       ) : open && !panelUp ? (
         <QuestionInput task={task} onChange={onChange} />
       ) : null}
-      {open && !panelUp ? (
-        <>
-          {props.onSkip ? null : (
-            <HintRow
-              {...(task.hint > 0 ? { text: hintText(task) } : {})}
-              next={hintNext}
-              onNext={task.hint < rungs.length ? props.onHint : props.onReveal}
-            />
-          )}
-        </>
+      {open && !panelUp && !props.onSkip ? (
+        <HintRow
+          {...(task.hint > 0 ? { text: hintText(task) } : {})}
+          next={hintNext}
+          onNext={task.hint < rungs.length ? props.onHint : props.onReveal}
+        />
       ) : null}
       {panel}
       {panelUp ? null : (
@@ -193,7 +189,7 @@ export function QuestionView(props: QuestionViewProps) {
           <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
             <IconBack />
           </IconButton>
-          {open && !panelUp && task.issue ? (
+          {open && task.issue ? (
             // in the bar, next to Check, so the note never pushes the hint line under the bar (re-check N3)
             <p className="q-issue">
               {task.issue}
@@ -205,7 +201,7 @@ export function QuestionView(props: QuestionViewProps) {
               Skip
             </Button>
           ) : null}
-          {open && !panelUp ? (
+          {open ? (
             yesNo ? (
               <>
                 <Button
