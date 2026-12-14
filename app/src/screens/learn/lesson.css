@@ -347,7 +347,7 @@
   margin-top: 12px;
 }
 .q-ask {
-  margin: 4px 0 14px;
+  margin: 2px 0 8px;
 }
 .q-title {
   font: var(--type-section);
@@ -384,7 +384,7 @@
   outline-offset: 2px;
 }
 .q-keys {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 .q-keys-label {
   display: flex;

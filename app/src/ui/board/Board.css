@@ -363,6 +363,15 @@
 .board-cell.m-picked :is(.board-digit, .board-notes i:not([class]), .board-marks) {
   color: var(--ink-fixed);
 }
+/* the answer marks on a picked square read on its sun too */
+.board-cell.m-picked :is(.board-notes i, .board-marks b).n-bad {
+  color: var(--wrong-on-sun);
+  outline-color: var(--wrong-on-sun);
+}
+.board-cell.m-picked :is(.board-notes i, .board-marks b).n-missing {
+  color: var(--ink-fixed);
+  outline-color: var(--ink-fixed);
+}
 .board-cell.m-bad {
   background: var(--tomato-soft);
   box-shadow: inset 0 0 0 3px var(--tomato);
