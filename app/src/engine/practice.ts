@@ -149,6 +149,7 @@ export function pickPosition(
   seed: number,
   avoid: ReadonlySet<string> = new Set(),
   keep?: (p: Puzzle) => boolean,
+  repeats?: (p: Puzzle) => number,
 ) {
   const P = pool(t, k);
   // the last drill board is the worked example on the lesson's intro, so drills skip it; keep narrows the boards
@@ -158,10 +159,13 @@ export function pickPosition(
   );
   const free = order.filter((i) => !avoid.has(boardKey(t, k, i)));
   const age = [...used];
-  const idx =
-    free.find((i) => !used.has(boardKey(t, k, i))) ??
-    free.sort((a, b) => age.indexOf(boardKey(t, k, a)) - age.indexOf(boardKey(t, k, b)))[0] ??
-    order[0];
+  const seenAt = (i: number) => age.indexOf(boardKey(t, k, i));
+  // repeats: boards from the round just played go last, then the ones whose number this round has asked least
+  const justSeen = (i: number) => Number(used.has(boardKey(t, k, i)) && seenAt(i) >= age.length - ROUND_LENGTH);
+  const idx = repeats
+    ? (free.sort((a, b) => justSeen(a) - justSeen(b) || repeats(P[a]!) - repeats(P[b]!) || seenAt(a) - seenAt(b))[0] ??
+      order[0])
+    : (free.find((i) => !used.has(boardKey(t, k, i))) ?? free.sort((a, b) => seenAt(a) - seenAt(b))[0] ?? order[0]);
   const seen = boardKey(t, k, idx!);
   return { p: P[idx!]!, idx: idx!, used: new Set([...used].filter((id) => id !== seen).concat(seen)) };
 }
@@ -217,6 +221,7 @@ export const drillPlan = (t: Technique, seed: number): DrillKind[] => {
 };
 export const HOW_BOARDS = 3;
 export const RECENT_BOARD_LIMIT = 10;
+const ROUND_LENGTH = 6;
 export const APPLY_DONE_LIMIT = 30;
 export const boardKey = (t: Technique, k: PoolKind, i: number) => IDS[t] + ':' + k + ':' + i;
 export const boardHash = (p: Puzzle) => hash(p.b).toString(36);
@@ -309,7 +314,17 @@ function dealPractice(state: PracticeState): PracticeState {
   const pk = kind === 'spot-' ? 'none' : 'drill';
   const avoid = roundBoards(round);
   const keep = boxFind(t, kind) ?? capped(t, round.cap);
-  let pick = pickPosition(t, pk, round.used, round.seed + round.i * 31 + round.retries * 7, avoid, keep);
+  // Naked and Hidden singles: the answer is a number, so a round varies it (their pools lean on a few numbers)
+  const seed = round.seed + round.i * 31 + round.retries * 7;
+  const asked = round.hist.map((task) => task.x.move?.put?.[1]);
+  const repeats =
+    t === S.NAKED_SINGLE || t === S.HIDDEN_SINGLE
+      ? (p: Puzzle) => {
+          const n = position(t, p, pk).move?.put?.[1];
+          return n === undefined ? 0 : asked.filter((d) => d === n).length;
+        }
+      : undefined;
+  let pick = pickPosition(t, pk, round.used, seed, avoid, keep, repeats);
   if (t === S.NOTES && kind === 'explain') {
     for (let i = 0; i < pool(t, 'drill').length && !position(t, pick.p, pk).missing?.length; i++) {
       pick = pickPosition(t, 'drill', pick.used, round.seed + i, avoid);
