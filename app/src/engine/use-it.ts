@@ -573,7 +573,8 @@ function showSolveHint(s: UseItBoard, mv: Move, f: Facts) {
 
 /** Do it in the Notes Use it: the next square's notes are written in, and this box won't count (A6). */
 export function revealUseItNotes(session: UseItNotes): UseItNotes {
-  if (session.multi.state !== 'open') return session;
+  // every note already right: Do it has nothing to write, so the box stays the player's own (Codex #5)
+  if (session.multi.state !== 'open' || notesMultiTarget(session.multi) < 0) return session;
   return { ...session, multi: notesMultiAnswer(session.multi), told: true };
 }
 

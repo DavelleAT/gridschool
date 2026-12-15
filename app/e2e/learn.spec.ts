@@ -4,7 +4,18 @@
 // computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { S, applyKey, pool } from '../src/engine';
+import {
+  S,
+  applyKey,
+  applySessionKey,
+  candidates,
+  hintRungs,
+  pool,
+  saveUseIt,
+  startUseIt,
+  values,
+  type UseItNotes,
+} from '../src/engine';
 import { finishedRound, lastAnswered, roundOn, shownRound, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
@@ -888,6 +899,22 @@ test('Use it: press and hold a key to do the other thing once: in place mode, a 
   expect(/notes ([\d ]+)/.exec(after)?.[1]?.split(' ') ?? []).not.toContain(String(d));
   // still placing digits: the hold didn't switch the mode
   await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('Full notes Use it: with every note right, the hints end without a Do it to void the box (Codex #5)', async ({
+  page,
+}) => {
+  // the box filled in right by hand, and the hints used up
+  const s = startUseIt(S.NOTES, 0) as UseItNotes;
+  const fits = candidates(s.multi.x.b);
+  const notesBy = Object.fromEntries((s.multi.cells ?? []).map((i) => [i, new Set(values(fits[i] ?? 0))]));
+  const kept = saveUseIt({ ...s, multi: { ...s.multi, notesBy, hint: hintRungs(s.multi).length } });
+  await open(page, 'learn/notes/useit', 'light', (v) => {
+    v.learn.sessions[applySessionKey(S.NOTES, s.p)] = kept;
+  });
+  await expect(page.locator('.ui-hint-words')).toHaveText('All the notes are right. Check them.');
+  await expect(page.locator('.ui-hint .ui-btn')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Do it' })).toHaveCount(0);
 });
 
 test('Practice: with no hint before Do it, the line says Do it gives the answer (C6)', async ({ page }) => {

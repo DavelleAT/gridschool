@@ -12,6 +12,7 @@ import {
   hintText,
   logicOrder,
   movesFor,
+  notesMultiTarget,
   ORDER_SECTIONS,
   promptFor,
   setDigit,
@@ -183,7 +184,13 @@ export function QuestionView(props: QuestionViewProps) {
           // no hint rungs here: the button gives the answer, and the line says so (C6)
           {...(rungs.length ? {} : { rest: 'Stuck? Do it fills in the answer.' })}
           next={hintNext}
-          onNext={task.hint < rungs.length ? props.onHint : props.onReveal}
+          // Do it with nothing to fill (every note already right) isn't offered: it would only void the player's own
+          // box (Codex #5)
+          {...(task.hint < rungs.length
+            ? { onNext: props.onHint }
+            : task.kind === 'notesMulti' && notesMultiTarget(task) < 0
+              ? {}
+              : { onNext: props.onReveal })}
         />
       ) : null}
       {panel}

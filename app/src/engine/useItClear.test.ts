@@ -101,6 +101,26 @@ describe('Use it: Hint’s repair comes from the board, not the answers (Codex #
   });
 });
 
+// Codex #5: a box the player filled in right by hand stays theirs: Do it has nothing to write, so it changes nothing
+describe('Notes Use it: Do it with nothing to fill doesn’t void the player’s box (Codex #5)', () => {
+  it('every note right by hand, Do it: nothing changes, and Check counts', () => {
+    const s = startUseIt(S.NOTES, 0) as UseItNotes;
+    const fits = candidates(s.multi.x.b);
+    const cellsOf = s.multi.cells ?? [];
+    const own: UseItNotes = {
+      ...s,
+      multi: { ...s.multi, notesBy: Object.fromEntries(cellsOf.map((i) => [i, new Set(values(fits[i] ?? 0))])) },
+    };
+    expect(notesMultiTarget(own.multi)).toBe(-1);
+    const after = revealUseItNotes(own);
+    expect(after).toBe(own);
+    expect(after.told).toBeUndefined();
+    const r = submitUseItNotes(after, after.multi, {});
+    expect(r.session.multi.state).toBe('right');
+    expect(r.counts).toBe(true);
+  });
+});
+
 // A6: Do it in the Notes Use it can fill the whole box; the box then doesn't count toward mastery
 describe('Notes Use it: Do it gives feedback but no credit (A6)', () => {
   const fill = (s: UseItNotes) => {
