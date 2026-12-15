@@ -2,6 +2,7 @@
 // Backup codes both ways against the live app's own makeBackupCode / readBackupCode, and the restore guard.
 import { describe, expect, it } from 'vitest';
 import { canon, loadOldApp, viaJSON } from './__tests__/oldApp';
+import { S, applyKey, pool, startUseIt, type SavedUseIt } from '../engine';
 import { updateLesson } from './actions';
 import { SHAPES } from './__tests__/shapes';
 import {
@@ -628,5 +629,30 @@ describe('a code holds the unfinished lessons and the bests too (A3)', () => {
       }),
     );
     expect(d.sessions).toEqual({ 'pass:scan': { best: 1, of: 2 } });
+  });
+});
+
+describe('R1-C7: a Notes Use it board in a code must be one Use it can open', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  const puzzle = pool(S.NOTES, 'apply')[0];
+  if (!puzzle) throw new Error('no Notes Use it board');
+  const key = 'apply:notes:' + applyKey(puzzle);
+  const code = (session: unknown) => enc({ v: 7, lessons: {}, learnSessions: { [key]: session } });
+
+  it('notesBy that isn’t a map of squares to notes refuses the code (Use it would break on it)', async () => {
+    // the consumer really does break on the first one
+    expect(() => startUseIt(S.NOTES, 0, { cell: 0, hints: 0, hint: 0, notesBy: null } as never)).toThrow();
+    for (const notesBy of [null, [], 'x', { 3: 'x' }, { 3: 600 }, { 3: -1 }, { 99: 1 }, { x: 1 }])
+      await expect(readBackupCode(code({ cell: 0, hints: 0, hint: 0, notesBy }))).rejects.toThrow(BackupCodeError);
+  });
+
+  it('a good one comes over and Use it opens it with its notes', async () => {
+    const start = startUseIt(S.NOTES, 0);
+    if (!('multi' in start)) throw new Error('not a Notes board');
+    const cell = start.multi.cell;
+    const d = await readBackupCode(code({ cell, hints: 1, hint: 0, notesBy: { [cell]: 6 } }));
+    const back = startUseIt(S.NOTES, 0, d.sessions[key] as SavedUseIt);
+    if (!('multi' in back)) throw new Error('not a Notes board');
+    expect([...(back.multi.notesBy?.[cell] ?? [])].sort()).toEqual([2, 3]); // bit d is the note d + 1
   });
 });

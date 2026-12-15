@@ -219,6 +219,13 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isCount = (x: unknown): boolean => Number.isInteger(x) && (x as number) >= 0;
 const LESSON = '(' + LESSON_IDS.join('|') + ')';
+/** A Notes Use it board's notes: square (0-80) -> a 9-bit mask, as Use it saves them (Codex R1 #7). */
+const isNoteMasks = (x: unknown): boolean =>
+  isObj(x) &&
+  Object.entries(x).every(
+    ([k, m]) =>
+      /^\d{1,2}$/.test(k) && Number(k) < 81 && Number.isInteger(m) && (m as number) >= 0 && (m as number) < 512,
+  );
 /** what each kind of lesson session must look like for the screens to read it without breaking */
 const SESSION_KINDS: [RegExp, (v: Record<string, unknown>) => boolean][] = [
   // a Practice round (the engine checks the rest, and starts a new round if it can't use it)
@@ -228,14 +235,14 @@ const SESSION_KINDS: [RegExp, (v: Record<string, unknown>) => boolean][] = [
     new RegExp('^warm:' + LESSON + '$'),
     (v) => v.steps === undefined || (typeof v.steps === 'object' && v.steps !== null),
   ],
-  // a Use it board: the board as 81 numbers in text, counts as numbers
+  // a Use it board: the board as 81 numbers in text, counts as numbers; or a Notes board's notes, square by square
   [
     new RegExp('^apply:' + LESSON + ':[0-9a-z]{1,15}$'),
     (v) =>
       (v.b === undefined || (typeof v.b === 'string' && /^[0-9]{81}$/.test(v.b))) &&
       ['mistakes', 'hints', 'hint', 'cell'].every((k) => v[k] === undefined || Number.isFinite(v[k])) &&
       ['m', 'order'].every((k) => v[k] === undefined || Array.isArray(v[k])) &&
-      (v.notesBy === undefined || typeof v.notesBy === 'object'),
+      (v.notesBy === undefined || isNoteMasks(v.notesBy)),
   ],
   // the round that first passed a skill, and each checkpoint's best score
   [
