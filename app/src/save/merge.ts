@@ -155,3 +155,127 @@ export function liveIsMoreRecent(app: SaveV1, live: SaveV1): boolean {
   const sign = lastSign(live);
   return sign.answer >= app.updatedAt || (sign.day !== '' && sign.day >= localDay(new Date(app.updatedAt)));
 }
+
+// ---------------------------------------------------------------- three ways: changes made on an older save
+
+/** The same JSON value (a save's parts are plain JSON; an undefined field counts as absent). */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((x, i) => sameValue(x, b[i]));
+  }
+  const A = a as Record<string, unknown>,
+    B = b as Record<string, unknown>;
+  const ka = Object.keys(A).filter((k) => A[k] !== undefined),
+    kb = Object.keys(B).filter((k) => B[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => sameValue(A[k], B[k]));
+}
+
+export interface Rebased {
+  save: SaveV1;
+  /** both sides changed the same board, puzzle or place differently: the stored one was kept, `mine` lost it */
+  conflict: boolean;
+}
+
+/**
+ * Changes made on `base` (`mine`: a tab's changes it couldn't write) put on top of `theirs` (what is stored now), each
+ * part compared with `base` (review 4 A11, Codex R1 #3): what only one side changed comes from that side, so a newer
+ * write elsewhere never throws away a change it didn't touch (a board, the coach flag, a setting, an open puzzle).
+ * Progress both sides changed is merged as merge.ts merges (every step reached, every answer); a board, an open puzzle
+ * or a setting both changed comes from `theirs`, the newer write (`conflict`: the caller keeps `mine` aside). Puzzles
+ * solved add up. Returns a save as parseSave leaves it, with `theirs`' meta and rev.
+ */
+export function rebaseSave(base: SaveV1, mine: SaveV1, theirs: SaveV1, now: number): Rebased {
+  let conflict = false;
+  /** one value three ways: mine where only mine changed it, else theirs */
+  const pick = <T>(b: T, m: T, t: T, counts = true): T => {
+    if (sameValue(m, b) || sameValue(m, t)) return t;
+    if (sameValue(t, b)) return m;
+    if (counts) conflict = true;
+    return t;
+  };
+  const pickMap = (b: Record<string, unknown>, m: Record<string, unknown>, t: Record<string, unknown>) => {
+    const out: Record<string, unknown> = { ...t };
+    for (const k of union(Object.keys(b), Object.keys(m))) {
+      const v = pick(b[k], m[k], t[k]);
+      if (v === undefined) Reflect.deleteProperty(out, k);
+      else out[k] = v;
+    }
+    return out;
+  };
+  const lessons: Record<string, LessonProgress> = { ...theirs.learn.lessons };
+  for (const id of union(Object.keys(base.learn.lessons), Object.keys(mine.learn.lessons))) {
+    const b = base.learn.lessons[id],
+      m = mine.learn.lessons[id],
+      t = theirs.learn.lessons[id];
+    const L = sameValue(m, b) ? t : sameValue(t, b) ? m : mergeLesson(t, m);
+    if (L) lessons[id] = L;
+  }
+  const settings = { ...theirs.settings };
+  for (const k of Object.keys(settings) as (keyof typeof settings)[])
+    (settings as Record<string, unknown>)[k] = pick(base.settings[k], mine.settings[k], theirs.settings[k], false);
+  const did: Record<string, StreakKind[]> = {};
+  for (const s of [mine, theirs])
+    for (const [day, kinds] of Object.entries(s.today.streak.did))
+      did[day] = union(did[day] ?? [], kinds) as StreakKind[];
+  const keepBoth = !sameValue(mine.learn.keep, base.learn.keep) && !sameValue(theirs.learn.keep, base.learn.keep);
+  const merged: SaveV1 = {
+    schema: 1,
+    rev: theirs.rev,
+    updatedAt: now,
+    settings,
+    learn: {
+      lessons,
+      last: pick(base.learn.last, mine.learn.last, theirs.learn.last, false),
+      folded: pick(base.learn.folded, mine.learn.folded, theirs.learn.folded, false),
+      keep: keepBoth
+        ? furtherKeep(theirs.learn.keep, mine.learn.keep)
+        : pick(base.learn.keep, mine.learn.keep, theirs.learn.keep),
+      how: {
+        spot: Math.max(mine.learn.how.spot, theirs.learn.how.spot),
+        keep: Math.max(mine.learn.how.keep, theirs.learn.how.keep),
+        drill: Math.max(mine.learn.how.drill, theirs.learn.how.drill),
+      },
+      sessions: pickMap(base.learn.sessions, mine.learn.sessions, theirs.learn.sessions),
+    },
+    today: {
+      days: union(theirs.today.days, mine.today.days).sort(),
+      streak: { days: union(theirs.today.streak.days, mine.today.streak.days).sort(), did },
+    },
+    play: {
+      level: pick(base.play.level, mine.play.level, theirs.play.level, false),
+      mode: pick(base.play.mode, mine.play.mode, theirs.play.mode, false),
+      // never start a puzzle number either side already started
+      n: theirs.play.n.map((n, l) => Math.max(n, mine.play.n[l] ?? 0)),
+      cur: theirs.play.cur.map((c, l) => pick(base.play.cur[l] ?? -1, mine.play.cur[l] ?? -1, c)),
+      tip: theirs.play.tip || mine.play.tip,
+      games: pickMap(base.play.games, mine.play.games, theirs.play.games),
+    },
+    stats: {
+      // puzzles solved on both sides add up; the best time from either
+      solved: theirs.stats.solved.map(
+        (n, l) => n + Math.max(0, (mine.stats.solved[l] ?? 0) - (base.stats.solved[l] ?? 0)),
+      ),
+      best: theirs.stats.best.map((b, l) => {
+        const c = [b, mine.stats.best[l] ?? null].filter((x): x is number => x !== null);
+        return c.length ? Math.min(...c) : null;
+      }),
+    },
+    app: {
+      welcomed: theirs.app.welcomed || mine.app.welcomed,
+      where: pick(base.app.where, mine.app.where, theirs.app.where, false),
+      ...((theirs.app.intro ?? mine.app.intro)
+        ? {
+            intro:
+              theirs.app.intro === 'done' || mine.app.intro === 'done' ? 'done' : (theirs.app.intro ?? mine.app.intro),
+          }
+        : {}),
+    },
+    meta: theirs.meta,
+  };
+  const p = parseSave(JSON.stringify(merged), now);
+  if (p.kind !== 'ok') throw new Error('gsnext: a rebased save did not read back');
+  return { save: p.save, conflict };
+}

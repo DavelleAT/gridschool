@@ -68,6 +68,11 @@ export const NEXT_KEYS = {
   save: 'gsnext.save',
   lastGood: 'gsnext.save.last-good',
   corrupt: 'gsnext.save.corrupt',
+  /**
+   * changes a tab couldn't save that lost to a newer write of the same board or puzzle, or that were made before a
+   * Start over or a restore elsewhere: kept here (newest last, a few at most), never merged back in (Codex R1 #3, #5)
+   */
+  kept: 'gsnext.save.kept',
   /** step 1's theme key; still written as a mirror, because index.html reads it before first paint */
   theme: 'gsnext.theme',
   /** set once the switch migration has run (plan step 8) */

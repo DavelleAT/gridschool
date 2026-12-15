@@ -68,8 +68,54 @@ describe('unsaved changes survive losing the claim (A11)', () => {
     expect(s.learn.lessons.notes?.mastered).toBe(true);
     // B's board is newer: A's older one isn't written over it, and the coach flag stays
     expect(s.learn.sessions['apply:xwing:svlgk3']).toEqual({ b: '89' + '0'.repeat(79), told: true });
+    // A's board lost to B's newer one: kept aside whole, not thrown away (Codex R1 #3)
+    const kept = JSON.parse(tabs.data.get(NEXT_KEYS.kept) ?? '[]') as { save: { learn: { sessions: object } } }[];
+    expect(kept.at(-1)?.save.learn.sessions).toMatchObject({ 'apply:xwing:svlgk3': { b: '8' + '0'.repeat(80) } });
     A.dispose(false);
     B.dispose(false);
+  });
+
+  it('R1-C3: a newer unrelated write in another tab doesn’t throw away the unsaved board, the coach flag or a setting, and the backup code holds them', async () => {
+    const K = 'apply:xwing:svlgk3';
+    const tabs = memoryTabs();
+    const ta = tabs.tab();
+    const A = new SaveStore({ adapter: ta });
+    await settle(60);
+    A.update(setSession(K, { b: '0'.repeat(81) }));
+    expect(A.flush()).toBe(true);
+    // storage refuses; A moves the board on, the coach shows an answer, sound goes on; then the page is left
+    ta.fail = true;
+    const newer = { b: '8' + '0'.repeat(80), told: true };
+    A.update(setSession(K, newer));
+    A.setSettings({ sound: true });
+    A.pause();
+    expect(A.status.unsaved).toBe(true);
+    const { readBackupCode } = await import('./backup');
+    const before = await readBackupCode(await A.makeBackupCode());
+    expect(before.sessions[K]).toEqual(newer);
+    expect(before.progress.prefs.sound).toBe(true);
+    // storage works again; another tab opens and changes only the theme
+    ta.fail = false;
+    const B = new SaveStore({ adapter: tabs.tab() });
+    await settle(300);
+    expect(B.status.writer).toBe('active');
+    B.setSettings({ theme: 'dark' });
+    expect(B.flush()).toBe(true);
+    B.dispose();
+    await settle(60);
+    // the code A makes now still holds A's changes and B's
+    const mid = await readBackupCode(await A.makeBackupCode());
+    expect(mid.sessions[K]).toEqual(newer);
+    expect(mid.progress.prefs.sound).toBe(true);
+    expect(mid.progress.theme).toBe('dark');
+    A.takeOver();
+    await settle(300);
+    expect(A.status).toMatchObject({ writer: 'active', unsaved: false });
+    const s = stored(tabs.data);
+    expect(s.learn.sessions[K]).toEqual(newer);
+    expect(s.settings.sound).toBe(true);
+    expect(s.settings.theme).toBe('dark');
+    A.dispose(false);
   });
 
   it('a read-only tab with unsaved changes can still make a backup code that holds them', async () => {

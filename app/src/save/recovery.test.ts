@@ -90,7 +90,8 @@ describe('recovery keeps the newest copy (A1)', () => {
     if (full.kind !== 'ok') throw new Error('no save');
     const text = (lessons: Record<string, unknown>) =>
       JSON.stringify({ ...full.save, learn: { ...full.save.learn, lessons } });
-    const { scan: _scan, ...withoutScan } = full.save.learn.lessons;
+    const withoutScan: Record<string, unknown> = { ...full.save.learn.lessons };
+    delete withoutScan.scan;
     for (const lessons of [
       { ...full.save.learn.lessons, scan: null },
       { ...full.save.learn.lessons, scan: {} },
@@ -102,7 +103,8 @@ describe('recovery keeps the newest copy (A1)', () => {
     // every save this app has written since schema 1 began still reads: the full save, and one from before the intro
     // flag and the best time kept with a solved puzzle (optional fields added later)
     expect(parseSave(JSON.stringify(full.save)).kind).toBe('ok');
-    const { intro: _intro, ...oldApp } = full.save.app;
+    const oldApp: Record<string, unknown> = { ...full.save.app };
+    delete oldApp.intro;
     expect(parseSave(JSON.stringify({ ...full.save, app: oldApp })).kind).toBe('ok');
   });
 

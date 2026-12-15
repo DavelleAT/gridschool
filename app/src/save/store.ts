@@ -15,7 +15,7 @@ import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive } from './live';
-import { mergeSaves } from './merge';
+import { mergeSaves, rebaseSave } from './merge';
 import { startOver } from './actions';
 import { hasNoProgress, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
@@ -87,11 +87,14 @@ export interface RestoreResult {
   stale?: boolean;
 }
 
-/** Changes this tab couldn't write before it stopped saving, and the stored text they were made on. */
+/** Changes this tab couldn't write before it stopped saving (`save`), and the save they were made on (`base`). */
 interface Unsaved {
   save: SaveV1;
-  base: string | null;
+  base: SaveV1;
 }
+
+/** how many sets of changes gsnext.save.kept holds (the oldest go first) */
+const KEPT_LIMIT = 3;
 
 interface Loaded {
   save: SaveV1;
@@ -123,8 +126,13 @@ export class SaveStore {
    * what the old app's key holds, so the next start sees that key behind this save and writes it (review B2).
    */
   private liveBehind = false;
-  /** changes kept when this tab stopped saving before it could write them (A11) */
-  private unsaved: Unsaved | null = null;
+  /** changes kept when this tab stopped saving before it could write them, oldest first (A11) */
+  private unsaved: Unsaved[] = [];
+  /**
+   * the save the changes in memory are made on: the stored save as this tab last read or wrote it, before `pending`
+   * (or, playing without saving, the save as it was when that began). Unsaved changes are compared with it (Codex R1 #3).
+   */
+  private base: SaveV1;
   /** playing without saving (B5) */
   private temporary = false;
   private readonly unwatch: () => void;
@@ -140,6 +148,7 @@ export class SaveStore {
     // a first look, read-only, so the first render shows the right progress before this tab knows if it saves
     const first = this.peek();
     this.state = first.save;
+    this.base = first.save;
     this.status = this.makeStatus(first, 'starting');
     this.unwatch = this.adapter.watch((key) => {
       this.onExternal(key);
@@ -165,7 +174,7 @@ export class SaveStore {
       writer,
       canSave: writer === 'active' && (!l.blocked || this.temporary),
       blocked: l.blocked,
-      unsaved: this.unsaved !== null,
+      unsaved: this.unsaved.length > 0,
       temporary: this.temporary,
     };
   }
@@ -282,12 +291,12 @@ export class SaveStore {
         this.timer = null;
         if (this.pending.length || this.temporary) {
           // kept, not thrown away: they go in when this tab saves again (A11)
-          this.unsaved = { save: this.state, base: this.temporary ? null : this.lastText };
+          this.unsaved.push({ save: this.state, base: this.base });
           this.temporary = false;
           this.pending = [];
           this.adoptStored(true);
         }
-        this.setStatus({ unsaved: this.unsaved !== null, temporary: false });
+        this.setStatus({ unsaved: this.unsaved.length > 0, temporary: false });
       }
       this.setStatus({ writer: w });
       this.notify();
@@ -309,15 +318,18 @@ export class SaveStore {
       if (loaded.blocked)
         loaded = { ...loaded, save: temp }; // still can't save: play on where you were
       else {
-        // storage works again: what was played without saving is saved now
+        // storage works again: what was played without saving is saved now, on top of what storage holds (the fresh
+        // save the first start writes): compared with the save play began on, so the game and settings come over
+        // (Codex R1 #2)
         this.temporary = false;
-        const u = this.unsaved;
-        this.unsaved = { save: u ? mergeSaves(temp, u.save, 'app', this.now()) : temp, base: u?.base ?? null };
+        this.unsaved.push({ save: temp, base: this.base });
       }
     }
     loaded = this.withUnsaved(loaded);
     if (loaded.save !== this.state) this.changes++;
     this.state = loaded.save;
+    if (!temp || !loaded.blocked) this.base = this.pendingBase ?? loaded.save;
+    this.pendingBase = null;
     this.status = this.makeStatus(loaded, 'active');
     this.mirrorTheme();
     this.notify();
@@ -331,17 +343,55 @@ export class SaveStore {
    * change that couldn't be written is.
    */
   private withUnsaved(loaded: Loaded): Loaded {
-    const u = this.unsaved;
-    if (!u || loaded.blocked) return loaded;
-    this.unsaved = null;
+    const list = this.unsaved;
+    if (!list.length || loaded.blocked) return loaded;
+    this.unsaved = [];
     const now = this.now();
-    const same = this.adapter.get(NEXT_KEYS.save) === u.base;
-    const base = same ? u.save : mergeSaves(loaded.save, u.save, 'app', now);
-    const next: SaveV1 = { ...base, rev: Math.max(loaded.save.rev, u.save.rev) + 1, updatedAt: now };
+    const { save: base, lost } = this.withChanges(loaded.save, list, now);
+    if (lost.length) this.keep(lost);
+    const next: SaveV1 = {
+      ...base,
+      rev: Math.max(loaded.save.rev, ...list.map((u) => u.save.rev)) + 1,
+      updatedAt: now,
+    };
     if (this.commit(next)) return { ...loaded, save: next, lastWriteOk: this.saved(true) };
     // on top of whatever is stored when the write is tried again (flush builds on a newer save)
-    this.pending = [(s) => (s === next ? s : mergeSaves(s, u.save, 'app', this.now()))];
+    this.pending = [(s) => (s === next ? s : this.withChanges(s, list, this.now()).save)];
+    this.pendingBase = loaded.save;
     return { ...loaded, save: next, lastWriteOk: false };
+  }
+
+  /** set by withUnsaved when its write failed: the stored save its waiting change is made on */
+  private pendingBase: SaveV1 | null = null;
+
+  /**
+   * Kept changes put on top of `stored`, each compared with the save it was made on (rebaseSave): what only they
+   * changed comes over, what both changed is merged or, for a board or a puzzle, the stored one stays and the kept
+   * changes go to `lost` (the caller keeps them aside). The same for a write and for a backup code (Codex R1 #3).
+   */
+  private withChanges(stored: SaveV1, list: readonly Unsaved[], now: number): { save: SaveV1; lost: SaveV1[] } {
+    let save = stored;
+    const lost: SaveV1[] = [];
+    for (const u of list) {
+      const r = rebaseSave(u.base, u.save, save, now);
+      if (r.conflict) lost.push(u.save);
+      save = r.save;
+    }
+    return { save, lost };
+  }
+
+  /** Keeps changes that couldn't go in, whole, in gsnext.save.kept (a few, newest last). Best effort: a spare copy. */
+  private keep(saves: readonly SaveV1[]): void {
+    let list: unknown[] = [];
+    try {
+      const raw: unknown = JSON.parse(this.adapter.get(NEXT_KEYS.kept) ?? '[]');
+      if (Array.isArray(raw)) list = raw;
+    } catch {
+      /* not a list: start one */
+    }
+    const at = this.now();
+    list = [...list, ...saves.map((save) => ({ at, save }))].slice(-KEPT_LIMIT);
+    this.adapter.set(NEXT_KEYS.kept, JSON.stringify(list));
   }
 
   // ---------------------------------------------------------------- writing
@@ -417,6 +467,7 @@ export class SaveStore {
     const r = parseSave(text, this.now());
     if (r.kind !== 'ok') return;
     this.lastText = text;
+    this.base = r.save;
     this.state = this.pending.reduce((s, f) => f(s), r.save);
     this.changes++;
     this.notify();
@@ -453,6 +504,9 @@ export class SaveStore {
     if (this.status.blocked && !this.temporary) return false;
     const next = recipe(this.state);
     if (next === this.state) return true;
+    // the first change since the save was read or written: remember what it was made on (playing without saving,
+    // that stays the save play began on)
+    if (!this.pending.length && !this.temporary) this.base = this.state;
     const themeChanged = next.settings.theme !== this.state.settings.theme;
     this.state = next;
     this.changes++;
@@ -509,6 +563,7 @@ export class SaveStore {
         storedRev = stored.save.rev;
         if (stored.save.rev > this.state.rev) {
           this.lastText = storedText;
+          this.base = stored.save;
           base = this.pending.reduce((s, f) => f(s), stored.save);
         }
       }
@@ -548,6 +603,7 @@ export class SaveStore {
   playWithoutSaving = (): boolean => {
     const b = this.status.blocked;
     if (this.status.writer !== 'active' || !b || b === 'newer' || !hasNoProgress(this.state)) return false;
+    this.base = this.state;
     this.temporary = true;
     this.setStatus({ temporary: true });
     this.notify();
@@ -603,7 +659,7 @@ export class SaveStore {
 
   /** This device's backup code (the live app's format), with any changes this tab couldn't save (A11). */
   makeBackupCode = (): Promise<string> =>
-    makeBackupCode(this.unsaved ? mergeSaves(this.state, this.unsaved.save, 'app', this.now()) : this.state);
+    makeBackupCode(this.unsaved.length ? this.withChanges(this.state, this.unsaved, this.now()).save : this.state);
 
   /** The fields a code would carry, for tests and debugging. */
   backupPayload = (): Record<string, unknown> => backupPayload(this.state);
@@ -662,7 +718,7 @@ export class SaveStore {
     if (this.replace(startOver(this.state)) === null) return false;
     // "Every lesson, streak and puzzle on this phone goes": the copies kept aside go too (an unreadable save, and the
     // two saves parked at the switch, which nothing reads once it is done)
-    for (const k of [NEXT_KEYS.corrupt, PREVIEW_ASIDE_KEY, OLD_APP_ASIDE_KEY])
+    for (const k of [NEXT_KEYS.corrupt, NEXT_KEYS.kept, PREVIEW_ASIDE_KEY, OLD_APP_ASIDE_KEY])
       if (this.adapter.get(k) !== null) this.adapter.remove(k);
     return true;
   };

@@ -26,7 +26,11 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   runs the claim, the switch and recovery again. With no progress to lose, `playWithoutSaving()` takes changes in
   memory only (`temporary`), and the next working `retry()` saves them.
 - **Changes are never dropped** (review 4, A11): changes a tab couldn't write before it stopped saving (`unsaved`) are
-  kept, go into its backup code, and are merged in (the newer board wins) when it saves again.
+  kept with the save they were made on, go into its backup code, and go in when it saves again (merge.ts
+  `rebaseSave`): each part is compared with that save, so what only one side changed comes from that side (a newer
+  write elsewhere never undoes a board, the coach flag or a setting it didn't touch). Progress both changed is merged;
+  where both changed the same board or open puzzle, the stored one stays and the kept changes go whole to
+  `gsnext.save.kept` (the last three). The same goes for what was played without saving (B5).
 - **Recovery takes the newest copy** (review 4, A1): a broken, missing or damaged save comes back from the
   last-good copy merged with the old app's synced key, never an older copy. Damaged means anything less than the
   whole structure every save has had since schema 1 (every section, every skill's record: `scan: null` is damaged,

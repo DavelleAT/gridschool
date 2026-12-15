@@ -656,7 +656,9 @@ test.describe('behavior', () => {
     await expect(page.getByText('Nothing you do here is kept.')).toBeVisible();
     await page.getByRole('button', { name: /^Start an? .* puzzle$/ }).click();
     await expect(board(page)).toBeVisible();
-    await empties(page).first().click();
+    const first = empties(page).first();
+    const cell = Number(await first.getAttribute('data-i'));
+    await first.click();
     await page.keyboard.press('1');
     // storage works again: Try again (from Play's setup) saves what was played
     await page.evaluate(() => {
@@ -666,10 +668,22 @@ test.describe('behavior', () => {
     await expect(cover).toBeHidden();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('Nothing you do here is kept.')).toBeHidden();
+    // the exact game and move, not just a save with a play section (Codex R1 #2)
     const saved = await page.evaluate(
-      () => JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as { play?: object },
+      () =>
+        JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as {
+          play: { level: number; cur: number[]; games: Record<string, { data: { b: number[] } }> };
+        },
     );
-    expect(Object.keys(saved.play ?? {}).length).toBeGreaterThan(0);
+    const level = saved.play.level;
+    const n = saved.play.cur[level] ?? -1;
+    expect(n).toBeGreaterThanOrEqual(0);
+    expect(saved.play.games['play:' + String(level) + ':' + String(n)]?.data.b[cell]).toBe(1);
+    // and after a reload the same square still holds the 1
+    await page.reload();
+    await page.getByRole('button', { name: /^Continue your .* puzzle/ }).click();
+    await expect(board(page)).toBeVisible();
+    await expect(board(page).locator('[data-i="' + String(cell) + '"]')).toContainText('1');
   });
 });
 
