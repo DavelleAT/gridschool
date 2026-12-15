@@ -94,7 +94,7 @@ describe('Use it: a nudge when notes go out of date (A14)', () => {
     const stale = s.msg?.marks.stale ?? [];
     expect(stale.length).toBeGreaterThan(0);
     expect(s.msg?.text).toBe(
-      stale.length === 1 ? `That ${String(d)} note can go now.` : `Those ${String(d)} notes can go now.`,
+      stale.length === 1 ? `That ${String(d)} can go now.` : `Those ${String(d)}s can go now.`,
     );
     expect(s.msg?.marks.key).toEqual([i]);
     const [j] = (stale[0] ?? '0:0').split(':').map(Number);

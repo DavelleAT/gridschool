@@ -374,7 +374,7 @@ function staleNudgeFor(s: UseItBoard, i: number): SolveMessage | null {
   s.nudged.add(i);
   return {
     tone: '',
-    text: ids.length === 1 ? 'That ' + d + ' note can go now.' : 'Those ' + d + ' notes can go now.',
+    text: ids.length === 1 ? 'That ' + d + ' can go now.' : 'Those ' + d + 's can go now.',
     marks: { key: [i], stale: ids, keyLabel: 'Placed number' },
   };
 }
