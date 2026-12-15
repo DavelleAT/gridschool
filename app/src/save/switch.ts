@@ -161,7 +161,8 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
 /**
  * gsnext.save can't be used (broken, gone, not a save): the newest copy left wins (review 4, A1). After the switch every
  * save also goes to the old app's key, then gsnext.live-sync names what went there; when the two agree, that key holds
- * the latest save whose copy went through, and the last-good copy is usually the save before it. The two are merged
+ * the latest save whose copy went through; the last-good copy holds the latest save too, unless its write (the spare,
+ * which gives way first when storage is full) was refused, when it is older. The two are merged
  * (merge.ts) so nothing either holds is lost: progress from both, settings and the place in the app from the old app's
  * key (written last), the new app's own extras (stats, Numbers left, the intro, the save's history) from last-good.
  * Null: the old app's key isn't this app's own copy (empty, or the old app saved since: reconcileFromLive's case), or

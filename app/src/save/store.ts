@@ -426,11 +426,17 @@ export class SaveStore {
     }
     const text = JSON.stringify(save);
     if (!this.write(NEXT_KEYS.save, text)) return false;
-    const previous = this.lastText;
     this.lastText = text;
     if (this.ownLive) this.syncLive(save);
-    if (previous !== null && previous !== text && parseSave(previous, this.now()).kind === 'ok')
-      this.adapter.set(NEXT_KEYS.lastGood, previous);
+    // the spare holds the latest save, once it has read back whole: if gsnext.save breaks, nothing in the last write
+    // is lost, not even what only this app keeps (puzzles solved, best times), which the old app's copy can't hold
+    // (Codex R1 #4)
+    if (
+      this.adapter.get(NEXT_KEYS.lastGood) !== text &&
+      this.adapter.get(NEXT_KEYS.save) === text &&
+      parseSave(text, this.now()).kind === 'ok'
+    )
+      this.adapter.set(NEXT_KEYS.lastGood, text);
     return true;
   }
 

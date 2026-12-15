@@ -217,17 +217,17 @@ describe('writing', () => {
     expect(saved.kind === 'ok' && saved.save.learn.lessons.xwing?.mastered).toBe(true);
   });
 
-  it('keeps the previous good save as last-good', () => {
+  it('keeps the latest good save as last-good (Codex R1 #4: the spare is never a save behind)', () => {
     const adapter = memoryAdapter();
     const store = new SaveStore({ adapter });
-    const first = adapter.data.get(NEXT_KEYS.save);
     store.setSettings({ sound: true });
     store.flush();
-    expect(adapter.data.get(NEXT_KEYS.lastGood)).toBe(first);
     const second = adapter.data.get(NEXT_KEYS.save);
+    expect(adapter.data.get(NEXT_KEYS.lastGood)).toBe(second);
     store.setSettings({ sound: false });
     store.flush();
-    expect(adapter.data.get(NEXT_KEYS.lastGood)).toBe(second);
+    expect(adapter.data.get(NEXT_KEYS.lastGood)).toBe(adapter.data.get(NEXT_KEYS.save));
+    expect(adapter.data.get(NEXT_KEYS.lastGood)).not.toBe(second);
   });
 
   it('a solve with any hint counts as solved but never sets a best time (P3)', () => {

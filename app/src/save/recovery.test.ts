@@ -1,7 +1,8 @@
 // Recovery when gsnext.save is broken, missing or empty (review 4, A1): the newest copy on the device wins. After the
-// switch every write also keeps the old app's key ('stillgrid-training') in step, so that mirror is usually newer than
-// the last-good copy (the save before the latest). Recovery must never go back to yesterday's progress when a newer
-// copy is right there, and must never bring back progress the player chose to erase.
+// switch every write also keeps the old app's key ('stillgrid-training') in step, and the last-good copy holds the latest
+// save too (Codex R1 #4); either can be behind when its write was refused, so recovery merges them. Recovery must never
+// go back to yesterday's progress when a newer copy is right there, and must never bring back progress the player chose
+// to erase.
 import { describe, expect, it } from 'vitest';
 import { recordSolve, startOver, updateLesson } from './actions';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
@@ -30,12 +31,12 @@ function played(): MemoryAdapter {
 }
 
 describe('recovery keeps the newest copy (A1)', () => {
-  it('the setup: the save and the old app’s copy have the mastery, the last-good copy is one save behind', () => {
+  it('the setup: the save, the last-good copy and the old app’s copy all have the mastery (Codex R1 #4)', () => {
     const a = played();
     const main = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
     const lastGood = parseSave(a.data.get(NEXT_KEYS.lastGood) ?? null);
     expect(main.kind === 'ok' && main.save.learn.lessons.scan?.mastered).toBe(true);
-    expect(lastGood.kind === 'ok' && lastGood.save.learn.lessons.scan?.mastered).toBe(false);
+    expect(lastGood.kind === 'ok' && lastGood.save.learn.lessons.scan?.mastered).toBe(true);
     expect(liveLessons(a).scan?.mastered).toBe(true);
   });
 
@@ -117,6 +118,20 @@ describe('recovery keeps the newest copy (A1)', () => {
     expect(store.get().learn.lessons.scan?.mastered).toBe(true);
     expect(store.get().stats.solved[0]).toBe(5);
   });
+
+  for (const [name, corrupt] of corruptions)
+    it('R1-C4: gsnext.save ' + name + ' after a write that held a solve and a mastery: both stay', () => {
+      const a = memoryAdapter();
+      const s = new SaveStore({ adapter: a });
+      s.update(mastered('scan'));
+      s.update(recordSolve(0, 123));
+      expect(s.flush()).toBe(true);
+      s.dispose(false);
+      corrupt(a);
+      const store = new SaveStore({ adapter: a });
+      expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+      expect(store.get().stats).toMatchObject({ solved: [1, 0, 0, 0], best: [123, null, null, null] });
+    });
 
   it('a schema-only object is not a save: it is kept aside and the visit says it recovered', () => {
     const a = played();
