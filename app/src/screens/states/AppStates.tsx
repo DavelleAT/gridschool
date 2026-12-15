@@ -7,7 +7,7 @@ import { Banner } from '../../ui/Card';
 import { Button, LinkButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { setHapticsEnabled } from '../../ui/haptics';
-import { IconOffline, IconRefresh } from '../../ui/icons';
+import { IconFlag, IconOffline, IconRefresh } from '../../ui/icons';
 import { setAppMotion } from '../../ui/motion';
 import { Pip } from '../../ui/pip/Pip';
 import { setSoundEnabled } from '../../ui/sound';
@@ -248,7 +248,7 @@ export function NotSavingBanner() {
   const { retry } = useSaveStatus();
   return (
     <div className="state-offline state-not-saving">
-      <Banner icon={<IconOffline />}>
+      <Banner icon={<IconFlag />}>
         <b>Not saving.</b> Nothing you do here is kept.{' '}
         <button type="button" className="state-not-saving-retry" onClick={retry}>
           Try again

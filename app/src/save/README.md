@@ -21,6 +21,19 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   `useSaveStatus()` gives `canSave`, `writer` ('starting' | 'active' | 'elsewhere'), `saveFailed`, `blocked` and
   `takeOver()` (Use this tab). A save from a newer app, or unreadable data that couldn't be kept aside, is never
   written over: `blocked`, until the player chooses `replaceUnreadable()`.
+- **Storage that refuses is said, and lasts** (review 4, B5): if even the tab's claim to save doesn't go in, `blocked`
+  is 'storage'. While anything is `blocked`, `update` takes nothing (it couldn't be saved). `retry()` (Try again)
+  runs the claim, the switch and recovery again. With no progress to lose, `playWithoutSaving()` takes changes in
+  memory only (`temporary`), and the next working `retry()` saves them.
+- **Changes are never dropped** (review 4, A11): changes a tab couldn't write before it stopped saving (`unsaved`) are
+  kept, go into its backup code, and are merged in (the newer board wins) when it saves again.
+- **Recovery takes the newest copy** (review 4, A1): a broken, missing or bare `{schema:1}` save comes back from the
+  last-good copy merged with the old app's synced key, never an older copy. `startOver()` writes first and then
+  clears the spare copies, so recovery never brings the old progress back.
+- **Backup codes** (backup.ts, review 4): the live app's shape plus extras it ignores (`prefs.numbersLeft`, `stats`,
+  `games`: one open Play puzzle per level, `learnSessions`: unfinished lessons and the Practice and checkpoint bests).
+  A code that is damaged, too big (over 3M characters or 2MB unpacked) or holds a game or lesson Play or the lesson
+  screens couldn't read is refused whole. Codes never hold Play's undo steps or folded sections.
 - `legacy.ts` is a line-by-line port of the live app's `sanitize()` (js/progress.js). `legacy.test.ts` runs the live
   app's own code on every save shape and 5000 fuzzed ones and expects identical results. If the live app's save code
   changes before the switch, these tests fail: port the change.
@@ -65,7 +78,7 @@ return new objects for what changed and keep the rest (that's what makes section
 | backup.ts            | backup codes (live format both ways), the restore guard and its messages                        |
 | live.ts              | reading the live save (read-only) and the first run's import                                    |
 | storage.ts           | the StorageAdapter interface, localStorage and memory adapters, the live-key guard              |
-| store.ts             | SaveStore: load, update, debounced write, read-only tabs, restore                               |
+| store.ts             | SaveStore: load, recovery, update, debounced write, read-only tabs, restore, storage refusing   |
 | writer.ts            | which tab saves: handoff, Web Locks, fencing token (and the live tab claim after the switch)    |
 | switch.ts, config.ts | the switch migration, the reconcile after a rollback, and the flag (on)                         |
 | merge.ts             | two saves of one player merged (the switch, a rollback and back): nothing either side made goes |

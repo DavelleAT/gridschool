@@ -708,6 +708,22 @@ test('Restore: asks first, then Welcome back with the code’s progress', async 
   await expect(page).toHaveURL(/#\/today$/);
 });
 
+test('Restore asks with what changes, and the sheet fits a phone held sideways (review 4, A9)', async ({ page }) => {
+  await page.setViewportSize({ width: 874, height: 402 });
+  await open(page, '#/settings/restore', MID);
+  const code = 'GS0.' + Buffer.from(JSON.stringify({ v: 7, lessons: { scan: { seen: true } } })).toString('base64url');
+  await page.locator('textarea').fill(code);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
+  await expect(ask).toBeVisible();
+  await expect(ask.locator('.settings-swap li').first()).toContainText('Skills learned');
+  await expect(ask.locator('.settings-swap li').first()).toContainText('→ 0');
+  const sheet = await ask.boundingBox();
+  const cancel = await ask.getByRole('button', { name: 'Cancel', exact: true }).boundingBox();
+  expect(sheet && sheet.y).toBeGreaterThanOrEqual(0);
+  expect(cancel && cancel.y + cancel.height).toBeLessThanOrEqual(402 - 40);
+});
+
 test('About: the maker’s note, and Start over asks first, then opens Welcome', async ({ page }) => {
   await open(page, '#/settings/about', MID);
   await page.getByRole('button', { name: /Why I made this/ }).click();

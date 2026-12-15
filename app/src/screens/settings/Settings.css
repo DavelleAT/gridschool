@@ -297,3 +297,27 @@
     margin-top: var(--sp-2);
   }
 }
+/* short and wide (a phone sideways): the three counts on one line, so the sheet still fits with Cancel on screen */
+@media (max-height: 500px) and (min-width: 600px) {
+  .settings-swap {
+    grid-template-columns: repeat(3, max-content);
+    justify-content: space-between;
+    gap: 4px 10px;
+    margin-top: 6px;
+  }
+  .settings-swap li {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .settings-swap li,
+  .settings-swap b {
+    font-size: var(--fs-14);
+  }
+  .ui-dialog-body:has(.settings-swap) {
+    margin-bottom: 12px;
+  }
+  /* no room above the sheet for Pip here: rather none than a cut-off one */
+  .ui-dialog:has(.settings-swap) .ui-dialog-pip {
+    display: none;
+  }
+}
