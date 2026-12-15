@@ -17,10 +17,8 @@ import { SubHeader } from './SubHeader';
 type Preview = Extract<RestoreCheck, { ok: true }>;
 interface Done {
   got: ProgressSummary;
-  message: string;
 }
 
-/** Pip's line for each answer (D-screens restore). Messages D-screens doesn't show keep the opening line. */
 /** Pip's pose follows the error, but the error itself is said once, under the field (D12). */
 function pipPose(message: string): PipPose {
   if (message === RESTORE_MESSAGES.bad) return 'oops';
@@ -63,7 +61,7 @@ export function RestorePage() {
       fail(r.message);
       return;
     }
-    setDone({ got: preview.inCode, message: r.message });
+    setDone({ got: preview.inCode });
     feedback('solved');
   };
   const restore = async () => {
