@@ -598,9 +598,12 @@ function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
         g.selected = i;
         s.reasons[i] = { cell: i, text: why };
       }
+      // the ruled-out number goes from every kind of note: full notes, and corner and center marks (A8)
       for (const [i, n] of mv.cut) {
         s.removed[i]! |= bit(n);
         s.notes[i]! &= ~bit(n);
+        s.corner[i]! &= ~bit(n);
+        s.center[i]! &= ~bit(n);
       }
       logMove(s, mv);
       s.hints.push({ t: mv.t, tier: 4 });

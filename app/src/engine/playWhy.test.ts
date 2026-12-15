@@ -1,6 +1,6 @@
 // Play's "Why is this number here?": one short reason a player can follow, never a proof built on a mistake.
 import { describe, expect, it } from 'vitest';
-import { longWhy, playEnter, playWhy, startPlay } from '.';
+import { available, bit, longWhy, playEnter, playHint, playHistory, playWhy, startPlay } from '.';
 
 const P = { auto: false, marks: false };
 
@@ -48,5 +48,30 @@ describe('A7: a Why never leans on a wrong number', () => {
     expect(playWhy({ ...g, selected: R1C8 }, P)?.text).toBe(
       playEnter({ ...e, selected: R1C8 }, 1, P, 1).data.last?.text,
     );
+  });
+});
+
+describe('A8: Do it rules a number out of corner and center marks too', () => {
+  it('the cut number leaves both marks, after Redo as well', async () => {
+    const prefs = { auto: false, marks: true };
+    let g = await startPlay(1, 0, 'coach', prefs);
+    // let the coach play until its next move rules notes out
+    for (let k = 0; k < 400; k++) {
+      const mv = available(g)[0];
+      if (!mv) break;
+      if (!mv.put && mv.cut.length) break;
+      g = playHint(playHint(playHint(playHint(g, prefs, 1), prefs, 1), prefs, 1), prefs, 1);
+    }
+    const mv = available(g)[0];
+    expect(mv && !mv.put && mv.cut.length).toBeTruthy();
+    const [i, n] = mv?.cut[0] ?? [0, 0];
+    g.data.corner[i] = (g.data.corner[i] ?? 0) | bit(n);
+    g.data.center[i] = (g.data.center[i] ?? 0) | bit(n);
+    for (let r = 0; r < 4; r++) g = playHint(g, prefs, 2);
+    expect((g.data.corner[i] ?? 0) & bit(n)).toBe(0);
+    expect((g.data.center[i] ?? 0) & bit(n)).toBe(0);
+    const redone = playHistory(playHistory(g, 'undo'), 'redo');
+    expect((redone.data.corner[i] ?? 0) & bit(n)).toBe(0);
+    expect((redone.data.center[i] ?? 0) & bit(n)).toBe(0);
   });
 });
