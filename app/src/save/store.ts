@@ -9,6 +9,7 @@ import {
   restoredSave,
   RESTORE_MESSAGES,
   masteredIn,
+  summaryOf,
 } from './backup';
 import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
@@ -519,6 +520,8 @@ export class SaveStore {
         pending,
         masteredHere: masteredIn(this.state),
         masteredInCode: masteredIn(pending),
+        here: summaryOf(this.state, new Date(this.now())),
+        inCode: summaryOf(pending, new Date(this.now())),
         askFirst: !hasNoProgress(this.state),
         basis: this.changes,
       };

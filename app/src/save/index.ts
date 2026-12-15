@@ -7,6 +7,7 @@ export type { StorageAdapter } from './storage';
 export { localStorageAdapter, memoryAdapter } from './storage';
 export { DEFAULT_SETTINGS, LESSON_COUNT, readPlayGame, playGameKey, hasNoProgress } from './model';
 export { RESTORE_MESSAGES } from './backup';
+export type { ProgressSummary } from './backup';
 export {
   accuracy,
   didToday,

@@ -8,6 +8,7 @@ import type {
   LegacyStored,
   PlayBoardSave,
   PlayGameSave,
+  PlayMode,
   SaveMeta,
   SaveV1,
   Settings,
@@ -294,6 +295,53 @@ export function repairBoard(d: unknown, now = Date.now()): PlayBoardSave | null 
   return out as unknown as PlayBoardSave;
 }
 
+const isSeconds = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x < 360000;
+
+/** The fields a saved board has (PlayBoardSave): an imported one keeps only these. */
+const BOARD_FIELDS = [
+  'b',
+  'notes',
+  'corner',
+  'center',
+  'removed',
+  'proven',
+  'mistakes',
+  'log',
+  'hints',
+  'last',
+  'reasons',
+  'seen',
+  'was',
+] as const;
+
+/**
+ * An unfinished Play puzzle from a backup code, rebuilt from what a saved game may hold (review 4, A10): a board Play
+ * can read, a real number of seconds, the modes; never the code's undo and redo steps or its Solved-card counts (Play
+ * works those out again). Null: not a game Play could open (the restore then refuses the code). The engine still checks
+ * the board against the puzzle's givens.
+ */
+export function importedPlayGame(q: unknown, mode: PlayMode, now = Date.now()): PlayGameSave | null {
+  if (!isPlain(q) || !isSeconds(q.elapsed)) return null;
+  const board = repairBoard(q.data, now);
+  if (!board || board.finished) return null;
+  const data = Object.fromEntries(
+    BOARD_FIELDS.filter((k) => board[k] !== undefined).map((k) => [k, board[k]]),
+  ) as unknown as PlayBoardSave;
+  return {
+    data,
+    undo: [],
+    redo: [],
+    noteMode: q.noteMode === true,
+    markMode: q.markMode === 'corner' || q.markMode === 'center' ? q.markMode : null,
+    lastMark: q.lastMark === 'corner' ? 'corner' : 'center',
+    elapsed: q.elapsed,
+    uses: null,
+    mode: q.mode === 'free' || q.mode === 'coach' ? q.mode : data.hints.length ? 'coach' : mode,
+    paused: q.paused === true,
+    hint: Number.isInteger(q.hint) && (q.hint as number) > 0 && (q.hint as number) < 4 ? (q.hint as number) : 0,
+  };
+}
+
 /**
  * The puzzle in progress for a difficulty, read as the live app's startGame reads it (js/play.js). The engine still
  * checks the board against the puzzle's givens.
@@ -314,7 +362,8 @@ export function readPlayGame(s: SaveV1, level: number, now = Date.now()): PlayGa
     noteMode: !!q.noteMode,
     markMode: q.markMode === 'corner' || q.markMode === 'center' ? q.markMode : null,
     lastMark: q.lastMark === 'corner' ? 'corner' : 'center',
-    elapsed: Number(q.elapsed) || 0,
+    // only a real number of seconds: anything else (text, an object) is 0, never thrown on (A10)
+    elapsed: isSeconds(q.elapsed) ? q.elapsed : 0,
     uses: Array.isArray(q.uses) ? (q.uses as unknown[]) : null,
     // a game saved before modes were kept per game: coached if it used a hint, otherwise the mode Play is on
     mode: q.mode === 'free' || q.mode === 'coach' ? q.mode : data.hints.length ? 'coach' : s.play.mode,
@@ -335,6 +384,12 @@ const MAIN_IDS = LESSON_IDS.filter((id) => !OPTIONAL_IDS.includes(id));
 export const LESSON_COUNT = MAIN_IDS.length;
 export const masteredCount = (lessons: SaveV1['learn']['lessons']): number =>
   MAIN_IDS.filter((id) => lessons[id]?.mastered).length;
+/** Skills on the main path the player has opened or done anything in (mastered ones too). */
+export const startedCount = (lessons: SaveV1['learn']['lessons']): number =>
+  MAIN_IDS.filter((id) => {
+    const L = lessons[id];
+    return !!L && (L.mastered || L.seen || !!L.learned || L.attempts.length > 0 || L.stage !== 'learn' || L.step > 0);
+  }).length;
 
 /**
  * Nothing to lose on this device: a restore goes ahead without asking. The live app's noProgress, plus what only the

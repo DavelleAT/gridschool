@@ -3,9 +3,19 @@
 // (see makeBackupCode / readBackupCode in the live app's js/app.js). A code from the live app restores here, and a
 // code from here restores in the live app. Three extras ride along that the live app ignores: prefs.numbersLeft,
 // stats and games (every unfinished Play puzzle, one per difficulty, without its undo steps: T3).
-import { LESSON_IDS } from './ids';
-import { LEGACY_VERSION, sanitizeLegacy } from './legacy';
-import { LESSON_COUNT, fromLegacy, masteredCount, playGameKey, readPlayGame, sanitizeStats, toLegacy } from './model';
+import { LESSON_IDS, PLAY_LEVELS } from './ids';
+import { LEGACY_VERSION, kindStreakOf, sanitizeLegacyOrThrow } from './legacy';
+import {
+  LESSON_COUNT,
+  fromLegacy,
+  importedPlayGame,
+  masteredCount,
+  playGameKey,
+  readPlayGame,
+  sanitizeStats,
+  startedCount,
+  toLegacy,
+} from './model';
 import type { LegacyStored, SaveV1, Stats } from './types';
 
 /** What a player reads, word for word as the live app says it. */
@@ -29,7 +39,12 @@ const b64 = (u8: Uint8Array): string => {
 const unb64 = (t: string): Uint8Array =>
   Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
-async function pipe(u8: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+/** Past `max` bytes out, it stops reading and throws (a code that unpacks to something huge: B10). */
+async function pipe(
+  u8: Uint8Array,
+  stream: CompressionStream | DecompressionStream,
+  max = Infinity,
+): Promise<Uint8Array> {
   const source = new ReadableStream<Uint8Array>({
     start(c) {
       c.enqueue(u8);
@@ -42,8 +57,12 @@ async function pipe(u8: Uint8Array, stream: CompressionStream | DecompressionStr
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    parts.push(value);
     size += value.length;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      throw new BackupCodeError('size');
+    }
+    parts.push(value);
   }
   const out = new Uint8Array(size);
   let at = 0;
@@ -84,7 +103,6 @@ function openGames(s: SaveV1): Record<string, unknown> {
   }
   return out;
 }
-const GAME_KEY = /^play:[0-3]:\d+$/;
 
 export interface CodeOptions {
   /** tests: make the uncompressed GS0 form, as a browser without CompressionStream does */
@@ -103,7 +121,7 @@ export async function makeBackupCode(s: SaveV1, opts: CodeOptions = {}): Promise
   return 'GS0.' + b64(u8);
 }
 
-export type CodeError = 'format' | 'shape' | 'newer';
+export type CodeError = 'format' | 'shape' | 'newer' | 'size';
 export class BackupCodeError extends Error {
   readonly code: CodeError | 'unreadable';
   constructor(code: CodeError | 'unreadable') {
@@ -123,20 +141,36 @@ export interface DecodedCode {
 }
 
 /**
+ * How big a code may be (B10). The biggest real save, every field at its limit, is a few hundred kB as JSON; these
+ * leave plenty of room and still stop a pasted code that would unpack to more than a phone can hold.
+ */
+export interface CodeLimits {
+  /** characters pasted, before spaces are taken out */
+  chars: number;
+  /** bytes of JSON, after unpacking */
+  bytes: number;
+}
+export const CODE_LIMITS: Readonly<CodeLimits> = Object.freeze({ chars: 3_000_000, bytes: 2_000_000 });
+
+/**
  * A code read with the live app's guard: never read a code it can't understand as empty progress (that would replace
  * the save with nothing). A code from a newer Gridschool throws 'newer'; a made-up version, lessons kept by id with
- * none this version knows, junk, or a broken code throws.
+ * none this version knows, junk, or a broken code throws. Stricter than the live app (review 4): a code whose progress
+ * can't be read whole throws instead of reading as a fresh start (A9), an unfinished Play puzzle Play couldn't open
+ * throws (A10), and a code too big to be real throws before it is unpacked in full (B10).
  */
-export async function readBackupCode(code: string): Promise<DecodedCode> {
+export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIMITS): Promise<DecodedCode> {
+  if (code.length > limits.chars) throw new BackupCodeError('size');
   const m = /^GS([01])\.([A-Za-z0-9_-]+)$/.exec(code.replace(/\s+/g, ''));
   if (!m) throw new BackupCodeError('format');
   let raw: unknown;
   try {
     let u8 = unb64(m[2] ?? '');
-    if (m[1] === '1') u8 = await pipe(u8, new DecompressionStream('deflate-raw'));
+    if (m[1] === '1') u8 = await pipe(u8, new DecompressionStream('deflate-raw'), limits.bytes);
+    else if (u8.length > limits.bytes) throw new BackupCodeError('size');
     raw = JSON.parse(new TextDecoder().decode(u8));
-  } catch {
-    throw new BackupCodeError('unreadable');
+  } catch (e) {
+    throw e instanceof BackupCodeError ? e : new BackupCodeError('unreadable');
   }
   if (typeof raw !== 'object' || raw === null) throw new BackupCodeError('shape');
   const r = raw as Record<string, unknown>;
@@ -159,17 +193,38 @@ export async function readBackupCode(code: string): Promise<DecodedCode> {
     typeof prefs === 'object' && prefs !== null && typeof (prefs as Record<string, unknown>).numbersLeft === 'boolean'
       ? ((prefs as Record<string, unknown>).numbersLeft as boolean)
       : null;
+  let progress: LegacyStored;
+  try {
+    progress = sanitizeLegacyOrThrow(raw);
+  } catch {
+    throw new BackupCodeError('shape');
+  }
   return {
-    progress: sanitizeLegacy(raw),
+    progress,
     numbersLeft,
     stats: typeof r.stats === 'object' && r.stats !== null ? sanitizeStats(r.stats) : null,
-    games:
-      typeof r.games === 'object' && r.games !== null && !Array.isArray(r.games)
-        ? Object.fromEntries(
-            Object.entries(r.games).filter(([k, g]) => GAME_KEY.test(k) && typeof g === 'object' && g !== null),
-          )
-        : {},
+    games: codeGames(r.games, progress),
   };
+}
+
+/**
+ * The code's unfinished Play puzzles: only the open one per difficulty (at most four), each rebuilt field by field
+ * (importedPlayGame). An open puzzle that is there but isn't a game Play can open throws: better no restore than one
+ * that breaks Play (A10). Anything else under games is left out.
+ */
+function codeGames(raw: unknown, progress: LegacyStored): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out;
+  const games = raw as Record<string, unknown>;
+  for (let L = 0; L < PLAY_LEVELS; L++) {
+    const n = progress.play.cur[L] ?? -1;
+    const k = playGameKey(L, n);
+    if (n < 0 || !Object.hasOwn(games, k)) continue;
+    const g = importedPlayGame(games[k], progress.play.mode);
+    if (!g) throw new BackupCodeError('shape');
+    out[k] = g;
+  }
+  return out;
 }
 
 /** The player-facing message for a code that failed. */
@@ -197,11 +252,34 @@ export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'p
   return next;
 }
 
+/** What a save holds, counted the way the player sees it (the restore asks with these, then says what came over). */
+export interface ProgressSummary {
+  /** skills mastered (the main path: "of 20 learned") */
+  learned: number;
+  /** skills opened or worked on, mastered ones too */
+  started: number;
+  /** Play puzzles solved */
+  solved: number;
+  /** the practice streak, in days */
+  streak: number;
+}
+export function summaryOf(s: SaveV1, now = new Date()): ProgressSummary {
+  return {
+    learned: masteredCount(s.learn.lessons),
+    started: startedCount(s.learn.lessons),
+    solved: s.stats.solved.reduce((a, b) => a + b, 0),
+    streak: kindStreakOf(s.today, now),
+  };
+}
+
 export interface RestorePreview {
   /** the save the restore would write */
   pending: SaveV1;
   masteredHere: number;
   masteredInCode: number;
+  /** this device's progress now, and the code's (A9: the player sees what changes before anything does) */
+  here: ProgressSummary;
+  inCode: ProgressSummary;
   /** false: this device has nothing to lose, so the live app restores without asking */
   askFirst: boolean;
   /** what the preview saw (the store's change count): a restore after anything changed asks again */
