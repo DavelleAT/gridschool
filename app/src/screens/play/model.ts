@@ -174,7 +174,7 @@ export function coachMarks(g: PlayGame): Partial<Record<number, CellMark[]>> {
     const list = (out[i] ??= []);
     if (!list.includes(m)) list.push(m);
   };
-  for (const u of M.outline ?? []) for (const i of units[u] ?? []) add(i, 'area');
+  for (const u of [...(M.outline ?? []), ...(M.tint ?? [])]) for (const i of units[u] ?? []) add(i, 'area');
   for (const i of M.key ?? []) if (i !== undefined) add(i, 'key');
   for (const id of (M as { red?: string[] }).red ?? []) add(Number(id.split(':')[0]), 'ruledout');
   for (const i of (M as { answer?: number[] }).answer ?? []) add(i, 'answer');
@@ -183,8 +183,8 @@ export function coachMarks(g: PlayGame): Partial<Record<number, CellMark[]>> {
 
 /** While the coach's marks show, the selection's tints step aside so the pattern stands out (live quietSel). */
 export const coachQuiet = (g: PlayGame): boolean => {
-  const M = g.marks as { key?: unknown[]; answer?: unknown[]; outline?: unknown[] };
-  return !!(M.key?.length || M.answer?.length || M.outline?.length);
+  const M = g.marks as { key?: unknown[]; answer?: unknown[]; outline?: unknown[]; tint?: unknown[] };
+  return !!(M.key?.length || M.answer?.length || M.outline?.length || M.tint?.length);
 };
 
 /** Erase has something to take out (the live canErase). */

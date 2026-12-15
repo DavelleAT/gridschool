@@ -2135,6 +2135,12 @@
       "file": "model/use-it",
       "from": "s.hint=0;s.shown=null;s.msg=null;\n solveFinish();",
       "to": "s.hint=0;s.shown=null;{const ids=staleNotes().filter(id=>{const [j,n]=id.split(':').map(Number);return n===d&&peers[i].includes(j)});if(ids.length){s.nudged.add(i);s.msg={tone:'',text:ids.length===1?'That '+d+' note can go now.':'Those '+d+' notes can go now.',marks:{key:[i],stale:ids,keyLabel:'Placed number'}}}else s.msg=null;}\n solveFinish();"
+    },
+    {
+      "why": "C6 (Review 4): Play's first hint lights the area it's about (no outline until Where?)",
+      "file": "play",
+      "from": "g.marks=g.hint===2?{outline:f.focus}:",
+      "to": "g.marks=g.hint===1?{tint:f.focus}:g.hint===2?{outline:f.focus}:"
     }
   ]
 }

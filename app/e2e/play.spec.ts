@@ -234,9 +234,11 @@ test.describe('behavior', () => {
       await expect(coachBtn(page)).toHaveText(word);
       await coachBtn(page).click();
       await expect(coachBtn(page)).toHaveText(next);
-      // plain words first, the technique's name on the second rung (audit C17)
+      // plain words first (audit C17); the second rung names the technique only once its Watch is done, and this
+      // player has learned nothing yet (C2), so it says where and what to look for
       if (word === 'Hint') await expect(page.locator('.play-coach-line')).toHaveText(/^(One|Some) .+ Find it\?$/);
-      if (word === 'Where?') await expect(page.locator('.play-coach-line')).toHaveText(/^It’s an? .+\. /);
+      if (word === 'Where?')
+        await expect(page.locator('.play-coach-line')).toHaveText(/^Look in .+ \(outlined\)\. [A-Z][^’]+\.$/);
       // one Hint, the coach's (D10): the tools have none
       await expect(page.getByRole('toolbar').getByRole('button', { name: next })).toHaveCount(0);
     }

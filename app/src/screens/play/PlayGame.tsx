@@ -6,7 +6,7 @@
 // the window's height.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { announce } from '../../ui/announce';
-import { PLAY_HINTS, playHintCount } from '../../engine';
+import { PLAY_HINTS, playHintCount, units } from '../../engine';
 import { useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
@@ -341,7 +341,7 @@ export function PlayGame() {
           {...(marksStyle ? { corner: maskLists(g.data.corner), center: maskLists(g.data.center) } : {})}
           wrong={wrong}
           marks={coachMarks(g)}
-          overlay={<LookOutline marks={coachMarks(g)} />}
+          overlay={<LookOutline game={g} />}
           selected={finished || g.selected < 0 ? null : g.selected}
           onSelect={api.select}
           onDigit={api.digit}
@@ -483,13 +483,12 @@ function PlayLoading() {
   );
 }
 
-/** Where the coach says to look, outlined in ink: violet belongs to lessons (the Alive direction, section 13). */
-function LookOutline({ marks }: { marks: ReturnType<typeof coachMarks> }) {
-  const area = new Set(
-    Object.entries(marks)
-      .filter(([, m]) => m?.includes('area'))
-      .map(([i]) => Number(i)),
-  );
+/**
+ * Where the coach says to look (Where? and Show me), outlined in blue so it stands apart from the box lines (C7):
+ * violet belongs to lessons (the Alive direction, section 13). The first hint only lights the area.
+ */
+function LookOutline({ game }: { game: Game }) {
+  const area = new Set(game.data.finished ? [] : (game.marks.outline ?? []).flatMap((u) => units[u] ?? []));
   return area.size ? (
     <svg className="board-overlay play-look" viewBox="0 0 9 9" aria-hidden="true">
       <path d={unionOutline(area)} />

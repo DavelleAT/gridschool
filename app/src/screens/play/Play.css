@@ -265,14 +265,15 @@ fieldset.play-pad {
 .play-board {
   grid-area: board;
 }
-/* the coach's "look here": an ink outline and a quiet tint, no violet */
+/* the coach's "look here": a quiet tint, and from Where? on a blue outline that stands apart from the ink box lines
+   (C7), no violet */
 .play-board .board-cell.m-area:not(.is-sel) {
   background: var(--cell-ruled);
 }
 .play-look path {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5px;
+  stroke: var(--blue);
+  stroke-width: 4px;
   stroke-linecap: square;
   vector-effect: non-scaling-stroke;
 }

@@ -3,7 +3,7 @@ import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
 import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
 import { T, skillName, techLabel } from './lessons';
-import { aN, cap, numWord, unitName, unitsOfCell } from './words';
+import { aN, cap, list, numWord, unitName, unitsOfCell } from './words';
 import { areaList, facts } from './facts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Play uses validated puzzle indices and legacy messages. */
 import type { Technique } from './curriculum';
@@ -280,7 +280,15 @@ function logMove(s: PlayData, mv: Pick<Move, 't'> & Partial<Move>) {
   }
   s.log.push(LOG_SIZED.has(mv.t) && mv.key ? [mv.t, mv.key.length] : mv.t);
 }
+/** Patterns whose reasons use their own words (pivot, wing, roof, strong link): plain words until they're learned. */
+const OWN_WORDS = new Set<Technique>([S.SKYSCRAPER, S.KITE, S.ER, S.COLORING, S.XYWING, S.WWING, S.XYZWING]);
+const knows = (t: Technique, prefs: PlayPreferences) => !prefs.learned || prefs.learned.includes(t);
 function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g.data.b) {
+  // a pattern from a later lesson: what it does, on the board, without words the player hasn't met (C2)
+  if (OWN_WORDS.has(mv.t) && !knows(mv.t, prefs)) {
+    const ns = [...new Set(mv.cut.map((c) => c[1]))];
+    return 'The marked squares rule out the red ' + list(ns.map((n) => n + 's')) + '. A later lesson shows why.';
+  }
   if (!prefs.marks && prefs.auto) return f.why;
   const m = logicalNotes(g, b),
     own = g.data.notes,
@@ -483,32 +491,46 @@ export const coachLook = (mv: Move) =>
     : mv.put
       ? 'One number has only one place left in a row, column or box. Find it?'
       : 'Some notes here can go. A pattern in the notes shows which. Find it?';
+/**
+ * The second rung: the move's name once its lesson's Watch is done, else what it does in plain words (C2), and
+ * where (outlined on the board).
+ */
+function coachWhere(mv: Move, f: Facts, prefs: PlayPreferences) {
+  const where = 'Look in ' + areaList(f.focus) + ' (outlined)';
+  if (knows(mv.t, prefs))
+    return (
+      'It’s ' +
+      aN(techLabel(mv)) +
+      '. ' +
+      (mv.t === S.COLORING
+        ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
+        : where + '.')
+    );
+  if (mv.t === S.NAKED_SINGLE) return where + '. One square there has only one number left that fits.';
+  if (mv.put) return where + '. One number has only one square left there.';
+  if (mv.t === S.COLORING)
+    return 'Try the ' + f.digit + 's in the outlined areas. How their notes link up rules some out.';
+  return where + '. A pattern in the notes there rules some notes out.';
+}
 function showPlayHint(g: PlayGame, prefs: PlayPreferences) {
   const mv = g.shown!,
     f = facts(mv, g.data.b, logicalNotes(g));
   g.msgKind = 'hint';
-  g.message =
-    g.hint === 1
-      ? coachLook(mv)
-      : g.hint === 2
-        ? 'It’s ' +
-          aN(techLabel(mv)) +
-          '. ' +
-          (mv.t === S.COLORING
-            ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
-            : 'Look in ' + areaList(f.focus) + ' (outlined).')
-        : coachWhy(g, mv, f, prefs);
+  g.message = g.hint === 1 ? coachLook(mv) : g.hint === 2 ? coachWhere(mv, f, prefs) : coachWhy(g, mv, f, prefs);
+  // the first hint lights where to look (C6: "here" points at something); Where? outlines it and names it
   g.marks =
-    g.hint === 2
-      ? { outline: f.focus }
-      : g.hint === 3
-        ? {
-            key: mv.key,
-            red: mv.cut.map((c) => c.join(':')),
-            answer: mv.put && !mv.key.includes(mv.put[0]) ? [mv.put[0]] : [],
-            outline: f.focus,
-          }
-        : {};
+    g.hint === 1
+      ? { tint: f.focus }
+      : g.hint === 2
+        ? { outline: f.focus }
+        : g.hint === 3
+          ? {
+              key: mv.key,
+              red: mv.cut.map((c) => c.join(':')),
+              answer: mv.put && !mv.key.includes(mv.put[0]) ? [mv.put[0]] : [],
+              outline: f.focus,
+            }
+          : {};
 }
 export const CHECK_ASK = 'Check your numbers? This shows which ones are wrong.';
 const CHECK_HELP = { t: S.SCAN, tier: 0 } as const;

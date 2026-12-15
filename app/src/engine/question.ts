@@ -32,6 +32,8 @@ export interface Position {
 
 export interface FeedbackMarks {
   outline?: number[];
+  /** areas lit without an outline (Play's first hint, C6) */
+  tint?: number[];
   bad?: number[];
   miss?: number[];
   key?: (number | undefined)[];
