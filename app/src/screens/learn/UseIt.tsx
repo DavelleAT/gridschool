@@ -22,6 +22,7 @@ import {
   startUseIt,
   submitUseItNotes,
   updateUseIt,
+  changedUseIt,
   useItIntro as introLine,
   useItPad as padPress,
   useItSolvedSummary as solvedSummary,
@@ -38,6 +39,7 @@ import { announce, placedLine } from '../../ui/announce';
 import { Button } from '../../ui/Button';
 import { usePadHold } from '../../ui/board/usePadHold';
 import { CoachCard, FinishedCard } from '../../ui/Card';
+import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack, IconChevron, IconNotes, IconRedo, IconRefresh, IconUndo } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
@@ -327,6 +329,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const short = useShortWindow();
   const [cheered, setCheered] = useState(false);
+  const [askRestart, setAskRestart] = useState(false);
   // Undo and Redo, as Play has (design review M3): the boards before each move, for this visit. Wrong digits and
   // hints stay counted whatever is undone (travelUseIt), so undo is never a way round the three-wrong-digits rule.
   const [past, setPast] = useState<UseItBoard[]>([]);
@@ -557,8 +560,11 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
               id: 'restart',
               label: 'Start over',
               icon: <IconRefresh />,
-              onClick: restart,
-              disabled: readOnly || (!s.order.length && !s.mistakes && !s.hints),
+              // it asks first: Undo can't bring the board back after (A15)
+              onClick: () => {
+                setAskRestart(true);
+              },
+              disabled: readOnly || !changedUseIt(s),
             },
           ]}
         />
@@ -580,6 +586,31 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
           />
         </div>
       </div>
+      <Dialog
+        open={askRestart}
+        title="Start this puzzle over?"
+        onClose={() => {
+          setAskRestart(false);
+        }}
+        actions={[
+          {
+            label: 'Keep going',
+            onClick: () => {
+              setAskRestart(false);
+            },
+          },
+          {
+            label: 'Yes, start over',
+            variant: 'white',
+            onClick: () => {
+              setAskRestart(false);
+              restart();
+            },
+          },
+        ]}
+      >
+        <p>Your numbers and notes go back to the start. Undo can’t bring them back.</p>
+      </Dialog>
     </div>
   );
 }

@@ -890,6 +890,36 @@ test('Use it: press and hold a key to do the other thing once: in place mode, a 
   await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('Use it: Start over is there after notes alone, and asks first (A15, B16)', async ({ page }) => {
+  await open(page, 'learn/nakedsingle/useit');
+  const restart = page.getByRole('button', { name: 'Start over' });
+  await expect(restart).toBeDisabled();
+  // erase one note: nothing placed, but Start over can bring it back (B16)
+  const first = page.locator('.board [aria-label*="empty, notes"]').first();
+  const i = (await first.getAttribute('data-i')) ?? '';
+  const sq = page.locator(`.board [data-i="${i}"]`);
+  const before = (await sq.getAttribute('aria-label')) ?? '';
+  await sq.click();
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await page
+    .locator('.pad-key')
+    .nth(Number(/notes (\d)/.exec(before)?.[1]) - 1)
+    .click();
+  await expect(sq).not.toHaveAttribute('aria-label', before);
+  await expect(restart).toBeEnabled();
+  // it asks first (A15): Keep going changes nothing
+  await restart.click();
+  const dialog = page.getByRole('dialog', { name: 'Start this puzzle over?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Keep going' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(sq).not.toHaveAttribute('aria-label', before);
+  await restart.click();
+  await page.getByRole('button', { name: 'Yes, start over' }).click();
+  await expect(sq).toHaveAttribute('aria-label', before);
+  await expect(restart).toBeDisabled();
+});
+
 test('Use it: four wrong digits and the solve does not count', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 'learn/scan/useit');

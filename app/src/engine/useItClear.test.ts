@@ -8,6 +8,7 @@ import {
   startUseIt,
   submitUseItNotes,
   updateUseIt,
+  changedUseIt,
   values,
   type UseItBoard,
   type UseItNotes,
@@ -114,3 +115,19 @@ const sees = (a: number, b: number) =>
   Math.floor(a / 9) === Math.floor(b / 9) ||
   a % 9 === b % 9 ||
   (Math.floor(a / 27) === Math.floor(b / 27) && Math.floor((a % 9) / 3) === Math.floor((b % 9) / 3));
+
+// B16: Start over is there once anything changed, notes alone included
+describe('Use it: Start over after notes alone (B16)', () => {
+  it('a fresh board has nothing to start over; one erased note does', () => {
+    const s = startUseIt(S.XWING, 1) as UseItBoard;
+    expect(changedUseIt(s)).toBe(false);
+    const i = s.m.findIndex((x, j) => x && !s.b[j]);
+    const d = values(s.m[i] ?? 0)[0] ?? 1;
+    const r = updateUseIt({ ...s, sel: i }, { type: 'erase', cell: i, digit: d }).board;
+    expect(r.order).toHaveLength(0);
+    expect(changedUseIt(r)).toBe(true);
+    // and after a reload
+    const kept = saveUseIt(r);
+    expect(changedUseIt(startUseIt(S.XWING, 1, kept ?? undefined) as UseItBoard)).toBe(true);
+  });
+});

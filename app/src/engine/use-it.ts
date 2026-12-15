@@ -386,6 +386,13 @@ function solveErase(s: UseItBoard, i: number, d: number) {
   s.hint = 0;
   s.shown = null;
 }
+/** Anything to start over from: a number in, a mistake, a hint, or a note changed (B16: notes alone count too). */
+export function changedUseIt(s: UseItBoard) {
+  if (s.order.length || s.mistakes || s.hints || s.told) return true;
+  if (s.t === S.SCAN) return false;
+  const start = decodeNotes(s.given, s.p.d);
+  return s.m.some((x, i) => !s.b[i] && x !== start[i]);
+}
 // Empty squares whose answer was erased from their notes (never in Scanning, which has no notes).
 export const lostAnswers = (s: UseItBoard) =>
   s.t === S.SCAN ? [] : cells.filter((j) => !s.b[j] && !(s.m[j]! & bit(s.sol[j]!)));
