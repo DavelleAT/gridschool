@@ -659,7 +659,9 @@ test.describe('behavior', () => {
     await empties(page).first().click();
     await page.keyboard.press('1');
     // storage works again: Try again (from Play's setup) saves what was played
-    await page.evaluate(() => sessionStorage.setItem('let-save', '1'));
+    await page.evaluate(() => {
+      sessionStorage.setItem('let-save', '1');
+    });
     await page.goto('./#/play');
     await expect(cover).toBeHidden();
     await page.getByRole('button', { name: 'Try again' }).click();
