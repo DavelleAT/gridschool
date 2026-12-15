@@ -890,6 +890,17 @@ test('Use it: press and hold a key to do the other thing once: in place mode, a 
   await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('Practice: with no hint before Do it, the line says Do it gives the answer (C6)', async ({ page }) => {
+  await open(page, 'learn/notes/practice');
+  await expect(page.getByText('Warm-up, 1 of 2')).toBeVisible();
+  await expect(page.locator('.ui-hint .ui-btn')).toHaveText('Do it');
+  await expect(page.locator('.ui-hint-words')).toHaveText('Stuck? Do it fills in the answer.');
+  // a question with hints keeps the usual line
+  await open(page, 'learn/scan/practice');
+  await expect(page.locator('.ui-hint .ui-btn')).toHaveText('Hint');
+  await expect(page.locator('.ui-hint-words')).toHaveText('Stuck? Try a hint.');
+});
+
 test('Use it: Start over is there after notes alone, and asks first (A15, B16)', async ({ page }) => {
   await open(page, 'learn/nakedsingle/useit');
   const restart = page.getByRole('button', { name: 'Start over' });

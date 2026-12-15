@@ -106,10 +106,12 @@ export interface HintRowProps {
   text?: ReactNode;
   /** The next rung's name: Hint, Where?, Show me. */
   next?: string;
+  /** The resting line (no hint yet): "Stuck? Try a hint." unless the button gives the answer straight away. */
+  rest?: string;
   onNext?: () => void;
 }
 
-export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
+export function HintRow({ text, next = 'Hint', rest = 'Stuck? Try a hint.', onNext }: HintRowProps) {
   return (
     <div className="ui-hint">
       <p className={'ui-hint-text' + (text ? '' : ' is-empty')} role="status">
@@ -122,7 +124,7 @@ export function HintRow({ text, next = 'Hint', onNext }: HintRowProps) {
           target=".q-screen .board-cell:is(.is-sel, .m-answer, .m-key, .m-area, .m-picked)"
           cue={text}
         />
-        <span className="ui-hint-words">{text ?? 'Stuck? Try a hint.'}</span>
+        <span className="ui-hint-words">{text ?? rest}</span>
       </p>
       {onNext ? (
         <Button size="sm" variant="white" icon={<IconHint />} onClick={onNext} haptic>

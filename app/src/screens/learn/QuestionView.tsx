@@ -180,6 +180,8 @@ export function QuestionView(props: QuestionViewProps) {
       {open && !panelUp && !props.onSkip ? (
         <HintRow
           {...(task.hint > 0 ? { text: hintText(task) } : {})}
+          // no hint rungs here: the button gives the answer, and the line says so (C6)
+          {...(rungs.length ? {} : { rest: 'Stuck? Do it fills in the answer.' })}
           next={hintNext}
           onNext={task.hint < rungs.length ? props.onHint : props.onReveal}
         />
