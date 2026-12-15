@@ -406,7 +406,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       const units = doneUnits(r.board.b, r.board.placed);
       // the solve has its own sound and haptic (after), so this tap stays one
       if (!r.practiced) feedback(units.length ? 'unit' : 'right');
-      announce(placedLine(d, null));
+      announce(placedLine(d, null) + (r.board.msg ? '. ' + r.board.msg.text : ''));
       setFlash({ cell: r.board.placed, kind: 'right', id: Date.now(), sweep: units.flatMap((u) => u.cells) });
     }
     after(r);

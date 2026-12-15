@@ -2129,6 +2129,12 @@
       "file": "model/use-it",
       "from": "text:lost.length===1?'One note you erased was that square’s answer (red). It’s back now.':'Some notes you erased were those squares’ answers (red). They’re back now.'",
       "to": "text:lost.length===1?'You erased a note this square needs (red). Its notes are back now.':'You erased notes these squares need (red). Their notes are back now.'"
+    },
+    {
+      "why": "A14 (Review 4, owner Q5): a placed number that leaves notes out of date gets a nudge, with those notes outlined",
+      "file": "model/use-it",
+      "from": "s.hint=0;s.shown=null;s.msg=null;\n solveFinish();",
+      "to": "s.hint=0;s.shown=null;{const ids=staleNotes().filter(id=>{const [j,n]=id.split(':').map(Number);return n===d&&peers[i].includes(j)});if(ids.length){s.nudged.add(i);s.msg={tone:'',text:ids.length===1?'That '+d+' note can go now.':'Those '+d+' notes can go now.',marks:{key:[i],stale:ids,keyLabel:'Placed number'}}}else s.msg=null;}\n solveFinish();"
     }
   ]
 }

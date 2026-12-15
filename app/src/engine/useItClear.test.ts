@@ -78,3 +78,39 @@ describe('Notes Use it: Do it gives feedback but no credit (A6)', () => {
     expect(r.lesson.applied).toBe(true);
   });
 });
+
+// A14 (owner Q5): the solve still counts, and the coach steps in when a placed number leaves notes out of date
+describe('Use it: a nudge when notes go out of date (A14)', () => {
+  it('placing a number that leaves notes behind outlines them and says they can go; erasing them clears it', () => {
+    let s = startUseIt(S.ELIM, 0) as UseItBoard;
+    // the first right number that leaves a note behind in its row, column or box
+    const i = s.b.findIndex(
+      (n, j) => !n && s.m.some((m, k) => k !== j && !s.b[k] && m & (1 << ((s.sol[j] ?? 1) - 1)) && sees(j, k)),
+    );
+    expect(i).toBeGreaterThanOrEqual(0);
+    const d = s.sol[i] ?? 0;
+    s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
+    const stale = s.msg?.marks.stale ?? [];
+    expect(stale.length).toBeGreaterThan(0);
+    expect(s.msg?.text).toBe(
+      stale.length === 1 ? `That ${String(d)} note can go now.` : `Those ${String(d)} notes can go now.`,
+    );
+    expect(s.msg?.marks.key).toEqual([i]);
+    const [j] = (stale[0] ?? '0:0').split(':').map(Number);
+    s = updateUseIt({ ...s, sel: j ?? 0 }, { type: 'erase', cell: j ?? 0, digit: d }).board;
+    expect(s.msg).toBeNull();
+  });
+  it('a number that leaves nothing behind says nothing', () => {
+    let s = startUseIt(S.ELIM, 0) as UseItBoard;
+    const i = s.b.findIndex(
+      (n, j) => !n && !s.m.some((m, k) => k !== j && !s.b[k] && m & (1 << ((s.sol[j] ?? 1) - 1)) && sees(j, k)),
+    );
+    if (i < 0) return;
+    s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: s.sol[i] ?? 0 }).board;
+    expect(s.msg).toBeNull();
+  });
+});
+const sees = (a: number, b: number) =>
+  Math.floor(a / 9) === Math.floor(b / 9) ||
+  a % 9 === b % 9 ||
+  (Math.floor(a / 27) === Math.floor(b / 27) && Math.floor((a % 9) / 3) === Math.floor((b % 9) / 3));

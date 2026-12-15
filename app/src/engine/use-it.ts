@@ -357,8 +357,26 @@ function solvePlace(s: UseItBoard, i: number, d: number) {
   solvePut(s, i, d);
   s.hint = 0;
   s.shown = null;
-  s.msg = null;
+  s.msg = staleNudgeFor(s, i);
   solveFinish(s);
+}
+/**
+ * From Elimination on, notes stay for you to erase: a number you place that leaves notes out of date gets a short
+ * nudge, with those notes outlined (A14, owner Q5). It points, it doesn't erase.
+ */
+function staleNudgeFor(s: UseItBoard, i: number): SolveMessage | null {
+  const d = s.b[i]!;
+  const ids = staleNotes(s).filter((id) => {
+    const [j, n] = id.split(':').map(Number) as CellDigit;
+    return n === d && peers[i]!.includes(j);
+  });
+  if (!ids.length) return null;
+  s.nudged.add(i);
+  return {
+    tone: '',
+    text: ids.length === 1 ? 'That ' + d + ' note can go now.' : 'Those ' + d + ' notes can go now.',
+    marks: { key: [i], stale: ids, keyLabel: 'Placed number' },
+  };
 }
 // Any note can be erased. If it was the square's answer, the coach's next hint puts it back (see solveHint).
 function solveErase(s: UseItBoard, i: number, d: number) {
