@@ -12,13 +12,15 @@ describe('B3: the Why is one short reason, or says there isn’t one', () => {
   });
   it(
     'every right number in each level’s first puzzle gets at most one step first, and under 500 characters',
-    { timeout: 60_000 },
+    { timeout: 120_000 },
     async () => {
-      for (const L of [0, 2]) {
+      // every level, every empty square, and a reason for each (Codex #7)
+      for (const L of [0, 1, 2, 3]) {
         const g = await startPlay(L, 0, 'coach', P);
-        for (let i = 0; i < 81; i += 2) {
+        for (let i = 0; i < 81; i++) {
           if (g.given[i]) continue;
           const text = playEnter({ ...g, selected: i }, g.solution[i] ?? 0, P, 1).data.last?.text ?? '';
+          expect(text.length, `level ${String(L)} square ${String(i)}`).toBeGreaterThan(20);
           expect(text.length, `level ${String(L)} square ${String(i)}`).toBeLessThan(500);
           expect((text.match(/First,/g) ?? []).length).toBeLessThanOrEqual(1);
         }

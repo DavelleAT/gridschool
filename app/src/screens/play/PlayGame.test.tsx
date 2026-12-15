@@ -77,27 +77,38 @@ async function guessThenHint(right: boolean) {
   await flush();
   const cells = view.container.querySelectorAll<HTMLElement>('.play-board .board-cell');
   fireEvent.click(cells[i] as HTMLElement);
-  fireEvent.keyDown(document.body, { key: String(d) });
   await flush();
+  calls.length = 0;
+  // the number itself is the only thing that may differ: in the square, its label and the spoken line (Codex #7)
+  const num = new RegExp(`(^|[^\\d])${String(d)}(?=[^\\d]|$)`, 'g');
+  const snap = () => {
+    const copy = view.container.cloneNode(true) as HTMLElement;
+    const cell = copy.querySelector(`.play-board [data-i="${String(i)}"]`);
+    const digit = cell?.querySelector('.board-digit');
+    if (digit) digit.textContent = '#';
+    cell?.setAttribute(
+      'aria-label',
+      (cell.getAttribute('aria-label') ?? '').replace(`, ${String(d)}, yours`, ', #, yours'),
+    );
+    return {
+      html: copy.innerHTML,
+      live: (document.getElementById('app-live')?.textContent ?? '').replace(num, '$1#'),
+      line: view.container.querySelector('.play-coach-line')?.textContent ?? '',
+      pose: view.container.querySelector('.play-coach .pip')?.className ?? '',
+      calls: [...calls],
+    };
+  };
+  fireEvent.keyDown(document.body, { key: String(d) });
+  // as it goes in (the flash on), once its line is said, a while later, and while Hint asks
+  const placing = snap();
+  await flush(80);
+  const said = snap();
+  await flush(1000);
+  const settled = snap();
   fireEvent.click(screen.getByRole('button', { name: /^Hint/ }));
   await flush();
-  // the number itself, and the square's label that names it, are the only things that may differ
-  const copy = view.container.cloneNode(true) as HTMLElement;
-  const cell = copy.querySelector(`.play-board [data-i="${String(i)}"]`);
-  if (cell) {
-    cell.textContent = '#';
-    cell.setAttribute('aria-label', '#');
-  }
-  const html = copy.innerHTML;
-  return {
-    d,
-    html,
-    live: document.getElementById('app-live')?.textContent ?? '',
-    line: view.container.querySelector('.play-coach-line')?.textContent ?? '',
-    pose: view.container.querySelector('.play-coach .pip')?.className ?? '',
-    calls: [...calls],
-    store,
-  };
+  const asking = snap();
+  return { d, placing, said, settled, asking, store };
 }
 
 describe('Hint with Show mistakes off (A4, owner Q4)', () => {
@@ -109,15 +120,12 @@ describe('Hint with Show mistakes off (A4, owner Q4)', () => {
     calls.length = 0;
     const wrong = await guessThenHint(false);
     expect(right.d).not.toBe(wrong.d);
-    expect(right.line).toBe('Check your numbers? This shows which ones are wrong.');
-    expect(wrong.line).toBe(right.line);
-    expect(wrong.live).toBe(right.live);
-    expect(right.live).toBe('Check your numbers? This shows which ones are wrong.');
-    expect(wrong.pose).toBe(right.pose);
+    for (const k of ['placing', 'said', 'settled', 'asking'] as const) expect(wrong[k], k).toEqual(right[k]);
+    expect(right.said.live).toBe('# placed');
+    expect(right.asking.line).toBe('Check your numbers? This shows which ones are wrong.');
+    expect(right.asking.live).toBe('Check your numbers? This shows which ones are wrong.');
     // the mocks hear the game: the number went in with its sound and haptic
-    expect(right.calls).toEqual(expect.arrayContaining(['sound:place', 'haptic:tap']));
-    expect(wrong.calls).toEqual(right.calls);
-    expect(wrong.html).toBe(right.html);
+    expect(right.settled.calls).toEqual(expect.arrayContaining(['sound:place', 'haptic:tap']));
     expect(screen.getByRole('button', { name: 'Yes, check' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
     // nothing counted yet
