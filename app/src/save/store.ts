@@ -14,9 +14,16 @@ import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive } from './live';
+import { startOver } from './actions';
 import { hasNoProgress, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
-import { reconcileFromLive, runSwitchMigration } from './switch';
+import {
+  OLD_APP_ASIDE_KEY,
+  PREVIEW_ASIDE_KEY,
+  reconcileFromLive,
+  recoverWithMirror,
+  runSwitchMigration,
+} from './switch';
 import type { SaveV1, Settings } from './types';
 import { tabWriter, type Writer, type WriterState } from './writer';
 
@@ -171,10 +178,16 @@ export class SaveStore {
     };
   }
 
-  /** The save to use when gsnext.save can't be: the last-good copy, else the live app's save (or a fresh one). */
+  /**
+   * The save to use when gsnext.save can't be: the last-good copy (after the switch merged with the old app's key when
+   * that holds this app's newer copy: A1), else the live app's save (or a fresh one).
+   */
   private fallback(now: number): { save: SaveV1; loadedFrom: LoadSource } {
     const lastGood = parseSave(this.adapter.get(NEXT_KEYS.lastGood), now);
-    if (lastGood.kind === 'ok') return { save: lastGood.save, loadedFrom: 'last-good' };
+    if (lastGood.kind === 'ok') {
+      const newer = this.ownLive ? recoverWithMirror(this.adapter, lastGood.save, now) : null;
+      return { save: newer ?? lastGood.save, loadedFrom: 'last-good' };
+    }
     const save = importFromLive(this.adapter, now);
     return { save, loadedFrom: save.meta.importedFrom === 'none' ? 'fresh' : 'live' };
   }
@@ -537,7 +550,25 @@ export class SaveStore {
   /** Copies the live app's save in again, replacing this one (a preview tester who played on in the live app). */
   reimportFromLive = (): boolean => this.replace(importFromLive(this.adapter, this.now())) !== null;
 
-  /** Writes a whole new save now; on failure nothing changes (unwritten changes stay waiting). */
+  /**
+   * About → Start over: progress goes (settings stay), written now. True only once storage has it; false: nothing
+   * changed (A17). The spare copies go with it, so a broken save later can't bring the old progress back.
+   */
+  startOver = (): boolean => {
+    if (!this.status.canSave || !this.writer.holds()) return false;
+    if (this.replace(startOver(this.state)) === null) return false;
+    // "Every lesson, streak and puzzle on this phone goes": the copies kept aside go too (an unreadable save, and the
+    // two saves parked at the switch, which nothing reads once it is done)
+    for (const k of [NEXT_KEYS.corrupt, PREVIEW_ASIDE_KEY, OLD_APP_ASIDE_KEY])
+      if (this.adapter.get(k) !== null) this.adapter.remove(k);
+    return true;
+  };
+
+  /**
+   * Writes a whole new save now; on failure nothing changes (unwritten changes stay waiting). A replacement the player
+   * chose (a restore, Start over): the last-good copy becomes the new save too, so recovering from a broken save later
+   * never brings back what was replaced (A1, A17).
+   */
   private replace(save: SaveV1): SaveV1 | null {
     if (this.timer !== null) {
       clearTimeout(this.timer);
@@ -552,6 +583,8 @@ export class SaveStore {
       this.notify();
       return null;
     }
+    const text = this.lastText ?? JSON.stringify(next);
+    if (!this.adapter.set(NEXT_KEYS.lastGood, text)) this.adapter.remove(NEXT_KEYS.lastGood);
     this.pending = [];
     this.state = next;
     this.changes++;

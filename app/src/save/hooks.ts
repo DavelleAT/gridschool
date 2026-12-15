@@ -97,7 +97,7 @@ export function useSaveStatus(): SaveStatus & { takeOver: () => void; replaceUnr
 /** The store's changes and backup tools, for event handlers. */
 export function useSaveActions(): Pick<
   SaveStore,
-  'update' | 'setSettings' | 'flush' | 'makeBackupCode' | 'checkRestore' | 'applyRestore' | 'takeOver'
+  'update' | 'setSettings' | 'flush' | 'makeBackupCode' | 'checkRestore' | 'applyRestore' | 'takeOver' | 'startOver'
 > {
   return getSaveStore();
 }

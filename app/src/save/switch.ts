@@ -156,6 +156,22 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   return save;
 }
 
+/**
+ * gsnext.save can't be used (broken, gone, not a save): the newest copy left wins (review 4, A1). After the switch every
+ * save also goes to the old app's key, then gsnext.live-sync names what went there; when the two agree, that key holds
+ * the latest save whose copy went through, and the last-good copy is usually the save before it. The two are merged
+ * (merge.ts) so nothing either holds is lost: progress from both, settings and the place in the app from the old app's
+ * key (written last), the new app's own extras (stats, Numbers left, the intro, the save's history) from last-good.
+ * Null: the old app's key isn't this app's own copy (empty, or the old app saved since: reconcileFromLive's case), or
+ * it holds the same save as last-good.
+ */
+export function recoverWithMirror(adapter: StorageAdapter, lastGood: SaveV1, now: number): SaveV1 | null {
+  const live = readLiveSave(adapter);
+  if (live.source !== 'stillgrid-training' || live.fingerprint !== adapter.get(NEXT_KEYS.liveSync)) return null;
+  if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(lastGood)))) return null;
+  return mergeSaves(lastGood, fromLegacy(live.progress, { now }), 'live', now);
+}
+
 /** What only the new app keeps beyond stats and Numbers left (the old app drops it): the beginner intro's state. */
 function withOwnExtras(save: SaveV1, from: SaveV1 | null): SaveV1 {
   const intro = from?.app.intro;

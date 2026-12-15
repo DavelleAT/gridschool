@@ -1,0 +1,154 @@
+// Recovery when gsnext.save is broken, missing or empty (review 4, A1): the newest copy on the device wins. After the
+// switch every write also keeps the old app's key ('stillgrid-training') in step, so that mirror is usually newer than
+// the last-good copy (the save before the latest). Recovery must never go back to yesterday's progress when a newer
+// copy is right there, and must never bring back progress the player chose to erase.
+import { describe, expect, it } from 'vitest';
+import { recordSolve, startOver, updateLesson } from './actions';
+import { LIVE_KEYS, NEXT_KEYS } from './ids';
+import { parseSave } from './model';
+import { memoryAdapter, type MemoryAdapter } from './storage';
+import { SaveStore } from './store';
+import { PREVIEW_ASIDE_KEY } from './switch';
+
+const mastered = (id: string) => updateLesson(id, (L) => ({ ...L, mastered: true, stage: 'done' }));
+
+/** the live key (the old app's copy) as the old app would read it */
+const liveLessons = (a: MemoryAdapter): Record<string, { mastered?: boolean }> =>
+  (JSON.parse(a.data.get(LIVE_KEYS.store) ?? '{}') as { lessons?: Record<string, { mastered?: boolean }> }).lessons ??
+  {};
+
+/** A player after the switch: one puzzle solved (saved), then Scanning mastered (saved). */
+function played(): MemoryAdapter {
+  const a = memoryAdapter();
+  const s = new SaveStore({ adapter: a });
+  s.update(recordSolve(0, 100));
+  expect(s.flush()).toBe(true);
+  s.update(mastered('scan'));
+  expect(s.flush()).toBe(true);
+  s.dispose(false);
+  return a;
+}
+
+describe('recovery keeps the newest copy (A1)', () => {
+  it('the setup: the save and the old app’s copy have the mastery, the last-good copy is one save behind', () => {
+    const a = played();
+    const main = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
+    const lastGood = parseSave(a.data.get(NEXT_KEYS.lastGood) ?? null);
+    expect(main.kind === 'ok' && main.save.learn.lessons.scan?.mastered).toBe(true);
+    expect(lastGood.kind === 'ok' && lastGood.save.learn.lessons.scan?.mastered).toBe(false);
+    expect(liveLessons(a).scan?.mastered).toBe(true);
+  });
+
+  const corruptions: [string, (a: MemoryAdapter) => void][] = [
+    ['broken JSON', (a) => a.data.set(NEXT_KEYS.save, '{"schema":1,"learn":')],
+    ['gone', (a) => a.data.delete(NEXT_KEYS.save)],
+    ['an empty schema-only object', (a) => a.data.set(NEXT_KEYS.save, '{"schema":1}')],
+    ['schema 1 with empty sections', (a) => a.data.set(NEXT_KEYS.save, '{"schema":1,"learn":{},"play":{}}')],
+  ];
+  for (const [name, corrupt] of corruptions)
+    it('gsnext.save ' + name + ': the mastery stays, in the save and in the old app’s copy', () => {
+      const a = played();
+      corrupt(a);
+      const store = new SaveStore({ adapter: a });
+      expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+      // the new app's own extras come from the last-good copy
+      expect(store.get().stats.solved[0]).toBe(1);
+      const saved = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
+      expect(saved.kind === 'ok' && saved.save.learn.lessons.scan?.mastered).toBe(true);
+      expect(liveLessons(a).scan?.mastered).toBe(true);
+      // and it reads the same after another visit
+      store.dispose();
+      expect(new SaveStore({ adapter: a }).get().learn.lessons.scan?.mastered).toBe(true);
+    });
+
+  it('a schema-only object is not a save: it is kept aside and the visit says it recovered', () => {
+    const a = played();
+    a.data.set(NEXT_KEYS.save, '{"schema":1}');
+    const store = new SaveStore({ adapter: a });
+    expect(store.status.recovered).toBe(true);
+    expect(a.data.get(NEXT_KEYS.corrupt)).toBe('{"schema":1}');
+    expect(parseSave('{"schema":1}').kind).toBe('unreadable');
+  });
+
+  it('the first look (before this tab knows it saves) already shows the recovered mastery', () => {
+    const a = played();
+    a.data.set(NEXT_KEYS.save, 'garbage');
+    const store = new SaveStore({
+      adapter: a,
+      writer: {
+        state: 'starting',
+        start: () => undefined,
+        takeOver: () => undefined,
+        holds: () => false,
+        release: () => undefined,
+        stop: () => undefined,
+      },
+    });
+    expect(store.status.writer).toBe('starting');
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+    // a tab that doesn't save writes nothing
+    expect(a.data.get(NEXT_KEYS.save)).toBe('garbage');
+  });
+
+  it('the old app’s copy refused while the save went in: recovery keeps what either copy has', () => {
+    const a = memoryAdapter();
+    const s = new SaveStore({ adapter: a });
+    s.update(mastered('scan'));
+    s.flush();
+    // storage now refuses the old app's key (only)
+    const set = a.set.bind(a);
+    a.set = (k, v) => (k === LIVE_KEYS.store ? false : set(k, v));
+    s.update(mastered('notes'));
+    expect(s.flush()).toBe(false); // told: the old app's copy is behind
+    s.update(mastered('nakedsingle'));
+    s.flush();
+    s.dispose(false);
+    a.set = set;
+    // the save is lost; the last-good copy has Scanning and Notes, the old app's copy only Scanning
+    a.data.set(NEXT_KEYS.save, '{broken');
+    const store = new SaveStore({ adapter: a });
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+    expect(store.get().learn.lessons.notes?.mastered).toBe(true);
+    expect(liveLessons(a).notes?.mastered).toBe(true);
+  });
+
+  it('a Start over is not undone by a broken save: no copy brings the old progress back', () => {
+    const a = played();
+    a.data.set(NEXT_KEYS.corrupt, 'an old unreadable save');
+    a.data.set(PREVIEW_ASIDE_KEY, a.data.get(NEXT_KEYS.save) ?? '');
+    const s = new SaveStore({ adapter: a });
+    expect(s.startOver()).toBe(true);
+    expect(s.get().learn.lessons.scan?.mastered).toBe(false);
+    // the copies kept aside go too ("every lesson, streak and puzzle on this phone goes")
+    expect(a.data.has(NEXT_KEYS.corrupt)).toBe(false);
+    expect(a.data.has(PREVIEW_ASIDE_KEY)).toBe(false);
+    s.dispose(false);
+    a.data.set(NEXT_KEYS.save, '{broken');
+    const store = new SaveStore({ adapter: a });
+    expect(store.get().learn.lessons.scan?.mastered).toBe(false);
+    expect(store.get().stats.solved[0]).toBe(0);
+    expect(liveLessons(a).scan?.mastered).toBe(false);
+  });
+
+  it('a Start over whose write is refused changes nothing and says so', () => {
+    const a = played();
+    const s = new SaveStore({ adapter: a });
+    a.fail = true;
+    expect(s.startOver()).toBe(false);
+    expect(s.get().learn.lessons.scan?.mastered).toBe(true);
+    a.fail = false;
+    s.dispose();
+    expect(new SaveStore({ adapter: a }).get().learn.lessons.scan?.mastered).toBe(true);
+  });
+
+  it('a Start over keeps the settings, as before', () => {
+    const a = played();
+    const s = new SaveStore({ adapter: a });
+    s.setSettings({ sound: true });
+    expect(s.startOver()).toBe(true);
+    expect(s.get().settings.sound).toBe(true);
+    expect(s.get().app.welcomed).toBe(false);
+    // and the recipe the screens used still means the same thing
+    expect(startOver(s.get()).learn.lessons.scan?.mastered).toBe(false);
+  });
+});

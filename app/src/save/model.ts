@@ -185,6 +185,13 @@ export function toLegacy(s: SaveV1): LegacyStored {
 
 export const freshSave = (now = Date.now()): SaveV1 => fromLegacy(freshLegacy(), { now });
 
+/** The sections every stored save has had since schema 1 began, and at least one known skill (A1). */
+function isV1Shaped(raw: Obj): boolean {
+  if (!['settings', 'learn', 'today', 'play', 'app'].every((k) => isPlain(raw[k]))) return false;
+  const lessons = (raw.learn as Obj).lessons;
+  return isPlain(lessons) && LESSON_IDS.some((id) => Object.hasOwn(lessons, id));
+}
+
 export type ParseResult =
   | { kind: 'ok'; save: SaveV1 }
   | { kind: 'missing' }
@@ -206,6 +213,9 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
   if (!isPlain(raw) || !Number.isInteger(raw.schema)) return { kind: 'unreadable', reason: 'shape' };
   if ((raw.schema as number) > SCHEMA) return { kind: 'unreadable', reason: 'newer' };
   if (raw.schema !== SCHEMA) return { kind: 'unreadable', reason: 'shape' };
+  // every save this app has written carries these sections, with every skill in learn.lessons: anything less (a bare
+  // {schema:1}, a half-written object) is not a save, so it is kept aside and recovered, never read as empty progress
+  if (!isV1Shaped(raw)) return { kind: 'unreadable', reason: 'shape' };
   const sec = (k: string): Obj => (isPlain(raw[k]) ? raw[k] : {});
   const learn = sec('learn'),
     today = sec('today'),
