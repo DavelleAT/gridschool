@@ -2,13 +2,13 @@
 // Yes to "Check your numbers?": the screen, what's read aloud, Pip, the sounds and the haptics.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { candidates, playPuzzle, solutions, values } from '../../engine';
-import { SaveStore, memoryAdapter, readPlayGame } from '../../save';
+import { candidates, playPuzzle, savePlay, solutions, startPlay, values } from '../../engine';
+import { SaveStore, memoryAdapter, readPlayGame, setPlayGame } from '../../save';
 import { setSaveStoreForTests } from '../../save/hooks';
 import { pip } from '../../ui/pip/pipBus';
 import { ToastProvider } from '../../ui/Toast';
 import { openPuzzle } from './intent';
-import { startNewPuzzle } from './model';
+import { startNewPuzzle, toSave } from './model';
 import { PlayGame } from './PlayGame';
 
 const calls: string[] = [];
@@ -122,5 +122,34 @@ describe('Hint with Show mistakes off (A4, owner Q4)', () => {
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
     // nothing counted yet
     expect(readPlayGame(wrong.store.get(), 0)?.data.hints).toEqual([]);
+  });
+});
+
+describe('A16: Play settles the time once, at the solve', () => {
+  it('a solve between two ticks counts the moments since the last one', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+    setSaveStoreForTests(store);
+    await flush();
+    store.update(startNewPuzzle(0, 'free'));
+    const g = await startPlay(0, 0, 'free', { auto: false, marks: false });
+    const last = g.given.findIndex((n) => !n);
+    g.data.b = g.solution.map((n, i) => (i === last ? 0 : n));
+    // 10.2 seconds played before (a pause left the clock part-way through a second)
+    store.update(setPlayGame(0, 0, toSave(savePlay({ ...g, elapsed: 10_200, selected: -1 }))));
+    openPuzzle('resume');
+    const view = render(
+      <ToastProvider>
+        <PlayGame />
+      </ToastProvider>,
+    );
+    for (let k = 0; k < 50 && !view.container.querySelector('.play-board'); k++) await flush(100);
+    // 0.9 seconds more, no tick yet: 11.1 seconds in all
+    await flush(900);
+    fireEvent.click(view.container.querySelector(`.play-board [data-i="${String(last)}"]`) as HTMLElement);
+    fireEvent.keyDown(document.body, { key: String(g.solution[last]) });
+    await flush();
+    expect(store.get().stats.best[0]).toBe(11);
+    expect(readPlayGame(store.get(), 0)?.elapsed).toBeGreaterThanOrEqual(11_000);
   });
 });

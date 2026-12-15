@@ -11,6 +11,7 @@ import { motionOn } from '../../ui/motion';
 import { LivePip } from '../../ui/pip/LivePip';
 import { pip } from '../../ui/pip/pipBus';
 import { todayHref } from '../links';
+import { wholeSecs } from '../../engine';
 import { clock, clockWords } from './model';
 
 // the solves already celebrated in this visit: See results shows the end state
@@ -63,7 +64,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
   const box = useRef<HTMLDivElement>(null);
   const time = clock(elapsed),
     before = clock(was * 1000);
-  const by = was - Math.max(1, Math.round(elapsed / 1000));
+  const by = was - wholeSecs(elapsed / 1000);
   const [first] = useState(() => !shown.has(id));
   // Pip watches the time roll, then cheers from its rare move on
   const [cheers, setCheers] = useState(!first);

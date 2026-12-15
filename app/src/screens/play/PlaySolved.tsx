@@ -4,7 +4,7 @@
 // puzzle and Done. No confetti: the banner and the frame carry it. The X shows the board, with See results to come back.
 // A new best has a screen of its own (BestSolved).
 import { useEffect } from 'react';
-import { T, playStuckOn, type PlayGame } from '../../engine';
+import { T, playStuckOn, wholeSecs, type PlayGame } from '../../engine';
 import { useSave } from '../../save';
 import { takeTitleFocus } from '../../shell/focus';
 import { Board } from '../../ui/board/Board';
@@ -27,7 +27,7 @@ function useBestLine(game: PlayGame): BestLine {
   const stats = useSave((s) => s.stats);
   const name = levelName(game.L);
   const n = stats.solved[game.L] ?? 0;
-  const secs = Math.max(1, Math.round(game.elapsed / 1000));
+  const secs = wholeSecs(game.elapsed / 1000);
   const was = game.data.was;
   if (game.data.hints.length) return { best: false, line: 'No best time: you used a hint.' };
   if (typeof was === 'number' && secs < was) return { best: true, was, line: '' };

@@ -10,6 +10,7 @@ import {
   playWhy,
   savePlay,
   startPlay,
+  wholeSecs,
   type PlayGame,
   type PlayPreferences,
 } from '../../engine';
@@ -215,18 +216,27 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       const prev = gameRef.current;
       const store = getSaveStore();
       const solving = !!move.data.finished && !!prev && !prev.data.finished && store.getStatus().canSave;
+      // the time settles once, at the solve: the clock's last tick plus the moments since (A16)
+      const now = Date.now();
+      const since = solving && lastTick.current ? Math.max(0, now - lastTick.current) : 0;
+      if (solving) lastTick.current = now;
       // the best before this solve stays with the puzzle, so its Solved card can say what it beat (P3)
-      const next = solving ? { ...move, data: { ...move.data, was: store.get().stats.best[move.L] ?? null } } : move;
+      const next = solving
+        ? {
+            ...move,
+            elapsed: move.elapsed + since,
+            data: { ...move.data, was: store.get().stats.best[move.L] ?? null },
+          }
+        : move;
       setGame(next);
       persist(next);
       if (solving) {
-        store.update(recordSolve(next.L, next.elapsed / 1000, next.data.hints.length > 0));
+        store.update(recordSolve(next.L, wholeSecs(next.elapsed / 1000), next.data.hints.length > 0));
         store.update(markPractice('play'));
         store.update(tipSeen);
         const was = next.data.was;
         feedback(
-          next.data.hints.length === 0 &&
-            (was === null || was === undefined || Math.max(1, Math.round(next.elapsed / 1000)) < was)
+          next.data.hints.length === 0 && (was === null || was === undefined || wholeSecs(next.elapsed / 1000) < was)
             ? 'best'
             : 'solved',
         );

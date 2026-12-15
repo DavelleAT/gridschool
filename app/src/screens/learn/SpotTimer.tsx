@@ -2,7 +2,7 @@
 // get faster against your own best, with no penalty. An answered board shows where it stopped; one shown before a
 // reload has no clock (a dash).
 import { useEffect, useState } from 'react';
-import { spotSecs, type SpotRun } from '../../engine';
+import { spotSecs, wholeSecs, type SpotRun } from '../../engine';
 
 export function SpotTimer({ run }: { run: SpotRun }) {
   const running = !!run.t0 && run.stop === undefined && run.task.state === 'open';
@@ -18,7 +18,9 @@ export function SpotTimer({ run }: { run: SpotRun }) {
   }, [running]);
 
   const timed = !!run.t0 || run.stop !== undefined;
-  const n = Math.floor(spotSecs(run, run.t0 ? Math.max(now, run.t0) : now));
+  // stopped, it shows the time as kept (the same number as a new best, A16)
+  const n =
+    run.stop !== undefined ? wholeSecs(run.stop) : Math.floor(spotSecs(run, run.t0 ? Math.max(now, run.t0) : now));
   return (
     <div
       className={'spot-timer' + (timed ? '' : ' is-off')}

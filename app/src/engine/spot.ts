@@ -264,6 +264,11 @@ export function nextSpot(
   return { state, run: deal(run.t, state, false, now) };
 }
 export const spotSecs = (run: SpotRun, now: number) => run.stop ?? (run.t0 ? (now - run.t0) / 1000 : 0);
+/**
+ * A finished time in whole seconds, the one conversion for what the clock shows when it stops and what's kept as a
+ * best (A16: the ring stopped at 3 while the best said 4). Whole seconds gone by, at least 1.
+ */
+export const wholeSecs = (secs: number) => Math.max(1, Math.floor(secs));
 export function saveSpot(run: SpotRun, settings: SpotSettings): SpotSettings {
   const state = structuredClone(settings),
     s = progressFor(state, run.t),
@@ -352,7 +357,7 @@ export function checkSpot(run: SpotRun, question: Question, settings: SpotSettin
   if (q.state !== 'open' && next.t0 && next.stop === undefined) {
     next.stop = spotSecs(next, now);
     if (q.counted && !next.mixed) {
-      const secs = Math.max(1, Math.round(next.stop));
+      const secs = wholeSecs(next.stop);
       if (!s.fast || secs < s.fast) {
         s.fast = secs;
         next.best = true;

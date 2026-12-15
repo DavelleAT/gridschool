@@ -1,8 +1,10 @@
+import { cleanup, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { S, checkSpot, startSpot, type OpenSpot, type SpotRun } from '../../engine';
 import type { SaveV1 } from '../../save';
 import { freshSave } from '../../save/model';
 import { keepOpenSkills, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
+import { SpotTimer } from './SpotTimer';
 
 const open = (r: OpenSpot | null): SpotRun => {
   if (!r || 'enough' in r) throw new Error('no board');
@@ -29,6 +31,25 @@ describe('Spot practice after a reload (audit A8)', () => {
     delete resumed.t0;
     const again = checkSpot(resumed, right, state, 5000);
     expect(again.state.skills[S.POINTING]?.fast).toBeUndefined();
+  });
+});
+
+describe('A16: the stopped ring and the best are the same number', () => {
+  it('3.8 seconds: the ring stops at 3 and the best is 3; under a second is 1 on both', () => {
+    const s = freshSave();
+    for (const [ms, secs] of [
+      [3800, 3],
+      [800, 1],
+    ] as const) {
+      const { state, run } = startSpot(S.POINTING, spotSettingsOf(s), 1000);
+      const r = open(run);
+      const right = { ...r.task, sel: new Set<number>(r.task.x.move?.key ?? []) };
+      const done = checkSpot(r, right, state, 1000 + ms);
+      expect(done.state.skills[S.POINTING]?.fast).toBe(secs);
+      render(<SpotTimer run={done.run} />);
+      expect(screen.getByRole('timer').textContent).toBe(String(secs));
+      cleanup();
+    }
   });
 });
 
