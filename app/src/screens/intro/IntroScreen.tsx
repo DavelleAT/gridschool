@@ -649,8 +649,9 @@ function Step6({ onDone }: { onDone: () => void }) {
         wrong: st.wrong.filter((k) => k !== sel),
       };
       change(next);
-      // a corrected number takes Pip's complaint with it (Codex C6)
-      if (say.pose === 'oops') setSay({ pose: 'cheering', text: 'Yes, that one fits.' });
+      // every right number gets a fresh line, so nothing said before (a complaint, "Undone", a hint) hangs on
+      // (Codex C6, C23)
+      setSay({ pose: 'cheering', text: 'Yes, that one fits.' });
       setFlash({ cell: sel, kind: 'pop', id: flashId() });
       const left = FIRST_GAPS.filter((i) => next.values[i] !== SOLUTION[i]);
       if (!left.length) {

@@ -55,6 +55,18 @@ test('Intro 6: a corrected number takes Pip’s complaint with it (Codex C6)', a
   await expect(bubble).toHaveText('Yes, that one fits.');
 });
 
+test('Intro 6: after Undo, a right number replaces "Undone. Try another number." (C23)', async ({ page }) => {
+  await open(page, 'intro/6', 'light');
+  const bubble = page.locator('.intro-bubble');
+  await page.locator('.board [data-i="9"]').click();
+  await page.getByRole('button', { name: /^9/ }).click();
+  await expect(bubble).toContainText('There’s already a 9');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(bubble).toHaveText('Undone. Try another number.');
+  await page.getByRole('button', { name: /^6/ }).click();
+  await expect(bubble).toHaveText('Yes, that one fits.');
+});
+
 test('Today: no skill name breaks inside a word, at 320, 375 and 402 wide', async ({ page }) => {
   for (const [width, height] of PHONES) {
     await page.setViewportSize({ width, height });
