@@ -323,6 +323,41 @@ export const longWhy = (n: number) =>
 export const namedMove = (mv: Pick<Move, 't' | 'key'>, prefs: PlayPreferences) =>
   !prefs.learned || prefs.learned.includes(mv.t) ? aN(techLabel(mv as Move)) : 'a pattern in the notes';
 /**
+ * "First, one move: then a single", in words alone (Codex #4). The Why marks nothing on the board, so it names the
+ * pattern's area instead of pointing at "these squares", and the move is one the coach worked out, not one played,
+ * so the single says what the move leaves, never "an earlier move erased".
+ */
+function oneStepWhy(cut: Move, place: Move, i: number, n: number, b: Board, m: Notes, prefs: PlayPreferences) {
+  const shared = units.findIndex((u) => cut.key.every((k) => u.includes(k)));
+  const pattern = (U: number) => namedMove(cut, prefs) + (shared < 0 || shared === U ? '' : ' in ' + unitName(shared));
+  // a single by area: the move took n from the other squares of the area where this one is now its only place
+  if (place.t !== S.NAKED_SINGLE) {
+    const U = facts(place, b, m).focus[0]!;
+    return (
+      'First, ' +
+      pattern(U) +
+      ' rules out ' +
+      n +
+      ' from other squares in ' +
+      unitName(U) +
+      '. That leaves this as the only square there that can take ' +
+      aN(n) +
+      '.'
+    );
+  }
+  // a single in the square: the move took this square's other numbers
+  const here = [...new Set(cut.cut.filter(([j]) => j === i).map(([, d]) => d))].sort((x, y) => x - y);
+  return (
+    'First, ' +
+    pattern(-1) +
+    ' rules out ' +
+    list(here) +
+    ' in this square. That leaves ' +
+    n +
+    ' as the only number that fits here.'
+  );
+}
+/**
  * Why n goes at i: from the board as it is now, with that square empty and any wrong numbers lifted (a proof never
  * leans on a mistake, A7). One short reason or none (B3): the single itself, or one move that makes it a single.
  * Longer than that, it says there's no short reason (the moves are still found, for the game's log).
@@ -346,12 +381,7 @@ function rationale(g: PlayGame, i: number, n: number, prefs: PlayPreferences) {
       const m = [...m0];
       apply([...b], m, cut);
       const place = single(b, m);
-      if (place)
-        return {
-          t: place.t,
-          text: 'First, ' + namedMove(cut, prefs) + ': ' + why(cut, m0) + ' ' + why(place, m),
-          cuts: [cut],
-        };
+      if (place) return { t: place.t, text: oneStepWhy(cut, place, i, n, b, m, prefs), cuts: [cut] };
     }
   // longer: the moves in order, as far as it takes
   const m = [...m0],

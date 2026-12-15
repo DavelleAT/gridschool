@@ -121,3 +121,40 @@ describe('Codex #3: a reason saved by an older version is never shown', () => {
     }
   });
 });
+
+describe('Codex #4: the Why points at nothing it can’t show, and calls nothing an earlier move that wasn’t played', () => {
+  // the Why is words only: no squares are marked, red or outlined while it shows
+  const CUES = /\b(these|those|marked|red|outlined)\b|earlier move/i;
+  it('fresh Easy, 8 at row 6 column 2: the step first is named in words, then why 8 is left', async () => {
+    const g = await startPlay(0, 0, 'coach', P);
+    const i = 5 * 9 + 1;
+    expect(g.solution[i]).toBe(8);
+    const placed = { ...playEnter({ ...g, selected: i, paused: false }, 8, P, 1), selected: i };
+    const why = playWhy(placed, { ...P, learned: [] })?.text ?? '';
+    expect(why).toMatch(
+      /^First, a pattern in the notes( in [^:]+)? rules out \d( and \d)* (in this square|from other squares in .+)\. That leaves /,
+    );
+    expect(why).not.toMatch(CUES);
+  });
+  it(
+    'every right number in each level’s first puzzle: a reason, short, with no cue the board doesn’t show',
+    { timeout: 120_000 },
+    async () => {
+      for (const L of [0, 1, 2, 3]) {
+        const g = await startPlay(L, 0, 'coach', P);
+        for (let i = 0; i < 81; i++) {
+          if (g.given[i]) continue;
+          const placed = { ...playEnter({ ...g, selected: i, paused: false }, g.solution[i] ?? 0, P, 1), selected: i };
+          for (const prefs of [{ ...P, learned: [] }, P]) {
+            const why = playWhy(placed, prefs)?.text ?? '';
+            const at = `level ${String(L)} square ${String(i)}: ${why}`;
+            expect(why.length, at).toBeGreaterThan(20);
+            expect(why.length, at).toBeLessThan(500);
+            expect(why, at).not.toMatch(CUES);
+            expect((why.match(/First,/g) ?? []).length, at).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    },
+  );
+});
