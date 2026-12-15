@@ -83,7 +83,9 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
       : live.source !== 'none'
         ? 'live'
         : 'fresh';
-    const stop = (): SwitchResult => ({ save: preview ?? freshSave(now), source, done: false });
+    // stopped before anything was written: show the progress that is there (the old app's, if no preview save), so the
+    // player sees their progress and it counts as progress to protect (review 4, B5)
+    const stop = (): SwitchResult => ({ save: preview ?? importFromLive(adapter, now), source, done: false });
     // keep both originals before anything replaces them (once: an earlier attempt may have kept them already)
     if (source === 'merge') {
       if (!aside && !adapter.set(PREVIEW_ASIDE_KEY, JSON.stringify(preview))) return stop();

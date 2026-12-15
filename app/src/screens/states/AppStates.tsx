@@ -2,7 +2,7 @@
 // toast when saving fails, and the glue that applies the settings app-wide (sound, haptics, motion) and the laptop
 // keys (T Today, L Learn, P Play). The shell (App.tsx) places them; screens don't.
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useSaveStatus, useSettings } from '../../save';
+import { hasNoProgress, useSave, useSaveStatus, useSettings } from '../../save';
 import { Banner } from '../../ui/Card';
 import { Button, LinkButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -164,8 +164,9 @@ const noop = () => undefined;
  * Another tab saves (writer 'elsewhere'): this one is read-only, under a cover with "Use this tab" (the live app's
  * tab cover). A save from a newer Gridschool can't be written over: the cover says to update.
  */
-export function SaveCover({ inline = false }: { inline?: boolean }) {
+export function SaveCover({ inline = false, backingUp = false }: { inline?: boolean; backingUp?: boolean }) {
   const status = useSaveStatus();
+  const empty = useSave(hasNoProgress);
   // a screen with its own "open in another tab" line (a lesson, Keep sharp, Play) shows that instead
   if (status.writer === 'elsewhere' && !inline)
     return (
@@ -203,7 +204,58 @@ export function SaveCover({ inline = false }: { inline?: boolean }) {
         </Dialog>
       </div>
     );
+  // storage refuses even the claim, the switch or keeping a broken save aside: a lasting cover, not a toast that goes
+  // (review 4, B5). Back up stays open under it, so a code can be copied.
+  const b = status.blocked;
+  if (status.writer === 'active' && b && !status.temporary && !backingUp)
+    return (
+      <div className="state-cover">
+        <Dialog
+          open
+          title="Can’t save on this device."
+          pose="oops"
+          onClose={noop}
+          actions={[
+            { label: 'Try again', onClick: status.retry },
+            empty
+              ? {
+                  label: 'Play without saving',
+                  onClick: () => {
+                    status.playWithoutSaving();
+                  },
+                }
+              : {
+                  label: 'Back up',
+                  onClick: () => {
+                    window.location.hash = '#/settings/backup';
+                  },
+                },
+          ]}
+        >
+          <p>
+            {empty
+              ? 'Your browser isn’t letting Gridschool save. You can still play, but nothing will be kept.'
+              : 'Your browser isn’t letting Gridschool save. Your progress is safe, but nothing new can be saved.'}
+          </p>
+        </Dialog>
+      </div>
+    );
   return null;
+}
+
+/** Playing without saving (B5): said on every screen with the tab bar, with a way to try saving again. */
+export function NotSavingBanner() {
+  const { retry } = useSaveStatus();
+  return (
+    <div className="state-offline state-not-saving">
+      <Banner icon={<IconOffline />}>
+        <b>Not saving.</b> Nothing you do here is kept.{' '}
+        <button type="button" className="state-not-saving-retry" onClick={retry}>
+          Try again
+        </button>
+      </Banner>
+    </div>
+  );
 }
 
 /** Draft copy for the owner: the one line every screen shows. */

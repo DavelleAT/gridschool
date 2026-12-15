@@ -87,25 +87,26 @@ describe('unsaved changes survive losing the claim (A11)', () => {
   });
 });
 
-describe('kept changes are not lost if storage still refuses on coming back (A11)', () => {
-  it('they stay on screen, wait with later changes, and go in once storage works', () => {
+describe('kept changes are not lost if storage still refuses on coming back (A11, B5)', () => {
+  it('they stay kept (and in a backup code) until storage works, then go in', async () => {
     const a = memoryAdapter();
     const store = new SaveStore({ adapter: a });
     a.fail = true;
     store.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
     store.pause();
-    store.takeOver(); // storage still refuses
-    expect(store.status).toMatchObject({ writer: 'active', saveFailed: true });
-    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
-    store.update(updateLesson('notes', (L) => ({ ...L, mastered: true })));
-    expect(store.flush()).toBe(false);
-    // and another handoff with everything still unwritten keeps it all
-    store.pause();
-    expect(store.status.unsaved).toBe(true);
+    store.takeOver(); // storage still refuses, even the claim
+    expect(store.status).toMatchObject({ writer: 'active', blocked: 'storage', canSave: false, unsaved: true });
+    // nothing new is taken, and the kept change is in a backup code
+    expect(store.update(updateLesson('notes', (L) => ({ ...L, mastered: true })))).toBe(false);
+    const { readBackupCode } = await import('./backup');
+    expect((await readBackupCode(await store.makeBackupCode())).progress.lessons.scan?.mastered).toBe(true);
+    // Try again with storage still refusing: the same
+    store.retry();
+    expect(store.status).toMatchObject({ blocked: 'storage', unsaved: true });
     a.fail = false;
-    store.takeOver();
-    const s = stored(a.data);
-    expect(s.learn.lessons.scan?.mastered).toBe(true);
-    expect(s.learn.lessons.notes?.mastered).toBe(true);
+    store.retry();
+    expect(store.status).toMatchObject({ writer: 'active', blocked: null, canSave: true, unsaved: false });
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+    expect(stored(a.data).learn.lessons.scan?.mastered).toBe(true);
   });
 });

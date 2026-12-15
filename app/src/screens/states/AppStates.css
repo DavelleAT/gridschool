@@ -122,3 +122,21 @@
   background: rgba(14, 12, 29, 0.62);
   align-items: center;
 }
+
+/* ---- playing without saving (B5): the retry sits in the line, as a link-like button ---- */
+.state-not-saving-retry {
+  min-height: 44px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: -12px 0 -12px -4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

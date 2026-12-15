@@ -317,10 +317,11 @@ describe('bad data never wipes progress', () => {
     const store = new SaveStore({ adapter });
     expect(store.status).toMatchObject({ recovered: true, blocked: 'newer', canSave: false });
     expect(store.get().learn.lessons.scan?.mastered).toBe(true);
-    store.setSettings({ sound: true });
+    // a change isn't even taken: it could never be saved (review 4, B5)
+    expect(store.setSettings({ sound: true })).toBe(false);
+    expect(store.get().settings.sound).toBe(false);
     store.flush();
     expect(adapter.data.get(NEXT_KEYS.save)).toBe(newer);
-    expect(store.status.saveFailed).toBe(true);
   });
 
   it('both copies bad: the live save is imported again, the bad text kept aside', () => {

@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useRef } from 'react';
-import { getSaveStore } from '../save';
+import { getSaveStore, useSaveStatus } from '../save';
 import {
   ErrorBoundary,
   LoadingScreen,
+  NotSavingBanner,
   OfflineBanner,
   SaveCover,
   SaveFailedToast,
@@ -37,6 +38,7 @@ export function App() {
     route.screen === 'keep' || route.screen === 'play' || (route.screen === 'learn' && route.rest.length > 0);
   const first = useRef(true);
   const online = useOnline();
+  const saving = useSaveStatus();
   useTabKeys(nav);
 
   // A new page leaves the last page's news behind: a screen reader reading through the page doesn't find the old
@@ -78,7 +80,8 @@ export function App() {
       <SaveFailedToast />
       <div className={'app-frame' + (nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
-          {!online && nav && OFFLINE_NOTE.has(route.screen) ? <OfflineBanner /> : null}
+          {saving.temporary && nav ? <NotSavingBanner /> : null}
+          {!online && nav && OFFLINE_NOTE.has(route.screen) && !saving.temporary ? <OfflineBanner /> : null}
           <ErrorBoundary resetKey={route.screen + '/' + route.rest.join('/')}>
             {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
             <Suspense
@@ -96,7 +99,7 @@ export function App() {
           {...(peek ? { peek: <Pip pose="pointing" size={54} standing={false} /> } : {})}
         />
       ) : null}
-      <SaveCover inline={ownOtherTab} />
+      <SaveCover inline={ownOtherTab} backingUp={route.screen === 'settings' && route.rest[0] === 'backup'} />
     </ToastProvider>
   );
 }
