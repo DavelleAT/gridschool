@@ -10,6 +10,7 @@ import { feedback } from '../../ui/feedback';
 import { Confetti } from '../Confetti';
 import { settingsHref, todayHref } from '../links';
 import { IconAlert, IconPaste } from '../screenIcons';
+import { gamesOpen } from './restoreCheck';
 import { restoredLine, swapRows } from './restoreModel';
 import { SubHeader } from './SubHeader';
 
@@ -69,7 +70,7 @@ export function RestorePage() {
     if (busy) return;
     const id = ++request.current;
     setBusy(true);
-    const r = await checkRestore(code, 'home');
+    const r = await checkRestore(code, 'home', gamesOpen);
     if (id !== request.current) return;
     setBusy(false);
     if (!r.ok) {

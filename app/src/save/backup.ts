@@ -196,6 +196,13 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
     )
   )
     throw new BackupCodeError('shape');
+  // a skill kept by id that isn't a record (null, a number, text, a list) is damage, not "not started": the live app's
+  // codes always hold a record per skill (fields an old code never had are fine) (Codex R1 #8)
+  if (
+    !Array.isArray(lessons) &&
+    LESSON_IDS.some((id) => Object.hasOwn(lessons, id) && !isObj((lessons as Record<string, unknown>)[id]))
+  )
+    throw new BackupCodeError('shape');
   const prefs = r.prefs;
   const numbersLeft =
     typeof prefs === 'object' && prefs !== null && typeof (prefs as Record<string, unknown>).numbersLeft === 'boolean'

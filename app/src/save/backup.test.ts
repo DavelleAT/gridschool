@@ -656,3 +656,18 @@ describe('R1-C7: a Notes Use it board in a code must be one Use it can open', ()
     expect([...(back.multi.notesBy?.[cell] ?? [])].sort()).toEqual([2, 3]); // bit d is the note d + 1
   });
 });
+
+describe('R1-C8: a code with a damaged skill is refused, not read as no progress', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  it('a known skill that isn’t a record (null, a number, a list, text) refuses the code', async () => {
+    for (const scan of [null, 3, [], 'mastered'])
+      await expect(readBackupCode(enc({ v: 7, lessons: { scan } }))).rejects.toThrow(BackupCodeError);
+  });
+  it('fields an old code never had are still fine: a record with fewer fields, or no skills at all', async () => {
+    expect(
+      (await readBackupCode(enc({ v: 7, lessons: { scan: { mastered: true } } }))).progress.lessons.scan?.mastered,
+    ).toBe(true);
+    expect((await readBackupCode(enc({ v: 7, lessons: { scan: {} } }))).progress.lessons.scan?.mastered).toBe(false);
+    await expect(readBackupCode(enc({ v: 7, lessons: {} }))).resolves.toBeTruthy();
+  });
+});

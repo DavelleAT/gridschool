@@ -41,7 +41,8 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
 - **Backup codes** (backup.ts, review 4): the live app's shape plus extras it ignores (`prefs.numbersLeft`, `stats`,
   `games`: one open Play puzzle per level, `learnSessions`: unfinished lessons and the Practice and checkpoint bests).
   A code that is damaged, too big (over 3M characters or 2MB unpacked) or holds a game or lesson Play or the lesson
-  screens couldn't read is refused whole. Codes never hold Play's undo steps or folded sections.
+  screens couldn't read is refused whole, as is a skill that isn't a record (`scan: null`). The Restore screen adds the
+  engine's check (`checkRestore(code, where, verify)`): an open Play puzzle whose board doesn't keep its givens. Codes never hold Play's undo steps or folded sections.
 - `legacy.ts` is a line-by-line port of the live app's `sanitize()` (js/progress.js). `legacy.test.ts` runs the live
   app's own code on every save shape and 5000 fuzzed ones and expects identical results. If the live app's save code
   changes before the switch, these tests fail: port the change.
