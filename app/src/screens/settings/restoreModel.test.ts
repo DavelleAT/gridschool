@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { restoredLine, swapRows } from './restoreModel';
 
-const sum = (learned: number, started: number, solved = 0, streak = 0) => ({ learned, started, solved, streak });
+const sum = (learned: number, started: number, solved = 0, streak = 0, open = 0) => ({
+  learned,
+  started,
+  solved,
+  streak,
+  open,
+  empty: !(learned || started || solved || streak || open),
+});
 
 describe('Restore says what came over in plain words (C20)', () => {
   it('the tester code: every skill opened, none finished', () => {
@@ -14,6 +21,11 @@ describe('Restore says what came over in plain words (C20)', () => {
   it('no skills, but puzzles or a streak', () => {
     expect(restoredLine(sum(0, 0, 4))).toBe('Everything from your code is here.');
     expect(restoredLine(sum(0, 0, 0, 3))).toBe('Everything from your code is here.');
+  });
+  it('R1-C9: only an unfinished puzzle or lesson: it came over, so it isn’t “no progress”', () => {
+    expect(restoredLine(sum(0, 0, 0, 0, 1))).toBe('Everything from your code is here.');
+    // anything else the shared check counts as progress (a practice day, say) isn't "no progress" either
+    expect(restoredLine({ ...sum(0, 0), empty: false })).toBe('Everything from your code is here.');
   });
   it('nothing at all', () => {
     expect(restoredLine(sum(0, 0))).toBe('This code has no progress in it yet.');
@@ -28,5 +40,11 @@ describe('the ask shows what changes before anything does (A9)', () => {
       ['Day streak', 4, 0],
     ]);
     expect(swapRows(sum(2, 2), sum(2, 2))).toEqual([['Skills learned', 2, 2]]);
+  });
+  it('R1-C9: a puzzle or lesson in progress that the code would replace shows', () => {
+    expect(swapRows(sum(0, 0, 0, 0, 1), sum(0, 0))).toEqual([
+      ['Skills learned', 0, 0],
+      ['In progress', 1, 0],
+    ]);
   });
 });

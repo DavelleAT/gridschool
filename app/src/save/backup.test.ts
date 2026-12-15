@@ -406,9 +406,9 @@ describe('a damaged code fails loudly (A9)', () => {
     const r = await store.checkRestore(enc({ v: 7, lessons: { scan: { seen: true }, notes: { stage: 'drill' } } }));
     if (!r.ok) throw new Error(r.message);
     expect(r.askFirst).toBe(true);
-    expect(r.here).toEqual({ learned: 5, started: 5, solved: 3, streak: 0 });
+    expect(r.here).toEqual({ learned: 5, started: 5, solved: 3, streak: 0, open: 0, empty: false });
     // a code from the live app has no puzzle counts: this device keeps its own, so that doesn't change
-    expect(r.inCode).toEqual({ learned: 0, started: 2, solved: 3, streak: 0 });
+    expect(r.inCode).toEqual({ learned: 0, started: 2, solved: 3, streak: 0, open: 0, empty: false });
     // asking changed nothing
     expect(adapter.data.get(NEXT_KEYS.save)).toBe(before);
   });
@@ -606,7 +606,7 @@ describe('a code holds the unfinished lessons and the bests too (A3)', () => {
       expect(d.sessions).toEqual({});
       const back = restoredSave(played(), d);
       expect(back.learn.sessions).toEqual({});
-      expect(summaryOf(back)).toEqual({ learned: 0, started: 20, solved: 0, streak: 0 });
+      expect(summaryOf(back)).toEqual({ learned: 0, started: 20, solved: 0, streak: 0, open: 0, empty: false });
     }
   });
 
@@ -669,5 +669,41 @@ describe('R1-C8: a code with a damaged skill is refused, not read as no progress
     ).toBe(true);
     expect((await readBackupCode(enc({ v: 7, lessons: { scan: {} } }))).progress.lessons.scan?.mastered).toBe(false);
     await expect(readBackupCode(enc({ v: 7, lessons: {} }))).resolves.toBeTruthy();
+  });
+});
+
+describe('R1-C9: a code with only an unfinished puzzle counts it', () => {
+  it('a fresh game with a 9 at R1C3 round-trips, and the summary says it is there', async () => {
+    const s = fromLegacy(sanitizeLegacy({ v: 7 }));
+    const b = Array.from({ length: 81 }, () => 0);
+    b[2] = 9;
+    const noNotes = () => Array.from({ length: 81 }, () => 0);
+    const game = {
+      data: {
+        b,
+        notes: noNotes(),
+        corner: noNotes(),
+        center: noNotes(),
+        removed: noNotes(),
+        proven: noNotes(),
+        mistakes: 0,
+        log: [],
+        hints: [],
+        last: null,
+        reasons: {},
+      },
+      elapsed: 3,
+    };
+    const withGame: SaveV1 = {
+      ...s,
+      play: { ...s.play, n: [1, 0, 0, 0], cur: [0, -1, -1, -1], games: { [playGameKey(0, 0)]: game } },
+    };
+    const back = restoredSave(
+      fromLegacy(sanitizeLegacy({ v: 7 })),
+      await readBackupCode(await makeBackupCode(withGame)),
+    );
+    expect(readPlayGame(back, 0)?.data.b[2]).toBe(9);
+    expect(summaryOf(back)).toMatchObject({ open: 1, empty: false });
+    expect(summaryOf(s)).toMatchObject({ open: 0, empty: true });
   });
 });

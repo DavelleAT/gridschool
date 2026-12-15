@@ -11,17 +11,20 @@ export function restoredLine(got: ProgressSummary): string {
       ' started, ' +
       (got.learned ? String(got.learned) + ' learned.' : 'none learned yet.')
     );
-  if (got.solved || got.streak) return 'Everything from your code is here.';
+  // anything else that counts as progress (puzzles solved, a streak, a puzzle or lesson in progress: Codex R1 #9)
+  if (!got.empty) return 'Everything from your code is here.';
   return 'This code has no progress in it yet.';
 }
 
-/** The rows the ask shows (A9): skills learned always, the rest when they change. */
+/** The rows the ask shows (A9): skills learned always, the rest when they change (at most five). */
 export function swapRows(here: ProgressSummary, inCode: ProgressSummary): [string, number, number][] {
   const rows: [string, number, number][] = [
     ['Skills learned', here.learned, inCode.learned],
     ['Skills started', here.started, inCode.started],
     ['Puzzles solved', here.solved, inCode.solved],
     ['Day streak', here.streak, inCode.streak],
+    // a puzzle or lesson in progress the restore would replace (Codex R1 #9)
+    ['In progress', here.open, inCode.open],
   ];
   return rows.filter(([label, a, b]) => label === 'Skills learned' || a !== b);
 }

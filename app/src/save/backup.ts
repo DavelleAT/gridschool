@@ -10,6 +10,7 @@ import { LEGACY_VERSION, kindStreakOf, sanitizeLegacyOrThrow } from './legacy';
 import {
   LESSON_COUNT,
   fromLegacy,
+  hasNoProgress,
   importedPlayGame,
   masteredCount,
   playGameKey,
@@ -329,13 +330,24 @@ export interface ProgressSummary {
   solved: number;
   /** the practice streak, in days */
   streak: number;
+  /** unfinished things: open Play puzzles, Practice rounds, warm-ups and Use it boards (Codex R1 #9) */
+  open: number;
+  /** nothing to lose at all (hasNoProgress, the check every "no progress" decision uses) */
+  empty: boolean;
 }
+const UNFINISHED_LESSON = /^(drill|warm|apply):/;
 export function summaryOf(s: SaveV1, now = new Date()): ProgressSummary {
+  const puzzles = [0, 1, 2, 3].filter((L) => {
+    const g = readPlayGame(s, L);
+    return !!g && !g.data.finished;
+  }).length;
   return {
     learned: masteredCount(s.learn.lessons),
     started: startedCount(s.learn.lessons),
     solved: s.stats.solved.reduce((a, b) => a + b, 0),
     streak: kindStreakOf(s.today, now),
+    open: puzzles + Object.keys(s.learn.sessions).filter((k) => UNFINISHED_LESSON.test(k)).length,
+    empty: hasNoProgress(s),
   };
 }
 
