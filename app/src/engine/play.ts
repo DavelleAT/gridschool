@@ -320,8 +320,8 @@ function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g
 export const longWhy = (n: number) =>
   'There’s no short reason for this ' + n + ' yet: proving it from here takes several steps.';
 /** A pattern's name in the coach's words once its lesson's Watch is done, else plain words (C2). */
-export const namedMove = (mv: Pick<Move, 't' | 'key'>, prefs: PlayPreferences) =>
-  !prefs.learned || prefs.learned.includes(mv.t) ? aN(techLabel(mv as Move)) : 'a pattern in the notes';
+export const namedMove = (mv: Move, prefs: PlayPreferences) =>
+  knows(mv.t, prefs) ? aN(techLabel(mv)) : 'a pattern in the notes';
 /**
  * "First, one move: then a single", in words alone (Codex #4). The Why marks nothing on the board, so it names the
  * pattern's area instead of pointing at "these squares", and the move is one the coach worked out, not one played,

@@ -378,7 +378,7 @@ export function PlayGame() {
                 <div className="play-coach-text">
                   <p className={'play-coach-line' + (message ? '' : ' is-idle')}>{message || COACH_IDLE}</p>
                   {asking ? (
-                    <button type="button" className="play-coach-why play-coach-no" onClick={api.noCheck}>
+                    <button type="button" className="play-coach-why" onClick={api.noCheck}>
                       Not now
                     </button>
                   ) : null}
