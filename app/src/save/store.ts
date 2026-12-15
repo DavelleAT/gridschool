@@ -15,6 +15,7 @@ import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive } from './live';
+import { mergeSaves } from './merge';
 import { startOver } from './actions';
 import { hasNoProgress, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
@@ -52,6 +53,11 @@ export interface SaveStatus {
   /** changes made here will be saved: this tab is the writer and nothing blocks writing */
   canSave: boolean;
   blocked: BlockReason | null;
+  /**
+   * this tab stopped saving (another tab took over, or the page was left) with changes it couldn't write: they are
+   * kept here and go in when this tab saves again (A11)
+   */
+  unsaved: boolean;
 }
 
 export interface SaveStoreOptions {
@@ -73,6 +79,12 @@ export interface RestoreResult {
   message: string;
   /** progress changed since the preview: check the code again (and ask again) */
   stale?: boolean;
+}
+
+/** Changes this tab couldn't write before it stopped saving, and the stored text they were made on. */
+interface Unsaved {
+  save: SaveV1;
+  base: string | null;
 }
 
 interface Loaded {
@@ -105,6 +117,8 @@ export class SaveStore {
    * what the old app's key holds, so the next start sees that key behind this save and writes it (review B2).
    */
   private liveBehind = false;
+  /** changes kept when this tab stopped saving before it could write them (A11) */
+  private unsaved: Unsaved | null = null;
   private readonly unwatch: () => void;
   /** read it with getStatus() or useSaveStatus(); replaced (never mutated) on every change */
   status: SaveStatus;
@@ -143,6 +157,7 @@ export class SaveStore {
       writer,
       canSave: writer === 'active' && !l.blocked,
       blocked: l.blocked,
+      unsaved: this.unsaved !== null,
     };
   }
 
@@ -252,9 +267,12 @@ export class SaveStore {
         if (this.timer !== null) clearTimeout(this.timer);
         this.timer = null;
         if (this.pending.length) {
+          // kept, not thrown away: they go in when this tab saves again (A11)
+          this.unsaved = { save: this.state, base: this.lastText };
           this.pending = [];
           this.adoptStored(true);
         }
+        this.setStatus({ unsaved: this.unsaved !== null });
       }
       this.setStatus({ writer: w });
       this.notify();
@@ -266,12 +284,33 @@ export class SaveStore {
     // does this tab take changes (status.writer turns 'active' here, after the read), so nothing made on an older
     // save can be written over a newer one.
     this.pending = [];
-    const loaded = this.load();
+    const loaded = this.withUnsaved(this.load());
     if (loaded.save !== this.state) this.changes++;
     this.state = loaded.save;
     this.status = this.makeStatus(loaded, 'active');
     this.mirrorTheme();
     this.notify();
+  }
+
+  /**
+   * Back to saving with changes kept from before (A11): if nothing was saved since they were made, they go in as they
+   * are; otherwise the two saves are merged (merge.ts): every skill's progress from both, and where both have a board,
+   * a setting or the place in the app, the stored one, which is newer (an old board is never written over a newer one).
+   * If storage still refuses, they wait with this tab's other changes and are tried again at every write, as any
+   * change that couldn't be written is.
+   */
+  private withUnsaved(loaded: Loaded): Loaded {
+    const u = this.unsaved;
+    if (!u || loaded.blocked) return loaded;
+    this.unsaved = null;
+    const now = this.now();
+    const same = this.adapter.get(NEXT_KEYS.save) === u.base;
+    const base = same ? u.save : mergeSaves(loaded.save, u.save, 'app', now);
+    const next: SaveV1 = { ...base, rev: Math.max(loaded.save.rev, u.save.rev) + 1, updatedAt: now };
+    if (this.commit(next)) return { ...loaded, save: next, lastWriteOk: this.saved(true) };
+    // on top of whatever is stored when the write is tried again (flush builds on a newer save)
+    this.pending = [(s) => (s === next ? s : mergeSaves(s, u.save, 'app', this.now()))];
+    return { ...loaded, save: next, lastWriteOk: false };
   }
 
   // ---------------------------------------------------------------- writing
@@ -502,8 +541,9 @@ export class SaveStore {
 
   // ---------------------------------------------------------------- backup codes
 
-  /** This device's backup code (the live app's format). */
-  makeBackupCode = (): Promise<string> => makeBackupCode(this.state);
+  /** This device's backup code (the live app's format), with any changes this tab couldn't save (A11). */
+  makeBackupCode = (): Promise<string> =>
+    makeBackupCode(this.unsaved ? mergeSaves(this.state, this.unsaved.save, 'app', this.now()) : this.state);
 
   /** The fields a code would carry, for tests and debugging. */
   backupPayload = (): Record<string, unknown> => backupPayload(this.state);

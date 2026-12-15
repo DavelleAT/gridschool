@@ -70,6 +70,10 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   };
   const readOnly = !status.canSave;
   const props: StageProps = { t, go, readOnly };
+  // A step reads its board, round or stream from the save once, when it opens. When this tab starts saving again
+  // ("Use this tab"), the store has just read the newest save, so the step opens again from it: an old board, round or
+  // Spot stream from before another tab played on is never written back (review 4, A2), as Keep sharp does.
+  const mount = (k: string) => k + String(t) + (writer === 'active' ? 'a' : 'b');
   return (
     <>
       {writer === 'elsewhere' ? (
@@ -81,11 +85,11 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
         </div>
       ) : null}
       <Suspense fallback={null}>
-        {stage === 'learn' ? <Watch key={`w${t}`} {...props} /> : null}
-        {stage === 'drill' ? <Practice key={`p${t}`} {...props} /> : null}
-        {stage === 'apply' ? <UseIt key={`u${t}`} {...props} /> : null}
-        {stage === 'spot' ? <Spot key={`s${t}`} {...props} /> : null}
-        {stage === 'done' ? <Mastered key={`m${t}`} {...props} /> : null}
+        {stage === 'learn' ? <Watch key={mount('w')} {...props} /> : null}
+        {stage === 'drill' ? <Practice key={mount('p')} {...props} /> : null}
+        {stage === 'apply' ? <UseIt key={mount('u')} {...props} /> : null}
+        {stage === 'spot' ? <Spot key={mount('s')} {...props} /> : null}
+        {stage === 'done' ? <Mastered key={mount('m')} {...props} /> : null}
       </Suspense>
     </>
   );

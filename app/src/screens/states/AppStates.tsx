@@ -176,7 +176,10 @@ export function SaveCover({ inline = false }: { inline?: boolean }) {
           pose="thinking"
           onClose={noop}
           actions={[{ label: 'Use this tab', onClick: status.takeOver }]}
-        />
+        >
+          {/* changes this tab couldn't write before the other one took over are kept, and saved from here (A11) */}
+          {status.unsaved ? <p>Some changes here aren’t saved yet. Use this tab to save them.</p> : null}
+        </Dialog>
       </div>
     );
   if (status.blocked === 'newer')

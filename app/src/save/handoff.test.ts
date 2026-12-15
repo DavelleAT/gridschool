@@ -1,0 +1,111 @@
+// A tab whose changes couldn't be written stops saving (another tab takes over, or the page is left): those changes are
+// kept, not thrown away, and go in when this tab saves again, without writing old boards over newer ones (review 4, A11).
+import { describe, expect, it } from 'vitest';
+import { memoryTabs, settle } from './__tests__/tabs';
+import { updateLesson } from './actions';
+import { NEXT_KEYS } from './ids';
+import { parseSave } from './model';
+import { memoryAdapter } from './storage';
+import { SaveStore } from './store';
+
+const stored = (data: Map<string, string>) => {
+  const p = parseSave(data.get(NEXT_KEYS.save) ?? null);
+  if (p.kind !== 'ok') throw new Error('no save');
+  return p.save;
+};
+const setSession = (key: string, value: unknown) => (s: Parameters<ReturnType<typeof updateLesson>>[0]) => ({
+  ...s,
+  learn: { ...s.learn, sessions: { ...s.learn.sessions, [key]: value } },
+});
+
+describe('unsaved changes survive losing the claim (A11)', () => {
+  it('code-codex #5: a failed write, then leaving the page: the change is kept and saved on coming back', () => {
+    const a = memoryAdapter();
+    const store = new SaveStore({ adapter: a });
+    a.fail = true;
+    store.setSettings({ sound: true });
+    expect(store.flush()).toBe(false);
+    store.pause();
+    expect(store.status.writer).toBe('elsewhere');
+    expect(store.status.unsaved).toBe(true);
+    // storage works again; back from the page cache, this tab saves again
+    a.fail = false;
+    store.takeOver();
+    expect(store.status.writer).toBe('active');
+    expect(store.get().settings.sound).toBe(true);
+    expect(stored(a.data).settings.sound).toBe(true);
+    expect(store.status.unsaved).toBe(false);
+  });
+
+  it('another tab takes over after a failed write: both tabs’ progress is kept, and the newer board wins', async () => {
+    const tabs = memoryTabs();
+    const ta = tabs.tab();
+    const A = new SaveStore({ adapter: ta });
+    await settle(60);
+    A.update(setSession('apply:xwing:svlgk3', { b: '0'.repeat(81), told: true }));
+    A.flush();
+    // A can't write any more; it masters Scanning and moves its board on (both only in memory)
+    ta.fail = true;
+    A.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+    A.update(setSession('apply:xwing:svlgk3', { b: '8' + '0'.repeat(80) }));
+    expect(A.flush()).toBe(false);
+    // B opens and takes over: A tries to write first (fails) and goes read-only
+    const B = new SaveStore({ adapter: tabs.tab() });
+    await settle(300);
+    expect(B.status.writer).toBe('active');
+    expect(A.status).toMatchObject({ writer: 'elsewhere', unsaved: true });
+    // B plays on: masters Notes and moves the same board further
+    B.update(updateLesson('notes', (L) => ({ ...L, mastered: true })));
+    B.update(setSession('apply:xwing:svlgk3', { b: '89' + '0'.repeat(79), told: true }));
+    B.flush();
+    // A's storage works again, and A takes back over
+    ta.fail = false;
+    A.takeOver();
+    await settle(300);
+    expect(A.status).toMatchObject({ writer: 'active', unsaved: false });
+    const s = stored(tabs.data);
+    expect(s.learn.lessons.scan?.mastered).toBe(true);
+    expect(s.learn.lessons.notes?.mastered).toBe(true);
+    // B's board is newer: A's older one isn't written over it, and the coach flag stays
+    expect(s.learn.sessions['apply:xwing:svlgk3']).toEqual({ b: '89' + '0'.repeat(79), told: true });
+    A.dispose(false);
+    B.dispose(false);
+  });
+
+  it('a read-only tab with unsaved changes can still make a backup code that holds them', async () => {
+    const a = memoryAdapter();
+    const store = new SaveStore({ adapter: a });
+    a.fail = true;
+    store.update(updateLesson('kite', (L) => ({ ...L, mastered: true })));
+    store.pause();
+    const r = await store.checkRestore(await store.makeBackupCode());
+    // can't restore here (not saving), but the code itself must hold the kite
+    expect(r.ok).toBe(false);
+    const { readBackupCode } = await import('./backup');
+    const d = await readBackupCode(await store.makeBackupCode());
+    expect(d.progress.lessons.kite?.mastered).toBe(true);
+  });
+});
+
+describe('kept changes are not lost if storage still refuses on coming back (A11)', () => {
+  it('they stay on screen, wait with later changes, and go in once storage works', () => {
+    const a = memoryAdapter();
+    const store = new SaveStore({ adapter: a });
+    a.fail = true;
+    store.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+    store.pause();
+    store.takeOver(); // storage still refuses
+    expect(store.status).toMatchObject({ writer: 'active', saveFailed: true });
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+    store.update(updateLesson('notes', (L) => ({ ...L, mastered: true })));
+    expect(store.flush()).toBe(false);
+    // and another handoff with everything still unwritten keeps it all
+    store.pause();
+    expect(store.status.unsaved).toBe(true);
+    a.fail = false;
+    store.takeOver();
+    const s = stored(a.data);
+    expect(s.learn.lessons.scan?.mastered).toBe(true);
+    expect(s.learn.lessons.notes?.mastered).toBe(true);
+  });
+});
