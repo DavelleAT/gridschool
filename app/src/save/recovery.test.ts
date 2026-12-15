@@ -4,9 +4,11 @@
 // go back to yesterday's progress when a newer copy is right there, and must never bring back progress the player chose
 // to erase.
 import { describe, expect, it } from 'vitest';
-import { recordSolve, startOver, updateLesson } from './actions';
+import { markPractice, recordSolve, startOver, updateLesson } from './actions';
+import { makeBackupCode } from './backup';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
-import { parseSave } from './model';
+import { fingerprint } from './live';
+import { freshSave, parseSave } from './model';
 import { memoryAdapter, type MemoryAdapter } from './storage';
 import { SaveStore } from './store';
 import { PREVIEW_ASIDE_KEY } from './switch';
@@ -200,6 +202,79 @@ describe('recovery keeps the newest copy (A1)', () => {
     expect(store.get().learn.lessons.scan?.mastered).toBe(false);
     expect(store.get().stats.solved[0]).toBe(0);
     expect(liveLessons(a).scan?.mastered).toBe(false);
+  });
+
+  describe('R1-C6: the old app’s copy refused during a Start over or a restore', () => {
+    /** storage refuses only the old app's key; returns the undo */
+    const refuseLive = (a: MemoryAdapter) => {
+      const set = a.set.bind(a);
+      a.set = (k, v) => (k === LIVE_KEYS.store ? false : set(k, v));
+      return () => {
+        a.set = set;
+      };
+    };
+    const kiteCode = () => makeBackupCode(mastered('kite')(freshSave()));
+    const replacements: [string, (s: SaveStore) => Promise<void>][] = [
+      [
+        'Start over',
+        (s) => {
+          expect(s.startOver()).toBe(true);
+          return Promise.resolve();
+        },
+      ],
+      [
+        'a restore',
+        async (s) => {
+          const check = await s.checkRestore(await kiteCode());
+          if (!check.ok) throw new Error(check.message);
+          expect(s.applyRestore(check).ok).toBe(true);
+        },
+      ],
+    ];
+    for (const [name, replace] of replacements) {
+      it(name + ': a broken save later can’t bring the old progress back', async () => {
+        const a = played();
+        const s = new SaveStore({ adapter: a });
+        const allow = refuseLive(a);
+        await replace(s);
+        // it went in here: the player sees the usual result, not a failed save
+        expect(s.status.saveFailed).toBe(false);
+        expect(liveLessons(a).scan?.mastered).toBe(true); // the old app's copy is still behind
+        s.dispose(false);
+        allow();
+        a.data.set(NEXT_KEYS.save, '{broken');
+        const store = new SaveStore({ adapter: a });
+        expect(store.get().learn.lessons.scan?.mastered).toBe(false);
+        expect(store.get().stats.solved[0]).toBe(0);
+        // and the old app's copy caught up as this visit started
+        expect(liveLessons(a).scan?.mastered).toBe(false);
+      });
+
+      it(name + ': the next visit doesn’t take the old app’s stale copy for the old app’s own play', async () => {
+        const a = played();
+        const s = new SaveStore({ adapter: a });
+        const allow = refuseLive(a);
+        await replace(s);
+        s.dispose(false);
+        allow();
+        const store = new SaveStore({ adapter: a });
+        expect(store.get().learn.lessons.scan?.mastered).toBe(false);
+        expect(liveLessons(a).scan?.mastered).toBe(false);
+      });
+
+      it(name + ': the old app’s copy is written again on later saves, quietly, once storage takes it', async () => {
+        const a = played();
+        const s = new SaveStore({ adapter: a });
+        const allow = refuseLive(a);
+        await replace(s);
+        allow();
+        s.update(markPractice('lesson'));
+        expect(s.flush()).toBe(true);
+        expect(liveLessons(a).scan?.mastered).toBe(false);
+        expect(a.data.get(NEXT_KEYS.liveSync)).toBe(fingerprint(a.data.get(LIVE_KEYS.store) ?? ''));
+        s.dispose(false);
+      });
+    }
   });
 
   it('a Start over whose write is refused changes nothing and says so', () => {

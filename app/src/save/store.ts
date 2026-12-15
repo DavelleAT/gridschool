@@ -22,6 +22,7 @@ import type { StorageAdapter } from './storage';
 import {
   OLD_APP_ASIDE_KEY,
   PREVIEW_ASIDE_KEY,
+  REPLACED_MARK,
   reconcileFromLive,
   recoverWithMirror,
   runSwitchMigration,
@@ -755,7 +756,11 @@ export class SaveStore {
       updatedAt: this.now(),
       meta: { ...save.meta, replaced },
     };
-    if (!this.commit(next)) {
+    // after the switch: first mark the old app's copy as from before this replacement, so if its own write is refused
+    // the old progress in it can't come back through recovery or a later start (Codex R1 #6)
+    const undoMark = this.markLiveReplaced();
+    if (undoMark === null || !this.commit(next)) {
+      undoMark?.();
       this.setStatus({ lastWriteOk: false });
       if (this.pending.length) this.schedule();
       this.notify();
@@ -766,10 +771,29 @@ export class SaveStore {
     this.pending = [];
     this.state = next;
     this.changes++;
-    this.setStatus({ lastWriteOk: this.saved(true) });
+    // in this app's save it went in, so it is said as done; if the old app's copy (only a rollback reads it) is still
+    // behind, it is written again on later saves and at the next start (Codex R1 #6)
+    this.setStatus({ lastWriteOk: true });
     this.mirrorTheme();
     this.notify();
     return next;
+  }
+
+  /**
+   * Before a replacement, after the switch: gsnext.live-sync says the old app's key holds what it held before (see
+   * REPLACED_MARK). Returns how to put the record back if the replacement isn't written, or null if storage refused
+   * the mark (then nothing is replaced).
+   */
+  private markLiveReplaced(): (() => void) | null {
+    const live = this.ownLive ? this.adapter.get(LIVE_KEYS.store) : null;
+    if (live === null) return () => undefined;
+    const before = this.adapter.get(NEXT_KEYS.liveSync);
+    const mark = REPLACED_MARK + fingerprint(live);
+    if (before !== mark && !this.write(NEXT_KEYS.liveSync, mark)) return null;
+    return () => {
+      if (before === null) this.adapter.remove(NEXT_KEYS.liveSync);
+      else this.adapter.set(NEXT_KEYS.liveSync, before);
+    };
   }
 
   /** Stops following other tabs, and writes what's waiting (unless told not to, as tests do). */

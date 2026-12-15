@@ -25,6 +25,13 @@ export const PREVIEW_ASIDE_KEY = 'gsnext.save.preview';
 /** the old app's save as it was at a merge (the raw text), before the merged save replaced it */
 export const OLD_APP_ASIDE_KEY = 'gsnext.save.old-app';
 export const SWITCH_RECORD_KEY = 'gsnext.switch';
+/**
+ * gsnext.live-sync while a Start over or a restore is being written: this prefix, then the fingerprint of what the old
+ * app's key held before it. Written first, so if the old app's key then refuses the replacement, that key is known to
+ * hold progress the player replaced: recovery doesn't merge it in, and a later start doesn't take it for the old app's
+ * own play; it is written again instead (Codex R1 #6).
+ */
+export const REPLACED_MARK = 'replaced:';
 
 type Source = 'preview' | 'merge' | 'live' | 'fresh';
 interface SwitchRecord {
@@ -150,7 +157,8 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   if (live.source !== 'stillgrid-training') return null;
   if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(current)))) return null;
   const synced = adapter.get(NEXT_KEYS.liveSync);
-  if (live.fingerprint === synced) return null;
+  // as this app left it, or as it was before a replacement this app made (the caller writes it again)
+  if (live.fingerprint === synced || REPLACED_MARK + live.fingerprint === synced) return null;
   const old = fromLegacy(live.progress, { now });
   const recent = synced === null && !liveIsMoreRecent(current, old) ? 'app' : 'live';
   const save = mergeSaves(current, old, recent, now);
@@ -165,8 +173,9 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
  * which gives way first when storage is full) was refused, when it is older. The two are merged
  * (merge.ts) so nothing either holds is lost: progress from both, settings and the place in the app from the old app's
  * key (written last), the new app's own extras (stats, Numbers left, the intro, the save's history) from last-good.
- * Null: the old app's key isn't this app's own copy (empty, or the old app saved since: reconcileFromLive's case), or
- * it holds the same save as last-good.
+ * Null: the old app's key isn't this app's own copy (empty, or the old app saved since: reconcileFromLive's case), it
+ * is from before a Start over or a restore (gsnext.live-sync then starts with REPLACED_MARK), or it holds the same save
+ * as last-good.
  */
 export function recoverWithMirror(adapter: StorageAdapter, lastGood: SaveV1, now: number): SaveV1 | null {
   const live = readLiveSave(adapter);
