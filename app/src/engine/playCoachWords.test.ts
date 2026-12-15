@@ -73,7 +73,8 @@ describe('C2: the coach uses plain words until a skill is learned', () => {
       }
       const first = texts.filter((t) => t.startsWith('First, '));
       expect(first.length).toBeGreaterThan(0);
-      for (const t of first) expect(t).toMatch(/^First, a pattern in the notes: /);
+      // the step first is unnamed, said in words (C2, Codex #4)
+      for (const t of first) expect(t).toMatch(/^First, a pattern in the notes( in [^.]+)? rules out /);
       for (const t of texts) expect(said(t), t).toEqual([]);
     },
   );
