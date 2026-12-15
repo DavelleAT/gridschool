@@ -129,6 +129,7 @@ function sanitizeMeta(raw: unknown, now: number): SaveMeta {
     m.importedFrom = raw.importedFrom as ImportSource;
   if (typeof raw.liveFingerprint === 'string' && raw.liveFingerprint.length < 64)
     m.liveFingerprint = raw.liveFingerprint;
+  if (Number.isSafeInteger(raw.replaced) && (raw.replaced as number) > 0) m.replaced = raw.replaced as number;
   return m;
 }
 
@@ -162,6 +163,9 @@ export function fromLegacy(L: LegacyStored, extras: FromLegacyExtras = {}): Save
     meta: { createdAt: now, importedFrom: 'none', liveFingerprint: '', ...extras.meta },
   };
 }
+
+/** How many times a save's progress was replaced on purpose (SaveMeta.replaced). */
+export const replacedCount = (s: SaveV1): number => s.meta.replaced ?? 0;
 
 /** The new app's save in the live app's stored shape (version 7). */
 export function toLegacy(s: SaveV1): LegacyStored {

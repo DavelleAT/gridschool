@@ -236,6 +236,11 @@ export interface SaveMeta {
   importedFrom: ImportSource;
   /** a fingerprint of the live save as imported, so the switch can tell if the live app was played on since */
   liveFingerprint: string;
+  /**
+   * how many times the player replaced the progress on purpose (Start over, a restore); new, absent until the first.
+   * Changes made on a save from before a replacement are never merged into it (Codex R1 #5).
+   */
+  replaced?: number;
 }
 
 /** The new app's save, gsnext.save. */

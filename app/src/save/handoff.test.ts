@@ -2,9 +2,10 @@
 // kept, not thrown away, and go in when this tab saves again, without writing old boards over newer ones (review 4, A11).
 import { describe, expect, it } from 'vitest';
 import { memoryTabs, settle } from './__tests__/tabs';
-import { updateLesson } from './actions';
+import { markPractice, updateLesson } from './actions';
+import { makeBackupCode } from './backup';
 import { NEXT_KEYS } from './ids';
-import { parseSave } from './model';
+import { freshSave, parseSave } from './model';
 import { memoryAdapter } from './storage';
 import { SaveStore } from './store';
 
@@ -130,6 +131,76 @@ describe('unsaved changes survive losing the claim (A11)', () => {
     const { readBackupCode } = await import('./backup');
     const d = await readBackupCode(await store.makeBackupCode());
     expect(d.progress.lessons.kite?.mastered).toBe(true);
+  });
+});
+
+describe('a Start over or a restore in another tab is not undone by kept changes (Codex R1 #5)', () => {
+  const K = 'apply:xwing:svlgk3';
+  /** A has Scanning mastered (saved), then can't save a board move, the coach flag and sound before leaving */
+  async function aWithUnsaved() {
+    const tabs = memoryTabs();
+    const ta = tabs.tab();
+    const A = new SaveStore({ adapter: ta });
+    await settle(60);
+    A.update(updateLesson('scan', (L) => ({ ...L, mastered: true, stage: 'done' })));
+    A.update(markPractice('lesson'));
+    A.update(setSession(K, { b: '0'.repeat(81) }));
+    expect(A.flush()).toBe(true);
+    ta.fail = true;
+    A.update(setSession(K, { b: '8' + '0'.repeat(80), told: true }));
+    A.setSettings({ sound: true });
+    A.pause();
+    expect(A.status.unsaved).toBe(true);
+    ta.fail = false;
+    const B = new SaveStore({ adapter: tabs.tab() });
+    await settle(300);
+    expect(B.status.writer).toBe('active');
+    return { tabs, A, B };
+  }
+  const kept = (data: Map<string, string>) =>
+    JSON.parse(data.get(NEXT_KEYS.kept) ?? '[]') as {
+      save: { learn: { lessons: Record<string, { mastered: boolean }> } };
+    }[];
+
+  it('B starts over, then A takes over: the reset stays, and A’s changes are kept aside, not merged back', async () => {
+    const { tabs, A, B } = await aWithUnsaved();
+    expect(B.startOver()).toBe(true);
+    B.dispose();
+    await settle(60);
+    // A's backup code doesn't bring the erased progress back either
+    const { readBackupCode } = await import('./backup');
+    expect((await readBackupCode(await A.makeBackupCode())).progress.lessons.scan?.mastered).toBe(false);
+    A.takeOver();
+    await settle(300);
+    expect(A.status).toMatchObject({ writer: 'active', unsaved: false });
+    const s = stored(tabs.data);
+    expect(s.learn.lessons.scan?.mastered).toBe(false);
+    expect(s.learn.sessions[K]).toBeUndefined();
+    expect(s.today.days).toEqual([]);
+    expect(s.settings.sound).toBe(false);
+    expect(A.get().learn.lessons.scan?.mastered).toBe(false);
+    // what A couldn't save is still on the device, whole
+    expect(kept(tabs.data).at(-1)?.save.learn.lessons.scan?.mastered).toBe(true);
+    A.dispose(false);
+  });
+
+  it('B restores a code, then A takes over: the restored progress stays as restored', async () => {
+    const { tabs, A, B } = await aWithUnsaved();
+    const code = await makeBackupCode(updateLesson('kite', (L) => ({ ...L, mastered: true }))(freshSave()));
+    const check = await B.checkRestore(code);
+    if (!check.ok) throw new Error(check.message);
+    expect(B.applyRestore(check).ok).toBe(true);
+    B.dispose();
+    await settle(60);
+    A.takeOver();
+    await settle(300);
+    const s = stored(tabs.data);
+    expect(s.learn.lessons.kite?.mastered).toBe(true);
+    expect(s.learn.lessons.scan?.mastered).toBe(false);
+    expect(s.learn.sessions[K]).toBeUndefined();
+    expect(s.today.days).toEqual([]);
+    expect(kept(tabs.data).at(-1)?.save.learn.lessons.scan?.mastered).toBe(true);
+    A.dispose(false);
   });
 });
 

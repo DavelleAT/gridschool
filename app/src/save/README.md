@@ -31,6 +31,8 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   write elsewhere never undoes a board, the coach flag or a setting it didn't touch). Progress both changed is merged;
   where both changed the same board or open puzzle, the stored one stays and the kept changes go whole to
   `gsnext.save.kept` (the last three). The same goes for what was played without saving (B5).
+  A Start over or a restore counts up `meta.replaced`; changes made on a save from before a replacement are never
+  merged into it (that would bring back what the player erased): they go whole to `gsnext.save.kept` instead.
 - **Recovery takes the newest copy** (review 4, A1): a broken, missing or damaged save comes back from the
   last-good copy merged with the old app's synced key, never an older copy. Damaged means anything less than the
   whole structure every save has had since schema 1 (every section, every skill's record: `scan: null` is damaged,

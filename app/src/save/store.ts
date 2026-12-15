@@ -17,7 +17,7 @@ import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive } from './live';
 import { mergeSaves, rebaseSave } from './merge';
 import { startOver } from './actions';
-import { hasNoProgress, parseSave, toLegacy } from './model';
+import { hasNoProgress, parseSave, replacedCount, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
 import {
   OLD_APP_ASIDE_KEY,
@@ -373,6 +373,12 @@ export class SaveStore {
     let save = stored;
     const lost: SaveV1[] = [];
     for (const u of list) {
+      // made before a Start over or a restore that came after: the player replaced that progress on purpose, so these
+      // changes are kept aside whole, never merged into the replacement (Codex R1 #5)
+      if (replacedCount(u.base) !== replacedCount(save)) {
+        lost.push(u.save);
+        continue;
+      }
       const r = rebaseSave(u.base, u.save, save, now);
       if (r.conflict) lost.push(u.save);
       save = r.save;
@@ -735,7 +741,14 @@ export class SaveStore {
     }
     const stored = parseSave(this.adapter.get(NEXT_KEYS.save), this.now());
     const storedRev = stored.kind === 'ok' ? stored.save.rev : 0;
-    const next: SaveV1 = { ...save, rev: Math.max(this.state.rev, storedRev) + 1, updatedAt: this.now() };
+    // a replacement the player chose: counted, so changes made before it are never merged into it (Codex R1 #5)
+    const replaced = Math.max(replacedCount(this.state), stored.kind === 'ok' ? replacedCount(stored.save) : 0) + 1;
+    const next: SaveV1 = {
+      ...save,
+      rev: Math.max(this.state.rev, storedRev) + 1,
+      updatedAt: this.now(),
+      meta: { ...save.meta, replaced },
+    };
     if (!this.commit(next)) {
       this.setStatus({ lastWriteOk: false });
       if (this.pending.length) this.schedule();
