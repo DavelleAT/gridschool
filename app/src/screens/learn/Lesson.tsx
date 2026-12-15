@@ -72,8 +72,15 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   const props: StageProps = { t, go, readOnly };
   // A step reads its board, round or stream from the save once, when it opens. When this tab starts saving again
   // ("Use this tab"), the store has just read the newest save, so the step opens again from it: an old board, round or
-  // Spot stream from before another tab played on is never written back (review 4, A2), as Keep sharp does.
-  const mount = (k: string) => k + String(t) + (writer === 'active' ? 'a' : 'b');
+  // Spot stream from before another tab played on is never written back (review 4, A2), as Keep sharp does. Only when
+  // saving moves between tabs: the first start ('starting' to 'active') doesn't open the step a second time.
+  const [moves, setMoves] = useState({ writer, n: 0, away: false });
+  if (moves.writer !== writer) {
+    const away = moves.away || writer === 'elsewhere';
+    const moved = writer === 'elsewhere' || (writer === 'active' && moves.away);
+    setMoves({ writer, n: moves.n + (moved ? 1 : 0), away });
+  }
+  const mount = (k: string) => k + String(t) + '.' + String(moves.n);
   return (
     <>
       {writer === 'elsewhere' ? (
