@@ -2117,6 +2117,18 @@
       "file": "model/practice",
       "from": "s.seed+s.i*31+s.retries*7,avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null);",
       "to": "s.seed+s.i*31+s.retries*7,avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null,t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?p=>{const n=position(t,p,pk).move?.put?.[1];return n===undefined?0:(s.hist||[]).filter(q=>q.x.move?.put?.[1]===n).length}:null);"
+    },
+    {
+      "why": "A5 (Review 4): an erased answer note brings back every note the square started with that still fits, not the answer alone",
+      "file": "model/use-it",
+      "from": "for(const j of lost)s.m[j]|=bit(s.sol[j]);",
+      "to": "{const st=decodeNotes(s.given,s.p.d),fit=candidates(s.b);for(const j of lost)s.m[j]|=st[j]&fit[j];}"
+    },
+    {
+      "why": "A5 (Review 4): the repair names no answer",
+      "file": "model/use-it",
+      "from": "text:lost.length===1?'One note you erased was that square’s answer (red). It’s back now.':'Some notes you erased were those squares’ answers (red). They’re back now.'",
+      "to": "text:lost.length===1?'You erased a note this square needs (red). Its notes are back now.':'You erased notes these squares need (red). Their notes are back now.'"
     }
   ]
 }

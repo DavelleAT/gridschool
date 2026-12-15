@@ -13,10 +13,10 @@ import {
   applyMet,
   applySessionKey,
   hasSpot,
-  notesMultiAnswer,
   nextApplyIndex,
   pool,
   questionHint,
+  revealUseItNotes,
   S,
   spotDone,
   startUseIt,
@@ -590,8 +590,8 @@ function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s:
   const { t, readOnly, session: s, setSession: set } = props;
   const { update } = useSaveActions();
   const L = useSave((x) => lessonOf(x, t));
-  const put = (q: Question, lesson?: Parameters<typeof storeSession>[2], more?: Recipe) => {
-    const next = { ...s, multi: q };
+  const put = (q: Question | UseItNotes, lesson?: Parameters<typeof storeSession>[2], more?: Recipe) => {
+    const next: UseItNotes = 'multi' in q ? q : { ...s, multi: q };
     set(next);
     if (readOnly) return;
     update((x) => {
@@ -600,7 +600,11 @@ function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s:
     });
   };
   const task = s.multi;
-  const next = useNext(props);
+  // Do it wrote some of the box: finished, it doesn't count, and Start over gives a clean try (A6)
+  const restart = () => {
+    put(startUseIt(t, props.idx) as UseItNotes);
+  };
+  const next = useNext(props, task.state === 'right' && s.told ? restart : undefined);
   return (
     <>
       <LessonHeader t={t} stage="apply" />
@@ -614,14 +618,14 @@ function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s:
         onCheck={(q) => {
           const r = submitUseItNotes(s, q, L);
           if (r.session.multi.issue) {
-            put(r.session.multi);
+            put(r.session);
             return;
           }
           const ok = r.session.multi.state === 'right';
           feedback(ok ? 'solved' : 'wrong');
           put(
-            r.session.multi,
-            ok ? r.lesson : undefined,
+            r.session,
+            r.counts ? r.lesson : undefined,
             ok ? markPractice('lesson', true) : markPractice('lesson', false),
           );
         }}
@@ -629,7 +633,7 @@ function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s:
           put(questionHint(task));
         }}
         onReveal={() => {
-          put(notesMultiAnswer(task), undefined, markPractice('lesson', false));
+          put(revealUseItNotes(s), undefined, markPractice('lesson', false));
         }}
         done={next.actions.map((a, k) => ({ ...a, variant: k === 0 ? ('ink' as const) : ('white' as const) }))}
         back={{ label: 'Previous question', disabled: true, onClick: () => undefined }}

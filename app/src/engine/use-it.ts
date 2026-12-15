@@ -51,6 +51,8 @@ export interface UseItNotes {
   p: Puzzle;
   key: string;
   multi: Question;
+  /** Do it filled a square's notes: the box can still be finished, but it doesn't count (A6, as Show me in a board) */
+  told?: boolean;
 }
 export type UseItSession = UseItBoard | UseItNotes | { t: Technique; empty: true };
 export type SavedUseIt =
@@ -64,7 +66,7 @@ export type SavedUseIt =
       told?: true;
       wrong?: number[];
     }
-  | { cell: number; hints: number; hint: number; notesBy: Record<number, number> };
+  | { cell: number; hints: number; hint: number; notesBy: Record<number, number>; told?: true };
 
 export const APPLY_MAX_MISTAKES = 3;
 export const applySessionKey = (t: Technique, p: Puzzle) => 'apply:' + IDS[t] + ':' + applyKey(p);
@@ -121,7 +123,7 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
     }
     multi.hints = Math.max(0, (saved?.hints ?? 0) | 0);
     multi.hint = Math.max(0, Math.min(maxHint(multi), (saved?.hint ?? 0) | 0));
-    return { t, idx, p, key, multi };
+    return { t, idx, p, key, multi, ...(saved && 'notesBy' in saved && saved.told === true ? { told: true } : {}) };
   }
   const m = t === S.SCAN ? emptyNotes() : decodeNotes(b, p.d);
   const sol = solutions(b, 1)[0]!;
@@ -198,6 +200,7 @@ export function saveUseIt(s: UseItSession): SavedUseIt | null {
       hints: hints ?? 0,
       hint,
       notesBy: Object.fromEntries(Object.entries(notesBy!).map(([i, ns]) => [i, maskOf([...ns])])),
+      ...(s.told ? { told: true as const } : {}),
     };
   }
   if (s.done) return null;
@@ -418,10 +421,14 @@ export function solveHintFacts(s: UseItBoard, mv: Move) {
 }
 function solveHint(s: UseItBoard) {
   if (s.done) return;
-  // an erased answer note: the coach only reads notes that still hold every answer, so it puts those back first (one hint)
+  // an erased answer note: the coach only reads notes that still hold every answer, so it puts those squares' notes
+  // back first (one hint). Every note the square started with that still fits comes back, never the answer alone, so
+  // erasing every note and pressing Hint can't hand out the answers (A5)
   const lost = lostAnswers(s);
   if (lost.length) {
-    for (const j of lost) s.m[j]! |= bit(s.sol[j]!);
+    const start = decodeNotes(s.given, s.p.d),
+      fits = candidates(s.b);
+    for (const j of lost) s.m[j]! |= start[j]! & fits[j]!;
     s.hints++;
     s.hint = 0;
     s.shown = null;
@@ -429,8 +436,8 @@ function solveHint(s: UseItBoard) {
       tone: 'try',
       text:
         lost.length === 1
-          ? 'One note you erased was that square’s answer (red). It’s back now.'
-          : 'Some notes you erased were those squares’ answers (red). They’re back now.',
+          ? 'You erased a note this square needs (red). Its notes are back now.'
+          : 'You erased notes these squares need (red). Their notes are back now.',
       marks: { bad: lost },
     };
     return;
@@ -512,12 +519,31 @@ function showSolveHint(s: UseItBoard, mv: Move, f: Facts) {
   };
 }
 
+/** Do it in the Notes Use it: the next square's notes are written in, and this box won't count (A6). */
+export function revealUseItNotes(session: UseItNotes): UseItNotes {
+  if (session.multi.state !== 'open') return session;
+  return { ...session, multi: notesMultiAnswer(session.multi), told: true };
+}
+
+/** Check the box: all right counts toward mastery, unless Do it wrote some of it (A6). */
 export function submitUseItNotes(session: UseItNotes, question: Question, lesson: LessonProgress = {}) {
   const result = submitQuestion(question);
+  const counts = !!result.practiced && !session.told;
+  const multi =
+    result.practiced && session.told && result.question.fb
+      ? {
+          ...result.question,
+          fb: {
+            ...result.question.fb,
+            text: 'All the notes are right, but it doesn’t count: Do it was used. Hint and Where? are fine.',
+          },
+        }
+      : result.question;
   return {
-    session: { ...session, multi: result.question },
-    lesson: result.practiced ? markApplied(session.t, session.p, lesson) : lesson,
+    session: { ...session, multi },
+    lesson: counts ? markApplied(session.t, session.p, lesson) : lesson,
     practiced: result.practiced,
+    counts,
   };
 }
 
