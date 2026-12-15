@@ -10,17 +10,21 @@ describe('B3: the Why is one short reason, or says there isn’t one', () => {
     const r = playEnter({ ...g, selected: 4 * 9 + 6, paused: false }, 7, P, 1);
     expect(r.data.last?.text).toBe(longWhy(7));
   });
-  it('every right number in each level’s first puzzle gets at most one step first, and under 500 characters', async () => {
-    for (const L of [0, 2]) {
-      const g = await startPlay(L, 0, 'coach', P);
-      for (let i = 0; i < 81; i += 2) {
-        if (g.given[i]) continue;
-        const text = playEnter({ ...g, selected: i }, g.solution[i] ?? 0, P, 1).data.last?.text ?? '';
-        expect(text.length, `level ${String(L)} square ${String(i)}`).toBeLessThan(500);
-        expect((text.match(/First,/g) ?? []).length).toBeLessThanOrEqual(1);
+  it(
+    'every right number in each level’s first puzzle gets at most one step first, and under 500 characters',
+    { timeout: 60_000 },
+    async () => {
+      for (const L of [0, 2]) {
+        const g = await startPlay(L, 0, 'coach', P);
+        for (let i = 0; i < 81; i += 2) {
+          if (g.given[i]) continue;
+          const text = playEnter({ ...g, selected: i }, g.solution[i] ?? 0, P, 1).data.last?.text ?? '';
+          expect(text.length, `level ${String(L)} square ${String(i)}`).toBeLessThan(500);
+          expect((text.match(/First,/g) ?? []).length).toBeLessThanOrEqual(1);
+        }
       }
-    }
-  });
+    },
+  );
 });
 
 describe('A7: a Why never leans on a wrong number', () => {

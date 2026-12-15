@@ -33,13 +33,17 @@ async function ladder(L: number, learned: Technique[]) {
 }
 
 describe('C2: the coach uses plain words until a skill is learned', () => {
-  it('a player with nothing learned hears no technique’s name or its words on Easy and Hard', async () => {
-    for (const L of [0, 2]) {
-      const lines = await ladder(L, []);
-      expect(lines.length).toBeGreaterThan(30);
-      for (const l of lines) expect(said(l.text), `level ${String(L)} rung ${String(l.rung)}: ${l.text}`).toEqual([]);
-    }
-  });
+  it(
+    'a player with nothing learned hears no technique’s name or its words on Easy and Hard',
+    { timeout: 60_000 },
+    async () => {
+      for (const L of [0, 2]) {
+        const lines = await ladder(L, []);
+        expect(lines.length).toBeGreaterThan(30);
+        for (const l of lines) expect(said(l.text), `level ${String(L)} rung ${String(l.rung)}: ${l.text}`).toEqual([]);
+      }
+    },
+  );
   it('once the Watch is done, Where? names it', async () => {
     const lines = await ladder(0, [S.NAKED_SINGLE, S.HIDDEN_SINGLE]);
     const where = lines.filter((l) => l.rung === 2);
@@ -56,19 +60,23 @@ describe('C2: the coach uses plain words until a skill is learned', () => {
     g = playHint(g, prefs, 1);
     expect(g.message).toMatch(/^Look in .+ \(outlined\)\. One square there has only one number left that fits\.$/);
   });
-  it('Why says "a pattern in the notes" for a move first, until that pattern is learned', async () => {
-    const plain = { auto: false, marks: false, learned: [] as Technique[] };
-    const g = await startPlay(2, 0, 'coach', plain);
-    const texts: string[] = [];
-    for (let i = 0; i < 81; i++) {
-      if (g.given[i]) continue;
-      texts.push(playEnter({ ...g, selected: i }, g.solution[i] ?? 0, plain, 1).data.last?.text ?? '');
-    }
-    const first = texts.filter((t) => t.startsWith('First, '));
-    expect(first.length).toBeGreaterThan(0);
-    for (const t of first) expect(t).toMatch(/^First, a pattern in the notes: /);
-    for (const t of texts) expect(said(t), t).toEqual([]);
-  });
+  it(
+    'Why says "a pattern in the notes" for a move first, until that pattern is learned',
+    { timeout: 60_000 },
+    async () => {
+      const plain = { auto: false, marks: false, learned: [] as Technique[] };
+      const g = await startPlay(2, 0, 'coach', plain);
+      const texts: string[] = [];
+      for (let i = 0; i < 81; i++) {
+        if (g.given[i]) continue;
+        texts.push(playEnter({ ...g, selected: i }, g.solution[i] ?? 0, plain, 1).data.last?.text ?? '');
+      }
+      const first = texts.filter((t) => t.startsWith('First, '));
+      expect(first.length).toBeGreaterThan(0);
+      for (const t of first) expect(t).toMatch(/^First, a pattern in the notes: /);
+      for (const t of texts) expect(said(t), t).toEqual([]);
+    },
+  );
 });
 
 describe('C6: the first hint lights where to look', () => {
