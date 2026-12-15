@@ -33,7 +33,7 @@ import { FinishedCard } from '../../ui/Card';
 import { feedback } from '../../ui/feedback';
 import { logAttempt } from './model';
 import { QuestionView } from './QuestionView';
-import { keepOf, keepOpenSkills, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
+import { keepOf, keepOpenSkills, putSpotChanges, spotResumed, spotSettingsOf } from './spotSettings';
 import { SkillIcon } from './SkillIcon';
 import { SpotBest, SpotTimer } from './SpotTimer';
 
@@ -53,30 +53,33 @@ interface Props {
 }
 
 type Live = { state: SpotSettings; run: OpenSpot | null };
+/** what the stream opened from, to save only what it changed */
+type Opened = Live & { from: SpotSettings };
 
 export function SpotStream({ t, readOnly, head, empty }: Props) {
   const mixed = t === undefined;
   const { update } = useSaveActions();
-  const [init] = useState<Live>(() => {
+  const [init] = useState<Opened>(() => {
     const s = getSaveStore().get();
     const now = Date.now();
+    const from = spotSettingsOf(s);
     if (!mixed) {
       const st = spotSettingsOf(s);
       const out = startSpot(t, st, now);
       // a board shown before: no clock, so no best time from it (audit A8)
       if (spotResumed(st, t) && !('enough' in out.run)) delete out.run.t0;
-      return out;
+      return { ...out, from };
     }
     const { skills: mix, due } = keepOf(s, now);
     const skills = keepOpenSkills(s, mix);
-    if (skills.length < 2) return { state: spotSettingsOf(s), run: null };
-    return startKeep(spotSettingsOf(s), skills, due, now);
+    if (skills.length < 2) return { state: spotSettingsOf(s), run: null, from };
+    return { ...startKeep(spotSettingsOf(s), skills, due, now), from };
   });
   const [live, setLive] = useState<Live>(init);
   const lastSkip = useRef(0);
   // opening deals (or resumes) a board, which moves the stream on: saved straight away
   useEffect(() => {
-    if (!readOnly) update(putSpotSettings(init.state));
+    if (!readOnly) update(putSpotChanges(init.from, init.state));
     // once, for the board dealt on opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -105,10 +108,11 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
   }, []);
 
   const put = (next: Live, more?: Recipe) => {
+    const prev = live.state;
     setLive(next);
     if (readOnly) return;
     update((s) => {
-      const s1 = putSpotSettings(next.state)(s);
+      const s1 = putSpotChanges(prev, next.state)(s);
       return more ? more(s1) : s1;
     });
   };

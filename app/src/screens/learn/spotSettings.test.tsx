@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { S, checkSpot, startSpot, type OpenSpot, type SpotRun } from '../../engine';
 import type { SaveV1 } from '../../save';
 import { freshSave } from '../../save/model';
-import { keepOpenSkills, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
+import { keepOpenSkills, putSpotChanges, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
 import { SpotTimer } from './SpotTimer';
 
 const open = (r: OpenSpot | null): SpotRun => {
@@ -78,5 +78,34 @@ describe('Keep sharp after a reload (audit A9)', () => {
   it('an unanswered board, or no saved board, deals from the mix alone', () => {
     expect(keepOpenSkills(withAnswer('open'), [S.POINTING])).toEqual([S.POINTING]);
     expect(keepOpenSkills(freshSave(), [S.POINTING])).toEqual([S.POINTING]);
+  });
+});
+
+describe('a Spot stream opened a while ago writes only its own skill (review 4, A2)', () => {
+  it('another skill’s newer Spot progress, the counters and Keep sharp stay as they are now', () => {
+    // X-Wing's Spot practice was started on this phone
+    const old: SaveV1 = putSpotSettings(startSpot(S.XWING, spotSettingsOf(freshSave()), 0).state)(freshSave());
+    // this tab opens Pointing's stream from the save as it was
+    const from = spotSettingsOf(old);
+    const mine = startSpot(S.POINTING, from, 0);
+    // meanwhile another tab moved X-Wing's Spot on and counted Keep sharp rounds
+    const lesson = old.learn.lessons.xwing;
+    const spot = lesson?.spot;
+    if (!lesson || !spot) throw new Error('no spot');
+    const xwing = { ...spot, streak: spot.streak + 3, n: spot.n + 4 };
+    const now: SaveV1 = {
+      ...old,
+      learn: {
+        ...old.learn,
+        how: { ...old.learn.how, keep: old.learn.how.keep + 2 },
+        lessons: { ...old.learn.lessons, xwing: { ...lesson, spot: xwing } },
+      },
+    };
+    const after = putSpotChanges(from, mine.state)(now);
+    expect(after.learn.lessons.xwing?.spot).toEqual(xwing);
+    expect(after.learn.how.keep).toBe(now.learn.how.keep);
+    expect(after.learn.lessons.pointing?.spot).toEqual(mine.state.skills[S.POINTING]);
+    // the whole old copy, as before, put X-Wing back
+    expect(putSpotSettings(mine.state)(now).learn.lessons.xwing?.spot).toEqual(spot);
   });
 });
