@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSave, useSaveActions } from '../../save';
+import { useSave, useSaveActions, type SaveV1 } from '../../save';
 import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
 import { IconCheck, IconCopy } from '../../ui/icons';
@@ -12,25 +12,26 @@ import { SubHeader } from './SubHeader';
 export function BackupPage() {
   const { makeBackupCode } = useSaveActions();
   const toast = useToast();
-  const [code, setCode] = useState('');
-  const [failed, setFailed] = useState(false);
+  // the code is made again whenever the save changes (another tab saved, this tab took over): it always holds what is
+  // saved now (A3). Each code is kept with the save it was made from, and only the current save's code is shown or
+  // copied: never an older one while the new one is made, or after making it failed (Codex R1 #10)
+  const save = useSave((s) => s);
+  const [made, setMade] = useState<{ from: SaveV1; code: string } | null>(null);
+  const [failedFor, setFailedFor] = useState<SaveV1 | null>(null);
+  const code = made?.from === save ? made.code : '';
+  const failed = failedFor === save;
   // the code that was copied: "Copied" shows only while that same code is on screen
   const [copiedCode, setCopiedCode] = useState('');
   const copied = !!code && copiedCode === code;
   const codeEl = useRef<HTMLParagraphElement>(null);
-  // the code is made again whenever the save changes (another tab saved, this tab took over): it always holds what is
-  // saved now (A3), and "Copied" is about the code on screen
-  const save = useSave((s) => s);
   useEffect(() => {
     let live = true;
     makeBackupCode().then(
       (c) => {
-        if (!live) return;
-        setCode(c);
-        setFailed(false);
+        if (live) setMade({ from: save, code: c });
       },
       () => {
-        if (live) setFailed(true);
+        if (live) setFailedFor(save);
       },
     );
     return () => {

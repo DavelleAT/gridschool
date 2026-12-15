@@ -49,6 +49,52 @@ describe('Back up (A3)', () => {
   });
 });
 
+describe('Back up never offers a code for older progress (Codex R1 #10)', () => {
+  it('while the new code is made, and when making it fails, the old code is gone and Copy and Share are off', async () => {
+    Object.defineProperty(navigator, 'share', { value: vi.fn(() => Promise.resolve()), configurable: true });
+    const real = store.makeBackupCode;
+    let second: { resolve: (c: string) => void; reject: (e: Error) => void } | null = null;
+    let calls = 0;
+    vi.spyOn(store, 'makeBackupCode').mockImplementation(() => {
+      calls++;
+      if (calls === 1) return real();
+      return new Promise<string>((resolve, reject) => {
+        second = { resolve, reject };
+      });
+    });
+    render(
+      <ToastProvider>
+        <BackupPage />
+      </ToastProvider>,
+    );
+    await flushAsync();
+    const box = () => document.querySelector('.settings-code')?.textContent ?? '';
+    const copy = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Copy code' });
+    const share = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Share…' });
+    const old = box();
+    expect(old).toMatch(/^GS[01]\./);
+    expect(copy().disabled).toBe(false);
+    act(() => {
+      store.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+    });
+    await flushAsync();
+    // still being made: the old code isn't offered
+    expect(second).not.toBeNull();
+    expect(box()).not.toBe(old);
+    expect(copy().disabled).toBe(true);
+    expect(share().disabled).toBe(true);
+    // making it fails: said, and still nothing to copy
+    act(() => {
+      second?.reject(new Error('no'));
+    });
+    await flushAsync();
+    expect(box()).toBe('Couldn’t make a code. Close this page and try again.');
+    expect(copy().disabled).toBe(true);
+    expect(share().disabled).toBe(true);
+    Reflect.deleteProperty(navigator, 'share');
+  });
+});
+
 describe('Restore while a code is being read (A18)', () => {
   it('leaving the page before the code is read: nothing is restored', async () => {
     const other = new SaveStore({ adapter: memoryAdapter() });
