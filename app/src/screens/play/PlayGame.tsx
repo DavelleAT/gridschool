@@ -106,6 +106,11 @@ export function PlayGame() {
     if (t?.closest('input, textarea, select, [role="dialog"]')) return;
     const onControl = !!t?.closest('button:not(.board-cell), a, [role="radio"], [role="switch"]');
     const k = e.key;
+    // a held key acts once (B15: holding H ran Hint, Where?, Show me and Do it in one press); Undo and Redo repeat
+    if (e.repeat && !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(k))) {
+      if (k === ' ' && !onControl) e.preventDefault();
+      return;
+    }
     if (g.paused && !g.data.finished) {
       if (k === 'Escape' || (k === ' ' && !onControl)) {
         e.preventDefault();

@@ -153,3 +153,57 @@ describe('A16: Play settles the time once, at the solve', () => {
     expect(readPlayGame(store.get(), 0)?.elapsed).toBeGreaterThanOrEqual(11_000);
   });
 });
+
+/** The first Easy puzzle open with a coach, Show mistakes on, on screen. */
+async function openEasy() {
+  const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+  setSaveStoreForTests(store);
+  await flush();
+  store.update(startNewPuzzle(0, 'coach'));
+  openPuzzle('resume');
+  const view = render(
+    <ToastProvider>
+      <PlayGame />
+    </ToastProvider>,
+  );
+  for (let k = 0; k < 50 && !view.container.querySelector('.play-board'); k++) await flush(100);
+  return { store, view };
+}
+
+describe('B15: a held key acts once', () => {
+  it('holding H asks for one hint, not the whole ladder', async () => {
+    const { store, view } = await openEasy();
+    fireEvent.keyDown(document.body, { key: 'h' });
+    for (let k = 0; k < 3; k++) fireEvent.keyDown(document.body, { key: 'h', repeat: true });
+    await flush();
+    expect(view.container.querySelector('.play-coach .ui-btn')?.textContent).toBe('Where?');
+    expect(readPlayGame(store.get(), 0)?.data.hints.map((h) => h.tier)).toEqual([1]);
+  });
+});
+
+describe('B14: a key that does nothing says nothing', () => {
+  it('typing on a given after placing a number doesn’t replay "placed" or its sound', async () => {
+    const { view } = await openEasy();
+    const { given } = await playPuzzle(0, 0);
+    const solution = solutions(given, 1)[0] ?? [];
+    const gap = given.findIndex((n) => !n),
+      fixed = given.findIndex((n) => n > 0);
+    const cell = (i: number) => view.container.querySelector(`.play-board [data-i="${String(i)}"]`) as HTMLElement;
+    fireEvent.click(cell(gap));
+    fireEvent.keyDown(document.body, { key: String(solution[gap]) });
+    await flush();
+    expect(document.getElementById('app-live')?.textContent).toMatch(/placed/);
+    fireEvent.click(cell(fixed));
+    await flush();
+    calls.length = 0;
+    const live = document.getElementById('app-live');
+    let changes = 0;
+    const watch = new MutationObserver(() => changes++);
+    if (live) watch.observe(live, { childList: true, characterData: true, subtree: true });
+    fireEvent.keyDown(document.body, { key: '5' });
+    await flush();
+    watch.disconnect();
+    expect(calls).toEqual([]);
+    expect(changes).toBe(0);
+  });
+});

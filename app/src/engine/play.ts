@@ -393,6 +393,8 @@ export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now
     auto = prefs.auto && !prefs.marks,
     marks = prefs.marks;
   delete g.toast;
+  // nothing placed yet: a key that does nothing (on a given, say) mustn't replay the last number's "9 placed" (B14)
+  g.placed = -1;
   if (i < 0 || g.given[i] || g.data.finished || g.paused) return g;
   const b = g.data.b;
   if (n && marks && g.markMode) {

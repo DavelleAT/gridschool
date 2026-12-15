@@ -9,6 +9,7 @@ import {
   SettingsBridge,
 } from '../screens/states/AppStates';
 import { useOnline, useTabKeys } from '../screens/states/appHooks';
+import { clearAnnounce } from '../ui/announce';
 import { TabBar } from '../ui/TabBar';
 import { ToastProvider } from '../ui/Toast';
 import { Pip } from '../ui/pip/Pip';
@@ -37,6 +38,12 @@ export function App() {
   const first = useRef(true);
   const online = useOnline();
   useTabKeys(nav);
+
+  // A new page leaves the last page's news behind: a screen reader reading through the page doesn't find the old
+  // line in the live region (B14). A line just sent (the new page's own, or the move that led here) still goes out.
+  useEffect(() => {
+    clearAnnounce();
+  }, [where]);
 
   // A new install opens on Welcome (the app's own address, no screen asked for).
   useEffect(() => {

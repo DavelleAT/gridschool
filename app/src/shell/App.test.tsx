@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCE_GAP_MS, announce } from '../ui/announce';
 import { App } from './App';
 import { resetThemeForTests } from './theme';
 
@@ -63,5 +64,17 @@ describe('App shell', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy();
     expect(document.querySelector('.tabbar [aria-current="page"]')).toBeNull();
     expect(document.querySelector('.rail-gear')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('a new page leaves the last page’s spoken line behind (B14)', async () => {
+    window.location.hash = '#/today';
+    render(<App />);
+    await screen.findByRole('heading', { level: 1, name: /day, / });
+    announce('Checkpoint done. 9 placed.');
+    await new Promise((r) => setTimeout(r, ANNOUNCE_GAP_MS + 20));
+    expect(document.getElementById('app-live')?.textContent).toBe('Checkpoint done. 9 placed.');
+    await go('#/learn');
+    await screen.findByRole('heading', { level: 1, name: 'Learn' });
+    expect(document.getElementById('app-live')?.textContent).toBe('');
   });
 });
