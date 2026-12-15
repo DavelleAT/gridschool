@@ -228,7 +228,8 @@ export function PlaySetup() {
             onClick: () => {
               setConfirm(false);
               if (!save.update(startNewPuzzle(pick, how))) return;
-              announce(`New ${name} puzzle. Good luck!`);
+              // said as the puzzle opens: it goes with the page change (Codex #6)
+              announce(`New ${name} puzzle. Good luck!`, { carry: true });
               go();
             },
           },

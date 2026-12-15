@@ -44,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     clear();
     const id = Date.now();
     setCurrent({ id, message, icon, leaving: false });
-    announce(message); // heard through the app's live region, not the toast (audit D8)
+    announce(message, { carry: true }); // heard through the app's live region, not the toast (audit D8); a toast outlives its page
     timers.current.push(
       window.setTimeout(() => {
         setCurrent((c) => (c && c.id === id ? { ...c, leaving: true } : c));

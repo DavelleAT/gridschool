@@ -21,16 +21,22 @@ function region(): HTMLElement {
   return el;
 }
 
-export function announce(text: string): void {
+/**
+ * Says a line through the live region. A line belongs to the page it was sent from: if the page changes in the moment
+ * before it goes out, it's dropped, so "9 placed" never lands on Today (Codex #6). `carry` keeps a line that goes
+ * with the page change it comes with (the new puzzle greeting, a toast).
+ */
+export function announce(text: string, { carry = false }: { carry?: boolean } = {}): void {
   const line = text.replace(/\s+/g, ' ').trim();
   if (!line) return;
   const el = region();
   el.textContent = '';
   window.clearTimeout(timer);
   pending = true;
+  const page = window.location.hash;
   timer = window.setTimeout(() => {
     pending = false;
-    el.textContent = line;
+    if (carry || window.location.hash === page) el.textContent = line;
   }, ANNOUNCE_GAP_MS);
 }
 

@@ -62,4 +62,29 @@ describe('a new question clears the live region (T15)', () => {
     vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
     expect(live()?.textContent).toBe('Question 1.');
   });
+
+  // Codex #6: a line on its way when the page changes belongs to the old page
+  it('a line sent just before the page changes is dropped; one that carries still goes out', () => {
+    vi.useFakeTimers();
+    window.location.hash = '#/play';
+    announce('9 placed');
+    window.location.hash = '#/today';
+    vi.advanceTimersByTime(ANNOUNCE_GAP_MS + 300);
+    expect(live()?.textContent).toBe('');
+    window.location.hash = '#/play';
+    announce('New Easy puzzle. Good luck!', { carry: true });
+    window.location.hash = '#/play/game';
+    vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
+    expect(live()?.textContent).toBe('New Easy puzzle. Good luck!');
+  });
+  it('a line that went out before the page changed is cleared by the new page (B14), not before', () => {
+    vi.useFakeTimers();
+    window.location.hash = '#/play';
+    announce('9 placed');
+    vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
+    expect(live()?.textContent).toBe('9 placed');
+    window.location.hash = '#/today';
+    clearAnnounce();
+    expect(live()?.textContent).toBe('');
+  });
 });
