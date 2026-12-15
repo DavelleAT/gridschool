@@ -382,6 +382,40 @@ test.describe('behavior', () => {
     expect(elapsed).toBeGreaterThanOrEqual(3000);
   });
 
+  test('a held Enter on Hint asks once: no check and no help until a second press (Codex #2)', async ({ page }) => {
+    await startEasy(page);
+    // on a fresh board a held Enter gives one hint: it doesn't climb to Do it and play a move
+    const filled = await board(page).locator('.is-user').count();
+    await coachBtn(page).focus();
+    for (let k = 0; k < 6; k++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(coachBtn(page)).toHaveText('Where?');
+    await expect(board(page).locator('.is-user')).toHaveCount(filled);
+    await placeWrong(page, true);
+    await patchSave(page, 's.settings.showMistakes = false;');
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    const line = page.locator('.play-coach-line');
+    await coachBtn(page).focus();
+    // held down: the first keydown asks, the repeats press nothing
+    await page.keyboard.down('Enter');
+    for (let k = 0; k < 4; k++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(line).toHaveText('Check your numbers? This shows which ones are wrong.');
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+    // no check was charged as help (a check is tier 0)
+    const tiers = async () =>
+      Object.values((await stored(page)).play.games).flatMap(
+        (x) => (x as { data?: { hints?: { tier: number }[] } }).data?.hints?.map((h) => h.tier) ?? [],
+      );
+    expect(await tiers()).not.toContain(0);
+    // a second, separate press is a decision: it checks
+    await expect(coachBtn(page)).toHaveText('Yes, check');
+    await page.keyboard.press('Enter');
+    await expect(line).toHaveText(/isn’t right \(red\)/);
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
+    await expect.poll(tiers).toContain(0);
+  });
+
   test('settings: mistakes hidden, numbers left off, shapes, auto-notes', async ({ page }) => {
     await startEasy(page);
     await placeWrong(page, true);

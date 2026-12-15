@@ -107,8 +107,10 @@ export function PlayGame() {
     const onControl = !!t?.closest('button:not(.board-cell), a, [role="radio"], [role="switch"]');
     const k = e.key;
     // a held key acts once (B15: holding H ran Hint, Where?, Show me and Do it in one press); Undo and Redo repeat
+    // A held Enter or Space on a focused button doesn't press it again either (Codex #2: a held Enter on Hint went on to
+    // "Yes, check", then played a move)
     if (e.repeat && !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(k))) {
-      if (k === ' ' && !onControl) e.preventDefault();
+      if (k === ' ' || k === 'Enter') e.preventDefault();
       return;
     }
     if (g.paused && !g.data.finished) {
