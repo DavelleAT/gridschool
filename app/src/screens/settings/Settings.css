@@ -297,12 +297,31 @@
     margin-top: var(--sp-2);
   }
 }
-/* short and wide (a phone sideways): the three counts on one line, so the sheet still fits with Cancel on screen */
-@media (max-height: 500px) and (min-width: 600px) {
+/* Restore's question can hold five counts (Codex R1 #11): if the sheet is ever taller than the screen, the page behind
+   it scrolls, so Cancel can always be reached (the sheet still sits at the bottom when it fits) */
+.ui-dialog-scrim:has(.settings-swap) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
+  flex: none;
+  margin-top: auto;
+}
+@media (min-width: 900px) {
+  .ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
+    margin-bottom: auto;
+  }
+}
+/* short and wide (a phone sideways): the counts share lines, wrapping where they must, and the three answers sit
+   side by side, so the sheet fits with Cancel on screen */
+@media (max-height: 500px) and (orientation: landscape) {
   .settings-swap {
-    grid-template-columns: repeat(3, max-content);
-    justify-content: space-between;
-    gap: 4px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
     margin-top: 6px;
   }
   .settings-swap li {
@@ -315,6 +334,9 @@
   }
   .ui-dialog-body:has(.settings-swap) {
     margin-bottom: 12px;
+  }
+  .ui-dialog:has(.settings-swap) .ui-dialog-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   /* no room above the sheet for Pip here: rather none than a cut-off one */
   .ui-dialog:has(.settings-swap) .ui-dialog-pip {
