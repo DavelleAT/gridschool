@@ -231,16 +231,16 @@ export const uncheckedEntries = (g: PlayGame) =>
   cells.filter((i) => g.data.b[i] && !g.given[i] && g.data.b[i] !== g.checked?.[i]);
 export const playHintCount = (g: PlayGame) => g.data.hints.filter((h) => h.tier === 1).length;
 /**
- * The coach's reason for the selected number (a right one you put in): the one kept from when it went in, or, when
- * a number it may have leant on has changed since, worked out again from the board as it is now (A7).
+ * The coach's reason for the selected number (a right one you put in), worked out from the board as it is now with
+ * the player's skills as they are now. A reason kept in the save (from when the number went in, or from an older
+ * version, or brought back by Undo) is never shown: it may lean on a number since changed (A7), name a pattern not
+ * yet learned (C2), or be an older version's long or wrong line (Codex #3).
  */
 export function playWhy(g: PlayGame, prefs: PlayPreferences = { auto: false, marks: false }): PlayReason | null {
   const i = g.selected,
     n = g.data.b[i];
   if (g.mode !== 'coach' || g.data.finished || g.paused || i < 0 || g.given[i] || !n || n !== g.solution[i])
     return null;
-  const kept = g.data.reasons[i];
-  if (kept) return kept;
   return { cell: i, text: rationale(g, i, n, prefs)?.text ?? NOT_FORCED };
 }
 const NOT_FORCED =

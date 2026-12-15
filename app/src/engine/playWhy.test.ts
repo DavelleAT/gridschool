@@ -1,6 +1,6 @@
 // Play's "Why is this number here?": one short reason a player can follow, never a proof built on a mistake.
 import { describe, expect, it } from 'vitest';
-import { available, bit, longWhy, playEnter, playHint, playHistory, playWhy, startPlay } from '.';
+import { available, bit, longWhy, playEnter, playHint, playHistory, playWhy, savePlay, startPlay } from '.';
 
 const P = { auto: false, marks: false };
 
@@ -77,5 +77,47 @@ describe('A8: Do it rules a number out of corner and center marks too', () => {
     const redone = playHistory(playHistory(g, 'undo'), 'redo');
     expect((redone.data.corner[i] ?? 0) & bit(n)).toBe(0);
     expect((redone.data.center[i] ?? 0) & bit(n)).toBe(0);
+  });
+});
+
+describe('Codex #3: a reason saved by an older version is never shown', () => {
+  // what main saved: Easy R1C7 = 9 (wrong), R1C8 = 1, R1C7 erased left this false line; Hard R5C7 = 7 a 7,493-character
+  // chain naming patterns the player hasn't learned
+  const FALSE = 'This square’s row, column and box already use every number except 1. Only one number fits: 1.';
+  const LONG = 'First, a skyscraper: ' + 'these notes go. '.repeat(470);
+  const R1C8 = 7,
+    R5C7 = 4 * 9 + 6;
+  it('Why works the reason out from the board, for the game as loaded, after Undo and after Redo', async () => {
+    for (const [L, i, old] of [
+      [0, R1C8, FALSE],
+      [2, R5C7, LONG],
+    ] as const) {
+      const fresh = await startPlay(L, 0, 'coach', P);
+      const n = fresh.solution[i] ?? 0;
+      const placed = playEnter({ ...fresh, selected: i, paused: false }, n, P, 1);
+      // the save as main wrote it: the old line kept as this square's reason, in the game and in its history
+      const saved = savePlay(placed);
+      const stale = (d: typeof saved.data) => ({
+        ...d,
+        reasons: { [i]: { cell: i, text: old } },
+        last: { cell: i, text: old },
+      });
+      const before = savePlay(playEnter({ ...placed, selected: (i + 1) % 81 }, 0, P, 2));
+      const oldSave = {
+        ...saved,
+        data: stale(saved.data),
+        undo: [...saved.undo.map(stale)],
+        redo: [stale(before.data)],
+      };
+      const g = { ...(await startPlay(L, 0, 'coach', P, oldSave)), selected: i, paused: false };
+      const why = playWhy(g, { ...P, learned: [] })?.text ?? '';
+      expect(why).not.toBe(old);
+      expect(why.length).toBeGreaterThan(0);
+      expect(why.length).toBeLessThan(500);
+      expect(why).not.toMatch(/skyscraper|every number except 1\./);
+      const undone = playHistory(g, 'undo');
+      const redone = { ...playHistory(undone, 'redo'), selected: i };
+      expect(playWhy(redone, { ...P, learned: [] })?.text).not.toBe(old);
+    }
   });
 });
