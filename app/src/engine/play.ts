@@ -3,7 +3,7 @@ import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
 import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
 import { T, skillName, techLabel } from './lessons';
-import { aN, cap, numWord, unitName } from './words';
+import { aN, cap, numWord, unitName, unitsOfCell } from './words';
 import { areaList, facts } from './facts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Play uses validated puzzle indices and legacy messages. */
 import type { Technique } from './curriculum';
@@ -89,6 +89,8 @@ export type SavedPlay = Pick<
 export interface PlayPreferences {
   auto: boolean;
   marks: boolean;
+  /** the skills whose names the coach may use (their Watch is done); left out, it names every one (C2) */
+  learned?: readonly Technique[];
 }
 export async function playPuzzle(L: number, s: number) {
   const library = await loadPlayLibrary();
@@ -228,14 +230,21 @@ export function wrongEntries(g: PlayGame) {
 export const uncheckedEntries = (g: PlayGame) =>
   cells.filter((i) => g.data.b[i] && !g.given[i] && g.data.b[i] !== g.checked?.[i]);
 export const playHintCount = (g: PlayGame) => g.data.hints.filter((h) => h.tier === 1).length;
-export const playWhy = (g: PlayGame) =>
-  g.mode === 'coach' &&
-  !g.data.finished &&
-  !g.paused &&
-  g.data.b[g.selected] === g.solution[g.selected] &&
-  !g.given[g.selected]
-    ? g.data.reasons[g.selected]
-    : null;
+/**
+ * The coach's reason for the selected number (a right one you put in): the one kept from when it went in, or, when
+ * a number it may have leant on has changed since, worked out again from the board as it is now (A7).
+ */
+export function playWhy(g: PlayGame, prefs: PlayPreferences = { auto: false, marks: false }): PlayReason | null {
+  const i = g.selected,
+    n = g.data.b[i];
+  if (g.mode !== 'coach' || g.data.finished || g.paused || i < 0 || g.given[i] || !n || n !== g.solution[i])
+    return null;
+  const kept = g.data.reasons[i];
+  if (kept) return kept;
+  return { cell: i, text: rationale(g, i, n, prefs)?.text ?? NOT_FORCED };
+}
+const NOT_FORCED =
+  'This one wasn’t forced by any skill from the position before it. It may still be right, but you couldn’t have proved it yet.';
 export function playUses(given: Board): PlayUse[] | null {
   const tr = trace(given);
   if (!tr.done) return null;
@@ -299,26 +308,57 @@ function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g
     .replace(/\bnotes\b/g, 'possible numbers')
     .replace(/\bnote\b/g, 'possible number');
 }
+/** When proving n at i takes more than one step first, the coach says so instead of reading out a chain (B3). */
+export const longWhy = (n: number) =>
+  'There’s no short reason for this ' + n + ' yet: proving it from here takes several steps.';
+/** A pattern's name in the coach's words once its lesson's Watch is done, else plain words (C2). */
+export const namedMove = (mv: Pick<Move, 't' | 'key'>, prefs: PlayPreferences) =>
+  !prefs.learned || prefs.learned.includes(mv.t) ? aN(techLabel(mv as Move)) : 'a pattern in the notes';
+/**
+ * Why n goes at i: from the board as it is now, with that square empty and any wrong numbers lifted (a proof never
+ * leans on a mistake, A7). One short reason or none (B3): the single itself, or one move that makes it a single.
+ * Longer than that, it says there's no short reason (the moves are still found, for the game's log).
+ */
 function rationale(g: PlayGame, i: number, n: number, prefs: PlayPreferences) {
-  const b = [...g.data.b],
-    m = logicalNotes(g);
+  const b = g.data.b.map((d, j) => (j === i || (d && !g.given[j] && d !== g.solution[j]) ? 0 : d)),
+    m0 = logicalNotes(g, b);
   if (!validBoard(b)) return null;
-  const steps: string[] = [],
-    cuts: Move[] = [],
-    why = (x: Move) => coachWhy(g, x, facts(x, b, m), prefs, b);
-  for (let k = 0; k < 40; k++) {
-    const place = [...movesFor(b, m, S.NAKED_SINGLE), ...movesFor(b, m, S.HIDDEN_SINGLE)].find(
+  const single = (bb: Board, mm: Notes) =>
+    [...movesFor(bb, mm, S.NAKED_SINGLE), ...movesFor(bb, mm, S.HIDDEN_SINGLE)].find(
       (x) => x.put![0] === i && x.put![1] === n,
     );
-    if (place) return { t: place.t, text: [...steps, why(place)].join(' '), cuts };
+  const why = (x: Move, mm: Notes) => coachWhy(g, x, facts(x, b, mm), prefs, b);
+  const direct = single(b, m0);
+  if (direct) return { t: direct.t, text: why(direct, m0), cuts: [] as Move[] };
+  // one move first: one that takes a note from this square, or this number from one of its rows, columns or boxes
+  const near = new Set(unitsOfCell(i).flatMap((u) => units[u]!));
+  for (const t of logicOrder.slice(2))
+    for (const cut of movesFor(b, m0, t)) {
+      if (!cut.cut.some(([j, d]) => j === i || (d === n && near.has(j)))) continue;
+      const m = [...m0];
+      apply([...b], m, cut);
+      const place = single(b, m);
+      if (place)
+        return {
+          t: place.t,
+          text: 'First, ' + namedMove(cut, prefs) + ': ' + why(cut, m0) + ' ' + why(place, m),
+          cuts: [cut],
+        };
+    }
+  // longer: the moves in order, as far as it takes
+  const m = [...m0],
+    bb = [...b],
+    cuts: Move[] = [];
+  for (let k = 0; k < 40; k++) {
+    const place = single(bb, m);
+    if (place) return { t: place.t, text: longWhy(n), cuts };
     const cut = logicOrder
       .slice(2)
-      .map((t) => movesFor(b, m, t)[0])
+      .map((t) => movesFor(bb, m, t)[0])
       .find(Boolean);
     if (!cut) break;
-    steps.push('First, ' + aN(techLabel(cut)) + ': ' + why(cut));
     cuts.push(cut);
-    apply(b, m, cut);
+    apply(bb, m, cut);
   }
   return null;
 }
@@ -398,6 +438,9 @@ export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now
     if (prior) {
       s.removed.fill(0);
       s.proven.fill(0);
+      // a number taken out or changed: any other number's reason may have leant on it, so those are worked out
+      // again when asked (A7)
+      s.reasons = {};
     }
     s.b[i] = n;
     s.notes[i] = 0;
@@ -422,9 +465,7 @@ export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now
     s.last = n
       ? {
           cell: i,
-          text:
-            why?.text ||
-            'This one wasn’t forced by any skill from the position before it. It may still be right, but you couldn’t have proved it yet.',
+          text: why?.text || NOT_FORCED,
         }
       : null;
     if (s.last) s.reasons[i] = s.last;

@@ -3,6 +3,7 @@
 import {
   S,
   T,
+  learnDone,
   logicalNotes,
   peers,
   units,
@@ -11,6 +12,7 @@ import {
   type PlayGame,
   type PlayPreferences,
   type SavedPlay,
+  type Technique,
 } from '../../engine';
 import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
 import type { CellMark } from '../../ui/board/boardLogic';
@@ -25,8 +27,18 @@ export type LevelIndex = 0 | 1 | 2 | 3;
 
 export const levelName = (L: number): string => LEVELS[L]?.name ?? 'Easy';
 
-/** Settings as the engine reads them: auto-notes works with full notes only (the live game.auto). */
-export const playPrefs = (s: Settings): PlayPreferences => ({ auto: s.autoNotes, marks: s.noteStyle === 'marks' });
+/**
+ * Settings as the engine reads them: auto-notes works with full notes only (the live game.auto). With the lessons,
+ * the coach names only the skills whose Watch is done; any other move it describes in plain words (C2).
+ */
+export const playPrefs = (s: Settings, lessons?: SaveV1['learn']['lessons']): PlayPreferences => ({
+  auto: s.autoNotes,
+  marks: s.noteStyle === 'marks',
+  ...(lessons ? { learned: learnedSkills(lessons) } : {}),
+});
+/** The skills the player has been taught by name: Watch done (or passed or mastered). */
+export const learnedSkills = (lessons: SaveV1['learn']['lessons']): Technique[] =>
+  T.flatMap((l, t) => (learnDone(lessons[l.id] ?? {}) ? [t as Technique] : []));
 export const autoOn = (s: Settings): boolean => s.autoNotes && s.noteStyle !== 'marks';
 
 /**

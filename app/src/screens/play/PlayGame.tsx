@@ -293,7 +293,7 @@ export function PlayGame() {
     !why &&
     !g.message &&
     g.selected >= 0 &&
-    !!g.data.reasons[g.selected] &&
+    !!g.data.b[g.selected] &&
     g.data.b[g.selected] === g.solution[g.selected] &&
     !g.given[g.selected];
 

@@ -91,7 +91,8 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const [settings] = useSettings();
   const level = useSave((s) => s.play.level);
   const cur = useSave((s) => s.play.cur[s.play.level] ?? -1);
-  const prefs = playPrefs(settings);
+  const lessons = useSave((s) => s.learn.lessons);
+  const prefs = playPrefs(settings, lessons);
   const prefsRef = useRef(prefs);
   const notifyRef = useRef(notify);
   const canSave = status.canSave;
@@ -335,7 +336,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const explain = useCallback(() => {
     const g = gameRef.current;
     if (!g) return;
-    const text = playWhy(g)?.text ?? 'Select a number you placed to see the logic behind it.';
+    const text = playWhy(g, prefsRef.current)?.text ?? 'Select a number you placed to see the logic behind it.';
     setWhy(text);
     announce(text);
   }, []);
