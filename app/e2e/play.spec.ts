@@ -393,11 +393,13 @@ test.describe('behavior', () => {
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     await expect(page.locator('.play-keys small')).toHaveCount(0);
     await expect(board(page)).toHaveClass(/board-shapes/);
-    // audit A6: asking the coach doesn't paint the wrong square while mistakes are hidden
+    // A4 (owner Q4): with mistakes hidden, Hint asks before it checks, and says nothing about the number until Yes
     await coachBtn(page).click();
-    await expect(page.locator('.play-coach-line')).toHaveText(/isn’t right/);
-    await expect(page.locator('.play-coach-line')).not.toContainText('(red)');
+    await expect(page.locator('.play-coach-line')).toHaveText('Check your numbers? This shows which ones are wrong.');
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Yes, check' }).click();
+    await expect(page.locator('.play-coach-line')).toHaveText(/isn’t right \(red\)/);
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
     await page.keyboard.press('Control+z');
     // auto-notes (set in Settings: the tools have no Auto, D10): every possible digit
     await expect(page.getByRole('button', { name: 'Auto-notes' })).toHaveCount(0);

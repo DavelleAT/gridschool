@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
   S,
+  candidates,
   hintName,
+  playCheck,
   playEnter,
   playHint,
+  playHintCount,
+  playNoCheck,
   playHintsGiven,
   playHistory,
   playStuckOn,
   savePlay,
   startPlay,
+  values,
   type PlayGame,
 } from '../../engine';
 import { repairBoard } from '../../save/model';
 import { freshLessonFor } from '../learn/fresh';
-import { LEVELS, PAUSE_TIPS, countWarning, pauseTip, quietMistakeHint, wrongSquares } from './model';
+import { LEVELS, PAUSE_TIPS, countWarning, pauseTip, wrongSquares } from './model';
 
 const prefs = { auto: false, marks: false };
 
@@ -24,20 +29,78 @@ async function withWrongDigit() {
   return playEnter({ ...g, selected: i, paused: false }, wrong, prefs, 0);
 }
 
-describe('the coach and Show mistakes (audit A6)', () => {
-  it('mistakes hidden: the hint says a digit is wrong without painting it', async () => {
-    const g = await withWrongDigit();
-    const raw = playHint(g, prefs, 0);
-    expect(raw.marks.bad?.length).toBe(1);
-    const quiet = quietMistakeHint(raw, false);
-    expect(quiet.marks.bad).toBeUndefined();
-    expect(quiet.message).not.toContain('(red)');
-    expect(quiet.message).toMatch(/isn’t right/);
-    expect(wrongSquares(quiet, false).size).toBe(wrongSquares(g, false).size);
+/** One number in the first empty square of the first Easy puzzle that clashes with no given: right, or wrong. */
+async function oneGuess(right: boolean) {
+  const g = await startPlay(0, 0, 'coach', prefs);
+  const i = g.given.findIndex((n) => !n);
+  const fits = values(candidates(g.given)[i] ?? 0);
+  const d = right ? g.solution[i] : fits.find((n) => n !== g.solution[i]);
+  if (!d) throw new Error('no wrong number fits');
+  return { i, g: playEnter({ ...g, selected: i, paused: false }, d, prefs, 0) };
+}
+/** Everything a player can see or hear of the game, less the number they put in. */
+const seen = (g: PlayGame, i: number) => ({
+  message: g.message,
+  marks: g.marks,
+  hint: g.hint,
+  ask: g.ask,
+  hintsUsed: playHintCount(g),
+  wrong: [...wrongSquares(g, false)],
+  board: g.data.b.map((n, j) => (j === i ? 'x' : n)),
+});
+
+describe('Hint with Show mistakes off asks before it checks (A4, owner Q4)', () => {
+  it('a right guess and a wrong one get the same question, and nothing is checked or counted', async () => {
+    const right = await oneGuess(true),
+      wrong = await oneGuess(false);
+    expect(right.g.data.b[right.i]).not.toBe(wrong.g.data.b[wrong.i]);
+    const a = playHint(right.g, prefs, 0, true),
+      b = playHint(wrong.g, prefs, 0, true);
+    expect(seen(a, right.i)).toEqual(seen(b, wrong.i));
+    expect(a.message).toBe('Check your numbers? This shows which ones are wrong.');
+    expect(a.ask).toBe('check');
+    expect(a.marks).toEqual({});
+    expect(a.data.hints).toEqual([]);
+    expect(b.data.hints).toEqual([]);
+    // Not now: the same quiet line for both, still nothing counted
+    const a2 = playNoCheck(a),
+      b2 = playNoCheck(b);
+    expect(seen(a2, right.i)).toEqual(seen(b2, wrong.i));
+    expect(a2.message).toBe('');
+    expect(b2.data.hints).toEqual([]);
   });
-  it('mistakes shown: the hint is the engine’s', async () => {
+  it('Yes on a wrong number shows it (red) and counts as help', async () => {
+    const { g, i } = await oneGuess(false);
+    const checked = playHint(playHint(g, prefs, 0, true), prefs, 0, true);
+    expect(checked.ask).toBeUndefined();
+    expect(checked.message).toBe('One of your numbers isn’t right (red). Fix it and the coach can help again.');
+    expect(checked.marks.bad).toEqual([i]);
+    expect([...wrongSquares(checked, false)]).toEqual([i]);
+    expect(checked.data.hints).toEqual([{ t: S.SCAN, tier: 0 }]);
+    // erasing it leaves nothing unchecked: the next Hint goes straight to the coach
+    const erased = playEnter(checked, 0, prefs, 1);
+    expect(playHint(erased, prefs, 1, true).hint).toBe(1);
+  });
+  it('Yes on right numbers says so and goes on with the hint; it counts as help too', async () => {
+    const { g } = await oneGuess(true);
+    const checked = playCheck(playHint(g, prefs, 0, true), prefs, 0);
+    expect(checked.message).toMatch(/^All your numbers are right\. /);
+    expect(checked.hint).toBe(1);
+    expect(checked.data.hints.map((h) => h.tier)).toEqual([0, 1]);
+    // the next rung needs no new check
+    expect(playHint(checked, prefs, 0, true).hint).toBe(2);
+  });
+  it('a number put in after a check is asked about again', async () => {
+    const { g } = await oneGuess(true);
+    const checked = playCheck(playHint(g, prefs, 0, true), prefs, 0);
+    const j = checked.given.findIndex((n, k) => !n && !checked.data.b[k]);
+    const more = playEnter({ ...checked, selected: j }, checked.solution[j] ?? 1, prefs, 1);
+    expect(playHint(more, prefs, 1, true).ask).toBe('check');
+  });
+  it('mistakes shown: Hint names a wrong number straight away, as before', async () => {
     const raw = playHint(await withWrongDigit(), prefs, 0);
-    expect(quietMistakeHint(raw, true)).toBe(raw);
+    expect(raw.ask).toBeUndefined();
+    expect(raw.marks.bad).toHaveLength(1);
   });
 });
 

@@ -144,16 +144,8 @@ export function wrongSquares(g: PlayGame, showMistakes: boolean): Set<number> {
 }
 
 /**
- * With Show mistakes off, the coach says a digit is wrong but doesn't paint which (audit A6): the setting keeps
- * hiding mistakes, and the words drop "(red)". With it on, the hint is the engine's as it is.
- */
-export function quietMistakeHint(g: PlayGame, showMistakes: boolean): PlayGame {
-  if (showMistakes || !g.marks.bad?.length) return g;
-  return { ...g, marks: {}, message: g.message.replace(' (red)', '') };
-}
-
-/**
- * A Hint that points out a wrong number is help too: the solve can't set a best (Codex C3). Kept with the game's
+ * A Hint that points out a wrong number is help too: the solve can't set a best (Codex C3). (With Show mistakes off
+ * the coach asks first, and its check counts the same way: engine playCheck, A4.) Kept with the game's
  * hints (so it survives Undo, a reload and a backup) as tier 0, which names no skill and counts as no coach hint.
  */
 export function countWarning(g: PlayGame): PlayGame {

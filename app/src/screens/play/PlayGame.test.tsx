@@ -1,0 +1,126 @@
+// A4 (owner Q4): with Show mistakes off, a right guess and a wrong one look and sound the same until the player says
+// Yes to "Check your numbers?": the screen, what's read aloud, Pip, the sounds and the haptics.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { candidates, playPuzzle, solutions, values } from '../../engine';
+import { SaveStore, memoryAdapter, readPlayGame } from '../../save';
+import { setSaveStoreForTests } from '../../save/hooks';
+import { pip } from '../../ui/pip/pipBus';
+import { ToastProvider } from '../../ui/Toast';
+import { openPuzzle } from './intent';
+import { startNewPuzzle } from './model';
+import { PlayGame } from './PlayGame';
+
+const calls: string[] = [];
+vi.mock('../../ui/sound', async (orig) => ({
+  ...(await orig<typeof import('../../ui/sound')>()),
+  playSound: (name: string) => {
+    calls.push('sound:' + name);
+    return 0;
+  },
+}));
+vi.mock('../../ui/haptics', async (orig) => ({
+  ...(await orig<typeof import('../../ui/haptics')>()),
+  buzz: (name: string) => {
+    calls.push('haptic:' + name);
+  },
+}));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+  );
+  vi.spyOn(pip, 'react').mockImplementation((e) => {
+    calls.push('pip:' + e);
+  });
+  calls.length = 0;
+});
+afterEach(() => {
+  cleanup();
+  setSaveStoreForTests(null);
+  document.getElementById('app-live')?.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const flush = async (ms = 100) => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+};
+
+/** Open the first Easy puzzle (coach, Show mistakes off), put one number in its first empty square, press Hint. */
+async function guessThenHint(right: boolean) {
+  const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+  setSaveStoreForTests(store);
+  await flush();
+  // numbers left and matching numbers follow which number went in (a 3 or a 5), not whether it's right: off here,
+  // so the two boards can be compared whole
+  store.setSettings({ showMistakes: false, sound: true, haptics: true, numbersLeft: false, highlightMatching: false });
+  store.update(startNewPuzzle(0, 'coach'));
+  const { given } = await playPuzzle(0, 0);
+  const solution = solutions(given, 1)[0] ?? [];
+  const i = given.findIndex((n) => !n);
+  const d = right ? solution[i] : values(candidates(given)[i] ?? 0).find((n) => n !== solution[i]);
+  if (!d) throw new Error('no number to try');
+  openPuzzle('resume');
+  const view = render(
+    <ToastProvider>
+      <PlayGame />
+    </ToastProvider>,
+  );
+  for (let k = 0; k < 50 && !view.container.querySelector('.play-board'); k++) await flush(100);
+  if (!view.container.querySelector('.play-board'))
+    throw new Error('no board: ' + view.container.innerHTML.slice(0, 300));
+  await flush();
+  const cells = view.container.querySelectorAll<HTMLElement>('.play-board .board-cell');
+  fireEvent.click(cells[i] as HTMLElement);
+  fireEvent.keyDown(document.body, { key: String(d) });
+  await flush();
+  fireEvent.click(screen.getByRole('button', { name: /^Hint/ }));
+  await flush();
+  // the number itself, and the square's label that names it, are the only things that may differ
+  const copy = view.container.cloneNode(true) as HTMLElement;
+  const cell = copy.querySelector(`.play-board [data-i="${String(i)}"]`);
+  if (cell) {
+    cell.textContent = '#';
+    cell.setAttribute('aria-label', '#');
+  }
+  const html = copy.innerHTML;
+  return {
+    d,
+    html,
+    live: document.getElementById('app-live')?.textContent ?? '',
+    line: view.container.querySelector('.play-coach-line')?.textContent ?? '',
+    pose: view.container.querySelector('.play-coach .pip')?.className ?? '',
+    calls: [...calls],
+    store,
+  };
+}
+
+describe('Hint with Show mistakes off (A4, owner Q4)', () => {
+  it('a right guess and a wrong guess look, sound and read the same until Yes', async () => {
+    const right = await guessThenHint(true);
+    cleanup();
+    setSaveStoreForTests(null);
+    document.getElementById('app-live')?.remove();
+    calls.length = 0;
+    const wrong = await guessThenHint(false);
+    expect(right.d).not.toBe(wrong.d);
+    expect(right.line).toBe('Check your numbers? This shows which ones are wrong.');
+    expect(wrong.line).toBe(right.line);
+    expect(wrong.live).toBe(right.live);
+    expect(right.live).toBe('Check your numbers? This shows which ones are wrong.');
+    expect(wrong.pose).toBe(right.pose);
+    // the mocks hear the game: the number went in with its sound and haptic
+    expect(right.calls).toEqual(expect.arrayContaining(['sound:place', 'haptic:tap']));
+    expect(wrong.calls).toEqual(right.calls);
+    expect(wrong.html).toBe(right.html);
+    expect(screen.getByRole('button', { name: 'Yes, check' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
+    // nothing counted yet
+    expect(readPlayGame(wrong.store.get(), 0)?.data.hints).toEqual([]);
+  });
+});

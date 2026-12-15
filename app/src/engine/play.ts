@@ -77,6 +77,10 @@ export interface PlayGame {
   hi?: { cell: number; d: number } | null;
   toast?: string;
   msgKind?: 'hint';
+  /** Show mistakes off: the coach is asking before it checks your numbers (A4). Not saved. */
+  ask?: 'check';
+  /** the numbers the coach has checked (or put in), by square: one that differs since gets asked about. Not saved. */
+  checked?: Board;
 }
 export type SavedPlay = Pick<
   PlayGame,
@@ -217,6 +221,12 @@ export function available(g: PlayGame): Move[] {
 export function wrongEntries(g: PlayGame) {
   return cells.filter((i) => g.data.b[i] && !g.given[i] && g.data.b[i] !== g.solution[i]);
 }
+/**
+ * Your numbers the coach hasn't checked yet: put in since the last check, whether right or wrong (A4). It looks at
+ * what you did, never at the answer, so asking about them gives nothing away.
+ */
+export const uncheckedEntries = (g: PlayGame) =>
+  cells.filter((i) => g.data.b[i] && !g.given[i] && g.data.b[i] !== g.checked?.[i]);
 export const playHintCount = (g: PlayGame) => g.data.hints.filter((h) => h.tier === 1).length;
 export const playWhy = (g: PlayGame) =>
   g.mode === 'coach' &&
@@ -322,6 +332,7 @@ function editGame(g: PlayGame, now: number, change: (s: PlayData) => void) {
   g.shown = null;
   g.message = '';
   g.marks = {};
+  delete g.ask;
   if (g.data.b.every((n, i) => n === g.solution[i]) && !g.data.finished) {
     g.data.finished = now;
     g.selected = -1;
@@ -458,23 +469,71 @@ function showPlayHint(g: PlayGame, prefs: PlayPreferences) {
           }
         : {};
 }
-export function playHint(game: PlayGame, prefs: PlayPreferences, now: number) {
+export const CHECK_ASK = 'Check your numbers? This shows which ones are wrong.';
+const CHECK_HELP = { t: S.SCAN, tier: 0 } as const;
+function wrongLine(g: PlayGame, wrong: number[]) {
+  g.message = cap(
+    (wrong.length === 1 ? 'One of your numbers isn’t right' : numWord(wrong.length) + ' of your numbers aren’t right') +
+      ' (red). Fix ' +
+      (wrong.length === 1 ? 'it' : 'them') +
+      ' and the coach can help again.',
+  );
+  g.marks = { bad: wrong };
+}
+/**
+ * The next rung of the coach's ladder. With Show mistakes off (hideMistakes) and numbers in that the coach hasn't
+ * checked, it asks first ("Check your numbers?") and checks nothing: a right number and a wrong one get the same
+ * question (A4). playCheck is the Yes.
+ */
+export function playHint(game: PlayGame, prefs: PlayPreferences, now: number, hideMistakes = false) {
   if (game.mode !== 'coach' || game.data.finished || game.paused) return game;
+  if (game.ask) return playCheck(game, prefs, now);
   const g = structuredClone(game);
   g.msgKind = 'hint';
-  const wrong = wrongEntries(g);
-  if (wrong.length) {
-    g.message = cap(
-      (wrong.length === 1
-        ? 'One of your numbers isn’t right'
-        : numWord(wrong.length) + ' of your numbers aren’t right') +
-        ' (red). Fix ' +
-        (wrong.length === 1 ? 'it' : 'them') +
-        ' and the coach can help again.',
-    );
-    g.marks = { bad: wrong };
+  if (hideMistakes && g.hint === 0 && uncheckedEntries(g).length) {
+    g.ask = 'check';
+    g.message = CHECK_ASK;
+    g.marks = {};
     return g;
   }
+  const wrong = wrongEntries(g);
+  if (wrong.length) {
+    wrongLine(g, wrong);
+    return g;
+  }
+  return nextRung(g, prefs, now);
+}
+/**
+ * Yes to "Check your numbers?": wrong ones show (red) and the coach waits for them; all right, and the hint goes on.
+ * Either way the check is help, so the solve sets no best (tier 0, as the Show mistakes warning).
+ */
+export function playCheck(game: PlayGame, prefs: PlayPreferences, now: number) {
+  if (game.ask !== 'check' || game.data.finished || game.paused) return game;
+  const g = structuredClone(game);
+  delete g.ask;
+  g.msgKind = 'hint';
+  if (!g.data.hints.some((h) => h.tier === 0)) g.data.hints.push({ ...CHECK_HELP });
+  const wrong = wrongEntries(g);
+  g.checked = g.data.b.map((n, i) => (wrong.includes(i) ? 0 : n));
+  if (wrong.length) {
+    wrongLine(g, wrong);
+    return g;
+  }
+  const next = nextRung(g, prefs, now);
+  next.message = 'All your numbers are right. ' + next.message;
+  return next;
+}
+/** No to "Check your numbers?": nothing checked, nothing said. */
+export function playNoCheck(game: PlayGame) {
+  if (game.ask !== 'check') return game;
+  const g = structuredClone(game);
+  delete g.ask;
+  delete g.msgKind;
+  g.message = '';
+  g.marks = {};
+  return g;
+}
+function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
   g.shown ??= available(g)[0] ?? null;
   if (!g.shown) {
     g.message = prefs.marks
@@ -505,7 +564,11 @@ export function playHint(game: PlayGame, prefs: PlayPreferences, now: number) {
       logMove(s, mv);
       s.hints.push({ t: mv.t, tier: 4 });
     });
-    if (mv.put) g.placed = mv.put[0];
+    if (mv.put) {
+      g.placed = mv.put[0];
+      // the coach's own number needs no check
+      (g.checked ??= emptyNotes())[mv.put[0]] = mv.put[1];
+    }
     return g;
   }
   g.hint++;
@@ -526,5 +589,6 @@ export function playHistory(game: PlayGame, direction: 'undo' | 'redo') {
   g.marks = {};
   g.placed = -1;
   g.hi = null;
+  delete g.ask;
   return g;
 }

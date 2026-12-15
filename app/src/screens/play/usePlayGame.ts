@@ -6,6 +6,7 @@ import {
   playEnter,
   playHint,
   playHistory,
+  playNoCheck,
   playWhy,
   savePlay,
   startPlay,
@@ -29,7 +30,7 @@ import { setHapticsEnabled } from '../../ui/haptics';
 import { setSoundEnabled } from '../../ui/sound';
 import type { BoardFlash } from '../../ui/board/Board';
 import { clashOf, doneUnits, type UnitName } from '../../ui/board/boardLogic';
-import { countWarning, fromSave, playPrefs, quietMistakeHint, tipSeen, toSave } from './model';
+import { countWarning, fromSave, playPrefs, tipSeen, toSave } from './model';
 
 /** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
 export type OpenIntent = 'resume' | 'paused';
@@ -71,6 +72,8 @@ export interface PlayApi {
   hold: (n: number) => void;
   erase: () => void;
   hint: () => void;
+  /** No to the coach's "Check your numbers?" */
+  noCheck: () => void;
   explain: () => void;
   setNoteMode: (mode: NoteModeChoice) => void;
   undo: () => void;
@@ -304,9 +307,10 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const hint = useCallback(() => {
     const g = gameRef.current;
     if (!g || !canSaveRef.current) return;
-    const hinted = playHint(g, prefsRef.current, Date.now());
+    // Show mistakes off: the coach asks before it checks your numbers, the same for right and wrong ones (A4)
+    const hinted = playHint(g, prefsRef.current, Date.now(), !showMistakesRef.current);
     if (hinted === g) return;
-    const next = quietMistakeHint(countWarning(hinted), showMistakesRef.current);
+    const next = countWarning(hinted);
     setWhy('');
     setNote(null);
     commit(next);
@@ -320,6 +324,14 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       if (!next.data.finished) feedback(units.length ? 'unit' : 'right');
     } else setFlash(null);
   }, [commit]);
+  // No to "Check your numbers?": the line goes quiet, nothing is checked
+  const noCheck = useCallback(() => {
+    const g = gameRef.current;
+    if (!g) return;
+    const next = playNoCheck(g);
+    if (next === g) return;
+    setGame(next);
+  }, [setGame]);
   const explain = useCallback(() => {
     const g = gameRef.current;
     if (!g) return;
@@ -408,6 +420,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       enter(0);
     },
     hint,
+    noCheck,
     explain,
     setNoteMode,
     undo: () => {

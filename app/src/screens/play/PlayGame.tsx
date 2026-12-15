@@ -265,6 +265,9 @@ export function PlayGame() {
     });
   }
   const hintsUsed = playHintCount(g);
+  // Show mistakes off: "Check your numbers?" with Yes on the coach's button and Not now under the line (A4)
+  const asking = g.ask === 'check';
+  const rung = asking ? 'Yes, check' : (PLAY_HINTS[g.hint] ?? 'Hint');
   const counts = remainingCounts(g.data.b, wrong);
   const sameDigit = noteDigit(g);
   const why = api.why;
@@ -367,6 +370,11 @@ export function PlayGame() {
                 {watch}
                 <div className="play-coach-text">
                   <p className={'play-coach-line' + (message ? '' : ' is-idle')}>{message || COACH_IDLE}</p>
+                  {asking ? (
+                    <button type="button" className="play-coach-why play-coach-no" onClick={api.noCheck}>
+                      Not now
+                    </button>
+                  ) : null}
                   {whyAvailable ? (
                     <button type="button" className="play-coach-why" onClick={api.explain}>
                       Why is this number here?
@@ -382,14 +390,14 @@ export function PlayGame() {
                   haptic
                   disabled={!api.canAct}
                   aria-keyshortcuts={g.hint === 2 ? 'S H' : 'H'}
-                  {...(hintsUsed
+                  {...(hintsUsed && !asking
                     ? {
-                        'aria-label': `${PLAY_HINTS[g.hint] ?? 'Hint'}, ${String(hintsUsed)} ${hintsUsed === 1 ? 'hint' : 'hints'} used`,
+                        'aria-label': `${rung}, ${String(hintsUsed)} ${hintsUsed === 1 ? 'hint' : 'hints'} used`,
                       }
                     : {})}
                 >
-                  <IconHint />
-                  {PLAY_HINTS[g.hint]}
+                  {asking ? null : <IconHint />}
+                  {rung}
                 </Button>
               </section>
             ) : (
