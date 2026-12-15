@@ -13,6 +13,7 @@ import {
   readBackupCode,
   restoreErrorMessage,
   restoredSave,
+  summaryOf,
 } from './backup';
 import { LESSON_IDS, NEXT_KEYS } from './ids';
 import { sanitizeLegacy } from './legacy';
@@ -102,7 +103,7 @@ describe('a code from here restores in the live app', () => {
     expect(direct.stats).toEqual({ solved: [3, 1, 0, 2], best: [200, 300, null, 900] });
   });
 
-  it('carries the live app list of fields, plus the three extras', () => {
+  it('carries the live app list of fields, plus the four extras', () => {
     const p = backupPayload(fromLegacy(sanitizeLegacy(null)));
     expect(Object.keys(p).sort()).toEqual(
       [
@@ -119,6 +120,7 @@ describe('a code from here restores in the live app', () => {
         'streak',
         'stats',
         'games',
+        'learnSessions',
       ].sort(),
     );
     expect(p.v).toBe(7);
@@ -490,5 +492,141 @@ describe('codes too big to be real are refused before they are unpacked in full 
       const d = await readBackupCode(code);
       expect(Object.keys(d.games)).toHaveLength(4);
     }
+  });
+});
+
+describe('a code holds the unfinished lessons and the bests too (A3)', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  const sessions = {
+    'apply:xwing:svlgk3': {
+      b: '0'.repeat(80) + '8',
+      m: [[3, 6]],
+      order: [80],
+      mistakes: 1,
+      hints: 2,
+      hint: 0,
+      told: true,
+    },
+    'drill:scan:drill': {
+      plan: [['scan', 'place']],
+      i: 0,
+      retries: 0,
+      seed: 7,
+      used: [],
+      hist: [],
+      cur: null,
+      view: null,
+    },
+    'warm:notes': { steps: { 1: { step: 1, h: 'abc', state: 'right' } } },
+    'pass:scan': { best: 9, of: 10 },
+    'checkpoint:basics': { best: 7, of: 8 },
+  };
+  const played = (): SaveV1 => {
+    const s = fromLegacy(sanitizeLegacy({ v: 7, lessons: { xwing: { stage: 'apply', seen: true } } }));
+    return { ...s, learn: { ...s.learn, sessions } };
+  };
+
+  it('a Use it board, a Practice round, a warm-up, a pass record and a checkpoint best all come back', async () => {
+    for (const compress of [true, false]) {
+      const back = restoredSave(
+        fromLegacy(sanitizeLegacy(null)),
+        await readBackupCode(await makeBackupCode(played(), { compress })),
+      );
+      expect(back.learn.sessions).toEqual(sessions);
+    }
+  });
+
+  it('restoring your own code on the same phone keeps the Use it board (bugs-codex #4)', async () => {
+    const adapter = memoryAdapter();
+    const store = new SaveStore({ adapter });
+    store.update(() => played());
+    store.flush();
+    const r = await store.checkRestore(await store.makeBackupCode());
+    if (!r.ok) throw new Error(r.message);
+    expect(store.applyRestore(r).ok).toBe(true);
+    expect(store.get().learn.sessions['apply:xwing:svlgk3']).toEqual(sessions['apply:xwing:svlgk3']);
+    const again = new SaveStore({ adapter });
+    expect(again.get().learn.sessions['checkpoint:basics']).toEqual({ best: 7, of: 8 });
+  });
+
+  it('the live app ignores them (they ride outside its sessions), and still restores everything it knows', async () => {
+    const code = await makeBackupCode(played());
+    const there = (await old.readBackupCode(code)) as { sessions: Record<string, unknown> };
+    expect(there.sessions).toEqual({});
+    expect(await oldRestore(code)).toBe(stripped(toLegacy(played())));
+  });
+
+  it('old codes (no lesson sessions) restore as before, with none', async () => {
+    // shaped like the tester's code (rebuild/TESTER-BACKUP-CODE.txt, kept out of this public repo): v7, every skill
+    // opened and taken to Use it, none mastered, stats with nothing solved, no games, no sessions
+    const lesson = {
+      stage: 'apply',
+      step: 0,
+      attempts: [],
+      mastered: false,
+      applied: true,
+      passed: false,
+      seen: true,
+      recent: [],
+      learned: true,
+      warm: true,
+      drilled: true,
+      applyDone: ['1tn7rc2'],
+    };
+    const raw = {
+      v: 7,
+      theme: 'auto',
+      prefs: {
+        timer: true,
+        mistakes: true,
+        haptics: true,
+        auto: false,
+        match: true,
+        peers: true,
+        marks: false,
+        motion: true,
+        sound: false,
+        bigText: false,
+        shapes: false,
+        numbersLeft: true,
+      },
+      play: { level: 0, mode: 'coach', n: [0, 0, 0, 0], cur: [-1, -1, -1, -1], tip: false },
+      lessons: Object.fromEntries(LESSON_IDS.map((id) => [id, lesson])),
+      days: [],
+      last: null,
+      welcomed: false,
+      keep: { n: 0, id: '', sn: -1, streak: 0 },
+      how: { spot: 0, keep: 0, drill: 0 },
+      streak: { days: [], did: {} },
+      stats: { solved: [0, 0, 0, 0], best: [null, null, null, null] },
+    };
+    for (const code of [enc(raw), await oldCode(raw)]) {
+      const d = await readBackupCode(code);
+      expect(d.sessions).toEqual({});
+      const back = restoredSave(played(), d);
+      expect(back.learn.sessions).toEqual({});
+      expect(summaryOf(back)).toEqual({ learned: 0, started: 20, solved: 0, streak: 0 });
+    }
+  });
+
+  it('a lesson session the screens couldn’t read refuses the code; kinds this version doesn’t know are left out', async () => {
+    const base = { v: 7, lessons: {} };
+    const bad = [
+      { 'apply:xwing:svlgk3': { b: 5 } },
+      { 'apply:xwing:svlgk3': { b: '0'.repeat(80) } },
+      { 'apply:xwing:svlgk3': { b: '0'.repeat(81), mistakes: { toString: null } } },
+      { 'drill:scan:drill': { plan: 'x', hist: [], i: 0 } },
+      { 'checkpoint:basics': { best: 9, of: 8 } },
+      { 'pass:scan': 'x' },
+    ];
+    for (const learnSessions of bad)
+      await expect(readBackupCode(enc({ ...base, learnSessions }))).rejects.toThrow(BackupCodeError);
+    const d = await readBackupCode(
+      enc({
+        ...base,
+        learnSessions: { 'someday:scan': { x: 1 }, 'apply:nope:abc': {}, 'pass:scan': { best: 1, of: 2 } },
+      }),
+    );
+    expect(d.sessions).toEqual({ 'pass:scan': { best: 1, of: 2 } });
   });
 });

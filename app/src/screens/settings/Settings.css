@@ -161,6 +161,27 @@
   flex: none;
 }
 
+/* ---- Replace your progress? (A9): what changes, this phone → the code ---- */
+.settings-swap {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-swap li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 400 var(--fs-16)/1.35 var(--f-body);
+}
+.settings-swap b {
+  color: var(--ink);
+  font: 800 var(--fs-16)/1.35 var(--f-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* ---- Welcome back ---- */
 .settings-done {
   display: flex;
@@ -194,7 +215,8 @@
 }
 .settings-figs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* only the numbers that came over (C20): one, two or three tiles */
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   gap: 8px;
   margin-bottom: var(--sp-6);
 }

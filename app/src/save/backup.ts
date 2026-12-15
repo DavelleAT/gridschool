@@ -1,8 +1,10 @@
 // Backup codes, in the live app's format both ways: 'GS1.' + base64url(deflate-raw(JSON)), or 'GS0.' + base64url(JSON)
 // where the browser can't compress. The JSON is the live app's stored save minus unfinished games and sessions
 // (see makeBackupCode / readBackupCode in the live app's js/app.js). A code from the live app restores here, and a
-// code from here restores in the live app. Three extras ride along that the live app ignores: prefs.numbersLeft,
-// stats and games (every unfinished Play puzzle, one per difficulty, without its undo steps: T3).
+// code from here restores in the live app. Four extras ride along that the live app ignores: prefs.numbersLeft,
+// stats, games (every unfinished Play puzzle, one per difficulty, without its undo steps: T3) and learnSessions (the
+// unfinished lessons and the Practice and checkpoint bests, review 4 A3; not under 'sessions', which the live app
+// would read).
 import { LESSON_IDS, PLAY_LEVELS } from './ids';
 import { LEGACY_VERSION, kindStreakOf, sanitizeLegacyOrThrow } from './legacy';
 import {
@@ -90,6 +92,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
     streak,
     stats: s.stats,
     games: openGames(s),
+    learnSessions: s.learn.sessions,
   };
 }
 
@@ -138,6 +141,11 @@ export interface DecodedCode {
   stats: Stats | null;
   /** unfinished Play puzzles, when the code carries them ('play:<level>:<n>' -> the saved game) */
   games: Record<string, unknown>;
+  /**
+   * unfinished Practice rounds, warm-ups and Use it boards, and the Practice and checkpoint bests (learn.sessions),
+   * when the code carries them (codes from before review 4 don't: A3)
+   */
+  sessions: Record<string, unknown>;
 }
 
 /**
@@ -204,7 +212,52 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
     numbersLeft,
     stats: typeof r.stats === 'object' && r.stats !== null ? sanitizeStats(r.stats) : null,
     games: codeGames(r.games, progress),
+    sessions: codeSessions(r.learnSessions),
   };
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isCount = (x: unknown): boolean => Number.isInteger(x) && (x as number) >= 0;
+const LESSON = '(' + LESSON_IDS.join('|') + ')';
+/** what each kind of lesson session must look like for the screens to read it without breaking */
+const SESSION_KINDS: [RegExp, (v: Record<string, unknown>) => boolean][] = [
+  // a Practice round (the engine checks the rest, and starts a new round if it can't use it)
+  [new RegExp('^drill:' + LESSON + ':drill$'), (v) => Array.isArray(v.plan) && Array.isArray(v.hist) && isCount(v.i)],
+  // the warm-up's answered steps (the engine ignores a step that isn't for this board)
+  [
+    new RegExp('^warm:' + LESSON + '$'),
+    (v) => v.steps === undefined || (typeof v.steps === 'object' && v.steps !== null),
+  ],
+  // a Use it board: the board as 81 numbers in text, counts as numbers
+  [
+    new RegExp('^apply:' + LESSON + ':[0-9a-z]{1,15}$'),
+    (v) =>
+      (v.b === undefined || (typeof v.b === 'string' && /^[0-9]{81}$/.test(v.b))) &&
+      ['mistakes', 'hints', 'hint', 'cell'].every((k) => v[k] === undefined || Number.isFinite(v[k])) &&
+      ['m', 'order'].every((k) => v[k] === undefined || Array.isArray(v[k])) &&
+      (v.notesBy === undefined || typeof v.notesBy === 'object'),
+  ],
+  // the round that first passed a skill, and each checkpoint's best score
+  [
+    new RegExp('^(pass:' + LESSON + '|checkpoint:(basics|intermediate|advanced|expert))$'),
+    (v) => isCount(v.best) && isCount(v.of) && (v.best as number) <= (v.of as number),
+  ],
+];
+
+/**
+ * The code's lesson sessions (A3). Kinds this version doesn't know are left out; a known one that the screens couldn't
+ * read refuses the code, as a broken Play puzzle does (A10).
+ */
+function codeSessions(raw: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!isObj(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    const kind = SESSION_KINDS.find(([re]) => re.test(k));
+    if (!kind) continue;
+    if (!isObj(v) || !kind[1](v)) throw new BackupCodeError('shape');
+    out[k] = v;
+  }
+  return out;
 }
 
 /**
@@ -233,14 +286,14 @@ export const restoreErrorMessage = (e: unknown): string =>
 
 /**
  * The save a restore would leave, from a decoded code and this device's save. Like the live app: the code replaces
- * progress and settings, Practice and lesson sessions go (codes don't carry them), Welcome counts as done. The code's
- * unfinished Play puzzles come back (a code from the live app has none). This
- * device keeps its own numbersLeft when the code has none (a live-app code), and its history of where the save came
- * from.
+ * progress and settings, Welcome counts as done. The code's unfinished Play puzzles and lessons come back, with its
+ * Practice and checkpoint bests (A3); a code from the live app, or from before review 4, has none of those, and this
+ * device's go, as they always did. This device keeps its own numbersLeft when the code has none (a live-app code),
+ * its intro, and its history of where the save came from.
  */
 export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'play' = 'home'): SaveV1 {
   const next = fromLegacy(
-    { ...d.progress, welcomed: true, where, sessions: { ...d.games } },
+    { ...d.progress, welcomed: true, where, sessions: { ...d.sessions, ...d.games } },
     {
       numbersLeft: d.numbersLeft ?? current.settings.numbersLeft,
       stats: d.stats ?? current.stats,

@@ -1,0 +1,99 @@
+// Back up and Restore against a real store: the code follows the save (A3), and a code still being read when the page
+// changes is never applied (A18).
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SaveStore, memoryAdapter, updateLesson } from '../../save';
+import { setSaveStoreForTests } from '../../save/hooks';
+import { ToastProvider } from '../../ui/Toast';
+import { BackupPage } from './BackupPage';
+import { RestorePage } from './RestorePage';
+
+const flushAsync = async (n = 20) => {
+  for (let k = 0; k < n; k++) await act(() => new Promise((r) => setTimeout(r, 0)));
+};
+
+let store: SaveStore;
+beforeEach(() => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+  );
+  store = new SaveStore({ adapter: memoryAdapter() });
+  setSaveStoreForTests(store);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  setSaveStoreForTests(null);
+});
+
+describe('Back up (A3)', () => {
+  it('the code is made again when the save changes, so it never holds older progress', async () => {
+    render(
+      <ToastProvider>
+        <BackupPage />
+      </ToastProvider>,
+    );
+    await flushAsync();
+    const box = document.querySelector('.settings-code');
+    const first = box?.textContent ?? '';
+    expect(first).toMatch(/^GS[01]\./);
+    act(() => {
+      store.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+    });
+    await flushAsync();
+    const second = box?.textContent ?? '';
+    expect(second).toMatch(/^GS[01]\./);
+    expect(second).not.toBe(first);
+    expect(second).toBe(await store.makeBackupCode());
+  });
+});
+
+describe('Restore while a code is being read (A18)', () => {
+  it('leaving the page before the code is read: nothing is restored', async () => {
+    const other = new SaveStore({ adapter: memoryAdapter() });
+    other.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+    const code = await other.makeBackupCode();
+    other.dispose(false);
+    let release: () => void = () => undefined;
+    const check = store.checkRestore;
+    store.checkRestore = async (c, w) => {
+      await new Promise<void>((r) => (release = r));
+      return check(c, w);
+    };
+    const view = render(<RestorePage />);
+    const field = screen.getByLabelText('Backup code to restore');
+    fireEvent.change(field, { target: { value: code } });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    // locked while it is read
+    expect(field).toHaveProperty('readOnly', true);
+    view.unmount();
+    release();
+    await flushAsync();
+    // this phone had nothing, so a restore wouldn't have asked: it would have gone straight in
+    expect(store.get().learn.lessons.scan?.mastered).toBe(false);
+  });
+
+  it('a code that is read after a newer request started is ignored', async () => {
+    const other = new SaveStore({ adapter: memoryAdapter() });
+    other.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+    const good = await other.makeBackupCode();
+    other.dispose(false);
+    const releases: (() => void)[] = [];
+    const check = store.checkRestore;
+    store.checkRestore = async (c, w) => {
+      await new Promise<void>((r) => releases.push(r));
+      return check(c, w);
+    };
+    render(<RestorePage />);
+    const field = screen.getByLabelText('Backup code to restore');
+    fireEvent.change(field, { target: { value: good } });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    // an edit while it is read (a screen reader or a keyboard can still send one) makes that answer stale
+    fireEvent.change(field, { target: { value: 'GS0.abc' } });
+    releases[0]?.();
+    await flushAsync();
+    expect(store.get().learn.lessons.scan?.mastered).toBe(false);
+    expect(screen.queryByRole('heading', { name: 'Welcome back!' })).toBeNull();
+  });
+});
