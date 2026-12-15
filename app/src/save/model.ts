@@ -186,22 +186,52 @@ export function toLegacy(s: SaveV1): LegacyStored {
 
 export const freshSave = (now = Date.now()): SaveV1 => fromLegacy(freshLegacy(), { now });
 
-/** The sections every stored save has had since schema 1 began, and at least one known skill (A1). */
+/** A skill's record as every save since schema 1 began has written it (sanitizeLesson's output). */
+const isLessonRecord = (L: unknown): boolean =>
+  isPlain(L) && typeof L.stage === 'string' && typeof L.mastered === 'boolean' && Array.isArray(L.attempts);
+
+/**
+ * The structure every stored save has had since schema 1 began (the shape has only gained optional fields since):
+ * every section, every skill's record, the lists and maps inside. A save missing any of them, or with a skill that isn't
+ * a record (`scan: null`), is damaged, and reading it with defaults would show missing progress as no progress (A1,
+ * Codex R1 #1). Field values inside are still checked one by one as they are read.
+ */
 function isV1Shaped(raw: Obj): boolean {
-  if (!['settings', 'learn', 'today', 'play', 'app'].every((k) => isPlain(raw[k]))) return false;
-  const lessons = (raw.learn as Obj).lessons;
-  return isPlain(lessons) && LESSON_IDS.some((id) => Object.hasOwn(lessons, id));
+  if (!['settings', 'learn', 'today', 'play', 'app', 'stats'].every((k) => isPlain(raw[k]))) return false;
+  const learn = raw.learn as Obj,
+    today = raw.today as Obj,
+    play = raw.play as Obj,
+    app = raw.app as Obj;
+  const lessons = learn.lessons;
+  return (
+    isPlain(lessons) &&
+    LESSON_IDS.every((id) => isLessonRecord(lessons[id])) &&
+    isPlain(learn.sessions) &&
+    isPlain(learn.keep) &&
+    isPlain(learn.how) &&
+    Array.isArray(learn.folded) &&
+    (learn.last === null || isPlain(learn.last)) &&
+    Array.isArray(today.days) &&
+    isPlain(today.streak) &&
+    Array.isArray(play.n) &&
+    Array.isArray(play.cur) &&
+    isPlain(play.games) &&
+    typeof app.welcomed === 'boolean'
+  );
 }
 
 export type ParseResult =
   | { kind: 'ok'; save: SaveV1 }
   | { kind: 'missing' }
-  /** bad JSON, not a save, or a save from a newer version of the new app: never write over it unread */
-  | { kind: 'unreadable'; reason: 'json' | 'shape' | 'newer' };
+  /**
+   * bad JSON, not a save, or a save from a newer version of the new app: never write over it unread. `salvage`: a
+   * damaged schema 1 save read field by field with defaults, for recovery to merge in (never used on its own)
+   */
+  | { kind: 'unreadable'; reason: 'json' | 'shape' | 'newer'; salvage?: SaveV1 };
 
 /**
- * A stored gsnext.save, checked. Progress parts go through the same sanitizer as old saves (idempotent on its own
- * output), so a hand-edited or half-broken field falls back to its default without losing the rest.
+ * A stored gsnext.save, checked. Its structure must be whole (isV1Shaped); the progress inside goes through the same
+ * sanitizer as old saves (idempotent on its own output), so a hand-edited value falls back to its default.
  */
 export function parseSave(text: string | null, now = Date.now()): ParseResult {
   if (text === null) return { kind: 'missing' };
@@ -214,9 +244,14 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
   if (!isPlain(raw) || !Number.isInteger(raw.schema)) return { kind: 'unreadable', reason: 'shape' };
   if ((raw.schema as number) > SCHEMA) return { kind: 'unreadable', reason: 'newer' };
   if (raw.schema !== SCHEMA) return { kind: 'unreadable', reason: 'shape' };
-  // every save this app has written carries these sections, with every skill in learn.lessons: anything less (a bare
-  // {schema:1}, a half-written object) is not a save, so it is kept aside and recovered, never read as empty progress
-  if (!isV1Shaped(raw)) return { kind: 'unreadable', reason: 'shape' };
+  // anything less than a whole save (a bare {schema:1}, a half-written object, a skill that is null) is kept aside and
+  // recovered, never read as empty progress; what it still holds is merged into the recovery (salvage)
+  if (!isV1Shaped(raw)) return { kind: 'unreadable', reason: 'shape', salvage: readV1(raw, now) };
+  return { kind: 'ok', save: readV1(raw, now) };
+}
+
+/** A schema 1 object read field by field: what isn't the right kind falls back to its default. */
+function readV1(raw: Obj, now: number): SaveV1 {
   const sec = (k: string): Obj => (isPlain(raw[k]) ? raw[k] : {});
   const learn = sec('learn'),
     today = sec('today'),
@@ -253,7 +288,7 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
   });
   save.settings = settings;
   if (app.intro === 'done' || app.intro === 'skipped') save.app.intro = app.intro;
-  return { kind: 'ok', save };
+  return save;
 }
 
 // ---------------------------------------------------------------- Play games

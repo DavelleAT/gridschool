@@ -27,8 +27,10 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   memory only (`temporary`), and the next working `retry()` saves them.
 - **Changes are never dropped** (review 4, A11): changes a tab couldn't write before it stopped saving (`unsaved`) are
   kept, go into its backup code, and are merged in (the newer board wins) when it saves again.
-- **Recovery takes the newest copy** (review 4, A1): a broken, missing or bare `{schema:1}` save comes back from the
-  last-good copy merged with the old app's synced key, never an older copy. `startOver()` writes first and then
+- **Recovery takes the newest copy** (review 4, A1): a broken, missing or damaged save comes back from the
+  last-good copy merged with the old app's synced key, never an older copy. Damaged means anything less than the
+  whole structure every save has had since schema 1 (every section, every skill's record: `scan: null` is damaged,
+  not "no progress"); what a damaged save still holds is merged in too. `startOver()` writes first and then
   clears the spare copies, so recovery never brings the old progress back.
 - **Backup codes** (backup.ts, review 4): the live app's shape plus extras it ignores (`prefs.numbersLeft`, `stats`,
   `games`: one open Play puzzle per level, `learnSessions`: unfinished lessons and the Practice and checkpoint bests).

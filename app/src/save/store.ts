@@ -194,7 +194,7 @@ export class SaveStore {
       this.lastText = text;
       return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
     }
-    const fallback = this.fallback(now);
+    const fallback = this.fallback(now, main.kind === 'unreadable' ? main.salvage : undefined);
     return {
       ...fallback,
       recovered: main.kind === 'unreadable',
@@ -205,16 +205,21 @@ export class SaveStore {
 
   /**
    * The save to use when gsnext.save can't be: the last-good copy (after the switch merged with the old app's key when
-   * that holds this app's newer copy: A1), else the live app's save (or a fresh one).
+   * that holds this app's newer copy: A1), else the live app's save (or a fresh one). What a damaged gsnext.save still
+   * holds (`salvage`) is merged in, so progress only it has isn't lost either (Codex R1 #1); the copies' settings,
+   * place and open puzzles win over its defaults.
    */
-  private fallback(now: number): { save: SaveV1; loadedFrom: LoadSource } {
+  private fallback(now: number, salvage?: SaveV1): { save: SaveV1; loadedFrom: LoadSource } {
     const lastGood = parseSave(this.adapter.get(NEXT_KEYS.lastGood), now);
+    let found: { save: SaveV1; loadedFrom: LoadSource };
     if (lastGood.kind === 'ok') {
       const newer = this.ownLive ? recoverWithMirror(this.adapter, lastGood.save, now) : null;
-      return { save: newer ?? lastGood.save, loadedFrom: 'last-good' };
+      found = { save: newer ?? lastGood.save, loadedFrom: 'last-good' };
+    } else {
+      const save = importFromLive(this.adapter, now);
+      found = { save, loadedFrom: save.meta.importedFrom === 'none' ? 'fresh' : 'live' };
     }
-    const save = importFromLive(this.adapter, now);
-    return { save, loadedFrom: save.meta.importedFrom === 'none' ? 'fresh' : 'live' };
+    return salvage ? { ...found, save: mergeSaves(found.save, salvage, 'app', now) } : found;
   }
 
   /** Loads as the writer: the first run's import, recovery and the switch write here, and only here. */
@@ -242,7 +247,7 @@ export class SaveStore {
       const synced = !this.ownLive || (this.writer.holds() && this.syncLive(main.save));
       return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: synced };
     }
-    const { save, loadedFrom } = this.fallback(now);
+    const { save, loadedFrom } = this.fallback(now, main.kind === 'unreadable' ? main.salvage : undefined);
     if (main.kind === 'unreadable' && text !== null) {
       this.lastText = null;
       // a newer app's save stays untouched; an unreadable one is kept aside first, or not written over at all

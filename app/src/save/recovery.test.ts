@@ -61,6 +61,61 @@ describe('recovery keeps the newest copy (A1)', () => {
       expect(new SaveStore({ adapter: a }).get().learn.lessons.scan?.mastered).toBe(true);
     });
 
+  /** gsnext.save with its learn section swapped for `learn` (the rest as written) */
+  const damageLearn = (a: MemoryAdapter, learn: unknown) => {
+    const raw = JSON.parse(a.data.get(NEXT_KEYS.save) ?? '{}') as Record<string, unknown>;
+    a.data.set(NEXT_KEYS.save, JSON.stringify({ ...raw, learn }));
+  };
+
+  it('R1-C1: a schema 1 save whose learn section is only {lessons:{scan:null}} is damaged: the mirror keeps the mastery', () => {
+    const a = memoryAdapter();
+    const s = new SaveStore({ adapter: a });
+    s.update(mastered('scan'));
+    expect(s.flush()).toBe(true);
+    s.dispose(false);
+    damageLearn(a, { lessons: { scan: null } });
+    const damaged = a.data.get(NEXT_KEYS.save);
+    const store = new SaveStore({ adapter: a });
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+    expect(store.status.recovered).toBe(true);
+    const saved = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
+    expect(saved.kind === 'ok' && saved.save.learn.lessons.scan?.mastered).toBe(true);
+    expect(liveLessons(a).scan?.mastered).toBe(true);
+    // the damaged copy is kept aside, not lost
+    expect(a.data.get(NEXT_KEYS.corrupt)).toBe(damaged);
+  });
+
+  it('R1-C1: damaged skill records (null, empty, an array, a missing skill) are recovery cases, never empty progress', () => {
+    const full = parseSave(played().data.get(NEXT_KEYS.save) ?? null);
+    if (full.kind !== 'ok') throw new Error('no save');
+    const text = (lessons: Record<string, unknown>) =>
+      JSON.stringify({ ...full.save, learn: { ...full.save.learn, lessons } });
+    const { scan: _scan, ...withoutScan } = full.save.learn.lessons;
+    for (const lessons of [
+      { ...full.save.learn.lessons, scan: null },
+      { ...full.save.learn.lessons, scan: {} },
+      { ...full.save.learn.lessons, scan: [] },
+      { ...full.save.learn.lessons, scan: { stage: 'done', mastered: 'yes', attempts: [] } },
+      withoutScan,
+    ])
+      expect(parseSave(text(lessons)).kind).toBe('unreadable');
+    // every save this app has written since schema 1 began still reads: the full save, and one from before the intro
+    // flag and the best time kept with a solved puzzle (optional fields added later)
+    expect(parseSave(JSON.stringify(full.save)).kind).toBe('ok');
+    const { intro: _intro, ...oldApp } = full.save.app;
+    expect(parseSave(JSON.stringify({ ...full.save, app: oldApp })).kind).toBe('ok');
+  });
+
+  it('R1-C1: what the damaged save still holds is kept too (a solve only it has)', () => {
+    const a = played();
+    const raw = JSON.parse(a.data.get(NEXT_KEYS.save) ?? '{}') as { stats: { solved: number[] } };
+    raw.stats.solved[0] = 5;
+    a.data.set(NEXT_KEYS.save, JSON.stringify({ ...raw, learn: { lessons: { scan: null } } }));
+    const store = new SaveStore({ adapter: a });
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+    expect(store.get().stats.solved[0]).toBe(5);
+  });
+
   it('a schema-only object is not a save: it is kept aside and the visit says it recovered', () => {
     const a = played();
     a.data.set(NEXT_KEYS.save, '{"schema":1}');
