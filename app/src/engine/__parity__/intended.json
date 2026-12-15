@@ -2119,16 +2119,22 @@
       "to": "s.seed+s.i*31+s.retries*7,avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null,t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?p=>{const n=position(t,p,pk).move?.put?.[1];return n===undefined?0:(s.hist||[]).filter(q=>q.x.move?.put?.[1]===n).length}:null);"
     },
     {
-      "why": "A5 (Review 4): an erased answer note brings back every note the square started with that still fits, not the answer alone",
+      "why": "Codex #1 (Review 4): which erased notes come back is worked out from the board, not the answers",
       "file": "model/use-it",
-      "from": "for(const j of lost)s.m[j]|=bit(s.sol[j]);",
-      "to": "{const st=decodeNotes(s.given,s.p.d),fit=candidates(s.b);for(const j of lost)s.m[j]|=st[j]&fit[j];}"
+      "from": "const lostAnswers=()=>solve.t===S.SCAN?[]:cells.filter(j=>!solve.b[j]&&!(solve.m[j]&bit(solve.sol[j])));",
+      "to": "const provenNotes=()=>{const fit=candidates(solve.b),m=decodeNotes(solve.given,solve.p.d).map((x,i)=>solve.b[i]?0:x&fit[i]);for(let ch=true,k=0;ch&&k<200;k++){ch=false;for(const t of logicOrder)for(const mv of movesFor(solve.b,m,t))for(const [j,n] of mv.cut)if(m[j]&bit(n)){m[j]&=~bit(n);ch=true}}return m};\nconst lostAnswers=()=>{if(solve.t===S.SCAN)return[];const p=provenNotes();lostAnswers.p=p;return cells.filter(j=>!solve.b[j]&&p[j]&~solve.m[j])};"
     },
     {
-      "why": "A5 (Review 4): the repair names no answer",
+      "why": "A5 + Codex #1 (Review 4): Hint puts back every erased note nothing rules out yet, worked out from the board (numbers placed, then patterns, until nothing more goes), never from the answers",
+      "file": "model/use-it",
+      "from": "for(const j of lost)s.m[j]|=bit(s.sol[j]);",
+      "to": "const back=lost.reduce((k,j)=>k+values(lostAnswers.p[j]&~s.m[j]).length,0);for(const j of lost)s.m[j]|=lostAnswers.p[j];"
+    },
+    {
+      "why": "A5 + Codex #1 (Review 4): the repair names no answer",
       "file": "model/use-it",
       "from": "text:lost.length===1?'One note you erased was that square’s answer (red). It’s back now.':'Some notes you erased were those squares’ answers (red). They’re back now.'",
-      "to": "text:lost.length===1?'You erased a note this square needs (red). Its notes are back now.':'You erased notes these squares need (red). Their notes are back now.'"
+      "to": "text:back===1?'You erased a note nothing rules out yet (red). It’s back now.':'You erased notes nothing rules out yet (red). They’re back now.'"
     },
     {
       "why": "A14 (Review 4, owner Q5): a placed number that leaves notes out of date gets a nudge, with those notes outlined",

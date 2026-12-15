@@ -4,6 +4,7 @@ import {
   candidates,
   notesMultiTarget,
   revealUseItNotes,
+  solveNextMove,
   saveUseIt,
   startUseIt,
   submitUseItNotes,
@@ -42,11 +43,61 @@ describe('Use it: erased answer notes come back with the rest (A5)', () => {
     expect(blanks.every((i) => s.m[i] === 0)).toBe(true);
     const r = updateUseIt(s, { type: 'hint' }).board;
     expect(r.hints).toBe(1);
-    expect(r.msg?.text).toBe('You erased notes these squares need (red). Their notes are back now.');
-    for (const i of blanks) expect(r.m[i]).toBe(start[i]);
+    expect(r.msg?.text).toBe('You erased notes nothing rules out yet (red). They’re back now.');
+    // each square gets back its starting notes that nothing rules out, its answer always among them (Codex #1)
+    for (const i of blanks) {
+      expect((r.m[i] ?? 0) & ~(start[i] ?? 0)).toBe(0);
+      expect((r.m[i] ?? 0) & (1 << ((r.sol[i] ?? 1) - 1))).toBeTruthy();
+    }
     // most squares get more than one note back, so copying them in isn't solving it
     const one = blanks.filter((i) => values(r.m[i] ?? 0).length === 1);
     expect(one.length).toBeLessThan(blanks.length / 2);
+  });
+});
+
+// Codex #1: erasing one number everywhere and pressing Hint mustn't show which squares take that number. What comes
+// back is every note nothing rules out yet, worked out from the board, never from the answers.
+describe('Use it: Hint’s repair comes from the board, not the answers (Codex #1)', () => {
+  it('erase the 1s everywhere, Hint: more than the answer squares come back, so nine passes can’t solve it', () => {
+    let s = startUseIt(S.XWING, 1) as UseItBoard;
+    const blanks = () => s.b.flatMap((n, i) => (n ? [] : [i]));
+    // the answers this repair could give away: the squares it marks, if they were exactly the 1s
+    let solvedByRepair = 0;
+    for (let d = 1; d <= 9; d++) {
+      for (const i of blanks())
+        if ((s.m[i] ?? 0) & (1 << (d - 1)))
+          s = updateUseIt({ ...s, sel: i }, { type: 'erase', cell: i, digit: d }).board;
+      s = updateUseIt(s, { type: 'hint' }).board;
+      const red = s.msg?.marks.bad ?? [];
+      const answers = blanks().filter((i) => s.sol[i] === d);
+      // the marked squares are never just the answer squares (when there's more than one place it could be)
+      if (red.length && red.length === answers.length && red.every((i) => s.sol[i] === d)) solvedByRepair++;
+      // the exploit: put the number in every square the repair marked
+      for (const i of red) if (!s.b[i]) s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
+    }
+    expect(solvedByRepair).toBeLessThan(3);
+    expect(s.done && s.counted).toBeFalsy();
+    expect(s.mistakes).toBeGreaterThan(3);
+  });
+  it('a note a placed number or a pattern rules out stays erased; one nothing rules out comes back', () => {
+    const s0 = startUseIt(S.XWING, 1) as UseItBoard;
+    // the lesson's own move: its cuts are proven, so Hint leaves them erased and gives the move's hint
+    let s = s0;
+    const cut = solveNextMove(s0)?.cut ?? [];
+    expect(cut.length).toBeGreaterThan(0);
+    for (const [j, n] of cut) s = updateUseIt({ ...s, sel: j }, { type: 'erase', cell: j, digit: n }).board;
+    const r = updateUseIt(s, { type: 'hint' }).board;
+    expect(r.msg?.marks.bad ?? []).toEqual([]);
+    for (const [j, n] of cut) expect((r.m[j] ?? 0) & (1 << (n - 1))).toBe(0);
+    // a note that isn't the answer, but nothing rules out yet, comes back
+    const j = s0.b.findIndex((n, i) => !n && values(s0.m[i] ?? 0).length > 2);
+    const wrong = values(s0.m[j] ?? 0).find((n) => n !== s0.sol[j] && !cut.some(([a, b]) => a === j && b === n)) ?? 0;
+    expect(wrong).toBeGreaterThan(0);
+    s = updateUseIt({ ...s0, sel: j }, { type: 'erase', cell: j, digit: wrong }).board;
+    const back = updateUseIt(s, { type: 'hint' }).board;
+    expect(back.msg?.text).toBe('You erased a note nothing rules out yet (red). It’s back now.');
+    expect(back.msg?.marks.bad).toEqual([j]);
+    expect((back.m[j] ?? 0) & (1 << (wrong - 1))).toBeTruthy();
   });
 });
 

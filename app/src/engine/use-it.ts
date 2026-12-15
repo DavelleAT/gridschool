@@ -393,9 +393,37 @@ export function changedUseIt(s: UseItBoard) {
   const start = decodeNotes(s.given, s.p.d);
   return s.m.some((x, i) => !s.b[i] && x !== start[i]);
 }
-// Empty squares whose answer was erased from their notes (never in Scanning, which has no notes).
-export const lostAnswers = (s: UseItBoard) =>
-  s.t === S.SCAN ? [] : cells.filter((j) => !s.b[j] && !(s.m[j]! & bit(s.sol[j]!)));
+/**
+ * The notes nothing rules out yet: the starting notes, less every number placed in a square's row, column or box,
+ * less every note a pattern rules out, again and again until nothing more goes. Worked out from the board alone, never
+ * from the answers, so what Hint puts back says nothing a player couldn't work out (Codex #1). The answer is always
+ * among them: logic never rules an answer out.
+ */
+function provenNotes(s: UseItBoard): Notes {
+  const fits = candidates(s.b),
+    m = decodeNotes(s.given, s.p.d).map((x, i) => (s.b[i] ? 0 : x & fits[i]!));
+  for (let changed = true, k = 0; changed && k < 200; k++) {
+    changed = false;
+    for (const t of logicOrder)
+      for (const mv of movesFor(s.b, m, t))
+        for (const [j, n] of mv.cut)
+          if (m[j]! & bit(n)) {
+            m[j]! &= ~bit(n);
+            changed = true;
+          }
+  }
+  return m;
+}
+/** Empty squares with a note erased that nothing rules out yet, and those notes (never in Scanning, which has none). */
+export function unprovenErasures(s: UseItBoard) {
+  if (s.t === S.SCAN) return { cells: [] as number[], notes: [] as Notes };
+  const fits = candidates(s.b),
+    start = decodeNotes(s.given, s.p.d);
+  // only when something the board allows was erased: most hints skip the search
+  if (!cells.some((j) => !s.b[j] && start[j]! & fits[j]! & ~s.m[j]!)) return { cells: [], notes: [] };
+  const proven = provenNotes(s);
+  return { cells: cells.filter((j) => !s.b[j] && proven[j]! & ~s.m[j]!), notes: proven };
+}
 // The first hint names the skill needed right now. It may be an earlier one than this lesson's. Apply puzzles only need
 // skills taught by then, so "later on" is only a safety net.
 function solveLook(_s: UseItBoard, mv: Move) {
@@ -446,24 +474,23 @@ export function solveHintFacts(s: UseItBoard, mv: Move) {
 }
 function solveHint(s: UseItBoard) {
   if (s.done) return;
-  // an erased answer note: the coach only reads notes that still hold every answer, so it puts those squares' notes
-  // back first (one hint). Every note the square started with that still fits comes back, never the answer alone, so
-  // erasing every note and pressing Hint can't hand out the answers (A5)
-  const lost = lostAnswers(s);
-  if (lost.length) {
-    const start = decodeNotes(s.given, s.p.d),
-      fits = candidates(s.b);
-    for (const j of lost) s.m[j]! |= start[j]! & fits[j]!;
+  // an erased note nothing rules out yet: the coach only reads notes that still hold every answer, so it puts every
+  // such note back first (one hint). Which ones is worked out from the board, never from the answers, so erasing a
+  // number everywhere and pressing Hint can't show where it goes (A5, Codex #1)
+  const lost = unprovenErasures(s);
+  if (lost.cells.length) {
+    const back = lost.cells.reduce((k, j) => k + values(lost.notes[j]! & ~s.m[j]!).length, 0);
+    for (const j of lost.cells) s.m[j]! |= lost.notes[j]!;
     s.hints++;
     s.hint = 0;
     s.shown = null;
     s.msg = {
       tone: 'try',
       text:
-        lost.length === 1
-          ? 'You erased a note this square needs (red). Its notes are back now.'
-          : 'You erased notes these squares need (red). Their notes are back now.',
-      marks: { bad: lost },
+        back === 1
+          ? 'You erased a note nothing rules out yet (red). It’s back now.'
+          : 'You erased notes nothing rules out yet (red). They’re back now.',
+      marks: { bad: lost.cells },
     };
     return;
   }
