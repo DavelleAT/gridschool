@@ -17,8 +17,8 @@ import {
 } from '../../engine';
 import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
 import type { CellMark } from '../../ui/board/boardLogic';
-import { upNext } from '../learn/model';
-import { lessonHref, spotHref } from '../links';
+import { spotEnded, upNext } from '../learn/model';
+import { lessonHref, lessonStepHref, spotHref } from '../links';
 
 export const LEVELS = [
   { name: 'Easy', sub: 'Scanning and singles', article: 'an' },
@@ -234,15 +234,17 @@ export function pauseTip(level: number, lessons: SaveV1['learn']['lessons']): st
 }
 
 /**
- * Where "You needed a hint for" leads (C1): Spot practice only for a skill already mastered; a skill not taught yet
- * points at the player's next lesson instead (that skill's, when it's the next one), never at drills.
+ * Where "You needed a hint for" leads (C1): Spot practice only for a skill already mastered whose Spot practice hasn't
+ * ended; with no drill left (none, or Spot ended: R4-C8, it opened the "that's enough" card), the lesson's Watch again.
+ * A skill not taught yet points at the player's next lesson instead (that skill's, when it's the next one), never at
+ * drills.
  */
 export function stuckLink(s: SaveV1, t: Technique): { href: string; line: string } {
   const id = T[t]?.id ?? '';
   if (s.learn.lessons[id]?.mastered)
-    return hasSpot(t)
+    return hasSpot(t) && !spotEnded(s, t)
       ? { href: spotHref(id), line: 'Practice what you got stuck on' }
-      : { href: lessonHref(id), line: 'Look at the lesson again' };
+      : { href: lessonStepHref(id, 'learn'), line: 'Look at the lesson again' };
   const next = upNext(s);
   if (next === t) return { href: lessonHref(id), line: 'Your next lesson' };
   return { href: lessonHref(T[next]?.id ?? ''), line: `Comes later. Your next lesson: ${T[next]?.name ?? ''}` };

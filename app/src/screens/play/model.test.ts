@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAIN,
   S,
+  T,
   candidates,
+  freshSpot,
+  hasSpot,
   hintName,
   playCheck,
   playEnter,
@@ -243,6 +247,25 @@ describe('C1: after a Play win, what you needed a hint for', () => {
       'nakedsingle',
     );
     expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({ href: '#/learn/nakedsingle', line: 'Your next lesson' });
+  });
+
+  // R4-C8: Naked singles' Spot practice ends after two found; the link opened the "that's enough" card
+  it('a mastered skill whose Spot practice has ended goes to the lesson’s Watch, not Spot', () => {
+    const s = withLessons({
+      nakedsingle: { mastered: true, passed: true, learned: true, stage: 'done', spot: { ...freshSpot(), got: 2 } },
+    });
+    expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({
+      href: '#/learn/nakedsingle/watch',
+      line: 'Look at the lesson again',
+    });
+  });
+
+  it('a mastered skill with no Spot practice goes to the lesson’s Watch', () => {
+    const t = MAIN.find((k) => !hasSpot(k));
+    if (t === undefined) throw new Error('every skill has Spot practice');
+    const id = T[t]?.id ?? '';
+    const s = withLessons({ [id]: { mastered: true, passed: true, learned: true, stage: 'done' } });
+    expect(stuckLink(s, t)).toEqual({ href: `#/learn/${id}/watch`, line: 'Look at the lesson again' });
   });
 
   it('a mastered skill with Spot practice goes to Spot practice, as before', () => {
