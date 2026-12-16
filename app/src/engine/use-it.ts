@@ -179,8 +179,12 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
     order: [],
     nudged: new Set(),
   };
-  if (!saved || !('b' in saved) || !isBoardText(saved.b)) return s;
-  const nb = readBoard(saved.b);
+  if (!saved || !('b' in saved)) return s;
+  // Keep the legacy recovery contract for a missing value versus a board that doesn't fit.
+  const text: unknown = saved.b;
+  if (text == null) throw new TypeError('Missing saved board');
+  if (!isBoardText(text)) return s;
+  const nb = readBoard(text);
   if (!boardFits(b, sol, nb)) return s;
   const nm =
     t === S.SCAN
