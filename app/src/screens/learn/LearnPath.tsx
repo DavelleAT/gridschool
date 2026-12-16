@@ -359,13 +359,53 @@ export function LearnPath() {
   // Learn opens with the current lesson in view, above the tab pill
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const row = ref.current?.querySelector('.learn-lesson.is-now');
-    if (!row) return;
-    const pill = document.querySelector('.tabbar');
-    const room =
-      (pill && getComputedStyle(pill).display !== 'none' ? pill.getBoundingClientRect().top : window.innerHeight) - 20;
-    const r = row.getBoundingClientRect();
-    if (r.bottom > room) window.scrollTo({ top: r.bottom + window.scrollY - room, behavior: 'instant' });
+    // where the page should sit, worked out from the top of the page each time (so placing it again after the rows
+    // move starts fresh)
+    const place = (): number | null => {
+      const row = ref.current?.querySelector('.learn-lesson.is-now');
+      if (!row) return null;
+      const pill = document.querySelector('.tabbar');
+      const room =
+        (pill && getComputedStyle(pill).display !== 'none' ? pill.getBoundingClientRect().top : window.innerHeight) -
+        20;
+      const y0 = window.scrollY;
+      const r = row.getBoundingClientRect();
+      const rTop = r.top + y0;
+      const rBottom = r.bottom + y0;
+      // D14: at the top of the page when the current lesson fits; else the top edge 16px above a row or header, or
+      // just under one, never through one (the level before was cut): the first such place that leaves the current
+      // lesson above the pill
+      let to = 0;
+      if (rBottom > room) {
+        const lo = rBottom - room;
+        const hi = rTop - 16;
+        const boxes = [
+          ...(ref.current?.querySelectorAll('.learn-intro, .learn-lvl-h, .learn-lesson, .learn-side, .learn-cp') ?? []),
+        ].map((e) => {
+          const b = e.getBoundingClientRect();
+          return { top: b.top + y0, bottom: b.bottom + y0 };
+        });
+        const whole = (y: number) => !boxes.some((b) => b.top < y - 0.5 && b.bottom > y + 0.5);
+        const edges = boxes.flatMap((b) => [b.top - 16, b.bottom]).filter((y) => y >= lo && y <= hi && whole(y));
+        to = edges.length ? Math.min(...edges) : lo;
+      }
+      if (Math.abs(to - y0) > 0.5) window.scrollTo({ top: to, behavior: 'instant' });
+      return window.scrollY;
+    };
+    // the page can still move after the first layout (WebKit: the fonts, the screen's own styles arriving): for its
+    // first moments, place it again whenever its size changes, unless the player has scrolled since
+    let at = place() ?? 0;
+    const until = Date.now() + 1500;
+    const again = () => {
+      if (Date.now() > until || Math.abs(window.scrollY - at) > 1) return;
+      at = place() ?? window.scrollY;
+    };
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
+    if (ref.current) watch?.observe(ref.current);
+    void document.fonts.ready.then(again);
+    return () => {
+      watch?.disconnect();
+    };
   }, []);
 
   return (

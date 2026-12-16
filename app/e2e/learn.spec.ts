@@ -735,6 +735,43 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
   await expect(page).toHaveURL(/#\/learn\/notes$/);
 });
 
+// D14: Learn opened with the level before the current one cut by the top edge
+for (const [w, h] of [
+  [320, 568],
+  [375, 667],
+  [874, 402],
+] as const)
+  test(`Learn at ${String(w)}x${String(h)} opens on whole rows: no header or row cut by the top edge, the current lesson in view`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn', 'light', (s) => {
+      for (const id of ['scan', 'notes', 'elim', 'nakedsingle', 'hiddensingle', 'nakedsubset'])
+        Object.assign(s.learn.lessons[id] ?? {}, {
+          mastered: true,
+          passed: true,
+          learned: true,
+          drilled: true,
+          seen: true,
+        });
+      Object.assign(s.learn.lessons.hiddensubset ?? {}, { seen: true, learned: true, stage: 'drill' });
+      s.learn.last = { id: 'hiddensubset', up: 'hiddensubset' };
+    });
+    const now = page.locator('.learn-lesson.is-now');
+    await expect(now).toBeVisible();
+    const cut = await page.evaluate(() =>
+      [...document.querySelectorAll('.learn-lvl-h, .learn-lesson, .learn-side, .learn-cp, .learn-intro')]
+        .filter((e) => e.getBoundingClientRect().top < -1 && e.getBoundingClientRect().bottom > 1)
+        .map((e) => `${e.className} at ${String(Math.round(e.getBoundingClientRect().top))}`),
+    );
+    // a row may end right at the edge (the scroll lands on device pixels)
+    expect(cut, 'rows cut by the top edge').toEqual([]);
+    const pill = await page.locator('.tabbar').evaluate((e) => e.getBoundingClientRect().top);
+    expect((await now.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(0);
+    const b = await now.boundingBox();
+    expect((b?.y ?? 0) + (b?.height ?? 0)).toBeLessThanOrEqual(pill);
+  });
+
 // C14: the optional group was "Another way to take notes", out of line with the lessons, its locked rows numbered 1, 2
 test('Learn: the optional group is "Corner and center marks", in line with the lessons; locked rows show a lock', async ({
   page,
