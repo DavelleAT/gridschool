@@ -13,15 +13,18 @@ const CACHE = CACHE_PREFIX + '__VERSION__';
 const FILES = __FILES__;
 const NETWORK_TIMEOUT_MS = 4000;
 const SCOPE = self.registration.scope;
+const ASSETS = new Set(FILES.map((f) => new URL(f, SCOPE).href));
 const INDEX = new URL('./', SCOPE).href;
 const RETIRED = new URL('./next/', SCOPE).href;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.addAll(FILES.map((f) => new Request(new URL(f, SCOPE).href, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      // A quota failure must fail installation, leaving the current offline build intact.
+      await cache.addAll([...ASSETS].map((url) => new Request(url, { cache: 'reload' })));
+      await self.skipWaiting();
+    })(),
   );
 });
 
@@ -46,29 +49,26 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     e.respondWith(
       (async () => {
-        const cache = await caches.open(CACHE);
+        const fallback = () => caches.match(INDEX, { cacheName: CACHE, ignoreVary: true }).catch(() => undefined);
         try {
           const net = await Promise.race([
             fetch(new Request(req, { cache: 'no-cache' })),
             new Promise((_, no) => setTimeout(() => no(new Error('slow')), NETWORK_TIMEOUT_MS)),
           ]);
           if (net.ok || net.type === 'opaqueredirect') return net;
-          return (await cache.match(INDEX, { ignoreVary: true })) || net;
+          return (await fallback()) || net;
         } catch {
-          return (await cache.match(INDEX, { ignoreVary: true })) || Response.error();
+          return (await fallback()) || Response.error();
         }
       })(),
     );
     return;
   }
+  if (!ASSETS.has(req.url)) return;
   e.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      const saved = await cache.match(req, { ignoreSearch: true, ignoreVary: true });
-      if (saved) return saved;
-      const net = await fetch(req);
-      if (net.ok) cache.put(req, net.clone());
-      return net;
-    })(),
+    caches
+      .match(req, { cacheName: CACHE, ignoreVary: true })
+      .catch(() => undefined)
+      .then((saved) => saved || fetch(req)),
   );
 });

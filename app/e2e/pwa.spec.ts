@@ -54,6 +54,19 @@ test.describe('offline support', () => {
     expect(m.name).toBe('Gridschool: learn sudoku techniques');
   });
 
+  test('unlisted downloads and query variants never enter the offline cache', async ({ page }) => {
+    await page.goto('./');
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const urls = await page.evaluate(async () => {
+      const paths = ['icons/og-v2.png', 'manifest.webmanifest?other=1'];
+      for (const path of paths) if (!(await fetch(path)).ok) throw new Error(path);
+      const keys = await caches.keys();
+      const cache = await caches.open(keys.find((k) => k.startsWith('gsapp-')) ?? 'missing');
+      return (await cache.keys()).map((req) => req.url);
+    });
+    expect(urls.some((url) => url.endsWith('manifest.webmanifest'))).toBe(true);
+    expect(urls.filter((url) => /og-v2|other=1/.test(url))).toEqual([]);
+  });
   test('opens offline after the first visit', async ({ page, context }) => {
     await page.goto('./#/today');
     await page.evaluate(async () => {
