@@ -139,15 +139,21 @@ for (const [w, h] of SIZES) {
 }
 
 // C18: the first Scanning question at 320 had 18.8px squares under its rule line
-test('320x568: the first Scanning question has squares of at least 22px (C18)', async ({ page }) => {
+test('320x568: the first Scanning question has a board of at least 72% of the column, not 60% (C18)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await open(page, 'learn/scan/practice', 'dark', (s) => {
     s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
   });
   await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
   await expect(page.locator('.ui-hint-words')).toHaveText(/^Get 5 of \d+ right first time\. Hints don’t count\.$/);
-  const cell = await page.locator('.lesson-board-wrap .board-cell').first().boundingBox();
-  expect(cell!.width).toBeGreaterThanOrEqual(22);
+  // whatever the first question is (it is picked at random): a long one scrolls under the pinned board rather than
+  // shrinking it to 60% (18.8px squares); 72% is about 21.7px squares at 320
+  const col = (await box(page, '.q-screen')).right - (await box(page, '.q-screen')).left;
+  await expect
+    .poll(async () => (await page.locator('.lesson-board-wrap .board').boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual(Math.floor(col * 0.72));
 });
 
 async function answer(page: Page, right: boolean) {

@@ -529,6 +529,8 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
         wrap.dataset.over = '';
         const head = document.querySelector<HTMLElement>('.lesson-head');
         wrap.style.setProperty('--q-stick', `${String(head?.offsetHeight ?? 0)}px`);
+        // it scrolls anyway, so a smaller board buys nothing: the usual 72%, not 60% (18px squares at 320, C18)
+        floor = Math.max(floor, w * FIT_MIN);
       }
       floor = Math.min(w, floor);
       const px = Math.floor(Math.max(floor, Math.min(w, room)));
