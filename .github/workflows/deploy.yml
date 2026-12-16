@@ -2,15 +2,14 @@ name: deploy
 
 # Publishes GitHub Pages: https://davelleat.github.io/gridschool/
 #   site=new (the default, and every automatic run): the new app, the `site` build from an `app` run that passed on a
-#     push to main (the run that triggered this; by hand, the latest such run). It holds the app at / and next/, the
+#     push to main (the run that triggered this; by hand, the latest such run with a usable build). It holds the app at / and next/, the
 #     page that retires the old /next/ preview.
-#   site=legacy: ROLLBACK to the old app, exactly as tag legacy-v55 has it (what was live until the switch, plan step
-#     8), plus the same next/ page. One command:   gh workflow run deploy.yml -f site=legacy
+#   site=legacy: ROLLBACK to the old app, exactly as tag legacy-v55 has it, plus the same next/ page. One command:   gh workflow run deploy.yml -f site=legacy
 #     Nothing else is needed for the save: the old app reads 'stillgrid-training', which the new app keeps in the old
 #     app's format, and it takes its tab claim back from a new-app tab still open (the new app hands over).
 #   Back to the new app after a rollback:   gh workflow run deploy.yml -f site=new   (or any push to main that passes
 #     `app`). Progress made on the old app meanwhile wins over the new app's older save (gsnext.live-sync).
-# WHILE ROLLED BACK, A PUSH TO MAIN PUTS THE NEW APP BACK (when its `app` run passes). See SWITCH-RUNBOOK.md.
+# WHILE ROLLED BACK, A PUSH TO MAIN PUTS THE NEW APP BACK (when its `app` run passes). See README.md under Deploy.
 # Needs the repo's Pages source set to "GitHub Actions" (Settings > Pages > Build and deployment > Source).
 on:
   workflow_run:

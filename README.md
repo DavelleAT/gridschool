@@ -33,8 +33,8 @@ npm run check      # all of the above
 
 GitHub Actions publishes to GitHub Pages:
 
-- `app.yml` runs the checks above on every push and pull request to `main`. On a push to `main` that passes, it keeps the build.
-- `deploy.yml` then publishes that build at `/gridschool/`.
+- `app.yml` runs the checks above on pushes and pull requests to `main` affecting the app, test inputs or app workflow. On a push to `main` that passes, it keeps the build.
+- `deploy.yml` publishes that build at `/gridschool/` if its commit still heads `main`. Rerunning an older push skips publication.
 
 Rollback to the old app (tag `legacy-v55`):
 
@@ -42,7 +42,7 @@ Rollback to the old app (tag `legacy-v55`):
 gh workflow run deploy.yml -f site=legacy
 ```
 
-Back to the new app: `gh workflow run deploy.yml -f site=new`, or any push to `main` that passes `app.yml`.
+To return to the new app, run `gh workflow run deploy.yml -f site=new`. This picks the latest successful main push with an unexpired `site` artifact. If all builds have expired, rerun the latest `app` push on current main. A passing push to main that runs `app.yml` also ends the rollback.
 
 ## legacy/
 

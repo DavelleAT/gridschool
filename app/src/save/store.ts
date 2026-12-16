@@ -64,7 +64,7 @@ export interface SaveStoreOptions {
   writer?: Writer;
   writeDelay?: number;
   now?: () => number;
-  /** the switch flag; defaults to OWN_LIVE_KEYS (off) */
+  /** the switch flag; defaults to OWN_LIVE_KEYS (on for the published app) */
   ownLiveKeys?: boolean;
 }
 
