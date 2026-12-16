@@ -244,6 +244,31 @@
 }
 .play-game .play-head {
   grid-area: head;
+  /* the head's buttons need about 320px on one line: under that (a sideways side column, 200% zoom) the level and
+     the clock go to a second line, so Pause is never past the edge (B9) */
+  container: play-head / inline-size;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.play-head-break {
+  display: none;
+}
+@container play-head (max-width: 319px) {
+  .play-head > * {
+    order: 0;
+  }
+  .play-head > .play-new-btn {
+    margin-left: auto;
+  }
+  .play-head > .play-head-break {
+    display: block;
+    order: 1;
+    flex-basis: 100%;
+  }
+  .play-head > .play-level-chip,
+  .play-head > .play-clock {
+    order: 2;
+  }
 }
 fieldset.play-pad {
   min-width: 0;
@@ -283,6 +308,24 @@ fieldset.play-pad {
   display: flex;
   flex-direction: column;
   padding-top: var(--sp-3);
+  container: play-side / inline-size;
+}
+/* under 260px (200% zoom on a phone, B9): no Pip, and the coach's line takes the width with its button under it,
+   not one word a line */
+@container play-side (max-width: 259px) {
+  .play-coach .pip,
+  .play-buddy .pip {
+    display: none;
+  }
+  .play-coach {
+    flex-wrap: wrap;
+  }
+  .play-side .play-coach-text {
+    flex: 1 1 100%;
+  }
+  .play-side .play-coach .ui-btn {
+    margin-left: auto;
+  }
 }
 .play-side > .play-tools {
   margin-top: auto;

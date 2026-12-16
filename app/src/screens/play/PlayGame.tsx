@@ -328,6 +328,8 @@ export function PlayGame() {
               </span>
             ) : null}
           </span>
+          {/* where the head breaks onto two lines when it's narrow (B9) */}
+          <span className="play-head-break" aria-hidden="true" />
           {finished ? null : (
             <IconButton label="New puzzle" onClick={askNew} className="play-new-btn" disabled={!status.canSave}>
               <IconRefresh />

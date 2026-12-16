@@ -215,3 +215,19 @@
   border-radius: var(--r-card);
   overflow: visible;
 }
+
+/* 200% zoom on a phone (about 200px wide, B9): the bar spans the window and its three tabs share it, so nothing
+   runs off either edge */
+@media (max-width: 299px) {
+  .tabbar {
+    left: 0;
+    right: 0;
+    transform: none;
+    justify-content: center;
+  }
+  .tabbar-tab {
+    flex: 0 1 80px;
+    width: auto;
+    min-width: 0;
+  }
+}

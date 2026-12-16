@@ -535,3 +535,52 @@ test('402x874: every Today row reached with the keyboard is clear of the tab pil
     if (r) expect(r.bottom, `${r.name}: clear of the pill`).toBeLessThanOrEqual(top);
   }
 });
+
+// ---------------------------------------------------------------- zoom (B9)
+
+const sideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const inWindow = async (page: Page, sel: string, w: number) => {
+  for (const b of await page
+    .locator(sel)
+    .evaluateAll((els) => els.map((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().right]))) {
+    expect(b[0], `${sel}: inside the left edge`).toBeGreaterThanOrEqual(-0.5);
+    expect(b[1], `${sel}: inside the right edge`).toBeLessThanOrEqual(w + 0.5);
+  }
+};
+
+// B9: 200% zoom on a phone (201px wide) scrolled Today, Learn and Play sideways and ran the tab bar off both edges;
+// 200% on a laptop (640x400) put Pause past the edge of the puzzle's side column; the coach wrapped one word a line
+for (const [w, h] of [
+  [201, 437],
+  [640, 400],
+] as const)
+  for (const theme of ['light', 'dark'] as const)
+    test(`${String(w)}x${String(h)} ${theme}: zoomed in, no page scrolls sideways and the puzzle's head is on screen (B9)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      for (const route of ['today', 'learn', 'play']) {
+        await open(page, route, theme, (s) => {
+          s.app.intro = 'done';
+        });
+        expect(await sideScroll(page), `${route}: no sideways scroll`).toBeLessThanOrEqual(0);
+        await inWindow(page, 'nav.tabbar .tabbar-tab', w);
+      }
+      // a puzzle: every button of the head in the window
+      await page.getByRole('button', { name: /^Start an Easy puzzle/ }).focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('grid', { name: 'Sudoku board' }).waitFor();
+      expect(await sideScroll(page), 'puzzle: no sideways scroll').toBeLessThanOrEqual(0);
+      await inWindow(page, '.play-head > *:not(.sr-only)', w);
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
+      if (w < 260) {
+        // no Pip, and the coach's line has the column's width, not one word a line
+        await expect(page.locator('.play-coach .pip')).toBeHidden();
+        const line = await box(page, '.play-coach-line');
+        const side = await box(page, '.play-side');
+        expect(line.right - line.left, 'the coach line spans the column').toBeGreaterThanOrEqual(
+          side.right - side.left - 2,
+        );
+      }
+    });

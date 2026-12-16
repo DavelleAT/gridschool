@@ -111,3 +111,13 @@
   background: var(--surface);
   box-shadow: inset 0 0 0 2.5px var(--acc-bg);
 }
+
+/* 200% zoom on a phone (about 200px wide, B9): an option's words wrap inside it */
+@media (max-width: 299px) {
+  .ui-seg-opt {
+    min-width: 0;
+    padding-block: 4px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+}

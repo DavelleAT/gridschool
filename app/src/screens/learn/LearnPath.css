@@ -347,3 +347,54 @@
 .learn-ic-book .ic-fill {
   opacity: 0;
 }
+
+/* 200% zoom on a phone (about 200px wide, B9): a smaller badge and level name, and a long name breaks rather than
+   running off the edge */
+@media (max-width: 299px) {
+  .learn-badge {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+  .learn-badge svg {
+    width: 20px;
+    height: 20px;
+  }
+  .learn-lvl-btn,
+  .learn-row,
+  .learn-lesson-row,
+  .learn-lesson.is-now {
+    gap: 8px;
+  }
+  /* the line runs from the smaller badge's center */
+  .learn-lvl-body {
+    margin-left: 17px;
+  }
+  .learn-lesson,
+  .learn-side {
+    margin-left: 6px;
+  }
+  .learn-lesson-name,
+  .learn-row-text b {
+    font-size: var(--fs-15);
+  }
+  .learn-lvl-btn .learn-lvl-chev {
+    width: 24px;
+  }
+  .learn-lvl-name {
+    font-size: var(--fs-16);
+  }
+  .learn-lvl-name,
+  .learn-lesson-name,
+  .learn-side-head {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .learn-lesson-text {
+    min-width: 0;
+  }
+  .learn-lesson.is-now,
+  .learn-side-head {
+    flex-wrap: wrap;
+  }
+}

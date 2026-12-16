@@ -475,3 +475,10 @@
   --t-rise: 180ms;
   --t-slow: 180ms;
 }
+
+/* 200% zoom on a phone (about 200px wide, B9): narrower side padding, so the words get the width */
+@media (max-width: 299px) {
+  :root {
+    --gutter: 12px;
+  }
+}

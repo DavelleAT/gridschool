@@ -446,3 +446,14 @@
     margin-top: 14px;
   }
 }
+
+/* 200% zoom on a phone (about 200px wide, B9): the week and the skill's steps wrap, so the page never scrolls
+   sideways */
+@media (max-width: 299px) {
+  .today-week-days {
+    flex-wrap: wrap;
+  }
+  .today-next-row {
+    flex-wrap: wrap;
+  }
+}

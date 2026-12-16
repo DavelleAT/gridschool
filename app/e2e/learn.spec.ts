@@ -1628,14 +1628,19 @@ test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line;
 test('Lesson stage chips (design review M10): each one takes a tap across a 44px-tall area', async ({ page }) => {
   await open(page, 'learn/hiddensingle/watch');
   await expect(page.locator('.lesson-stage')).toHaveCount(4);
-  const hits = await page.locator('.lesson-stage').evaluateAll((els) =>
-    els.map((e) => {
+  // Close, right above Watch, takes taps on its face and its lip (B2, the review's decision): there Watch's area starts
+  // under Close's lip, and keeps at least WCAG's 24px (it is about 30px); the other steps keep the whole 44px
+  const hits = await page.locator('.lesson-stage').evaluateAll((els) => {
+    const close = document.querySelector('.lesson-head > .icon-btn')?.getBoundingClientRect();
+    return els.map((e) => {
       const r = e.getBoundingClientRect();
       const x = r.left + r.width / 2,
         mid = r.top + r.height / 2;
-      return [mid - 21, mid + 21].every((y) => e.contains(document.elementFromPoint(x, y)));
-    }),
-  );
+      const under = close && x >= close.left && x <= close.right ? close.bottom + 3 + 0.5 : -Infinity;
+      const top = Math.max(mid - 21, under);
+      return mid + 21 - top >= 24 && [top, mid + 21].every((y) => e.contains(document.elementFromPoint(x, y)));
+    });
+  });
   expect(hits).toEqual([true, true, true, true]);
 });
 
