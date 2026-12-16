@@ -361,7 +361,9 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
     await expect(wrap).toBeVisible();
     expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
     // Stand in for a stale measurement. Only a fresh fit writes the CSS variable.
-    await wrap.evaluate((el) => (el as HTMLElement).style.setProperty('--q-board', '1px'));
+    await wrap.evaluate((el) => {
+      (el as HTMLElement).style.setProperty('--q-board', '1px');
+    });
     release();
     await page.evaluate(() => document.fonts.ready);
     await expect

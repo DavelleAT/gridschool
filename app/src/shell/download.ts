@@ -5,7 +5,9 @@ export async function download<T>(request: Promise<T>): Promise<T> {
     return await Promise.race([
       request,
       new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error('Failed to fetch the file in time')), 20000);
+        timer = window.setTimeout(() => {
+          reject(new Error('Failed to fetch the file in time'));
+        }, 20000);
       }),
     ]);
   } finally {

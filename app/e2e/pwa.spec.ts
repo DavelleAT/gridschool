@@ -23,9 +23,9 @@ test.describe('offline support', () => {
     const info = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller)
-        await new Promise((resolve) =>
-          navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }),
-        );
+        await new Promise((resolve) => {
+          navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+        });
       return { scope: reg.scope, keys: await caches.keys() };
     });
     expect(info.scope).toBe(baseURL);
@@ -75,9 +75,9 @@ test.describe('offline support', () => {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller)
-        await new Promise((resolve) =>
-          navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }),
-        );
+        await new Promise((resolve) => {
+          navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+        });
     });
     await page.reload(); // now controlled by the worker
     await context.setOffline(true);

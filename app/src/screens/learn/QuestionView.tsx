@@ -579,7 +579,7 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
       more();
     };
     let active = true;
-    if (document.fonts?.status === 'loading')
+    if ('fonts' in document && document.fonts.status === 'loading')
       void document.fonts.ready.then(() => {
         if (active) resized();
       });

@@ -153,7 +153,7 @@ export async function pagesServer(initial: SiteName): Promise<PagesServer> {
       return void res.writeHead(404).end('not found');
     }
     const rel = decodeURIComponent(url.pathname.slice('/gridschool/'.length));
-    if (updated && rel === 'assets/' + original) return void res.writeHead(404).end();
+    if (updated && original && rel === 'assets/' + original) return void res.writeHead(404).end();
     let p = find(updated && original ? rel.replace('scan-updated.js', original) : rel);
     if (p && statSync(p).isDirectory()) {
       if (!url.pathname.endsWith('/')) return void res.writeHead(301, { location: url.pathname + '/' }).end();
