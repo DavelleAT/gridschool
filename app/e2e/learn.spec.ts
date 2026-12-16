@@ -443,18 +443,33 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
         const hintWords = (await page.locator('.ui-hint-words').innerText()).trim();
         const where = async () => {
           const b = await box(page, '.lesson-board-wrap .board');
-          const hint = await box(page, '.ui-hint');
           const check = await box(page, '.q-bar .ui-btn:last-child');
-          // the board and the hint line's top stay put, and Check keeps its size (at 320, a three-line hint plus the
-          // note is a line taller: the pinned bar may then slide down to the bottom edge, still whole in view)
-          return { board: b, hintTop: hint.top, checkW: check.right - check.left };
+          // the board stays put (pinned, on a short phone) and Check keeps its size (at 320, a three-line hint plus
+          // the note is a line taller: the pinned bar may then slide down to the bottom edge, still whole in view)
+          return { board: b, checkW: check.right - check.left };
         };
         const before = await where();
         await page.getByRole('button', { name: 'Check' }).click();
         const note = kind === 'place' ? 'Choose a square and a number first.' : 'Pick an answer first.';
         await expect(page.locator('.q-issue')).toHaveText(note);
-        await expect(page.locator('.q-issue')).toBeInViewport();
-        expect(await where(), 'board, hint line and Check as they were').toEqual(before);
+        // seen, not only inside the window: its centre is its own, not the pinned board's or bar's. Where its place
+        // had scrolled under them, the page scrolls just enough to show it (Codex R3 #3)
+        await expect
+          .poll(() =>
+            page.locator('.q-issue').evaluate((e) => {
+              const r = e.getBoundingClientRect();
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return !!hit && (e.contains(hit) || hit.contains(e));
+            }),
+          )
+          .toBe(true);
+        // (the page may settle the board onto its pin: Playwright's own scroll to Hint can leave it a pixel or two off)
+        const after = await where();
+        expect(after.checkW, 'Check keeps its size').toBe(before.checkW);
+        expect(after.board.right - after.board.left, 'the board keeps its size').toBe(
+          before.board.right - before.board.left,
+        );
+        expect(Math.abs(after.board.top - before.board.top), 'the board stays put').toBeLessThanOrEqual(2);
         // the hint taken before stays on screen
         expect((await page.locator('.ui-hint-words').innerText()).trim()).toContain(hintWords);
         const check = await box(page, '.q-bar .ui-btn:last-child');
@@ -807,7 +822,9 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
   await page.getByRole('button', { name: 'Skip warm-up' }).click();
   await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
   // the mastery rule, said before the round, not only after it (audit E6), in the hint line beside Hint (C18)
-  await expect(page.locator('.ui-hint-words')).toHaveText(/^Get 5 of \d+ right first time\. Hints don’t count\.$/);
+  // the goal in the top line from the start, the hint rule beside Hint (Codex R3 #3)
+  await expect(page.getByText(/^Practice, 1 of \d+ · Get 5 of \d+ right first time$/)).toBeVisible();
+  await expect(page.locator('.ui-hint-words')).toHaveText('Hints don’t count.');
   await expect.poll(async () => (await readSave(page)).learn.lessons.hiddensingle?.warm).toBe(true);
   // a Check with nothing picked says what to do first
   await page.getByRole('button', { name: 'Check', exact: true }).click();

@@ -5,6 +5,7 @@
 // "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
 // and saves it.
 import { plainWhy } from './model';
+import { motionOn } from '../../ui/motion';
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import {
   boardView,
@@ -157,6 +158,14 @@ export function QuestionView(props: QuestionViewProps) {
   const issueAt = !issue ? null : task.how && p.how ? 'how' : keysLabel ? 'keys' : hintRow ? 'hint' : 'ask';
   const fit = useFitBoard(task.hint, viewing, panelUp);
   useFocusBack(fit, panelUp, open);
+  // Check with nothing to check: the note is seen wherever it went, even under the pinned bar or board on a short
+  // phone; the page scrolls just enough (Codex R3 #3). Each Check is a new task, so a second tap shows it again
+  useEffect(() => {
+    if (!issue) return;
+    const note = fit.current?.closest('.q-screen')?.querySelector('.q-issue');
+    const row = note?.closest('.ui-hint, .q-keys-label, .q-title, .q-how') ?? note;
+    row?.scrollIntoView({ block: 'nearest', behavior: motionOn() ? 'smooth' : 'auto' });
+  }, [fit, issue, task]);
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
       <div className={'q-ask' + (props.side ? ' has-side' : '')}>

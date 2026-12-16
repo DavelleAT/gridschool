@@ -4,7 +4,8 @@
 // round question (attempts), a practice day, the round finished (drilled), a clean round (passed), mastery.
 import { useEffect, useState } from 'react';
 import {
-  roundRule,
+  roundGoal,
+  roundHintRule,
   applyMet,
   drillKey,
   firstTime,
@@ -266,8 +267,13 @@ function Round({ t, go, readOnly }: StageProps) {
 
   const n = round.plan.length;
   const qi = (task as { qi?: number }).qi ?? round.i;
+  // question 1 says the round's goal, before anything is answered (audit E6, Codex R3 #3)
+  const rule = qi === 0 && !task.retry && !viewing && !L.mastered && !L.passed;
   const where =
-    `Practice, ${qi + 1} of ${n}` + (task.retry ? ' · Another question' : '') + (viewing ? ' · Looking back' : '');
+    `Practice, ${qi + 1} of ${n}` +
+    (task.retry ? ' · Another question' : '') +
+    (viewing ? ' · Looking back' : '') +
+    (rule ? ` · ${roundGoal(n)}` : '');
   const missed = task.state !== 'right' || task.tries > 0;
   const lastQ = round.i + 1 >= n;
   const next = (retry: boolean) => {
@@ -281,7 +287,7 @@ function Round({ t, go, readOnly }: StageProps) {
       key={`${round.i}:${round.retries}:${String(round.view)}`}
       task={task}
       where={where}
-      {...(qi === 0 && !task.retry && !viewing && !L.mastered && !L.passed ? { rest: roundRule(n) } : {})}
+      {...(rule ? { rest: roundHintRule } : {})}
       viewing={viewing}
       readOnly={readOnly}
       onChange={(q) => {

@@ -147,7 +147,9 @@ test('320x568: the first Scanning question has a board of at least 72% of the co
     s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
   });
   await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
-  await expect(page.locator('.ui-hint-words')).toHaveText(/^Get 5 of \d+ right first time\. Hints don’t count\.$/);
+  // the goal in the top line, the hint rule beside Hint (Codex R3 #3)
+  await expect(page.getByText(/^Practice, 1 of \d+ · Get 5 of \d+ right first time$/)).toBeVisible();
+  await expect(page.locator('.ui-hint-words')).toHaveText('Hints don’t count.');
   // whatever the first question is (it is picked at random): a long one scrolls under the pinned board rather than
   // shrinking it to 60% (18.8px squares); 72% is about 21.7px squares at 320
   const col = (await box(page, '.q-screen')).right - (await box(page, '.q-screen')).left;
@@ -207,7 +209,7 @@ test('402x874: a right answer scrolls nothing; "Practice, 1 of 6" stays in view 
   await expect(page.locator('.ui-panel-right')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page.getByText(/^Practice, 1 of \d+$/)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/^Practice, 1 of \d+/)).toBeInViewport({ ratio: 1 });
   const after = await box(page, '.lesson-board-wrap .board');
   expect(after).toEqual(before);
 });
@@ -685,6 +687,60 @@ for (const [w, h] of [
             await expect(answers.nth(k), `${what}: answer ${String(k)} tapped`).toHaveAttribute('aria-checked', 'true');
           }
         }
+      }
+    });
+
+// #3: Check on an untouched question said "Pick an answer first" under the pinned bar, so it seemed to do nothing; and
+// the round's rule, in that same line, started out of sight. The note is seen now, wherever it goes, and question 1
+// says the goal in its top line
+for (const [w, h] of SIZES.slice(0, 4))
+  for (const theme of ['light', 'dark'] as const)
+    test(`${String(w)}x${String(h)} ${theme}: Check on an untouched question shows its note in the clear; question 1 says the goal at the start (Codex R3 #3)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      for (const [id, t, kind] of Q_FIXTURES) {
+        const what = `${id} ${kind}`;
+        await open(page, `learn/${id}/practice`, theme, round(id, t, kind));
+        await page.locator('.lesson-board-wrap .board').waitFor();
+        // the goal, on one line at the top, in view before anything is done
+        const top = page.locator('.q-ask .lesson-micro');
+        await expect(top).toHaveText(/^Practice, 1 of 6 · Get 5 of 6 right first time$/);
+        await expect(top, `${what}: the goal in view at the start`).toBeInViewport({ ratio: 1 });
+        const lines = await top.evaluate(
+          (e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight),
+        );
+        expect(lines, `${what}: the top line is one line`).toBeLessThan(1.5);
+        await expect(page.locator('.ui-hint-words')).toHaveText('Hints don’t count.');
+        const size = async () => {
+          const b = await box(page, '.lesson-board-wrap .board');
+          return Math.round(b.right - b.left);
+        };
+        const before = await size();
+        await page.getByRole('button', { name: 'Check', exact: true }).click();
+        const note = page.locator('.q-issue');
+        await expect(note).toHaveText(kind === 'explain' ? 'Pick an answer first.' : /first\.$/);
+        // in the clear: between the pinned header/board and the pinned bar, and its centre is its own
+        await expect
+          .poll(async () => {
+            const n = await box(page, '.q-issue');
+            const win = await windowOf(page);
+            const sideways = win.wrap.right <= (await box(page, '.q-bar')).left + 1;
+            return (
+              n.top >= (sideways ? win.head.bottom : win.top) - 0.5 &&
+              n.bottom <= (sideways ? h : win.bottom) + 0.5 &&
+              (await note.evaluate((e) => {
+                const b = e.getBoundingClientRect();
+                const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+                return !!hit && (e.contains(hit) || hit.contains(e));
+              }))
+            );
+          }, `${what}: the note in the clear`)
+          .toBe(true);
+        expect(await size(), `${what}: the board keeps its size`).toBe(before);
+        // Hint is still in reach beside it
+        if (kind === 'explain')
+          await expect(page.locator('.ui-hint .ui-btn'), `${what}: Hint in view`).toBeInViewport({ ratio: 1 });
       }
     });
 
