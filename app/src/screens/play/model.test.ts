@@ -234,7 +234,14 @@ describe('C1: after a Play win, what you needed a hint for', () => {
   });
 
   it('a skill watched but not mastered still goes to its lesson, not Spot', () => {
-    const s = withLessons({ nakedsingle: { learned: true, stage: 'drill' } }, 'nakedsingle');
+    // open on the path (Elimination done): a stored pointer to a locked skill doesn't count (R4-C5)
+    const s = withLessons(
+      {
+        elim: { mastered: true, passed: true, learned: true, stage: 'done' },
+        nakedsingle: { learned: true, stage: 'drill' },
+      },
+      'nakedsingle',
+    );
     expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({ href: '#/learn/nakedsingle', line: 'Your next lesson' });
   });
 

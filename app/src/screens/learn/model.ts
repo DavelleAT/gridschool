@@ -149,11 +149,15 @@ export const recordCheck =
     return { ...s1, learn: { ...s1.learn, last: { ...last, up: idOf(to) } } };
   };
 
-/** The skill Up next points at (the live app's resumeInfo). */
+/**
+ * The skill Up next points at (the live app's resumeInfo), for Learn and Today alike: the last skill opened, while it's
+ * open on the path and not mastered; else the first to master. A pointer to a skill that isn't open (a save from
+ * before C12, or restored from one, that followed a link to X-Wing) doesn't count (R4-C5); one a check opened does.
+ */
 export function upNext(s: SaveV1): Technique {
   const last = s.learn.last;
   const up = last ? techOf(last.up ?? last.id) : -1;
-  if (up !== -1 && s.learn.lessons[idOf(up)] && !mastered(s, up)) return up;
+  if (up !== -1 && s.learn.lessons[idOf(up)] && !mastered(s, up) && isOpen(s, up)) return up;
   const first = firstToMaster(s);
   if (first !== undefined) return first;
   const t = last ? techOf(last.id) : -1;

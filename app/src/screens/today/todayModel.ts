@@ -22,7 +22,7 @@ import {
   type Technique,
   type TodayHero,
 } from '../../engine';
-import { firstToMaster } from '../learn/model';
+import { upNext } from '../learn/model';
 import { didToday, hasNoProgress, kindStreak, localDay, readPlayGame, weekStrip } from '../../save';
 import type { Level, LessonProgress, LessonStage, PlayGameSave, SaveV1, SpotProgress, StreakKind } from '../../save';
 
@@ -68,15 +68,8 @@ export function keepSkillsOf(s: SaveV1): Technique[] {
 
 const allMastered = (s: SaveV1) => MAIN.every((t) => lessonOf(s, t).mastered);
 
-/** Up next: the last skill opened that isn't learned, else the first not learned, else the last opened. */
-export function resumeSkill(s: SaveV1): Technique {
-  const last = s.learn.last;
-  const free = (t: Technique | undefined): t is Technique => t !== undefined && !lessonOf(s, t).mastered;
-  const up = techOf(last?.up ?? last?.id);
-  if (free(up)) return up;
-  // the first to master, from the level a check opened (C3)
-  return firstToMaster(s) ?? techOf(last?.id) ?? S.SCAN;
-}
+/** Up next: Learn's own (one rule for both screens, R4-C5). */
+export const resumeSkill = (s: SaveV1): Technique => upNext(s);
 
 /** The step a skill opens on (the live app's stageFor). */
 export function stageFor(s: SaveV1, t: Technique): LessonStage {

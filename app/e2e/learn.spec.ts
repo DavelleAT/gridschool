@@ -2370,6 +2370,22 @@ test('C12: a link straight to a locked skill shows it, but Next up stays where t
   await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
 });
 
+// R4-C5: a save from before C12 (or restored from one) already has the locked skill as its last and Up next
+test('R4-C5: a saved pointer to a locked skill doesn’t make it Next up in Today or Learn; X-Wing keeps its work', async ({
+  page,
+}) => {
+  await open(page, 'today', 'light', (s) => {
+    s.app.intro = 'skipped';
+    Object.assign(s.learn.lessons.scan ?? {}, { seen: true });
+    Object.assign(s.learn.lessons.xwing ?? {}, { seen: true });
+    s.learn.last = { id: 'xwing', up: 'xwing' };
+  });
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
+  await page.goto('./#/learn');
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  expect((await readSave(page)).learn.lessons.xwing?.seen).toBe(true);
+});
+
 test('Intermediate check: What’s next? offers only what’s been taught', async ({ page }) => {
   await open(page, 'learn/checkpoint/intermediate', 'light', (s) => {
     for (const id of [

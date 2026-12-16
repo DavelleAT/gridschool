@@ -365,6 +365,33 @@ describe('opening a locked skill (C12)', () => {
     expect(after.learn.last).toEqual(s.learn.last);
     expect(upNext(after)).toBe(S.SCAN);
   });
+  // R4-C5: a save from before the fix (or restored from one) already points at the locked skill
+  it('a stored pointer to a locked skill doesn’t make it Up next, in Learn or Today', () => {
+    const s0 = openLesson(S.SCAN, 'learn')(freshSave(0));
+    const xw = idOf(S.XWING);
+    const s: SaveV1 = {
+      ...s0,
+      learn: {
+        ...s0.learn,
+        lessons: { ...s0.learn.lessons, [xw]: { ...lessonOf(s0, S.XWING), seen: true } },
+        last: { id: xw, up: xw },
+      },
+    };
+    expect(upNext(s)).toBe(S.SCAN);
+    expect(pathLevel(s)).toBe(0);
+    const hero = heroOf(s, 0);
+    expect(hero.k === 'lesson' ? hero.t : null).toBe(S.SCAN);
+    // its work is kept, and it shows as started
+    expect(lessonOf(s, S.XWING).seen).toBe(true);
+    expect(nodeState(s, S.XWING, S.SCAN)).toBe('started');
+  });
+  it('a stored pointer into a level a check opened still counts', () => {
+    const basics = CHECKPOINTS[0];
+    if (!basics) throw new Error('no checks');
+    const s = openLesson(S.NAKED_SUBSET, 'learn')(recordCheck(basics, 3, 4)(freshSave(0)));
+    expect(upNext(s)).toBe(S.NAKED_SUBSET);
+    expect(heroOf(s, 0).k === 'lesson' && heroOf(s, 0)).toMatchObject({ t: S.NAKED_SUBSET });
+  });
   it('an open skill still becomes Up next', () => {
     const s = openLesson(S.SCAN, 'learn')(freshSave(0));
     expect(s.learn.last?.up).toBe(idOf(S.SCAN));
