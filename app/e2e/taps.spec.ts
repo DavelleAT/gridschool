@@ -4,6 +4,8 @@
 // and then tapped for real near its bottom edge.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
+import { S, type DrillKind, type Technique } from '../src/engine';
+import { roundOn } from './round-end';
 
 async function open(page: Page, route: string, mutate?: (s: SaveV1) => void) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -123,5 +125,73 @@ for (const [w, h] of SIZES) {
     const b = (await close.boundingBox())!;
     await page.mouse.click(b.x + b.width / 2, b.y + b.height - 2);
     await expect(page).toHaveURL(/#\/learn$/);
+  });
+}
+
+// Codex R3 #1: the steps' tap areas reached 13px under the header, over row 1 of a pinned Practice board (a tap there
+// opened Use it). Each step is now a real 44px row inside the header, under Close's lip: nothing under the header
+// opens a step, and the board's first row takes its own taps, scrolled to the middle or the end
+const round = (id: string, t: Technique, kind: DrillKind) => (s: SaveV1) => {
+  s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? {}), warm: true } as never;
+  s.learn.sessions[`drill:${id}:drill`] = roundOn(t, kind);
+};
+for (const [w, h] of [...SIZES, [375, 667]] as const) {
+  test(`${String(w)}x${String(h)}: the lesson steps take taps only in their own 44px row; row 1 of a scrolled Practice board takes its own (Codex R3 #1)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    for (const [id, t, kind] of [
+      ['notes', S.NOTES, 'notes'],
+      ['hiddensingle', S.HIDDEN_SINGLE, 'explain'],
+    ] as const) {
+      await open(page, `learn/${id}/practice`, round(id, t, kind));
+      await page.locator('.lesson-board-wrap .board').waitFor();
+      for (const to of ['middle', 'end'] as const) {
+        await page.evaluate((to) => {
+          const max = document.documentElement.scrollHeight - innerHeight;
+          window.scrollTo(0, to === 'end' ? max : Math.round(max / 2));
+        }, to);
+        const at = `${id} ${to}`;
+        const r = await page.evaluate(() => {
+          const head = document.querySelector('.lesson-head')!.getBoundingClientRect();
+          const close = document.querySelector('.lesson-head > .icon-btn')!.getBoundingClientRect();
+          const steps = [...document.querySelectorAll('.lesson-stage')].map((e) => {
+            const b = e.getBoundingClientRect();
+            return { top: b.top, bottom: b.bottom, h: b.height };
+          });
+          // a line of points 1px under the header, across the window
+          const under: string[] = [];
+          for (let x = 1; x < innerWidth; x += 4) {
+            const hit = document.elementFromPoint(x, head.bottom + 1);
+            if (hit?.closest('.lesson-stages, .lesson-head')) under.push(`${String(x)}: ${hit.className}`);
+          }
+          // row 1 of the board, 2px under its top edge, wherever that is on screen
+          const row1: string[] = [];
+          for (const c of [...document.querySelectorAll('.lesson-board-wrap .board-cell')].slice(0, 9)) {
+            const b = c.getBoundingClientRect();
+            if (b.top + 2 < head.bottom || b.top + 2 > innerHeight) continue;
+            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + 2);
+            if (!hit || !c.contains(hit)) row1.push(`${b.left.toFixed(0)}: ${hit?.className.toString() ?? 'nothing'}`);
+          }
+          return { head: head.bottom, closeBottom: close.bottom, steps, under, row1 };
+        });
+        expect(r.under, `${at}: points under the header that hit the header`).toEqual([]);
+        expect(r.row1, `${at}: row 1's points that miss their square`).toEqual([]);
+        for (const s of r.steps) {
+          expect(s.h, `${at}: a step is 44px tall`).toBeGreaterThanOrEqual(44 - 0.5);
+          expect(s.bottom, `${at}: a step ends inside the header`).toBeLessThanOrEqual(r.head + 0.5);
+          expect(s.top, `${at}: a step starts under Close's 3px lip`).toBeGreaterThanOrEqual(r.closeBottom + 3 - 0.5);
+        }
+        for (const step of await page.locator('.lesson-stage').all())
+          expect(await misses(step), `${at} ${(await step.textContent()) ?? ''}: points that miss it`).toEqual([]);
+      }
+      // a real tap on row 1 of the pinned board, where Use it used to catch it, stays in Practice
+      const pinned = await page.locator('.lesson-board-wrap[data-over]').count();
+      if (pinned) {
+        const b = (await page.locator('.lesson-board-wrap .board-cell').nth(4).boundingBox())!;
+        await page.mouse.click(b.x + b.width / 2, b.y + 3);
+        await expect(page).toHaveURL(new RegExp(`#/learn/${id}/practice$`));
+      }
+    }
   });
 }

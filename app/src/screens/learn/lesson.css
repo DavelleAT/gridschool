@@ -82,13 +82,15 @@
   margin-bottom: 0;
 }
 
-/* the steps under the title: tabs on a rule, the current one ink and underlined, with a 44px tap area round each */
+/* the steps under the title: tabs on a rule, the current one ink and underlined. Each is a real 44px row of its own,
+   under Close's lip and inside the header, so no tap area reaches out over Close or what scrolls under the header
+   (Codex R3 #1) */
 .lesson-stages {
   position: relative;
   z-index: 1;
   display: flex;
   gap: clamp(9px, 4vw, 18px);
-  margin-top: 0;
+  margin-top: var(--lip-ibtn);
   border-bottom: 1.5px solid var(--line);
 }
 .lesson-stage {
@@ -100,8 +102,8 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 24px;
-  padding: 2px 0 4px;
+  min-height: 44px;
+  padding: 0;
   margin-bottom: -1.5px;
   border-bottom: 3px solid transparent;
   /* four steps with their ticks fit a 320px phone */
@@ -110,14 +112,13 @@
   text-decoration: none;
   white-space: nowrap;
 }
+/* a little wider than the word, into the gap beside it; never higher or lower than the row */
 .lesson-stage::before {
   content: '';
   position: absolute;
-  /* the bottom counts from inside the 3px underline, so it reaches 3px further to keep the 44px band centred */
-  inset: -10px -6px -13px;
+  inset: 0 -6px;
 }
-/* Close sits over the steps' extra tap area, so its whole face and its lip close the lesson; the Watch step under it
-   keeps the rest of its 44px band (B2) */
+/* Close's whole face and its lip close the lesson (B2); the steps start under the lip */
 .lesson-head > .icon-btn {
   position: relative;
   z-index: 2;

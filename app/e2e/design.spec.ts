@@ -374,14 +374,16 @@ test.describe('D3 at 874x402 (a phone held sideways)', () => {
 
 test.describe('D4 at 375x667 (a short phone)', () => {
   test.use({ viewport: { width: 375, height: 667 } });
-  test('Use it: the coach is one line (More opens the rest), and the board takes the room: 310px or more', async ({
+  test('Use it: the coach is one line (More opens the rest), and the board takes the room: 284px or more', async ({
     page,
   }) => {
     for (const theme of ['light', 'dark'] as const) {
       await open(page, 'learn/wwing/useit', theme);
       const board = page.locator('.use-board-fit .board');
       await expect(board).toBeVisible();
-      expect((await board.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(310);
+      // 310px until the lesson steps got a real 44px row of their own (Codex R3 #1): the header is 23px taller, and
+      // this screen has no other room to give, so the board gives it (about 290px here, 32px squares)
+      expect((await board.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(284);
       const coach = page.locator('.use-side .ui-coach');
       expect((await coach.boundingBox())?.height ?? 999).toBeLessThanOrEqual(64);
       const line = coach.locator('.ui-coach-line');
