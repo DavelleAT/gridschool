@@ -115,6 +115,17 @@ describe('Dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
+  it('sits on <body>, over the whole shell, and the page under it is inert until it closes (B1)', () => {
+    const { container } = render(<Host onClose={vi.fn()} />);
+    const page = container;
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const scrim = document.querySelector('.ui-dialog-scrim') as HTMLElement;
+    expect(scrim.parentElement).toBe(document.body);
+    expect(page.hasAttribute('inert')).toBe(true);
+    expect(scrim.hasAttribute('inert')).toBe(false);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Keep playing' }), { key: 'Escape' });
+    expect(page.hasAttribute('inert')).toBe(false);
+  });
   it('tapping outside closes it; tapping the sheet doesn’t', () => {
     const onClose = vi.fn();
     render(<Host onClose={onClose} />);

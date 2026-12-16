@@ -29,6 +29,21 @@ describe('codebase rules (audit B)', () => {
     expect(found).toEqual([]);
   });
 
+  it('one layer scale (B1): z-index is a --z token, or -1 to 3 for a box stacking its own parts', () => {
+    const found = css.flatMap((p) =>
+      readFileSync(p, 'utf8')
+        .split('\n')
+        .flatMap((line, k) => {
+          const m = /z-index:\s*([^;]+);/.exec(line);
+          if (!m) return [];
+          const v = (m[1] ?? '').trim();
+          const ok = /^(auto|-1|[0-3])$/.test(v) || /^(calc\()?var\(--z-[a-z]+\)( [-+] \d+\))?$/.test(v);
+          return ok ? [] : [`${rel(p)}:${String(k + 1)}: ${line.trim()}`];
+        }),
+    );
+    expect(found).toEqual([]);
+  });
+
   it('!important only in the global overrides: [hidden], motion off, Pip held still', () => {
     const allowed = new Set(['styles/base.css', 'ui/pip/Pip.css']);
     const found = css.filter((p) => !allowed.has(rel(p)) && readFileSync(p, 'utf8').includes('!important')).map(rel);

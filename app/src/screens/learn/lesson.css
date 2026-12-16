@@ -116,6 +116,17 @@
   /* the bottom counts from inside the 3px underline, so it reaches 3px further to keep the 44px band centred */
   inset: -10px -6px -13px;
 }
+/* Close sits over the steps' extra tap area, so its whole face and its lip close the lesson; the Watch step under it
+   keeps the rest of its 44px band (B2) */
+.lesson-head > .icon-btn {
+  position: relative;
+  z-index: 2;
+}
+.lesson-head > .icon-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--lip-ibtn));
+}
 /* a done step: its tick on a small mint tile, as in the mock */
 .lesson-stage svg {
   width: 18px;

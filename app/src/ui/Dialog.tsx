@@ -1,7 +1,10 @@
 // Dialog (D-screens sheet): a bottom sheet (centered on laptops), radius 28, with Pip perched on its top edge in a
 // pose that fits. Buttons stacked full width; the safe choice is the sun button. Escape and tapping outside
 // close it, focus stays inside, and goes back where it was when it closes.
+// A modal one is mounted straight on <body>, over the whole shell (the tab pill and rail too), and everything else on
+// the page is inert while it's open: no tap or key can reach what's under the dim (B1).
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, type ButtonVariant } from './Button';
 import { Pip } from './pip/Pip';
 import type { PipPose } from './pip/pipRig';
@@ -38,13 +41,20 @@ export function Dialog({
 }: DialogProps) {
   const id = useId();
   const sheet = useRef<HTMLDivElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
   const modal = placement === 'modal';
 
   useEffect(() => {
     if (!open || !modal) return;
     const back = document.activeElement as HTMLElement | null;
+    // the rest of the page: inert until it closes (what was inert already stays so)
+    const made = [...document.body.children].filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== scrim.current && !el.hasAttribute('inert'),
+    );
+    for (const el of made) el.setAttribute('inert', '');
     sheet.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     return () => {
+      for (const el of made) el.removeAttribute('inert');
       back?.focus();
     };
   }, [open, modal]);
@@ -92,14 +102,16 @@ export function Dialog({
     </div>
   );
   if (!modal) return box;
-  return (
+  return createPortal(
     <div
+      ref={scrim}
       className="ui-dialog-scrim"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       {box}
-    </div>
+    </div>,
+    document.body,
   );
 }

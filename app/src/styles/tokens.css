@@ -436,7 +436,9 @@
   --safe-l: env(safe-area-inset-left);
   --safe-r: env(safe-area-inset-right);
 
-  /* ---- layers ---- */
+  /* ---- layers: the one scale (B1). The page sits on --z-app; the tab pill and the rail on --z-nav; a modal sheet on
+     --z-sheet, mounted on <body> so it is over the pill too; toasts on top. Anything else only stacks its own parts,
+     from -1 to 3, inside its box (styles/hygiene.test.ts holds this). ---- */
   --z-bg: 0;
   --z-app: 1;
   --z-nav: 20;
