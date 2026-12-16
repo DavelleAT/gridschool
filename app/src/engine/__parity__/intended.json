@@ -2177,6 +2177,18 @@
       "file": "teach/check",
       "from": "w.text.replace(/^That square/,'The top one').replace(/^That (\\d)/,'The $1 in the top one')",
       "to": "(at=>w.text.replace(/^That square/,at?'The square in '+at:'The top one').replace(/^That (\\d)/,at?'The $1 in '+at:'The $1 in the top one'))(extra.some(j=>j!==first&&rowOf(j)===rowOf(first))?cellName(first):'')"
+    },
+    {
+      "why": "C39 (Review 4): the last Scanning blocker says what it sees, not 'crossed off' (the squares are only tinted)",
+      "file": "walkthroughs",
+      "from": "'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…'",
+      "to": "'One more '+n+'. It sees '+(one?'one more square':'more squares')+'.'"
+    },
+    {
+      "why": "C39 (Review 4): Full notes' area step that rules nothing new out says so (the box step changed nothing on the board)",
+      "file": "walkthroughs",
+      "from": "F.push({id:'check-'+w,cap:'Check its '+w+': every number already there is out.',",
+      "to": "F.push({id:'check-'+w,cap:(ds=>ds.length&&ds.every(d=>us.slice(0,k).some(u=>units[u].some(j=>x.b[j]===d)))?'Check its '+w+': its '+list(ds)+' '+(ds.length===1?'is':'are')+' out already.':'Check its '+w+': every number already there is out.')(digits.filter(d=>units[us[k]].some(j=>x.b[j]===d))),"
     }
   ]
 }

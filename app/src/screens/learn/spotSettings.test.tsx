@@ -47,7 +47,7 @@ describe('A16: the stopped ring and the best are the same number', () => {
       const done = checkSpot(r, right, state, 1000 + ms);
       expect(done.state.skills[S.POINTING]?.fast).toBe(secs);
       render(<SpotTimer run={done.run} />);
-      expect(screen.getByRole('timer').textContent).toBe(String(secs));
+      expect(screen.getByRole('timer').textContent).toBe(`${String(secs)}s`); // with its unit (C35)
       cleanup();
     }
   });

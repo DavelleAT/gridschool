@@ -1242,6 +1242,24 @@ test('Practice erase: the keys say "Pick notes to erase" and count what is picke
   await expect(label).toContainText('1 picked');
 });
 
+// C39 (Review 4, fresh eyes #27, #28, #43): the "In short" chip over "In short: …"; "crossed off" squares that are
+// only tinted; Full notes' box step that changed nothing and didn't say so.
+test('Watch words match the pictures (C39)', async ({ page }) => {
+  await open(page, 'learn/scan/watch');
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  const caption = page.locator('.watch-text');
+  for (let k = 0; k < 3; k++) await next.click();
+  await expect(caption).toHaveText('One more 3. It sees more squares.');
+  for (let k = 0; k < 7; k++) await next.click();
+  await expect(page.locator('.watch-card-top .ui-chip [aria-hidden="true"]')).toHaveText('In short');
+  await expect(caption).toHaveText(
+    'When every empty square but one in a row, column or box sees a 3, the 3 goes in that one.',
+  );
+  await open(page, 'learn/notes/watch');
+  for (let k = 0; k < 3; k++) await next.click();
+  await expect(caption).toHaveText('Check its box: its 6 and 7 are out already.');
+});
+
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
   await open(page, 'keep');
   await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();
@@ -1981,7 +1999,7 @@ test('Watch: a word with a marker keeps its space in the page text, in WebKit to
 }) => {
   await open(page, 'learn/hiddensubset/watch');
   for (let i = 0; i < 14; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const cap = page.locator('.watch-card p').filter({ hasText: 'In short' }).first();
+  const cap = page.locator('.watch-card p').filter({ hasText: 'fit only in two squares' }).first();
   await expect(cap).toBeVisible();
   expect(await cap.innerText()).toContain('fit only in two squares');
 });

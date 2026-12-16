@@ -16,7 +16,7 @@ import { Caption } from './Caption';
 import { LessonBoard } from './lessonBoard';
 import { LessonHeader } from './LessonHeader';
 import { keyAttr } from './lessonKeys';
-import { swipeStep } from './watchNav';
+import { capText, swipeStep } from './watchNav';
 import { changeLesson, lessonOf } from './model';
 import type { StageProps } from './Lesson';
 import { T } from '../../engine';
@@ -168,7 +168,7 @@ export default function Watch({ t, go, readOnly }: StageProps) {
                 cue={fr.id}
               />
               <p className="watch-text" key={fr.id}>
-                <Caption text={fr.cap} />
+                <Caption text={capText(fr)} />
               </p>
             </div>
             <div className="watch-ctl">
