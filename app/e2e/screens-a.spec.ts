@@ -6,6 +6,7 @@
 // Saves are seeded as the live app's save (stillgrid-training, v7) in a fresh test browser: the new app imports it
 // on first run, as it will for a real visitor. Nothing here touches a real browser's storage.
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { buildLearnTask, saveWarmStep, tIndex } from '../src/engine';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -724,6 +725,13 @@ test('Restore asks with what changes, and the sheet fits a phone held sideways (
   expect(cancel && cancel.y + cancel.height).toBeLessThanOrEqual(402 - 40);
 });
 
+/** Kite's first warm-up step, answered nothing yet, as the warm-up saves it */
+function kiteWarmStep() {
+  const task = buildLearnTask(tIndex('kite') as never, 1);
+  if (!task) throw new Error('no warm-up step');
+  return saveWarmStep(task, 1);
+}
+
 for (const [w, h] of [
   [874, 402],
   [568, 320],
@@ -743,7 +751,8 @@ for (const [w, h] of [
             v: 7,
             lessons: { scan: { seen: true } },
             stats: { solved: [1234, 0, 0, 0], best: [null, null, null, null] },
-            learnSessions: { 'warm:scan': { steps: {} } },
+            // a real warm-up step (an empty one carries nothing: Restore leaves it out, Codex R1-lite #3)
+            learnSessions: { 'warm:kite': { steps: { 1: kiteWarmStep() } } },
           }),
         ).toString('base64url');
       await page.locator('textarea').fill(code);
