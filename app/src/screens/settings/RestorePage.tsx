@@ -97,7 +97,7 @@ export function RestorePage() {
     // the numbers that came over; none at all is said in words instead (C20)
     const figs = (
       [
-        [done.got.learned, done.got.learned === 1 ? 'skill learned' : 'skills learned', 'mint', '300ms'],
+        [done.got.learned, done.got.learned === 1 ? 'skill mastered' : 'skills mastered', 'mint', '300ms'],
         [done.got.streak, 'day streak', 'sun', '380ms'],
         [done.got.solved, done.got.solved === 1 ? 'puzzle solved' : 'puzzles solved', 'pink', '460ms'],
       ] as [number, string, string, string][]

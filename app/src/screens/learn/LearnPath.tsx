@@ -402,7 +402,8 @@ export function LearnPath() {
     };
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
     if (ref.current) watch?.observe(ref.current);
-    void document.fonts.ready.then(again);
+    // (no font loading API in some browsers)
+    void (document.fonts as FontFaceSet | undefined)?.ready.then(again);
     return () => {
       watch?.disconnect();
     };

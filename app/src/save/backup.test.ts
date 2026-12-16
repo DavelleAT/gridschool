@@ -176,7 +176,7 @@ describe('the restore guard (the live app refuses the same codes, with the same 
     expect(restoreErrorMessage(new SyntaxError('x'))).toBe(RESTORE_MESSAGES.bad);
     expect(RESTORE_MESSAGES.empty).toBe('Paste a backup code first.');
     expect(RESTORE_MESSAGES.cantSave).toBe('Couldn’t save on this device. Your progress wasn’t changed.');
-    expect(RESTORE_MESSAGES.restored(3)).toBe('Restored ✓ 3 of 20 learned.');
+    expect(RESTORE_MESSAGES.restored(3)).toBe('Restored ✓ 3 of 20 mastered.');
   });
 });
 
@@ -199,7 +199,7 @@ describe('restoring through the store', () => {
     expect(check.masteredHere).toBe(0);
     expect(check.masteredInCode).toBe(1);
     const r = store.applyRestore(check);
-    expect(r).toEqual({ ok: true, message: 'Restored ✓ 1 of 20 learned.' });
+    expect(r).toEqual({ ok: true, message: 'Restored ✓ 1 of 20 mastered.' });
     const s = store.get();
     expect(s.settings.theme).toBe('dark');
     expect(s.settings.noteStyle).toBe('marks');

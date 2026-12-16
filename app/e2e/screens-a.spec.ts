@@ -740,7 +740,7 @@ test('Restore: asks first, then Welcome back with the code’s progress', async 
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome back!' })).toBeVisible();
   // the main path only (Bob, step 8): Scanning and Full notes; Corner and Center marks are extra
   await expect(page.getByText('2', { exact: true })).toBeVisible();
-  await expect(page.getByText('skills learned')).toBeVisible();
+  await expect(page.getByText('skills mastered')).toBeVisible();
   await page.getByRole('link', { name: 'Go to Today' }).click();
   await expect(page).toHaveURL(/#\/today$/);
 });
@@ -753,7 +753,7 @@ test('Restore asks with what changes, and the sheet fits a phone held sideways (
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
   await expect(ask).toBeVisible();
-  await expect(ask.locator('.settings-swap li').first()).toContainText('Skills learned');
+  await expect(ask.locator('.settings-swap li').first()).toContainText('Skills mastered');
   await expect(ask.locator('.settings-swap li').first()).toContainText('→ 0');
   const sheet = await ask.boundingBox();
   const cancel = await ask.getByRole('button', { name: 'Cancel', exact: true }).boundingBox();

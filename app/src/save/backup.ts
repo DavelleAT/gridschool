@@ -31,7 +31,7 @@ export const RESTORE_MESSAGES = {
   otherTab: 'Gridschool is open in another tab.',
   /** new: progress changed between the preview and Yes, replace (draft copy, for the owner to check) */
   changed: 'Your progress just changed. Tap Restore again.',
-  restored: (learned: number): string => 'Restored ✓ ' + String(learned) + ' of ' + String(LESSON_COUNT) + ' learned.',
+  restored: (learned: number): string => 'Restored ✓ ' + String(learned) + ' of ' + String(LESSON_COUNT) + ' mastered.',
 } as const;
 
 const b64 = (u8: Uint8Array): string => {
