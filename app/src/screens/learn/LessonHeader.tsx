@@ -9,6 +9,8 @@ import { IconCheck, IconClose } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { lessonHref, lessonOf, lessonSteps, levelOf, nameOf, spotEnded } from './model';
 import { hasSpot } from '../../engine';
+import { useContext } from 'react';
+import { SpotVisit } from './spotVisit';
 
 const TONE = ['mint', 'blue', 'pink', 'coral', 'sun'] as const;
 
@@ -18,7 +20,10 @@ export function LessonHeader({ t, stage, back = 'learn' }: { t: Technique; stage
   const save = useSave((s) => s);
   const L = lessonOf(save, t);
   const steps = lessonSteps(t);
-  if (hasSpot(t) && !spotEnded(save, t)) steps.splice(2, 0, 'spot');
+  const visit = useContext(SpotVisit);
+  if (hasSpot(t) && !spotEnded(save, t)) visit.add(t);
+  // Spot practice that ends during this visit keeps its tab, ticked, until the lesson closes (C16)
+  if (visit.has(t)) steps.splice(2, 0, 'spot');
   const done = (st: Stage) =>
     st === 'spot' ? spotEnded(save, t) || (L.spot?.best ?? 1) > 1 : pathDone(t, L, st as 'learn' | 'drill' | 'apply');
   return (

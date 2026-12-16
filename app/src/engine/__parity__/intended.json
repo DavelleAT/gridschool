@@ -2159,6 +2159,12 @@
       "file": "model/practice",
       "from": "t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?p=>{const n=position(t,p,pk)",
       "to": "t===S.SCAN||t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?p=>{const n=position(t,p,pk)"
+    },
+    {
+      "why": "C16 (Review 4): the Spot practice ending line, without 'They leave Keep sharp too'",
+      "file": "spot",
+      "from": "<p>You’ll meet '+skillRef(t)+' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.</p>",
+      "to": "<p>You’ll use '+skillRef(t)+' in every puzzle, so Spot practice for them ends here.</p>"
     }
   ]
 }

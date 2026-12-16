@@ -195,7 +195,7 @@ export function masteredSummary(
 export function spotCompletionCopy(t: Technique) {
   return {
     title: 'You’ve got this one',
-    text:
-      'You’ll meet ' + skillRef(t) + ' in every puzzle, so their Spot practice ends here. They leave Keep sharp too.',
+    // C16 (Review 4): "They leave Keep sharp too" read as garbled
+    text: 'You’ll use ' + skillRef(t) + ' in every puzzle, so Spot practice for them ends here.',
   };
 }

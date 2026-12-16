@@ -1,6 +1,7 @@
 // A lesson: #/learn/<skill id>[/watch|practice|useit|spot|mastered]. With no step named it opens where you left it
 // (a mastered skill on Mastered), as the live app's openLesson does. Each step is its own lazily loaded piece.
 import { Suspense, useEffect, useState } from 'react';
+import { SpotVisit } from './spotVisit';
 import { lazyScreen } from '../../shell/lazyScreen';
 import { navigate } from '../../shell/router';
 import { RESTORE_MESSAGES, useSave, useSaveActions, useSaveStatus } from '../../save';
@@ -81,8 +82,10 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
     setMoves({ writer, n: moves.n + (moved ? 1 : 0), away });
   }
   const mount = (k: string) => k + String(t) + '.' + String(moves.n);
+  // this visit's Spot tabs (C16): a new Set each time a lesson opens
+  const [spotVisit] = useState(() => new Set<Technique>());
   return (
-    <>
+    <SpotVisit.Provider value={spotVisit}>
       {writer === 'elsewhere' ? (
         <div className="lesson-cover">
           <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
@@ -98,6 +101,6 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
         {stage === 'spot' ? <Spot key={mount('s')} {...props} /> : null}
         {stage === 'done' ? <Mastered key={mount('m')} {...props} /> : null}
       </Suspense>
-    </>
+    </SpotVisit.Provider>
   );
 }

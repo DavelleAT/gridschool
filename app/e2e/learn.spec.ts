@@ -12,10 +12,12 @@ import {
   hintRungs,
   pool,
   saveUseIt,
+  startSpot,
   startUseIt,
   values,
   type UseItNotes,
 } from '../src/engine';
+import { spotSettingsOf } from '../src/screens/learn/spotSettings';
 import { finishedRound, lastAnswered, roundOn, shownRound, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
@@ -1083,6 +1085,42 @@ test('Spot practice: the timer counts up, nothing happens at any time, and the f
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
   await expect(page.getByText('Drills to get faster. No penalty.')).toHaveCount(0);
+});
+
+// C16 (Review 4, fresh eyes #55, #56): when a basic skill's Spot practice ends, its tab stayed out of the header
+// (it vanished mid-visit) and the line read "They leave Keep sharp too."
+test('Spot practice ending mid-visit keeps its tab, ticked, until the lesson closes (C16)', async ({ page }) => {
+  await open(page, 'learn/nakedsingle/spot', 'light', (s) => {
+    s.learn.lessons.nakedsingle = {
+      ...(s.learn.lessons.nakedsingle ?? {}),
+      learned: true,
+      spot: { level: 1, best: 1, streak: 0, n: 0, prev: '', spent: -1, got: 1 },
+    } as Save['learn']['lessons']['nakedsingle'];
+  });
+  // the board this save deals, worked out as the app works it out
+  const dealt = startSpot(S.NAKED_SINGLE, spotSettingsOf(await readSave(page)), 0).run;
+  if ('enough' in dealt) throw new Error('no board');
+  const tabs = page.getByRole('navigation', { name: 'Lesson steps' });
+  await expect(tabs.getByRole('link', { name: 'Spot' })).toBeVisible();
+  await page
+    .locator('.lesson-board-wrap .board-cell')
+    .nth(dealt.task.x.move?.key[0] ?? -1)
+    .click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(
+    page.getByText('You’ll use naked singles in every puzzle, so Spot practice for them ends here.'),
+  ).toBeVisible();
+  await expect(page.getByText('They leave Keep sharp too')).toHaveCount(0);
+  await expect(tabs.getByRole('link', { name: 'Spot (done)' })).toBeVisible();
+  // another step of the same visit: still there, ticked
+  await tabs.getByRole('link', { name: 'Practice' }).click();
+  await expect(page).toHaveURL(/#\/learn\/nakedsingle\/practice/);
+  await expect(tabs.getByRole('link', { name: 'Spot (done)' })).toBeVisible();
+  // a new visit: Spot practice has ended, so no tab
+  await page.goto('about:blank');
+  await page.goto('./#/learn/nakedsingle/practice');
+  await expect(tabs.getByRole('link', { name: 'Practice' })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: /Spot/ })).toHaveCount(0);
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
