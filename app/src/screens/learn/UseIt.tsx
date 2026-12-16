@@ -14,6 +14,7 @@ import {
   applySessionKey,
   hasSpot,
   nextApplyIndex,
+  nextToMaster,
   pool,
   questionHint,
   revealUseItNotes,
@@ -51,7 +52,7 @@ import { useToast } from '../../ui/useToast';
 import type { StageProps } from './Lesson';
 import { LessonHeader } from './LessonHeader';
 import { LessonBoard } from './lessonBoard';
-import { changeLesson, lessonHref, lessonOf, nextLesson, setSession, spotOf } from './model';
+import { changeLesson, idOf, lessonHref, lessonOf, setSession, spotOf } from './model';
 import { QuestionView } from './QuestionView';
 import {
   isKeptResult,
@@ -230,6 +231,7 @@ interface NextAction {
 function useNext({ t, idx, setIdx, go }: PuzzleProps, restart?: () => void) {
   const L = useSave((s) => lessonOf(s, t));
   const spot = useSave((s) => spotOf(s, t));
+  const lessons = useSave((s) => s.learn.lessons);
   const ps = pool(t, 'apply');
   const more = ps.some((p, j) => j !== idx && !applyIsSolved(L, p));
   const out: NextAction[] = [];
@@ -244,7 +246,11 @@ function useNext({ t, idx, setIdx, go }: PuzzleProps, restart?: () => void) {
               go('done');
             },
           }
-        : { label: 'Next skill', onClick: () => (window.location.hash = lessonHref(nextLesson(t))) },
+        : {
+            label: 'Next skill',
+            // the next skill not mastered yet (C13)
+            onClick: () => (window.location.hash = lessonHref(nextToMaster(t, (k) => !!lessons[idOf(k)]?.mastered))),
+          },
     );
     return { actions: out, spot: hasSpot(t) && !spotDone(t, spot) };
   } else if (applyMet(t, L))

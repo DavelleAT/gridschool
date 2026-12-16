@@ -1040,6 +1040,16 @@ test('Mastered (D11): one way on, "Next skill: <name>", and Back to Today; no Ne
   await expect(page).toHaveURL(/#\/learn\/notes/);
 });
 
+// C13: Next skill went to the next skill in order even when it was already mastered (another Mastered screen)
+test('Mastered: Next skill passes over skills already mastered', async ({ page }) => {
+  await open(page, 'learn/nakedsubset/mastered', 'light', (s) => {
+    for (const id of ['nakedsubset', 'hiddensubset'])
+      Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
+  });
+  await page.getByRole('link', { name: 'Next skill: Pointing pairs' }).click();
+  await expect(page).toHaveURL(/#\/learn\/pointing$/);
+});
+
 test('Spot practice: Skip moves on to the next board', async ({ page }) => {
   await open(page, 'learn/xwing/spot');
   await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();

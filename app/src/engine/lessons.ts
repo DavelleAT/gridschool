@@ -366,3 +366,15 @@ export const nextLesson = (t: Technique): Technique => {
   }
   return MAIN[MAIN.indexOf(t) + 1] ?? t;
 };
+/**
+ * The next skill not mastered yet (review 4 C13): Mastered's "Next skill" passes over skills already mastered, so a
+ * returning player never lands on another Mastered screen. Past the end of the path, the first main skill still to
+ * master; t itself when there's none.
+ */
+export const nextToMaster = (t: Technique, mastered: (k: Technique) => boolean): Technique => {
+  for (let k = nextLesson(t), seen = 0; k !== t && seen < 40; k = nextLesson(k), seen++) {
+    if (!mastered(k)) return k;
+    if (nextLesson(k) === k) break;
+  }
+  return MAIN.find((k) => k !== t && !mastered(k)) ?? t;
+};

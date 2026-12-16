@@ -6,7 +6,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   GROUPS,
   masteredSummary,
-  nextLesson,
+  nextToMaster,
   walkthroughResume,
   type Technique,
   type WalkthroughFrame,
@@ -67,8 +67,11 @@ export default function Mastered({ t }: StageProps) {
   }, [motion]);
 
   const pass = useSave((s) => passRecord(s.learn.sessions, idOf(t)));
-  const sum = masteredSummary(t, frames ?? [], L, pass, spot);
-  const next = nextLesson(t);
+  const lessons = useSave((s) => s.learn.lessons);
+  const isMastered = (k: Technique) => !!lessons[idOf(k)]?.mastered;
+  const sum = masteredSummary(t, frames ?? [], L, pass, spot, isMastered);
+  // the next skill not mastered yet (C13), not just the next in order
+  const next = nextToMaster(t, isMastered);
   const last = next === t;
   const name = nameOf(t);
 

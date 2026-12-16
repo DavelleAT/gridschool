@@ -1,6 +1,6 @@
 import { ORDER, S } from './curriculum';
 import type { Technique } from './curriculum';
-import { T, nextLesson, skillName } from './lessons';
+import { T, nextLesson, nextToMaster, skillName } from './lessons';
 import { MASTERY_PASS, applyNeed, applySolved, firstTime, hasApply, hintOnly } from './practice';
 import type { LessonProgress, PracticeRound } from './practice';
 import { SPOT_ENOUGH, SPOT_UP, hasSpot } from './spot';
@@ -169,6 +169,8 @@ export function masteredSummary(
   /** the Practice round that passed: right first time, out of (fix T17; none in a save from before it was kept) */
   pass?: { best: number; of: number },
   spot?: SpotProgress,
+  /** which skills are mastered: Next skill passes over them (C13) */
+  mastered?: (k: Technique) => boolean,
 ) {
   const cap = (frames.find((f) => f.short) ?? frames.at(-1))?.cap.replace(/^In short: /, '') ?? '';
   const recap = cap.charAt(0).toUpperCase() + cap.slice(1);
@@ -179,7 +181,7 @@ export function masteredSummary(
   if (hasSpot(t) && spot?.fast) facts.push({ value: `${spot.fast}s`, label: 'your best spot' });
   else if (hasSpot(t) && spot?.best) facts.push({ value: `Speed ${spot.best}`, label: 'in Spot practice' });
   if (hasApply(t) && got) facts.push({ value: got, label: plural(got, 'puzzle') + ' solved' });
-  const next = nextLesson(t);
+  const next = mastered ? nextToMaster(t, mastered) : nextLesson(t);
   return {
     title: 'You’ve mastered ' + lessonName(t),
     eyebrow: `Skill ${ORDER.indexOf(t) + 1} of ${ORDER.length}`,
