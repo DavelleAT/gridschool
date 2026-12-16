@@ -40,12 +40,20 @@ export function isWholeLegacy(raw: unknown): boolean {
   );
 }
 
+/** the last few texts fingerprinted: a load takes the same texts' fingerprints several times */
+const printed = new Map<string, string>();
+
 /** A short fingerprint of a saved text (FNV-1a + length): equal texts give equal fingerprints. */
 export function fingerprint(text: string): string {
   if (!text) return '';
+  const known = printed.get(text);
+  if (known !== undefined) return known;
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return (h >>> 0).toString(36) + '.' + text.length.toString(36);
+  const f = (h >>> 0).toString(36) + '.' + text.length.toString(36);
+  if (printed.size >= 8) printed.delete(printed.keys().next().value as string);
+  printed.set(text, f);
+  return f;
 }
 
 /**
