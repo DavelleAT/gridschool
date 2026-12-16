@@ -157,6 +157,16 @@
 .ui-coach .ui-btn {
   flex: none;
 }
+/* the action with its note as a second line (C5): "Show me", then "Won’t count", in the button's own height */
+.ui-coach-act {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.1;
+}
+.ui-coach-note {
+  font: 700 var(--fs-12) / 1.15 var(--f-body);
+  white-space: nowrap;
+}
 .ui-coach-line.is-clamped {
   display: -webkit-box;
   -webkit-box-orient: vertical;

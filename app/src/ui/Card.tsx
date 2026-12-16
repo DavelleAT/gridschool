@@ -86,6 +86,8 @@ export interface CoachCardProps {
   kicker?: string;
   line: ReactNode;
   action?: { label: string; onClick: () => void };
+  /** A short line under the action that's never clamped (C5: Show me's cost stays beside it, not behind More). */
+  actionNote?: string;
   pipSize?: number;
   /** Show at most this many lines, with More to see the rest (Use it on phones, design review M2). */
   clamp?: number;
@@ -99,6 +101,7 @@ export function CoachCard({
   kicker = 'Coach',
   line,
   action,
+  actionNote,
   pipSize = 52,
   clamp,
   target,
@@ -153,7 +156,13 @@ export function CoachCard({
           </button>
         ) : null}
       </div>
-      {action ? (
+      {action && actionNote ? (
+        // the note inside the button, as its second line, so the card keeps its height (the keys and board stay put)
+        <Button size="sm" className="ui-coach-act" onClick={action.onClick}>
+          <span>{action.label}</span>
+          <small className="ui-coach-note">{actionNote}</small>
+        </Button>
+      ) : action ? (
         <Button size="sm" onClick={action.onClick}>
           {action.label}
         </Button>

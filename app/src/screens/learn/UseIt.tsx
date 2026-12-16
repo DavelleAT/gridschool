@@ -461,14 +461,24 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const M = s.msg?.marks ?? {};
   const pointing = !!(M.key?.length || M.answer?.length);
   const tidy = tidyTip(s, Object.fromEntries(ORDER.map((k) => [k, lessonOf(save, k)])));
-  // the rung before Show me says what it costs (fix T10, owner: Hint and Where? still count)
-  const cost = s.hint === 2 && !s.told ? ' Show me won’t count this solve.' : '';
-  // the first mistake says once what the limit does (R17)
+  // the rung before Show me says what it costs (fix T10, owner: Hint and Where? still count), under the button, where
+  // the card's More never hides it (C5)
+  const cost = s.hint === 2 && !s.told ? 'Won’t count' : '';
+  const wrongMsg = s.msg?.tone === 'try' && !!s.msg.marks.bad?.length;
+  const over = s.mistakes > APPLY_MAX_MISTAKES;
+  // the first mistake says once what the limit does (R17), in the chip's terms: "Mistakes: 1 of 3" allows 3 (C11)
   const limit =
-    s.mistakes === 1 && s.msg?.tone === 'try' && s.msg.marks.bad?.length
-      ? ` More than ${String(APPLY_MAX_MISTAKES)} mistakes and this one won’t count.`
+    s.mistakes === 1 && wrongMsg ? ` A ${String(APPLY_MAX_MISTAKES + 1)}th mistake and this one won’t count.` : '';
+  // the mistake past the limit says so on screen, and so does the resting line after it (C11)
+  const crossed =
+    wrongMsg && s.mistakes === APPLY_MAX_MISTAKES + 1
+      ? ` That’s ${String(s.mistakes)} mistakes, so this one won’t count.`
       : '';
-  const line = s.msg ? s.msg.text + cost + limit : tidy || introLine(t);
+  const line = s.msg
+    ? s.msg.text + limit + crossed
+    : over
+      ? `More than ${String(APPLY_MAX_MISTAKES)} mistakes, so this one won’t count. You can still finish it.`
+      : tidy || introLine(t);
   // watching the selected square; pointing at what a hint marks
   const pose = s.msg
     ? s.msg.tone === 'try'
@@ -510,6 +520,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
           cue={`${String(s.sel)}:${String(s.hint)}`}
           kicker={s.hint > 0 ? 'Hint' : 'Coach'}
           line={line}
+          {...(cost ? { actionNote: cost } : {})}
           action={{
             label: LADDER[s.hint] ?? 'Hint',
             onClick: () => {

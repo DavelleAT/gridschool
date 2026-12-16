@@ -869,8 +869,9 @@ test('Use it: the coach ladder; Show me and Do it stop the solve counting, and t
   await expect(page.locator('.ui-coach-kicker')).toHaveText('Hint');
   await expect(coach).toHaveText('Where?');
   await coach.click();
-  await expect(coach).toHaveText('Show me');
-  await expect(page.locator('.ui-coach')).toContainText('Show me won’t count this solve.');
+  await expect(coach).toHaveText(/^Show me/);
+  // its cost beside it, never behind More (C5)
+  await expect(page.locator('.ui-coach-note')).toHaveText('Won’t count');
   await coach.click();
   // a hint is never cut on a phone with room (R1): no More, the whole line shows
   if ((page.viewportSize()?.height ?? 0) > 700) {
@@ -922,7 +923,9 @@ test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page 
   }
   await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Mistakes: 1 of 3\.$/);
   // the first mistake says once what the limit does (R17)
-  await expect(page.locator('.ui-coach')).toContainText('More than 3 mistakes and this one won’t count.');
+  // in the chip's terms: "Mistakes: 1 of 3" allows three (C11)
+  await expect(page.locator('.ui-coach')).toContainText('A 4th mistake and this one won’t count.');
+  await expect(page.locator('.ui-coach')).not.toContainText('More than 3');
 });
 
 test('Use it: press and hold a key to do the other thing once: in place mode, a hold rubs out that note (parity)', async ({
@@ -1181,6 +1184,41 @@ test('Practice: a round left while looking back reopens on its question; Back st
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Previous question' }).click();
   await expect(page.getByText(/^Practice, 1 of 6 · Looking back$/)).toBeVisible();
+});
+
+// C5 (Review 4): at 320 the hint card read "Look in… More" beside a bright Show me, its cost ("won't count") hidden
+// behind More; the growing hint text once pushed keys off screen.
+test('Use it at 320: Show me keeps "Won’t count" beside it; the keys don’t move up the ladder (C5)', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    // a fresh puzzle each time (the hint rung is saved with it)
+    await open(page, 'learn/scan/useit', theme, (s) => {
+      s.learn.sessions = {};
+    });
+    const coach = page.locator('.ui-coach .ui-btn');
+    await expect(coach).toHaveText('Hint');
+    const keyTop = async () => (await page.locator('.pad-key').first().boundingBox())?.y ?? -1;
+    const metaTop = async () => (await page.locator('.use-meta').boundingBox())?.y ?? -1;
+    const before = await keyTop(),
+      metaBefore = await metaTop();
+    await coach.click();
+    await expect(coach).toHaveText('Where?');
+    await coach.click();
+    await expect(coach).toHaveText(/^Show me/);
+    const note = page.locator('.ui-coach-note');
+    await expect(note).toHaveText('Won’t count');
+    await expect(coach).toHaveAccessibleName('Show me Won’t count');
+    await expect(note).toBeInViewport({ ratio: 1 });
+    // More opens only the hint's words: the cost isn't among them
+    await expect(page.locator('.ui-coach-line')).not.toContainText('count');
+    expect(Math.abs((await keyTop()) - before), 'keys keep still').toBeLessThanOrEqual(1);
+    // and the card keeps its height: nothing above it slides under the header
+    expect(Math.abs((await metaTop()) - metaBefore), 'mistakes line keeps still').toBeLessThanOrEqual(1);
+    await expect(page.locator('.pad-key').last()).toBeInViewport({ ratio: 1 });
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${theme}.png` });
+  }
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
@@ -1779,6 +1817,10 @@ test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line;
       const chip = page.locator('.use-meta .use-over');
       await expect(chip).toHaveText('4 mistakes. This one won’t count.');
       await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
+      // on screen too, not only for screen readers (C11)
+      await expect(page.locator('.ui-coach-line')).toHaveText(
+        'More than 3 mistakes, so this one won’t count. You can still finish it.',
+      );
       const one = async (sel: string) =>
         page.locator(sel).evaluate((e) => {
           const r = document.createRange();
