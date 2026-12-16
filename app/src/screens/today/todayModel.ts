@@ -328,6 +328,11 @@ export function threeLine(x: { open: number; done: number; streak: number; count
   const { open, done, streak, counts } = x;
   if (open > 0 && done === open)
     return (open === 3 ? 'All three.' : 'All done.') + ' That’s a ' + String(streak) + '-day streak.';
-  if (counts) return 'Today counts. ' + String(open - done) + ' to go.';
+  // C28: "Today counts. 1 to go." beside "0 of 1 done" read as two counts that disagree: the streak is kept, the list
+  // still has items
+  if (counts) {
+    const left = open - done;
+    return 'Streak kept for today. ' + (left === 1 ? 'One more' : String(left) + ' more') + ' on your list.';
+  }
   return (open === 1 ? 'Do this one' : 'Do any one') + ' and the day counts toward your streak.';
 }

@@ -136,8 +136,10 @@ describe('Pip’s line under Today’s three (T9)', () => {
     expect(threeLine({ open: 1, done: 0, streak: 1, counts: false })).toBe(
       'Do this one and the day counts toward your streak.',
     );
-    expect(threeLine({ open: 3, done: 0, streak: 2, counts: true })).toBe('Today counts. 3 to go.');
-    expect(threeLine({ open: 3, done: 1, streak: 2, counts: true })).toBe('Today counts. 2 to go.');
+    expect(threeLine({ open: 3, done: 0, streak: 2, counts: true })).toBe('Streak kept for today. 3 more on your list.');
+    expect(threeLine({ open: 3, done: 1, streak: 2, counts: true })).toBe('Streak kept for today. 2 more on your list.');
+    // C28: one left, said in words
+    expect(threeLine({ open: 1, done: 0, streak: 1, counts: true })).toBe('Streak kept for today. One more on your list.');
     expect(threeLine({ open: 3, done: 3, streak: 2, counts: true })).toBe('All three. That’s a 2-day streak.');
     expect(threeLine({ open: 1, done: 1, streak: 2, counts: true })).toBe('All done. That’s a 2-day streak.');
   });
