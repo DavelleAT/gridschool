@@ -17,7 +17,7 @@ import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive } from './live';
 import { startOver } from './actions';
 import { mergeSaves } from './merge';
-import { hasNoProgress, parseSave, toLegacy } from './model';
+import { hasNoProgress, parseSave, playGameKey, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
 import { reconcileFromLive, runSwitchMigration } from './switch';
 import type { SaveV1, Settings } from './types';
@@ -291,10 +291,12 @@ export class SaveStore {
 
   /**
    * Try again worked after playing without saving (B5): what was played goes on top of what storage holds now, as an
-   * ordinary write. Playing without saving was only offered with nothing to lose, so when storage still holds no
-   * progress (the fresh save the first start writes) the game, the moves and the settings come over as they are (Codex
-   * R1 #2). If progress was saved meanwhile (another tab, the old app), both are kept: every skill's progress from both,
-   * what was played here for the settings and its open puzzles, and storage's open puzzle at any other level.
+   * ordinary write. When storage still holds no progress (the fresh save the first start writes) the game, the moves
+   * and the settings come over as they are (Codex R1 #2). When it holds progress (saved meanwhile by another tab or the
+   * old app, or there all along and only unreadable when play began: Codex R1-lite #1), nothing it holds is written
+   * over: its settings, its open puzzle at each level and its lesson sessions stay as they are. What was played comes
+   * over only where storage has nothing: skill progress merged in (it only adds), an open puzzle at a level with none
+   * open and no game under that key, a lesson session under a key storage doesn't have.
    */
   private savePlayed(loaded: Loaded, temp: SaveV1): Loaded {
     const base = this.temporary?.base ?? temp;
@@ -302,9 +304,18 @@ export class SaveStore {
     const played = (stored: SaveV1): SaveV1 => {
       const now = this.now();
       if (hasNoProgress(stored)) return { ...temp, meta: stored.meta, rev: stored.rev + 1, updatedAt: now };
-      const m = mergeSaves(stored, temp, 'live', now);
-      const cur = temp.play.cur.map((n, L) => (n >= 0 ? n : (stored.play.cur[L] ?? -1)));
-      return { ...m, play: { ...m.play, cur, games: { ...stored.play.games, ...temp.play.games } } };
+      // storage's side is the one used last ('app'): its settings, place, open puzzles and sessions on a shared key
+      const m = mergeSaves(stored, temp, 'app', now);
+      const games = { ...stored.play.games };
+      const cur = stored.play.cur.map((n, L) => {
+        const t = temp.play.cur[L] ?? -1;
+        const k = playGameKey(L, t);
+        const g = temp.play.games[k];
+        if (n >= 0 || t < 0 || Object.hasOwn(games, k) || !g) return n;
+        games[k] = g;
+        return t;
+      });
+      return { ...m, play: { ...m.play, cur, games } };
     };
     // nothing was played: nothing to write
     if (temp === base) return loaded;

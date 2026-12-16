@@ -121,3 +121,132 @@ describe('the claim to save (code-codex #6)', () => {
     expect(store.status).toMatchObject({ writer: 'active', canSave: true });
   });
 });
+
+// Codex R1-lite review #1: storage that can't be read looks empty, so Play without saving is offered on a device that
+// does hold a game. Try again must never write what was played over what storage holds.
+describe('R1L-C1: Try again never writes play without saving over a saved game', () => {
+  const R1C3 = 2,
+    R1C7 = 6;
+  const board = (cell: number, n: number) => {
+    const b = Array.from({ length: 81 }, () => 0);
+    b[cell] = n;
+    return b;
+  };
+  const easy0 = (s: SaveV1) => ({ ...s, play: { ...s.play, n: [1, 0, 0, 0], cur: [0, -1, -1, -1] } });
+  /** a device with Easy 0 saved, a 9 at R1C3 (in gsnext.save, the old app's copy and, after one more write, the spare) */
+  function saved() {
+    const a = memoryAdapter();
+    const first = new SaveStore({ adapter: a, writeDelay: 0 });
+    first.update(easy0);
+    first.update(setPlayGame(0, 0, game(board(R1C3, 9))));
+    first.update(markPractice('play'));
+    first.flush();
+    first.dispose();
+    return a;
+  }
+  /** a reload where storage refuses reads as well as writes: it looks empty */
+  function denied(a: ReturnType<typeof memoryAdapter>) {
+    const get = a.get.bind(a);
+    let deny = true;
+    a.get = (k) => (deny ? null : get(k));
+    a.fail = true;
+    const store = new SaveStore({ adapter: a, writeDelay: 0 });
+    return {
+      store,
+      allow: () => {
+        deny = false;
+        a.fail = false;
+      },
+    };
+  }
+  const nine = (s: SaveV1 | null) => (s ? readPlayGame(s, 0)?.data.b : undefined);
+  const stored = (a: ReturnType<typeof memoryAdapter>, key: string): SaveV1 | null => {
+    const p = parseSave(a.data.get(key) ?? null);
+    return p.kind === 'ok' ? p.save : null;
+  };
+  const mirrorBoard = (a: ReturnType<typeof memoryAdapter>) =>
+    (JSON.parse(a.data.get(LIVE_KEYS.store) ?? '{}') as { sessions?: Record<string, { data: { b: number[] } }> })
+      .sessions?.['play:0:0']?.data.b;
+  const everyCopy = (a: ReturnType<typeof memoryAdapter>) => [
+    nine(stored(a, NEXT_KEYS.save)),
+    nine(stored(a, NEXT_KEYS.lastGood)),
+    mirrorBoard(a),
+  ];
+
+  it('the same puzzle played without saving: the saved 9 stays in every copy, after Try again and a further save', () => {
+    const a = saved();
+    const { store, allow } = denied(a);
+    expect(store.status.blocked).not.toBeNull();
+    expect(store.playWithoutSaving()).toBe(true);
+    // Play starts Easy puzzle 0 (it looks like nothing was started) and the player puts an 8 at R1C7
+    store.update(easy0);
+    store.update(setPlayGame(0, 0, game(board(R1C7, 8))));
+    allow();
+    store.retry();
+    expect(store.status).toMatchObject({ canSave: true, temporary: false, blocked: null });
+    expect(nine(store.get())?.[R1C3]).toBe(9);
+    for (const b of everyCopy(a)) expect([b?.[R1C3], b?.[R1C7]]).toEqual([9, 0]);
+    // a further save: the spare copy turns over, and still holds the 9
+    store.update(markPractice('lesson'));
+    store.flush();
+    for (const b of everyCopy(a)) expect([b?.[R1C3], b?.[R1C7]]).toEqual([9, 0]);
+    store.dispose();
+    expect(nine(new SaveStore({ adapter: a }).get())?.[R1C3]).toBe(9);
+  });
+
+  it('writes refused but reads fine: Try again keeps the saved game too', () => {
+    const a = memoryAdapter({ [NEXT_KEYS.switched]: '1' });
+    const first = new SaveStore({ adapter: a, writeDelay: 0 });
+    expect(first.playWithoutSaving()).toBe(false);
+    first.dispose();
+    // nothing saved yet: playing without saving is offered; meanwhile another tab saves Easy 0 with a 9
+    a.fail = true;
+    const store = new SaveStore({ adapter: a, writeDelay: 0 });
+    expect(store.playWithoutSaving()).toBe(true);
+    store.update(easy0);
+    store.update(setPlayGame(0, 0, game(board(R1C7, 8))));
+    a.fail = false;
+    const other = saved();
+    for (const k of [NEXT_KEYS.save, NEXT_KEYS.lastGood, LIVE_KEYS.store]) a.data.set(k, other.data.get(k) ?? '');
+    store.retry();
+    expect(nine(store.get())?.[R1C3]).toBe(9);
+    expect(nine(stored(a, NEXT_KEYS.save))?.[R1C7]).toBe(0);
+    expect(mirrorBoard(a)?.[R1C3]).toBe(9);
+  });
+
+  it('a lesson session on the same key and the settings: what storage holds wins; what it doesn’t have comes over', () => {
+    const a = memoryAdapter();
+    const first = new SaveStore({ adapter: a, writeDelay: 0 });
+    first.update((s) => ({
+      ...s,
+      learn: { ...s.learn, sessions: { 'pass:scan': { best: 6, of: 6 }, 'checkpoint:basics': { best: 4, of: 6 } } },
+    }));
+    first.update(updateLesson('scan', (L) => ({ ...L, seen: true, step: 2 })));
+    first.setSettings({ sound: false });
+    first.flush();
+    first.dispose();
+    const { store, allow } = denied(a);
+    expect(store.playWithoutSaving()).toBe(true);
+    store.update((s) => ({
+      ...s,
+      learn: { ...s.learn, sessions: { 'pass:scan': { best: 1, of: 6 }, 'pass:notes': { best: 5, of: 6 } } },
+    }));
+    store.update(updateLesson('notes', (L) => ({ ...L, seen: true })));
+    store.update(easy0);
+    store.update(setPlayGame(0, 0, game(board(R1C7, 8))));
+    store.setSettings({ sound: true });
+    allow();
+    store.retry();
+    for (const s of [store.get(), stored(a, NEXT_KEYS.save)]) {
+      if (!s) throw new Error('not saved');
+      expect(s.learn.sessions['pass:scan']).toEqual({ best: 6, of: 6 });
+      expect(s.learn.sessions['checkpoint:basics']).toEqual({ best: 4, of: 6 });
+      expect(s.learn.sessions['pass:notes']).toEqual({ best: 5, of: 6 });
+      expect(s.learn.lessons.scan?.step).toBe(2);
+      expect(s.learn.lessons.notes?.seen).toBe(true);
+      expect(s.settings.sound).toBe(false);
+      // storage had no game open: the one played comes over
+      expect(readPlayGame(s, 0)?.data.b[R1C7]).toBe(8);
+    }
+  });
+});
