@@ -69,6 +69,22 @@ export function solvedUseIt(wrong = 0, solve = true) {
   return [applySessionKey(S.HIDDEN_SINGLE, s.p), keepUseIt(s)] as const;
 }
 
+/** Where the next mistake goes after solvedUseIt(wrong, false): its first empty square, and the wrong numbers there in
+    the order to try them, leaving out ones already tried there (the same one again counts once, T11). */
+export function nextWrongUseIt(wrong: number) {
+  let s = startUseIt(S.HIDDEN_SINGLE, 0) as UseItBoard;
+  const tried = new Map<number, number[]>();
+  for (let k = 0; k < wrong; k++) {
+    const i = s.b.findIndex((n) => n === 0);
+    const d = (((s.sol[i] ?? 1) + k) % 9) + 1;
+    tried.set(i, [...(tried.get(i) ?? []), d]);
+    s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
+  }
+  const cell = s.b.findIndex((n) => n === 0);
+  const no = [s.sol[cell], ...(tried.get(cell) ?? [])];
+  return { cell, digits: [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !no.includes(d)) };
+}
+
 /** A round on its last question, already answered right (the next tap is "See results"); earlier answers as `kinds` says. */
 export function lastAnswered(kinds: Kind[]) {
   const base = startPractice(S.HIDDEN_SINGLE, 1000).round;

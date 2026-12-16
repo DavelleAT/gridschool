@@ -21,7 +21,7 @@ import {
   type UseItNotes,
 } from '../src/engine';
 import { spotSettingsOf } from '../src/screens/learn/spotSettings';
-import { finishedRound, lastAnswered, roundOn, shownRound, solvedUseIt, type Kind } from './round-end';
+import { finishedRound, lastAnswered, nextWrongUseIt, roundOn, shownRound, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -1869,6 +1869,36 @@ test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
       });
 });
 
+/** Whether `words` in the coach's line are drawn inside its visible box (C11): a clamped line keeps its whole text in
+    the DOM, so the text alone can't say the player sees it. */
+const coachShows = (page: Page, words: string) =>
+  page.locator('.ui-coach-line').evaluate((e, want) => {
+    const box = e.getBoundingClientRect();
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const at = (n.textContent ?? '').indexOf(want);
+      if (at < 0) continue;
+      const r = document.createRange();
+      r.setStart(n, at);
+      r.setEnd(n, at + want.length);
+      const rects = [...r.getClientRects()].filter((x) => x.width > 1);
+      // nothing under More either: it stands after the line, never over it
+      const more = e.parentElement?.querySelector('.ui-coach-more')?.getBoundingClientRect();
+      return (
+        rects.length > 0 &&
+        rects.every(
+          (x) =>
+            x.top >= box.top - 1 &&
+            x.bottom <= box.bottom + 1 &&
+            x.left >= box.left - 1 &&
+            x.right <= box.right + 1 &&
+            !(more && x.right > more.left && x.left < more.right && x.bottom > more.top && x.top < more.bottom),
+        )
+      );
+    }
+    return false;
+  }, words);
+
 test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line; Puzzle 1 of 2 stays on one line', async ({
   page,
 }) => {
@@ -1876,6 +1906,7 @@ test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line;
   for (const [w, h] of [
     [402, 874],
     [375, 667],
+    [320, 568],
   ] as const) {
     for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: w, height: h });
@@ -1885,10 +1916,12 @@ test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line;
       const chip = page.locator('.use-meta .use-over');
       await expect(chip).toHaveText('4 mistakes. This one won’t count.');
       await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
-      // on screen too, not only for screen readers (C11)
+      // on screen too, not only for screen readers (C11), and first, so a short phone's one line shows it before More
+      // (Codex R5 #1: at 320 and 375 "count" was cut off below the line)
       await expect(page.locator('.ui-coach-line')).toHaveText(
-        'More than 3 mistakes, so this one won’t count. You can still finish it.',
+        'Won’t count: more than 3 mistakes. You can still finish it.',
       );
+      expect(await coachShows(page, 'Won’t count'), `"Won’t count" on screen at ${String(w)} ${theme}`).toBe(true);
       const one = async (sel: string) =>
         page.locator(sel).evaluate((e) => {
           const r = document.createRange();
@@ -1901,6 +1934,36 @@ test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line;
       expect(await one('.use-meta .use-over'), `chip on one line at ${String(w)}`).toBe(1);
       expect(await one('.use-nav .lesson-micro'), `Puzzle 1 of 2 on one line at ${String(w)}`).toBe(1);
       expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
+    }
+  }
+});
+
+test('Use it, the 4th mistake (C11, Codex R5 #1): "Won’t count" is on screen at once, before More, at 320, 375 and 402', async ({
+  page,
+}) => {
+  const [key, kept] = solvedUseIt(3, false);
+  const { cell, digits } = nextWrongUseIt(3);
+  for (const [w, h] of [
+    [402, 874],
+    [375, 667],
+    [320, 568],
+  ] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, 'learn/hiddensingle/useit', theme, (s) => {
+        s.learn.sessions[key] = kept;
+      });
+      await expect(page.locator('.use-meta')).toContainText('Mistakes: 3 of 3');
+      await page.locator(`.board [data-i="${String(cell)}"]`).click();
+      for (const d of digits) {
+        const k = page.locator('.pad-key').nth(d - 1);
+        if ((await k.getAttribute('aria-disabled')) === 'true') continue;
+        await k.click();
+        break;
+      }
+      await expect(page.locator('.use-meta .use-over')).toHaveText('4 mistakes. This one won’t count.');
+      await expect(page.locator('.ui-coach-line')).toContainText(/^Won’t count: that’s 4 mistakes\. \S/);
+      expect(await coachShows(page, 'Won’t count'), `"Won’t count" on screen at ${String(w)} ${theme}`).toBe(true);
     }
   }
 });

@@ -469,15 +469,14 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   // the first mistake says once what the limit does (R17), in the chip's terms: "Mistakes: 1 of 3" allows 3 (C11)
   const limit =
     s.mistakes === 1 && wrongMsg ? ` A ${String(APPLY_MAX_MISTAKES + 1)}th mistake and this one won’t count.` : '';
-  // the mistake past the limit says so on screen, and so does the resting line after it (C11)
+  // the mistake past the limit says so on screen, and so does the resting line after it (C11). "Won’t count" comes
+  // first: a short phone shows the coach's first line only, and the rest waits behind More (Codex R5 #1)
   const crossed =
-    wrongMsg && s.mistakes === APPLY_MAX_MISTAKES + 1
-      ? ` That’s ${String(s.mistakes)} mistakes, so this one won’t count.`
-      : '';
+    wrongMsg && s.mistakes === APPLY_MAX_MISTAKES + 1 ? `Won’t count: that’s ${String(s.mistakes)} mistakes. ` : '';
   const line = s.msg
-    ? s.msg.text + limit + crossed
+    ? crossed + s.msg.text + limit
     : over
-      ? `More than ${String(APPLY_MAX_MISTAKES)} mistakes, so this one won’t count. You can still finish it.`
+      ? `Won’t count: more than ${String(APPLY_MAX_MISTAKES)} mistakes. You can still finish it.`
       : tidy || introLine(t);
   // watching the selected square; pointing at what a hint marks
   const pose = s.msg
