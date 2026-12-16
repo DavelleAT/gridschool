@@ -92,7 +92,11 @@ export const lessonStarted = (L: LessonProgress): boolean =>
 export type PathStage = 'learn' | 'drill' | 'apply';
 const STEP_NAME: Record<PathStage, string> = { learn: 'Watch', drill: 'Practice', apply: 'Use it' };
 /** What's left, said on the button (C10): Watch is finished, Practice passed, Use it finished. */
-export const STEP_LEFT: Record<PathStage, string> = { learn: 'Finish Watch', drill: 'Pass Practice', apply: 'Finish Use it' };
+export const STEP_LEFT: Record<PathStage, string> = {
+  learn: 'Finish Watch',
+  drill: 'Pass Practice',
+  apply: 'Finish Use it',
+};
 
 /**
  * The steps a skill's path has, each with its own state (A13: a skill with Watch and Use it done but Practice not yet
@@ -163,15 +167,7 @@ export function heroOf(s: SaveV1, now = Date.now()): HeroView {
     steps: names,
     states,
     done,
-    action: L.mastered
-      ? spot
-        ? 'Spot practice'
-        : 'Open'
-      : !started
-        ? 'Start'
-        : left
-          ? STEP_LEFT[left]
-          : 'Keep going',
+    action: L.mastered ? (spot ? 'Spot practice' : 'Open') : !started ? 'Start' : left ? STEP_LEFT[left] : 'Keep going',
     spot,
     go: started ? left : null,
   };

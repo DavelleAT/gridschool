@@ -148,7 +148,6 @@ const equal = (actual: unknown, expected: unknown, label?: string) => {
 const allMoves = (E: Pick<OldEngine, 'findMoves'>, b: Board, m: Notes) =>
   [engine.S.SCAN, ...engine.logicOrder].map((t) => E.findMoves(b, m, t));
 
-
 /** One change on purpose (review 4 C37): Spot's levels are speeds, so "Level 1" means only the curriculum's levels. */
 const speedWords = (x: string): string =>
   x
