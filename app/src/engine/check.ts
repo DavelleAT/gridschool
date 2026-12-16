@@ -15,7 +15,21 @@ import {
   units,
   values,
 } from './solver';
-import { aN, boxOf, cap, colOf, hash, list, numWord, plural, rowOf, sharedKind, unitKind, unitName } from './words';
+import {
+  aN,
+  boxOf,
+  cap,
+  cellName,
+  colOf,
+  hash,
+  list,
+  numWord,
+  plural,
+  rowOf,
+  sharedKind,
+  unitKind,
+  unitName,
+} from './words';
 import { FISH_SKILLS, ONE_DIGIT_IDLE_SHAPES, S, SUBSET_SKILLS, logicOrder } from './curriculum';
 import { colourName, commonUnits, erShape, kiteShape, lineList, skyShape, wwShape } from './facts';
 import { erWide } from './spot-stream';
@@ -730,11 +744,15 @@ export function checkTask(task: Question) {
       } else if (extra.length) {
         const first = [...extra].sort((a, b) => a - b)[0],
           w = whyNotCell(x, first!, task.sel, namedDigit(task));
+        // "the top one" only when it is the only one that high; level with another red square, its place (C26)
+        const at = extra.some((j) => j !== first && rowOf(j) === rowOf(first!)) ? cellName(first!) : '';
         fb.text =
           extra.length > 1
             ? cap(numWord(extra.length)) +
               ' of your squares (red) aren’t part of it. ' +
-              w.text.replace(/^That square/, 'The top one').replace(/^That (\d)/, 'The $1 in the top one')
+              w.text
+                .replace(/^That square/, at ? 'The square in ' + at : 'The top one')
+                .replace(/^That (\d)/, at ? 'The $1 in ' + at : 'The $1 in the top one')
             : w.text.replace(/^That square/, 'The red square').replace(/^That (\d)/, 'The $1 in the red square');
         fb.marks = w.marks;
         extra.forEach((i) => {

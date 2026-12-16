@@ -2171,6 +2171,12 @@
       "file": "teach/check",
       "from": "const w=whyKeepNote(x,i,d);fb.text=w.text;fb.marks={badNotes:extra}}",
       "to": "const w=whyKeepNote(x,i,d);fb.text=w.text+(extra.length>1?' The other red-outlined ones stay too.':'')+(missed.length===1?' And one more note needs to go.':missed.length?' And '+numWord(missed.length)+' more notes need to go.':'');fb.marks={badNotes:extra}}"
+    },
+    {
+      "why": "C26 (Review 4): two red picks on one row: the first is named by its place, not 'the top one'",
+      "file": "teach/check",
+      "from": "w.text.replace(/^That square/,'The top one').replace(/^That (\\d)/,'The $1 in the top one')",
+      "to": "(at=>w.text.replace(/^That square/,at?'The square in '+at:'The top one').replace(/^That (\\d)/,at?'The $1 in '+at:'The $1 in the top one'))(extra.some(j=>j!==first&&rowOf(j)===rowOf(first))?cellName(first):'')"
     }
   ]
 }
