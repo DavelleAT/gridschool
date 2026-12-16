@@ -482,6 +482,22 @@ test('Today, first run: the intro is the hero and the three wait', async ({ page
   await expect(page.getByText('Opens after your first lesson')).toBeVisible();
 });
 
+// B13: an open Today kept yesterday's date past midnight until a reload
+test('Today: an open Today moves to the new day at midnight, and when the app comes back to the front', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 11, 14, 23, 59, 30) });
+  await open(page, '#/today', MID);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('Monday, December 14');
+  await page.clock.fastForward('01:30');
+  await expect(title).toHaveText('Tuesday, December 15');
+  // asleep in the background over the next midnight (no timer ran): back to the front, it's the new day
+  await page.clock.setSystemTime(new Date(2026, 11, 16, 7, 0, 0));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(title).toHaveText('Wednesday, December 16');
+});
+
 // ---------------------------------------------------------------- Settings
 
 test('Settings: switches save, Numbers left included, and theme is a radio group', async ({ page }) => {
