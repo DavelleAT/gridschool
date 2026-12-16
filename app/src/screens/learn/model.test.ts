@@ -25,7 +25,9 @@ import {
   plainWhy,
   firstToMaster,
   idOf,
+  isStartCheck,
   recordCheck,
+  startCheck,
   isOpen,
   lessonOf,
   levelDone,
@@ -338,6 +340,18 @@ describe('a check passed from Learn moves Up next (R4-C1)', () => {
     const once = openLesson(S.SCAN, 'learn')(pass(startedScanning()));
     expect(upNext(once)).toBe(S.SCAN);
     expect(upNext(recordCheck(basics, 4, 4)(once))).toBe(S.SCAN);
+  });
+});
+
+// Codex R4 #2: #/learn/checkpoint/expert/start skipped a new player to Final step, a check Start where? never offers
+describe('the checks Start where? offers (R4-C2)', () => {
+  it('Intermediate, Advanced and Expert, each by the check from the level before; Basics by none', () => {
+    expect(startCheck(0)).toBeUndefined();
+    expect([1, 2, 3].map((k) => startCheck(k)?.id)).toEqual(['basics', 'intermediate', 'advanced']);
+    expect(startCheck(4)).toBeUndefined();
+  });
+  it('Expert’s check can’t be taken to skip ahead', () => {
+    expect(CHECKPOINTS.filter(isStartCheck).map((c) => c.id)).toEqual(['basics', 'intermediate', 'advanced']);
   });
 });
 

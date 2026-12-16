@@ -2255,6 +2255,48 @@ test('R4-C1: a Basics check passed from Learn after starting Scanning moves the 
   await expect(page.locator('.learn-lesson.is-now')).toContainText('Hidden pairs');
 });
 
+// Codex R4 #2: every way to a check that opens a level. Start where? offers Basics', Intermediate's and Advanced's
+// checks; Expert's address with /start was taken too, and its result started a new player on Final step.
+test('R4-C2: only the checks Start where? offers skip ahead; Expert’s check opens with Expert, as an ordinary check', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', (s) => {
+    s.app.intro = 'skipped';
+  });
+  for (const [id, n, to] of [
+    ['basics', 3, 'Intermediate'],
+    ['intermediate', 4, 'Advanced'],
+    ['advanced', 4, 'Expert'],
+  ] as const) {
+    await page.goto(`./#/learn/checkpoint/${id}/start`);
+    await expect(page.getByText('Question 1 of')).toBeVisible();
+    await expect(page.getByText(`Get ${String(n)} right and ${to} opens.`)).toBeVisible();
+  }
+  await page.goto('./#/learn/checkpoint/expert/start');
+  await expect(page).toHaveURL(/#\/learn$/);
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  // without /start too, Expert's check waits for Expert
+  await page.goto('./#/learn/checkpoint/expert');
+  await expect(page).toHaveURL(/#\/learn$/);
+  expect(Object.keys((await readSave(page)).learn.sessions).filter((k) => k.startsWith('checkpoint:'))).toEqual([]);
+
+  // Expert open (the Advanced check passed): its check is there from Learn and from the old address, not as a skip
+  await open(page, 'learn/checkpoint/expert/start', 'light', (s) => {
+    s.app.intro = 'skipped';
+    s.learn.sessions['checkpoint:advanced'] = { best: 5, of: 5 };
+  });
+  await expect(page.getByText('Question 1 of 5')).toBeVisible();
+  for (let i = 0; i < 5; i++) {
+    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
+    for (let k = 0; k < 6 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
+    await on.click();
+  }
+  // a miss from Learn changes nothing: Expert is where the player is
+  await expect(page.getByRole('link', { name: 'Back to your path' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to your path' }).click();
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Simple Coloring');
+});
+
 test('C12: a link straight to a locked skill shows it, but Next up stays where the player is', async ({ page }) => {
   await open(page, 'learn/xwing', 'light', (s) => {
     s.app.intro = 'skipped';

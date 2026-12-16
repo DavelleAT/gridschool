@@ -12,20 +12,17 @@ import { IconBack } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { OptionTiles } from '../../ui/Switch';
 import { lessonHref } from '../links';
-import { idOf, nameOf } from '../learn/model';
+import { idOf, nameOf, startCheck } from '../learn/model';
 import '../play/Play.css';
 import './StartWhere.css';
 
 /** The levels a player can start at: the four with a check before the next (Final step comes after Expert). */
 const LEVELS = CHECKPOINTS.map((c) => GROUPS[c.level]?.[0] ?? '');
 
-/** The check a level is reached by: the one from the level before it. */
-const checkTo = (level: number) => CHECKPOINTS[level - 1];
-
 export function StartWhere() {
   const save = useSaveActions();
   const [pick, setPick] = useState(0);
-  const check = checkTo(pick);
+  const check = startCheck(pick);
   const from = check ? (LEVELS[check.level] ?? '') : '';
   const n = check?.plan.length ?? 0;
   const first = GROUPS[0]?.[2][0];

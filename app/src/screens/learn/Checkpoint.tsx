@@ -30,14 +30,16 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { feedback } from '../../ui/feedback';
 import { hrefFor } from '../../shell/router';
 import { lessonHref } from '../links';
-import { checkOpen, checkStart, idOf, lessonsOf, nameOf, recordCheck } from './model';
+import { checkOpen, checkStart, idOf, isStartCheck, lessonsOf, nameOf, recordCheck } from './model';
 import { QuestionView } from './QuestionView';
 import { RoundEnd } from './RoundEnd';
 import '../../ui/Card.css';
 import './lesson.css';
 
-export default function Checkpoint({ id, start = false }: { id: string | undefined; start?: boolean }) {
+export default function Checkpoint({ id, start: asked = false }: { id: string | undefined; start?: boolean }) {
   const c = CHECKPOINTS.find((x) => x.id === id);
+  // only a check Start where? offers skips ahead; any other /start is the ordinary check, open or not (R4-C2)
+  const start = asked && !!c && isStartCheck(c);
   const open = useSave((s) => !!c && (start || checkOpen(s, c)));
   // taken before its level is done: a check to skip ahead (C3), decided once as it starts
   const [ahead] = useState(() => start);

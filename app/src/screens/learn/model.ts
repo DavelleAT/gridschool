@@ -111,6 +111,20 @@ export const checkOpen = (s: SaveV1, c: (typeof CHECKPOINTS)[number]): boolean =
   );
 };
 
+/**
+ * The check Start where? offers for a level (C3): the one from the level before. Its levels are those with a check of
+ * their own (Basics to Expert), so Expert's check, which leads to Final step, is never one of them.
+ */
+export const startCheck = (level: number): (typeof CHECKPOINTS)[number] | undefined =>
+  level > 0 && CHECKPOINTS.some((c) => c.level === level) ? CHECKPOINTS.find((c) => c.level === level - 1) : undefined;
+/**
+ * A check that can be taken to skip ahead (#/learn/checkpoint/<id>/start): only one Start where? offers. Any other
+ * /start address is an ordinary check (Codex R4 #2: /expert/start opened Expert's check to a new player and started
+ * them on Final step).
+ */
+export const isStartCheck = (c: (typeof CHECKPOINTS)[number]): boolean =>
+  CHECKPOINTS.some((x) => startCheck(x.level) === c);
+
 /** What a check taken to skip ahead opened (C3): the first skill of the level it opens, pass or miss. */
 export function checkStart(c: (typeof CHECKPOINTS)[number], got: number, of: number): Technique | undefined {
   const lv = Math.min(GROUPS.length - 1, checkPassed({ best: got, of }) ? c.level + 1 : c.level);
