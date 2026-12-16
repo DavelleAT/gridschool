@@ -465,3 +465,73 @@ for (const [w, h] of SIDEWAYS)
         await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('link', { name: 'Restore your progress' })).toBeInViewport({ ratio: 1 });
     });
+
+// ---------------------------------------------------------------- the tab bar (B11)
+
+const learned = (s: SaveV1) => {
+  for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle'])
+    Object.assign(s.learn.lessons[id] ?? {}, {
+      mastered: true,
+      passed: true,
+      learned: true,
+      drilled: true,
+      seen: true,
+    });
+  s.app.intro = 'done';
+};
+const barTop = (page: Page) => page.locator('nav.tabbar').evaluate((e) => e.getBoundingClientRect().top);
+
+// B11: at 375x667 a floating pill left Today's first task (and Play's coach choice) peeking out either side of it; a
+// short phone docks it as a bar, and Today's first task sits above it
+for (const theme of ['light', 'dark'] as const)
+  test(`375x667 ${theme}: the tab bar docks along the bottom and Today's first task is above it (B11)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open(page, 'today', theme, learned);
+    const bar = await box(page, 'nav.tabbar');
+    expect(Math.round(bar.left), 'a bar along the bottom edge').toBe(0);
+    expect(Math.round(bar.right)).toBe(375);
+    expect(Math.round(bar.bottom)).toBe(667);
+    const row = await box(page, '.today-three .ui-row');
+    expect(row.bottom, 'the first task above the bar').toBeLessThanOrEqual(bar.top);
+  });
+
+// B11: held sideways, Keep going was under the bar; Next up is beside the list now
+for (const theme of ['light', 'dark'] as const)
+  test(`874x402 ${theme}: Today sideways has Next up beside the list, Keep going above the tab bar (B11)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 874, height: 402 });
+    await open(page, 'today', theme, learned);
+    const go = await box(page, '.today-next-go');
+    const list = await box(page, '.today-three');
+    expect(list.left, 'the list beside Next up').toBeGreaterThanOrEqual(go.right);
+    expect(go.bottom, 'Keep going above the bar').toBeLessThanOrEqual(await barTop(page));
+    expect((await box(page, '.today-three .ui-row')).bottom, 'the first task too').toBeLessThanOrEqual(
+      await barTop(page),
+    );
+  });
+
+// B11: a row reached with Tab scrolled only just into the window, under the pill
+test('402x874: every Today row reached with the keyboard is clear of the tab pill (B11)', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await open(page, 'today', 'light', learned);
+  await expect(page.locator('.today-three .ui-row')).toHaveCount(3);
+  // a shorter window, so the last rows start under the pill
+  await page.setViewportSize({ width: 402, height: 640 });
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  const top = await barTop(page);
+  for (let k = 0; k < 20; k++) {
+    await page.keyboard.press('Tab');
+    const r = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el?.closest('.today-three')) return null;
+      const b = el.getBoundingClientRect();
+      return { name: el.textContent.trim().slice(0, 20), bottom: b.bottom };
+    });
+    if (r) expect(r.bottom, `${r.name}: clear of the pill`).toBeLessThanOrEqual(top);
+  }
+});

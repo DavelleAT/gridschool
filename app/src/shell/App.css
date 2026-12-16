@@ -17,6 +17,15 @@
 .app-frame-nav .app-screen {
   padding-bottom: calc(var(--safe-b) + var(--tabbar-clear));
 }
+/* a row reached with the keyboard scrolls clear of the tab bar, not under it (B11) */
+:root:has(.app-frame-nav) {
+  scroll-padding-bottom: calc(var(--safe-b) + var(--tabbar-clear));
+}
+@media (min-width: 900px) {
+  :root:has(.app-frame-nav) {
+    scroll-padding-bottom: 0;
+  }
+}
 @media (min-width: 900px) {
   .app-frame {
     max-width: none;

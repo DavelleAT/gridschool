@@ -251,7 +251,8 @@
 }
 
 /* a short phone (320x568): tighter, so Start stays above the tabs */
-@media (max-height: 600px) {
+/* short phones (667 tall and less): the list's first task sits above the docked tab bar (Codex C17, B11) */
+@media (max-height: 700px) {
   .today-next {
     margin-top: 16px;
   }
@@ -414,4 +415,34 @@
     0 2px 0 var(--line);
   font: 700 var(--fs-12)/1 var(--f-body);
   color: var(--ink);
+}
+
+/* a phone held sideways (B11): Next up on the left, the date, the week and the list on the right, so Keep going is
+   above the tab bar, not under it. The phone column would squeeze the two sides (the lesson's rule) */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
+  .app-frame:has(.today-wide) {
+    max-width: none;
+  }
+  .today-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 32px;
+    width: min(820px, 100%);
+    margin: 0 auto;
+  }
+  .today-main > * {
+    grid-column: 2;
+  }
+  .today-main > .today-next {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    margin-top: 4px;
+  }
+  .today-next-t {
+    font-size: min(42px, calc((50vw - 2 * var(--gutter)) / (var(--longest, 8) * 0.55)));
+  }
+  .today-main > .today-three .today-sec {
+    margin-top: 14px;
+  }
 }
