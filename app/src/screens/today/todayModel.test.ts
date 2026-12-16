@@ -142,3 +142,70 @@ describe('L2: a player who skipped the intro has Today open', () => {
     expect(heroOf(played, Date.now()).k).not.toBe('intro');
   });
 });
+
+describe('Next up’s steps (A13, C10)', () => {
+  // Scanning with Watch and Use it done, but no Practice round passed: the uiux-codex return case
+  function scanWith(L: Partial<LessonProgress>): SaveV1 {
+    const s = freshSave();
+    const lesson: LessonProgress = {
+      stage: 'apply',
+      step: 0,
+      attempts: [],
+      mastered: false,
+      applied: false,
+      passed: false,
+      seen: true,
+      recent: [],
+      ...L,
+    };
+    return {
+      ...s,
+      app: { ...s.app, welcomed: true, intro: 'done' },
+      learn: { ...s.learn, lessons: { scan: lesson }, last: { id: 'scan', up: 'scan' } },
+    };
+  }
+  const lessonHero = (s: SaveV1) => {
+    const h = heroOf(s, NOW);
+    if (h.k !== 'lesson') throw new Error('not a lesson: ' + h.k);
+    return h;
+  };
+
+  it('ticks each step from its own state: Watch and Use it done, Practice not', () => {
+    const h = lessonHero(scanWith({ learned: true, applied: true }));
+    expect(h.t).toBe(S.SCAN);
+    expect(h.steps).toEqual(['Watch', 'Practice', 'Use it']);
+    expect(h.states).toEqual([true, false, true]);
+    expect(h.done).toBe(2);
+    // the button says what's left and opens it, not the step the lesson was on
+    expect(h.action).toBe('Pass Practice');
+    expect(h.go).toBe('drill');
+  });
+
+  it('a skill with only Watch done goes on to Practice', () => {
+    const h = lessonHero(scanWith({ learned: true, stage: 'drill' }));
+    expect(h.states).toEqual([true, false, false]);
+    expect(h.action).toBe('Pass Practice');
+    expect(h.go).toBe('drill');
+  });
+
+  it('a passed round with no Use it yet: Finish Use it', () => {
+    const h = lessonHero(scanWith({ learned: true, passed: true }));
+    expect(h.states).toEqual([true, true, false]);
+    expect(h.action).toBe('Finish Use it');
+    expect(h.go).toBe('apply');
+  });
+
+  it('Watch started but not finished: Finish Watch', () => {
+    const h = lessonHero(scanWith({ stage: 'learn', step: 3 }));
+    expect(h.states).toEqual([false, false, false]);
+    expect(h.action).toBe('Finish Watch');
+    expect(h.go).toBe('learn');
+  });
+
+  it('a skill not begun says Start and opens the lesson where it starts', () => {
+    const s = scanWith({ stage: 'learn', seen: false });
+    const h = lessonHero(s);
+    expect(h.action).toBe('Start');
+    expect(h.go).toBeNull();
+  });
+});

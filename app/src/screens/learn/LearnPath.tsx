@@ -42,6 +42,8 @@ import {
   upNext,
 } from './model';
 import { SkillIcon } from './SkillIcon';
+import { STEP_LEFT, skillSteps } from '../today/todayModel';
+import { lessonStepHref } from '../links';
 import './LearnPath.css';
 
 const lessonHref = (t: Technique) => hrefFor('learn', idOf(t));
@@ -103,7 +105,10 @@ function LessonRow({ t, state, n, onLocked }: { t: Technique; state: NodeState; 
   );
   if (state === 'now') {
     const started = lessonStarted(lessonOf(save, t));
-    const go = started ? 'Continue' : 'Start';
+    // a started lesson's button says what's left and opens that step (C10), as Today's does
+    const { left } = skillSteps(save, t);
+    const go = !started ? 'Start' : left ? STEP_LEFT[left] : 'Continue';
+    const goHref = started && left ? lessonStepHref(idOf(t), left) : lessonHref(t);
     return (
       <li className="learn-lesson is-now">
         {icon}
@@ -112,7 +117,7 @@ function LessonRow({ t, state, n, onLocked }: { t: Technique; state: NodeState; 
             {name}
             {say}
           </a>
-          <LinkButton className="learn-start" href={lessonHref(t)} aria-label={`${go}: ${name}`}>
+          <LinkButton className="learn-start" href={goHref} aria-label={`${go}: ${name}`}>
             {go}
           </LinkButton>
         </div>

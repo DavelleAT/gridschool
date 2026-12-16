@@ -8,6 +8,9 @@ export const todayHref = (): string => hrefFor('today');
 export const learnHref = (): string => hrefFor('learn');
 /** A skill's lesson, opening on its current stage (Watch, Practice, Use it, Mastered). */
 export const lessonHref = (lessonId: string): string => hrefFor('learn', lessonId);
+/** One step of a skill's lesson: Watch, Practice or Use it. */
+export const lessonStepHref = (lessonId: string, step: 'learn' | 'drill' | 'apply'): string =>
+  hrefFor('learn', lessonId, step === 'learn' ? 'watch' : step === 'drill' ? 'practice' : 'useit');
 /** A skill's Spot practice. */
 export const spotHref = (lessonId: string): string => hrefFor('learn', lessonId, 'spot');
 /** Keep sharp (mixed Spot practice). */

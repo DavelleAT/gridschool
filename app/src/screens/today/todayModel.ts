@@ -89,12 +89,29 @@ export function stageFor(s: SaveV1, t: Technique): LessonStage {
 export const lessonStarted = (L: LessonProgress): boolean =>
   !!(L.seen || L.step > 0 || L.attempts.length || L.stage !== 'learn');
 
-/** The steps a skill's path has, and how many are done. */
-export function skillSteps(s: SaveV1, t: Technique): { names: string[]; done: number } {
+export type PathStage = 'learn' | 'drill' | 'apply';
+const STEP_NAME: Record<PathStage, string> = { learn: 'Watch', drill: 'Practice', apply: 'Use it' };
+/** What's left, said on the button (C10): Watch is finished, Practice passed, Use it finished. */
+export const STEP_LEFT: Record<PathStage, string> = { learn: 'Finish Watch', drill: 'Pass Practice', apply: 'Finish Use it' };
+
+/**
+ * The steps a skill's path has, each with its own state (A13: a skill with Watch and Use it done but Practice not yet
+ * passed ticks Watch and Use it, not the first two), how many are done, and the first one not done.
+ */
+export function skillSteps(
+  s: SaveV1,
+  t: Technique,
+): { names: string[]; states: boolean[]; done: number; left: PathStage | null } {
   const L = lessonOf(s, t);
-  const steps = (['learn', 'drill', ...(hasApply(t) ? ['apply'] : [])] as const).filter(Boolean);
-  const names = steps.map((x) => (x === 'learn' ? 'Watch' : x === 'drill' ? 'Practice' : 'Use it'));
-  return { names, done: steps.filter((x) => pathDone(t, L, x as 'learn' | 'drill' | 'apply')).length };
+  const steps: PathStage[] = ['learn', 'drill', ...(hasApply(t) ? (['apply'] as const) : [])];
+  const states = steps.map((x) => pathDone(t, L, x));
+  const k = states.indexOf(false);
+  return {
+    names: steps.map((x) => STEP_NAME[x]),
+    states,
+    done: states.filter(Boolean).length,
+    left: k < 0 ? null : (steps[k] ?? null),
+  };
 }
 
 export type HeroView =
@@ -107,11 +124,15 @@ export type HeroView =
       stage: LessonStage;
       group: string;
       steps: string[];
+      /** each step's own state, in the steps' order (A13) */
+      states: boolean[];
       done: number;
-      /** the button: Start, Keep going, Spot practice or Open */
+      /** the button: Start, what's left (Finish Watch, Pass Practice, Finish Use it), Spot practice or Open */
       action: string;
-      /** where the button goes: the lesson, or (a learned skill) its Spot practice */
+      /** where the button goes: the lesson, or (a mastered skill) its Spot practice */
       spot: boolean;
+      /** a started skill's first step not done: the button opens that step (A13, C10) */
+      go: PathStage | null;
     };
 
 /** Up next on Today (the live app's upNextHero), or the intro on a first run. */
@@ -131,17 +152,28 @@ export function heroOf(s: SaveV1, now = Date.now()): HeroView {
   const L = lessonOf(s, t);
   const st = stageFor(s, t);
   const spot = L.mastered && hasSpot(t) && !spotDone(t, engineSpot(L.spot));
-  const { names, done } = skillSteps(s, t);
+  const { names, states, done, left } = skillSteps(s, t);
   const group = GROUPS[isSide(t) ? SIDE_BRANCH.level : GROUPS.findIndex((g) => g[2].includes(t))]?.[0] ?? '';
+  const started = !L.mastered && lessonStarted(L);
   return {
     k: 'lesson',
     t,
     stage: spot ? 'spot' : st,
     group,
     steps: names,
+    states,
     done,
-    action: L.mastered ? (spot ? 'Spot practice' : 'Open') : lessonStarted(L) ? 'Keep going' : 'Start',
+    action: L.mastered
+      ? spot
+        ? 'Spot practice'
+        : 'Open'
+      : !started
+        ? 'Start'
+        : left
+          ? STEP_LEFT[left]
+          : 'Keep going',
     spot,
+    go: started ? left : null,
   };
 }
 

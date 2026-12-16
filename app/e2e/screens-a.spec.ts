@@ -465,9 +465,10 @@ test('Today: the week, Next up by name with its own board and steps, Today’s l
   await expect(next.locator('.ui-chip, .ui-card')).toHaveCount(0);
   // the skill's own picture, drawn from its lesson: Elimination's notes, some struck
   await expect(next.locator('.today-mini .tm-notes .is-gone').first()).toBeVisible();
-  await expect(next.locator('.today-steps li')).toHaveText([/Watch$/, /Practice$/, /Use it$/]);
+  await expect(next.locator('.today-steps li')).toHaveText([/Watch(, done)?$/, /Practice(, done)?$/, /Use it(, done)?$/]);
   await expect(next.locator('.today-steps .is-now')).toHaveText(/^2\s*Practice$/);
-  await expect(next.getByRole('link', { name: 'Keep going' })).toBeVisible();
+  // the button says what's left and opens that step (A13, C10)
+  await expect(next.getByRole('link', { name: 'Pass Practice' })).toHaveAttribute('href', '#/learn/elim/practice');
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
 });
 

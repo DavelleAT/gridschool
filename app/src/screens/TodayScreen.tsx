@@ -12,7 +12,7 @@ import { IconCheck, IconGear } from '../ui/icons';
 import { ProgressBar } from '../ui/Progress';
 import { CheckRow, OutlineList } from '../ui/Rows';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { introHref, keepHref, learnHref, lessonHref, playHref, settingsHref, spotHref } from './links';
+import { introHref, keepHref, learnHref, lessonHref, lessonStepHref, playHref, settingsHref, spotHref } from './links';
 import { SkillGlyph } from './skillGlyph';
 import { TodayMini } from './today/TodayMini';
 import {
@@ -79,6 +79,7 @@ function Next({ hero }: { hero: HeroView }) {
           name: 'How sudoku works',
           t: null,
           steps: [],
+          states: [] as boolean[],
           done: 0,
           action: 'Start',
           href: introHref(1),
@@ -89,6 +90,7 @@ function Next({ hero }: { hero: HeroView }) {
             name: 'Keep sharp',
             t: null,
             steps: [],
+            states: [],
             done: 0,
             action: hero.started ? 'Keep going' : 'Start',
             href: keepHref(),
@@ -99,6 +101,7 @@ function Next({ hero }: { hero: HeroView }) {
               name: 'Play a puzzle',
               t: null,
               steps: [],
+              states: [],
               done: 0,
               action: 'Play',
               href: playHref(),
@@ -109,9 +112,15 @@ function Next({ hero }: { hero: HeroView }) {
               name: skillName(hero.t),
               t: hero.t,
               steps: hero.steps,
+              states: hero.states,
               done: hero.done,
               action: hero.action,
-              href: hero.spot ? spotHref(IDS[hero.t] ?? '') : lessonHref(IDS[hero.t] ?? ''),
+              // a started skill opens on the step that's left (A13), not where it was last
+              href: hero.spot
+                ? spotHref(IDS[hero.t] ?? '')
+                : hero.go
+                  ? lessonStepHref(IDS[hero.t] ?? '', hero.go)
+                  : lessonHref(IDS[hero.t] ?? ''),
             };
   // a skill not begun says its name on the button ("Start Naked singles"); a started one just goes on
   const label = v.action === 'Start' && v.t !== null ? `Start ${v.name}` : v.action;
@@ -130,12 +139,18 @@ function Next({ hero }: { hero: HeroView }) {
         <TodayMini t={v.t} />
         {v.steps.length ? (
           <ol className="today-steps" aria-label={`${String(v.done)} of ${String(v.steps.length)} done`}>
-            {v.steps.map((name, k) => (
-              <li key={name} className={k < v.done ? 'is-done' : k === v.done ? 'is-now' : undefined}>
-                <i aria-hidden="true">{k < v.done ? <IconCheck /> : k + 1}</i>
-                {name}
-              </li>
-            ))}
+            {/* each step ticks from its own state (A13); the first one not done is the one the button opens */}
+            {v.steps.map((name, k) => {
+              const done = !!v.states[k];
+              const now = k === v.states.indexOf(false);
+              return (
+                <li key={name} className={done ? 'is-done' : now ? 'is-now' : undefined}>
+                  <i aria-hidden="true">{done ? <IconCheck /> : k + 1}</i>
+                  {name}
+                  {done ? <span className="sr-only">, done</span> : null}
+                </li>
+              );
+            })}
           </ol>
         ) : null}
       </div>
