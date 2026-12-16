@@ -23,7 +23,9 @@ import {
   checkPassed,
   checkStart,
   plainWhy,
+  firstToMaster,
   idOf,
+  recordCheck,
   isOpen,
   lessonOf,
   levelDone,
@@ -290,6 +292,52 @@ describe('levels opened by a check (C3)', () => {
     if (!c) throw new Error('no checks');
     expect(checkStart(c, 3, 4)).toBe(S.NAKED_SUBSET);
     expect(checkStart(c, 2, 4)).toBe(S.SCAN);
+  });
+});
+
+// Codex R4 #1: passing a check from Learn after opening a lesson sent the player back to the level just skipped
+describe('a check passed from Learn moves Up next (R4-C1)', () => {
+  const basics = CHECKPOINTS[0];
+  if (!basics) throw new Error('no checks');
+  const startedScanning = () => openLesson(S.SCAN, 'learn')(freshSave(0));
+  const pass = (s: SaveV1): SaveV1 => recordCheck(basics, 3, 4)(s);
+  it('a lesson started on a skipped level comes after the opened level', () => {
+    const s = startedScanning();
+    const passed = {
+      ...s,
+      learn: { ...s.learn, sessions: { ...s.learn.sessions, 'checkpoint:basics': { best: 3, of: 4 } } },
+    };
+    expect(firstToMaster(passed)).toBe(S.NAKED_SUBSET);
+  });
+  it('the pass makes the opened level’s first skill Up next, in Learn and Today, keeping Scanning’s work', () => {
+    const before = startedScanning();
+    const s = pass(before);
+    expect(upNext(s)).toBe(S.NAKED_SUBSET);
+    expect(pathLevel(s)).toBe(1);
+    const hero = heroOf(s, 0);
+    expect(hero.k === 'lesson' ? hero.t : null).toBe(S.NAKED_SUBSET);
+    expect(lessonOf(s, S.SCAN)).toEqual(lessonOf(before, S.SCAN));
+    expect(s.learn.last?.id).toBe(idOf(S.SCAN));
+  });
+  it('mastering that skill goes on to the next one on the opened level, not back to Scanning', () => {
+    let s = pass(startedScanning());
+    const id = idOf(S.NAKED_SUBSET);
+    s = openLesson(S.NAKED_SUBSET, 'learn')(s);
+    s = {
+      ...s,
+      learn: { ...s.learn, lessons: { ...s.learn.lessons, [id]: { ...lessonOf(s, S.NAKED_SUBSET), mastered: true } } },
+    };
+    expect(upNext(s)).toBe(S.HIDDEN_SUBSET);
+  });
+  it('opening a skipped lesson again afterwards makes it Up next', () => {
+    const s = openLesson(S.SCAN, 'drill')(pass(startedScanning()));
+    expect(upNext(s)).toBe(S.SCAN);
+  });
+  it('a miss, or a pass for a level already open, leaves Up next where it was', () => {
+    expect(upNext(recordCheck(basics, 2, 4)(startedScanning()))).toBe(S.SCAN);
+    const once = openLesson(S.SCAN, 'learn')(pass(startedScanning()));
+    expect(upNext(once)).toBe(S.SCAN);
+    expect(upNext(recordCheck(basics, 4, 4)(once))).toBe(S.SCAN);
   });
 });
 

@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react';
 import {
   CHECKPOINTS,
   GROUPS,
-  checkpointKey,
   checkpointOpen,
   type Technique,
   firstTime,
@@ -31,7 +30,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { feedback } from '../../ui/feedback';
 import { hrefFor } from '../../shell/router';
 import { lessonHref } from '../links';
-import { checkOpen, checkpointRecord, checkStart, idOf, lessonsOf, nameOf, setSession } from './model';
+import { checkOpen, checkStart, idOf, lessonsOf, nameOf, recordCheck } from './model';
 import { QuestionView } from './QuestionView';
 import { RoundEnd } from './RoundEnd';
 import '../../ui/Card.css';
@@ -183,10 +182,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
     }
     const got = firstTime(after.round);
     feedback(got === n ? 'solved' : 'place');
-    put(after, (s) => {
-      const was = checkpointRecord(s.learn.sessions, c.id);
-      return was && was.best >= got ? s : setSession(checkpointKey(c), { best: got, of: n })(s);
-    });
+    put(after, recordCheck(c, got, n));
   };
 
   return (

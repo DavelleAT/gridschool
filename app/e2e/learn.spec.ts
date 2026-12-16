@@ -5,8 +5,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import {
+  CHECKPOINTS,
   S,
   applyKey,
+  nextPractice,
+  shownTask,
+  startCheckpoint,
   applySessionKey,
   buildDrillTask,
   candidates,
@@ -2176,6 +2180,79 @@ test('C3: a passed Basics check opens Intermediate: Naked pairs is the current l
   await expect(page.locator('#learn-lvl-0').getByRole('link')).not.toHaveCount(0);
   await page.goto('./#/today');
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: /Naked pairs/ })).toBeVisible();
+});
+
+/**
+ * Plays a level check for real, the clock held at `at` so the round is the one the engine deals here: the questions
+ * that can be answered from what the engine knows (a number to place, a choice) right first time, `right` of them,
+ * the rest by showing the answer.
+ */
+async function playCheck(page: Page, id: string, at: number, right: number) {
+  const c = CHECKPOINTS.find((x) => x.id === id);
+  if (!c) throw new Error('no check ' + id);
+  let ps = startCheckpoint(c, at);
+  let got = 0;
+  for (let i = 0; i < c.plan.length; i++) {
+    const q = shownTask(ps.round);
+    if (!q) throw new Error('round ended early');
+    await expect(page.getByText(`Question ${String(i + 1)} of ${String(c.plan.length)}`)).toBeVisible();
+    const put = q.x.move?.put;
+    const pick = q.opts?.all.findIndex((o) => o.right) ?? -1;
+    if (got < right && q.kind === 'place' && put) {
+      await page.locator(`.lesson-board-wrap .board-cell[data-i="${String(put[0])}"]`).click();
+      await page
+        .locator('.q-keys .pad-key')
+        .nth(put[1] - 1)
+        .click();
+      await page.getByRole('button', { name: 'Check', exact: true }).click();
+      got++;
+    } else if (got < right && (q.kind === 'explain' || q.kind === 'order') && pick >= 0) {
+      await page.locator('.q-choice').nth(pick).click();
+      await page.getByRole('button', { name: 'Check', exact: true }).click();
+      got++;
+    }
+    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
+    for (let k = 0; k < 6 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
+    await on.click();
+    ps = nextPractice(ps, false);
+  }
+  expect(got, 'questions answered right').toBe(right);
+}
+
+test('R4-C1: a Basics check passed from Learn after starting Scanning moves the path on to Naked pairs, and it stays there', async ({
+  page,
+}) => {
+  const at = new Date(2026, 11, 16, 12, 0, 0).getTime();
+  await page.clock.setFixedTime(at);
+  await open(page, 'welcome/where');
+  await page.getByRole('button', { name: 'Start with Basics' }).click();
+  await expect(page).toHaveURL(/#\/learn\/scan$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).learn.last?.up).toBe('scan');
+  await page.goto('./#/learn');
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  await page.locator('.learn-cp a').first().click();
+  await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
+  await playCheck(page, 'basics', at, 3);
+  await expect(page.locator('.re-card')).toContainText('Intermediate is open. You start with Naked pairs');
+  await page.getByRole('link', { name: 'See your path' }).click();
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Naked pairs');
+  await page.goto('./#/today');
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: /Naked pairs/ })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: /Naked pairs/ })).toBeVisible();
+  // Scanning's own work is kept
+  expect((await readSave(page)).learn.lessons.scan?.seen).toBe(true);
+  // Naked pairs mastered: on to Hidden pairs, not back to Scanning
+  const s = await readSave(page);
+  Object.assign(s.learn.lessons.nakedsubset ?? {}, { seen: true, learned: true, passed: true, mastered: true });
+  s.rev += 1;
+  await page.evaluate((json) => {
+    localStorage.setItem('gsnext.save', json);
+  }, JSON.stringify(s));
+  await page.goto('about:blank');
+  await page.goto('./#/learn');
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Hidden pairs');
 });
 
 test('C12: a link straight to a locked skill shows it, but Next up stays where the player is', async ({ page }) => {

@@ -3,6 +3,7 @@
 // recipes for the save store. The engine owns the teaching; this file only connects it to the save.
 import {
   CHECKPOINTS,
+  checkpointKey,
   checkpointOpen,
   GROUPS,
   IDS,
@@ -87,17 +88,14 @@ export function openedByCheck(s: SaveV1, t: Technique): boolean {
   return g < lv || (g === lv && GROUPS[lv]?.[2][0] === t);
 }
 
-/** A skill skipped with a level check: on a level before the opened one and never opened since. */
-const skipped = (s: SaveV1, t: Technique, lv: number): boolean =>
-  levelOf(t) < lv && !lessonStarted(s.learn.lessons[idOf(t)] ?? freshLessonFor());
-
 /**
- * The first main skill to master: from the level a check opened when there is one (the skills it skipped come after
- * the rest, C3), else from the start.
+ * The first main skill to master: from the level a check opened when there is one, else from the start. The levels
+ * before it come after the rest (C3), lessons started there too: a player who opened Scanning and then passed the
+ * Basics check goes on with Intermediate (Codex R4 #1). Opening one of them again makes it Up next as usual.
  */
 export function firstToMaster(s: SaveV1): Technique | undefined {
   const lv = checkedLevel(s);
-  return MAIN.find((k) => !mastered(s, k) && !skipped(s, k, lv)) ?? MAIN.find((k) => !mastered(s, k));
+  return MAIN.find((k) => !mastered(s, k) && levelOf(k) >= lv) ?? MAIN.find((k) => !mastered(s, k));
 }
 
 /**
@@ -118,6 +116,24 @@ export function checkStart(c: (typeof CHECKPOINTS)[number], got: number, of: num
   const lv = Math.min(GROUPS.length - 1, checkPassed({ best: got, of }) ? c.level + 1 : c.level);
   return GROUPS[lv]?.[2][0];
 }
+
+/**
+ * A check's result, as the round end saves it: its best score; and when the result opens a level that wasn't open, Up
+ * next moves to that level's first skill, the one the round end names (C3, Codex R4 #1: a lesson opened before stayed
+ * Up next, so "See your path" went back to the level just skipped). No lesson's own work changes.
+ */
+export const recordCheck =
+  (c: (typeof CHECKPOINTS)[number], got: number, of: number): Recipe =>
+  (s) => {
+    const was = checkpointRecord(s.learn.sessions, c.id);
+    if (was && was.best >= got) return s;
+    const s1 = setSession(checkpointKey(c), { best: got, of })(s);
+    const to = checkStart(c, got, of);
+    const last = s1.learn.last;
+    // with nothing opened yet, Up next already starts on the opened level (firstToMaster)
+    if (!last || to === undefined || checkedLevel(s1) <= checkedLevel(s) || isOpen(s, to)) return s1;
+    return { ...s1, learn: { ...s1.learn, last: { ...last, up: idOf(to) } } };
+  };
 
 /** The skill Up next points at (the live app's resumeInfo). */
 export function upNext(s: SaveV1): Technique {
