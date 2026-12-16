@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import {
   applySessionKey,
   buildLearnTask,
+  lessonSteps,
+  nextPractice,
+  questionAnswer,
+  submitQuestion,
   playEnter,
   playPuzzle,
   pool,
@@ -21,7 +25,7 @@ import { SaveStore, memoryAdapter, playGameKey, readPlayGame, type SaveV1 } from
 import { backupPayload, makeBackupCode } from '../../save/backup';
 import { freshSave } from '../../save/model';
 import { lessonOf } from '../learn/model';
-import { gamesOpen, restoreOpens } from './restoreCheck';
+import { gamesOpen, restoreOpens, roundsOpen } from './restoreCheck';
 
 const noNotes = () => Array.from({ length: 81 }, () => 0);
 function withGame(b: number[]): SaveV1 {
@@ -334,5 +338,149 @@ describe('R1L-C3: warm-ups and Practice rounds in a code are ones the lesson res
     );
     if (!r.ok) throw new Error(r.message);
     expect(r.inCode).toMatchObject({ learned: 1, open: 0 });
+  });
+});
+
+// Codex R1-lite recheck: a Practice round whose open explanation question has its choice out of range (99) or missing
+// resumed fine, was counted, and the first Check after the restore threw (no option 99 to explain). Restore now checks
+// each resumed answer against the question's own options: one that doesn't fit is left out like a stale round.
+describe('R1L-C7: a resumed answer must point at one of its question’s options', () => {
+  const SINGLE = tIndex('nakedsingle') as never;
+  /** Codex's repro: the first answer shown, on to question 2, an open explanation question */
+  function roundOnQuestion2() {
+    const ps = startPractice(SINGLE, 12345);
+    const task = ps.round.task;
+    if (!task) throw new Error('no question');
+    const shown = submitQuestion(questionAnswer(task)).question;
+    const next = nextPractice({ ...ps, round: { ...ps.round, task: shown } });
+    const saved = savePractice(next.round);
+    if (saved.cur?.src.kind !== 'explain' || saved.cur.state !== 'open') throw new Error('not an open explanation');
+    return saved;
+  }
+  function device() {
+    const a = memoryAdapter();
+    const store = new SaveStore({ adapter: a, writeDelay: 0 });
+    store.update((s) => ({
+      ...s,
+      learn: { ...s.learn, lessons: { ...s.learn.lessons, scan: { ...lessonOf(s, 0), mastered: true } } },
+    }));
+    store.flush();
+    return { a, store };
+  }
+  const codeWith = (round: unknown) => {
+    const s = freshSave();
+    const L = {
+      ...lessonOf(s, SINGLE),
+      stage: 'drill' as const,
+      seen: true,
+      learned: true as const,
+      warm: true as const,
+    };
+    const save = { ...s, learn: { ...s.learn, lessons: { ...s.learn.lessons, nakedsingle: L }, sessions: {} } };
+    const p = { ...backupPayload(save), learnSessions: { 'drill:nakedsingle:drill': round } };
+    return 'GS0.' + Buffer.from(JSON.stringify(p)).toString('base64url');
+  };
+  /** restore the code, then open Practice as the lesson does and press Check before picking */
+  async function restoreThenCheck(round: unknown) {
+    const { store } = device();
+    const r = await store.checkRestore(codeWith(round), 'home', restoreOpens);
+    if (!r.ok) throw new Error(r.message);
+    expect(store.applyRestore(r).ok).toBe(true);
+    const s = store.get();
+    const L = lessonOf(s, SINGLE);
+    const ps =
+      resumePractice(SINGLE, s.learn.sessions['drill:nakedsingle:drill'] as never, L, s.learn.how.drill) ??
+      startPractice(SINGLE, 1, L, s.learn.how.drill);
+    const task = ps.round.task;
+    if (!task) throw new Error('no question');
+    return { open: r.inCode.open, kept: !!s.learn.sessions['drill:nakedsingle:drill'], checked: submitQuestion(task) };
+  }
+
+  it('choice 99 or no choice: left out, not counted, and the first Check after the restore works', async () => {
+    const saved = roundOnQuestion2();
+    const cur = saved.cur as unknown as Record<string, unknown>;
+    const missing = { ...cur };
+    delete missing.choice;
+    for (const bad of [{ ...cur, choice: 99 }, missing, { ...cur, choice: -1 }, { ...cur, choice: 1.5 }]) {
+      const r = await restoreThenCheck({ ...saved, cur: bad });
+      expect(r.open).toBe(0);
+      expect(r.kept).toBe(false);
+      expect(r.checked.question.issue).toMatch(/first\.$/);
+    }
+  });
+
+  it('the control: no choice yet (null) comes over, is counted, and Check asks for an answer', async () => {
+    const r = await restoreThenCheck(roundOnQuestion2());
+    expect(r.open).toBe(1);
+    expect(r.kept).toBe(true);
+    expect(r.checked.question.issue).toBe('Pick an answer first.');
+  });
+
+  it('a real choice comes over and Check checks it', async () => {
+    const saved = roundOnQuestion2();
+    const r = await restoreThenCheck({ ...saved, cur: { ...saved.cur, choice: 0 } });
+    expect(r.kept).toBe(true);
+    expect(r.checked.question.state === 'open' ? r.checked.question.issue : '').toBe('');
+  });
+
+  it('a yes/no or order answer that isn’t one of the options, or a square off the board, is left out too', async () => {
+    const saved = roundOnQuestion2();
+    for (const damage of [{ yes: 7 }, { pick: 999 }, { cell: 81, digit: 5 }, { digit: 12 }]) {
+      const r = await restoreThenCheck({ ...saved, cur: { ...saved.cur, ...damage } });
+      expect(r.kept).toBe(false);
+    }
+  });
+
+  it('a refused code still leaves the device save as it was (a damaged warm-up beside the bad round)', async () => {
+    const { a, store } = device();
+    const before = a.data.get('gsnext.save');
+    const saved = roundOnQuestion2();
+    const s = freshSave();
+    const p = {
+      ...backupPayload(s),
+      learnSessions: {
+        'drill:nakedsingle:drill': { ...saved, cur: { ...saved.cur, choice: 99 } },
+        'warm:kite': { steps: { 1: { step: 1, h: 'x', sel: {} } } },
+      },
+    };
+    const r = await store.checkRestore(
+      'GS0.' + Buffer.from(JSON.stringify(p)).toString('base64url'),
+      'home',
+      restoreOpens,
+    );
+    expect(r.ok).toBe(false);
+    expect(a.data.get('gsnext.save')).toBe(before);
+  });
+});
+
+describe('R1L-C7: every real round and warm-up step still comes over', () => {
+  it('each skill’s Practice round, every question open and answered, to its end, and each warm-up step', async () => {
+    const { IDS } = await import('../../engine');
+    for (const id of IDS) {
+      const t = tIndex(id) as never;
+      const sessions: Record<string, unknown> = {};
+      let ps = startPractice(t, 777);
+      for (let n = 0; n < 40 && ps.round.task; n++) {
+        const task = ps.round.task;
+        const done = submitQuestion(questionAnswer(task)).question;
+        // saved with the question open, then answered, at every question of the round
+        for (const q of [task, done]) {
+          sessions['drill:' + id + ':drill'] = savePractice({ ...ps.round, task: q });
+          const pending = { ...freshSave(), learn: { ...freshSave().learn, sessions: { ...sessions } } };
+          const back = (await roundsOpen(pending)) as SaveV1;
+          expect(Object.keys(back.learn.sessions), id + ' question ' + String(n)).toContain('drill:' + id + ':drill');
+        }
+        ps = nextPractice({ ...ps, round: { ...ps.round, task: done } });
+      }
+      const steps: Record<number, unknown> = {};
+      for (let step = 1; step < lessonSteps(t).length; step++) {
+        const task = buildLearnTask(t, step);
+        if (task) steps[step] = saveWarmStep(submitQuestion(questionAnswer(task)).question, step);
+      }
+      if (!Object.keys(steps).length) continue;
+      const pending = { ...freshSave(), learn: { ...freshSave().learn, sessions: { ['warm:' + id]: { steps } } } };
+      const back = (await roundsOpen(pending)) as SaveV1;
+      expect((back.learn.sessions['warm:' + id] as { steps: object }).steps, id).toEqual(steps);
+    }
   });
 });

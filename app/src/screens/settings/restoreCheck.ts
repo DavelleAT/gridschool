@@ -2,6 +2,7 @@
 // puzzles field by field, but only the engine knows each puzzle's givens. A board that doesn't keep them is one Play
 // would throw away when it opens it, so the code is refused instead of restoring as a success that loses the game.
 import {
+  ORDER_SECTIONS,
   applySessionKey,
   boardHash,
   buildLearnTask,
@@ -13,6 +14,7 @@ import {
   resumeWarmStep,
   tIndex,
   type SavedPracticeRound,
+  type Question,
   type SavedWarmStep,
   type Technique,
 } from '../../engine';
@@ -52,6 +54,26 @@ export const lessonsOpen: RestoreVerify = (pending) => {
 const WARM = /^warm:([a-z]+)$/,
   DRILL = /^drill:([a-z]+):drill$/;
 
+const ORDER_OPTIONS = new Set<unknown>(ORDER_SECTIONS.flatMap(([, ks]) => ks));
+const isIndex = (x: unknown, size: number): boolean =>
+  Number.isInteger(x) && (x as number) >= 0 && (x as number) < size;
+
+/**
+ * A resumed answer points only at things its question has (Codex R1-lite recheck): the reason picked (an explanation
+ * question's options), the skill picked (an order question's), yes or no, a square on the board and a number 1 to 9,
+ * or nothing yet. One that points elsewhere would break Check (a reason that isn't there has no "why").
+ */
+function answerFits(q: Question): boolean {
+  const options = q.opts?.all.length ?? 0;
+  return (
+    (q.choice === null || isIndex(q.choice, options)) &&
+    (q.pick === null || ORDER_OPTIONS.has(q.pick)) &&
+    (q.yes === null || q.yes === 0 || q.yes === 1) &&
+    (q.cell === -1 || isIndex(q.cell, 81)) &&
+    isIndex(q.digit, 10)
+  );
+}
+
 /**
  * A warm-up step as the warm-up opens it: null when the warm-up would ignore it (a step this skill's warm-up doesn't
  * have, or saved on another board: an old one), false when it would break the warm-up, true when it comes back.
@@ -62,7 +84,9 @@ function warmStepResumes(t: Technique, k: string, saved: SavedWarmStep): boolean
   const initial = buildLearnTask(t, step);
   if (!initial || saved.h !== boardHash(initial.x.p)) return null;
   try {
-    return resumeWarmStep(t, step, saved) !== null;
+    const q = resumeWarmStep(t, step, saved);
+    // an answer that doesn't fit its question: left out like an old step, the warm-up starts that step fresh
+    return q === null ? false : answerFits(q) ? true : null;
   } catch {
     return false;
   }
@@ -93,8 +117,10 @@ export const roundsOpen: RestoreVerify = (pending) => {
       else Reflect.deleteProperty(sessions, k);
     } else {
       try {
-        if (!resumePractice(t, saved as SavedPracticeRound, lessonOf(pending, t), pending.learn.how.drill))
-          Reflect.deleteProperty(sessions, k);
+        const ps = resumePractice(t, saved as SavedPracticeRound, lessonOf(pending, t), pending.learn.how.drill);
+        // a round it would start fresh, or one with an answer that doesn't fit its question: left out, not counted
+        const asked = ps ? [...ps.round.hist, ...(ps.round.task ? [ps.round.task] : [])] : [];
+        if (!ps || !asked.every(answerFits)) Reflect.deleteProperty(sessions, k);
       } catch {
         return Promise.resolve(false);
       }
