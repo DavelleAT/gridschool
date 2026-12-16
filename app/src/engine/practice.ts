@@ -313,12 +313,18 @@ function dealPractice(state: PracticeState): PracticeState {
   const [t, kind] = round.plan[round.i]!;
   const pk = kind === 'spot-' ? 'none' : 'drill';
   const avoid = roundBoards(round);
-  const keep = boxFind(t, kind) ?? capped(t, round.cap);
-  // Naked and Hidden singles: the answer is a number, so a round varies it (their pools lean on a few numbers)
+  // Scanning's Find questions are on a box while the round has one it hasn't shown (C4: a round with "Try another"
+  // used up its box boards and asked one of them again); then any board it hasn't shown
+  const box = boxFind(t, kind);
+  const P = pool(t, pk);
+  const boxLeft = !!box && P.some((p, i) => i < P.length - 1 && box(p) && !avoid.has(boardKey(t, pk, i)));
+  const keep = (boxLeft ? box : undefined) ?? capped(t, round.cap);
+  // Scanning, Naked and Hidden singles: the answer is a number, so a round varies it (their pools lean on a few
+  // numbers; C4: five of a Scanning round's six answers were 2)
   const seed = round.seed + round.i * 31 + round.retries * 7;
   const asked = round.hist.map((task) => task.x.move?.put?.[1]);
   const repeats =
-    t === S.NAKED_SINGLE || t === S.HIDDEN_SINGLE
+    t === S.SCAN || t === S.NAKED_SINGLE || t === S.HIDDEN_SINGLE
       ? (p: Puzzle) => {
           const n = position(t, p, pk).move?.put?.[1];
           return n === undefined ? 0 : asked.filter((d) => d === n).length;

@@ -2147,6 +2147,18 @@
       "file": "play",
       "from": "g.marks=g.hint===2?{outline:f.focus}:",
       "to": "g.marks=g.hint===1?{tint:f.focus}:g.hint===2?{outline:f.focus}:"
+    },
+    {
+      "why": "C4 (Review 4): Scanning's Find is on a box only while the round has a box board it hasn't shown (with Try another it used them up and asked one again)",
+      "file": "model/practice",
+      "from": "avoid,t===S.SCAN&&kind==='find'?p=>(p.u??0)>=18:null,",
+      "to": "avoid,t===S.SCAN&&kind==='find'&&pool(t,pk).some((q,i)=>i<pool(t,pk).length-1&&(q.u??0)>=18&&!avoid.has(boardKey(t,pk,i)))?p=>(p.u??0)>=18:null,"
+    },
+    {
+      "why": "C4 (Review 4): a Scanning round varies the number asked too (five of six answers were 2)",
+      "file": "model/practice",
+      "from": "t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?p=>{const n=position(t,p,pk)",
+      "to": "t===S.SCAN||t===S.NAKED_SINGLE||t===S.HIDDEN_SINGLE?p=>{const n=position(t,p,pk)"
     }
   ]
 }
