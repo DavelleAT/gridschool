@@ -1,8 +1,16 @@
 // Reading the live app's saves: a line-by-line port of sanitize() in the live app's js/progress.js (version 7),
 // returning the stored shape (lessons keyed by id) that the live app's toStored(sanitize(raw)) gives.
 // Every old save the live app accepts (v1-v7, both v6s, the old 'stillgrid-training-v1' key, backup codes) goes
-// through here. legacy.test.ts runs the live app's own code on the same input and checks the results are equal,
-// including on thousands of junk saves, so keep this a faithful port: JS quirks (coercion, truthiness) included.
+// through here, and so does gsnext.save's progress. legacy.test.ts runs the live app's own code on the same input and
+// checks the results are equal, including on thousands of junk saves, so keep this a faithful port: JS quirks
+// included, with one rule of its own (R1 fix pass 4, principle 1): a damaged field is missing, never a value. A
+// progress flag counts only when it is true (the live app's `!!` made `{}` or "junk" a mastery), an answer only with
+// a real true or false (its `!!a.ok` made a damaged one a miss), a session only as an object, and Spot progress only
+// as a record. The test gives the live app the same save with those fields taken out (legacy.test.ts `undamaged`).
+// Merging, which keeps every answer and every flag either copy has, then never counts damage as an answer, a miss or
+// a mastery. A copy this app's version wrote (`current`: gsnext.save, or the old app's key after the switch) always
+// has its tap-and-Check counts, so one without them has none: counting them from the boards played is for saves from
+// before they existed.
 import { GROUP_NAMES, LESSON_IDS, V3_ORDER } from './ids';
 import type {
   Attempt,
@@ -272,15 +280,18 @@ export const APPLY_SWAPS: Readonly<Record<string, Readonly<Record<string, string
 const LESSON_STAGES: readonly LessonStage[] = ['learn', 'drill', 'apply', 'spot'];
 const WHERES: readonly Where[] = ['home', 'learn', 'play', 'lesson', 'keep'];
 
+/** a place in a walkthrough past its start, as a save holds it */
+const isStep = (x: unknown): boolean => Number.isInteger(x) && (x as number) > 0;
+
 function sanitizeLesson(id: string, s: Obj, v: unknown): LessonProgress {
   const L = freshLesson();
   // the mastery round is gone: a clean Practice round counts instead, so a save on it opens Practice
-  if (includes(LESSON_STAGES, s.stage) || (s.stage === 'done' && s.mastered)) L.stage = s.stage as LessonStage;
+  if (includes(LESSON_STAGES, s.stage) || (s.stage === 'done' && s.mastered === true)) L.stage = s.stage as LessonStage;
   else if (s.stage === 'mastery') L.stage = 'drill';
-  if (s.learned) L.learned = true;
-  if (s.drilled) L.drilled = true;
-  if (s.warm) L.warm = true;
-  if (isObj(s.spot)) {
+  if (s.learned === true) L.learned = true;
+  if (s.drilled === true) L.drilled = true;
+  if (s.warm === true) L.warm = true;
+  if (isPlain(s.spot)) {
     const q = s.spot,
       lv = (x: unknown): 1 | 2 | 3 => (includes([1, 2, 3], x) ? (x as 1 | 2 | 3) : 1);
     const spot: SpotProgress = {
@@ -318,8 +329,8 @@ function sanitizeLesson(id: string, s: Obj, v: unknown): LessonProgress {
   }
   if (Array.isArray(s.attempts))
     L.attempts = (s.attempts as unknown[])
-      .filter((a): a is Obj => !!a && isObj(a) && typeof a.time === 'number')
-      .map((a): Attempt => ({ ok: !!a.ok, time: a.time as number }))
+      .filter((a): a is Obj => !!a && isObj(a) && typeof a.time === 'number' && typeof a.ok === 'boolean')
+      .map((a): Attempt => ({ ok: a.ok as boolean, time: a.time as number }))
       .slice(-ATTEMPT_LIMIT);
   if (Array.isArray(s.recent))
     L.recent = (s.recent as unknown[])
@@ -338,15 +349,15 @@ function sanitizeLesson(id: string, s: Obj, v: unknown): LessonProgress {
     ].slice(-APPLY_DONE_LIMIT);
     if (d.length) L.applyDone = d;
   }
-  L.mastered = !!s.mastered;
-  L.applied = !!s.applied;
+  L.mastered = s.mastered === true;
+  L.applied = s.applied === true;
   if (L.mastered && s.cheer === true) L.cheer = true;
-  L.passed = !!(s.passed || s.mastered);
-  L.seen = !!(s.seen || s.visited || s.step || L.attempts.length);
+  L.passed = s.passed === true || L.mastered;
+  L.seen = s.seen === true || s.visited === true || isStep(s.step) || L.attempts.length > 0;
   return L;
 }
 
-function sanitizeInner(raw: unknown): LegacyStored {
+function sanitizeInner(raw: unknown, current: boolean): LegacyStored {
   const p = freshLegacy();
   if (!isObj(raw)) return p;
   const v = raw.v;
@@ -403,6 +414,8 @@ function sanitizeInner(raw: unknown): LegacyStored {
     if (num(v) >= 4) p.sessions = { ...rs };
     else if (v === 3) p.sessions = migrateSessions(rs);
   }
+  // every session is an object (a board, a round, a record): anything else is damage
+  for (const [k, x] of Object.entries(p.sessions)) if (!isPlain(x)) Reflect.deleteProperty(p.sessions, k);
   // games from the old free play library can't be resumed; mastery rounds are gone too
   for (const k of Object.keys(p.sessions))
     if (/^(coach|free):\d+:\d+$/.test(k) || /^drill:.*:mastery$/.test(k)) Reflect.deleteProperty(p.sessions, k);
@@ -425,7 +438,7 @@ function sanitizeInner(raw: unknown): LegacyStored {
   const H = raw.how,
     cap = (x: unknown): number => (Number.isInteger(x) && (x as number) >= 0 ? Math.min(x as number, HOW_BOARDS) : 0);
   if (isPlain(H)) for (const k of Object.keys(p.how) as (keyof HowCounts)[]) p.how[k] = cap(H[k]);
-  else {
+  else if (!current) {
     p.how.spot = cap(LESSON_IDS.reduce((a, id) => a + (p.lessons[id]?.spot?.n ?? 0), 0));
     p.how.keep = cap(p.keep.n);
   }
@@ -441,10 +454,14 @@ function sanitizeInner(raw: unknown): LegacyStored {
   return p;
 }
 
-/** Any old save (parsed JSON, or anything at all) as the live app would load it, in its stored shape. */
-export function sanitizeLegacy(raw: unknown): LegacyStored {
+/**
+ * Any old save (parsed JSON, or anything at all) as the live app would load it, in its stored shape. `current`: a copy
+ * this app's version wrote (gsnext.save's progress, or the old app's key after the switch), where every section is
+ * always written, so a missing one is damage, never an older save to migrate.
+ */
+export function sanitizeLegacy(raw: unknown, current = false): LegacyStored {
   try {
-    return sanitizeInner(raw);
+    return sanitizeInner(raw, current);
   } catch {
     return freshLegacy();
   }
@@ -454,7 +471,7 @@ export function sanitizeLegacy(raw: unknown): LegacyStored {
  * The same, but a save the live app would have thrown away as fresh progress throws instead. For restoring a backup
  * code (review 4, A9): a damaged code must fail loudly, never replace progress with nothing.
  */
-export const sanitizeLegacyOrThrow = (raw: unknown): LegacyStored => sanitizeInner(raw);
+export const sanitizeLegacyOrThrow = (raw: unknown): LegacyStored => sanitizeInner(raw, false);
 
 /** JSON.parse that gives null on bad JSON (the live app's decodeProgress). */
 export function decodeJSON(text: string | null): unknown {

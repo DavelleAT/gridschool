@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The new reader against the live app's own code: every save shape, then thousands of junk ones.
 import { describe, expect, it } from 'vitest';
-import { canon, loadOldApp, viaJSON } from './__tests__/oldApp';
+import { canon, loadOldApp, undamaged, viaJSON } from './__tests__/oldApp';
 import { SHAPES } from './__tests__/shapes';
 import { GROUP_NAMES, LESSON_IDS, V3_ORDER } from './ids';
 import { APPLY_SWAPS, LEGACY_VERSION, kindStreakOf, sanitizeLegacy, weekOf } from './legacy';
@@ -9,8 +9,9 @@ import { isWholeLegacy } from './live';
 import { freshSave, toLegacy } from './model';
 
 const old = loadOldApp();
+
 /** what the live app keeps of a save: toStored(sanitize(raw)), through JSON as it would be stored */
-const oldStored = (raw: unknown): string => canon(viaJSON(old.toStored(old.sanitize(viaJSON(raw)))));
+const oldStored = (raw: unknown): string => canon(viaJSON(old.toStored(old.sanitize(undamaged(raw)))));
 const newStored = (raw: unknown): string => canon(viaJSON(sanitizeLegacy(viaJSON(raw))));
 
 describe('ids and constants match the live app', () => {

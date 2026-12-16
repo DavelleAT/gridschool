@@ -1,6 +1,6 @@
 // The switch migration (plan step 8): OWN_LIVE_KEYS is on since the switch; the preview (/next/) ran with it off.
 import { describe, expect, it } from 'vitest';
-import { canon, loadOldApp, oldTabGuard, viaJSON } from './__tests__/oldApp';
+import { canon, loadOldApp, oldTabGuard, undamaged, viaJSON } from './__tests__/oldApp';
 import { memoryTabs, settle } from './__tests__/tabs';
 import { markPractice, recordSolve, updateLesson } from './actions';
 import { SHAPES } from './__tests__/shapes';
@@ -68,7 +68,7 @@ describe('with the flag on (the switch)', () => {
     expect(store.status.writer).toBe('starting');
     await settle(40);
     expect(store.status.loadedFrom).toBe('switch');
-    expect(canon(toLegacy(store.get()))).toBe(canon(viaJSON(old.toStored(old.sanitize(JSON.parse(v7))))));
+    expect(canon(toLegacy(store.get()))).toBe(canon(viaJSON(old.toStored(old.sanitize(undamaged(JSON.parse(v7)))))));
     expect(adapter.data.get(NEXT_KEYS.switched)).toBe('1');
     // the live app (a rollback) reads the rewritten key as the same progress
     const rewritten = adapter.data.get(LIVE_KEYS.store) ?? '';
@@ -123,7 +123,10 @@ describe('with the flag on (the switch)', () => {
       const adapter = owning({ [LIVE_KEYS.store]: text });
       const store = new SaveStore({ adapter, ownLiveKeys: true });
       expect(store.status).toMatchObject({ loadedFrom: 'switch', canSave: true });
-      const expected = canon(viaJSON(old.toStored(oldRead({ [LIVE_KEYS.store]: text }))));
+      // (as the live app reads it once damage is taken out: legacy.ts reads damage as missing, R1 fix pass 4)
+      const expected = canon(
+        viaJSON(old.toStored(oldRead({ [LIVE_KEYS.store]: JSON.stringify(undamaged(shape.save)) }))),
+      );
       expect(canon(toLegacy(store.get()))).toBe(expected);
       const rewritten = adapter.data.get(LIVE_KEYS.store) ?? '';
       expect(canon(viaJSON(old.toStored(oldRead({ [LIVE_KEYS.store]: rewritten }))))).toBe(expected);

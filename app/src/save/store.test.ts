@@ -1,6 +1,6 @@
 // The store: the first run's import (read-only), writing, corruption, other tabs, and the live keys left alone.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canon, loadOldApp, viaJSON } from './__tests__/oldApp';
+import { canon, loadOldApp, undamaged, viaJSON } from './__tests__/oldApp';
 import { SHAPES } from './__tests__/shapes';
 import { markPractice, recordSolve, setPlayGame, updateLesson } from './actions';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
@@ -22,9 +22,18 @@ import { memoryTabs, settle } from './__tests__/tabs';
 
 const old = loadOldApp();
 /** the live app's load of a storage: readProgress() then toStored */
+/** what the live app loads from these keys, once damage is taken out (legacy.ts reads it as missing, R1 fix pass 4) */
 function oldLoad(entries: Record<string, string>): string {
   for (const k of Object.keys(old.mem)) Reflect.deleteProperty(old.mem, k);
-  Object.assign(old.mem, entries);
+  const clean = (text: string): string => {
+    try {
+      const raw: unknown = JSON.parse(text);
+      return raw && typeof raw === 'object' ? JSON.stringify(undamaged(raw)) : text;
+    } catch {
+      return text;
+    }
+  };
+  Object.assign(old.mem, Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, clean(v)])));
   return canon(viaJSON(old.toStored(old.readProgress())));
 }
 const liveOnly = (a: MemoryAdapter): string[] => a.writes.filter((k) => !k.startsWith('gsnext.'));

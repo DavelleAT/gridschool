@@ -58,9 +58,11 @@ export function fingerprint(text: string): string {
 
 /**
  * The live app's save as the live app itself loads it (readProgress in js/progress.js): 'stillgrid-training', else
- * the older 'stillgrid-training-v1', each only if it holds JSON that isn't empty (null, 0, false, '').
+ * the older 'stillgrid-training-v1', each only if it holds JSON that isn't empty (null, 0, false, ''). `current`: after
+ * the switch, when that key holds a copy this app's version wrote (or the live app, which writes every section too),
+ * so a section it lacks is damage (sanitizeLegacy).
  */
-export function readLiveSave(adapter: StorageAdapter): LiveSave {
+export function readLiveSave(adapter: StorageAdapter, current = false): LiveSave {
   for (const [key, source] of [
     [LIVE_KEYS.store, 'stillgrid-training'],
     [LIVE_KEYS.oldStore, 'stillgrid-training-v1'],
@@ -68,7 +70,13 @@ export function readLiveSave(adapter: StorageAdapter): LiveSave {
     const text = adapter.get(key);
     const raw = decodeJSON(text);
     if (raw && text !== null)
-      return { progress: sanitizeLegacy(raw), source, text, fingerprint: fingerprint(text), whole: isWholeLegacy(raw) };
+      return {
+        progress: sanitizeLegacy(raw, current),
+        source,
+        text,
+        fingerprint: fingerprint(text),
+        whole: isWholeLegacy(raw),
+      };
   }
   return { progress: sanitizeLegacy(null), source: 'none', text: '', fingerprint: '', whole: false };
 }

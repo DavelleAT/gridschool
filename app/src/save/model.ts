@@ -18,6 +18,21 @@ import type {
 
 export const SCHEMA = 1;
 
+/** The same JSON value (a save's parts are plain JSON; an undefined field counts as absent). */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((x, i) => sameValue(x, b[i]));
+  }
+  const A = a as Record<string, unknown>,
+    B = b as Record<string, unknown>;
+  const ka = Object.keys(A).filter((k) => A[k] !== undefined),
+    kb = Object.keys(B).filter((k) => B[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => sameValue(A[k], B[k]));
+}
+
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   theme: 'auto',
   sound: false,
@@ -224,8 +239,18 @@ function isV1Shaped(raw: Obj): boolean {
   );
 }
 
+/**
+ * Parts of a stored gsnext.save the reader took as missing (R1 fix pass 4, principle 1): per skill, the fields that
+ * didn't read back as they are stored (a flag that isn't true or false, an answer without one, ...); and the sessions
+ * and games that aren't objects. The store fills them in from the spare (merge.ts repairFrom).
+ */
+export interface Damaged {
+  lessons: Record<string, string[]>;
+  sessions: string[];
+}
+
 export type ParseResult =
-  | { kind: 'ok'; save: SaveV1 }
+  | { kind: 'ok'; save: SaveV1; damaged?: Damaged }
   | { kind: 'missing' }
   /**
    * bad JSON, not a save, or a save from a newer version of the new app: never write over it unread. `salvage`: a
@@ -251,7 +276,53 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
   // anything less than a whole save (a bare {schema:1}, a half-written object, a skill that is null) is kept aside and
   // recovered, never read as empty progress; what it still holds is merged into the recovery (salvage)
   if (!isV1Shaped(raw)) return { kind: 'unreadable', reason: 'shape', salvage: readV1(raw, now) };
-  return { kind: 'ok', save: readV1(raw, now) };
+  const save = readV1(raw, now);
+  const damaged = damageIn(raw, save);
+  return damaged ? { kind: 'ok', save, damaged } : { kind: 'ok', save };
+}
+
+/** what a skill's record holds (LessonProgress): only these are compared */
+const LESSON_FIELDS: ReadonlySet<string> = new Set([
+  'stage',
+  'step',
+  'attempts',
+  'mastered',
+  'applied',
+  'passed',
+  'seen',
+  'recent',
+  'learned',
+  'drilled',
+  'warm',
+  'spot',
+  'watchFrame',
+  'watchStep',
+  'applyIdx',
+  'applyDone',
+  'cheer',
+]);
+
+/**
+ * What of a whole stored save (isV1Shaped) didn't read back as it is stored: every save this app writes reads back
+ * exactly (reading is idempotent), so a field that changed was damaged. A stored `false` the reader leaves out (an
+ * optional flag) is the same.
+ */
+function damageIn(raw: Obj, save: SaveV1): Damaged | undefined {
+  const learn = raw.learn as Obj,
+    stored = learn.lessons as Obj;
+  const out: Damaged = { lessons: {}, sessions: [] };
+  for (const id of LESSON_IDS) {
+    const r = stored[id] as Obj,
+      L = save.learn.lessons[id] as unknown as Obj | undefined;
+    if (!L) continue;
+    const bad = Object.keys(r).filter(
+      (k) => LESSON_FIELDS.has(k) && !sameValue(r[k], L[k]) && !(r[k] === false && L[k] === undefined),
+    );
+    if (bad.length) out.lessons[id] = bad;
+  }
+  for (const m of [learn.sessions, (raw.play as Obj).games] as Obj[])
+    for (const [k, v] of Object.entries(m)) if (!isPlain(v)) out.sessions.push(k);
+  return Object.keys(out.lessons).length || out.sessions.length ? out : undefined;
 }
 
 /** A schema 1 object read field by field: what isn't the right kind falls back to its default. */
@@ -266,22 +337,25 @@ function readV1(raw: Obj, now: number): SaveV1 {
   const sessions = isPlain(learn.sessions) ? learn.sessions : {};
   const playPlace = { ...play };
   delete playPlace.games;
-  const legacy = sanitizeLegacy({
-    v: 7,
-    theme: settings.theme,
-    prefs: legacyPrefsOf(settings),
-    play: playPlace,
-    lessons: isPlain(learn.lessons) ? learn.lessons : {},
-    days: today.days,
-    last: learn.last,
-    sessions: { ...sessions, ...games },
-    welcomed: app.welcomed,
-    folded: learn.folded,
-    keep: learn.keep,
-    how: learn.how,
-    where: app.where,
-    streak: today.streak,
-  });
+  const legacy = sanitizeLegacy(
+    {
+      v: 7,
+      theme: settings.theme,
+      prefs: legacyPrefsOf(settings),
+      play: playPlace,
+      lessons: isPlain(learn.lessons) ? learn.lessons : {},
+      days: today.days,
+      last: learn.last,
+      sessions: { ...sessions, ...games },
+      welcomed: app.welcomed,
+      folded: learn.folded,
+      keep: learn.keep,
+      how: learn.how,
+      where: app.where,
+      streak: today.streak,
+    },
+    true,
+  );
   const rev = Number.isSafeInteger(raw.rev) && (raw.rev as number) >= 0 ? (raw.rev as number) : 0;
   const save = fromLegacy(legacy, {
     numbersLeft: settings.numbersLeft,

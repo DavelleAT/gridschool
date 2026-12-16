@@ -120,3 +120,37 @@ export function oldTabGuard(storage: Map<string, string>): (claim: string) => bo
   );
   return ctx.check as (claim: string) => boolean;
 }
+
+// ---------------------------------------------------------------- what this app's reader treats as missing
+
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null;
+const isPlain = (x: unknown): x is Obj => isObj(x) && !Array.isArray(x);
+const FLAGS = ['mastered', 'applied', 'passed', 'seen', 'visited', 'learned', 'drilled', 'warm'];
+
+/** one skill's record with its damage taken out (see `undamaged`) */
+function undamagedLesson(s: unknown): void {
+  if (!isObj(s)) return;
+  for (const k of FLAGS) if (s[k] !== true) Reflect.deleteProperty(s, k);
+  if (!(Number.isInteger(s.step) && (s.step as number) > 0)) Reflect.deleteProperty(s, 'step');
+  if (Array.isArray(s.spot)) Reflect.deleteProperty(s, 'spot');
+  if (Array.isArray(s.attempts))
+    s.attempts = (s.attempts as unknown[]).filter(
+      (a) => !(isObj(a) && typeof a.time === 'number') || typeof a.ok === 'boolean',
+    );
+}
+
+/**
+ * The save with what this app's reader treats as missing taken out (legacy.ts, R1 fix pass 4): a skill's progress flags
+ * that aren't true, a place in the walkthrough that isn't one, answers without a real true or false, Spot progress that
+ * is a list, and sessions that aren't objects.
+ * The live app's own code reads what is left exactly as this app reads the whole save.
+ */
+export function undamaged(raw: unknown): unknown {
+  const x = viaJSON(raw);
+  if (!isObj(x)) return x;
+  for (const list of [x.lessons, x.stats]) if (isObj(list)) for (const s of Object.values(list)) undamagedLesson(s);
+  if (isPlain(x.sessions))
+    for (const [k, v] of Object.entries(x.sessions)) if (!isPlain(v)) Reflect.deleteProperty(x.sessions, k);
+  return x;
+}
