@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { IDS, ORDER, S, T, hasSpot, keepDeal, startKeep, type Technique } from '../../engine';
 import type { LessonProgress, SaveV1 } from '../../save';
 import { markPractice } from '../../save/actions';
+import { startNewPuzzle } from '../play/model';
 import { freshSave } from '../../save/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
 import { dayCounts, firstRun, heroOf, rowsOf, threeLine } from './todayModel';
@@ -96,6 +97,22 @@ describe('Today’s puzzle item (T8)', () => {
       sub: 'Pick up where you left off',
       done: false,
     });
+  });
+
+  // A12 (bugs-codex #9): Easy solved, "New Easy puzzle" from the results (which drops the solved one), then Hard
+  // started from setup: nothing left says which level was solved, and Hard was never solved
+  it('a solved puzzle replaced by a new one is "A puzzle", never the level only started', () => {
+    const s = played();
+    const after = startNewPuzzle(2, 'coach')(startNewPuzzle(0, 'coach')(s));
+    expect(Object.keys(after.play.games).some((k) => k.startsWith('play:0:0'))).toBe(false);
+    const withHard = {
+      ...after,
+      play: { ...after.play, games: { ...after.play.games, 'play:2:0': board() } },
+    };
+    const r = rows(withHard);
+    const item = r.find((x) => x.k === 'play');
+    expect(item).toMatchObject({ name: 'A puzzle', sub: 'Solved today', done: true });
+    expect(r.filter((x) => /hard/i.test(x.name))).toEqual([expect.objectContaining({ k: 'resume', done: false })]);
   });
 
   it('before today’s puzzle, the open one is the puzzle item itself', () => {

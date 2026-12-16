@@ -222,7 +222,10 @@ export function rowsOf(
   // the puzzle item (fix T8): once today's puzzle is solved it stays the one solved (its level, done); a puzzle
   // left open is its own item after the three
   const played = finished.has('play');
-  const level = (played ? solvedToday(s, now) : null) ?? s.play.level;
+  // A12: once a new puzzle replaces the one solved, its level can't be told from the open games: the item then says
+  // "A puzzle", never the level of a puzzle that's only been started
+  const solvedAt = played ? solvedToday(s, now) : null;
+  const level = solvedAt ?? s.play.level;
   const rows = todayRows(engineHero, {
     skills,
     due: dueOf(s, skills, now.getTime()),
@@ -257,7 +260,7 @@ export function rowsOf(
       icon: r.icon,
       soon: !!r.soon,
       done: r.done,
-      ...(r.k === 'play' && r.done ? { sub: 'Solved today' } : {}),
+      ...(r.k === 'play' && r.done ? { sub: 'Solved today', ...(solvedAt === null ? { name: 'A puzzle' } : {}) } : {}),
     })),
     ...extra,
   ];
