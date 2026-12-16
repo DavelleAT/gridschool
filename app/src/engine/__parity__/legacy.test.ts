@@ -148,6 +148,17 @@ const equal = (actual: unknown, expected: unknown, label?: string) => {
 const allMoves = (E: Pick<OldEngine, 'findMoves'>, b: Board, m: Notes) =>
   [engine.S.SCAN, ...engine.logicOrder].map((t) => E.findMoves(b, m, t));
 
+
+/** One change on purpose (review 4 C37): Spot's levels are speeds, so "Level 1" means only the curriculum's levels. */
+const speedWords = (x: string): string =>
+  x
+    .replace(/\bLevel (\d)/g, 'Speed $1')
+    .replace(/· level (\d)/g, '· Speed $1')
+    .replace(/Top level\./g, 'Top speed.')
+    .replace(/to level up/g, 'to speed up')
+    .replace(/up to level (\d)/g, 'up to speed $1')
+    .replace(/on level (\d)/g, 'on speed $1');
+
 test('catalog and Play library match the legacy script', async () => {
   equal(engine.catalog, old.catalog);
   equal(await engine.loadPlayLibrary(), old.playLibrary);
@@ -580,7 +591,9 @@ test('Today’s three preserve availability, row selection, labels and completio
       })()
     `);
       // one change on purpose: "mastered skills", the word Learn and Mastered use (design review M11, review 4 C9)
-      const relabeled = JSON.parse(JSON.stringify(expected).replaceAll('finished skills', 'mastered skills')) as unknown;
+      const relabeled = JSON.parse(
+        speedWords(JSON.stringify(expected).replaceAll('finished skills', 'mastered skills')),
+      ) as unknown;
       equal(engine.todayRows(hero, state), relabeled);
     }
 });
@@ -693,8 +706,12 @@ test('Spot and Keep sharp streak messages and dot counts match the legacy screen
           `);
           if (run.mixed) expect(engine.keepStreakLine(count)).toBe(expected.text);
           else
-            equal(engine.spotStreakLine(run, S), { text: expected.text, level: expected.level, dots: expected.dots });
-          expect(engine.spotStreakNote(run, S)).toBe(expected.note);
+            equal(engine.spotStreakLine(run, S), {
+              text: speedWords(expected.text),
+              level: speedWords(expected.level),
+              dots: expected.dots,
+            });
+          expect(engine.spotStreakNote(run, S)).toBe(speedWords(expected.note));
         }
       }
     }
@@ -751,7 +768,7 @@ test('Mastered recap and Spot completion text match their legacy screens', async
     expect(actual.recap).toBe(recap);
     equal(
       actual.facts,
-      facts.map(([value, label]) => ({ value, label })),
+      facts.map(([value, label]) => ({ value: typeof value === 'string' ? speedWords(value) : value, label })),
     );
     expect(actual.title).toBe(evaluate(`'You’ve mastered '+T[${t}].name`));
   }

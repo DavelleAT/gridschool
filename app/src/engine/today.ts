@@ -105,7 +105,7 @@ export function todayRows(hero: TodayHero, state: TodayState): TodayRow[] {
       k: 'spot',
       a: `spot:${sp}`,
       name: 'Spot practice',
-      sub: `${T[sp]?.name ?? ''} · level ${state.spotLevels[sp] || 1}`,
+      sub: `${T[sp]?.name ?? ''} · Speed ${state.spotLevels[sp] || 1}`,
       icon: sp,
       c: 1,
     });

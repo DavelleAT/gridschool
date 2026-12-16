@@ -130,19 +130,19 @@ export function spotStreakLine(run: Pick<SpotRun, 't' | 'lv' | 'up' | 'task'>, p
   if (run.up) text = `${SPOT_UP} in a row!`;
   else if (top) {
     text = !streak
-      ? 'Top level. Keep spotting.'
+      ? 'Top speed. Keep spotting.'
       : streak === 1
-        ? 'Top level. 1 right so far.'
-        : `Top level. ${streak} right in a row.`;
+        ? 'Top speed. 1 right so far.'
+        : `Top speed. ${streak} right in a row.`;
   } else {
     const left = SPOT_UP - streak;
     text = !streak
-      ? `Get ${SPOT_UP} right in a row to level up.`
-      : `${streak === 1 ? '1 right. ' : `${streak} in a row. `}${left} more to level up.`;
+      ? `Get ${SPOT_UP} right in a row to speed up.`
+      : `${streak === 1 ? '1 right. ' : `${streak} in a row. `}${left} more to speed up.`;
   }
   const on = run.up ? SPOT_UP : Math.min(streak, SPOT_UP);
   const fresh = run.up || run.task.counted ? on - 1 : -1;
-  return { text, level: `Level ${run.lv}`, dots: top ? null : { on, fresh, total: SPOT_UP } };
+  return { text, level: `Speed ${run.lv}`, dots: top ? null : { on, fresh, total: SPOT_UP } };
 }
 
 export function keepStreakLine(streak: number) {
@@ -152,8 +152,8 @@ export function keepStreakLine(streak: number) {
 export function spotStreakNote(run: Pick<SpotRun, 't' | 'up' | 'mixed' | 'broke' | 'task'>, progress: SpotProgress) {
   const { task } = run;
   if (task.state === 'open') return '';
-  if (run.up && run.mixed) return `${lessonName(run.t)}: up to level ${run.up}`;
-  if (run.broke) return 'Back to 0 in a row.' + (run.mixed ? '' : ` You stay on level ${progress.level}.`);
+  if (run.up && run.mixed) return `${lessonName(run.t)}: up to speed ${run.up}`;
+  if (run.broke) return 'Back to 0 in a row.' + (run.mixed ? '' : ` You stay on speed ${progress.level}.`);
   if (task.state === 'right' && !task.counted) {
     return task.hint
       ? 'Boards with a hint don’t count toward this Spot goal.'
@@ -177,7 +177,7 @@ export function masteredSummary(
   // the round that passed, as the player saw it ("5 of 6"), not the last ten answers (fix T17)
   if (pass) facts.push({ value: `${String(pass.best)} of ${String(pass.of)}`, label: 'Practice passed' });
   if (hasSpot(t) && spot?.fast) facts.push({ value: `${spot.fast}s`, label: 'your best spot' });
-  else if (hasSpot(t) && spot?.best) facts.push({ value: `Level ${spot.best}`, label: 'in Spot practice' });
+  else if (hasSpot(t) && spot?.best) facts.push({ value: `Speed ${spot.best}`, label: 'in Spot practice' });
   if (hasApply(t) && got) facts.push({ value: got, label: plural(got, 'puzzle') + ' solved' });
   const next = nextLesson(t);
   return {

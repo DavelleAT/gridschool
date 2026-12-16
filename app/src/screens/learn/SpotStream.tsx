@@ -167,8 +167,8 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
   const levelUp =
     run.up && !mixed ? (
       <div className="spot-up">
-        <b>Level up!</b> {spotUpText(run.t, run.up as 2 | 3)}
-        <Announce text={`Level up! ${spotUpText(run.t, run.up as 2 | 3)}`} />
+        <b>Speed up!</b> {spotUpText(run.t, run.up as 2 | 3)}
+        <Announce text={`Speed up! ${spotUpText(run.t, run.up as 2 | 3)}`} />
       </div>
     ) : null;
   const completion = done ? (
@@ -184,7 +184,7 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
       <QuestionView
         key={`${String(run.t)}:${String(progress.n)}:${String(state.keep.n)}`}
         task={task}
-        where={mixed ? (T[run.t]?.name ?? '') + ` · Level ${String(run.lv)}` : '' /* the tab says Spot (C35) */}
+        where={mixed ? (T[run.t]?.name ?? '') + ` · Speed ${String(run.lv)}` : '' /* the tab says Spot (C35) */}
         readOnly={readOnly}
         extra={extra}
         side={
@@ -234,7 +234,7 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
           ...(run.up && !mixed
             ? [
                 {
-                  label: `Stay on level ${String(run.up - 1)}`,
+                  label: `Stay on speed ${String(run.up - 1)}`,
                   variant: 'white' as const,
                   onClick: () => {
                     put(stayAtSpotLevel(run, state));
