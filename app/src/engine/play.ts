@@ -5,7 +5,6 @@ import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solution
 import { T, skillName, techLabel } from './lessons';
 import { aN, cap, list, numWord, unitName, unitsOfCell } from './words';
 import { areaList, facts } from './facts';
-/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Play uses validated puzzle indices and legacy messages. */
 import type { Technique } from './curriculum';
 import type { Board, Move, Notes } from './types';
 import type { Facts } from './facts';
@@ -93,11 +92,16 @@ export interface PlayPreferences {
   learned?: readonly Technique[];
 }
 export async function playPuzzle(L: number, s: number) {
+  const key = PLAY_KEYS[L];
+  if (!key || !Number.isInteger(L) || !Number.isSafeInteger(s) || s < 0) throw new RangeError('Invalid puzzle');
   const library = await loadPlayLibrary();
-  const list = library[PLAY_KEYS[L]!],
-    [p, hardest, uses] = list[s % list.length]!;
+  const list = library[key];
+  const puzzle = list[s % list.length];
+  if (!puzzle) throw new RangeError('Missing puzzle');
+  const [p, hardest, uses] = puzzle;
   return { given: symBoard(symmetry(spotSeed(L + 1, s + 1, 4099)), readBoard(p), []).b, hardest, uses };
 }
+/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Below, Play uses validated puzzle indices and legacy messages. */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- Older saved games may omit fields added later. */
 export async function startPlay(
   L: number,

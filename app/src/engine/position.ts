@@ -16,15 +16,19 @@ import { unitsOfCell } from './words';
 import { S } from './curriculum';
 import { facts, scanEvidence } from './facts';
 import { pool } from './catalog';
-/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Catalog invariants and legacy message interpolation. */
 import type { Board, CellDigit, PoolKind, Puzzle } from './types';
 import type { Technique } from './curriculum';
 import type { Position } from './question';
-export const readBoard = (s: string): Board => Array.from(s, Number);
+export const isBoardText = (s: unknown): s is string => typeof s === 'string' && s.length === 81 && !/[^0-9]/.test(s);
+export function readBoard(s: string): Board {
+  if (!isBoardText(s)) throw new RangeError('Expected 81 numbers from 0 to 9');
+  return Array.from(s, Number);
+}
 export const emptyNotes = () => Array.from({ length: 81 }, () => 0);
 // Which unit kind blocks digit d at cell i (from placed digits)
 export const blockersOf = (b: Board, i: number, d: number) =>
-  unitsOfCell(i).filter((u) => units[u]!.some((j) => j !== i && b[j] === d));
+  unitsOfCell(i).filter((u) => units[u]?.some((j) => j !== i && b[j] === d));
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- Catalog fields depend on the selected technique. */
 export function position(t: Technique, p: Puzzle, kind: PoolKind = 'drill'): Position {
   const b = readBoard(p.b);
   const x: Position = {
@@ -37,7 +41,7 @@ export function position(t: Technique, p: Puzzle, kind: PoolKind = 'drill'): Pos
     unit: -1,
     digit: 0,
     cell: -1,
-    id: p.b + '|' + t + '|' + kind,
+    id: p.b + '|' + String(t) + '|' + kind,
   };
   if (t === S.SCAN) {
     x.unit = p.u!;

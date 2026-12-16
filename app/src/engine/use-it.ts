@@ -2,7 +2,7 @@ import { AREA_SINGLES, S, applyTools, logicOrder, rank } from './curriculum';
 import { IDS, skillName } from './lessons';
 import { APPLY_DONE_LIMIT, applyIsSolved, applyKey, checkMastered, newTask, submitQuestion } from './practice';
 import { pool } from './catalog';
-import { blockersOf, emptyNotes, readBoard } from './position';
+import { blockersOf, emptyNotes, isBoardText, readBoard } from './position';
 import {
   bit,
   maskOf,
@@ -117,7 +117,7 @@ export function resumesUseIt(t: Technique, idx: number, saved: unknown): boolean
   if (!p || typeof saved !== 'object' || saved === null) return false;
   const v = saved as Record<string, unknown>;
   if (t === S.NOTES) return typeof v.notesBy === 'object' && v.notesBy !== null && !Array.isArray(v.notesBy);
-  if (typeof v.b !== 'string') return false;
+  if (!isBoardText(v.b)) return false;
   const b = readBoard(p.b);
   return boardFits(b, solutions(b, 1)[0]!, readBoard(v.b));
 }
@@ -179,7 +179,7 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
     order: [],
     nudged: new Set(),
   };
-  if (!saved || !('b' in saved)) return s;
+  if (!saved || !('b' in saved) || !isBoardText(saved.b)) return s;
   const nb = readBoard(saved.b);
   if (!boardFits(b, sol, nb)) return s;
   const nm =

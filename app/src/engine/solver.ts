@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Board indices and legacy message interpolation follow the engine contracts. */
 import { S, logicOrder } from './curriculum';
 import type { Technique } from './curriculum';
 import type { Board, Notes, Move, CellDigit, NoteDelta } from './types';
@@ -31,7 +30,8 @@ export const bit = (n: number) => 1 << (n - 1),
 export const sameSet = <T>(set: ReadonlySet<T>, arr: readonly T[]) =>
   set.size === arr.length && arr.every((v) => set.has(v));
 export const maskOf = (ns: readonly number[]) => ns.reduce((m, n) => m | bit(n), 0);
-export const label = (i: number) => 'R' + (row(i) + 1) + 'C' + (col(i) + 1);
+export const label = (i: number) => 'R' + String(row(i) + 1) + 'C' + String(col(i) + 1);
+/* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Solver loops use validated boards and legacy messages. */
 export const candidates = (b: readonly number[]): Notes =>
   b.map((n, i) => (n ? 0 : peers[i]!.reduce((m, j) => (b[j] ? m & ~bit(b[j]) : m), 511)));
 export function* choose<T>(a: readonly T[], k: number, start = 0, sofar: T[] = []): Generator<T[]> {
