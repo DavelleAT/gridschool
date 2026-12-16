@@ -266,11 +266,6 @@
 .settings-about .ui-row {
   min-height: 64px;
 }
-.settings-reset {
-  margin-top: var(--sp-6);
-  width: 100%;
-  color: var(--tomato);
-}
 .settings-why-hi {
   margin-bottom: 10px;
 }

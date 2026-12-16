@@ -18,6 +18,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Segmented } from '../../ui/Switch';
 import { feedbackUrl } from '../feedback';
 import { introHref, settingsHref, todayHref } from '../links';
+import { StartOverRow } from './StartOver';
 import { IconChat, IconInfo, IconKeyCount, IconPaste, IconPeers, IconSave, IconTarget, IconText } from '../screenIcons';
 
 const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Match phone' };
@@ -208,6 +209,7 @@ export function SettingsMain() {
           sub="Paste a backup code"
           href={settingsHref('restore')}
         />
+        <StartOverRow />
       </OutlineList>
 
       <h2 className="settings-h">Help</h2>

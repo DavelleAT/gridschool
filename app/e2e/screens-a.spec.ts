@@ -820,20 +820,27 @@ for (const [w, h] of [
       await expect(ask).toBeHidden();
     });
 
-test('About: the maker’s note, and Start over asks first, then opens Welcome', async ({ page }) => {
+test('About: the maker’s note; Start over is in Settings under Your progress (C36), asks first, then opens Welcome', async ({
+  page,
+}) => {
   await open(page, '#/settings/about', MID);
   await page.getByRole('button', { name: /Why I made this/ }).click();
   const note = page.getByRole('dialog', { name: 'Why I made this' });
   await expect(note.getByText(/It started as a project in my software development class/)).toBeVisible();
   await note.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Start over from scratch' }).click();
+  await expect(page.getByRole('button', { name: /Start over from scratch/ })).toHaveCount(0);
+  await page.goto('./#/settings');
+  // under the Your progress heading, after Back up and Restore
+  const progress = page.locator('h2.settings-h', { hasText: 'Your progress' }).locator('xpath=following-sibling::*[1]');
+  await expect(progress.getByRole('button', { name: /Start over from scratch/ })).toBeVisible();
+  await page.getByRole('button', { name: /Start over from scratch/ }).click();
   const ask = page.getByRole('dialog', { name: 'Erase all progress?' });
   await expect(ask).toBeVisible();
   // a plain Cancel leaves everything as it was (T20)
   await ask.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(ask).toBeHidden();
-  await expect(page).toHaveURL(/#\/settings\/about$/);
-  await page.getByRole('button', { name: 'Start over from scratch' }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
+  await page.getByRole('button', { name: /Start over from scratch/ }).click();
   await ask.getByRole('button', { name: 'Yes, start over' }).click();
   await expect(page).toHaveURL(/#\/welcome$/);
   // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)
@@ -844,10 +851,10 @@ test('About: the maker’s note, and Start over asks first, then opens Welcome',
   ).toBeVisible();
 });
 
-test('About: Start over with the old app’s copy refused erases here and says the save failed, not “Fresh start!” (Codex re-review #6)', async ({
+test('Settings: Start over with the old app’s copy refused erases here and says the save failed, not “Fresh start!” (Codex re-review #6)', async ({
   page,
 }) => {
-  await open(page, '#/settings/about', MID);
+  await open(page, '#/settings', MID);
   await page.evaluate(() => {
     const proto = Storage.prototype;
     const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as (k: string, v: string) => void;
@@ -856,7 +863,7 @@ test('About: Start over with the old app’s copy refused erases here and says t
       set.call(this, k, v);
     };
   });
-  await page.getByRole('button', { name: 'Start over from scratch' }).click();
+  await page.getByRole('button', { name: /Start over from scratch/ }).click();
   await page
     .getByRole('dialog', { name: 'Erase all progress?' })
     .getByRole('button', { name: 'Yes, start over' })

@@ -1,21 +1,15 @@
 import { useState } from 'react';
-import { useSaveActions } from '../../save';
 import { installEnv, needsIosInstallHelp } from '../../shell/install';
-import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { IconChevron, IconExternal, IconRefresh } from '../../ui/icons';
+import { IconChevron, IconExternal } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
-import { useToast } from '../../ui/useToast';
-import { settingsHref, welcomeHref } from '../links';
 import { Wordmark } from '../WelcomeScreen';
 import { SubHeader } from './SubHeader';
 
-/** About (D-screens about): the maker's note (the live app's words), version, fonts, and Start over. */
+/** About (D-screens about): the maker's note (the live app's words), version and fonts. Start over is in Settings,
+ * under Your progress (C36). */
 export function AboutPage() {
-  const { startOver, getStatus } = useSaveActions();
-  const toast = useToast();
   const [why, setWhy] = useState(false);
-  const [erase, setErase] = useState(false);
   const [iosHelp] = useState(() => needsIosInstallHelp(installEnv()));
   return (
     <div className="settings settings-page">
@@ -69,15 +63,6 @@ export function AboutPage() {
           </div>
         </div>
       </div>
-      <Button
-        variant="white"
-        className="settings-reset"
-        onClick={() => {
-          setErase(true);
-        }}
-      >
-        Start over from scratch
-      </Button>
 
       <Dialog
         open={why}
@@ -109,52 +94,6 @@ export function AboutPage() {
             <IconExternal />
             <span className="sr-only"> (opens outside the app)</span>
           </a>
-        </p>
-      </Dialog>
-
-      <Dialog
-        open={erase}
-        title="Erase all progress?"
-        pose="oops"
-        onClose={() => {
-          setErase(false);
-        }}
-        actions={[
-          {
-            label: 'Back up first',
-            onClick: () => {
-              setErase(false);
-              window.location.hash = settingsHref('backup');
-            },
-          },
-          {
-            label: 'Yes, start over',
-            variant: 'white',
-            onClick: () => {
-              setErase(false);
-              // written before it says so: false means storage didn't take it and nothing changed (A17)
-              if (!startOver()) {
-                toast('Couldn’t save on this device. Your progress wasn’t changed.');
-                return;
-              }
-              window.location.hash = welcomeHref();
-              // erased here, but storage refused the old app's copy (what a rollback reads): not a full success, so the
-              // save-failure toast says so instead (Codex re-review #6)
-              if (!getStatus().saveFailed) toast('Everything was erased. Fresh start!', <IconRefresh />);
-            },
-          },
-          // a plain way out, not only the corner close (fix T20)
-          {
-            label: 'Cancel',
-            variant: 'ghost',
-            onClick: () => {
-              setErase(false);
-            },
-          },
-        ]}
-      >
-        <p>
-          Every lesson, streak and puzzle on this phone goes. This can’t be undone. Back up first if you might want it.
         </p>
       </Dialog>
     </div>
