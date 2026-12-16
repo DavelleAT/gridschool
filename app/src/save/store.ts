@@ -632,6 +632,16 @@ export class SaveStore {
   /** Copies the live app's save in again, replacing this one (a preview tester who played on in the live app). */
   reimportFromLive = (): boolean => this.replace(importFromLive(this.adapter, this.now())) !== null;
 
+  /**
+   * About → Start over: progress goes (settings stay), written now. True only once storage has the new save; false:
+   * nothing changed (A17). Written the way any replacement is (a restore): the old app's copy refused counts as a failed
+   * save (saveFailed), as before; the spare copy is written as every write writes it.
+   */
+  startOver = (): boolean => {
+    if (!this.status.canSave || !this.writer.holds()) return false;
+    return this.replace(startOver(this.state)) !== null;
+  };
+
   /** Writes a whole new save now; on failure nothing changes (unwritten changes stay waiting). */
   private replace(save: SaveV1): SaveV1 | null {
     if (this.timer !== null) {

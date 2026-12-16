@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { startOver, useSaveActions } from '../../save';
+import { useSaveActions } from '../../save';
 import { installEnv, needsIosInstallHelp } from '../../shell/install';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -12,7 +12,7 @@ import { SubHeader } from './SubHeader';
 
 /** About (D-screens about): the maker's note (the live app's words), version, fonts, and Start over. */
 export function AboutPage() {
-  const { update } = useSaveActions();
+  const { startOver, getStatus } = useSaveActions();
   const toast = useToast();
   const [why, setWhy] = useState(false);
   const [erase, setErase] = useState(false);
@@ -132,12 +132,15 @@ export function AboutPage() {
             variant: 'white',
             onClick: () => {
               setErase(false);
-              if (!update(startOver)) {
+              // written before it says so: false means storage didn't take it and nothing changed (A17)
+              if (!startOver()) {
                 toast('Couldn’t save on this device. Your progress wasn’t changed.');
                 return;
               }
               window.location.hash = welcomeHref();
-              toast('Everything was erased. Fresh start!', <IconRefresh />);
+              // erased here, but storage refused the old app's copy (what a rollback reads): not a full success, so the
+              // save-failure toast says so instead (Codex re-review #6)
+              if (!getStatus().saveFailed) toast('Everything was erased. Fresh start!', <IconRefresh />);
             },
           },
           // a plain way out, not only the corner close (fix T20)
