@@ -1,3 +1,4 @@
+import { devBase } from './ports';
 // The UI kit gallery (?ui), at 402x874, 375x667 and 1280x800, in Chromium and WebKit, with the page light and
 // dark (each section already shows lilac light and ink night side by side). Checks, computed from the live page:
 // no console errors, no sideways scroll, AA text contrast against the real colors behind each text, 44px tap
@@ -18,7 +19,7 @@ test.afterEach(({ page }) => {
 });
 
 async function open(page: Page, query = '') {
-  await page.goto('./?ui' + query);
+  await page.goto(devBase + '?ui' + query);
   await expect(page.getByRole('heading', { level: 1, name: 'gridschool: UI kit' })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }

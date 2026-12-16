@@ -80,6 +80,7 @@ test.describe('offline support', () => {
     );
     expect((await request.get('icons/og-v2.png')).ok()).toBe(true);
     const sw = await (await request.get('sw.js')).text();
+    expect(sw).not.toMatch(/UiGallery|TokensPage/);
     expect(sw).not.toContain('og-v2.png');
     expect(sw).not.toContain('"next/');
   });

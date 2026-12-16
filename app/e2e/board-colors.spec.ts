@@ -1,3 +1,4 @@
+import { devBase } from './ports';
 // Board colors, computed (owner, 12/9: "check colors visibility, lines in grids visible, colors work"). On the kit's
 // board, in lilac light and ink night, every cell fill the app uses (plain, peers, same digit, selected, wrong, right,
 // and every lesson mark) is drawn with every kind of text on it (a given digit, your digit, a wrong digit, notes and
@@ -68,7 +69,7 @@ interface Row {
 
 for (const theme of ['light', 'dark'] as const) {
   test(`board colors, ${theme}: text 4.5:1 on every fill, grid lines 3:1`, async ({ page }) => {
-    await page.goto(`./?ui&theme=${theme}&motion=off`);
+    await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
     await page.waitForSelector('.board .board-cell');
     const rows = await page.evaluate(
       ({ fills, texts, theme }) => {
@@ -209,7 +210,7 @@ for (const theme of ['light', 'dark'] as const) {
 // easy to find on the navy board: a bright inner ring that reaches 3:1 on the board (a brighter fill would fail the
 // notes' 4.5:1 above), lilac for the asked-about square and sun for the target
 test('ink night: the asked-about square and the sun-soft target stand out on the board', async ({ page }) => {
-  await page.goto('./?ui&theme=dark&motion=off');
+  await page.goto(devBase + '?ui&theme=dark&motion=off');
   await page.locator('.board').first().waitFor();
   const r = await page.evaluate(() => {
     const board = document.querySelector('.gal-pane[data-theme="dark"] .board');

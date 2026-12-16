@@ -2,14 +2,9 @@
 // (the UI kit gallery also at a short phone, 375x667),
 // in Chromium and WebKit. Run `npm run build` first (npm run e2e does both).
 // The port comes from this folder's path, so worktrees running at once don't collide; E2E_PORT overrides it.
-import { createHash } from 'node:crypto';
+import { devBase, devPort, port } from './e2e/ports';
 import { defineConfig, devices } from '@playwright/test';
 
-const pathHash = createHash('sha1')
-  .update(import.meta.dirname)
-  .digest()
-  .readUInt32BE(0);
-const port = Number(process.env.E2E_PORT) || 4300 + (pathHash % 600);
 const base = `http://localhost:${port}/gridschool/`;
 
 const phone = { viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
@@ -56,10 +51,13 @@ export default defineConfig({
       use: { ...devices['Desktop Safari'], ...laptop },
     },
   ],
-  webServer: {
-    command: `npx vite preview --port ${port} --strictPort`,
-    url: base,
-    reuseExistingServer: false,
-    timeout: 30_000,
-  },
+  webServer: [
+    { command: `npx vite --port ${devPort} --strictPort`, url: devBase, timeout: 30000 },
+    {
+      command: `npx vite preview --port ${port} --strictPort`,
+      url: base,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+  ],
 });

@@ -1,3 +1,4 @@
+import { devBase } from './ports';
 import { expect, test, type Page } from '@playwright/test';
 
 // Every test fails on a console error or an uncaught exception.
@@ -174,7 +175,7 @@ test('the rail holds the logo, three tabs and Settings', async ({ page }) => {
 });
 
 test('the tokens page computes contrast in light and dark', async ({ page }) => {
-  await page.goto('./?tokens');
+  await page.goto(devBase + '?tokens');
   await expect(page.getByRole('heading', { level: 1, name: 'Design tokens' })).toBeVisible();
   await expect(page.locator('.tokens-pane[data-theme="light"]').first()).toBeVisible();
   await expect(page.locator('.tokens-pane[data-theme="dark"]').first()).toBeVisible();

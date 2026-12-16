@@ -45,6 +45,7 @@ jobs:
       - name: Check the build is the app for /gridschool/
         run: |
           test -f dist/index.html && test -f dist/sw.js && test -f dist/manifest.webmanifest
+          if find dist -name 'TokensPage-*' -o -name 'UiGallery-*' | grep -q .; then exit 1; fi
           # deploy.yml publishes next/: the page telling old /next/ links the app has moved
           test -f dist/next/index.html && test -f dist/next/sw.js
           grep -q '/gridschool/assets/' dist/index.html
