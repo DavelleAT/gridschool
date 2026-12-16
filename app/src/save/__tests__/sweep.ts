@@ -318,6 +318,13 @@ function useItFacts(s: SaveV1): Facts {
   return out;
 }
 
+/** the keys holding a game or a session (an object): a key left holding null or a number holds nothing to resume */
+const held = (m: Record<string, unknown>): string =>
+  Object.keys(m)
+    .filter((k) => typeof m[k] === 'object' && m[k] !== null && !Array.isArray(m[k]))
+    .sort()
+    .join(',');
+
 interface Section {
   name: string;
   canon: (s: SaveV1) => string;
@@ -370,8 +377,8 @@ const SECTIONS: Section[] = [
   { name: 'stats', canon: (s) => json(s.stats), facts: (s) => leaves(s.stats, 'stats', {}) },
   {
     name: 'play',
-    canon: (s) => json({ ...s.play, games: Object.keys(s.play.games).sort() }),
-    facts: (s) => leaves({ ...s.play, games: Object.keys(s.play.games).sort().join(',') }, 'play', {}),
+    canon: (s) => json({ ...s.play, games: held(s.play.games) }),
+    facts: (s) => leaves({ ...s.play, games: held(s.play.games) }, 'play', {}),
   },
   { name: 'game', canon: (s) => json([s.play.cur[0], s.play.mode, s.play.games]), facts: gameFacts },
   {
@@ -383,7 +390,7 @@ const SECTIONS: Section[] = [
     name: 'sessions',
     canon: (s) => json(s.learn.sessions),
     facts: (s) => {
-      const out: Facts = { 'sessions.keys': Object.keys(s.learn.sessions).sort().join(',') };
+      const out: Facts = { 'sessions.keys': held(s.learn.sessions) };
       for (const [k, v] of Object.entries(s.learn.sessions)) leaves(v, 'session.' + k, out);
       return out;
     },
