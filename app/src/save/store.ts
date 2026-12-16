@@ -14,10 +14,10 @@ import {
 import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
-import { fingerprint, importFromLive } from './live';
-import { mergeSaves, rebaseSave } from './merge';
+import { fingerprint, importFromLive, readLiveSave } from './live';
+import { holdsAll, mergeSaves, rebaseSave, repairFrom } from './merge';
 import { startOver } from './actions';
-import { hasNoProgress, parseSave, replacedCount, toLegacy } from './model';
+import { fromLegacy, hasNoProgress, parseSave, replacedCount, toLegacy, type Damaged } from './model';
 import type { StorageAdapter } from './storage';
 import {
   OLD_APP_ASIDE_KEY,
@@ -223,7 +223,7 @@ export class SaveStore {
     const main = parseSave(text, now);
     if (main.kind === 'ok') {
       this.lastText = text;
-      return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
+      return { save: this.repaired(main, now), loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
     }
     const fallback = this.fallback(now, main.kind === 'unreadable' ? main.salvage : undefined);
     return {
@@ -269,16 +269,17 @@ export class SaveStore {
     const main = parseSave(text, now);
     if (main.kind === 'ok') {
       this.lastText = text;
+      const save = this.repaired(main, now);
       // after the switch: progress made in the live app since this app last saved (a rollback) comes first
-      const fromLive = this.ownLive ? reconcileFromLive(this.adapter, main.save, now) : null;
+      const fromLive = this.ownLive ? reconcileFromLive(this.adapter, save, now) : null;
       if (fromLive) {
         const ok = this.commit(fromLive, { fromLive: true });
         return { save: fromLive, loadedFrom: 'live', recovered: false, blocked: null, lastWriteOk: this.saved(ok) };
       }
       // the old app's key behind this save (a write to it was refused, or a cached preview saved since): write it now,
       // so a rollback shows everything
-      const synced = !this.ownLive || (this.writer.holds() && this.syncLive(main.save));
-      return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: synced };
+      const synced = !this.ownLive || (this.writer.holds() && this.syncLive(save));
+      return { save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: synced };
     }
     const { save, loadedFrom, mirror } = this.fallback(now, main.kind === 'unreadable' ? main.salvage : undefined);
     if (main.kind === 'unreadable' && text !== null) {
@@ -291,7 +292,7 @@ export class SaveStore {
     // after the switch, a recovered copy is checked against the live app's key too
     const fromLive = this.ownLive && loadedFrom === 'last-good' ? reconcileFromLive(this.adapter, save, now) : null;
     const use = fromLive ?? save;
-    const ok = this.commit(use, fromLive ? { fromLive: true } : mirror);
+    const ok = this.commit(use, fromLive ? { fromLive: true } : mirror, true);
     return {
       save: use,
       loadedFrom: fromLive ? 'live' : loadedFrom,
@@ -299,6 +300,17 @@ export class SaveStore {
       blocked: null,
       lastWriteOk: this.saved(ok),
     };
+  }
+
+  /**
+   * gsnext.save as read, with each part it held damaged (a flag that isn't true or false, an answer without one, a
+   * session that isn't one: read as missing, R1 fix pass 4) filled in from the spare, which holds the latest save
+   * whole. Main read such a part with a default instead (`!!{}` a mastery, null a miss).
+   */
+  private repaired(p: { save: SaveV1; damaged?: Damaged }, now: number): SaveV1 {
+    if (!p.damaged) return p.save;
+    const spare = parseSave(this.adapter.get(NEXT_KEYS.lastGood), now);
+    return spare.kind === 'ok' ? repairFrom(p.save, p.damaged, spare.save, now) : p.save;
   }
 
   /** Copies text that can't be read to gsnext.save.corrupt. True when it's there. */
@@ -445,7 +457,7 @@ export class SaveStore {
    * the spare doesn't already hold one as new; otherwise the spare as it is. The spare takes the latest save again at
    * the next write that took nothing from the old app's key (R1 fix pass 3: R1 never keeps less than main).
    */
-  private commit(save: SaveV1, mirror?: Mirrored): boolean {
+  private commit(save: SaveV1, mirror?: Mirrored, recovery = false): boolean {
     if (!this.writer.holds() || this.status.blocked) return false;
     const cur = this.adapter.get(NEXT_KEYS.save);
     if (cur !== null && cur !== this.lastText) {
@@ -465,13 +477,16 @@ export class SaveStore {
     if (!this.write(NEXT_KEYS.save, text)) return false;
     const previous = this.lastText;
     this.lastText = text;
-    if (this.ownLive) this.syncLive(save, mirror?.fromLive);
+    if (this.ownLive) this.syncLive(save, mirror?.fromLive, recovery);
     // changes whose parking was refused before: tried again with every write
     if (this.unparked.length) this.keep();
     if (mirror) {
       this.keepSpare(previous);
       return true;
     }
+    // a recovery leaves the spare as it is unless it holds every piece the spare holds (R1 fix pass 4, principle 3);
+    // main never writes the spare when it recovers
+    if (recovery && !this.holdsSpare(save)) return true;
     // the spare holds the latest save, once it has read back whole: if gsnext.save breaks, nothing in the last write
     // is lost, not even what only this app keeps (puzzles solved, best times), which the old app's copy can't hold
     // (Codex R1 #4)
@@ -501,6 +516,29 @@ export class SaveStore {
     this.adapter.set(NEXT_KEYS.lastGood, previous);
   }
 
+  /**
+   * Does `save` hold every piece of the spare (holdsAll)? With no spare, yes: there is nothing to lose. A spare that
+   * can't be read is left as it is (main leaves it too).
+   */
+  private holdsSpare(save: SaveV1): boolean {
+    const text = this.adapter.get(NEXT_KEYS.lastGood);
+    if (text === null) return true;
+    const p = parseSave(text, this.now());
+    return p.kind === 'ok' && holdsAll(save, p.save);
+  }
+
+  /**
+   * In a recovery, the old app's key is left as it is when it holds this app's own copy (gsnext.live-sync names it)
+   * and the recovered save doesn't hold every piece of it, so a move nothing proved older stays there (R1 fix pass 4,
+   * principle 3). The next ordinary write, or the next start, writes it as usual.
+   */
+  private keepsMirror(save: SaveV1, mark: string): boolean {
+    const live = readLiveSave(this.adapter, true);
+    if (live.source !== 'stillgrid-training' || live.fingerprint === mark) return false;
+    if (live.fingerprint !== this.adapter.get(NEXT_KEYS.liveSync)) return false;
+    return !holdsAll(save, fromLegacy(live.progress, { now: this.now() }), true);
+  }
+
   /** A write that matters more than the spare copy: if storage is full, the last-good copy goes and it's tried again. */
   private write(key: string, value: string): boolean {
     if (this.adapter.set(key, value)) return true;
@@ -516,9 +554,13 @@ export class SaveStore {
    * (Codex re-review #5), and if that save took what the old app's key held before (`fromLive`, R1 fix pass 3). Best
    * effort: without it recovery merges the two, as it did before.
    */
-  private syncLive(save: SaveV1, fromLive = false): boolean {
+  private syncLive(save: SaveV1, fromLive = false, recovery = false): boolean {
     const liveText = JSON.stringify(toLegacy(save));
     const mark = fingerprint(liveText);
+    if (recovery && this.keepsMirror(save, mark)) {
+      this.liveBehind = false;
+      return true;
+    }
     const has = (k: string, v: string): boolean => this.adapter.get(k) === v || this.write(k, v);
     this.liveBehind = !(has(LIVE_KEYS.store, liveText) && has(NEXT_KEYS.liveSync, mark));
     if (!this.liveBehind && mirroredCopy(this.adapter, mark) === null)

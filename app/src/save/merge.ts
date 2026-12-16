@@ -9,7 +9,9 @@
 // those always come from `app`. The other side's own copy stays parked on disk by the caller.
 // A "Start over" on one side doesn't erase the other side's progress: keeping progress wins.
 import { localDay } from './legacy';
-import { parseSave } from './model';
+import { parseSave, replacedCount, sameValue, type Damaged } from './model';
+
+export { sameValue };
 import type { Attempt, KeepProgress, LessonProgress, LessonStage, SaveV1, SpotProgress, StreakKind } from './types';
 
 export type Recent = 'app' | 'live';
@@ -20,6 +22,17 @@ const reach = (L: LessonProgress): number =>
   (L.mastered ? 1e6 : 0) + STAGE_RANK[L.stage] * 1e4 + Math.min(L.attempts.length, 9999);
 
 const union = (a: readonly string[], b: readonly string[]): string[] => [...new Set([...a, ...b])];
+/**
+ * Two copies of a list, joined: when one holds all of the other (a copy with an entry lost holds less), that one as it
+ * is; otherwise `base` in its own order with what only `other` has before it (`first`: lists that keep the latest last)
+ * or after it.
+ */
+function joined(base: readonly string[], other: readonly string[], first: boolean): string[] {
+  if (other.every((x) => base.includes(x))) return [...base];
+  if (base.every((x) => other.includes(x))) return [...other];
+  const extra = other.filter((x) => !base.includes(x));
+  return first ? [...extra, ...base] : [...base, ...extra];
+}
 
 /** The further side's answers as they are, plus any only the other side has; then in time order. */
 function mergeAttempts(further: readonly Attempt[], other: readonly Attempt[]): Attempt[] {
@@ -55,12 +68,12 @@ function mergeLesson(r: LessonProgress | undefined, o: LessonProgress | undefine
     applied: f.applied || other.applied,
     passed: f.passed || other.passed,
     seen: f.seen || other.seen,
-    // recent boards (so practice doesn't repeat them): the further side's last
-    recent: union(other.recent, f.recent),
+    // recent boards (so practice doesn't repeat them): the further side's last, in its order
+    recent: joined(f.recent, other.recent, true),
   };
   for (const k of ['learned', 'drilled', 'warm'] as const) if (f[k] || other[k]) out[k] = true;
   if (out.mastered && (f.cheer || other.cheer)) out.cheer = true;
-  const applyDone = union(other.applyDone ?? [], f.applyDone ?? []);
+  const applyDone = joined(f.applyDone ?? [], other.applyDone ?? [], true);
   if (applyDone.length) out.applyDone = applyDone;
   const applyIdx = Math.max(f.applyIdx ?? -1, other.applyIdx ?? -1);
   if (applyIdx >= 0) out.applyIdx = applyIdx;
@@ -84,10 +97,10 @@ export function mergeSaves(app: SaveV1, live: SaveV1, recent: Recent, now: numbe
     const L = mergeLesson(R.learn.lessons[id], O.learn.lessons[id]);
     if (L) lessons[id] = L;
   }
-  const did: Record<string, StreakKind[]> = {};
-  for (const s of [O, R])
-    for (const [day, kinds] of Object.entries(s.today.streak.did))
-      did[day] = union(did[day] ?? [], kinds) as StreakKind[];
+  // what was done each day, from both
+  const did: Record<string, StreakKind[]> = { ...O.today.streak.did };
+  for (const [day, kinds] of Object.entries(R.today.streak.did))
+    did[day] = joined(kinds, did[day] ?? [], false) as StreakKind[];
   const merged: SaveV1 = {
     schema: 1,
     rev: app.rev + 1,
@@ -136,6 +149,93 @@ export function mergeSaves(app: SaveV1, live: SaveV1, recent: Recent, now: numbe
   return p.save;
 }
 
+/**
+ * gsnext.save read back with damaged parts (`damaged`: a skill's fields, a session or a game the reader took as
+ * missing): each comes back from the spare, which holds the latest save whole (C4), so the save never shows less than
+ * the spare (R1 fix pass 4, principles 1 and 3). A field the spare has as well: the spare's value; answers: every
+ * valid one from both; Spot progress: where it got further. Nothing else changes: the save's settings, open puzzles,
+ * place and every part that read back whole stay its own. Never across a Start over or a restore.
+ */
+export function repairFrom(save: SaveV1, damaged: Damaged, spare: SaveV1, now: number): SaveV1 {
+  if (replacedCount(save) !== replacedCount(spare)) return save;
+  const lessons: Record<string, LessonProgress> = { ...save.learn.lessons };
+  for (const [id, fields] of Object.entries(damaged.lessons)) {
+    const L = lessons[id],
+      S = spare.learn.lessons[id];
+    if (!L || !S) continue;
+    const out: Record<string, unknown> = { ...L };
+    const from = S as unknown as Record<string, unknown>;
+    for (const k of fields)
+      if (k === 'attempts') out.attempts = mergeAttempts(L.attempts, S.attempts);
+      else if (k === 'spot') out.spot = mergeSpot(S.spot, L.spot);
+      else out[k] = from[k];
+    for (const k of Object.keys(out)) if (out[k] === undefined) Reflect.deleteProperty(out, k);
+    lessons[id] = out as unknown as LessonProgress;
+  }
+  const sessions = { ...save.learn.sessions },
+    games = { ...save.play.games };
+  for (const k of damaged.sessions)
+    if (spare.play.games[k] !== undefined) games[k] = spare.play.games[k];
+    else if (spare.learn.sessions[k] !== undefined) sessions[k] = spare.learn.sessions[k];
+  const repaired: SaveV1 = {
+    ...save,
+    learn: { ...save.learn, lessons, sessions },
+    play: { ...save.play, games },
+  };
+  const p = parseSave(JSON.stringify(repaired), now);
+  return p.kind === 'ok' ? p.save : save;
+}
+
+/**
+ * Does `next` hold every piece of `prev` (R1 fix pass 4, principle 3: recovery never writes over a copy with a save
+ * that holds less)? Every answer, flag, stage, step, board, Use it puzzle and Spot level a skill reached; every
+ * session, game, setting, open puzzle and the place in the app as `prev` has them; every day and what was done on it;
+ * Keep sharp, the tap-and-Check counts, puzzles started and solved and best times no lower. `legacy`: `prev` is the old
+ * app's copy, which holds no stats, Numbers left, intro or meta.
+ */
+export function holdsAll(next: SaveV1, prev: SaveV1, legacy = false): boolean {
+  const has = (a: readonly unknown[], b: readonly unknown[]): boolean => b.every((x) => a.includes(x));
+  const answer = (x: Attempt): string => String(x.time) + (x.ok ? '+' : '-');
+  for (const [id, P] of Object.entries(prev.learn.lessons)) {
+    const N = next.learn.lessons[id];
+    if (!N) return false;
+    for (const k of ['mastered', 'applied', 'passed', 'seen', 'learned', 'drilled', 'warm', 'cheer'] as const)
+      if (P[k] && !N[k]) return false;
+    if (STAGE_RANK[N.stage] < STAGE_RANK[P.stage] || N.step < P.step) return false;
+    if (!has(N.attempts.map(answer), P.attempts.map(answer))) return false;
+    if (!has(N.recent, P.recent) || !has(N.applyDone ?? [], P.applyDone ?? [])) return false;
+    if (P.applyIdx !== undefined && N.applyIdx === undefined) return false;
+    if (P.spot && !(N.spot && N.spot.n >= P.spot.n && N.spot.best >= P.spot.best)) return false;
+  }
+  const same = (a: Record<string, unknown>, b: Record<string, unknown>): boolean =>
+    Object.keys(b).every((k) => sameValue(a[k], b[k]));
+  if (!same(next.learn.sessions, prev.learn.sessions) || !same(next.play.games, prev.play.games)) return false;
+  const settings = legacy ? { ...prev.settings, numbersLeft: next.settings.numbersLeft } : prev.settings;
+  if (!sameValue(next.settings, settings)) return false;
+  const { play: np } = next,
+    { play: pp } = prev;
+  if (np.level !== pp.level || np.mode !== pp.mode || !sameValue(np.cur, pp.cur) || (pp.tip && !np.tip)) return false;
+  if (pp.n.some((n, l) => (np.n[l] ?? 0) < n)) return false;
+  if (!has(next.today.days, prev.today.days) || !has(next.today.streak.days, prev.today.streak.days)) return false;
+  for (const [day, kinds] of Object.entries(prev.today.streak.did))
+    if (!has(next.today.streak.did[day] ?? [], kinds)) return false;
+  const { learn: nl } = next,
+    { learn: pl } = prev;
+  if (!sameValue(nl.keep, pl.keep) && nl.keep.n <= pl.keep.n) return false;
+  if (nl.how.spot < pl.how.spot || nl.how.keep < pl.how.keep || nl.how.drill < pl.how.drill) return false;
+  if (!sameValue(nl.last, pl.last) || !sameValue(nl.folded, pl.folded)) return false;
+  if (next.app.where !== prev.app.where || (prev.app.welcomed && !next.app.welcomed)) return false;
+  if (legacy) return true;
+  if (prev.app.intro && next.app.intro !== prev.app.intro && next.app.intro !== 'done') return false;
+  if (replacedCount(next) !== replacedCount(prev)) return false;
+  return (
+    prev.stats.solved.every((n, l) => (next.stats.solved[l] ?? 0) >= n) &&
+    prev.stats.best.every(
+      (b, l) => b === null || ((next.stats.best[l] ?? null) !== null && (next.stats.best[l] ?? 0) <= b),
+    )
+  );
+}
+
 /** The newest answer, or the start of the newest practice day, in a save (ms; 0 when there's none). */
 function lastSign(s: SaveV1): { answer: number; day: string } {
   let answer = 0;
@@ -157,21 +257,6 @@ export function liveIsMoreRecent(app: SaveV1, live: SaveV1): boolean {
 }
 
 // ---------------------------------------------------------------- three ways: changes made on an older save
-
-/** The same JSON value (a save's parts are plain JSON; an undefined field counts as absent). */
-export function sameValue(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    return a.every((x, i) => sameValue(x, b[i]));
-  }
-  const A = a as Record<string, unknown>,
-    B = b as Record<string, unknown>;
-  const ka = Object.keys(A).filter((k) => A[k] !== undefined),
-    kb = Object.keys(B).filter((k) => B[k] !== undefined);
-  return ka.length === kb.length && ka.every((k) => sameValue(A[k], B[k]));
-}
 
 export interface Rebased {
   save: SaveV1;
