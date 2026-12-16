@@ -1221,6 +1221,24 @@ test('Use it at 320: Show me keeps "Won’t count" beside it; the keys don’t m
   }
 });
 
+// C22 (Review 4, fresh eyes #50): the erase keys said "Erase from this square / 0 marked in total", but a tap picks a
+// note (Check erases them).
+test('Practice erase: the keys say "Pick notes to erase" and count what is picked (C22)', async ({ page }) => {
+  await open(page, 'learn/elim/practice', 'light', (s) => {
+    s.learn.lessons.elim = { ...(s.learn.lessons.elim ?? {}), warm: true } as never;
+    s.learn.sessions['drill:elim:drill'] = roundOn(S.ELIM, 'cut');
+  });
+  const x = buildDrillTask(S.ELIM, 'cut', 'drill', 0, 0).x;
+  const [cell] = x.move?.cut[0] ?? [-1];
+  await page.locator('.lesson-board-wrap .board-cell').nth(cell).click();
+  const label = page.locator('.q-erase .q-keys-label');
+  await expect(label).toContainText('Pick notes to erase');
+  await expect(label).toContainText('0 picked');
+  await expect(page.getByText(/Erase from this square|marked in total/)).toHaveCount(0);
+  await page.locator('.q-erase .pad-key:not([aria-disabled="true"])').first().click();
+  await expect(label).toContainText('1 picked');
+});
+
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
   await open(page, 'keep');
   await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();

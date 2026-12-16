@@ -374,8 +374,9 @@ function QuestionInput({
       <div className="q-keys q-erase" role="group" aria-label="Erase notes">
         {said(
           <p className="q-keys-label">
-            <b>Erase from this square</b>
-            <span>{task.cuts.size} marked in total</span>
+            {/* tapping picks a note; Check erases them (C22: "Erase… marked" named neither) */}
+            <b>Pick notes to erase</b>
+            <span>{task.cuts.size} picked</span>
           </p>,
         )}
         <NumberPad

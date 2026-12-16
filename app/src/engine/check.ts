@@ -872,7 +872,15 @@ export function checkTask(task: Question) {
       if (extra.length) {
         const [i, d] = extra[0]!.split(':').map(Number) as [number, number];
         const w = whyKeepNote(x, i, d);
-        fb.text = w.text;
+        // every miss at once (C22): a note to keep, and the notes still to erase (counted, never named)
+        fb.text =
+          w.text +
+          (extra.length > 1 ? ' The other red-outlined ones stay too.' : '') +
+          (missed.length === 1
+            ? ' And one more note needs to go.'
+            : missed.length
+              ? ' And ' + numWord(missed.length) + ' more notes need to go.'
+              : '');
         fb.marks = { badNotes: extra };
       } else
         fb.text =
