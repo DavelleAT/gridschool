@@ -663,6 +663,67 @@ describe('R1-C8: a code with a damaged skill is refused, not read as no progress
   });
 });
 
+// Codex R1-lite review #4 (R1 re-review #9): a code whose skills are there but damaged (a list of nulls, a field of the
+// wrong kind) was read leniently: it previewed as empty and could replace progress, or turned junk into mastery.
+describe('R1L-C4: a code with damaged skill data is refused; old codes still restore', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  const refused = (raw: unknown) => expect(readBackupCode(enc(raw))).rejects.toThrow(BackupCodeError);
+
+  it('skills by position that aren’t records (lessons: [null]) refuse the code', async () => {
+    await refused({ v: 7, lessons: [null] });
+    await refused({ lessons: [{ mastered: true }, null] });
+    await refused({ lessons: [{ mastered: true }, 3] });
+  });
+
+  it('a known field of the wrong kind refuses the code (no junk mastery)', async () => {
+    await refused({ v: 7, lessons: { scan: { mastered: 'junk', attempts: null } } });
+    for (const scan of [
+      { mastered: 'junk' },
+      { mastered: 1 },
+      { attempts: null },
+      { attempts: [{ time: 'x', ok: true }] },
+      { attempts: [null] },
+      { step: 'two' },
+      { stage: 4 },
+      { seen: 'yes' },
+      { passed: {} },
+      { recent: 'b1' },
+      { applyDone: [1] },
+      { spot: [] },
+    ])
+      await refused({ v: 7, lessons: { scan } });
+    await refused({ lessons: [{ mastered: 'junk' }] });
+  });
+
+  it('through the store: a damaged code changes nothing on a device with progress', async () => {
+    const adapter = memoryAdapter();
+    const store = new SaveStore({ adapter, writeDelay: 0 });
+    store.update(updateLesson('kite', (L) => ({ ...L, mastered: true, passed: true })));
+    store.flush();
+    const before = adapter.data.get(NEXT_KEYS.save);
+    for (const raw of [
+      { v: 7, lessons: [null] },
+      { v: 7, lessons: { scan: { mastered: 'junk', attempts: null } } },
+    ])
+      expect((await store.checkRestore(enc(raw))).ok).toBe(false);
+    expect(adapter.data.get(NEXT_KEYS.save)).toBe(before);
+    expect(store.get().learn.lessons.kite?.mastered).toBe(true);
+  });
+
+  it('valid old codes still restore: by position, by id with fewer fields, the old visited flag', async () => {
+    const list = await readBackupCode(enc({ lessons: [{ mastered: true, attempts: [{ ok: true, time: 5 }] }, {}] }));
+    expect(list.progress.lessons.scan?.mastered).toBe(true);
+    const v4 = await readBackupCode(enc({ v: 4, lessons: { xwing: { mastered: true, step: 2, visited: true } } }));
+    expect(v4.progress.lessons.xwing?.mastered).toBe(true);
+    for (const shape of REAL) {
+      const raw = viaJSON(shape.save) as Record<string, unknown>;
+      if (!raw.lessons || typeof raw.lessons !== 'object') continue;
+      // what the live app makes of each shape, as a code: restores here
+      await expect(readBackupCode(await oldCode(shape.save))).resolves.toBeTruthy();
+    }
+  });
+});
+
 describe('R1-C9: a code with only an unfinished puzzle counts it', () => {
   it('a fresh game with a 9 at R1C3 round-trips, and the summary says it is there', async () => {
     const s = fromLegacy(sanitizeLegacy({ v: 7 }));

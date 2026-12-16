@@ -197,13 +197,13 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
     )
   )
     throw new BackupCodeError('shape');
-  // a skill kept by id that isn't a record (null, a number, text, a list) is damage, not "not started": the live app's
-  // codes always hold a record per skill (fields an old code never had are fine) (Codex R1 #8)
-  if (
-    !Array.isArray(lessons) &&
-    LESSON_IDS.some((id) => Object.hasOwn(lessons, id) && !isObj((lessons as Record<string, unknown>)[id]))
-  )
-    throw new BackupCodeError('shape');
+  // a skill that isn't a record (null, a number, text, a list), or a record with a field of the wrong kind, is damage,
+  // not "not started": the live app's codes always hold a record per skill, by id or (old codes) by position, with
+  // each field it keeps of its own kind. Fields an old code never had are fine (Codex R1 #8, R1-lite #4).
+  const skills = Array.isArray(lessons)
+    ? (lessons as unknown[])
+    : LESSON_IDS.filter((id) => Object.hasOwn(lessons, id)).map((id) => (lessons as Record<string, unknown>)[id]);
+  if (!skills.every(isSkillRecord)) throw new BackupCodeError('shape');
   const prefs = r.prefs;
   const numbersLeft =
     typeof prefs === 'object' && prefs !== null && typeof (prefs as Record<string, unknown>).numbersLeft === 'boolean'
@@ -226,6 +226,30 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isCount = (x: unknown): boolean => Number.isInteger(x) && (x as number) >= 0;
+const isTexts = (x: unknown): boolean => Array.isArray(x) && x.every((y) => typeof y === 'string');
+/** each field the live app keeps on a skill, and its kind (a field left out is fine: older codes never had it) */
+const SKILL_FIELDS: Record<string, (x: unknown) => boolean> = {
+  ...Object.fromEntries(
+    ['mastered', 'applied', 'passed', 'seen', 'visited', 'learned', 'drilled', 'warm', 'cheer'].map((k) => [
+      k,
+      (x: unknown) => typeof x === 'boolean',
+    ]),
+  ),
+  stage: (x) => typeof x === 'string',
+  step: (x) => Number.isInteger(x),
+  attempts: (x) =>
+    Array.isArray(x) &&
+    x.every((a) => isObj(a) && typeof a.time === 'number' && (a.ok === undefined || typeof a.ok === 'boolean')),
+  recent: isTexts,
+  applyDone: isTexts,
+  applyIdx: (x) => Number.isInteger(x),
+  spot: isObj,
+  watchFrame: (x) => typeof x === 'number',
+  watchStep: (x) => typeof x === 'string',
+};
+/** A skill as a code holds it: a record whose known fields are each of their kind (Codex R1-lite #4). */
+const isSkillRecord = (x: unknown): boolean =>
+  isObj(x) && Object.entries(SKILL_FIELDS).every(([k, ok]) => x[k] === undefined || ok(x[k]));
 const LESSON = '(' + LESSON_IDS.join('|') + ')';
 /** A Notes Use it board's notes: square (0-80) -> a 9-bit mask, as Use it saves them (Codex R1 #7). */
 const isNoteMasks = (x: unknown): boolean =>
