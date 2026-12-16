@@ -121,7 +121,8 @@ export const GROUPS: [string, string, Technique[]][] = [
 // It opens after Scanning (Corner, then Center) and blocks nothing: no main skill, level or Up next waits on it.
 export const SIDE_BRANCH = {
   level: 0,
-  name: 'Another way to take notes',
+  // review 4 C14: named for what it teaches (was "Another way to take notes")
+  name: 'Corner and center marks',
   after: S.SCAN as Technique,
   skills: [S.CORNER, S.CENTER] as Technique[],
 };

@@ -683,7 +683,7 @@ test('Learn: a locked skill opens nothing; a toast with Pip says which skill com
   await expect(page.locator('#app-live')).toHaveText('Opens after Full notes.');
   await expect(page).toHaveURL(/#\/learn$/);
   // the side branch's skills too (audit E4), once its group is open
-  await page.getByRole('button', { name: /^Another way to take notes/ }).click();
+  await page.getByRole('button', { name: /^Corner and center marks/ }).click();
   await page.getByRole('button', { name: 'Center marks, opens after Corner marks' }).click();
   await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
   await expect(page).toHaveURL(/#\/learn$/);
@@ -726,7 +726,7 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
   await expect(page.getByRole('button', { name: 'Elimination, locked' })).toBeVisible();
   // the optional branch hangs right under Full notes, shut until you open it (owner, 12/13)
   await expect(page.locator('.learn-lesson, .learn-side').nth(2)).toHaveClass(/learn-side/);
-  const side = page.getByRole('button', { name: /^Another way to take notes/ });
+  const side = page.getByRole('button', { name: /^Corner and center marks/ });
   await expect(side).toHaveAttribute('aria-expanded', 'false');
   await side.click();
   await expect(page.getByRole('link', { name: 'Corner marks, open' })).toBeVisible();
@@ -735,10 +735,42 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
   await expect(page).toHaveURL(/#\/learn\/notes$/);
 });
 
+// C14: the optional group was "Another way to take notes", out of line with the lessons, its locked rows numbered 1, 2
+test('Learn: the optional group is "Corner and center marks", in line with the lessons; locked rows show a lock', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', (s) => {
+    Object.assign(s.learn.lessons.scan ?? {}, {
+      seen: true,
+      learned: true,
+      drilled: true,
+      stage: 'apply',
+      applyDone: ['1tn7rc2'],
+    });
+  });
+  const side = page.getByRole('button', { name: /^Corner and center marks/ });
+  await side.click();
+  const left = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  expect(
+    Math.abs((await left('.learn-side-text b')) - (await left('.learn-lvl-body > .learn-lesson .learn-lesson-name'))),
+  ).toBeLessThan(2);
+  expect(
+    Math.abs((await left('.learn-ic-side')) - (await left('.learn-lvl-body > .learn-lesson .learn-ic'))),
+  ).toBeLessThan(6);
+  // no numbers in the icon column; a lock on each locked lesson, the side branch's too
+  await expect(page.locator('.learn-ic-n')).toHaveCount(0);
+  for (const name of ['Elimination, locked', 'Center marks, opens after Corner marks'])
+    await expect(page.getByRole('button', { name }).locator('.learn-ic svg')).toHaveCount(1);
+});
+
 test('Learn (owner 12/13): the optional notes group starts shut, open only while one of its lessons is current', async ({
   page,
 }) => {
-  const side = page.getByRole('button', { name: /^Another way to take notes/ });
+  const side = page.getByRole('button', { name: /^Corner and center marks/ });
   await open(page, 'learn');
   await expect(side).toHaveAttribute('aria-expanded', 'false');
   // Corner was opened once, then Scanning: it isn't current any more

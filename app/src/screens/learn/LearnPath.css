@@ -279,15 +279,16 @@
   font-size: 15.5px;
 }
 
-/* the optional side branch under Full notes */
+/* the optional side branch under Full notes: its head is a row like a lesson's, its icon in the same column and its
+   name where theirs start (C14); its lessons hang from the icon's center on a dashed line */
 .learn-side {
   margin-left: 12px;
-  padding: 6px 0 4px 14px;
+  padding: 4px 0;
   border-bottom: 1.5px solid var(--line);
 }
 .learn-side .learn-lessons {
+  margin-left: 26px;
   border-left: 2px dashed var(--line);
-  margin-top: 4px;
 }
 .learn-side .learn-lesson:last-child {
   border-bottom: 0;
@@ -300,20 +301,16 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: 14px;
+  min-height: 56px;
   text-align: left;
   font: 800 var(--fs-16)/1.25 var(--f-display);
 }
 .learn-side-head .learn-lvl-chev {
   margin-left: auto;
 }
-.learn-tag {
-  padding: 3px 8px;
-  border-radius: 8px;
-  font: 700 var(--fs-12)/1 var(--f-display);
+.learn-ic-side {
   color: var(--muted);
-  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
 .learn-all {
@@ -363,7 +360,8 @@
   .learn-lvl-btn,
   .learn-row,
   .learn-lesson-row,
-  .learn-lesson.is-now {
+  .learn-lesson.is-now,
+  .learn-side-head {
     gap: 8px;
   }
   /* the line runs from the smaller badge's center */

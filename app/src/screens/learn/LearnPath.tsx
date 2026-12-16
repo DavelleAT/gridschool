@@ -88,12 +88,13 @@ function useLockedToast() {
 }
 
 /** One lesson: its icon in the column, its name; the current one with its Start or Continue. */
-function LessonRow({ t, state, n, onLocked }: { t: Technique; state: NodeState; n: number; onLocked: () => void }) {
+function LessonRow({ t, state, onLocked }: { t: Technique; state: NodeState; onLocked: () => void }) {
   const save = useSave((s) => s);
   const name = T[t]?.name ?? '';
   const icon = (
     <span className={'learn-ic learn-ic-' + state} aria-hidden="true">
-      {state === 'lock' ? <span className="learn-ic-n">{n}</span> : <SkillIcon t={t} />}
+      {/* a locked lesson shows a lock (C14), as the level checks do */}
+      {state === 'lock' ? <IconLock /> : <SkillIcon t={t} />}
     </span>
   );
   // the row's name says its state (the icon shows it); the text copy keeps it in the row's text too
@@ -162,7 +163,14 @@ function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void })
           aria-controls="learn-side-list"
           onClick={onToggle}
         >
-          <span>{SIDE_BRANCH.name}</span> <span className="learn-tag">Optional</span>
+          {/* in the lessons' icon column, its name where theirs start (C14) */}
+          <span className="learn-ic learn-ic-side" aria-hidden="true">
+            <SkillIcon t={S.CORNER} />
+          </span>
+          <span className="learn-row-text learn-side-text">
+            <b>{SIDE_BRANCH.name}</b>
+            <span>Optional</span>
+          </span>
           <span className={'learn-lvl-chev' + (open ? ' is-open' : '')} aria-hidden="true">
             <IconChevron />
           </span>
@@ -170,7 +178,7 @@ function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void })
       </h3>
       {open ? (
         <ul className="learn-lessons" id="learn-side-list" aria-labelledby="learn-side-title">
-          {SIDE_BRANCH.skills.map((k, i) => {
+          {SIDE_BRANCH.skills.map((k) => {
             const L = lessonOf(save, k);
             const state: NodeState = L.mastered
               ? 'done'
@@ -179,7 +187,7 @@ function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void })
                 : nodeState(save, k, undefined) === 'lock'
                   ? 'lock'
                   : 'open';
-            if (state !== 'lock') return <LessonRow key={k} t={k} state={state} n={i + 1} onLocked={() => undefined} />;
+            if (state !== 'lock') return <LessonRow key={k} t={k} state={state} onLocked={() => undefined} />;
             const before = T[openAfter(k) ?? k]?.name ?? '';
             return (
               <li key={k} className="learn-lesson is-lock">
@@ -192,7 +200,7 @@ function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void })
                   }}
                 >
                   <span className="learn-ic learn-ic-lock" aria-hidden="true">
-                    <span className="learn-ic-n">{i + 1}</span>
+                    <IconLock />
                   </span>
                   <span className="learn-lesson-name">
                     {T[k]?.name}
@@ -261,7 +269,6 @@ function Level({
                 key={k}
                 t={k}
                 state={states[i] ?? 'lock'}
-                n={i + 1}
                 onLocked={() => {
                   locked(k);
                 }}
