@@ -319,8 +319,8 @@ function AllLearned() {
     <section className="learn-all">
       <Pip pose="cheering" size={76} />
       <div>
-        <h2 className="learn-all-title">All {T.length} learned</h2>
-        <p className="learn-all-line">Mixed boards from learned skills.</p>
+        <h2 className="learn-all-title">All {MAIN.length} mastered</h2>
+        <p className="learn-all-line">Mixed boards from mastered skills.</p>
         <LinkButton href={hrefFor('keep')}>Keep sharp</LinkButton>
       </div>
     </section>
@@ -362,7 +362,7 @@ export function LearnPath() {
         title="Learn"
         below={
           <p className="learn-count">
-            {learned} of {total} learned
+            {learned} of {total} mastered
           </p>
         }
         action={

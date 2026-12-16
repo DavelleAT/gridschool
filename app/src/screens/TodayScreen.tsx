@@ -85,7 +85,7 @@ function Next({ hero }: { hero: HeroView }) {
         }
       : hero.k === 'keep'
         ? {
-            kicker: `All ${String(MAIN.length)} learned`,
+            kicker: `All ${String(MAIN.length)} mastered`,
             name: 'Keep sharp',
             t: null,
             steps: [],
@@ -95,7 +95,7 @@ function Next({ hero }: { hero: HeroView }) {
           }
         : hero.k === 'play'
           ? {
-              kicker: `All ${String(MAIN.length)} learned`,
+              kicker: `All ${String(MAIN.length)} mastered`,
               name: 'Play a puzzle',
               t: null,
               steps: [],
@@ -236,7 +236,7 @@ function LevelCard({ s }: { s: SaveV1 }) {
       <ProgressBar
         value={card.done}
         max={card.skills.length}
-        label={card.name + ' learned'}
+        label={card.name + ' mastered'}
         valueText={`${String(card.done)} of ${String(card.skills.length)} skills`}
       />
       <ul className="today-side-skills">

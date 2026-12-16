@@ -83,7 +83,7 @@ export function todayRows(hero: TodayHero, state: TodayState): TodayRow[] {
         k: 'keep',
         a: 'keep',
         name: 'Keep sharp',
-        sub: state.due.length ? dueWords(state.due) : 'Mixed boards from learned skills',
+        sub: state.due.length ? dueWords(state.due) : 'Mixed boards from mastered skills',
         icon: 'keep',
         c: 2,
       });
@@ -92,7 +92,7 @@ export function todayRows(hero: TodayHero, state: TodayState): TodayRow[] {
         k: 'keep',
         a: 'learn',
         name: 'Keep sharp',
-        sub: 'Opens after two learned skills',
+        sub: 'Opens after two mastered skills',
         icon: 'keep',
         c: 2,
         soon: true,

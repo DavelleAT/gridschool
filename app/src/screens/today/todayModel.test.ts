@@ -40,7 +40,7 @@ describe('Today’s review picks (T7)', () => {
     const s = save([]);
     expect(keepOf(s, NOW).skills).toEqual([]);
     const r = rows(s);
-    expect(r.find((x) => x.k === 'keep')).toMatchObject({ soon: true, sub: 'Opens after two learned skills' });
+    expect(r.find((x) => x.k === 'keep')).toMatchObject({ soon: true, sub: 'Opens after two mastered skills' });
     expect(r.find((x) => x.k === 'spot')).toMatchObject({ soon: true });
   });
 

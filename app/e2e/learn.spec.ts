@@ -698,9 +698,9 @@ test('Learn after opening an advanced lesson: earlier levels say what is really 
   await open(page, 'learn/xwing/watch');
   await expect.poll(() => watchStep(page)).toBe(1);
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-count')).toHaveText('0 of 20 learned');
-  await expect(page.getByText('All 5 learned')).toHaveCount(0);
-  await expect(page.getByText('All 4 learned')).toHaveCount(0);
+  await expect(page.locator('.learn-count')).toHaveText('0 of 20 mastered');
+  await expect(page.getByText('All 5 mastered')).toHaveCount(0);
+  await expect(page.getByText('All 4 mastered')).toHaveCount(0);
   // the level's header says only how many: no description (owner, 12/13)
   const basics = page.getByRole('button', { name: /^Basics\s*0 of 5$/ });
   if ((await basics.getAttribute('aria-expanded')) === 'false') await basics.click();
@@ -719,7 +719,7 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
       applyDone: ['1tn7rc2'],
     });
   });
-  await expect(page.locator('.learn-count')).toHaveText('0 of 20 learned');
+  await expect(page.locator('.learn-count')).toHaveText('0 of 20 mastered');
   // the main path goes on to Full notes; the side branch's Corner marks opens too, Center after it (audit E4)
   const notes = page.getByRole('link', { name: /^Full notes, (open|up next)$/ });
   await expect(notes).toBeVisible();
@@ -1345,7 +1345,7 @@ test('Keep sharp: with nothing due and today done it rests (All caught up); Keep
   await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
 });
 
-test('Today and Learn (Bob, step 8): with every main-path skill learned and Corner and Center skipped, "All 20 learned" and "20 of 20 learned"', async ({
+test('Today and Learn (Bob, step 8): with every main-path skill learned and Corner and Center skipped, "All 20 mastered" and "20 of 20 mastered"', async ({
   page,
 }) => {
   await open(page, 'today', 'light', (s) => {
@@ -1353,9 +1353,9 @@ test('Today and Learn (Bob, step 8): with every main-path skill learned and Corn
       if (id !== 'corner' && id !== 'center')
         Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
   });
-  await expect(page.getByText('All 20 learned', { exact: true })).toBeVisible();
+  await expect(page.getByText('All 20 mastered', { exact: true })).toBeVisible();
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-count')).toHaveText('20 of 20 learned');
+  await expect(page.locator('.learn-count')).toHaveText('20 of 20 mastered');
 });
 
 test('a lesson open in another tab shows the line with Use this tab', async ({ page, context }) => {

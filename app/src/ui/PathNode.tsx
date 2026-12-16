@@ -20,7 +20,7 @@ export interface PathNodeProps {
 }
 
 const SAY: Record<PathNodeState, string> = {
-  done: 'learned',
+  done: 'mastered',
   now: 'up next',
   started: 'started',
   open: 'open',
