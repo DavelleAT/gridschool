@@ -8,7 +8,7 @@ It's a React + TypeScript app built with Vite, in `app/`.
 
 ## Run it
 
-Needs Node 22.
+Use Node 22 (22.12 or later in that series). With nvm, run `nvm install` at the repository root to use `.nvmrc`.
 
 ```sh
 cd app
