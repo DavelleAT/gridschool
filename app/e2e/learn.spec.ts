@@ -1464,6 +1464,29 @@ test('Today and Learn (Bob, step 8): with every main-path skill learned and Corn
   await expect(page.locator('.learn-count')).toHaveText('20 of 20 mastered');
 });
 
+// R4-C4: the current row's name opened the saved step (Use it, already done) while its button said Pass Practice
+test('Learn: the current lesson’s name and its button both open the step that’s left', async ({ page }) => {
+  await open(page, 'learn', 'light', (s) => {
+    s.app.intro = 'skipped';
+    s.learn.lessons.scan = {
+      ...(s.learn.lessons.scan ?? {}),
+      seen: true,
+      learned: true,
+      stage: 'apply',
+      applyDone: pool(S.SCAN, 'apply').map(applyKey),
+    } as never;
+    s.learn.last = { id: 'scan', up: 'scan' };
+  });
+  const row = page.locator('.learn-lesson.is-now');
+  await expect(row.getByRole('link', { name: 'Pass Practice: Scanning' })).toHaveAttribute(
+    'href',
+    '#/learn/scan/practice',
+  );
+  await expect(row.getByRole('link', { name: 'Scanning, up next' })).toHaveAttribute('href', '#/learn/scan/practice');
+  await row.getByRole('link', { name: 'Scanning, up next' }).click();
+  await expect(page).toHaveURL(/#\/learn\/scan\/practice$/);
+});
+
 // R4-C3: the shell leaves Learn's scroll to Learn; with no current lesson to place it still opens at the top
 test('Learn with every skill mastered opens at the top when reached from a scrolled Today', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });

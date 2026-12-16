@@ -115,7 +115,8 @@ function LessonRow({ t, state, onLocked }: { t: Technique; state: NodeState; onL
       <li className="learn-lesson is-now">
         {icon}
         <div className="learn-lesson-text">
-          <a className="learn-lesson-name" href={lessonHref(t)} aria-label={label}>
+          {/* the name goes where the button does (R4-C4: it opened the saved step, which can be one already done) */}
+          <a className="learn-lesson-name" href={goHref} aria-label={label}>
             {name}
             {say}
           </a>
