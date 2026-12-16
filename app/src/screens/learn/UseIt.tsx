@@ -11,6 +11,7 @@ import {
   applyIndex,
   applyIsSolved,
   applyMet,
+  applyNeed,
   applySessionKey,
   hasSpot,
   nextApplyIndex,
@@ -175,6 +176,7 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
   const ps = pool(t, 'apply');
   const n = ps.length;
   const solved = ps.filter((p) => applyIsSolved(L, p)).length;
+  const need = applyNeed(t);
   return (
     <div className="use-meta">
       {mistakes === null ? (
@@ -203,8 +205,12 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
           >
             <IconBack />
           </IconButton>
-          <span className="lesson-micro" aria-label={`Puzzle ${idx + 1} of ${n}, ${solved} solved`}>
-            Puzzle {idx + 1} of {n}
+          {/* one solve is enough (C29): the arrows show others to pick from, not a count to work through */}
+          <span
+            className="lesson-micro"
+            aria-label={`Puzzle ${idx + 1} of ${n}, ${solved} solved` + (need === 1 ? '. Solve any one.' : '')}
+          >
+            {need === 1 ? 'Solve any one' : `Puzzle ${String(idx + 1)} of ${String(n)}`}
           </span>
           <IconButton
             label="Next puzzle"

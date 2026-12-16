@@ -888,7 +888,9 @@ test('Use it: the coach ladder; Show me and Do it stop the solve counting, and t
   await page.reload();
   await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
   await expect(page.getByText(why)).toBeVisible();
-  await expect(page.getByText('Puzzle 1 of', { exact: false })).toBeVisible();
+  // one solve is enough for Scanning: no "Puzzle 1 of 2" count to work through (C29)
+  await expect(page.locator('.use-nav .lesson-micro')).toHaveText('Solve any one');
+  await expect(page.getByText('Puzzle 1 of', { exact: false })).toHaveCount(0);
 });
 
 test('Use it: a wrong digit counts as practice today (audit A10); Notes on comes back after a reload (A11)', async ({
@@ -1939,7 +1941,7 @@ const coachShows = (page: Page, words: string) =>
     return false;
   }, words);
 
-test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line; Puzzle 1 of 2 stays on one line', async ({
+test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line; the puzzle line stays on one line', async ({
   page,
 }) => {
   const [key, kept] = solvedUseIt(4, false);
@@ -1972,7 +1974,7 @@ test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line;
           return lines.size;
         });
       expect(await one('.use-meta .use-over'), `chip on one line at ${String(w)}`).toBe(1);
-      expect(await one('.use-nav .lesson-micro'), `Puzzle 1 of 2 on one line at ${String(w)}`).toBe(1);
+      expect(await one('.use-nav .lesson-micro'), `the puzzle line on one line at ${String(w)}`).toBe(1);
       expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
     }
   }
