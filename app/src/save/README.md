@@ -60,7 +60,10 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
 - **Nothing either side made is lost** (merge.ts, switch review B2/B3): at the switch for a player who used the preview
   and the old app after it, and after a rollback and back, the two saves are merged: per skill the furthest stage
   and every step reached, every answer, the best Spot level, all days, the best stats; settings and the open Play
-  puzzles from the side used last. A "Start over" on one side doesn't erase the other side's progress.
+  puzzles from the side used last. A "Start over" on one side doesn't erase the other side's progress. A live key
+  that isn't whole (`{}`, a record missing any section the old app always writes: `isWholeLegacy`) is damaged, never
+  the side used last: the healthy save's open puzzles, settings and place stay, only progress the damaged copy adds is
+  merged in, and with nothing to add the spare isn't written over (Codex re-review #1).
 
 ## Use
 

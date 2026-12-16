@@ -1,6 +1,6 @@
 // Reading the live app's save, READ-ONLY. Nothing here writes; the store copies what it reads into gsnext.save.
-import { LIVE_KEYS, NEXT_KEYS } from './ids';
-import { decodeJSON, sanitizeLegacy } from './legacy';
+import { LESSON_IDS, LIVE_KEYS, NEXT_KEYS } from './ids';
+import { decodeJSON, LEGACY_VERSION, sanitizeLegacy } from './legacy';
 import { fromLegacy, parseThemePref } from './model';
 import type { StorageAdapter } from './storage';
 import type { ImportSource, LegacyStored, SaveV1 } from './types';
@@ -11,6 +11,33 @@ export interface LiveSave {
   /** the raw text read ('' when there was none) */
   text: string;
   fingerprint: string;
+  /** the raw record has every section the old app (version 7) and this app's copy always write (isWholeLegacy) */
+  whole: boolean;
+}
+
+const isPlain = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isRecord = (L: unknown): boolean => isPlain(L) && typeof L.mastered === 'boolean' && Array.isArray(L.attempts);
+
+/**
+ * Is this raw 'stillgrid-training' record whole: every section the old app's save (toStored, version 7) and this app's
+ * copy of it (toLegacy) always write, with every skill a record? Both rewrite the whole key on every save, so a record
+ * missing any of it (`{}`, `{"v":7,"lessons":{}}`) is damaged, not a save the old app made: it must never stand in
+ * for the healthy save's open puzzles, settings or place (Codex re-review #1).
+ */
+export function isWholeLegacy(raw: unknown): boolean {
+  if (!isPlain(raw) || raw.v !== LEGACY_VERSION) return false;
+  const lessons = raw.lessons;
+  return (
+    typeof raw.theme === 'string' &&
+    typeof raw.where === 'string' &&
+    typeof raw.welcomed === 'boolean' &&
+    (raw.last === null || isPlain(raw.last)) &&
+    Array.isArray(raw.days) &&
+    Array.isArray(raw.folded) &&
+    ['prefs', 'play', 'sessions', 'keep', 'how', 'streak'].every((k) => isPlain(raw[k])) &&
+    isPlain(lessons) &&
+    LESSON_IDS.every((id) => isRecord(lessons[id]))
+  );
 }
 
 /** A short fingerprint of a saved text (FNV-1a + length): equal texts give equal fingerprints. */
@@ -32,9 +59,10 @@ export function readLiveSave(adapter: StorageAdapter): LiveSave {
   ] as const) {
     const text = adapter.get(key);
     const raw = decodeJSON(text);
-    if (raw && text !== null) return { progress: sanitizeLegacy(raw), source, text, fingerprint: fingerprint(text) };
+    if (raw && text !== null)
+      return { progress: sanitizeLegacy(raw), source, text, fingerprint: fingerprint(text), whole: isWholeLegacy(raw) };
   }
-  return { progress: sanitizeLegacy(null), source: 'none', text: '', fingerprint: '' };
+  return { progress: sanitizeLegacy(null), source: 'none', text: '', fingerprint: '', whole: false };
 }
 
 /**

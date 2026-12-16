@@ -5,6 +5,8 @@ import { canon, loadOldApp, viaJSON } from './__tests__/oldApp';
 import { SHAPES } from './__tests__/shapes';
 import { GROUP_NAMES, LESSON_IDS, V3_ORDER } from './ids';
 import { APPLY_SWAPS, LEGACY_VERSION, kindStreakOf, sanitizeLegacy, weekOf } from './legacy';
+import { isWholeLegacy } from './live';
+import { freshSave, toLegacy } from './model';
 
 const old = loadOldApp();
 /** what the live app keeps of a save: toStored(sanitize(raw)), through JSON as it would be stored */
@@ -53,6 +55,29 @@ describe('every save shape reads exactly as the live app reads it', () => {
       const once = viaJSON(sanitizeLegacy(viaJSON(shape.save)));
       expect(canon(sanitizeLegacy(once))).toBe(canon(once));
     }
+  });
+});
+
+describe('a whole old-app record (Codex re-review #1)', () => {
+  it('every save the live app writes is whole, from every shape it reads, and so is this app’s copy', () => {
+    for (const shape of SHAPES)
+      expect(isWholeLegacy(viaJSON(old.toStored(old.sanitize(viaJSON(shape.save)))))).toBe(true);
+    expect(isWholeLegacy(viaJSON(old.toStored(old.freshProgress())))).toBe(true);
+    expect(isWholeLegacy(viaJSON(toLegacy(freshSave())))).toBe(true);
+  });
+
+  it('records missing a section, a skill or the version are not', () => {
+    const whole = viaJSON(old.toStored(old.freshProgress())) as Record<string, unknown>;
+    expect(isWholeLegacy({})).toBe(false);
+    expect(isWholeLegacy({ v: 7, lessons: {} })).toBe(false);
+    for (const k of Object.keys(whole)) {
+      const less = { ...whole };
+      Reflect.deleteProperty(less, k);
+      expect(isWholeLegacy(less)).toBe(false);
+    }
+    const lessons = { ...(whole.lessons as Record<string, unknown>), scan: null };
+    expect(isWholeLegacy({ ...whole, lessons })).toBe(false);
+    expect(isWholeLegacy({ ...whole, v: 6 })).toBe(false);
   });
 });
 

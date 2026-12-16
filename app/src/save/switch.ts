@@ -160,6 +160,15 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   // as this app left it, or as it was before a replacement this app made (the caller writes it again)
   if (live.fingerprint === synced || REPLACED_MARK + live.fingerprint === synced) return null;
   const old = fromLegacy(live.progress, { now });
+  if (!live.whole) {
+    // damaged (`{}`, a record missing sections): not a save the old app made, so never the side used last. The healthy
+    // save's open puzzles, settings and place stay; progress only the damaged copy holds is kept. With nothing to add:
+    // null, so nothing is written over the spare and the caller writes the old app's key again from the healthy save
+    // (Codex re-review #1)
+    const save = mergeSaves(current, old, 'app', now);
+    const same = (s: SaveV1): string => JSON.stringify({ ...s, rev: 0, updatedAt: 0 });
+    return same(save) === same(current) ? null : save;
+  }
   const recent = synced === null && !liveIsMoreRecent(current, old) ? 'app' : 'live';
   const save = mergeSaves(current, old, recent, now);
   save.meta = { ...current.meta, liveFingerprint: live.fingerprint };

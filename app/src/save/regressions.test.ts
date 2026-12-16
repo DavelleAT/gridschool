@@ -151,3 +151,62 @@ describe('Codex re-review #5: a stale synced mirror never beats a newer spare', 
     expect(back.get().stats.best[0]).toBe(99);
   });
 });
+
+describe('Codex re-review #1: a damaged old-app copy never replaces the healthy game, and the spare keeps it', () => {
+  const damaged: [string, string][] = [
+    ['{}', '{}'],
+    ['a version and no skills', '{"v":7,"lessons":{}}'],
+    ['skills but no other section', '{"v":7,"lessons":{"scan":{"stage":"done","mastered":true,"attempts":[]}}}'],
+  ];
+  for (const [name, text] of damaged)
+    it('the old app’s key holds ' + name + ': the open game, its clock and the settings stay', () => {
+      const { a, s } = synced();
+      s.dispose(false);
+      const spare = a.data.get(NEXT_KEYS.lastGood);
+      a.data.set(LIVE_KEYS.store, text);
+      const back = new SaveStore({ adapter: a });
+      // nothing new in the damaged copy: the spare isn't written over
+      expect(a.data.get(NEXT_KEYS.lastGood)).toBe(spare);
+      const check = (x: SaveV1 | null) => {
+        expect(x?.play.cur[0]).toBe(0);
+        expect(easy(x)?.data.b[R1C3]).toBe(9);
+        expect(easy(x)?.elapsed).toBe(5);
+        expect(x?.settings.sound).toBe(true);
+        expect(x?.learn.lessons.scan?.mastered).toBe(true);
+        expect(x?.stats.solved[0]).toBe(1);
+        expect(x?.stats.best[0]).toBe(123);
+      };
+      check(back.get());
+      check(stored(a, NEXT_KEYS.save));
+      // main's outcome: the spare still holds the game, so losing the save now still brings it back
+      check(stored(a, NEXT_KEYS.lastGood));
+      back.dispose(false);
+      a.data.delete(NEXT_KEYS.save);
+      check(new SaveStore({ adapter: a }).get());
+    });
+
+  it('the damaged copy is written again from the healthy save, so a rollback reads the game and the settings', () => {
+    const { a, s } = synced();
+    s.dispose(false);
+    a.data.set(LIVE_KEYS.store, '{}');
+    new SaveStore({ adapter: a }).dispose(false);
+    const live = JSON.parse(a.data.get(LIVE_KEYS.store) ?? '{}') as {
+      prefs: { sound: boolean };
+      lessons: Record<string, { mastered: boolean }>;
+    };
+    expect(live.prefs.sound).toBe(true);
+    expect(live.lessons.scan?.mastered).toBe(true);
+  });
+
+  it('progress only the damaged copy holds is kept too; the healthy copy’s game and settings still win', () => {
+    const { a, s } = synced();
+    s.dispose(false);
+    a.data.set(LIVE_KEYS.store, '{"v":7,"lessons":{"kite":{"stage":"done","mastered":true,"attempts":[]}}}');
+    const back = new SaveStore({ adapter: a });
+    expect(back.get().learn.lessons.kite?.mastered).toBe(true);
+    expect(back.get().learn.lessons.scan?.mastered).toBe(true);
+    expect(easy(back.get())?.data.b[R1C3]).toBe(9);
+    expect(back.get().settings.sound).toBe(true);
+    expect(easy(stored(a, NEXT_KEYS.lastGood))?.data.b[R1C3]).toBe(9);
+  });
+});
