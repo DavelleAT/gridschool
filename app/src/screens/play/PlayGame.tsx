@@ -4,7 +4,7 @@
 // Where?, Show me, Do it). Tools: Undo, Redo, Notes (or Corner and Center), Auto, Hint; Erase is on the keys.
 // Laptops: the board on the left, the coach, tools and keys beside it. Phones held sideways: the same, sized to
 // the window's height.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore, useEffect, useRef, useState } from 'react';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, units } from '../../engine';
 import { useSaveStatus, useSettings } from '../../save';
@@ -66,6 +66,14 @@ function useOpenIntent() {
   return first;
 }
 
+function PlayTimer({ source }: { source: ReturnType<typeof usePlayGame>['clock'] }) {
+  const elapsed = useSyncExternalStore(source.subscribe, source.read);
+  return (
+    <span className="play-timer" role="timer" aria-label={'Time ' + clockWords(elapsed)}>
+      <Roll text={clock(elapsed)} />
+    </span>
+  );
+}
 export function PlayGame() {
   const intent = useOpenIntent();
   const toast = useToast();
@@ -184,6 +192,12 @@ export function PlayGame() {
   }, [g, paused]);
 
   const pad = usePadHold(api.hold);
+  const givens = useMemo(() => g?.given.map(Boolean) ?? [], [g?.given]);
+  const data = g?.data;
+  const marks = useMemo(
+    () => (prefs.marks && data ? { corner: maskLists(data.corner), center: maskLists(data.center) } : {}),
+    [prefs.marks, data],
+  );
 
   if (!g) return <PlayLoading />;
 
@@ -318,11 +332,7 @@ export function PlayGame() {
           </h1>
           {/* the clock and the mistakes stack on the right (the Alive direction, screen change 1) */}
           <span className="play-clock">
-            {settings.showTimer ? (
-              <span className="play-timer" role="timer" aria-label={'Time ' + clockWords(g.elapsed)}>
-                <Roll text={clock(g.elapsed)} />
-              </span>
-            ) : null}
+            {settings.showTimer ? <PlayTimer source={api.clock} /> : null}
             {settings.showMistakes ? (
               <span className="play-mistakes">
                 {String(g.data.mistakes)} {g.data.mistakes === 1 ? 'mistake' : 'mistakes'}
@@ -346,9 +356,9 @@ export function PlayGame() {
         <Board
           className="play-board"
           values={g.data.b}
-          given={g.given.map(Boolean)}
+          given={givens}
           notes={maskLists(notes)}
-          {...(marksStyle ? { corner: maskLists(g.data.corner), center: maskLists(g.data.center) } : {})}
+          {...marks}
           wrong={wrong}
           marks={coachMarks(g)}
           overlay={<LookOutline game={g} />}

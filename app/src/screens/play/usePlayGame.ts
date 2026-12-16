@@ -53,7 +53,26 @@ export function noteLine(note: EntryNote): string {
     : `Not a ${String(note.d)} here. Have another look.`;
 }
 
+function createClock() {
+  let elapsed = 0;
+  const listeners = new Set<() => void>();
+  return {
+    read: () => elapsed,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set(ms: number) {
+      elapsed = ms;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
 export interface PlayApi {
+  clock: ReturnType<typeof createClock>;
   game: PlayGame | null;
   /** loading: the puzzle is on its way; none: no puzzle open at this difficulty */
   phase: 'loading' | 'ready' | 'none';
@@ -125,10 +144,15 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     getSaveStore().update(setPlayGame(g.L, g.s, toSave(savePlay(g))));
   }, []);
 
-  const setGame = useCallback((g: PlayGame | null) => {
-    gameRef.current = g;
-    setGameState(g);
-  }, []);
+  const [clock] = useState(createClock);
+  const setGame = useCallback(
+    (g: PlayGame | null) => {
+      gameRef.current = g;
+      clock.set(g?.elapsed ?? 0);
+      setGameState(g);
+    },
+    [clock],
+  );
 
   // ---------------------------------------------------------------- load (and again when this tab takes over)
   useEffect(() => {
@@ -169,10 +193,11 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       const g = gameRef.current;
       if (!g || g.paused || g.data.finished || (document.hidden && !hiding)) return null;
       const next = { ...g, elapsed: g.elapsed + dt };
-      setGame(next);
+      gameRef.current = next;
+      clock.set(next.elapsed);
       return next;
     },
-    [setGame],
+    [clock],
   );
   useEffect(() => {
     if (!running) return;
@@ -404,6 +429,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   }, []);
 
   return {
+    clock,
     game: cur < 0 ? null : game,
     phase: cur < 0 ? 'none' : phase,
     prefs,

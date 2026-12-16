@@ -11,6 +11,46 @@ import { openPuzzle } from './intent';
 import { startNewPuzzle, toSave } from './model';
 import { PlayGame } from './PlayGame';
 
+const renders = vi.hoisted(() => vi.fn());
+vi.mock('../../ui/board/Board', async (orig) => {
+  const real = await orig<typeof import('../../ui/board/Board')>();
+  return {
+    ...real,
+    Board: (props: React.ComponentProps<typeof real.Board>) => {
+      renders();
+      return <real.Board {...props} />;
+    },
+  };
+});
+
+it('ticks the clock without rendering the board', async () => {
+  const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+  setSaveStoreForTests(store);
+  await flush();
+  store.setSettings({ showTimer: true, autoNotes: true });
+  store.update(startNewPuzzle(0, 'coach'));
+  await startPlay(0, 0);
+  openPuzzle('resume');
+  render(
+    <ToastProvider>
+      <PlayGame />
+    </ToastProvider>,
+  );
+  await flush();
+  const timer = screen.getByRole('timer');
+  const initial = timer.getAttribute('aria-label');
+  renders.mockClear();
+  const now = Date.now();
+  let time = now;
+  vi.spyOn(Date, 'now').mockImplementation(() => time);
+  for (let i = 0; i < 10; i++) {
+    time += 1000;
+    await flush(1000);
+  }
+  expect(timer.getAttribute('aria-label')).not.toBe(initial);
+  expect(renders).toHaveBeenCalledTimes(0);
+});
+
 const calls: string[] = [];
 vi.mock('../../ui/sound', async (orig) => ({
   ...(await orig<typeof import('../../ui/sound')>()),

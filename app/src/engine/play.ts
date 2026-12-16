@@ -400,6 +400,11 @@ function rationale(g: PlayGame, i: number, n: number, prefs: PlayPreferences) {
   }
   return null;
 }
+// History entries are immutable snapshots. Copy the stacks, and clone only the live state.
+function copyForMove({ undo, redo, ...live }: PlayGame): PlayGame {
+  return { ...structuredClone(live), undo: [...undo], redo: [...redo] };
+}
+
 function editGame(g: PlayGame, now: number, change: (s: PlayData) => void) {
   g.undo.push(structuredClone(g.data));
   if (g.undo.length > UNDO_LIMIT) g.undo.shift();
@@ -418,7 +423,7 @@ function editGame(g: PlayGame, now: number, change: (s: PlayData) => void) {
   }
 }
 export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now: number): PlayGame {
-  const g = structuredClone(game),
+  const g = copyForMove(game),
     i = g.selected,
     auto = prefs.auto && !prefs.marks,
     marks = prefs.marks;
@@ -583,7 +588,7 @@ function wrongLine(g: PlayGame, wrong: number[]) {
 export function playHint(game: PlayGame, prefs: PlayPreferences, now: number, hideMistakes = false) {
   if (game.mode !== 'coach' || game.data.finished || game.paused) return game;
   if (game.ask) return playCheck(game, prefs, now);
-  const g = structuredClone(game);
+  const g = copyForMove(game);
   g.msgKind = 'hint';
   if (hideMistakes && g.hint === 0 && uncheckedEntries(g).length) {
     g.ask = 'check';
@@ -604,7 +609,7 @@ export function playHint(game: PlayGame, prefs: PlayPreferences, now: number, hi
  */
 export function playCheck(game: PlayGame, prefs: PlayPreferences, now: number) {
   if (game.ask !== 'check' || game.data.finished || game.paused) return game;
-  const g = structuredClone(game);
+  const g = copyForMove(game);
   delete g.ask;
   g.msgKind = 'hint';
   if (!g.data.hints.some((h) => h.tier === 0)) g.data.hints.push({ ...CHECK_HELP });
@@ -621,7 +626,7 @@ export function playCheck(game: PlayGame, prefs: PlayPreferences, now: number) {
 /** No to "Check your numbers?": nothing checked, nothing said. */
 export function playNoCheck(game: PlayGame) {
   if (game.ask !== 'check') return game;
-  const g = structuredClone(game);
+  const g = copyForMove(game);
   delete g.ask;
   delete g.msgKind;
   g.message = '';
@@ -676,10 +681,10 @@ function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
 }
 export function playHistory(game: PlayGame, direction: 'undo' | 'redo') {
   if (game.data.finished || game.paused || !game[direction].length) return game;
-  const g = structuredClone(game);
+  const g = copyForMove(game);
   g[direction === 'undo' ? 'redo' : 'undo'].push(g.data);
   const { mistakes, hints } = g.data;
-  g.data = g[direction].pop()!;
+  g.data = structuredClone(g[direction].pop()!);
   Object.assign(g.data, { mistakes, hints });
   g.hint = 0;
   g.shown = null;
