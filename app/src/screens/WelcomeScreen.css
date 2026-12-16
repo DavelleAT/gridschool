@@ -173,3 +173,77 @@
     margin: 0 auto;
   }
 }
+/* a phone held sideways (B19): the board and Pip on the left, the words and all three choices on the right, so the
+   choices are on screen without a scroll */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* the phone column would squeeze the two sides (the lesson's rule) */
+  .app-frame:has(.welcome) {
+    max-width: none;
+  }
+  .welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 28px;
+    width: min(820px, 100%);
+    max-width: none;
+    margin: 0 auto;
+    padding: 4px 0 0;
+  }
+  .welcome > * {
+    grid-column: 2;
+  }
+  .welcome-art {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-items: center;
+    min-height: 0;
+    margin: 0;
+  }
+  /* the board at the window's height, square */
+  .welcome-board {
+    height: auto;
+    max-height: none;
+    width: min(100% - 60px, 100dvh - var(--safe-t) - var(--safe-b) - 48px);
+  }
+  .welcome-title {
+    font-size: 30px;
+    margin-top: 8px;
+  }
+  .welcome-title br {
+    display: none;
+  }
+  .welcome-sub {
+    align-self: end;
+    font-size: var(--fs-14);
+    line-height: 1.4;
+    margin: 6px 0 10px;
+  }
+  .welcome-pip svg {
+    width: 48px;
+    height: 48px;
+  }
+  .welcome-acts {
+    gap: 6px;
+  }
+  .welcome-acts .ui-btn {
+    min-height: 44px;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .welcome-brand {
+    font-size: 20px;
+  }
+  .welcome-brand-mark,
+  .welcome-brand-mark img {
+    width: 26px;
+    height: 26px;
+  }
+  .welcome-title {
+    font-size: 24px;
+    margin-top: 6px;
+  }
+  .welcome-sub {
+    margin: 4px 0 6px;
+  }
+}

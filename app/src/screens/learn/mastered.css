@@ -240,3 +240,70 @@
     max-width: 42px;
   }
 }
+
+/* a phone held sideways (B12): Watch's split, the replay on the left at the window's height, the title, the shelf and
+   both buttons beside it, so nothing is below the fold and the board isn't squeezed into the middle */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mst-in {
+    max-width: none;
+    width: min(880px, 100%);
+    display: grid;
+    grid-template-columns: min(calc(100dvh - var(--safe-t, 0px) - var(--safe-b, 0px) - 28px), 46vw) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 28px;
+    padding-inline: calc(var(--safe-l, 0px) + 24px) calc(var(--safe-r, 0px) + 24px);
+  }
+  .mst-in > * {
+    grid-column: 2;
+  }
+  .mst-replay {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+  }
+  .mst-hx {
+    font-size: 27px;
+  }
+  .mst-shelf {
+    margin-block: 0;
+  }
+  .mst-act {
+    grid-row: 4;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .mst-in {
+    column-gap: 20px;
+    padding-top: calc(var(--safe-t, 0px) + 8px);
+    padding-bottom: calc(var(--safe-b, 0px) + 8px);
+  }
+  .mst-hx {
+    font-size: 22px;
+  }
+  .mst-tile {
+    max-width: 36px;
+    border-radius: 11px;
+  }
+  .mst-tile svg {
+    width: 18px;
+    height: 18px;
+  }
+  .mst-name {
+    font-size: 10px;
+  }
+  .mst-shelf {
+    padding-top: 6px;
+  }
+  .mst-shelf-cap {
+    margin-top: 4px;
+    font-size: var(--fs-14);
+  }
+  .mst-act {
+    gap: 6px;
+  }
+  .mst-act .ui-btn {
+    min-height: var(--tap-min);
+  }
+}

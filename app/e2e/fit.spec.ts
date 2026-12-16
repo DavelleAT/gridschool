@@ -386,3 +386,82 @@ test('1280x800: in the intro, numbers typed after clicking Notes go to the selec
   await page.keyboard.press(d);
   await expect(page.locator('.board-cell.is-sel .board-notes')).toContainText(d);
 });
+
+// ---------------------------------------------------------------- sideways: Mastered and Welcome
+
+const SIDEWAYS = [
+  [874, 402],
+  [844, 390],
+  [667, 375],
+  [568, 320],
+] as const;
+
+// B12: Mastered held sideways was the phone's column, its buttons below the fold; now Watch's split, all on screen.
+// 874x402 and 844x390 keep 40px to spare (CI's fonts set taller); 667x375 and 568x320 fit with less, so there the
+// test asks only that everything can be reached. The same for Welcome (B19)
+for (const [w, h] of SIDEWAYS)
+  for (const theme of ['light', 'dark'] as const)
+    test(`${String(w)}x${String(h)} ${theme}: Mastered sideways has the replay on the left and both buttons on screen (B12)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, 'learn/scan/mastered', theme, (s) => {
+        Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
+      });
+      await expect(page.locator('.mst-replay .rp')).toBeVisible();
+      const board = await box(page, '.mst-replay');
+      const title = await box(page, '.mst-hx');
+      expect(title.left, 'the title beside the replay').toBeGreaterThanOrEqual(board.right);
+      expect(board.bottom, 'the whole replay in view').toBeLessThanOrEqual(h);
+      expect(board.top).toBeGreaterThanOrEqual(0);
+      if (h >= 390) {
+        expect(
+          await page.locator('.mst').evaluate((e) => e.scrollHeight - e.clientHeight),
+          'no scroll',
+        ).toBeLessThanOrEqual(0);
+        // the room between the shelf and the buttons is what's to spare
+        const spare = (await box(page, '.mst-act')).top - (await box(page, '.mst-shelf-wrap')).bottom;
+        expect(spare, '40px to spare').toBeGreaterThanOrEqual(40);
+      } else
+        await page.locator('.mst').evaluate((e) => {
+          e.scrollTo(0, e.scrollHeight);
+        });
+      for (const name of [/^Next skill: /, /^Back to Today$/])
+        await expect(page.getByRole('link', { name })).toBeInViewport({ ratio: 1 });
+    });
+
+// B19: Welcome held sideways was the phone's column: a squeezed board, and its choices below the fold
+for (const [w, h] of SIDEWAYS)
+  for (const theme of ['light', 'dark'] as const)
+    test(`${String(w)}x${String(h)} ${theme}: Welcome sideways has the board on the left and all three choices on screen (B19)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+      await page.goto('./');
+      await page.evaluate((th) => {
+        localStorage.clear();
+        localStorage.setItem('gsnext.theme', th);
+      }, theme);
+      await page.goto('about:blank');
+      await page.goto('./#/welcome');
+      await page.locator('.welcome-acts').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const board = await box(page, '.welcome-board');
+      const title = await box(page, '.welcome-title');
+      expect(title.left, 'the words beside the board').toBeGreaterThanOrEqual(board.right);
+      expect(Math.abs(board.right - board.left - (board.bottom - board.top)), 'a square board').toBeLessThanOrEqual(12);
+      expect(board.bottom).toBeLessThanOrEqual(h);
+      if (h >= 390) {
+        expect(await scrolls(page), 'no scroll').toBeLessThanOrEqual(0);
+        // the room between the title and the words under it is what's to spare
+        const spare = (await box(page, '.welcome-sub')).top - (await box(page, '.welcome-title')).bottom;
+        expect(spare, '40px to spare').toBeGreaterThanOrEqual(40);
+      } else
+        await page.evaluate(() => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+        });
+      for (const name of ['Start with the basics', 'I’ve played before'])
+        await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('link', { name: 'Restore your progress' })).toBeInViewport({ ratio: 1 });
+    });
