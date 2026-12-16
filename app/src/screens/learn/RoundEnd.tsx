@@ -6,7 +6,7 @@
 // next card, and its button is the way on.
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { roundSummary, type LessonProgress, type PracticeRound } from '../../engine';
-import { announce } from '../../ui/announce';
+import { announce, sayLines } from '../../ui/announce';
 import { Pip } from '../../ui/pip/Pip';
 import { HeroCard } from '../../ui/Card';
 import { nameOf } from './model';
@@ -179,7 +179,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
   }
 
   useEffect(() => {
-    announce(`${sum.title} ${sum.tally}. ${said}`);
+    announce(sayLines(sum.title, sum.tally, said));
     // once, as the round end opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

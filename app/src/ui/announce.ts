@@ -63,6 +63,16 @@ export function Announce({ text }: { text: string }): null {
   return null;
 }
 
+/** Lines read out as one: each ends with a full stop unless it already ends with one, ! or ?, so a title such as
+ *  "Right! Spot on." and the text under it never make "Spot on.." or "Right!." (E2). Empty lines are left out. */
+export function sayLines(...lines: (string | null | undefined)[]): string {
+  return lines
+    .map((l) => (l ?? '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map((l) => (/[.!?:…]$/.test(l) ? l : l + '.'))
+    .join(' ');
+}
+
 /** What a screen reader hears after a digit goes in: "7 placed", or "7 is not right." and the count, when shown. */
 export function placedLine(digit: number, wrongCount: string | null): string {
   return wrongCount === null ? `${String(digit)} placed` : `${String(digit)} is not right. ${wrongCount}`;

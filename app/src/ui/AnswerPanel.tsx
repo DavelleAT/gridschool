@@ -5,7 +5,7 @@
 // HintRow is the hint "panel": D-screens shows a hint as a line beside the board with the next rung's button
 // (Hint, Where?, Show me), not as a sheet, so the board stays in view.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { announce } from './announce';
+import { announce, sayLines } from './announce';
 import { Button } from './Button';
 import { IconHint } from './icons';
 import { LivePip } from './pip/LivePip';
@@ -56,7 +56,9 @@ export function AnswerPanel({
   // heard through the app's live region as it opens or changes (audit D3): a region inserted with its text is often
   // skipped by VoiceOver on iOS
   useEffect(() => {
-    announce(`${title}. ${box.current?.querySelector('.ui-panel-body')?.textContent ?? ''}`);
+    // the title, then each block of the body in turn, joined without a doubled full stop (E2)
+    const body = box.current?.querySelector('.ui-panel-body');
+    announce(sayLines(title, ...[...(body?.childNodes ?? [])].map((n) => n.textContent)));
   }, [title]);
   const focus = autoFocus ?? (actions.length > 0 && placement === 'fixed');
   useEffect(() => {
