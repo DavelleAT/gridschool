@@ -28,7 +28,15 @@ export function SpotTimer({ run }: { run: SpotRun }) {
       aria-label={timed ? `${String(n)} ${n === 1 ? 'second' : 'seconds'}` : 'No clock on this board'}
     >
       <span className="spot-timer-n" aria-hidden="true">
-        {timed ? n : '–'}
+        {/* "12s", so the ring reads as a clock (C35) */}
+        {timed ? (
+          <>
+            {n}
+            <small>s</small>
+          </>
+        ) : (
+          '–'
+        )}
       </span>
     </div>
   );
@@ -39,7 +47,7 @@ export function SpotBest({ fast, best, first }: { fast: number | undefined; best
   return (
     <>
       {/* the first Spot board ever: what the clock is for (fix T14) */}
-      {first ? <p className="spot-why">Drills to get faster. No penalty.</p> : null}
+      {first ? <p className="spot-why">Beat your time. Take as long as you need.</p> : null}
       {/* no line until there is a best to beat (Codex C8: less to read above the board) */}
       {fast ? (
         <p className="spot-best">

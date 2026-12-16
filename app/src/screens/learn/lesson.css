@@ -848,6 +848,9 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+.spot-timer-n small {
+  font-size: 0.65em;
+}
 .spot-timer.is-off .spot-timer-n {
   color: var(--muted);
 }

@@ -184,7 +184,7 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
       <QuestionView
         key={`${String(run.t)}:${String(progress.n)}:${String(state.keep.n)}`}
         task={task}
-        where={mixed ? (T[run.t]?.name ?? '') + ` · Level ${String(run.lv)}` : 'Spot practice'}
+        where={mixed ? (T[run.t]?.name ?? '') + ` · Level ${String(run.lv)}` : '' /* the tab says Spot (C35) */}
         readOnly={readOnly}
         extra={extra}
         side={
