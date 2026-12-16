@@ -35,18 +35,14 @@ export function explainSet(x: Position) {
       i = move!.put![0];
     const blank = units[u]!.filter((j) => !b[j] && j !== i);
     q = 'Why must ' + n + ' go here?';
+    // C17 (Review 4): one way of saying it for every option ("sees a 5 in its …"), so they differ by the idea (which
+    // lines, or how many squares), not by wording
     right = [
-      'Every other empty square in ' + U + ' already sees ' + aN(n) + ' in its ' + scanVia(u) + '.',
-      'Each other empty square in ' +
-        U +
-        ' is blocked by ' +
-        aN(n) +
-        ' in its ' +
-        scanVia(u) +
-        ', so only this one is left.',
+      'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its ' + scanVia(u) + '.',
+      'The other empty squares in ' + U + ' each see ' + aN(n) + ' in their ' + scanVia(u) + '.',
     ];
     W(
-      cap(U) + ' has only one empty square left, so the ' + n + ' has to go there.',
+      'It’s the only empty square left in ' + U + '.',
       cap(U) + ' has ' + numWord(blank.length + 1) + ' empty squares, not just this one.',
       { outline: [u] },
     );
@@ -54,7 +50,7 @@ export function explainSet(x: Position) {
       lineOf = u < 9 ? col : row;
     const notByLine = blank.filter((j) => !b.some((v, k) => v === n && lineOf(k) === lineOf(j)));
     W(
-      'Every other empty square in ' + U + ' has ' + aN(n) + ' somewhere in its ' + lineKind + '.',
+      'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its ' + lineKind + '.',
       'Not all of them: the outlined ' +
         plural(notByLine.length, 'square') +
         ' ' +
@@ -71,7 +67,7 @@ export function explainSet(x: Position) {
     );
     const boxFree = blank.filter((j) => !units[boxOf(j)]!.some((k) => b[k] === n));
     W(
-      'This is the only empty square in ' + U + ' with no ' + n + ' anywhere in its box.',
+      'It’s the only empty square in ' + U + ' with no ' + n + ' in its box.',
       'The outlined ' +
         plural(boxFree.length, 'square') +
         ' ' +
@@ -88,7 +84,7 @@ export function explainSet(x: Position) {
     if (u >= 18) {
       const notByRow = blank.filter((j) => !units[rowOf(j)]!.some((k) => b[k] === n));
       W(
-        'Every other empty square in ' + U + ' has ' + aN(n) + ' somewhere in its row.',
+        'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its row.',
         'Not all of them: the outlined ' +
           plural(notByRow.length, 'square') +
           ' ' +
@@ -103,7 +99,7 @@ export function explainSet(x: Position) {
       );
       const notByCol = blank.filter((j) => !units[colOf(j)]!.some((k) => b[k] === n));
       W(
-        'Every other empty square in ' + U + ' has ' + aN(n) + ' somewhere in its column.',
+        'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its column.',
         'Not all of them: the outlined ' +
           plural(notByCol.length, 'square') +
           ' ' +
@@ -118,7 +114,7 @@ export function explainSet(x: Position) {
       );
     } else
       W(
-        'Every other empty square in ' + U + ' has ' + aN(n) + ' somewhere in its box.',
+        'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its box.',
         'Not all of them: the outlined ' +
           plural(boxNotByBox.length, 'square') +
           ' ' +

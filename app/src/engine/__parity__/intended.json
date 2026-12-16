@@ -2195,6 +2195,31 @@
       "file": "walkthroughs",
       "from": "ifFrame('If this square were '+d+', none of the group could be '+d+'. Then '",
       "to": "ifFrame(k===2?'Say this square were '+d+'. Then neither square in the group could be '+d+', so both would have to be '+D.find(n=>n!==d)+'. One area can’t hold two '+D.find(n=>n!==d)+'s.':'If this square were '+d+', none of the group could be '+d+'. Then '"
+    },
+    {
+      "why": "C17 (Review 4): Scanning's why options all say 'sees a 5 in its …' (they differed by verbs: has, sees, is blocked by)",
+      "file": "lessons",
+      "all": true,
+      "from": "' has '+aN(n)+' somewhere in its ",
+      "to": "' sees '+aN(n)+' in its "
+    },
+    {
+      "why": "C17 (Review 4): Scanning's right answer, shorter and in the options' words",
+      "file": "lessons",
+      "from": "right=['Every other empty square in '+U+' already sees '+aN(n)+' in its '+scanVia(u)+'.','Each other empty square in '+U+' is blocked by '+aN(n)+' in its '+scanVia(u)+', so only this one is left.'];",
+      "to": "right=['Every other empty square in '+U+' sees '+aN(n)+' in its '+scanVia(u)+'.','The other empty squares in '+U+' each see '+aN(n)+' in their '+scanVia(u)+'.'];"
+    },
+    {
+      "why": "C17 (Review 4): Scanning's 'one square left' option, shorter",
+      "file": "lessons",
+      "from": "W(cap(U)+' has only one empty square left, so the '+n+' has to go there.',",
+      "to": "W('It’s the only empty square left in '+U+'.',"
+    },
+    {
+      "why": "C17 (Review 4): Scanning's 'no 5 in its box' option, shorter",
+      "file": "lessons",
+      "from": "W('This is the only empty square in '+U+' with no '+n+' anywhere in its box.',",
+      "to": "W('It’s the only empty square in '+U+' with no '+n+' in its box.',"
     }
   ]
 }
