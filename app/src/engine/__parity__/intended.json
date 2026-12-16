@@ -2220,6 +2220,12 @@
       "file": "lessons",
       "from": "W('This is the only empty square in '+U+' with no '+n+' anywhere in its box.',",
       "to": "W('It’s the only empty square in '+U+' with no '+n+' in its box.',"
+    },
+    {
+      "why": "B20 (Review 4, left from R3): the expert check's Coloring question in one line (six at 320)",
+      "file": "teach/prompts",
+      "from": "text:'The chain on '+x.facts.digit+' is colored blue and orange. Erase the '+x.facts.digit+'s '+(x.facts.colour&&x.facts.colour.rule==='wrap'?'from every square of the color with two squares that see each other':'from every square that sees a blue square and an orange square')+': tap a square, then its notes.'}",
+      "to": "text:x.facts.colour&&x.facts.colour.rule==='wrap'?'Erase every '+x.facts.digit+' of the color with two squares that see each other.':'Erase each '+x.facts.digit+' that sees both colors.'}"
     }
   ]
 }

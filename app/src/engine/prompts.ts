@@ -141,14 +141,11 @@ export function promptFor(task: Question): Prompt {
     if (t === S.COLORING && !learn)
       return {
         title: 'Erase the notes',
+        // one line (B20, Review 4): it ran to six at 320; the chain is on the board, the keys say how to erase
         text:
-          'The chain on ' +
-          x.facts!.digit +
-          ' is colored blue and orange. Erase the ' +
-          x.facts!.digit +
-          's ' +
-          colourWhere(x) +
-          ': tap a square, then its notes.',
+          x.facts?.colour?.rule === 'wrap'
+            ? 'Erase every ' + x.facts.digit + ' of the color with two squares that see each other.'
+            : 'Erase each ' + x.facts!.digit + ' that sees both colors.',
       };
     if (t === S.KITE && !learn)
       return {
