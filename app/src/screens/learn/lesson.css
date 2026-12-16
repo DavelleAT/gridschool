@@ -1212,6 +1212,31 @@
     padding-bottom: 4px;
     background: var(--bg);
   }
+  /* its band spans the window, edge to edge, with the board sized inside it, so no answer scrolls past beside the
+     board (Codex R3 #2) */
+  .q-screen > .lesson-board-wrap[data-over] {
+    width: auto;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+  .q-screen > .lesson-board-wrap[data-over] > .board {
+    width: var(--q-board, 100%);
+    margin-inline: auto;
+  }
+  /* the band carries the page's paper grain (base.css), so it reads as the page, not as a lighter strip */
+  .q-screen > .lesson-board-wrap[data-over]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('/grain.png') 0 0 / 160px 160px;
+    opacity: var(--grain-a);
+    mix-blend-mode: multiply;
+  }
+  [data-theme='dark'] .q-screen > .lesson-board-wrap[data-over]::before {
+    mix-blend-mode: screen;
+  }
   .q-bar {
     position: sticky;
     bottom: 0;

@@ -590,11 +590,103 @@ for (const [w, h] of [
 
 // ---------------------------------------------------------------- Codex's R3 review
 
+/** Where an answer can be seen on an upright phone: under the pinned header (and the pinned board, while it is
+ *  pinned there), above the pinned bar. */
+const windowOf = (page: Page) =>
+  page.evaluate(() => {
+    const r = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+    const head = r('.lesson-head')!;
+    const wrap = r('.lesson-board-wrap')!;
+    const bar = r('.q-bar, .q-screen > .ui-panel')!;
+    const pinned = !!document.querySelector('.lesson-board-wrap[data-over]') && wrap.top <= head.bottom + 1;
+    return { top: pinned ? wrap.bottom : head.bottom, bottom: bar.top, wrap, head, pinned };
+  });
+
 const Q_FIXTURES = [
   ['hiddensingle', S.HIDDEN_SINGLE, 'explain'],
   ['hiddensingle', S.HIDDEN_SINGLE, 'place'],
   ['notes', S.NOTES, 'notes'],
 ] as const;
+
+// #2: the pinned board's band covered only the board's width: answers scrolled past on both sides of it, and a tap
+// there (40,240) chose the answer under it. #4: Tab took focus under the pinned Check bar
+for (const [w, h] of [
+  [320, 568],
+  [375, 667],
+] as const)
+  for (const theme of ['light', 'dark'] as const)
+    test(`${String(w)}x${String(h)} ${theme}: nothing shows or takes a tap beside the pinned board; Tab and a tap reach every answer in the clear (Codex R3 #2, #4)`, async ({
+      page,
+    }) => {
+      test.setTimeout(60_000);
+      await page.setViewportSize({ width: w, height: h });
+      for (const [id, t, kind] of Q_FIXTURES) {
+        const what = `${id} ${kind}`;
+        await open(page, `learn/${id}/practice`, theme, round(id, t, kind));
+        await page.locator('.lesson-board-wrap .board').waitFor();
+        expect(await page.locator('.lesson-board-wrap[data-over]').count(), `${what}: the board is pinned`).toBe(1);
+        // every point of the pinned band, across the whole window, is the band's own, at every scroll
+        const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+        for (let y = 0; y <= max + 36; y += 36) {
+          await page.evaluate((y) => {
+            window.scrollTo(0, y);
+          }, y);
+          const stray = await page.evaluate(() => {
+            const head = document.querySelector('.lesson-head')!.getBoundingClientRect();
+            const wrap = document.querySelector('.lesson-board-wrap')!;
+            const r = wrap.getBoundingClientRect();
+            const out: string[] = [];
+            for (const py of [Math.max(r.top, head.bottom) + 2, (r.top + r.bottom) / 2, r.bottom - 2])
+              for (let x = 1; x < innerWidth; x += 13) {
+                const hit = document.elementFromPoint(x, py);
+                if (py > head.bottom && (!hit || !wrap.contains(hit)))
+                  out.push(`(${String(x)},${py.toFixed(0)}) ${hit?.className.toString() ?? 'nothing'}`);
+              }
+            return out;
+          });
+          expect(stray, `${what} at scroll ${String(y)}: points of the band that hit something else`).toEqual([]);
+        }
+        // Tab from the top through every answer: each lands in the clear, between the board and Check
+        await page.evaluate(() => {
+          window.scrollTo(0, 0);
+        });
+        const answers = page.locator('.q-choice, .q-keys .pad-key:not(:disabled)');
+        const n = await answers.count();
+        await answers.first().focus();
+        const seen = new Set<string>();
+        for (let k = 0; k < 40 && seen.size < n; k++) {
+          if (k) await page.keyboard.press('Tab');
+          const f = await page.evaluate(() => {
+            const el = document.activeElement as HTMLElement | null;
+            if (!el?.matches('.q-choice, .q-keys .pad-key:not(:disabled)')) return null;
+            const b = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            const all = [...document.querySelectorAll('.q-choice, .q-keys .pad-key:not(:disabled)')];
+            return { i: all.indexOf(el), top: b.top, bottom: b.bottom, mine: !!hit && el.contains(hit) };
+          });
+          if (!f) continue;
+          seen.add(String(f.i));
+          const win = await windowOf(page);
+          expect(f.top, `${what}: answer ${String(f.i)} focused, clear of the board`).toBeGreaterThanOrEqual(
+            win.top - 0.5,
+          );
+          expect(f.bottom, `${what}: answer ${String(f.i)} focused, clear of Check`).toBeLessThanOrEqual(
+            win.bottom + 0.5,
+          );
+          expect(f.mine, `${what}: answer ${String(f.i)} focused, its centre takes the tap`).toBe(true);
+        }
+        expect(seen.size, `${what}: Tab reached every answer`).toBe(n);
+        // a reason chosen with Space, and each by a tap (keys are left alone: a tap there writes in the square)
+        if (kind === 'explain') {
+          await page.keyboard.press('Space');
+          await expect(page.locator('.q-choice[aria-checked="true"]')).toHaveCount(1);
+          for (let k = 0; k < n; k++) {
+            await answers.nth(k).tap();
+            await expect(answers.nth(k), `${what}: answer ${String(k)} tapped`).toHaveAttribute('aria-checked', 'true');
+          }
+        }
+      }
+    });
 
 // #6: a board that scrolls keeps 72% of the window's width (re-check N6, owner OK), and every board 72% of the column;
 // each of the Scanning round's six questions, dealt as Practice deals them (not one picked at random)

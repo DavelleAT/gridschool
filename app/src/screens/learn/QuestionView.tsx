@@ -537,9 +537,24 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
     size();
     // looking back at an answer: from the top, so the question reads whole above its board (Codex C23)
     if (viewing) window.scrollTo(0, 0);
+    const root = document.documentElement;
+    // what a focused answer (Tab) or a revealed note must scroll clear of: the pinned header and board above, the
+    // pinned bar below (Codex R3 #4). 8px more below, so a focus ring shows whole; none above, where 8px more would
+    // take the board off its pin (it would slide a little)
+    const pads = () => {
+      const pinned = (el: Element | null | undefined) => !!el && getComputedStyle(el).position === 'sticky';
+      const head = document.querySelector<HTMLElement>('.lesson-head');
+      const bar = screen.querySelector<HTMLElement>(':scope > .q-bar, :scope > .ui-panel');
+      let top = pinned(head) ? (head?.offsetHeight ?? 0) : 0;
+      if ('over' in wrap.dataset && pinned(wrap) && window.matchMedia(FIT).matches) top += wrap.offsetHeight;
+      const bottom = pinned(bar) ? (bar?.offsetHeight ?? 0) : 0;
+      root.style.scrollPaddingTop = `${String(top)}px`;
+      root.style.scrollPaddingBottom = `${String(bottom + 8)}px`;
+    };
     const more = () => {
       const left = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
       screen.toggleAttribute('data-more', left > 1);
+      pads();
     };
     more();
     const grew = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(more);
@@ -554,6 +569,8 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
       grew?.disconnect();
       window.removeEventListener('resize', resized);
       window.removeEventListener('scroll', more);
+      root.style.removeProperty('scroll-padding-top');
+      root.style.removeProperty('scroll-padding-bottom');
     };
   }, [hint, viewing]);
   // the pinned sheet never covers the board: where it would (the smallest phones), the page moves up just that much,
