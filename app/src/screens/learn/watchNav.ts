@@ -13,3 +13,23 @@ export function capText(fr: { cap: string; short?: boolean }) {
   const rest = fr.cap.replace(/^In short:\s*/, '');
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
+
+/** The steps tying a skill to the optional mark lessons (Corner marks, Center marks) show only to a player who has
+ *  watched that lesson; the rest say "notes" (C24). The resumed step stays the same one, or the one before it. */
+const MARK_STEPS: Record<string, 'corner' | 'center'> = {
+  'corner-marks-connection': 'corner',
+  'center-marks-connection': 'center',
+};
+export function forPlayer<F extends { id: string }>(
+  frames: readonly F[],
+  index: number,
+  watched: { corner: boolean; center: boolean },
+): { frames: F[]; index: number } {
+  const keep = (f: F) => {
+    const need = MARK_STEPS[f.id];
+    return !need || watched[need];
+  };
+  const kept = frames.filter(keep);
+  const before = frames.slice(0, index + 1).filter(keep).length - 1;
+  return { frames: kept, index: Math.max(0, Math.min(kept.length - 1, before)) };
+}

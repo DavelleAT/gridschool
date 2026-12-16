@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { S, walkthrough } from '../../engine';
-import { capText, swipeStep } from './watchNav';
+import { capText, forPlayer, swipeStep } from './watchNav';
 
 describe('Watch swipe', () => {
   it('left is next, right is back', () => {
@@ -23,5 +23,34 @@ describe('the In short step says it once (C39)', () => {
       'When every empty square but one in a row, column or box sees a 3, the 3 goes in that one.',
     );
     for (const f of frames.filter((f) => !f.short)) expect(capText(f)).toBe(f.cap);
+  });
+});
+
+// C24 (Review 4, fresh eyes #60): Naked pairs' Watch talked about center marks to a player who never took that
+// optional lesson.
+describe('steps about the optional mark lessons show only after them (C24)', () => {
+  const f = (...ids: string[]) => ids.map((id) => ({ id }));
+  const all = f('a', 'b', 'center-marks-connection', 'c', 'corner-marks-connection', 'd');
+  it('left out until the lesson is watched, then shown', () => {
+    expect(forPlayer(all, 0, { corner: false, center: false }).frames.map((x) => x.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(forPlayer(all, 0, { corner: true, center: true }).frames).toHaveLength(6);
+    expect(forPlayer(all, 0, { corner: false, center: true }).frames.map((x) => x.id)).toEqual([
+      'a',
+      'b',
+      'center-marks-connection',
+      'c',
+      'd',
+    ]);
+  });
+  it('resumes on the same step, or the one before a step left out', () => {
+    expect(forPlayer(all, 3, { corner: false, center: false }).index).toBe(2); // c
+    expect(forPlayer(all, 2, { corner: false, center: false }).index).toBe(1); // b
+    expect(forPlayer(all, 5, { corner: false, center: false }).index).toBe(3); // d
+  });
+  it('Naked pairs: no center marks for a player without that lesson', async () => {
+    const frames = (await walkthrough(S.NAKED_SUBSET)).filter(
+      (x) => forPlayer([x], 0, { corner: false, center: false }).frames.length,
+    );
+    expect(frames.some((x) => /center mark/i.test(x.cap))).toBe(false);
   });
 });

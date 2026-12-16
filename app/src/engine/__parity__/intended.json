@@ -2189,6 +2189,12 @@
       "file": "walkthroughs",
       "from": "F.push({id:'check-'+w,cap:'Check its '+w+': every number already there is out.',",
       "to": "F.push({id:'check-'+w,cap:(ds=>ds.length&&ds.every(d=>us.slice(0,k).some(u=>units[u].some(j=>x.b[j]===d)))?'Check its '+w+': its '+list(ds)+' '+(ds.length===1?'is':'are')+' out already.':'Check its '+w+': every number already there is out.')(digits.filter(d=>units[us[k]].some(j=>x.b[j]===d))),"
+    },
+    {
+      "why": "C24 (Review 4): Naked pairs' 'what if' step says it with the pair's two numbers (fresh eyes found it hard to follow)",
+      "file": "walkthroughs",
+      "from": "ifFrame('If this square were '+d+', none of the group could be '+d+'. Then '",
+      "to": "ifFrame(k===2?'Say this square were '+d+'. Then neither square in the group could be '+d+', so both would have to be '+D.find(n=>n!==d)+'. One area can’t hold two '+D.find(n=>n!==d)+'s.':'If this square were '+d+', none of the group could be '+d+'. Then '"
     }
   ]
 }

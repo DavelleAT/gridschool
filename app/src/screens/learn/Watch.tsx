@@ -5,7 +5,7 @@
 // opens a section (What it is, Why it works, ...) names it in the chip. Where you are is saved as the
 // live app saves it (watchStep, watchFrame); reaching the end the first time marks Watch learned.
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { TUT_SECS, walkthroughResume, walkthroughSections, type WalkthroughFrame } from '../../engine';
+import { S, TUT_SECS, learnDone, walkthroughResume, walkthroughSections, type WalkthroughFrame } from '../../engine';
 import { markPractice, useSave, useSaveActions } from '../../save';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -16,13 +16,16 @@ import { Caption } from './Caption';
 import { LessonBoard } from './lessonBoard';
 import { LessonHeader } from './LessonHeader';
 import { keyAttr } from './lessonKeys';
-import { capText, swipeStep } from './watchNav';
+import { capText, forPlayer, swipeStep } from './watchNav';
 import { changeLesson, lessonOf } from './model';
 import type { StageProps } from './Lesson';
 import { T } from '../../engine';
 
 export default function Watch({ t, go, readOnly }: StageProps) {
   const lesson = useSave((s) => lessonOf(s, t));
+  // the optional mark lessons watched: their steps in other skills' walkthroughs show only then (C24)
+  const corner = useSave((s) => learnDone(lessonOf(s, S.CORNER)));
+  const center = useSave((s) => learnDone(lessonOf(s, S.CENTER)));
   const { update } = useSaveActions();
   const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
   const [k, setK] = useState(0);
@@ -36,9 +39,10 @@ export default function Watch({ t, go, readOnly }: StageProps) {
       ...(lesson.watchStep !== undefined ? { watchStep: lesson.watchStep } : {}),
     }).then((r) => {
       if (!live) return;
-      setFrames(r.frames);
+      const mine = forPlayer(r.frames, r.index, { corner, center });
+      setFrames(mine.frames);
       // a walkthrough already watched to the end plays again from the start (audit A4)
-      setK(lesson.learned && r.index === r.frames.length - 1 ? 0 : r.index);
+      setK(lesson.learned && mine.index === mine.frames.length - 1 ? 0 : mine.index);
     });
     return () => {
       live = false;

@@ -1260,6 +1260,35 @@ test('Watch words match the pictures (C39)', async ({ page }) => {
   await expect(caption).toHaveText('Check its box: its 6 and 7 are out already.');
 });
 
+// C24 (Review 4, fresh eyes #60): Naked pairs' Watch spoke of center marks to a player who never took that lesson.
+test('Naked pairs Watch: center marks only after the Center marks lesson; step 6 says it with the pair (C24)', async ({
+  page,
+}) => {
+  const seen = async () => {
+    const caps: string[] = [];
+    const next = page.getByRole('button', { name: 'Next', exact: true });
+    for (let k = 0; k < 20; k++) {
+      caps.push((await page.locator('.watch-text').innerText()).trim());
+      if (!(await next.count()) || !(await next.isEnabled())) break;
+      const was = caps.at(-1);
+      await next.click();
+      await expect(page.locator('.watch-text')).not.toHaveText(was ?? '');
+    }
+    return caps;
+  };
+  await open(page, 'learn/nakedsubset/watch');
+  const fresh = await seen();
+  expect(fresh.join(' ')).not.toMatch(/center mark/i);
+  expect(fresh).toContain(
+    'Say this square were 2. Then neither square in the group could be 2, so both would have to be 9. One area can’t hold two 9s.',
+  );
+  await open(page, 'learn/nakedsubset/watch', 'light', (s) => {
+    s.learn.lessons.center = { ...(s.learn.lessons.center ?? {}), learned: true } as never;
+    s.learn.lessons.nakedsubset = {} as never;
+  });
+  expect((await seen()).join(' ')).toMatch(/center marks/);
+});
+
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
   await open(page, 'keep');
   await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();
