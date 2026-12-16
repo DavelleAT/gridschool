@@ -9,7 +9,7 @@ import { Banner } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { hasApply, hasSpot, type Stage, type Technique } from '../../engine';
 import { useLessonKeys } from './lessonKeys';
-import { idOf, isStageRoute, lessonHref, openLesson, openingStage, STAGE_OF, techOf } from './model';
+import { idOf, isStageRoute, lessonHref, openLesson, openingStage, spotEnded, STAGE_OF, techOf } from './model';
 import '../../ui/Card.css';
 import './lesson.css';
 
@@ -82,10 +82,15 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
     setMoves({ writer, n: moves.n + (moved ? 1 : 0), away });
   }
   const mount = (k: string) => k + String(t) + '.' + String(moves.n);
-  // this visit's Spot tabs (C16): a new Set each time a lesson opens
-  const [spotVisit] = useState(() => new Set<Technique>());
+  // this visit's Spot tab (C16): once it shows, it stays until the lesson closes or opens another skill. Kept in this
+  // component's state, set from render as React allows for its own state, so a render that never commits records
+  // nothing (Codex R5 #6)
+  const spotOpen = hasSpot(t) && !spotEnded(save, t);
+  const [spotVisit, setSpotVisit] = useState({ t, shown: spotOpen });
+  if (spotVisit.t !== t || (spotOpen && !spotVisit.shown)) setSpotVisit({ t, shown: spotOpen });
+  const spotKept = spotVisit.t === t && spotVisit.shown ? t : null;
   return (
-    <SpotVisit.Provider value={spotVisit}>
+    <SpotVisit.Provider value={spotKept}>
       {writer === 'elsewhere' ? (
         <div className="lesson-cover">
           <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
