@@ -203,8 +203,7 @@ export function SaveCover({ inline = false, backingUp = false }: { inline?: bool
     );
   // storage refuses even the claim, the switch or keeping a broken save aside: a lasting cover, not a toast that goes
   // (review 4, B5). Back up stays open under it, so a code can be copied.
-  const b = status.blocked;
-  if (status.writer === 'active' && b && !status.temporary && !backingUp)
+  if (storageCovered(status) && !backingUp)
     return (
       <div className="state-cover">
         <Dialog
@@ -258,12 +257,32 @@ export function NotSavingBanner() {
 /** Draft copy for the owner: the one line every screen shows. */
 const SAVE_FAILED_LINE = 'Couldn’t save on this device. Your progress is kept while this tab is open.';
 
-/** Storage refused a write: say so once, calmly (the store keeps the progress in memory and tries again). */
+/**
+ * Storage refuses even the claim, the switch or keeping a broken save aside (B5): SaveCover's lasting "Can’t save"
+ * cover says so ('newer' has a cover of its own).
+ */
+const storageCovered = (s: { writer: string; blocked: string | null; temporary: boolean }): boolean =>
+  s.writer === 'active' && !!s.blocked && s.blocked !== 'newer' && !s.temporary;
+
+/**
+ * Storage refused a write: say so once, calmly (the store keeps the progress in memory and tries again). Not when the
+ * lasting can't-save cover already says it (Codex R1-lite #6: the toast sat over Try again); not either once the player
+ * chose to play without saving after it (the Not saving line says it).
+ */
 export function SaveFailedToast() {
-  const { saveFailed } = useSaveStatus();
+  const status = useSaveStatus();
+  const { saveFailed } = status;
+  const cover = storageCovered(status);
   const toast = useToast();
+  // said once per failure, by the toast or by the cover: quiet again only once a save works
+  const told = useRef(false);
   useEffect(() => {
-    if (saveFailed) toast(SAVE_FAILED_LINE, <IconOffline />);
-  }, [saveFailed, toast]);
+    if (!saveFailed) told.current = false;
+    else if (cover) told.current = true;
+    else if (!told.current) {
+      told.current = true;
+      toast(SAVE_FAILED_LINE, <IconOffline />);
+    }
+  }, [saveFailed, cover, toast]);
   return null;
 }

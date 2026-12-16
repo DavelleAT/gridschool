@@ -651,6 +651,8 @@ test.describe('behavior', () => {
     // it stays: not a toast that goes
     await page.waitForTimeout(800);
     await expect(cover).toBeVisible();
+    // the cover says it: no failed-save toast over Try again as well (Codex R1-lite #6)
+    await expect(page.getByText('Your progress is kept while this tab is open.')).toHaveCount(0);
     await cover.getByRole('button', { name: 'Play without saving' }).click();
     await expect(cover).toBeHidden();
     await expect(page.getByText('Nothing you do here is kept.')).toBeVisible();
