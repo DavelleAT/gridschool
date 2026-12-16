@@ -1,0 +1,257 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- a missing box should fail the test */
+// Round R3 (taps, layers and fit): nothing a question needs is off screen or covered, from 320x568 to 1280x800, held
+// sideways, light and dark. Check is always in view; the board is whole and holds still (between questions, as a hint
+// or the answer sheet comes and goes); every answer can be reached with nothing left under Check. Where it all fits,
+// it fits with 40px to spare (CI's Linux fonts set taller).
+import { expect, test, type Page } from '@playwright/test';
+import type { SaveV1 } from '../src/save';
+import { S, type DrillKind, type Technique } from '../src/engine';
+import { roundOn } from './round-end';
+
+// each test sets its own sizes: once, in one project (the layout is the same in both engines)
+test.skip(({ isMobile }) => !isMobile, 'sizes are set in each test: chromium-phone (the one isMobile project) only');
+
+async function open(page: Page, route: string, theme: 'light' | 'dark', mutate?: (s: SaveV1) => void) {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+  await page.goto('./');
+  await page.waitForFunction(() => !!localStorage.getItem('gsnext.save'));
+  const s = await page.evaluate(() => JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as SaveV1);
+  s.settings.theme = theme;
+  s.app.welcomed = true;
+  mutate?.(s);
+  s.rev += 1;
+  await page.evaluate(
+    ([json, th]) => {
+      localStorage.setItem('gsnext.save', json);
+      localStorage.setItem('gsnext.theme', th);
+    },
+    [JSON.stringify(s), theme] as const,
+  );
+  await page.goto('about:blank');
+  await page.goto('./#/' + route);
+  await page.locator('#screen-title').waitFor({ state: 'attached' });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const box = (page: Page, sel: string) =>
+  page
+    .locator(sel)
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+    });
+
+const round = (id: string, t: Technique, kind: DrillKind) => (s: SaveV1) => {
+  s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? {}), warm: true } as never;
+  s.learn.sessions[`drill:${id}:drill`] = roundOn(t, kind);
+};
+
+const SIZES = [
+  [320, 568],
+  [375, 667],
+  [402, 874],
+  [874, 402],
+  [1280, 800],
+] as const;
+const CASES = [
+  ['hiddensingle', S.HIDDEN_SINGLE, 'explain'],
+  ['hiddensingle', S.HIDDEN_SINGLE, 'place'],
+  ['hiddensingle', S.HIDDEN_SINGLE, 'find'],
+  ['elim', S.ELIM, 'cut'],
+  ['notes', S.NOTES, 'notes'],
+  ['scan', S.SCAN, 'find'],
+  ['strong', S.STRONG, 'explain'],
+] as const;
+
+/** The parts that must show, at the top of the page and scrolled to its end. */
+async function layout(page: Page) {
+  return page.evaluate(() => {
+    const r = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+    const board = r('.lesson-board-wrap .board')!;
+    const head = r('.lesson-head')!;
+    const bar = r('.q-bar')!;
+    const check = [...document.querySelectorAll<HTMLElement>('.q-bar .ui-btn')].pop()!.getBoundingClientRect();
+    const items = [...document.querySelectorAll('.q-choice, .q-keys .pad-key, .ui-hint')].map((e) =>
+      e.getBoundingClientRect(),
+    );
+    const sideways = board.right <= bar.left + 1;
+    return {
+      board,
+      head,
+      bar,
+      check,
+      items,
+      sideways,
+      more: document.querySelector('.q-screen')!.hasAttribute('data-more'),
+      scroll: document.documentElement.scrollHeight - innerHeight,
+      vh: innerHeight,
+    };
+  });
+}
+
+for (const [w, h] of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`${String(w)}x${String(h)} ${theme}: every Practice question keeps its board whole and Check in view; nothing is left under Check (B6, C18)`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: w, height: h });
+      for (const [id, t, kind] of CASES) {
+        const what = `${id} ${kind}`;
+        await open(page, `learn/${id}/practice`, theme, round(id, t, kind));
+        await page.locator('.lesson-board-wrap .board').waitFor();
+        // the round's rule is in the hint line, not a line of its own above the board (C18)
+        await expect(page.locator('.q-rule')).toHaveCount(0);
+        for (const to of ['top', 'end'] as const) {
+          await page.evaluate((to) => {
+            window.scrollTo(0, to === 'top' ? 0 : document.documentElement.scrollHeight);
+          }, to);
+          const L = await layout(page);
+          expect(L.check.bottom, `${what} ${to}: Check in view`).toBeLessThanOrEqual(h + 0.5);
+          expect(L.check.top, `${what} ${to}: Check in view`).toBeGreaterThanOrEqual(0);
+          expect(L.board.top, `${what} ${to}: board below the header`).toBeGreaterThanOrEqual(
+            L.sideways ? -0.5 : L.head.bottom - 1,
+          );
+          expect(L.board.bottom, `${what} ${to}: whole board in view`).toBeLessThanOrEqual(
+            L.sideways ? h + 0.5 : L.bar.top + 1,
+          );
+          if (to === 'end')
+            for (const it of L.items)
+              expect(it.bottom, `${what}: nothing under Check at the end`).toBeLessThanOrEqual(L.bar.top + 1);
+          // anything still under Check shows the rule along its top
+          if (to === 'top' && L.items.some((it) => it.top >= L.bar.top - 1))
+            expect(L.more, `${what}: more below is marked`).toBe(true);
+        }
+        // where it all fits: no scroll, with room to spare for taller fonts
+        if (h >= 800) {
+          const L = await layout(page);
+          expect(L.scroll, `${what}: no scroll`).toBeLessThanOrEqual(0);
+          const full = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
+          if (w < 900)
+            expect(L.board.right - L.board.left - full * 0.72, `${what}: board can give 40px`).toBeGreaterThanOrEqual(
+              40,
+            );
+        }
+      }
+    });
+  }
+}
+
+// C18: the first Scanning question at 320 had 18.8px squares under its rule line
+test('320x568: the first Scanning question has squares of at least 22px (C18)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'learn/scan/practice', 'dark', (s) => {
+    s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
+  });
+  await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
+  await expect(page.locator('.ui-hint-words')).toHaveText(/^Get 5 of \d+ right first time\. Hints don’t count\.$/);
+  const cell = await page.locator('.lesson-board-wrap .board-cell').first().boundingBox();
+  expect(cell!.width).toBeGreaterThanOrEqual(22);
+});
+
+async function answer(page: Page, right: boolean) {
+  const n = await page.locator('.q-choice').count();
+  for (let k = 0; k < n; k++) {
+    await page.locator('.q-choice').nth(k).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    const ok = (await page.locator('.ui-panel-right').count()) > 0;
+    if (ok === right) return;
+    if (ok) throw new Error('no wrong answer before the right one');
+    await page.getByRole('button', { name: 'Try again' }).click();
+  }
+}
+
+for (const [w, h] of [
+  [402, 874],
+  [375, 667],
+  [320, 568],
+] as const) {
+  test(`${String(w)}x${String(h)}: the board holds still as the wrong-answer sheet opens and closes (D8)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn/hiddensingle/practice', 'light', round('hiddensingle', S.HIDDEN_SINGLE, 'explain'));
+    await page.locator('.lesson-board-wrap .board').waitFor();
+    const before = await box(page, '.lesson-board-wrap .board');
+    // a wrong reason (the first one that is), then the sheet
+    const n = await page.locator('.q-choice').count();
+    for (let k = 0; k < n; k++) {
+      await page.locator('.q-choice').nth(k).click();
+      await page.getByRole('button', { name: 'Check', exact: true }).click();
+      if (await page.locator('.ui-panel-wrong').count()) break;
+      throw new Error('the first reason was right');
+    }
+    const sheet = page.locator('.ui-panel-wrong');
+    await expect(sheet).toBeVisible();
+    const open1 = await box(page, '.lesson-board-wrap .board');
+    expect(open1.right - open1.left, 'same size with the sheet up').toBeCloseTo(before.right - before.left, 0);
+    // the sheet's buttons in view, and the sheet never over the board
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+    expect((await box(page, '.ui-panel')).top).toBeGreaterThanOrEqual(open1.bottom - 1);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    const after = await box(page, '.lesson-board-wrap .board');
+    expect(after.right - after.left, 'same size after').toBeCloseTo(before.right - before.left, 0);
+  });
+}
+
+test('402x874: a right answer scrolls nothing; "Practice, 1 of 6" stays in view (D11)', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await open(page, 'learn/hiddensingle/practice', 'light', round('hiddensingle', S.HIDDEN_SINGLE, 'explain'));
+  await page.locator('.lesson-board-wrap .board').waitFor();
+  const before = await box(page, '.lesson-board-wrap .board');
+  await answer(page, true);
+  await expect(page.locator('.ui-panel-right')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByText(/^Practice, 1 of \d+$/)).toBeInViewport({ ratio: 1 });
+  const after = await box(page, '.lesson-board-wrap .board');
+  expect(after).toEqual(before);
+});
+
+test('402x874: the board starts in the same place on every question (D8)', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await open(page, 'learn/hiddensingle/practice', 'light', round('hiddensingle', S.HIDDEN_SINGLE, 'explain'));
+  const boards: { top: number; size: number }[] = [];
+  for (let q = 0; q < 3; q++) {
+    await page.locator('.lesson-board-wrap .board').waitFor();
+    const b = await box(page, '.lesson-board-wrap .board');
+    boards.push({ top: Math.round(b.top), size: Math.round(b.right - b.left) });
+    // answer it any way (the answer button after the hints), then on
+    for (let k = 0; k < 6 && !(await page.locator('.ui-panel').count()); k++)
+      await page.locator('.ui-hint button').click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  // it starts in the same place every time (a question of reasons, with four answers under it, may take a smaller
+  // board than one with keys; that is measured as the question opens, not a jump while it's up)
+  expect(boards.map((b) => b.top)).toEqual(boards.map(() => boards[0]!.top));
+});
+
+// B8: Spot practice at 320: Check with no squares picked said so on a new line over the bar, which pushed Skip and
+// Check off the bottom and shrank the board. The note takes the instruction's place now, before and after the how line
+// has gone (three boards in), and the board, Skip and Check stay where they were.
+for (const how of [0, 3])
+  test(`320x568: Spot's "first" note moves nothing, ${how ? 'once the how line has gone' : 'in the how line'} (B8)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, 'learn/xwing/spot', 'light', (s) => {
+      (s.learn.how as { spot: number }).spot = how;
+    });
+    await page.locator('.lesson-board-wrap .board').waitFor();
+    const where = async () => ({
+      board: await box(page, '.lesson-board-wrap .board'),
+      skip: await box(page, '.q-bar-skip'),
+      check: await box(page, '.q-bar .ui-btn:last-child'),
+    });
+    const before = await where();
+    expect(before.check.bottom, 'Check in view').toBeLessThanOrEqual(568);
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(page.locator('.q-issue')).toHaveText('Tap its four squares first.');
+    await expect(page.locator('.q-issue')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#app-live')).toHaveText('Tap its four squares first.');
+    expect(await where()).toEqual(before);
+    // the first tap takes the note away and the instruction is back
+    await page.locator('.lesson-board-wrap .board-cell:not(.is-given)').first().click();
+    await expect(page.locator('.q-issue')).toHaveCount(0);
+  });

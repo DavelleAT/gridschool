@@ -46,6 +46,9 @@ export function roundSummary(
 }
 
 /** The rule a round is held to: said as a round starts (audit E6) and again at its end when it fell short. */
+/** The rule on a round's first question, in its hint line beside Hint (C18): short enough for three lines at 320. */
+export const roundRule = (total: number) =>
+  `Get ${String(MASTERY_PASS)} of ${String(total)} right first time. Hints don’t count.`;
 export const masteryRule = (total: number) =>
   `Get ${String(MASTERY_PASS)} of ${String(total)} right first time to count it toward mastery. Hinted ones don’t count.`;
 

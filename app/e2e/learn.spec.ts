@@ -396,7 +396,7 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
         const hint = await box(page, '.ui-hint');
         expect(b.top, 'board in view').toBeGreaterThanOrEqual(0);
         expect(b.right - b.left, 'board at least 72% of the width').toBeGreaterThanOrEqual(w * 0.72 - 40);
-        // a short phone may not fit it all: then the bar follows the keys (Bob's addendum) instead of covering them
+        // a short phone may not fit it all: then the rest scrolls under the pinned board, between it and Check (B6)
         const over = await page.locator('.lesson-board-wrap[data-over]').count();
         if (h >= 800) expect(over, 'everything fits on a tall phone').toBe(0);
         // with headroom: a little taller text (Linux fonts, CI) must still fit, so the board has 40px to give
@@ -404,75 +404,102 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
           const full = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
           expect(b.right - b.left - full * 0.72, 'board can give 40px before the floor').toBeGreaterThanOrEqual(40);
         }
-        if (!over) expect(bar.bottom, 'Check in view').toBeLessThanOrEqual(h);
-        expect(hint.bottom, 'hint line above the bar').toBeLessThanOrEqual(bar.top + 1);
+        expect(bar.bottom, 'Check in view').toBeLessThanOrEqual(h + 0.5);
+        if (!over) expect(hint.bottom, 'hint line above the bar').toBeLessThanOrEqual(bar.top + 1);
+        // scrolled to the end, nothing is left under the bar
+        await page.evaluate(() => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+        });
+        const hintEnd = await box(page, '.ui-hint');
+        const barEnd = await box(page, '.q-bar');
+        expect(hintEnd.bottom, 'hint line above the bar').toBeLessThanOrEqual(barEnd.top + 1);
         const last = page.locator('.q-keys .pad-key, .q-choice').last();
         if (await last.count()) {
           const k = await last.boundingBox();
-          expect(k && k.y + k.height <= bar.top + 1, 'nothing under the bar').toBe(true);
+          expect(k && k.y + k.height <= barEnd.top + 1, 'nothing under the bar').toBe(true);
         }
       });
     }
   }
 
-  // re-check N3: the "Choose a square and a digit first" note sits in the bar beside Check, so the hint line stays above the bar
+  // B8 (was re-check N3): Check with nothing to check says so in the instruction's own place, so the board, the hint
+  // line and Check don't move or change size; a hint already taken stays
   for (const [w, h] of [
     [402, 874],
     [375, 667],
+    [320, 568],
   ] as const) {
-    test(`phone ${String(w)}x${String(h)}: Check's "choose first" note keeps the hint line above the bar (N3)`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: w, height: h });
-      await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-        s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-        s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'place');
+    for (const kind of ['place', 'explain'] as const)
+      test(`phone ${String(w)}x${String(h)}: a ${kind} question's "first" note moves nothing (B8)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+          s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
+          s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, kind);
+        });
+        await page.locator('.lesson-board-wrap .board').waitFor();
+        await page.locator('.ui-hint button').click();
+        const hintWords = (await page.locator('.ui-hint-words').innerText()).trim();
+        const where = async () => {
+          const b = await box(page, '.lesson-board-wrap .board');
+          const hint = await box(page, '.ui-hint');
+          const check = await box(page, '.q-bar .ui-btn:last-child');
+          // the board and the hint line's top stay put, and Check keeps its size (at 320, a three-line hint plus the
+          // note is a line taller: the pinned bar may then slide down to the bottom edge, still whole in view)
+          return { board: b, hintTop: hint.top, checkW: check.right - check.left };
+        };
+        const before = await where();
+        await page.getByRole('button', { name: 'Check' }).click();
+        const note = kind === 'place' ? 'Choose a square and a number first.' : 'Pick an answer first.';
+        await expect(page.locator('.q-issue')).toHaveText(note);
+        await expect(page.locator('.q-issue')).toBeInViewport();
+        expect(await where(), 'board, hint line and Check as they were').toEqual(before);
+        // the hint taken before stays on screen
+        expect((await page.locator('.ui-hint-words').innerText()).trim()).toContain(hintWords);
+        const check = await box(page, '.q-bar .ui-btn:last-child');
+        expect(check.bottom, 'Check in view').toBeLessThanOrEqual(h + 0.5);
       });
-      await page.locator('.lesson-board-wrap .board').waitFor();
-      await page.locator('.ui-hint button').click();
-      await page.getByRole('button', { name: 'Check' }).click();
-      await expect(page.locator('.q-issue')).toHaveText('Choose a square and a number first.');
-      await page.evaluate(() => {
-        window.scrollTo(0, 0);
-      });
-      const bar = await box(page, '.q-bar');
-      const hint = await box(page, '.ui-hint');
-      const issue = await box(page, '.q-issue');
-      const over = await page.locator('.lesson-board-wrap[data-over]').count();
-      if (h >= 800) {
-        expect(over, 'fits on a tall phone').toBe(0);
-        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(h);
-      }
-      if (!over) expect(bar.bottom, 'Check in view').toBeLessThanOrEqual(h);
-      expect(hint.bottom, 'hint line above the bar').toBeLessThanOrEqual(bar.top + 1);
-      // the note sits in the bar, beside Check, and Check keeps a full-size target
-      expect(issue.top >= bar.top - 1 && issue.bottom <= bar.bottom + 1, 'note in the bar').toBe(true);
-      const check = await box(page, '.q-bar .ui-btn');
-      expect(check.right - check.left).toBeGreaterThanOrEqual(88);
-      expect(issue.right).toBeLessThanOrEqual(check.left);
-    });
   }
 
-  // re-check N6: a short phone scrolls to Check anyway (owner OK), so the board keeps 72% of the window's width
-  for (const kind of ['explain', 'place'] as const) {
-    test(`phone 375x667: a ${kind} question keeps the board at 72% of the width and scrolls to Check (N6)`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 375, height: 667 });
-      await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-        s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-        s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, kind);
+  // B6 (was re-check N6, the bar after the keys): a short phone that can't fit it all keeps the board pinned under the
+  // header and Check pinned to the bottom; what's between them scrolls, and at the end nothing is under the bar
+  for (const [w, h] of [
+    [375, 667],
+    [320, 568],
+  ] as const) {
+    for (const kind of ['explain', 'place'] as const) {
+      test(`phone ${String(w)}x${String(h)}: a ${kind} question keeps the board and Check in view while the rest scrolls (B6)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+          s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
+          s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, kind);
+        });
+        await page.locator('.lesson-board-wrap .board').waitFor();
+        const head = await box(page, '.lesson-head');
+        const check = page.getByRole('button', { name: 'Check' });
+        for (const to of ['top', 'end'] as const) {
+          await page.evaluate((to) => {
+            window.scrollTo(0, to === 'top' ? 0 : document.documentElement.scrollHeight);
+          }, to);
+          const b = await box(page, '.lesson-board-wrap .board');
+          const bar = await box(page, '.q-bar');
+          expect(b.top, `${to}: whole board under the header`).toBeGreaterThanOrEqual(head.bottom - 1);
+          expect(b.bottom, `${to}: whole board above Check`).toBeLessThanOrEqual(bar.top + 1);
+          await expect(check, `${to}: Check in view`).toBeInViewport({ ratio: 1 });
+        }
+        // the board's notes still read: no smaller than at the smallest phones' floor
+        const b = await box(page, '.lesson-board-wrap .board');
+        const col = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
+        expect(b.right - b.left, 'board size').toBeGreaterThanOrEqual(col * 0.6 - 9);
+        const last = page.locator('.q-keys .pad-key, .q-choice').last();
+        const k = await last.boundingBox();
+        const bar = await page.locator('.q-bar').boundingBox();
+        expect(k && bar && k.y + k.height <= bar.y + 1, 'nothing under the bar').toBe(true);
       });
-      await page.locator('.lesson-board-wrap .board').waitFor();
-      const b = await box(page, '.lesson-board-wrap .board');
-      expect(b.right - b.left, 'board 72% of 375').toBeGreaterThanOrEqual(375 * 0.72 - 1);
-      await page.getByRole('button', { name: 'Check' }).scrollIntoViewIfNeeded();
-      await expect(page.getByRole('button', { name: 'Check' })).toBeInViewport();
-      const last = page.locator('.q-keys .pad-key, .q-choice').last();
-      const k = await last.boundingBox();
-      const bar = await page.locator('.q-bar').boundingBox();
-      expect(k && bar && k.y + k.height <= bar.y + 1, 'nothing under the bar').toBe(true);
-    });
+    }
   }
 
   test('phone 375x667: Check is in reach without scrolling (B7)', async ({ page }) => {
@@ -483,9 +510,8 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
       window.scrollTo(0, 0);
     });
     const c = await box(page, '.q-bar');
-    // in reach: in view, or (when a short phone can't fit it all) right after the keys with nothing covered
-    if (!(await page.locator('.lesson-board-wrap[data-over]').count())) expect(c.bottom).toBeLessThanOrEqual(667);
-    else expect(await page.locator('.q-bar').evaluate((e) => getComputedStyle(e).position)).toBe('static');
+    // in view, pinned to the bottom, at every size (B6)
+    expect(c.bottom).toBeLessThanOrEqual(667 + 0.5);
   });
 });
 
@@ -779,10 +805,8 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
   await expect(page.getByText(/Warm-up, 1 of \d+/)).toBeVisible();
   await page.getByRole('button', { name: 'Skip warm-up' }).click();
   await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
-  // the mastery rule, said before the round, not only after it (audit E6)
-  await expect(
-    page.getByText(/^Get 5 of \d+ right first time to count it toward mastery\. Hinted ones don’t count\.$/),
-  ).toBeVisible();
+  // the mastery rule, said before the round, not only after it (audit E6), in the hint line beside Hint (C18)
+  await expect(page.locator('.ui-hint-words')).toHaveText(/^Get 5 of \d+ right first time\. Hints don’t count\.$/);
   await expect.poll(async () => (await readSave(page)).learn.lessons.hiddensingle?.warm).toBe(true);
   // a Check with nothing picked says what to do first
   await page.getByRole('button', { name: 'Check', exact: true }).click();

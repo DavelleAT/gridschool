@@ -64,6 +64,9 @@ export interface QuestionViewProps {
   side?: ReactNode;
   /** Under the question's words (Spot practice's best time). */
   under?: ReactNode;
+  /** The hint line's resting words in place of "Stuck? Try a hint." (a round's rule, on its first question), so the
+   *  rule takes no room of its own above the board (C18, D8). */
+  rest?: string;
   /** More in the answer panel, under its words (Spot practice's streak note, a level up). */
   panelExtra?: ReactNode;
 }
@@ -147,7 +150,12 @@ export function QuestionView(props: QuestionViewProps) {
   }
 
   const title = task.kind === 'explain' ? p.title : p.text;
-  const fit = useFitBoard(task.hint, panelUp, task.issue, viewing);
+  // Check with nothing to check: the note goes where the instruction was, so the board and the buttons keep still (B8)
+  const hintRow = open && !panelUp && !props.onSkip;
+  const issue = open && task.issue ? task.issue : '';
+  const keysLabel = !panelUp && ['place', 'notes', 'notesMulti', 'cut'].includes(task.kind);
+  const issueAt = !issue ? null : task.how && p.how ? 'how' : keysLabel ? 'keys' : hintRow ? 'hint' : 'ask';
+  const fit = useFitBoard(task.hint, viewing, panelUp);
   useFocusBack(fit, panelUp, open);
   return (
     <div className={'q-screen' + (panelUp ? ' has-panel' : '')}>
@@ -158,8 +166,17 @@ export function QuestionView(props: QuestionViewProps) {
             {props.where ? <p className="lesson-micro">{props.where}</p> : null}
             {props.top}
           </div>
-          <h2 className="q-title">{title}</h2>
-          {task.how && p.how ? <p className="q-how">{p.how}</p> : null}
+          {/* "do this first" takes the instruction's place (B8): the how line's, the keys' label's, the hint line's, or
+              (Spot practice once its how line has gone) the question's own words, until the next tap */}
+          <h2 className={'q-title' + (issueAt === 'ask' ? ' q-swap' : '')}>
+            <Swapped was={title} now={issueAt === 'ask' ? issue : ''} />
+          </h2>
+          {task.how && p.how ? (
+            <p className={'q-how' + (issueAt === 'how' ? ' q-swap' : '')}>
+              <Swapped was={p.how} now={issueAt === 'how' ? issue : ''} />
+            </p>
+          ) : null}
+          {issue ? <Announce text={issue} /> : null}
           {props.under}
         </div>
       </div>
@@ -176,13 +193,14 @@ export function QuestionView(props: QuestionViewProps) {
           <ChoicesAfter task={task} />
         )
       ) : open && !panelUp ? (
-        <QuestionInput task={task} onChange={onChange} />
+        <QuestionInput task={task} onChange={onChange} issue={issueAt === 'keys' ? issue : ''} />
       ) : null}
-      {open && !panelUp && !props.onSkip ? (
+      {hintRow ? (
         <HintRow
           {...(task.hint > 0 ? { text: hintText(task) } : {})}
           // no hint rungs here: the button gives the answer, and the line says so (C6)
-          {...(rungs.length ? {} : { rest: 'Stuck? Do it fills in the answer.' })}
+          {...(props.rest ? { rest: props.rest } : rungs.length ? {} : { rest: 'Stuck? Do it fills in the answer.' })}
+          {...(issueAt === 'hint' ? { issue } : {})}
           next={hintNext}
           // Do it with nothing to fill (every note already right) isn't offered: it would only void the player's own
           // box (Codex #5)
@@ -199,13 +217,6 @@ export function QuestionView(props: QuestionViewProps) {
           <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
             <IconBack />
           </IconButton>
-          {open && task.issue ? (
-            // in the bar, next to Check, so the note never pushes the hint line under the bar (re-check N3)
-            <p className="q-issue">
-              {task.issue}
-              <Announce text={task.issue} />
-            </p>
-          ) : null}
           {open && props.onSkip ? (
             <Button variant="white" block={false} className="q-bar-skip" onClick={props.onSkip}>
               Skip
@@ -251,14 +262,49 @@ export function QuestionView(props: QuestionViewProps) {
   );
 }
 
+/** Check's "do this first" in an instruction's place (B8): drawn over the instruction, which keeps its room (hidden),
+ *  so nothing around it moves. */
+function Swapped({ was, now, block = false }: { was: ReactNode; now: string; block?: boolean }) {
+  if (!now) return <>{was}</>;
+  const Was = block ? 'div' : 'span';
+  return (
+    <>
+      <Was className="q-swap-was" aria-hidden="true">
+        {was}
+      </Was>
+      <span className="q-issue">{now}</span>
+    </>
+  );
+}
+
 /** What a question needs to answer it, under the board: keys, the erase sheet, the choices. */
-function QuestionInput({ task, onChange }: { task: Question; onChange: (t: Question) => void }) {
+function QuestionInput({
+  task,
+  onChange,
+  issue = '',
+}: {
+  task: Question;
+  onChange: (t: Question) => void;
+  /** Check's "do this first", in the keys' label's place (B8). */
+  issue?: string;
+}) {
   const { kind, x } = task;
+  // the note over the label it replaces, which keeps its room (hidden), so the keys don't move
+  const said = (label: ReactNode) =>
+    issue ? (
+      <div className="q-swap">
+        <Swapped was={label} now={issue} block />
+      </div>
+    ) : (
+      label
+    );
   if (kind === 'place') {
     const ready = task.cell >= 0;
     return (
       <div className="q-keys">
-        <p className="q-keys-label">{ready ? 'Choose the number for the selected square' : 'Tap a square first'}</p>
+        {said(
+          <p className="q-keys-label">{ready ? 'Choose the number for the selected square' : 'Tap a square first'}</p>,
+        )}
         <NumberPad
           on={new Set(task.digit ? [task.digit] : [])}
           enabled={ready ? null : new Set()}
@@ -279,15 +325,17 @@ function QuestionInput({ task, onChange }: { task: Question; onChange: (t: Quest
     const center = x.t === S.CENTER && kind === 'notes';
     return (
       <div className="q-keys">
-        <p className="q-keys-label">
-          {kind === 'notesMulti'
-            ? task.cell >= 0
-              ? 'Notes for the selected square'
-              : 'Tap a square first'
-            : center
-              ? 'Center marks for the marked square'
-              : 'Notes for the marked square'}
-        </p>
+        {said(
+          <p className="q-keys-label">
+            {kind === 'notesMulti'
+              ? task.cell >= 0
+                ? 'Notes for the selected square'
+                : 'Tap a square first'
+              : center
+                ? 'Center marks for the marked square'
+                : 'Notes for the marked square'}
+          </p>,
+        )}
         <NumberPad
           notesMode
           noErase
@@ -306,14 +354,21 @@ function QuestionInput({ task, onChange }: { task: Question; onChange: (t: Quest
   if (kind === 'cut') {
     const i = task.cell;
     const ns = i >= 0 && x.m ? values(x.m[i] ?? 0) : [];
-    if (!ns.length) return <p className="q-keys-label q-erase-empty">Tap a square that has notes.</p>;
+    if (!ns.length)
+      return (
+        <p className={'q-keys-label q-erase-empty' + (issue ? ' q-issue' : '')}>
+          {issue || 'Tap a square that has notes.'}
+        </p>
+      );
     const on = new Set(ns.filter((d) => task.cuts.has(`${i}:${d}`)));
     return (
       <div className="q-keys q-erase" role="group" aria-label="Erase notes">
-        <p className="q-keys-label">
-          <b>Erase from this square</b>
-          <span>{task.cuts.size} marked in total</span>
-        </p>
+        {said(
+          <p className="q-keys-label">
+            <b>Erase from this square</b>
+            <span>{task.cuts.size} marked in total</span>
+          </p>,
+        )}
         <NumberPad
           noErase
           showCounts={false}
@@ -418,11 +473,12 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
 }
 
 /** Upright phones (design review B3): the board gets the height the header, question, answers, hint line and Check
- * (or the answer sheet, which takes their place) leave, between 72% and 100% of the width, so they all fit. Measured as the question opens, when a hint is taken
- * and on a resize, as the answer sheet comes and goes, and held otherwise. A sheet that still doesn't fit is scrolled into view, never
- * past the board's top under the header. When even the
- * smallest board leaves too little room (a short phone), the board's wrap is marked data-over: the bar then sits under
- * the keys instead of over them (Bob's 12/9 addendum), and the page scrolls to it. */
+ * leave, between 72% and 100% of the width, so they all fit. Measured as the question opens, when a hint is taken and on
+ * a resize, and held otherwise: the answer sheet covers the bottom, pinned there, and the board keeps its size (D8);
+ * nothing scrolls when an answer is checked (D11). Check is pinned to the bottom of the window (B6). When even the
+ * smallest board leaves too little room (a short phone), the board's wrap is marked data-over: the board then stays
+ * pinned under the header and what's under it scrolls between the board and Check, so the board and Check never move
+ * or leave the screen (B6). While anything is still below Check, the q-screen is marked data-more. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 export const FIT_MIN = 0.72;
 const FIT_MIN_BARE = 0.6;
@@ -443,7 +499,7 @@ function useFocusBack(fit: RefObject<HTMLDivElement | null>, panelUp: boolean, o
   }, [fit, panelUp, open]);
 }
 
-function useFitBoard(hint: number, panelUp: boolean, issue: string | undefined, viewing: boolean) {
+function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const wrap = ref.current;
@@ -469,33 +525,50 @@ function useFitBoard(hint: number, panelUp: boolean, issue: string | undefined, 
       const notes = !!wrap.querySelector('.board-notes');
       let floor = small ? w * (notes ? FIT_MIN : FIT_MIN_BARE) - (notes ? 8 : 0) : w * FIT_MIN;
       if (room < floor) {
+        // the rest scrolls under the pinned board, just below the header
         wrap.dataset.over = '';
-        // it scrolls to Check anyway (a short phone), so the board keeps 72% of the window's width, where its notes
-        // can still be read (re-check N6)
-        floor = Math.min(w, Math.max(w * FIT_MIN, window.innerWidth * FIT_MIN));
+        const head = document.querySelector<HTMLElement>('.lesson-head');
+        wrap.style.setProperty('--q-stick', `${String(head?.offsetHeight ?? 0)}px`);
       }
+      floor = Math.min(w, floor);
       const px = Math.floor(Math.max(floor, Math.min(w, room)));
       wrap.style.setProperty('--q-board', `${String(px)}px`);
       delete page?.dataset.measure;
     };
     size();
-    const sheet = panelUp ? screen.querySelector('.ui-panel') : null;
-    if (viewing) {
-      // looking back at an answer: from the top, so the question reads whole above its board (Codex C23)
-      window.scrollTo(0, 0);
-    } else if (sheet) {
-      const header = document.querySelector('.lesson-head')?.getBoundingClientRect().bottom ?? 0;
-      const below = sheet.getBoundingClientRect().bottom + 8 - window.innerHeight;
-      const spare = wrap.getBoundingClientRect().top - Math.max(0, header);
-      // down to the sheet's buttons, but never past the board's top; a board already scrolled under the header
-      // (on the way to Check) comes back
-      const by = Math.min(Math.max(below, 0), spare);
-      if (by) window.scrollBy(0, by);
-    }
-    window.addEventListener('resize', size);
-    return () => {
-      window.removeEventListener('resize', size);
+    // looking back at an answer: from the top, so the question reads whole above its board (Codex C23)
+    if (viewing) window.scrollTo(0, 0);
+    const more = () => {
+      const left = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+      screen.toggleAttribute('data-more', left > 1);
     };
-  }, [hint, panelUp, issue, viewing]);
+    more();
+    const grew = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(more);
+    grew?.observe(screen);
+    const resized = () => {
+      size();
+      more();
+    };
+    window.addEventListener('resize', resized);
+    window.addEventListener('scroll', more, { passive: true });
+    return () => {
+      grew?.disconnect();
+      window.removeEventListener('resize', resized);
+      window.removeEventListener('scroll', more);
+    };
+  }, [hint, viewing]);
+  // the pinned sheet never covers the board: where it would (the smallest phones), the page moves up just that much,
+  // never taking the board's top under the header
+  useLayoutEffect(() => {
+    const wrap = ref.current;
+    const sheet = panelUp && !viewing ? wrap?.closest('.q-screen')?.querySelector<HTMLElement>('.ui-panel') : null;
+    if (!wrap || !sheet || !window.matchMedia(FIT).matches) return;
+    const board = wrap.getBoundingClientRect();
+    const header = document.querySelector('.lesson-head')?.getBoundingClientRect().bottom ?? 0;
+    // where it sits once risen (pinned to the bottom when it reaches it), whatever its rise animation is doing now
+    const over = board.bottom - (window.innerHeight - sheet.offsetHeight);
+    const by = Math.min(over, board.top - Math.max(0, header));
+    if (over > 0 && by > 0) window.scrollBy(0, by);
+  }, [panelUp, viewing]);
   return ref;
 }

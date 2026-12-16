@@ -136,15 +136,8 @@ function Round({ id }: { id: string }) {
         key={`${String(round.i)}:${String(round.retries)}:${String(round.view)}`}
         task={task}
         where={where}
-        {...(qi === 0 && !task.retry && !viewing
-          ? {
-              under: (
-                <p className="lesson-micro q-rule">
-                  {level} skills, mixed. This one is just for you: it doesn’t change what you’ve learned.
-                </p>
-              ),
-            }
-          : {})}
+        // what a check is, in the hint line beside Hint on its first question: no line of its own above the board (B20)
+        {...(qi === 0 && !task.retry && !viewing ? { rest: 'Just practice: it won’t change your progress.' } : {})}
         viewing={viewing}
         readOnly={readOnly}
         onChange={(q) => {

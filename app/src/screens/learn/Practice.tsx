@@ -4,7 +4,7 @@
 // round question (attempts), a practice day, the round finished (drilled), a clean round (passed), mastery.
 import { useEffect, useState } from 'react';
 import {
-  masteryRule,
+  roundRule,
   applyMet,
   drillKey,
   firstTime,
@@ -281,9 +281,7 @@ function Round({ t, go, readOnly }: StageProps) {
       key={`${round.i}:${round.retries}:${String(round.view)}`}
       task={task}
       where={where}
-      {...(qi === 0 && !task.retry && !viewing && !L.mastered && !L.passed
-        ? { under: <p className="lesson-micro q-rule">{masteryRule(n)}</p> }
-        : {})}
+      {...(qi === 0 && !task.retry && !viewing && !L.mastered && !L.passed ? { rest: roundRule(n) } : {})}
       viewing={viewing}
       readOnly={readOnly}
       onChange={(q) => {

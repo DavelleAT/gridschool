@@ -108,13 +108,16 @@ export interface HintRowProps {
   next?: string;
   /** The resting line (no hint yet): "Stuck? Try a hint." unless the button gives the answer straight away. */
   rest?: string;
+  /** "Do this first" (Check with nothing to check): said in the words' place, so nothing on the screen moves (B8). The
+   *  caller announces it; the line is no status of its own then. */
+  issue?: ReactNode;
   onNext?: () => void;
 }
 
-export function HintRow({ text, next = 'Hint', rest = 'Stuck? Try a hint.', onNext }: HintRowProps) {
+export function HintRow({ text, next = 'Hint', rest = 'Stuck? Try a hint.', issue, onNext }: HintRowProps) {
   return (
     <div className="ui-hint">
-      <p className={'ui-hint-text' + (text ? '' : ' is-empty')} role="status">
+      <p className={'ui-hint-text' + (issue || text ? '' : ' is-empty')} {...(issue ? {} : { role: 'status' })}>
         {/* Pip has its own column, so the words read as one clean block beside it */}
         <LivePip
           pose={text ? 'pointing' : 'idle'}
@@ -124,7 +127,17 @@ export function HintRow({ text, next = 'Hint', rest = 'Stuck? Try a hint.', onNe
           target=".q-screen .board-cell:is(.is-sel, .m-answer, .m-key, .m-area, .m-picked)"
           cue={text}
         />
-        <span className="ui-hint-words">{text ?? rest}</span>
+        {/* with a hint already up, the note goes before it: the hint stays */}
+        <span className="ui-hint-words">
+          {issue ? (
+            <>
+              <span className="ui-hint-issue q-issue">{issue}</span>
+              {text ? <> {text}</> : null}
+            </>
+          ) : (
+            (text ?? rest)
+          )}
+        </span>
       </p>
       {onNext ? (
         <Button size="sm" variant="white" icon={<IconHint />} onClick={onNext} haptic>

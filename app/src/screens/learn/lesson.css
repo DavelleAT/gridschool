@@ -420,32 +420,34 @@
   box-shadow: inset 0 0 0 2px var(--line);
   justify-content: center;
 }
-/* Check's "do this first" note sits in the bar, beside a narrower Check (re-check N3) */
-.q-issue {
-  flex: 1;
+/* Check's "do this first" note takes the instruction's place (B8): drawn over it, the instruction keeping its room
+   unseen, so nothing moves; the note's line a step smaller than a title, so it never needs more room than the words it
+   covers */
+.q-swap {
+  display: grid;
+  align-items: start;
+}
+.q-swap > * {
+  grid-area: 1 / 1;
   min-width: 0;
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: 14px;
+}
+.q-swap-was {
+  visibility: hidden;
+}
+.q-swap > .q-issue {
+  justify-self: start;
+  max-width: 100%;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--tang) 22%, var(--surface));
-  font: 700 var(--fs-14) / 1.25 var(--f-body);
+  font: 700 var(--fs-14) / 1.4 var(--f-body);
   color: var(--ink);
 }
-.q-bar:has(> .q-bar-skip):has(> .q-issue) {
-  flex-wrap: wrap;
-}
-.q-bar:has(> .q-bar-skip) > .q-issue {
-  order: -1;
-  flex-basis: 100%;
-  text-align: center;
-}
-.q-bar:has(> .q-bar-skip):has(> .q-issue) > .ui-btn:not(.q-bar-skip) {
-  flex: 1;
-}
-.q-bar:has(> .q-issue) > .ui-btn {
-  flex: none;
-  width: auto;
-  padding-inline: 24px;
+.q-keys-label.q-erase-empty.q-issue {
+  background: color-mix(in srgb, var(--tang) 22%, var(--surface));
+  font-weight: 700;
+  color: var(--ink);
 }
 .q-screen .ui-hint {
   margin-top: 12px;
@@ -1200,9 +1202,14 @@
   .q-screen .ui-hint {
     margin-top: 8px;
   }
-  /* even the smallest board leaves too little room: the bar follows the keys, never over them */
-  .q-screen:has(> .lesson-board-wrap[data-over]) .q-bar {
-    position: static;
+  /* even the smallest board leaves too little room (a short phone): the board stays pinned under the header and the
+     rest scrolls between it and Check, so neither ever leaves the screen (B6) */
+  .q-screen > .lesson-board-wrap[data-over] {
+    position: sticky;
+    top: var(--q-stick, 0px);
+    z-index: 2;
+    padding-bottom: 4px;
+    background: var(--bg);
   }
   .q-bar {
     position: sticky;
@@ -1213,12 +1220,23 @@
     padding: 10px var(--sp-2) calc(10px + var(--safe-b) - 14px);
     background: var(--bg);
   }
+  /* the answer sheet covers the bottom, pinned there like Check, instead of shrinking the board or scrolling (D8, D11) */
+  .q-screen > .ui-panel {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
 }
 /* a tall phone held upright: Use it can scroll, so its board column is no box of its own and the lesson header
    sticks for the whole page (D5); a short phone keeps the column (Use it fits its window there) */
 @media (max-width: 899px) and (min-height: 781px) {
   .use-board-col {
     display: contents;
+  }
+  /* a question's words take two lines' room, one line or two, so the board starts in the same place on every question
+     (D8) */
+  .q-screen .q-title {
+    min-height: 2lh;
   }
   /* Watch: the room under the board goes to a bigger caption and Pip beside it, so they read as one with Next; the
      caption still starts in the same place every step (nothing jumps) (Codex C22) */
@@ -1331,6 +1349,10 @@
 /* a phone held sideways: a long question sets a step smaller, and Check stays at the bottom of the window while the
    right side scrolls (at the end of the page it sits after everything, so it never hides the last of it) (Codex C8) */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  /* the page ends at the safe area, so the pinned board still has its room when scrolled to the end (B6) */
+  .app-screen:has(.q-screen) {
+    padding-bottom: var(--safe-b);
+  }
   .q-screen .q-title {
     font-size: var(--fs-17);
     line-height: 1.3;
@@ -1343,6 +1365,26 @@
     padding: 8px 0 calc(8px + var(--safe-b));
     background: var(--bg);
   }
+  .q-screen > .ui-panel {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+  /* the reasons a step tighter, as on an upright phone, so more of them show beside the board (B6) */
+  .q-screen .q-choice {
+    min-height: 44px;
+    padding-block: 4px;
+    font-size: var(--fs-15);
+    line-height: 1.25;
+  }
+  .q-screen .q-choices {
+    gap: 4px;
+    margin-top: 8px;
+  }
+}
+/* more is still below the pinned Check: a rule along its top edge says the page goes on under it (B6) */
+.q-screen[data-more] > .q-bar {
+  box-shadow: 0 -1.5px 0 var(--line);
 }
 /* a short phone: the walkthrough board gives up a little width so the longest caption and its controls fit (M4) */
 @media (max-width: 899px) and (max-height: 700px) and (min-height: 501px) {

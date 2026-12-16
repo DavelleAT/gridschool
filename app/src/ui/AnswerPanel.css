@@ -127,6 +127,16 @@
   flex: 1;
   min-width: 0;
 }
+/* Check's "do this first" in the hint line (B8) */
+.ui-hint-issue {
+  padding: 1px 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tang) 22%, var(--surface));
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 .ui-hint-text.is-empty {
   color: var(--muted);
   font-weight: 400;
