@@ -22,7 +22,6 @@ import type { Technique } from './curriculum';
 import type { Position } from './question';
 export const readBoard = (s: string): Board => Array.from(s, Number);
 export const emptyNotes = () => Array.from({ length: 81 }, () => 0);
-export const maskOf = (ns: readonly number[]) => ns.reduce((m, n) => m | bit(n), 0);
 // Which unit kind blocks digit d at cell i (from placed digits)
 export const blockersOf = (b: Board, i: number, d: number) =>
   unitsOfCell(i).filter((u) => units[u]!.some((j) => j !== i && b[j] === d));

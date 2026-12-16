@@ -1,4 +1,18 @@
-import { bit, box, boxes, candidates, choose, col, colourChains, peers, row, size, units, values } from './solver';
+import {
+  bit,
+  maskOf,
+  box,
+  boxes,
+  candidates,
+  choose,
+  col,
+  colourChains,
+  peers,
+  row,
+  size,
+  units,
+  values,
+} from './solver';
 import {
   ORD,
   aN,
@@ -16,7 +30,6 @@ import {
 } from './words';
 import { T } from './lessons';
 import { S } from './curriculum';
-import { maskOf } from './position';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Catalog invariants and legacy message interpolation. */
 import type { Board, CellDigit, Move, Notes } from './types';
 import type { Position } from './question';

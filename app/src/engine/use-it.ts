@@ -2,8 +2,20 @@ import { AREA_SINGLES, S, applyTools, logicOrder, rank } from './curriculum';
 import { IDS, skillName } from './lessons';
 import { APPLY_DONE_LIMIT, applyIsSolved, applyKey, checkMastered, newTask, submitQuestion } from './practice';
 import { pool } from './catalog';
-import { blockersOf, emptyNotes, maskOf, readBoard } from './position';
-import { bit, candidates, cells, decodeNotes, encodeNotes, movesFor, peers, solutions, units, values } from './solver';
+import { blockersOf, emptyNotes, readBoard } from './position';
+import {
+  bit,
+  maskOf,
+  candidates,
+  cells,
+  decodeNotes,
+  encodeNotes,
+  movesFor,
+  peers,
+  solutions,
+  units,
+  values,
+} from './solver';
 import { maxHint, notesMultiTarget } from './hints';
 import { aN, list, sharedKind, unitKind, unitsOfCell } from './words';
 import { areaList, facts } from './facts';

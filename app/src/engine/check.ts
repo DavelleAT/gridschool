@@ -11,6 +11,7 @@ import {
   movesFor,
   peers,
   row,
+  sameSet,
   size,
   units,
   values,
@@ -34,8 +35,7 @@ import { FISH_SKILLS, ONE_DIGIT_IDLE_SHAPES, S, SUBSET_SKILLS, logicOrder } from
 import { colourName, commonUnits, erShape, kiteShape, lineList, skyShape, wwShape } from './facts';
 import { erWide } from './spot-stream';
 import { blockersOf } from './position';
-import { findAdopt, findTarget, spotTaps } from './prompts';
-import { namedDigit } from './hints';
+import { namedDigit, findAdopt, findTarget, spotTaps } from './prompts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Question invariants and legacy message interpolation. */
 import type { Technique } from './curriculum';
 import type { Position, Question, FeedbackMarks } from './question';
@@ -58,8 +58,6 @@ interface FeedbackDetails {
 /* ============================================================
    Checking answers. Every wrong answer gets a specific, highlighted reason.
    ============================================================ */
-export const sameSet = <T>(set: ReadonlySet<T>, arr: readonly T[]) =>
-  set.size === arr.length && arr.every((v) => set.has(v));
 // Real pattern shapes on this board that erase nothing: the learner can tap one of these and be right about the shape.
 export function idleShapes(x: PositionShape) {
   if (!skillName(x.t, 'idle') || !x.m) return [];

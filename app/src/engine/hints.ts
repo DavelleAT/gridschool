@@ -1,11 +1,11 @@
-import { boardView } from './board-view';
-import { findInstances, findTarget, spotTaps } from './prompts';
-import { FISH_SKILLS, S, SPOT_ONE_DIGIT } from './curriculum';
-import { aN, hash, list, numWord, unitName, unitsOfCell } from './words';
+import { renderBoard, type BoardViewOptions } from './board-view';
+import { namedDigit, findInstances, findTarget, spotTaps } from './prompts';
+import { FISH_SKILLS, S } from './curriculum';
+import { aN, list, numWord, unitName } from './words';
 import { LOOK, fishLook, techLabel } from './lessons';
 import { areaList, lineList } from './facts';
-import { candidates, values } from './solver';
-import { sameSet } from './check';
+import { hintCell, notesMultiTarget, cellUnits, whyFocus } from './hint-targets';
+export * from './hint-targets';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Question invariants and legacy message interpolation. */
 import type { Technique } from './curriculum';
 import type { Hint, Position, Question } from './question';
@@ -43,7 +43,7 @@ export function hintRungs(task: Question): Hint[] {
   if (!given && !(ex0 && finding && !LOOK_ONE[t] && t !== S.SCAN) && !(ex0 && kind === 'notes')) out.push('look');
   // where to look: not when the board already outlines it (or shades it, on the first notes example). A why question
   // always gets it: it's that question's one hint before the answer, naming the area to look at.
-  const shown = boardView(task, { noHints: true }).outline;
+  const shown = renderBoard(task).outline;
   if (f.focus.length && !f.focus.every((u) => shown.includes(u)) && !(ex0 && kind === 'notes')) out.push('area');
   if (hintCell(task)! >= 0) out.push('one');
   // an Erase question whose board already shows everything the rungs above would (the pattern, its area, and erases
@@ -52,51 +52,9 @@ export function hintRungs(task: Question): Hint[] {
   return out;
 }
 export const maxHint = (task: Question) => hintRungs(task).length;
-// Has the player been given this rung yet (and the question is still open)?
-export const hintHas = (task: Question, r: Hint) =>
-  task.state === 'open' &&
-  hintRungs(task)
-    .slice(0, task.hint)
-    .some((h) => h === r || (r === 'area' && h === 'why'));
-// The areas a why question's hint outlines: the pattern's areas; for a naked single, its row, column and box (the
-// reason is all three together).
-export const whyFocus = (x: Position) =>
-  x.t === S.NAKED_SINGLE && x.move ? unitsOfCell(x.move.put![0]) : (x.facts?.focus ?? []);
-// The one square the last hint marks: a square of the pattern for Find questions (never when the answer is one
-// square, as that would be the answer), a square with a note to erase when the erases span more than one square, a
-// square of the pattern on Order questions. Never on Place questions. Picked per board, so it stays put.
-export function hintCell(task: Question) {
-  const { kind, x, mode } = task,
-    t = x.t,
-    mv = x.move;
-  if (!mv) return -1;
-  const pick = (a: number[]) => (a.length ? a[hash(x.id + 'one') % a.length] : -1);
-  if (kind === 'find' || (kind === 'spot' && spotTaps(t))) {
-    const k = findTarget(t, mv);
-    return k.length > 1
-      ? pick(
-          k.filter(
-            (i) =>
-              !(
-                mode === 'learn' &&
-                task.example === 0 &&
-                (((t === S.XYWING || t === S.XYZWING) && i === x.facts!.pivot) ||
-                  (t === S.WWING && x.facts!.ww?.wings.includes(i)))
-              ),
-          ),
-        )
-      : -1;
-  }
-  // a Place question's square is its answer (a naked single) or the whole find (a hidden single): never marked
-  if (kind === 'place') return -1;
-  // a square with a note to erase, unless they're all purple already (hidden groups erase inside the group), and never
-  // when the erase is in one square: that square would be the answer
-  if (kind === 'cut') {
-    const sq = [...new Set(mv.cut.map((c) => c[0]))];
-    return sq.length > 1 ? pick(sq.filter((i) => !mv.key.includes(i))) : -1;
-  }
-  if (kind === 'order') return pick(mv.key);
-  return -1;
+export function boardView(task: Question, options: BoardViewOptions = {}) {
+  const shown = options.noHints || task.state !== 'open' || !task.hint ? [] : hintRungs(task).slice(0, task.hint);
+  return renderBoard(task, { area: shown.includes('area') || shown.includes('why'), one: shown.includes('one') });
 }
 // The marked square: purple, or a purple ring where purple already means something else on the board.
 // "Where to look" for naked and hidden groups goes by the group's size (pair, triple, quad), as the question does.
@@ -164,14 +122,6 @@ export function lookText(task: Question) {
     ? GROUP_LOOK[t](x.move.key.length)
     : LOOK[t];
 }
-// Find names a digit in Simple Coloring, on level-1 Spot boards, and in some warm-up examples.
-export const namedDigit = (task: Question) =>
-  task.only ||
-  (task.kind === 'find' &&
-  (task.x.t === S.COLORING || (task.mode === 'learn' && task.example <= 1 && SPOT_ONE_DIGIT.has(task.x.t)))
-    ? task.x.facts?.digit
-    : 0) ||
-  0;
 // The lines that cross an area, where the digits that rule its squares out sit.
 export const crossers = (u: number) => (u < 9 ? 'columns and boxes' : u < 18 ? 'rows and boxes' : 'rows and columns');
 // The first hint when the question already names the digit, the area or both: it starts from them instead of
@@ -287,16 +237,6 @@ export function cutLook(task: Question) {
     return 'Only a square that sees both wings can lose its ' + f!.digit + '. Which squares see both?';
   return 'Which notes can go? Check the squares that see the pattern squares.';
 }
-// The first purple square whose notes are wrong or missing (in board order), or -1 when they're all right.
-export const notesMultiTarget = (task: Question) => {
-  const m = candidates(task.x.b);
-  return task.cells!.find((i) => !sameSet(task.notesBy![i]!, values(m[i]!))) ?? -1;
-};
-export const cellUnits = (i: number) => [
-  Math.floor(i / 9),
-  9 + (i % 9),
-  18 + Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3),
-];
 export function hintText(task: Question) {
   const x = task.x,
     f = x.facts,

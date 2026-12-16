@@ -1,8 +1,8 @@
 import { ERASE_ZONE_SKILLS, FISH_SKILLS, S, SINGLE_SQUARE_ANSWERS, SUBSET_SKILLS } from './curriculum';
-import { bit, cells, units } from './solver';
-import { cellUnits, hintCell, hintHas, notesMultiTarget, whyFocus } from './hints';
+import { bit, maskOf, cells, units } from './solver';
+import { cellUnits, hintCell, notesMultiTarget, whyFocus } from './hint-targets';
 import { colourName } from './facts';
-import { emptyNotes, maskOf } from './position';
+import { emptyNotes } from './position';
 import { spotTaps } from './prompts';
 import { unitsOfCell } from './words';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Marks are present for the applicable question and skill. */
@@ -80,7 +80,6 @@ function blankView(b: Board, m: Notes): QuestionBoardView {
   };
 }
 function hintMark(v: QuestionBoardView, task: Question) {
-  if (!hintHas(task, 'one')) return;
   const i = hintCell(task);
   if (task.kind === 'cut' || (v.key.size && !v.key.has(i!)) || v.roles?.size) {
     v.miss.add(i!);
@@ -131,7 +130,7 @@ function erRoles(v: QuestionBoardView, e: NonNullable<ReturnType<typeof erShape>
 
 /* ---------------- what the board shows for a task ---------------- */
 // Corner and center marks lessons: the board shows marks (v.corner, v.center), never notes.
-function marksView(task: Question, o: BoardViewOptions = {}): QuestionBoardView {
+function marksView(task: Question, o: { area?: boolean; one?: boolean } = {}): QuestionBoardView {
   const { kind, x, mode, state } = task,
     t = x.t,
     f = x.facts,
@@ -155,10 +154,7 @@ function marksView(task: Question, o: BoardViewOptions = {}): QuestionBoardView 
     v.outlineLabel = 'The box';
     v.keyLabel = 'Blocking numbers';
     // a why question starts with just the marks and the box: the blockers are its hint, and part of the answer
-    if (
-      (kind === 'find' && (ex === 0 || done)) ||
-      (kind === 'explain' && (done || (!o.noHints && hintHas(task, 'area'))))
-    ) {
+    if ((kind === 'find' && (ex === 0 || done)) || (kind === 'explain' && (done || o.area))) {
       const ev = x.evidence;
       ev!.blockers.forEach((i) => v.key.add(i));
       ev!.blocked.forEach((i) => v.ruled.add(i));
@@ -240,9 +236,8 @@ function marksView(task: Question, o: BoardViewOptions = {}): QuestionBoardView 
     }
   }
   // hints, then the feedback's marks
-  if (!o.noHints && hintHas(task, 'area') && f)
-    v.outline.push(...f.focus, ...(place && f.line != null ? [f.line] : []));
-  if (!o.noHints) hintMark(v, task);
+  if (o.area && f) v.outline.push(...f.focus, ...(place && f.line != null ? [f.line] : []));
+  if (o.one) hintMark(v, task);
   const M = task.fb?.marks;
   if (M) {
     (M.bad || []).forEach((i) => v.bad.add(i));
@@ -265,7 +260,7 @@ function marksView(task: Question, o: BoardViewOptions = {}): QuestionBoardView 
         : new Set();
   return v;
 }
-export function boardView(task: Question, o: BoardViewOptions = {}): QuestionBoardView {
+export function renderBoard(task: Question, o: { area?: boolean; one?: boolean } = {}): QuestionBoardView {
   if (task.x.t === S.CORNER || task.x.t === S.CENTER) return marksView(task, o);
   const { kind, x, mode, state } = task,
     t = x.t,
@@ -274,7 +269,7 @@ export function boardView(task: Question, o: BoardViewOptions = {}): QuestionBoa
     learn = mode === 'learn';
   const done = state !== 'open';
   const why = kind === 'explain',
-    whyMarks = why && (done || (!o.noHints && hintHas(task, 'area')));
+    whyMarks = why && (done || o.area);
   const showPattern = kind === 'cut' || whyMarks;
   const v = blankView([...x.b], x.m ? [...x.m] : emptyNotes());
   v.given = x.b;
@@ -282,10 +277,7 @@ export function boardView(task: Question, o: BoardViewOptions = {}): QuestionBoa
   // scaffolding
   if (t === S.SCAN && (kind === 'find' || kind === 'spot' || kind === 'explain')) v.outline.push(x.unit);
   // a why question starts with the digit and its area: the blockers (the reason) come with its hint, and the answer
-  if (
-    t === S.SCAN &&
-    ((kind === 'find' && ex === 0) || (done && mv) || (kind === 'explain' && !o.noHints && hintHas(task, 'area')))
-  ) {
+  if (t === S.SCAN && ((kind === 'find' && ex === 0) || (done && mv) || (kind === 'explain' && o.area))) {
     const ev = x.evidence;
     ev!.blockers.forEach((i) => v.key.add(i));
     ev!.blocked.forEach((i) => v.ruled.add(i));
@@ -419,12 +411,12 @@ export function boardView(task: Question, o: BoardViewOptions = {}): QuestionBoa
   if (kind === 'notes') v.active = x.cell;
   if (kind === 'notesMulti') v.active = task.cell;
   // hints
-  if (!o.noHints && hintHas(task, 'area') && f) v.outline.push(...(kind === 'explain' ? whyFocus(x) : f.focus));
-  if (!o.noHints && kind === 'notesMulti' && hintHas(task, 'area')) {
+  if (o.area && f) v.outline.push(...(kind === 'explain' ? whyFocus(x) : f.focus));
+  if (o.area && kind === 'notesMulti') {
     const i = notesMultiTarget(task);
     if (i >= 0) v.outline.push(...cellUnits(i));
   }
-  if (!o.noHints) hintMark(v, task);
+  if (o.one) hintMark(v, task);
   // results
   if (done && mv) {
     if (kind === 'find' || (kind === 'spot' && x.kind !== 'none' && t !== S.NOTES)) {

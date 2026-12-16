@@ -28,6 +28,9 @@ export const units = [...rows, ...cols, ...boxes],
 export const bit = (n: number) => 1 << (n - 1),
   values = (mask: number) => digits.filter((n) => mask & bit(n)),
   size = (mask: number) => values(mask).length;
+export const sameSet = <T>(set: ReadonlySet<T>, arr: readonly T[]) =>
+  set.size === arr.length && arr.every((v) => set.has(v));
+export const maskOf = (ns: readonly number[]) => ns.reduce((m, n) => m | bit(n), 0);
 export const label = (i: number) => 'R' + (row(i) + 1) + 'C' + (col(i) + 1);
 export const candidates = (b: readonly number[]): Notes =>
   b.map((n, i) => (n ? 0 : peers[i]!.reduce((m, j) => (b[j] ? m & ~bit(b[j]) : m), 511)));

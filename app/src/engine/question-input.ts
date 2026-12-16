@@ -1,4 +1,4 @@
-import { boardView } from './board-view';
+import { boardView } from './hints';
 import type { Technique } from './curriculum';
 import { findOne, spotTaps } from './prompts';
 import type { Question } from './question';

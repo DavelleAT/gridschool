@@ -1,8 +1,7 @@
-import { FIND_IN_ONE_AREA, S, SINGLE_SQUARE_ANSWERS, SUBSET_SKILLS, YES_NO_SKILLS } from './curriculum';
-import { movesFor, strongLinks } from './solver';
+import { FIND_IN_ONE_AREA, S, SPOT_ONE_DIGIT, SINGLE_SQUARE_ANSWERS, SUBSET_SKILLS, YES_NO_SKILLS } from './curriculum';
+import { movesFor, sameSet, strongLinks } from './solver';
 import { skillName, techLabel } from './lessons';
 import { aN, cap, hash, list, numWord, sharedKind, unitName } from './words';
-import { sameSet } from './check';
 import { facts, lineList } from './facts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Question invariants and legacy message interpolation. */
 import type { Technique } from './curriculum';
@@ -22,6 +21,14 @@ const colourWhere = (x: { facts?: { colour?: { rule: string } } | null }) =>
 // Spot practice. The rest (do the notes need fixing, does the new digit leave notes to erase, do you need more
 // than singles) are a plain Yes or No.
 export const spotTaps = (t: Technique) => !YES_NO_SKILLS.has(t);
+// Find names a digit in Simple Coloring, on level-1 Spot boards, and in some warm-up examples.
+export const namedDigit = (task: Question) =>
+  task.only ||
+  (task.kind === 'find' &&
+  (task.x.t === S.COLORING || (task.mode === 'learn' && task.example <= 1 && SPOT_ONE_DIGIT.has(task.x.t)))
+    ? task.x.facts?.digit
+    : 0) ||
+  0;
 // Every instance of the pattern a Find question takes. Scanning and strong links ask about one area: just its move.
 // Strong links' Find question in Practice (anyLink) names only the digit: every strong link on it, in any area.
 export const findInstances = (x: Position): Move[] =>
