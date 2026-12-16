@@ -51,7 +51,11 @@ export const useOnline = (): boolean =>
 /** A short code for an error: LOAD-n when a screen's code couldn't load (a new version, or offline), APP-xxxx else. */
 export function errorCode(e: unknown): string {
   const msg = e instanceof Error ? e.name + ': ' + e.message : String(e);
-  if (/dynamically imported module|Importing a module script failed|Failed to fetch|ChunkLoadError/i.test(msg))
+  if (
+    /dynamically imported module|Importing a module script failed|Failed to fetch|ChunkLoadError|Unable to preload CSS/i.test(
+      msg,
+    )
+  )
     return navigator.onLine ? 'LOAD-1' : 'LOAD-2';
   let h = 0;
   for (const ch of msg) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

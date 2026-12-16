@@ -1,3 +1,5 @@
+import { download } from '../../shell/download';
+import { DownloadError } from '../states/DownloadError';
 // Watch (D-screens "watch", the Alive direction): the walkthrough, one step at a time. The frames are the
 // engine's (the live app's captions and boards, word for word), loaded only for this skill. The step line, then Pip
 // beside the caption as the narrator, on the page; a dot per step, Back and Next at the bottom (Practice at the end);
@@ -32,24 +34,33 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   const nextRef = useRef<HTMLButtonElement>(null);
 
   // lazy: this skill's frames only, resumed where you left them
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    void walkthroughResume(t, {
-      ...(lesson.watchFrame !== undefined ? { watchFrame: lesson.watchFrame } : {}),
-      ...(lesson.watchStep !== undefined ? { watchStep: lesson.watchStep } : {}),
-    }).then((r) => {
-      if (!live) return;
-      const mine = forPlayer(r.frames, r.index, { corner, center });
-      setFrames(mine.frames);
-      // a walkthrough already watched to the end plays again from the start (audit A4)
-      setK(lesson.learned && mine.index === mine.frames.length - 1 ? 0 : mine.index);
-    });
+    void download(
+      walkthroughResume(t, {
+        ...(lesson.watchFrame !== undefined ? { watchFrame: lesson.watchFrame } : {}),
+        ...(lesson.watchStep !== undefined ? { watchStep: lesson.watchStep } : {}),
+      }),
+    ).then(
+      (r) => {
+        if (!live) return;
+        const mine = forPlayer(r.frames, r.index, { corner, center });
+        setFrames(mine.frames);
+        // a walkthrough already watched to the end plays again from the start (audit A4)
+        setK(lesson.learned && mine.index === mine.frames.length - 1 ? 0 : mine.index);
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
     return () => {
       live = false;
     };
     // the saved place is read once, when Watch opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t]);
+  }, [t, attempt]);
 
   // tutRemember: the step's id (and index); the end, the first time, marks it learned and counts as practice
   const remember = (to: number, all: WalkthroughFrame[]) => {
@@ -104,9 +115,19 @@ export default function Watch({ t, go, readOnly }: StageProps) {
         <div className="lesson-wide">
           <div>
             <LessonHeader t={t} stage="learn" />
-            <p className="lesson-loading" role="status">
-              Getting the lesson…
-            </p>
+            {failed ? (
+              <DownloadError
+                what="the lesson"
+                retry={() => {
+                  setFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+              />
+            ) : (
+              <p className="lesson-loading" role="status">
+                Getting the lesson…
+              </p>
+            )}
           </div>
         </div>
       </div>

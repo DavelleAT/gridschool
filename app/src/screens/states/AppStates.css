@@ -140,3 +140,11 @@ body:has(.state-cover) > .ui-dialog-scrim {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+.state-download {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 12px;
+  text-align: center;
+}

@@ -1,3 +1,4 @@
+import { DownloadError } from '../states/DownloadError';
 // A puzzle (D-screens playfull, paused, Solved): the board is the hero and Play stays quiet while you play. The
 // header has back, the level, the clock with the mistakes under it, New (always behind a dialog) and pause.
 // With a coach, the coach card sits above the tools and its button names the next rung of the ladder (Hint,
@@ -199,6 +200,7 @@ export function PlayGame() {
     [prefs.marks, data],
   );
 
+  if (api.phase === 'failed') return <DownloadError what="your puzzle" retry={api.retry} />;
   if (!g) return <PlayLoading />;
 
   const name = levelName(g.L);

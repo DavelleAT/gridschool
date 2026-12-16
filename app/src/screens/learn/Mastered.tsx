@@ -36,9 +36,14 @@ export default function Mastered({ t }: StageProps) {
   const motion = useMotionOn();
   useEffect(() => {
     let live = true;
-    void walkthroughResume(t, {}).then((r) => {
-      if (live) setFrames(r.frames);
-    });
+    void walkthroughResume(t, {}).then(
+      (r) => {
+        if (live) setFrames(r.frames);
+      },
+      () => {
+        /* MasteredReplay offers retry. */
+      },
+    );
     return () => {
       live = false;
     };

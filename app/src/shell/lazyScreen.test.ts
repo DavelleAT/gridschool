@@ -26,6 +26,18 @@ describe('a screen whose code fails to load offline (CI offline test, 12/9)', ()
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('gives a stalled download a way out', async () => {
+    vi.useFakeTimers();
+    try {
+      setOnline(true);
+      const pending = loadWhenOnline(() => new Promise<never>(() => {}))();
+      const failed = expect(pending).rejects.toThrow(/Failed to fetch/);
+      await vi.advanceTimersByTimeAsync(20000);
+      await failed;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('online, a failed load is a real error (the error screen shows)', async () => {
     setOnline(true);
     const load = vi.fn().mockRejectedValue(new TypeError('Failed to fetch dynamically imported module'));

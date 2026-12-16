@@ -123,6 +123,7 @@ export interface PagesServer {
   base: string;
   /** what's published now; a deploy swaps it at once, as Pages does */
   publish(site: SiteName): void;
+  updateLesson(): void;
   close(): Promise<void>;
 }
 
@@ -133,6 +134,9 @@ export interface PagesServer {
 export async function pagesServer(initial: SiteName): Promise<PagesServer> {
   const all = sites();
   let current = all[initial];
+  let updated = false;
+  const scan = /scan-[\w-]+\.js/g;
+  const original = readFileSync(join(app, 'dist/sw.js'), 'utf8').match(scan)?.[0];
   const find = (rel: string): string | null => {
     for (const [prefix, dir] of [...current].reverse()) {
       if (prefix && !rel.startsWith(prefix) && rel !== prefix.slice(0, -1)) continue;
@@ -149,13 +153,21 @@ export async function pagesServer(initial: SiteName): Promise<PagesServer> {
       return void res.writeHead(404).end('not found');
     }
     const rel = decodeURIComponent(url.pathname.slice('/gridschool/'.length));
-    let p = find(rel);
+    if (updated && rel === 'assets/' + original) return void res.writeHead(404).end();
+    let p = find(updated && original ? rel.replace('scan-updated.js', original) : rel);
     if (p && statSync(p).isDirectory()) {
       if (!url.pathname.endsWith('/')) return void res.writeHead(301, { location: url.pathname + '/' }).end();
       p = join(p, 'index.html');
     }
     if (!p || !existsSync(p) || statSync(p).isDirectory()) return void res.writeHead(404).end('not found');
-    const body = readFileSync(p);
+    let body = readFileSync(p);
+    if (updated && rel.endsWith('.js'))
+      body = Buffer.from(
+        body
+          .toString()
+          .replace(scan, 'scan-updated.js')
+          .replace(/CACHE_PREFIX \+ '[a-f0-9]{12}'/, "CACHE_PREFIX + '000000000000'"),
+      );
     const etag = '"' + createHash('sha1').update(body).digest('hex').slice(0, 16) + '"';
     const headers = {
       'content-type': TYPES[extname(p)] ?? 'application/octet-stream',
@@ -170,6 +182,10 @@ export async function pagesServer(initial: SiteName): Promise<PagesServer> {
   const port = typeof addr === 'object' && addr ? addr.port : 0;
   return {
     base: `http://localhost:${String(port)}/gridschool/`,
+    updateLesson() {
+      if (!original) throw new Error('Missing Scanning chunk');
+      updated = true;
+    },
     publish(site) {
       current = all[site];
     },

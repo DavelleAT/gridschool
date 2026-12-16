@@ -1,3 +1,4 @@
+import { download } from '../../shell/download';
 // The puzzle in play: loaded from the save, changed through the engine, saved back after every change, with the
 // clock. Mirrors the live app's js/play.js (startGame, persistGame, enter, giveHint, the undo/redo actions, the
 // press-and-hold, the timer and its saves on hide and leave).
@@ -73,7 +74,8 @@ export interface PlayApi {
   clock: ReturnType<typeof createClock>;
   game: PlayGame | null;
   /** loading: the puzzle is on its way; none: no puzzle open at this difficulty */
-  phase: 'loading' | 'ready' | 'none';
+  phase: 'loading' | 'ready' | 'none' | 'failed';
+  retry: () => void;
   prefs: PlayPreferences;
   /** this tab saves and the puzzle is open and running: moves are taken */
   canAct: boolean;
@@ -124,6 +126,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   });
 
   const [game, setGameState] = useState<PlayGame | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState<PlayApi['phase']>('loading');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const [why, setWhy] = useState('');
@@ -156,7 +159,9 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     // the same puzzle loading again (this tab lost or took the claim): keep what's on screen, board or Paused
     const shown = gameRef.current;
     const pause = shown && shown.L === level && shown.s === cur ? shown.paused : intentRef.current === 'paused';
-    void startPlay(level, cur, saved?.mode ?? s.play.mode, prefsRef.current, saved ? fromSave(saved) : undefined).then(
+    void download(
+      startPlay(level, cur, saved?.mode ?? s.play.mode, prefsRef.current, saved ? fromSave(saved) : undefined),
+    ).then(
       (g) => {
         if (!live) return;
         if (!g.data.finished) g.paused = pause;
@@ -167,11 +172,14 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
         // a saved game that didn't fit its puzzle starts fresh, and that is saved (the live startGame)
         persist(g);
       },
+      () => {
+        if (live) setPhase('failed');
+      },
     );
     return () => {
       live = false;
     };
-  }, [level, cur, canSave, persist, setGame]);
+  }, [level, cur, canSave, persist, setGame, attempt]);
 
   // ---------------------------------------------------------------- the clock
   // It runs while the puzzle is on screen, open, not paused, this tab saves, and no dialog is up.
@@ -424,6 +432,10 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   return {
     clock,
     game: cur < 0 ? null : game,
+    retry: () => {
+      setPhase('loading');
+      setAttempt((n) => n + 1);
+    },
     phase: cur < 0 ? 'none' : phase,
     prefs,
     canAct: canSave && !!game && !game.paused && !game.data.finished,

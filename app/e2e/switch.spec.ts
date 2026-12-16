@@ -535,3 +535,27 @@ test('the first open after the switch paints in the theme chosen in the old app,
     await ctx.close();
   }
 });
+
+test('an update waits while an open tab needs a cold lesson offline', async ({ page, context }) => {
+  srv = await pagesServer('after');
+  await page.goto(srv.base + '#/play');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const old = await cacheKeys(page);
+  srv.updateLesson();
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).update();
+  });
+  await expect
+    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).waiting?.state))
+    .toBe('installed');
+  expect(await cacheKeys(page)).toEqual(expect.arrayContaining([...old, 'gsapp-000000000000']));
+  await context.setOffline(true);
+  await page.goto(srv.base + '#/learn/scan/watch');
+  await expect(page.locator('.lesson-watch .board')).toBeVisible();
+  await context.setOffline(false);
+  await page.close();
+  const next = await context.newPage();
+  await next.goto(srv.base + '#/learn/scan/watch');
+  await expect.poll(() => cacheKeys(next)).toEqual(['gsapp-000000000000']);
+  await expect(next.locator('.lesson-watch .board')).toBeVisible();
+});

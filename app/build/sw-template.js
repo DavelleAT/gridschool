@@ -23,7 +23,9 @@ self.addEventListener('install', (e) => {
       const cache = await caches.open(CACHE);
       // A quota failure must fail installation, leaving the current offline build intact.
       await cache.addAll([...ASSETS].map((url) => new Request(url, { cache: 'reload' })));
-      await self.skipWaiting();
+      // Only the legacy app needs immediate takeover. Ordinary upgrades wait
+      // until the last tab using the previous chunk names has closed.
+      if ((await caches.keys()).some((key) => key.startsWith(OLD_APP_PREFIX))) await self.skipWaiting();
     })(),
   );
 });

@@ -37,7 +37,7 @@ export function TodayMini({ t }: { t: Technique | null }) {
         done(v ? miniOf(v) : null);
       },
       () => {
-        done(null);
+        // Keep the preview optional and try again on the next visit.
       },
     );
     return () => {

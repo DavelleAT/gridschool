@@ -1,3 +1,5 @@
+import { download } from '../../shell/download';
+import { DownloadError } from '../states/DownloadError';
 // Mastered's board replay (Alive pass 3): the skill plays its own pattern on its real puzzle, 2 to 4 seconds, then
 // the answer lands like a stamp and a mint wave goes out from it. The plan comes from replayModel.ts. Only transform
 // and opacity move (the fills, hatching and lines are layers that fade). With reduced motion or Motion off the same
@@ -54,15 +56,22 @@ export function MasteredReplay({
 }) {
   const [plan, setPlan] = useState<ReplayPlan | null>(null);
   const motion = useMotionOn();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    void walkthrough(t).then((frames) => {
-      if (live) setPlan(replayOf(t, frames));
-    });
+    void download(walkthrough(t)).then(
+      (frames) => {
+        if (live) setPlan(replayOf(t, frames));
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
     return () => {
       live = false;
     };
-  }, [t]);
+  }, [t, attempt]);
 
   const [shown, setShown] = useState<Shown>(START);
   const done = useRef(onDone);
@@ -136,6 +145,16 @@ export function MasteredReplay({
   }, [plan, motion]);
 
   const applied = useMemo(() => (plan ? plan.steps.slice(0, shown.n) : []), [plan, shown.n]);
+  if (failed)
+    return (
+      <DownloadError
+        what="the lesson"
+        retry={() => {
+          setFailed(false);
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
   if (!plan) return <div className="rp rp-wait board" aria-hidden="true" />;
   return (
     <Board

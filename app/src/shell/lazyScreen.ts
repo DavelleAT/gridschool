@@ -7,23 +7,27 @@
 //   even before the service worker controls the page.
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
+import { download } from './download';
+
 type Load<T> = () => Promise<{ default: T }>;
 
 const online = () =>
-  new Promise<void>((resolve) => {
-    window.addEventListener(
-      'online',
-      () => {
-        resolve();
-      },
-      { once: true },
-    );
+  new Promise<void>((resolve, reject) => {
+    const resume = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(() => {
+      window.removeEventListener('online', resume);
+      reject(new Error('Failed to fetch while offline'));
+    }, 20000);
+    window.addEventListener('online', resume, { once: true });
   });
 
 export function loadWhenOnline<T>(load: Load<T>): Load<T> {
   return async function attempt(): Promise<{ default: T }> {
     try {
-      return await load();
+      return await download(load());
     } catch (e) {
       if (navigator.onLine) throw e;
       await online();

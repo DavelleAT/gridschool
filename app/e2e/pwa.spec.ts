@@ -98,3 +98,24 @@ test.describe('offline support', () => {
     expect(sw).not.toContain('"next/');
   });
 });
+
+test.describe('missing downloads', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const lesson of [true, false]) {
+    test(lesson ? 'retry a lesson download' : 'retry a puzzle download', async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      const file = lesson ? /\/scan-[^/]+\.js$/ : /\/play-library-[^/]+\.js$/;
+      await page.route(file, (r) => r.abort());
+      await page.goto(lesson ? './#/learn/scan/watch' : './#/play');
+      if (!lesson) await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+      const retry = page.getByRole('button', { name: 'Try again' });
+      await expect(retry).toBeVisible();
+      await page.unroute(file);
+      await retry.click();
+      if (!lesson) await page.getByRole('button', { name: 'Keep playing' }).click();
+      await expect(page.locator('.board').first()).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  }
+});

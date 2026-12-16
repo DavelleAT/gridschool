@@ -14,6 +14,7 @@ import { setSoundEnabled } from '../../ui/sound';
 import { useToast } from '../../ui/useToast';
 import { feedbackUrl } from '../feedback';
 import { errorCode } from './appHooks';
+import { DownloadError } from './DownloadError';
 import './AppStates.css';
 
 // ---------------------------------------------------------------- settings, app-wide
@@ -152,6 +153,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
     if (prev.resetKey !== this.props.resetKey && this.state.code) this.setState({ code: null });
   }
   override render() {
+    if (this.state.code?.startsWith('LOAD-')) return <DownloadError what="this screen" />;
     return this.state.code ? <ErrorScreen code={this.state.code} /> : this.props.children;
   }
 }

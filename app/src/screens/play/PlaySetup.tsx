@@ -36,9 +36,14 @@ function useOpenLine(L: number): { open: boolean; line: string; done: string } {
   useEffect(() => {
     if (!open || n < 0) return;
     let live = true;
-    void playPuzzle(L, n).then((p) => {
-      if (live) setGiven({ key, b: p.given });
-    });
+    void playPuzzle(L, n).then(
+      (p) => {
+        if (live) setGiven({ key, b: p.given });
+      },
+      () => {
+        /* Continue still opens the puzzle and offers retry. */
+      },
+    );
     return () => {
       live = false;
     };
