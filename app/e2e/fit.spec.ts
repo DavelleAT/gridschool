@@ -502,6 +502,39 @@ for (const theme of ['light', 'dark'] as const)
     expect(row.bottom, 'the first task above the bar').toBeLessThanOrEqual(bar.top);
   });
 
+// Codex R3 #5: with two puzzles going, Play's coach choice sat under the docked bar at 375x667 (both centres hit the
+// bar). The level rows are a step shorter on short phones: the choice is above the bar with room to spare
+for (const theme of ['light', 'dark'] as const)
+  test(`375x667 ${theme}: with two puzzles going, Play's coach choice is whole above the docked bar (Codex R3 #5)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open(page, 'play', theme, learned);
+    for (const level of ['Easy', 'Hard']) {
+      await page.goto('./#/play');
+      await page.getByRole('radio', { name: new RegExp(`^${level}`) }).click();
+      await page.getByRole('button', { name: `Start ${level === 'Easy' ? 'an' : 'a'} ${level} puzzle` }).click();
+      await expect(page.getByRole('grid', { name: 'Sudoku board' })).toBeVisible();
+    }
+    await page.goto('./#/play');
+    await expect(page.locator('.play-continue-row')).toHaveCount(1);
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    const top = await barTop(page);
+    for (const opt of await page.locator('.play-setup-card .ui-seg-opt').all()) {
+      const r = await opt.evaluate((e) => {
+        const b = e.getBoundingClientRect();
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return { bottom: b.bottom, mine: !!hit && e.contains(hit) };
+      });
+      const name = (await opt.textContent()) ?? '';
+      expect(r.mine, `${name}: its centre takes the tap`).toBe(true);
+      // 40px to spare, for fonts that set taller (Linux CI)
+      expect(r.bottom, `${name}: above the bar with room`).toBeLessThanOrEqual(top - 40);
+    }
+  });
+
 // B11: held sideways, Keep going was under the bar; Next up is beside the list now
 for (const theme of ['light', 'dark'] as const)
   test(`874x402 ${theme}: Today sideways has Next up beside the list, Keep going above the tab bar (B11)`, async ({
