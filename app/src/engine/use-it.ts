@@ -91,6 +91,25 @@ export function markApplied(t: Technique, p: Puzzle, lesson: LessonProgress) {
     applyDone: [...new Set([...(lesson.applyDone ?? []), applyKey(p)])].slice(-APPLY_DONE_LIMIT),
   });
 }
+/** A saved board the puzzle keeps: 81 numbers, its givens where they are, every other number the solution's. */
+const boardFits = (b: Board, sol: readonly number[], nb: readonly number[]): boolean =>
+  nb.length === 81 && nb.every((n, i) => n >= 0 && n <= 9 && (!b[i] || n === b[i]) && (!n || n === sol[i]));
+
+/**
+ * Would startUseIt resume this saved session, or quietly start the puzzle fresh (losing its hints and the coach flag)?
+ * Notes keeps its notes square by square (notesBy), every other skill a board that fits the puzzle. Restore offers only
+ * sessions it resumes (Codex re-review #8).
+ */
+export function resumesUseIt(t: Technique, idx: number, saved: unknown): boolean {
+  const p = pool(t, 'apply')[idx];
+  if (!p || typeof saved !== 'object' || saved === null) return false;
+  const v = saved as Record<string, unknown>;
+  if (t === S.NOTES) return typeof v.notesBy === 'object' && v.notesBy !== null && !Array.isArray(v.notesBy);
+  if (typeof v.b !== 'string') return false;
+  const b = readBoard(p.b);
+  return boardFits(b, solutions(b, 1)[0]!, readBoard(v.b));
+}
+
 export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseItSession {
   const p = pool(t, 'apply')[idx];
   if (!p) return { t, empty: true };
@@ -150,8 +169,7 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
   };
   if (!saved || !('b' in saved)) return s;
   const nb = readBoard(saved.b);
-  if (nb.length !== 81 || nb.some((n, i) => !(n >= 0 && n <= 9) || (!!b[i] && n !== b[i]) || (!!n && n !== sol[i])))
-    return s;
+  if (!boardFits(b, sol, nb)) return s;
   const nm =
     t === S.SCAN
       ? emptyNotes()
