@@ -29,8 +29,14 @@ import {
 } from './today/todayModel';
 import './TodayScreen.css';
 
-const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
-const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+// by the day of the week, Sunday first (Date.getDay)
+const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+/** The day of the week of a 'YYYY-MM-DD' key, in local time. */
+const weekday = (key: string): number => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1).getDay();
+};
 const DAY_SAY = {
   on: 'practiced',
   rest: 'rest day: your streak keeps going, with no day added',
@@ -46,8 +52,10 @@ function Week({ s, now, first }: { s: SaveV1; now: Date; first: boolean }) {
   const label = streak > 0 ? String(streak) + '-day streak' : first ? 'Day 1' : '';
   return (
     <div className="today-week">
-      <ol className="today-week-days" aria-label="This week">
-        {days.map((d, k) => {
+      {/* the seven days ending today (D31): a streak never sits beside an empty week on a Monday */}
+      <ol className="today-week-days" aria-label="The last 7 days">
+        {days.map((d) => {
+          const k = weekday(d.key);
           const today = d.st === 'today';
           const cls =
             'today-week-day' +

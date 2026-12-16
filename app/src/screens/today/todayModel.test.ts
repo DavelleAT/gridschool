@@ -7,7 +7,7 @@ import { markPractice } from '../../save/actions';
 import { startNewPuzzle } from '../play/model';
 import { freshSave } from '../../save/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
-import { dayCounts, firstRun, heroOf, rowsOf, threeLine } from './todayModel';
+import { dayCounts, firstRun, heroOf, rowsOf, threeLine, weekOfSave } from './todayModel';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 9, 12);
@@ -226,5 +226,27 @@ describe('Next up’s steps (A13, C10)', () => {
     const h = lessonHero(s);
     expect(h.action).toBe('Start');
     expect(h.go).toBeNull();
+  });
+});
+
+describe('the week strip (D31)', () => {
+  it('shows the seven days ending today: on a Monday, the weekend’s streak is in view', () => {
+    // Monday 14 December 2026, with Friday, Saturday and Sunday practiced
+    const now = new Date(2026, 11, 14, 9);
+    const s0 = freshSave();
+    const days = ['2026-12-11', '2026-12-12', '2026-12-13'];
+    const s: SaveV1 = { ...s0, today: { days, streak: { days, did: {} } } };
+    const week = weekOfSave(s, now);
+    expect(week.map((d) => d.key)).toEqual([
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+      '2026-12-14',
+    ]);
+    expect(week.map((d) => d.st)).toEqual(['off', 'off', 'off', 'on', 'on', 'on', 'today']);
+    expect(week.some((d) => d.st === 'later')).toBe(false);
   });
 });

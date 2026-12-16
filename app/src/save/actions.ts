@@ -84,7 +84,8 @@ export const startOver: Recipe = (s) => {
 export const masteredOf = (s: SaveV1): number => masteredCount(s.learn.lessons);
 export { LESSON_COUNT };
 export const kindStreak = (s: SaveV1, now = new Date()): number => kindStreakOf(s.today, now);
-export const weekStrip = (s: SaveV1, now = new Date()): WeekDay[] => weekOf(s.today, now);
+/** Today's week strip: the seven days ending today (D31). */
+export const weekStrip = (s: SaveV1, now = new Date()): WeekDay[] => weekOf(s.today, now, true);
 /** Today's three: which kinds were finished today */
 export const didToday = (s: SaveV1, kind: StreakKind, now = new Date()): boolean =>
   (s.today.streak.did[localDay(now)] ?? []).includes(kind);

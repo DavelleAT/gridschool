@@ -499,13 +499,16 @@ export interface WeekDay {
   st: WeekDayState;
   done: boolean;
 }
-/** This week, Monday to Sunday: practiced, a rest day inside a streak, a day off, today, or still to come. */
-export function weekOf(p: StreakSource, now = new Date()): WeekDay[] {
+/**
+ * This week, Monday to Sunday (the live app's): practiced, a rest day inside a streak, a day off, today, or still to
+ * come. With last7, the seven days ending today instead (review 4 D31: on a Monday a streak sat beside an empty week).
+ */
+export function weekOf(p: StreakSource, now = new Date(), last7 = false): WeekDay[] {
   const days = p.streak?.days ?? [],
     has = new Set(days),
     first = firstDay(days),
     today = localDay(now),
-    monday = dayShift(now, -((now.getDay() + 6) % 7));
+    monday = last7 ? dayShift(now, -6) : dayShift(now, -((now.getDay() + 6) % 7));
   const rest = (d: Date): boolean => {
     let a = 0,
       b = 0;
