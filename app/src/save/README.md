@@ -56,7 +56,8 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   retried on every flush and at the next start (gsnext.live-sync still names what the live key holds, so a start that
   finds the live key behind the save writes it again). A Start over or a restore first sets `gsnext.live-sync` to `replaced:` + what the
   live key holds, so if the live key then refuses it, that old copy is never merged back (recovery, the next start);
-  the replacement still counts as done (it is in `gsnext.save`), and the live key is written again on later saves.
+  if the live key refused it, that is a failed save (`saveFailed`, as for any refused live-key write; About doesn't
+  say "Fresh start!"), and the live key is written again quietly on later saves and flushes (Codex re-review #6).
 - **Nothing either side made is lost** (merge.ts, switch review B2/B3): at the switch for a player who used the preview
   and the old app after it, and after a rollback and back, the two saves are merged: per skill the furthest stage
   and every step reached, every answer, the best Spot level, all days, the best stats; settings and the open Play

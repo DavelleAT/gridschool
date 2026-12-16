@@ -12,7 +12,7 @@ import { SubHeader } from './SubHeader';
 
 /** About (D-screens about): the maker's note (the live app's words), version, fonts, and Start over. */
 export function AboutPage() {
-  const { startOver } = useSaveActions();
+  const { startOver, getStatus } = useSaveActions();
   const toast = useToast();
   const [why, setWhy] = useState(false);
   const [erase, setErase] = useState(false);
@@ -138,7 +138,9 @@ export function AboutPage() {
                 return;
               }
               window.location.hash = welcomeHref();
-              toast('Everything was erased. Fresh start!', <IconRefresh />);
+              // erased here, but storage refused the old app's copy (what a rollback reads): not a full success, so the
+              // save-failure toast says so instead (Codex re-review #6)
+              if (!getStatus().saveFailed) toast('Everything was erased. Fresh start!', <IconRefresh />);
             },
           },
           // a plain way out, not only the corner close (fix T20)

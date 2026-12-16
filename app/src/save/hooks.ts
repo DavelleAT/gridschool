@@ -112,7 +112,15 @@ export function useSaveStatus(): SaveStatus & {
 /** The store's changes and backup tools, for event handlers. */
 export function useSaveActions(): Pick<
   SaveStore,
-  'update' | 'setSettings' | 'flush' | 'makeBackupCode' | 'checkRestore' | 'applyRestore' | 'takeOver' | 'startOver'
+  | 'update'
+  | 'setSettings'
+  | 'flush'
+  | 'makeBackupCode'
+  | 'checkRestore'
+  | 'applyRestore'
+  | 'takeOver'
+  | 'startOver'
+  | 'getStatus'
 > {
   return getSaveStore();
 }

@@ -787,9 +787,10 @@ export class SaveStore {
     this.pending = [];
     this.state = next;
     this.changes++;
-    // in this app's save it went in, so it is said as done; if the old app's copy (only a rollback reads it) is still
-    // behind, it is written again on later saves and at the next start (Codex R1 #6)
-    this.setStatus({ lastWriteOk: true });
+    // in this app's save it went in; if the old app's copy (what a rollback reads) refused it, that is a failed save,
+    // said as every one is (saveFailed, as before R1), and it is written again quietly on later saves, at every flush
+    // and at the next start (Codex re-review #6)
+    this.setStatus({ lastWriteOk: this.saved(true) });
     this.mirrorTheme();
     this.notify();
     return next;

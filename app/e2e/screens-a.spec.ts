@@ -799,6 +799,30 @@ test('About: the maker’s note, and Start over asks first, then opens Welcome',
   ).toBeVisible();
 });
 
+test('About: Start over with the old app’s copy refused erases here and says the save failed, not “Fresh start!” (Codex re-review #6)', async ({
+  page,
+}) => {
+  await open(page, '#/settings/about', MID);
+  await page.evaluate(() => {
+    const proto = Storage.prototype;
+    const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as (k: string, v: string) => void;
+    proto.setItem = function (this: Storage, k: string, v: string) {
+      if (k === 'stillgrid-training') throw new DOMException('full', 'QuotaExceededError');
+      set.call(this, k, v);
+    };
+  });
+  await page.getByRole('button', { name: 'Start over from scratch' }).click();
+  await page
+    .getByRole('dialog', { name: 'Erase all progress?' })
+    .getByRole('button', { name: 'Yes, start over' })
+    .click();
+  await expect(page).toHaveURL(/#\/welcome$/);
+  await expect(page.locator('#root .ui-toast')).toHaveText(
+    'Couldn’t save on this device. Your progress is kept while this tab is open.',
+  );
+  await expect(page.locator('#root').getByText('Everything was erased. Fresh start!')).toHaveCount(0);
+});
+
 // ---------------------------------------------------------------- app-wide states
 
 async function secondTab(browser: Browser, page: Page) {

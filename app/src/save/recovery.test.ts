@@ -237,8 +237,8 @@ describe('recovery keeps the newest copy (A1)', () => {
         const s = new SaveStore({ adapter: a });
         const allow = refuseLive(a);
         await replace(s);
-        // it went in here: the player sees the usual result, not a failed save
-        expect(s.status.saveFailed).toBe(false);
+        // the old app's copy refused it: a failed save, said as on main (Codex re-review #6)
+        expect(s.status.saveFailed).toBe(true);
         expect(liveLessons(a).scan?.mastered).toBe(true); // the old app's copy is still behind
         s.dispose(false);
         allow();
@@ -261,6 +261,24 @@ describe('recovery keeps the newest copy (A1)', () => {
         expect(store.get().learn.lessons.scan?.mastered).toBe(false);
         expect(liveLessons(a).scan?.mastered).toBe(false);
       });
+
+      it(
+        name +
+          ': the failed save clears once the old app’s copy is written again, with no change needed (Codex re-review #6)',
+        async () => {
+          const a = played();
+          const s = new SaveStore({ adapter: a });
+          const allow = refuseLive(a);
+          await replace(s);
+          expect(s.status.saveFailed).toBe(true);
+          expect(s.flush()).toBe(false);
+          allow();
+          expect(s.flush()).toBe(true);
+          expect(s.status.saveFailed).toBe(false);
+          expect(liveLessons(a).scan?.mastered).toBe(false);
+          s.dispose(false);
+        },
+      );
 
       it(name + ': the old app’s copy is written again on later saves, quietly, once storage takes it', async () => {
         const a = played();
