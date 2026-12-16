@@ -244,16 +244,21 @@
 }
 .play-game .play-head {
   grid-area: head;
-  /* the head's buttons need about 320px on one line: under that (a sideways side column, 200% zoom) the level and
-     the clock go to a second line, so Pause is never past the edge (B9) */
+  /* the head needs about 285px on one line (its 6px gap): under 280px (a sideways side column, 200% zoom) the level
+     and the clock go to a second line, so Pause is never past the edge (B9). A 320 phone's 280px keeps one line */
   container: play-head / inline-size;
-  flex-wrap: wrap;
   row-gap: 6px;
+}
+/* it may wrap only where it can be that narrow: held sideways (below) and zoomed in */
+@media (max-width: 299px) {
+  .play-game .play-head {
+    flex-wrap: wrap;
+  }
 }
 .play-head-break {
   display: none;
 }
-@container play-head (max-width: 319px) {
+@container play-head (max-width: 279px) {
   .play-head > * {
     order: 0;
   }
@@ -554,6 +559,9 @@ fieldset.play-pad {
   .play-game .play-head {
     min-height: 44px;
     margin-bottom: 0;
+    /* the side column is narrow: the 320 phone's gap, so the head fits one line where it can (B9) */
+    gap: 6px;
+    flex-wrap: wrap;
   }
   .play-side {
     align-self: start;

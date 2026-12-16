@@ -569,7 +569,8 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
     const header = document.querySelector('.lesson-head')?.getBoundingClientRect().bottom ?? 0;
     // where it sits once risen (pinned to the bottom when it reaches it), whatever its rise animation is doing now
     const over = board.bottom - (window.innerHeight - sheet.offsetHeight);
-    const by = Math.min(over, board.top - Math.max(0, header));
+    // whole pixels, rounded the safe way each side (WebKit dropped the fraction: the sheet sat 1.2px over the board)
+    const by = Math.min(Math.ceil(over + 1), Math.floor(board.top - Math.max(0, header)));
     if (over > 0 && by > 0) window.scrollBy(0, by);
   }, [panelUp, viewing]);
   return ref;
