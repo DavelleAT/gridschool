@@ -60,16 +60,17 @@ export function App() {
     document.title = `${def.title} · Gridschool`;
   }, [def.title]);
 
-  // A new screen starts at the top, and focus moves to its title so screen readers announce it.
-  // Not on first load: the page itself is announced then.
+  // A new screen starts at the top (unless it places itself: Learn's path), and focus moves to its title so screen
+  // readers announce it. Not on first load: the page itself is announced then.
+  const placesItself = def.placesItself?.(route.rest) ?? false;
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    window.scrollTo(0, 0);
+    if (!placesItself) window.scrollTo(0, 0);
     requestTitleFocus();
-  }, [where]);
+  }, [where, placesItself]);
   // a tab slide waits for the new screen (scrolled to the top) before it starts
   useEffect(screenShown, [where]);
 

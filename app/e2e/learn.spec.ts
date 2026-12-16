@@ -762,18 +762,39 @@ for (const [w, h] of [
       s.learn.last = { id: 'hiddensubset', up: 'hiddensubset' };
     });
     const now = page.locator('.learn-lesson.is-now');
-    await expect(now).toBeVisible();
-    const cut = await page.evaluate(() =>
-      [...document.querySelectorAll('.learn-lvl-h, .learn-lesson, .learn-side, .learn-cp, .learn-intro')]
-        .filter((e) => e.getBoundingClientRect().top < -1 && e.getBoundingClientRect().bottom > 1)
-        .map((e) => `${e.className} at ${String(Math.round(e.getBoundingClientRect().top))}`),
-    );
-    // a row may end right at the edge (the scroll lands on device pixels)
-    expect(cut, 'rows cut by the top edge').toEqual([]);
-    const pill = await page.locator('.tabbar').evaluate((e) => e.getBoundingClientRect().top);
-    expect((await now.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(0);
-    const b = await now.boundingBox();
-    expect((b?.y ?? 0) + (b?.height ?? 0)).toBeLessThanOrEqual(pill);
+    const placed = async (when: string) => {
+      await expect(now).toBeVisible();
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll('.learn-lvl-h, .learn-lesson, .learn-side, .learn-cp, .learn-intro')]
+          .filter((e) => e.getBoundingClientRect().top < -1 && e.getBoundingClientRect().bottom > 1)
+          .map((e) => `${e.className} at ${String(Math.round(e.getBoundingClientRect().top))}`),
+      );
+      // a row may end right at the edge (the scroll lands on device pixels)
+      expect(cut, `rows cut by the top edge (${when})`).toEqual([]);
+      const pill = await page.locator('.tabbar').evaluate((e) => e.getBoundingClientRect().top);
+      const b = await now.boundingBox();
+      expect(b?.y ?? 0, `current lesson below the top (${when})`).toBeGreaterThanOrEqual(0);
+      expect((b?.y ?? 0) + (b?.height ?? 0), `current lesson above the pill (${when})`).toBeLessThanOrEqual(pill);
+    };
+    await placed('opened');
+    // R4-C3: in-app, the shell's scroll to the top came after Learn placed itself (Today, then Learn: the current
+    // lesson under the pill)
+    for (const via of ['Today', 'Play']) {
+      await page.locator('.tabbar').getByRole('link', { name: via }).click();
+      await expect(page).not.toHaveURL(/#\/learn$/);
+      await page.locator('.tabbar').getByRole('link', { name: 'Learn' }).click();
+      await expect(page).toHaveURL(/#\/learn$/);
+      await placed(`back from ${via}`);
+      // and it stays put once the page settles
+      await page.waitForTimeout(1700);
+      await placed(`back from ${via}, settled`);
+    }
+    // from a lesson back to the path
+    await now.getByRole('link').first().click();
+    await expect(page).not.toHaveURL(/#\/learn$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/learn$/);
+    await placed('back from a lesson');
   });
 
 // C14: the optional group was "Another way to take notes", out of line with the lessons, its locked rows numbered 1, 2
@@ -1441,6 +1462,24 @@ test('Today and Learn (Bob, step 8): with every main-path skill learned and Corn
   await expect(page.getByText('All 20 mastered', { exact: true })).toBeVisible();
   await page.goto('./#/learn');
   await expect(page.locator('.learn-count')).toHaveText('20 of 20 mastered');
+});
+
+// R4-C3: the shell leaves Learn's scroll to Learn; with no current lesson to place it still opens at the top
+test('Learn with every skill mastered opens at the top when reached from a scrolled Today', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'today', 'light', (s) => {
+    for (const [id, L] of Object.entries(s.learn.lessons))
+      if (id !== 'corner' && id !== 'center')
+        Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
+  });
+  await expect(page.getByText('All 20 mastered', { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+  await page.locator('.tabbar').getByRole('link', { name: 'Learn' }).click();
+  await expect(page.locator('.learn-count')).toHaveText('20 of 20 mastered');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test('a lesson open in another tab shows the line with Use this tab', async ({ page, context }) => {

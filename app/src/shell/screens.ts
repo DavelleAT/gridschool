@@ -8,6 +8,11 @@ export interface ScreenDef {
   title: string;
   /** Shows the tab pill / rail. Full-screen flows (a lesson, Solved) set this false; a function decides by route. */
   nav: boolean | ((rest: readonly string[]) => boolean);
+  /**
+   * The screen sets its own scroll when it opens (Learn's path, D14): the shell doesn't move it back to the top, which
+   * came after the screen had placed itself (R4-C3).
+   */
+  placesItself?: (rest: readonly string[]) => boolean;
   /** Pip peeks over the tab pill (Learn's path). */
   peek?: (rest: readonly string[]) => boolean;
   Component: LazyExoticComponent<ComponentType>;
@@ -23,6 +28,7 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
     title: 'Learn',
     // #/learn is the path; #/learn/<skill>[/<step>] is a lesson, full screen
     nav: (rest) => rest.length === 0,
+    placesItself: (rest) => rest.length === 0,
     Component: lazyScreen(() => import('../screens/LearnScreen')),
   },
   play: {

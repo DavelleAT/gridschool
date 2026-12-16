@@ -368,7 +368,11 @@ export function LearnPath() {
     // move starts fresh)
     const place = (): number | null => {
       const row = ref.current?.querySelector('.learn-lesson.is-now');
-      if (!row) return null;
+      // nothing current (all mastered): the top of the page, as other screens open (the shell leaves Learn to it)
+      if (!row) {
+        if (window.scrollY > 0.5) window.scrollTo({ top: 0, behavior: 'instant' });
+        return null;
+      }
       const pill = document.querySelector('.tabbar');
       const room =
         (pill && getComputedStyle(pill).display !== 'none' ? pill.getBoundingClientRect().top : window.innerHeight) -
