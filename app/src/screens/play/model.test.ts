@@ -16,9 +16,10 @@ import {
   values,
   type PlayGame,
 } from '../../engine';
-import { repairBoard } from '../../save/model';
+import { freshSave, repairBoard } from '../../save/model';
+import type { LessonProgress, SaveV1 } from '../../save';
 import { freshLessonFor } from '../learn/fresh';
-import { LEVELS, PAUSE_TIPS, countWarning, pauseTip, wrongSquares } from './model';
+import { LEVELS, PAUSE_TIPS, countWarning, pauseTip, stuckLink, wrongSquares } from './model';
 
 const prefs = { auto: false, marks: false };
 
@@ -190,5 +191,58 @@ describe('R17: the paused tip is only about a learned skill', () => {
     expect(pauseTip(0, learned('hiddensingle'))).toBe(PAUSE_TIPS[0].text);
     expect(pauseTip(3, learned('hiddensingle', 'nakedsubset'))).toBe(PAUSE_TIPS[1].text);
     expect(pauseTip(1, learned('xywing'))).toBe('');
+  });
+});
+
+describe('C1: after a Play win, what you needed a hint for', () => {
+  const withLessons = (lessons: Record<string, object>, up?: string): SaveV1 => {
+    const s = freshSave();
+    const full = Object.fromEntries(
+      Object.entries(lessons).map(([k, v]) => [
+        k,
+        {
+          stage: 'learn',
+          step: 0,
+          attempts: [],
+          mastered: false,
+          applied: false,
+          passed: false,
+          seen: true,
+          recent: [],
+          ...v,
+        },
+      ]),
+    );
+    return {
+      ...s,
+      learn: { ...s.learn, lessons: full as Record<string, LessonProgress>, last: up ? { id: up, up } : null },
+    };
+  };
+
+  it('a skill not taught yet points at the next lesson, never at Spot drills', () => {
+    // Scanning mastered; the hint was for Naked singles, which comes later on the path
+    const s = withLessons({ scan: { mastered: true, passed: true, learned: true, stage: 'done' } });
+    const link = stuckLink(s, S.NAKED_SINGLE);
+    expect(link.href).not.toMatch(/spot/);
+    expect(link.href).toBe('#/learn/notes');
+    expect(link.line).toBe('Comes later. Your next lesson: Full notes');
+  });
+
+  it('when that skill is the next lesson, it opens it', () => {
+    const s = withLessons({ scan: { mastered: true, passed: true, learned: true, stage: 'done' } });
+    expect(stuckLink(s, S.NOTES)).toEqual({ href: '#/learn/notes', line: 'Your next lesson' });
+  });
+
+  it('a skill watched but not mastered still goes to its lesson, not Spot', () => {
+    const s = withLessons({ nakedsingle: { learned: true, stage: 'drill' } }, 'nakedsingle');
+    expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({ href: '#/learn/nakedsingle', line: 'Your next lesson' });
+  });
+
+  it('a mastered skill with Spot practice goes to Spot practice, as before', () => {
+    const s = withLessons({ nakedsingle: { mastered: true, passed: true, learned: true, stage: 'done' } });
+    expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({
+      href: '#/learn/nakedsingle/spot',
+      line: 'Practice what you got stuck on',
+    });
   });
 });

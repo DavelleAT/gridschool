@@ -13,9 +13,9 @@ import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
 import { SkillIcon } from '../learn/SkillIcon';
-import { spotHref, todayHref } from '../links';
+import { todayHref } from '../links';
 import { BestSolved } from './BestSolved';
-import { clock, clockWords, levelName, ordinal } from './model';
+import { clock, clockWords, levelName, ordinal, stuckLink } from './model';
 
 type BestLine = { best: true; was: number; line: '' } | { best: false; line: string };
 
@@ -41,6 +41,8 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
   const best = useBestLine(game);
   const stuck = game.mode === 'coach' ? playStuckOn(game) : null;
   const skill = stuck !== null ? T[stuck] : undefined;
+  const save = useSave((s) => s);
+  const link = stuck !== null ? stuckLink(save, stuck) : null;
   const name = levelName(game.L);
   useEffect(() => {
     // a new best takes its own title's focus
@@ -91,18 +93,18 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
           ) : null}
         </p>
       </div>
-      {skill ? (
+      {skill && link ? (
         <section className="play-solved-stuck" aria-labelledby="play-stuck-h">
           <h2 id="play-stuck-h" className="play-solved-stuck-h">
             You needed a hint for
           </h2>
-          <a className="play-solved-practice" href={spotHref(skill.id)}>
+          <a className="play-solved-practice" href={link.href}>
             <span className="play-solved-stuck-ic" aria-hidden="true">
               <SkillIcon t={stuck ?? 0} />
             </span>
             <span className="play-solved-stuck-t">
               <b>{skill.name}</b>
-              <span>Practice what you got stuck on</span>
+              <span>{link.line}</span>
             </span>
           </a>
         </section>

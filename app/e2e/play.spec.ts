@@ -160,17 +160,16 @@ for (const scheme of ['light', 'dark'] as const) {
       await targets44(page);
       await focusRings(page);
       await noRunningAnimations(page);
-      // the banner, the time with one line, what you needed a hint for (a Spot round); a hinted solve sets no best
+      // the banner, the time with one line, what you needed a hint for; a hinted solve sets no best
       // (P2, P3; the Alive direction, screen change 2)
       await expect(page.locator('.play-solved-mark')).toHaveText('Solved!');
       await expect(page.locator('.play-solved-time b')).toHaveText(/^\d\d:\d\d$/);
       await expect(page.getByText('What you used')).toHaveCount(0);
       await expect(page.locator('.play-solved-line')).toHaveText('No best time: you used a hint.');
       await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toBeVisible();
-      await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveAttribute(
-        'href',
-        /#\/learn\/[a-z]+\/spot$/,
-      );
+      // a new player hasn't mastered the skill: their next lesson, never timed Spot drills for it (C1)
+      await expect(page.getByRole('link', { name: /Your next lesson/ })).toHaveAttribute('href', /#\/learn\/[a-z]+$/);
+      await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveCount(0);
       await page.getByRole('button', { name: 'Close and see the board' }).click();
       await expect(page.getByRole('grid', { name: 'Solved board' })).toBeVisible();
       await page.getByRole('button', { name: 'See results' }).click();
