@@ -210,3 +210,86 @@ describe('Codex re-review #1: a damaged old-app copy never replaces the healthy 
     expect(easy(stored(a, NEXT_KEYS.lastGood))?.data.b[R1C3]).toBe(9);
   });
 });
+
+describe('R1 fix pass 3: a reconciliation with the old app’s copy never overwrites the spare', () => {
+  it('Codex’s final check: only the open game in the old app’s copy is null; the spare keeps it, as on main', () => {
+    const { a, s } = synced();
+    s.dispose(false);
+    const live = JSON.parse(a.data.get(LIVE_KEYS.store) ?? '{}') as { sessions: Record<string, unknown> };
+    live.sessions['play:0:0'] = null;
+    a.data.set(LIVE_KEYS.store, JSON.stringify(live));
+    const back = new SaveStore({ adapter: a });
+    // looked at straight away: the spare still holds the game
+    const spare = stored(a, NEXT_KEYS.lastGood);
+    expect(spare?.play.cur[0]).toBe(0);
+    expect(easy(spare)?.data.b[R1C3]).toBe(9);
+    expect(easy(spare)?.elapsed).toBe(5);
+    back.dispose(false);
+    a.data.delete(NEXT_KEYS.save);
+    const again = new SaveStore({ adapter: a });
+    expect(easy(again.get())?.data.b[R1C3]).toBe(9);
+    expect(easy(again.get())?.elapsed).toBe(5);
+    expect(again.get().settings.sound).toBe(true);
+    again.dispose(false);
+  });
+
+  /** the old app after a rollback: a move at R1C7 at 6 seconds, Kite mastered */
+  const rollback = (a: MemoryAdapter) => {
+    const live = JSON.parse(a.data.get(LIVE_KEYS.store) ?? '{}') as {
+      sessions: Record<string, PlayGameSave>;
+      lessons: Record<string, { mastered: boolean; stage: string }>;
+    };
+    live.sessions['play:0:0'] = game(board([R1C3, 9], [R1C7, 8]), 6);
+    live.lessons.kite = {
+      ...(live.lessons.kite ?? { mastered: false, stage: 'learn' }),
+      mastered: true,
+      stage: 'done',
+    };
+    a.data.set(LIVE_KEYS.store, JSON.stringify(live));
+  };
+
+  it('a real rollback: the old app’s newer game still wins; the spare takes it at the next write', () => {
+    const { a, s } = synced();
+    s.dispose(false);
+    rollback(a);
+    const back = new SaveStore({ adapter: a });
+    expect(easy(back.get())?.data.b[R1C7]).toBe(8);
+    expect(easy(back.get())?.elapsed).toBe(6);
+    expect(back.get().learn.lessons.kite?.mastered).toBe(true);
+    // until then the spare is the save before, as main keeps it
+    expect(easy(stored(a, NEXT_KEYS.lastGood))?.data.b[R1C7]).toBe(0);
+    back.setSettings({ theme: 'dark' });
+    expect(back.flush()).toBe(true);
+    expect(easy(stored(a, NEXT_KEYS.lastGood))?.data.b[R1C7]).toBe(8);
+    back.dispose(false);
+  });
+
+  it('a real rollback, then the save is lost before the next write: the spare’s game, the old app’s progress too', () => {
+    const { a, s } = synced();
+    s.dispose(false);
+    rollback(a);
+    new SaveStore({ adapter: a }).dispose(false);
+    a.data.delete(NEXT_KEYS.save);
+    const back = new SaveStore({ adapter: a });
+    // main keeps only the spare here; the progress from the old app's copy is kept as well
+    expect(easy(back.get())?.data.b[R1C3]).toBe(9);
+    expect(back.get().learn.lessons.kite?.mastered).toBe(true);
+    expect(back.get().learn.lessons.scan?.mastered).toBe(true);
+    expect(back.get().settings.sound).toBe(true);
+    expect(back.get().stats.best[0]).toBe(123);
+  });
+
+  it('gsnext.save changed under the app with its rev unchanged: recovery never takes the copy written from it', () => {
+    const { a, s } = synced();
+    s.dispose(false);
+    const save = JSON.parse(a.data.get(NEXT_KEYS.save) ?? '{}') as SaveV1;
+    save.settings = { ...save.settings, sound: 'x' as unknown as boolean };
+    a.data.set(NEXT_KEYS.save, JSON.stringify(save));
+    // read with the default (as on main), and the old app's copy written again from it
+    const back = new SaveStore({ adapter: a });
+    expect(back.get().settings.sound).toBe(false);
+    back.dispose(false);
+    a.data.delete(NEXT_KEYS.save);
+    expect(new SaveStore({ adapter: a }).get().settings.sound).toBe(true);
+  });
+});

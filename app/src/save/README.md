@@ -8,7 +8,8 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
 - **Before the switch (plan step 8, the /next/ preview) the live app owned its keys** (`stillgrid-training`, `stillgrid-training-v1`,
   `gridschool-tab`, `gridschool-tab-request`). The new app only READS them, once, on its first run. The storage
   adapter throws if anything tries to write, move or delete a key outside `gsnext.*`.
-- The new app writes `gsnext.save` (the save), `gsnext.save.last-good` (the latest save, once it reads back whole),
+- The new app writes `gsnext.save` (the save), `gsnext.save.last-good` (the latest save, once it reads back whole, unless it
+  took data from the live key: then the save before),
   `gsnext.save.corrupt` (an unreadable save, kept aside instead of written over), `gsnext.theme` (a mirror of the
   theme, which index.html reads before first paint) `gsnext.writer` / `gsnext.writer-request` (which tab saves) and,
   after the switch only, `gsnext.switch` (the switch's choice, for a retry), `gsnext.save.preview` and
@@ -68,6 +69,14 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   that isn't whole (`{}`, a record missing any section the old app always writes: `isWholeLegacy`) is damaged, never
   the side used last: the healthy save's open puzzles, settings and place stay, only progress the damaged copy adds is
   merged in, and with nothing to add the spare isn't written over (Codex re-review #1).
+- **A save that took anything from the live key never becomes the spare** (R1 fix pass 3): nothing proves every part
+  of the live key is whole (a null game inside it, a missing setting), so after a reconciliation, or a recovery that
+  used the synced key, the spare is the save before, as on main, and `gsnext.live-sync.rev` marks the synced copy
+  `fromLive`. Recovery from such a copy keeps the spare's open puzzles, settings and place and merges in only the
+  progress. A synced copy with the spare's rev is never taken over the spare (it may be a damaged save written again).
+  The next ordinary write puts the latest save in the spare again. `sweep.test.ts` damages every nested field of the
+  live key and of `gsnext.save` (null, {}, [], a wrong type, missing) and checks R1 keeps at least what main 87ff5c2
+  keeps, recorded from main in `__tests__/fixtures/sweep-main-87ff5c2.json`.
 
 ## Use
 

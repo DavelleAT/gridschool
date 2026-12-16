@@ -175,15 +175,25 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   return save;
 }
 
-/** gsnext.live-sync.rev's text: the old app's key holds the copy of the save at `rev`, whose text has fingerprint `f`. */
-export const mirroredText = (f: string, rev: number): string => JSON.stringify({ f, rev });
+/**
+ * gsnext.live-sync.rev's text: the old app's key holds the copy of the save at `rev`, whose text has fingerprint `f`.
+ * `fromLive`: that save took what the old app's key held before (a reconciliation), which the spare doesn't hold and
+ * which nothing checked was whole (R1 fix pass 3).
+ */
+export const mirroredText = (f: string, rev: number, fromLive = false): string =>
+  JSON.stringify(fromLive ? { f, rev, fromLive } : { f, rev });
 
-/** The rev of the save whose copy the old app's key holds, if gsnext.live-sync.rev names that copy; else null. */
-export function mirroredRev(adapter: StorageAdapter, f: string): number | null {
+export interface MirroredCopy {
+  rev: number;
+  fromLive: boolean;
+}
+
+/** Which save the old app's key holds, if gsnext.live-sync.rev names that copy; else null. */
+export function mirroredCopy(adapter: StorageAdapter, f: string): MirroredCopy | null {
   const r = decodeJSON(adapter.get(NEXT_KEYS.liveSyncRev));
   if (typeof r !== 'object' || r === null) return null;
-  const { f: at, rev } = r as { f?: unknown; rev?: unknown };
-  return at === f && Number.isInteger(rev) ? (rev as number) : null;
+  const { f: at, rev, fromLive } = r as { f?: unknown; rev?: unknown; fromLive?: unknown };
+  return at === f && Number.isInteger(rev) ? { rev: rev as number, fromLive: fromLive === true } : null;
 }
 
 /**
@@ -192,8 +202,12 @@ export function mirroredRev(adapter: StorageAdapter, f: string): number | null {
  * the latest save whose copy went through. The last-good copy holds the latest save too, unless its write (the spare,
  * which gives way first when storage is full) was refused, when it is older. Which of the two is newer is known from
  * gsnext.live-sync.rev (the rev of the save the old app's key holds):
- *  - the last-good copy is newer (the old app's key refused the later writes): null, the last-good copy as it is
- *    (Codex re-review #5: a stale copy must never undo a move the spare has);
+ *  - the last-good copy is as new or newer (the old app's key refused the later writes, or it was written again from
+ *    the same save read back damaged): null, the last-good copy as it is (Codex re-review #5: a stale copy must never
+ *    undo a move the spare has; R1 fix pass 3: nor a copy of a save with the spare's rev that lost a game or a setting);
+ *  - the old app's key holds a reconciliation with what the old app's key held before (`fromLive`): the spare was kept
+ *    as it was then, and that copy may hold damage nothing checked. Its progress is merged in, but settings, the open
+ *    puzzles and the place in the app stay the spare's (R1 fix pass 3: never less than the spare main keeps);
  *  - the old app's key is newer, or which is newer isn't known (no record, or a record for another copy): the two are
  *    merged (merge.ts) so nothing either holds is lost: progress from both, settings, the open puzzles and the place in
  *    the app from the old app's key, the new app's own extras (stats, Numbers left, the intro, the history) from
@@ -202,13 +216,18 @@ export function mirroredRev(adapter: StorageAdapter, f: string): number | null {
  * case), it is from before a Start over or a restore (gsnext.live-sync then starts with REPLACED_MARK), or it holds the
  * same save as last-good.
  */
-export function recoverWithMirror(adapter: StorageAdapter, lastGood: SaveV1, now: number): SaveV1 | null {
+export function recoverWithMirror(
+  adapter: StorageAdapter,
+  lastGood: SaveV1,
+  now: number,
+): { save: SaveV1; fromLive: boolean } | null {
   const live = readLiveSave(adapter);
   if (live.source !== 'stillgrid-training' || live.fingerprint !== adapter.get(NEXT_KEYS.liveSync)) return null;
   if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(lastGood)))) return null;
-  const at = mirroredRev(adapter, live.fingerprint);
-  if (at !== null && lastGood.rev > at) return null;
-  return mergeSaves(lastGood, fromLegacy(live.progress, { now }), 'live', now);
+  const at = mirroredCopy(adapter, live.fingerprint);
+  if (at !== null && lastGood.rev >= at.rev) return null;
+  const fromLive = at?.fromLive ?? false;
+  return { save: mergeSaves(lastGood, fromLegacy(live.progress, { now }), fromLive ? 'app' : 'live', now), fromLive };
 }
 
 /** What only the new app keeps beyond stats and Numbers left (the old app drops it): the beginner intro's state. */

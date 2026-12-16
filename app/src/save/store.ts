@@ -23,7 +23,7 @@ import {
   OLD_APP_ASIDE_KEY,
   PREVIEW_ASIDE_KEY,
   REPLACED_MARK,
-  mirroredRev,
+  mirroredCopy,
   mirroredText,
   reconcileFromLive,
   recoverWithMirror,
@@ -99,6 +99,14 @@ export interface RestoreResult {
 interface Unsaved {
   save: SaveV1;
   base: SaveV1;
+}
+
+/**
+ * A save that took data from the old app's key ('stillgrid-training'). `fromLive`: what that key held before this app
+ * wrote it (a reconciliation), or a copy of such a save, as opposed to this app's own copy.
+ */
+interface Mirrored {
+  fromLive: boolean;
 }
 
 /** how many sets of changes gsnext.save.kept holds (the oldest go first) */
@@ -230,14 +238,16 @@ export class SaveStore {
    * The save to use when gsnext.save can't be: the last-good copy (after the switch merged with the old app's key when
    * that holds this app's newer copy: A1), else the live app's save (or a fresh one). What a damaged gsnext.save still
    * holds (`salvage`) is merged in, so progress only it has isn't lost either (Codex R1 #1); the copies' settings,
-   * place and open puzzles win over its defaults.
+   * place and open puzzles win over its defaults. `mirror`: the save took data from the old app's key (Mirrored).
    */
-  private fallback(now: number, salvage?: SaveV1): { save: SaveV1; loadedFrom: LoadSource } {
+  private fallback(now: number, salvage?: SaveV1): { save: SaveV1; loadedFrom: LoadSource; mirror?: Mirrored } {
     const lastGood = parseSave(this.adapter.get(NEXT_KEYS.lastGood), now);
-    let found: { save: SaveV1; loadedFrom: LoadSource };
+    let found: { save: SaveV1; loadedFrom: LoadSource; mirror?: Mirrored };
     if (lastGood.kind === 'ok') {
       const newer = this.ownLive ? recoverWithMirror(this.adapter, lastGood.save, now) : null;
-      found = { save: newer ?? lastGood.save, loadedFrom: 'last-good' };
+      found = newer
+        ? { save: newer.save, loadedFrom: 'last-good', mirror: { fromLive: newer.fromLive } }
+        : { save: lastGood.save, loadedFrom: 'last-good' };
     } else {
       const save = importFromLive(this.adapter, now);
       found = { save, loadedFrom: save.meta.importedFrom === 'none' ? 'fresh' : 'live' };
@@ -262,7 +272,7 @@ export class SaveStore {
       // after the switch: progress made in the live app since this app last saved (a rollback) comes first
       const fromLive = this.ownLive ? reconcileFromLive(this.adapter, main.save, now) : null;
       if (fromLive) {
-        const ok = this.commit(fromLive);
+        const ok = this.commit(fromLive, { fromLive: true });
         return { save: fromLive, loadedFrom: 'live', recovered: false, blocked: null, lastWriteOk: this.saved(ok) };
       }
       // the old app's key behind this save (a write to it was refused, or a cached preview saved since): write it now,
@@ -270,7 +280,7 @@ export class SaveStore {
       const synced = !this.ownLive || (this.writer.holds() && this.syncLive(main.save));
       return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: synced };
     }
-    const { save, loadedFrom } = this.fallback(now, main.kind === 'unreadable' ? main.salvage : undefined);
+    const { save, loadedFrom, mirror } = this.fallback(now, main.kind === 'unreadable' ? main.salvage : undefined);
     if (main.kind === 'unreadable' && text !== null) {
       this.lastText = null;
       // a newer app's save stays untouched; an unreadable one is kept aside first, or not written over at all
@@ -281,7 +291,7 @@ export class SaveStore {
     // after the switch, a recovered copy is checked against the live app's key too
     const fromLive = this.ownLive && loadedFrom === 'last-good' ? reconcileFromLive(this.adapter, save, now) : null;
     const use = fromLive ?? save;
-    const ok = this.commit(use);
+    const ok = this.commit(use, fromLive ? { fromLive: true } : mirror);
     return {
       save: use,
       loadedFrom: fromLive ? 'live' : loadedFrom,
@@ -430,8 +440,12 @@ export class SaveStore {
    * kept aside. The save itself first, then (after the switch) the old app's copy, the last-good copy last (from
    * memory): the spare copy gives way when either needs its space. True when the save itself was written; the old
    * app's copy may still be behind (liveBehind, so `saved()`).
+   * `mirror`: the save took data from the old app's key (a reconciliation, or recovery with it). Nothing proves every
+   * part it took is whole, so the spare is kept as main keeps it: the save this one replaces, if it reads back whole and
+   * the spare doesn't already hold one as new; otherwise the spare as it is. The spare takes the latest save again at
+   * the next write that took nothing from the old app's key (R1 fix pass 3: R1 never keeps less than main).
    */
-  private commit(save: SaveV1): boolean {
+  private commit(save: SaveV1, mirror?: Mirrored): boolean {
     if (!this.writer.holds() || this.status.blocked) return false;
     const cur = this.adapter.get(NEXT_KEYS.save);
     if (cur !== null && cur !== this.lastText) {
@@ -449,10 +463,15 @@ export class SaveStore {
     }
     const text = JSON.stringify(save);
     if (!this.write(NEXT_KEYS.save, text)) return false;
+    const previous = this.lastText;
     this.lastText = text;
-    if (this.ownLive) this.syncLive(save);
+    if (this.ownLive) this.syncLive(save, mirror?.fromLive);
     // changes whose parking was refused before: tried again with every write
     if (this.unparked.length) this.keep();
+    if (mirror) {
+      this.keepSpare(previous);
+      return true;
+    }
     // the spare holds the latest save, once it has read back whole: if gsnext.save breaks, nothing in the last write
     // is lost, not even what only this app keeps (puzzles solved, best times), which the old app's copy can't hold
     // (Codex R1 #4)
@@ -463,6 +482,23 @@ export class SaveStore {
     )
       this.adapter.set(NEXT_KEYS.lastGood, text);
     return true;
+  }
+
+  /**
+   * After a write that took data from the old app's key: the spare becomes the save that write replaced (`previous`, the
+   * stored text this tab knew), as on main, if that reads back whole and is newer than what the spare holds. A spare
+   * at least as new (gsnext.save was changed under this tab, or the same save) stays as it is.
+   */
+  private keepSpare(previous: string | null): void {
+    if (previous === null) return;
+    const now = this.now();
+    const p = parseSave(previous, now);
+    if (p.kind !== 'ok') return;
+    const spare = this.adapter.get(NEXT_KEYS.lastGood);
+    if (spare === previous) return;
+    const s = parseSave(spare, now);
+    if (s.kind === 'ok' && s.save.rev >= p.save.rev) return;
+    this.adapter.set(NEXT_KEYS.lastGood, previous);
   }
 
   /** A write that matters more than the spare copy: if storage is full, the last-good copy goes and it's tried again. */
@@ -477,15 +513,16 @@ export class SaveStore {
    * The old app's key, in its format (a rollback keeps everything), then what was written there (gsnext.live-sync),
    * so a later start can tell if the old app saved since. Either refused: liveBehind, until a later write gets both.
    * Once both are in, which save that copy is (gsnext.live-sync.rev), so recovery can tell it from a newer spare
-   * (Codex re-review #5). Best effort: without it recovery merges the two, as it did before.
+   * (Codex re-review #5), and if that save took what the old app's key held before (`fromLive`, R1 fix pass 3). Best
+   * effort: without it recovery merges the two, as it did before.
    */
-  private syncLive(save: SaveV1): boolean {
+  private syncLive(save: SaveV1, fromLive = false): boolean {
     const liveText = JSON.stringify(toLegacy(save));
     const mark = fingerprint(liveText);
     const has = (k: string, v: string): boolean => this.adapter.get(k) === v || this.write(k, v);
     this.liveBehind = !(has(LIVE_KEYS.store, liveText) && has(NEXT_KEYS.liveSync, mark));
-    if (!this.liveBehind && mirroredRev(this.adapter, mark) === null)
-      this.adapter.set(NEXT_KEYS.liveSyncRev, mirroredText(mark, save.rev));
+    if (!this.liveBehind && mirroredCopy(this.adapter, mark) === null)
+      this.adapter.set(NEXT_KEYS.liveSyncRev, mirroredText(mark, save.rev, fromLive));
     return !this.liveBehind;
   }
 
