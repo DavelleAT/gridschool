@@ -2251,6 +2251,12 @@
       "file": "lessons",
       "from": "right=[cap(U)+' needs '+aN(n)+', and this is the only square in it that can take one.','In '+U+', no other square has '+aN(n)+' note, so the '+n+' has just this one place.'];",
       "to": "right=[cap(U)+' needs '+aN(n)+', and only this square in it can take one.','In '+U+', no other square has '+aN(n)+' note.'];"
+    },
+    {
+      "why": "C19 (Codex R5 #3): a yes-or-no asked again after a miss ('One more like this') is a yes or a no of its own; with the slot's answer, the first board gave the answer away",
+      "file": "model/practice",
+      "from": " const neg=kind==='spot-',pk=neg?'none':'drill';",
+      "to": " if(s.retries>0&&(kind==='spot+'||kind==='spot-')&&!spotTaps(t)&&pool(t,'none').length>0)kind=hash(s.seed+':again'+s.i+':'+s.retries)%2?'spot+':'spot-';\n const neg=kind==='spot-',pk=neg?'none':'drill';"
     }
   ]
 }

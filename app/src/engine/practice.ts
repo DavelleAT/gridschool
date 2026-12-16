@@ -310,7 +310,15 @@ const capped = (t: Technique, cap: number | undefined) =>
   cap !== undefined && t === S.TOGETHER ? (p: Puzzle) => p.a != null && orderSection(p.a) <= cap : undefined;
 function dealPractice(state: PracticeState): PracticeState {
   const { round, lesson, how } = state;
-  const [t, kind] = round.plan[round.i]!;
+  const [t, slot] = round.plan[round.i]!;
+  // a yes-or-no asked again after a miss ("One more like this") is a yes or a no of its own: with the slot's answer
+  // the first board's answer gave it away (Codex R5 #3). A skill where 'spot+' is a Find keeps its slot's kind
+  const kind: DrillKind =
+    round.retries > 0 && (slot === 'spot+' || slot === 'spot-') && !spotTaps(t) && pool(t, 'none').length > 0
+      ? hash(String(round.seed) + ':again' + String(round.i) + ':' + String(round.retries)) % 2
+        ? 'spot+'
+        : 'spot-'
+      : slot;
   const pk = kind === 'spot-' ? 'none' : 'drill';
   const avoid = roundBoards(round);
   // Scanning's Find questions are on a box while the round has one it hasn't shown (C4: a round with "Try another"

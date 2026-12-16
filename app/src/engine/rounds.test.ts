@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { S, nextPractice, startPractice, type LessonProgress, type Technique } from './index';
+import {
+  S,
+  boardKey,
+  nextPractice,
+  pool,
+  resumePractice,
+  roundBoards,
+  savePractice,
+  spotTaps,
+  startPractice,
+  submitQuestion,
+  type LessonProgress,
+  type PracticeState,
+  type Technique,
+} from './index';
 
 /** Rounds played one after another: the boards and the numbers each one asked. */
 function play(t: Technique, rounds: number, seed: number) {
@@ -60,5 +74,53 @@ describe('a round never shows a board twice, "Try another" included (C4)', () =>
     for (const seed of [1000, 4321, 12345, 55555, 90001])
       for (const r of play(S.SCAN, 4, seed))
         for (const d of r.numbers) expect(r.numbers.filter((x) => x === d).length).toBeLessThanOrEqual(2);
+  });
+});
+
+// C19 (Codex R5 #3): after a wrong yes-or-no, "One more like this" dealt a new board in the same slot with the slot's
+// answer, so the first board gave the second one's answer away. It's a yes or a no of its own now, still in that slot,
+// on a board the round hasn't shown, and the slot still isn't right first time.
+describe('a yes-or-no asked again after a miss has its own answer (C19)', () => {
+  const yesNo = Object.values(S).filter(
+    (v): v is Technique => typeof v === 'number' && !spotTaps(v) && pool(v, 'none').length > 0,
+  );
+  it('there are yes-or-no skills to test (Full notes and Elimination among them)', () => {
+    expect(yesNo).toEqual(expect.arrayContaining([S.NOTES, S.ELIM]));
+  });
+  it.each(yesNo)('skill %i: both answers come up again after a miss, in the slot, on a new board', (t) => {
+    const again: boolean[] = [];
+    let differs = 0;
+    for (let ts = 0; ts < 50; ts++) {
+      let s: PracticeState = startPractice(t, ts);
+      while (s.round.task && !(s.round.task.kind === 'spot' && !spotTaps(t))) s = nextPractice(s);
+      const q = s.round.task;
+      if (!q) continue;
+      const yes = q.src.pk !== 'none';
+      const missed = submitQuestion({ ...q, yes: yes ? 0 : 1 }).question;
+      expect(missed.state).toBe('wrong');
+      const before = roundBoards({ ...s.round, hist: [...s.round.hist, missed] });
+      const next = nextPractice({ ...s, round: { ...s.round, task: missed } }, true);
+      const r = next.round.task;
+      if (!r) throw new Error('no question dealt');
+      expect(r.kind).toBe('spot');
+      expect(r.retry).toBe(true);
+      expect(next.round.i).toBe(s.round.i);
+      expect(before.has(boardKey(r.src.t, r.src.pk, r.src.idx))).toBe(false);
+      // a saved round comes back on the same board
+      expect(resumePractice(t, savePractice(next.round))?.round.task?.src).toEqual(r.src);
+      const yes2 = r.src.pk !== 'none';
+      again.push(yes2);
+      if (yes2 !== yes) differs++;
+      // right this time: the slot still isn't right first time
+      const right = submitQuestion({ ...r, yes: yes2 ? 1 : 0 }).question;
+      expect(right.state).toBe('right');
+      let end = nextPractice({ ...next, round: { ...next.round, task: right } });
+      while (end.round.task) end = nextPractice(end);
+      expect(end.round.hist.filter((h) => h.qi === q.qi).every((h) => h.retry || h.state !== 'right')).toBe(true);
+    }
+    expect(again).toContain(true);
+    expect(again).toContain(false);
+    expect(differs).toBeGreaterThan(0);
+    expect(differs).toBeLessThan(again.length);
   });
 });
