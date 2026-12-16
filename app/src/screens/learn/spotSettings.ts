@@ -45,6 +45,29 @@ export const putSpotSettings =
     return { ...next, learn: { ...next.learn, how, keep } };
   };
 
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Only what a Spot or Keep sharp step changed (from `prev` to `next`), put on top of the save as it is now: a stream
+ * opened a while ago never writes its older copy of the other skills, the counters or Keep sharp back over newer
+ * progress (review 4, A2: Spot writes could reset other skills).
+ */
+export const putSpotChanges =
+  (prev: SpotSettings, next: SpotSettings): Recipe =>
+  (s) => {
+    const skills: SpotSettings['skills'] = {};
+    for (const t of ORDER) if (next.skills[t] && !same(prev.skills[t], next.skills[t])) skills[t] = next.skills[t];
+    const now = spotSettingsOf(s);
+    return putSpotSettings({
+      skills,
+      how: {
+        keep: next.how.keep !== prev.how.keep ? next.how.keep : now.how.keep,
+        spot: next.how.spot !== prev.how.spot ? next.how.spot : now.how.spot,
+      },
+      keep: same(prev.keep, next.keep) ? now.keep : next.keep,
+    })(s);
+  };
+
 /** Keep sharp's skills (learned, with Spot practice, not done) and which of them are due. */
 export function keepOf(s: SaveV1, now: number) {
   const lessons = Object.fromEntries(ORDER.map((k) => [k, lessonOf(s, k)])) as Parameters<typeof keepSkills>[0];

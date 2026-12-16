@@ -1139,6 +1139,60 @@ test('a lesson open in another tab shows the line with Use this tab', async ({ p
   await other.close();
 });
 
+test('Use this tab in an old lesson tab keeps the newest board and the coach flag (review 4, A2)', async ({
+  page,
+  context,
+}) => {
+  // bugs-codex #1: X-Wing's first Use it puzzle open in A, then in B; B places a number and asks the coach for the
+  // answer; A takes back over and places another number. A's old board used to be written over B's.
+  await open(page, 'learn/xwing/useit', 'dark');
+  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
+  const s0 = startUseIt(S.XWING, 0);
+  if (!('b' in s0)) throw new Error('no board');
+  const [i, j] = s0.b.flatMap((n, k) => (n ? [] : [k]));
+  if (i === undefined || j === undefined) throw new Error('no empty squares');
+  const place = async (p: Page, cell: number) => {
+    await p.locator(`.board [data-i="${String(cell)}"]`).click();
+    await p
+      .locator('.pad-key')
+      .nth((s0.sol[cell] ?? 1) - 1)
+      .click();
+  };
+  const B = await context.newPage();
+  await B.emulateMedia({ reducedMotion: 'reduce' });
+  await B.goto('./#/learn/xwing/useit');
+  const line = 'Gridschool is open in another tab.';
+  await expect(page.getByText(line)).toBeVisible();
+  await expect(B.getByText('Mistakes: 0 of 3')).toBeVisible();
+  // B: a right number, then the coach all the way to Do it (it showed an answer: told)
+  await place(B, i);
+  for (let k = 0; k < 4; k++) await B.keyboard.press('h');
+  const key = s0.key;
+  await expect
+    .poll(async () => (await readSave(B)).learn.sessions[key] as { told?: boolean } | undefined)
+    .toMatchObject({
+      told: true,
+    });
+  // A takes back over and places a number of its own
+  await page.getByRole('button', { name: 'Use this tab' }).click();
+  await expect(page.getByText(line)).toBeHidden();
+  await place(page, j);
+  await expect
+    .poll(async () => {
+      const b = ((await readSave(page)).learn.sessions[key] as { b?: string } | undefined)?.b ?? '';
+      return [b[i], b[j]];
+    })
+    .toEqual([String(s0.sol[i]), String(s0.sol[j])]);
+  const after = await readSave(page);
+  expect((after.learn.sessions[key] as { told?: boolean }).told).toBe(true);
+  // and A's screen shows B's number too
+  await expect(page.locator(`.board [data-i="${String(i)}"]`)).toHaveAttribute(
+    'aria-label',
+    new RegExp(String(s0.sol[i])),
+  );
+  await B.close();
+});
+
 test('Bigger text makes the notes on the board bigger and heavier too, and they still fit (audit C7)', async ({
   page,
 }) => {
