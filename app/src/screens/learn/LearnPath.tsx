@@ -7,18 +7,7 @@
 // says it. The current lesson has a compact Start or Continue under its name. "Another way to take notes" (Corner
 // and Center marks, optional) hangs under Full notes. Each level's check sits right under its level (D9).
 import { useLayoutEffect, useRef, useState } from 'react';
-import {
-  CHECKPOINTS,
-  checkpointOpen,
-  GROUPS,
-  MAIN,
-  S,
-  SIDE_BRANCH,
-  T,
-  isSide,
-  openAfter,
-  type Technique,
-} from '../../engine';
+import { CHECKPOINTS, GROUPS, MAIN, S, SIDE_BRANCH, T, isSide, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { LinkButton } from '../../ui/Button';
@@ -28,10 +17,10 @@ import { Pip } from '../../ui/pip/Pip';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { useToast } from '../../ui/useToast';
 import {
+  checkLeadsOpen,
   checkpointRecord,
   idOf,
   checkOpen,
-  lessonsOf,
   lessonOf,
   lessonStarted,
   levelDone,
@@ -296,13 +285,14 @@ function CheckpointRow({ level }: { level: number }) {
   // open once its level is done, or once taken from Start where? (C3)
   const open = checkOpen(save, c);
   const rec = checkpointRecord(save.learn.sessions, c.id);
+  // a check opens with its level (R4-C7: it said "when Advanced is done")
   const sub = !open
-    ? `Opens when ${name} is done`
+    ? `Opens with ${name}`
     : rec
       ? `Best: ${String(rec.best)} of ${String(rec.of)} right first time`
-      : checkpointOpen(c, lessonsOf(save))
+      : checkLeadsOpen(save, c)
         ? `${String(c.plan.length)} questions from ${name}`
-        : // before its level is done, a way to skip ahead (C3)
+        : // the next level isn't open yet: a way to skip ahead (C3)
           `${String(c.plan.length)} questions. Pass to open ${GROUPS[level + 1]?.[0] ?? ''}`;
   const inner = (
     <>

@@ -125,6 +125,15 @@ export const startCheck = (level: number): (typeof CHECKPOINTS)[number] | undefi
 export const isStartCheck = (c: (typeof CHECKPOINTS)[number]): boolean =>
   CHECKPOINTS.some((x) => startCheck(x.level) === c);
 
+/**
+ * The level a check leads to is open already (R4-C7): its first skill is open on the path. Then the check can't open
+ * anything, and nothing may say it will.
+ */
+export const checkLeadsOpen = (s: SaveV1, c: (typeof CHECKPOINTS)[number]): boolean => {
+  const t = GROUPS[c.level + 1]?.[2][0];
+  return t !== undefined && isOpen(s, t);
+};
+
 /** What a check taken to skip ahead opened (C3): the first skill of the level it opens, pass or miss. */
 export function checkStart(c: (typeof CHECKPOINTS)[number], got: number, of: number): Technique | undefined {
   const lv = Math.min(GROUPS.length - 1, checkPassed({ best: got, of }) ? c.level + 1 : c.level);

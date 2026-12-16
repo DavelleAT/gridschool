@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react';
 import {
   CHECKPOINTS,
   GROUPS,
-  checkpointOpen,
   type Technique,
   firstTime,
   nextPractice,
@@ -30,7 +29,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { feedback } from '../../ui/feedback';
 import { hrefFor } from '../../shell/router';
 import { lessonHref } from '../links';
-import { checkOpen, checkStart, idOf, isStartCheck, lessonsOf, nameOf, recordCheck } from './model';
+import { checkLeadsOpen, checkOpen, checkStart, idOf, isStartCheck, nameOf, recordCheck } from './model';
 import { QuestionView } from './QuestionView';
 import { RoundEnd } from './RoundEnd';
 import '../../ui/Card.css';
@@ -38,17 +37,20 @@ import './lesson.css';
 
 export default function Checkpoint({ id, start: asked = false }: { id: string | undefined; start?: boolean }) {
   const c = CHECKPOINTS.find((x) => x.id === id);
-  // only a check Start where? offers skips ahead; any other /start is the ordinary check, open or not (R4-C2)
-  const start = asked && !!c && isStartCheck(c);
+  // the level it leads to isn't open yet: a pass would open it (R4-C7: it said so when that level was already open)
+  const shut = useSave((s) => !!c && !checkLeadsOpen(s, c));
+  // only a check Start where? offers skips ahead, and only to a level not open yet; any other /start is the ordinary
+  // check, open or not (R4-C2)
+  const start = asked && !!c && isStartCheck(c) && shut;
   const open = useSave((s) => !!c && (start || checkOpen(s, c)));
-  // taken before its level is done: a check to skip ahead (C3), decided once as it starts
+  // decided once as it starts: a check to skip ahead (C3), and whether its pass opens a level
   const [ahead] = useState(() => start);
-  const skip = useSave((s) => !!c && !checkpointOpen(c, lessonsOf(s)));
+  const [skip] = useState(() => shut);
   useEffect(() => {
     if (!c || !open) navigate('learn');
   }, [c, open]);
   if (!c || !open) return null;
-  return <Round key={c.id} id={c.id} start={ahead} skip={ahead || skip} />;
+  return <Round key={c.id} id={c.id} start={ahead} skip={skip} />;
 }
 
 function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: boolean }) {

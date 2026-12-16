@@ -2370,6 +2370,42 @@ test('C12: a link straight to a locked skill shows it, but Next up stays where t
   await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
 });
 
+// R4-C7: a check opens with its level, not when the level is done; and a check whose next level is already open
+// promised to open it
+test('R4-C7: a locked check says it opens with its level; retaking Basics with Intermediate open is just practice', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', (s) => {
+    s.app.intro = 'skipped';
+    s.learn.sessions['checkpoint:basics'] = { best: 3, of: 4 };
+  });
+  const rows = page.locator('.learn-cp');
+  await expect(rows.nth(1)).toContainText('5 questions. Pass to open Advanced');
+  await expect(rows.nth(2)).toContainText('Advanced check');
+  await expect(rows.nth(2)).toContainText('Opens with Advanced');
+  await expect(rows.nth(3)).toContainText('Opens with Expert');
+  await rows.first().getByRole('link').click();
+  await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
+  await expect(page.getByText('Just practice: it won’t change your progress.')).toBeVisible();
+  await expect(page.getByText(/opens\./)).toHaveCount(0);
+  for (let i = 0; i < 4; i++) {
+    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
+    for (let k = 0; k < 6 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
+    await on.click();
+  }
+  await expect(page.getByRole('link', { name: 'Back to your path' })).toBeVisible();
+  await expect(page.locator('.re-card')).not.toContainText('opens');
+  await expect(page.locator('.re-card')).not.toContainText('is open');
+
+  // Hidden singles done before Scanning: Intermediate is open, so the Basics check opens nothing
+  await open(page, 'learn', 'light', (s) => {
+    s.app.intro = 'skipped';
+    delete s.learn.sessions['checkpoint:basics'];
+    Object.assign(s.learn.lessons.hiddensingle ?? {}, { seen: true, learned: true, passed: true, mastered: true });
+  });
+  await expect(page.locator('.learn-cp').first()).toContainText('4 questions from Basics');
+});
+
 // R4-C6: a stored score no check could give (here 0 of 0 on Expert, as a bad backup code could carry) opened the path
 test('R4-C6: a stored Expert score of 0 of 0 opens nothing and doesn’t show as a best', async ({ page }) => {
   await open(page, 'learn', 'light', (s) => {
