@@ -2103,15 +2103,31 @@ test('Watch caption (design review P5): the caption starts right under the step 
   expect(top && text && text.y - (top.y + top.height)).toBeLessThan(16);
 });
 
-test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics is done, and keeps its best', async ({
+test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead (a miss changes nothing); after Basics it keeps its best', async ({
   page,
 }) => {
   await open(page, 'learn');
   const row = page.locator('.learn-cp').first();
-  await expect(row).toContainText('Opens when Basics is done');
-  // not open yet: its address goes back to the path
-  await page.goto('./#/learn/checkpoint/basics');
+  await expect(row).toContainText('4 questions. Pass to open Intermediate');
+  // Intermediate's check waits for its level: its address goes back to the path
+  await page.goto('./#/learn/checkpoint/intermediate');
   await expect(page).toHaveURL(/#\/learn$/);
+  await page.locator('.learn-cp a').first().click();
+  await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
+  await expect(page.getByText('Get 3 right and Intermediate opens.')).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
+    for (let k = 0; k < 5 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
+    await on.click();
+  }
+  await expect(page.locator('.re-card')).toContainText(
+    'Basics check done. 3 right opens Intermediate. Try it again any time.',
+  );
+  await page.getByRole('link', { name: 'Back to your path' }).click();
+  // nothing opened
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  await page.getByRole('button', { name: /^Intermediate/ }).click();
+  await expect(page.locator('#learn-lvl-1').getByRole('link')).toHaveCount(0);
 
   await open(page, 'learn', 'light', (s) => {
     for (const id of ['scan', 'notes', 'elim', 'nakedsingle', 'hiddensingle'])
@@ -2123,13 +2139,14 @@ test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics i
         mastered: true,
       });
   });
-  // Basics' checkpoint is open; Intermediate's waits for its level
+  // Basics' checkpoint is open
   // each check sits right under its own level, named for it (D9)
   await expect(page.locator('.learn-lvl-wrap').first().locator('.learn-lvl')).toContainText('Basics');
   await expect(page.locator('.learn-lvl-wrap').first().locator('.learn-cp')).toContainText('Basics check');
   await expect(page.locator('.learn-cp').nth(1)).toContainText('Intermediate check');
-  await expect(page.locator('.learn-cp').nth(1)).toContainText('Opens when Intermediate is done');
-  await page.locator('.learn-cp a').click();
+  // Intermediate is open, so its check is too: a way to skip ahead (C3)
+  await expect(page.locator('.learn-cp').nth(1)).toContainText('5 questions. Pass to open Advanced');
+  await page.locator('.learn-cp a').first().click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeVisible();
   await expect(page.getByText('Question 1 of 4')).toBeVisible();
@@ -2143,6 +2160,33 @@ test('Basics check (audit E8, D9): a checkpoint after Basics opens once Basics i
   await page.getByRole('link', { name: 'Back to your path' }).click();
   await expect(page.locator('.learn-cp').first()).toContainText('Best: 0 of 4 right first time');
   await expect.poll(async () => (await readSave(page)).learn.sessions['checkpoint:basics']).toEqual({ best: 0, of: 4 });
+});
+
+test('C3: a passed Basics check opens Intermediate: Naked pairs is the current lesson and Next up, Basics stays open, nothing is mastered', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', (s) => {
+    s.app.intro = 'skipped';
+    s.learn.sessions['checkpoint:basics'] = { best: 3, of: 4 };
+  });
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Naked pairs');
+  await expect(page.getByText('0 of 20 mastered')).toBeVisible();
+  // the skipped Basics lessons are still links
+  await page.getByRole('button', { name: /^Basics/ }).click();
+  await expect(page.locator('#learn-lvl-0').getByRole('link')).not.toHaveCount(0);
+  await page.goto('./#/today');
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: /Naked pairs/ })).toBeVisible();
+});
+
+test('C12: a link straight to a locked skill shows it, but Next up stays where the player is', async ({ page }) => {
+  await open(page, 'learn/xwing', 'light', (s) => {
+    s.app.intro = 'skipped';
+  });
+  await expect(page.getByRole('heading', { level: 1, name: 'X-Wing' })).toBeVisible();
+  await page.goto('./#/today');
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
+  await page.goto('./#/learn');
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
 });
 
 test('Intermediate check: What’s next? offers only what’s been taught', async ({ page }) => {

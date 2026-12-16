@@ -9,12 +9,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
   CHECKPOINTS,
+  checkpointOpen,
   GROUPS,
   MAIN,
   S,
   SIDE_BRANCH,
   T,
-  checkpointOpen,
   isSide,
   openAfter,
   type Technique,
@@ -30,6 +30,7 @@ import { useToast } from '../../ui/useToast';
 import {
   checkpointRecord,
   idOf,
+  checkOpen,
   lessonsOf,
   lessonOf,
   lessonStarted,
@@ -291,13 +292,17 @@ function CheckpointRow({ level }: { level: number }) {
   const c = CHECKPOINTS.find((x) => x.level === level);
   if (!c) return null;
   const name = GROUPS[level]?.[0] ?? '';
-  const open = checkpointOpen(c, lessonsOf(save));
+  // open once its level is done, or once taken from Start where? (C3)
+  const open = checkOpen(save, c);
   const rec = checkpointRecord(save.learn.sessions, c.id);
   const sub = !open
     ? `Opens when ${name} is done`
     : rec
       ? `Best: ${String(rec.best)} of ${String(rec.of)} right first time`
-      : `${String(c.plan.length)} questions from ${name}`;
+      : checkpointOpen(c, lessonsOf(save))
+        ? `${String(c.plan.length)} questions from ${name}`
+        : // before its level is done, a way to skip ahead (C3)
+          `${String(c.plan.length)} questions. Pass to open ${GROUPS[level + 1]?.[0] ?? ''}`;
   const inner = (
     <>
       <span className={'learn-ic learn-ic-cp' + (open ? '' : ' is-locked')} aria-hidden="true">

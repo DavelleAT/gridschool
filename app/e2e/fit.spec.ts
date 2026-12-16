@@ -497,12 +497,17 @@ for (const [w, h] of SIDEWAYS)
         await page.evaluate(() => {
           window.scrollTo(0, document.documentElement.scrollHeight);
         });
-      for (const name of ['Start with the basics', 'I’ve played before']) {
-        const btn = page.getByRole('button', { name });
+      for (const [role, name] of [
+        ['button', 'Start with the basics'],
+        ['link', 'I know sudoku'],
+      ] as const) {
+        const btn = page.getByRole(role, { name });
         await expect(btn).toBeInViewport({ ratio: 1 });
         expect(await takesItsTap(btn), `${name}: its centre takes the tap`).toBe(true);
       }
-      await expect(page.getByRole('link', { name: 'Restore your progress' })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('link', { name: 'Restore your progress from a backup code' })).toBeInViewport({
+        ratio: 1,
+      });
     });
 
 // ---------------------------------------------------------------- the tab bar (B11)

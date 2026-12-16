@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHECKPOINTS,
   GROUPS,
   MAIN,
   ORDER,
@@ -17,6 +18,10 @@ import { sanitizeLegacy } from '../../save/legacy';
 import { heroOf } from '../today/todayModel';
 import {
   allMastered,
+  checkedLevel,
+  checkOpen,
+  checkPassed,
+  checkStart,
   plainWhy,
   idOf,
   isOpen,
@@ -61,7 +66,8 @@ describe('optional steps leave Up next alone', () => {
   it('a skill not yet watched still moves to Watch', () => {
     const s = openLesson(S.XWING, 'learn')(seeded());
     expect(lessonOf(s, S.XWING).stage).toBe('learn');
-    expect(s.learn.last?.up).toBe(idOf(S.XWING));
+    // X-Wing isn't open on this path yet: it doesn't become Up next (C12)
+    expect(s.learn.last?.up).toBe(seeded().learn.last?.up);
   });
 });
 
@@ -207,5 +213,98 @@ describe('R3: a wrong reason’s why, with no marker words', () => {
           if (!o.right)
             expect(plainWhy(o.why ?? '')).not.toMatch(/outlined|\(marked\)|\(red\)|shaded|circled|highlighted/);
       }
+  });
+});
+
+// C3: a level's check opens levels ("Start where?", and from Learn): all but one right opens the next level
+describe('levels opened by a check (C3)', () => {
+  const took = (s: SaveV1, id: string, best: number, of: number): SaveV1 => ({
+    ...s,
+    learn: { ...s.learn, sessions: { ...s.learn.sessions, ['checkpoint:' + id]: { best, of } } },
+  });
+  it('the pass mark is all but one right', () => {
+    expect(checkPassed({ best: 3, of: 4 })).toBe(true);
+    expect(checkPassed({ best: 2, of: 4 })).toBe(false);
+    expect(checkPassed({ best: 4, of: 5 })).toBe(true);
+    expect(checkPassed({ best: 3, of: 5 })).toBe(false);
+  });
+  it('a fresh save has opened nothing: Up next is Scanning, Naked pairs is locked', () => {
+    const s = freshSave(0);
+    expect(checkedLevel(s)).toBe(0);
+    expect(upNext(s)).toBe(S.SCAN);
+    expect(isOpen(s, S.NAKED_SUBSET)).toBe(false);
+  });
+  it('passing the Basics check opens Intermediate: its first skill is open and Up next, Basics stays open', () => {
+    const s = took(freshSave(0), 'basics', 3, 4);
+    expect(checkedLevel(s)).toBe(1);
+    expect(isOpen(s, S.NAKED_SUBSET)).toBe(true);
+    expect(isOpen(s, S.HIDDEN_SUBSET)).toBe(false);
+    expect(isOpen(s, S.HIDDEN_SINGLE)).toBe(true);
+    expect(upNext(s)).toBe(S.NAKED_SUBSET);
+    const hero = heroOf(s, 0);
+    expect(hero.k === 'lesson' ? hero.t : null).toBe(S.NAKED_SUBSET);
+    // nothing skipped is mastered
+    expect(masteredCount(s)).toBe(0);
+  });
+  it('missing the Basics check changes nothing', () => {
+    const s = took(freshSave(0), 'basics', 2, 4);
+    expect(checkedLevel(s)).toBe(0);
+    expect(upNext(s)).toBe(S.SCAN);
+    expect(isOpen(s, S.NAKED_SUBSET)).toBe(false);
+  });
+  it('missing the Intermediate check starts the player on Intermediate; passing it opens Advanced', () => {
+    const miss = took(freshSave(0), 'intermediate', 3, 5);
+    expect(checkedLevel(miss)).toBe(1);
+    expect(upNext(miss)).toBe(S.NAKED_SUBSET);
+    const pass = took(freshSave(0), 'intermediate', 4, 5);
+    expect(checkedLevel(pass)).toBe(2);
+    expect(upNext(pass)).toBe(GROUPS[2]?.[2][0]);
+    expect(isOpen(pass, S.POINTING)).toBe(true);
+  });
+  it('the skills a check skipped come after the rest of the path', () => {
+    const all = [
+      ...(GROUPS[1]?.[2] ?? []),
+      ...(GROUPS[2]?.[2] ?? []),
+      ...(GROUPS[3]?.[2] ?? []),
+      ...(GROUPS[4]?.[2] ?? []),
+    ];
+    let s = took(freshSave(0), 'basics', 4, 4);
+    for (const t of all)
+      s.learn.lessons[idOf(t)] = { ...lessonOf(s, t), learned: true, drilled: true, applied: true, mastered: true };
+    s = { ...s };
+    expect(upNext(s)).toBe(S.SCAN);
+  });
+  it('checks open in Learn as soon as their level is open', () => {
+    const s = freshSave(0);
+    const c = (id: string) => {
+      const x = CHECKPOINTS.find((k) => k.id === id);
+      if (!x) throw new Error('no check ' + id);
+      return x;
+    };
+    expect(checkOpen(s, c('basics'))).toBe(true);
+    expect(checkOpen(s, c('intermediate'))).toBe(false);
+    expect(checkOpen(took(s, 'basics', 3, 4), c('intermediate'))).toBe(true);
+  });
+  it('checkStart: the first skill of the level the round opened', () => {
+    const c = CHECKPOINTS[0];
+    if (!c) throw new Error('no checks');
+    expect(checkStart(c, 3, 4)).toBe(S.NAKED_SUBSET);
+    expect(checkStart(c, 2, 4)).toBe(S.SCAN);
+  });
+});
+
+// C12: a deep link to a skill that isn't open yet doesn't move Next up
+describe('opening a locked skill (C12)', () => {
+  it('leaves Up next and the last skill as they were', () => {
+    let s = freshSave(0);
+    s = openLesson(S.SCAN, 'learn')(s);
+    expect(upNext(s)).toBe(S.SCAN);
+    const after = openLesson(S.XWING, 'learn')(s);
+    expect(after.learn.last).toEqual(s.learn.last);
+    expect(upNext(after)).toBe(S.SCAN);
+  });
+  it('an open skill still becomes Up next', () => {
+    const s = openLesson(S.SCAN, 'learn')(freshSave(0));
+    expect(s.learn.last?.up).toBe(idOf(S.SCAN));
   });
 });

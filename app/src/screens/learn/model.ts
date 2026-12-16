@@ -2,6 +2,8 @@
 // (js/screens.js resumeInfo/pathLevel/pathNow/stageFor, js/app.js openLesson/enterStage). Pure: (save) => value, or
 // recipes for the save store. The engine owns the teaching; this file only connects it to the save.
 import {
+  CHECKPOINTS,
+  checkpointOpen,
   GROUPS,
   IDS,
   MAIN,
@@ -56,12 +58,73 @@ export function lessonOf(s: SaveV1, t: Technique): LessonProgress {
 }
 const mastered = (s: SaveV1, t: Technique) => !!s.learn.lessons[idOf(t)]?.mastered;
 
+/** A level check's pass mark (C3, owner 15 Dec): all but one right first time. */
+export const checkPassed = (r: { best: number; of: number }): boolean => r.best >= r.of - 1;
+
+/**
+ * The level the level checks have opened (C3, "Start where?"): a check taken opens its own level, and a check passed
+ * opens the level after it. From Learn a check opens only once its level is done, so this changes nothing there; from
+ * Start where? it lets a player who knows sudoku skip ahead (or start one level down if they miss). 0: none.
+ */
+export function checkedLevel(s: SaveV1): number {
+  let out = 0;
+  for (const c of CHECKPOINTS) {
+    const r = checkpointRecord(s.learn.sessions, c.id);
+    if (!r || !Number.isInteger(r.best) || !Number.isInteger(r.of)) continue;
+    out = Math.max(out, Math.min(GROUPS.length - 1, checkPassed(r) ? c.level + 1 : c.level));
+  }
+  return out;
+}
+
+/**
+ * Opened by a level check (C3): every skill on a level before the opened one stays open to visit (skipped, not
+ * mastered: Today and Keep sharp still go by mastered), and the opened level's first skill.
+ */
+export function openedByCheck(s: SaveV1, t: Technique): boolean {
+  const lv = checkedLevel(s);
+  if (!lv) return false;
+  const g = levelOf(t);
+  return g < lv || (g === lv && GROUPS[lv]?.[2][0] === t);
+}
+
+/** A skill skipped with a level check: on a level before the opened one and never opened since. */
+const skipped = (s: SaveV1, t: Technique, lv: number): boolean =>
+  levelOf(t) < lv && !lessonStarted(s.learn.lessons[idOf(t)] ?? freshLessonFor());
+
+/**
+ * The first main skill to master: from the level a check opened when there is one (the skills it skipped come after
+ * the rest, C3), else from the start.
+ */
+export function firstToMaster(s: SaveV1): Technique | undefined {
+  const lv = checkedLevel(s);
+  return MAIN.find((k) => !mastered(s, k) && !skipped(s, k, lv)) ?? MAIN.find((k) => !mastered(s, k));
+}
+
+/**
+ * A level's check can be taken from Learn as soon as its level is open (C3: the Basics check from day one), so it is a
+ * way to skip ahead from Learn too; and once its level is done or it was taken before.
+ */
+export const checkOpen = (s: SaveV1, c: (typeof CHECKPOINTS)[number]): boolean => {
+  const first = GROUPS[c.level]?.[2][0];
+  return (
+    checkpointOpen(c, lessonsOf(s)) ||
+    !!checkpointRecord(s.learn.sessions, c.id) ||
+    (first !== undefined && isOpen(s, first))
+  );
+};
+
+/** What a check taken to skip ahead opened (C3): the first skill of the level it opens, pass or miss. */
+export function checkStart(c: (typeof CHECKPOINTS)[number], got: number, of: number): Technique | undefined {
+  const lv = Math.min(GROUPS.length - 1, checkPassed({ best: got, of }) ? c.level + 1 : c.level);
+  return GROUPS[lv]?.[2][0];
+}
+
 /** The skill Up next points at (the live app's resumeInfo). */
 export function upNext(s: SaveV1): Technique {
   const last = s.learn.last;
   const up = last ? techOf(last.up ?? last.id) : -1;
   if (up !== -1 && s.learn.lessons[idOf(up)] && !mastered(s, up)) return up;
-  const first = MAIN.find((k) => !mastered(s, k));
+  const first = firstToMaster(s);
   if (first !== undefined) return first;
   const t = last ? techOf(last.id) : -1;
   return t !== -1 ? t : S.SCAN;
@@ -94,7 +157,7 @@ export const lessonsOf = (s: SaveV1) =>
   Object.fromEntries(ORDER.map((k) => [k, lessonOf(s, k)])) as Partial<Record<Technique, LessonProgress>>;
 
 /** Open on the path: the one before it is done or mastered (owner rule, 12/9; engine skillOpen). */
-export const isOpen = (s: SaveV1, t: Technique): boolean => skillOpen(t, lessonsOf(s));
+export const isOpen = (s: SaveV1, t: Technique): boolean => skillOpen(t, lessonsOf(s)) || openedByCheck(s, t);
 
 export type NodeState = 'done' | 'now' | 'started' | 'open' | 'lock';
 /**
@@ -157,6 +220,9 @@ export const openLesson =
   (s) => {
     const L = lessonOf(s, t);
     const id = idOf(t);
+    // a skill not open on the path (an old link, a deep link to an advanced skill) can be looked at, but it isn't
+    // where you are: Next up and the last skill opened stay as they were (C12)
+    if (!isOpen(s, t) && !L.mastered) return enterStage(t, stage)(s);
     // Spot practice is optional review: it doesn't take Up next from the skill you're learning (audit A3)
     const up = L.mastered || stage === 'spot' ? s.learn.last?.up : id;
     const last = up == null ? { id } : { id, up };

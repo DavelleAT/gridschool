@@ -22,6 +22,7 @@ import {
   type Technique,
   type TodayHero,
 } from '../../engine';
+import { firstToMaster } from '../learn/model';
 import { didToday, hasNoProgress, kindStreak, localDay, readPlayGame, weekStrip } from '../../save';
 import type { Level, LessonProgress, LessonStage, PlayGameSave, SaveV1, SpotProgress, StreakKind } from '../../save';
 
@@ -73,7 +74,8 @@ export function resumeSkill(s: SaveV1): Technique {
   const free = (t: Technique | undefined): t is Technique => t !== undefined && !lessonOf(s, t).mastered;
   const up = techOf(last?.up ?? last?.id);
   if (free(up)) return up;
-  return MAIN.find((t) => !lessonOf(s, t).mastered) ?? techOf(last?.id) ?? S.SCAN;
+  // the first to master, from the level a check opened (C3)
+  return firstToMaster(s) ?? techOf(last?.id) ?? S.SCAN;
 }
 
 /** The step a skill opens on (the live app's stageFor). */

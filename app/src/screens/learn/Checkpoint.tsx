@@ -2,12 +2,15 @@
 // round from questions the level's lessons already ask, in Practice's frame (header, QuestionView, the round end).
 // Optional and blocks nothing: it opens once the level's skills are all done. It records only its best score
 // (sessions 'checkpoint:<id>') and a practice day; no attempts or mastery.
+// Taken before its level is done (Welcome's "Start where?", #/learn/checkpoint/<id>/start, C3) it is the way to skip
+// ahead: all but one right opens the next level, else the player starts on this one; the round end says which.
 import { useEffect, useState } from 'react';
 import {
   CHECKPOINTS,
   GROUPS,
   checkpointKey,
   checkpointOpen,
+  type Technique,
   firstTime,
   nextPractice,
   questionAnswer,
@@ -27,23 +30,28 @@ import { IconClose } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { feedback } from '../../ui/feedback';
 import { hrefFor } from '../../shell/router';
-import { checkpointRecord, lessonsOf, setSession } from './model';
+import { lessonHref } from '../links';
+import { checkOpen, checkpointRecord, checkStart, idOf, lessonsOf, nameOf, setSession } from './model';
 import { QuestionView } from './QuestionView';
 import { RoundEnd } from './RoundEnd';
 import '../../ui/Card.css';
 import './lesson.css';
 
-export default function Checkpoint({ id }: { id: string | undefined }) {
+export default function Checkpoint({ id, start = false }: { id: string | undefined; start?: boolean }) {
   const c = CHECKPOINTS.find((x) => x.id === id);
-  const open = useSave((s) => !!c && checkpointOpen(c, lessonsOf(s)));
+  const open = useSave((s) => !!c && (start || checkOpen(s, c)));
+  // taken before its level is done: a check to skip ahead (C3), decided once as it starts
+  const [ahead] = useState(() => start);
+  const skip = useSave((s) => !!c && !checkpointOpen(c, lessonsOf(s)));
   useEffect(() => {
     if (!c || !open) navigate('learn');
   }, [c, open]);
   if (!c || !open) return null;
-  return <Round key={c.id} id={c.id} />;
+  return <Round key={c.id} id={c.id} start={ahead} skip={ahead || skip} />;
 }
 
-function Round({ id }: { id: string }) {
+function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: boolean }) {
+  const [skip] = useState(skip0);
   const c = CHECKPOINTS.find((x) => x.id === id) ?? CHECKPOINTS[0];
   const level = GROUPS[c?.level ?? 0]?.[0] ?? '';
   const status = useSaveStatus();
@@ -71,7 +79,9 @@ function Round({ id }: { id: string }) {
         <IconButton
           label="Close the checkpoint"
           onClick={() => {
-            closeTo('learn');
+            // from Start where?, back to it
+            if (start) navigate('welcome', 'where');
+            else closeTo('learn');
           }}
         >
           <IconClose />
@@ -81,6 +91,12 @@ function Round({ id }: { id: string }) {
     />
   );
 
+  const n0 = round.plan.length;
+  const got0 = firstTime(round);
+  const passed = got0 >= n0 - 1;
+  const nextLevel = GROUPS[Math.min(GROUPS.length - 1, c.level + 1)]?.[0] ?? '';
+  const to: Technique | undefined = skip ? checkStart(c, got0, n0) : undefined;
+
   if (!task) {
     return (
       <div className="lesson-page lesson-q">
@@ -89,21 +105,65 @@ function Round({ id }: { id: string }) {
           round={round}
           lesson={{}}
           checkpoint={level}
+          {...(to !== undefined && (passed || start)
+            ? {
+                verdict: passed
+                  ? {
+                      passed: true,
+                      title: `${nextLevel} is open.`,
+                      line: `You start with ${nameOf(to)}. The ${level} lessons stay open if you want them.`,
+                    }
+                  : {
+                      passed: false,
+                      title: `You start with ${level}.`,
+                      line: `${String(n0 - 1)} right opens ${nextLevel}. Tap an answer above to see it again.`,
+                    },
+              }
+            : to !== undefined
+              ? {
+                  // from Learn, a miss changes nothing: try it again any time
+                  verdict: {
+                    passed: false,
+                    title: `${level} check done.`,
+                    line: `${String(n0 - 1)} right opens ${nextLevel}. Try it again any time.`,
+                  },
+                }
+              : {})}
           onView={(i) => {
             setPs({ ...ps, round: { ...round, view: i } });
           }}
           actions={
-            <>
-              <LinkButton href={hrefFor('learn')}>Back to your path</LinkButton>
-              <Button
-                variant="white"
-                onClick={() => {
-                  setPs(startCheckpoint(c, Date.now()));
-                }}
-              >
-                Try it again
-              </Button>
-            </>
+            to !== undefined && (passed || start) ? (
+              <>
+                <LinkButton href={lessonHref(idOf(to))}>Start {nameOf(to)}</LinkButton>
+                {passed ? (
+                  <LinkButton variant="white" href={hrefFor('learn')}>
+                    See your path
+                  </LinkButton>
+                ) : (
+                  <Button
+                    variant="white"
+                    onClick={() => {
+                      setPs(startCheckpoint(c, Date.now()));
+                    }}
+                  >
+                    Try it again
+                  </Button>
+                )}
+              </>
+            ) : (
+              <>
+                <LinkButton href={hrefFor('learn')}>Back to your path</LinkButton>
+                <Button
+                  variant="white"
+                  onClick={() => {
+                    setPs(startCheckpoint(c, Date.now()));
+                  }}
+                >
+                  Try it again
+                </Button>
+              </>
+            )
           }
         />
       </div>
@@ -137,7 +197,13 @@ function Round({ id }: { id: string }) {
         task={task}
         where={where}
         // what a check is, in the hint line beside Hint on its first question: no line of its own above the board (B20)
-        {...(qi === 0 && !task.retry && !viewing ? { rest: 'Just practice: it won’t change your progress.' } : {})}
+        {...(qi === 0 && !task.retry && !viewing
+          ? {
+              rest: skip
+                ? `Get ${String(n - 1)} right and ${nextLevel} opens.`
+                : 'Just practice: it won’t change your progress.',
+            }
+          : {})}
         viewing={viewing}
         readOnly={readOnly}
         onChange={(q) => {

@@ -1,5 +1,6 @@
 // #/learn is the path; #/learn/<skill id>[/<step>] is a lesson (Watch, Practice, Use it, Spot practice, Mastered);
-// #/learn/checkpoint/<basics|intermediate|advanced|expert> is a level's check (audit E8, D9).
+// #/learn/checkpoint/<basics|intermediate|advanced|expert> is a level's check (audit E8, D9); with /start, the check
+// taken from Welcome's "Start where?" to skip ahead (C3).
 import { lazy, Suspense } from 'react';
 import { useRoute } from '../shell/router';
 import { LearnPath } from './learn/LearnPath';
@@ -9,12 +10,12 @@ const Checkpoint = lazy(() => import('./learn/Checkpoint'));
 
 export default function LearnScreen() {
   const { rest } = useRoute();
-  const [id, step] = rest;
+  const [id, step, mode] = rest;
   return (
     <>
       {id === 'checkpoint' ? (
         <Suspense fallback={null}>
-          <Checkpoint key={step} id={step} />
+          <Checkpoint key={step} id={step} start={mode === 'start'} />
         </Suspense>
       ) : id ? (
         <Suspense fallback={null}>

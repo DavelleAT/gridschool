@@ -1,14 +1,34 @@
 // Welcome (the Alive direction, fix 4 and section 16): the wordmark, the huge headline, a tilted board with a square
-// picked, Pip cheering beside it, one line, then the stacked ways in: the sun button, "I've played before" full
-// width under it, and "Restore your progress" as a small link.
+// picked, Pip cheering beside it, one line, then the stacked ways in: the sun button and "I know sudoku" full width
+// under it, which opens "Start where?" (#/welcome/where, C3). Restore is its own button beside the wordmark (C3): it
+// brings your Gridschool back, it isn't about how much sudoku you know.
 // Leaving it either way counts as welcomed, so a new visit opens on Today.
 import { useEffect } from 'react';
-import { markIntro, markWelcomed, useSaveActions } from '../save';
+import { markWelcomed, useSaveActions } from '../save';
 import { takeTitleFocus } from '../shell/focus';
-import { Button } from '../ui/Button';
+import { hrefFor, useRoute } from '../shell/router';
+import { Button, LinkButton } from '../ui/Button';
 import { Pip } from '../ui/pip/Pip';
-import { introHref, lessonHref, settingsHref } from './links';
+import { introHref, settingsHref } from './links';
+import { StartWhere } from './welcome/StartWhere';
 import './WelcomeScreen.css';
+
+// a clock turning back, as the mock's Restore button has it
+const IconRestore = () => (
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+    <path d="M4 4v4.5h4.5" />
+    <path d="M12 8v4l2.8 1.8" />
+  </svg>
+);
 
 // The board on the page (the Alive direction, fix 4 and section 16): a whole puzzle, tilted like a sticker, one square
 // picked with its row, column and box in pale sun, as Play shows them. Decorative.
@@ -34,20 +54,33 @@ export function Wordmark() {
 }
 
 export default function WelcomeScreen() {
+  const { rest } = useRoute();
+  return rest[0] === 'where' ? <StartWhere /> : <Welcome />;
+}
+
+function Welcome() {
   const save = useSaveActions();
   useEffect(takeTitleFocus, []);
   const leave = (href: string) => () => {
     save.update(markWelcomed);
     window.location.hash = href;
   };
-  // a player who knows the rules skips the intro and starts on Scanning, with Today's three open (owner, L2)
-  const played = () => {
-    save.update(markIntro('skipped'));
-    window.location.hash = lessonHref('scan');
-  };
   return (
     <div className="welcome">
-      <Wordmark />
+      <div className="welcome-top">
+        <Wordmark />
+        {/* a returning player with a backup code (hunt B6): "Restore" alone under 360px wide */}
+        <a
+          className="welcome-restore"
+          href={settingsHref('restore')}
+          aria-label="Restore your progress from a backup code"
+        >
+          <IconRestore />
+          <span>
+            Restore<span className="welcome-restore-more"> progress</span>
+          </span>
+        </a>
+      </div>
       <h1 className="welcome-title" id="screen-title" tabIndex={-1}>
         Sudoku, <br />
         one pattern <br />
@@ -70,13 +103,10 @@ export default function WelcomeScreen() {
       </p>
       <div className="welcome-acts">
         <Button onClick={leave(introHref(1))}>Start with the basics</Button>
-        <Button variant="white" onClick={played}>
-          I’ve played before
-        </Button>
-        {/* a returning player with a backup code, as live Welcome offers (hunt B6) */}
-        <a className="welcome-restore" href={settingsHref('restore')}>
-          Restore your progress
-        </a>
+        {/* a player who knows the rules picks where to start (C3): Basics from Scanning, or a level's check */}
+        <LinkButton variant="white" href={hrefFor('welcome', 'where')}>
+          I know sudoku
+        </LinkButton>
       </div>
     </div>
   );

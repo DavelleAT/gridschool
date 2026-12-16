@@ -307,7 +307,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 // ---------------------------------------------------------------- Welcome and the intro
 
-test('Welcome: "Start with the basics" starts the intro; "I’ve played before" skips it to Scanning, and Today’s three are open (L2)', async ({
+test('Welcome: "Start with the basics" starts the intro; "I know sudoku", then Start with Basics, skips it to Scanning, and Today’s three are open (L2, C3)', async ({
   page,
 }) => {
   await open(page, '', FRESH);
@@ -315,7 +315,15 @@ test('Welcome: "Start with the basics" starts the intro; "I’ve played before" 
   await page.getByRole('button', { name: 'Start with the basics' }).click();
   await expect(page).toHaveURL(/#\/intro\/1$/);
   await page.goto('./#/welcome');
-  await page.getByRole('button', { name: 'I’ve played before' }).click();
+  await page.getByRole('link', { name: 'I know sudoku' }).click();
+  await expect(page).toHaveURL(/#\/welcome\/where$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Start where?' })).toBeVisible();
+  // Basics is picked to begin with
+  await expect(page.getByRole('radio', { name: /^Basics/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.welcome-where-what')).toHaveText(
+    'Five short lessons, starting with Scanning. Good if it’s been a while.',
+  );
+  await page.getByRole('button', { name: 'Start with Basics' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
   // no placement test, and Today isn't waiting on the intro
@@ -324,7 +332,52 @@ test('Welcome: "Start with the basics" starts the intro; "I’ve played before" 
   await expect(page.getByText('Opens after your first lesson')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
-  await expect(page.locator('.today-next').getByRole('link', { name: /^(Start Scanning|Keep going)$/ })).toBeVisible();
+  await expect(page.locator('.today-next').getByRole('link', { name: /^(Start|Finish Watch)$/ })).toBeVisible();
+});
+
+test('Start where? (C3): a later level is reached by the check from the level before; a miss starts you there, Back goes to Welcome', async ({
+  page,
+}) => {
+  await open(page, '#/welcome/where', FRESH);
+  const rows = page.getByRole('radio');
+  await expect(rows).toHaveText([
+    'BasicsStart from the first lesson',
+    'IntermediatePass the Basics check first',
+    'AdvancedPass the Intermediate check first',
+    'ExpertPass the Advanced check first',
+  ]);
+  await page.getByRole('radio', { name: /^Advanced/ }).click();
+  await expect(page.locator('.welcome-where-what')).toHaveText(
+    '5 questions on the Intermediate skills. Get 4 right and Advanced opens. If not, you start with Intermediate.',
+  );
+  await expect(page.getByRole('button', { name: 'Take the Intermediate check' })).toBeVisible();
+  await page.getByRole('radio', { name: /^Intermediate/ }).click();
+  await expect(page.locator('.welcome-where-what')).toHaveText(
+    '4 questions on the Basics skills. Get 3 right and Intermediate opens. If not, you start with Basics.',
+  );
+  await page.getByRole('button', { name: 'Take the Basics check' }).click();
+  await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics\/start$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeVisible();
+  await expect(page.getByText('Get 3 right and Intermediate opens.')).toBeVisible();
+  // close goes back to the choice
+  await page.getByRole('button', { name: 'Close the checkpoint' }).click();
+  await expect(page).toHaveURL(/#\/welcome\/where$/);
+  await page.getByRole('radio', { name: /^Intermediate/ }).click();
+  await page.getByRole('button', { name: 'Take the Basics check' }).click();
+  // every answer shown, none right first time: a miss
+  for (let i = 0; i < 4; i++) {
+    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
+    for (let k = 0; k < 5 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
+    await on.click();
+  }
+  await expect(page.locator('.re-card')).toContainText('You start with Basics. 3 right opens Intermediate.');
+  const go = page.getByRole('link', { name: 'Start Scanning' });
+  await expect(go).toHaveAttribute('href', '#/learn/scan');
+  await expect(page.getByRole('button', { name: 'Try it again' })).toBeVisible();
+  // the back button on the choice goes to Welcome
+  await page.goto('./#/welcome/where');
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/#\/welcome$/);
 });
 
 test('Welcome: a returning player can restore a backup code straight away (hunt B6)', async ({ page }) => {
@@ -336,7 +389,8 @@ test('Welcome: a returning player can restore a backup code straight away (hunt 
   });
   await page.goto('./');
   await expect(page).toHaveURL(/#\/welcome$/);
-  await page.getByRole('link', { name: 'Restore your progress' }).click();
+  // Restore is its own button beside the wordmark (C3)
+  await page.locator('.welcome-top').getByRole('link', { name: 'Restore your progress from a backup code' }).click();
   await expect(page).toHaveURL(/#\/settings\/restore$/);
   await page.locator('textarea').fill(code);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -1120,7 +1174,7 @@ test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip c
 // re-check N5: the owner's bar is "no cut-offs", so on a short phone (375x667) the intros and Welcome fit with no
 // scroll and 16px to spare past the bottom padding (room for fonts that set taller), even where D-screens cut
 for (const [name, hash, seed, main] of [
-  ['Welcome', '#/welcome', null, 'I’ve played before'],
+  ['Welcome', '#/welcome', null, 'I know sudoku'],
   ['Intro 1', '#/intro/1', WELCOMED, 'Show me the rule'],
   ['Intro 2', '#/intro/2', WELCOMED, 'Next'],
   ['Intro 3', '#/intro/3', WELCOMED, '9'],
@@ -1133,7 +1187,8 @@ for (const [name, hash, seed, main] of [
       await page.setViewportSize({ width: 375, height: 667 });
       await open(page, hash, seed, { theme });
       if (hash.endsWith('/2')) await page.locator('.board-cell[data-i="40"]').click();
-      const btn = page.getByRole('button', { name: main, exact: true }).last();
+      // Welcome's "I know sudoku" is a link to Start where? (C3)
+      const btn = page.getByRole(name === 'Welcome' ? 'link' : 'button', { name: main, exact: true }).last();
       await expect(btn).toBeVisible();
       const b = await btn.boundingBox();
       expect(b && b.y + b.height <= 667, `${name}: ${main} in view`).toBe(true);

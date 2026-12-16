@@ -61,12 +61,14 @@ export interface RoundEndProps {
   onView: (i: number) => void;
   /** A level's check (audit E8, D9): the level's name. No mastery here, only how it went. */
   checkpoint?: string;
+  /** A check taken to skip ahead (C3, "Start where?"): what it opened, said in the card instead. */
+  verdict?: { passed: boolean; title: string; line: string };
   /** Go to Use it: given, a clean round with Use it puzzles left shows the Up next card with this as its button
    *  (the screen's actions then leave out their own "Next: Use it"). */
   onUseIt?: () => void;
 }
 
-export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }: RoundEndProps) {
+export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, onUseIt }: RoundEndProps) {
   const sum0 = roundSummary(round, lesson);
   const r0 = roundEnd(round, lesson);
   const allFirst = r0.first === r0.total;
@@ -74,9 +76,9 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
   const r: typeof r0 = checkpoint
     ? {
         ...r0,
-        state: allFirst ? 'clean' : 'sharp',
-        pose: allFirst ? 'cheering' : 'idle',
-        say: allFirst ? 'Nailed it!' : 'Good practice!',
+        state: allFirst || verdict?.passed ? 'clean' : 'sharp',
+        pose: allFirst || verdict?.passed ? 'cheering' : 'idle',
+        say: allFirst ? 'Nailed it!' : verdict?.passed ? 'You passed!' : 'Good practice!',
         left: 0,
       }
     : r0;
@@ -90,7 +92,17 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, onUseIt }
 
   let card: ReactNode;
   let said: string;
-  if (checkpoint) {
+  if (checkpoint && verdict) {
+    said = `${verdict.title} ${verdict.line}`;
+    card = (
+      <div className="re-card re-card-tip">
+        <span className="re-ic">{TARGET}</span>
+        <p>
+          <b>{verdict.title}</b> {verdict.line}
+        </p>
+      </div>
+    );
+  } else if (checkpoint) {
     const line = allFirst
       ? `You can put the ${checkpoint} skills together.`
       : `Tap an answer above to see it again. Every skill can be practiced again from your path.`;
