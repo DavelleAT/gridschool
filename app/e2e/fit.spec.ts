@@ -3,7 +3,7 @@
 // sideways, light and dark. Check is always in view; the board is whole and holds still (between questions, as a hint
 // or the answer sheet comes and goes); every answer can be reached with nothing left under Check. Where it all fits,
 // it fits with 40px to spare (CI's Linux fonts set taller).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S, startPractice, buildDrillTask, savePractice, type DrillKind, type Technique } from '../src/engine';
 import { roundOn } from './round-end';
@@ -75,6 +75,24 @@ async function layout(page: Page) {
     const items = [...document.querySelectorAll('.q-choice, .q-keys .pad-key, .ui-hint')].map((e) =>
       e.getBoundingClientRect(),
     );
+    // each answer or key wholly between the pinned header (or pinned board) and Check takes a tap at its centre
+    // (Codex R3 tests: inside the bounds is not enough)
+    const wrap = document.querySelector('.lesson-board-wrap')!;
+    const clearTop =
+      wrap.hasAttribute('data-over') && board.top <= head.bottom + 5
+        ? wrap.getBoundingClientRect().bottom
+        : head.bottom;
+    const covered = [...document.querySelectorAll<HTMLElement>('.q-choice, .q-keys .pad-key')]
+      .filter((e) => {
+        const b = e.getBoundingClientRect();
+        return b.top >= clearTop - 0.5 && b.bottom <= Math.min(bar.top, innerHeight) + 0.5 && b.right <= innerWidth;
+      })
+      .filter((e) => {
+        const b = e.getBoundingClientRect();
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return !hit || !e.contains(hit);
+      })
+      .map((e) => e.textContent.trim().slice(0, 24));
     const sideways = board.right <= bar.left + 1;
     return {
       board,
@@ -83,6 +101,7 @@ async function layout(page: Page) {
       check,
       items,
       sideways,
+      covered,
       more: document.querySelector('.q-screen')!.hasAttribute('data-more'),
       scroll: document.documentElement.scrollHeight - innerHeight,
       vh: innerHeight,
@@ -116,6 +135,7 @@ for (const [w, h] of SIZES) {
           expect(L.board.bottom, `${what} ${to}: whole board in view`).toBeLessThanOrEqual(
             L.sideways ? h + 0.5 : L.bar.top + 1,
           );
+          expect(L.covered, `${what} ${to}: answers in the clear that something else takes the tap of`).toEqual([]);
           if (to === 'end')
             for (const it of L.items)
               expect(it.bottom, `${what}: nothing under Check at the end`).toBeLessThanOrEqual(L.bar.top + 1);
@@ -401,6 +421,14 @@ const SIDEWAYS = [
   [568, 320],
 ] as const;
 
+/** In view is not enough: nothing may sit over it (Codex R3 tests). */
+const takesItsTap = (el: Locator) =>
+  el.evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!hit && e.contains(hit);
+  });
+
 // B12: Mastered held sideways was the phone's column, its buttons below the fold; now Watch's split, all on screen.
 // 874x402 and 844x390 keep 40px to spare (CI's fonts set taller); 667x375 and 568x320 fit with less, so there the
 // test asks only that everything can be reached. The same for Welcome (B19)
@@ -431,8 +459,11 @@ for (const [w, h] of SIDEWAYS)
         await page.locator('.mst').evaluate((e) => {
           e.scrollTo(0, e.scrollHeight);
         });
-      for (const name of [/^Next skill: /, /^Back to Today$/])
-        await expect(page.getByRole('link', { name })).toBeInViewport({ ratio: 1 });
+      for (const name of [/^Next skill: /, /^Back to Today$/]) {
+        const link = page.getByRole('link', { name });
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect(await takesItsTap(link), `${String(name)}: its centre takes the tap`).toBe(true);
+      }
     });
 
 // B19: Welcome held sideways was the phone's column: a squeezed board, and its choices below the fold
@@ -466,8 +497,11 @@ for (const [w, h] of SIDEWAYS)
         await page.evaluate(() => {
           window.scrollTo(0, document.documentElement.scrollHeight);
         });
-      for (const name of ['Start with the basics', 'I’ve played before'])
-        await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      for (const name of ['Start with the basics', 'I’ve played before']) {
+        const btn = page.getByRole('button', { name });
+        await expect(btn).toBeInViewport({ ratio: 1 });
+        expect(await takesItsTap(btn), `${name}: its centre takes the tap`).toBe(true);
+      }
       await expect(page.getByRole('link', { name: 'Restore your progress' })).toBeInViewport({ ratio: 1 });
     });
 
@@ -499,7 +533,8 @@ for (const theme of ['light', 'dark'] as const)
     expect(Math.round(bar.right)).toBe(375);
     expect(Math.round(bar.bottom)).toBe(667);
     const row = await box(page, '.today-three .ui-row');
-    expect(row.bottom, 'the first task above the bar').toBeLessThanOrEqual(bar.top);
+    // with 40px to spare, for fonts that set taller (Linux CI) (Codex R3 tests)
+    expect(row.bottom, 'the first task above the bar').toBeLessThanOrEqual(bar.top - 40);
   });
 
 // Codex R3 #5: with two puzzles going, Play's coach choice sat under the docked bar at 375x667 (both centres hit the
@@ -545,9 +580,10 @@ for (const theme of ['light', 'dark'] as const)
     const go = await box(page, '.today-next-go');
     const list = await box(page, '.today-three');
     expect(list.left, 'the list beside Next up').toBeGreaterThanOrEqual(go.right);
-    expect(go.bottom, 'Keep going above the bar').toBeLessThanOrEqual(await barTop(page));
+    // with 40px to spare, for fonts that set taller (Linux CI) (Codex R3 tests)
+    expect(go.bottom, 'Keep going above the bar').toBeLessThanOrEqual((await barTop(page)) - 40);
     expect((await box(page, '.today-three .ui-row')).bottom, 'the first task too').toBeLessThanOrEqual(
-      await barTop(page),
+      (await barTop(page)) - 40,
     );
   });
 
