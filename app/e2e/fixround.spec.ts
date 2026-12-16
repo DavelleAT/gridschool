@@ -197,7 +197,8 @@ test.describe('short phones and sideways: the main action is on screen (Codex C8
       const next = page.locator('.watch-next');
       for (let k = 0; k < 40; k++) {
         const box = await next.boundingBox();
-        expect(box && box.y + box.height, `${id} step ${String(k + 1)}`).toBeLessThanOrEqual(568);
+        // with room to spare: CI's fonts set taller (the lesson header grew 23px in Codex R3 #1, and 80% left 4px short)
+        expect(box && box.y + box.height, `${id} step ${String(k + 1)}`).toBeLessThanOrEqual(568 - 20);
         if ((await next.textContent()) !== 'Next') break;
         await next.click();
       }

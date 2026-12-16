@@ -1423,10 +1423,12 @@
     line-height: 1.4;
   }
 }
-/* the smallest phones (320x568): a smaller board and caption, so Next is on screen at every step (Codex C8) */
+/* the smallest phones (320x568): a smaller board and caption, so Next is on screen at every step (Codex C8). 72% of the
+   column, the questions' floor, since the lesson header's steps got a real 44px row (Codex R3 #1): 80% left Next 4px
+   off the bottom on CI's fonts */
 @media (max-width: 899px) and (max-height: 600px) and (min-height: 501px) {
   .lesson-watch .lesson-board-wrap {
-    width: 80%;
+    width: 72%;
   }
   .lesson-watch .watch-say {
     min-height: 0;
