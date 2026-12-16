@@ -277,6 +277,11 @@
     margin: 8px 2px 0;
     font-size: var(--fs-15);
   }
+  /* Pip's longest notes line (step 2) left the keys no room to spare at 375 (B17) */
+  .intro-5 .intro-bubble {
+    padding: 8px 12px;
+    font-size: var(--fs-15);
+  }
   .intro-5 .intro-top,
   .intro-6 .intro-top {
     min-height: 44px;
@@ -332,6 +337,29 @@
 @media (min-width: 900px) {
   .intro {
     max-width: 520px;
+  }
+  /* a laptop: the board on the left at the window's height, Pip, the steps and the keys beside it, as a lesson does,
+     so the keys are never below the fold with the sides empty (B7) */
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) {
+    display: grid;
+    grid-template-columns: min(calc(100dvh - 180px), 520px) minmax(320px, 400px);
+    column-gap: 40px;
+    align-items: start;
+    justify-content: center;
+    max-width: none;
+  }
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > * {
+    grid-column: 2;
+  }
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > .intro-top {
+    grid-column: 1 / -1;
+  }
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > .board {
+    grid-column: 1;
+    grid-row: 2 / span 12;
+    width: 100%;
+    position: sticky;
+    top: 32px;
   }
 }
 
@@ -437,10 +465,33 @@
     width: 48px;
     height: 48px;
   }
-  .intro-5 .pad-key {
-    height: 40px;
-  }
   .intro-5 .tools {
+    margin: 4px 0;
+  }
+  /* intro 6: both rows of keys on screen before anything else (B7): Pip smaller, the board gives way */
+  .app-screen:has(.intro-6) {
+    padding-bottom: var(--safe-b);
+  }
+  .intro-6 .board {
+    width: 72%;
+  }
+  .intro-6 .intro-say .pip svg {
+    width: 48px;
+    height: 48px;
+  }
+  :is(.intro-5, .intro-6) .intro-bubble {
+    padding: 8px 12px;
+    font-size: var(--fs-15);
+  }
+  /* intro 5: its keys are a full 44px, as Play's (B17), so the board and the step line are a step smaller */
+  .intro-5 .board {
+    width: 64%;
+  }
+  .intro-5 .intro-step {
+    margin-top: 6px;
+    font-size: var(--fs-14);
+  }
+  .intro-6 .intro-play .tools {
     margin: 4px 0;
   }
 }

@@ -6,7 +6,7 @@ import { markIntro, useSaveActions } from '../../save';
 import { isGrid, keep, kept } from './introKeep';
 import { useRoute } from '../../shell/router';
 import { feedback } from '../../ui/feedback';
-import { Button } from '../../ui/Button';
+import { Button, type ButtonProps } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
@@ -63,6 +63,43 @@ const go = (href: string) => {
 };
 const later = (ms: number, f: () => void) => window.setTimeout(f, motionOn() ? ms : 0);
 const flashId = () => Date.now() + Math.random();
+
+/** Next, in the place of the keys that just finished the step: focus goes to it, as the key pressed has gone. Not
+ *  when the step opens already done (a revisit): focus is the page's then. */
+function NextButton({ focus, ...props }: ButtonProps & { focus: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focus) ref.current?.focus();
+  }, [focus]);
+  return <Button ref={ref} {...props} />;
+}
+
+/** Number keys on a laptop work wherever focus is in the step (on Notes, Undo, a key), as in Play (B18): a digit goes
+ *  to the selected square, Backspace or Delete erases. The board handles its own keys when it has focus. */
+function useNumberKeys(onDigit: (d: number) => void, onErase: () => void) {
+  const keys = useRef({ onDigit, onErase });
+  useEffect(() => {
+    keys.current = { onDigit, onErase };
+  });
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('input, textarea, select, [role="dialog"], [role="grid"]')) return;
+      if (/^[1-9]$/.test(e.key)) {
+        e.preventDefault();
+        keys.current.onDigit(Number(e.key));
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        keys.current.onErase();
+      }
+    };
+    document.addEventListener('keydown', on);
+    return () => {
+      document.removeEventListener('keydown', on);
+    };
+  }, []);
+}
 
 // ---------------------------------------------------------------- the frame
 
@@ -251,6 +288,7 @@ function Step3() {
   const where = PART_NAME[part];
   const answer = missingFrom(cells);
   const done = solved && part === 2;
+  const [openedDone] = useState(done);
   const timer = useRef(0);
   useEffect(
     () => () => {
@@ -316,13 +354,11 @@ function Step3() {
             );
           })}
         </div>
-        <h2 className="intro-q">
-          {/* the chip names the row, column or box: one short question (it keeps the column on a small phone) */}
-          Which number is missing?
-        </h2>
-        <AnswerKeys onDigit={press} label="Number keys" />
+        {/* done: the question and keys go and Next takes their place, so a full box never sits over "Which number is
+            missing?" (B17) */}
         {done ? (
-          <Button
+          <NextButton
+            focus={!openedDone}
             variant="grape"
             className="intro-next"
             onClick={() => {
@@ -330,8 +366,16 @@ function Step3() {
             }}
           >
             Next: a square follows all three
-          </Button>
-        ) : null}
+          </NextButton>
+        ) : (
+          <>
+            <h2 className="intro-q">
+              {/* the chip names the row, column or box: one short question (it keeps the column on a small phone) */}
+              Which number is missing?
+            </h2>
+            <AnswerKeys onDigit={press} label="Number keys" />
+          </>
+        )}
       </section>
     </>
   );
@@ -536,6 +580,8 @@ function Step5() {
     setHist(hist.slice(0, -1));
     setSt({ ...prev, notesOn: st.notesOn });
   };
+  useNumberKeys(digit, erase);
+  const [openedDone] = useState(st.stage === 'done');
   const marks: Marks = { [NOTES_CELL]: st.stage === 'done' ? 'right' : 'gap' };
   return (
     <>
@@ -560,31 +606,36 @@ function Step5() {
       <p className="intro-step" aria-live="polite">
         {stepText[st.stage]}
       </p>
-      <ToolRow
-        items={[
-          { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: undo, disabled: !hist.length },
-          {
-            id: 'notes',
-            label: 'Notes',
-            icon: <IconNotes />,
-            onClick: toggleNotes,
-            pressed: st.notesOn,
-            tag: st.notesOn ? 'On' : 'Off',
-          },
-          { id: 'hint', label: 'Hint', icon: <IconHint />, onClick: () => undefined, disabled: true },
-        ]}
-      />
-      <NumberPad onDigit={digit} onErase={erase} showCounts={false} notesMode={st.notesOn} />
+      {/* done: the tools and keys have nothing left to do, so Next takes their place (B17) */}
       {st.stage === 'done' ? (
-        <Button
+        <NextButton
+          focus={!openedDone}
           className="intro-next"
           onClick={() => {
             go(introHref(6));
           }}
         >
           Next: your first sudoku
-        </Button>
-      ) : null}
+        </NextButton>
+      ) : (
+        <>
+          <ToolRow
+            items={[
+              { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: undo, disabled: !hist.length },
+              {
+                id: 'notes',
+                label: 'Notes',
+                icon: <IconNotes />,
+                onClick: toggleNotes,
+                pressed: st.notesOn,
+                tag: st.notesOn ? 'On' : 'Off',
+              },
+              { id: 'hint', label: 'Hint', icon: <IconHint />, onClick: () => undefined, disabled: true },
+            ]}
+          />
+          <NumberPad onDigit={digit} onErase={erase} showCounts={false} notesMode={st.notesOn} />
+        </>
+      )}
     </>
   );
 }
@@ -728,6 +779,7 @@ function Step6({ onDone }: { onDone: () => void }) {
         : { pose: 'pointing', text: `This ${a.kind} is missing just one number.` },
     );
   };
+  useNumberKeys(digit, erase);
   const marks: Marks = {};
   area.forEach((i) => {
     marks[i] = 'area';

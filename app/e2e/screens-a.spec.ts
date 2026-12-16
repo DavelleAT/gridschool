@@ -951,7 +951,10 @@ test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip c
 }) => {
   await open(page, '#/intro/6', WELCOMED);
   const last = await page.locator('.intro-play .pad-key').last().boundingBox();
-  expect(last && 874 - (last.y + last.height)).toBeLessThan(48);
+  const vp = page.viewportSize() ?? { width: 402, height: 874 };
+  // a phone: pinned near the bottom (P3); a laptop: beside the board, in view (B7)
+  if (vp.width < 900) expect(last && vp.height - (last.y + last.height)).toBeLessThan(48);
+  else expect(last && last.y + last.height).toBeLessThanOrEqual(vp.height);
   for (const [i, d] of [
     [9, 6],
     [21, 3],

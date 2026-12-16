@@ -255,3 +255,134 @@ for (const how of [0, 3])
     await page.locator('.lesson-board-wrap .board-cell:not(.is-given)').first().click();
     await expect(page.locator('.q-issue')).toHaveCount(0);
   });
+
+// ---------------------------------------------------------------- the intro
+
+async function openIntro(page: Page, step: number, theme: 'light' | 'dark', kept?: unknown) {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+  await page.goto('./');
+  await page.evaluate(
+    ([step, kept, theme]) => {
+      localStorage.setItem('gsnext.theme', theme);
+      if (kept !== undefined) sessionStorage.setItem('gs.intro.' + String(step), JSON.stringify(kept));
+    },
+    [step, kept, theme] as const,
+  );
+  await page.goto('about:blank');
+  await page.goto('./#/intro/' + String(step));
+  await page.locator('#screen-title').waitFor({ state: 'attached' });
+  await page.evaluate(() => document.fonts.ready);
+}
+const keysBottom = (page: Page) =>
+  page.evaluate(() =>
+    Math.max(...[...document.querySelectorAll('.pad-key')].map((k) => k.getBoundingClientRect().bottom)),
+  );
+const scrolls = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+
+// B7: "Your first sudoku": at 320 the key the first gap needs was cut in half; on a laptop the keys were below the fold
+for (const [w, h] of SIZES)
+  for (const theme of ['light', 'dark'] as const)
+    test(`${String(w)}x${String(h)} ${theme}: intro 6 has both rows of keys on screen (B7)`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await openIntro(page, 6, theme);
+      await expect(page.locator('.pad-key')).toHaveCount(10);
+      expect(await scrolls(page), 'no scroll').toBeLessThanOrEqual(0);
+      expect(await keysBottom(page), 'every key in view').toBeLessThanOrEqual(h);
+      if (w === 320) {
+        // the keys are pinned to the bottom; the room above them is what's to spare
+        const spare = await page
+          .locator('.intro-6 > .intro-play')
+          .evaluate((e) => parseFloat(getComputedStyle(e).marginTop));
+        expect(spare, 'room to spare above the keys').toBeGreaterThanOrEqual(40);
+      }
+      if (w >= 900) {
+        // a laptop: the keys beside the board, with room under them
+        const b = await box(page, '.intro .board');
+        const k = await box(page, '.pad-key');
+        expect(k.left, 'keys beside the board').toBeGreaterThanOrEqual(b.right);
+        expect(await keysBottom(page)).toBeLessThanOrEqual(h - 40);
+      }
+    });
+
+// B17: intro 5 at 320 had 40px keys, and when done its dead keypad cut Next; it fits at every step now, with room
+for (const [w, h] of [
+  [320, 568],
+  [375, 667],
+] as const)
+  test(`${String(w)}x${String(h)}: intro 5 keeps 44px keys on screen at every step; done, Next takes their place (B17)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await openIntro(page, 5, 'light');
+    const fits = async (what: string) => {
+      expect(await scrolls(page), `${what}: no scroll`).toBeLessThanOrEqual(0);
+      expect(await keysBottom(page), `${what}: keys with room to spare`).toBeLessThanOrEqual(h - 40);
+      const k = await box(page, '.pad-key');
+      expect(k.bottom - k.top, `${what}: 44px keys`).toBeGreaterThanOrEqual(44);
+    };
+    await fits('step 1');
+    await page.getByRole('button', { name: /^Notes/ }).click();
+    await fits('step 2');
+    const two = (await page.locator('.intro-step').textContent()) ?? '';
+    for (const d of /could be (\d) or (\d)/.exec(two)!.slice(1))
+      await page
+        .locator('.pad-key')
+        .nth(Number(d) - 1)
+        .click();
+    await fits('step 3');
+    const three = (await page.locator('.intro-step').textContent()) ?? '';
+    await page.getByRole('button', { name: /^Notes/ }).click();
+    const sel = Number(await page.locator('.board-cell.is-sel').getAttribute('data-i'));
+    await page.locator(`.board [data-i="${String(sel + (three.includes('right') ? 1 : -1))}"]`).click();
+    await page
+      .locator('.pad-key')
+      .nth(Number(/so it’s (\d)/.exec(three)![1]) - 1)
+      .click();
+    await fits('step 4');
+    await page.locator(`.board [data-i="${String(sel)}"]`).click();
+    const four = (await page.locator('.intro-step').textContent()) ?? '';
+    await page
+      .locator('.pad-key')
+      .nth(Number(/place the (\d)/.exec(four)![1]) - 1)
+      .click();
+    // done: the tools and keys go, Next is in view and takes the focus the last key had
+    await expect(page.locator('.pad-key')).toHaveCount(0);
+    const next = page.getByRole('button', { name: 'Next: your first sudoku' });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await expect(next).toBeFocused();
+  });
+
+// B17: revisiting intro 3 once it's done showed "Which number is missing?" under a full box, and Next off the screen
+test('320x568: intro 3, done and opened again, shows Next in place of the question and keys (B17)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openIntro(page, 3, 'light', { part: 2, solved: true });
+  await expect(page.getByText('Which number is missing?')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Number keys' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next: a square follows all three' })).toBeInViewport({ ratio: 1 });
+  expect(await scrolls(page)).toBeLessThanOrEqual(0);
+});
+
+// B18: on a laptop, typed numbers did nothing once a toolbar button (Notes) had focus; Play takes them
+test('1280x800: in the intro, numbers typed after clicking Notes go to the selected square (B18)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openIntro(page, 6, 'light');
+  // the first gap, row 2 column 1 (it takes a 6)
+  await page.locator('.board [data-i="9"]').click();
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await expect(page.getByRole('button', { name: /^Notes/ })).toBeFocused();
+  await page.keyboard.press('6');
+  await expect(page.locator('.board [data-i="9"] .board-notes')).toContainText('6');
+  // Notes off again, then a typed 6 places it
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await page.keyboard.press('6');
+  await expect(page.locator('.board [data-i="9"] .board-digit')).toHaveText('6');
+  // and in intro 5: Notes on, a typed number is a note in the marked square
+  await openIntro(page, 5, 'light');
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  const two = (await page.locator('.intro-step').textContent()) ?? '';
+  const d = /could be (\d) or/.exec(two)![1]!;
+  await page.keyboard.press(d);
+  await expect(page.locator('.board-cell.is-sel .board-notes')).toContainText(d);
+});
