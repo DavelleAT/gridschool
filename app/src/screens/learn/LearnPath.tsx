@@ -4,8 +4,8 @@
 // lessons hang on a line in the level color (dashed while the level is shut). Levels open and close (the current one
 // opens by default; what you open or close is remembered for the session). A lesson row is its name only: the icon
 // carries the state (mint mastered, sun current and a little larger, outline not yet), and the row's accessible name
-// says it. The current lesson has a compact Start or Continue under its name. "Another way to take notes" (Corner
-// and Center marks, optional) hangs under Full notes. Each level's check sits right under its level (D9).
+// says it. The current lesson has a compact Start, or the step that's left (C10), under its name. "Corner and center
+// marks" (optional) hangs under Full notes. Each level's check sits right under its level (D9).
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CHECKPOINTS, GROUPS, MAIN, S, SIDE_BRANCH, T, isSide, openAfter, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
@@ -158,7 +158,7 @@ function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void })
           <span className="learn-ic learn-ic-side" aria-hidden="true">
             <SkillIcon t={S.CORNER} />
           </span>
-          <span className="learn-row-text learn-side-text">
+          <span className="learn-row-text">
             <b>{SIDE_BRANCH.name}</b>
             <span>Optional</span>
           </span>
@@ -275,14 +275,14 @@ function Level({
 
 /**
  * A level's check (audit E8, D9): a short mixed round at the end of the level, named for it ("Basics check"). It
- * opens once the level's skills are all done; its best score shows when it's been done. Optional.
+ * opens with its level (C3); while the next level isn't open, passing it opens that level. Its best score shows once
+ * it's been taken. Optional.
  */
 function CheckpointRow({ level }: { level: number }) {
   const save = useSave((s) => s);
   const c = CHECKPOINTS.find((x) => x.level === level);
   if (!c) return null;
   const name = GROUPS[level]?.[0] ?? '';
-  // open once its level is done, or once taken from Start where? (C3)
   const open = checkOpen(save, c);
   const rec = checkpointRecord(save.learn.sessions, c.id);
   // a check opens with its level (R4-C7: it said "when Advanced is done")

@@ -1,9 +1,9 @@
 // A level's check (owner, 12/9, audit E8; D9 names it "Basics check"): #/learn/checkpoint/<basics|intermediate|advanced|expert>. A short mixed
 // round from questions the level's lessons already ask, in Practice's frame (header, QuestionView, the round end).
-// Optional and blocks nothing: it opens once the level's skills are all done. It records only its best score
-// (sessions 'checkpoint:<id>') and a practice day; no attempts or mastery.
-// Taken before its level is done (Welcome's "Start where?", #/learn/checkpoint/<id>/start, C3) it is the way to skip
-// ahead: all but one right opens the next level, else the player starts on this one; the round end says which.
+// Optional and blocks nothing: it opens with its level (C3). It records only its best score (sessions
+// 'checkpoint:<id>') and a practice day; no attempts or mastery. While the next level isn't open, it is the way to skip
+// ahead: all but one right opens the next level. Taken from Welcome's "Start where?" (#/learn/checkpoint/<id>/start,
+// C3), a miss starts the player on this level instead; the round end says which.
 import { useEffect, useState } from 'react';
 import {
   CHECKPOINTS,
@@ -29,7 +29,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { feedback } from '../../ui/feedback';
 import { hrefFor } from '../../shell/router';
 import { lessonHref } from '../links';
-import { checkLeadsOpen, checkOpen, checkStart, idOf, isStartCheck, nameOf, recordCheck } from './model';
+import { checkLeadsOpen, checkOpen, checkPassed, checkStart, idOf, isStartCheck, nameOf, recordCheck } from './model';
 import { QuestionView } from './QuestionView';
 import { RoundEnd } from './RoundEnd';
 import '../../ui/Card.css';
@@ -96,7 +96,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
 
   const n0 = round.plan.length;
   const got0 = firstTime(round);
-  const passed = got0 >= n0 - 1;
+  const passed = checkPassed({ best: got0, of: n0 });
   const nextLevel = GROUPS[Math.min(GROUPS.length - 1, c.level + 1)]?.[0] ?? '';
   const to: Technique | undefined = skip ? checkStart(c, got0, n0) : undefined;
 

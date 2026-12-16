@@ -818,7 +818,10 @@ test('Learn: the optional group is "Corner and center marks", in line with the l
       .first()
       .evaluate((e) => Math.round(e.getBoundingClientRect().left));
   expect(
-    Math.abs((await left('.learn-side-text b')) - (await left('.learn-lvl-body > .learn-lesson .learn-lesson-name'))),
+    Math.abs(
+      (await left('.learn-side-head .learn-row-text b')) -
+        (await left('.learn-lvl-body > .learn-lesson .learn-lesson-name')),
+    ),
   ).toBeLessThan(2);
   expect(
     Math.abs((await left('.learn-ic-side')) - (await left('.learn-lvl-body > .learn-lesson .learn-ic'))),

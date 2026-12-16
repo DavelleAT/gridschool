@@ -64,8 +64,9 @@ export const checkPassed = (r: { best: number; of: number }): boolean => r.best 
 
 /**
  * The level the level checks have opened (C3, "Start where?"): a check taken opens its own level, and a check passed
- * opens the level after it. From Learn a check opens only once its level is done, so this changes nothing there; from
- * Start where? it lets a player who knows sudoku skip ahead (or start one level down if they miss). 0: none.
+ * opens the level after it. From Learn a check opens with its level, so taking it opens nothing new and only a pass
+ * moves on; from Start where? it lets a player who knows sudoku skip ahead (or start one level down if they miss).
+ * 0: none.
  */
 export function checkedLevel(s: SaveV1): number {
   let out = 0;
@@ -100,7 +101,7 @@ export function firstToMaster(s: SaveV1): Technique | undefined {
 
 /**
  * A level's check can be taken from Learn as soon as its level is open (C3: the Basics check from day one), so it is a
- * way to skip ahead from Learn too; and once its level is done or it was taken before.
+ * way to skip ahead from Learn too; also once its level is done, or once it's been taken.
  */
 export const checkOpen = (s: SaveV1, c: (typeof CHECKPOINTS)[number]): boolean => {
   const first = GROUPS[c.level]?.[2][0];
@@ -174,9 +175,9 @@ export function upNext(s: SaveV1): Technique {
 }
 export const levelOf = (t: Technique) => (isSide(t) ? SIDE_BRANCH.level : GROUPS.findIndex((g) => g[2].includes(t)));
 export const levelDone = (s: SaveV1, g: number) => (GROUPS[g]?.[2] ?? []).every((k) => mastered(s, k));
-/** Skills learned toward "all": the main path only, the optional side branch doesn't count (audit E4 follow-up). */
+/** Skills mastered toward "all": the main path only, the optional side branch doesn't count (audit E4 follow-up). */
 export const masteredCount = (s: SaveV1) => MAIN.filter((k) => mastered(s, k)).length;
-/** Every main-path skill learned (the side branch is optional, audit E4). */
+/** Every main-path skill mastered (the side branch is optional, audit E4). */
 export const allMastered = (s: SaveV1) => MAIN.every((k) => mastered(s, k));
 
 /** The level the path shows: Up next's, unless it's finished (then the first that isn't); -1 once all are. */
