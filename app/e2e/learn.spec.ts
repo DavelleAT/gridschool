@@ -490,10 +490,11 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
           expect(b.bottom, `${to}: whole board above Check`).toBeLessThanOrEqual(bar.top + 1);
           await expect(check, `${to}: Check in view`).toBeInViewport({ ratio: 1 });
         }
-        // the board's notes still read: no smaller than at the smallest phones' floor
+        // the board's notes still read: a board that scrolls keeps 72% of the window's width (re-check N6, owner OK;
+        // Codex R3 #6)
         const b = await box(page, '.lesson-board-wrap .board');
         const col = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
-        expect(b.right - b.left, 'board size').toBeGreaterThanOrEqual(col * 0.6 - 9);
+        expect(b.right - b.left, 'board size').toBeGreaterThanOrEqual(Math.floor(Math.min(col, w * 0.72)));
         const last = page.locator('.q-keys .pad-key, .q-choice').last();
         const k = await last.boundingBox();
         const bar = await page.locator('.q-bar').boundingBox();

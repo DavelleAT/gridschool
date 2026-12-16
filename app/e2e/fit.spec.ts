@@ -5,7 +5,7 @@
 // it fits with 40px to spare (CI's Linux fonts set taller).
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { S, type DrillKind, type Technique } from '../src/engine';
+import { S, startPractice, buildDrillTask, savePractice, type DrillKind, type Technique } from '../src/engine';
 import { roundOn } from './round-end';
 
 // each test sets its own sizes: once, in one project (the layout is the same in both engines)
@@ -180,14 +180,11 @@ for (const [w, h] of [
     await open(page, 'learn/hiddensingle/practice', 'light', round('hiddensingle', S.HIDDEN_SINGLE, 'explain'));
     await page.locator('.lesson-board-wrap .board').waitFor();
     const before = await box(page, '.lesson-board-wrap .board');
-    // a wrong reason (the first one that is), then the sheet
-    const n = await page.locator('.q-choice').count();
-    for (let k = 0; k < n; k++) {
-      await page.locator('.q-choice').nth(k).click();
-      await page.getByRole('button', { name: 'Check', exact: true }).click();
-      if (await page.locator('.ui-panel-wrong').count()) break;
-      throw new Error('the first reason was right');
-    }
+    // a wrong reason, known from the question itself (not hoped for in the first place), then the sheet
+    const wrong = buildDrillTask(S.HIDDEN_SINGLE, 'explain', 'drill', 0, 0).opts!.all.findIndex((a) => !a.right);
+    expect(wrong).toBeGreaterThanOrEqual(0);
+    await page.locator('.q-choice').nth(wrong).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     const sheet = page.locator('.ui-panel-wrong');
     await expect(sheet).toBeVisible();
     const open1 = await box(page, '.lesson-board-wrap .board');
@@ -590,3 +587,48 @@ for (const [w, h] of [
         );
       }
     });
+
+// ---------------------------------------------------------------- Codex's R3 review
+
+const Q_FIXTURES = [
+  ['hiddensingle', S.HIDDEN_SINGLE, 'explain'],
+  ['hiddensingle', S.HIDDEN_SINGLE, 'place'],
+  ['notes', S.NOTES, 'notes'],
+] as const;
+
+// #6: a board that scrolls keeps 72% of the window's width (re-check N6, owner OK), and every board 72% of the column;
+// each of the Scanning round's six questions, dealt as Practice deals them (not one picked at random)
+for (const [w, h] of [
+  [320, 568],
+  [375, 667],
+] as const)
+  test(`${String(w)}x${String(h)}: every board keeps 72% of the column, and a pinned one 72% of the window (Codex R3 #6)`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: w, height: h });
+    const plan = startPractice(S.SCAN, 1000).round.plan;
+    const fixtures = [
+      ...plan.map(([pt, kind], qi) => ['scan', pt, kind, qi] as const),
+      ...Q_FIXTURES.map(([id, t, kind]) => [id, t, kind, 0] as const),
+    ];
+    for (const [id, t, kind, qi] of fixtures) {
+      await open(page, `learn/${id}/practice`, 'light', (s) => {
+        s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? {}), warm: true } as never;
+        // the round's own question qi, dealt as its first (so it carries the goal line too)
+        s.learn.sessions[`drill:${id}:drill`] =
+          id === 'scan'
+            ? savePractice({ ...startPractice(S.SCAN, 1000).round, task: buildDrillTask(t, kind, 'drill', qi, 0) })
+            : roundOn(t, kind, qi);
+      });
+      await page.locator('.lesson-board-wrap .board').waitFor();
+      const b = await box(page, '.lesson-board-wrap .board');
+      const col = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
+      const pinned = await page.locator('.lesson-board-wrap[data-over]').count();
+      const floor = pinned ? Math.min(col, w * 0.72) : col * 0.72;
+      expect(
+        b.right - b.left,
+        `${id} ${kind} ${String(qi)}${pinned ? ' (pinned)' : ''}: board size`,
+      ).toBeGreaterThanOrEqual(Math.floor(floor));
+    }
+  });

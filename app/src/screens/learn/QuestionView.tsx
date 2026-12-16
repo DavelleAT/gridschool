@@ -481,7 +481,6 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
  * or leave the screen (B6). While anything is still below Check, the q-screen is marked data-more. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 export const FIT_MIN = 0.72;
-const FIT_MIN_BARE = 0.6;
 /** The sheet closed on an open question (Try again): focus goes back to where the answer is made, the selected
  *  square or the board's one stop, else the first key or choice, never the page itself (Codex C10). */
 function useFocusBack(fit: RefObject<HTMLDivElement | null>, panelUp: boolean, open: boolean) {
@@ -519,18 +518,16 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
       const others = document.documentElement.scrollHeight - wrap.offsetHeight - pad;
       const w = wrap.clientWidth;
       const room = window.innerHeight - others;
-      // the smallest phones (568 tall): a board with no notes may shrink to 60% of the column, and one with notes a
-      // few px under 72%, when that puts Check on screen (Codex C8)
-      const small = window.innerHeight <= 600;
-      const notes = !!wrap.querySelector('.board-notes');
-      let floor = small ? w * (notes ? FIT_MIN : FIT_MIN_BARE) - (notes ? 8 : 0) : w * FIT_MIN;
+      // one rule (Codex R3 #6): the board takes the room, down to 72% of the column. Check is pinned on screen
+      // anyway (B6), so a smaller board would buy nothing
+      let floor = w * FIT_MIN;
       if (room < floor) {
         // the rest scrolls under the pinned board, just below the header
         wrap.dataset.over = '';
         const head = document.querySelector<HTMLElement>('.lesson-head');
         wrap.style.setProperty('--q-stick', `${String(head?.offsetHeight ?? 0)}px`);
-        // it scrolls anyway, so a smaller board buys nothing: the usual 72%, not 60% (18px squares at 320, C18)
-        floor = Math.max(floor, w * FIT_MIN);
+        // it scrolls anyway, so the board keeps 72% of the window's width, as before R3 (re-check N6, owner OK)
+        floor = Math.max(floor, window.innerWidth * FIT_MIN);
       }
       floor = Math.min(w, floor);
       const px = Math.floor(Math.max(floor, Math.min(w, room)));
