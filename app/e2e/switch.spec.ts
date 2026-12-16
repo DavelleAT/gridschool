@@ -177,7 +177,7 @@ test('cutover with an old-app tab open: the new app takes over, keeps everything
     render();
   });
   await expect.poll(async () => (await liveOf(A)).lessons.kite?.mastered).toBe(true);
-  await A.waitForTimeout(2500);
+  await expect(A.locator('.play-timer-t').first()).toHaveText(/:0[2-9]$/, { timeout: 8000 });
 
   // deploy
   srv.publish('after');

@@ -631,7 +631,9 @@ test('Intro 2 (design review B2, M7): the tapped square is sun with a dark digit
   for (const theme of ['light', 'dark'] as const) {
     await open(page, '#/intro/2', WELCOMED, { theme });
     await page.locator('.board-cell[data-i="40"]').click();
-    await page.waitForTimeout(800);
+    await page.locator('.board-cell[data-i="40"]').evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((a) => a.finished));
+    });
     const look = await page.evaluate(() => {
       const el = (sel: string) => {
         const e = document.querySelector(sel);
@@ -681,7 +683,10 @@ test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is 
       await page.evaluate(() => {
         document.documentElement.dataset.text = 'bigger';
       });
-      await page.waitForTimeout(200);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
       const bad = await page.evaluate(() => {
         const out: string[] = [];
         if (document.documentElement.scrollWidth > document.documentElement.clientWidth)
@@ -724,7 +729,7 @@ test('motion off: the switch stills the app', async ({ page }) => {
   await page.getByRole('switch', { name: 'Motion' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
   await page.goto('./#/intro/1');
-  await page.waitForTimeout(300);
+  await expect(page.locator('.intro-top')).toBeVisible();
   const running = await page.evaluate(
     () =>
       document

@@ -50,7 +50,7 @@ async function patchSave(page: Page, patch: string) {
   await page.reload();
 }
 interface Stored {
-  play: { cur: number[]; n: number[]; games: Record<string, { paused: boolean; mode: string }> };
+  play: { cur: number[]; n: number[]; games: Record<string, { paused: boolean; mode: string; data: { b: number[] } }> };
   stats: { solved: number[]; best: (number | null)[] };
   today: unknown;
 }
@@ -462,13 +462,16 @@ test.describe('behavior', () => {
     await startEasy(page);
     await empties(page).nth(2).click();
     await coachBtn(page).click(); // Hint
-    await page.waitForTimeout(2200);
+    await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^Time [2-9] seconds/, { timeout: 8000 });
     await page.keyboard.press('h');
     await page.keyboard.press('h');
     await page.keyboard.press('h'); // Do it: a digit placed
     const filled = await board(page).locator('.is-user').count();
     expect(filled).toBe(1);
-    await page.waitForTimeout(600);
+    const givens = await board(page).locator('.is-given').count();
+    await expect
+      .poll(async () => (await stored(page)).play.games['play:0:0']?.data.b.filter(Boolean).length)
+      .toBe(givens + 1);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
     const t = (await page.locator('.play-paused .play-timer').textContent()) ?? '';
@@ -476,7 +479,7 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
     await expect(board(page).locator('.is-user')).toHaveCount(1);
     await page.getByRole('button', { name: 'Back to Play' }).click();
-    await page.waitForTimeout(600);
+    await expect.poll(async () => (await stored(page)).play.games['play:0:0']?.paused).toBe(true);
     const cont = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
     await expect(cont).toBeVisible();
     await expect(cont).toContainText(/about 10% done/);

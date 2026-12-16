@@ -90,7 +90,14 @@ for (const [w, h] of SIZES) {
     await page.keyboard.press('Enter');
     const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
     await expect(dlg).toBeVisible();
-    await page.waitForTimeout(450); // the sheet rises (motion is reduced, but a fade may still be running)
+    await dlg.evaluate(async (el) => {
+      await Promise.allSettled(
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished),
+      );
+    });
     for (const name of ['Keep playing', 'Yes, new puzzle']) {
       const btn = dlg.getByRole('button', { name });
       expect(await misses(btn), `${name}: points that miss it`).toEqual([]);

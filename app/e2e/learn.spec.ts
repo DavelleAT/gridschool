@@ -1069,7 +1069,7 @@ test('Use it: press and hold a key to do the other thing once: in place mode, a 
   if (!k) throw new Error('no key');
   await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(650);
+  await expect(sq).not.toHaveAttribute('aria-label', label);
   await page.mouse.up();
   const after = (await sq.getAttribute('aria-label')) ?? '';
   expect(after).toContain('empty');
@@ -1217,8 +1217,7 @@ test('Spot practice: a fast double tap on Skip moves on one board, not two (hunt
   await open(page, 'learn/xwing/spot');
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(0);
   await page.getByRole('button', { name: 'Skip', exact: true }).dblclick();
-  await page.waitForTimeout(700);
-  expect((await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
+  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
   // a tap after the guard moves on again
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(2);
@@ -1673,9 +1672,9 @@ test('Mastered: the level shelf counts what you have mastered in this level, and
   await page.reload();
   const nextSkill = page.getByRole('link', { name: /^Next skill/ });
   await nextSkill.waitFor();
-  await page.waitForTimeout(350);
-  const opacity = await nextSkill.evaluate((e) => Number(getComputedStyle(e).opacity));
-  expect(opacity).toBeGreaterThan(0.99);
+  await expect
+    .poll(() => nextSkill.evaluate((e) => Number(getComputedStyle(e).opacity)), { timeout: 350, intervals: [25] })
+    .toBeGreaterThan(0.99);
 });
 
 test('Watch: one count for the walkthrough, the dots agree with Step n of N (audit C5)', async ({ page }) => {
