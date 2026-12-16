@@ -346,6 +346,29 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
     await page.locator('.board').first().waitFor();
   };
 
+  test('Practice refits after the fonts finish loading', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    let release!: () => void;
+    const delayed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\.woff2$/, async (route) => {
+      await delayed;
+      await route.continue();
+    });
+    await page.goto('./#/learn/scan/practice', { waitUntil: 'domcontentloaded' });
+    const wrap = page.locator('.lesson-board-wrap');
+    await expect(wrap).toBeVisible();
+    expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
+    // Stand in for a stale measurement. Only a fresh fit writes the CSS variable.
+    await wrap.evaluate((el) => (el as HTMLElement).style.setProperty('--q-board', '1px'));
+    release();
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() => wrap.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--q-board'))))
+      .toBeGreaterThan(200);
+    await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeInViewport({ ratio: 1 });
+  });
   test('laptop 1280x800: Practice and Spot keep the whole board and Check in one view (B1)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const route of ['learn/hiddensingle/practice', 'learn/xwing/spot']) {
@@ -404,7 +427,10 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
         const bar = await box(page, '.q-bar');
         const hint = await box(page, '.ui-hint');
         expect(b.top, 'board in view').toBeGreaterThanOrEqual(0);
-        expect(b.right - b.left, 'board at least 72% of the width').toBeGreaterThanOrEqual(w * 0.72 - 40);
+        const column = await page.locator('.lesson-board-wrap').evaluate((el) => el.clientWidth);
+        expect(b.right - b.left, 'board at least 72% of its column, rounded down').toBeGreaterThanOrEqual(
+          Math.floor(column * 0.72),
+        );
         // a short phone may not fit it all: then the rest scrolls under the pinned board, between it and Check (B6)
         const over = await page.locator('.lesson-board-wrap[data-over]').count();
         if (h >= 800) expect(over, 'everything fits on a tall phone').toBe(0);

@@ -495,7 +495,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
  * pinned under the header and what's under it scrolls between the board and Check, so the board and Check never move
  * or leave the screen (B6). While anything is still below Check, the q-screen is marked data-more. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
-export const FIT_MIN = 0.72;
+const FIT_MIN = 0.72;
 /** The sheet closed on an open question (Try again): focus goes back to where the answer is made, the selected
  *  square or the board's one stop, else the first key or choice, never the page itself (Codex C10). */
 function useFocusBack(fit: RefObject<HTMLDivElement | null>, panelUp: boolean, open: boolean) {
@@ -578,9 +578,15 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
       size();
       more();
     };
+    let active = true;
+    if (document.fonts?.status === 'loading')
+      void document.fonts.ready.then(() => {
+        if (active) resized();
+      });
     window.addEventListener('resize', resized);
     window.addEventListener('scroll', more, { passive: true });
     return () => {
+      active = false;
       grew?.disconnect();
       window.removeEventListener('resize', resized);
       window.removeEventListener('scroll', more);
