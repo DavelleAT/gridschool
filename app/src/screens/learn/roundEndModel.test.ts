@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { S, roundSummary, startPractice, type DrillQuestion, type PracticeRound } from '../../engine';
+import { S, nextPractice, roundSummary, startPractice, type DrillQuestion, type PracticeRound } from '../../engine';
 import { roundEnd } from './roundEndModel';
 
 type Kind = 'first' | 'later' | 'hint' | 'missed' | 'shown';
@@ -152,5 +152,35 @@ describe('one score line and one counts line (T12)', () => {
     expect(summary(['first', 'hint', 'hint', 'first', 'first', 'first']).message).toBe(
       'Questions with a hint don’t count as right first time.',
     );
+  });
+});
+
+// C27 (Review 4, fresh eyes #7): a question swapped with "One more like this" (then "Try another") and the new one
+// answered right first time showed "with a hint". The tile is the first question in that slot: pink only if that
+// one had a hint or its answer shown; the extra question never counts and never makes a tile pink.
+describe('a question swapped for one more like it is scored by the first one (C27)', () => {
+  const swapped = (first: { hint: number; state: 'open' | 'shown' }) => {
+    let s = startPractice(S.HIDDEN_SINGLE, 1000);
+    const q = s.round.task;
+    if (!q) throw new Error('no question dealt');
+    s = { ...s, round: { ...s.round, task: { ...q, ...first, tries: 1 } } };
+    s = nextPractice(s, true);
+    const extra = s.round.task;
+    if (!extra) throw new Error('no extra question');
+    expect(extra.retry).toBe(true);
+    s = { ...s, round: { ...s.round, task: { ...extra, state: 'right', tries: 0, hint: 0 } } };
+    return roundEnd(
+      { ...s.round, hist: [...s.round.hist, ...(s.round.task ? [s.round.task] : [])], plan: s.round.plan.slice(0, 1) },
+      {},
+    ).tiles[0]?.kind;
+  };
+  it('missed without help, the extra one right first time: "on a later try"', () => {
+    expect(swapped({ hint: 0, state: 'open' })).toBe('later');
+  });
+  it('missed after a hint: "with a hint"', () => {
+    expect(swapped({ hint: 1, state: 'open' })).toBe('hint');
+  });
+  it('its answer shown (Do it): "with a hint"', () => {
+    expect(swapped({ hint: 0, state: 'shown' })).toBe('hint');
   });
 });
