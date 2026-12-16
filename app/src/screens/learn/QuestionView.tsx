@@ -54,7 +54,7 @@ export interface QuestionViewProps {
   onReveal: () => void;
   /** Spot practice gives no hints: Skip in their place. */
   onSkip?: () => void;
-  /** The panel's buttons once the question is answered (Next, Try another…). */
+  /** The panel's buttons once the question is answered (Next, One more like this…). */
   done: readonly PanelAction[];
   back: { label: string; disabled: boolean; onClick: () => void };
   /** Under the question (Spot practice's streak). */
@@ -404,6 +404,8 @@ function ChoicesAfter({ task }: { task: Question }) {
 function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) => void) | null }) {
   const locked = task.state !== 'open' || !onChange;
   const missed = task.fb?.ok === false;
+  // the "Not quite" sheet is up, saying why the pick is wrong
+  const sheet = missed && task.state === 'open';
   const mark = (right: boolean, wrong: boolean) => (
     <span className="q-choice-mark" aria-hidden="true">
       {right ? <IconCheck /> : wrong ? <IconClose /> : null}
@@ -433,8 +435,11 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
                 {o.text}
                 {said(right, wrong)}
                 {/* each reason already picked wrong says why on its own row; once the question is over, every wrong
-                    one does (R3, review2 #6) */}
-                {!o.right && o.why && (task.state === 'shown' || task.state === 'wrong' || task.missed?.includes(k)) ? (
+                    one does (R3, review2 #6). Not the one just picked while the sheet says it (C33: once, not twice) */}
+                {!o.right &&
+                o.why &&
+                !(sheet && k === task.choice) &&
+                (task.state === 'shown' || task.state === 'wrong' || task.missed?.includes(k)) ? (
                   <small className="q-choice-why">{plainWhy(o.why)}</small>
                 ) : null}
               </span>

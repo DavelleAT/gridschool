@@ -8,6 +8,7 @@ import {
   S,
   applyKey,
   applySessionKey,
+  buildDrillTask,
   candidates,
   hintRungs,
   pool,
@@ -843,7 +844,7 @@ test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the 
   await expect(page.getByRole('heading', { name: 'Here it is' })).toBeVisible();
   await expect(page.locator('#app-live')).toHaveText(/^Here it is\. \S/);
   await page
-    .getByRole('button', { name: /Next|Try another/ })
+    .getByRole('button', { name: /Next|One more like this/ })
     .last()
     .click();
   await expect(page.getByText(/Practice, [12] of \d+/)).toBeVisible();
@@ -1121,6 +1122,37 @@ test('Spot practice ending mid-visit keeps its tab, ticked, until the lesson clo
   await page.goto('./#/learn/nakedsingle/practice');
   await expect(tabs.getByRole('link', { name: 'Practice' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: /Spot/ })).toHaveCount(0);
+});
+
+// C33 (Review 4): a wrong "why" said its reason twice, on its row and in the sheet. C34: after a miss then a right
+// answer, "Try another" didn't say what it does.
+test('Practice why: a wrong pick says why once; after a miss, "One more like this" (C33, C34)', async ({ page }) => {
+  await open(page, 'learn/scan/practice', 'light', (s) => {
+    s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
+    s.learn.sessions['drill:scan:drill'] = roundOn(S.SCAN, 'explain');
+  });
+  const all = buildDrillTask(S.SCAN, 'explain', 'drill', 0, 0).opts?.all ?? [];
+  const wrong = all.findIndex((o) => !o.right),
+    right = all.findIndex((o) => o.right);
+  const why = all[wrong]?.why ?? '';
+  expect(why).not.toBe('');
+  const choices = page.getByRole('radio');
+  await choices.nth(wrong).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Not quite' })).toBeVisible();
+  // once: in the sheet, not on the row as well
+  await expect(page.getByText(why, { exact: true })).toHaveCount(1);
+  await expect(page.locator('.q-choice-why')).toHaveCount(0);
+  // the sheet gone, the row keeps the reason
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.q-choice-why')).toHaveText(why);
+  await choices.nth(right).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /^Right!/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'One more like this' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try another' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'One more like this' }).click();
+  await expect(page.getByText(/^Practice, 1 of 6 · Another question$/)).toBeVisible();
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {

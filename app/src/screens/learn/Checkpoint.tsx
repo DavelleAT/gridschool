@@ -179,7 +179,8 @@ function Round({ id }: { id: string }) {
                 ...(missed && !task.retry
                   ? [
                       {
-                        label: 'Try another',
+                        // C34: says what it does (a new question of the same kind)
+                        label: 'One more like this',
                         variant: 'white' as const,
                         onClick: () => {
                           next(true);
