@@ -166,7 +166,11 @@ function Round({ t, go, readOnly }: StageProps) {
     const L0 = lessonOf(s, t);
     const saved = s.learn.sessions[drillKey(t)] as SavedPracticeRound | undefined;
     const back = resumePractice(t, saved, L0, s.learn.how.drill);
-    return back ? { ps: back, fresh: false } : { ps: startPractice(t, Date.now(), L0, s.learn.how.drill), fresh: true };
+    // a round opens on its question (or its results), not on an answer it was looking back at (C40); Back still
+    // looks back
+    return back
+      ? { ps: { ...back, round: { ...back.round, view: null } }, fresh: false }
+      : { ps: startPractice(t, Date.now(), L0, s.learn.how.drill), fresh: true };
   });
   const [ps, setPs] = useState<PracticeState>(init.ps);
 

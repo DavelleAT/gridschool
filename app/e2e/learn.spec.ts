@@ -10,6 +10,8 @@ import {
   applySessionKey,
   buildDrillTask,
   candidates,
+  savePractice,
+  startPractice,
   hintRungs,
   pool,
   saveUseIt,
@@ -1153,6 +1155,32 @@ test('Practice why: a wrong pick says why once; after a miss, "One more like thi
   await expect(page.getByRole('button', { name: 'Try another' })).toHaveCount(0);
   await page.getByRole('button', { name: 'One more like this' }).click();
   await expect(page.getByText(/^Practice, 1 of 6 · Another question$/)).toBeVisible();
+});
+
+// C40 (Review 4, fresh eyes #39): coming back to a round left while looking back at an answer opened on that answer
+// ("Looking back"), not on the question still to answer.
+test('Practice: a round left while looking back reopens on its question; Back still looks back (C40)', async ({
+  page,
+}) => {
+  const base = startPractice(S.HIDDEN_SINGLE, 1000).round;
+  const first = base.task;
+  if (!first) throw new Error('no question dealt');
+  const saved = savePractice({
+    ...base,
+    i: 1,
+    hist: [{ ...first, state: 'right', tries: 0, hint: 0 }],
+    task: buildDrillTask(S.HIDDEN_SINGLE, base.plan[1]?.[1] ?? 'explain', 'drill', 1, 1),
+    view: 0,
+  });
+  await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+    s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
+    s.learn.sessions['drill:hiddensingle:drill'] = saved;
+  });
+  await expect(page.getByText(/^Practice, 2 of 6$/)).toBeVisible();
+  await expect(page.getByText(/Looking back/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous question' }).click();
+  await expect(page.getByText(/^Practice, 1 of 6 · Looking back$/)).toBeVisible();
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
