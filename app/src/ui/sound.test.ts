@@ -52,6 +52,22 @@ describe('Glass sound', () => {
     vi.unstubAllGlobals();
   });
 
+  it('retries a refused resume on the next gesture', async () => {
+    const resume = vi.spyOn(FakeCtx.prototype, 'resume').mockRejectedValueOnce(new Error('suspended'));
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeCtx {
+        override state = 'suspended';
+      },
+    );
+    const s = await import('./sound');
+    s.setSoundEnabled(true);
+    window.dispatchEvent(new Event('pointerdown'));
+    s.playSound('tap');
+    await Promise.resolve();
+    window.dispatchEvent(new Event('keydown'));
+    expect(resume).toHaveBeenCalledTimes(2);
+  });
   it('is off by default: nothing is made', async () => {
     const s = await import('./sound');
     window.dispatchEvent(new Event('pointerdown'));

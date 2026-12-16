@@ -27,8 +27,6 @@ import {
 } from '../../save';
 import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
-import { setHapticsEnabled } from '../../ui/haptics';
-import { setSoundEnabled } from '../../ui/sound';
 import type { BoardFlash } from '../../ui/board/Board';
 import { clashOf, doneUnits, type UnitName } from '../../ui/board/boardLogic';
 import { countWarning, fromSave, playPrefs, tipSeen, toSave } from './model';
@@ -133,11 +131,6 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const gameRef = useRef<PlayGame | null>(null);
   const intentRef = useRef<OpenIntent>(intent);
   const flashId = useRef(0);
-
-  useEffect(() => {
-    setSoundEnabled(settings.sound);
-    setHapticsEnabled(settings.haptics);
-  }, [settings.sound, settings.haptics]);
 
   const persist = useCallback((g: PlayGame | null) => {
     if (!g || !getSaveStore().getStatus().canSave) return;

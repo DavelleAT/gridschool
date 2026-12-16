@@ -49,8 +49,21 @@ function ac(): AudioContext | null {
     out.ratio.value = 4;
     out.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state === 'suspended') resume(ctx);
   return ctx;
+}
+
+function retryOnTap() {
+  window.removeEventListener('pointerdown', retryOnTap, true);
+  window.removeEventListener('keydown', retryOnTap, true);
+  if (enabled && ctx?.state === 'suspended') resume(ctx);
+}
+
+function resume(audio: AudioContext) {
+  void audio.resume().catch(() => {
+    window.addEventListener('pointerdown', retryOnTap, true);
+    window.addEventListener('keydown', retryOnTap, true);
+  });
 }
 
 const vary = (x: number, amt = 0.03) => x * (1 + (Math.random() * 2 - 1) * amt);
