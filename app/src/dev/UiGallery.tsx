@@ -658,12 +658,12 @@ export default function UiGallery() {
           {() => (
             <>
               <It label="Rest, pressed (2), done (4)" wide>
-                <div className="pad gal-w330" role="group" aria-label="Example keys">
+                <div className="number-pad gal-w330" role="group" aria-label="Example keys">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       key={n}
                       type="button"
-                      className={'pad-key' + (n === 2 ? ' is-pressed' : n === 4 ? ' is-done' : '')}
+                      className={'number-pad-key' + (n === 2 ? ' is-pressed' : n === 4 ? ' is-done' : '')}
                       aria-disabled={n === 4 ? true : undefined}
                     >
                       {n}
@@ -673,13 +673,17 @@ export default function UiGallery() {
                 </div>
               </It>
               <It label="Notes mode, and Erase" wide>
-                <div className="pad pad-notes gal-w330" role="group" aria-label="Example keys, notes mode">
+                <div
+                  className="number-pad number-pad-notes gal-w330"
+                  role="group"
+                  aria-label="Example keys, notes mode"
+                >
                   {[6, 7, 8, 9].map((n) => (
-                    <button key={n} type="button" className="pad-key">
+                    <button key={n} type="button" className="number-pad-key">
                       {n}
                     </button>
                   ))}
-                  <button type="button" className="pad-key pad-erase" aria-label="Erase">
+                  <button type="button" className="number-pad-key number-pad-erase" aria-label="Erase">
                     <IconErase />
                   </button>
                 </div>

@@ -421,7 +421,7 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(page.getByText('Box: a 3×3 block')).toBeVisible();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   // 3: a wrong digit is named, and the rule stays in the line (R11); the right one moves on to a column, then a box
-  const keys = page.locator('.intro-keys .pad-key');
+  const keys = page.locator('.intro-keys .number-pad-key');
   await keys.nth(6).click();
   await expect(page.getByText('There’s already a 7 in this row. 1 to 9, once each.')).toBeVisible();
   await keys.nth(4).click();
@@ -1018,7 +1018,7 @@ for (const step of [1, 2, 4, 5, 6]) {
     if (!board) return;
     expect(board.y + board.height, 'board fits the height').toBeLessThanOrEqual(402 + 1);
     expect(board.x).toBeGreaterThanOrEqual(0);
-    const keys = page.locator('.pad-key');
+    const keys = page.locator('.number-pad-key');
     if (await keys.count()) {
       const last = await keys.last().boundingBox();
       expect(last && last.y + last.height <= 402 + 1, 'keys fit the height').toBe(true);
@@ -1133,7 +1133,7 @@ test('Intro keys (design review P1, P2): kit key colors on the card, and small d
 }) => {
   for (const theme of ['light', 'dark'] as const) {
     await open(page, '#/intro/3', WELCOMED, { theme });
-    const key = page.locator('.intro-card .pad-key').first();
+    const key = page.locator('.intro-card .number-pad-key').first();
     await expect(key).toBeVisible();
     const look = await key.evaluate((e) => {
       const probe = document.createElement('i');
@@ -1145,14 +1145,14 @@ test('Intro keys (design review P1, P2): kit key colors on the card, and small d
   }
   await open(page, '#/intro/5', WELCOMED);
   await page.getByRole('button', { name: /^Notes/ }).click();
-  await expect(page.locator('.pad.pad-notes .pad-key').first()).toHaveCSS('font-size', '18px');
+  await expect(page.locator('.number-pad.number-pad-notes .number-pad-key').first()).toHaveCSS('font-size', '18px');
 });
 
 test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip cheers and the tools hide under the sheet', async ({
   page,
 }) => {
   await open(page, '#/intro/6', WELCOMED);
-  const last = await page.locator('.intro-play .pad-key').last().boundingBox();
+  const last = await page.locator('.intro-play .number-pad-key').last().boundingBox();
   const vp = page.viewportSize() ?? { width: 402, height: 874 };
   // a phone: pinned near the bottom (P3); a laptop: beside the board, in view (B7)
   if (vp.width < 900) expect(last && vp.height - (last.y + last.height)).toBeLessThan(48);
@@ -1171,7 +1171,7 @@ test('Intro 6 (design review P3, P4): keys pinned near the bottom; solved, Pip c
   await expect(page.getByRole('dialog', { name: 'You solved your first sudoku!' })).toBeVisible();
   // one solved line: the sheet's title (R11)
   await expect(page.locator('.intro-say')).toContainText('What’s next?');
-  await expect(page.locator('.intro-play .tools')).toBeHidden();
+  await expect(page.locator('.intro-play .ui-tools')).toBeHidden();
   // one Pip on screen: the sheet's, not a second one in the bubble behind it (P4)
   await expect(page.locator('.pip-svg:visible')).toHaveCount(1);
 });

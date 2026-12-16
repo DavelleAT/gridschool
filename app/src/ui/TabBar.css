@@ -17,7 +17,7 @@
     0 12px 32px -12px var(--tabbar-shadow);
 }
 .tabbar-tab,
-.rail-tab {
+.tabbar-rail-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -36,16 +36,16 @@
     transform var(--t-fast);
 }
 .tabbar-tab:active,
-.rail-tab:active {
+.tabbar-rail-tab:active {
   transform: scale(0.95);
 }
 .tabbar-tab svg,
-.rail-tab svg {
+.tabbar-rail-tab svg {
   width: 22px;
   height: 22px;
 }
 .tabbar-tab[aria-current='page'],
-.rail-tab[aria-current='page'] {
+.tabbar-rail-tab[aria-current='page'] {
   background: var(--tab-on);
   color: var(--tab-on-ink);
   box-shadow: 0 3px 0 var(--tab-on-d);
@@ -61,11 +61,11 @@
 :root[data-slide] .tabbar {
   view-transition-name: gs-tabbar;
 }
-:root[data-slide] .rail {
+:root[data-slide] .tabbar-rail {
   view-transition-name: gs-rail;
 }
 :root[data-slide] .tabbar-tab[aria-current='page'],
-:root[data-slide] .rail-tab[aria-current='page'] {
+:root[data-slide] .tabbar-rail-tab[aria-current='page'] {
   view-transition-name: gs-tab-on;
 }
 :root[data-slide]::view-transition-group(*) {
@@ -127,7 +127,7 @@
 }
 
 /* ---- the rail (900px and wider) ---- */
-.rail {
+.tabbar-rail {
   display: none;
   flex-direction: column;
   align-items: center;
@@ -137,21 +137,21 @@
   background: var(--surface);
   box-shadow: inset -1px 0 0 var(--line);
 }
-.rail-logo {
+.tabbar-rail-logo {
   width: 44px;
   height: 44px;
   margin-bottom: 18px;
   flex: none;
 }
-.rail-tab {
+.tabbar-rail-tab {
   width: 72px;
   height: 64px;
   color: var(--muted);
 }
-.rail-tab[aria-current='page'] {
+.tabbar-rail-tab[aria-current='page'] {
   color: var(--tab-on-ink);
 }
-.rail-gear {
+.tabbar-rail-gear {
   margin-top: auto;
   width: var(--tap-min);
   height: var(--tap-min);
@@ -163,12 +163,12 @@
   box-shadow: 0 var(--lip-ibtn) 0 var(--lip-white);
   color: var(--ink);
 }
-.rail-gear[aria-current='page'] {
+.tabbar-rail-gear[aria-current='page'] {
   background: var(--tab-on);
   color: var(--tab-on-ink);
   box-shadow: 0 var(--lip-ibtn) 0 var(--tab-on-d);
 }
-.rail-gear svg {
+.tabbar-rail-gear svg {
   width: 22px;
   height: 22px;
 }
@@ -181,7 +181,7 @@
   .icon-btn.header-gear {
     display: none;
   }
-  .rail {
+  .tabbar-rail {
     display: flex;
     position: fixed;
     left: 0;
@@ -202,7 +202,7 @@
   z-index: auto;
   width: max-content;
 }
-.rail.rail-inline {
+.tabbar-rail.tabbar-rail-inline {
   display: flex;
   position: relative;
   left: auto;

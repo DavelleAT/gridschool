@@ -16,7 +16,7 @@ export function usePadHold(onHold: (digit: number) => void) {
   };
   return {
     onPointerDown: (e: PointerEvent) => {
-      const k = (e.target as HTMLElement).closest<HTMLButtonElement>('.pad-key:not(.pad-erase)');
+      const k = (e.target as HTMLElement).closest<HTMLButtonElement>('.number-pad-key:not(.number-pad-erase)');
       if (!k || k.disabled || k.getAttribute('aria-disabled') === 'true' || e.button > 0) return;
       const d = Number(k.firstChild?.textContent);
       if (!(d >= 1 && d <= 9)) return;

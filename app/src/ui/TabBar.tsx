@@ -16,7 +16,7 @@ const TABS: readonly { id: ScreenId; label: string; Icon: () => ReactElement }[]
   { id: 'play', label: 'Play', Icon: IconPlay },
 ];
 
-function Tabs({ current, prefix }: { current: ScreenId; prefix: 'tabbar' | 'rail' }) {
+function Tabs({ current, prefix }: { current: ScreenId; prefix: 'tabbar' | 'tabbar-rail' }) {
   return TABS.map(({ id, label, Icon }) => (
     <a
       key={id}
@@ -64,11 +64,11 @@ export function TabBar({ current, peek, layout = 'auto', placement = 'fixed', la
         </nav>
       ) : null}
       {layout !== 'pill' ? (
-        <nav className={'rail' + (inline ? ' rail-inline' : '')} aria-label={label}>
-          <img className="rail-logo" src={`${import.meta.env.BASE_URL}icons/mark.svg`} alt="Gridschool" />
-          <Tabs current={current} prefix="rail" />
+        <nav className={'tabbar-rail' + (inline ? ' tabbar-rail-inline' : '')} aria-label={label}>
+          <img className="tabbar-rail-logo" src={`${import.meta.env.BASE_URL}icons/mark.svg`} alt="Gridschool" />
+          <Tabs current={current} prefix="tabbar-rail" />
           <a
-            className="rail-gear"
+            className="tabbar-rail-gear"
             href={hrefFor('settings')}
             aria-label="Settings"
             aria-current={current === 'settings' ? 'page' : undefined}

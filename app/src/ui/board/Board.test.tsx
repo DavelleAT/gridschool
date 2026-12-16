@@ -161,11 +161,11 @@ describe('NumberPad', () => {
     const one = screen.getByRole('button', { name: '1' });
     expect(one.textContent).toBe('1');
     expect(one.getAttribute('aria-disabled')).toBeNull();
-    expect(document.querySelectorAll('.pad-key small')).toHaveLength(0);
+    expect(document.querySelectorAll('.number-pad-key small')).toHaveLength(0);
   });
   it('notes mode says so and changes the keys only', () => {
     render(<NumberPad onDigit={vi.fn()} onErase={vi.fn()} notesMode />);
-    expect(screen.getByRole('group', { name: 'Number keys, notes mode' }).className).toContain('pad-notes');
+    expect(screen.getByRole('group', { name: 'Number keys, notes mode' }).className).toContain('number-pad-notes');
     expect(screen.getByRole('button', { name: 'Note 5' })).toBeTruthy();
   });
   it('Erase', () => {

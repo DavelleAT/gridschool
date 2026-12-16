@@ -1,5 +1,5 @@
 /* Global element rules only. Component styles live next to their component with a prefixed class
-   (.tabbar-*, .rail-*, .screen-*): never bare .title, .status, .link. */
+   (.tabbar-*, .tabbar-rail-*, .screen-*): never bare .title, .status, .link. */
 *,
 *::before,
 *::after {

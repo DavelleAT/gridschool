@@ -65,7 +65,7 @@ describe('App shell', () => {
     await go('#/settings');
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy();
     expect(document.querySelector('.tabbar [aria-current="page"]')).toBeNull();
-    expect(document.querySelector('.rail-gear')?.getAttribute('aria-current')).toBe('page');
+    expect(document.querySelector('.tabbar-rail-gear')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('a new page leaves the last page’s spoken line behind (B14)', async () => {

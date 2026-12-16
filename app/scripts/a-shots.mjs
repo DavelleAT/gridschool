@@ -144,14 +144,14 @@ export const SHOTS = [
     'intro3-wrong',
     '#/intro/3',
     { v: 7, welcomed: true },
-    async (p) => p.locator('.intro-keys .pad-key').nth(6).click(),
+    async (p) => p.locator('.intro-keys .number-pad-key').nth(6).click(),
   ],
   ['intro4', '#/intro/4', { v: 7, welcomed: true }],
   [
     'intro4-wrong',
     '#/intro/4',
     { v: 7, welcomed: true },
-    async (p) => p.locator('.intro-keys .pad-key').nth(2).click(),
+    async (p) => p.locator('.intro-keys .number-pad-key').nth(2).click(),
   ],
   ['intro5', '#/intro/5', { v: 7, welcomed: true }],
   [

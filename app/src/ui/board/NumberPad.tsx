@@ -73,7 +73,7 @@ export function NumberPad({
 }: NumberPadProps) {
   return (
     <div
-      className={'pad' + (notesMode ? ' pad-notes' : '') + (className ? ' ' + className : '')}
+      className={'number-pad' + (notesMode ? ' number-pad-notes' : '') + (className ? ' ' + className : '')}
       role="group"
       aria-label={label ?? (notesMode ? 'Number keys, notes mode' : 'Number keys')}
     >
@@ -87,7 +87,7 @@ export function NumberPad({
           <DigitKey
             key={d}
             left={show ? left : undefined}
-            className={'pad-key' + (done ? ' is-done' : '') + (pressed ? ' is-on' : '')}
+            className={'number-pad-key' + (done ? ' is-done' : '') + (pressed ? ' is-on' : '')}
             aria-label={name}
             aria-pressed={pressed}
             aria-disabled={done ? true : undefined}
@@ -108,13 +108,13 @@ export function NumberPad({
       {noErase ? null : (
         <button
           type="button"
-          className="pad-key pad-erase"
+          className="number-pad-key number-pad-erase"
           aria-label="Erase"
           disabled={eraseDisabled}
           onClick={onErase}
         >
           <IconErase />
-          <span className="pad-erase-l" aria-hidden="true">
+          <span className="number-pad-erase-l" aria-hidden="true">
             Erase
           </span>
           <HapticTick disabled={eraseDisabled} />

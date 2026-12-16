@@ -448,7 +448,7 @@ test.describe('behavior', () => {
     await expect(page.locator('.ui-toast')).toHaveText(/No pattern rules that note out yet\.|Auto-notes/);
     // design review B4: with no tab pill, a toast never covers the keys, the tools or the coach
     const t = await page.locator('.ui-toast').boundingBox();
-    for (const sel of ['.pad-key', '.play-tools button', '.play-coach']) {
+    for (const sel of ['.number-pad-key', '.play-tools button', '.play-coach']) {
       for (const k of await page.locator(sel).all()) {
         const r = await k.boundingBox();
         if (!t || !r) continue;
@@ -718,9 +718,9 @@ test('Play on a laptop (re-check N14): the keys are three across with Erase as a
   for (const h of [800, 720]) {
     await page.setViewportSize({ width: 1280, height: h });
     const keys = await page
-      .locator('.play-keys .pad-key:not(.pad-erase)')
+      .locator('.play-keys .number-pad-key:not(.number-pad-erase)')
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
-    const erase = await page.locator('.play-keys .pad-erase').boundingBox();
+    const erase = await page.locator('.play-keys .number-pad-erase').boundingBox();
     const pad = await page.locator('.play-keys').boundingBox();
     expect(erase && pad && Math.abs(erase.width - pad.width) < 1, 'Erase spans the pad').toBe(true);
     expect(erase && erase.height >= 44).toBe(true);
@@ -759,12 +759,12 @@ test('short phones: a right number’s Why keeps the keys where they were, all o
     expect(await keysBottom()).toBeLessThanOrEqual(height);
     if (height < 600) {
       for (const name of ['Undo', 'Redo', 'Notes']) {
-        const label = page.locator('.play-tools .tools-btn', { hasText: name }).locator('.tools-label');
+        const label = page.locator('.play-tools .ui-tools-btn', { hasText: name }).locator('.ui-tools-label');
         expect((await label.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
         await expect(page.locator('.play-tools').getByRole('button', { name: new RegExp('^' + name) })).toHaveCount(1);
       }
       const keyH = await page
-        .locator('.play-keys .pad-key')
+        .locator('.play-keys .number-pad-key')
         .evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
       expect(keyH).toBeGreaterThanOrEqual(44);
     }
@@ -797,7 +797,7 @@ test.describe('iPhone haptics', () => {
     await expect(board(page)).toBeVisible();
     const cell = empties(page).first();
     await cell.click();
-    const key = page.locator('.play-keys .pad-key:not(.pad-erase, .is-done)').first();
+    const key = page.locator('.play-keys .number-pad-key:not(.number-pad-erase, .is-done)').first();
     const tick = key.locator('input.haptic-tick');
     await expect(tick).toHaveAttribute('aria-hidden', 'true');
     await expect(tick).toHaveAttribute('tabindex', '-1');

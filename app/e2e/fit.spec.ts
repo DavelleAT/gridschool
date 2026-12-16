@@ -72,7 +72,7 @@ async function layout(page: Page) {
     const head = r('.lesson-head')!;
     const bar = r('.q-bar')!;
     const check = [...document.querySelectorAll<HTMLElement>('.q-bar .ui-btn')].pop()!.getBoundingClientRect();
-    const items = [...document.querySelectorAll('.q-choice, .q-keys .pad-key, .ui-hint')].map((e) =>
+    const items = [...document.querySelectorAll('.q-choice, .q-keys .number-pad-key, .ui-hint')].map((e) =>
       e.getBoundingClientRect(),
     );
     // each answer or key wholly between the pinned header (or pinned board) and Check takes a tap at its centre
@@ -82,7 +82,7 @@ async function layout(page: Page) {
       wrap.hasAttribute('data-over') && board.top <= head.bottom + 5
         ? wrap.getBoundingClientRect().bottom
         : head.bottom;
-    const covered = [...document.querySelectorAll<HTMLElement>('.q-choice, .q-keys .pad-key')]
+    const covered = [...document.querySelectorAll<HTMLElement>('.q-choice, .q-keys .number-pad-key')]
       .filter((e) => {
         const b = e.getBoundingClientRect();
         return b.top >= clearTop - 0.5 && b.bottom <= Math.min(bar.top, innerHeight) + 0.5 && b.right <= innerWidth;
@@ -300,7 +300,7 @@ async function openIntro(page: Page, step: number, theme: 'light' | 'dark', kept
 }
 const keysBottom = (page: Page) =>
   page.evaluate(() =>
-    Math.max(...[...document.querySelectorAll('.pad-key')].map((k) => k.getBoundingClientRect().bottom)),
+    Math.max(...[...document.querySelectorAll('.number-pad-key')].map((k) => k.getBoundingClientRect().bottom)),
   );
 const scrolls = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 
@@ -310,7 +310,7 @@ for (const [w, h] of SIZES)
     test(`${String(w)}x${String(h)} ${theme}: intro 6 has both rows of keys on screen (B7)`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await openIntro(page, 6, theme);
-      await expect(page.locator('.pad-key')).toHaveCount(10);
+      await expect(page.locator('.number-pad-key')).toHaveCount(10);
       expect(await scrolls(page), 'no scroll').toBeLessThanOrEqual(0);
       expect(await keysBottom(page), 'every key in view').toBeLessThanOrEqual(h);
       if (w === 320) {
@@ -323,7 +323,7 @@ for (const [w, h] of SIZES)
       if (w >= 900) {
         // a laptop: the keys beside the board, with room under them
         const b = await box(page, '.intro .board');
-        const k = await box(page, '.pad-key');
+        const k = await box(page, '.number-pad-key');
         expect(k.left, 'keys beside the board').toBeGreaterThanOrEqual(b.right);
         expect(await keysBottom(page)).toBeLessThanOrEqual(h - 40);
       }
@@ -342,7 +342,7 @@ for (const [w, h] of [
     const fits = async (what: string) => {
       expect(await scrolls(page), `${what}: no scroll`).toBeLessThanOrEqual(0);
       expect(await keysBottom(page), `${what}: keys with room to spare`).toBeLessThanOrEqual(h - 40);
-      const k = await box(page, '.pad-key');
+      const k = await box(page, '.number-pad-key');
       expect(k.bottom - k.top, `${what}: 44px keys`).toBeGreaterThanOrEqual(44);
     };
     await fits('step 1');
@@ -351,7 +351,7 @@ for (const [w, h] of [
     const two = (await page.locator('.intro-step').textContent()) ?? '';
     for (const d of /could be (\d) or (\d)/.exec(two)!.slice(1))
       await page
-        .locator('.pad-key')
+        .locator('.number-pad-key')
         .nth(Number(d) - 1)
         .click();
     await fits('step 3');
@@ -360,18 +360,18 @@ for (const [w, h] of [
     const sel = Number(await page.locator('.board-cell.is-sel').getAttribute('data-i'));
     await page.locator(`.board [data-i="${String(sel + (three.includes('right') ? 1 : -1))}"]`).click();
     await page
-      .locator('.pad-key')
+      .locator('.number-pad-key')
       .nth(Number(/so it’s (\d)/.exec(three)![1]) - 1)
       .click();
     await fits('step 4');
     await page.locator(`.board [data-i="${String(sel)}"]`).click();
     const four = (await page.locator('.intro-step').textContent()) ?? '';
     await page
-      .locator('.pad-key')
+      .locator('.number-pad-key')
       .nth(Number(/place the (\d)/.exec(four)![1]) - 1)
       .click();
     // done: the tools and keys go, Next is in view and takes the focus the last key had
-    await expect(page.locator('.pad-key')).toHaveCount(0);
+    await expect(page.locator('.number-pad-key')).toHaveCount(0);
     const next = page.getByRole('button', { name: 'Next: your first sudoku' });
     await expect(next).toBeInViewport({ ratio: 1 });
     await expect(next).toBeFocused();
@@ -726,7 +726,7 @@ for (const [w, h] of [
         await page.evaluate(() => {
           window.scrollTo(0, 0);
         });
-        const answers = page.locator('.q-choice, .q-keys .pad-key:not(:disabled)');
+        const answers = page.locator('.q-choice, .q-keys .number-pad-key:not(:disabled)');
         const n = await answers.count();
         await answers.first().focus();
         const seen = new Set<string>();
@@ -734,10 +734,10 @@ for (const [w, h] of [
           if (k) await page.keyboard.press('Tab');
           const f = await page.evaluate(() => {
             const el = document.activeElement as HTMLElement | null;
-            if (!el?.matches('.q-choice, .q-keys .pad-key:not(:disabled)')) return null;
+            if (!el?.matches('.q-choice, .q-keys .number-pad-key:not(:disabled)')) return null;
             const b = el.getBoundingClientRect();
             const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-            const all = [...document.querySelectorAll('.q-choice, .q-keys .pad-key:not(:disabled)')];
+            const all = [...document.querySelectorAll('.q-choice, .q-keys .number-pad-key:not(:disabled)')];
             return { i: all.indexOf(el), top: b.top, bottom: b.bottom, mine: !!hit && el.contains(hit) };
           });
           if (!f) continue;

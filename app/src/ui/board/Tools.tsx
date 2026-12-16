@@ -22,7 +22,7 @@ export interface ToolItem {
 export function ToolRow({ items, className }: { items: readonly ToolItem[]; className?: string }) {
   return (
     <div
-      className={'tools' + (className ? ' ' + className : '')}
+      className={'ui-tools' + (className ? ' ' + className : '')}
       role="toolbar"
       aria-label="Tools"
       style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
@@ -31,16 +31,16 @@ export function ToolRow({ items, className }: { items: readonly ToolItem[]; clas
         <button
           key={t.id}
           type="button"
-          className="tools-btn"
+          className="ui-tools-btn"
           aria-pressed={t.pressed}
           aria-label={t.ariaLabel}
           disabled={t.disabled}
           onClick={t.onClick}
         >
           {t.icon}
-          <span className="tools-label">{t.label}</span>
+          <span className="ui-tools-label">{t.label}</span>
           {t.tag ? (
-            <span className="tools-tag" aria-hidden="true">
+            <span className="ui-tools-tag" aria-hidden="true">
               {t.tag}
             </span>
           ) : null}

@@ -446,10 +446,10 @@ fieldset.play-pad {
   .play-tools {
     margin: var(--sp-1) 0;
   }
-  .play-tools .tools-btn {
+  .play-tools .ui-tools-btn {
     padding: 4px 0 2px;
   }
-  .play-tools .tools-btn svg {
+  .play-tools .ui-tools-btn svg {
     width: 22px;
     height: 22px;
   }
@@ -471,10 +471,10 @@ fieldset.play-pad {
     min-height: 44px;
     margin-bottom: 2px;
   }
-  .play-keys .pad-key {
+  .play-keys .number-pad-key {
     height: 44px;
   }
-  .play-tools .tools-btn > .tools-label {
+  .play-tools .ui-tools-btn > .ui-tools-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -521,16 +521,16 @@ fieldset.play-pad {
     align-self: start;
     padding-top: 0;
   }
-  .play-keys.pad {
+  .play-keys.number-pad {
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
   }
-  .play-keys .pad-key {
+  .play-keys .number-pad-key {
     height: 72px;
     font-size: 30px;
   }
   /* three across leaves Erase alone: it takes the whole last row (re-check N14) */
-  .play-keys .pad-erase {
+  .play-keys .number-pad-erase {
     grid-column: 1 / -1;
     height: 56px;
   }
@@ -567,11 +567,11 @@ fieldset.play-pad {
     align-self: start;
     padding-top: 0;
   }
-  .play-keys.pad {
+  .play-keys.number-pad {
     grid-template-columns: repeat(5, 1fr);
     gap: 6px;
   }
-  .play-keys .pad-key {
+  .play-keys .number-pad-key {
     height: 44px;
   }
 }
@@ -1134,14 +1134,14 @@ fieldset.play-pad {
 
 /* tall phones: the keys grow to 72px (the Alive direction, screen change 1), taking room the board can't use */
 @media (min-height: 800px) and (max-width: 899px) {
-  .play-keys .pad-key {
+  .play-keys .number-pad-key {
     height: 72px;
     font-size: 30px;
   }
-  .play-keys .pad-key small {
+  .play-keys .number-pad-key small {
     bottom: 7px;
   }
-  .play-keys .pad-key:has(small) {
+  .play-keys .number-pad-key:has(small) {
     padding-bottom: 12px;
   }
 }

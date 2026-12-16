@@ -391,7 +391,7 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
       expect(b.height, `${route}: board height`).toBeLessThanOrEqual(402 - 16);
     }
     const b = await box(page, '.board');
-    const pad = await box(page, '.pad');
+    const pad = await box(page, '.number-pad');
     expect(pad.left).toBeGreaterThanOrEqual(b.right);
   });
 
@@ -448,7 +448,7 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
         const hintEnd = await box(page, '.ui-hint');
         const barEnd = await box(page, '.q-bar');
         expect(hintEnd.bottom, 'hint line above the bar').toBeLessThanOrEqual(barEnd.top + 1);
-        const last = page.locator('.q-keys .pad-key, .q-choice').last();
+        const last = page.locator('.q-keys .number-pad-key, .q-choice').last();
         if (await last.count()) {
           const k = await last.boundingBox();
           expect(k && k.y + k.height <= barEnd.top + 1, 'nothing under the bar').toBe(true);
@@ -545,7 +545,7 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
         const b = await box(page, '.lesson-board-wrap .board');
         const col = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
         expect(b.right - b.left, 'board size').toBeGreaterThanOrEqual(Math.floor(Math.min(col, w * 0.72)));
-        const last = page.locator('.q-keys .pad-key, .q-choice').last();
+        const last = page.locator('.q-keys .number-pad-key, .q-choice').last();
         const k = await last.boundingBox();
         const bar = await page.locator('.q-bar').boundingBox();
         expect(k && bar && k.y + k.height <= bar.y + 1, 'nothing under the bar').toBe(true);
@@ -1026,7 +1026,7 @@ test('Use it: a wrong digit counts as practice today (audit A10); Notes on comes
   expect((await readSave(page)).today.days).toEqual([]);
   await page.locator('.board [aria-label*="empty"]').first().click();
   for (let d = 1; d <= 9; d++) {
-    const key = page.locator('.pad-key').nth(d - 1);
+    const key = page.locator('.number-pad-key').nth(d - 1);
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     await key.click();
     if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
@@ -1043,7 +1043,7 @@ test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page 
   await open(page, 'learn/nakedsingle/useit');
   await page.locator('.board [aria-label*="empty"]').first().click();
   for (let d = 1; d <= 9; d++) {
-    const key = page.locator('.pad-key').nth(d - 1);
+    const key = page.locator('.number-pad-key').nth(d - 1);
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     await key.click();
     if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
@@ -1064,7 +1064,7 @@ test('Use it: press and hold a key to do the other thing once: in place mode, a 
   await sq.click();
   const label = (await sq.getAttribute('aria-label')) ?? '';
   const d = Number(/notes (\d)/.exec(label)?.[1]);
-  const key = page.locator('.pad-key').nth(d - 1);
+  const key = page.locator('.number-pad-key').nth(d - 1);
   const k = await key.boundingBox();
   if (!k) throw new Error('no key');
   await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
@@ -1117,7 +1117,7 @@ test('Use it: Start over is there after notes alone, and asks first (A15, B16)',
   await sq.click();
   await page.getByRole('button', { name: /^Notes/ }).click();
   await page
-    .locator('.pad-key')
+    .locator('.number-pad-key')
     .nth(Number(/notes (\d)/.exec(before)?.[1]) - 1)
     .click();
   await expect(sq).not.toHaveAttribute('aria-label', before);
@@ -1142,7 +1142,7 @@ test('Use it: four wrong digits and the solve does not count', async ({ page }) 
     if (/[4-9] mistakes\./.test(await page.locator('.use-meta').innerText())) break;
     await page.locator('.board [aria-label*="empty"]').first().click();
     for (let d = 1; d <= 9; d++) {
-      const key = page.locator('.pad-key').nth(d - 1);
+      const key = page.locator('.number-pad-key').nth(d - 1);
       if ((await key.getAttribute('aria-disabled')) === 'true') continue;
       await key.click();
     }
@@ -1384,7 +1384,7 @@ test('Use it at 320: Show me keeps "Won’t count" beside it; the keys don’t m
     });
     const coach = page.locator('.ui-coach .ui-btn');
     await expect(coach).toHaveText('Hint');
-    const keyTop = async () => (await page.locator('.pad-key').first().boundingBox())?.y ?? -1;
+    const keyTop = async () => (await page.locator('.number-pad-key').first().boundingBox())?.y ?? -1;
     const metaTop = async () => (await page.locator('.use-meta').boundingBox())?.y ?? -1;
     const before = await keyTop(),
       metaBefore = await metaTop();
@@ -1401,7 +1401,7 @@ test('Use it at 320: Show me keeps "Won’t count" beside it; the keys don’t m
     expect(Math.abs((await keyTop()) - before), 'keys keep still').toBeLessThanOrEqual(1);
     // and the card keeps its height: nothing above it slides under the header
     expect(Math.abs((await metaTop()) - metaBefore), 'mistakes line keeps still').toBeLessThanOrEqual(1);
-    await expect(page.locator('.pad-key').last()).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.number-pad-key').last()).toBeInViewport({ ratio: 1 });
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${theme}.png` });
   }
 });
@@ -1420,7 +1420,7 @@ test('Practice erase: the keys say "Pick notes to erase" and count what is picke
   await expect(label).toContainText('Pick notes to erase');
   await expect(label).toContainText('0 picked');
   await expect(page.getByText(/Erase from this square|marked in total/)).toHaveCount(0);
-  await page.locator('.q-erase .pad-key:not([aria-disabled="true"])').first().click();
+  await page.locator('.q-erase .number-pad-key:not([aria-disabled="true"])').first().click();
   await expect(label).toContainText('1 picked');
 });
 
@@ -1581,7 +1581,7 @@ test('Use this tab in an old lesson tab keeps the newest board and the coach fla
   const place = async (p: Page, cell: number) => {
     await p.locator(`.board [data-i="${String(cell)}"]`).click();
     await p
-      .locator('.pad-key')
+      .locator('.number-pad-key')
       .nth((s0.sol[cell] ?? 1) - 1)
       .click();
   };
@@ -1946,7 +1946,7 @@ test('Use it tools (design review M3): Undo and Redo as in Play; a wrong digit s
   // a wrong digit: undo doesn't take the count back (a right one by chance is undone and the next digit tried)
   await page.locator('.board [aria-label*="empty"]').first().click();
   for (let d = 1; d <= 9; d++) {
-    const key = page.locator('.pad-key').nth(d - 1);
+    const key = page.locator('.number-pad-key').nth(d - 1);
     if ((await key.getAttribute('aria-disabled')) === 'true') continue;
     const placed = await page.locator('.board-cell.is-user').count();
     await key.click();
@@ -1975,7 +1975,7 @@ test('Use it after Show me (design review M2): the coach keeps to three lines wi
     await page.evaluate(() => {
       window.scrollTo(0, 0);
     });
-    const last = await page.locator('.pad-key').last().boundingBox();
+    const last = await page.locator('.number-pad-key').last().boundingBox();
     expect(last && last.y + last.height <= h, `keys on screen at ${String(w)}`).toBe(true);
     const more = page.getByRole('button', { name: 'More', exact: true });
     if (await more.count()) {
@@ -2179,7 +2179,7 @@ test('Use it, the 4th mistake (C11, Codex R5 #1): "Won’t count" is on screen a
       await expect(page.locator('.use-meta')).toContainText('Mistakes: 3 of 3');
       await page.locator(`.board [data-i="${String(cell)}"]`).click();
       for (const d of digits) {
-        const k = page.locator('.pad-key').nth(d - 1);
+        const k = page.locator('.number-pad-key').nth(d - 1);
         if ((await k.getAttribute('aria-disabled')) === 'true') continue;
         await k.click();
         break;

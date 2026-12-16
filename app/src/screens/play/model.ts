@@ -42,7 +42,6 @@ export const playPrefs = (s: Settings, lessons?: SaveV1['learn']['lessons']): Pl
 /** The skills the player has been taught by name: Watch done (or passed or mastered). */
 export const learnedSkills = (lessons: SaveV1['learn']['lessons']): Technique[] =>
   T.flatMap((l, t) => (learnDone(lessons[l.id] ?? {}) ? [t as Technique] : []));
-export const autoOn = (s: Settings): boolean => s.autoNotes && s.noteStyle !== 'marks';
 
 /**
  * A new puzzle at difficulty L (the live startGame(true)): the open one at L is dropped, the next one not played

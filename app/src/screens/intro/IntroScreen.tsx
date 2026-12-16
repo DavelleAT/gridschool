@@ -148,12 +148,12 @@ function Say({
 /** Nine big keys without Erase, for a question (screens 3 and 4). */
 function AnswerKeys({ onDigit, label }: { onDigit: (d: number) => void; label: string }) {
   return (
-    <div className="pad intro-keys" role="group" aria-label={label}>
+    <div className="number-pad intro-keys" role="group" aria-label={label}>
       {DIGITS.map((d) => (
         <button
           key={d}
           type="button"
-          className="pad-key"
+          className="number-pad-key"
           onClick={() => {
             onDigit(d);
           }}

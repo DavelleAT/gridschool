@@ -16,6 +16,9 @@ const css = files(SRC, /\.css$/);
 const rel = (p: string) => p.slice(SRC.length + 1);
 
 describe('codebase rules (audit B)', () => {
+  it('prefixes shared tool, number pad and navigation selectors', () => {
+    expect(css.filter((p) => /\.(tools|rail|pad)\b/.test(readFileSync(p, 'utf8'))).map(rel)).toEqual([]);
+  });
   it('no hex colors outside tokens.css', () => {
     const found = css
       .filter((p) => !p.endsWith('tokens.css'))

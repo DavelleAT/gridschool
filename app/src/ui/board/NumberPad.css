@@ -1,10 +1,10 @@
-/* Number keys (d.css .pad / .key) */
-.pad {
+/* Number keys (d.css .number-pad / .key) */
+.number-pad {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
-.pad-key {
+.number-pad-key {
   position: relative;
   height: 60px;
   border-radius: var(--r-key);
@@ -17,12 +17,12 @@
     box-shadow var(--t-fast),
     opacity var(--t-base);
 }
-.pad-key:active,
-.pad-key.is-pressed {
+.number-pad-key:active,
+.number-pad-key.is-pressed {
   transform: translateY(3px);
   box-shadow: 0 var(--lip-pressed) 0 var(--lip-white);
 }
-.pad-key small {
+.number-pad-key small {
   position: absolute;
   left: 0;
   right: 0;
@@ -30,15 +30,15 @@
   font: 700 10px/1 var(--f-body);
   color: var(--muted);
 }
-.pad-key.is-done {
+.number-pad-key.is-done {
   opacity: 0.35;
   cursor: default;
 }
-.pad-key.is-done:active {
+.number-pad-key.is-done:active {
   transform: none;
   box-shadow: var(--key-shadow);
 }
-.pad-notes .pad-key:not(.pad-erase) {
+.number-pad-notes .number-pad-key:not(.number-pad-erase) {
   /* smaller digits: the "you're writing notes" cue, as D (design review P2) */
   font-size: 18px;
   color: var(--ink);
@@ -47,7 +47,7 @@
     inset 0 0 0 2px var(--acc-bg);
 }
 /* Erase is the 10th key: outlined, no fill, a muted icon and label, so it never reads as a number */
-.pad-erase {
+.number-pad-erase {
   display: grid;
   place-content: center;
   justify-items: center;
@@ -56,56 +56,47 @@
   color: var(--muted);
   box-shadow: inset 0 0 0 2px var(--line);
 }
-.pad-erase:active,
-.pad-erase.is-pressed {
+.number-pad-erase:active,
+.number-pad-erase.is-pressed {
   box-shadow: inset 0 0 0 2px var(--line);
 }
-.pad-erase svg {
+.number-pad-erase svg {
   width: 26px;
   height: 26px;
 }
-.pad-erase-l {
+.number-pad-erase-l {
   font: 700 var(--fs-13)/1 var(--f-display);
 }
-.pad-erase:disabled {
+.number-pad-erase:disabled {
   opacity: 0.45;
 }
-.pad-key:focus-visible {
+.number-pad-key:focus-visible {
   border-radius: var(--r-key);
 }
 /* short phones (700px tall or less): 46px keys, 6px gaps */
 @media (max-height: 700px) {
-  .pad {
+  .number-pad {
     gap: 6px;
   }
-  .pad-key {
+  .number-pad-key {
     height: 46px;
   }
-  .pad-erase-l {
+  .number-pad-erase-l {
     display: none;
   }
-  .pad-key:has(small) {
+  .number-pad-key:has(small) {
     padding-bottom: 10px;
   }
-  .pad-key small {
+  .number-pad-key small {
     bottom: 3px;
   }
 }
-/* laptops with the board beside the keys: three across, 72 high */
-.pad-wide {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.pad-wide .pad-key {
-  height: 72px;
-  font-size: 30px;
-}
-.pad-key.is-on,
-.pad-notes .pad-key.is-on:not(.pad-erase) {
+.number-pad-key.is-on,
+.number-pad-notes .number-pad-key.is-on:not(.number-pad-erase) {
   background: var(--tab-on);
   color: var(--tab-on-ink);
   box-shadow: 0 var(--lip-key) 0 var(--tab-on-d);
 }
-.pad-key.is-on small {
+.number-pad-key.is-on small {
   color: inherit;
 }

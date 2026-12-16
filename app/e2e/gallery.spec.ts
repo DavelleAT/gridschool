@@ -263,7 +263,7 @@ test('notes mode writes notes; color-blind shapes and numbers left follow their 
   await page.getByRole('switch', { name: 'Color-blind shapes' }).click();
   await expect(board).toHaveClass(/board-shapes/);
   await page.getByRole('switch', { name: 'Numbers left' }).click();
-  await expect(page.locator('.gal-try .pad-key small')).toHaveCount(0);
+  await expect(page.locator('.gal-try .number-pad-key small')).toHaveCount(0);
 });
 
 test('the dialog: focus inside, Escape closes, focus goes back', async ({ page }) => {

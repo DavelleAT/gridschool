@@ -15,7 +15,7 @@ test.afterEach(({ page }) => {
 });
 
 const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
-const nav = (page: Page) => page.locator(isLaptop(page) ? 'nav.rail' : 'nav.tabbar');
+const nav = (page: Page) => page.locator(isLaptop(page) ? 'nav.tabbar-rail' : 'nav.tabbar');
 const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
 
 // Today's title is the date (the Alive direction). A first visit with no
@@ -35,7 +35,7 @@ test('a first visit opens Welcome, with no tabs', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1, name: 'Sudoku, one pattern at a time.' })).toBeVisible();
   await expect(page).toHaveURL(/#\/welcome$/);
-  await expect(page.locator('nav.tabbar, nav.rail')).toHaveCount(0);
+  await expect(page.locator('nav.tabbar, nav.tabbar-rail')).toHaveCount(0);
 });
 
 test('the shell loads on Today with the fonts', async ({ page }) => {
@@ -44,7 +44,7 @@ test('the shell loads on Today with the fonts', async ({ page }) => {
   await expect(nav(page)).toBeVisible();
   await expect(tab(page, 'Today')).toHaveAttribute('aria-current', 'page');
   // only one main nav is showing: the pill on phones, the rail on laptops
-  await expect(page.locator(isLaptop(page) ? 'nav.tabbar' : 'nav.rail')).toBeHidden();
+  await expect(page.locator(isLaptop(page) ? 'nav.tabbar' : 'nav.tabbar-rail')).toBeHidden();
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     return {
@@ -165,7 +165,7 @@ test('the tab pill sits in the window and clears the content', async ({ page }) 
 test('the rail holds the logo, three tabs and Settings', async ({ page }) => {
   test.skip(!isLaptop(page), 'laptops only');
   await page.goto('./#/today');
-  const rail = page.locator('nav.rail');
+  const rail = page.locator('nav.tabbar-rail');
   await expect(rail.getByRole('img', { name: 'Gridschool' })).toBeVisible();
   await expect(rail.getByRole('link')).toHaveCount(4);
   const box = await rail.boundingBox();
