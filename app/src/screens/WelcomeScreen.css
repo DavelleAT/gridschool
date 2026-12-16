@@ -137,7 +137,7 @@
   width: 18px;
   height: 18px;
 }
-/* 320 wide: the wordmark steps down and the button says just "Restore" (its spoken name stays in full) */
+/* 320 wide: the wordmark steps down */
 @media (max-width: 359px) {
   .welcome-top .welcome-brand {
     font-size: 21px;
@@ -151,12 +151,19 @@
     width: 26px;
     height: 26px;
   }
+}
+/* under 400px wide the button says just "Restore" (its spoken name stays in full), so the row fits with fonts that set
+   wider (CI's Linux) */
+@media (max-width: 399px) {
   .welcome-restore {
     padding: 0 12px;
   }
   .welcome-restore-more {
     display: none;
   }
+}
+.welcome-top .welcome-brand {
+  min-width: 0;
 }
 @keyframes welcome-up {
   from {
