@@ -192,6 +192,8 @@ export interface TodayRowView {
   icon: Technique | 'keep';
   soon: boolean;
   done: boolean;
+  /** a puzzle item not done yet: the difficulty it opens straight into (C21), with no setup form on the way */
+  puzzle?: { level: Level; open: boolean };
 }
 
 /** Today's three, from the engine's todayRows. */
@@ -239,6 +241,7 @@ export function rowsOf(
     icon: S.NOTES,
     soon: false,
     done: false,
+    puzzle: { level: L, open: true },
   }));
   return [
     ...rows.map((r) => ({
@@ -256,6 +259,7 @@ export function rowsOf(
       icon: r.icon,
       soon: !!r.soon,
       done: r.done,
+      ...(r.k === 'play' && !r.done ? { puzzle: { level, open: openAt(s, level) } } : {}),
       ...(r.k === 'play' && r.done ? { sub: 'Solved today', ...(solvedAt === null ? { name: 'A puzzle' } : {}) } : {}),
     })),
     ...extra,

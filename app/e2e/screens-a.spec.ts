@@ -486,6 +486,21 @@ test('Today, first run: the intro is the hero and the three wait', async ({ page
   await expect(page.getByText('Opens after your first lesson')).toBeVisible();
 });
 
+// C21: "An easy puzzle" opened Play's setup form, one more tap than it promised
+test('Today: the puzzle item opens the puzzle itself, and picks it up again later', async ({ page }) => {
+  await open(page, '#/today', MID);
+  const list = page.getByRole('list', { name: 'Today’s list' });
+  await list.getByRole('button', { name: /^An easy puzzle/ }).click();
+  await expect(page).toHaveURL(/#\/play\/game$/);
+  await expect(page.locator('.board-cell').first()).toBeVisible();
+  await expect(page.locator('.play-paused')).toHaveCount(0);
+  await expect(page.locator('.play-setup')).toHaveCount(0);
+  await page.goto('./#/today');
+  await list.getByRole('button', { name: /^An easy puzzle.*Pick up where you left off/ }).click();
+  await expect(page).toHaveURL(/#\/play\/game$/);
+  await expect(page.locator('.play-paused')).toHaveCount(0);
+});
+
 // B13: an open Today kept yesterday's date past midnight until a reload
 test('Today: an open Today moves to the new day at midnight, and when the app comes back to the front', async ({
   page,

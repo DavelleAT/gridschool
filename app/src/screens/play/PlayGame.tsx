@@ -49,7 +49,7 @@ import {
   wrongSquares,
 } from './model';
 import { unionOutline } from '../learn/viewProps';
-import { takeOpenIntent } from './intent';
+import { doneOpenIntent, peekOpenIntent } from './intent';
 import { PlayOtherTab } from './OtherTab';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved, PlaySolvedLine } from './PlaySolved';
@@ -61,7 +61,8 @@ import type { PlayGame as Game } from '../../engine';
 const COACH_IDLE = 'Stuck? I can point you to the next step.';
 
 function useOpenIntent() {
-  const [first] = useState(takeOpenIntent);
+  const [first] = useState(peekOpenIntent);
+  useEffect(doneOpenIntent, []);
   return first;
 }
 

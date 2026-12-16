@@ -4,7 +4,10 @@
 // "How sudoku works" as Up next and an empty Today's list. Pip is off this screen (the direction).
 import type { CSSProperties } from 'react';
 import { IDS, MAIN } from '../engine';
-import { useSave } from '../save';
+import { useSave, useSaveActions, useSaveStatus } from '../save';
+import { navigate } from '../shell/router';
+import { openPuzzle } from './play/intent';
+import { chooseLevel, startNewPuzzle } from './play/model';
 import type { SaveV1 } from '../save';
 import { LinkButton } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -27,6 +30,7 @@ import {
   streakOf,
   weekOfSave,
   type HeroView,
+  type TodayRowView,
 } from './today/todayModel';
 import './TodayScreen.css';
 
@@ -182,6 +186,21 @@ function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
   const done = rows.filter((r) => r.done).length;
   const streak = streakOf(s, now);
   const line = threeLine({ open, done, streak, counts: dayCounts(s, now) });
+  const { update } = useSaveActions();
+  const status = useSaveStatus();
+  // a puzzle item opens the puzzle itself (C21): the one open at that difficulty, or a new one there in the mode
+  // Play was last set to; with nothing to save to, Play's setup as before
+  const go = (r: TodayRowView): { href: string } | { onClick: () => void } =>
+    r.puzzle && status.canSave
+      ? {
+          onClick: () => {
+            const { level, open: going } = r.puzzle ?? { level: 0, open: false };
+            if (!update(going ? chooseLevel(level) : startNewPuzzle(level, s.play.mode))) return;
+            openPuzzle('resume');
+            navigate('play', 'game');
+          },
+        }
+      : { href: r.href };
   return (
     <section className="today-three" aria-labelledby="today-three-title">
       <div className="today-sec">
@@ -194,14 +213,14 @@ function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
       </div>
       <OutlineList label="Today’s list">
         {rows.map((r) => (
-          <CheckRow key={r.k} title={r.name} sub={r.sub} done={r.done} href={r.href} />
+          <CheckRow key={r.k} title={r.name} sub={r.sub} done={r.done} {...go(r)} />
         ))}
       </OutlineList>
       {resume.length ? (
         <div className="today-resume">
           <OutlineList label="Still open">
             {resume.map((r) => (
-              <CheckRow key={r.k} title={r.name} sub={r.sub} done={false} href={r.href} />
+              <CheckRow key={r.k} title={r.name} sub={r.sub} done={false} {...go(r)} />
             ))}
           </OutlineList>
         </div>
