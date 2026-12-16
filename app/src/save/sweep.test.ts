@@ -8,7 +8,7 @@
 // at each look. It was recorded by running this file on a checkout of main 87ff5c2 with SWEEP_RECORD set to the
 // fixture's path (the file only uses what main has too), and checked by running it there without.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { recordSolve, setPlayGame, updateLesson } from './actions';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint } from './live';
@@ -178,6 +178,10 @@ const FIXTURE = new URL('./__tests__/fixtures/sweep-main-87ff5c2.json', import.m
 describe('the damage sweep: R1 keeps at least what main 87ff5c2 keeps', () => {
   let ran: Record<'mirror' | 'primary', Record<string, Outcome>> | null = null;
   const run = () => (ran ??= { mirror: sweep(LIVE_KEYS.store), primary: sweep(NEXT_KEYS.save) });
+  // about 2 s here; a CI runner busy with the other test files takes longer than one test's 5 s
+  beforeAll(() => {
+    run();
+  }, 60_000);
   const names = () => fingerprint(json(Object.values(run()).map((o) => Object.keys(o))));
   const record = process.env.SWEEP_RECORD;
   if (record) {
