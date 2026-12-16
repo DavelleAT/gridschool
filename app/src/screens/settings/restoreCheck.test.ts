@@ -1,10 +1,26 @@
 // Restore checks an open Play puzzle against its puzzle's givens before anything is replaced (Codex R1 #8): a board
 // Play would throw away when it opens it refuses the code instead of restoring as a success that loses the game.
 import { describe, expect, it } from 'vitest';
-import { applySessionKey, playEnter, playPuzzle, pool, savePlay, startPlay, startUseIt, tIndex } from '../../engine';
+import {
+  applySessionKey,
+  buildLearnTask,
+  playEnter,
+  playPuzzle,
+  pool,
+  resumePractice,
+  resumeWarmStep,
+  savePlay,
+  savePractice,
+  saveWarmStep,
+  startPlay,
+  startPractice,
+  startUseIt,
+  tIndex,
+} from '../../engine';
 import { SaveStore, memoryAdapter, playGameKey, readPlayGame, type SaveV1 } from '../../save';
 import { backupPayload, makeBackupCode } from '../../save/backup';
 import { freshSave } from '../../save/model';
+import { lessonOf } from '../learn/model';
 import { gamesOpen, restoreOpens } from './restoreCheck';
 
 const noNotes = () => Array.from({ length: 81 }, () => 0);
@@ -199,5 +215,124 @@ describe('R1L-C2: a long game still restores (the clock is in milliseconds)', ()
       const r = await new SaveStore({ adapter: memoryAdapter() }).checkRestore(gs0(payload), 'home', restoreOpens);
       expect(r.ok).toBe(false);
     }
+  });
+});
+
+// Codex R1-lite review #3: a warm-up step or a Practice round in a code that the lesson can't resume (one damaged field
+// in an engine-made save) was offered and counted, then crashed the warm-up or started a fresh round. Restore now
+// resumes each one through the engine first: one that would break the lesson refuses the code and the device's save
+// stays; one the lesson would quietly drop (start fresh) is left out and never counted.
+describe('R1L-C3: warm-ups and Practice rounds in a code are ones the lesson resumes', () => {
+  const KITE = tIndex('kite') as never,
+    SINGLE = tIndex('nakedsingle') as never;
+  /** a device with Scanning mastered, its save on disk */
+  function device() {
+    const a = memoryAdapter();
+    const store = new SaveStore({ adapter: a, writeDelay: 0 });
+    store.update((s) => ({
+      ...s,
+      learn: { ...s.learn, lessons: { ...s.learn.lessons, scan: { ...lessonOf(s, 0), mastered: true } } },
+    }));
+    store.flush();
+    return { a, store, before: a.data.get('gsnext.save') };
+  }
+  /** a code whose save has Kite at the warm-up, step 1, and these sessions */
+  const codeWith = (sessions: Record<string, unknown>): Promise<string> => {
+    const s = freshSave();
+    const kite = { ...lessonOf(s, KITE), seen: true, stage: 'drill' as const, step: 1 };
+    const save = { ...s, learn: { ...s.learn, lessons: { ...s.learn.lessons, kite }, sessions: {} } };
+    // as a code carries them (damaged codes too: the payload is written as is)
+    const p = { ...backupPayload(save), learnSessions: sessions };
+    return Promise.resolve(gs0(p));
+  };
+  const gs0 = (p: unknown): string => {
+    const bytes = new TextEncoder().encode(JSON.stringify(p));
+    return (
+      'GS0.' +
+      btoa(String.fromCharCode(...bytes))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '')
+    );
+  };
+  const warm = () => {
+    const task = buildLearnTask(KITE, 1);
+    if (!task) throw new Error('no warm-up step');
+    return saveWarmStep(task, 1);
+  };
+  const round = () => savePractice(startPractice(SINGLE, 12345).round);
+  async function refused(sessions: Record<string, unknown>) {
+    const { a, store, before } = device();
+    const r = await store.checkRestore(await codeWith(sessions), 'home', restoreOpens);
+    expect(r.ok).toBe(false);
+    expect(a.data.get('gsnext.save')).toBe(before);
+    expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+  }
+  async function leftOut(sessions: Record<string, unknown>) {
+    const { store } = device();
+    const r = await store.checkRestore(await codeWith(sessions), 'home', restoreOpens);
+    if (!r.ok) throw new Error(r.message);
+    expect(r.inCode.open).toBe(0);
+    expect(store.applyRestore(r).ok).toBe(true);
+    expect(Object.keys(store.get().learn.sessions).filter((k) => /^(warm|drill):/.test(k))).toEqual([]);
+  }
+
+  it('a warm-up step with one field damaged (sel as {}, notes as 5, cuts as text, no step) refuses the code', async () => {
+    for (const damage of [{ sel: {} }, { notes: 5 }, { cuts: 'abc' }, { sel: null }, { step: 'one' }]) {
+      await refused({ 'warm:kite': { steps: { 1: { ...warm(), ...damage } } } });
+    }
+    await refused({ 'warm:kite': { steps: [warm()] } });
+  });
+
+  it('a Practice round with one field damaged refuses the code', async () => {
+    const r = round();
+    if (!r.cur) throw new Error('no question');
+    for (const damage of [{ used: 7 }, { cur: { ...r.cur, sel: {} } }, { cur: { ...r.cur, src: null } }, { i: -1 }]) {
+      await refused({ 'drill:nakedsingle:drill': { ...r, ...damage } });
+    }
+  });
+
+  it('a round the lesson would start fresh (an empty plan) or a warm-up step for another board: left out, not counted', async () => {
+    await leftOut({ 'drill:nakedsingle:drill': { plan: [], hist: [], i: 0 } });
+    await leftOut({ 'warm:kite': { steps: { 1: { ...warm(), h: 'zzz' } } } });
+    await leftOut({ 'warm:kite': { steps: { 9: { ...warm(), step: 9 } } } });
+  });
+
+  it('a real warm-up step and Practice round come over, are counted, and the lesson resumes them', async () => {
+    const { store } = device();
+    const w = warm(),
+      p = round();
+    const r = await store.checkRestore(
+      await codeWith({ 'warm:kite': { steps: { 1: w } }, 'drill:nakedsingle:drill': p }),
+      'home',
+      restoreOpens,
+    );
+    if (!r.ok) throw new Error(r.message);
+    expect(r.inCode.open).toBe(2);
+    expect(store.applyRestore(r).ok).toBe(true);
+    const s = store.get();
+    const back = resumeWarmStep(KITE, 1, (s.learn.sessions['warm:kite'] as { steps: Record<number, never> }).steps[1]);
+    expect(back?.state).toBe(w.state);
+    expect(resumePractice(SINGLE, s.learn.sessions['drill:nakedsingle:drill'] as never)?.round.task).toBeTruthy();
+  });
+
+  it('a save holding an old session the lessons ignore still makes a code that restores (it stays behind)', async () => {
+    const s = freshSave();
+    const save = {
+      ...s,
+      learn: {
+        ...s.learn,
+        lessons: { ...s.learn.lessons, scan: { ...lessonOf(s, 0), mastered: true } },
+        // the live app's old shapes (fixtures v7-full and v4-by-id), and a good warm-up step
+        sessions: { 'warm:kite': { steps: [1, 2] }, 'drill:elim:drill': { plan: [] }, 'warm:scan': {} },
+      },
+    };
+    const r = await new SaveStore({ adapter: memoryAdapter() }).checkRestore(
+      await makeBackupCode(save),
+      'home',
+      restoreOpens,
+    );
+    if (!r.ok) throw new Error(r.message);
+    expect(r.inCode).toMatchObject({ learned: 1, open: 0 });
   });
 });

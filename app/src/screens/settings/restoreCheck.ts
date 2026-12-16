@@ -1,8 +1,23 @@
 // What Restore checks with the engine before it offers a code (Codex R1 #8): the save module reads a code's open Play
 // puzzles field by field, but only the engine knows each puzzle's givens. A board that doesn't keep them is one Play
 // would throw away when it opens it, so the code is refused instead of restoring as a success that loses the game.
-import { applySessionKey, playPuzzle, pool, resumesUseIt, tIndex } from '../../engine';
+import {
+  applySessionKey,
+  boardHash,
+  buildLearnTask,
+  lessonSteps,
+  playPuzzle,
+  pool,
+  resumePractice,
+  resumesUseIt,
+  resumeWarmStep,
+  tIndex,
+  type SavedPracticeRound,
+  type SavedWarmStep,
+  type Technique,
+} from '../../engine';
 import { readPlayGame, type RestoreVerify } from '../../save';
+import { lessonOf } from '../learn/model';
 
 export const gamesOpen: RestoreVerify = async (pending) => {
   for (let L = 0; L < pending.play.cur.length; L++) {
@@ -34,6 +49,63 @@ export const lessonsOpen: RestoreVerify = (pending) => {
   return Promise.resolve(true);
 };
 
-/** Everything Restore checks with the engine before it offers a code: the open Play puzzles and the Use it boards. */
+const WARM = /^warm:([a-z]+)$/,
+  DRILL = /^drill:([a-z]+):drill$/;
+
+/**
+ * A warm-up step as the warm-up opens it: null when the warm-up would ignore it (a step this skill's warm-up doesn't
+ * have, or saved on another board: an old one), false when it would break the warm-up, true when it comes back.
+ */
+function warmStepResumes(t: Technique, k: string, saved: SavedWarmStep): boolean | null {
+  const step = Number(k);
+  if (!Number.isInteger(step) || step < 1 || step >= lessonSteps(t).length || saved.step !== step) return null;
+  const initial = buildLearnTask(t, step);
+  if (!initial || saved.h !== boardHash(initial.x.p)) return null;
+  try {
+    return resumeWarmStep(t, step, saved) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Each warm-up and Practice round in what the restore would leave, resumed through the engine as the lesson resumes it
+ * (Codex R1-lite #3). One that would break the lesson refuses the code. One the lesson would quietly drop (a round it
+ * would start fresh, a warm-up step for another board) is left out of the restore, so it is never counted as in
+ * progress: the lesson starts it fresh, as it would have.
+ */
+export const roundsOpen: RestoreVerify = (pending) => {
+  const sessions = { ...pending.learn.sessions };
+  for (const [k, saved] of Object.entries(sessions)) {
+    const w = WARM.exec(k),
+      d = DRILL.exec(k);
+    if (!w && !d) continue;
+    const t = tIndex((w ?? d)?.[1] ?? '') as Technique;
+    if (t < 0) return Promise.resolve(false);
+    if (w) {
+      const steps: Record<string, SavedWarmStep> = {};
+      for (const [n, q] of Object.entries((saved as { steps?: Record<string, SavedWarmStep> }).steps ?? {})) {
+        const ok = warmStepResumes(t, n, q);
+        if (ok === false) return Promise.resolve(false);
+        if (ok) steps[n] = q;
+      }
+      if (Object.keys(steps).length) sessions[k] = { ...(saved as object), steps };
+      else Reflect.deleteProperty(sessions, k);
+    } else {
+      try {
+        if (!resumePractice(t, saved as SavedPracticeRound, lessonOf(pending, t), pending.learn.how.drill))
+          Reflect.deleteProperty(sessions, k);
+      } catch {
+        return Promise.resolve(false);
+      }
+    }
+  }
+  return Promise.resolve({ ...pending, learn: { ...pending.learn, sessions } });
+};
+
+/**
+ * Everything Restore checks with the engine before it offers a code: the open Play puzzles, the Use it boards, the
+ * warm-ups and the Practice rounds. The save to restore, or false to refuse the code.
+ */
 export const restoreOpens: RestoreVerify = async (pending) =>
-  (await gamesOpen(pending)) && (await lessonsOpen(pending));
+  (await gamesOpen(pending)) && (await lessonsOpen(pending)) && roundsOpen(pending);

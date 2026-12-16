@@ -71,10 +71,11 @@ export interface SaveStoreOptions {
 export type RestoreCheck = { ok: false; message: string } | ({ ok: true } & RestorePreview);
 /**
  * A check the screens add before a restore is offered: can what the restore would leave be opened (an open Play puzzle
- * against its givens, a Use it board against its puzzle, which only the engine knows)? False refuses the code (Codex
- * R1 #8, re-review #8).
+ * against its givens, a Use it board against its puzzle, a warm-up or Practice round through the engine, which only
+ * the engine knows)? False refuses the code (Codex R1 #8, re-review #8). A save instead: the one to restore, with what
+ * the lessons would drop anyway left out (an old warm-up step or round), so it is never counted (Codex R1-lite #3).
  */
-export type RestoreVerify = (pending: SaveV1) => Promise<boolean>;
+export type RestoreVerify = (pending: SaveV1) => Promise<boolean | SaveV1>;
 export interface RestoreResult {
   ok: boolean;
   message: string;
@@ -603,8 +604,10 @@ export class SaveStore {
     if (!this.status.canSave) return { ok: false, message: this.cantSaveMessage() };
     try {
       const d = await readBackupCode(code);
-      const pending = restoredSave(this.state, d, where);
-      if (verify && !(await verify(pending))) return { ok: false, message: RESTORE_MESSAGES.bad };
+      let pending = restoredSave(this.state, d, where);
+      const checked = verify ? await verify(pending) : true;
+      if (checked === false) return { ok: false, message: RESTORE_MESSAGES.bad };
+      if (checked !== true) pending = checked;
       return {
         ok: true,
         pending,

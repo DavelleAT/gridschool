@@ -93,7 +93,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
     streak,
     stats: s.stats,
     games: openGames(s),
-    learnSessions: s.learn.sessions,
+    learnSessions: carriedSessions(s.learn.sessions),
   };
 }
 
@@ -234,14 +234,36 @@ const isNoteMasks = (x: unknown): boolean =>
     ([k, m]) =>
       /^\d{1,2}$/.test(k) && Number(k) < 81 && Number.isInteger(m) && (m as number) >= 0 && (m as number) < 512,
   );
+/**
+ * An answer as the lessons save it (saveAnswer; the live app's too): the picked squares, notes and cuts are lists the
+ * lesson turns back into sets, so anything else there would break it (Codex R1-lite #3). Left out is fine (older saves).
+ */
+const isAnswer = (x: unknown): x is Record<string, unknown> =>
+  isObj(x) && ['sel', 'notes', 'cuts'].every((k) => x[k] === undefined || Array.isArray(x[k]));
+/** a Practice question: an answer, and which board it was (the engine checks the board itself) */
+const isDrillQuestion = (x: unknown): boolean => isAnswer(x) && isObj(x.src) && typeof x.src.id === 'string';
 /** what each kind of lesson session must look like for the screens to read it without breaking */
 const SESSION_KINDS: [RegExp, (v: Record<string, unknown>) => boolean][] = [
-  // a Practice round (the engine checks the rest, and starts a new round if it can't use it)
-  [new RegExp('^drill:' + LESSON + ':drill$'), (v) => Array.isArray(v.plan) && Array.isArray(v.hist) && isCount(v.i)],
-  // the warm-up's answered steps (the engine ignores a step that isn't for this board)
+  // a Practice round (the engine checks the rest before Restore offers it: restoreCheck)
+  [
+    new RegExp('^drill:' + LESSON + ':drill$'),
+    (v) =>
+      Array.isArray(v.plan) &&
+      Array.isArray(v.hist) &&
+      isCount(v.i) &&
+      (v.used === undefined || Array.isArray(v.used)) &&
+      v.hist.every(isDrillQuestion) &&
+      (v.cur === undefined || v.cur === null || isDrillQuestion(v.cur)),
+  ],
+  // the warm-up's answered steps, by step (the engine checks each against its board before Restore offers it)
   [
     new RegExp('^warm:' + LESSON + '$'),
-    (v) => v.steps === undefined || (typeof v.steps === 'object' && v.steps !== null),
+    (v) =>
+      v.steps === undefined ||
+      (isObj(v.steps) &&
+        Object.entries(v.steps).every(
+          ([k, q]) => isAnswer(q) && Number.isInteger(q.step) && String(q.step) === k && typeof q.h === 'string',
+        )),
   ],
   // a Use it board: the board as 81 numbers in text, counts as numbers; or a Notes board's notes, square by square
   [
@@ -271,6 +293,20 @@ function codeSessions(raw: unknown): Record<string, unknown> {
     if (!kind) continue;
     if (!isObj(v) || !kind[1](v)) throw new BackupCodeError('shape');
     out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * The lesson sessions a code carries: only ones a code reader takes (codeSessions). A save can hold an old or odd one
+ * the lessons simply ignore (the live app's, from before a format change); carried, it would make this device's own
+ * code one Restore refuses, so it stays behind, as the lesson would drop it anyway (Codex R1-lite #3).
+ */
+function carriedSessions(sessions: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(sessions)) {
+    const kind = SESSION_KINDS.find(([re]) => re.test(k));
+    if (kind && isObj(v) && kind[1](v)) out[k] = v;
   }
   return out;
 }
