@@ -285,7 +285,13 @@ export function repairBoard(d: unknown, now = Date.now()): PlayBoardSave | null 
   return out as unknown as PlayBoardSave;
 }
 
-const isSeconds = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x < 360000;
+/**
+ * Play's clock, as Play saves it: milliseconds (Date.now() deltas, kept as they are by savePlay and the live app's
+ * persistGame), never seconds. Any real length of game: a code with a long one still restores (Codex R1-lite #2: this
+ * once read seconds under 360000, so six minutes of Play refused the code).
+ */
+const isPlayClock = (x: unknown): x is number =>
+  typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= Number.MAX_SAFE_INTEGER;
 
 /** The fields a saved board has (PlayBoardSave): an imported one keeps only these. */
 const BOARD_FIELDS = [
@@ -306,12 +312,12 @@ const BOARD_FIELDS = [
 
 /**
  * An unfinished Play puzzle from a backup code, rebuilt from what a saved game may hold (review 4, A10): a board Play
- * can read, a real number of seconds, the modes; never the code's undo and redo steps or its Solved-card counts (Play
+ * can read, its clock (milliseconds), the modes; never the code's undo and redo steps or its Solved-card counts (Play
  * works those out again). Null: not a game Play could open (the restore then refuses the code). The engine still checks
  * the board against the puzzle's givens. Only for codes: a stored save's games are read as before (readPlayGame).
  */
 export function importedPlayGame(q: unknown, mode: PlayMode, now = Date.now()): PlayGameSave | null {
-  if (!isPlain(q) || !isSeconds(q.elapsed)) return null;
+  if (!isPlain(q) || !isPlayClock(q.elapsed)) return null;
   const board = repairBoard(q.data, now);
   if (!board || board.finished) return null;
   const data = Object.fromEntries(

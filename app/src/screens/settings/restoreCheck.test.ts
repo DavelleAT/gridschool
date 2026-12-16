@@ -1,9 +1,9 @@
 // Restore checks an open Play puzzle against its puzzle's givens before anything is replaced (Codex R1 #8): a board
 // Play would throw away when it opens it refuses the code instead of restoring as a success that loses the game.
 import { describe, expect, it } from 'vitest';
-import { applySessionKey, playPuzzle, pool, startPlay, startUseIt, tIndex } from '../../engine';
+import { applySessionKey, playEnter, playPuzzle, pool, savePlay, startPlay, startUseIt, tIndex } from '../../engine';
 import { SaveStore, memoryAdapter, playGameKey, readPlayGame, type SaveV1 } from '../../save';
-import { makeBackupCode } from '../../save/backup';
+import { backupPayload, makeBackupCode } from '../../save/backup';
 import { freshSave } from '../../save/model';
 import { gamesOpen, restoreOpens } from './restoreCheck';
 
@@ -117,5 +117,87 @@ describe('Restore only counts and offers Use it boards the lesson resumes (Codex
     const { key } = first(NOTES);
     const r = await check({ [key]: { cell: -1, hints: 1, hint: 0, notesBy: {}, told: true } });
     expect(r.ok).toBe(true);
+  });
+});
+
+// Codex R1-lite review #2: Play's clock is in milliseconds (Date.now() deltas, savePlay keeps them as they are), and a
+// code's open puzzle was checked as if it held seconds, under 360000: six minutes of Play refused the whole code. A
+// real game from startPlay and savePlay, a correct number and Scanning mastered, with the clock at each length.
+describe('R1L-C2: a long game still restores (the clock is in milliseconds)', () => {
+  const MIN = 60_000;
+  async function playedSave(elapsed: number): Promise<{ save: SaveV1; cell: number; n: number }> {
+    const g0 = await startPlay(0, 0, 'coach');
+    const cell = g0.given.indexOf(0);
+    const n = g0.solution[cell] ?? 0;
+    const g = playEnter({ ...g0, selected: cell }, n, { auto: false, marks: false }, 1);
+    const s = freshSave();
+    const saved = savePlay({ ...g, elapsed });
+    const save: SaveV1 = {
+      ...s,
+      learn: {
+        ...s.learn,
+        lessons: { ...s.learn.lessons, scan: { ...s.learn.lessons.scan, mastered: true } as never },
+      },
+      play: { ...s.play, n: [1, 0, 0, 0], cur: [0, -1, -1, -1], games: { [playGameKey(0, 0)]: saved } },
+    };
+    return { save, cell, n };
+  }
+  /** a GS0 code for a payload, as makeBackupCode writes one */
+  const gs0 = (p: unknown): string => {
+    const bytes = new TextEncoder().encode(JSON.stringify(p));
+    return (
+      'GS0.' +
+      btoa(String.fromCharCode(...bytes))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '')
+    );
+  };
+  /** main 87ff5c2's code: the same payload without learnSessions (main's backupPayload) */
+  const mainCode = (s: SaveV1): string => {
+    const p = backupPayload(s);
+    delete p.learnSessions;
+    return gs0(p);
+  };
+
+  it.each([
+    ['just under 6 minutes', 6 * MIN - 1],
+    ['6 minutes', 6 * MIN],
+    ['10 minutes', 10 * MIN],
+    ['1 hour', 60 * MIN],
+    ['10 hours', 600 * MIN],
+    ['100 hours', 6000 * MIN],
+  ])(
+    '%s: codes from this build and from main come back, the game opens with its clock and the move',
+    async (_n, ms) => {
+      const { save, cell, n } = await playedSave(ms);
+      for (const code of [
+        await makeBackupCode(save),
+        await makeBackupCode(save, { compress: false }),
+        mainCode(save),
+      ]) {
+        const store = new SaveStore({ adapter: memoryAdapter() });
+        const r = await store.checkRestore(code, 'home', restoreOpens);
+        if (!r.ok) throw new Error(r.message);
+        expect(r.inCode).toMatchObject({ learned: 1, open: 1 });
+        expect(store.applyRestore(r).ok).toBe(true);
+        const back = readPlayGame(store.get(), 0);
+        if (!back) throw new Error('no game');
+        const g = await startPlay(0, 0, 'coach', undefined, back as never);
+        expect(g.elapsed).toBe(ms);
+        expect(g.data.b[cell]).toBe(n);
+        expect(store.get().learn.lessons.scan?.mastered).toBe(true);
+      }
+    },
+  );
+
+  it('a clock that isn’t a time (negative, not a number, endless) still refuses the code', async () => {
+    const { save } = await playedSave(MIN);
+    for (const elapsed of [-1, 'soon', null, Infinity]) {
+      const g = save.play.games[playGameKey(0, 0)] as Record<string, unknown>;
+      const payload = { ...backupPayload(save), games: { [playGameKey(0, 0)]: { ...g, elapsed } } };
+      const r = await new SaveStore({ adapter: memoryAdapter() }).checkRestore(gs0(payload), 'home', restoreOpens);
+      expect(r.ok).toBe(false);
+    }
   });
 });
