@@ -844,7 +844,9 @@ test('Learn (owner 12/13): the optional notes group starts shut, open only while
     Object.assign(s.learn, { last: { id: 'scan', up: 'scan' } });
   });
   await expect(side).toHaveAttribute('aria-expanded', 'false');
+  // Corner current: open on the path (Scanning done), as a stored pointer must be to count (R4-C5)
   await open(page, 'learn', 'light', (s) => {
+    Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true, passed: true, mastered: true });
     Object.assign(s.learn.lessons.corner ?? {}, { seen: true });
     Object.assign(s.learn, { last: { id: 'corner', up: 'corner' } });
   });
