@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSaveActions } from '../../save';
+import { useSave, useSaveActions, type SaveV1 } from '../../save';
 import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
 import { IconCheck, IconCopy } from '../../ui/icons';
@@ -12,18 +12,32 @@ import { SubHeader } from './SubHeader';
 export function BackupPage() {
   const { makeBackupCode } = useSaveActions();
   const toast = useToast();
-  const [code, setCode] = useState('');
-  const [copied, setCopied] = useState(false);
+  // the code is made again whenever the save changes (another tab saved, this tab took over): it always holds what is
+  // saved now (A3). Each code is kept with the save it was made from, and only the current save's code is shown or
+  // copied: never an older one while the new one is made, or after making it failed (Codex R1 #10)
+  const save = useSave((s) => s);
+  const [made, setMade] = useState<{ from: SaveV1; code: string } | null>(null);
+  const [failedFor, setFailedFor] = useState<SaveV1 | null>(null);
+  const code = made?.from === save ? made.code : '';
+  const failed = failedFor === save;
+  // the code that was copied: "Copied" shows only while that same code is on screen
+  const [copiedCode, setCopiedCode] = useState('');
+  const copied = !!code && copiedCode === code;
   const codeEl = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     let live = true;
-    void makeBackupCode().then((c) => {
-      if (live) setCode(c);
-    });
+    makeBackupCode().then(
+      (c) => {
+        if (live) setMade({ from: save, code: c });
+      },
+      () => {
+        if (live) setFailedFor(save);
+      },
+    );
     return () => {
       live = false;
     };
-  }, [makeBackupCode]);
+  }, [makeBackupCode, save]);
   const selectCode = () => {
     const el = codeEl.current;
     const sel = window.getSelection();
@@ -33,7 +47,7 @@ export function BackupPage() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(code);
-      setCopied(true);
+      setCopiedCode(code);
       // no toast: the button already says Copied, and a toast at the top covered the page's words (re-check N12);
       // screen readers still hear it
       announce('Code copied. Paste it somewhere safe.');
@@ -57,11 +71,11 @@ export function BackupPage() {
           className="settings-code"
           ref={codeEl}
           aria-labelledby="settings-code-label"
-          aria-busy={!code}
+          aria-busy={!code && !failed}
           // a long code scrolls in its box, so the box takes Tab focus for keyboard scrolling
           tabIndex={0}
         >
-          {code || '…'}
+          {code || (failed ? 'Couldn’t make a code. Close this page and try again.' : '…')}
         </p>
       </div>
       <div className={'settings-actions' + (canShare ? '' : ' is-one')}>

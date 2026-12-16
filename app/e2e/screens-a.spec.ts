@@ -708,6 +708,73 @@ test('Restore: asks first, then Welcome back with the code’s progress', async 
   await expect(page).toHaveURL(/#\/today$/);
 });
 
+test('Restore asks with what changes, and the sheet fits a phone held sideways (review 4, A9)', async ({ page }) => {
+  await page.setViewportSize({ width: 874, height: 402 });
+  await open(page, '#/settings/restore', MID);
+  const code = 'GS0.' + Buffer.from(JSON.stringify({ v: 7, lessons: { scan: { seen: true } } })).toString('base64url');
+  await page.locator('textarea').fill(code);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
+  await expect(ask).toBeVisible();
+  await expect(ask.locator('.settings-swap li').first()).toContainText('Skills learned');
+  await expect(ask.locator('.settings-swap li').first()).toContainText('→ 0');
+  const sheet = await ask.boundingBox();
+  const cancel = await ask.getByRole('button', { name: 'Cancel', exact: true }).boundingBox();
+  expect(sheet && sheet.y).toBeGreaterThanOrEqual(0);
+  expect(cancel && cancel.y + cancel.height).toBeLessThanOrEqual(402 - 40);
+});
+
+for (const [w, h] of [
+  [874, 402],
+  [568, 320],
+  [320, 568],
+  [375, 667],
+] as const)
+  for (const theme of ['light', 'dark'] as const)
+    test(`Restore's question with every count changed fits ${String(w)}x${String(h)} ${theme}: rows inside the sheet, Cancel reachable (Codex R1 #11)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, '#/settings/restore', MID, { theme });
+      const code =
+        'GS0.' +
+        Buffer.from(
+          JSON.stringify({
+            v: 7,
+            lessons: { scan: { seen: true } },
+            stats: { solved: [1234, 0, 0, 0], best: [null, null, null, null] },
+            learnSessions: { 'warm:scan': { steps: {} } },
+          }),
+        ).toString('base64url');
+      await page.locator('textarea').fill(code);
+      await page.getByRole('button', { name: 'Restore', exact: true }).click();
+      const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
+      await expect(ask).toBeVisible();
+      const rows = ask.locator('.settings-swap li');
+      await expect(rows).toHaveCount(5);
+      await expect(rows.filter({ hasText: 'Puzzles solved' })).toContainText('0 → 1234');
+      const sheet = await ask.boundingBox();
+      if (!sheet) throw new Error('no sheet');
+      expect(sheet.y).toBeGreaterThanOrEqual(0);
+      for (const box of await Promise.all(
+        (await ask.locator('.settings-swap li, .settings-swap b').all()).map((r) => r.boundingBox()),
+      )) {
+        if (!box) throw new Error('a row has no box');
+        expect(box.x).toBeGreaterThanOrEqual(sheet.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(sheet.x + sheet.width);
+      }
+      // nothing scrolls sideways
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+      // Cancel can be reached (scrolled to, if the sheet is taller than the screen) and tapped
+      const cancel = ask.getByRole('button', { name: 'Cancel', exact: true });
+      await cancel.scrollIntoViewIfNeeded();
+      const c = await cancel.boundingBox();
+      expect(c && c.y).toBeGreaterThanOrEqual(0);
+      expect(c && c.y + c.height).toBeLessThanOrEqual(h);
+      await cancel.click();
+      await expect(ask).toBeHidden();
+    });
+
 test('About: the maker’s note, and Start over asks first, then opens Welcome', async ({ page }) => {
   await open(page, '#/settings/about', MID);
   await page.getByRole('button', { name: /Why I made this/ }).click();

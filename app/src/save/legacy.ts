@@ -450,6 +450,13 @@ export function sanitizeLegacy(raw: unknown): LegacyStored {
   }
 }
 
+/**
+ * The same, but a save the live app would have thrown away as fresh progress throws instead. For restoring a backup
+ * code only (review 4, A9): a damaged code must fail loudly, never replace progress with nothing. Stored saves are read
+ * with sanitizeLegacy, as before.
+ */
+export const sanitizeLegacyOrThrow = (raw: unknown): LegacyStored => sanitizeInner(raw);
+
 /** JSON.parse that gives null on bad JSON (the live app's decodeProgress). */
 export function decodeJSON(text: string | null): unknown {
   if (text === null) return null;

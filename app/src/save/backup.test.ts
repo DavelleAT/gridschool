@@ -2,18 +2,21 @@
 // Backup codes both ways against the live app's own makeBackupCode / readBackupCode, and the restore guard.
 import { describe, expect, it } from 'vitest';
 import { canon, loadOldApp, viaJSON } from './__tests__/oldApp';
+import { S, applyKey, pool, startUseIt, type SavedUseIt } from '../engine';
 import { updateLesson } from './actions';
 import { SHAPES } from './__tests__/shapes';
 import {
   BackupCodeError,
+  CODE_LIMITS,
   RESTORE_MESSAGES,
   backupPayload,
   makeBackupCode,
   readBackupCode,
   restoreErrorMessage,
   restoredSave,
+  summaryOf,
 } from './backup';
-import { NEXT_KEYS } from './ids';
+import { LESSON_IDS, NEXT_KEYS } from './ids';
 import { sanitizeLegacy } from './legacy';
 import { fromLegacy, playGameKey, readPlayGame, toLegacy } from './model';
 import { memoryAdapter } from './storage';
@@ -101,7 +104,7 @@ describe('a code from here restores in the live app', () => {
     expect(direct.stats).toEqual({ solved: [3, 1, 0, 2], best: [200, 300, null, 900] });
   });
 
-  it('carries the live app list of fields, plus the three extras', () => {
+  it('carries the live app list of fields, plus the four extras', () => {
     const p = backupPayload(fromLegacy(sanitizeLegacy(null)));
     expect(Object.keys(p).sort()).toEqual(
       [
@@ -118,6 +121,7 @@ describe('a code from here restores in the live app', () => {
         'streak',
         'stats',
         'games',
+        'learnSessions',
       ].sort(),
     );
     expect(p.v).toBe(7);
@@ -309,12 +313,388 @@ describe('unfinished Play puzzles ride along in a code (T3, P1)', () => {
     expect(restoredSave(fromLegacy(sanitizeLegacy(null)), d).play.games).toEqual({});
   });
 
-  it('junk under games is dropped, not restored', async () => {
+  it('only the open puzzle per difficulty comes back; anything else under games is left out (A10)', async () => {
     const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+    const game = { data: board(4), undo: [board(0)], redo: [], elapsed: 30, uses: [['junk']], extra: 1 };
     const d = await readBackupCode(
-      enc({ v: 7, lessons: {}, games: { 'play:0:0': 5, 'play:9:0': {}, 'spot:1': {}, 'play:1:0': {} } }),
+      enc({
+        v: 7,
+        lessons: {},
+        play: { n: [2, 0, 0, 0], cur: [1, -1, -1, -1] },
+        games: { 'play:0:1': game, 'play:0:0': 5, 'play:9:0': {}, 'spot:1': {}, 'play:1:0': {} },
+      }),
     );
-    expect(Object.keys(d.games)).toEqual(['play:1:0']);
+    expect(Object.keys(d.games)).toEqual(['play:0:1']);
+    const g = d.games['play:0:1'] as Record<string, unknown>;
+    // rebuilt from the fields a game has: no undo steps, no Solved-card counts from the code, nothing extra
+    expect(g).toMatchObject({ undo: [], redo: [], uses: null, elapsed: 30 });
+    expect(g.extra).toBeUndefined();
     expect((await readBackupCode(enc({ v: 7, lessons: {}, games: [1] }))).games).toEqual({});
+  });
+
+  it('an open puzzle Play couldn’t read refuses the whole code, before anything is replaced (A10)', async () => {
+    const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+    const zeros = Array.from({ length: 81 }, () => 0);
+    const play = { n: [1, 0, 0, 0], cur: [0, -1, -1, -1] };
+    const broken = [
+      // code-codex #3's probe: a board of zeros and a clock that is an object nobody can turn into a number
+      { data: { b: zeros }, elapsed: { toString: null } },
+      { data: { b: zeros }, elapsed: -5 },
+      { data: { b: zeros }, elapsed: 'soon' },
+      { data: { b: zeros.slice(1) }, elapsed: 3 },
+      { data: { b: zeros.map(() => 12) }, elapsed: 3 },
+      { elapsed: 3 },
+      {},
+      5,
+    ];
+    for (const g of broken)
+      await expect(readBackupCode(enc({ v: 7, lessons: {}, play, games: { 'play:0:0': g } }))).rejects.toThrow(
+        BackupCodeError,
+      );
+    // through the store: refused with the usual message, and storage is exactly as it was
+    const adapter = memoryAdapter();
+    const store = new SaveStore({ adapter });
+    store.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+    store.flush();
+    const before = adapter.data.get(NEXT_KEYS.save);
+    const r = await store.checkRestore(enc({ v: 7, lessons: {}, play, games: { 'play:0:0': broken[0] } }));
+    expect(r).toEqual({ ok: false, message: RESTORE_MESSAGES.bad });
+    expect(adapter.data.get(NEXT_KEYS.save)).toBe(before);
+  });
+});
+
+describe('a damaged code fails loudly (A9)', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  // code-codex #2's probe: the first lesson mastered, and a lastLesson that can't be turned into text. The live app's
+  // sanitize throws on it and starts fresh; a restore must not read it as empty progress
+  const damaged = enc({ lessons: [{ mastered: true }], lastLesson: { toString: null } });
+
+  it('the code is refused, not read as a fresh start', async () => {
+    await expect(readBackupCode(damaged)).rejects.toThrow(BackupCodeError);
+    expect(restoreErrorMessage(await readBackupCode(damaged).catch((e: unknown) => e))).toBe(RESTORE_MESSAGES.bad);
+  });
+
+  it('through the store: nothing changes, on a device with progress or without', async () => {
+    for (const progressed of [true, false]) {
+      const adapter = memoryAdapter();
+      const store = new SaveStore({ adapter });
+      if (progressed) store.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
+      store.flush();
+      const before = adapter.data.get(NEXT_KEYS.save);
+      expect(await store.checkRestore(damaged)).toEqual({ ok: false, message: RESTORE_MESSAGES.bad });
+      expect(adapter.data.get(NEXT_KEYS.save)).toBe(before);
+    }
+  });
+
+  it('a good code shows what changes before anything does: this device’s counts and the code’s', async () => {
+    const adapter = memoryAdapter();
+    const store = new SaveStore({ adapter });
+    for (const id of ['scan', 'notes', 'nakedsingle', 'hiddensingle', 'elim'])
+      store.update(updateLesson(id, (L) => ({ ...L, mastered: true, seen: true })));
+    store.update((s) => ({ ...s, stats: { ...s.stats, solved: [3, 0, 0, 0] } }));
+    store.flush();
+    const before = adapter.data.get(NEXT_KEYS.save);
+    const r = await store.checkRestore(enc({ v: 7, lessons: { scan: { seen: true }, notes: { stage: 'drill' } } }));
+    if (!r.ok) throw new Error(r.message);
+    expect(r.askFirst).toBe(true);
+    expect(r.here).toEqual({ learned: 5, started: 5, solved: 3, streak: 0, open: 0, empty: false });
+    // a code from the live app has no puzzle counts: this device keeps its own, so that doesn't change
+    expect(r.inCode).toEqual({ learned: 0, started: 2, solved: 3, streak: 0, open: 0, empty: false });
+    // asking changed nothing
+    expect(adapter.data.get(NEXT_KEYS.save)).toBe(before);
+  });
+});
+
+describe('codes too big to be real are refused before they are unpacked in full (B10)', () => {
+  const small = { chars: 2000, bytes: 4000 };
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+
+  it('too many characters: refused before anything is decoded', async () => {
+    const code = enc({ v: 7, lessons: {}, pad: 'x'.repeat(3000) });
+    await expect(readBackupCode(code, small)).rejects.toMatchObject({ code: 'size' });
+    expect(restoreErrorMessage(new BackupCodeError('size'))).toBe(RESTORE_MESSAGES.bad);
+  });
+
+  it('a GS0 code over the byte limit', async () => {
+    const code = enc({ v: 7, lessons: {}, pad: ' '.repeat(4100) });
+    await expect(readBackupCode(code, { chars: 1e6, bytes: 4000 })).rejects.toMatchObject({ code: 'size' });
+  });
+
+  it('a short GS1 code that unpacks past the limit stops reading there', async () => {
+    const big = new TextEncoder().encode(JSON.stringify({ v: 7, lessons: {}, pad: ' '.repeat(2_000_000) }));
+    const packed = new Uint8Array(
+      await new Response(new Blob([big]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer(),
+    );
+    const code = 'GS1.' + Buffer.from(packed).toString('base64url');
+    expect(code.length).toBeLessThan(small.chars * 2);
+    await expect(readBackupCode(code, { chars: 1e6, bytes: 4000 })).rejects.toMatchObject({ code: 'size' });
+  });
+
+  it('the biggest real save fits well inside the limits, both forms', async () => {
+    const board = (b0: number) => ({
+      b: Array.from({ length: 81 }, (_, i) => (i === 0 ? b0 : 0)),
+      notes: Array.from({ length: 81 }, () => 0),
+      mistakes: 1,
+      log: [],
+      hints: [],
+      reasons: {},
+      last: null,
+    });
+    const day = (k: number) => new Date(Date.UTC(2025, 0, 1 + k)).toISOString().slice(0, 10);
+    const days = Array.from({ length: 400 }, (_, k) => day(k));
+    const raw = {
+      v: 7,
+      days,
+      streak: { days, did: Object.fromEntries(days.slice(-60).map((d) => [d, ['lesson', 'spot', 'keep', 'play']])) },
+      play: { n: [9999, 9999, 9999, 9999], cur: [9998, 9998, 9998, 9998] },
+      lessons: Object.fromEntries(
+        LESSON_IDS.map((id) => [
+          id,
+          {
+            stage: 'spot',
+            mastered: true,
+            seen: true,
+            attempts: Array.from({ length: 60 }, (_, k) => ({ ok: k % 3 > 0, time: 1765000000000 + k * 7919 })),
+            recent: Array.from({ length: 10 }, (_, k) => id + ':drill:' + String(k)),
+            applyDone: Array.from({ length: 30 }, (_, k) => 'b' + String(k * 7919)),
+          },
+        ]),
+      ),
+    };
+    const s = fromLegacy(sanitizeLegacy(raw));
+    const reasons = Object.fromEntries(
+      Array.from({ length: 81 }, (_, i) => [String(i), { cell: i, text: 'Only 7 fits here: '.repeat(6) }]),
+    );
+    for (let L = 0; L < 4; L++)
+      s.play.games[playGameKey(L, 9998)] = {
+        data: {
+          ...board(1),
+          notes: Array.from({ length: 81 }, () => 1022),
+          reasons,
+          log: Array.from({ length: 81 }, (_, i) => i),
+        },
+        undo: [],
+        redo: [],
+        elapsed: 35999,
+        mode: 'coach',
+      };
+    for (const compress of [true, false]) {
+      const code = await makeBackupCode(s, { compress });
+      expect(code.length).toBeLessThan(CODE_LIMITS.chars / 5);
+      const d = await readBackupCode(code);
+      expect(Object.keys(d.games)).toHaveLength(4);
+    }
+  });
+});
+
+describe('a code holds the unfinished lessons and the bests too (A3)', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  const sessions = {
+    'apply:xwing:svlgk3': {
+      b: '0'.repeat(80) + '8',
+      m: [[3, 6]],
+      order: [80],
+      mistakes: 1,
+      hints: 2,
+      hint: 0,
+      told: true,
+    },
+    'drill:scan:drill': {
+      plan: [['scan', 'place']],
+      i: 0,
+      retries: 0,
+      seed: 7,
+      used: [],
+      hist: [],
+      cur: null,
+      view: null,
+    },
+    'warm:notes': { steps: { 1: { step: 1, h: 'abc', state: 'right' } } },
+    'pass:scan': { best: 9, of: 10 },
+    'checkpoint:basics': { best: 7, of: 8 },
+  };
+  const played = (): SaveV1 => {
+    const s = fromLegacy(sanitizeLegacy({ v: 7, lessons: { xwing: { stage: 'apply', seen: true } } }));
+    return { ...s, learn: { ...s.learn, sessions } };
+  };
+
+  it('a Use it board, a Practice round, a warm-up, a pass record and a checkpoint best all come back', async () => {
+    for (const compress of [true, false]) {
+      const back = restoredSave(
+        fromLegacy(sanitizeLegacy(null)),
+        await readBackupCode(await makeBackupCode(played(), { compress })),
+      );
+      expect(back.learn.sessions).toEqual(sessions);
+    }
+  });
+
+  it('restoring your own code on the same phone keeps the Use it board (bugs-codex #4)', async () => {
+    const adapter = memoryAdapter();
+    const store = new SaveStore({ adapter });
+    store.update(() => played());
+    store.flush();
+    const r = await store.checkRestore(await store.makeBackupCode());
+    if (!r.ok) throw new Error(r.message);
+    expect(store.applyRestore(r).ok).toBe(true);
+    expect(store.get().learn.sessions['apply:xwing:svlgk3']).toEqual(sessions['apply:xwing:svlgk3']);
+    const again = new SaveStore({ adapter });
+    expect(again.get().learn.sessions['checkpoint:basics']).toEqual({ best: 7, of: 8 });
+  });
+
+  it('the live app ignores them (they ride outside its sessions), and still restores everything it knows', async () => {
+    const code = await makeBackupCode(played());
+    const there = (await old.readBackupCode(code)) as { sessions: Record<string, unknown> };
+    expect(there.sessions).toEqual({});
+    expect(await oldRestore(code)).toBe(stripped(toLegacy(played())));
+  });
+
+  it('old codes (no lesson sessions) restore as before, with none', async () => {
+    // shaped like the tester's code (rebuild/TESTER-BACKUP-CODE.txt, kept out of this public repo): v7, every skill
+    // opened and taken to Use it, none mastered, stats with nothing solved, no games, no sessions
+    const lesson = {
+      stage: 'apply',
+      step: 0,
+      attempts: [],
+      mastered: false,
+      applied: true,
+      passed: false,
+      seen: true,
+      recent: [],
+      learned: true,
+      warm: true,
+      drilled: true,
+      applyDone: ['1tn7rc2'],
+    };
+    const raw = {
+      v: 7,
+      theme: 'auto',
+      prefs: {
+        timer: true,
+        mistakes: true,
+        haptics: true,
+        auto: false,
+        match: true,
+        peers: true,
+        marks: false,
+        motion: true,
+        sound: false,
+        bigText: false,
+        shapes: false,
+        numbersLeft: true,
+      },
+      play: { level: 0, mode: 'coach', n: [0, 0, 0, 0], cur: [-1, -1, -1, -1], tip: false },
+      lessons: Object.fromEntries(LESSON_IDS.map((id) => [id, lesson])),
+      days: [],
+      last: null,
+      welcomed: false,
+      keep: { n: 0, id: '', sn: -1, streak: 0 },
+      how: { spot: 0, keep: 0, drill: 0 },
+      streak: { days: [], did: {} },
+      stats: { solved: [0, 0, 0, 0], best: [null, null, null, null] },
+    };
+    for (const code of [enc(raw), await oldCode(raw)]) {
+      const d = await readBackupCode(code);
+      expect(d.sessions).toEqual({});
+      const back = restoredSave(played(), d);
+      expect(back.learn.sessions).toEqual({});
+      expect(summaryOf(back)).toEqual({ learned: 0, started: 20, solved: 0, streak: 0, open: 0, empty: false });
+    }
+  });
+
+  it('a lesson session the screens couldn’t read refuses the code; kinds this version doesn’t know are left out', async () => {
+    const base = { v: 7, lessons: {} };
+    const bad = [
+      { 'apply:xwing:svlgk3': { b: 5 } },
+      { 'apply:xwing:svlgk3': { b: '0'.repeat(80) } },
+      { 'apply:xwing:svlgk3': { b: '0'.repeat(81), mistakes: { toString: null } } },
+      { 'drill:scan:drill': { plan: 'x', hist: [], i: 0 } },
+      { 'checkpoint:basics': { best: 9, of: 8 } },
+      { 'pass:scan': 'x' },
+    ];
+    for (const learnSessions of bad)
+      await expect(readBackupCode(enc({ ...base, learnSessions }))).rejects.toThrow(BackupCodeError);
+    const d = await readBackupCode(
+      enc({
+        ...base,
+        learnSessions: { 'someday:scan': { x: 1 }, 'apply:nope:abc': {}, 'pass:scan': { best: 1, of: 2 } },
+      }),
+    );
+    expect(d.sessions).toEqual({ 'pass:scan': { best: 1, of: 2 } });
+  });
+});
+
+describe('R1-C7: a Notes Use it board in a code must be one Use it can open', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  const puzzle = pool(S.NOTES, 'apply')[0];
+  if (!puzzle) throw new Error('no Notes Use it board');
+  const key = 'apply:notes:' + applyKey(puzzle);
+  const code = (session: unknown) => enc({ v: 7, lessons: {}, learnSessions: { [key]: session } });
+
+  it('notesBy that isn’t a map of squares to notes refuses the code (Use it would break on it)', async () => {
+    // the consumer really does break on the first one
+    expect(() => startUseIt(S.NOTES, 0, { cell: 0, hints: 0, hint: 0, notesBy: null } as never)).toThrow();
+    for (const notesBy of [null, [], 'x', { 3: 'x' }, { 3: 600 }, { 3: -1 }, { 99: 1 }, { x: 1 }])
+      await expect(readBackupCode(code({ cell: 0, hints: 0, hint: 0, notesBy }))).rejects.toThrow(BackupCodeError);
+  });
+
+  it('a good one comes over and Use it opens it with its notes', async () => {
+    const start = startUseIt(S.NOTES, 0);
+    if (!('multi' in start)) throw new Error('not a Notes board');
+    const cell = start.multi.cell;
+    const d = await readBackupCode(code({ cell, hints: 1, hint: 0, notesBy: { [cell]: 6 } }));
+    const back = startUseIt(S.NOTES, 0, d.sessions[key] as SavedUseIt);
+    if (!('multi' in back)) throw new Error('not a Notes board');
+    expect([...(back.multi.notesBy?.[cell] ?? [])].sort()).toEqual([2, 3]); // bit d is the note d + 1
+  });
+});
+
+describe('R1-C8: a code with a damaged skill is refused, not read as no progress', () => {
+  const enc = (raw: unknown) => 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  it('a known skill that isn’t a record (null, a number, a list, text) refuses the code', async () => {
+    for (const scan of [null, 3, [], 'mastered'])
+      await expect(readBackupCode(enc({ v: 7, lessons: { scan } }))).rejects.toThrow(BackupCodeError);
+  });
+  it('fields an old code never had are still fine: a record with fewer fields, or no skills at all', async () => {
+    expect(
+      (await readBackupCode(enc({ v: 7, lessons: { scan: { mastered: true } } }))).progress.lessons.scan?.mastered,
+    ).toBe(true);
+    expect((await readBackupCode(enc({ v: 7, lessons: { scan: {} } }))).progress.lessons.scan?.mastered).toBe(false);
+    await expect(readBackupCode(enc({ v: 7, lessons: {} }))).resolves.toBeTruthy();
+  });
+});
+
+describe('R1-C9: a code with only an unfinished puzzle counts it', () => {
+  it('a fresh game with a 9 at R1C3 round-trips, and the summary says it is there', async () => {
+    const s = fromLegacy(sanitizeLegacy({ v: 7 }));
+    const b = Array.from({ length: 81 }, () => 0);
+    b[2] = 9;
+    const noNotes = () => Array.from({ length: 81 }, () => 0);
+    const game = {
+      data: {
+        b,
+        notes: noNotes(),
+        corner: noNotes(),
+        center: noNotes(),
+        removed: noNotes(),
+        proven: noNotes(),
+        mistakes: 0,
+        log: [],
+        hints: [],
+        last: null,
+        reasons: {},
+      },
+      elapsed: 3,
+    };
+    const withGame: SaveV1 = {
+      ...s,
+      play: { ...s.play, n: [1, 0, 0, 0], cur: [0, -1, -1, -1], games: { [playGameKey(0, 0)]: game } },
+    };
+    const back = restoredSave(
+      fromLegacy(sanitizeLegacy({ v: 7 })),
+      await readBackupCode(await makeBackupCode(withGame)),
+    );
+    expect(readPlayGame(back, 0)?.data.b[2]).toBe(9);
+    expect(summaryOf(back)).toMatchObject({ open: 1, empty: false });
+    expect(summaryOf(s)).toMatchObject({ open: 0, empty: true });
   });
 });

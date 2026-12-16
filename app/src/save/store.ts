@@ -9,11 +9,14 @@ import {
   restoredSave,
   RESTORE_MESSAGES,
   masteredIn,
+  summaryOf,
 } from './backup';
 import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive } from './live';
+import { startOver } from './actions';
+import { mergeSaves } from './merge';
 import { hasNoProgress, parseSave, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
 import { reconcileFromLive, runSwitchMigration } from './switch';
@@ -60,6 +63,12 @@ export interface SaveStoreOptions {
 }
 
 export type RestoreCheck = { ok: false; message: string } | ({ ok: true } & RestorePreview);
+/**
+ * A check the screens add before a restore is offered: can what the restore would leave be opened (an open Play puzzle
+ * against its givens, a Use it board against its puzzle, which only the engine knows)? False refuses the code (Codex
+ * R1 #8, re-review #8).
+ */
+export type RestoreVerify = (pending: SaveV1) => Promise<boolean>;
 export interface RestoreResult {
   ok: boolean;
   message: string;
@@ -495,17 +504,24 @@ export class SaveStore {
   backupPayload = (): Record<string, unknown> => backupPayload(this.state);
 
   /** Reads a pasted code. Nothing changes yet; the caller asks first when askFirst, then calls applyRestore. */
-  checkRestore = async (code: string, where: 'home' | 'play' = 'home'): Promise<RestoreCheck> => {
+  checkRestore = async (
+    code: string,
+    where: 'home' | 'play' = 'home',
+    verify?: RestoreVerify,
+  ): Promise<RestoreCheck> => {
     if (!code.trim()) return { ok: false, message: RESTORE_MESSAGES.empty };
     if (!this.status.canSave) return { ok: false, message: this.cantSaveMessage() };
     try {
       const d = await readBackupCode(code);
       const pending = restoredSave(this.state, d, where);
+      if (verify && !(await verify(pending))) return { ok: false, message: RESTORE_MESSAGES.bad };
       return {
         ok: true,
         pending,
         masteredHere: masteredIn(this.state),
         masteredInCode: masteredIn(pending),
+        here: summaryOf(this.state, new Date(this.now())),
+        inCode: summaryOf(pending, new Date(this.now())),
         askFirst: !hasNoProgress(this.state),
         basis: this.changes,
       };
