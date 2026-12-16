@@ -2257,6 +2257,12 @@
       "file": "model/practice",
       "from": " const neg=kind==='spot-',pk=neg?'none':'drill';",
       "to": " if(s.retries>0&&(kind==='spot+'||kind==='spot-')&&!spotTaps(t)&&pool(t,'none').length>0)kind=hash(s.seed+':again'+s.i+':'+s.retries)%2?'spot+':'spot-';\n const neg=kind==='spot-',pk=neg?'none':'drill';"
+    },
+    {
+      "why": "C4 (Codex R5 #4): a Scanning Find keeps to a box only while a box board the round hasn't shown wouldn't ask a number a third time (half the box boards are 2s; a round could end 2, 2, 2); else the board whose number it has asked least",
+      "file": "model/practice",
+      "from": "&&!avoid.has(boardKey(t,pk,i)))?p=>(p.u??0)>=18:null,",
+      "to": "&&!avoid.has(boardKey(t,pk,i))&&(n=>n===undefined?0:(s.hist||[]).filter(h=>h.x.move?.put?.[1]===n).length)(position(t,q,pk).move?.put?.[1])<2)?p=>(p.u??0)>=18:null,"
     }
   ]
 }

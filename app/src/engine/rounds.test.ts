@@ -75,6 +75,25 @@ describe('a round never shows a board twice, "Try another" included (C4)', () =>
       for (const r of play(S.SCAN, 4, seed))
         for (const d of r.numbers) expect(r.numbers.filter((x) => x === d).length).toBeLessThanOrEqual(2);
   });
+  // Codex R5 #4: a fresh round at 248 asked 6, 5, 7, 2, 2, 2: its why questions had taken the box boards with other
+  // numbers, and the two box Finds had only 2s left. Hundreds of fresh rounds, with and without "One more like this"
+  // (whose questions count too): no number three times.
+  it('Scanning: no number three times in a fresh round, "One more like this" included (Codex R5 #4)', () => {
+    for (const ts of [248, ...Array.from({ length: 400 }, (_, k) => k * 13)])
+      for (const retry of [false, true]) {
+        let s = startPractice(S.SCAN, ts);
+        const numbers: number[] = [];
+        let k = 0;
+        while (s.round.task) {
+          const q = s.round.task;
+          const d = q.x.move?.put?.[1];
+          if (d !== undefined) numbers.push(d);
+          s = nextPractice(s, retry && !q.retry && k++ % 2 === 0);
+        }
+        for (const d of numbers)
+          expect(numbers.filter((x) => x === d).length, `${String(ts)}: ${numbers.join(', ')}`).toBeLessThanOrEqual(2);
+      }
+  });
 });
 
 // C19 (Codex R5 #3): after a wrong yes-or-no, "One more like this" dealt a new board in the same slot with the slot's

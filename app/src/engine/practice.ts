@@ -321,12 +321,6 @@ function dealPractice(state: PracticeState): PracticeState {
       : slot;
   const pk = kind === 'spot-' ? 'none' : 'drill';
   const avoid = roundBoards(round);
-  // Scanning's Find questions are on a box while the round has one it hasn't shown (C4: a round with "Try another"
-  // used up its box boards and asked one of them again); then any board it hasn't shown
-  const box = boxFind(t, kind);
-  const P = pool(t, pk);
-  const boxLeft = !!box && P.some((p, i) => i < P.length - 1 && box(p) && !avoid.has(boardKey(t, pk, i)));
-  const keep = (boxLeft ? box : undefined) ?? capped(t, round.cap);
   // Scanning, Naked and Hidden singles: the answer is a number, so a round varies it (their pools lean on a few
   // numbers; C4: five of a Scanning round's six answers were 2)
   const seed = round.seed + round.i * 31 + round.retries * 7;
@@ -338,6 +332,14 @@ function dealPractice(state: PracticeState): PracticeState {
           return n === undefined ? 0 : asked.filter((d) => d === n).length;
         }
       : undefined;
+  // Scanning's Find questions are on a box while the round has one it hasn't shown (C4: a round with "Try another"
+  // used up its box boards and asked one of them again) and that wouldn't ask a number a third time (Codex R5 #4:
+  // half the box boards are 2s, so a round could end 2, 2, 2); else the board whose number it has asked least
+  const box = boxFind(t, kind);
+  const P = pool(t, pk);
+  const boxLeft =
+    !!box && P.some((p, i) => i < P.length - 1 && box(p) && !avoid.has(boardKey(t, pk, i)) && (repeats?.(p) ?? 0) < 2);
+  const keep = (boxLeft ? box : undefined) ?? capped(t, round.cap);
   let pick = pickPosition(t, pk, round.used, seed, avoid, keep, repeats);
   if (t === S.NOTES && kind === 'explain') {
     for (let i = 0; i < pool(t, 'drill').length && !position(t, pick.p, pk).missing?.length; i++) {
