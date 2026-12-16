@@ -244,3 +244,112 @@ describe('the Play clock at a handoff (switch review: flush the clock before the
       },
     );
 });
+
+// Codex R1-lite review #5: Restore built what it would leave from this tab's save, then waited for the engine's check;
+// the change count it kept to ask again was taken after that wait. A handoff during the check (another tab takes over,
+// changes progress, gives it back) left a restore built on the old save that looked current.
+describe('R1L-C5: a restore checked across a handoff is never applied over newer progress', () => {
+  const solves = (s: SaveV1) => s.stats.solved.reduce((x, y) => x + y, 0);
+  /** a code with a skill learned and no stats (as the live app's codes are): the restore keeps this tab's stats */
+  async function code(): Promise<string> {
+    const { backupPayload } = await import('./backup');
+    const { freshSave } = await import('./model');
+    const s = freshSave();
+    const raw = backupPayload({
+      ...s,
+      learn: {
+        ...s.learn,
+        lessons: { ...s.learn.lessons, kite: { ...s.learn.lessons.kite, mastered: true } as never },
+      },
+    });
+    delete raw.stats;
+    return 'GS0.' + Buffer.from(JSON.stringify(raw)).toString('base64url');
+  }
+  /** a verifier that waits until released */
+  function deferred() {
+    let release: (ok: boolean) => void = () => undefined;
+    const verify = () =>
+      new Promise<boolean>((r) => {
+        release = r;
+      });
+    return {
+      verify,
+      release: (ok = true) => {
+        release(ok);
+      },
+    };
+  }
+  async function twoTabs(setup: (a: SaveStore) => void) {
+    const tabs = memoryTabs();
+    const a = new SaveStore({ adapter: tabs.tab(), writeDelay: 0 });
+    await settle();
+    setup(a);
+    a.flush();
+    const b = new SaveStore({ adapter: tabs.tab(), writeDelay: 0 });
+    await settle(300);
+    // A saves when the check starts
+    a.takeOver();
+    await settle(300);
+    expect(a.status.canSave).toBe(true);
+    return { tabs, a, b };
+  }
+
+  it('A has a solve; during the check B takes over and starts over, then A takes back: no restore of the old solve', async () => {
+    const { tabs, a, b } = await twoTabs((s) => s.update(recordSolve(0, 100, false)));
+    const d = deferred();
+    const check = a.checkRestore(await code(), 'home', d.verify);
+    await settle();
+    b.takeOver();
+    await settle(300);
+    expect(b.startOver()).toBe(true);
+    await settle();
+    a.takeOver();
+    await settle(300);
+    expect(solves(a.get())).toBe(0);
+    d.release();
+    const r = await check;
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.message).toBe('Your progress just changed. Tap Restore again.');
+    expect(solves(stored(tabs.data))).toBe(0);
+  });
+
+  it('B adds a solve during the check, then A takes back: the old zero is not restored over it', async () => {
+    const { tabs, a, b } = await twoTabs((s) => s.update(updateLesson('scan', (L) => ({ ...L, seen: true }))));
+    const d = deferred();
+    const check = a.checkRestore(await code(), 'home', d.verify);
+    await settle();
+    b.takeOver();
+    await settle(300);
+    b.update(recordSolve(1, 200, false));
+    b.flush();
+    await settle();
+    a.takeOver();
+    await settle(300);
+    d.release();
+    const r = await check;
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.message).toBe('Your progress just changed. Tap Restore again.');
+    if (r.ok) a.applyRestore(r);
+    expect(solves(stored(tabs.data))).toBe(1);
+    expect(solves(a.get())).toBe(1);
+  });
+
+  it('a change in this tab during the check asks for another check; none: the restore goes ahead', async () => {
+    const { a } = await twoTabs((s) => s.update(updateLesson('scan', (L) => ({ ...L, seen: true }))));
+    const d = deferred();
+    const check = a.checkRestore(await code(), 'home', d.verify);
+    await settle();
+    a.update(recordSolve(0, 100, false));
+    d.release();
+    expect((await check).ok).toBe(false);
+    const again = deferred();
+    const next = a.checkRestore(await code(), 'home', again.verify);
+    await settle();
+    again.release();
+    const r = await next;
+    if (!r.ok) throw new Error(r.message);
+    expect(r.here.solved).toBe(1);
+    expect(a.applyRestore(r).ok).toBe(true);
+    expect(a.get().learn.lessons.kite?.mastered).toBe(true);
+  });
+});

@@ -604,19 +604,25 @@ export class SaveStore {
     if (!this.status.canSave) return { ok: false, message: this.cantSaveMessage() };
     try {
       const d = await readBackupCode(code);
-      let pending = restoredSave(this.state, d, where);
+      // the save the restore is built on, and its change count, taken together (Codex R1-lite #5): anything that
+      // changes it while the engine checks (here, or another tab taking over and handing back) asks for a new check
+      const here = this.state,
+        basis = this.changes;
+      let pending = restoredSave(here, d, where);
       const checked = verify ? await verify(pending) : true;
       if (checked === false) return { ok: false, message: RESTORE_MESSAGES.bad };
       if (checked !== true) pending = checked;
+      if (this.changes !== basis || this.adapter.get(NEXT_KEYS.save) !== this.lastText)
+        return { ok: false, message: RESTORE_MESSAGES.changed };
       return {
         ok: true,
         pending,
-        masteredHere: masteredIn(this.state),
+        masteredHere: masteredIn(here),
         masteredInCode: masteredIn(pending),
-        here: summaryOf(this.state, new Date(this.now())),
+        here: summaryOf(here, new Date(this.now())),
         inCode: summaryOf(pending, new Date(this.now())),
-        askFirst: !hasNoProgress(this.state),
-        basis: this.changes,
+        askFirst: !hasNoProgress(here),
+        basis,
       };
     } catch (e) {
       return { ok: false, message: restoreErrorMessage(e) };
