@@ -632,6 +632,59 @@ test.describe('behavior', () => {
     await expect(board(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
   });
+
+  test('storage refuses from the first launch: a lasting cover, play without saving, and Try again saves it (review 4, B5)', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const proto = Storage.prototype;
+      const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as (k: string, v: string) => void;
+      proto.setItem = function (this: Storage, k: string, v: string) {
+        if (!sessionStorage.getItem('let-save') && this === localStorage)
+          throw new DOMException('full', 'QuotaExceededError');
+        set.call(this, k, v);
+      };
+    });
+    await page.goto('./#/play');
+    const cover = page.getByRole('dialog', { name: 'Can’t save on this device.' });
+    await expect(cover).toBeVisible();
+    // it stays: not a toast that goes
+    await page.waitForTimeout(800);
+    await expect(cover).toBeVisible();
+    await cover.getByRole('button', { name: 'Play without saving' }).click();
+    await expect(cover).toBeHidden();
+    await expect(page.getByText('Nothing you do here is kept.')).toBeVisible();
+    await page.getByRole('button', { name: /^Start an? .* puzzle$/ }).click();
+    await expect(board(page)).toBeVisible();
+    const first = empties(page).first();
+    const cell = Number(await first.getAttribute('data-i'));
+    await first.click();
+    await page.keyboard.press('1');
+    // storage works again: Try again (from Play's setup) saves what was played
+    await page.evaluate(() => {
+      sessionStorage.setItem('let-save', '1');
+    });
+    await page.goto('./#/play');
+    await expect(cover).toBeHidden();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('Nothing you do here is kept.')).toBeHidden();
+    // the exact game and move, not just a save with a play section (Codex R1 #2)
+    const saved = await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as {
+          play: { level: number; cur: number[]; games: Record<string, { data: { b: number[] } }> };
+        },
+    );
+    const level = saved.play.level;
+    const n = saved.play.cur[level] ?? -1;
+    expect(n).toBeGreaterThanOrEqual(0);
+    expect(saved.play.games['play:' + String(level) + ':' + String(n)]?.data.b[cell]).toBe(1);
+    // and after a reload the same square still holds the 1
+    await page.reload();
+    await page.getByRole('button', { name: /^Continue your .* puzzle/ }).click();
+    await expect(board(page)).toBeVisible();
+    await expect(board(page).locator('[data-i="' + String(cell) + '"]')).toContainText('1');
+  });
 });
 
 test('Play setup (design review P12): "in Settings." has no gap before the period', async ({ page }) => {

@@ -167,10 +167,15 @@ describe('review 4: the save comes before the spare copy', () => {
     expect(a.data.has(NEXT_KEYS.lastGood)).toBe(false);
   });
 
-  it('when even the save can’t fit, the status says so (and progress stays in memory)', () => {
+  it('when even the save can’t fit, the status says so; with nothing to lose, play goes on in memory if chosen (B5)', () => {
     const a = quota(10, {});
     const store = new SaveStore({ adapter: a });
-    expect(store.getStatus().saveFailed).toBe(true);
+    expect(store.getStatus()).toMatchObject({ saveFailed: true, canSave: false });
+    expect(store.getStatus().blocked).not.toBeNull();
+    // nothing is taken that can't be saved, until the player chooses to play without saving
+    expect(store.update(markPractice('lesson'))).toBe(false);
+    expect(store.playWithoutSaving()).toBe(true);
+    expect(store.getStatus()).toMatchObject({ canSave: true, temporary: true });
     store.update(markPractice('lesson'));
     expect(store.flush()).toBe(false);
     expect(store.getStatus().saveFailed).toBe(true);

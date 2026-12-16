@@ -142,6 +142,9 @@ export function tabWriter(adapter: StorageAdapter, opts: TabWriterOptions = {}):
       .catch(() => {
         // the lock was stolen by a tab taking over: this one can't save any more
         if (token === to && state === 'active') toElsewhere();
+        // the browser refused the lock itself (never granted): the storage claim alone, as where there are no Web
+        // Locks, instead of 'starting' for ever (review 4, B5)
+        else if (claiming === to) activate(to);
       });
   }
 
@@ -149,6 +152,9 @@ export function tabWriter(adapter: StorageAdapter, opts: TabWriterOptions = {}):
     const to = newToken();
     claiming = to;
     clearTimer();
+    // claiming again while this tab is the writer (its claim didn't go into storage: "Try again"): let go of its own
+    // lock first, or the new request would wait behind it for ever
+    dropLock();
     setState('starting');
     if (opts.liveTabKeys) {
       // a live-app tab holds its claim (open since before the switch): ask it to save and hand over first, as a new

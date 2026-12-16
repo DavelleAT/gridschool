@@ -29,9 +29,10 @@ export type Recipe = (s: SaveV1) => SaveV1;
 export type LoadSource = 'save' | 'last-good' | 'live' | 'fresh' | 'switch';
 /**
  * Why this tab won't write: gsnext.save is from a newer app version, or unreadable and couldn't be kept aside, or (after
- * the switch only) the switch stopped halfway and runs again next load.
+ * the switch only) the switch stopped halfway and runs again next load, or storage refused even this tab's claim to save
+ * ('storage': nothing at all can be written; review 4, B5). All but 'newer' are storage refusing: retry() tries again.
  */
-export type BlockReason = 'newer' | 'unreadable' | 'switch';
+export type BlockReason = 'newer' | 'unreadable' | 'switch' | 'storage';
 
 export interface SaveStatus {
   /** where this visit's save came from */
@@ -47,6 +48,11 @@ export interface SaveStatus {
   /** changes made here will be saved: this tab is the writer and nothing blocks writing */
   canSave: boolean;
   blocked: BlockReason | null;
+  /**
+   * nothing can be saved and there was nothing to lose, so the player chose to play anyway: changes are taken but not
+   * written, until retry() finds storage working (then they are saved) (B5)
+   */
+  temporary: boolean;
 }
 
 export interface SaveStoreOptions {
@@ -106,6 +112,8 @@ export class SaveStore {
    * what the old app's key holds, so the next start sees that key behind this save and writes it (review B2).
    */
   private liveBehind = false;
+  /** playing without saving (B5): the save play began on, kept to tell what was played on top of it */
+  private temporary: { base: SaveV1 } | null = null;
   private readonly unwatch: () => void;
   /** read it with getStatus() or useSaveStatus(); replaced (never mutated) on every change */
   status: SaveStatus;
@@ -142,15 +150,16 @@ export class SaveStore {
       lastWriteOk: l.lastWriteOk,
       saveFailed: !l.lastWriteOk,
       writer,
-      canSave: writer === 'active' && !l.blocked,
+      canSave: writer === 'active' && (!l.blocked || !!this.temporary),
       blocked: l.blocked,
+      temporary: !!this.temporary,
     };
   }
 
   private setStatus(patch: Partial<SaveStatus>): void {
     const s = { ...this.status, ...patch };
     s.saveFailed = !s.lastWriteOk;
-    s.canSave = s.writer === 'active' && !s.blocked;
+    s.canSave = s.writer === 'active' && (!s.blocked || s.temporary);
     const keys = Object.keys(s) as (keyof SaveStatus)[];
     if (keys.every((k) => s[k] === this.status[k])) return;
     this.status = s;
@@ -246,10 +255,13 @@ export class SaveStore {
         // changes another tab took over before they were written can't be saved here any more: show what's stored
         if (this.timer !== null) clearTimeout(this.timer);
         this.timer = null;
-        if (this.pending.length) {
+        // (playing without saving ends here too: the other tab's save is what's shown now, B5)
+        if (this.pending.length || this.temporary) {
+          this.temporary = null;
           this.pending = [];
           this.adoptStored(true);
         }
+        this.setStatus({ temporary: false });
       }
       this.setStatus({ writer: w });
       this.notify();
@@ -261,12 +273,46 @@ export class SaveStore {
     // does this tab take changes (status.writer turns 'active' here, after the read), so nothing made on an older
     // save can be written over a newer one.
     this.pending = [];
-    const loaded = this.load();
+    const temp = this.temporary ? this.state : null;
+    let loaded = this.load();
+    // the claim itself didn't go into storage: nothing can be written, so nothing is taken either (B5)
+    if (!loaded.blocked && !this.writer.holds()) loaded = { ...loaded, blocked: 'storage' };
+    if (temp) {
+      // still can't save: play on where you were; storage works again: what was played is saved now (B5)
+      if (loaded.blocked) loaded = { ...loaded, save: temp };
+      else loaded = this.savePlayed(loaded, temp);
+    }
     if (loaded.save !== this.state) this.changes++;
     this.state = loaded.save;
     this.status = this.makeStatus(loaded, 'active');
     this.mirrorTheme();
     this.notify();
+  }
+
+  /**
+   * Try again worked after playing without saving (B5): what was played goes on top of what storage holds now, as an
+   * ordinary write. Playing without saving was only offered with nothing to lose, so when storage still holds no
+   * progress (the fresh save the first start writes) the game, the moves and the settings come over as they are (Codex
+   * R1 #2). If progress was saved meanwhile (another tab, the old app), both are kept: every skill's progress from both,
+   * what was played here for the settings and its open puzzles, and storage's open puzzle at any other level.
+   */
+  private savePlayed(loaded: Loaded, temp: SaveV1): Loaded {
+    const base = this.temporary?.base ?? temp;
+    this.temporary = null;
+    const played = (stored: SaveV1): SaveV1 => {
+      const now = this.now();
+      if (hasNoProgress(stored)) return { ...temp, meta: stored.meta, rev: stored.rev + 1, updatedAt: now };
+      const m = mergeSaves(stored, temp, 'live', now);
+      const cur = temp.play.cur.map((n, L) => (n >= 0 ? n : (stored.play.cur[L] ?? -1)));
+      return { ...m, play: { ...m.play, cur, games: { ...stored.play.games, ...temp.play.games } } };
+    };
+    // nothing was played: nothing to write
+    if (temp === base) return loaded;
+    const next = played(loaded.save);
+    if (this.commit(next)) return { ...loaded, save: next, lastWriteOk: this.saved(true) };
+    // refused after all: it waits like any change that couldn't be written, and is tried again at every write
+    this.pending = [(s) => (s === next ? s : played(s))];
+    return { ...loaded, save: next, lastWriteOk: false };
   }
 
   // ---------------------------------------------------------------- writing
@@ -374,6 +420,8 @@ export class SaveStore {
    */
   update = (recipe: Recipe): boolean => {
     if (this.status.writer !== 'active' || this.writer.state !== 'active') return false;
+    // nothing can be written (a newer save, storage refusing): a change would only live in memory (B5)
+    if (this.status.blocked && !this.temporary) return false;
     const next = recipe(this.state);
     if (next === this.state) return true;
     const themeChanged = next.settings.theme !== this.state.settings.theme;
@@ -406,6 +454,11 @@ export class SaveStore {
     if (this.timer !== null) {
       clearTimeout(this.timer);
       this.timer = null;
+    }
+    // playing without saving: nothing is written, and that was said when it started (B5)
+    if (this.temporary) {
+      this.pending = [];
+      return false;
     }
     if (!this.pending.length) {
       // nothing new, but the old app's copy is behind the save: try it again
@@ -448,6 +501,32 @@ export class SaveStore {
   /** "Use this tab": this tab saves from now on; the other tab writes what it has first. */
   takeOver = (): void => {
     this.writer.takeOver();
+  };
+
+  /**
+   * "Try again" when storage refused (B5): the claim, the switch and recovery are tried again, as at the start. Nothing
+   * changes if storage still refuses.
+   */
+  retry = (): void => {
+    const b = this.status.blocked;
+    if (!b || b === 'newer') return;
+    // what blocked writing is found again by the load that follows
+    this.setStatus({ blocked: null });
+    if (this.writer.state === 'active' && this.writer.holds()) this.becomeActive();
+    else this.writer.takeOver();
+  };
+
+  /**
+   * "Play without saving" (B5): only when nothing can be saved and nothing would be lost (no progress here). Changes are
+   * taken in memory; retry() saves them once storage works.
+   */
+  playWithoutSaving = (): boolean => {
+    const b = this.status.blocked;
+    if (this.status.writer !== 'active' || !b || b === 'newer' || !hasNoProgress(this.state)) return false;
+    this.temporary = { base: this.state };
+    this.setStatus({ temporary: true });
+    this.notify();
+    return true;
   };
 
   private leaveHooks = new Set<() => void>();

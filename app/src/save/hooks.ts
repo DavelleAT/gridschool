@@ -87,11 +87,26 @@ const statusSnapshot = (): SaveStatus => getSaveStore().getStatus();
  *  - saveFailed: storage refused the latest changes (full, or blocked); they're only in memory
  *  - blocked 'newer' / 'unreadable': the stored save can't be read by this version; replaceUnreadable() only when the
  *    player chooses to replace it
+ *  - blocked 'unreadable' / 'switch' / 'storage': storage refuses; retry() tries again, and with nothing to lose
+ *    playWithoutSaving() lets the player play on (status.temporary) without saving
  */
-export function useSaveStatus(): SaveStatus & { takeOver: () => void; replaceUnreadable: () => boolean } {
+export function useSaveStatus(): SaveStatus & {
+  takeOver: () => void;
+  replaceUnreadable: () => boolean;
+  /** storage refused: try the claim, the switch and any kept changes again (B5) */
+  retry: () => void;
+  /** nothing can be saved and there's nothing to lose: play on, clearly without saving (B5) */
+  playWithoutSaving: () => boolean;
+} {
   const status = useSyncExternalStore(subscribe, statusSnapshot, statusSnapshot);
   const store = getSaveStore();
-  return { ...status, takeOver: store.takeOver, replaceUnreadable: store.replaceUnreadable };
+  return {
+    ...status,
+    takeOver: store.takeOver,
+    replaceUnreadable: store.replaceUnreadable,
+    retry: store.retry,
+    playWithoutSaving: store.playWithoutSaving,
+  };
 }
 
 /** The store's changes and backup tools, for event handlers. */
