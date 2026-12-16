@@ -54,28 +54,22 @@ jobs:
     env:
       SITE: ${{ github.event_name == 'workflow_dispatch' && inputs.site || 'new' }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
       - name: Pick what to publish
+        if: env.SITE == 'new'
         id: pick
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-        run: |
-          if [ "$SITE" = legacy ]; then
-            echo "Rollback: the old app from tag legacy-v55." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          run="$RUN_ID"
-          if [ -z "$run" ]; then
-            run=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/runs" -f branch=main -f event=push -f status=success -f per_page=100 \
-              --jq '[.workflow_runs[] | select(.name == "app")][0].id // empty')
-          fi
-          if [ -z "$run" ]; then echo "::error::No app run has passed on main; nothing published."; exit 1; fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "The new app from app run $run." >> "$GITHUB_STEP_SUMMARY"
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const run = await require('./.github/pages.cjs').pick({ github, context, core })
+            if (run) core.setOutput('run', run)
 
       # ---- site=new: the build, as app.yml made and tested it
       - name: Fetch the new app's build
-        if: env.SITE == 'new'
+        if: steps.pick.outputs.run != ''
         uses: actions/download-artifact@v4
         with:
           name: site
@@ -83,7 +77,7 @@ jobs:
           run-id: ${{ steps.pick.outputs.run }}
           github-token: ${{ github.token }}
       - name: Check it is the new app for /gridschool/
-        if: env.SITE == 'new'
+        if: steps.pick.outputs.run != ''
         run: |
           cd "$RUNNER_TEMP/site"
           test -f index.html && test -f sw.js && test -f manifest.webmanifest && test -f next/index.html && test -f next/sw.js
@@ -114,8 +108,18 @@ jobs:
           grep -q "CACHE_PREFIX='gridschool-',CACHE=CACHE_PREFIX+'v55'" sw.js
 
       - uses: actions/configure-pages@v5
+        if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
       - uses: actions/upload-pages-artifact@v3
+        id: upload
+        if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
         with:
           path: ${{ runner.temp }}/site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
+        uses: actions/github-script@v8
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        with:
+          script: |
+            const url = await require('./.github/pages.cjs').publish({ github, context, core }, Number(process.env.ARTIFACT_ID))
+            core.setOutput('page_url', url)
