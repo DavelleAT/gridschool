@@ -227,3 +227,59 @@ describe('kept changes are not lost if storage still refuses on coming back (A11
     expect(stored(a.data).learn.lessons.scan?.mastered).toBe(true);
   });
 });
+
+describe('the losing board is only let go once it is parked (Codex re-review #3)', () => {
+  const K = 'apply:xwing:svlgk3';
+  /** A's board and coach flag lose to B's board on the same key; when A takes over, storage refuses only the parking */
+  async function conflict() {
+    const tabs = memoryTabs();
+    const ta = tabs.tab();
+    const A = new SaveStore({ adapter: ta });
+    await settle(60);
+    A.update(setSession(K, { b: '0'.repeat(81) }));
+    expect(A.flush()).toBe(true);
+    ta.fail = true;
+    A.update(setSession(K, { b: '8' + '0'.repeat(80), told: true }));
+    expect(A.flush()).toBe(false);
+    const B = new SaveStore({ adapter: tabs.tab() });
+    await settle(300);
+    expect(B.status.writer).toBe('active');
+    B.update(setSession(K, { b: '09' + '0'.repeat(79) }));
+    expect(B.flush()).toBe(true);
+    B.dispose(false);
+    ta.fail = false;
+    const set = ta.set.bind(ta);
+    ta.set = (k, v) => (k === NEXT_KEYS.kept ? false : set(k, v));
+    A.takeOver();
+    await settle(300);
+    const allow = () => {
+      ta.set = set;
+    };
+    return { tabs, A, allow };
+  }
+  const keptBoards = (data: Map<string, string>) =>
+    (JSON.parse(data.get(NEXT_KEYS.kept) ?? '[]') as { save: { learn: { sessions: Record<string, unknown> } } }[]).map(
+      (k) => k.save.learn.sessions[K],
+    );
+
+  it('parking refused: B’s board stays active, the save failed is said, and A’s board is still held', async () => {
+    const { tabs, A } = await conflict();
+    expect(A.status.writer).toBe('active');
+    expect(stored(tabs.data).learn.sessions[K]).toEqual({ b: '09' + '0'.repeat(79) });
+    expect(tabs.data.has(NEXT_KEYS.kept)).toBe(false);
+    // never reported as saved
+    expect(A.status.saveFailed).toBe(true);
+    expect(A.flush()).toBe(false);
+    A.dispose(false);
+  });
+
+  it('once storage takes it, the next flush parks A’s board and the failure clears', async () => {
+    const { tabs, A, allow } = await conflict();
+    allow();
+    expect(A.flush()).toBe(true);
+    expect(A.status.saveFailed).toBe(false);
+    expect(keptBoards(tabs.data)).toEqual([{ b: '8' + '0'.repeat(80), told: true }]);
+    expect(stored(tabs.data).learn.sessions[K]).toEqual({ b: '09' + '0'.repeat(79) });
+    A.dispose(false);
+  });
+});

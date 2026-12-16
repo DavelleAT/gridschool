@@ -137,6 +137,12 @@ export class SaveStore {
   /** changes kept when this tab stopped saving before it could write them, oldest first (A11) */
   private unsaved: Unsaved[] = [];
   /**
+   * changes that lost a conflict (or came from before a replacement) whose parking in gsnext.save.kept storage refused:
+   * the only copy, so held here, the save counts as failed (saveFailed), and every write tries the parking again
+   * (Codex re-review #3)
+   */
+  private unparked: SaveV1[] = [];
+  /**
    * the save the changes in memory are made on: the stored save as this tab last read or wrote it, before `pending`
    * (or, playing without saving, the save as it was when that began). Unsaved changes are compared with it (Codex R1 #3).
    */
@@ -394,8 +400,14 @@ export class SaveStore {
     return { save, lost };
   }
 
-  /** Keeps changes that couldn't go in, whole, in gsnext.save.kept (a few, newest last). Best effort: a spare copy. */
-  private keep(saves: readonly SaveV1[]): void {
+  /**
+   * Keeps changes that couldn't go in, whole, in gsnext.save.kept (a few, newest last), with any still waiting from a
+   * refused parking. True once storage holds them (read back); otherwise they are held in memory (unparked) and tried
+   * again at the next write: never let go before they are parked (Codex re-review #3).
+   */
+  private keep(saves: readonly SaveV1[] = []): boolean {
+    const all = [...this.unparked, ...saves];
+    if (!all.length) return true;
     let list: unknown[] = [];
     try {
       const raw: unknown = JSON.parse(this.adapter.get(NEXT_KEYS.kept) ?? '[]');
@@ -404,8 +416,11 @@ export class SaveStore {
       /* not a list: start one */
     }
     const at = this.now();
-    list = [...list, ...saves.map((save) => ({ at, save }))].slice(-KEPT_LIMIT);
-    this.adapter.set(NEXT_KEYS.kept, JSON.stringify(list));
+    list = [...list, ...all.map((save) => ({ at, save }))].slice(-KEPT_LIMIT);
+    const text = JSON.stringify(list);
+    const ok = this.write(NEXT_KEYS.kept, text) && this.adapter.get(NEXT_KEYS.kept) === text;
+    this.unparked = ok ? [] : all.slice(-KEPT_LIMIT);
+    return ok;
   }
 
   // ---------------------------------------------------------------- writing
@@ -436,6 +451,8 @@ export class SaveStore {
     if (!this.write(NEXT_KEYS.save, text)) return false;
     this.lastText = text;
     if (this.ownLive) this.syncLive(save);
+    // changes whose parking was refused before: tried again with every write
+    if (this.unparked.length) this.keep();
     // the spare holds the latest save, once it has read back whole: if gsnext.save breaks, nothing in the last write
     // is lost, not even what only this app keeps (puzzles solved, best times), which the old app's copy can't hold
     // (Codex R1 #4)
@@ -472,9 +489,9 @@ export class SaveStore {
     return !this.liveBehind;
   }
 
-  /** Storage has everything: the save went in and the old app's copy isn't behind it. */
+  /** Storage has everything: the save went in, the old app's copy isn't behind it, and nothing waits to be parked. */
   private saved(ok: boolean): boolean {
-    return ok && !this.liveBehind;
+    return ok && !this.liveBehind && !this.unparked.length;
   }
 
   private mirrorTheme(): void {
@@ -568,10 +585,11 @@ export class SaveStore {
       return false;
     }
     if (!this.pending.length) {
-      // nothing new, but the old app's copy is behind the save: try it again
-      if (this.liveBehind && this.writer.holds() && !this.status.blocked) {
-        this.syncLive(this.state);
-        this.setStatus({ lastWriteOk: !this.liveBehind });
+      // nothing new, but the old app's copy is behind the save, or changes wait to be parked: try them again
+      if ((this.liveBehind || this.unparked.length) && this.writer.holds() && !this.status.blocked) {
+        if (this.liveBehind) this.syncLive(this.state);
+        if (this.unparked.length) this.keep();
+        this.setStatus({ lastWriteOk: this.saved(true) });
         this.notify();
       }
       return this.status.lastWriteOk;
@@ -749,6 +767,12 @@ export class SaveStore {
     // two saves parked at the switch, which nothing reads once it is done)
     for (const k of [NEXT_KEYS.corrupt, NEXT_KEYS.kept, PREVIEW_ASIDE_KEY, OLD_APP_ASIDE_KEY])
       if (this.adapter.get(k) !== null) this.adapter.remove(k);
+    // the changes waiting to be parked go with the kept list they were for
+    if (this.unparked.length) {
+      this.unparked = [];
+      this.setStatus({ lastWriteOk: this.saved(true) });
+      this.notify();
+    }
     return true;
   };
 
