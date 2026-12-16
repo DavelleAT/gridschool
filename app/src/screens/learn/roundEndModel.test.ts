@@ -155,32 +155,43 @@ describe('one score line and one counts line (T12)', () => {
   });
 });
 
-// C27 (Review 4, fresh eyes #7): a question swapped with "One more like this" (then "Try another") and the new one
-// answered right first time showed "with a hint". The tile is the first question in that slot: pink only if that
-// one had a hint or its answer shown; the extra question never counts and never makes a tile pink.
-describe('a question swapped for one more like it is scored by the first one (C27)', () => {
-  const swapped = (first: { hint: number; state: 'open' | 'shown' }) => {
+// C27 (Review 4, fresh eyes #7): a question swapped with "One more like this" and the new one answered right first
+// time showed "with a hint". Not reproduced: the tile looks at every question in its slot. Any of them with a hint or
+// its answer shown makes it "with a hint" (pink), the first one or the extra one; else one right makes it "on a later
+// try". The extra one is never right first time. "One more like this" comes only once the first one is over (right
+// after a miss, or a yes-or-no missed), so the first one here is finished (Codex R5 #5: the old fixture left it open).
+describe('a slot with one more like this is scored by every question in it (C27)', () => {
+  type Done = { state: 'right' | 'wrong' | 'shown'; hint: number };
+  const swapped = (first: Done, extra: Done) => {
     let s = startPractice(S.HIDDEN_SINGLE, 1000);
     const q = s.round.task;
     if (!q) throw new Error('no question dealt');
-    s = { ...s, round: { ...s.round, task: { ...q, ...first, tries: 1 } } };
+    s = { ...s, round: { ...s.round, task: { ...q, ...first, tries: first.state === 'right' ? 1 : 0 } } };
     s = nextPractice(s, true);
-    const extra = s.round.task;
-    if (!extra) throw new Error('no extra question');
-    expect(extra.retry).toBe(true);
-    s = { ...s, round: { ...s.round, task: { ...extra, state: 'right', tries: 0, hint: 0 } } };
-    return roundEnd(
-      { ...s.round, hist: [...s.round.hist, ...(s.round.task ? [s.round.task] : [])], plan: s.round.plan.slice(0, 1) },
-      {},
-    ).tiles[0]?.kind;
+    const more = s.round.task;
+    if (!more) throw new Error('no extra question');
+    expect(more.retry).toBe(true);
+    expect(more.qi).toBe(q.qi);
+    const hist = [...s.round.hist, { ...more, ...extra, tries: 0 }];
+    return roundEnd({ ...s.round, hist, plan: s.round.plan.slice(0, 1) }, {}).tiles[0]?.kind;
   };
-  it('missed without help, the extra one right first time: "on a later try"', () => {
-    expect(swapped({ hint: 0, state: 'open' })).toBe('later');
+  const right = { state: 'right', hint: 0 } as const;
+  it('right after a miss, then the extra one right first time: "on a later try"', () => {
+    expect(swapped(right, right)).toBe('later');
   });
-  it('missed after a hint: "with a hint"', () => {
-    expect(swapped({ hint: 1, state: 'open' })).toBe('hint');
+  it('a yes-or-no missed, then the extra one right: "on a later try"', () => {
+    expect(swapped({ state: 'wrong', hint: 0 }, right)).toBe('later');
   });
-  it('its answer shown (Do it): "with a hint"', () => {
-    expect(swapped({ hint: 0, state: 'shown' })).toBe('hint');
+  it('a hint on the first one: "with a hint"', () => {
+    expect(swapped({ state: 'right', hint: 1 }, right)).toBe('hint');
+  });
+  it('the first one’s answer shown (Do it): "with a hint"', () => {
+    expect(swapped({ state: 'shown', hint: 0 }, right)).toBe('hint');
+  });
+  it('a hint on the extra one only: "with a hint" too', () => {
+    expect(swapped(right, { state: 'right', hint: 1 })).toBe('hint');
+  });
+  it('the extra one’s answer shown only: "with a hint" too', () => {
+    expect(swapped(right, { state: 'shown', hint: 0 })).toBe('hint');
   });
 });
