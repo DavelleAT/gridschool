@@ -2370,6 +2370,18 @@ test('C12: a link straight to a locked skill shows it, but Next up stays where t
   await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
 });
 
+// R4-C6: a stored score no check could give (here 0 of 0 on Expert, as a bad backup code could carry) opened the path
+test('R4-C6: a stored Expert score of 0 of 0 opens nothing and doesn’t show as a best', async ({ page }) => {
+  await open(page, 'learn', 'light', (s) => {
+    s.app.intro = 'skipped';
+    s.learn.sessions['checkpoint:expert'] = { best: 0, of: 0 };
+  });
+  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  await expect(page.locator('.learn-cp').nth(3)).not.toContainText('Best');
+  await page.goto('./#/today');
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
+});
+
 // R4-C5: a save from before C12 (or restored from one) already has the locked skill as its last and Up next
 test('R4-C5: a saved pointer to a locked skill doesn’t make it Next up in Today or Learn; X-Wing keeps its work', async ({
   page,

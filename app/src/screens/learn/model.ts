@@ -71,7 +71,7 @@ export function checkedLevel(s: SaveV1): number {
   let out = 0;
   for (const c of CHECKPOINTS) {
     const r = checkpointRecord(s.learn.sessions, c.id);
-    if (!r || !Number.isInteger(r.best) || !Number.isInteger(r.of)) continue;
+    if (!r) continue;
     out = Math.max(out, Math.min(GROUPS.length - 1, checkPassed(r) ? c.level + 1 : c.level));
   }
   return out;
@@ -329,8 +329,18 @@ export interface CheckpointRecord {
   best: number;
   of: number;
 }
-export const checkpointRecord = (sessions: Record<string, unknown>, id: string): CheckpointRecord | undefined =>
-  sessions['checkpoint:' + id] as CheckpointRecord | undefined;
+/**
+ * Only a score that check could give counts (R4-C6): out of its own number of questions (always 4 or 5), from 0 to
+ * that. Anything else (0 of 0, 9 of 5) opened levels; it's left out of what opens, what shows and the best so far, so
+ * a real result replaces it.
+ */
+export const checkpointRecord = (sessions: Record<string, unknown>, id: string): CheckpointRecord | undefined => {
+  const n = CHECKPOINTS.find((c) => c.id === id)?.plan.length;
+  const r = sessions['checkpoint:' + id] as Partial<CheckpointRecord> | null | undefined;
+  if (!n || !r || typeof r !== 'object' || r.of !== n) return undefined;
+  const best = r.best;
+  return typeof best === 'number' && Number.isInteger(best) && best >= 0 && best <= n ? { best, of: n } : undefined;
+};
 
 /**
  * A wrong reason's "why", said with no marker words (R3): after Answer the board shows the right answer, not the

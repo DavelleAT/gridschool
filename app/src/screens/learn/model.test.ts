@@ -21,6 +21,7 @@ import {
   checkedLevel,
   checkOpen,
   checkPassed,
+  checkpointRecord,
   checkStart,
   plainWhy,
   firstToMaster,
@@ -340,6 +341,45 @@ describe('a check passed from Learn moves Up next (R4-C1)', () => {
     const once = openLesson(S.SCAN, 'learn')(pass(startedScanning()));
     expect(upNext(once)).toBe(S.SCAN);
     expect(upNext(recordCheck(basics, 4, 4)(once))).toBe(S.SCAN);
+  });
+});
+
+// Codex R4 #6: a score no check could give (0 of 0) opened the whole path
+describe('stored check scores (R4-C6)', () => {
+  const took = (s: SaveV1, id: string, r: unknown): SaveV1 => ({
+    ...s,
+    learn: { ...s.learn, sessions: { ...s.learn.sessions, ['checkpoint:' + id]: r } },
+  });
+  it('only a score out of the check’s own questions, from 0 to that, counts', () => {
+    const s = freshSave(0);
+    expect(checkpointRecord(took(s, 'basics', { best: 3, of: 4 }).learn.sessions, 'basics')).toEqual({
+      best: 3,
+      of: 4,
+    });
+    for (const bad of [
+      { best: 0, of: 0 },
+      { best: 9, of: 5 },
+      { best: 3, of: 4 },
+      { best: -1, of: 5 },
+      { best: 2.5, of: 5 },
+      { best: '4', of: 5 },
+      null,
+      7,
+    ])
+      expect(checkpointRecord(took(s, 'expert', bad).learn.sessions, 'expert'), JSON.stringify(bad)).toBeUndefined();
+  });
+  it('0 of 0 on Expert opens nothing: Up next stays Scanning, Final step stays shut', () => {
+    const s = took(freshSave(0), 'expert', { best: 0, of: 0 });
+    expect(checkedLevel(s)).toBe(0);
+    expect(upNext(s)).toBe(S.SCAN);
+    expect(isOpen(s, S.TOGETHER)).toBe(false);
+    expect(isOpen(s, S.COLORING)).toBe(false);
+  });
+  it('a real result replaces a score that doesn’t count', () => {
+    const basics = CHECKPOINTS[0];
+    if (!basics) throw new Error('no checks');
+    const s = recordCheck(basics, 1, 4)(took(freshSave(0), 'basics', { best: 9, of: 0 }));
+    expect(s.learn.sessions['checkpoint:basics']).toEqual({ best: 1, of: 4 });
   });
 });
 
