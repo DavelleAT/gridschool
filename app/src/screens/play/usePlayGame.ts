@@ -57,7 +57,7 @@ function createClock() {
   const listeners = new Set<() => void>();
   return {
     read: () => elapsed,
-    subscribe(this: void, listener: () => void) {
+    subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
