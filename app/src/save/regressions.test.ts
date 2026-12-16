@@ -126,16 +126,24 @@ describe('Codex re-review #5: a stale synced mirror never beats a newer spare', 
     expect(back.get().stats.best[0]).toBe(123);
   });
 
-  it('a save from before the record (which copy is newer isn’t known): both are merged, the mirror’s move comes back', () => {
+  it('no record (which copy is newer isn’t proven): the spare’s game stays, as on main; the mirror only adds progress', () => {
     const { a, s } = synced();
     const allow = refuse(a, NEXT_KEYS.lastGood);
     s.update(setPlayGame(0, 0, game(board([R1C3, 9], [R1C7, 8]), 6)));
+    s.update(updateLesson('notes', (L) => ({ ...L, seen: true, attempts: [{ ok: true, time: 42 }] })));
     expect(s.flush()).toBe(true);
     s.dispose(false);
     allow();
     a.data.delete(NEXT_KEYS.liveSyncRev);
     a.data.delete(NEXT_KEYS.save);
-    expect(easy(new SaveStore({ adapter: a }).get())?.data.b[R1C7]).toBe(8);
+    const back = new SaveStore({ adapter: a }).get();
+    // R1 fix pass 4, principle 2: a copy only wins on proof. Main keeps only the spare: 9 at R1C3 at 5 seconds
+    const g = easy(back);
+    expect(g?.data.b[R1C3]).toBe(9);
+    expect(g?.data.b[R1C7]).toBe(0);
+    expect(g?.elapsed).toBe(5);
+    // the answer only the old app's copy holds is kept (more than main)
+    expect(back.learn.lessons.notes?.attempts).toEqual([{ ok: true, time: 42 }]);
   });
 
   it('C4 still holds: a broken save with both copies in step loses nothing from the last write', () => {
@@ -291,5 +299,61 @@ describe('R1 fix pass 3: a reconciliation with the old app’s copy never overwr
     back.dispose(false);
     a.data.delete(NEXT_KEYS.save);
     expect(new SaveStore({ adapter: a }).get().settings.sound).toBe(true);
+  });
+});
+
+// R1 fix pass 4 (Codex's sweep check): the revision record refused, absent or stale is not proof that the old app's
+// copy is newer, so it never wins over a valid spare.
+describe('R1 fix pass 4: a refused, absent or stale revision record never lets the old app’s copy beat the spare', () => {
+  /** Codex's probe: only the mirror's open game set to null; the first reopen as `record` says; then the save lost */
+  const probe = (record: 'refused' | 'absent' | 'stale') => {
+    const { a, s } = synced();
+    s.update((x) => ({ ...x, app: { ...x.app, where: 'play' } }));
+    expect(s.flush()).toBe(true);
+    s.dispose(false);
+    const before = a.data.get(NEXT_KEYS.liveSyncRev) ?? '';
+    const mirror = JSON.parse(a.data.get(LIVE_KEYS.store) ?? '{}') as { sessions: Record<string, unknown> };
+    mirror.sessions['play:0:0'] = null;
+    a.data.set(LIVE_KEYS.store, JSON.stringify(mirror));
+    const allow = record === 'refused' ? refuse(a, NEXT_KEYS.liveSyncRev) : () => undefined;
+    const first = new SaveStore({ adapter: a });
+    first.dispose(false);
+    allow();
+    if (record === 'absent') a.data.delete(NEXT_KEYS.liveSyncRev);
+    if (record === 'stale') a.data.set(NEXT_KEYS.liveSyncRev, before);
+    a.data.delete(NEXT_KEYS.save);
+    const back = new SaveStore({ adapter: a }).get();
+    // main 87ff5c2 restores 9 at R1C3 at 5 seconds with sound on
+    const g = easy(back);
+    expect(g?.data.b[R1C3]).toBe(9);
+    expect(g?.elapsed).toBe(5);
+    expect(back.settings.sound).toBe(true);
+    expect(back.learn.lessons.scan?.mastered).toBe(true);
+  };
+  it('refused while the app reopens', () => {
+    probe('refused');
+  });
+  it('taken out after it closes', () => {
+    probe('absent');
+  });
+  it('stale (the record of an earlier copy)', () => {
+    probe('stale');
+  });
+
+  it('#5 with the record absent before two refused mirror writes: the spare’s 8 at 7 seconds comes back', () => {
+    const { a, s } = synced();
+    a.data.delete(NEXT_KEYS.liveSyncRev);
+    const allow = refuse(a, LIVE_KEYS.store);
+    s.update(setPlayGame(0, 0, game(board([R1C3, 9], [R1C7, 8]), 6)));
+    expect(s.flush()).toBe(false);
+    s.update(setPlayGame(0, 0, game(board([R1C3, 9], [R1C7, 8]), 7)));
+    expect(s.flush()).toBe(false);
+    s.dispose(false);
+    allow();
+    a.data.delete(NEXT_KEYS.save);
+    const g = easy(new SaveStore({ adapter: a }).get());
+    // main recovers 8 at 6 seconds; ed6b86a went back to an empty square at 5
+    expect(g?.data.b[R1C7]).toBe(8);
+    expect(g?.elapsed).toBeGreaterThanOrEqual(6);
   });
 });

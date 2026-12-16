@@ -153,7 +153,7 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
  * the live key (a write to it was refused, or a cached preview saved), the caller writes the live key again.
  */
 export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now: number): SaveV1 | null {
-  const live = readLiveSave(adapter);
+  const live = readLiveSave(adapter, true);
   if (live.source !== 'stillgrid-training') return null;
   if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(current)))) return null;
   const synced = adapter.get(NEXT_KEYS.liveSync);
@@ -205,13 +205,16 @@ export function mirroredCopy(adapter: StorageAdapter, f: string): MirroredCopy |
  *  - the last-good copy is as new or newer (the old app's key refused the later writes, or it was written again from
  *    the same save read back damaged): null, the last-good copy as it is (Codex re-review #5: a stale copy must never
  *    undo a move the spare has; R1 fix pass 3: nor a copy of a save with the spare's rev that lost a game or a setting);
- *  - the old app's key holds a reconciliation with what the old app's key held before (`fromLive`): the spare was kept
- *    as it was then, and that copy may hold damage nothing checked. Its progress is merged in, but settings, the open
- *    puzzles and the place in the app stay the spare's (R1 fix pass 3: never less than the spare main keeps);
- *  - the old app's key is newer, or which is newer isn't known (no record, or a record for another copy): the two are
- *    merged (merge.ts) so nothing either holds is lost: progress from both, settings, the open puzzles and the place in
- *    the app from the old app's key, the new app's own extras (stats, Numbers left, the intro, the history) from
- *    last-good.
+ *  - the old app's key is proven newer: gsnext.live-sync.rev names exactly this copy, with a higher rev, and it is this
+ *    app's own save, not a reconciliation with what the old app's key held before (`fromLive`). The two are merged
+ *    (merge.ts) so nothing either holds is lost: progress from both, settings, the open puzzles and the place in the
+ *    app from the old app's key (it holds the move the spare's refused write missed: C4), the new app's own extras
+ *    (stats, Numbers left, the intro, the history) from last-good;
+ *  - anything else: which is newer isn't proven (no record, a record refused or lost, a stale record for another copy,
+ *    or a `fromLive` copy, which may hold damage nothing checked). A copy only wins on proof (R1 fix pass 4, principle
+ *    2): the spare's settings, open puzzles and place stay, and only progress the old app's key adds is merged in, read
+ *    so that damage counts as missing (legacy.ts). Never less than the spare main keeps. `fromLive` is then true: the
+ *    save took data nothing proved, so it never becomes the spare (store.ts) and a later recovery doesn't trust it.
  * Null as well: the old app's key isn't this app's own copy (empty, or the old app saved since: reconcileFromLive's
  * case), it is from before a Start over or a restore (gsnext.live-sync then starts with REPLACED_MARK), or it holds the
  * same save as last-good.
@@ -221,13 +224,14 @@ export function recoverWithMirror(
   lastGood: SaveV1,
   now: number,
 ): { save: SaveV1; fromLive: boolean } | null {
-  const live = readLiveSave(adapter);
+  const live = readLiveSave(adapter, true);
   if (live.source !== 'stillgrid-training' || live.fingerprint !== adapter.get(NEXT_KEYS.liveSync)) return null;
   if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(lastGood)))) return null;
   const at = mirroredCopy(adapter, live.fingerprint);
   if (at !== null && lastGood.rev >= at.rev) return null;
-  const fromLive = at?.fromLive ?? false;
-  return { save: mergeSaves(lastGood, fromLegacy(live.progress, { now }), fromLive ? 'app' : 'live', now), fromLive };
+  const proven = at !== null && !at.fromLive;
+  const save = mergeSaves(lastGood, fromLegacy(live.progress, { now }), proven ? 'live' : 'app', now);
+  return { save, fromLive: !proven };
 }
 
 /** What only the new app keeps beyond stats and Numbers left (the old app drops it): the beginner intro's state. */
