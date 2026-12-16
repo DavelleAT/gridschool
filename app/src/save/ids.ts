@@ -82,4 +82,10 @@ export const NEXT_KEYS = {
    * the live key holds something else, the live app wrote it (a rollback): its progress comes first.
    */
   liveSync: 'gsnext.live-sync',
+  /**
+   * After the switch: which save the old app's key holds, `{"f": its fingerprint, "rev": that save's rev}`, written when
+   * that key takes a new copy. Recovery reads it to tell which copy is newer when the save is lost: the old app's key
+   * (the spare's write was refused) or the spare (the old app's key's write was refused) (Codex re-review #5).
+   */
+  liveSyncRev: 'gsnext.live-sync.rev',
 } as const;

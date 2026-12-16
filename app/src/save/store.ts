@@ -23,6 +23,8 @@ import {
   OLD_APP_ASIDE_KEY,
   PREVIEW_ASIDE_KEY,
   REPLACED_MARK,
+  mirroredRev,
+  mirroredText,
   reconcileFromLive,
   recoverWithMirror,
   runSwitchMigration,
@@ -457,12 +459,16 @@ export class SaveStore {
   /**
    * The old app's key, in its format (a rollback keeps everything), then what was written there (gsnext.live-sync),
    * so a later start can tell if the old app saved since. Either refused: liveBehind, until a later write gets both.
+   * Once both are in, which save that copy is (gsnext.live-sync.rev), so recovery can tell it from a newer spare
+   * (Codex re-review #5). Best effort: without it recovery merges the two, as it did before.
    */
   private syncLive(save: SaveV1): boolean {
     const liveText = JSON.stringify(toLegacy(save));
     const mark = fingerprint(liveText);
     const has = (k: string, v: string): boolean => this.adapter.get(k) === v || this.write(k, v);
     this.liveBehind = !(has(LIVE_KEYS.store, liveText) && has(NEXT_KEYS.liveSync, mark));
+    if (!this.liveBehind && mirroredRev(this.adapter, mark) === null)
+      this.adapter.set(NEXT_KEYS.liveSyncRev, mirroredText(mark, save.rev));
     return !this.liveBehind;
   }
 

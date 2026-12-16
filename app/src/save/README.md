@@ -14,7 +14,7 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   after the switch only, `gsnext.switch` (the switch's choice, for a retry), `gsnext.save.preview` and
   `gsnext.save.old-app` (both saves as they were, parked at a switch that merged them) and `gsnext.live-sync` (the
   fingerprint of what it last wrote to the live key: if the live app saved since, after a rollback, the two saves are
-  merged when this app starts saving again).
+  merged when this app starts saving again) and `gsnext.live-sync.rev` (which save that copy is, by its rev).
 - **One tab saves at a time** (writer.ts): the newest tab takes over, the one before writes what it has first and goes
   read-only (it follows the saves). A tab takes changes only once it saves and has read the latest save (`update`
   returns false before that, so disable editing while `writer` is 'starting'). Web Locks where the browser has them, a fencing token checked before every write.
@@ -34,7 +34,9 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   A Start over or a restore counts up `meta.replaced`; changes made on a save from before a replacement are never
   merged into it (that would bring back what the player erased): they go whole to `gsnext.save.kept` instead.
 - **Recovery takes the newest copy** (review 4, A1): a broken, missing or damaged save comes back from the
-  last-good copy merged with the old app's synced key, never an older copy. Damaged means anything less than the
+  last-good copy merged with the old app's synced key, never an older copy. When `gsnext.live-sync.rev` shows the
+  last-good copy is newer than the synced key (the live key refused the later writes), the last-good copy is used as
+  it is: a stale synced key never undoes a move the spare has (Codex re-review #5). Damaged means anything less than the
   whole structure every save has had since schema 1 (every section, every skill's record: `scan: null` is damaged,
   not "no progress"); what a damaged save still holds is merged in too. `startOver()` writes first and then
   clears the spare copies, so recovery never brings the old progress back.
