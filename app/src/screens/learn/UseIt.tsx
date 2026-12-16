@@ -36,6 +36,7 @@ import {
   type UseItNotes,
   type UseItSession,
 } from '../../engine';
+import { hrefFor } from '../../shell/router';
 import { getSaveStore, markPractice, useSave, useSaveActions, useSettings, type Recipe, type SaveV1 } from '../../save';
 import { announce, placedLine } from '../../ui/announce';
 import { Button } from '../../ui/Button';
@@ -243,6 +244,9 @@ function useNext({ t, idx, setIdx, go }: PuzzleProps, restart?: () => void) {
   const out: NextAction[] = [];
   if (restart) out.push({ label: 'Start over', onClick: restart });
   else if (L.mastered) {
+    // the next skill not mastered yet (C13); itself when every skill is (R4-C9: "Next skill" then reopened this
+    // skill's Mastered page), so Back to Learn, as Mastered says
+    const next = nextToMaster(t, (k) => !!lessons[idOf(k)]?.mastered);
     // one way on once mastered (D11): the arrows above the board still reach the other puzzles
     out.push(
       L.cheer
@@ -252,11 +256,15 @@ function useNext({ t, idx, setIdx, go }: PuzzleProps, restart?: () => void) {
               go('done');
             },
           }
-        : {
-            label: 'Next skill',
-            // the next skill not mastered yet (C13)
-            onClick: () => (window.location.hash = lessonHref(nextToMaster(t, (k) => !!lessons[idOf(k)]?.mastered))),
-          },
+        : next === t
+          ? {
+              label: 'Back to Learn',
+              onClick: () => (window.location.hash = hrefFor('learn')),
+            }
+          : {
+              label: 'Next skill',
+              onClick: () => (window.location.hash = lessonHref(next)),
+            },
     );
     return { actions: out, spot: hasSpot(t) && !spotDone(t, spot) };
   } else if (applyMet(t, L))

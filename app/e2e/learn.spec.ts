@@ -1146,6 +1146,22 @@ test('Mastered: Next skill passes over skills already mastered', async ({ page }
   await expect(page).toHaveURL(/#\/learn\/pointing$/);
 });
 
+// R4-C9: with every skill mastered, a replayed Use it puzzle offered Next skill, which reopened the same skill
+test('Use it: replaying a puzzle with every skill mastered offers Back to Learn, not Next skill', async ({ page }) => {
+  const [key, kept] = solvedUseIt(0);
+  await open(page, 'learn/hiddensingle/useit', 'light', (s) => {
+    for (const L of Object.values(s.learn.lessons))
+      Object.assign(L, { seen: true, learned: true, drilled: true, passed: true, applied: true, mastered: true });
+    s.learn.sessions[key] = kept;
+    Object.assign(s.learn.lessons.hiddensingle ?? {}, { applyDone: [key.split(':')[2]] });
+    delete (s.learn.lessons.hiddensingle as { cheer?: unknown } | undefined)?.cheer;
+  });
+  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
+  await expect(page.locator('.ui-finished').getByRole('button', { name: 'Next skill' })).toHaveCount(0);
+  await page.locator('.ui-finished').getByRole('button', { name: 'Back to Learn' }).click();
+  await expect(page).toHaveURL(/#\/learn$/);
+});
+
 test('Spot practice: Skip moves on to the next board', async ({ page }) => {
   await open(page, 'learn/xwing/spot');
   await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
