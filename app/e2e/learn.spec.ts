@@ -1163,6 +1163,34 @@ test('Practice why: a wrong pick says why once; after a miss, "One more like thi
   await expect(page.getByText(/^Practice, 1 of 6 · Another question$/)).toBeVisible();
 });
 
+// C17 (Codex R5 #2): at 320 a Scanning why option ran on behind the Check bar before any sheet opened. Every board:
+// each option scrolls into full view, clear of the board above and the bar below, in at most two lines.
+test('Practice why at 320: every Scanning option can be read whole, in two lines at most (C17)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (let idx = 0; idx < pool(S.SCAN, 'drill').length; idx++) {
+    await open(page, 'learn/scan/practice', 'light', (s) => {
+      s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
+      s.learn.sessions['drill:scan:drill'] = roundOn(S.SCAN, 'explain', idx);
+    });
+    const choices = page.getByRole('radio');
+    await expect(choices).toHaveCount(buildDrillTask(S.SCAN, 'explain', 'drill', idx, 0).opts?.all.length ?? 0);
+    for (const c of await choices.all()) {
+      await c.scrollIntoViewIfNeeded();
+      const seen = await c.evaluate((e) => {
+        const b = e.getBoundingClientRect(),
+          x = b.left + b.width / 2;
+        const r = document.createRange();
+        r.selectNodeContents(e.querySelector('span') ?? e);
+        const lines = new Set([...r.getClientRects()].filter((q) => q.width > 1).map((q) => Math.round(q.top))).size;
+        return { whole: [b.top + 3, b.bottom - 3].every((y) => e.contains(document.elementFromPoint(x, y))), lines };
+      });
+      const what = `board ${String(idx)}: ${(await c.textContent()) ?? ''}`;
+      expect(seen.whole, what).toBe(true);
+      expect(seen.lines, what).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
 // C40 (Review 4, fresh eyes #39): coming back to a round left while looking back at an answer opened on that answer
 // ("Looking back"), not on the question still to answer.
 test('Practice: a round left while looking back reopens on its question; Back still looks back (C40)', async ({

@@ -10,13 +10,57 @@ describe('Scanning why options differ by the idea, in the same words (C17)', () 
     for (let idx = 0; idx < P.length; idx++) {
       const all = buildDrillTask(S.SCAN, 'explain', 'drill', idx).opts!.all;
       for (const o of all) {
-        expect(o.text.length, o.text).toBeLessThanOrEqual(85);
+        expect(o.text.length, o.text).toBeLessThanOrEqual(70);
         expect(o.text).not.toMatch(/somewhere|blocked|already/);
       }
       const others = all.filter((o) => /other empty square/.test(o.text));
-      for (const o of others) expect(o.text, o.text).toMatch(/ sees? an? \d in (its|their) /);
+      for (const o of others) expect(o.text, o.text).toMatch(/ sees? an? \d( in (its|their) |\.)/);
     }
   });
+});
+
+// Codex R5 #2: the right Scanning option was the only one with " or " on every board, so one word gave it away. Across
+// every drill board, no surface rule (has this word, has these two words in a row, starts with this word, is the
+// longest, is the shortest) picks out exactly the right option on all of them. Naked and Hidden singles too (fresh
+// Claude #57).
+describe('no one cue in the wording picks the right why option (C17, Codex R5 #2)', () => {
+  const words = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/[.,:’']/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+  const cues = (t: string) => {
+    const w = words(t);
+    return new Set([...w, ...w.slice(1).map((x, k) => `${w[k] ?? ''} ${x}`), 'first:' + (w[0] ?? '')]);
+  };
+  for (const [name, t] of [
+    ['Scanning', S.SCAN],
+    ['Naked singles', S.NAKED_SINGLE],
+    ['Hidden singles', S.HIDDEN_SINGLE],
+  ] as const)
+    it(name, () => {
+      const boards = pool(t, 'drill').map((_, idx) => buildDrillTask(t, 'explain', 'drill', idx).opts!.all);
+      const seen = new Set(boards.flatMap((all) => all.flatMap((o) => [...cues(o.text)])));
+      const giveaways = [...seen].filter((c) =>
+        boards.every((all) => all.every((o) => cues(o.text).has(c) === !!o.right)),
+      );
+      expect(giveaways).toEqual([]);
+      const by = (pick: (n: number[]) => number) =>
+        boards.every((all) => {
+          const n = all.map((o) => o.text.length);
+          const at = n.indexOf(pick(n));
+          return n.filter((x) => x === n[at]).length === 1 && !!all[at]?.right;
+        });
+      expect(
+        by((n) => Math.max(...n)),
+        'the longest is always right',
+      ).toBe(false);
+      expect(
+        by((n) => Math.min(...n)),
+        'the shortest is always right',
+      ).toBe(false);
+    });
 });
 
 // B20's leftover (Review 4, R3 report): the expert check's Coloring question ran to six lines at 320.

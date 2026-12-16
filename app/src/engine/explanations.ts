@@ -34,23 +34,30 @@ export function explainSet(x: Position) {
       U = unitName(u),
       i = move!.put![0];
     const blank = units[u]!.filter((j) => !b[j] && j !== i);
-    q = 'Why must ' + n + ' go here?';
+    const K = unitKind(u);
     // C17 (Review 4): one way of saying it for every option ("sees a 5 in its …"), so they differ by the idea (which
-    // lines, or how many squares), not by wording
+    // lines, or how many squares), not by wording. The area is in the question, so the options lead with what differs;
+    // a right wording without "or" and a wrong one with it, so no one word gives the answer away (Codex R5 #2)
+    q = 'Why must ' + U + '’s ' + n + ' go here?';
     right = [
-      'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its ' + scanVia(u) + '.',
-      'The other empty squares in ' + U + ' each see ' + aN(n) + ' in their ' + scanVia(u) + '.',
+      'Every other empty square sees ' + aN(n) + ' in its ' + scanVia(u) + '.',
+      'The other empty squares can’t be ' + n + ': each one sees ' + aN(n) + '.',
     ];
     W(
-      'It’s the only empty square left in ' + U + '.',
+      'It’s the only empty square left in the ' + K + '.',
       cap(U) + ' has ' + numWord(blank.length + 1) + ' empty squares, not just this one.',
+      { outline: [u] },
+    );
+    W(
+      'It sees no ' + n + ' in its ' + scanVia(u) + '.',
+      'True, but that says only that ' + n + ' can go here, not that it must.',
       { outline: [u] },
     );
     const lineKind = u < 9 ? 'column' : 'row',
       lineOf = u < 9 ? col : row;
     const notByLine = blank.filter((j) => !b.some((v, k) => v === n && lineOf(k) === lineOf(j)));
     W(
-      'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its ' + lineKind + '.',
+      'Every other empty square sees ' + aN(n) + ' in its ' + lineKind + '.',
       'Not all of them: the outlined ' +
         plural(notByLine.length, 'square') +
         ' ' +
@@ -67,7 +74,7 @@ export function explainSet(x: Position) {
     );
     const boxFree = blank.filter((j) => !units[boxOf(j)]!.some((k) => b[k] === n));
     W(
-      'It’s the only empty square in ' + U + ' with no ' + n + ' in its box.',
+      'It’s the only empty square in the ' + K + ' with no ' + n + ' in its box.',
       'The outlined ' +
         plural(boxFree.length, 'square') +
         ' ' +
@@ -84,7 +91,7 @@ export function explainSet(x: Position) {
     if (u >= 18) {
       const notByRow = blank.filter((j) => !units[rowOf(j)]!.some((k) => b[k] === n));
       W(
-        'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its row.',
+        'Every other empty square sees ' + aN(n) + ' in its row.',
         'Not all of them: the outlined ' +
           plural(notByRow.length, 'square') +
           ' ' +
@@ -99,7 +106,7 @@ export function explainSet(x: Position) {
       );
       const notByCol = blank.filter((j) => !units[colOf(j)]!.some((k) => b[k] === n));
       W(
-        'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its column.',
+        'Every other empty square sees ' + aN(n) + ' in its column.',
         'Not all of them: the outlined ' +
           plural(notByCol.length, 'square') +
           ' ' +
@@ -114,7 +121,7 @@ export function explainSet(x: Position) {
       );
     } else
       W(
-        'Every other empty square in ' + U + ' sees ' + aN(n) + ' in its box.',
+        'Every other empty square sees ' + aN(n) + ' in its box.',
         'Not all of them: the outlined ' +
           plural(boxNotByBox.length, 'square') +
           ' ' +
@@ -191,9 +198,10 @@ export function explainSet(x: Position) {
       U = unitName(u!),
       ns = values(m![i]!);
     q = 'Why must ' + n + ' go here?';
+    // short enough that the right one isn't always the longest (Codex R5 #2, fresh Claude #57)
     right = [
-      cap(U) + ' needs ' + aN(n) + ', and this is the only square in it that can take one.',
-      'In ' + U + ', no other square has ' + aN(n) + ' note, so the ' + n + ' has just this one place.',
+      cap(U) + ' needs ' + aN(n) + ', and only this square in it can take one.',
+      'In ' + U + ', no other square has ' + aN(n) + ' note.',
     ];
     W(
       'This square has only one note left, so ' + n + ' is all that fits.',

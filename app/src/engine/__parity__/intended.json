@@ -2226,6 +2226,31 @@
       "file": "teach/prompts",
       "from": "text:'The chain on '+x.facts.digit+' is colored blue and orange. Erase the '+x.facts.digit+'s '+(x.facts.colour&&x.facts.colour.rule==='wrap'?'from every square of the color with two squares that see each other':'from every square that sees a blue square and an orange square')+': tap a square, then its notes.'}",
       "to": "text:x.facts.colour&&x.facts.colour.rule==='wrap'?'Erase every '+x.facts.digit+' of the color with two squares that see each other.':'Erase each '+x.facts.digit+' that sees both colors.'}"
+    },
+    {
+      "why": "C17 (Codex R5 #2): Scanning names the area in the question, so the options lead with what differs; a right wording without 'or' and a wrong one with it ('It sees no 5 in its row or column': true, but only says it can go there), so no one word gives the answer away",
+      "file": "lessons",
+      "from": "q='Why must '+n+' go here?';\n  right=['Every other empty square in '+U+' sees '+aN(n)+' in its '+scanVia(u)+'.','The other empty squares in '+U+' each see '+aN(n)+' in their '+scanVia(u)+'.'];\n  W('It’s the only empty square left in '+U+'.',cap(U)+' has '+numWord(blank.length+1)+' empty squares, not just this one.',{outline:[u]});",
+      "to": "q='Why must '+U+'’s '+n+' go here?';\n  right=['Every other empty square sees '+aN(n)+' in its '+scanVia(u)+'.','The other empty squares can’t be '+n+': each one sees '+aN(n)+'.'];\n  W('It’s the only empty square left in the '+unitKind(u)+'.',cap(U)+' has '+numWord(blank.length+1)+' empty squares, not just this one.',{outline:[u]});\n  W('It sees no '+n+' in its '+scanVia(u)+'.','True, but that says only that '+n+' can go here, not that it must.',{outline:[u]});"
+    },
+    {
+      "why": "C17 (Codex R5 #2): Scanning's 'every other square sees a 5 in its row/column/box' options, without the area (the question names it)",
+      "file": "lessons",
+      "all": true,
+      "from": "W('Every other empty square in '+U+' sees '+aN(n)+' in its ",
+      "to": "W('Every other empty square sees '+aN(n)+' in its "
+    },
+    {
+      "why": "C17 (Codex R5 #2): Scanning's 'no 5 in its box' option, without the area's name",
+      "file": "lessons",
+      "from": "W('It’s the only empty square in '+U+' with no '+n+' in its box.',",
+      "to": "W('It’s the only empty square in the '+unitKind(u)+' with no '+n+' in its box.',"
+    },
+    {
+      "why": "C17 (Codex R5 #2, fresh Claude #57): Hidden singles' right answers, shorter (the right one was the longest option on every board)",
+      "file": "lessons",
+      "from": "right=[cap(U)+' needs '+aN(n)+', and this is the only square in it that can take one.','In '+U+', no other square has '+aN(n)+' note, so the '+n+' has just this one place.'];",
+      "to": "right=[cap(U)+' needs '+aN(n)+', and only this square in it can take one.','In '+U+', no other square has '+aN(n)+' note.'];"
     }
   ]
 }
