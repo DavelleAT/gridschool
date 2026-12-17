@@ -780,14 +780,20 @@ function Step6({ onDone }: { onDone: () => void }) {
         return;
       }
       feedback('place');
+      // the selection moves on to the next empty square; a square with a wrong number in comes after those (R6 Codex
+      // #5: it went to the first square not yet right, wrong number and all, as "the next empty square")
+      const nxt = left.find((k) => !next.values[k]) ?? left[0];
       // every right number gets a fresh line, so nothing said before (a complaint, "Undone", a hint) hangs on
       // (Codex C6, C23). The first time the selection moves on by itself, Pip says so (E6).
       setSay({
         pose: 'cheering',
-        text: movedOn.current ? 'Yes, that one fits.' : 'Yes, that one fits. On to the next empty square.',
+        text: movedOn.current
+          ? 'Yes, that one fits.'
+          : nxt !== undefined && !next.values[nxt]
+            ? 'Yes, that one fits. On to the next empty square.'
+            : 'Yes, that one fits. On to the next square.',
       });
       movedOn.current = true;
-      const nxt = left[0];
       if (nxt !== undefined)
         later(400, () => {
           setSel(nxt);

@@ -671,6 +671,38 @@ test('Intro 6, solved, then Back and Next: a fresh board, and the dots say step 
   await expect(page.locator('.intro-play')).toBeVisible();
 });
 
+test('Intro 6: "On to the next empty square" goes to an empty one, past a wrong number left in (R6 Codex #5)', async ({
+  page,
+}) => {
+  await open(page, '#/intro/6', WELCOMED);
+  const bubble = page.locator('.intro-bubble');
+  const cell = (i: number) => page.locator(`.board-cell[data-i="${String(i)}"]`);
+  const press = (d: number) => page.getByRole('button', { name: String(d), exact: true }).click();
+  // a wrong 9 in row 2, column 1 (the first gap), then a right 3 in row 3, column 4
+  await cell(9).click();
+  await press(9);
+  await cell(21).click();
+  await press(3);
+  await expect(bubble).toHaveText('Yes, that one fits. On to the next empty square.');
+  await expect(cell(33)).toHaveClass(/is-sel/);
+  await expect(cell(33).locator('.board-digit')).toHaveCount(0);
+  await expect(cell(9)).not.toHaveClass(/is-sel/);
+
+  // only wrong numbers left: it goes to one of those, and doesn't call it empty
+  await page.evaluate(() => {
+    sessionStorage.removeItem('gs.intro.6');
+  });
+  await page.reload();
+  for (const i of [9, 21, 33, 40, 58]) {
+    await cell(i).click();
+    await press(9);
+  }
+  await cell(74).click();
+  await press(5);
+  await expect(bubble).toHaveText('Yes, that one fits. On to the next square.');
+  await expect(cell(9)).toHaveClass(/is-sel/);
+});
+
 // ---------------------------------------------------------------- Today
 
 test('Today: the week, Next up by name with its own board and steps, Today’s list', async ({ page }) => {
