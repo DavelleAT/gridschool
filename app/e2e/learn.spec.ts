@@ -1166,6 +1166,8 @@ test('Practice why: a wrong pick says why once; after a miss, "One more like thi
 // C17 (Codex R5 #2): at 320 a Scanning why option ran on behind the Check bar before any sheet opened. Every board:
 // each option scrolls into full view, clear of the board above and the bar below, in at most two lines.
 test('Practice why at 320: every Scanning option can be read whole, in two lines at most (C17)', async ({ page }) => {
+  // 14 boards, three page loads each: CI's WebKit takes 1.4-1.9s a board, over the 20s default
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 320, height: 568 });
   for (let idx = 0; idx < pool(S.SCAN, 'drill').length; idx++) {
     await open(page, 'learn/scan/practice', 'light', (s) => {
