@@ -1516,7 +1516,7 @@ test('Intro 3: a reload in the pause after the row or the column opens the next 
 }) => {
   // motion on: the pause is 1.3s, so the reload lands inside it
   await open(page, '#/intro/3', WELCOMED, { motion: true });
-  const keys = page.locator('.intro-keys .pad-key');
+  const keys = page.locator('.intro-keys .number-pad-key');
   await keys.nth(4).click();
   await expect(page.getByText('That’s it. Each number once.')).toBeVisible();
   await page.reload();
