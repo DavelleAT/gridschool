@@ -143,7 +143,9 @@ describe('the conflict line goes when the answer is right', () => {
   const lines = (q: Question) => {
     const { container } = render(<Board {...viewProps(boardView(q))} label="Question board" />);
     const all = [...container.querySelectorAll('line.lesson-link')];
-    return { all: all.length, red: all.filter((l) => l.classList.contains('lesson-clash')).length };
+    // D1: the clash is Play's (a dashed red line and a ring, .board-clash); a rare second one is the lesson's red line
+    const clash = container.querySelectorAll('.board-clash line, .board-clash circle').length;
+    return { all: all.length, red: clash + all.filter((l) => l.classList.contains('lesson-clash')).length };
   };
   it('Scanning Find: wrong, Try again, right', () => {
     let st = startPractice(S.SCAN, 1);
@@ -159,5 +161,34 @@ describe('the conflict line goes when the answer is right', () => {
     const after = lines(right);
     expect(after.all).toBeGreaterThan(0); // the why stays
     expect(after.red).toBe(0);
+  });
+});
+
+// D1: a clash shows one way everywhere, as Play shows it: the number tried red in its square, a red ring on the number
+// it repeats and the dashed line between; never the sun "marked" fill (sun is the selection) or the bad square's ring.
+describe('a wrong try shows its clash as Play does (D1)', () => {
+  it('Scanning Find: the tried number in red, the cause ringed, no sun on the cause', () => {
+    let st = startPractice(S.SCAN, 1);
+    while (st.round.task && st.round.task.kind !== 'find') st = nextPractice(st);
+    const q = st.round.task;
+    if (!q?.x.evidence) throw new Error('no Find dealt');
+    const blank = q.x.evidence.blocked[0] ?? -1;
+    const wrong = submitQuestion(toggleSel(q, blank)).question;
+    const p = viewProps(boardView(wrong));
+    expect(p.clash).not.toBeNull();
+    const { from, to } = p.clash ?? { from: -1, to: -1 };
+    expect(from).toBe(blank);
+    expect(p.values[blank]).toBe(p.values[to]); // the number tried is the one it repeats
+    expect(p.wrong?.has(blank)).toBe(true);
+    const ms = (i: number) => {
+      const m = p.marks?.[i];
+      return m === undefined ? [] : typeof m === 'string' ? [m] : m;
+    };
+    expect(ms(to)).not.toContain('key');
+    expect(ms(blank)).not.toContain('bad');
+    expect(ms(blank)).not.toContain('picked');
+    const { container } = render(<Board {...p} label="Question board" />);
+    expect(container.querySelector(`[data-i="${String(blank)}"]`)?.classList.contains('is-wrong')).toBe(true);
+    expect(container.querySelector('.board-clash circle')).not.toBeNull();
   });
 });

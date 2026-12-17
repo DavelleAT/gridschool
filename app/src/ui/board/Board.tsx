@@ -72,7 +72,8 @@ export interface BoardProps {
   shapes?: boolean;
   /** The feedback for the number just entered. */
   flash?: BoardFlash | null;
-  /** A wrong number and the one it clashes with: a dashed line between them, while the square stays wrong. */
+  /** A wrong number and the one it clashes with: a dashed line between them, while the square stays wrong. The one
+   *  way a clash shows, everywhere (D1): the wrong number red, a red ring on the number it clashes with, the line. */
   clash?: { from: number; to: number } | null;
   label?: string;
   /** A picture of a board (Solved, thumbnails): no buttons, one spoken name. */
@@ -336,7 +337,15 @@ export function Board({
 
       if (readOnly) {
         row.push(
-          <span key={i} className={k.join(' ')} data-i={i} style={{ '--k': r + c } as CSSProperties}>
+          <span
+            key={i}
+            ref={(el) => {
+              cells.current[i] = el;
+            }}
+            className={k.join(' ')}
+            data-i={i}
+            style={{ '--k': r + c } as CSSProperties}
+          >
             {inner}
           </span>,
         );
@@ -383,6 +392,7 @@ export function Board({
       <div className={cls} role="img" aria-label={label} style={style}>
         {items}
         {overlay}
+        {clash ? <Clash ref={clashLine} {...clash} values={values} /> : null}
       </div>
     );
   return (

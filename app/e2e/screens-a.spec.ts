@@ -577,6 +577,40 @@ test('Intro 5: the step and Pip go by the Notes switch as it is, after a nudge, 
   await expect(bubble).not.toHaveText(onLine);
 });
 
+// D1: a clash shows one way everywhere, as Play shows it: the wrong number red in its square, a red ring on the number
+// it repeats and a dashed line between; never yellow (sun is the selection)
+test('the intro, screens 3, 4 and 6: a wrong number shows its clash as Play does (D1)', async ({ page }) => {
+  await open(page, '#/intro/3', WELCOMED);
+  // the row 3 1 _ 7 9 4 8 2 6: a 4 is already there
+  await page.locator('.intro-keys .number-pad-key').nth(3).click();
+  await expect(page.locator('.intro-cell.is-gap.is-wrong')).toHaveText('4');
+  await expect(page.locator('.intro-clash circle')).toHaveCount(1);
+  await expect(page.locator('.intro-clash line').first()).toBeAttached();
+  await expect(page.locator('.intro-cell.is-cause')).toHaveText('4');
+
+  await page.goto('./#/intro/4');
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await expect(page.locator('.board-cell.m-gap.is-wrong .board-digit')).toHaveText('3');
+  await expect(page.locator('.board-clash circle')).toHaveCount(1);
+  await expect(page.locator('.board-cell.m-key')).toHaveCount(0);
+  // red on Play's wrong pink (polled: the square's color eases in)
+  await expect
+    .poll(() =>
+      page
+        .locator('.board-cell.m-gap.is-wrong .board-digit')
+        .evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e.parentElement as Element).backgroundColor]),
+    )
+    .toEqual(['rgb(179, 38, 30)', 'rgb(255, 225, 219)']);
+
+  await page.goto('./#/intro/6');
+  await page.locator('.board-cell[data-i="9"]').click();
+  await page.getByRole('button', { name: '9', exact: true }).click();
+  await expect(page.locator('.board-clash circle')).toHaveCount(1);
+  await expect(page.locator('.board-clash line').first()).toBeAttached();
+  await page.getByRole('button', { name: 'Erase' }).first().click();
+  await expect(page.locator('.board-clash')).toHaveCount(0);
+});
+
 test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on', async ({ page }) => {
   await open(page, '#/intro/6', WELCOMED);
   await page.locator('.board-cell[data-i="9"]').click();

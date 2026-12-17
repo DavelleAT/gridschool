@@ -214,9 +214,9 @@ export function clashOf(values: readonly number[], i: number): { to: number; whe
 }
 
 /** The clash line's pieces, in grid units: from beside the wrong number to the ring, minus a gap at each number on
- *  the way. */
-export function clashSegments(from: number, to: number, values: readonly number[]) {
-  const at = (i: number): [number, number] => [(i % 9) + 0.5, Math.floor(i / 9) + 0.5];
+ *  the way. `cols` is the grid's width: 9 for a board, and the intro's row (9), column (1) and box (3) too. */
+export function clashSegments(from: number, to: number, values: readonly number[], cols = 9) {
+  const at = (i: number): [number, number] => [(i % cols) + 0.5, Math.floor(i / cols) + 0.5];
   const [x1, y1] = at(from),
     [x2, y2] = at(to);
   const len = Math.hypot(x2 - x1, y2 - y1);

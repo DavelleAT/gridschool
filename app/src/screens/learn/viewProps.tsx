@@ -102,6 +102,28 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     }
   }
 
+  // a wrong try's clash shows as Play shows it, the one way everywhere (D1): the number tried, red in its square, a red
+  // ring on the number it repeats and the dashed line between them. Not the sun "marked" fill (sun is the selection)
+  // and not the bad square's ring. [cause, wrong square]; a second one (rare) keeps the lesson's own red line.
+  const [hit, ...moreClash] = v.clash ?? [];
+  let shown = v.b;
+  let wrong: Set<number> | undefined;
+  let clash: BoardProps['clash'] = null;
+  if (hit) {
+    const [cause, sq] = hit;
+    const d = v.b[cause] ?? 0;
+    if (d && cause !== sq) {
+      if (!v.b[sq]) shown = v.b.map((x, i) => (i === sq ? d : x));
+      wrong = new Set([sq]);
+      clash = { from: sq, to: cause };
+      const c = marks[cause];
+      if (c) marks[cause] = c.filter((m) => m !== 'key');
+      // Play's wrong square, pink with the number red (the words call it "the red square"), not the pick's sun
+      const w = marks[sq];
+      if (w) marks[sq] = w.filter((m) => m !== 'bad' && m !== 'picked');
+    }
+  }
+
   const only = v.only ?? 0;
   const notes = v.m.map((mask, i) =>
     v.b[i] || v.corner || v.center ? [] : values(mask).filter((d) => !only || d === only),
@@ -111,8 +133,10 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
   for (const [i, d] of v.ghosts ?? []) ghosts[i] = d;
 
   return {
-    values: v.b,
+    values: shown,
     given: v.given.map((g) => g > 0),
+    ...(wrong ? { wrong } : {}),
+    clash,
     notes,
     ...(v.corner ? { corner: v.corner.map((x, i) => (v.b[i] ? [] : values(x))) } : {}),
     ...(v.center ? { center: v.center.map((x, i) => (v.b[i] ? [] : values(x))) } : {}),
@@ -123,7 +147,7 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     dim: !!v.dim,
     overlay: overlay({
       links: v.links,
-      clash: v.clash ?? [],
+      clash: clash ? moreClash : (v.clash ?? []),
       chains: v.chains ?? [],
       outline: v.outline,
       filled: v.b,

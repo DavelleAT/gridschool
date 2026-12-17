@@ -14,7 +14,7 @@ import { motionOn } from '../../ui/motion';
 import { LivePip } from '../../ui/pip/LivePip';
 import type { PipPose } from '../../ui/pip/pipRig';
 import { Board, type BoardFlash } from '../../ui/board/Board';
-import type { CellMark } from '../../ui/board/boardLogic';
+import { clashOf, clashSegments, type CellMark } from '../../ui/board/boardLogic';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow } from '../../ui/board/Tools';
 import { useToast } from '../../ui/useToast';
@@ -280,7 +280,8 @@ function Step3() {
   });
   const [part, setPart] = useState<Part>(back?.part === 2 ? 2 : back?.part === 1 ? 1 : 0);
   const [solved, setSolved] = useState(!!back?.solved);
-  const [miss, setMiss] = useState<{ k: number; id: number } | null>(null);
+  // a wrong number: shown red in the gap, the one already there ringed, a dashed line between (D1, as Play)
+  const [miss, setMiss] = useState<{ k: number; n: number; id: number } | null>(null);
   const [line, setLine] = useState<{ pose: PipPose; text: string }>(
     !back
       ? { pose: 'idle', text: 'The rule: every row, column and box has 1 to 9, once each.' }
@@ -331,7 +332,7 @@ function Step3() {
       return;
     }
     feedback('wrong');
-    setMiss({ k: cells.indexOf(n), id: flashId() });
+    setMiss({ k: cells.indexOf(n), n, id: flashId() });
     // the rule stays in the line (R11)
     setLine({ pose: 'oops', text: `There’s already a ${String(n)} in this ${where}. 1 to 9, once each.` });
   };
@@ -352,14 +353,20 @@ function Step3() {
         >
           {cells.map((v, k) => {
             const gap = v === 0;
+            const tried = gap && !solved && miss ? miss.n : 0;
             const cls =
-              'intro-cell' + (gap ? (solved ? ' is-right' : ' is-gap') : '') + (miss?.k === k ? ' is-miss' : '');
+              'intro-cell' +
+              (gap ? (solved ? ' is-right' : tried ? ' is-gap is-wrong' : ' is-gap') : '') +
+              (miss?.k === k ? ' is-cause' : '');
             return (
-              <span key={String(miss?.k === k ? miss.id : 0) + '-' + String(k)} className={cls} aria-hidden="true">
-                {gap ? solved ? <b className="intro-pop">{answer}</b> : null : <b>{v}</b>}
+              <span key={String(gap && miss ? miss.id : 0) + '-' + String(k)} className={cls} aria-hidden="true">
+                {gap ? solved ? <b className="intro-pop">{answer}</b> : tried ? <b>{tried}</b> : null : <b>{v}</b>}
               </span>
             );
           })}
+          {miss && !solved ? (
+            <IntroClash from={cells.indexOf(0)} to={miss.k} cells={cells} cols={part === 0 ? 9 : part === 1 ? 1 : 3} />
+          ) : null}
         </div>
         {/* done: the question and keys go and Next takes their place, so a full box never sits over "Which number is
             missing?" (B17). Next is Sun, as every intro screen's main button (D20) */}
@@ -387,6 +394,20 @@ function Step3() {
   );
 }
 
+/** Play's clash on screen 3's row, column or box: a red ring on the number already there and a dashed line to the
+ *  wrong one, broken at every number on the way (the board's own clash, D1). */
+function IntroClash({ from, to, cells, cols }: { from: number; to: number; cells: readonly number[]; cols: number }) {
+  const rows = cells.length / cols;
+  return (
+    <svg className="intro-clash board-clash" viewBox={`0 0 ${String(cols)} ${String(rows)}`} aria-hidden="true">
+      {clashSegments(from, to, cells, cols).map(([a, b, c, d], k) => (
+        <line key={k} x1={a} y1={b} x2={c} y2={d} />
+      ))}
+      <circle cx={(to % cols) + 0.5} cy={Math.floor(to / cols) + 0.5} r="0.4" />
+    </svg>
+  );
+}
+
 // ---------------------------------------------------------------- 4: "sees"
 
 function Step4() {
@@ -404,8 +425,10 @@ function Step4() {
   // a reload keeps the placed digit (fix T19)
   const [done, setDone] = useState(() => !!kept<boolean>(4, (v) => v));
   const [g, setG] = useState(() => (done ? notesGame() : midGame()));
-  // the number the square sees, and where (marked sun, and named in the board's label)
+  // the number the square sees, and where (named in the board's label; ringed at the clash line's end, not sun: D1)
   const [seen, setSeen] = useState<{ cell: number; n: number } | null>(null);
+  // a wrong number shows in the square, red, with the clash to the one it sees, as Play shows it (D1)
+  const [tried, setTried] = useState(0);
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const [line, setLine] = useState<{ pose: PipPose; text: ReactNode }>(() =>
     done ? yes() : { pose: 'idle', text: 'A square has to fit its row, its column AND its box.' },
@@ -421,6 +444,7 @@ function Step4() {
       setG({ ...g, values: v });
       setDone(true);
       setSeen(null);
+      setTried(0);
       setFlash({ cell: i, kind: 'pop', id: flashId() });
       feedback('right');
       setLine(yes());
@@ -428,9 +452,10 @@ function Step4() {
     }
     const s = seenIn(g.values, i, n);
     feedback('wrong');
+    setTried(n);
+    setSeen(s ? { cell: s.cell, n } : null);
     setFlash({ cell: i, kind: 'wrong', id: flashId() });
     if (!s) return;
-    setSeen({ cell: s.cell, n });
     // "sees" is said here first, with what it means (C32): Scanning's lesson uses the word from its first step
     setLine({
       pose: 'oops',
@@ -442,15 +467,17 @@ function Step4() {
     });
   };
   const marks: Marks = { [i]: done ? 'right' : 'gap' };
-  if (seen !== null) marks[seen.cell] = 'key';
+  const shown = tried && !done ? g.values.map((v, k) => (k === i ? tried : v)) : g.values;
   return (
     <>
       <Say pose={line.pose}>{line.text}</Say>
       <Board
-        values={g.values}
+        values={shown}
         given={g.given}
         marks={marks}
         flash={flash}
+        {...(tried && !done ? { wrong: new Set([i]) } : {})}
+        clash={tried && !done && seen !== null ? { from: i, to: seen.cell } : null}
         readOnly
         // the board is one picture to a screen reader, so its name says which square (D16)
         label={
@@ -873,6 +900,9 @@ function Step6({ onDone }: { onDone: () => void }) {
   area.forEach((i) => {
     marks[i] = 'area';
   });
+  // the last wrong number's clash, while it stays: the dashed line to the number it repeats, ringed (D1, as Play)
+  const last = st.wrong.at(-1);
+  const hit = last !== undefined && st.values[last] ? clashOf(st.values, last) : null;
   return (
     <>
       <Say pose={say.pose}>{say.text}</Say>
@@ -881,6 +911,7 @@ function Step6({ onDone }: { onDone: () => void }) {
         given={start.given}
         notes={st.notes}
         wrong={new Set(st.wrong)}
+        clash={hit && last !== undefined && !solved ? { from: last, to: hit.to } : null}
         marks={marks}
         selected={solved ? null : sel}
         onSelect={pick}

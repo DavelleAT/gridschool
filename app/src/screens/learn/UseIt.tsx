@@ -48,6 +48,7 @@ import { IconBack, IconChevron, IconNotes, IconRedo, IconRefresh, IconUndo } fro
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow } from '../../ui/board/Tools';
 import { doneUnits, remainingCounts } from '../../ui/board/boardLogic';
+import { triedClash } from './useItClash';
 import type { BoardFlash } from '../../ui/board/Board';
 import { feedback } from '../../ui/feedback';
 import { useToast } from '../../ui/useToast';
@@ -315,6 +316,7 @@ function NextActions(props: PuzzleProps & { restart?: () => void }) {
 function boardViewOf(s: UseItBoard): AnyView {
   const M = s.msg?.marks ?? {};
   return {
+    clash: triedClash(s),
     b: s.b,
     m: s.t === S.SCAN ? s.b.map(() => 0) : s.m.map((x, i) => (s.b[i] ? 0 : x)),
     given: s.given,

@@ -243,6 +243,13 @@
 [data-theme='dark'] .board-cell.m-key:not(.is-sel) {
   box-shadow: inset 0 0 0 2px var(--sun);
 }
+/* a wrong number in the marked square (the intro's "sees" step): Play's wrong square, red on pink (D1) */
+.board-cell.m-gap.is-wrong {
+  background: var(--tomato-soft);
+}
+.board-cell.m-gap.is-wrong .board-digit {
+  color: var(--wrong-ink);
+}
 /* dark: a key square is that sun ring on the board, no fill: sun-soft on the night board read as a muddy mustard
    (D4, which the owner turned down on 3 Dec). .board lifts it over any area or shade fill. */
 [data-theme='dark'] .board .board-cell.m-key:not(.is-sel) {
@@ -416,6 +423,12 @@
 }
 .board-cell.m-orange {
   background: var(--cell-orange);
+}
+/* a wrong number keeps Play's wrong square, pink, on any lesson fill under it (D1: the words call it "the red
+   square"); the selected one stays sun, with the number red on it */
+.board-cell.is-wrong:not(.is-sel) {
+  background: var(--tomato-soft);
+  background-image: none;
 }
 .board-notes i.n-bad,
 .board-marks b.n-bad {
