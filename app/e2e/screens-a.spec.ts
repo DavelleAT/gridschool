@@ -520,6 +520,52 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
 });
 
+test('Intro 5: the step and Pip go by the Notes switch as it is, after a nudge, a switch back and Undo (R6 Codex #2)', async ({
+  page,
+}) => {
+  await open(page, '#/intro/5', WELCOMED);
+  const step = page.locator('.intro-step');
+  const bubble = page.locator('.intro-bubble');
+  const notes = page.getByRole('button', { name: /^Notes/ });
+  const onLine = 'Notes are on. A number you tap now goes in small.';
+  const writeBoth = 'Step 2 of 5: the marked square could be 1 or 2. Write both.';
+  // Notes on, then off again: the step asks for them back, and Pip doesn't still say they're on
+  await notes.click();
+  await expect(bubble).toHaveText(onLine);
+  await notes.click();
+  await expect(notes).toHaveAttribute('aria-pressed', 'false');
+  await expect(step).toHaveText('Step 2 of 5: turn Notes on again.');
+  await expect(bubble).not.toHaveText(onLine);
+  // a number now gets a nudge; putting Notes back on clears it, and writing a note doesn't bring it back
+  await page.getByRole('button', { name: '1', exact: true }).click();
+  const nudged = (await bubble.textContent()) ?? '';
+  await notes.click();
+  await expect(step).toHaveText(writeBoth);
+  await expect(bubble).toHaveText(onLine);
+  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
+  await expect(bubble).toHaveText(onLine);
+  expect(nudged).not.toBe(onLine);
+  // both written, Notes off (step 4), then Undo: back to writing, with Notes on as that step had them
+  await page.getByRole('button', { name: 'Note 2', exact: true }).click();
+  await expect(step).toHaveText('Step 3 of 5: turn Notes off.');
+  await notes.click();
+  await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(step).toHaveText(writeBoth);
+  await expect(notes).toHaveAttribute('aria-pressed', 'true');
+  await expect(bubble).toHaveText(onLine);
+  // Notes on during step 4: the step asks for them off, and Pip says they're on
+  await page.getByRole('button', { name: 'Note 2', exact: true }).click();
+  await notes.click();
+  await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
+  await notes.click();
+  await expect(step).toHaveText('Step 4 of 5: turn Notes off again.');
+  await expect(bubble).toHaveText(onLine);
+  await notes.click();
+  await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
+  await expect(bubble).not.toHaveText(onLine);
+});
+
 test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on', async ({ page }) => {
   await open(page, '#/intro/6', WELCOMED);
   await page.locator('.board-cell[data-i="9"]').click();

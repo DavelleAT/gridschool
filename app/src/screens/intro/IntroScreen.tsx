@@ -500,7 +500,7 @@ function Step5() {
   const side = NOTES_NEXT % 9 > NOTES_CELL % 9 ? 'right' : 'left';
   // Who says what, on every intro screen (C30): the line under the board is what to do now; Pip says the idea and how
   // it went, and never repeats the step.
-  const stepText: Record<NotesStage, string> = {
+  const stepTexts: Record<NotesStage, string> = {
     on: 'Step 1 of 5: turn on Notes.',
     write: `Step 2 of 5: the marked square could be ${maybe.join(' or ')}. Write both.`,
     off: 'Step 3 of 5: turn Notes off.',
@@ -519,6 +519,20 @@ function Step5() {
     last: { pose: 'pointing', text: `The ${String(next)} is used, so only ${String(last)} is left here.` },
     done: { pose: 'cheering', text: 'Nice. Notes help you keep track.' },
   };
+  // Notes the wrong way for the step (switched back, or a number pressed early): the step and Pip go by the toggle as
+  // it is, never by what it was (R6 Codex #2). The 'on' and 'off' steps are the switching itself.
+  const wants = (stage: NotesStage) => (stage === 'write' ? true : stage === 'next' || stage === 'last' ? false : null);
+  const wrongWay = (s: NotesState) => wants(s.stage) !== null && wants(s.stage) !== s.notesOn;
+  const stepText = (s: NotesState) =>
+    wrongWay(s)
+      ? stepTexts[s.stage].replace(/:.*/, s.notesOn ? ': turn Notes off again.' : ': turn Notes on again.')
+      : stepTexts[s.stage];
+  const guide = (s: NotesState): { pose: PipPose; text: string } =>
+    wrongWay(s)
+      ? s.notesOn
+        ? { pose: 'pointing', text: 'Notes are on. A number you tap now goes in small.' }
+        : { pose: 'pointing', text: 'Notes are off. A number you tap now fills the square.' }
+      : pip[s.stage];
   // the square each step works on: marked, and selected when the step starts, so the step is one action
   const target = (stage: NotesStage) => (stage === 'next' ? NOTES_NEXT : NOTES_CELL);
   // a reload keeps the notes, the placed numbers and the step (fix T19)
@@ -537,7 +551,10 @@ function Step5() {
   }, [st]);
   const [hist, setHist] = useState<NotesState[]>([]);
   const [flash, setFlash] = useState<BoardFlash | null>(null);
-  const [say, setSay] = useState<{ pose: PipPose; text: string }>(pip[st.stage]);
+  // what Pip says about the last tap (a nudge, a miss); null when Pip says the step's own line, from the state as it
+  // is. Anything that puts things right (the toggle, the marked square, the notes as they should be, Undo) clears it.
+  const [said, setSaid] = useState<{ pose: PipPose; text: string } | null>(null);
+  const say = said ?? guide(st);
   const change = (n: NotesState) => {
     setHist((h) => [...h, st]);
     setSt(n);
@@ -548,11 +565,11 @@ function Step5() {
     const on = !st.notesOn;
     const stage = st.stage === 'on' && on ? 'write' : st.stage === 'off' && !on ? 'next' : st.stage;
     setSt(stage === st.stage ? { ...st, notesOn: on } : toStage({ ...st, notesOn: on, stage }));
-    if (stage !== st.stage) setSay(pip[stage]);
+    setSaid(null);
   };
   /** a gentle word, no buzz: the tap wasn't wrong, it was early (C25) */
   const nudge = (text: string) => {
-    setSay({ pose: 'pointing', text });
+    setSaid({ pose: 'pointing', text });
   };
   const digit = (d: number) => {
     const i = st.sel;
@@ -582,24 +599,21 @@ function Step5() {
       const mine = notes[i] ?? [];
       const exact = mine.length === maybe.length && maybe.every((m) => mine.includes(m));
       const s = mine.includes(d) && !maybe.includes(d) ? seenIn(st.values, i, d) : null;
-      if (exact) {
-        change({ ...st, notes, stage: 'off' });
-        setSay(pip.off);
-        return;
-      }
+      change({ ...st, notes, stage: exact ? 'off' : 'write' });
       if (s)
-        setSay({
+        setSaid({
           pose: 'oops',
           text: `Not ${String(d)}: its ${s.where} already has a ${String(d)}. Tap ${String(d)} again to take it off.`,
         });
-      change({ ...st, notes });
+      // a note it can't be still there keeps Pip's word about it; otherwise Pip goes back to the step's own line
+      else if (!mine.some((m) => !maybe.includes(m))) setSaid(null);
       return;
     }
     if (d !== SOLUTION[i]) {
       const s = seenIn(st.values, i, d);
       feedback('wrong');
       setFlash({ cell: i, kind: 'wrong', id: flashId() });
-      setSay({
+      setSaid({
         pose: 'oops',
         text: s ? `Its ${s.where} already has a ${String(d)}.` : `The ${String(d)} doesn’t fit here.`,
       });
@@ -612,19 +626,21 @@ function Step5() {
     const to: NotesStage = stage === 'next' ? 'last' : 'done';
     feedback(to === 'done' ? 'right' : 'place');
     change(toStage({ ...st, values, notes, stage: to }));
-    setSay(pip[to]);
+    setSaid(null);
   };
   const erase = () => {
     // only the notes step has anything to erase: placed numbers stay, Undo takes them back
     if (st.stage !== 'write' || st.sel !== NOTES_CELL) return;
     change({ ...st, notes: st.notes.map((x, k) => (k === st.sel ? [] : x)) });
+    setSaid(null);
   };
   const undo = () => {
     const prev = hist.at(-1);
     if (!prev) return;
     setHist(hist.slice(0, -1));
-    setSt({ ...prev, notesOn: st.notesOn });
-    setSay(pip[prev.stage]);
+    // back to that step as it was, Notes included, so the toggle and Pip agree (R6 Codex #2)
+    setSt(prev);
+    setSaid(null);
   };
   useNumberKeys(digit, erase);
   const [openedDone] = useState(st.stage === 'done');
@@ -641,6 +657,8 @@ function Step5() {
         selected={st.sel}
         onSelect={(i) => {
           setSt({ ...st, sel: i });
+          // back on the marked square: "Tap the marked square first" has done its job
+          if (st.stage !== 'done' && i === target(st.stage) && said?.pose === 'pointing') setSaid(null);
         }}
         onDigit={digit}
         onErase={erase}
@@ -651,7 +669,7 @@ function Step5() {
         label="Sudoku board"
       />
       <p className="intro-step" aria-live="polite">
-        {stepText[st.stage]}
+        {stepText(st)}
       </p>
       {/* done: the tools and keys have nothing left to do, so Next takes their place (B17) */}
       {st.stage === 'done' ? (
