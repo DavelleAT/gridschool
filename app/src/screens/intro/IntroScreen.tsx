@@ -201,6 +201,12 @@ function Step2() {
   const pick = (i: number) => {
     timers.current.forEach(clearTimeout);
     setSel(i);
+    // With reduced motion, start all the color fades together in the same render.
+    if (!motionOn()) {
+      timers.current = [];
+      setShown(3);
+      return;
+    }
     setShown(1);
     timers.current = [
       later(300, () => {
