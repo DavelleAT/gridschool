@@ -415,6 +415,31 @@ test.describe('behavior', () => {
     await expect.poll(tiers).toContain(0);
   });
 
+  // D29: the color-blind shape on a wrong square read as a 6px speck: it's 14 to 18px now, inside its square
+  test('color-blind shapes: the warning on a wrong square is at least 14px', async ({ page }) => {
+    await startEasy(page);
+    await patchSave(page, 's.settings.colorBlindShapes = true;');
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    await expect(board(page)).toHaveClass(/board-shapes/);
+    await placeWrong(page);
+    const size = await page
+      .locator('.board-cell.is-wrong')
+      .first()
+      .evaluate((cell) => {
+        const after = getComputedStyle(cell, '::after');
+        // the background's width, laid on a probe the size of the square (a % is of the square)
+        const probe = document.createElement('i');
+        probe.style.cssText = `position:absolute;left:0;top:0;height:1px;width:${after.backgroundSize.replace(/\s+auto$/, '')}`;
+        cell.append(probe);
+        const w = probe.getBoundingClientRect().width;
+        probe.remove();
+        return { w, cell: cell.getBoundingClientRect().width, img: after.backgroundImage };
+      });
+    expect(size.img).toContain('svg');
+    expect(size.w).toBeGreaterThanOrEqual(14);
+    expect(size.w).toBeLessThanOrEqual(Math.min(18, size.cell / 2));
+  });
+
   test('settings: mistakes hidden, numbers left off, shapes, auto-notes', async ({ page }) => {
     await startEasy(page);
     await placeWrong(page, true);

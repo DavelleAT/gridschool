@@ -322,15 +322,16 @@
   z-index: 2;
 }
 
-/* ---- color-blind shapes: a check on right squares, a warning triangle on wrong ones, top right, 34% of the
-   square (never under 12px), on a white ring; notes in a marked square step down ---- */
+/* ---- color-blind shapes: a check on right squares, a warning triangle on wrong ones, top right, 40% of the
+   square, 14 to 18px (D29: at 34% the triangle read as a 6px speck), on a white ring; notes in a marked square
+   step down ---- */
 .board-shapes .board-cell:is(.m-right, .is-wrong)::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: var(--shape-ok) no-repeat top 2px right 2px / max(12px, 34%) auto;
+  background: var(--shape-ok) no-repeat top 1px right 1px / min(18px, max(14px, 40%)) auto;
 }
 .board-shapes .board-cell.is-wrong::after {
   background-image: var(--shape-bad);
