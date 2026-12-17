@@ -27,8 +27,6 @@ on:
 permissions:
   contents: read
   actions: read # find the run to publish and download its build
-  pages: write
-  id-token: write
 
 # One deploy at a time; a newer one waits for the one in flight, never cancels it halfway.
 concurrency:
@@ -36,7 +34,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  select:
     # by hand, or `app` passing on a push to main (never a fork or a pull request)
     if: >-
       github.event_name == 'workflow_dispatch' || (
@@ -46,37 +44,50 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    environment:
-      name: github-pages
-      url: ${{ steps.retry.outputs.page_url || steps.deployment.outputs.page_url }}
-    env:
-      SITE: ${{ github.event_name == 'workflow_dispatch' && inputs.site || 'new' }}
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.pick.outputs.run }}
     steps:
       - uses: actions/checkout@v4
+        if: inputs.site != 'legacy'
         with:
           persist-credentials: false
           sparse-checkout: .github
       - name: Pick what to publish
-        if: env.SITE == 'new'
+        if: inputs.site != 'legacy'
         id: pick
         uses: actions/github-script@v8
         with:
+          retries: 3
           script: |
             const run = await require('./.github/pages.cjs').pick({ github, context, core })
             if (run) core.setOutput('run', run)
 
+  deploy:
+    needs: select
+    if: inputs.site == 'legacy' || needs.select.outputs.run != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.retry.outputs.page_url || steps.deployment.outputs.page_url }}
+    steps:
       # ---- site=new: the build, as app.yml made and tested it
       - name: Fetch the new app's build
-        if: steps.pick.outputs.run != ''
+        if: inputs.site != 'legacy'
         uses: actions/download-artifact@v4
         with:
           name: site
           path: ${{ runner.temp }}/site
-          run-id: ${{ steps.pick.outputs.run }}
+          run-id: ${{ needs.select.outputs.run }}
           github-token: ${{ github.token }}
       - name: Check it is the new app for /gridschool/
-        if: steps.pick.outputs.run != ''
+        if: inputs.site != 'legacy'
         run: |
           cd "$RUNNER_TEMP/site"
           test -f index.html && test -f sw.js && test -f manifest.webmanifest && test -f next/index.html && test -f next/sw.js
@@ -85,18 +96,18 @@ jobs:
 
       # ---- site=legacy: the old app's files at the tag, as Pages served them before the switch, + the next/ page
       - name: Check out this workflow's commit (for the next/ page)
-        if: env.SITE == 'legacy'
+        if: inputs.site == 'legacy'
         uses: actions/checkout@v4
         with:
           path: current
       - name: Check out the old app (legacy-v55)
-        if: env.SITE == 'legacy'
+        if: inputs.site == 'legacy'
         uses: actions/checkout@v4
         with:
           ref: legacy-v55
           path: legacy
       - name: Collect the old app
-        if: env.SITE == 'legacy'
+        if: inputs.site == 'legacy'
         run: |
           mkdir -p "$RUNNER_TEMP/site"
           rsync -a --exclude='.git' --exclude='.github' --exclude='node_modules' --exclude='tests' --exclude='tools' --exclude='test-logs' --exclude='/app' --exclude='/next' legacy/ "$RUNNER_TEMP/site/"
@@ -107,14 +118,11 @@ jobs:
           grep -q "CACHE_PREFIX='gridschool-',CACHE=CACHE_PREFIX+'v55'" sw.js
 
       - uses: actions/configure-pages@v5
-        if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
       - uses: actions/upload-pages-artifact@v3
-        if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
         with:
           path: ${{ runner.temp }}/site
       # Artifact lookup can fail intermittently just after the upload.
       - id: deployment
-        if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
         uses: actions/deploy-pages@v4
         continue-on-error: true
       - name: Wait before trying Pages again
