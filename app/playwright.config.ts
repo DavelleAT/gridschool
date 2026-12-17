@@ -7,6 +7,11 @@ import { defineConfig, devices } from '@playwright/test';
 
 const base = `http://localhost:${port}/gridschool/`;
 
+// Skip Vite dev on targeted runs that only name built-app specs.
+// With no explicit spec list (including CI), keep the gallery and token pages available.
+const specs = process.argv.filter((arg) => /\.spec\.ts(?::\d+)*$/.test(arg));
+const needDev = !specs.length || specs.some((arg) => /(?:^|\/)(gallery|board-colors|shell)\.spec\.ts/.test(arg));
+
 const phone = { viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 const laptop = { viewport: { width: 1280, height: 800 } };
 const small = { viewport: { width: 375, height: 667 }, hasTouch: true, deviceScaleFactor: 2 };
@@ -52,7 +57,16 @@ export default defineConfig({
     },
   ],
   webServer: [
-    { command: `npx vite --port ${devPort} --strictPort`, url: devBase, timeout: 30000 },
+    ...(needDev
+      ? [
+          {
+            command: `npx vite --port ${devPort} --strictPort`,
+            url: devBase,
+            timeout: 30000,
+            reuseExistingServer: !process.env.CI,
+          },
+        ]
+      : []),
     {
       command: `npx vite preview --port ${port} --strictPort`,
       url: base,
