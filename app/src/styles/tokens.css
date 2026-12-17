@@ -67,6 +67,8 @@
   --pink-d: #d23b84;
   --blue: #2457e8;
   --blue-d: #153fb0;
+  /* blue as a sticker with ink on it (the Intermediate level): --blue itself is 2.92:1 under ink, this is 6.1:1 (D3) */
+  --blue-sticker: #6f97ff;
   --coral: #ff6e4f;
   --coral-d: #cf4426;
   --tomato: #c42f1c; /* wrong digit, the why line */
@@ -182,6 +184,7 @@
   --pink-d: #c4558f;
   --blue: #7aa2ff;
   --blue-d: #3f68d6;
+  --blue-sticker: #7aa2ff;
   --coral: #ff8a6e;
   --coral-d: #c75a40;
   --tomato: #ff7a6b;
@@ -191,10 +194,12 @@
   --shadow: none;
 
   --board: #171d36;
-  /* the thin line keeps 3:1 on the blue same-number fill; the peer band dark enough that faded lesson text keeps 4.5:1 */
+  /* the thin line keeps 3:1 on the blue same-number fill and on the teal peer band */
   --board-line: #8890b8;
   --board-box: #d8d2c4;
-  --cell-peer: #272c4a;
+  /* the selected square's row, column and box: teal, 1.6:1 on the board, a hue nothing else on the board uses (the
+     owner's pick A from the Q6 mock, review4/mocks#dark; the old #272c4a was 1.22:1 with no hue) */
+  --cell-peer: #16474a;
   --cell-same: #213f79;
   --cell-sel: #ffd84a;
   --sel-ring: #fff3b0;
@@ -243,7 +248,7 @@
   --radio-ring: #8f95ad;
   --lvl-bg: #2b3356;
   --lvl-ink: #f3efe6;
-  --board-dim-ink: #8f95ad;
+  --board-dim-ink: #a7adc5; /* lifted with the teal band (Q6 mock), so faded lesson text keeps 4.5:1 on it */
   --note-hi-bg: var(--sun); /* solid: sun over the night board turns muddy */
   --cell-ruled: #222842;
   --cell-shade: #2f2575;

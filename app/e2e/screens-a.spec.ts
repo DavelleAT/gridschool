@@ -752,6 +752,32 @@ test('Today: the week, Next up by name with its own board and steps, Today’s l
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
 });
 
+// D5 / Q6, the owner's pick from the dark mock: in dark the mini board's key squares are solid sun (they borrowed the
+// row tint and vanished), and each big card has one sticker strip (Next up its level's color, the list mint). Light
+// doesn't change.
+for (const theme of ['light', 'dark'] as const)
+  test(`Today, ${theme}: the mini board's key squares and the cards' strips (D5)`, async ({ page }) => {
+    await open(page, '#/today', MID, { theme });
+    const next = page.locator('.today-next');
+    const key = next.locator('.tm-cell.is-key').first();
+    await expect(key).toBeVisible();
+    const style = (sel: string, prop: string) =>
+      page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s) as Element).getPropertyValue(p), [sel, prop] as const);
+    const keyBg = await key.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const keyInk = await key.evaluate((el) => getComputedStyle(el).color);
+    if (theme === 'dark') {
+      expect(keyBg).toBe('rgb(255, 216, 74)'); // --sun
+      expect(keyInk).toBe('rgb(29, 26, 43)'); // ink on it
+      expect(await style('.today-next', 'border-top-color')).toBe('rgb(61, 220, 137)'); // Elimination: Basics, mint
+      expect(await style('.today-three', 'border-top-color')).toBe('rgb(61, 220, 137)');
+      expect(await style('.today-next', 'background-color')).toBe('rgb(27, 34, 64)'); // --surface
+    } else {
+      expect(keyBg).toBe('rgb(255, 239, 190)'); // --cell-peer, as before
+      expect(await style('.today-next', 'border-top-width')).toBe('0px');
+      expect(await style('.today-next', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    }
+  });
+
 test('Today, first run: the intro is the hero and the three wait', async ({ page }) => {
   await open(page, '#/today', WELCOMED);
   await expect(

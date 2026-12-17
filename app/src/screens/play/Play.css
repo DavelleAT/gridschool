@@ -1150,3 +1150,33 @@ fieldset.play-pad {
     margin-top: var(--sp-2);
   }
 }
+
+/* Dark: the coach is a raised card with one blue sticker strip on top (the owner's pick from the Q6 mock,
+   review4/mocks#dark, values as mocked). It takes exactly the old row's height, so the keys don't move. */
+[data-theme='dark'] .play-coach {
+  padding: 8px 10px 8px 8px;
+  margin-bottom: 4px;
+  border-bottom: 0;
+  border-top: 5px solid var(--blue);
+  border-radius: 16px;
+  background: var(--surface);
+}
+/* short phones: the card keeps the coach's old height exactly (its row and 4px gap) */
+@media (max-height: 700px) {
+  [data-theme='dark'] .play-coach {
+    padding: 0 8px 0 6px;
+    border-top-width: 4px;
+    margin-bottom: 0;
+  }
+  [data-theme='dark'] .play-coach .pip-svg {
+    width: 36px;
+    height: 36px;
+  }
+}
+/* a phone held sideways: the tools sit right under the coach, so the card keeps its old height and gap there too */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  [data-theme='dark'] .play-coach {
+    padding-block: 0 1px;
+    margin-bottom: 4px;
+  }
+}

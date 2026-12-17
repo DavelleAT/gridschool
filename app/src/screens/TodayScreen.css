@@ -144,6 +144,14 @@
 .tm-cell.is-key {
   background: var(--cell-peer);
 }
+/* dark: the row tint is teal now, so the mini board's key squares are the sun sticker itself, ink on it (Q6 mock) */
+[data-theme='dark'] .tm-cell.is-key {
+  background: var(--sun);
+  color: var(--ink-fixed);
+}
+[data-theme='dark'] .tm-cell.is-key .tm-notes {
+  color: var(--ink-fixed);
+}
 .tm-cell.is-q {
   background: var(--cell-sel);
   color: var(--ink-fixed);
@@ -455,5 +463,73 @@
   }
   .today-next-row {
     flex-wrap: wrap;
+  }
+}
+
+/* ---- Dark: each big card is a raised surface with one sticker strip on top (the owner's pick from the Q6 mock,
+   review4/mocks#dark, values as mocked). Next up's strip is its level's color; the list's is mint. Light keeps its
+   open page. The card reaches 12px into the gutter, so the text stays where it was. ---- */
+.today-tone-mint {
+  --today-strip: var(--mint);
+}
+.today-tone-blue {
+  --today-strip: var(--blue-sticker);
+}
+.today-tone-pink {
+  --today-strip: var(--pink);
+}
+.today-tone-coral {
+  --today-strip: var(--coral);
+}
+.today-tone-sun {
+  --today-strip: var(--sun);
+}
+[data-theme='dark'] .today-next,
+[data-theme='dark'] .today-three {
+  position: relative;
+  margin-inline: -12px;
+  padding: 18px 12px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border-top: 6px solid var(--today-strip, var(--sun));
+}
+[data-theme='dark'] .today-next {
+  margin-top: 22px;
+}
+[data-theme='dark'] .today-three {
+  --today-strip: var(--mint);
+  margin-top: 16px;
+  padding-bottom: 8px;
+}
+[data-theme='dark'] .today-three .today-sec {
+  margin-top: 0;
+}
+/* the mini board sits on the card now: its lip stays darker than the card */
+[data-theme='dark'] .today-mini-board {
+  box-shadow: 0 5px 0 var(--lip-white);
+}
+/* short phones: tighter cards, so Keep going and the first task stay where they were */
+@media (max-height: 700px) {
+  [data-theme='dark'] .today-next {
+    margin-top: 8px;
+    padding: 10px 12px 12px;
+    border-top-width: 5px;
+  }
+  [data-theme='dark'] .today-next-row {
+    margin-top: 8px;
+  }
+  [data-theme='dark'] .today-next-go {
+    margin-top: 10px;
+  }
+  [data-theme='dark'] .today-three {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top-width: 5px;
+  }
+}
+/* sideways: Next up keeps its place at the top of the left column */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
+  [data-theme='dark'] .today-main > .today-next {
+    margin-top: 4px;
   }
 }

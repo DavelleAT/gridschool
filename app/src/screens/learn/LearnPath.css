@@ -119,7 +119,7 @@
   --lv-d: var(--mint-d);
 }
 .learn-tone-blue {
-  --lv: var(--blue);
+  --lv: var(--blue-sticker);
   --lv-d: var(--blue-d);
 }
 .learn-tone-pink {

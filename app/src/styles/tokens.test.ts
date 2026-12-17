@@ -53,7 +53,18 @@ describe.each(Object.entries(themes))('%s tokens', (_name, t) => {
   ])('%s on %s is at least %s:1', (fg, bg, min) => {
     expect(contrast(v(t, fg), v(t, bg))).toBeGreaterThanOrEqual(min);
   });
-  it.each(['--sun', '--mint', '--tang', '--cell-sel'])('ink text on %s is at least 4.5:1', (fill) => {
+  // the row, column and box band carries every number, note and line on the board (Q6: teal in dark)
+  it.each([
+    ['--given', 4.5],
+    ['--user', 4.5],
+    ['--wrong-ink', 4.5],
+    ['--board-dim-ink', 4.5],
+    ['--board-line', 3],
+    ['--chain', 3],
+  ])('%s on the peer band is at least %s:1', (fg, min) => {
+    expect(contrast(v(t, fg), v(t, '--cell-peer'))).toBeGreaterThanOrEqual(min);
+  });
+  it.each(['--sun', '--mint', '--tang', '--cell-sel', '--blue-sticker'])('ink text on %s is at least 4.5:1', (fill) => {
     expect(contrast(v(light, '--ink-fixed'), v(t, fill))).toBeGreaterThanOrEqual(4.5);
   });
   it('tab labels read on the pill (over the page)', () => {
@@ -68,4 +79,12 @@ describe.each(Object.entries(themes))('%s tokens', (_name, t) => {
 
 it('white text sits on grape-deep in light (Mastered, light tab)', () => {
   expect(contrast('#ffffff', v(light, '--grape-deep'))).toBeGreaterThanOrEqual(4.5);
+});
+
+// Q6 (owner's pick A from the dark mock): the dark band is teal, clearly a color and about 1.6:1 on the board (the
+// old #272c4a was 1.22:1 with no hue)
+it('dark: the row, column and box band is the teal, 1.6:1 on the board', () => {
+  expect(v(dark, '--cell-peer')).toBe('#16474a');
+  expect(contrast(v(dark, '--cell-peer'), v(dark, '--board'))).toBeGreaterThanOrEqual(1.55);
+  expect(v(dark, '--board-dim-ink')).toBe('#a7adc5');
 });

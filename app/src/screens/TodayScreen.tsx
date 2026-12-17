@@ -32,6 +32,7 @@ import {
   type HeroView,
   type TodayRowView,
 } from './today/todayModel';
+import { toneOf } from './learn/model';
 import './TodayScreen.css';
 
 // by the day of the week, Sunday first (Date.getDay)
@@ -138,7 +139,11 @@ function Next({ hero }: { hero: HeroView }) {
   // a skill not begun says its name on the button ("Start Naked singles"); a started one just goes on
   const label = v.action === 'Start' && v.t !== null ? `Start ${v.name}` : v.action;
   return (
-    <section className="today-next" aria-labelledby="today-next-title">
+    // the level's color: the card's strip in dark (Q6)
+    <section
+      className={'today-next today-tone-' + (v.t !== null ? toneOf(v.t) : 'sun')}
+      aria-labelledby="today-next-title"
+    >
       <p className="today-next-k">{v.kicker}</p>
       {/* the longest word sets the size, so a name wraps between words and never inside one */}
       <h2

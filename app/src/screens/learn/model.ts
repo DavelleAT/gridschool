@@ -174,6 +174,9 @@ export function upNext(s: SaveV1): Technique {
   return t !== -1 ? t : S.SCAN;
 }
 export const levelOf = (t: Technique) => (isSide(t) ? SIDE_BRANCH.level : GROUPS.findIndex((g) => g[2].includes(t)));
+/** Each level's sticker color: Basics mint, Intermediate blue, Advanced pink, Expert coral, the final step sun. */
+export const LEVEL_TONES = ['mint', 'blue', 'pink', 'coral', 'sun'] as const;
+export const toneOf = (t: Technique) => LEVEL_TONES[levelOf(t)] ?? 'mint';
 export const levelDone = (s: SaveV1, g: number) => (GROUPS[g]?.[2] ?? []).every((k) => mastered(s, k));
 /** Skills mastered toward "all": the main path only, the optional side branch doesn't count (audit E4 follow-up). */
 export const masteredCount = (s: SaveV1) => MAIN.filter((k) => mastered(s, k)).length;

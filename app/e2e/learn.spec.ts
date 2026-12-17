@@ -185,6 +185,8 @@ function underPill(page: Page) {
 const SCREENS: { name: string; route: string; board: boolean; ready: string; mutate?: (s: Save) => void }[] = [
   { name: 'Learn path', route: 'learn', board: false, ready: 'Learn' },
   { name: 'Watch', route: 'learn/xwing/watch', board: true, ready: 'X-Wing' },
+  // an Intermediate lesson: its blue title sticker was ink at 2.92:1 (D3)
+  { name: 'Watch, Intermediate', route: 'learn/pointing/watch', board: true, ready: 'Pointing pairs' },
   { name: 'Warm-up', route: 'learn/hiddensingle/practice', board: true, ready: 'Hidden singles' },
   {
     name: 'Practice',

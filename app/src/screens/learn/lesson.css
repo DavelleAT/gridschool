@@ -30,7 +30,7 @@
   --lv-d: var(--mint-d);
 }
 .lesson-tone-blue {
-  --lv: var(--blue);
+  --lv: var(--blue-sticker);
   --lv-d: var(--blue-d);
 }
 .lesson-tone-pink {
