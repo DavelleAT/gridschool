@@ -1364,3 +1364,26 @@ test('the intro keeps its place on a reload: the box part of screen 3, the 7 on 
   await page.reload();
   await expect(page.locator('.board-cell[data-i="9"]')).toHaveAttribute('aria-label', /, 6/);
 });
+
+test('Intro 3: a reload in the pause after the row or the column opens the next part, not a full one with no way on (R6 Codex #1)', async ({
+  page,
+}) => {
+  // motion on: the pause is 1.3s, so the reload lands inside it
+  await open(page, '#/intro/3', WELCOMED, { motion: true });
+  const keys = page.locator('.intro-keys .pad-key');
+  await keys.nth(4).click();
+  await expect(page.getByText('That’s it. Each number once.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Step 2 of 3')).toBeVisible();
+  await expect(page.getByText('Same for a column: 1 to 9, once each.')).toBeVisible();
+  await expect(page.locator('.intro-col .intro-cell.is-gap')).toHaveCount(1);
+  await keys.nth(7).click();
+  await expect(page.locator('.intro-bubble')).toHaveText('Right.');
+  await page.reload();
+  await expect(page.getByText('Step 3 of 3')).toBeVisible();
+  await expect(page.getByText('Same for a box: 1 to 9, once each.')).toBeVisible();
+  await expect(page.locator('.intro-mini .intro-cell.is-gap')).toHaveCount(1);
+  // and it can be finished: the box's 2, then Next
+  await keys.nth(1).click();
+  await expect(page.getByRole('button', { name: 'Next: a square follows all three' })).toBeVisible();
+});

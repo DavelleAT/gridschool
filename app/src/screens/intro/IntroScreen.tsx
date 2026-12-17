@@ -271,9 +271,14 @@ const PART_CHIP = ['Row', 'Column', 'Box'] as const;
 const NEXT_PART = ['', 'Same for a column: 1 to 9, once each.', 'Same for a box: 1 to 9, once each.'] as const;
 
 function Step3() {
-  // a reload keeps the row or box the player is on (fix T19)
-  const [back] = useState(() => kept<{ part: number; solved: boolean }>(3, (v) => v.part === 1 || v.part === 2));
-  const [part, setPart] = useState<Part>(back?.part === 2 ? 2 : back ? 1 : 0);
+  // a reload keeps the row or box the player is on (fix T19). A row or column solved is kept as the part after it, as
+  // the pause before that part may not finish: a reload in it opened a full column with no way on (R6 Codex #1)
+  const [back] = useState(() => {
+    const v = kept<{ part: number; solved: boolean }>(3, (x) => x.part === 0 || x.part === 1 || x.part === 2);
+    const b = v && v.solved && v.part < 2 ? { part: v.part + 1, solved: false } : v;
+    return b?.part ? b : undefined;
+  });
+  const [part, setPart] = useState<Part>(back?.part === 2 ? 2 : back?.part === 1 ? 1 : 0);
   const [solved, setSolved] = useState(!!back?.solved);
   const [miss, setMiss] = useState<{ k: number; id: number } | null>(null);
   const [line, setLine] = useState<{ pose: PipPose; text: string }>(
@@ -284,7 +289,7 @@ function Step3() {
         : { pose: 'idle', text: NEXT_PART[back.part === 2 ? 2 : 1] },
   );
   useEffect(() => {
-    keep(3, part ? { part, solved } : undefined);
+    keep(3, part || solved ? { part, solved } : undefined);
   }, [part, solved]);
   const cells = RULE_PARTS[part];
   const where = PART_NAME[part];
