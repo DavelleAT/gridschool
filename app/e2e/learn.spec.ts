@@ -2311,7 +2311,7 @@ async function playCheck(page: Page, id: string, at: number, right: number) {
     if (got < right && q.kind === 'place' && put) {
       await page.locator(`.lesson-board-wrap .board-cell[data-i="${String(put[0])}"]`).click();
       await page
-        .locator('.q-keys .pad-key')
+        .locator('.q-keys .number-pad-key')
         .nth(put[1] - 1)
         .click();
       await page.getByRole('button', { name: 'Check', exact: true }).click();
