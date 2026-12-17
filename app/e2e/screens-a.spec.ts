@@ -671,6 +671,19 @@ test('Intro 6, solved, then Back and Next: a fresh board, and the dots say step 
   await expect(page.locator('.intro-play')).toBeVisible();
 });
 
+test('Intro 6 with motion on: a square tapped while the selection waits to move on keeps the selection (E6)', async ({
+  page,
+}) => {
+  await open(page, '#/intro/6', WELCOMED, { motion: true });
+  await page.locator('.board-cell[data-i="9"]').click();
+  await page.getByRole('button', { name: '6', exact: true }).click();
+  // straight away, inside the 400ms the move to the next gap waits for the pop
+  await page.locator('.board-cell[data-i="40"]').click();
+  await page.waitForTimeout(700);
+  await expect(page.locator('.board-cell[data-i="40"]')).toHaveClass(/is-sel/);
+  await expect(page.locator('.board-cell[data-i="21"]')).not.toHaveClass(/is-sel/);
+});
+
 test('Intro 6, solved with motion on: the board runs the shared Solved wave, straight away (R6 Codex #8)', async ({
   page,
 }) => {

@@ -740,6 +740,18 @@ function Step6({ onDone }: { onDone: () => void }) {
   const [solved, setSolved] = useState(false);
   // whether Pip has said the selection moves on to the next gap (E6)
   const movedOn = useRef(false);
+  // the move to the next gap waits for the pop; a square picked in the meantime wins, and is never taken away
+  const moveOn = useRef(0);
+  useEffect(
+    () => () => {
+      clearTimeout(moveOn.current);
+    },
+    [],
+  );
+  const pick = (i: number) => {
+    clearTimeout(moveOn.current);
+    setSel(i);
+  };
   // how far the hint has gone since the board last changed: the first press points, the second says more (R2)
   const [rung, setRung] = useState(0);
   const change = (n: FirstState) => {
@@ -794,8 +806,9 @@ function Step6({ onDone }: { onDone: () => void }) {
             : 'Yes, that one fits. On to the next square.',
       });
       movedOn.current = true;
+      clearTimeout(moveOn.current);
       if (nxt !== undefined)
-        later(400, () => {
+        moveOn.current = later(400, () => {
           setSel(nxt);
         });
       return;
@@ -832,7 +845,7 @@ function Step6({ onDone }: { onDone: () => void }) {
     if (w !== undefined) {
       const d = st.values[w] ?? 0,
         c = clashArea(st.values, w);
-      setSel(w);
+      pick(w);
       setArea(c ? cellsOf(c.unit) : [w]);
       setSay(
         rung && c
@@ -847,7 +860,7 @@ function Step6({ onDone }: { onDone: () => void }) {
     const vals = st.values.map((v, k) => (v === SOLUTION[k] ? v : 0));
     const a = oneGapArea(vals);
     if (!a) return;
-    setSel(a.cell);
+    pick(a.cell);
     setArea(cellsOf(a.unit));
     setSay(
       rung
@@ -870,7 +883,7 @@ function Step6({ onDone }: { onDone: () => void }) {
         wrong={new Set(st.wrong)}
         marks={marks}
         selected={solved ? null : sel}
-        onSelect={setSel}
+        onSelect={pick}
         onDigit={digit}
         onErase={erase}
         flash={flash}
