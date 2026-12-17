@@ -280,6 +280,15 @@
 .lesson-watch .board-cell.m-answer:has(> .board-digit) .board-digit {
   color: var(--on-mint);
 }
+/* a right Practice or Spot answer: the same mint as the intro's right square (D27), not the selection's sun */
+.lesson-board-wrap.is-right .board-cell.m-answer {
+  background: var(--mint);
+  box-shadow: none;
+}
+.lesson-board-wrap.is-right .board-cell.m-answer :is(.board-digit, .board-ghost) {
+  color: var(--on-mint);
+  opacity: 1;
+}
 /* a square's row, column and box (the intro): areas, so lilac like every lesson area (D7: blue is for links, green
    for right); the box adds the violet outline. :where keeps these at two classes so the selected sun still wins. */
 .board-cell:where(.m-row, .m-col) {

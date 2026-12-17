@@ -949,6 +949,30 @@ test('Watch it again (audit A4): a walkthrough watched to the end starts over, a
   expect(s.learn.lessons.xwing?.stage).toBe('drill');
 });
 
+// D27: a right answer's square is the intro's mint, not the selection's sun
+for (const theme of ['light', 'dark'] as const)
+  test(`Practice ${theme}: a right answer's square turns mint (D27)`, async ({ page }) => {
+    await open(page, 'learn/scan/practice', theme);
+    const area = page.locator('.lesson-board-wrap .board-cell.m-area:not(.is-given)');
+    await expect(area.first()).toBeVisible();
+    // tap the area's open squares until one is right; a wrong one goes back with Try again
+    for (let k = 0, n = await area.count(); k < n; k++) {
+      await area.nth(k).click();
+      await page.getByRole('button', { name: 'Check', exact: true }).click();
+      const tryAgain = page.getByRole('button', { name: 'Try again' });
+      await expect(tryAgain.or(page.getByText('Right!', { exact: false })).first()).toBeVisible();
+      if (await tryAgain.count()) {
+        await tryAgain.click();
+        continue;
+      }
+      break;
+    }
+    const sq = page.locator('.lesson-board-wrap.is-right .board-cell.m-answer');
+    await expect(sq).toHaveCount(1);
+    const mint = theme === 'light' ? 'rgb(31, 191, 104)' : 'rgb(61, 220, 137)';
+    await expect.poll(() => sq.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(mint);
+  });
+
 test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the answer, saved', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page, 'learn/hiddensingle/practice');

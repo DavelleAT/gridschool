@@ -190,7 +190,8 @@ export function QuestionView(props: QuestionViewProps) {
         </div>
       </div>
       {props.extra}
-      <div className="lesson-board-wrap" ref={fit}>
+      {/* right: the answer's square turns mint, as the intro's does (D27), not the selection's sun */}
+      <div className={'lesson-board-wrap' + (task.state === 'right' ? ' is-right' : '')} ref={fit}>
         <LessonBoard view={v} label="Question board" {...(open ? { onSelect: tap } : {})} />
       </div>
       {/* while the answer sheet is up it takes the keys', hint's and bar's place, so the board stays whole; the
