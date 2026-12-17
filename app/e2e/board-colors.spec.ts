@@ -264,7 +264,7 @@ test('ink night: the asked-about square and the sun-soft target stand out on the
 // C8: Full notes' feedback says "(marked)" about a number in the shaded row, column or box; the shade painted over
 // its sun, so nothing looked marked. A key square keeps its sun in a shaded area, in both themes.
 test('a key square in a shaded area keeps its sun fill (C8)', async ({ page }) => {
-  await page.goto('./?ui&motion=off');
+  await page.goto(devBase + '?ui&motion=off');
   await page.locator('.board').first().waitFor();
   for (const theme of ['light', 'dark'] as const) {
     const r = await page.evaluate((theme) => {
