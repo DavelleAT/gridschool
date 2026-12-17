@@ -29,25 +29,4 @@ async function pick({ github, context, core }) {
   throw new Error('No passing main push has a site artifact. Rebuild main first.')
 }
 
-// The upload returns the immutable ID. Listing by name immediately after upload
-// sometimes returns zero entries even when the upload was finalized.
-async function publish({ github, context, core }, id, wait = require('node:timers/promises').setTimeout) {
-  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Missing Pages artifact ID')
-  const endpoint = '/repos/{owner}/{repo}/pages/deployments'
-  const { data } = await github.request('POST ' + endpoint, {
-    ...context.repo, artifact_id: id, pages_build_version: context.sha, oidc_token: await core.getIDToken(),
-  })
-  const params = { ...context.repo, deployment_id: data.id || data.status_url?.split('/').pop() || context.sha }
-  const statusPath = endpoint + '/{deployment_id}'
-  for (let attempt = 0; attempt < 90; attempt++) {
-    await wait(5000)
-    const { data: { status } } = await github.request('GET ' + statusPath, params)
-    if (status === 'succeed') return data.page_url
-    if (['deployment_failed', 'deployment_perms_error', 'deployment_content_failed',
-         'deployment_cancelled', 'deployment_lost'].includes(status)) throw new Error(status)
-  }
-  await github.request('POST ' + statusPath + '/cancel', params)
-  throw new Error('Pages timed out')
-}
-
-module.exports = { pick, publish }
+module.exports = { pick }

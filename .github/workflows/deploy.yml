@@ -46,10 +46,10 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.retry.outputs.page_url || steps.deployment.outputs.page_url }}
     env:
       SITE: ${{ github.event_name == 'workflow_dispatch' && inputs.site || 'new' }}
     steps:
@@ -109,16 +109,17 @@ jobs:
       - uses: actions/configure-pages@v5
         if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
       - uses: actions/upload-pages-artifact@v3
-        id: upload
         if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
         with:
           path: ${{ runner.temp }}/site
+      # Artifact lookup can fail intermittently just after the upload.
       - id: deployment
         if: env.SITE == 'legacy' || steps.pick.outputs.run != ''
-        uses: actions/github-script@v8
-        env:
-          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
-        with:
-          script: |
-            const url = await require('./.github/pages.cjs').publish({ github, context, core }, Number(process.env.ARTIFACT_ID))
-            core.setOutput('page_url', url)
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before trying Pages again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4

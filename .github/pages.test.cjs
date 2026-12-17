@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { pick, publish } = require('./pages.cjs')
+const { pick } = require('./pages.cjs')
 
 test('a docs-only HEAD does not disqualify the latest app push, but an older rerun is stale', async () => {
   const github = { rest: {
@@ -31,17 +31,15 @@ test('manual new skips missing and expired builds', async () => {
   assert.equal(await pick({ github, context: { payload: {} } }), 1)
 })
 
-test('publish by upload ID without listing artifacts and require Pages success', async () => {
-  const calls = []
-  const github = { request: async (path, body) => {
-    calls.push([path, body])
-    return { data: { id: 'build', page_url: 'url', status: calls.length === 3 ? 'succeed' : 'pending' } }
-  } }
-  const args = { github, context: { sha: 'abc' }, core: { getIDToken: async () => 'token' } }
-  await assert.rejects(publish(args, NaN), /Missing/)
-  assert.equal(await publish(args, 17007012780, async () => {}), 'url')
-  assert.equal(calls.length, 3)
-  assert.match(calls[0][0], /^POST .*pages\/deployments$/)
-  assert.equal(calls[0][1].artifact_id, 17007012780)
-  assert.equal(calls[2][1].deployment_id, 'build')
+test('Pages retries once after a failed attempt and propagates a second failure', () => {
+  const workflow = require('node:fs').readFileSync(__dirname + '/workflows/deploy.yml', 'utf8')
+  const steps = workflow.split(/^      - /m)
+  const attempts = steps.filter(step => step.includes('uses: actions/deploy-pages@v4'))
+  assert.equal(attempts.length, 2)
+  assert.match(attempts[0], /id: deployment\n/)
+  assert.match(attempts[0], /continue-on-error: true/)
+  const delay = steps[steps.indexOf(attempts[0]) + 1]
+  assert.match(delay, /run: sleep 30/)
+  for (const step of [delay, attempts[1]]) assert.match(step, /if: steps\.deployment\.outcome == 'failure'/)
+  assert.doesNotMatch(attempts[1], /continue-on-error/)
 })
