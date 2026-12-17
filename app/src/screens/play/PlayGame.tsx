@@ -1,4 +1,3 @@
-import { DownloadError } from '../states/DownloadError';
 // A puzzle (D-screens playfull, paused, Solved): the board is the hero and Play stays quiet while you play. The
 // header has back, the level, the clock with the mistakes under it, New (always behind a dialog) and pause.
 // With a coach, the coach card sits above the tools and its button names the next rung of the ladder (Hint,
@@ -6,6 +5,7 @@ import { DownloadError } from '../states/DownloadError';
 // Laptops: the board on the left, the coach, tools and keys beside it. Phones held sideways: the same, sized to
 // the window's height.
 import { useCallback, useMemo, useSyncExternalStore, useEffect, useRef, useState } from 'react';
+import { DownloadError } from '../states/DownloadError';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, units } from '../../engine';
 import { useSaveStatus, useSettings } from '../../save';

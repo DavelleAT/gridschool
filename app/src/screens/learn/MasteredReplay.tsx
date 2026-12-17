@@ -1,10 +1,10 @@
-import { download } from '../../shell/download';
-import { DownloadError } from '../states/DownloadError';
 // Mastered's board replay (Alive pass 3): the skill plays its own pattern on its real puzzle, 2 to 4 seconds, then
 // the answer lands like a stamp and a mint wave goes out from it. The plan comes from replayModel.ts. Only transform
 // and opacity move (the fills, hatching and lines are layers that fade). With reduced motion or Motion off the same
 // plan plays as three still frames that fade in about 180ms: what it uses, what goes, the stamp.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { download } from '../../shell/download';
+import { DownloadError } from '../states/DownloadError';
 import { walkthrough, type Technique } from '../../engine';
 import { cornerSlots } from '../../ui/board/boardLogic';
 import { useMotionOn } from '../../ui/motion';

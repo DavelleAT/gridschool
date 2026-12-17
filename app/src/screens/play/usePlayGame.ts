@@ -1,8 +1,8 @@
-import { download } from '../../shell/download';
 // The puzzle in play: loaded from the save, changed through the engine, saved back after every change, with the
 // clock. Mirrors the live app's js/play.js (startGame, persistGame, enter, giveHint, the undo/redo actions, the
 // press-and-hold, the timer and its saves on hide and leave).
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { download } from '../../shell/download';
 import {
   playEnter,
   playHint,
