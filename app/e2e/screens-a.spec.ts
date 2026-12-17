@@ -762,7 +762,10 @@ for (const theme of ['light', 'dark'] as const)
     const key = next.locator('.tm-cell.is-key').first();
     await expect(key).toBeVisible();
     const style = (sel: string, prop: string) =>
-      page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s) as Element).getPropertyValue(p), [sel, prop] as const);
+      page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s) as Element).getPropertyValue(p), [
+        sel,
+        prop,
+      ] as const);
     const keyBg = await key.evaluate((el) => getComputedStyle(el).backgroundColor);
     const keyInk = await key.evaluate((el) => getComputedStyle(el).color);
     if (theme === 'dark') {
