@@ -141,6 +141,7 @@
   --board-dim-ink: #646a82; /* digits and notes a lesson step fades back: still 4.5:1 */
   --note-hi-bg: color-mix(in srgb, var(--sun) 55%, transparent); /* a note picked out; ink on it */
   --cell-ruled: #e9edf5;
+  --ruled-hatch: #e9edf5; /* light: the same as the fill, so no hatch shows (dark hatches, D4) */
   --cell-shade: #ece4ff;
   --cell-blue: #d4e2ff; /* technique role A, coloring blue (a solid ring goes with it) */
   --cell-blue-line: #2457d6;
@@ -206,7 +207,7 @@
   --given: #f3efe6;
   --user: #c9b6ff;
   --note: #d6d2ea;
-  --key-sq: #3a3116;
+  --key-sq: transparent; /* a sun ring instead (replay.css): a dark sun fill turns mustard (D4) */
   --chain: #7aa2ff;
   --flash: #186340;
 
@@ -238,7 +239,9 @@
   --tool-tag-ink: #141a2e;
   --tool-tag-on-bg: #f3efe6;
   --tool-tag-on-ink: #141a2e;
-  --cell-area: #2f2575;
+  /* a lesson's "look here" area and shade: light violet at 16% over the board, a tint and not a solid grape flood
+     (D4: the owner turned the floods down on 3 Dec); still 1.3:1 on the board, every mark on it 4.5:1+ */
+  --cell-area: #2e2f56;
   --wrong-ink: #ff9a90;
   --note-grape: #c9b6ff;
   --note-link-bg: #7aa2ff;
@@ -251,7 +254,9 @@
   --board-dim-ink: #a7adc5; /* lifted with the teal band (Q6 mock), so faded lesson text keeps 4.5:1 on it */
   --note-hi-bg: var(--sun); /* solid: sun over the night board turns muddy */
   --cell-ruled: #222842;
-  --cell-shade: #2f2575;
+  --cell-shade: #2e2f56;
+  /* ruled-out squares are hatched in dark, so they read as crossed off (D4: the plain fill was 1.15:1) */
+  --ruled-hatch: #363f66;
   --cell-blue: #1b3470;
   --cell-blue-line: #7aa2ff;
   --cell-orange: #54300e;

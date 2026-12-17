@@ -213,6 +213,8 @@
 }
 .board-cell.m-ruledout {
   background: var(--cell-ruled);
+  /* hatched where --ruled-hatch differs from the fill (dark, D4); light keeps its plain fill */
+  background-image: repeating-linear-gradient(-45deg, transparent 0 5px, var(--ruled-hatch) 5px 6.5px);
 }
 /* ruled out: its plain notes and marks step back to muted (still 4.5:1) */
 .board-cell.m-ruledout :is(.board-notes i:not([class]), .board-marks b:not([class])) {
@@ -240,6 +242,11 @@
    bright inner ring instead, and still reads as sun (re-check N8, N10) */
 [data-theme='dark'] .board-cell.m-key:not(.is-sel) {
   box-shadow: inset 0 0 0 2px var(--sun);
+}
+/* dark: a key square is that sun ring on the board, no fill: sun-soft on the night board read as a muddy mustard
+   (D4, which the owner turned down on 3 Dec). .board lifts it over any area or shade fill. */
+[data-theme='dark'] .board .board-cell.m-key:not(.is-sel) {
+  background: var(--board);
 }
 .board-cell.m-right {
   background: var(--mint);

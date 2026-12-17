@@ -285,3 +285,46 @@ test('a key square in a shaded area keeps its sun fill (C8)', async ({ page }) =
     expect(r?.both, `${theme}: not the shade`).not.toBe(r?.shade);
   }
 });
+
+// D4 (the floods the owner turned down on 3 Dec came back): in ink night a key square is the sun ring on the board
+// with no mustard fill, even inside an area; areas and shade are a light violet tint, not a solid grape; ruled-out
+// squares are hatched so they read as crossed off. Light keeps its fills.
+for (const theme of ['light', 'dark'] as const)
+  test(`${theme}: key squares, areas and ruled-out squares (D4)`, async ({ page }) => {
+    await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
+    await page.locator('.board').first().waitFor();
+    const r = await page.evaluate((theme) => {
+      const board = document.querySelector(`.gal-pane[data-theme="${theme}"] .board`);
+      if (!board) return null;
+      const look = (cls: string) => {
+        const c = document.createElement('div');
+        c.className = 'board-cell ' + cls;
+        board.append(c);
+        const cs = getComputedStyle(c);
+        const out = { bg: cs.backgroundColor, img: cs.backgroundImage };
+        c.remove();
+        return out;
+      };
+      return {
+        board: getComputedStyle(board).backgroundColor,
+        key: look('m-key'),
+        keyInArea: look('m-area m-key'),
+        keyInShade: look('m-shade m-key'),
+        area: look('m-area'),
+        shade: look('m-shade'),
+        ruled: look('m-ruledout'),
+      };
+    }, theme);
+    expect(r).not.toBeNull();
+    if (!r) return;
+    if (theme === 'dark') {
+      for (const k of [r.key, r.keyInArea, r.keyInShade]) expect(k.bg, 'no mustard: the key is the board').toBe(r.board);
+      expect(r.area.bg).toBe('rgb(46, 47, 86)');
+      expect(r.shade.bg).toBe('rgb(46, 47, 86)');
+      expect(r.ruled.img).toContain('rgb(54, 63, 102)');
+    } else {
+      expect(r.key.bg).toBe('rgb(255, 240, 184)'); // sun-soft, as before
+      expect(r.area.bg).toBe('rgb(236, 228, 255)');
+      expect(r.ruled.bg).toBe('rgb(233, 237, 245)');
+    }
+  });
