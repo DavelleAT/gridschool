@@ -567,10 +567,16 @@ test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on',
   ).toBeVisible();
   await expect(solved.getByRole('button', { name: 'Learn Scanning' })).toBeFocused();
   await expect(page.locator('.intro-play')).toHaveCount(0);
-  // Pip stays clear of the board
+  // Pip stays clear of the board (above it on a phone, beside it on a laptop)
   const pip = await page.locator('.intro-say .pip').boundingBox();
   const board = await page.locator('.intro-solved-board').boundingBox();
-  expect((pip?.y ?? 0) + (pip?.height ?? 0)).toBeLessThanOrEqual(board?.y ?? 0);
+  if (!pip || !board) throw new Error('missing Pip or board');
+  const apart =
+    pip.y + pip.height <= board.y ||
+    board.y + board.height <= pip.y ||
+    pip.x + pip.width <= board.x ||
+    board.x + board.width <= pip.x;
+  expect(apart, 'Pip doesn’t overlap the board').toBe(true);
   await solved.getByRole('button', { name: 'Play an Easy puzzle' }).click();
   await expect(page).toHaveURL(/#\/play$/);
   await page.goto('./#/today');
