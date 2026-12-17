@@ -640,6 +640,37 @@ test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on',
   await expect(page.getByText('Start here')).toHaveCount(0);
 });
 
+/** Intro 6's six gaps and their numbers. */
+const FIRST: readonly (readonly [number, number])[] = [
+  [9, 6],
+  [21, 3],
+  [33, 4],
+  [40, 5],
+  [58, 3],
+  [74, 5],
+];
+
+test('Intro 6, solved, then Back and Next: a fresh board, and the dots say step 6, not all done (R6 Codex #4)', async ({
+  page,
+}) => {
+  await open(page, '#/intro/6', WELCOMED);
+  for (const [i, d] of FIRST) {
+    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
+    await page.getByRole('button', { name: String(d), exact: true }).click();
+  }
+  await expect(page.getByRole('img', { name: 'All 6 steps done' })).toBeVisible();
+  await page.locator('.intro-top').getByLabel('Back').click();
+  await expect(page.getByRole('img', { name: 'Step 5 of 6' })).toBeVisible();
+  await page.evaluate(() => {
+    window.location.hash = '#/intro/6';
+  });
+  await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
+  await expect(page.locator('.intro-dots i.is-done')).toHaveCount(5);
+  await expect(page.locator('.intro-dots i.is-on')).toHaveCount(1);
+  await expect(page.locator('.board-cell[data-i="9"] .board-digit')).toHaveCount(0);
+  await expect(page.locator('.intro-play')).toBeVisible();
+});
+
 // ---------------------------------------------------------------- Today
 
 test('Today: the week, Next up by name with its own board and steps, Today’s list', async ({ page }) => {

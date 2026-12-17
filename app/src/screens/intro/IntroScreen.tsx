@@ -932,8 +932,14 @@ export default function IntroScreen() {
   const toast = useToast();
   const title = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
-  // the first sudoku solved on this visit: every step dot is green (D10)
+  // the first sudoku solved on this visit: every step dot is green (D10). Only while screen 6 stays open: Back, then
+  // Next, opens a fresh board, and its dots say so (R6 Codex #4)
   const [solvedFirst, setSolvedFirst] = useState(false);
+  const [shownStep, setShownStep] = useState(step);
+  if (step !== shownStep) {
+    setShownStep(step);
+    setSolvedFirst(false);
+  }
   // each step starts at the top with its (hidden) title focused, as a new screen does
   useEffect(() => {
     if (first.current) {
