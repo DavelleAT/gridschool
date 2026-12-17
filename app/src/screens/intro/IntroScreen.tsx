@@ -572,10 +572,15 @@ function Step5() {
     const i = st.sel;
     const stage = st.stage;
     if (stage === 'done') return;
-    // each step wants Notes one way; a number pressed the other way says so instead of doing nothing (C25)
+    // each step wants Notes one way; a number pressed the other way says so instead of doing nothing (C25). The step
+    // line already says to switch Notes, so Pip says what the number would have done (R6 Codex #6)
     const wantNotes = stage === 'on' || stage === 'write';
     const early =
-      wantNotes && !st.notesOn ? 'Turn Notes on first.' : !wantNotes && st.notesOn ? 'Turn Notes off first.' : null;
+      wantNotes && !st.notesOn
+        ? 'Notes are off. That would fill the square.'
+        : !wantNotes && st.notesOn
+          ? 'Notes are still on. That would add a small number.'
+          : null;
     if (early) {
       nudge(early);
       return;

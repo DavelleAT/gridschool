@@ -477,7 +477,8 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(marked).toHaveAttribute('data-i', '7');
   // a number before Notes is on says so instead of doing nothing (C25)
   await page.getByRole('button', { name: '1', exact: true }).click();
-  await expect(bubble).toHaveText('Turn Notes on first.');
+  // Pip says what the number would do; the step line already says to switch Notes (R6 Codex #6)
+  await expect(bubble).toHaveText('Notes are off. That would fill the square.');
   await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveCount(0);
   await page.getByRole('button', { name: /^Notes/ }).click();
   await expect(step).toHaveText('Step 2 of 5: the marked square could be 1 or 2. Write both.');
@@ -492,7 +493,7 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(bubble).toHaveText('That’s it: 1 or 2.');
   // a number with Notes still on says so too, and adds no note
   await page.getByRole('button', { name: 'Note 4' }).click();
-  await expect(bubble).toHaveText('Turn Notes off first.');
+  await expect(bubble).toHaveText('Notes are still on. That would add a small number.');
   await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveText('12');
   await page.getByRole('button', { name: /^Notes/ }).click();
   // the square beside it is marked and selected, so placing the 2 is one press; Pip says why, the step what
