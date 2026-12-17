@@ -318,7 +318,8 @@ for (const theme of ['light', 'dark'] as const)
     expect(r).not.toBeNull();
     if (!r) return;
     if (theme === 'dark') {
-      for (const k of [r.key, r.keyInArea, r.keyInShade]) expect(k.bg, 'no mustard: the key is the board').toBe(r.board);
+      for (const k of [r.key, r.keyInArea, r.keyInShade])
+        expect(k.bg, 'no mustard: the key is the board').toBe(r.board);
       expect(r.area.bg).toBe('rgb(46, 47, 86)');
       expect(r.shade.bg).toBe('rgb(46, 47, 86)');
       expect(r.ruled.img).toContain('rgb(54, 63, 102)');
