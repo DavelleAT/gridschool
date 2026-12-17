@@ -82,6 +82,10 @@
   padding-bottom: 6px;
   margin-bottom: 0;
 }
+/* Use it has its own row (mistakes, puzzle n of 2) under the tabs and no height to spare for the board (D4, M2) */
+.lesson-useit .screen-header.lesson-head {
+  padding-bottom: 0;
+}
 
 /* the steps under the title: tabs on a rule, the current one ink and underlined. Each is a real 44px row of its own,
    under Close's lip and inside the header, so no tap area reaches out over Close or what scrolls under the header
