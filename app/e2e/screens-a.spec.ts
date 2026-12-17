@@ -497,16 +497,26 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await page.getByRole('button', { name: /^Notes/ }).click();
   // the square beside it is marked and selected, so placing the 2 is one press; Pip says why, the step what
   await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
-  await expect(bubble).toHaveText('The square to its right can’t be 1: its column has one. So it’s 2.');
+  await expect(bubble).toHaveText('This square can’t be 1. Its column already has a 1. So it’s 2.');
   await expect(marked).toHaveAttribute('data-i', '8');
   await expect(page.locator('.board-cell[data-i="8"]')).toHaveClass(/is-sel/);
   await expect(page.locator('.board-cell[data-i="8"]')).toHaveAttribute('aria-label', /, marked/);
-  // another square selected: a number asks for the marked one, and goes nowhere
+  // a tap on another square: the selection stays on the marked one, so one square has the sun, not two that look the
+  // same (R6 Codex #3); the 2 then goes in the marked square
   await page.locator('.board-cell[data-i="17"]').click();
-  await page.getByRole('button', { name: '2', exact: true }).click();
-  await expect(bubble).toHaveText('Tap the marked square first.');
-  await expect(page.locator('.board-cell[data-i="17"] .board-digit')).toHaveCount(0);
+  const sunny = () =>
+    page.evaluate(
+      (rgb) =>
+        [...document.querySelectorAll<HTMLElement>('.board-cell')]
+          .filter((c) => getComputedStyle(c).backgroundColor === rgb)
+          .map((c) => c.dataset.i),
+      toRgb(sun),
+    );
+  await expect.poll(sunny).toEqual(['8']);
+  await expect(page.locator('.board-cell[data-i="17"]')).not.toHaveClass(/is-sel/);
+  await expect(bubble).toHaveText('Stay on the marked square for now.');
   await page.locator('.board-cell[data-i="8"]').click();
+  await expect(bubble).toHaveText('This square can’t be 1. Its column already has a 1. So it’s 2.');
   await page.getByRole('button', { name: '2', exact: true }).click();
   await expect(step).toHaveText('Step 5 of 5: place the 1 in the marked square.');
   await expect(marked).toHaveAttribute('data-i', '7');

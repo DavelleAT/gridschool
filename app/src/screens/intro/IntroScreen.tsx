@@ -482,6 +482,7 @@ function Step4() {
  *  to it, place the first. Not the old 'a'…'d': a reload from before them starts the screen over. */
 type NotesStage = 'on' | 'write' | 'off' | 'next' | 'last' | 'done';
 const NOTES_STAGES: readonly NotesStage[] = ['on', 'write', 'off', 'next', 'last', 'done'];
+const STAY = 'Stay on the marked square for now.';
 interface NotesState {
   values: number[];
   notes: number[][];
@@ -495,9 +496,9 @@ function Step5() {
   const maybe = couldBe(start.values, NOTES_CELL);
   const next = SOLUTION[NOTES_NEXT] ?? 0;
   const last = SOLUTION[NOTES_CELL] ?? 0;
-  // the square beside it can't be the other note: its column already has one (R11: say why, and which side)
+  // the square beside it can't be the other note: its column already has one (R11: say why). Pip says it once that
+  // square is the marked one, so "this square", not "the square to its right" (R6 Codex #3)
   const other = maybe.find((d) => d !== next) ?? 0;
-  const side = NOTES_NEXT % 9 > NOTES_CELL % 9 ? 'right' : 'left';
   // Who says what, on every intro screen (C30): the line under the board is what to do now; Pip says the idea and how
   // it went, and never repeats the step.
   const stepTexts: Record<NotesStage, string> = {
@@ -514,7 +515,7 @@ function Step5() {
     off: { pose: 'pointing', text: `That’s it: ${maybe.join(' or ')}.` },
     next: {
       pose: 'pointing',
-      text: `The square to its ${side} can’t be ${String(other)}: its column has one. So it’s ${String(next)}.`,
+      text: `This square can’t be ${String(other)}. Its column already has a ${String(other)}. So it’s ${String(next)}.`,
     },
     last: { pose: 'pointing', text: `The ${String(next)} is used, so only ${String(last)} is left here.` },
     done: { pose: 'cheering', text: 'Nice. Notes help you keep track.' },
@@ -536,16 +537,12 @@ function Step5() {
   // the square each step works on: marked, and selected when the step starts, so the step is one action
   const target = (stage: NotesStage) => (stage === 'next' ? NOTES_NEXT : NOTES_CELL);
   // a reload keeps the notes, the placed numbers and the step (fix T19)
-  const [st, setSt] = useState<NotesState>(
-    () =>
-      kept<NotesState>(5, (v) => isGrid(v) && NOTES_STAGES.includes(v.stage)) ?? {
-        values: start.values,
-        notes: start.values.map(() => []),
-        sel: NOTES_CELL,
-        notesOn: false,
-        stage: 'on',
-      },
-  );
+  const [st, setSt] = useState<NotesState>(() => {
+    const k = kept<NotesState>(5, (v) => isGrid(v) && NOTES_STAGES.includes(v.stage));
+    return k
+      ? { ...k, sel: k.stage === 'done' ? k.sel : target(k.stage) }
+      : { values: start.values, notes: start.values.map(() => []), sel: NOTES_CELL, notesOn: false, stage: 'on' };
+  });
   useEffect(() => {
     keep(5, st);
   }, [st]);
@@ -578,13 +575,7 @@ function Step5() {
     // each step wants Notes one way; a number pressed the other way says so instead of doing nothing (C25)
     const wantNotes = stage === 'on' || stage === 'write';
     const early =
-      wantNotes && !st.notesOn
-        ? 'Turn Notes on first.'
-        : !wantNotes && st.notesOn
-          ? 'Turn Notes off first.'
-          : stage !== 'off' && i !== target(stage)
-            ? 'Tap the marked square first.'
-            : null;
+      wantNotes && !st.notesOn ? 'Turn Notes on first.' : !wantNotes && st.notesOn ? 'Turn Notes off first.' : null;
     if (early) {
       nudge(early);
       return;
@@ -655,10 +646,15 @@ function Step5() {
         notes={st.notes}
         marks={marks}
         selected={st.sel}
+        // the selection stays on the marked square until the screen is done: the mark has the selection's look (C8), so
+        // a selection anywhere else would look like a second marked square (R6 Codex #3)
         onSelect={(i) => {
+          if (st.stage !== 'done' && i !== target(st.stage)) {
+            nudge(STAY);
+            return;
+          }
           setSt({ ...st, sel: i });
-          // back on the marked square: "Tap the marked square first" has done its job
-          if (st.stage !== 'done' && i === target(st.stage) && said?.pose === 'pointing') setSaid(null);
+          if (said?.text === STAY) setSaid(null);
         }}
         onDigit={digit}
         onErase={erase}
