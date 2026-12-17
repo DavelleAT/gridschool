@@ -325,9 +325,9 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
     expect(await cap(S.ELIM, 'stale-notes')).toMatch(/^…so (every \d note here is|this \d note is) out of date\.$/);
   });
   it('R10: a placed digit sees every other square; the notes rule is for first notes', async () => {
-    // C32: one idea at a time, from the yellow 3 the board shows; "other" keeps R10 (a 3 doesn't rule itself out)
+    // C32: one idea at a time, from the marked 3 the board shows; "other" keeps R10 (a 3 doesn't rule itself out)
     expect(await cap(S.SCAN, 'area-rule')).toMatch(
-      /^Look at the yellow (\d)\. No other \1 can go in its row, column or box\. We say it sees those squares\.$/,
+      /^Look at this (\d) \(marked\)\. No other \1 can go in its row, column or box\. We say it sees those squares\.$/,
     );
     expect(await cap(S.NOTES, 'placed-digits-only')).toMatch(/^When you first write notes/);
   });

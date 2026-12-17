@@ -2268,7 +2268,7 @@
       "why": "C32: Scanning's first Watch step names the 3 to start from and says what 'sees' means, one idea at a time",
       "file": "walkthroughs",
       "from": "cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' sees every other square in its row, column and box. None of them can be '+n+'.'",
-      "to": "cap:'Look at the yellow '+n+'. No other '+n+' can go in its row, column or box. We say it sees those squares.'"
+      "to": "cap:'Look at this '+n+' (marked). No other '+n+' can go in its row, column or box. We say it sees those squares.'"
     }
   ]
 }
