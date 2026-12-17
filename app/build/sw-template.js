@@ -66,7 +66,26 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  if (!ASSETS.has(req.url)) return;
+  // A reload can fetch the next build's HTML before its worker takes over.
+  // Read exact URLs from our precaches only. Never add runtime requests.
+  if (!ASSETS.has(req.url)) {
+    if (!self.registration.waiting) return;
+    e.respondWith(
+      (async () => {
+        try {
+          for (const name of await caches.keys()) {
+            if (name === CACHE || !name.startsWith(CACHE_PREFIX)) continue;
+            const saved = await caches.match(req, { cacheName: name, ignoreVary: true });
+            if (saved) return saved;
+          }
+        } catch {
+          // Cache Storage can be unavailable.
+        }
+        return fetch(req);
+      })(),
+    );
+    return;
+  }
   e.respondWith(
     caches
       .match(req, { cacheName: CACHE, ignoreVary: true })

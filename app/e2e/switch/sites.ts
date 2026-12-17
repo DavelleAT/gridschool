@@ -154,24 +154,29 @@ export async function pagesServer(initial: SiteName): Promise<PagesServer> {
     }
     const rel = decodeURIComponent(url.pathname.slice('/gridschool/'.length));
     if (updated && original && rel === 'assets/' + original) return void res.writeHead(404).end();
-    let p = find(updated && original ? rel.replace('scan-updated.js', original) : rel);
+    let p = find(
+      updated && original ? rel.replace(/^updated-assets\//, 'assets/').replace('scan-updated.js', original) : rel,
+    );
     if (p && statSync(p).isDirectory()) {
       if (!url.pathname.endsWith('/')) return void res.writeHead(301, { location: url.pathname + '/' }).end();
       p = join(p, 'index.html');
     }
     if (!p || !existsSync(p) || statSync(p).isDirectory()) return void res.writeHead(404).end('not found');
     let body = readFileSync(p);
-    if (updated && rel.endsWith('.js'))
+    // A new entry URL makes a reload fetch the new import graph, even under the old worker.
+    if (updated && (rel.endsWith('.js') || p.endsWith('/index.html')))
       body = Buffer.from(
         body
           .toString()
+          .replaceAll('assets/', 'updated-assets/')
           .replace(scan, 'scan-updated.js')
           .replace(/CACHE_PREFIX \+ '[a-f0-9]{12}'/, "CACHE_PREFIX + '000000000000'"),
       );
     const etag = '"' + createHash('sha1').update(body).digest('hex').slice(0, 16) + '"';
     const headers = {
       'content-type': TYPES[extname(p)] ?? 'application/octet-stream',
-      'cache-control': 'max-age=600',
+      // Exercise Cache Storage even when the browser HTTP cache has evicted the new chunks.
+      'cache-control': updated ? 'no-store' : 'max-age=600',
       etag,
     };
     if (req.headers['if-none-match'] === etag) return void res.writeHead(304, headers).end();

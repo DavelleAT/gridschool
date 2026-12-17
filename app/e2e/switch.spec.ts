@@ -559,3 +559,26 @@ test('an update waits while an open tab needs a cold lesson offline', async ({ p
   await expect.poll(() => cacheKeys(next)).toEqual(['gsapp-000000000000']);
   await expect(next.locator('.lesson-watch .board')).toBeVisible();
 });
+
+test('online reload can open a cold lesson offline from the waiting update', async ({ page, context }) => {
+  srv = await pagesServer('after');
+  await page.goto(srv.base + '#/play');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  srv.updateLesson();
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).update();
+  });
+  await expect
+    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).waiting?.state))
+    .toBe('installed');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
+  await expect(page.locator('script[src*="/updated-assets/"]')).toHaveCount(1);
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).waiting?.state)).toBe('installed');
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    location.hash = '#/learn/scan/watch';
+  });
+  await expect(page.locator('.lesson-watch .board')).toBeVisible();
+  await context.setOffline(false);
+});
