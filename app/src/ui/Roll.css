@@ -6,6 +6,9 @@
 .roll-char {
   display: inline-block;
   position: relative;
+  /* the rolling digits stay inside their own slot: a digit mid-roll showed above the timer (D34). A clip-path, not
+     overflow, so the slot keeps its text baseline */
+  clip-path: inset(0 -2px);
 }
 .roll-now {
   display: inline-block;

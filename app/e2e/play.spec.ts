@@ -415,6 +415,42 @@ test.describe('behavior', () => {
     await expect.poll(tiers).toContain(0);
   });
 
+  // D34: mid-roll, the leaving digit slid up out of the timer and showed above it: each slot clips its digits
+  test('the timer: a rolling digit stays inside its slot (D34)', async ({ page }) => {
+    // the roll is full motion: the suite runs with motion reduced, where digits only fade
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await startEasy(page);
+    const slot = page.locator('.play-timer .roll-char').last();
+    await expect(slot).toBeVisible();
+    // catch a tick mid-roll, frozen halfway
+    const caught = await page.evaluate(
+      () =>
+        new Promise<{ clip: string; oldTop: number; slotTop: number } | null>((done) => {
+          const t0 = Date.now();
+          const look = () => {
+            const old = [...document.querySelectorAll<HTMLElement>('.play-timer .roll-old[data-old]')].at(-1);
+            const a = old?.getAnimations()[0];
+            if (old && a) {
+              a.pause();
+              a.currentTime = 100;
+              const slotEl = old.parentElement as HTMLElement;
+              done({
+                clip: getComputedStyle(slotEl).clipPath,
+                oldTop: old.getBoundingClientRect().top,
+                slotTop: slotEl.getBoundingClientRect().top,
+              });
+            } else if (Date.now() - t0 > 3000) done(null);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+    expect(caught, 'a tick rolls within 3s').not.toBeNull();
+    // the leaving digit is above its slot here, so only the slot's clip keeps it from showing
+    expect(caught!.oldTop).toBeLessThan(caught!.slotTop);
+    expect(caught!.clip).toMatch(/^inset\(0px -2px/);
+  });
+
   // D29: the color-blind shape on a wrong square read as a 6px speck: it's 14 to 18px now, inside its square
   test('color-blind shapes: the warning on a wrong square is at least 14px', async ({ page }) => {
     await startEasy(page);
