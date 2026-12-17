@@ -9,6 +9,7 @@ import { walkthrough, type Technique } from '../../engine';
 import { cornerSlots } from '../../ui/board/boardLogic';
 import { useMotionOn } from '../../ui/motion';
 import { playSound } from '../../ui/sound';
+import { seesSegments } from './viewProps';
 import { STEP_MS, replayOf, type ReplayPlan, type ReplayStep, type Tone } from './replayModel';
 import '../../ui/board/Board.css';
 import './replay.css';
@@ -215,6 +216,14 @@ function Board({
     return { x: (b % 3) * 3, y: Math.floor(b / 3) * 3, w: 3, h: 3 };
   };
   const ctr = (i: number) => [colOf(i) + 0.5, rowOf(i) + 0.5] as const;
+  const digitAt = (i: number) =>
+    i === stamp?.cell
+      ? shown.stamped && stamp.digits.length === 1
+        ? (stamp.digits[0] ?? 0)
+        : 0
+      : (landed.get(i) ?? plan.values[i] ?? 0);
+  const board = Array.from({ length: 81 }, (_, i) => digitAt(i));
+  const notesAt = board.map((d, i) => (d ? [] : (plan.notes[i] ?? [])));
   return (
     <div
       className={['rp board', still ? 'rp-still' : '', shown.stamped ? 'is-stamped' : ''].join(' ')}
@@ -227,11 +236,7 @@ function Board({
             const i = r * 9 + c;
             const l = lit.get(i);
             const isStamp = i === stamp?.cell;
-            const digit = isStamp
-              ? shown.stamped && stamp.digits.length === 1
-                ? (stamp.digits[0] ?? 0)
-                : 0
-              : (landed.get(i) ?? plan.values[i]);
+            const digit = board[i];
             const mk = marked && !digit ? (plan.marks?.at[i] ?? []) : [];
             const markCls = (d: number) => {
               const gone = cut.has(`${String(i)}:${String(d)}`);
@@ -318,22 +323,19 @@ function Board({
             />
           );
         })}
-        {lines.map((l, k) => {
+        {lines.flatMap((l, k) => {
+          // a look line as the lessons draw it: from its own number, broken round every number and note on the way
+          // (D9: it struck through two givens)
+          if (l.look)
+            return seesSegments(l.a, l.b, board, notesAt).map(([x1, y1, x2, y2], j) => (
+              <line key={`${String(k)}-${String(j)}`} className="rp-look" x1={x1} y1={y1} x2={x2} y2={y2} />
+            ));
           const [x1, y1] = ctr(l.a);
           const [x2, y2] = ctr(l.b);
           const len = Math.hypot(x2 - x1, y2 - y1) || 1;
           const dx = ((x2 - x1) / len) * 0.18;
           const dy = ((y2 - y1) / len) * 0.18;
-          return (
-            <line
-              key={k}
-              className={l.look ? 'rp-look' : 'rp-chain'}
-              x1={x1 + dx}
-              y1={y1 + dy}
-              x2={l.look ? x2 : x2 - dx}
-              y2={l.look ? y2 : y2 - dy}
-            />
-          );
+          return <line key={k} className="rp-chain" x1={x1 + dx} y1={y1 + dy} x2={x2 - dx} y2={y2 - dy} />;
         })}
         {shown.stamped
           ? plan.outcome.map((i) => (

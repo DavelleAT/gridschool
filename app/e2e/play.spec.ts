@@ -446,9 +446,10 @@ test.describe('behavior', () => {
         }),
     );
     expect(caught, 'a tick rolls within 3s').not.toBeNull();
+    if (!caught) return;
     // the leaving digit is above its slot here, so only the slot's clip keeps it from showing
-    expect(caught!.oldTop).toBeLessThan(caught!.slotTop);
-    expect(caught!.clip).toMatch(/^inset\(0px -2px/);
+    expect(caught.oldTop).toBeLessThan(caught.slotTop);
+    expect(caught.clip).toMatch(/^inset\(0px -2px/);
   });
 
   // D29: the color-blind shape on a wrong square read as a 6px speck: it's 14 to 18px now, inside its square

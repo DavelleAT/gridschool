@@ -193,33 +193,62 @@ export function unionOutline(cells: ReadonlySet<number>): string {
 }
 
 /**
- * A "sees" line from a digit to the area it rules out, broken at every filled square it passes, so no digit looks
- * crossed out (D14). Straight lines along a row or column only; the pieces in board units.
+ * A "sees" line from a digit to the area it rules out, broken at every number and note it passes, so nothing looks
+ * crossed out (D14, D9). It starts at its own number, as Play's clash line does, and ends at the area's square; a
+ * piece under half a square between two things in the way is left out, so side-by-side numbers show no stub. Any
+ * direction; the pieces in board units.
  */
-export function seesSegments(a: number, b: number, filled: readonly number[]): [number, number, number, number][] {
-  const dx = colOf(b) - colOf(a),
-    dy = rowOf(b) - rowOf(a),
+export function seesSegments(
+  a: number,
+  b: number,
+  filled: readonly number[],
+  notes: readonly (readonly number[])[] = [],
+): [number, number, number, number][] {
+  const x1 = colOf(a) + 0.5,
+    y1 = rowOf(a) + 0.5;
+  const dx = colOf(b) + 0.5 - x1,
+    dy = rowOf(b) + 0.5 - y1,
     len = Math.hypot(dx, dy) || 1;
-  const ox = (0.3 * dx) / len,
-    oy = (0.3 * dy) / len;
-  const from: [number, number] = [colOf(a) + 0.5 + ox, rowOf(a) + 0.5 + oy];
-  const to: [number, number] = [colOf(b) + 0.5 - ox, rowOf(b) + 0.5 - oy];
-  if (dx && dy) return [[...from, ...to]];
-  // along the line, in steps of a square: t from 0 (a's center) to n (b's center)
-  const n = Math.abs(dx || dy);
-  const sx = Math.sign(dx),
-    sy = Math.sign(dy);
-  const cuts: [number, number][] = [];
-  for (let k = 1; k < n; k++) if (filled[a + k * (sx + 9 * sy)]) cuts.push([k - 0.32, k + 0.32]);
-  const out: [number, number, number, number][] = [];
-  let t = 0.3;
-  const at = (u: number) => [colOf(a) + 0.5 + sx * u, rowOf(a) + 0.5 + sy * u] as const;
-  for (const [c0, c1] of [...cuts, [n - 0.3, n - 0.3] as [number, number]]) {
-    // no stub between two filled squares side by side: a piece under half a square is left out (the last piece,
-    // the one that reaches the area, always shows)
-    if (c0 - t >= (c0 === n - 0.3 ? 0.05 : 0.5)) out.push([...at(t), ...at(c0)]);
-    t = Math.max(t, c1);
+  const ux = dx / len,
+    uy = dy / len;
+  // what's in the way, each as a box round it (centre, half sizes): the numbers between, and every note
+  const boxes: [number, number, number, number][] = [];
+  for (let i = 0; i < 81; i++) {
+    if (i === a) continue;
+    if (filled[i]) {
+      // a number keeps the clash line's clearance, a little wider than a chain's
+      if (i !== b) boxes.push([colOf(i) + 0.5, rowOf(i) + 0.5, 0.32, 0.32]);
+    } else for (const n of notes[i] ?? []) boxes.push([...notePt(i, n), BADGE_R, BADGE_R]);
   }
+  const span = (p0: number, v: number, lo: number, hi: number): [number, number] | null => {
+    if (Math.abs(v) < 1e-9) return p0 > lo && p0 < hi ? [-Infinity, Infinity] : null;
+    const u0 = (lo - p0) / v,
+      u1 = (hi - p0) / v;
+    return [Math.min(u0, u1), Math.max(u0, u1)];
+  };
+  const START = 0.3,
+    END = len - 0.3;
+  const cuts: [number, number][] = [];
+  for (const [cx, cy, w, h] of boxes) {
+    const sx = span(x1, ux, cx - w, cx + w),
+      sy = span(y1, uy, cy - h, cy + h);
+    if (!sx || !sy) continue;
+    const c0 = Math.max(sx[0], sy[0], START),
+      c1 = Math.min(sx[1], sy[1], END);
+    if (c0 < c1) cuts.push([c0, c1]);
+  }
+  cuts.sort((p, q) => p[0] - q[0]);
+  const out: [number, number, number, number][] = [];
+  const at = (u: number) => [x1 + ux * u, y1 + uy * u] as const;
+  let t = START;
+  cuts.push([END, END]);
+  cuts.forEach(([c0, c1], k) => {
+    // the first piece (from its own number) and the last (into the area) always show; one between two things in the
+    // way only when it's half a square or more
+    const edge = t === START || k === cuts.length - 1;
+    if (c0 - t >= (edge ? 0.05 : 0.5)) out.push([...at(t), ...at(c0)]);
+    t = Math.max(t, c1);
+  });
   return out;
 }
 
@@ -321,7 +350,7 @@ function overlay({
         ...links.map((l) => [l, 'lesson-link'] as const),
         ...clash.map((l) => [l, 'lesson-link lesson-clash'] as const),
       ].flatMap(([[a, b], cls], k) =>
-        seesSegments(a, b, filled).map(([x1, y1, x2, y2], j) => (
+        seesSegments(a, b, filled, notes).map(([x1, y1, x2, y2], j) => (
           <line key={`l${String(k)}-${String(j)}`} className={cls} x1={x1} y1={y1} x2={x2} y2={y2} />
         )),
       )}

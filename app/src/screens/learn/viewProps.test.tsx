@@ -109,6 +109,31 @@ describe('Scanning lines (D14)', () => {
     expect(segs[0]?.[0]).toBeCloseTo(0.8);
     expect(segs.at(-1)?.[2]).toBeCloseTo(8.2);
   });
+  it('a line starts at its own number, even with a number right beside it (D9)', () => {
+    // the 7 at square 0, a 4 beside it at square 1: the line still leaves the 7, then picks up past the 4
+    const filled = EMPTY81.map((_, i) => (i === 0 ? 7 : i === 1 ? 4 : 0));
+    const segs = seesSegments(0, 8, filled);
+    expect(segs[0]?.[0]).toBeCloseTo(0.8);
+    expect(segs[0]?.[2]).toBeLessThanOrEqual(1.2);
+    expect(segs.at(-1)?.[0]).toBeGreaterThanOrEqual(1.8);
+    expect(segs.at(-1)?.[2]).toBeCloseTo(8.2);
+  });
+  it('a line breaks at a note it would cross, and only there (D9)', () => {
+    // square 4 has a 5 (the middle note, on the line) and a 1 (top left, off it); square 6 only a 1
+    const notes = EMPTY81.map((_, i) => (i === 4 ? [1, 5] : i === 6 ? [1] : []));
+    const segs = seesSegments(0, 8, EMPTY81, notes);
+    expect(segs).toHaveLength(2);
+    const mid = 4.5;
+    for (const [x1, , x2] of segs) expect(x2 <= mid - 0.15 || x1 >= mid + 0.15).toBe(true);
+  });
+  it('a slanting line breaks at a number in its way too (D9)', () => {
+    // from square 0 to square 20 (row 3, column 3): square 10 sits on the way
+    const filled = EMPTY81.map((_, i) => (i === 10 ? 3 : 0));
+    const segs = seesSegments(0, 20, filled);
+    expect(segs).toHaveLength(2);
+    const d = (x: number, y: number) => Math.hypot(x - 1.5, y - 1.5);
+    for (const [x1, y1, x2, y2] of segs) expect(Math.min(d(x1, y1), d(x2, y2))).toBeGreaterThanOrEqual(0.3);
+  });
   it('a line to the next square still shows', () => {
     expect(seesSegments(0, 1, EMPTY81)).toHaveLength(1);
   });

@@ -329,3 +329,41 @@ for (const theme of ['light', 'dark'] as const)
       expect(r.ruled.bg).toBe('rgb(233, 237, 245)');
     }
   });
+
+// D9: a missed square's dashed ring sat 6px in and ran over its notes: it's at the edge now, the notes pulled in
+// clear of it
+test('a missed square: its dashed ring never runs over a note (D9)', async ({ page }) => {
+  await page.goto(`${devBase}?ui&theme=light&motion=off`);
+  await page.locator('.board').first().waitFor();
+  const r = await page.evaluate(() => {
+    const board = [...document.querySelectorAll('.board')].find((b) => b.querySelectorAll('.board-cell').length === 81);
+    const cell = board?.querySelectorAll<HTMLElement>('.board-cell')[10];
+    if (!cell) return null;
+    cell.className += ' m-miss';
+    cell.innerHTML =
+      '<span class="board-notes">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<i>${String(d)}</i>`).join('') + '</span>';
+    const cs = getComputedStyle(cell);
+    const ring = parseFloat(cs.outlineWidth) + Math.max(0, -parseFloat(cs.outlineOffset) - parseFloat(cs.outlineWidth));
+    const box = cell.getBoundingClientRect();
+    // the ring covers [edge + inset - width, edge + inset] from each side (offset is negative)
+    const inner = -parseFloat(cs.outlineOffset);
+    // each note's slot (a ninth of the notes' grid); the number is centred in it
+    const notes = [...cell.querySelectorAll('.board-notes i')].map((i) => i.getBoundingClientRect());
+    const clear = notes.every(
+      (n) =>
+        n.left >= box.left + inner - 0.5 &&
+        n.right <= box.right - inner + 0.5 &&
+        n.top >= box.top + inner - 0.5 &&
+        n.bottom <= box.bottom - inner + 0.5,
+    );
+    const gap = Math.min(
+      ...notes.flatMap((n) => [n.left - box.left, box.right - n.right, n.top - box.top, box.bottom - n.bottom]),
+    );
+    return { style: cs.outlineStyle, ring, inner, clear, gap, w: box.width };
+  });
+  expect(r).not.toBeNull();
+  if (!r) return;
+  expect(r.style).toBe('dashed');
+  expect(r.inner, 'the dashes sit at the edge').toBeLessThanOrEqual(3);
+  expect(r.clear, `every note inside the ring (closest ${String(r.gap)}px, square ${String(r.w)})`).toBe(true);
+});
