@@ -259,19 +259,11 @@
 
 /* ---- 6 solved (D10): Play's Solved language, lighter than a mastery solve. The board stays bright, a mint wave
    crosses it from the top-left and it settles in Play's mint frame; "Solved!" is Play's tilted sun block, smaller,
-   in the keys' place. Gentle motion: base.css stops the wave and the pop, so it's simply there. ---- */
+   in the keys' place. The wave is the board's own (.board-wave). Gentle motion: base.css stops the wave and the pop, so it's simply there. ---- */
 .intro-solved-board {
+  --wave-delay: 0ms;
   border-radius: 18px;
   box-shadow: 0 0 0 5px var(--mint);
-}
-.intro-solved-board .board-cell {
-  animation: intro-wave 760ms var(--e-out) both;
-  animation-delay: calc(var(--k) * 30ms);
-}
-@keyframes intro-wave {
-  35% {
-    background: var(--mint);
-  }
 }
 .intro-solved {
   margin-top: 18px;

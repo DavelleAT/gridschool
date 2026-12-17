@@ -76,7 +76,7 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
       </div>
       <Board
         readOnly
-        className="play-solved-board"
+        className="play-solved-board board-wave"
         values={game.data.b}
         given={game.given.map(Boolean)}
         label="Solved board"

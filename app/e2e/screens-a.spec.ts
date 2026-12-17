@@ -671,6 +671,19 @@ test('Intro 6, solved, then Back and Next: a fresh board, and the dots say step 
   await expect(page.locator('.intro-play')).toBeVisible();
 });
 
+test('Intro 6, solved with motion on: the board runs the shared Solved wave, straight away (R6 Codex #8)', async ({
+  page,
+}) => {
+  await open(page, '#/intro/6', WELCOMED, { motion: true });
+  for (const [i, d] of FIRST) {
+    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
+    await page.getByRole('button', { name: String(d), exact: true }).click();
+  }
+  const cell = page.locator('.intro-solved-board .board-cell').first();
+  await expect(cell).toHaveCSS('animation-name', 'board-wave');
+  await expect(cell).toHaveCSS('animation-delay', '0s');
+});
+
 test('Intro 6: "On to the next empty square" goes to an empty one, past a wrong number left in (R6 Codex #5)', async ({
   page,
 }) => {

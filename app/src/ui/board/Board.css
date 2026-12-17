@@ -339,10 +339,11 @@
   stroke-width: 0.065;
 }
 
-/* ---- the Solved wave (read-only boards with .board-wave) ---- */
+/* ---- the Solved wave (read-only boards with .board-wave): Play's Solved and the intro's first solve, so it's tuned
+   in one place. It waits 300ms for Play's banner; a screen can change that with --wave-delay ---- */
 .board-wave .board-cell {
   animation: board-wave 760ms var(--e-out) both;
-  animation-delay: calc(var(--k) * 30ms + 300ms);
+  animation-delay: calc(var(--k) * 30ms + var(--wave-delay, 300ms));
 }
 @keyframes board-wave {
   35% {

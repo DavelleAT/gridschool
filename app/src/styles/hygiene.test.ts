@@ -60,4 +60,16 @@ describe('codebase rules (audit B)', () => {
     const providers = tsx.filter((p) => /^\s*<ToastProvider>/m.test(readFileSync(p, 'utf8'))).map(rel);
     expect(providers).toEqual(['shell/App.tsx']);
   });
+
+  it('one mint wave for a solved board, in Board.css; Play and the intro use it (R6 Codex #8)', () => {
+    const waves = css.flatMap((p) =>
+      [...readFileSync(p, 'utf8').matchAll(/@keyframes ([\w-]+) \{\s*\d+% \{\s*background: var\(--mint\);/g)].map(
+        (m) => `${rel(p)}: ${m[1] ?? ''}`,
+      ),
+    );
+    expect(waves).toEqual(['ui/board/Board.css: board-wave']);
+    const tsx = (p: string) => readFileSync(join(SRC, p), 'utf8');
+    expect(tsx('screens/play/PlaySolved.tsx')).toMatch(/className="play-solved-board board-wave"/);
+    expect(tsx('screens/intro/IntroScreen.tsx')).toMatch(/'intro-solved-board board-wave'/);
+  });
 });

@@ -822,10 +822,6 @@ fieldset.play-pad {
   border-radius: 18px;
   box-shadow: 0 0 0 6px var(--mint);
 }
-.play-solved-board .board-cell {
-  animation: play-wave 760ms var(--e-out) both;
-  animation-delay: calc(var(--k) * 30ms + 300ms);
-}
 /* the time is the headline, one small line beside it */
 .play-solved-time {
   display: flex;
@@ -1110,11 +1106,6 @@ fieldset.play-pad {
   100% {
     opacity: 0;
     transform: translate(10px, -18px);
-  }
-}
-@keyframes play-wave {
-  35% {
-    background: var(--mint);
   }
 }
 @keyframes play-fall {

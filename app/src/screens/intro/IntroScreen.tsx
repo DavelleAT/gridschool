@@ -874,7 +874,7 @@ function Step6({ onDone }: { onDone: () => void }) {
         onDigit={digit}
         onErase={erase}
         flash={flash}
-        {...(solved ? { className: 'intro-solved-board' } : {})}
+        {...(solved ? { className: 'intro-solved-board board-wave' } : {})}
         label={solved ? 'Your first sudoku, solved' : 'Your first sudoku'}
       />
       {/* solved: the tools and keys have nothing left to do, so "Solved!" and the ways on take their place (B17, D10) */}
