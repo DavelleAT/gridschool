@@ -7,10 +7,10 @@ name: app
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'legacy/js/**', 'legacy/tools/**', 'legacy/tests/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'legacy/js/**', 'legacy/tools/**', 'legacy/tests/**', '.github/workflows/app.yml', '.github/pages*.cjs', '.github/workflows/deploy.yml']
   pull_request:
     branches: [main]
-    paths: ['app/**', 'legacy/js/**', 'legacy/tools/**', 'legacy/tests/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'legacy/js/**', 'legacy/tools/**', 'legacy/tests/**', '.github/workflows/app.yml', '.github/pages*.cjs', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
