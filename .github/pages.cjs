@@ -2,8 +2,13 @@
 async function pick({ github, context, core }) {
   const trigger = context.payload.workflow_run
   if (trigger) {
-    const { data } = await github.rest.repos.getBranch({ ...context.repo, branch: 'main' })
-    if (trigger.head_sha !== data.commit.sha) {
+    // Docs-only commits can move main without starting app.yml. Reruns keep their original ID.
+    const { data } = await github.rest.actions.listWorkflowRuns({
+      ...context.repo, workflow_id: 'app.yml', branch: 'main', event: 'push', per_page: 1,
+    })
+    const latest = data.workflow_runs[0]
+    if (!latest) throw new Error('Cannot verify the latest app push.')
+    if (trigger.id !== latest.id) {
       core.notice('Skipping stale main build ' + trigger.id)
       return
     }

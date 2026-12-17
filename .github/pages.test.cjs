@@ -2,13 +2,19 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { pick, publish } = require('./pages.cjs')
 
-test('only the current main push can publish automatically', async () => {
-  const github = { rest: { repos: { getBranch: async () => ({ data: { commit: { sha: 'current' } } }) } } }
-  const run = { head_sha: 'old', id: 123 }
+test('a docs-only HEAD does not disqualify the latest app push, but an older rerun is stale', async () => {
+  const github = { rest: {
+    repos: { getBranch: async () => ({ data: { commit: { sha: 'docs-only' } } }) },
+    actions: { listWorkflowRuns: async (options) => {
+      assert.deepEqual(options, { workflow_id: 'app.yml', branch: 'main', event: 'push', per_page: 1 })
+      return { data: { workflow_runs: [{ id: 123 }] } }
+    } },
+  } }
+  const run = { head_sha: 'app-change', id: 123 }
   const args = { github, context: { payload: { workflow_run: run } }, core: { notice() {} } }
-  assert.equal(await pick(args), undefined)
-  run.head_sha = 'current'
   assert.equal(await pick(args), 123)
+  run.id = 122
+  assert.equal(await pick(args), undefined)
 })
 
 test('manual new skips missing and expired builds', async () => {
