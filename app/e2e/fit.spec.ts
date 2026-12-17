@@ -355,21 +355,16 @@ for (const [w, h] of [
         .nth(Number(d) - 1)
         .click();
     await fits('step 3');
-    const three = (await page.locator('.intro-step').textContent()) ?? '';
     await page.getByRole('button', { name: /^Notes/ }).click();
-    const sel = Number(await page.locator('.board-cell.is-sel').getAttribute('data-i'));
-    await page.locator(`.board [data-i="${String(sel + (three.includes('right') ? 1 : -1))}"]`).click();
-    await page
-      .locator('.number-pad-key')
-      .nth(Number(/so it’s (\d)/.exec(three)![1]) - 1)
-      .click();
-    await fits('step 4');
-    await page.locator(`.board [data-i="${String(sel)}"]`).click();
-    const four = (await page.locator('.intro-step').textContent()) ?? '';
-    await page
-      .locator('.number-pad-key')
-      .nth(Number(/place the (\d)/.exec(four)![1]) - 1)
-      .click();
+    // steps 4 and 5 select their marked square themselves: one press each (C15)
+    for (const k of [4, 5]) {
+      await fits(`step ${String(k)}`);
+      const line = (await page.locator('.intro-step').textContent()) ?? '';
+      await page
+        .locator('.number-pad-key')
+        .nth(Number(/place the (\d)/.exec(line)![1]) - 1)
+        .click();
+    }
     // done: the tools and keys go, Next is in view and takes the focus the last key had
     await expect(page.locator('.number-pad-key')).toHaveCount(0);
     const next = page.getByRole('button', { name: 'Next: your first sudoku' });

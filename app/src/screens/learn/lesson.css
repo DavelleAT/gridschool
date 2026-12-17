@@ -76,10 +76,10 @@
   grid-column: 1 / -1;
 }
 
-/* the rule under the tabs ends the band, so it needs no room below (the board keeps its 40px headroom, B3) */
+/* the rule under the tabs ends the band; a few px under it so the board's top edge doesn't sit on the rule (D33) */
 .screen-header.lesson-head {
   padding-bottom: 0;
-  margin-bottom: 0;
+  margin-bottom: 6px;
 }
 
 /* the steps under the title: tabs on a rule, the current one ink and underlined. Each is a real 44px row of its own,

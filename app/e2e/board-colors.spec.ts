@@ -40,6 +40,7 @@ const FILLS = [
   'm-orange',
   'is-peer m-key',
   'is-sel m-key',
+  'm-shade m-key',
 ] as const;
 
 const TEXTS: Record<string, { cls?: string; html: string }> = {
@@ -206,9 +207,9 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// re-check N8 and N10: in ink night, the square a step asks about (lilac) and a hint target or Do it (sun-soft) are
-// easy to find on the navy board: a bright inner ring that reaches 3:1 on the board (a brighter fill would fail the
-// notes' 4.5:1 above), lilac for the asked-about square and sun for the target
+// re-check N8 and N10: in ink night, the square a step asks about and a hint target or Do it (sun-soft) are easy to
+// find on the navy board: an inner ring that reaches 3:1 on the board (a brighter sun-soft fill would fail the notes'
+// 4.5:1 above). C8: the asked-about square is the selection's sun and ring now (a lilac one read as nothing)
 test('ink night: the asked-about square and the sun-soft target stand out on the board', async ({ page }) => {
   await page.goto(devBase + '?ui&theme=dark&motion=off');
   await page.locator('.board').first().waitFor();
@@ -234,7 +235,7 @@ test('ink night: the asked-about square and the sun-soft target stand out on the
       const sh = getComputedStyle(c).boxShadow;
       c.remove();
       // "rgb(r, g, b) 0px 0px 0px 2px inset"
-      return { rgb: nums(sh).slice(0, 3), width: /0px 0px 0px (\d+)px inset/.exec(sh)?.[1] ?? '0' };
+      return { rgb: nums(sh).slice(0, 3), width: /0px 0px 0px ([\d.]+)px inset/.exec(sh)?.[1] ?? '0' };
     };
     const bg = nums(getComputedStyle(board).backgroundColor);
     const gap = ring('m-gap');
@@ -250,12 +251,37 @@ test('ink night: the asked-about square and the sun-soft target stand out on the
   });
   expect(r).not.toBeNull();
   if (!r) return;
-  expect(r.gapW, 'a 2px ring on the asked-about square').toBe('2');
+  expect(r.gapW, 'the selection’s 2.5px ring on the asked-about square').toBe('2.5');
   expect(r.keyW, 'a 2px ring on the target').toBe('2');
   expect(r.gap, 'the ring on the board').toBeGreaterThanOrEqual(3);
   expect(r.key, 'the sun ring on the board').toBeGreaterThanOrEqual(3);
   const [kr = 0, kg = 0, kb = 0] = r.keyRGB;
   expect(kr > kb + 60 && kg > kb + 40, `the target's ring is sun (${r.keyRGB.join(',')})`).toBe(true);
   const [gr = 0, gg = 0, gb = 0] = r.gapRGB;
-  expect(gb > gg && gr > gg, `the asked-about ring is purple (${r.gapRGB.join(',')})`).toBe(true);
+  expect(gr > gb + 60 && gg > gb + 40, `the asked-about ring is sun (${r.gapRGB.join(',')})`).toBe(true);
+});
+
+// C8: Full notes' feedback says "(marked)" about a number in the shaded row, column or box; the shade painted over
+// its sun, so nothing looked marked. A key square keeps its sun in a shaded area, in both themes.
+test('a key square in a shaded area keeps its sun fill (C8)', async ({ page }) => {
+  await page.goto('./?ui&motion=off');
+  await page.locator('.board').first().waitFor();
+  for (const theme of ['light', 'dark'] as const) {
+    const r = await page.evaluate((theme) => {
+      const board = document.querySelector(`.gal-pane[data-theme="${theme}"] .board`);
+      if (!board) return null;
+      const fill = (cls: string) => {
+        const c = document.createElement('span');
+        c.className = 'board-cell ' + cls;
+        board.append(c);
+        const bg = getComputedStyle(c).backgroundColor;
+        c.remove();
+        return bg;
+      };
+      return { key: fill('m-key'), both: fill('m-shade m-key'), shade: fill('m-shade') };
+    }, theme);
+    expect(r, theme).not.toBeNull();
+    expect(r?.both, `${theme}: a key square in the shade`).toBe(r?.key);
+    expect(r?.both, `${theme}: not the shade`).not.toBe(r?.shade);
+  }
 });
