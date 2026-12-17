@@ -2,7 +2,7 @@
 // gentle motion that only fades, and tab slides that fall back to an instant switch.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canSlide, slideTab } from '../shell/slide';
+import { SLIDE_STALL_MS, canSlide, slideTab } from '../shell/slide';
 import { Button } from './Button';
 import { NumberPad } from './board/NumberPad';
 import { hapticWay, setHapticsEnabled } from './haptics';
@@ -153,5 +153,48 @@ describe('tab slides', () => {
     setAppMotion(false);
     expect(canSlide('today', 'learn')).toBe(false);
     delete (document as { startViewTransition?: unknown }).startViewTransition;
+  });
+
+  // CI WebKit (main run 49953859916): the page drew no frame, so the slide's update never ran and a tab tap left the
+  // address on #/today for good. The tap goes through anyway, once, and the slide is skipped.
+  it('a slide whose update never runs (no frame drawn) still switches the tab, once', () => {
+    vi.useFakeTimers();
+    try {
+      media(false);
+      setAppMotion(true);
+      const go = vi.fn();
+      let update: (() => Promise<void>) | null = null;
+      const skip = vi.fn();
+      const start = vi.fn((cb: () => Promise<void>) => {
+        update = cb; // held: the browser hasn't drawn the old screen yet
+        return { finished: new Promise<void>(() => undefined), skipTransition: skip };
+      });
+      Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
+      slideTab('today', 'learn', go);
+      expect(go).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(SLIDE_STALL_MS);
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(skip).toHaveBeenCalledTimes(1);
+      // the browser runs the update late: no second switch
+      void (update as (() => Promise<void>) | null)?.();
+      vi.advanceTimersByTime(1000);
+      expect(go).toHaveBeenCalledTimes(1);
+      // a normal frame: the update runs first, and the stall timer does nothing
+      const go2 = vi.fn();
+      start.mockImplementationOnce((cb: () => Promise<void>) => {
+        void cb();
+        return { finished: new Promise<void>(() => undefined), skipTransition: skip };
+      });
+      slideTab('learn', 'play', go2);
+      expect(go2).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1000);
+      expect(go2).toHaveBeenCalledTimes(1);
+      expect(skip).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      setAppMotion(false);
+      delete (document as { startViewTransition?: unknown }).startViewTransition;
+      delete document.documentElement.dataset.slide;
+    }
   });
 });
