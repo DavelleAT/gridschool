@@ -2,7 +2,7 @@ name: deploy
 
 # Publishes GitHub Pages: https://davelleat.github.io/gridschool/
 #   site=new (the default, and every automatic run): the new app, the `site` build from an `app` run that passed on a
-#     push to main (the run that triggered this; by hand, the latest such run with a usable build). It holds the app at / and next/, the
+#     push to main (the run that triggered this; by hand, the latest app push, which must have passed). It holds the app at / and next/, the
 #     page that retires the old /next/ preview.
 #   site=legacy: ROLLBACK to the old app, exactly as tag legacy-v55 has it, plus the same next/ page. One command:   gh workflow run deploy.yml -f site=legacy
 #     Nothing else is needed for the save: the old app reads 'stillgrid-training', which the new app keeps in the old
@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: 'new = the new app (latest passing build on main); legacy = roll back to the old app (legacy-v55)'
+        description: 'new = the new app (latest app push on main, must have passed); legacy = roll back to the old app (legacy-v55)'
         type: choice
         options: [new, legacy]
         default: new

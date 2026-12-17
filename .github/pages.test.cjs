@@ -17,18 +17,22 @@ test('a docs-only HEAD does not disqualify the latest app push, but an older rer
   assert.equal(await pick(args), undefined)
 })
 
-test('manual new skips missing and expired builds', async () => {
-  const github = {
-    paginate: { async *iterator(_, options) {
-      assert.equal(options.workflow_id, 'app.yml')
-      yield { data: [{ id: 3 }, { id: 2 }] }
-      yield { data: [{ id: 1 }] }
-    } },
-    rest: { actions: { listWorkflowRunArtifacts: async ({ run_id }) => ({
-      data: { artifacts: run_id === 3 ? [] : [{ name: 'site', expired: run_id === 2 }] },
-    }) } },
-  }
-  assert.equal(await pick({ github, context: { payload: {} } }), 1)
+test('manual new requires the latest app push to pass and still have a site', async () => {
+  const latest = { id: 3, conclusion: 'success' }
+  const site = { name: 'site', expired: true }
+  const github = { rest: { actions: {
+    listWorkflowRuns: async () => ({ data: { workflow_runs: [latest, { id: 2 }] } }),
+    listWorkflowRunArtifacts: async ({ run_id }) => {
+      assert.equal(run_id, latest.id)
+      return { data: { artifacts: [site] } }
+    },
+  } } }
+  const args = { github, context: { payload: {} } }
+  await assert.rejects(pick(args), /Rebuild main first/)
+  site.expired = false
+  assert.equal(await pick(args), 3)
+  latest.conclusion = 'failure'
+  await assert.rejects(pick(args), /Rebuild main first/)
 })
 
 test('Pages retries once after a failed attempt and propagates a second failure', () => {

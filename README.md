@@ -42,7 +42,7 @@ Rollback to the old app (tag `legacy-v55`):
 gh workflow run deploy.yml -f site=legacy
 ```
 
-To return to the new app, run `gh workflow run deploy.yml -f site=new`. This picks the latest successful main push with an unexpired `site` artifact. If all builds have expired, rerun the latest `app` push on current main. A passing push to main that runs `app.yml` also ends the rollback.
+To return to the new app, run `gh workflow run deploy.yml -f site=new`. This requires the latest `app` push on main to have passed and its `site` artifact to be unexpired. If the artifact expired, rerun that push. A passing push to main that runs `app.yml` also ends the rollback.
 
 ## legacy/
 
