@@ -175,18 +175,17 @@
 .intro-mini .intro-cell:nth-child(3n) {
   border-right: 0;
 }
-/* the column (R11): nine squares stacked, the row's squares turned on end */
-/* (short squares, so the column takes no more height than a small phone has: 375x667 fits) */
+/* the column (R11): nine squares stacked, the row's squares turned on end. Square, as every other square in the
+   intro (D33: they were 48 wide and 22 tall), and small enough that the keys still fit under it on a short phone */
 .intro-strip.intro-col {
-  grid-template-columns: 48px;
+  grid-template-columns: var(--col-sq, 30px);
   width: max-content;
   margin: 0 auto;
 }
 .intro-col .intro-cell {
-  aspect-ratio: auto;
-  height: 22px;
+  height: var(--col-sq, 30px);
   border-right: 0;
-  font-size: 17px;
+  font-size: 18px;
 }
 .intro-col .intro-cell:not(:last-child) {
   border-bottom: 1px solid var(--board-line);
@@ -232,10 +231,6 @@
 .intro-play .ui-tools {
   margin: 10px 0 8px;
 }
-/* the tool row hides while the solved sheet is up, so its Off tag doesn't peek above it (design review P4) */
-.intro-play.is-sheet .ui-tools {
-  visibility: hidden;
-}
 /* upright phones: the tools and keys sit in the thumb zone, the board takes the space above (design review P3) */
 @media (max-width: 899px) and (min-height: 521px) {
   .intro-6 {
@@ -251,6 +246,66 @@
   display: grid;
   gap: 12px;
   margin-top: 18px;
+}
+
+/* ---- 6 solved (D10): Play's Solved language, lighter than a mastery solve. The board stays bright, a mint wave
+   crosses it from the top-left and it settles in Play's mint frame; "Solved!" is Play's tilted sun block, smaller,
+   in the keys' place. Gentle motion: base.css stops the wave and the pop, so it's simply there. ---- */
+.intro-solved-board {
+  border-radius: 18px;
+  box-shadow: 0 0 0 5px var(--mint);
+}
+.intro-solved-board .board-cell {
+  animation: intro-wave 760ms var(--e-out) both;
+  animation-delay: calc(var(--k) * 30ms);
+}
+@keyframes intro-wave {
+  35% {
+    background: var(--mint);
+  }
+}
+.intro-solved {
+  margin-top: 18px;
+}
+.intro-solved-title {
+  font: 800 34px/1 var(--f-display);
+  letter-spacing: -0.04em;
+}
+.intro-solved-mark {
+  display: inline-block;
+  padding: 7px 14px 10px;
+  border-radius: 12px;
+  background: var(--sun);
+  box-shadow: 0 5px 0 var(--sun-d);
+  color: var(--ink-fixed);
+  rotate: -2.5deg;
+  animation: intro-popin 500ms var(--e-wobble) 300ms both;
+}
+.intro-solved-line {
+  margin: 14px 2px 0;
+  font: 600 var(--fs-16)/1.4 var(--f-body);
+}
+.intro-solved .intro-after {
+  margin-top: 16px;
+}
+@media (max-height: 700px) {
+  .intro-solved {
+    margin-top: 12px;
+  }
+  .intro-solved-title {
+    font-size: 28px;
+  }
+  .intro-solved-mark {
+    padding: 5px 12px 8px;
+  }
+  .intro-solved-line {
+    margin-top: 10px;
+    font-size: var(--fs-15);
+  }
+  .intro-solved .intro-after {
+    margin-top: 12px;
+    gap: 8px;
+  }
 }
 
 /* short phones: the board gives way so the keys fit (D-screens 375x667) */
@@ -443,6 +498,11 @@
   }
   .intro-card > .intro-col {
     margin: 0;
+    /* square, but small enough that the column stands beside its question with both key rows under it (D33) */
+    --col-sq: 22px;
+  }
+  .intro-col .intro-cell {
+    font-size: 16px;
   }
   .intro-card:has(> .intro-col) > .intro-q {
     margin: 0;
@@ -479,9 +539,13 @@
     width: 48px;
     height: 48px;
   }
-  :is(.intro-5, .intro-6) .intro-bubble {
+  :is(.intro-2, .intro-4, .intro-5, .intro-6) .intro-bubble {
     padding: 8px 12px;
     font-size: var(--fs-15);
+  }
+  /* the first solve: the solved board a step smaller and "Solved!" compact, so both ways on are on screen (D10) */
+  .intro-6 .intro-solved-board {
+    width: 60%;
   }
   /* intro 5: its keys are a full 44px, as Play's (B17), so the board and the step line are a step smaller */
   .intro-5 .board {

@@ -224,15 +224,20 @@
 .board-cell.m-key .board-digit {
   color: var(--ink);
 }
-/* the square a step asks about: a lilac fill inside the cell, as D's intro target (design review M6) */
+/* the square the intro's words call "the marked square": the selection's sun and ring, so it can't be missed (C8: a
+   pale lilac read as nothing at all) */
 .board-cell.m-gap {
-  background: var(--cell-area);
+  background: var(--cell-sel);
+  box-shadow: inset 0 0 0 2.5px var(--sel-ring);
+  border-radius: 4px;
+  --cell-line: var(--board-line-bright);
+  --cell-box: var(--board-line-bright);
 }
-/* ink night: a fill bright enough to spot would fail the notes' 4.5:1, so the asked-about square (lilac) and a hint
-   target or Do it (sun-soft) get a bright inner ring instead, and still read as purple and sun (re-check N8, N10) */
-[data-theme='dark'] .board-cell.m-gap {
-  box-shadow: inset 0 0 0 2px var(--grape-ink);
+.board-cell.m-gap :is(.board-digit, .board-notes i, .board-marks) {
+  color: var(--ink-fixed);
 }
+/* ink night: a fill bright enough to spot would fail the notes' 4.5:1, so a hint target or Do it (sun-soft) gets a
+   bright inner ring instead, and still reads as sun (re-check N8, N10) */
 [data-theme='dark'] .board-cell.m-key:not(.is-sel) {
   box-shadow: inset 0 0 0 2px var(--sun);
 }
@@ -351,6 +356,11 @@
 /* ---- lesson extras (step 5, lessons): more square marks, marks on single notes, a proposed digit, the overlay ---- */
 .board-cell.m-shade {
   background: var(--cell-shade);
+}
+/* a key square in a shaded area keeps its sun: it's the number the words call "(marked)" (C8: Full notes' feedback
+   named marked numbers the shade had painted over) */
+.board-cell.m-shade.m-key:not(.is-sel) {
+  background: var(--sun-soft);
 }
 /* the squares you picked (Find, Spot): the selection's sun, never the violet of "look here" */
 .board-cell.m-picked {

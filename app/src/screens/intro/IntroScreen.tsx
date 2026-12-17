@@ -8,7 +8,6 @@ import { useRoute } from '../../shell/router';
 import { feedback } from '../../ui/feedback';
 import { Button, type ButtonProps } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
-import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack, IconHint, IconNotes, IconUndo } from '../../ui/icons';
 import { motionOn } from '../../ui/motion';
@@ -19,7 +18,6 @@ import type { CellMark } from '../../ui/board/boardLogic';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow } from '../../ui/board/Tools';
 import { useToast } from '../../ui/useToast';
-import { Confetti } from '../Confetti';
 import { introHref, learnHref, lessonHref, playHref, welcomeHref } from '../links';
 import { IconInfo } from '../screenIcons';
 import {
@@ -39,6 +37,7 @@ import {
   notesGame,
   missingFrom,
   oneGapArea,
+  placeOf,
   rowLeaves,
   sees,
   seenIn,
@@ -103,16 +102,17 @@ function useNumberKeys(onDigit: (d: number) => void, onErase: () => void) {
 
 // ---------------------------------------------------------------- the frame
 
-function Top({ step, onSkip }: { step: Step; onSkip: () => void }) {
+function Top({ step, done, onSkip }: { step: Step; done: boolean; onSkip: () => void }) {
   const back = step === 1 ? welcomeHref() : introHref((step - 1) as Step);
   return (
     <div className="intro-top">
       <IconButton label="Back" href={back}>
         <IconBack />
       </IconButton>
-      <div className="intro-dots" role="img" aria-label={`Step ${String(step)} of 6`}>
+      <div className="intro-dots" role="img" aria-label={done ? 'All 6 steps done' : `Step ${String(step)} of 6`}>
         {[1, 2, 3, 4, 5, 6].map((k) => (
-          <i key={k} className={k < step ? 'is-done' : k === step ? 'is-on' : undefined} />
+          // the first sudoku solved, the last dot turns green too (D10)
+          <i key={k} className={k < step || done ? 'is-done' : k === step ? 'is-on' : undefined} />
         ))}
       </div>
       <button type="button" className="intro-skip" onClick={onSkip}>
@@ -123,21 +123,10 @@ function Top({ step, onSkip }: { step: Step; onSkip: () => void }) {
 }
 
 /** Pip and a speech bubble. The bubble is a live region, so a new line is read out. */
-function Say({
-  pose,
-  size = 96,
-  noPip = false,
-  children,
-}: {
-  pose: PipPose;
-  size?: number;
-  /** another Pip is on screen (the solved sheet's): one Pip at a time (design review P4) */
-  noPip?: boolean;
-  children: ReactNode;
-}) {
+function Say({ pose, size = 96, children }: { pose: PipPose; size?: number; children: ReactNode }) {
   return (
     <div className="intro-say">
-      {noPip ? null : <LivePip pose={pose} size={size} />}
+      <LivePip pose={pose} size={size} />
       <p className="intro-bubble" role="status" key={pose + (typeof children === 'string' ? children : '')}>
         {children}
       </p>
@@ -173,13 +162,14 @@ function Step1() {
     <>
       <Say pose="idle">Sudoku is a puzzle with the numbers 1 to 9. No math. Just looking.</Say>
       <Board values={g.values} given={g.given} readOnly label="A finished sudoku" className="intro-fill" />
-      <p className="intro-text">Your job: fill the empty squares so the grid follows one rule.</p>
+      {/* the board is finished, so the words say so (C31); the rule itself is screen 3's, so the button is just Next */}
+      <p className="intro-text">A sudoku starts with empty squares. Fill them all and it looks like this.</p>
       <Button
         onClick={() => {
           go(introHref(2));
         }}
       >
-        Show me the rule
+        Next
       </Button>
     </>
   );
@@ -232,7 +222,11 @@ function Step2() {
   }
   return (
     <>
-      <Say pose="pointing">Tap any square.</Say>
+      {/* Pip says the idea and reacts; the line under the board says what to do (C30). After a tap Pip says what the
+          colors are, not "Tap any square" again (C38). */}
+      <Say pose="pointing">
+        {sel === null ? 'Every square is in a row, a column and a box.' : 'That’s its row, column and box.'}
+      </Say>
       <Board
         values={g.values}
         given={g.given}
@@ -252,7 +246,9 @@ function Step2() {
           </>
         ) : null}
       </div>
-      <p className="intro-text intro-muted">There are 9 rows, 9 columns and 9 boxes.</p>
+      <p className={'intro-text' + (sel === null ? '' : ' intro-muted')}>
+        {sel === null ? 'Tap any square.' : 'There are 9 rows, 9 columns and 9 boxes.'}
+      </p>
       <Button
         disabled={sel === null}
         onClick={() => {
@@ -361,11 +357,10 @@ function Step3() {
           })}
         </div>
         {/* done: the question and keys go and Next takes their place, so a full box never sits over "Which number is
-            missing?" (B17) */}
+            missing?" (B17). Next is Sun, as every intro screen's main button (D20) */}
         {done ? (
           <NextButton
             focus={!openedDone}
-            variant="grape"
             className="intro-next"
             onClick={() => {
               go(introHref(4));
@@ -404,7 +399,8 @@ function Step4() {
   // a reload keeps the placed digit (fix T19)
   const [done, setDone] = useState(() => !!kept<boolean>(4, (v) => v));
   const [g, setG] = useState(() => (done ? notesGame() : midGame()));
-  const [seen, setSeen] = useState<number | null>(null);
+  // the number the square sees, and where (marked sun, and named in the board's label)
+  const [seen, setSeen] = useState<{ cell: number; n: number } | null>(null);
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const [line, setLine] = useState<{ pose: PipPose; text: ReactNode }>(() =>
     done ? yes() : { pose: 'idle', text: 'A square has to fit its row, its column AND its box.' },
@@ -429,18 +425,19 @@ function Step4() {
     feedback('wrong');
     setFlash({ cell: i, kind: 'wrong', id: flashId() });
     if (!s) return;
-    setSeen(s.cell);
+    setSeen({ cell: s.cell, n });
+    // "sees" is said here first, with what it means (C32): Scanning's lesson uses the word from its first step
     setLine({
       pose: 'oops',
       text: (
         <>
-          Its {s.where} already has a {n}. This square <b>sees</b> it.
+          Its {s.where} already has a {n}. We say this square <b>sees</b> that {n}.
         </>
       ),
     });
   };
   const marks: Marks = { [i]: done ? 'right' : 'gap' };
-  if (seen !== null) marks[seen] = 'key';
+  if (seen !== null) marks[seen.cell] = 'key';
   return (
     <>
       <Say pose={line.pose}>{line.text}</Say>
@@ -450,7 +447,13 @@ function Step4() {
         marks={marks}
         flash={flash}
         readOnly
-        label="Sudoku board with one square marked"
+        // the board is one picture to a screen reader, so its name says which square (D16)
+        label={
+          done
+            ? `Sudoku board: ${placeOf(i)} is ${String(right)}`
+            : `Sudoku board with one square marked: ${placeOf(i)}` +
+              (seen !== null ? `. The ${String(seen.n)} it sees: ${placeOf(seen.cell)}` : '')
+        }
       />
       <h2 className="intro-q">What goes in the marked square?</h2>
       <AnswerKeys onDigit={press} label="Number keys" />
@@ -470,12 +473,16 @@ function Step4() {
 
 // ---------------------------------------------------------------- 5: notes
 
+/** Intro 5's steps, one action each (C15): Notes on, write the marked square's notes, Notes off, place the square next
+ *  to it, place the first. Not the old 'a'…'d': a reload from before them starts the screen over. */
+type NotesStage = 'on' | 'write' | 'off' | 'next' | 'last' | 'done';
+const NOTES_STAGES: readonly NotesStage[] = ['on', 'write', 'off', 'next', 'last', 'done'];
 interface NotesState {
   values: number[];
   notes: number[][];
   sel: number;
   notesOn: boolean;
-  stage: 'a' | 'b' | 'c' | 'd' | 'done';
+  stage: NotesStage;
 }
 
 function Step5() {
@@ -483,15 +490,41 @@ function Step5() {
   const maybe = couldBe(start.values, NOTES_CELL);
   const next = SOLUTION[NOTES_NEXT] ?? 0;
   const last = SOLUTION[NOTES_CELL] ?? 0;
-  // a reload keeps the notes, the placed digits and the step (fix T19)
+  // the square beside it can't be the other note: its column already has one (R11: say why, and which side)
+  const other = maybe.find((d) => d !== next) ?? 0;
+  const side = NOTES_NEXT % 9 > NOTES_CELL % 9 ? 'right' : 'left';
+  // Who says what, on every intro screen (C30): the line under the board is what to do now; Pip says the idea and how
+  // it went, and never repeats the step.
+  const stepText: Record<NotesStage, string> = {
+    on: 'Step 1 of 5: turn on Notes.',
+    write: `Step 2 of 5: the marked square could be ${maybe.join(' or ')}. Write both.`,
+    off: 'Step 3 of 5: turn Notes off.',
+    next: `Step 4 of 5: place the ${String(next)} in the marked square.`,
+    last: `Step 5 of 5: place the ${String(last)} in the marked square.`,
+    done: '',
+  };
+  const pip: Record<NotesStage, { pose: PipPose; text: string }> = {
+    on: { pose: 'thinking', text: 'Not sure yet? Write notes: small numbers for what a square could be.' },
+    write: { pose: 'pointing', text: 'Notes are on. A number you tap now goes in small.' },
+    off: { pose: 'pointing', text: `That’s it: ${maybe.join(' or ')}.` },
+    next: {
+      pose: 'pointing',
+      text: `The square to its ${side} can’t be ${String(other)}: its column has one. So it’s ${String(next)}.`,
+    },
+    last: { pose: 'pointing', text: `The ${String(next)} is used, so only ${String(last)} is left here.` },
+    done: { pose: 'cheering', text: 'Nice. Notes help you keep track.' },
+  };
+  // the square each step works on: marked, and selected when the step starts, so the step is one action
+  const target = (stage: NotesStage) => (stage === 'next' ? NOTES_NEXT : NOTES_CELL);
+  // a reload keeps the notes, the placed numbers and the step (fix T19)
   const [st, setSt] = useState<NotesState>(
     () =>
-      kept<NotesState>(5, (v) => isGrid(v) && ['a', 'b', 'c', 'd', 'done'].includes(v.stage)) ?? {
+      kept<NotesState>(5, (v) => isGrid(v) && NOTES_STAGES.includes(v.stage)) ?? {
         values: start.values,
         notes: start.values.map(() => []),
         sel: NOTES_CELL,
         notesOn: false,
-        stage: 'a',
+        stage: 'on',
       },
   );
   useEffect(() => {
@@ -499,96 +532,99 @@ function Step5() {
   }, [st]);
   const [hist, setHist] = useState<NotesState[]>([]);
   const [flash, setFlash] = useState<BoardFlash | null>(null);
-  const [say, setSay] = useState<{ pose: PipPose; text: string }>(
-    st.stage === 'done'
-      ? { pose: 'cheering', text: 'Nice. Notes help you keep track.' }
-      : { pose: 'thinking', text: 'Not sure yet? Write notes: small numbers for what a square could be.' },
-  );
-  // the square beside it can't be the other note: its column already has one (R11: say why, and which side)
-  const other = maybe.find((d) => d !== next) ?? 0;
-  const side = NOTES_NEXT % 9 > NOTES_CELL % 9 ? 'right' : 'left';
-  const stepText: Record<NotesState['stage'], string> = {
-    a: 'Step 1 of 4: turn on Notes.',
-    b: `Step 2 of 4: this square could be ${maybe.join(' or ')}. Write both.`,
-    c: `Step 3 of 4: the square to its ${side} can’t be ${String(other)} (its column has one), so it’s ${String(next)}. Turn Notes off and place it.`,
-    d: `Step 4 of 4: tap the marked square and place the ${String(last)}.`,
-    done: 'That’s notes. You’ll use them a lot.',
-  };
+  const [say, setSay] = useState<{ pose: PipPose; text: string }>(pip[st.stage]);
   const change = (n: NotesState) => {
     setHist((h) => [...h, st]);
     setSt(n);
   };
+  /** a new step: its square is selected and Pip says its line */
+  const toStage = (n: NotesState) => ({ ...n, sel: n.stage === 'done' ? n.sel : target(n.stage) });
   const toggleNotes = () => {
     const on = !st.notesOn;
-    let stage = st.stage;
-    if (stage === 'a' && on) stage = 'b';
-    setSt({ ...st, notesOn: on, stage });
+    const stage = st.stage === 'on' && on ? 'write' : st.stage === 'off' && !on ? 'next' : st.stage;
+    setSt(stage === st.stage ? { ...st, notesOn: on } : toStage({ ...st, notesOn: on, stage }));
+    if (stage !== st.stage) setSay(pip[stage]);
+  };
+  /** a gentle word, no buzz: the tap wasn't wrong, it was early (C25) */
+  const nudge = (text: string) => {
+    setSay({ pose: 'pointing', text });
   };
   const digit = (d: number) => {
     const i = st.sel;
-    if (start.given[i] || st.stage === 'done' || st.stage === 'a') return;
-    if (st.notesOn) {
-      if (st.values[i]) return;
+    const stage = st.stage;
+    if (stage === 'done') return;
+    // each step wants Notes one way; a number pressed the other way says so instead of doing nothing (C25)
+    const wantNotes = stage === 'on' || stage === 'write';
+    const early =
+      wantNotes && !st.notesOn
+        ? 'Turn Notes on first.'
+        : !wantNotes && st.notesOn
+          ? 'Turn Notes off first.'
+          : stage !== 'off' && i !== target(stage)
+            ? 'Tap the marked square first.'
+            : null;
+    if (early) {
+      nudge(early);
+      return;
+    }
+    if (stage === 'off') return;
+    if (stage === 'write') {
       const cur = st.notes[i] ?? [];
       const notes = st.notes.map((x, k) =>
         k === i ? (cur.includes(d) ? cur.filter((y) => y !== d) : [...cur, d]) : x,
       );
-      // step b moves on only when the notes are exactly what the square could be; a note it can't be is named
+      // the step moves on only when the notes are exactly what the square could be; a note it can't be is named
       const mine = notes[i] ?? [];
-      const exact = i === NOTES_CELL && mine.length === maybe.length && maybe.every((m) => mine.includes(m));
+      const exact = mine.length === maybe.length && maybe.every((m) => mine.includes(m));
       const s = mine.includes(d) && !maybe.includes(d) ? seenIn(st.values, i, d) : null;
+      if (exact) {
+        change({ ...st, notes, stage: 'off' });
+        setSay(pip.off);
+        return;
+      }
       if (s)
         setSay({
           pose: 'oops',
           text: `Not ${String(d)}: its ${s.where} already has a ${String(d)}. Tap ${String(d)} again to take it off.`,
         });
-      else if (st.stage === 'b' && exact) setSay({ pose: 'pointing', text: `That’s it: ${maybe.join(' or ')}.` });
-      change({ ...st, notes, stage: st.stage === 'b' && exact ? 'c' : st.stage });
+      change({ ...st, notes });
       return;
     }
-    if (st.values[i]) return;
-    const right = d === SOLUTION[i];
-    const ready = (st.stage === 'c' && i === NOTES_NEXT) || (st.stage === 'd' && i === NOTES_CELL);
-    if (!right || !ready) {
+    if (d !== SOLUTION[i]) {
       const s = seenIn(st.values, i, d);
       feedback('wrong');
       setFlash({ cell: i, kind: 'wrong', id: flashId() });
-      if (!ready && st.stage === 'c') setSay({ pose: 'idle', text: 'Tap the square right next to the marked one.' });
-      else if (s) setSay({ pose: 'oops', text: `Its ${s.where} already has a ${String(d)}.` });
+      setSay({
+        pose: 'oops',
+        text: s ? `Its ${s.where} already has a ${String(d)}.` : `The ${String(d)} doesn’t fit here.`,
+      });
       return;
     }
     const values = st.values.map((v, k) => (k === i ? d : v));
-    // placing a digit clears it from the notes of every square that sees it (as notes in Play do)
+    // placing a number clears it from the notes of every square that sees it (as notes in Play do)
     const notes = st.notes.map((x, k) => (k === i ? [] : sees(k, i) ? x.filter((y) => y !== d) : x));
     setFlash({ cell: i, kind: 'pop', id: flashId() });
-    if (st.stage === 'c') {
-      feedback('place');
-      change({ ...st, values, notes, sel: i, stage: 'd' });
-      setSay({
-        pose: 'pointing',
-        text: `The ${String(d)} is used. Only ${String(last)} is left, so place it.`,
-      });
-    } else {
-      feedback('right');
-      change({ ...st, values, notes, sel: i, stage: 'done' });
-      setSay({ pose: 'cheering', text: 'Nice. Notes help you keep track.' });
-    }
+    const to: NotesStage = stage === 'next' ? 'last' : 'done';
+    feedback(to === 'done' ? 'right' : 'place');
+    change(toStage({ ...st, values, notes, stage: to }));
+    setSay(pip[to]);
   };
   const erase = () => {
-    const i = st.sel;
-    if (start.given[i] || st.stage === 'done') return;
-    if (st.values[i] && st.values[i] !== start.values[i]) return; // placed digits stay; Undo takes them back
-    change({ ...st, notes: st.notes.map((x, k) => (k === i ? [] : x)) });
+    // only the notes step has anything to erase: placed numbers stay, Undo takes them back
+    if (st.stage !== 'write' || st.sel !== NOTES_CELL) return;
+    change({ ...st, notes: st.notes.map((x, k) => (k === st.sel ? [] : x)) });
   };
   const undo = () => {
     const prev = hist.at(-1);
     if (!prev) return;
     setHist(hist.slice(0, -1));
     setSt({ ...prev, notesOn: st.notesOn });
+    setSay(pip[prev.stage]);
   };
   useNumberKeys(digit, erase);
   const [openedDone] = useState(st.stage === 'done');
-  const marks: Marks = { [NOTES_CELL]: st.stage === 'done' ? 'right' : 'gap' };
+  const marks: Marks =
+    st.stage === 'done' ? { [NOTES_CELL]: 'right', [NOTES_NEXT]: 'right' } : { [target(st.stage)]: 'gap' };
   return (
     <>
       <Say pose={say.pose}>{say.text}</Say>
@@ -678,7 +714,8 @@ function Step6({ onDone }: { onDone: () => void }) {
     text: 'Your turn. Finish this one. I’ll help if you get stuck.',
   });
   const [solved, setSolved] = useState(false);
-  const [dialog, setDialog] = useState(false);
+  // whether Pip has said the selection moves on to the next gap (E6)
+  const movedOn = useRef(false);
   // how far the hint has gone since the board last changed: the first press points, the second says more (R2)
   const [rung, setRung] = useState(0);
   const change = (n: FirstState) => {
@@ -706,23 +743,26 @@ function Step6({ onDone }: { onDone: () => void }) {
         wrong: st.wrong.filter((k) => k !== sel),
       };
       change(next);
-      // every right number gets a fresh line, so nothing said before (a complaint, "Undone", a hint) hangs on
-      // (Codex C6, C23)
-      setSay({ pose: 'cheering', text: 'Yes, that one fits.' });
       setFlash({ cell: sel, kind: 'pop', id: flashId() });
       const left = FIRST_GAPS.filter((i) => next.values[i] !== SOLUTION[i]);
       if (!left.length) {
+        // the first solve (D10): Play's language, lighter than a mastery solve. The board stays bright and gets
+        // Play's mint wave and frame, Pip cheers in its own place above it, the last dot turns green, and "Solved!"
+        // with the two ways on takes the keys' place. No sheet, no scrim.
         setSolved(true);
         feedback('solved');
-        // the sheet's title is the one solved line (R11)
-        setSay({ pose: 'cheering', text: 'What’s next?' });
+        setSay({ pose: 'cheering', text: 'You did it! 1 to 9 in every row, column and box.' });
         onDone();
-        later(700, () => {
-          setDialog(true);
-        });
         return;
       }
       feedback('place');
+      // every right number gets a fresh line, so nothing said before (a complaint, "Undone", a hint) hangs on
+      // (Codex C6, C23). The first time the selection moves on by itself, Pip says so (E6).
+      setSay({
+        pose: 'cheering',
+        text: movedOn.current ? 'Yes, that one fits.' : 'Yes, that one fits. On to the next empty square.',
+      });
+      movedOn.current = true;
       const nxt = left[0];
       if (nxt !== undefined)
         later(400, () => {
@@ -792,9 +832,7 @@ function Step6({ onDone }: { onDone: () => void }) {
   });
   return (
     <>
-      <Say pose={say.pose} noPip={dialog}>
-        {say.text}
-      </Say>
+      <Say pose={say.pose}>{say.text}</Say>
       <Board
         values={st.values}
         given={start.given}
@@ -806,36 +844,25 @@ function Step6({ onDone }: { onDone: () => void }) {
         onDigit={digit}
         onErase={erase}
         flash={flash}
-        label="Your first sudoku"
+        {...(solved ? { className: 'intro-solved-board' } : {})}
+        label={solved ? 'Your first sudoku, solved' : 'Your first sudoku'}
       />
-      <div className={'intro-play' + (dialog ? ' is-sheet' : '')}>
-        <ToolRow
-          items={[
-            { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: undo, disabled: !hist.length || solved },
-            {
-              id: 'notes',
-              label: 'Notes',
-              icon: <IconNotes />,
-              onClick: () => {
-                setNotesOn(!notesOn);
-              },
-              pressed: notesOn,
-              tag: notesOn ? 'On' : 'Off',
-              disabled: solved,
-            },
-            { id: 'hint', label: 'Hint', icon: <IconHint />, onClick: hint, disabled: solved },
-          ]}
-        />
-        <NumberPad onDigit={digit} onErase={erase} showCounts={false} notesMode={notesOn} />
-        {solved && !dialog ? (
+      {/* solved: the tools and keys have nothing left to do, so "Solved!" and the ways on take their place (B17, D10) */}
+      {solved ? (
+        <section className="intro-solved" aria-labelledby="intro-solved-h">
+          <h2 id="intro-solved-h" className="intro-solved-title">
+            <span className="intro-solved-mark">Solved!</span>
+          </h2>
+          <p className="intro-solved-line">The pros use skills to find numbers faster. Want to learn the first one?</p>
           <div className="intro-after">
-            <Button
+            <NextButton
+              focus
               onClick={() => {
                 go(lessonHref('scan'));
               }}
             >
               Learn Scanning
-            </Button>
+            </NextButton>
             <Button
               variant="white"
               onClick={() => {
@@ -845,34 +872,28 @@ function Step6({ onDone }: { onDone: () => void }) {
               Play an Easy puzzle
             </Button>
           </div>
-        ) : null}
-      </div>
-      {solved ? <Confetti /> : null}
-      <Dialog
-        open={dialog}
-        title="You solved your first sudoku!"
-        pose="cheering"
-        onClose={() => {
-          setDialog(false);
-        }}
-        actions={[
-          {
-            label: 'Learn Scanning',
-            onClick: () => {
-              go(lessonHref('scan'));
-            },
-          },
-          {
-            label: 'Play an Easy puzzle',
-            variant: 'white',
-            onClick: () => {
-              go(playHref());
-            },
-          },
-        ]}
-      >
-        <p>The pros use skills to find numbers faster. Want to learn the first one?</p>
-      </Dialog>
+        </section>
+      ) : (
+        <div className="intro-play">
+          <ToolRow
+            items={[
+              { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: undo, disabled: !hist.length },
+              {
+                id: 'notes',
+                label: 'Notes',
+                icon: <IconNotes />,
+                onClick: () => {
+                  setNotesOn(!notesOn);
+                },
+                pressed: notesOn,
+                tag: notesOn ? 'On' : 'Off',
+              },
+              { id: 'hint', label: 'Hint', icon: <IconHint />, onClick: hint },
+            ]}
+          />
+          <NumberPad onDigit={digit} onErase={erase} showCounts={false} notesMode={notesOn} />
+        </div>
+      )}
     </>
   );
 }
@@ -887,6 +908,8 @@ export default function IntroScreen() {
   const toast = useToast();
   const title = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
+  // the first sudoku solved on this visit: every step dot is green (D10)
+  const [solvedFirst, setSolvedFirst] = useState(false);
   // each step starts at the top with its (hidden) title focused, as a new screen does
   useEffect(() => {
     if (first.current) {
@@ -904,7 +927,7 @@ export default function IntroScreen() {
   };
   return (
     <div className={'intro intro-' + String(step)}>
-      <Top step={step} onSkip={skip} />
+      <Top step={step} done={step === 6 && solvedFirst} onSkip={skip} />
       <h1 className="sr-only" id="screen-title" tabIndex={-1} ref={title}>
         {STEP_TITLES[step]}
       </h1>
@@ -916,6 +939,7 @@ export default function IntroScreen() {
       {step === 6 ? (
         <Step6
           onDone={() => {
+            setSolvedFirst(true);
             save.update(markIntro('done'));
           }}
         />

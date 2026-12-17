@@ -95,3 +95,5 @@ export function clashArea(vals: readonly number[], i: number): { unit: number; w
   return { unit: s.where === 'row' ? row(i) : s.where === 'column' ? 9 + col(i) : 18 + box(i), where: s.where };
 }
 export const sees = (i: number, j: number): boolean => peers[i]?.includes(j) ?? false;
+/** A square's place in words, for a screen reader: "row 3, column 9" (D16). */
+export const placeOf = (i: number): string => `row ${String(row(i) + 1)}, column ${String(col(i) + 1)}`;

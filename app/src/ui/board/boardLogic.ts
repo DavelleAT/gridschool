@@ -134,6 +134,8 @@ const MARK_WORDS: Partial<Record<CellMark, string>> = {
   answer: 'answer',
   ruledout: 'ruled out',
   right: 'right',
+  // the intro's "marked square" (D16)
+  gap: 'marked',
   area: 'in the area',
   row: 'same row',
   col: 'same column',
