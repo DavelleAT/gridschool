@@ -849,3 +849,29 @@ for (const [w, h] of [
       ).toBeGreaterThanOrEqual(Math.floor(floor));
     }
   });
+
+// D33: the lesson board sat right on the tabs' rule. The header band keeps a few px under it (padding, so what scrolls
+// under the band stays hidden); Use it has its own row there instead (R6 Codex #7: no test measured the gap)
+for (const [w, h] of [
+  [320, 568],
+  [375, 667],
+  [402, 874],
+] as const)
+  test(`${String(w)}x${String(h)}: a lesson's Watch board sits a few px below the tabs, not on them; Use it's board is below them too (D33)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn/scan/watch', 'light');
+    await page.locator('.lesson-stages').waitFor();
+    const tabs = await box(page, '.lesson-stages');
+    const board = await box(page, '.board');
+    expect(board.top - tabs.bottom, 'Watch: the gap under the tabs').toBeGreaterThanOrEqual(4);
+    expect(board.top - tabs.bottom, 'Watch: a gap, not a band').toBeLessThanOrEqual(12);
+    await open(page, 'learn/scan/useit', 'light', (s) => {
+      s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), learned: true, seen: true } as never;
+    });
+    await page.locator('.lesson-useit .lesson-stages').waitFor();
+    const tabsU = await box(page, '.lesson-stages');
+    const boardU = await box(page, '.board');
+    expect(boardU.top, 'Use it: the board is below the tabs').toBeGreaterThanOrEqual(tabsU.bottom);
+  });
