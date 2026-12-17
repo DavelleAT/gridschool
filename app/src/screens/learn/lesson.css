@@ -76,10 +76,11 @@
   grid-column: 1 / -1;
 }
 
-/* the rule under the tabs ends the band; a few px under it so the board's top edge doesn't sit on the rule (D33) */
+/* a few px of the band under the tabs' rule, so the board's top edge doesn't sit on it (D33); padding, not margin,
+   so what scrolls under the band stays hidden */
 .screen-header.lesson-head {
-  padding-bottom: 0;
-  margin-bottom: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 0;
 }
 
 /* the steps under the title: tabs on a rule, the current one ink and underlined. Each is a real 44px row of its own,

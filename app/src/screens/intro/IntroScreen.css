@@ -187,6 +187,15 @@
   border-right: 0;
   font-size: 18px;
 }
+/* short screens (375x667, 320x568, sideways): 22px squares, the old column's height, so nothing moves down */
+@media (max-height: 700px) {
+  .intro-strip.intro-col {
+    --col-sq: 22px;
+  }
+  .intro-col .intro-cell {
+    font-size: 16px;
+  }
+}
 .intro-col .intro-cell:not(:last-child) {
   border-bottom: 1px solid var(--board-line);
 }
@@ -289,6 +298,11 @@
   margin-top: 16px;
 }
 @media (max-height: 700px) {
+  /* a short phone: the solved board a step smaller (as Play's Solved board), so both ways on are on screen */
+  .intro-6 > .board.intro-solved-board {
+    width: 70%;
+    margin-inline: auto;
+  }
   .intro-solved {
     margin-top: 12px;
   }
@@ -498,11 +512,6 @@
   }
   .intro-card > .intro-col {
     margin: 0;
-    /* square, but small enough that the column stands beside its question with both key rows under it (D33) */
-    --col-sq: 22px;
-  }
-  .intro-col .intro-cell {
-    font-size: 16px;
   }
   .intro-card:has(> .intro-col) > .intro-q {
     margin: 0;
@@ -544,7 +553,7 @@
     font-size: var(--fs-15);
   }
   /* the first solve: the solved board a step smaller and "Solved!" compact, so both ways on are on screen (D10) */
-  .intro-6 .intro-solved-board {
+  .intro-6 > .board.intro-solved-board {
     width: 60%;
   }
   /* intro 5: its keys are a full 44px, as Play's (B17), so the board and the step line are a step smaller */
