@@ -8,11 +8,12 @@ import type { Technique } from './curriculum';
 import type { Position, Question } from './question';
 import type { Move } from './types';
 
-// Simple Coloring erases by one of two rules: a square that sees both colors, or the color that sees itself (wrap)
+// Simple Coloring erases by one of two rules: a square that sees both colors, or the color that sees itself (wrap).
+// Each color is named with its shape too, so it never rests on color alone (D2)
 const colourWhere = (x: { facts?: { colour?: { rule: string } } | null }) =>
   x.facts?.colour?.rule === 'wrap'
     ? 'from every square of the color with two squares that see each other'
-    : 'from every square that sees a blue square and an orange square';
+    : 'from every square that sees a blue square (circles) and an orange square (diamonds)';
 
 // Task instructions and Find questions.
 
@@ -152,7 +153,7 @@ export function promptFor(task: Question): Prompt {
         text:
           x.facts?.colour?.rule === 'wrap'
             ? 'Erase every ' + x.facts.digit + ' of the color with two squares that see each other.'
-            : 'Erase each ' + x.facts!.digit + ' that sees both colors.',
+            : 'Erase each ' + x.facts!.digit + ' that sees both colors (circles and diamonds).',
       };
     if (t === S.KITE && !learn)
       return {

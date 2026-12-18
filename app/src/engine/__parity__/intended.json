@@ -2225,7 +2225,7 @@
       "why": "B20 (Review 4, left from R3): the expert check's Coloring question in one line (six at 320)",
       "file": "teach/prompts",
       "from": "text:'The chain on '+x.facts.digit+' is colored blue and orange. Erase the '+x.facts.digit+'s '+(x.facts.colour&&x.facts.colour.rule==='wrap'?'from every square of the color with two squares that see each other':'from every square that sees a blue square and an orange square')+': tap a square, then its notes.'}",
-      "to": "text:x.facts.colour&&x.facts.colour.rule==='wrap'?'Erase every '+x.facts.digit+' of the color with two squares that see each other.':'Erase each '+x.facts.digit+' that sees both colors.'}"
+      "to": "text:x.facts.colour&&x.facts.colour.rule==='wrap'?'Erase every '+x.facts.digit+' of the color with two squares that see each other.':'Erase each '+x.facts.digit+' that sees both colors (circles and diamonds).'}"
     },
     {
       "why": "C17 (Codex R5 #2): Scanning names the area in the question, so the options lead with what differs; a right wording without 'or' and a wrong one with it ('It sees no 5 in its row or column': true, but only says it can go there), so no one word gives the answer away",
@@ -2269,6 +2269,13 @@
       "file": "walkthroughs",
       "from": "cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' sees every other square in its row, column and box. None of them can be '+n+'.'",
       "to": "cap:'Look at this '+n+' (marked). No other '+n+' can go in its row, column or box. We say it sees those squares.'"
+    },
+    {
+      "why": "D2 (Review 4): Coloring names each color's shape too (blue circles, orange diamonds), so it never rests on color alone",
+      "file": "teach/prompts",
+      "from": "'from every square that sees a blue square and an orange square'",
+      "to": "'from every square that sees a blue square (circles) and an orange square (diamonds)'",
+      "all": true
     }
   ]
 }

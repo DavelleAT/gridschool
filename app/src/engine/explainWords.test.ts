@@ -74,3 +74,21 @@ describe('the Coloring erase question is one short line (B20)', () => {
     }
   });
 });
+
+// D2 (Review 4): the two colors are told apart by shape too, blue's notes circles and orange's diamonds, and the
+// question names the shapes, so a color-blind player can answer it
+describe('the Coloring questions name the shapes as well as the colors (D2)', () => {
+  it('every drill board and every lesson board', () => {
+    const P = pool(S.COLORING, 'drill');
+    let named = 0;
+    for (const mode of ['drill', 'learn'] as const)
+      for (let idx = 0; idx < P.length; idx++) {
+        const text = promptFor({ ...buildDrillTask(S.COLORING, 'cut', 'drill', idx), mode }).text;
+        if (/both colors|a blue square/.test(text)) {
+          named++;
+          expect(text, text).toMatch(/circles.*diamonds/);
+        }
+      }
+    expect(named, 'some boards ask about both colors').toBeGreaterThan(0);
+  });
+});

@@ -133,6 +133,9 @@
   /* a marked note is a solid badge the digit sits on, never a ring over it: blue a strong link, red to erase */
   --note-link-bg: #1f5ae0;
   --note-link-ink: #ffffff;
+  /* Simple Coloring's orange group: its notes are diamonds on this (blue's are circles), D2 */
+  --note-orange-bg: #b35400;
+  --note-orange-ink: #ffffff;
   --note-erase-bg: #c42f1c;
   --note-erase-ink: #ffffff;
   --radio-ring: #6f7792; /* an unselected choice's circle: 3:1 or more on the sheet */
@@ -246,6 +249,8 @@
   --note-grape: #c9b6ff;
   --note-link-bg: #7aa2ff;
   --note-link-ink: #141a2e;
+  --note-orange-bg: #ffad3d;
+  --note-orange-ink: #141a2e;
   --note-erase-bg: #ff7a6b;
   --note-erase-ink: #141a2e;
   --radio-ring: #8f95ad;

@@ -367,3 +367,50 @@ test('a missed square: its dashed ring never runs over a note (D9)', async ({ pa
   expect(r.inner, 'the dashes sit at the edge').toBeLessThanOrEqual(3);
   expect(r.clear, `every note inside the ring (closest ${String(r.gap)}px, square ${String(r.w)})`).toBe(true);
 });
+
+// D2: Simple Coloring's two groups never rest on color alone. A blue square's linked note is a round badge, an orange
+// square's a diamond, orange; its number passes 4.5:1 on it in both themes (the two fills are 1.02:1 in greyscale)
+for (const theme of ['light', 'dark'] as const)
+  test(`${theme}: Coloring's groups are circles and diamonds (D2)`, async ({ page }) => {
+    await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
+    await page.locator('.board').first().waitFor();
+    const r = await page.evaluate((theme) => {
+      const board = document.querySelector(`.gal-pane[data-theme="${theme}"] .board`);
+      if (!board) return null;
+      const badge = (mark: string, note: string) => {
+        const c = document.createElement('div');
+        c.className = 'board-cell ' + mark;
+        c.innerHTML = `<span class="board-notes"><i class="${note}">8</i></span>`;
+        board.append(c);
+        const i = c.querySelector('i');
+        if (!i) throw new Error('no note');
+        const cs = getComputedStyle(i);
+        const out = { clip: cs.clipPath, radius: cs.borderRadius, bg: cs.backgroundColor, ink: cs.color };
+        c.remove();
+        return out;
+      };
+      return {
+        blue: badge('m-blue', 'n-link'),
+        orange: badge('m-orange', 'n-link'),
+        blueHi: badge('m-blue', 'n-hi'),
+        orangeHi: badge('m-orange', 'n-hi'),
+      };
+    }, theme);
+    expect(r).not.toBeNull();
+    if (!r) return;
+    for (const b of [r.blue, r.blueHi]) {
+      expect(b.clip, 'blue is round').toBe('none');
+      expect(b.radius).toBe('50%');
+    }
+    for (const b of [r.orange, r.orangeHi]) expect(b.clip, 'orange is a diamond').toContain('polygon');
+    expect(r.orange.bg, 'orange on the badge').not.toBe(r.blue.bg);
+    const lum = (c: string) => {
+      const [R = 0, G = 0, B = 0] = (c.match(/\d+(\.\d+)?/g) ?? []).map(Number).map((v) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    };
+    const [a, b] = [lum(r.orange.bg), lum(r.orange.ink)];
+    expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), 'its number 4.5:1').toBeGreaterThanOrEqual(4.5);
+  });
