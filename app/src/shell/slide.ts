@@ -22,6 +22,8 @@ export function canSlide(from: ScreenId, to: ScreenId): boolean {
     ORDER.includes(to) &&
     typeof document !== 'undefined' &&
     typeof document.startViewTransition === 'function' &&
+    // a hidden page draws no frames, so a slide could never start (it would only hold the switch back)
+    document.visibilityState === 'visible' &&
     motionOn()
   );
 }
@@ -46,28 +48,43 @@ export function slideTab(from: ScreenId, to: ScreenId, go: () => void): void {
     go();
   };
   const root = document.documentElement;
-  root.dataset.slide = ORDER.indexOf(to) > ORDER.indexOf(from) ? 'forward' : 'back';
-  const t = document.startViewTransition(
-    () =>
-      new Promise<void>((resolve) => {
-        // the switch already happened without the slide (a stalled frame, below): nothing left to show
-        if (went) {
-          resolve();
-          return;
-        }
-        shown?.();
-        shown = resolve;
-        goOnce();
-        window.setTimeout(resolve, 400); // never hold the page if the screen is slow to show
-      }),
-  );
-  const stall = window.setTimeout(() => {
-    if (went) return;
-    t.skipTransition();
-    goOnce();
-  }, SLIDE_STALL_MS);
-  void t.finished.finally(() => {
+  const done = () => {
     window.clearTimeout(stall);
     delete root.dataset.slide;
-  });
+  };
+  // armed before the slide starts, and the switch made before anything else, so nothing the browser does with the
+  // slide (an update it never runs, a start or a skip that throws) can keep the tap on the old tab
+  let t: ViewTransition | null = null;
+  const stall = window.setTimeout(() => {
+    if (went) return;
+    goOnce();
+    try {
+      t?.skipTransition();
+    } catch {
+      // the slide is over anyway
+    }
+    delete root.dataset.slide;
+  }, SLIDE_STALL_MS);
+  root.dataset.slide = ORDER.indexOf(to) > ORDER.indexOf(from) ? 'forward' : 'back';
+  try {
+    t = document.startViewTransition(
+      () =>
+        new Promise<void>((resolve) => {
+          // the switch already happened without the slide (a stalled frame, above): nothing left to show
+          if (went) {
+            resolve();
+            return;
+          }
+          shown?.();
+          shown = resolve;
+          goOnce();
+          window.setTimeout(resolve, 400); // never hold the page if the screen is slow to show
+        }),
+    );
+  } catch {
+    done();
+    goOnce();
+    return;
+  }
+  void t.finished.finally(done);
 }

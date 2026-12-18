@@ -155,6 +155,33 @@ describe('tab slides', () => {
     delete (document as { startViewTransition?: unknown }).startViewTransition;
   });
 
+  // a slide that can't start (the browser throws) or a hidden page (no frames to slide with) still switches at once
+  it('a slide that throws, or a hidden page, still switches the tab, once', () => {
+    media(false);
+    setAppMotion(true);
+    try {
+      const go = vi.fn();
+      const start = vi.fn(() => {
+        throw new Error('InvalidStateError');
+      });
+      Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
+      slideTab('today', 'learn', go);
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(document.documentElement.dataset.slide).toBeUndefined();
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      expect(canSlide('today', 'learn')).toBe(false);
+      slideTab('today', 'learn', go);
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(go).toHaveBeenCalledTimes(2);
+    } finally {
+      setAppMotion(false);
+      delete (document as { visibilityState?: unknown }).visibilityState;
+      delete (document as { startViewTransition?: unknown }).startViewTransition;
+      delete document.documentElement.dataset.slide;
+    }
+  });
+
   // CI WebKit (main run 49953859916): the page drew no frame, so the slide's update never ran and a tab tap left the
   // address on #/today for good. The tap goes through anyway, once, and the slide is skipped.
   it('a slide whose update never runs (no frame drawn) still switches the tab, once', () => {

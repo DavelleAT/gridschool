@@ -60,6 +60,10 @@ test('the shell loads on Today with the fonts', async ({ page }) => {
 });
 
 test('tabs switch screens', async ({ page }) => {
+  // the switch itself, with gentle motion so no slide runs ('tabs slide' below checks the slide). In CI the Linux
+  // WebKit build froze its page for seconds while a view transition was pending (run 50207067581's trace: no frames
+  // drawn and the test's own checks blocked 4s), which no timer in the page can get round
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#/today');
   await tab(page, 'Learn').click();
   await expect(page).toHaveURL(/#\/learn$/);

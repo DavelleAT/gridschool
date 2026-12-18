@@ -331,6 +331,11 @@ fieldset.play-pad {
   .play-side .play-coach .ui-btn {
     margin-left: auto;
   }
+  /* dark's coach card (R7a D5) reaches into the gutter by its own padding, so its line keeps the column's width */
+  [data-theme='dark'] .play-side .play-coach {
+    padding-inline: 8px;
+    margin-inline: -8px;
+  }
 }
 .play-side > .play-tools {
   margin-top: auto;

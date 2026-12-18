@@ -153,13 +153,19 @@ test('D12: on a wide screen the rail has the only Settings gear', async ({ page 
   await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
 });
 
-test('D17 + the Alive direction: in dark mode Next up sits on the page (no card), and a done lesson tab reads (its tick on mint)', async ({
+test('D17 + the Alive direction: in dark mode Next up is a card with one sticker strip (owner, 15 Dec, Q6), and a done lesson tab reads (its tick on mint)', async ({
   page,
 }) => {
   await open(page, 'today', 'dark');
   const next = page.locator('.today-next');
   await expect(next).toBeVisible();
-  expect(await next.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  // the owner's dark-mode pick (review4/mocks#dark, R7a D5) replaced "no card": a card on the page with one strip
+  const look = await next.evaluate((e) => {
+    const cs = getComputedStyle(e);
+    return { bg: cs.backgroundColor, strip: parseFloat(cs.borderTopWidth) };
+  });
+  expect(look.bg).not.toBe('rgba(0, 0, 0, 0)');
+  expect(look.strip).toBeGreaterThanOrEqual(5);
   await open(page, 'learn/scan/practice', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true });
   });
