@@ -36,6 +36,26 @@ const KIND: Record<TileKind, [string, string]> = {
   hint: ['pink', 'used a hint'],
   missed: ['tang', 'not right yet'],
 };
+// each tile's shape too, in its corner and in the key, so how it went never rests on color alone (D17): a tick right
+// first time, a turn-back arrow a later try, a bulb a hint, a cross not right yet (tang, like a later try)
+const SHAPE: Record<TileKind, ReactNode> = {
+  first: TICK,
+  later: svg(
+    <>
+      <path d="M5.5 9.5A7 7 0 1 1 5 14" />
+      <path d="M4.5 4.5v5h5" />
+    </>,
+    3,
+  ),
+  hint: svg(
+    <>
+      <path d="M9 17.5h6M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" />
+    </>,
+    2.6,
+  ),
+  missed: svg(<path d="M7 7l10 10M17 7L7 17" />, 3),
+};
 const STAR = svg(<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z" />, 2.2);
 const TARGET = svg(
   <>
@@ -252,6 +272,9 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
               <span className="re-tile-d" aria-hidden="true">
                 {x.digit || i + 1}
               </span>
+              <span className="re-tile-shape" data-kind={x.kind}>
+                {SHAPE[x.kind]}
+              </span>
             </button>
           );
         })}
@@ -259,6 +282,9 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
       <p className="re-key" aria-hidden="true">
         {kinds.map((k) => (
           <span key={k} style={{ '--c': `var(--${KIND[k][0]})` } as CSSProperties}>
+            <i className="re-key-shape" data-kind={k}>
+              {SHAPE[k]}
+            </i>
             {KEY[k]}
           </span>
         ))}

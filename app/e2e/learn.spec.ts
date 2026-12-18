@@ -1855,6 +1855,28 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     for (const d of await tiles.allInnerTexts()) expect(d).toMatch(/^[1-9]$/);
     const bg = (i: number) => tiles.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(await bg(0)).not.toBe(await bg(2));
+    // D17: not color alone; each tile and each key swatch has its shape (a tick, a turn-back arrow), clear of the
+    // number and inside the tile
+    const shape = (l: typeof tiles) => l.evaluate((e) => e.querySelector('svg')?.innerHTML ?? '');
+    const keys = page.locator('.re-key-shape');
+    await expect(keys).toHaveCount(2);
+    expect(await shape(keys.nth(0))).not.toBe(await shape(keys.nth(1)));
+    expect(await shape(tiles.nth(0).locator('.re-tile-shape'))).toBe(await shape(keys.nth(0)));
+    expect(await shape(tiles.nth(2).locator('.re-tile-shape'))).toBe(await shape(keys.nth(1)));
+    const fit = await tiles.nth(2).evaluate((e) => {
+      const t = e.getBoundingClientRect();
+      const s = e.querySelector('.re-tile-shape')?.getBoundingClientRect();
+      const d = e.querySelector('.re-tile-d')?.getBoundingClientRect();
+      if (!s || !d) return null;
+      return {
+        size: s.width,
+        inside: s.left >= t.left && s.right <= t.right + 0.5 && s.top >= t.top && s.bottom <= t.bottom + 0.5,
+        clear: s.left >= d.right - 1 || s.bottom <= d.top + 1,
+      };
+    });
+    expect(fit?.inside, 'the shape inside its tile').toBe(true);
+    expect(fit?.clear, 'the shape clear of the number').toBe(true);
+    expect(fit?.size).toBeGreaterThanOrEqual(14);
     await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
     await expect(page.getByText(/Looking back/)).toBeVisible();
   });
