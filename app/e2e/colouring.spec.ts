@@ -126,3 +126,15 @@ for (const theme of ['light', 'dark']) {
     expect(Math.min(a.width, b.width)).toBeGreaterThanOrEqual(7);
   });
 }
+
+test('Use it clash skips notes 4, 5 and 6 and the given 8', async ({ page }) => {
+  await rejectOne(page);
+  const lines = await page
+    .locator('.board-clash line')
+    .evaluateAll((nodes) => nodes.map((el) => [Number(el.getAttribute('x1')), Number(el.getAttribute('x2'))] as const));
+  expect(lines.length).toBeGreaterThan(0);
+  for (const [a, b] of lines) {
+    for (const x of [4.18, 5.5, 6.18, 6.5, 6.82])
+      expect(Math.min(a, b) > x + 0.15 || Math.max(a, b) < x - 0.15).toBe(true);
+  }
+});

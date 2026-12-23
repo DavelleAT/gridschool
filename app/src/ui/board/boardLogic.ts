@@ -213,30 +213,72 @@ export function clashOf(values: readonly number[], i: number): { to: number; whe
   return null;
 }
 
-/** The clash line's pieces, in grid units: from beside the wrong number to the ring, minus a gap at each number on
- *  the way. `cols` is the grid's width: 9 for a board, and the intro's row (9), column (1) and box (3) too. */
-export function clashSegments(from: number, to: number, values: readonly number[], cols = 9) {
-  const at = (i: number): [number, number] => [(i % cols) + 0.5, Math.floor(i / cols) + 0.5];
-  const [x1, y1] = at(from),
-    [x2, y2] = at(to);
+/** Where digit d's note sits in square i, in board units (0-9): the notes grid is the square less 1px a side. */
+export const notePt = (i: number, d: number): [number, number] => [
+  colOf(i) + 0.025 + (0.95 * (((d - 1) % 3) + 0.5)) / 3,
+  rowOf(i) + 0.025 + (0.95 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
+];
+/** A link badge's radius, in board units (half a note slot), and a hair of air. */
+export const BADGE_R = 0.95 / 6 + 0.02;
+
+export type Obstacle = [number, number, number, number]; // center x/y, half width/height
+export function clearSegments(
+  [x1, y1]: readonly [number, number],
+  [x2, y2]: readonly [number, number],
+  boxes: readonly Obstacle[],
+  { startGap, endGap, minEdge, minMiddle }: { startGap: number; endGap: number; minEdge: number; minMiddle: number },
+) {
   const len = Math.hypot(x2 - x1, y2 - y1);
-  if (len <= 1) return [];
+  if (len <= startGap + endGap) return [];
   const ux = (x2 - x1) / len,
     uy = (y2 - y1) / len;
-  const gaps: [number, number][] = [];
-  values.forEach((v, i) => {
-    if (!v || i === from || i === to) return;
-    const [cx, cy] = at(i);
-    const along = (cx - x1) * ux + (cy - y1) * uy;
-    const off = Math.abs((cx - x1) * uy - (cy - y1) * ux);
-    if (off < 0.4 && along > 0 && along < len) gaps.push([along - 0.3, along + 0.3]);
-  });
-  gaps.sort((a, b) => a[0] - b[0]);
-  const out: [number, number, number, number][] = [];
-  let s = 0.32;
-  for (const [g0, g1] of [...gaps, [len - 0.42, Infinity] as [number, number]]) {
-    if (g0 - s > 0.05) out.push([x1 + ux * s, y1 + uy * s, x1 + ux * g0, y1 + uy * g0]);
-    s = Math.max(s, g1);
+  const span = (p0: number, v: number, lo: number, hi: number): [number, number] | null => {
+    if (Math.abs(v) < 1e-9) return p0 > lo && p0 < hi ? [-Infinity, Infinity] : null;
+    const u0 = (lo - p0) / v,
+      u1 = (hi - p0) / v;
+    return [Math.min(u0, u1), Math.max(u0, u1)];
+  };
+  const START = startGap,
+    END = len - endGap;
+  const cuts: [number, number][] = [];
+  for (const [cx, cy, w, h] of boxes) {
+    const sx = span(x1, ux, cx - w, cx + w),
+      sy = span(y1, uy, cy - h, cy + h);
+    if (!sx || !sy) continue;
+    const c0 = Math.max(sx[0], sy[0], START),
+      c1 = Math.min(sx[1], sy[1], END);
+    if (c0 < c1) cuts.push([c0, c1]);
   }
+  cuts.sort((p, q) => p[0] - q[0]);
+  const out: [number, number, number, number][] = [];
+  const at = (u: number) => [x1 + ux * u, y1 + uy * u] as const;
+  let t = START;
+  cuts.push([END, END]);
+  cuts.forEach(([c0, c1], k) => {
+    const edge = t === START || k === cuts.length - 1;
+    if (c0 - t >= (edge ? minEdge : minMiddle)) out.push([...at(t), ...at(c0)]);
+    t = Math.max(t, c1);
+  });
   return out;
+}
+
+/** From the wrong number to its cause ring. Intro boards may have only one or three columns. */
+export function clashSegments(
+  from: number,
+  to: number,
+  values: readonly number[],
+  cols = 9,
+  notes: readonly (readonly number[] | undefined)[] = [],
+) {
+  const at = (i: number): [number, number] => [(i % cols) + 0.5, Math.floor(i / cols) + 0.5];
+  const a = at(from),
+    b = at(to);
+  if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1) return [];
+  const boxes: Obstacle[] = [];
+  values.forEach((v, i) => {
+    if (i === from || i === to) return;
+    if (v) boxes.push([...at(i), 0.32, 0.34]);
+    else for (const d of notes[i] ?? []) boxes.push([...notePt(i, d), 0.21, 0.23]);
+  });
+  return clearSegments(a, b, boxes, { startGap: 0.32, endGap: 0.42, minEdge: 0.05, minMiddle: 0.05 });
 }

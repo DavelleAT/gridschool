@@ -215,5 +215,6 @@ describe('a wrong try shows its clash as Play does (D1)', () => {
     const { container } = render(<Board {...p} label="Question board" />);
     expect(container.querySelector(`[data-i="${String(blank)}"]`)?.classList.contains('is-wrong')).toBe(true);
     expect(container.querySelector('.board-clash circle')).not.toBeNull();
+    expect(container.querySelector('.board-clash line')).not.toBeNull();
   });
 });

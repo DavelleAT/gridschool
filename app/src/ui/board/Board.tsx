@@ -160,17 +160,19 @@ function sweep(cells: readonly (HTMLElement | null)[], flash: BoardFlash) {
 function Clash({
   from,
   to,
+  notes,
   values,
   ref,
 }: {
   from: number;
   to: number;
+  notes: BoardProps['notes'];
   values: readonly number[];
   ref: Ref<SVGSVGElement>;
 }) {
   return (
     <svg ref={ref} className="board-overlay board-clash" viewBox="0 0 9 9" aria-hidden="true">
-      {clashSegments(from, to, values).map(([a, b, c, d], k) => (
+      {clashSegments(from, to, values, 9, notes).map(([a, b, c, d], k) => (
         <line key={k} x1={a} y1={b} x2={c} y2={d} />
       ))}
       <circle cx={(to % 9) + 0.5} cy={Math.floor(to / 9) + 0.5} r="0.4" />
@@ -392,14 +394,14 @@ export function Board({
       <div className={cls} role="img" aria-label={label} style={style}>
         {items}
         {overlay}
-        {clash ? <Clash ref={clashLine} {...clash} values={values} /> : null}
+        {clash ? <Clash ref={clashLine} {...clash} notes={notes} values={values} /> : null}
       </div>
     );
   return (
     <div className={cls} role="grid" aria-label={label} onKeyDown={onKeyDown} style={style}>
       {items}
       {overlay}
-      {clash ? <Clash ref={clashLine} {...clash} values={values} /> : null}
+      {clash ? <Clash ref={clashLine} {...clash} notes={notes} values={values} /> : null}
     </div>
   );
 }

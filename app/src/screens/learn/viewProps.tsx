@@ -4,7 +4,7 @@
 // marked; this only maps it.
 import { units, values, type CellDigit } from '../../engine';
 import type { BoardProps } from '../../ui/board/Board';
-import type { CellMark, NoteMark } from '../../ui/board/boardLogic';
+import { BADGE_R, clearSegments, notePt, type CellMark, type NoteMark } from '../../ui/board/boardLogic';
 
 type Many<T> = Iterable<T> | null | undefined;
 
@@ -160,13 +160,6 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
 
 const rowOf = (i: number) => Math.floor(i / 9);
 const colOf = (i: number) => i % 9;
-/** Where digit d's note sits in square i, in board units (0-9): the notes grid is the square less 1px a side. */
-const notePt = (i: number, d: number): [number, number] => [
-  colOf(i) + 0.025 + (0.95 * (((d - 1) % 3) + 0.5)) / 3,
-  rowOf(i) + 0.025 + (0.95 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
-];
-/** A link badge's radius, in board units (half a note slot), and a hair of air. */
-const BADGE_R = 0.95 / 6 + 0.02;
 /** Half the width and height of a square's number, with a little air, in board units; the shortest piece of a
  * broken line worth drawing. */
 const DIGIT_W = 0.26,
@@ -206,11 +199,6 @@ export function seesSegments(
 ): [number, number, number, number][] {
   const x1 = colOf(a) + 0.5,
     y1 = rowOf(a) + 0.5;
-  const dx = colOf(b) + 0.5 - x1,
-    dy = rowOf(b) + 0.5 - y1,
-    len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len,
-    uy = dy / len;
   // what's in the way, each as a box round it (centre, half sizes): the numbers between, and every note
   const boxes: [number, number, number, number][] = [];
   for (let i = 0; i < 81; i++) {
@@ -220,36 +208,12 @@ export function seesSegments(
       if (i !== b) boxes.push([colOf(i) + 0.5, rowOf(i) + 0.5, 0.32, 0.32]);
     } else for (const n of notes[i] ?? []) boxes.push([...notePt(i, n), BADGE_R, BADGE_R]);
   }
-  const span = (p0: number, v: number, lo: number, hi: number): [number, number] | null => {
-    if (Math.abs(v) < 1e-9) return p0 > lo && p0 < hi ? [-Infinity, Infinity] : null;
-    const u0 = (lo - p0) / v,
-      u1 = (hi - p0) / v;
-    return [Math.min(u0, u1), Math.max(u0, u1)];
-  };
-  const START = 0.3,
-    END = len - 0.3;
-  const cuts: [number, number][] = [];
-  for (const [cx, cy, w, h] of boxes) {
-    const sx = span(x1, ux, cx - w, cx + w),
-      sy = span(y1, uy, cy - h, cy + h);
-    if (!sx || !sy) continue;
-    const c0 = Math.max(sx[0], sy[0], START),
-      c1 = Math.min(sx[1], sy[1], END);
-    if (c0 < c1) cuts.push([c0, c1]);
-  }
-  cuts.sort((p, q) => p[0] - q[0]);
-  const out: [number, number, number, number][] = [];
-  const at = (u: number) => [x1 + ux * u, y1 + uy * u] as const;
-  let t = START;
-  cuts.push([END, END]);
-  cuts.forEach(([c0, c1], k) => {
-    // the first piece (from its own number) and the last (into the area) always show; one between two things in the
-    // way only when it's half a square or more
-    const edge = t === START || k === cuts.length - 1;
-    if (c0 - t >= (edge ? 0.05 : 0.5)) out.push([...at(t), ...at(c0)]);
-    t = Math.max(t, c1);
+  return clearSegments([x1, y1], [colOf(b) + 0.5, rowOf(b) + 0.5], boxes, {
+    startGap: 0.3,
+    endGap: 0.3,
+    minEdge: 0.05,
+    minMiddle: 0.5,
   });
-  return out;
 }
 
 /**
