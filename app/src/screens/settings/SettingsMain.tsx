@@ -107,7 +107,7 @@ export function SettingsMain() {
             </OutlineList>
           </div>
 
-          <h2 className="settings-h">Sound and touch</h2>
+          <h2 className="settings-h">{hapticWay() === 'none' ? 'Sound' : 'Sound and touch'}</h2>
           <OutlineList>
             <SwitchRow
               icon={<IconSound />}
