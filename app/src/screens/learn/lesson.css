@@ -575,6 +575,16 @@
 .use-nav .lesson-micro {
   white-space: nowrap;
 }
+/* 320px: the words sit closer to the arrows (their tap areas keep their size), so the row stays inside the page where
+   the text runs wider */
+@media (max-width: 340px) {
+  .use-nav {
+    gap: 0;
+  }
+  .use-nav .lesson-micro {
+    margin-inline: -6px;
+  }
+}
 .use-meta > :first-child {
   white-space: nowrap;
 }

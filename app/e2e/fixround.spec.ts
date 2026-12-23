@@ -39,7 +39,8 @@ test('Settings: tapping a row’s words flips its switch, once (Codex C20)', asy
   for (const name of ['Sound', 'Show mistakes']) {
     const sw = page.getByRole('switch', { name });
     const before = await sw.getAttribute('aria-checked');
-    await page.getByText(name, { exact: true }).click();
+    // the row's words, not the section heading ("Sound" is both, E3)
+    await page.getByText(name, { exact: true }).and(page.locator(':not(h2)')).click();
     await expect(sw).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
   }
 });

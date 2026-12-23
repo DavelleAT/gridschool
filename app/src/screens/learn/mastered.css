@@ -112,10 +112,11 @@
   padding: 0;
   list-style: none;
 }
-/* 320px: the columns take the gap, so "Elimination" fits its own at the one size */
+/* 320px: the columns take the gap and some of the margin, so "Elimination" fits its own at the one size */
 @media (max-width: 340px) {
   .mst-shelf-row {
     gap: 0;
+    margin-inline: -10px;
   }
 }
 .mst-shelf-row li {
