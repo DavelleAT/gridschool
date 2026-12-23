@@ -39,7 +39,7 @@ describe('Segmented', () => {
         choices={[
           { value: 'light', label: 'Light' },
           { value: 'dark', label: 'Dark' },
-          { value: 'auto', label: 'Match phone' },
+          { value: 'auto', label: 'Match device' },
         ]}
       />
     );

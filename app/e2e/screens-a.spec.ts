@@ -867,7 +867,7 @@ test('Settings: switches save, Numbers left included, and theme is a radio group
   const motion = page.getByRole('switch', { name: 'Motion' });
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Numbers left' })).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByRole('radio', { name: 'Match phone' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Match device' })).toBeVisible();
   await expect(motion).toBeVisible();
   await expect(page.getByRole('link', { name: /Send feedback/ })).toHaveAttribute('target', '_blank');
   await page.getByRole('link', { name: /How sudoku works/ }).click();
@@ -1363,10 +1363,10 @@ test('Back up (design review M13): the code sits in a short monospace box, and C
   await expect(page.locator('.settings-actions .ui-btn').first()).toHaveText(/Copy code/);
 });
 
-test('Settings at 375 (design review P10): "Match phone" stays on one line in the theme switch', async ({ page }) => {
+test('Settings at 375 (design review P10): "Match device" stays on one line in the theme switch', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await open(page, '#/settings', MID);
-  const opt = page.getByRole('radio', { name: 'Match phone' });
+  const opt = page.getByRole('radio', { name: 'Match device' });
   const h = await opt.evaluate((e) => {
     const r = document.createRange();
     r.selectNodeContents(e);

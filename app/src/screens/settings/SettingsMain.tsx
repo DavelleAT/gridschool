@@ -21,7 +21,7 @@ import { introHref, settingsHref, todayHref } from '../links';
 import { StartOverRow } from './StartOver';
 import { IconChat, IconInfo, IconKeyCount, IconPaste, IconPeers, IconSave, IconTarget, IconText } from '../screenIcons';
 
-const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Match phone' };
+const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Match device' };
 const THEME_CHOICES = THEME_PREFS.map((p) => ({ value: p, label: THEME_LABEL[p] }));
 const NOTE_CHOICES: { value: Settings['noteStyle']; label: string }[] = [
   { value: 'full', label: 'Full notes' },
@@ -169,7 +169,7 @@ export function SettingsMain() {
                 icon={<IconPeers />}
                 tint="mint"
                 title="Highlight row, column and box"
-                sub="Tint the squares a picked square sees."
+                sub="Tap a square to see its row, column and box."
                 {...sw('highlightPeers')}
               />
               {settings.noteStyle === 'marks' ? (
