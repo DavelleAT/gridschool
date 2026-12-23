@@ -44,7 +44,7 @@ import { usePadHold } from '../../ui/board/usePadHold';
 import { CoachCard, FinishedCard } from '../../ui/Card';
 import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
-import { IconBack, IconChevron, IconNotes, IconRedo, IconRefresh, IconUndo } from '../../ui/icons';
+import { IconBack, IconChevron, IconHint, IconNotes, IconRedo, IconRefresh, IconUndo } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow } from '../../ui/board/Tools';
 import { doneUnits, remainingCounts } from '../../ui/board/boardLogic';
@@ -572,6 +572,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
           {...(cost ? { actionNote: cost } : {})}
           action={{
             label: LADDER[s.hint] ?? 'Hint',
+            ...(s.hint ? {} : { icon: <IconHint /> }),
             onClick: () => {
               if (readOnly) return;
               after(updateUseIt(s, { type: 'hint' }, L));

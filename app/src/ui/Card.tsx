@@ -85,7 +85,7 @@ export interface CoachCardProps {
   pose?: PipPose;
   kicker?: string;
   line: ReactNode;
-  action?: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void; icon?: ReactNode };
   /** A short line under the action that's never clamped (C5: Show me's cost stays beside it, not behind More). */
   actionNote?: string;
   pipSize?: number;
@@ -158,12 +158,12 @@ export function CoachCard({
       </div>
       {action && actionNote ? (
         // the note inside the button, as its second line, so the card keeps its height (the keys and board stay put)
-        <Button size="sm" className="ui-coach-act" onClick={action.onClick}>
+        <Button size="sm" variant="white" className="ui-coach-act" onClick={action.onClick}>
           <span>{action.label}</span>
           <small className="ui-coach-note">{actionNote}</small>
         </Button>
       ) : action ? (
-        <Button size="sm" onClick={action.onClick}>
+        <Button size="sm" variant="white" {...(action.icon ? { icon: action.icon } : {})} onClick={action.onClick}>
           {action.label}
         </Button>
       ) : null}
