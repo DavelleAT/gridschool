@@ -290,6 +290,9 @@ test.describe('F4, the smallest phone', () => {
     const asked = Object.values(S).flatMap((t) =>
       t === S.TOGETHER ? [] : pool(t, 'drill').flatMap((_, i) => buildDrillTask(t, 'explain', 'drill', i).opts ?? []),
     );
+    // CI's Linux text runs about 0.7px a letter wider than a Mac's or a phone's; a Mac checks at that width too
+    if (process.platform === 'darwin')
+      await page.addStyleTag({ content: '.q-choice, .q-title { letter-spacing: 0.75px }' });
     const long = await page.evaluate(
       ([titles, reasons]) => {
         // the real question and the real reason, with each text in turn

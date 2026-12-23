@@ -33,7 +33,7 @@ const CLAIMS: [RegExp, Claim][] = [
   // Pointing and Box/Line
   [/^Every \d(?: note)? in the (row|column|box) is in one (row|column|box)\./, (m, q) => confined(m[1]!, m[2]!, q)],
   [
-    /^The (row|column|box)’s \d (?:goes|has to go) in the (row|column|box), so it’s the \2’s \d too\.$/,
+    /^The (row|column|box)’s \d (?:goes|has to go) in the (row|column|box), which gets one \d\.$/,
     (m, q) => putsIn(m[1]!, m[2]!, q),
   ],
   [
@@ -59,7 +59,7 @@ const CLAIMS: [RegExp, Claim][] = [
     (m, q) => confined(m[1]!, m[2]!, q),
   ],
   [
-    /^They’re all inside the (?:rectangle|grid) the pattern squares make\.$/,
+    /^They’re all inside the pattern’s (?:rectangle|grid)\.$/,
     (_, q) =>
       cuts(q).every((i) =>
         [row, col].every((of) => {

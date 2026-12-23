@@ -341,7 +341,7 @@ export function explainSet(x: Position) {
     q = 'Why can the marked ' + n + 's be erased?';
     right = [
       'Every ' + n + ' note in the ' + F + ' is in one ' + TO + '.',
-      'The ' + F + '’s ' + n + ' goes in the ' + TO + ', so it’s the ' + TO + '’s ' + n + ' too.',
+      'The ' + F + '’s ' + n + ' goes in the ' + TO + ', which gets one ' + n + '.',
     ];
     W(
       'Every ' + n + ' note in the ' + TO + ' is in one ' + F + '.',
@@ -400,7 +400,7 @@ export function explainSet(x: Position) {
     const inRows = span(row),
       inCols = span(col);
     W(
-      'They’re all inside the ' + (t === S.XWING ? 'rectangle' : 'grid') + ' the pattern squares make.',
+      'They’re all inside the pattern’s ' + (t === S.XWING ? 'rectangle.' : 'grid.'),
       'Not all of them, and the shape alone rules nothing out. Look at where ' +
         B +
         ' (outlined) can put their ' +

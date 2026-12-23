@@ -475,6 +475,13 @@
   background: var(--surface);
   box-shadow: inset 0 0 0 2px var(--line);
 }
+/* 320px: more room for the words, so a reason keeps to two lines where the text runs wider */
+@media (max-width: 340px) {
+  .q-choice {
+    gap: 8px;
+    padding-inline: 12px 8px;
+  }
+}
 .q-choice.is-on {
   box-shadow: inset 0 0 0 3px var(--tab-on);
 }
