@@ -44,7 +44,7 @@ const RUNG_WORDS: Record<string, string> = { look: 'Hint', area: 'Where?', one: 
 export interface QuestionViewProps {
   task: Question;
   /** "Practice, 3 of 6" */
-  where: string;
+  where?: string;
   /** Looking back at an answered question: no input, no hints. */
   viewing?: boolean;
   readOnly?: boolean;
