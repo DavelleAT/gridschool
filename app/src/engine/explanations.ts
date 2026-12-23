@@ -14,7 +14,7 @@ import {
   unitName,
   unitsOfCell,
 } from './words';
-import { bit, box, choose, col, digits, row, size, units, values } from './solver';
+import { bit, box, choose, col, digits, peers, row, size, units, values } from './solver';
 import { colourName, commonUnits, kiteCrossingCut, lineList, scanVia } from './facts';
 import { blockersOf } from './position';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Catalog invariants and legacy message interpolation. */
@@ -330,89 +330,105 @@ export function explainSet(x: Position) {
       units[f!.unit!]!.some((i) => !b[i] && !move!.key.includes(i)),
     );
   }
+  // Pointing, Box/Line, X-Wing and Swordfish: where the pattern's numbers go can be told from either side, and both
+  // tellings are true (Codex R7b #2). So a wrong option here says something about the notes, or the squares, that this
+  // board shows is false, and it's offered only on a board that does
   if (t === S.POINTING || t === S.BOXLINE) {
-    const B = unitName(f!.box!),
-      L = unitName(f!.line!),
-      LK = unitKind(f!.line!);
-    const onLineAll = units[f!.line!]!.filter((i) => m![i]! & bit(n!)).every((i) => box(i) === box(move!.key[0]!));
-    const inBoxAll = units[f!.box!]!.filter((i) => m![i]! & bit(n!)).every((i) => units[f!.line!]!.includes(i));
-    const alt = hash(x.id + 'r') % 2;
-    const pointRight = alt
-      ? 'The box’s ' + n + ' has to go in the ' + LK + ', so it’s the ' + LK + '’s ' + n + ' too.'
-      : 'Every ' + n + ' in the box is in one ' + LK + '. That ' + LK + '’s other ' + n + 's can go.';
-    const claimRight = alt
-      ? 'The ' + LK + '’s ' + n + ' has to go in the box, so it’s the box’s ' + n + ' too.'
-      : 'Every ' + n + ' in the ' + LK + ' is in one box. That box’s other ' + n + 's can go.';
+    const LK = unitKind(f!.line!),
+      pointing = t === S.POINTING,
+      // the pattern's n's all sit where these two cross: they're all of `from`'s, so `to` loses its others
+      from = pointing ? f!.box! : f!.line!,
+      to = pointing ? f!.line! : f!.box!,
+      F = pointing ? 'box' : LK,
+      TO = pointing ? LK : 'box';
     q = 'Why can the marked ' + n + 's be erased?';
-    if (t === S.POINTING) {
-      right = pointRight;
-      W(
-        claimRight,
-        'Check ' + L + ' (outlined): it has ' + n + 's outside the box too.',
-        { outline: [f!.line!] },
-        !onLineAll,
-      );
-    } else {
-      right = claimRight;
-      W(
-        pointRight,
-        'Check ' + B + ' (outlined): it has ' + n + 's off the line too.',
-        { outline: [f!.box!] },
-        !inBoxAll,
-      );
-    }
+    right = [
+      'Every ' + n + ' note in the ' + F + ' is in one ' + TO + '.',
+      'The ' + F + '’s ' + n + ' goes in the ' + TO + ', so it’s the ' + TO + '’s ' + n + ' too.',
+    ];
     W(
-      'Any square that sees one pattern square loses its ' + n + '.',
-      'Seeing one pattern square isn’t enough: the ' +
+      'Every ' + n + ' note in the ' + TO + ' is in one ' + F + '.',
+      'Check ' + unitName(to) + ' (outlined): it has ' + n + 's outside the ' + F + ' too.',
+      { outline: [to] },
+      move!.cut.some(([j]) => !units[from]!.includes(j)),
+    );
+    const near = (j: number) => move!.key.filter((k) => peers[j]!.includes(k)).length,
+      stays = units.flat().filter((j) => {
+        return !b[j] && m![j]! & bit(n!) && !move!.key.includes(j) && near(j) && near(j) < move!.key.length;
+      });
+    W(
+      'Seeing one pattern square is enough to lose ' + aN(n) + '.',
+      'It isn’t: the ' +
         n +
         ' might be in another pattern square. Only squares that see every pattern square can lose it.',
-      { outline: [t === S.POINTING ? f!.line! : f!.box!] },
+      { outline: [to] },
+      stays.length > 0,
     );
     W(
-      'The ' +
-        (t === S.POINTING ? 'box' : LK) +
-        ' already has its ' +
-        n +
-        ', so the marked squares can’t be ' +
-        n +
-        '.',
-      cap(t === S.POINTING ? B : L) + ' has no ' + n + ' placed yet.',
+      'The ' + F + ' already has its ' + n + '.',
+      cap(unitName(from)) + ' has no ' + n + ' placed yet.',
       {},
+      !units[from]!.some((j) => b[j] === n),
+    );
+    W(
+      'They’re in the same ' + F + ' as the pattern squares.',
+      'They’re in the same ' + TO + ', not the same ' + F + '.',
+      { outline: [from] },
+      move!.cut.some(([j]) => !units[from]!.includes(j)),
     );
   }
   if (t === S.XWING || t === S.SWORDFISH) {
     const s = f!.shape,
       B = lineList(s!.baseKind, s!.bases!),
       C = lineList(s!.crossKind, s!.crosses!),
-      K = numWord(s!.bases!.length);
+      K = numWord(s!.bases!.length),
+      BK = s!.baseKind + 's',
+      CK = s!.crossKind + 's',
+      cut = move!.cut.map(([j]) => j);
     q = 'Why can the marked ' + n + 's be erased?';
     right = [
-      'The ' + K + ' ' + s!.baseKind + 's put their ' + n + 's in these ' + s!.crossKind + 's, one in each.',
-      'Each of these ' + s!.crossKind + 's gets its ' + n + ' from one of the ' + K + ' ' + s!.baseKind + 's.',
+      'The ' + K + ' ' + BK + ' put their ' + n + 's in these ' + CK + ', one in each.',
+      'Each of these ' + CK + ' gets its ' + n + ' from the ' + K + ' ' + BK + '.',
     ];
-    const crossAlso = s!.crossU.every((u) =>
-      units[u]!.filter((i) => m![i]! & bit(n!)).every((i) => move!.key.includes(i)),
-    );
     W(
-      'The ' + K + ' ' + s!.crossKind + 's put their ' + n + 's in these ' + s!.baseKind + 's, one in each.',
+      'These ' + CK + ' have no ' + n + ' notes outside the ' + K + ' ' + BK + '.',
       'Check ' + C + ' (outlined): they have ' + n + 's outside the pattern squares too.',
       { outline: s!.crossU },
-      !crossAlso,
+      cut.length > 0,
     );
+    const span = (of: (j: number) => number) => {
+      const at = move!.key.map(of);
+      return (j: number) => of(j) >= Math.min(...at) && of(j) <= Math.max(...at);
+    };
+    const inRows = span(row),
+      inCols = span(col);
     W(
-      'The pattern squares form a ' + (t === S.XWING ? 'rectangle' : 'grid') + ', so the ' + n + 's inside it go.',
-      'The shape alone rules nothing out. Look at where ' + B + ' (outlined) can put their ' + n + 's.',
+      'They’re all inside the ' + (t === S.XWING ? 'rectangle' : 'grid') + ' the pattern squares make.',
+      'Not all of them, and the shape alone rules nothing out. Look at where ' +
+        B +
+        ' (outlined) can put their ' +
+        n +
+        's.',
       { outline: s!.baseU },
+      cut.some((j) => !inRows(j) || !inCols(j)),
     );
     W(
-      'Each of the ' + K + ' ' + s!.baseKind + 's has more than one ' + n + ', so they all go.',
-      'If every ' + n + ' there went, those ' + s!.baseKind + 's would have nowhere left for the ' + n + '.',
-      {},
+      'The ' + K + ' ' + BK + ' already have their ' + n + 's.',
+      cap(B) + ' have no ' + n + ' placed yet.',
+      { outline: s!.baseU },
+      s!.baseU.every((u) => !units[u]!.some((j) => b[j] === n)),
     );
     W(
-      'The ' + n + 's in the ' + K + ' ' + s!.baseKind + 's share boxes, so the boxes drop the rest.',
-      'Boxes aren’t part of this pattern.',
+      'Each one shares a box with a pattern square.',
+      'Not all of them, and boxes aren’t part of this pattern.',
       {},
+      cut.some((j) => !move!.key.some((k) => box(k) === box(j))),
+    );
+    W(
+      'Seeing one pattern square is enough to lose ' + aN(n) + '.',
+      'It isn’t: that square might not be ' + n + '. Only the rest of ' + C + ' (outlined) can lose it.',
+      { outline: s!.crossU },
+      move!.key.some((k) => peers[k]!.some((j) => m![j]! & bit(n!) && !move!.key.includes(j) && !cut.includes(j))),
     );
   }
   if (t === S.KITE) {
