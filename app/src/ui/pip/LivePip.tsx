@@ -1,5 +1,5 @@
 // Pip with behaviour (the same drawing, pipRig): watching (the eyes follow `target`), happy, wincing, pointing
-// (leans its tip at `target`), cheering, sleeping after 30s with no input, and the rare new-best flip. Blinks at
+// (leans its tip at `target`), cheering, sleeping after 30s with no input (idle only), and the rare new-best flip. Blinks at
 // random every 3-6s, sometimes twice; each reaction has 2-3 variants. With motion off (the phone's reduced motion or
 // the app's Motion switch) Pip holds still poses that change with state, with a short fade.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -27,8 +27,10 @@ const REACTION: Record<PipEvent, [PipPose, number]> = {
   best: ['proud', 1500],
 };
 
-/** How far the pointing pose already leans (pipRig's tilt), and its eye centre in the 144 box. */
-const POINT_TILT = 38;
+/** How far the pointing pose already leans (pipRig's tilt), and the most it leans: past this it reads as falling over,
+ *  and its tip ran into the caption beside it (D23). */
+const POINT_TILT = 10;
+const POINT_MAX = 16;
 
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)';
 
@@ -153,7 +155,8 @@ export function LivePip({ pose = 'idle', size = 52, target, cue, enter, classNam
   const lean = useRef<HTMLSpanElement>(null);
   const [reaction, setReaction] = useState<{ pose: PipPose; ms: number; n: number } | null>(null);
   const [asleep, setAsleep] = useState(false);
-  const shown: PipPose = asleep ? 'sleeping' : (reaction?.pose ?? pose);
+  // only a Pip with nothing to say nods off: never while it cheers, points or thinks (D23: it slept through praise)
+  const shown: PipPose = asleep && !reaction && pose === 'idle' ? 'sleeping' : (reaction?.pose ?? pose);
 
   useEffect(
     () =>
@@ -257,7 +260,7 @@ export function LivePip({ pose = 'idle', size = 52, target, cue, enter, classNam
     if (shown === 'pointing') {
       // the pose points up and right; mirrored for a target on the left
       const angle = (Math.atan2(Math.abs(dx), -dy) * 180) / Math.PI;
-      const turn = Math.max(-POINT_TILT, Math.min(34, angle - POINT_TILT));
+      const turn = Math.max(-POINT_TILT, Math.min(POINT_MAX, angle) - POINT_TILT);
       tip.style.transform = `${dx < 0 ? 'scaleX(-1) ' : ''}rotate(${turn.toFixed(0)}deg)`;
     } else if (look) {
       const d = Math.hypot(dx, dy) || 1;

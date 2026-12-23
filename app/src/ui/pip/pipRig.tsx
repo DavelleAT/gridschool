@@ -62,7 +62,7 @@ export function pipParts(pose: PipPose, { view = 'front', small = false }: RigOp
     by = 40,
     bh = 64,
     cx = 60;
-  const tilt = { thinking: 6, pointing: 38, oops: -8, wince: -7, sleeping: -90 }[pose as string] ?? 0;
+  const tilt = { thinking: 6, pointing: 10, oops: -8, wince: -7, sleeping: -90 }[pose as string] ?? 0;
   const pivot = pose === 'sleeping' ? '60 88' : '60 106';
 
   const body = (

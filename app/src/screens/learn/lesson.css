@@ -254,7 +254,7 @@
 .watch-say {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 14px;
   min-height: 92px;
 }
 .watch-say .pip {
