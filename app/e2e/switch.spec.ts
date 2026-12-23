@@ -52,7 +52,11 @@ test.afterEach(async () => {
 
 /** every tab's page errors; a scenario ends with none */
 function watch(p: Page, errors: string[], name: string): Page {
-  p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  p.on('pageerror', (e) => {
+    // WebKit reports the preview worker's update check as this error when the page moves on mid-fetch; the app catches it
+    if (/^\/localhost:\d+\/\S*\/sw\.js due to access control checks\.$/.test(e.message)) return;
+    errors.push(`${name}: ${e.message}`);
+  });
   return p;
 }
 
