@@ -166,7 +166,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
       <div className="play-best-pipline">
         <LivePip pose={cheers ? 'cheering' : 'idle'} size={96} />
         <p className="play-best-line">
-          Your best {name} time{by > 0 ? `, by ${secondsWords(by)}` : ''}.
+          {by > 0 ? `${secondsWords(by)} faster than your best.` : `Your best ${name} time.`}
           {mistakes ? (
             <span className="play-solved-mistakes">
               {' '}

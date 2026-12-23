@@ -21,7 +21,7 @@ import { clock, clockWords, levelName, ordinal, stuckLink } from './model';
 type BestLine = { best: true; was: number; line: '' } | { best: false; line: string };
 
 /**
- * The best-time line (P3): a new best (and the seconds it beat), none after a hint ("No best time: you used a hint"), or
+ * The best-time line (P3): a new best (and the seconds it beat), none after a hint ("Hints on, so no best time."), or
  * how many puzzles and the best so far. game.data.was is the best before this solve, kept with the puzzle.
  */
 function useBestLine(game: PlayGame): BestLine {
@@ -30,9 +30,12 @@ function useBestLine(game: PlayGame): BestLine {
   const n = stats.solved[game.L] ?? 0;
   const secs = wholeSecs(game.elapsed / 1000);
   const was = game.data.was;
-  if (game.data.hints.length) return { best: false, line: 'No best time: you used a hint.' };
   if (typeof was === 'number' && secs < was) return { best: true, was, line: '' };
-  if (n <= 1) return { best: false, line: `Your first ${name} puzzle. Nice work.` };
+  // the good news first; a hint is no telling-off (E1)
+  const first = n <= 1 ? `Your first ${name} solve!` : '';
+  if (game.data.hints.length)
+    return { best: false, line: [first, 'Hints on, so no best time.'].filter(Boolean).join(' ') };
+  if (first) return { best: false, line: first };
   const best = stats.best[game.L] ?? secs;
   return { best: false, line: `Your ${ordinal(n)} ${name} puzzle. Your best ${name} time is ${clock(best * 1000)}.` };
 }
