@@ -7,12 +7,10 @@ import { useSave } from '../../save';
 import { IconButton } from '../../ui/IconButton';
 import { IconCheck, IconClose } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { lessonHref, lessonOf, lessonSteps, levelOf, nameOf, spotEnded } from './model';
+import { lessonHref, lessonOf, lessonSteps, nameOf, spotEnded, toneOf } from './model';
 import { hasSpot } from '../../engine';
 import { useContext } from 'react';
 import { SpotVisit } from './spotVisit';
-
-const TONE = ['mint', 'blue', 'pink', 'coral', 'sun'] as const;
 
 const NAMES: Record<Stage, string> = { learn: 'Watch', drill: 'Practice', apply: 'Use it', spot: 'Spot', done: '' };
 
@@ -29,7 +27,7 @@ export function LessonHeader({ t, stage, back = 'learn' }: { t: Technique; stage
     <ScreenHeader
       title={nameOf(t)}
       size="small"
-      className={'lesson-head lesson-tone-' + (TONE[levelOf(t)] ?? 'mint')}
+      className={'lesson-head lesson-tone-' + toneOf(t)}
       leading={
         <IconButton
           label={back === 'learn' ? 'Close the lesson' : 'Back to Today'}

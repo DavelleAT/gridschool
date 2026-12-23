@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clashSegments,
+  clearSegments,
   cellLabel,
   cleanDigits,
   cornerSlots,
@@ -157,4 +158,22 @@ describe('clashSegments (Codex C14)', () => {
     v[1] = 0;
     expect(clashSegments(2, 0, v)).toHaveLength(1);
   });
+});
+
+it('merges overlapping gaps on a reversed line and keeps the endpoint clearances', () => {
+  expect(
+    clearSegments(
+      [5, 2],
+      [0, 2],
+      [
+        [2, 2, 1, 1],
+        [3, 2, 1, 1],
+        [4, 4, 1, 1],
+      ],
+      { startGap: 0.25, endGap: 0.5, minEdge: 0.1, minMiddle: 0.5 },
+    ),
+  ).toEqual([
+    [4.75, 2, 4, 2],
+    [1, 2, 0.5, 2],
+  ]);
 });

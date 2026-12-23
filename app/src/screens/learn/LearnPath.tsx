@@ -23,6 +23,7 @@ import {
   checkOpen,
   lessonOf,
   lessonStarted,
+  LEVEL_TONES,
   levelDone,
   masteredCount,
   nodeState,
@@ -37,8 +38,6 @@ import { lessonStepHref } from '../links';
 import './LearnPath.css';
 
 const lessonHref = (t: Technique) => hrefFor('learn', idOf(t));
-/** The level colors (the direction's final picks): no violet. */
-const LEVEL_TONE = ['mint', 'blue', 'pink', 'coral', 'sun'] as const;
 /** What a row's state says to a screen reader (the icon shows it). */
 const SAY: Record<NodeState, string> = {
   done: 'mastered',
@@ -230,7 +229,7 @@ function Level({
   const shut = states.every((s) => s === 'lock');
   const locked = useLockedToast();
   const id = `learn-lvl-${String(g)}`;
-  const tone = LEVEL_TONE[g] ?? 'mint';
+  const tone = LEVEL_TONES[g] ?? 'mint';
   return (
     <section className={`learn-lvl learn-tone-${tone}` + (shut ? ' is-shut' : '')} aria-labelledby={id + '-h'}>
       <h2 className="learn-lvl-h" id={id + '-h'}>

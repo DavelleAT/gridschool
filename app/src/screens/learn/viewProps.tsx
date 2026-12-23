@@ -231,9 +231,6 @@ export function chainSegments(
 ): [number, number, number, number][] {
   const [x1, y1] = notePt(a, d),
     [x2, y2] = notePt(b, d);
-  const dx = x2 - x1,
-    dy = y2 - y1,
-    len = Math.hypot(dx, dy) || 1;
   // what's in the way: each filled square's number, and every other note, as a box round it (centre, half sizes)
   const boxes: [number, number, number, number][] = [];
   for (let i = 0; i < 81; i++) {
@@ -242,34 +239,12 @@ export function chainSegments(
       for (const n of notes[i] ?? [])
         if (!(n === d && (i === a || i === b))) boxes.push([...notePt(i, n), BADGE_R, BADGE_R]);
   }
-  // the stretches of the line (as distances along it) inside a box
-  const cuts: [number, number][] = [
-    [-1, BADGE_R],
-    [len - BADGE_R, len + 1],
-  ];
-  const span = (p0: number, v: number, lo: number, hi: number): [number, number] | null => {
-    if (Math.abs(v) < 1e-9) return p0 > lo && p0 < hi ? [-Infinity, Infinity] : null;
-    const u0 = (lo - p0) / v,
-      u1 = (hi - p0) / v;
-    return [Math.min(u0, u1), Math.max(u0, u1)];
-  };
-  for (const [cx, cy, w, h] of boxes) {
-    const sx = span(x1, dx / len, cx - w, cx + w),
-      sy = span(y1, dy / len, cy - h, cy + h);
-    if (!sx || !sy) continue;
-    const c0 = Math.max(sx[0], sy[0]),
-      c1 = Math.min(sx[1], sy[1]);
-    if (c0 < c1) cuts.push([c0, c1]);
-  }
-  cuts.sort((p, q) => p[0] - q[0]);
-  const out: [number, number, number, number][] = [];
-  const at = (u: number) => [x1 + (dx / len) * u, y1 + (dy / len) * u] as const;
-  let t = 0;
-  for (const [c0, c1] of cuts) {
-    if (c0 - t >= minPiece) out.push([...at(t), ...at(c0)]);
-    t = Math.max(t, c1);
-  }
-  return out;
+  return clearSegments([x1, y1], [x2, y2], boxes, {
+    startGap: BADGE_R,
+    endGap: BADGE_R,
+    minEdge: minPiece,
+    minMiddle: minPiece,
+  });
 }
 
 function overlay({
