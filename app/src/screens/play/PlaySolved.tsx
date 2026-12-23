@@ -30,7 +30,8 @@ function useBestLine(game: PlayGame): BestLine {
   const n = stats.solved[game.L] ?? 0;
   const secs = wholeSecs(game.elapsed / 1000);
   const was = game.data.was;
-  if (typeof was === 'number' && secs < was) return { best: true, was, line: '' };
+  // as recordSolve saves it: a solve with any help, a hint or a number check, is never a best (Codex R7b #3)
+  if (typeof was === 'number' && secs < was && !game.data.hints.length) return { best: true, was, line: '' };
   // the good news first; a hint is no telling-off (E1)
   const first = n <= 1 ? `Your first ${name} solve!` : '';
   if (game.data.hints.length)

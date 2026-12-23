@@ -255,3 +255,62 @@ describe('B14: a key that does nothing says nothing', () => {
     expect(changes).toBe(0);
   });
 });
+
+// Codex R7b #3: a faster solve with help got the new-best screen while the save kept the old best
+describe('E1: a solve with help is never shown as a new best', () => {
+  /** The first Easy puzzle, one square left, 4:10 on the clock, a best of 5:03 to beat; `help` first, then solved. */
+  async function solveAfter(help: 'none' | 'hint' | 'check') {
+    const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+    setSaveStoreForTests(store);
+    await flush();
+    store.setSettings({ showMistakes: help !== 'check' });
+    store.update(startNewPuzzle(0, 'coach'));
+    store.update((s) => ({ ...s, stats: { solved: [1, 0, 0, 0], best: [303, null, null, null] } }));
+    const g = await startPlay(0, 0, 'coach', { auto: false, marks: false });
+    const last = g.given.findIndex((n) => !n);
+    const digit = g.solution[last] ?? 0;
+    g.data.b = g.solution.map((n, i) => (i === last ? 0 : n));
+    store.update(setPlayGame(0, 0, toSave(savePlay({ ...g, elapsed: 250_000, selected: -1 }))));
+    openPuzzle('resume');
+    const { container } = render(
+      <ToastProvider>
+        <PlayGame />
+      </ToastProvider>,
+    );
+    for (let k = 0; k < 50 && !container.querySelector('.play-board'); k++) await flush(100);
+    const press = async (name: RegExp) => {
+      fireEvent.click(screen.getByRole('button', { name }));
+      await flush();
+    };
+    if (help === 'hint') await press(/^Hint/);
+    if (help === 'check') {
+      await press(/^Hint/);
+      await press(/^Yes, check/);
+    }
+    fireEvent.click(container.querySelector(`.play-board [data-i="${String(last)}"]`) as HTMLElement);
+    fireEvent.keyDown(document.body, { key: String(digit) });
+    await flush();
+    expect(readPlayGame(store.get(), 0)?.data.finished).toBeTruthy();
+    return {
+      best: store.get().stats.best[0],
+      tiers: readPlayGame(store.get(), 0)?.data.hints.map((h) => h.tier),
+      celebrated: !!container.querySelector('.play-newbest'),
+      line: container.querySelector('.play-solved-line')?.textContent ?? '',
+    };
+  }
+  it('with no help it is one, on the screen and in the save', async () => {
+    const r = await solveAfter('none');
+    expect(r.celebrated).toBe(true);
+    expect(r.best).toBeLessThan(303);
+  });
+  it.each([
+    ['a hint', 'hint', 1],
+    ['a number check', 'check', 0],
+  ] as const)('after %s the screen says so and the best stays', async (_, help, tier) => {
+    const r = await solveAfter(help);
+    expect(r.tiers).toContain(tier);
+    expect(r.best).toBe(303);
+    expect(r.celebrated).toBe(false);
+    expect(r.line).toBe('Hints on, so no best time.');
+  });
+});
