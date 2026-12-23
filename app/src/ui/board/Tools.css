@@ -31,9 +31,15 @@
 .ui-tools-btn[aria-pressed='true'] svg {
   color: var(--acc-fg);
 }
+/* nothing to undo yet: the outline alone, in muted ink, so it reads as off and not as missing (D28) */
 .ui-tools-btn:disabled {
-  opacity: 0.45;
   pointer-events: none;
+}
+.ui-tools-btn:disabled svg {
+  color: var(--muted);
+}
+.ui-tools-btn:disabled .ic-fill {
+  opacity: 0;
 }
 .ui-tools-tag {
   position: absolute;
