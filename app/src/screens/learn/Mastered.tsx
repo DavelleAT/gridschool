@@ -104,7 +104,7 @@ export default function Mastered({ t }: StageProps) {
           </ul>
         ) : null}
         <div ref={shelf} className={'mst-shelf-wrap' + (ended ? ' is-ended' : '')}>
-          <LevelShelf t={t} next={last ? null : next} />
+          <LevelShelf t={t} next={last ? null : next} fresh={cheer} />
         </div>
         <div className="mst-act">
           {last ? (
@@ -121,15 +121,9 @@ export default function Mastered({ t }: StageProps) {
   );
 }
 
-// long words get a smaller size, so a name wraps between words only, never inside one
-const sizeOf = (name: string) => {
-  const long = Math.max(...name.split(' ').map((w) => w.length));
-  return long >= 10 ? ' is-xlong' : long >= 8 ? ' is-long' : '';
-};
-
 /** The level this skill is in, its skills as named stickers on a shelf: mastered ones white, the next one sun,
  *  the rest outlined. Corner and Center (a side branch, in no level) show none. */
-function LevelShelf({ t, next }: { t: Technique; next: Technique | null }) {
+function LevelShelf({ t, next, fresh }: { t: Technique; next: Technique | null; fresh: boolean }) {
   // a string, so the selector's answer is stable between renders (a new array each time loops)
   const mastered = useSave((s) =>
     GROUPS.flatMap((g) => g[2])
@@ -150,11 +144,11 @@ function LevelShelf({ t, next }: { t: Technique; next: Technique | null }) {
     <div className="mst-shelf">
       <ol className="mst-shelf-row" aria-label={level}>
         {skills.map((k) => (
-          <li key={k} className={state(k) + (k === t ? ' is-this' : '')}>
+          <li key={k} className={state(k) + (k === t ? (fresh ? ' is-this is-new' : ' is-this') : '')}>
             <span className="mst-tile">
               <SkillIcon t={k} />
             </span>
-            <span className={'mst-name' + sizeOf(nameOf(k))} aria-hidden="true">
+            <span className="mst-name" aria-hidden="true">
               {nameOf(k)
                 .split(' ')
                 .map((w, i) => (

@@ -26,7 +26,7 @@
   margin: 4px 0 0;
   font: var(--type-huge);
   font-size: 40px;
-  line-height: 1.02;
+  line-height: 1.1;
   letter-spacing: -0.045em;
   color: var(--ink);
   animation: mst-up 420ms var(--e-out) both;
@@ -46,8 +46,9 @@
   z-index: -1;
   left: -0.03em;
   right: -0.12em;
-  top: 0.16em;
-  bottom: 0.02em;
+  /* over the tall letters too: their tops vanished on navy (D12) */
+  top: 0.02em;
+  bottom: -0.02em;
   background: var(--mint);
   border-radius: 0.12em 0.3em 0.16em 0.34em;
   transform: rotate(-1.4deg);
@@ -137,18 +138,14 @@
   height: 26px;
 }
 .mst-name {
-  font: 800 var(--fs-12) / 1.2 var(--f-body);
+  /* one size for every name (D13) */
+  margin-inline: -8px;
+  font: 800 11px / 1.2 var(--f-body);
   text-align: center;
   color: var(--muted);
 }
 .mst-name span {
   white-space: nowrap;
-}
-.mst-name.is-long {
-  font-size: 11px;
-}
-.mst-name.is-xlong {
-  font-size: 10px;
 }
 .is-done .mst-name,
 .is-next .mst-name {
@@ -164,6 +161,13 @@
 [data-theme='dark'] .mst-shelf-row li.is-done .mst-tile {
   box-shadow: 0 4px 0 var(--night-lip-fixed);
 }
+/* the skill you just mastered, this once: mint, like the word up top (D13) */
+.mst-shelf-row li.is-new .mst-tile,
+[data-theme='dark'] .mst-shelf-row li.is-new .mst-tile {
+  background: var(--mint);
+  color: var(--on-mint);
+  box-shadow: 0 4px 0 var(--mint-d);
+}
 .mst-shelf-row li.is-next .mst-tile {
   background: var(--sun);
   color: var(--ink-fixed);
@@ -174,17 +178,6 @@
   margin: 12px 10px 0;
   font: 600 var(--fs-15) / 1.4 var(--f-body);
   text-align: center;
-}
-@media (max-width: 340px) {
-  .mst-name {
-    font-size: 11px;
-  }
-  .mst-name.is-long {
-    font-size: 10px;
-  }
-  .mst-name.is-xlong {
-    font-size: 9px;
-  }
 }
 
 /* short phones: a smaller headline (two lines, not three) gives the board its height back */
@@ -289,9 +282,6 @@
   .mst-tile svg {
     width: 18px;
     height: 18px;
-  }
-  .mst-name {
-    font-size: 10px;
   }
   .mst-shelf {
     padding-top: 6px;
