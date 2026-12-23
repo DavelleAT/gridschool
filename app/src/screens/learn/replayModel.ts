@@ -26,7 +26,8 @@ export type ReplayStep =
   /** squares ruled out for the digit: hatched */
   | { k: 'hatch'; cells: number[] }
   /** a line between two squares: a strong link, or a "look" line from a number to what it rules out */
-  | { k: 'line'; a: number; b: number; look: boolean }
+  | { k: 'line'; a: number; b: number; look: true }
+  | { k: 'line'; a: number; b: number; look: false; digit: number }
   /** a note of the target square is crossed out by a digit in its units (naked singles, full notes) */
   | { k: 'strike'; cell: number; digit: number }
   /** notes that go: crossed, then flown off */
@@ -107,19 +108,19 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
     (best, f) => ((f.view.chains?.length ?? 0) > (best.chains?.length ?? 0) ? f.view : best),
     fin,
   );
-  const chains = (chainFrame.chains ?? []).map(([a, b]) => [a, b] as const);
+  const chains = chainFrame.chains ?? [];
   const roles = new Map<number, string>(views.flatMap((v) => v.roles ?? []));
   const outline = uniq(views.flatMap((v) => v.outline));
   const key = uniq(views.flatMap((v) => v.key));
 
   const pattern = base ? patternCells(base) : [];
-  const lit = uniq([...key, ...roles.keys(), ...hiIds.map((x) => noteId(x)[0]), ...chains.flat()]);
+  const lit = uniq([...key, ...roles.keys(), ...hiIds.map((x) => noteId(x)[0]), ...chains.flatMap(([a, b]) => [a, b])]);
 
   // the digits the pattern is about, so only their notes show
   const D = new Set<number>([
     ...talked.map((x) => noteId(x)[1]),
     ...hiIds.map((x) => noteId(x)[1]),
-    ...chains.map(([a, b]) => chainDigit(chainFrame, a, b)).filter((d) => d > 0),
+    ...chains.map(([, , d]) => d).filter((d) => d > 0),
     ...(fin.only ? [fin.only] : []),
     ...(base?.only ? [base.only] : []),
   ]);
@@ -176,8 +177,8 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
     if (lit.length) steps.push({ k: 'light', cells: lit.filter((i) => !roles.has(i)), tone: 'key' });
     const a = [...roles].filter(([, r]) => ROLE_A.has(r)).map(([i]) => i);
     const b = [...roles].filter(([, r]) => ROLE_B.has(r)).map(([i]) => i);
-    for (const [x, y] of chains) {
-      steps.push({ k: 'line', a: x, b: y, look: false });
+    for (const [x, y, digit] of chains) {
+      steps.push({ k: 'line', a: x, b: y, look: false, digit });
       const c = [x, y].filter((i) => roles.has(i));
       const ca = c.filter((i) => a.includes(i));
       const cb = c.filter((i) => b.includes(i));
@@ -314,11 +315,6 @@ function sayOf(
 
 const ROLE_A = new Set(['cblue', 'bwing', 'floor']);
 const ROLE_B = new Set(['corange', 'roof', 'end']);
-
-function chainDigit(v: WalkthroughView, a: number, b: number): number {
-  const c = (v.chains ?? []).find((x) => x[0] === a && x[1] === b);
-  return c?.[2] ?? 0;
-}
 
 /** The notes a square has with no notes shown: the digits no peer holds. */
 function candidatesOf(b: readonly number[], i: number): number {

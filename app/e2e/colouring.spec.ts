@@ -138,3 +138,44 @@ test('Use it clash skips notes 4, 5 and 6 and the given 8', async ({ page }) => 
       expect(Math.min(a, b) > x + 0.15 || Math.max(a, b) < x - 0.15).toBe(true);
   }
 });
+
+for (const skill of ['colouring', 'scan']) {
+  test(skill + ' replay links clear the givens and follow the lesson endpoints', async ({ page }) => {
+    await openLesson(page, skill + '/mastered');
+    const links = page.locator(skill === 'scan' ? '.rp-look' : '.rp-chain');
+    await links.first().waitFor({ state: 'attached' });
+    const lines = await links.evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const [x, y, a, b] = ['x1', 'y1', 'x2', 'y2'].map((attr) => Number(el.getAttribute(attr))) as [
+          number,
+          number,
+          number,
+          number,
+        ];
+        return { x, y, a, b };
+      }),
+    );
+    const givens = await page
+      .locator('.rp .board-cell')
+      .evaluateAll((cells) => cells.flatMap((el, i) => (el.querySelector('.board-digit:not(.rp-landed)') ? [i] : [])));
+    expect(givens.length).toBeGreaterThan(10);
+    for (const { x, y, a, b } of lines) {
+      if (skill === 'scan') expect(x === a || y === b).toBe(true);
+      for (const i of givens) {
+        const dx = a - x,
+          dy = b - y,
+          u = (i % 9) + 0.5 - x,
+          v = Math.floor(i / 9) + 0.5 - y;
+        const t = Math.max(0, Math.min(1, (u * dx + v * dy) / (dx * dx + dy * dy)));
+        expect(Math.hypot(u - t * dx, v - t * dy)).toBeGreaterThanOrEqual(0.29);
+      }
+    }
+    if (skill === 'colouring') {
+      // Column 8 links the two bottom-right 9s, with gaps for the 5 and 1.
+      const vertical = lines.filter((l) => l.x === l.a && l.x > 7.8 && l.x < 7.84);
+      expect(vertical.length).toBeGreaterThanOrEqual(2);
+      expect(vertical.some((l) => l.y < 1.05)).toBe(true);
+      expect(vertical.some((l) => l.b > 3.6)).toBe(true);
+    }
+  });
+}

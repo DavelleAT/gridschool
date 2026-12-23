@@ -227,6 +227,7 @@ export function chainSegments(
   d: number,
   filled: readonly number[],
   notes: readonly (readonly number[])[],
+  { digitWidth = DIGIT_W, minPiece = MIN_PIECE } = {},
 ): [number, number, number, number][] {
   const [x1, y1] = notePt(a, d),
     [x2, y2] = notePt(b, d);
@@ -236,7 +237,7 @@ export function chainSegments(
   // what's in the way: each filled square's number, and every other note, as a box round it (centre, half sizes)
   const boxes: [number, number, number, number][] = [];
   for (let i = 0; i < 81; i++) {
-    if (filled[i]) boxes.push([colOf(i) + 0.5, rowOf(i) + 0.5, DIGIT_W, DIGIT_H]);
+    if (filled[i]) boxes.push([colOf(i) + 0.5, rowOf(i) + 0.5, digitWidth, DIGIT_H]);
     else
       for (const n of notes[i] ?? [])
         if (!(n === d && (i === a || i === b))) boxes.push([...notePt(i, n), BADGE_R, BADGE_R]);
@@ -265,7 +266,7 @@ export function chainSegments(
   const at = (u: number) => [x1 + (dx / len) * u, y1 + (dy / len) * u] as const;
   let t = 0;
   for (const [c0, c1] of cuts) {
-    if (c0 - t >= MIN_PIECE) out.push([...at(t), ...at(c0)]);
+    if (c0 - t >= minPiece) out.push([...at(t), ...at(c0)]);
     t = Math.max(t, c1);
   }
   return out;

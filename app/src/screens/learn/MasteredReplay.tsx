@@ -9,7 +9,7 @@ import { S, walkthrough, type Technique } from '../../engine';
 import { cornerSlots } from '../../ui/board/boardLogic';
 import { useMotionOn } from '../../ui/motion';
 import { playSound } from '../../ui/sound';
-import { seesSegments } from './viewProps';
+import { chainSegments, seesSegments } from './viewProps';
 import { STEP_MS, replayOf, type ReplayPlan, type ReplayStep, type Tone } from './replayModel';
 import '../../ui/board/Board.css';
 import './replay.css';
@@ -187,7 +187,7 @@ function Board({
   const struck = new Set<number>(); // digits struck from the sweep target's notes
   const cut = new Set<string>();
   const outlined: number[] = [];
-  const lines: { a: number; b: number; look: boolean }[] = [];
+  const lines: Extract<ReplayStep, { k: 'line' }>[] = [];
   const hit = new Set<number>(); // squares whose digit popped (the sweep's blockers)
   let marked = false;
   const landed = new Map<number, number>();
@@ -215,7 +215,6 @@ function Board({
     const b = u - 18;
     return { x: (b % 3) * 3, y: Math.floor(b / 3) * 3, w: 3, h: 3 };
   };
-  const ctr = (i: number) => [colOf(i) + 0.5, rowOf(i) + 0.5] as const;
   const digitAt = (i: number) =>
     i === stamp?.cell
       ? shown.stamped && stamp.digits.length === 1
@@ -331,12 +330,12 @@ function Board({
             return seesSegments(l.a, l.b, board, notesAt).map(([x1, y1, x2, y2], j) => (
               <line key={`${String(k)}-${String(j)}`} className="rp-look" x1={x1} y1={y1} x2={x2} y2={y2} />
             ));
-          const [x1, y1] = ctr(l.a);
-          const [x2, y2] = ctr(l.b);
-          const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-          const dx = ((x2 - x1) / len) * 0.18;
-          const dy = ((y2 - y1) / len) * 0.18;
-          return <line key={k} className="rp-chain" x1={x1 + dx} y1={y1 + dy} x2={x2 - dx} y2={y2 - dy} />;
+          // The replay is smaller than Watch. Leave extra room beside each given and keep short links.
+          return chainSegments(l.a, l.b, l.digit, board, notesAt, { digitWidth: 0.35, minPiece: 0.1 }).map(
+            ([x1, y1, x2, y2], j) => (
+              <line key={`${String(k)}-${String(j)}`} className="rp-chain" x1={x1} y1={y1} x2={x2} y2={y2} />
+            ),
+          );
         })}
         {shown.stamped
           ? plan.outcome.map((i) => (
