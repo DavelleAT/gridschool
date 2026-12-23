@@ -196,6 +196,30 @@ test('tabs slide: a tab to the right slides forward, back slides back, and the s
   await expect(todayTitle(page)).toBeVisible();
   const can = await page.evaluate(() => typeof document.startViewTransition === 'function');
   test.skip(!can, 'no view transitions in this browser: the switch is instant');
+  // data-slide is set even when the stall timer skips the animation. Inspect the live root
+  // animations when the browser has built the transition pseudo-elements.
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (update) => {
+      const transition = start(update);
+      void transition.ready.then(
+        () => {
+          const names = document.getAnimations().flatMap((a) => (a instanceof CSSAnimation ? [a.animationName] : []));
+          document.documentElement.dataset.observedAnimations = names.join(' ');
+        },
+        () => undefined,
+      );
+      return transition;
+    };
+  });
+  const expectSlide = async () => {
+    const root = page.locator('html');
+    await expect(root).toHaveAttribute('data-observed-animations', /gs-slide-in/);
+    await expect(root).toHaveAttribute('data-observed-animations', /gs-slide-out/);
+    await root.evaluate((el) => {
+      el.removeAttribute('data-observed-animations');
+    });
+  };
   const watch = () =>
     page.evaluate(
       () =>
@@ -215,12 +239,14 @@ test('tabs slide: a tab to the right slides forward, back slides back, and the s
   let seen = watch();
   await tab(page, 'Play').click();
   expect(await seen).toContain('forward');
+  await expectSlide();
   await expect(page).toHaveURL(/#\/play$/);
   await expect(tab(page, 'Play')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('html')).not.toHaveAttribute('data-slide', /./);
   seen = watch();
   await tab(page, 'Learn').click();
   expect(await seen).toContain('back');
+  await expectSlide();
   await expect(page).toHaveURL(/#\/learn$/);
   await expect(tab(page, 'Learn')).toHaveAttribute('aria-current', 'page');
   // Back is not a tab change: no slide
