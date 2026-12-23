@@ -184,7 +184,7 @@ export function explainSet(x: Position) {
       colMissing.length > 1,
     );
     W(
-      'Its box is missing only one number, and that number is ' + n + '.',
+      'Its box is missing only one number, and that is ' + n + '.',
       'The box has ' +
         numWord(units[boxOf(i)]!.filter((j) => !b[j]).length) +
         ' empty squares, so it’s missing more than one number.',
@@ -200,7 +200,7 @@ export function explainSet(x: Position) {
     q = 'Why must ' + n + ' go here?';
     // short enough that the right one isn't always the longest (Codex R5 #2, fresh Claude #57)
     right = [
-      cap(U) + ' needs ' + aN(n) + ', and only this square in it can take one.',
+      cap(U) + ' needs ' + aN(n) + ', and only this square can take one.',
       'In ' + U + ', no other square has ' + aN(n) + ' note.',
     ];
     W(
@@ -210,7 +210,7 @@ export function explainSet(x: Position) {
       ns.length > 1,
     );
     W(
-      cap(U) + ' is missing only one number, and that number is ' + n + '.',
+      cap(U) + ' is missing only one number, and that is ' + n + '.',
       cap(U) +
         ' has ' +
         numWord(units[u!]!.filter((j) => !b[j]).length) +
@@ -226,7 +226,7 @@ export function explainSet(x: Position) {
     );
     const elsewhere = unitsOfCell(i).filter((v) => v !== u && units[v]!.filter((j) => m![j]! & bit(n!)).length > 1);
     W(
-      'In every row, column and box through this square, ' + n + ' has just this one place.',
+      'In its row, column and box, ' + n + ' has just this one place.',
       'Not every one: in ' + unitName(elsewhere[0]!) + ' the ' + n + ' has other places too (outlined).',
       { outline: [elsewhere[0]!] },
       elsewhere.length > 0,
@@ -235,8 +235,8 @@ export function explainSet(x: Position) {
   if (t === S.ELIM) {
     q = 'Why can the marked ' + n + 's be erased?';
     right = [
-      'Each one shares a row, column or box with the ' + n + ' that was just placed.',
-      'They can all see the new ' + n + ', and no row, column or box can hold two ' + n + 's.',
+      'The new ' + n + ' is in the same row, column or box as each of them.',
+      'They can all see the new ' + n + ', and no area can hold more than one ' + n + '.',
     ];
     W(
       'Every note in a square next to a new number has to be cleared.',
@@ -249,7 +249,7 @@ export function explainSet(x: Position) {
       {},
     );
     W(
-      'They’re out of date only where a square shares both a box and a row or column.',
+      'Only squares that share a box and a line with the new ' + n + ' lose theirs.',
       'Some of the marked ' + n + 's share only one of those with the new ' + n + '.',
       {},
       move!.cut.some(
@@ -269,26 +269,19 @@ export function explainSet(x: Position) {
       U = unitName(f!.unit!);
     // the areas the group erases in (a pair in one column and one box uses its digits up in both)
     const cutIn = commonUnits(move!.key).filter((u) => move!.cut.some(([j]) => units[u]!.includes(j))),
-      UA = cutIn.length ? list(cutIn.map(unitName)) : U;
+      KA = list((cutIn.length ? cutIn : [f!.unit!]).map(unitKind));
     q = 'Why can the marked notes be erased?';
     right = [
-      'The ' + numWord(k) + ' pattern squares only hold ' + list(D) + ', so those numbers are used up in ' + UA + '.',
-      cap(numWord(k)) +
-        ' squares in ' +
-        UA +
-        ' share just ' +
-        numWord(k) +
-        ' numbers, ' +
-        list(D) +
-        ', so no other square there can be one of them.',
+      'The pattern squares use up ' + list(D) + ' in the ' + KA + '.',
+      cap(numWord(k)) + ' squares hold just ' + numWord(k) + ' numbers, so the others can’t have them.',
     ];
     W(
-      'The pattern squares share a note, so that note can’t appear anywhere else in ' + U + '.',
+      'The pattern squares share a note, so it can’t go anywhere else.',
       'Sharing one note isn’t enough: squares share notes all the time. Count how many numbers the pattern squares hold between them.',
       {},
     );
     W(
-      'The pattern squares need ' + list(D) + ', so any square that sees one of them can drop those numbers.',
+      'Any square that sees one pattern square loses ' + list(D) + '.',
       'Seeing just one pattern square isn’t enough: that square might be a different number from the one you’d erase. Only a square in ' +
         list(commonUnits(move!.key).map(unitName), 'or') +
         ' (outlined) sees ' +
@@ -297,7 +290,7 @@ export function explainSet(x: Position) {
       { outline: commonUnits(move!.key) },
     );
     W(
-      list(D) + ' have nowhere else to go in ' + U + ', so the pattern squares drop their other notes.',
+      list(D) + ' have nowhere else to go in the ' + unitKind(f!.unit!) + '.',
       'That’s a hidden group. The pattern squares hold only ' +
         list(D) +
         ', and the rest of ' +
@@ -313,27 +306,16 @@ export function explainSet(x: Position) {
       U = unitName(f!.unit!);
     q = 'Why can the marked notes be erased?';
     right = [
-      'In ' + U + ', ' + list(D) + ' only fit in the pattern squares, so those squares must hold ' + list(D) + '.',
-      list(D) +
-        ' have no other place in ' +
-        U +
-        ', so the pattern squares are taken by them and lose their other notes.',
+      'Only the pattern squares can hold ' + list(D) + ' in the ' + unitKind(f!.unit!) + '.',
+      list(D) + ' need all the pattern squares, so no other note fits.',
     ];
     W(
-      'The pattern squares hold only ' + list(D) + ', so those numbers can go from the rest of ' + U + '.',
+      'The pattern squares hold only ' + list(D) + ', and nothing else.',
       'The pattern squares have other notes too, not only ' + list(D) + '.',
       {},
     );
     W(
-      'In ' +
-        U +
-        ', ' +
-        list(D) +
-        ' only fit in the pattern squares, so the other squares in ' +
-        U +
-        ' lose their ' +
-        list(D, 'and') +
-        ' notes.',
+      'The other squares in the ' + unitKind(f!.unit!) + ' lose their ' + list(D) + ' notes.',
       'No other square in ' +
         U +
         ' (outlined) has ' +
@@ -342,7 +324,7 @@ export function explainSet(x: Position) {
       { outline: [f!.unit!] },
     );
     W(
-      'Every other square in ' + U + ' is full, so the pattern squares keep only ' + list(D) + '.',
+      'Every other square in the ' + unitKind(f!.unit!) + ' is full.',
       'Other squares in ' + U + ' are still empty.',
       {},
       units[f!.unit!]!.some((i) => !b[i] && !move!.key.includes(i)),
@@ -350,23 +332,17 @@ export function explainSet(x: Position) {
   }
   if (t === S.POINTING || t === S.BOXLINE) {
     const B = unitName(f!.box!),
-      L = unitName(f!.line!);
+      L = unitName(f!.line!),
+      LK = unitKind(f!.line!);
     const onLineAll = units[f!.line!]!.filter((i) => m![i]! & bit(n!)).every((i) => box(i) === box(move!.key[0]!));
     const inBoxAll = units[f!.box!]!.filter((i) => m![i]! & bit(n!)).every((i) => units[f!.line!]!.includes(i));
     const alt = hash(x.id + 'r') % 2;
     const pointRight = alt
-      ? 'The box’s ' + n + ' has to land on ' + L + ', so no square on ' + L + ' outside ' + B + ' can be ' + n + '.'
-      : 'Every ' + n + ' in ' + B + ' sits on ' + L + ', so the rest of ' + L + ' can’t be ' + n + '.';
+      ? 'The box’s ' + n + ' has to go in the ' + LK + ', so it’s the ' + LK + '’s ' + n + ' too.'
+      : 'Every ' + n + ' in the box is in one ' + LK + '. That ' + LK + '’s other ' + n + 's can go.';
     const claimRight = alt
-      ? L.replace(/^the/, 'The') +
-        '’s ' +
-        n +
-        ' has to land inside ' +
-        B +
-        ', so the box’s squares off the line can’t be ' +
-        n +
-        '.'
-      : 'Every ' + n + ' on ' + L + ' sits in ' + B + ', so the box’s other squares can’t be ' + n + '.';
+      ? 'The ' + LK + '’s ' + n + ' has to go in the box, so it’s the box’s ' + n + ' too.'
+      : 'Every ' + n + ' in the ' + LK + ' is in one box. That box’s other ' + n + 's can go.';
     q = 'Why can the marked ' + n + 's be erased?';
     if (t === S.POINTING) {
       right = pointRight;
@@ -386,14 +362,20 @@ export function explainSet(x: Position) {
       );
     }
     W(
-      'The pattern squares share ' + aN(n) + ', so any square that sees one of them loses its ' + n + '.',
+      'Any square that sees one pattern square loses its ' + n + '.',
       'Seeing one pattern square isn’t enough: the ' +
         n +
         ' might be in another pattern square. Only squares that see every pattern square can lose it.',
       { outline: [t === S.POINTING ? f!.line! : f!.box!] },
     );
     W(
-      cap(t === S.POINTING ? B : L) + ' already has its ' + n + ', so the marked squares can’t be ' + n + '.',
+      'The ' +
+        (t === S.POINTING ? 'box' : LK) +
+        ' already has its ' +
+        n +
+        ', so the marked squares can’t be ' +
+        n +
+        '.',
       cap(t === S.POINTING ? B : L) + ' has no ' + n + ' placed yet.',
       {},
     );
@@ -401,37 +383,34 @@ export function explainSet(x: Position) {
   if (t === S.XWING || t === S.SWORDFISH) {
     const s = f!.shape,
       B = lineList(s!.baseKind, s!.bases!),
-      C = lineList(s!.crossKind, s!.crosses!);
+      C = lineList(s!.crossKind, s!.crosses!),
+      K = numWord(s!.bases!.length);
     q = 'Why can the marked ' + n + 's be erased?';
     right = [
-      cap(B) + ' must put their ' + n + 's in ' + C + ', so the rest of ' + C + ' can’t be ' + n + '.',
-      'Between them, ' + B + ' fill ' + C + ' with one ' + n + ' each, so there’s no room for another ' + n + ' there.',
+      'The ' + K + ' ' + s!.baseKind + 's put their ' + n + 's in these ' + s!.crossKind + 's, one in each.',
+      'Each of these ' + s!.crossKind + 's gets its ' + n + ' from one of the ' + K + ' ' + s!.baseKind + 's.',
     ];
     const crossAlso = s!.crossU.every((u) =>
       units[u]!.filter((i) => m![i]! & bit(n!)).every((i) => move!.key.includes(i)),
     );
     W(
-      cap(C) + ' must put their ' + n + 's in ' + B + ', so the rest of ' + B + ' can’t be ' + n + '.',
+      'The ' + K + ' ' + s!.crossKind + 's put their ' + n + 's in these ' + s!.baseKind + 's, one in each.',
       'Check ' + C + ' (outlined): they have ' + n + 's outside the pattern squares too.',
       { outline: s!.crossU },
       !crossAlso,
     );
     W(
-      'The pattern squares form a ' +
-        (t === S.XWING ? 'rectangle' : 'grid') +
-        ', so any ' +
-        n +
-        ' inside it can be erased.',
+      'The pattern squares form a ' + (t === S.XWING ? 'rectangle' : 'grid') + ', so the ' + n + 's inside it go.',
       'The shape alone rules nothing out. Look at where ' + B + ' (outlined) can put their ' + n + 's.',
       { outline: s!.baseU },
     );
     W(
-      'Each of ' + B + ' has more than one ' + n + ', so those ' + n + 's can all go.',
+      'Each of the ' + K + ' ' + s!.baseKind + 's has more than one ' + n + ', so they all go.',
       'If every ' + n + ' there went, those ' + s!.baseKind + 's would have nowhere left for the ' + n + '.',
       {},
     );
     W(
-      'The ' + n + 's in ' + B + ' are in the same boxes, so the boxes can drop the rest.',
+      'The ' + n + 's in the ' + K + ' ' + s!.baseKind + 's share boxes, so the boxes drop the rest.',
       'Boxes aren’t part of this pattern.',
       {},
     );
@@ -440,11 +419,11 @@ export function explainSet(x: Position) {
     const K = unitName(f!.kite!.knotBox);
     q = 'Why can the marked ' + n + 's be erased?';
     right = [
-      'At least one free end must be ' + n + ', and these squares see both free ends.',
-      'The knot box holds at most one ' + n + ', so a free end is ' + n + '. These squares see both free ends.',
+      'At least one free end is ' + n + ', and these squares see both.',
+      'The box holds just one ' + n + ', so a free end is ' + n + '. These see both.',
     ];
     W(
-      'Both knot squares must be ' + n + ', so the box is full of ' + n + 's.',
+      'Both knot squares must be ' + n + ', and these squares see both.',
       'The knot squares share ' + K + ', so at most one of them can be ' + n + '.',
       {},
     );
@@ -454,7 +433,7 @@ export function explainSet(x: Position) {
       {},
     );
     W(
-      'Both free ends are ' + n + ', so everything near them loses ' + n + '.',
+      'Each free end is ' + n + ', so everything near one loses its ' + n + '.',
       'Not both for sure: at least one free end is ' +
         n +
         ', but the other one might not be. So only a square that sees both is safe to erase from.',
@@ -477,8 +456,8 @@ export function explainSet(x: Position) {
         O = colourName(1 - c!.clash!.side),
         U = unitName(c!.clash!.u);
       right = [
-        'Two ' + C + ' squares share ' + U + '. An area can’t hold two ' + n + 's, so ' + C + ' isn’t ' + n + '.',
-        cap(C) + ' appears twice in ' + U + ', so ' + C + ' is the false color and loses its ' + n + 's.',
+        'One area can’t hold two ' + n + 's, and two ' + C + ' squares share one.',
+        'Two ' + C + ' squares share ' + U + ', so ' + C + ' can’t be ' + n + '.',
       ];
       W(
         'Two ' + C + ' squares share ' + U + ', so ' + C + ' must be ' + n + '.',
@@ -493,16 +472,12 @@ export function explainSet(x: Position) {
       W(both, bothWhy, {});
     } else {
       right = [
-        'One color is all ' + n + 's. Whichever it is, these squares see a square of that color.',
-        'These squares see both colors, and one color is ' + n + ', so they can’t be ' + n + '.',
+        'Whichever color is ' + n + ', these squares see a square of that color.',
+        'One color is ' + n + ', and these squares see both colors.',
       ];
+      W('Blue is ' + n + ', and these squares see a blue square.', 'You don’t know yet which color is ' + n + '.', {});
       W(
-        'Blue is ' + n + ', so every square that sees a blue square loses ' + n + '.',
-        'You don’t know yet which color is ' + n + '.',
-        {},
-      );
-      W(
-        'Every square in the chain is ' + n + ', so everything near it loses ' + n + '.',
+        'Every color is ' + n + ', so everything near the chain loses its ' + n + '.',
         'Only one color of the chain is ' + n + ', never both.',
         {},
       );
@@ -513,16 +488,16 @@ export function explainSet(x: Position) {
     const sk = f!.sky;
     q = 'Why can the marked ' + n + 's be erased?';
     right = [
-      'At least one roof square must be ' + n + ', and these squares see both of them.',
-      cap(aN(n)) + ' has to sit on the roof, and these squares see both roof squares.',
+      'At least one roof square is ' + n + ', and these squares see both.',
+      'If either roof square isn’t ' + n + ', the other is. Both see these squares.',
     ];
     W(
-      'One floor square must be ' + n + ', and these squares see both of them.',
+      'One floor square must be ' + n + ', and these squares see both.',
       'Nothing forces a floor square to be ' + n + ': both could be other numbers.',
       {},
     );
     W(
-      'The roof squares are both ' + n + ', so everything near them loses ' + n + '.',
+      'Each roof square is ' + n + ', so everything near one loses its ' + n + '.',
       'Not both for sure: at least one roof square is ' +
         n +
         ', but the other one might not be. So only a square that sees both is safe to erase from.',
@@ -543,36 +518,28 @@ export function explainSet(x: Position) {
     const [px, py, z] = f!.xyz!;
     q = 'Why can the marked ' + z + 's be erased?';
     right = [
-      'The pivot is ' +
-        px +
-        ' or ' +
-        py +
-        ', and either way a wing becomes ' +
-        z +
-        ', so squares seeing both wings lose ' +
-        z +
-        '.',
-      'Whichever the pivot is, one wing ends up ' + z + '. These squares see both wings, so they can’t be ' + z + '.',
+      'The pivot is ' + px + ' or ' + py + '. Either way, one of the wings is ' + z + '.',
+      'One wing has to be ' + z + ', and these squares see both wings.',
     ];
     W(
-      'One wing will be ' + z + ', so any square that sees either wing can drop its ' + z + '.',
+      'One wing will be ' + z + ', so any square that sees either wing loses its ' + z + '.',
       'Seeing one wing isn’t enough: that wing might be its other number, with the ' +
         z +
         ' in the other wing. A square has to see both.',
       {},
     );
     W(
-      'The pivot has two notes, so we can assume it’s ' + px + ' and follow that.',
+      'The pivot has two notes, so we can guess it’s ' + px + ' and go from there.',
       'Never assume: the pivot could just as well be ' + py + '.',
       {},
     );
     W(
-      'The pivot and the wings all share ' + z + ', so the pivot is ' + z + '.',
+      'The wings and the pivot share ' + z + ', so the pivot is ' + z + '.',
       'The pivot has no ' + z + ' note at all.',
       {},
     );
     W(
-      'The two wings share ' + z + ', so neither wing can actually be ' + z + '.',
+      'Both wings have ' + aN(z) + ' note, so neither of the wings is ' + z + '.',
       'Sharing a note doesn’t rule it out: either wing can still be ' + z + '.',
       {},
     );
@@ -582,10 +549,10 @@ export function explainSet(x: Position) {
     q = 'Why can the marked ' + z + 's be erased?';
     right = [
       'The ' + z + ' is in the pivot or a wing, and these squares see all three.',
-      'Whatever the pivot is, one of the three squares is ' + z + ', and these squares see all three.',
+      'One of the three squares has to be ' + z + ', and these see every one.',
     ];
     W(
-      'One wing will be ' + z + ', so any square that sees both wings loses its ' + z + '.',
+      'One wing will be ' + z + ', and these squares see both wings.',
       'The ' +
         z +
         ' could be in the pivot instead: it has ' +
@@ -616,15 +583,7 @@ export function explainSet(x: Position) {
     q = 'Why can the marked ' + X + 's be erased?';
     right = [
       'One wing must be ' + X + ', and these squares see both wings.',
-      'If neither wing were ' +
-        X +
-        ', both would be ' +
-        Y +
-        ', and the link would have no ' +
-        Y +
-        '. So one wing is ' +
-        X +
-        '.',
+      'If neither wing were ' + X + ', the link would have no place for its ' + Y + '.',
     ];
     W(
       'Both wings are ' + X + ', so everything near them loses ' + X + '.',
@@ -658,27 +617,11 @@ export function explainSet(x: Position) {
       FL = unitName(e!.farU);
     q = 'Why can the marked ' + n + ' be erased?';
     right = [
-      'If it were ' +
-        n +
-        ', the link’s ' +
-        n +
-        ' would be in ' +
-        NL +
-        ', and the box would have no room for ' +
-        aN(n) +
-        '.',
-      'Whichever end of the link is ' +
-        n +
-        ', this square sees ' +
-        aN(n) +
-        ': the far end itself, or the box’s ' +
-        n +
-        ' in ' +
-        FL +
-        '.',
+      'If it were ' + n + ', the box would have no place left for its ' + n + '.',
+      'Whichever end of the link is ' + n + ', this square sees ' + aN(n) + '.',
     ];
     W(
-      'The box’s ' + n + 's all sit in one line, so the rest of that line loses its ' + n + '.',
+      'The box’s ' + n + 's all sit in one line, so that line’s other ' + n + 's go.',
       'They sit in a row and a column, not in one line.',
       { outline: [e!.boxU] },
     );
@@ -689,12 +632,12 @@ export function explainSet(x: Position) {
       {},
     );
     W(
-      'The box’s ' + n + ' must be in ' + NL + ', so ' + FL + ' loses its ' + n + 's.',
+      'The box’s ' + n + ' must be in ' + NL + ', not in ' + FL + '.',
       'You don’t know yet which line holds the box’s ' + n + '.',
       {},
     );
     W(
-      'The empty part of the box can’t hold ' + aN(n) + ', so squares in line with it can’t either.',
+      'The empty part of the box can’t hold ' + aN(n) + ', so this square can’t.',
       'The empty part just has no ' + n + ' notes. On its own it rules nothing out.',
       { outline: [e!.boxU] },
     );
@@ -709,12 +652,16 @@ export function explainSet(x: Position) {
       'Only these two squares in ' + U + ' can be ' + n + '.',
     ];
     W(
-      'Both squares have exactly two notes each.',
+      'Both squares have exactly two notes each, so they’re linked.',
       'Count the notes: ' + list(values(m![a]!)) + ' in one, ' + list(values(m![c]!)) + ' in the other.',
       {},
       !both,
     );
-    W('Both squares will end up as ' + n + '.', 'They share ' + U + ', so they can’t both be ' + n + '.', {});
+    W(
+      'Both of these squares in the ' + unitKind(x.unit) + ' will end up as ' + n + '.',
+      'They share ' + U + ', so they can’t both be ' + n + '.',
+      {},
+    );
     for (const v of commonUnits(move!.key).filter((v) => v !== x.unit)) {
       const o = units[v]!.filter((i) => !b[i] && m![i]! & bit(n!));
       W(
@@ -732,17 +679,22 @@ export function explainSet(x: Position) {
         o.length > 2 && !units[v]!.some((i) => b[i] === n),
       );
     }
-    W('No other square on the board can be ' + n + '.', 'Other squares on the board can still be ' + n + '.', {});
+    W(
+      'No other square on the whole board can still be ' + n + '.',
+      'Other squares on the board can still be ' + n + '.',
+      {},
+    );
   }
   if (t === S.CORNER) {
     const U = unitName(x.unit),
+      UK = unitKind(x.unit),
       k = move!.key.length,
       K = numWord(k),
       blank = units[x.unit]!.filter((j) => !b[j]);
     q = 'Why mark ' + aN(n) + ' in these ' + K + ' squares?';
     right = [
-      'They’re the only squares in ' + U + ' that can still take ' + aN(n) + '.',
-      'Every other empty square in ' + U + ' already sees ' + aN(n) + ', so it’s one of these.',
+      'They’re the only squares in the ' + UK + ' that can still take ' + aN(n) + '.',
+      'Every other empty square in the ' + UK + ' already sees ' + aN(n) + '.',
     ];
     W(
       'The ' + n + ' goes in ' + (k === 2 ? 'both' : 'all three') + ' of them, so each one gets a mark.',
@@ -750,7 +702,7 @@ export function explainSet(x: Position) {
       {},
     );
     W(
-      cap(U) + ' has just ' + K + ' empty squares left, so they get the marks.',
+      'The ' + UK + ' has just ' + K + ' empty squares left, so they get the marks.',
       cap(U) + ' has ' + numWord(blank.length) + ' empty squares.',
       { outline: [x.unit] },
       blank.length > k,
@@ -761,7 +713,7 @@ export function explainSet(x: Position) {
     ] as const) {
       const o = blank.filter((j) => !move!.key.includes(j) && !units[U2(j)]!.some((c) => b[c] === n));
       W(
-        'They’re the only squares in ' + U + ' with no ' + n + ' in their ' + w + '.',
+        'They’re the only squares in the ' + UK + ' with no ' + n + ' in their ' + w + '.',
         'Not the only ones: the outlined ' +
           plural(o.length, 'square') +
           ' ' +
@@ -799,7 +751,7 @@ export function explainSet(x: Position) {
     q = 'Why are ' + D + ' the center marks here?';
     right = [
       'Every other number is already in its row, column or box.',
-      'Its row, column and box already hold every other number.',
+      'Its box, row and column hold every other number.',
     ];
     for (const [u, w] of [
       [rowOf(i), 'row'],
@@ -823,7 +775,7 @@ export function explainSet(x: Position) {
       boxOnly.length > 0,
     );
     W(
-      'Center marks list the numbers this square can’t be.',
+      'Center marks list every other number, the ones this square can’t be.',
       'It’s the other way round: center marks are what a square can still be.',
       {},
     );

@@ -34,13 +34,19 @@ describe('no one cue in the wording picks the right why option (C17, Codex R5 #2
     const w = words(t);
     return new Set([...w, ...w.slice(1).map((x, k) => `${w[k] ?? ''} ${x}`), 'first:' + (w[0] ?? '')]);
   };
-  for (const [name, t] of [
-    ['Scanning', S.SCAN],
-    ['Naked singles', S.NAKED_SINGLE],
-    ['Hidden singles', S.HIDDEN_SINGLE],
-  ] as const)
+  // every skill with a why question (R7b: the harder ones ran to 140 characters, the right one often the longest)
+  const asked = Object.entries(S).filter(
+    ([, t]) => t !== S.TOGETHER && pool(t, 'drill').some((_, i) => buildDrillTask(t, 'explain', 'drill', i).opts?.all),
+  );
+  it('covers the skills that ask why', () => {
+    expect(asked.length).toBeGreaterThanOrEqual(19);
+  });
+  for (const [name, t] of asked)
     it(name, () => {
       const boards = pool(t, 'drill').map((_, idx) => buildDrillTask(t, 'explain', 'drill', idx).opts!.all);
+      // three lines at 320 at most
+      for (const o of boards.flat()) expect(o.text.length, o.text).toBeLessThanOrEqual(70);
+      for (const all of boards) expect(new Set(all.map((o) => o.text)).size).toBe(all.length);
       const seen = new Set(boards.flatMap((all) => all.flatMap((o) => [...cues(o.text)])));
       const giveaways = [...seen].filter((c) =>
         boards.every((all) => all.every((o) => cues(o.text).has(c) === !!o.right)),
