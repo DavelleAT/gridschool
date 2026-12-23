@@ -144,7 +144,10 @@ for (const theme of ['light', 'dark'] as const) {
             for (const el of cell.querySelectorAll<HTMLElement>('.board-digit, .board-notes i, .board-marks b')) {
               const cs = getComputedStyle(el);
               const own = parse(cs.backgroundColor);
-              const under = own[3] ? over(own, bg) : bg;
+              // Coloring draws the diamond on a separate layer behind the unclipped number.
+              const backing = getComputedStyle(el, '::before');
+              const surface = own[3] ? over(own, bg) : bg;
+              const under = backing.content === 'none' ? surface : over(parse(backing.backgroundColor), surface);
               const [r, g, b, a] = parse(cs.color);
               const seen = over([r, g, b, a * opacityTo(el, cell)], under);
               out.push({ fill, what, ratio: ratio(seen, under), need: 4.5 });
