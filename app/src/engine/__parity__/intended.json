@@ -2276,6 +2276,31 @@
       "from": "'from every square that sees a blue square and an orange square'",
       "to": "'from every square that sees a blue square (circles) and an orange square (diamonds)'",
       "all": true
+    },
+    {
+      "why": "D2: identify the two groups by shape in wrap questions too",
+      "file": "teach/prompts",
+      "from": "from every square of the color with two squares that see each other",
+      "to": "from the group where two circles or two diamonds see each other",
+      "all": true
+    },
+    {
+      "why": "D2: name both shapes in the short wrap question",
+      "file": "teach/prompts",
+      "from": "Erase every '+x.facts.digit+' of the color with two squares that see each other.",
+      "to": "Erase each '+x.facts.digit+' in the group with two circles or diamonds that clash."
+    },
+    {
+      "why": "D2: introduce the blue circle in Watch",
+      "file": "walkthroughs",
+      "from": "Start anywhere. Color this square blue.",
+      "to": "Start anywhere. Mark this square with a blue circle."
+    },
+    {
+      "why": "D2: introduce the orange diamonds on the first two links in Watch",
+      "file": "walkthroughs",
+      "from": "k===0?'A strong link in '+unitName(u)+' joins it to the next square. One of them is '+n+' and the other isn’t, so it gets the other color: orange.':",
+      "to": "k===0?'Only one end of this strong link in column 8 is '+n+'. Mark the other end with an orange diamond.':k===1?'Next link, in '+unitName(u)+': another orange diamond.':"
     }
   ]
 }
