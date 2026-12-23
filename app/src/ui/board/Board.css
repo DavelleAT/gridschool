@@ -517,7 +517,7 @@
 .board-cell.m-orange .board-notes i:is(.n-link, .n-hi),
 .board-cell.m-orange .board-marks b:is(.n-link, .n-hi) {
   position: relative;
-  isolation: isolate;
+  z-index: 1; /* The rounded end of a chain must stay behind the badge. */
   background: transparent;
   box-shadow: none;
 }

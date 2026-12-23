@@ -86,6 +86,7 @@ for (const theme of ['light', 'dark']) {
           return {
             text: el.textContent,
             clip: style.clipPath,
+            layer: Number(style.zIndex),
             shape: backing.clipPath,
             width: parseFloat(backing.width),
             font: parseFloat(style.fontSize),
@@ -95,6 +96,7 @@ for (const theme of ['light', 'dark']) {
       for (const m of metrics) {
         expect(m.text).toBe('9');
         expect(m.clip).toBe('none');
+        expect(m.layer).toBeGreaterThan(0);
         expect(m.shape).toContain('polygon');
         expect(m.font).toBeGreaterThanOrEqual(size === 'bigger' ? 9 : 8);
         expect(m.width).toBeGreaterThanOrEqual(m.font * 1.35);
