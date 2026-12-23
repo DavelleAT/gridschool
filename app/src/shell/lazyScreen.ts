@@ -43,13 +43,24 @@ const idle = (fn: () => void) => {
   else setTimeout(fn, 1500);
 };
 
+/** Code that's already here, given to React.lazy at once: a promise would show one empty frame first (D13: a blank page
+ *  between the solve and Mastered). */
+const now = <T>(value: T) =>
+  ({
+    then: (ok: (v: T) => void) => {
+      ok(value);
+    },
+  }) as Promise<T>;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- React.lazy's own bound: any props
 export function lazyScreen<T extends ComponentType<any>>(load: Load<T>): LazyExoticComponent<T> {
-  const safe = loadWhenOnline(load);
+  let got: { default: T } | null = null;
+  const fetch = loadWhenOnline(load);
+  const safe: Load<T> = async () => (got = await fetch());
   loaders.push(safe);
   // registered after the warm-up started (a lesson's steps, once Learn's code is in): warmed too
   if (warmed) idle(() => void safe().catch(() => undefined));
-  return lazy(safe);
+  return lazy(() => (got ? now(got) : safe()));
 }
 
 /** Fetches every screen's code while the browser is idle (once). Failures are left for the screen to meet. */
