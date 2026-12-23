@@ -1177,6 +1177,14 @@ fieldset.play-pad {
   }
 }
 
+/* a tall phone or a wide screen: a bigger coach Pip, so its wince and cheer show (D30) */
+@media (max-width: 759px) and (min-height: 781px), (min-width: 900px) {
+  .play-coach .pip-svg {
+    width: 68px;
+    height: 68px;
+  }
+}
+
 /* Dark: the coach is a raised card with one blue sticker strip on top (the owner's pick from the Q6 mock,
    review4/mocks#dark, values as mocked). It takes exactly the old row's height, so the keys don't move. */
 [data-theme='dark'] .play-coach {
