@@ -8,6 +8,7 @@ import type { ScreenId } from './router';
 const ORDER: readonly ScreenId[] = ['today', 'learn', 'play'];
 
 let shown: (() => void) | null = null;
+let cancelSlide: (() => void) | null = null;
 
 /** The shell calls this once the new screen is on the page (scrolled to the top): the slide can start. */
 export function screenShown(): void {
@@ -37,6 +38,7 @@ export const SLIDE_STALL_MS = 250;
 
 /** Changes tab with a slide when it can (`go` makes the change); otherwise just calls `go`. */
 export function slideTab(from: ScreenId, to: ScreenId, go: () => void): void {
+  cancelSlide?.();
   if (!canSlide(from, to)) {
     go();
     return;
@@ -49,6 +51,8 @@ export function slideTab(from: ScreenId, to: ScreenId, go: () => void): void {
   };
   const root = document.documentElement;
   const done = () => {
+    if (cancelSlide !== done) return;
+    cancelSlide = null;
     window.clearTimeout(stall);
     delete root.dataset.slide;
   };
@@ -63,15 +67,16 @@ export function slideTab(from: ScreenId, to: ScreenId, go: () => void): void {
     } catch {
       // the slide is over anyway
     }
-    delete root.dataset.slide;
+    done();
   }, SLIDE_STALL_MS);
+  cancelSlide = done;
   root.dataset.slide = ORDER.indexOf(to) > ORDER.indexOf(from) ? 'forward' : 'back';
   try {
     t = document.startViewTransition(
       () =>
         new Promise<void>((resolve) => {
           // the switch already happened without the slide (a stalled frame, above): nothing left to show
-          if (went) {
+          if (went || cancelSlide !== done) {
             resolve();
             return;
           }

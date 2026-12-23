@@ -182,6 +182,42 @@ describe('tab slides', () => {
     }
   });
 
+  it('a stalled tab cannot replace a later tap or clear its direction', async () => {
+    vi.useFakeTimers();
+    try {
+      media(false);
+      setAppMotion(true);
+      const updates: (() => Promise<void>)[] = [];
+      const finishes: (() => void)[] = [];
+      const start = (cb: () => Promise<void>) => {
+        updates.push(cb);
+        return { finished: new Promise<void>((resolve) => finishes.push(resolve)), skipTransition: vi.fn() };
+      };
+      Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
+      const today = vi.fn();
+      const play = vi.fn();
+      slideTab('learn', 'today', today);
+      slideTab('learn', 'play', play);
+      void updates[1]?.();
+      vi.advanceTimersByTime(SLIDE_STALL_MS);
+      expect(today).not.toHaveBeenCalled();
+      void updates[0]?.();
+      finishes[0]?.();
+      await Promise.resolve();
+      expect(today).not.toHaveBeenCalled();
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(document.documentElement.dataset.slide).toBe('forward');
+      finishes[1]?.();
+      await Promise.resolve();
+      expect(document.documentElement.dataset.slide).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+      setAppMotion(false);
+      delete (document as { startViewTransition?: unknown }).startViewTransition;
+      delete document.documentElement.dataset.slide;
+    }
+  });
+
   // CI WebKit (main run 49953859916): the page drew no frame, so the slide's update never ran and a tab tap left the
   // address on #/today for good. The tap goes through anyway, once, and the slide is skipped.
   it('a slide whose update never runs (no frame drawn) still switches the tab, once', () => {
