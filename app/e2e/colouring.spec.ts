@@ -44,3 +44,19 @@ test('Notes reveals the original notes before Erase clears them', async ({ page 
   await page.getByRole('button', { name: 'Erase', exact: true }).click();
   await expect(cell).toHaveText('');
 });
+
+test('small Use it warning stays at the edge, clear of the number', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const cell = await rejectOne(page);
+  const warning = await cell.evaluate((el) => {
+    const style = getComputedStyle(el, '::after');
+    const box = el.getBoundingClientRect();
+    const number = el.querySelector('.board-digit')!.getBoundingClientRect();
+    return { img: style.backgroundImage, border: style.borderStyle, width: parseFloat(style.borderWidth),
+      gap: Math.min(number.top-box.top,box.bottom-number.bottom,number.left-box.left,box.right-number.right) };
+  });
+  expect(warning.img).toBe('none');
+  expect(warning.border).toBe('dashed');
+  expect(warning.width).toBeGreaterThanOrEqual(1);
+  expect(warning.gap).toBeGreaterThanOrEqual(warning.width);
+});
