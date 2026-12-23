@@ -84,13 +84,15 @@ export function PlayGame() {
   const [confirm, setConfirm] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
   const api = usePlayGame(intent, confirm, toast);
-  // the first mistake shown mentions the color-blind shapes, once (E7)
+  const { game: g, prefs } = api;
+  // the first mistake shown mentions the color-blind shapes, once (E7): a wrong number as it goes in, or, with Show
+  // mistakes off, the ones "Yes, check" turned red (Codex R7b #5). Nothing is shown before that Yes, so nothing is said
   const mistake = api.note?.kind === 'wrong' ? api.note : null;
+  const checked = !!g?.marks.bad?.length && !g.data.finished;
   const shapesTip = useEffectEvent(useShapesTip());
   useEffect(() => {
-    if (mistake) shapesTip();
-  }, [mistake]);
-  const { game: g, prefs } = api;
+    if (mistake || checked) shapesTip();
+  }, [mistake, checked]);
 
   // a puzzle that isn't there (none open at this difficulty): back to setup
   useEffect(() => {

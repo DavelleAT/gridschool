@@ -7,6 +7,7 @@ import { SaveStore, memoryAdapter, readPlayGame, setPlayGame } from '../../save'
 import { setSaveStoreForTests } from '../../save/hooks';
 import { pip } from '../../ui/pip/pipBus';
 import { ToastProvider } from '../../ui/Toast';
+import { SHAPES_TIP, SHAPES_TIP_MS } from '../shapesTip';
 import { openPuzzle } from './intent';
 import { startNewPuzzle, toSave } from './model';
 import { PlayGame } from './PlayGame';
@@ -312,5 +313,42 @@ describe('E1: a solve with help is never shown as a new best', () => {
     expect(r.best).toBe(303);
     expect(r.celebrated).toBe(false);
     expect(r.line).toBe('Hints on, so no best time.');
+  });
+});
+
+// Codex R7b #5: with Show mistakes off, the first mistake is the one "Yes, check" turns red, and no tip came with it
+describe('E7: the shapes tip with Show mistakes off', () => {
+  const tips = () => [...document.querySelectorAll('.ui-toast')].filter((t) => t.textContent.includes(SHAPES_TIP));
+  const yes = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, check' }));
+    await flush(SHAPES_TIP_MS + 200);
+  };
+  it('nothing before Yes; once after a check that finds a mistake; never again', async () => {
+    const { store } = await guessThenHint(false);
+    await flush(SHAPES_TIP_MS * 2);
+    expect(tips()).toHaveLength(0);
+    expect(store.get().app.shapesTip).toBeUndefined();
+    await yes();
+    expect(document.querySelectorAll('.play-board .is-wrong').length).toBeGreaterThan(0);
+    expect(tips()).toHaveLength(1);
+    expect(store.get().app.shapesTip).toBe(true);
+    // the toast goes; the same number put in again and checked again says nothing more
+    await flush(10_000);
+    expect(tips()).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: /^Hint/ }));
+    await flush();
+    await yes();
+    expect(document.querySelectorAll('.play-board .is-wrong').length).toBeGreaterThan(0);
+    expect(tips()).toHaveLength(0);
+  });
+  it('a check that finds every number right says nothing', async () => {
+    const { store } = await guessThenHint(true);
+    await yes();
+    expect(tips()).toHaveLength(0);
+    expect(store.get().app.shapesTip).toBeUndefined();
   });
 });
