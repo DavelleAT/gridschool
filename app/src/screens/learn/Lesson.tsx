@@ -48,10 +48,21 @@ function validStage(t: Technique, want: Stage, mastered: boolean): Stage {
   return want;
 }
 
+/** Entering a step is recorded as the live app records it (last opened, seen, the stage), once the step is on screen: it
+ *  waits with the step while its code arrives. Recorded sooner, Mastered's cheer was spent before Mastered opened. */
+function Entered({ t, stage }: { t: Technique; stage: Stage }) {
+  const { writer } = useSaveStatus();
+  const { update } = useSaveActions();
+  useEffect(() => {
+    if (writer !== 'active') return;
+    update(openLesson(t, stage));
+  }, [t, stage, writer, update]);
+  return null;
+}
+
 function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   const save = useSave((s) => s);
   const status = useSaveStatus();
-  const { update } = useSaveActions();
   // no step in the route: where you left it, read once (the steps you move to name themselves)
   const [opening] = useState(() => openingStage(save, t));
   const want = isStageRoute(step) ? STAGE_OF[step] : opening;
@@ -59,12 +70,6 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   const stage = validStage(t, want, mastered);
   const writer = status.writer;
   useLessonKeys('learn');
-
-  // entering a step is recorded as the live app records it (last opened, seen, the stage)
-  useEffect(() => {
-    if (writer !== 'active') return;
-    update(openLesson(t, stage));
-  }, [t, stage, writer, update]);
 
   const go = (next: Stage) => {
     window.location.hash = lessonHref(t, next);
@@ -105,6 +110,7 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
         {stage === 'apply' ? <UseIt key={mount('u')} {...props} /> : null}
         {stage === 'spot' ? <Spot key={mount('s')} {...props} /> : null}
         {stage === 'done' ? <Mastered key={mount('m')} {...props} /> : null}
+        <Entered key={`${String(t)}.${stage}`} t={t} stage={stage} />
       </Suspense>
     </SpotVisit.Provider>
   );
