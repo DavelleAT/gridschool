@@ -139,7 +139,7 @@
 }
 .mst-name {
   /* one size for every name (D13) */
-  margin-inline: -8px;
+  margin-inline: -1px;
   font: 800 11px / 1.2 var(--f-body);
   text-align: center;
   color: var(--muted);
