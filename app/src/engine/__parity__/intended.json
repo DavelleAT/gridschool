@@ -2534,13 +2534,13 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Two '+C+' squares share '+U+'. An area can’t hold two '+n+'s, so '+C+' isn’t '+n+'.'",
-      "to": "'One area can’t hold two '+n+'s, and two '+C+' squares share one.'"
+      "to": "'One area can’t hold two '+n+'s, and two '+C+' '+(C==='blue'?'circles':'diamonds')+' share one.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "cap(C)+' appears twice in '+U+', so '+C+' is the false color and loses its '+n+'s.'",
-      "to": "'Two '+C+' squares share '+U+', so '+C+' can’t be '+n+'.'"
+      "to": "'Two '+C+' '+(C==='blue'?'circles':'diamonds')+' share '+U+', so '+C+' can’t be '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2558,7 +2558,7 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Blue is '+n+', so every square that sees a blue square loses '+n+'.'",
-      "to": "'Blue is '+n+', and these squares see a blue square.'"
+      "to": "'Blue (circles) is '+n+', and these squares see a blue square.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2727,6 +2727,18 @@
       "file": "lessons",
       "from": "'They’re the only squares in '+U+' with no '+n+' in their '+w+'.'",
       "to": "'They’re the only squares in the '+UK+' with no '+n+' in their '+w+'.'"
+    },
+    {
+      "why": "C17 + D2: the Coloring options name the shapes too",
+      "file": "lessons",
+      "from": "'Two '+C+' squares share '+U+', so '+C+' must be '+n+'.'",
+      "to": "'Two '+C+' '+(C==='blue'?'circles':'diamonds')+' share '+U+', so '+C+' must be '+n+'.'"
+    },
+    {
+      "why": "C17 + D2: the Coloring options name the shapes too",
+      "file": "lessons",
+      "from": "'The '+O+' squares see the '+C+' ones, so '+O+' loses its '+n+'s.'",
+      "to": "'The '+O+' '+(O==='blue'?'circles':'diamonds')+' see the '+C+' '+(C==='blue'?'circles':'diamonds')+', so '+O+' loses its '+n+'s.'"
     }
   ]
 }

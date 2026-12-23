@@ -97,4 +97,16 @@ describe('the Coloring questions name the shapes as well as the colors (D2)', ()
       }
     expect(named, 'some boards ask about both colors').toBeGreaterThan(0);
   });
+
+  it('a why option that names one color names its shape', () => {
+    let named = 0;
+    pool(S.COLORING, 'drill').forEach((_, idx) => {
+      for (const o of buildDrillTask(S.COLORING, 'explain', 'drill', idx).opts!.all)
+        if (/\b(blue|orange)\b/i.test(o.text)) {
+          named++;
+          expect(o.text).toMatch(/circles|diamonds/);
+        }
+    });
+    expect(named).toBeGreaterThan(0);
+  });
 });

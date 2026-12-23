@@ -456,16 +456,54 @@ export function explainSet(x: Position) {
         O = colourName(1 - c!.clash!.side),
         U = unitName(c!.clash!.u);
       right = [
-        'One area can’t hold two ' + n + 's, and two ' + C + ' squares share one.',
-        'Two ' + C + ' squares share ' + U + ', so ' + C + ' can’t be ' + n + '.',
+        'One area can’t hold two ' +
+          n +
+          's, and two ' +
+          C +
+          ' ' +
+          (C === 'blue' ? 'circles' : 'diamonds') +
+          ' share one.',
+        'Two ' +
+          C +
+          ' ' +
+          (C === 'blue' ? 'circles' : 'diamonds') +
+          ' share ' +
+          U +
+          ', so ' +
+          C +
+          ' can’t be ' +
+          n +
+          '.',
       ];
       W(
-        'Two ' + C + ' squares share ' + U + ', so ' + C + ' must be ' + n + '.',
+        'Two ' +
+          C +
+          ' ' +
+          (C === 'blue' ? 'circles' : 'diamonds') +
+          ' share ' +
+          U +
+          ', so ' +
+          C +
+          ' must be ' +
+          n +
+          '.',
         'If ' + C + ' were ' + n + ', ' + U + ' would hold two ' + n + 's.',
         {},
       );
       W(
-        'The ' + O + ' squares see the ' + C + ' ones, so ' + O + ' loses its ' + n + 's.',
+        'The ' +
+          O +
+          ' ' +
+          (O === 'blue' ? 'circles' : 'diamonds') +
+          ' see the ' +
+          C +
+          ' ' +
+          (C === 'blue' ? 'circles' : 'diamonds') +
+          ', so ' +
+          O +
+          ' loses its ' +
+          n +
+          's.',
         'Seeing the other color doesn’t rule ' + O + ' out.',
         {},
       );
@@ -475,7 +513,11 @@ export function explainSet(x: Position) {
         'Whichever color is ' + n + ', these squares see a square of that color.',
         'One color is ' + n + ', and these squares see both colors.',
       ];
-      W('Blue is ' + n + ', and these squares see a blue square.', 'You don’t know yet which color is ' + n + '.', {});
+      W(
+        'Blue (circles) is ' + n + ', and these squares see a blue square.',
+        'You don’t know yet which color is ' + n + '.',
+        {},
+      );
       W(
         'Every color is ' + n + ', so everything near the chain loses its ' + n + '.',
         'Only one color of the chain is ' + n + ', never both.',
