@@ -183,9 +183,7 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
   const need = applyNeed(t);
   return (
     <div className="use-meta">
-      {mistakes === null ? (
-        <span className="lesson-micro">Use it</span>
-      ) : (
+      {mistakes === null ? null : (
         <span className={'lesson-micro' + (mistakes > APPLY_MAX_MISTAKES ? ' use-over' : '')}>
           {/* past the limit, not "4 of 3" (design review M12): a tang chip that keeps to one line (re-check N4); the
               finished card says how to count it, and screen readers hear it here */}
@@ -706,7 +704,6 @@ function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s:
       <LessonHeader t={t} stage="apply" />
       <QuestionView
         task={task}
-        where="Use it"
         readOnly={readOnly}
         onChange={(q) => {
           put(q);

@@ -2301,6 +2301,12 @@
       "file": "walkthroughs",
       "from": "k===0?'A strong link in '+unitName(u)+' joins it to the next square. One of them is '+n+' and the other isn’t, so it gets the other color: orange.':",
       "to": "k===0?'Only one end of this strong link in column 8 is '+n+'. Mark the other end with an orange diamond.':k===1?'Next link, in '+unitName(u)+': another orange diamond.':"
+    },
+    {
+      "why": "D19: Full notes' Use it question on one line or two (it took four, and the grid paid for it); the coach and the keys say how",
+      "file": "teach/prompts",
+      "from": "'Write the notes for each marked square. Tap a square, then tap its numbers. Check when all of them are done.'",
+      "to": "'Write the notes for each marked square.'"
     }
   ]
 }

@@ -556,6 +556,9 @@
   align-items: center;
   gap: 4px;
 }
+.use-nav:only-child {
+  margin-inline: auto;
+}
 .use-nav .icon-btn {
   background: transparent;
   box-shadow: none;

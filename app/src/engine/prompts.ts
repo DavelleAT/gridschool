@@ -111,7 +111,7 @@ export function promptFor(task: Question): Prompt {
   if (kind === 'notesMulti')
     return {
       title: 'Write the notes',
-      text: 'Write the notes for each marked square. Tap a square, then tap its numbers. Check when all of them are done.',
+      text: 'Write the notes for each marked square.',
     };
   if (kind === 'place') {
     if (t === S.TOGETHER) return { title: 'Make the move', text: 'Tap the square and choose its number.' };
