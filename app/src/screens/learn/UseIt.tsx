@@ -509,6 +509,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
         : 'pointing'
     : 'idle';
   const v = boardViewOf(s);
+  const rejected = !!v.clash?.length;
   return (
     <div className="use-wide">
       <div className="use-board-col">
@@ -584,7 +585,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
                     tag: erase ? 'On' : 'Off',
                     ariaLabel: 'Notes: erase a note',
                     onClick: () => {
-                      put({ ...s, mode: erase ? 'place' : 'erase' });
+                      put({ ...s, mode: erase ? 'place' : 'erase', msg: rejected ? null : s.msg });
                     },
                   },
                 ]),
@@ -608,11 +609,15 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
             showCounts={settings.numbersLeft && !erase}
             on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}
             enabled={erase && !sel ? new Set() : null}
-            eraseDisabled={readOnly || !sel || !(s.m[s.sel] ?? 0)}
+            eraseDisabled={readOnly || !sel || (!rejected && !s.m[s.sel])}
             onDigit={press}
             onErase={() => {
               if (readOnly || !sel) return;
               feedback('place');
+              if (rejected) {
+                put({ ...s, msg: null });
+                return;
+              }
               after(updateUseIt(s, { type: 'clear', cell: s.sel }, L));
             }}
           />
