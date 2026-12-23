@@ -377,6 +377,7 @@ export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'p
     },
   );
   if (current.app.intro) next.app.intro = current.app.intro;
+  if (current.app.shapesTip) next.app.shapesTip = true;
   return next;
 }
 

@@ -4,7 +4,7 @@
 // Where?, Show me, Do it). Tools: Undo, Redo, Notes (or Corner and Center), Auto, Hint; Erase is on the keys.
 // Laptops: the board on the left, the coach, tools and keys beside it. Phones held sideways: the same, sized to
 // the window's height.
-import { useCallback, useMemo, useSyncExternalStore, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DownloadError } from '../states/DownloadError';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, units } from '../../engine';
@@ -32,6 +32,7 @@ import { ToolRow, type ToolItem } from '../../ui/board/Tools';
 import { LivePip } from '../../ui/pip/LivePip';
 import { Pip } from '../../ui/pip/Pip';
 import { Roll } from '../../ui/Roll';
+import { useShapesTip } from '../shapesTip';
 import { useToast } from '../../ui/useToast';
 import {
   canErase,
@@ -83,6 +84,12 @@ export function PlayGame() {
   const [confirm, setConfirm] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
   const api = usePlayGame(intent, confirm, toast);
+  // the first mistake shown mentions the color-blind shapes, once (E7)
+  const mistake = api.note?.kind === 'wrong' ? api.note : null;
+  const shapesTip = useEffectEvent(useShapesTip());
+  useEffect(() => {
+    if (mistake) shapesTip();
+  }, [mistake]);
   const { game: g, prefs } = api;
 
   // a puzzle that isn't there (none open at this difficulty): back to setup

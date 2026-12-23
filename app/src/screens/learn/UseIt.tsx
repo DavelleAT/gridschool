@@ -51,6 +51,7 @@ import { doneUnits, remainingCounts } from '../../ui/board/boardLogic';
 import { triedClash } from './useItClash';
 import type { BoardFlash } from '../../ui/board/Board';
 import { feedback } from '../../ui/feedback';
+import { useShapesTip } from '../shapesTip';
 import { useToast } from '../../ui/useToast';
 import type { StageProps } from './Lesson';
 import { LessonHeader } from './LessonHeader';
@@ -348,6 +349,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const save = useSave((x) => x);
   const L = useSave((x) => lessonOf(x, t));
   const toast = useToast();
+  const shapesTip = useShapesTip();
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const short = useShortWindow();
   const [cheered, setCheered] = useState(false);
@@ -421,6 +423,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     }
     if (r.board.mistakes > was) {
       feedback('wrong');
+      shapesTip();
       const m = r.board.mistakes;
       announce(
         placedLine(

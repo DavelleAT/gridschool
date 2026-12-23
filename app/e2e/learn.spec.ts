@@ -2772,3 +2772,77 @@ test('D26: Play shows best times only once there is one', async ({ page }) => {
   });
   await expect(page.locator('.play-bests li').first()).toHaveText('Easy04:11');
 });
+
+// D13: between the solve and Mastered the page went blank for a moment
+test('D13: See your new skill never shows an empty page, and the new skill stands out on its shelf', async ({
+  page,
+}) => {
+  const last = lastNumber();
+  await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
+  await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
+  await page.keyboard.press(String(last.digit));
+  const on = page.getByRole('button', { name: 'See your new skill' });
+  await expect(on).toBeVisible();
+  // every screen's code is fetched while the page is idle
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((r) => /Mastered-.*\.js/.test(r.name)),
+  );
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    const w = window as unknown as { blank: number };
+    w.blank = 0;
+    new MutationObserver(() => {
+      // React hides a screen that's waiting for code (display: none): that is a blank page too
+      const up = [...document.querySelectorAll<HTMLElement>('.use-finish, .mst')].some(
+        (e) => e.getClientRects().length,
+      );
+      if (!up) w.blank++;
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
+  await on.click();
+  await expect(page.locator('.mst')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { blank: number }).blank)).toBe(0);
+  await expect(page.locator('.mst-shelf li.is-new')).toContainText('Hidden singles');
+  const sizes = await page.locator('.mst-name').evaluateAll((els) => els.map((e) => getComputedStyle(e).fontSize));
+  expect(new Set(sizes)).toEqual(new Set(['11px']));
+  // this visit only
+  await page.reload();
+  await expect(page.locator('.mst-shelf li.is-this')).toBeVisible();
+  await expect(page.locator('.mst-shelf li.is-new')).toHaveCount(0);
+});
+
+test.describe('D13: slow code', () => {
+  // the service worker would answer before the slowed request
+  test.use({ serviceWorkers: 'block' });
+  test('D13: the new skill still stands out when Mastered’s code is slow to arrive', async ({ page }) => {
+    const last = lastNumber();
+    await page.route(/Mastered-.*\.js/, async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.continue();
+    });
+    await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
+    await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
+    await page.keyboard.press(String(last.digit));
+    await page.getByRole('button', { name: 'See your new skill' }).click();
+    await expect(page.locator('.mst')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.mst-shelf li.is-new')).toContainText('Hidden singles');
+  });
+});
+
+// E7: the shapes setting is off to start with, and nothing ever mentioned it
+test('E7: the first mistake mentions the color-blind shapes setting, once', async ({ page }) => {
+  const last = lastNumber();
+  await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
+  const wrong = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d !== last.digit);
+  const cell = page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`);
+  const tip = page.locator('.ui-toast', { hasText: 'Color-blind shapes' });
+  await cell.click();
+  await page.keyboard.press(String(wrong[0]));
+  await expect(tip).toBeVisible();
+  await expect.poll(async () => (await readSave(page)).app.shapesTip).toBe(true);
+  await expect(tip).toBeHidden({ timeout: 6000 });
+  await page.keyboard.press(String(wrong[1]));
+  await expect(page.locator('.use-meta')).toContainText('Mistakes: 2 of 3');
+  await page.waitForTimeout(2000);
+  await expect(tip).toHaveCount(0);
+});

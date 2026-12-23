@@ -273,6 +273,8 @@ export interface SaveV1 {
     where: Where;
     /** the beginner intro "How sudoku works": finished, or skipped with "I know the rules" (new; not in codes) */
     intro?: IntroState;
+    /** the color-blind shapes setting was mentioned, at the first mistake shown (new; not in codes) */
+    shapesTip?: true;
   };
   meta: SaveMeta;
 }

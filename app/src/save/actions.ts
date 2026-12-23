@@ -100,3 +100,6 @@ export function skillStatus(s: SaveV1, id: string): 'Mastered' | 'Learning' | 'N
   if (!L) return 'Not started';
   return L.mastered ? 'Mastered' : L.seen || L.step || L.attempts.length ? 'Learning' : 'Not started';
 }
+
+/** The color-blind shapes setting has been mentioned (once, at the first mistake shown). */
+export const markShapesTip: Recipe = (s) => (s.app.shapesTip ? s : { ...s, app: { ...s.app, shapesTip: true } });

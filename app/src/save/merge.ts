@@ -127,6 +127,7 @@ export function mergeSaves(app: SaveV1, live: SaveV1, recent: Recent, now: numbe
       welcomed: app.app.welcomed || live.app.welcomed,
       where: R.app.where,
       ...(app.app.intro ? { intro: app.app.intro } : {}),
+      ...(app.app.shapesTip ? { shapesTip: true as const } : {}),
     },
     meta: app.meta,
   };
