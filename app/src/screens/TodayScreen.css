@@ -547,3 +547,10 @@
     margin-top: 4px;
   }
 }
+/* two columns (D24): the cards keep to their own column, in line with the level card, or the two nearly touch */
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
+  [data-theme='dark'] .today-next,
+  [data-theme='dark'] .today-three {
+    margin-inline: 0;
+  }
+}

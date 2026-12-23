@@ -122,3 +122,22 @@ test('D30: the coach’s Pip is bigger on a tall phone and a laptop', async ({ p
   await expect(pip).toBeVisible();
   expect(await pip.evaluate((e) => e.clientWidth || e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(60);
 });
+
+test.describe('on a tablet', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+  test('D24: Today’s dark cards keep apart and line up with the level card', async ({ page }) => {
+    await open(page, 'today', (s) => {
+      s.settings.theme = 'dark';
+      s.app.intro = 'skipped';
+    });
+    const box = async (sel: string) => {
+      const b = await page.locator(sel).boundingBox();
+      if (!b) throw new Error(sel);
+      return b;
+    };
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const [next, list, level] = [await box('.today-next'), await box('.today-three'), await box('.today-side-card')];
+    expect(list.x - (next.x + next.width)).toBeGreaterThanOrEqual(20);
+    expect(Math.abs(list.x - level.x)).toBeLessThanOrEqual(1);
+  });
+});
