@@ -133,7 +133,7 @@ export function PlaySetup() {
       <ScreenHeader
         title="Play"
         action={
-          <IconButton label="Settings" href={settingsHref()}>
+          <IconButton label="Settings" href={settingsHref()} className="header-gear">
             <IconGear />
           </IconButton>
         }
@@ -186,23 +186,26 @@ export function PlaySetup() {
       <Button className="play-start" onClick={start} disabled={!status.canSave}>
         Start {LEVELS[pick].article} {name} puzzle
       </Button>
-      {/* each level's best time (P4), unhinted solves only: a ruled list under Start (the Alive direction) */}
-      <section className="play-bests" aria-labelledby="play-bests-h">
-        <h2 id="play-bests-h" className="play-bests-h">
-          Best times
-        </h2>
-        <ul>
-          {LEVELS.map((l, k) => {
-            const best = bests[k] ?? null;
-            return (
-              <li key={l.name} className={best === null ? 'is-none' : undefined}>
-                <span>{l.name}</span>
-                <b>{best === null ? 'Not yet' : clock(best * 1000)}</b>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {/* each level's best time (P4), unhinted solves only: a ruled list under Start (the Alive direction). None
+          until the first one: four lines of "Not yet" said nothing (D26) */}
+      {LEVELS.some((_, k) => (bests[k] ?? null) !== null) ? (
+        <section className="play-bests" aria-labelledby="play-bests-h">
+          <h2 id="play-bests-h" className="play-bests-h">
+            Best times
+          </h2>
+          <ul>
+            {LEVELS.map((l, k) => {
+              const best = bests[k] ?? null;
+              return (
+                <li key={l.name} className={best === null ? 'is-none' : undefined}>
+                  <span>{l.name}</span>
+                  <b>{best === null ? 'Not yet' : clock(best * 1000)}</b>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       <p className="play-setup-note">
         Timer, mistakes and auto-notes are in{' '}
         <TextLink className="ui-link-inline" href={settingsHref()}>
