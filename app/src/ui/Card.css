@@ -163,6 +163,12 @@
   gap: 0;
   line-height: 1.1;
 }
+/* a narrow phone: the coach's words get the icon's room (D21) */
+@media (max-width: 400px) {
+  .ui-coach .ui-btn svg {
+    display: none;
+  }
+}
 .ui-coach-note {
   font: 700 var(--fs-12) / 1.15 var(--f-body);
   white-space: nowrap;
