@@ -169,6 +169,15 @@ export const IconRefresh = () =>
       <path d="M20 5v6h-6" />
     </>,
   );
+/** New puzzle: a fresh grid with a plus (D18: the circular arrow is Start over, the same puzzle again). */
+export const IconNewPuzzle = () =>
+  icon(
+    <>
+      <path d="M20 11V7a3 3 0 00-3-3H7a3 3 0 00-3 3v10a3 3 0 003 3h4" />
+      <path d="M4 12h8M12 4v8" />
+      <path d="M17.5 14v7M14 17.5h7" />
+    </>,
+  );
 export const IconCopy = () =>
   icon(
     <>

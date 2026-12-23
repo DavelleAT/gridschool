@@ -22,7 +22,7 @@ import {
   IconNotes,
   IconPause,
   IconRedo,
-  IconRefresh,
+  IconNewPuzzle,
   IconUndo,
 } from '../../ui/icons';
 import { Board } from '../../ui/board/Board';
@@ -345,7 +345,7 @@ export function PlayGame() {
           <span className="play-head-break" aria-hidden="true" />
           {finished ? null : (
             <IconButton label="New puzzle" onClick={askNew} className="play-new-btn" disabled={!status.canSave}>
-              <IconRefresh />
+              <IconNewPuzzle />
             </IconButton>
           )}
           {finished ? null : (
