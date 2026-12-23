@@ -9,7 +9,7 @@
   padding-top: 8px;
 }
 .state-ld {
-  border-radius: 14px;
+  border-radius: var(--r-key);
   background: var(--line);
   animation: state-pulse 1.4s ease-in-out infinite;
 }

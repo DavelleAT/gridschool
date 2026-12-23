@@ -34,13 +34,13 @@
 }
 .intro-skip {
   white-space: nowrap;
-  font: 800 var(--fs-15)/1 var(--f-display);
+  font: 700 var(--fs-15)/1.2 var(--f-body);
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
   padding: 0 4px;
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: var(--r-key);
 }
 
 /* ---- Pip says ---- */
@@ -150,7 +150,7 @@
 .intro-strip,
 .intro-mini {
   display: grid;
-  border-radius: 12px;
+  border-radius: var(--r-key);
   box-shadow: inset 0 0 0 3px var(--grape);
   background: var(--board);
   padding: 3px;
@@ -277,7 +277,7 @@
    in the keys' place. The wave is the board's own (.board-wave). Gentle motion: base.css stops the wave and the pop, so it's simply there. ---- */
 .intro-solved-board {
   --wave-delay: 0ms;
-  border-radius: 18px;
+  border-radius: var(--r-key);
   box-shadow: 0 0 0 5px var(--mint);
 }
 .intro-solved {
@@ -290,7 +290,7 @@
 .intro-solved-mark {
   display: inline-block;
   padding: 7px 14px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-key);
   background: var(--sun);
   box-shadow: 0 5px 0 var(--sun-d);
   color: var(--ink-fixed);

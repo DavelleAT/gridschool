@@ -51,7 +51,7 @@
   border-radius: 9px;
   background: var(--tool-tag-bg);
   color: var(--tool-tag-ink);
-  font: 800 11px/18px var(--f-display);
+  font: 700 11px/18px var(--f-body);
 }
 .ui-tools-btn[aria-pressed='true'] .ui-tools-tag {
   background: var(--tool-tag-on-bg);

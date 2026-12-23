@@ -7,7 +7,7 @@
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-4);
-  border-radius: 22px;
+  border-radius: var(--r-card);
   margin-bottom: var(--sp-2);
 }
 .play-continue-icon {
@@ -63,7 +63,7 @@
 .play-continue-row b {
   flex: none;
   min-width: 4.6em;
-  font: 700 var(--fs-16)/1.2 var(--f-display);
+  font: 700 var(--fs-17)/1.2 var(--f-display);
 }
 .play-continue-row > span:not(.play-continue-end) {
   flex: 1;
@@ -134,11 +134,6 @@
 .play-setup-card .ui-seg {
   margin-top: var(--sp-4);
 }
-.play-setup-card .ui-seg-opt[aria-checked='true'] {
-  background: var(--acc-bg);
-  color: var(--acc-fg);
-  box-shadow: none;
-}
 .play-setup-sub {
   margin-top: var(--sp-2);
   font: var(--type-small);
@@ -153,7 +148,7 @@
 .play-bests-h {
   padding-bottom: 10px;
   border-bottom: 2px solid var(--ink);
-  font: 800 var(--fs-20, 20px)/1.1 var(--f-display);
+  font: 800 21px/1.1 var(--f-display);
 }
 .play-bests ul {
   margin: 0;
@@ -166,14 +161,14 @@
   align-items: center;
   min-height: 48px;
   border-bottom: 1.5px solid var(--line);
-  font: 700 var(--fs-16)/1.2 var(--f-display);
+  font: 700 var(--fs-17)/1.2 var(--f-display);
 }
 .play-bests b {
   font: 800 var(--fs-18, 18px)/1 var(--f-board);
   font-variant-numeric: tabular-nums;
 }
 .play-bests .is-none b {
-  font: 600 var(--fs-16)/1 var(--f-display);
+  font: 600 var(--fs-17)/1 var(--f-display);
   color: var(--muted);
 }
 .play-setup-note {
@@ -242,7 +237,7 @@
   font-variant-numeric: tabular-nums;
 }
 .play-mistakes {
-  font: 700 var(--fs-13)/1 var(--f-display);
+  font: 700 var(--fs-13)/1 var(--f-body);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -632,7 +627,7 @@ fieldset.play-pad {
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   padding: 8px;
-  border-radius: 26px;
+  border-radius: var(--r-card);
   background: var(--board);
   box-shadow:
     inset 0 0 0 3px var(--board-box),
@@ -675,7 +670,7 @@ fieldset.play-pad {
 }
 .play-z {
   position: absolute;
-  font: 900 22px/1 var(--f-display);
+  font: 900 21px/1 var(--f-display);
   color: var(--muted);
   animation: play-zfloat 3s ease-in-out infinite;
   opacity: 0;
@@ -753,7 +748,7 @@ fieldset.play-pad {
     height: 190px;
     margin-left: -95px;
     top: 4px;
-    border-radius: 22px;
+    border-radius: var(--r-card);
   }
   .play-nap {
     margin-left: -60px;
@@ -821,7 +816,7 @@ fieldset.play-pad {
   min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - var(--sp-6));
 }
 .play-solved-kicker {
-  font: 700 var(--fs-16)/1.2 var(--f-display);
+  font: 700 var(--fs-17)/1.2 var(--f-display);
   color: var(--muted);
 }
 /* the banner: "Solved!" on a sun block with its lip, tilted, Pip cheering to its right */
@@ -845,7 +840,7 @@ fieldset.play-pad {
 .play-solved-board {
   width: 78%;
   margin: 0 auto;
-  border-radius: 18px;
+  border-radius: var(--r-key);
   box-shadow: 0 0 0 6px var(--mint);
 }
 /* the time is the headline, one small line beside it */
@@ -890,7 +885,7 @@ fieldset.play-pad {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 13px;
+  border-radius: var(--r-key);
   background: var(--sun);
   box-shadow: 0 4px 0 var(--sun-d);
   color: var(--ink-fixed);
@@ -1059,7 +1054,7 @@ fieldset.play-pad {
 }
 .play-best-beat {
   margin: var(--sp-3) 0 0;
-  font: 800 26px/1.2 var(--f-display);
+  font: 800 28px/1.2 var(--f-display);
   color: var(--muted);
 }
 .play-best-beat span {

@@ -65,7 +65,7 @@
   height: 26px;
 }
 .number-pad-erase-l {
-  font: 700 var(--fs-13)/1 var(--f-display);
+  font: 700 var(--fs-13)/1 var(--f-body);
 }
 .number-pad-erase:disabled {
   opacity: 0.45;

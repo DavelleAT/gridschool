@@ -72,4 +72,26 @@ describe('codebase rules (audit B)', () => {
     expect(tsx('screens/play/PlaySolved.tsx')).toMatch(/className="play-solved-board board-wave"/);
     expect(tsx('screens/intro/IntroScreen.tsx')).toMatch(/'intro-solved-board board-wave'/);
   });
+
+  // D22: the display face is for headings and buttons; under 14px it's the body face
+  it('no Bricolage under 14px', () => {
+    const found = css
+      .filter((p) => !rel(p).startsWith('dev/'))
+      .flatMap((p) =>
+        [
+          ...readFileSync(p, 'utf8').matchAll(/font: \d+ (?:var\(--fs-1[23]\)|1[0-3](?:\.\d+)?px)[^;]*--f-display\)/g),
+        ].map((m) => `${rel(p)}: ${m[0]}`),
+      );
+    expect(found).toEqual([]);
+  });
+
+  it('one style of link: every underlined link is the body face, 3px off its line', () => {
+    const text = css.map((p) => readFileSync(p, 'utf8')).join('\n');
+    const links = [...text.matchAll(/\{[^{}]*text-decoration: underline;[^{}]*\}/g)].map((m) => m[0]);
+    expect(links.length).toBeGreaterThan(5);
+    for (const l of links) {
+      expect(l).not.toContain('--f-display');
+      expect(l).not.toContain('text-decoration-thickness');
+    }
+  });
 });

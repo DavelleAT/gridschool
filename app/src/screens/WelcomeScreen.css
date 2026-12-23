@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 900 26px/1 var(--f-display);
+  font: 900 28px/1 var(--f-display);
   letter-spacing: -0.04em;
 }
 .welcome-brand b {
@@ -54,7 +54,7 @@
   aspect-ratio: 1;
   container-type: inline-size;
   border: 3px solid var(--board-box);
-  border-radius: 12px;
+  border-radius: var(--r-key);
   overflow: hidden;
   background: var(--board);
   box-shadow: 0 6px 0 var(--lip-white);

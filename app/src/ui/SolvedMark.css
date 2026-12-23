@@ -2,7 +2,7 @@
 .solved-mark {
   display: inline-block;
   padding: 10px 20px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-key);
   background: var(--sun);
   box-shadow: 0 6px 0 var(--sun-d);
   color: var(--ink-fixed);

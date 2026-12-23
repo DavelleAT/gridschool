@@ -296,8 +296,8 @@
   --type-small: 400 var(--fs-15)/1.45 var(--f-body); /* secondary */
   --type-label: 600 var(--fs-13)/1.35 var(--f-body); /* labels, sentence case */
   --type-button: 800 18px/1 var(--f-display);
-  --type-tab: 800 var(--fs-12)/1 var(--f-display);
-  --type-chip: 800 var(--fs-13)/1 var(--f-display);
+  --type-tab: 700 var(--fs-12)/1 var(--f-body);
+  --type-chip: 700 var(--fs-13)/1 var(--f-body);
 
   --ls-huge: -0.045em;
   --ls-display: -0.025em;

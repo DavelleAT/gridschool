@@ -51,7 +51,7 @@
   width: 64px;
   height: 64px;
   flex: none;
-  border-radius: 18px;
+  border-radius: var(--r-key);
   background: var(--sun);
   box-shadow: 0 4px 0 var(--sun-d);
   display: grid;
@@ -65,7 +65,7 @@
 }
 .ui-hero-name {
   display: block;
-  font: 900 30px/1.05 var(--f-display);
+  font: 900 28px/1.05 var(--f-display);
   letter-spacing: -0.02em;
 }
 .ui-hero-text {
@@ -225,9 +225,9 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--r-key);
   color: var(--ink-fixed);
-  font: 900 22px/1 var(--f-display);
+  font: 900 21px/1 var(--f-display);
   animation: ui-popin 460ms var(--e-wobble) 200ms both;
 }
 .ui-finished-st-7 {
@@ -274,7 +274,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: color-mix(in srgb, var(--sun) 30%, var(--surface));
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--sun-d) 45%, transparent);
   font: var(--type-small);

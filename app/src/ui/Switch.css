@@ -58,24 +58,23 @@
   min-height: var(--tap-min);
   padding: 0 8px;
   border-radius: var(--r-board);
-  font: 800 var(--fs-15)/1 var(--f-display);
+  font: 700 var(--fs-15)/1 var(--f-body);
+  white-space: nowrap;
   color: var(--muted);
   transition:
     background-color var(--t-base),
     color var(--t-base);
 }
-/* narrow phones: a step smaller and no wrapping, so "Match phone" stays on one line (design review P10) */
+/* narrow phones: a step smaller and no wrapping, so "Match device" stays on one line (design review P10) */
 @media (max-width: 389px) {
   .ui-seg-opt {
     padding: 0 6px;
     font-size: var(--fs-14);
-    white-space: nowrap;
   }
 }
 .ui-seg-opt[aria-checked='true'] {
-  background: var(--sun);
-  color: var(--ink-fixed);
-  box-shadow: 0 3px 0 var(--sun-d);
+  background: var(--acc-bg);
+  color: var(--acc-fg);
 }
 
 /* Option tiles (more.css .ps-grid / .ps-opt) */
@@ -92,7 +91,7 @@
   min-height: 64px;
   padding: 12px 14px;
   text-align: left;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 2px var(--line);
   transition:

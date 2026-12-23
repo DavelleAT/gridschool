@@ -30,6 +30,7 @@
 /* a link inside a sentence: no side padding, so "Settings." keeps its period tight (design review P12) */
 .ui-link.ui-link-inline {
   padding-inline: 0;
+  font-size: inherit;
 }
 .ui-link {
   display: inline-flex;
@@ -37,7 +38,7 @@
   min-height: var(--tap-min);
   padding: 0 4px;
   color: var(--ink);
-  font-weight: 700;
+  font: 700 var(--fs-15)/1.2 var(--f-body);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
