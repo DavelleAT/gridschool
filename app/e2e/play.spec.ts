@@ -165,7 +165,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.locator('.solved-mark')).toHaveText('Solved!');
       await expect(page.locator('.play-solved-time b')).toHaveText(/^\d\d:\d\d$/);
       await expect(page.getByText('What you used')).toHaveCount(0);
-      await expect(page.locator('.play-solved-line')).toHaveText('No best time: you used a hint.');
+      await expect(page.locator('.play-solved-line')).toHaveText('Your first Easy solve! Hints on, so no best time.');
       await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toBeVisible();
       // a new player hasn't mastered the skill: their next lesson, never timed Spot drills for it (C1)
       await expect(page.getByRole('link', { name: /Your next lesson/ })).toHaveAttribute('href', /#\/learn\/[a-z]+$/);
@@ -297,7 +297,7 @@ test.describe('behavior', () => {
       .locator(`[data-i="${String(last)}"]`)
       .click();
     await page.keyboard.press(String(g.solution[last]));
-    await expect(page.locator('.play-solved-line')).toContainText('No best time: you used a hint.');
+    await expect(page.locator('.play-solved-line')).toContainText('Your first Easy solve! Hints on, so no best time.');
     expect((await stored(page)).stats.best[0]).toBeNull();
   });
 
@@ -362,7 +362,7 @@ test.describe('behavior', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
     await expect(page.getByRole('group', { name: /a new best, beat 05:03$/ })).toBeVisible();
     await expect(page.locator('.play-best-beat')).toHaveText('beat 05:03');
-    await expect(page.locator('.play-best-line')).toHaveText(/^Your best Easy time, by \d+ seconds\.$/);
+    await expect(page.locator('.play-best-line')).toHaveText(/^\d+ seconds faster than your best\.$/);
     await expect(page.locator('.play-solved-mistakes')).toHaveCount(0); // no mistakes: nothing said
     await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toHaveCount(0); // on my own
     await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveCount(0);
