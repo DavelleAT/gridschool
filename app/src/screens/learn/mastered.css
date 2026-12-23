@@ -112,6 +112,12 @@
   padding: 0;
   list-style: none;
 }
+/* 320px: the columns take the gap, so "Elimination" fits its own at the one size */
+@media (max-width: 340px) {
+  .mst-shelf-row {
+    gap: 0;
+  }
+}
 .mst-shelf-row li {
   /* equal columns: five to a row, four get a little more room for their longer names */
   flex: 1 1 0;
@@ -140,7 +146,7 @@
 .mst-name {
   /* one size for every name (D13) */
   margin-inline: -1px;
-  font: 800 11px / 1.2 var(--f-body);
+  font: 700 11px / 1.2 var(--f-body);
   text-align: center;
   color: var(--muted);
 }
