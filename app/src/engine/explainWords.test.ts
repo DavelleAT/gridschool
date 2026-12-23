@@ -84,7 +84,7 @@ describe('the Coloring questions name the shapes as well as the colors (D2)', ()
     for (const mode of ['drill', 'learn'] as const)
       for (let idx = 0; idx < P.length; idx++) {
         const text = promptFor({ ...buildDrillTask(S.COLORING, 'cut', 'drill', idx), mode }).text;
-        if (/both colors|a blue square/.test(text)) {
+        if (/both colors|a blue square|two squares|two circles/.test(text)) {
           named++;
           expect(text, text).toMatch(/circles.*diamonds/);
         }

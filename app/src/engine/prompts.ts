@@ -12,7 +12,7 @@ import type { Move } from './types';
 // Each color is named with its shape too, so it never rests on color alone (D2)
 const colourWhere = (x: { facts?: { colour?: { rule: string } } | null }) =>
   x.facts?.colour?.rule === 'wrap'
-    ? 'from every square of the color with two squares that see each other'
+    ? 'from the group where two circles or two diamonds see each other'
     : 'from every square that sees a blue square (circles) and an orange square (diamonds)';
 
 // Task instructions and Find questions.
@@ -152,7 +152,7 @@ export function promptFor(task: Question): Prompt {
         // one line (B20, Review 4): it ran to six at 320; the chain is on the board, the keys say how to erase
         text:
           x.facts?.colour?.rule === 'wrap'
-            ? 'Erase every ' + x.facts.digit + ' of the color with two squares that see each other.'
+            ? 'Erase each ' + x.facts.digit + ' in the group with two circles or diamonds that clash.'
             : 'Erase each ' + x.facts!.digit + ' that sees both colors (circles and diamonds).',
       };
     if (t === S.KITE && !learn)

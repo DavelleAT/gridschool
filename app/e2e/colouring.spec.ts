@@ -51,12 +51,54 @@ test('small Use it warning stays at the edge, clear of the number', async ({ pag
   const warning = await cell.evaluate((el) => {
     const style = getComputedStyle(el, '::after');
     const box = el.getBoundingClientRect();
-    const number = el.querySelector('.board-digit')!.getBoundingClientRect();
-    return { img: style.backgroundImage, border: style.borderStyle, width: parseFloat(style.borderWidth),
-      gap: Math.min(number.top-box.top,box.bottom-number.bottom,number.left-box.left,box.right-number.right) };
+    const number = el.querySelector('.board-digit')?.getBoundingClientRect();
+    if (!number) throw new Error('Missing rejected number');
+    return {
+      img: style.backgroundImage,
+      border: style.borderStyle,
+      width: parseFloat(style.borderWidth),
+      gap: Math.min(number.top - box.top, box.bottom - number.bottom, number.left - box.left, box.right - number.right),
+    };
   });
   expect(warning.img).toBe('none');
   expect(warning.border).toBe('dashed');
   expect(warning.width).toBeGreaterThanOrEqual(1);
   expect(warning.gap).toBeGreaterThanOrEqual(warning.width);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(theme + ' Watch diamonds leave the 9 intact at both text sizes', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openLesson(page, 'colouring/watch', theme);
+    for (let step = 0; step < 9; step++) {
+      await page.getByRole('button', { name: 'Next', exact: true }).click();
+    }
+    const badges = page.locator('.m-orange .n-link');
+    await expect(badges).toHaveCount(4);
+    for (const size of ['default', 'bigger']) {
+      await page.evaluate((size) => {
+        document.documentElement.dataset.text = size;
+      }, size);
+      const metrics = await badges.evaluateAll((nodes) =>
+        nodes.map((el) => {
+          const style = getComputedStyle(el);
+          const backing = getComputedStyle(el, '::before');
+          return {
+            text: el.textContent,
+            clip: style.clipPath,
+            shape: backing.clipPath,
+            width: parseFloat(backing.width),
+            font: parseFloat(style.fontSize),
+          };
+        }),
+      );
+      for (const m of metrics) {
+        expect(m.text).toBe('9');
+        expect(m.clip).toBe('none');
+        expect(m.shape).toContain('polygon');
+        expect(m.font).toBeGreaterThanOrEqual(size === 'bigger' ? 9 : 8);
+        expect(m.width).toBeGreaterThanOrEqual(m.font * 1.35);
+      }
+    }
+  });
+}

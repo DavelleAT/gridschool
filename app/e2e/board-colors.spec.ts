@@ -385,7 +385,14 @@ for (const theme of ['light', 'dark'] as const)
         const i = c.querySelector('i');
         if (!i) throw new Error('no note');
         const cs = getComputedStyle(i);
-        const out = { clip: cs.clipPath, radius: cs.borderRadius, bg: cs.backgroundColor, ink: cs.color };
+        const backing = mark === 'm-orange' ? getComputedStyle(i, '::before') : cs;
+        const out = {
+          glyph: cs.clipPath,
+          clip: backing.clipPath,
+          radius: cs.borderRadius,
+          bg: backing.backgroundColor,
+          ink: cs.color,
+        };
         c.remove();
         return out;
       };
@@ -402,7 +409,10 @@ for (const theme of ['light', 'dark'] as const)
       expect(b.clip, 'blue is round').toBe('none');
       expect(b.radius).toBe('50%');
     }
-    for (const b of [r.orange, r.orangeHi]) expect(b.clip, 'orange is a diamond').toContain('polygon');
+    for (const b of [r.orange, r.orangeHi]) {
+      expect(b.glyph).toBe('none');
+      expect(b.clip, 'orange is a diamond').toContain('polygon');
+    }
     expect(r.orange.bg, 'orange on the badge').not.toBe(r.blue.bg);
     const lum = (c: string) => {
       const [R = 0, G = 0, B = 0] = (c.match(/\d+(\.\d+)?/g) ?? []).map(Number).map((v) => {
