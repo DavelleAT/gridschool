@@ -1189,7 +1189,7 @@
       "why": "R9: number, not digit",
       "file": "lessons",
       "from": "'Every note in a square next to a new digit has to be cleared.'",
-      "to": "'Every note in a square next to a new number has to be cleared.'"
+      "to": "'Every note next to a new number has to go.'"
     },
     {
       "why": "R9: number, not digit",
@@ -2244,7 +2244,7 @@
       "why": "C17 (Codex R5 #2): Scanning's 'no 5 in its box' option, without the area's name",
       "file": "lessons",
       "from": "W('It’s the only empty square in '+U+' with no '+n+' in its box.',",
-      "to": "W('It’s the only empty square in the '+unitKind(u)+' with no '+n+' in its box.',"
+      "to": "W('It’s the only square in the '+unitKind(u)+' with no '+n+' in its box.',"
     },
     {
       "why": "C17 (Codex R5 #2, fresh Claude #57): Hidden singles' right answers, shorter (the right one was the longest option on every board)",
@@ -2324,19 +2324,19 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'They’re out of date only where a square shares both a box and a row or column.'",
-      "to": "'Only squares that share a box and a line with the new '+n+' lose theirs.'"
+      "to": "'Each one shares a box and a line with the new '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'They can all see the new '+n+', and no row, column or box can hold two '+n+'s.'",
-      "to": "'They can all see the new '+n+', and no area can hold more than one '+n+'.'"
+      "to": "'They all see the new '+n+', and an area holds just one '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Each one shares a row, column or box with the '+n+' that was just placed.'",
-      "to": "'The new '+n+' is in the same row, column or box as each of them.'"
+      "to": "'Each one shares a row, column or box with the new '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2354,7 +2354,7 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "cap(U)+' is missing only one number, and that number is '+n+'.'",
-      "to": "cap(U)+' is missing only one number, and that is '+n+'.'"
+      "to": "n+' is the only number missing from '+U+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2372,19 +2372,19 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "cap(numWord(k))+' squares in '+UA+' share just '+numWord(k)+' numbers, '+list(D)+', so no other square there can be one of them.'",
-      "to": "cap(numWord(k))+' squares hold just '+numWord(k)+' numbers, so the others can’t have them.'"
+      "to": "cap(numWord(k))+' squares hold just '+numWord(k)+' numbers between them.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The pattern squares share a note, so that note can’t appear anywhere else in '+U+'.'",
-      "to": "'The pattern squares share a note, so it can’t go anywhere else.'"
+      "to": "'The pattern squares share a note, so it stays there.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The pattern squares need '+list(D)+', so any square that sees one of them can drop those numbers.'",
-      "to": "'Any square that sees one pattern square loses '+list(D)+'.'"
+      "to": "'Seeing one pattern square rules out '+list(D)+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2396,25 +2396,25 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'In '+U+', '+list(D)+' only fit in the pattern squares, so those squares must hold '+list(D)+'.'",
-      "to": "'Only the pattern squares can hold '+list(D)+' in the '+unitKind(f.unit)+'.'"
+      "to": "'No other square in the '+unitKind(f.unit)+' can be '+list(D,'or')+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "list(D)+' have no other place in '+U+', so the pattern squares are taken by them and lose their other notes.'",
-      "to": "list(D)+' need all the pattern squares, so no other note fits.'"
+      "to": "list(D)+' need all the pattern squares.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The pattern squares hold only '+list(D)+', so those numbers can go from the rest of '+U+'.'",
-      "to": "'The pattern squares hold only '+list(D)+', and nothing else.'"
+      "to": "'The pattern squares hold only '+list(D)+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'In '+U+', '+list(D)+' only fit in the pattern squares, so the other squares in '+U+' lose their '+list(D,'and')+' notes.'",
-      "to": "'The other squares in the '+unitKind(f.unit)+' lose their '+list(D)+' notes.'"
+      "to": "'The rest of the '+unitKind(f.unit)+' loses its '+list(D)+' notes.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2426,85 +2426,49 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'At least one free end must be '+n+', and these squares see both free ends.'",
-      "to": "'At least one free end is '+n+', and these squares see both.'"
+      "to": "'At least one free end is '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The knot box holds at most one '+n+', so a free end is '+n+'. These squares see both free ends.'",
-      "to": "'The box holds just one '+n+', so a free end is '+n+'. These see both.'"
+      "to": "'The box holds just one '+n+', so a free end is '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Both knot squares must be '+n+', so the box is full of '+n+'s.'",
-      "to": "'Both knot squares must be '+n+', and these squares see both.'"
+      "to": "'Both knot squares must be '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Both free ends are '+n+', so everything near them loses '+n+'.'",
-      "to": "'Each free end is '+n+', so everything near one loses its '+n+'.'"
-    },
-    {
-      "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
-      "file": "lessons",
-      "from": "'Two '+C+' squares share '+U+'. An area can’t hold two '+n+'s, so '+C+' isn’t '+n+'.'",
-      "to": "'One area can’t hold two '+n+'s, and two '+C+' '+(C==='blue'?'circles':'diamonds')+' share one.'"
-    },
-    {
-      "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
-      "file": "lessons",
-      "from": "cap(C)+' appears twice in '+U+', so '+C+' is the false color and loses its '+n+'s.'",
-      "to": "'Two '+C+' '+(C==='blue'?'circles':'diamonds')+' share '+U+', so '+C+' can’t be '+n+'.'"
-    },
-    {
-      "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
-      "file": "lessons",
-      "from": "'One color is all '+n+'s. Whichever it is, these squares see a square of that color.'",
-      "to": "'Whichever color is '+n+', these squares see a square of that color.'"
-    },
-    {
-      "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
-      "file": "lessons",
-      "from": "'These squares see both colors, and one color is '+n+', so they can’t be '+n+'.'",
-      "to": "'One color is '+n+', and these squares see both colors.'"
-    },
-    {
-      "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
-      "file": "lessons",
-      "from": "'Blue is '+n+', so every square that sees a blue square loses '+n+'.'",
-      "to": "'Blue (circles) is '+n+', and these squares see a blue square.'"
-    },
-    {
-      "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
-      "file": "lessons",
-      "from": "'Every square in the chain is '+n+', so everything near it loses '+n+'.'",
-      "to": "'Every color is '+n+', so everything near the chain loses its '+n+'.'"
+      "to": "'Seeing just one free end is enough.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'At least one roof square must be '+n+', and these squares see both of them.'",
-      "to": "'At least one roof square is '+n+', and these squares see both.'"
+      "to": "'At least one roof square is '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "cap(aN(n))+' has to sit on the roof, and these squares see both roof squares.'",
-      "to": "'If either roof square isn’t '+n+', the other is. Both see these squares.'"
+      "to": "'If one roof square isn’t '+n+', the other one is.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'One floor square must be '+n+', and these squares see both of them.'",
-      "to": "'One floor square must be '+n+', and these squares see both.'"
+      "to": "'Each floor square is '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The roof squares are both '+n+', so everything near them loses '+n+'.'",
-      "to": "'Each roof square is '+n+', so everything near one loses its '+n+'.'"
+      "to": "'Seeing just one roof square would be enough.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2516,67 +2480,67 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Center marks list the numbers this square can’t be.'",
-      "to": "'Center marks list every other number, the ones this square can’t be.'"
+      "to": "'Center marks list every other number, not what fits.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "cap(U)+' needs '+aN(n)+', and only this square in it can take one.'",
-      "to": "cap(U)+' needs '+aN(n)+', and only this square can take one.'"
+      "to": "cap(U)+'’s '+n+' can’t go anywhere else.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The pivot is '+px+' or '+py+', and either way a wing becomes '+z+', so squares seeing both wings lose '+z+'.'",
-      "to": "'The pivot is '+px+' or '+py+'. Either way, one of the wings is '+z+'.'"
+      "to": "'The pivot is '+px+' or '+py+'. Either way, one wing is '+z+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Whichever the pivot is, one wing ends up '+z+'. These squares see both wings, so they can’t be '+z+'.'",
-      "to": "'One wing has to be '+z+', and these squares see both wings.'"
+      "to": "'One of the wings has to be '+z+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'One wing will be '+z+', so any square that sees either wing can drop its '+z+'.'",
-      "to": "'One wing will be '+z+', so any square that sees either wing loses its '+z+'.'"
+      "to": "'Seeing just one wing would be enough.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The pivot has two notes, so we can assume it’s '+px+' and follow that.'",
-      "to": "'The pivot has two notes, so we can guess it’s '+px+' and go from there.'"
+      "to": "'The pivot has two notes, so guess that it’s '+px+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The two wings share '+z+', so neither wing can actually be '+z+'.'",
-      "to": "'Both wings have '+aN(z)+' note, so neither of the wings is '+z+'.'"
+      "to": "'Both wings have '+aN(z)+' note, so neither is '+z+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Whatever the pivot is, one of the three squares is '+z+', and these squares see all three.'",
-      "to": "'One of the three squares has to be '+z+', and these see every one.'"
+      "to": "'One of the three squares has to be '+z+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'One wing will be '+z+', so any square that sees both wings loses its '+z+'.'",
-      "to": "'One wing will be '+z+', and these squares see both wings.'"
+      "to": "'Seeing just the two wings would be enough.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'If neither wing were '+X+', both would be '+Y+', and the link would have no '+Y+'. So one wing is '+X+'.'",
-      "to": "'If neither wing were '+X+', the link would have no place for its '+Y+'.'"
+      "to": "'If neither wing is '+X+', the link can’t have its '+Y+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'If it were '+n+', the link’s '+n+' would be in '+NL+', and the box would have no room for '+aN(n)+'.'",
-      "to": "'If it were '+n+', the box would have no place left for its '+n+'.'"
+      "to": "'If it were '+n+', the box’s '+n+' would have no place.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2588,25 +2552,25 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The box’s '+n+'s all sit in one line, so the rest of that line loses its '+n+'.'",
-      "to": "'The box’s '+n+'s all sit in one line, so that line’s other '+n+'s go.'"
+      "to": "'The box’s '+n+'s all sit in one line.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The box’s '+n+' must be in '+NL+', so '+FL+' loses its '+n+'s.'",
-      "to": "'The box’s '+n+' must be in '+NL+', not in '+FL+'.'"
+      "to": "'The box’s '+n+' must be in '+NL+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'The empty part of the box can’t hold '+aN(n)+', so squares in line with it can’t either.'",
-      "to": "'The empty part of the box can’t hold '+aN(n)+', so this square can’t.'"
+      "to": "'The empty part has no '+n+', so this square can’t be '+n+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'Both squares have exactly two notes each.'",
-      "to": "'Both squares have exactly two notes each, so they’re linked.'"
+      "to": "'Both squares have exactly two notes.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2624,7 +2588,7 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'They’re the only squares in '+U+' that can still take '+aN(n)+'.'",
-      "to": "'They’re the only squares in the '+UK+' that can still take '+aN(n)+'.'"
+      "to": "'Only these squares in the '+UK+' can still take '+aN(n)+'.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
@@ -2636,25 +2600,13 @@
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "cap(U)+' has just '+K+' empty squares left, so they get the marks.'",
-      "to": "'The '+UK+' has just '+K+' empty squares left, so they get the marks.'"
+      "to": "'The '+UK+' has just '+K+' empty squares left.'"
     },
     {
       "why": "C17 (R7b): why options that differ by the idea, short enough for 320, with no length or word that gives the right one away",
       "file": "lessons",
       "from": "'They’re the only squares in '+U+' with no '+n+' in their '+w+'.'",
-      "to": "'They’re the only squares in the '+UK+' with no '+n+' in their '+w+'.'"
-    },
-    {
-      "why": "C17 + D2: the Coloring options name the shapes too",
-      "file": "lessons",
-      "from": "'Two '+C+' squares share '+U+', so '+C+' must be '+n+'.'",
-      "to": "'Two '+C+' '+(C==='blue'?'circles':'diamonds')+' share '+U+', so '+C+' must be '+n+'.'"
-    },
-    {
-      "why": "C17 + D2: the Coloring options name the shapes too",
-      "file": "lessons",
-      "from": "'The '+O+' squares see the '+C+' ones, so '+O+' loses its '+n+'s.'",
-      "to": "'The '+O+' '+(O==='blue'?'circles':'diamonds')+' see the '+C+' '+(C==='blue'?'circles':'diamonds')+', so '+O+' loses its '+n+'s.'"
+      "to": "'Only these squares in the '+UK+' have no '+n+' in their '+w+'.'"
     },
     {
       "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
@@ -2667,6 +2619,182 @@
       "file": "lessons",
       "from": " if(t===S.XWING||t===S.SWORDFISH){\n  const s=f.shape,B=lineList(s.baseKind,s.bases),C=lineList(s.crossKind,s.crosses);\n  q='Why can the marked '+n+'s be erased?';\n  right=[cap(B)+' must put their '+n+'s in '+C+', so the rest of '+C+' can’t be '+n+'.','Between them, '+B+' fill '+C+' with one '+n+' each, so there’s no room for another '+n+' there.'];\n  const crossAlso=s.crossU.every(u=>units[u].filter(i=>m[i]&bit(n)).every(i=>move.key.includes(i)));\n  W(cap(C)+' must put their '+n+'s in '+B+', so the rest of '+B+' can’t be '+n+'.','Check '+C+' (outlined): they have '+n+'s outside the pattern squares too.',{outline:s.crossU},!crossAlso);\n  W('The pattern squares form a '+(t===S.XWING?'rectangle':'grid')+', so any '+n+' inside it can be erased.','The shape alone rules nothing out. Look at where '+B+' (outlined) can put their '+n+'s.',{outline:s.baseU});\n  W('Each of '+B+' has more than one '+n+', so those '+n+'s can all go.','If every '+n+' there went, those '+s.baseKind+'s would have nowhere left for the '+n+'.',{});\n  W('The '+n+'s in '+B+' are in the same boxes, so the boxes can drop the rest.','Boxes aren’t part of this pattern.',{});\n }",
       "to": " \"use strict\";\nif (t === S.XWING || t === S.SWORDFISH) {\n    const s = f.shape, B = lineList(s.baseKind, s.bases), C = lineList(s.crossKind, s.crosses), K = numWord(s.bases.length), BK = s.baseKind + 's', CK = s.crossKind + 's', cut = move.cut.map(([j]) => j);\n    q = 'Why can the marked ' + n + 's be erased?';\n    right = [\n        'The ' + K + ' ' + BK + ' put their ' + n + 's in these ' + CK + ', one in each.',\n        'Each of these ' + CK + ' gets its ' + n + ' from the ' + K + ' ' + BK + '.',\n    ];\n    W('These ' + CK + ' have no ' + n + ' notes outside the ' + K + ' ' + BK + '.', 'Check ' + C + ' (outlined): they have ' + n + 's outside the pattern squares too.', { outline: s.crossU }, cut.length > 0);\n    const span = (of) => {\n        const at = move.key.map(of);\n        return (j) => of(j) >= Math.min(...at) && of(j) <= Math.max(...at);\n    };\n    const inRows = span(row), inCols = span(col);\n    W('They’re all inside the ' + (t === S.XWING ? 'rectangle' : 'grid') + ' the pattern squares make.', 'Not all of them, and the shape alone rules nothing out. Look at where ' +\n        B +\n        ' (outlined) can put their ' +\n        n +\n        's.', { outline: s.baseU }, cut.some((j) => !inRows(j) || !inCols(j)));\n    W('The ' + K + ' ' + BK + ' already have their ' + n + 's.', cap(B) + ' have no ' + n + ' placed yet.', { outline: s.baseU }, s.baseU.every((u) => !units[u].some((j) => b[j] === n)));\n    W('Each one shares a box with a pattern square.', 'Not all of them, and boxes aren’t part of this pattern.', {}, cut.some((j) => !move.key.some((k) => box(k) === box(j))));\n    W('Seeing one pattern square is enough to lose ' + aN(n) + '.', 'It isn’t: that square might not be ' + n + '. Only the rest of ' + C + ' (outlined) can lose it.', { outline: s.crossU }, move.key.some((k) => peers[k].some((j) => m[j] & bit(n) && !move.key.includes(j) && !cut.includes(j))));\n}"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": " if(t===S.COLORING){\n  const c=f.colour;\n  q='Why can the marked '+n+'s be erased?';\n  const both='Each strong link has '+aN(n)+' at both ends.',bothWhy='A strong link means exactly one end is '+n+', never both.';\n  if(c.rule==='wrap'){\n   const C=colourName(c.clash.side),O=colourName(1-c.clash.side),U=unitName(c.clash.u);\n   right=['Two '+C+' squares share '+U+'. An area can’t hold two '+n+'s, so '+C+' isn’t '+n+'.',cap(C)+' appears twice in '+U+', so '+C+' is the false color and loses its '+n+'s.'];\n   W('Two '+C+' squares share '+U+', so '+C+' must be '+n+'.','If '+C+' were '+n+', '+U+' would hold two '+n+'s.',{});\n   W('The '+O+' squares see the '+C+' ones, so '+O+' loses its '+n+'s.','Seeing the other color doesn’t rule '+O+' out.',{});\n   W(both,bothWhy,{});\n  }else{\n   right=['One color is all '+n+'s. Whichever it is, these squares see a square of that color.','These squares see both colors, and one color is '+n+', so they can’t be '+n+'.'];\n   W('Blue is '+n+', so every square that sees a blue square loses '+n+'.','You don’t know yet which color is '+n+'.',{});\n   W('Every square in the chain is '+n+', so everything near it loses '+n+'.','Only one color of the chain is '+n+', never both.',{});\n   W(both,bothWhy,{});\n  }\n }",
+      "to": " \"use strict\";\nif (t === S.COLORING) {\n    const c = f.colour;\n    q = 'Why can the marked ' + n + 's be erased?';\n    const both = 'Each strong link has ' + aN(n) + ' at both ends.', bothWhy = 'A strong link means exactly one end is ' + n + ', never both.';\n    if (c.rule === 'wrap') {\n        const C = colourName(c.clash.side), O = colourName(1 - c.clash.side), U = unitName(c.clash.u);\n        const shape = (side) => side + ' ' + (side === 'blue' ? 'circles' : 'diamonds');\n        right = [\n            cap(C) + ' can’t be ' + n + ': two ' + shape(C) + ' share an area.',\n            'If ' + shape(C) + ' were ' + n + ', an area would have two ' + n + 's.',\n        ];\n        W('Two ' + shape(C) + ' share an area, so ' + C + ' must be ' + n + '.', 'If ' + C + ' were ' + n + ', ' + U + ' would hold two ' + n + 's.', {});\n        W(cap(shape(O)) + ' lose their ' + n + 's: they see ' + shape(C) + '.', 'Seeing the other color doesn’t rule ' + O + ' out.', {});\n        W(both, bothWhy, {});\n    }\n    else {\n        right = [\n            'Whichever color is ' + n + ', these squares see it.',\n            'One color is ' + n + ', and these squares see both colors.',\n        ];\n        W('Blue (circles) is ' + n + ', and these squares see blue.', 'You don’t know yet which color is ' + n + '.', {});\n        W('Both colors are ' + n + ', so everything near them loses ' + n + '.', 'Only one color of the chain is ' + n + ', never both.', {});\n        W(both, bothWhy, {});\n    }\n}"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Its row, column and box already contain every number except '+n+'.'",
+      "to": "'Its row, column and box have every number except '+n+'.'",
+      "all": true
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'This square has only one note left, so '+n+' is all that fits.'",
+      "to": "'This square has only one note left, and that’s '+n+'.'",
+      "all": true
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'No other square in its box has '+aN(n)+' note, so the '+n+' goes here.'",
+      "to": "'No other square in its box has '+aN(n)+' note.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "cap(aN(n))+' appears once on the whole board, so every other '+n+' note goes.'",
+      "to": "'There’s just one '+n+' on the whole board, so the rest go.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Only the '+n+' notes in the same box as the new '+n+' need to go.'",
+      "to": "'They’re all in the same box as the new '+n+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": " if(t===S.KITE){\n  const K=unitName(f.kite.knotBox);\n  q='Why can the marked '+n+'s be erased?';",
+      "to": " if(t===S.KITE){\n  const K=unitName(f.kite.knotBox);\n  q='Why can '+n+'s that see both free ends be erased?';"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Every square in the kite is '+n+', so everything near it loses '+n+'.'",
+      "to": "'Every square in the kite is '+n+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'The square where the kite’s row and column cross always loses its '+n+'.'",
+      "to": "'The '+n+' where the row and column cross always goes.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": " if(t===S.SKYSCRAPER){\n  const sk=f.sky,F=unitName(sk.floorU);\n  q='Why can the marked '+n+'s be erased?';",
+      "to": " if(t===S.SKYSCRAPER){\n  const sk=f.sky,F=unitName(sk.floorU);\n  q='Why can '+n+'s that see both roof squares be erased?';"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Nothing forces a floor square to be '+n+': both could be other numbers.'",
+      "to": "'The floor squares share a '+unitKind(sk.floorU)+', so they can’t both be '+n+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'The four squares make a rectangle, so it works like an X-Wing.'",
+      "to": "'The four squares make a rectangle, like an X-Wing.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": " if(t===S.XYWING){\n  const [px,py,z]=f.xyz;\n  q='Why can the marked '+z+'s be erased?';",
+      "to": " if(t===S.XYWING){\n  const [px,py,z]=f.xyz;\n  q='Why can '+z+'s that see both wings be erased?';"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": " if(t===S.XYZWING){\n  const [px,py,z]=f.xyz;\n  q='Why can the marked '+z+'s be erased?';",
+      "to": " if(t===S.XYZWING){\n  const [px,py,z]=f.xyz;\n  q='Why can '+z+'s that see all three squares be erased?';"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'The '+z+' is in the pivot or a wing, and these squares see all three.'",
+      "to": "'The '+z+' is in the pivot or in a wing.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'The pivot has three notes, so it can’t be '+z+'. Only the wings can.'",
+      "to": "'The pivot has three notes, so it can’t be '+z+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'All three squares will be '+z+', so everything near them loses '+z+'.'",
+      "to": "'All three squares are '+z+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": " if(t===S.WWING){\n  const w=f.ww,X=w.x,Y=w.y;\n  q='Why can the marked '+X+'s be erased?';",
+      "to": " if(t===S.WWING){\n  const w=f.ww,X=w.x,Y=w.y;\n  q='Why can '+X+'s that see both wings be erased?';"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'One wing must be '+X+', and these squares see both wings.'",
+      "to": "'One of the wings has to be '+X+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'The wings hold the same two notes, so they’re a naked pair.'",
+      "to": "'The wings are a naked pair.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'The link’s ends see the wings, so squares that see an end lose '+X+'.'",
+      "to": "'Seeing one end of the link would be enough.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'One wing will be '+X+', so any square that sees either wing loses its '+X+'.'",
+      "to": "'Seeing just one wing would be enough.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Both ends of the link are '+n+', so squares near them lose '+n+'.'",
+      "to": "'Both ends of the link are '+n+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'The '+n+' goes in '+(k===2?'both':'all three')+' of them, so each one gets a mark.'",
+      "to": "'The '+n+' goes in '+(k===2?'both':'all three')+' of them.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Every square on the board that could be '+aN(n)+' gets a corner mark.'",
+      "to": "'Every square that could be '+aN(n)+' gets a corner mark.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "D+' are the only numbers missing from its '+w+'.'",
+      "to": "'Only '+D+' are missing from its '+w+'.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "D+' are the only numbers its row and column don’t have.'",
+      "to": "'Only '+D+' are missing from its row and column.'"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Not both for sure: at least one free end is '",
+      "to": "'At least one free end is '"
+    },
+    {
+      "why": "R7b fix (Codex #2, #4): why options that are false for the board shown, and short enough for 320",
+      "file": "lessons",
+      "from": "'Not both for sure: at least one roof square is '",
+      "to": "'At least one roof square is '"
     }
   ]
 }

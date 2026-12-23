@@ -1433,6 +1433,28 @@
     margin-top: 8px;
   }
 }
+/* "3 more", on the bar's top edge: the reasons still under Check (Codex R7b #4). It sits in the bar's own 10px and
+   the 14px over it, so it covers neither Check nor a reason that shows whole */
+.q-more {
+  position: absolute;
+  top: -15px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px 0 12px;
+  border-radius: 12px;
+  font: 700 var(--fs-13)/1 var(--f-body);
+  white-space: nowrap;
+  color: var(--bg);
+  background: var(--ink);
+}
+.q-more svg {
+  width: 14px;
+  height: 14px;
+  rotate: 90deg;
+}
 /* more is still below the pinned Check: a rule along its top edge says the page goes on under it (B6) */
 .q-screen[data-more] > .q-bar {
   box-shadow: 0 -1.5px 0 var(--line);

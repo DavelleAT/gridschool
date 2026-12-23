@@ -6,7 +6,7 @@
 // and saves it.
 import { plainWhy } from './model';
 import { motionOn } from '../../ui/motion';
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   boardView,
   hintRungs,
@@ -35,7 +35,7 @@ import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { HapticTick } from '../../ui/HapticTick';
-import { IconBack, IconCheck, IconClose } from '../../ui/icons';
+import { IconBack, IconCheck, IconChevron, IconClose } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { LessonBoard } from './lessonBoard';
 
@@ -156,7 +156,7 @@ export function QuestionView(props: QuestionViewProps) {
   const issue = open && task.issue ? task.issue : '';
   const keysLabel = !panelUp && ['place', 'notes', 'notesMulti', 'cut'].includes(task.kind);
   const issueAt = !issue ? null : task.how && p.how ? 'how' : keysLabel ? 'keys' : hintRow ? 'hint' : 'ask';
-  const fit = useFitBoard(task.hint, viewing, panelUp);
+  const [fit, below] = useFitBoard(task.hint, viewing, panelUp);
   useFocusBack(fit, panelUp, open);
   // Check with nothing to check: the note is seen wherever it went, even under the pinned bar or board on a short
   // phone; the page scrolls just enough (Codex R3 #3). Each Check is a new task, so a second tap shows it again
@@ -224,6 +224,28 @@ export function QuestionView(props: QuestionViewProps) {
       {panel}
       {panelUp ? null : (
         <div className="q-bar" role="group" aria-label="Question controls">
+          {/* a small phone can't show every reason at once: how many are under Check, and a tap goes to them. For the
+              eye only: Tab and a screen reader already go through all of them */}
+          {open && below > 0 ? (
+            <button
+              type="button"
+              className="q-more"
+              tabIndex={-1}
+              aria-hidden="true"
+              onClick={() => {
+                // the last one just above the bar, so as many of the others as fit show over it
+                const screen = fit.current?.closest('.q-screen');
+                const last = screen?.querySelector('.q-choices > .q-choice:last-child');
+                const bar = screen?.querySelector('.q-bar');
+                if (!last || !bar) return;
+                const by = last.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 2;
+                window.scrollBy({ top: by, behavior: motionOn() ? 'smooth' : 'auto' });
+              }}
+            >
+              {below} more
+              <IconChevron />
+            </button>
+          ) : null}
           <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
             <IconBack />
           </IconButton>
@@ -494,7 +516,8 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
  * nothing scrolls when an answer is checked (D11). Check is pinned to the bottom of the window (B6). When even the
  * smallest board leaves too little room (a short phone), the board's wrap is marked data-over: the board then stays
  * pinned under the header and what's under it scrolls between the board and Check, so the board and Check never move
- * or leave the screen (B6). While anything is still below Check, the q-screen is marked data-more. */
+ * or leave the screen (B6). While anything is still below Check, the q-screen is marked data-more; the second value
+ * is how many reasons (a why question's choices) are. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 const FIT_MIN = 0.72;
 /** The sheet closed on an open question (Try again): focus goes back to where the answer is made, the selected
@@ -516,6 +539,7 @@ function useFocusBack(fit: RefObject<HTMLDivElement | null>, panelUp: boolean, o
 
 function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
   const ref = useRef<HTMLDivElement>(null);
+  const [below, setBelow] = useState(0);
   useLayoutEffect(() => {
     const wrap = ref.current;
     const screen = wrap?.closest<HTMLElement>('.q-screen');
@@ -570,6 +594,11 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
     const more = () => {
       const left = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
       screen.toggleAttribute('data-more', left > 1);
+      // the reasons Check still covers, whole or in part, counted on the bar (Codex R7b #4)
+      const bar = screen.querySelector<HTMLElement>(':scope > .q-bar');
+      const edge = bar && getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().top : Infinity;
+      const reasons = [...screen.querySelectorAll('.q-choices:not(.q-tech) > .q-choice')];
+      setBelow(reasons.filter((c) => c.getBoundingClientRect().bottom > edge + 1).length);
       pads();
     };
     more();
@@ -609,5 +638,5 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
     const by = Math.min(Math.ceil(over + 1), Math.floor(board.top - Math.max(0, header)));
     if (over > 0 && by > 0) window.scrollBy(0, by);
   }, [panelUp, viewing]);
-  return ref;
+  return [ref, below] as const;
 }

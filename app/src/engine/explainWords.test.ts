@@ -44,8 +44,8 @@ describe('no one cue in the wording picks the right why option (C17, Codex R5 #2
   for (const [name, t] of asked)
     it(name, () => {
       const boards = pool(t, 'drill').map((_, idx) => buildDrillTask(t, 'explain', 'drill', idx).opts!.all);
-      // three lines at 320 at most
-      for (const o of boards.flat()) expect(o.text.length, o.text).toBeLessThanOrEqual(70);
+      // two lines at 320 at most (measured in e2e/round7b.spec.ts, F4)
+      for (const o of boards.flat()) expect(o.text.length, o.text).toBeLessThanOrEqual(60);
       for (const all of boards) expect(new Set(all.map((o) => o.text)).size).toBe(all.length);
       const seen = new Set(boards.flatMap((all) => all.flatMap((o) => [...cues(o.text)])));
       const giveaways = [...seen].filter((c) =>
