@@ -21,7 +21,7 @@
   background: var(--key-sq);
 }
 /* dark: the deciding squares are a sun ring, not a fill (a dark sun fill turns mustard, D4) */
-[data-theme='dark'] .rp .board-cell.rp-lit::before {
+[data-theme='dark'] .rp .board-cell.rp-key::before {
   box-shadow: inset 0 0 0 2.5px var(--sun);
 }
 .rp .board-cell.rp-a::before {
@@ -31,6 +31,20 @@
 .rp .board-cell.rp-b::before {
   background: var(--cell-orange);
   box-shadow: inset 0 0 0 2.5px var(--cell-orange-line);
+}
+/* The Coloring replay shows 9s in the bottom right. Keep each group's shape opposite its note. */
+.rp-symbol {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: clamp(7px, 44%, 16px);
+  aspect-ratio: 1;
+  z-index: 1;
+  background: var(--given);
+  clip-path: circle(50%);
+}
+.rp-b .rp-symbol {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 /* ruled out: hatched */
 .rp .board-cell.rp-hatch::before {

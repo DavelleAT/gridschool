@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { download } from '../../shell/download';
 import { DownloadError } from '../states/DownloadError';
-import { walkthrough, type Technique } from '../../engine';
+import { S, walkthrough, type Technique } from '../../engine';
 import { cornerSlots } from '../../ui/board/boardLogic';
 import { useMotionOn } from '../../ui/motion';
 import { playSound } from '../../ui/sound';
@@ -258,6 +258,7 @@ function Board({
             const style = { '--rd': `${String(l?.d ?? 0)}ms`, '--wd': `${String(dist * 60)}ms` } as CSSProperties;
             return (
               <span className={cls.join(' ')} style={style} key={c}>
+                {plan.t === S.COLORING && l && l.tone !== 'key' ? <span className="rp-symbol" /> : null}
                 {digit ? <span className={'board-digit' + (landed.has(i) ? ' rp-landed' : '')}>{digit}</span> : null}
                 {mk.length && plan.marks?.kind === 'corner' ? (
                   <span className="board-marks">

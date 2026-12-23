@@ -102,3 +102,27 @@ for (const theme of ['light', 'dark']) {
     }
   });
 }
+
+for (const theme of ['light', 'dark']) {
+  test(theme + ' Mastered Coloring distinguishes both lit groups by shape and ring', async ({ page }) => {
+    await openLesson(page, 'colouring/mastered', theme);
+    const role = async (selector: string) =>
+      page
+        .locator('.rp-lit' + selector)
+        .first()
+        .evaluate((el) => {
+          const marker = el.querySelector('.rp-symbol');
+          return {
+            ring: getComputedStyle(el, '::before').boxShadow,
+            shape: marker && getComputedStyle(marker).clipPath,
+            width: marker?.getBoundingClientRect().width ?? 0,
+          };
+        });
+    const a = await role('.rp-a');
+    const b = await role('.rp-b');
+    expect(a.ring).not.toBe(b.ring);
+    expect(a.shape).toContain('circle');
+    expect(b.shape).toContain('polygon');
+    expect(Math.min(a.width, b.width)).toBeGreaterThanOrEqual(7);
+  });
+}
