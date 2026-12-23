@@ -1707,18 +1707,17 @@ test('Mastered: the level shelf counts what you have mastered in this level, and
     .toBeGreaterThan(0.99);
 });
 
-test('Watch: one count for the walkthrough, the dots agree with Step n of N (audit C5)', async ({ page }) => {
-  await open(page, 'learn/hiddensingle/watch');
-  for (let k = 0; k < 7; k++) {
-    const said = await page.locator('.watch-card .sr-only').first().textContent();
-    const m = /Step (\d+) of (\d+)/.exec(said ?? '');
-    expect(m, said ?? '').not.toBeNull();
-    const dots = page.locator('.watch-dots i');
-    const n = await dots.count();
-    // every step has a dot (or, for a long walkthrough, there are none), and the lit one is this step
-    expect([0, Number(m?.[2])]).toContain(n);
-    if (n) await expect(dots.nth(Number(m?.[1]) - 1)).toHaveClass('is-on');
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+test('Watch: every walkthrough counts its steps with the same bar, short or long (audit C5, D32)', async ({ page }) => {
+  for (const id of ['notes', 'elim', 'hiddensingle']) {
+    await open(page, `learn/${id}/watch`, 'light', master);
+    for (let k = 0; k < 4; k++) {
+      const said = await page.locator('.watch-card .sr-only').first().textContent();
+      const m = /Step (\d+) of (\d+)/.exec(said ?? '');
+      expect(m, said ?? '').not.toBeNull();
+      const pct = Math.round((Number(m?.[1]) / Number(m?.[2])) * 100);
+      await expect(page.locator('.watch-progress i')).toHaveAttribute('style', new RegExp(`width: ${String(pct)}%`));
+      await page.getByRole('button', { name: 'Next', exact: true }).click();
+    }
   }
 });
 
@@ -2070,7 +2069,6 @@ test('Watch, last step (design review M4, M5): a long walkthrough shows a one-li
       await expect(page.locator('.watch-card .sr-only').first()).toContainText(`Step ${String(i + 2)} of`);
     }
     await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
-    await expect(page.locator('.watch-dots')).toHaveCount(0);
     const bar = page.locator('.watch-progress');
     await expect(bar).toBeVisible();
     const box = await bar.boundingBox();

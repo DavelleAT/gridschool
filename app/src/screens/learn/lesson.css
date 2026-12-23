@@ -281,7 +281,6 @@
   gap: 10px;
   margin-top: 10px;
 }
-.watch-ctl .watch-dots,
 .watch-ctl .watch-progress {
   order: -1;
   flex-basis: 100%;
@@ -297,26 +296,7 @@
 .watch-swipe {
   touch-action: pan-y;
 }
-.watch-dots {
-  display: flex;
-  gap: 4px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-.watch-dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-}
-.watch-dots i.is-done {
-  background: var(--mint);
-}
-.watch-dots i.is-on {
-  width: 16px;
-  background: var(--acc-bg);
-}
-/* more than 8 steps: one bar, mint for the steps seen (design review M4) */
+/* one bar, mint for the steps seen */
 .watch-progress {
   justify-self: center;
   width: min(100%, 120px);
