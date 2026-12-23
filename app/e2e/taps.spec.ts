@@ -105,6 +105,8 @@ for (const [w, h] of SIZES) {
     // the page under the dim takes nothing: not a tap, not Tab
     expect(await page.locator('nav.tabbar').evaluate((n) => n.closest('[inert]') !== null)).toBe(true);
     // a real tap, 2px above the bottom edge, where the Learn tab used to catch it
+    // (once the answer takes one: it ignores the tail of a double tap, R7b-F1)
+    await expect(dlg.getByRole('button', { name: 'Yes, new puzzle' })).toBeEnabled();
     const yes = (await dlg.getByRole('button', { name: 'Yes, new puzzle' }).boundingBox())!;
     await page.mouse.click(yes.x + yes.width / 2, yes.y + yes.height - 2);
     await expect(dlg).toBeHidden();

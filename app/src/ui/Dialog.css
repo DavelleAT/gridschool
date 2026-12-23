@@ -56,6 +56,12 @@
   display: grid;
   gap: 10px;
 }
+/* while it waits (GUARD_MS) it looks as it will, with no flash of grey, and it takes the early taps itself, so each one
+   starts the wait again */
+.ui-btn.ui-dialog-guarded[aria-disabled='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
 @media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .ui-dialog-scrim {
     align-items: center;

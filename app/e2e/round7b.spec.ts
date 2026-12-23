@@ -1,5 +1,5 @@
 // Review 4, round 7b: the small celebrations, components and wording fixes, one check each.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 
 /** Opens the app once (it writes a fresh save), changes the save, then opens the route. */
@@ -139,5 +139,137 @@ test.describe('on a tablet', () => {
     const [next, list, level] = [await box('.today-next'), await box('.today-three'), await box('.today-side-card')];
     expect(list.x - (next.x + next.width)).toBeGreaterThanOrEqual(20);
     expect(Math.abs(list.x - level.x)).toBeLessThanOrEqual(1);
+  });
+});
+
+// ---------------------------------------------------------------- Codex's R7b review
+
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('gsnext.save') ?? '{}') as SaveV1);
+/** A backup with nothing in it: restoring it over real progress loses all of it. */
+const EMPTY =
+  'GS0.' +
+  Buffer.from(
+    JSON.stringify({ v: 7, lessons: {}, stats: { solved: [0, 0, 0, 0], best: [null, null, null, null] } }),
+  ).toString('base64url');
+const progress = (s: SaveV1) => {
+  lesson('scan')(s);
+  s.stats.solved = [5, 0, 0, 0];
+};
+/** Two quick taps in one place, `gap` ms apart: a double tap. */
+async function doubleTap(page: Page, x: number, y: number, gap = 155) {
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(gap);
+  await page.mouse.click(x, y);
+}
+/**
+ * The worst place to double tap `opener`: over the sheet's `yes`. Opens the sheet once to see where `yes` lands, closes
+ * it, then scrolls `opener` there. Null when the two can't meet at this size.
+ */
+async function trap(page: Page, opener: Locator, yes: string) {
+  await opener.scrollIntoViewIfNeeded();
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog');
+  const b = await sheet.getByRole('button', { name: yes }).boundingBox();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  if (!b) throw new Error('no ' + yes);
+  await opener.evaluate(
+    (e, y) => {
+      const r = e.getBoundingClientRect();
+      window.scrollBy({ top: r.top + r.height / 2 - y, behavior: 'instant' });
+    },
+    b.y + b.height / 2,
+  );
+  const o = await opener.boundingBox();
+  if (!o) throw new Error('no opener');
+  const [left, right] = [Math.max(o.x, b.x), Math.min(o.x + o.width, b.x + b.width)];
+  const [top, bottom] = [Math.max(o.y, b.y), Math.min(o.y + o.height, b.y + b.height)];
+  return right - left > 4 && bottom - top > 4 ? { x: (left + right) / 2, y: (top + bottom) / 2 } : null;
+}
+
+// #1: the second tap of a double tap on Restore landed on "Yes, replace", and the save was gone before the question was
+// read. The sheet's destructive answer now waits for a pause
+for (const [w, h, motion] of [
+  [874, 402, 'reduce'],
+  [375, 667, 'reduce'],
+  [402, 874, 'no-preference'],
+] as const)
+  test(`F1: ${String(w)}x${String(h)}, motion ${motion}: a double tap on Restore keeps the save; a deliberate Yes replaces it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'settings/restore', progress);
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.locator('textarea').fill(EMPTY);
+    const restore = page.getByRole('button', { name: 'Restore', exact: true });
+    // on the spot "Yes, replace" comes up over, or Restore's middle where they can't meet
+    const over = await trap(page, restore, 'Yes, replace');
+    if (w === 874) expect(over, 'Restore can sit under the answer').not.toBeNull();
+    const r = await restore.boundingBox();
+    if (!r) throw new Error('no Restore');
+    const at = over ?? { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    await doubleTap(page, at.x, at.y);
+    await page.waitForTimeout(700);
+    await expect(page.getByRole('heading', { name: 'Welcome back!' })).toHaveCount(0);
+    expect((await saved(page)).stats.solved[0]).toBe(5);
+    // the second tap may have closed the sheet (it can land beside it): ask again, and say Yes after reading
+    const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
+    if (!(await ask.count())) await restore.click();
+    await ask.getByRole('button', { name: 'Yes, replace' }).click();
+    await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+    await expect.poll(async () => (await saved(page)).stats.solved[0]).toBe(0);
+  });
+
+test('F1: Yes, replace still answers the keyboard', async ({ page }) => {
+  await open(page, 'settings/restore', progress);
+  await page.locator('textarea').fill(EMPTY);
+  await page.getByRole('button', { name: 'Restore', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  const yes = page.getByRole('dialog').getByRole('button', { name: 'Yes, replace' });
+  await expect(page.getByRole('button', { name: 'Back up first' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(yes).toBeFocused();
+  await expect(yes).toBeEnabled();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+});
+
+test.describe('F1, sideways', () => {
+  test.use({ viewport: { width: 874, height: 402 } });
+  test('a double tap on Start over from scratch erases nothing', async ({ page }) => {
+    await open(page, 'settings', progress);
+    const at = await trap(page, page.getByRole('button', { name: /Start over from scratch/ }), 'Yes, start over');
+    expect(at, 'the row can sit under the answer').not.toBeNull();
+    // and not a double tap only: a run of quick taps past the wait's length, each of which starts it again
+    if (at) for (let k = 0; k < 4; k++) await doubleTap(page, at.x, at.y);
+    await page.waitForTimeout(700);
+    await expect(page).toHaveURL(/#\/settings$/);
+    expect((await saved(page)).stats.solved[0]).toBe(5);
+    await page.getByRole('dialog').getByRole('button', { name: 'Yes, start over' }).click();
+    await expect(page).toHaveURL(/#\/welcome$/);
+  });
+  test('a double tap on Start, or on the paused card’s New puzzle, keeps the open puzzle', async ({ page }) => {
+    await open(page, 'play');
+    const start = page.getByRole('button', { name: 'Start an Easy puzzle' });
+    await start.click();
+    await expect(page.locator('.play-game .board')).toBeVisible();
+    const puzzle = async () => (await saved(page)).play.cur[0];
+    await expect.poll(puzzle).toBe(0);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const paused = await trap(page, page.getByRole('button', { name: 'New puzzle' }), 'Yes, new puzzle');
+    expect(paused, 'New puzzle can sit under the answer').not.toBeNull();
+    if (paused) await doubleTap(page, paused.x, paused.y);
+    await page.waitForTimeout(700);
+    expect(await puzzle()).toBe(0);
+    await page.goto('./#/play');
+    const home = await trap(page, start, 'Yes, new puzzle');
+    expect(home, 'Start can sit under the answer').not.toBeNull();
+    if (home) await doubleTap(page, home.x, home.y);
+    await page.waitForTimeout(700);
+    expect(await puzzle()).toBe(0);
+    await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
+    await expect(page.locator('.play-game .board')).toBeVisible();
+    await expect.poll(puzzle).toBe(1);
   });
 });

@@ -213,6 +213,7 @@ export function RestorePage() {
           },
           {
             label: 'Yes, replace',
+            destructive: true,
             variant: 'white',
             onClick: () => {
               const p = ask;

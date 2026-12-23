@@ -3,7 +3,7 @@
 // close it, focus stays inside, and goes back where it was when it closes.
 // A modal one is mounted straight on <body>, over the whole shell (the tab pill and rail too), and everything else on
 // the page is inert while it's open: no tap or key can reach what's under the dim (B1).
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, type ButtonVariant } from './Button';
 import { Pip } from './pip/Pip';
@@ -14,6 +14,42 @@ export interface DialogAction {
   label: string;
   onClick: () => void;
   variant?: ButtonVariant;
+  /** It loses something for good: no answer is taken until the sheet has been up a moment (GUARD_MS). */
+  destructive?: boolean;
+}
+
+/**
+ * The sheet can open with its destructive answer right under the finger that opened it, so the second half of a double
+ * tap would confirm it unread (Codex R7b #1). Longer than a double tap and the sheet's rise, shorter than reading it.
+ */
+export const GUARD_MS = 600;
+
+/** Ignores every press until GUARD_MS of quiet: a press that comes too soon starts the wait again. It keeps focus. */
+function GuardedButton({ label, onClick, variant = 'white' }: Omit<DialogAction, 'destructive'>) {
+  const [ready, setReady] = useState(false);
+  const [early, setEarly] = useState(0);
+  useEffect(() => {
+    if (ready) return;
+    const t = window.setTimeout(() => {
+      setReady(true);
+    }, GUARD_MS);
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [ready, early]);
+  return (
+    <Button
+      variant={variant}
+      className="ui-dialog-guarded"
+      aria-disabled={ready ? undefined : true}
+      onClick={() => {
+        if (ready) onClick();
+        else setEarly((n) => n + 1);
+      }}
+    >
+      {label}
+    </Button>
+  );
 }
 
 export interface DialogProps {
@@ -93,11 +129,16 @@ export function Dialog({
       </h2>
       {children ? <div className="ui-dialog-body">{children}</div> : null}
       <div className="ui-dialog-actions">
-        {actions.map((a, k) => (
-          <Button key={a.label} variant={a.variant ?? (k === 0 ? 'sun' : 'white')} onClick={a.onClick}>
-            {a.label}
-          </Button>
-        ))}
+        {actions.map((a, k) => {
+          const variant = a.variant ?? (k === 0 ? 'sun' : 'white');
+          return a.destructive ? (
+            <GuardedButton key={a.label} label={a.label} variant={variant} onClick={a.onClick} />
+          ) : (
+            <Button key={a.label} variant={variant} onClick={a.onClick}>
+              {a.label}
+            </Button>
+          );
+        })}
       </div>
     </div>
   );

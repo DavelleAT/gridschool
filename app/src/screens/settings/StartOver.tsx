@@ -40,6 +40,7 @@ export function StartOverRow() {
           },
           {
             label: 'Yes, start over',
+            destructive: true,
             variant: 'white',
             onClick: () => {
               setErase(false);

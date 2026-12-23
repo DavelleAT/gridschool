@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_GAP_MS } from './announce';
-import { Dialog } from './Dialog';
+import { Dialog, GUARD_MS } from './Dialog';
 import { motionOn, setAppMotion } from './motion';
 import { Pip } from './pip/Pip';
 import { PIP_POSES } from './pip/pipRig';
@@ -134,6 +134,60 @@ describe('Dialog', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.mouseDown(document.querySelector('.ui-dialog-scrim') as HTMLElement);
     expect(onClose).toHaveBeenCalled();
+  });
+  // Codex R7b #1: a double tap on what opened the sheet landed its second tap on "Yes, replace"
+  describe('a destructive answer', () => {
+    const open = () => {
+      vi.useFakeTimers();
+      const lose = vi.fn();
+      const keep = vi.fn();
+      render(
+        <Dialog
+          open
+          title="Replace your progress?"
+          onClose={vi.fn()}
+          actions={[
+            { label: 'Keep it', onClick: keep },
+            { label: 'Yes, replace', destructive: true, onClick: lose },
+          ]}
+        />,
+      );
+      const yes = screen.getByRole('button', { name: 'Yes, replace' });
+      const wait = (ms: number) => {
+        act(() => {
+          vi.advanceTimersByTime(ms);
+        });
+      };
+      return { lose, keep, yes, wait };
+    };
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    it('ignores taps that come right after the sheet opens, however many, and takes one after a pause', () => {
+      const { lose, yes, wait } = open();
+      for (let k = 0; k < 6; k++) {
+        wait(155);
+        fireEvent.click(yes, { detail: k + 1 });
+      }
+      expect(lose).not.toHaveBeenCalled();
+      wait(GUARD_MS);
+      fireEvent.click(yes, { detail: 1 });
+      expect(lose).toHaveBeenCalledTimes(1);
+    });
+    it('can be focused and heard while it waits, then pressed from the keyboard; the safe answer never waits', () => {
+      const { lose, keep, yes, wait } = open();
+      fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+      expect(keep).toHaveBeenCalledTimes(1);
+      expect(yes.getAttribute('aria-disabled')).toBe('true');
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Keep it' }), { key: 'Tab' });
+      expect(document.activeElement).toBe(yes);
+      wait(GUARD_MS);
+      expect(document.activeElement).toBe(yes);
+      expect(yes.hasAttribute('aria-disabled')).toBe(false);
+      // Enter, Space and a screen reader's press arrive as a click with no detail
+      fireEvent.click(yes, { detail: 0 });
+      expect(lose).toHaveBeenCalledTimes(1);
+    });
   });
   it('has Pip perched on it', () => {
     render(<Dialog open title="t" onClose={vi.fn()} actions={[{ label: 'OK', onClick: vi.fn() }]} pose="oops" />);

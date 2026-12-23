@@ -233,6 +233,7 @@ export function PlaySetup() {
           },
           {
             label: 'Yes, new puzzle',
+            destructive: true,
             onClick: () => {
               setConfirm(false);
               if (!save.update(startNewPuzzle(pick, how))) return;
