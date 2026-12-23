@@ -193,7 +193,7 @@ export function RestorePage() {
           </Button>
         ) : null}
       </div>
-      <div className="settings-pip settings-pip-restore">
+      <div className={'settings-pip settings-pip-restore' + (ask ? ' settings-pip-away' : '')}>
         <Pip pose={pose} size={64} />
         <p>Paste the whole code, from GS to the end.</p>
       </div>
@@ -205,25 +205,25 @@ export function RestorePage() {
         }}
         actions={[
           {
+            label: 'Back up first',
+            onClick: () => {
+              setAsk(null);
+              window.location.hash = settingsHref('backup');
+            },
+          },
+          {
             label: 'Yes, replace',
+            variant: 'white',
             onClick: () => {
               const p = ask;
               setAsk(null);
               if (p) apply(p);
             },
           },
-          {
-            label: 'Back up first',
-            variant: 'white',
-            onClick: () => {
-              setAsk(null);
-              window.location.hash = settingsHref('backup');
-            },
-          },
           // a plain way out, back to the code field with this phone's progress kept (review2 #5)
           {
             label: 'Cancel',
-            variant: 'ghost',
+            variant: 'white',
             onClick: () => {
               setAsk(null);
             },

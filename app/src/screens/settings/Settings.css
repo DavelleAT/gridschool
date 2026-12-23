@@ -115,6 +115,11 @@
   margin-top: 8px;
 }
 
+/* a dialog brings its own Pip: the page's steps out while it's up, keeping its room (D25) */
+.settings-pip-away {
+  visibility: hidden;
+}
+
 .settings-input {
   display: block;
   width: 100%;
