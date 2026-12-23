@@ -95,7 +95,7 @@ for (const theme of ['light', 'dark'] as const) {
       Object.assign(s.learn.lessons.strong ?? {}, { warm: true });
       s.learn.sessions['drill:strong:drill'] = roundOn(S.STRONG, 'explain');
     });
-    await page.getByText(/Both squares will end up/).click();
+    await page.getByText(/Both of these squares in the .* will end up/).click();
     await page.getByRole('button', { name: 'Check', exact: true }).click();
     const sheet = page.locator('.ui-panel');
     await expect(sheet).toHaveClass(/ui-panel-wrong/);
@@ -278,7 +278,7 @@ test('D11: a Use it solve that masters the skill has one way on, "See your new s
     });
   });
   await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-  const card = page.locator('.ui-finished');
+  const card = page.locator('.mastery-solve');
   await expect(card.locator('.ui-btn')).toHaveCount(1);
   await expect(card.getByText(/solved$/)).toHaveCount(0);
   await card.getByRole('button', { name: 'See your new skill' }).click();
