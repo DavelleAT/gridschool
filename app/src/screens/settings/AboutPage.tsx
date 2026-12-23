@@ -16,7 +16,10 @@ export function AboutPage() {
       <SubHeader title="About" />
       <div className="settings-brand">
         <Wordmark />
-        <Pip pose="pointing" size={76} flip />
+        {/* the note has its own Pip (D25) */}
+        <span className={why ? 'settings-pip-away' : undefined}>
+          <Pip pose="pointing" size={76} flip />
+        </span>
       </div>
       <div className="ui-olist settings-about" role="list">
         <div role="listitem" className="ui-row-item">
@@ -29,7 +32,6 @@ export function AboutPage() {
           >
             <span className="ui-row-text">
               <b>Why I made this</b>
-              <span>The note from the person who made gridschool</span>
             </span>
             <span className="ui-row-end" aria-hidden="true">
               <IconChevron />
