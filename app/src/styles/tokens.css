@@ -441,7 +441,7 @@
 
   /* ---- layout ---- */
   --phone-max: 480px; /* the phone column is centered and never wider */
-  --rail-w: 96px; /* laptop rail, at 900px and wider */
+  --rail-w: 96px; /* the rail, on a tablet or laptop */
   --laptop-max: 1120px;
   --tabbar-clear: 96px; /* bottom padding so nothing hides under the tab pill */
 

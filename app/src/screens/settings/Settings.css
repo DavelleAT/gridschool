@@ -284,7 +284,7 @@
   height: 18px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .settings-done {
     min-height: 0;
   }
@@ -305,7 +305,7 @@
   flex: none;
   margin-top: auto;
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
     margin-bottom: auto;
   }
@@ -336,5 +336,23 @@
   /* no room above the sheet for Pip here: rather none than a cut-off one */
   .ui-dialog:has(.settings-swap) .ui-dialog-pip {
     display: none;
+  }
+}
+
+/* tablets and laptops: two columns (D24): how it looks and plays on the left, your progress and help on the right */
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
+  .settings:has(.settings-cols) {
+    max-width: none;
+  }
+  .settings-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+    align-items: start;
+  }
+}
+@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
+  .settings-cols {
+    column-gap: 24px;
   }
 }

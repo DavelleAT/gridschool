@@ -436,23 +436,31 @@ export function LearnPath() {
         </span>
       </a>
       <div className="learn-levels">
-        {GROUPS.map((_, k) => (
-          <div key={k} className="learn-lvl-wrap">
-            <Level
-              g={k}
-              current={g}
-              open={isOpenLevel(k)}
-              onToggle={() => {
-                toggle(k);
-              }}
-              side={{
-                open: isOpenLevel('side'),
-                onToggle: () => {
-                  toggle('side');
-                },
-              }}
-            />
-            <CheckpointRow level={k} />
+        {/* side by side on a wide screen: two levels in each column, so opening one never moves the other column */}
+        {[GROUPS.slice(0, 2), GROUPS.slice(2)].map((half, col) => (
+          <div key={col}>
+            {half.map((_, j) => {
+              const k = col * 2 + j;
+              return (
+                <div key={k} className="learn-lvl-wrap">
+                  <Level
+                    g={k}
+                    current={g}
+                    open={isOpenLevel(k)}
+                    onToggle={() => {
+                      toggle(k);
+                    }}
+                    side={{
+                      open: isOpenLevel('side'),
+                      onToggle: () => {
+                        toggle('side');
+                      },
+                    }}
+                  />
+                  <CheckpointRow level={k} />
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

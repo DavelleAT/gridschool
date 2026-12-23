@@ -98,7 +98,7 @@
     transform: scale(0.97);
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .ui-panel:not(.ui-panel-inline) {
     left: var(--rail-w);
   }
@@ -142,7 +142,7 @@
   font-weight: 400;
 }
 /* the smallest phones (320x568): a tighter sheet under the board, without Pip, so its buttons show */
-@media (max-width: 899px) and (max-height: 600px) {
+@media (max-width: 759px) and (max-height: 600px), (max-width: 899px) and (max-height: 500px) {
   .ui-panel-inline {
     padding: 14px var(--gutter) 10px;
   }

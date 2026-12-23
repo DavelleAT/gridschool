@@ -307,3 +307,44 @@
     min-height: var(--tap-min);
   }
 }
+
+/* tablets and laptops: the same split, with room (D24) */
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
+  .mst-in {
+    max-width: 1000px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    column-gap: 48px;
+    padding-inline: 40px;
+  }
+  .mst-in > * {
+    grid-column: 2;
+  }
+  .mst-in > .mst-top {
+    grid-row: 2;
+  }
+  .mst-in > .mst-replay {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: center;
+    width: min(100%, calc(100dvh - 120px));
+    margin: 0;
+  }
+  .mst-in > .mst-facts {
+    grid-row: 3;
+  }
+  .mst-in > .mst-shelf-wrap {
+    grid-row: 4;
+  }
+  .mst-in > .mst-act {
+    grid-row: 5;
+    margin-top: 12px;
+  }
+}
+@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
+  .mst-in {
+    column-gap: 32px;
+    padding-inline: 28px;
+  }
+}

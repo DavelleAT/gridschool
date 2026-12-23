@@ -322,14 +322,16 @@ export default function TodayScreen() {
         />
         <Week s={s} now={now} first={first} />
         <Next hero={hero} />
-        {first ? <EmptyThree introDone={!!s.app.intro} /> : <Three s={s} hero={hero} now={now} />}
       </div>
-      <aside className="today-aside" aria-label="Your level">
-        <LevelCard s={s} />
-        <p className="today-keys">
-          Keys: <kbd>T</kbd> Today, <kbd>L</kbd> Learn, <kbd>P</kbd> Play
-        </p>
-      </aside>
+      <div className="today-side">
+        {first ? <EmptyThree introDone={!!s.app.intro} /> : <Three s={s} hero={hero} now={now} />}
+        <aside className="today-aside" aria-label="Your level">
+          <LevelCard s={s} />
+          <p className="today-keys">
+            Keys: <kbd>T</kbd> Today, <kbd>L</kbd> Learn, <kbd>P</kbd> Play
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }

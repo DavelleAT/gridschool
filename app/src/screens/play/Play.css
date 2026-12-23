@@ -182,9 +182,33 @@
   font: var(--type-small);
   color: var(--muted);
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .play-setup {
     max-width: 560px;
+  }
+  /* the best times, once there are any, sit beside the new puzzle (D24) */
+  .play-setup:has(.play-bests) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: start;
+    max-width: 960px;
+  }
+  .play-setup > * {
+    grid-column: 1;
+  }
+  .play-setup > .screen-header {
+    grid-column: 1 / -1;
+  }
+  .play-setup > .play-bests {
+    grid-column: 2;
+    grid-row: 2 / span 9;
+    margin-top: 0;
+  }
+}
+@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
+  .play-setup:has(.play-bests) {
+    column-gap: 28px;
   }
 }
 
@@ -461,7 +485,7 @@ fieldset.play-pad {
 }
 
 /* the smallest phones (320x568): the tools are icons alone and the keys a step shorter, so both rows show */
-@media (max-height: 600px) and (max-width: 899px) {
+@media (max-width: 759px) and (max-height: 600px), (max-width: 899px) and (max-height: 500px) {
   .app-screen:has(.play-game, .play-paused, .play-solved) {
     padding-bottom: var(--safe-b);
   }
@@ -511,7 +535,7 @@ fieldset.play-pad {
 }
 
 /* laptops: the board on the left, the coach, tools and keys (three across) beside it */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .play-game {
     /* the board stops 48px short of the window's bottom (re-check N14) */
     grid-template-columns: minmax(0, min(640px, calc(100vh - 210px))) 360px;
@@ -538,6 +562,13 @@ fieldset.play-pad {
   .play-keys .number-pad-erase {
     grid-column: 1 / -1;
     height: 56px;
+  }
+}
+
+@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
+  .play-game {
+    grid-template-columns: minmax(0, 1fr) 288px;
+    column-gap: 24px;
   }
 }
 
@@ -741,7 +772,7 @@ fieldset.play-pad {
     margin-bottom: 10px;
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .play-paused,
   .play-solved {
     max-width: 560px;
@@ -990,7 +1021,7 @@ fieldset.play-pad {
   padding: 0 14px;
 }
 /* upright: the time and Pip sit in the middle of the space above the buttons, not stuck to the top */
-@media (min-height: 501px) and (max-width: 899px) {
+@media (min-height: 501px) and (max-width: 759px) {
   .play-newbest .play-best-time {
     margin-top: auto;
   }
@@ -1119,7 +1150,7 @@ fieldset.play-pad {
 }
 
 /* tall phones: the keys grow to 72px (the Alive direction, screen change 1), taking room the board can't use */
-@media (min-height: 800px) and (max-width: 899px) {
+@media (min-height: 800px) and (max-width: 759px) {
   .play-keys .number-pad-key {
     height: 72px;
     font-size: 30px;
@@ -1133,7 +1164,7 @@ fieldset.play-pad {
 }
 /* a short phone, where the tab bar docks: the level rows a step shorter and the gaps above them and the coach switch
    halved, so with two puzzles going the switch is whole above the bar, with room (Codex R3 #5) */
-@media (max-width: 899px) and (max-height: 700px) and (min-height: 501px) {
+@media (max-width: 759px) and (max-height: 700px) and (min-height: 501px) {
   .play-setup-h {
     margin-top: var(--sp-2);
   }

@@ -2720,3 +2720,57 @@ test('D6: with motion on the board moves to its finished size and the button wai
   await expect(on).toBeVisible();
   expect((await board.boundingBox())?.width ?? 0).toBeLessThan((was?.width ?? 0) - 40);
 });
+
+// D24: a tablet got the phone's column with 40% of the screen blank, and at 1024 a lesson's board ran over the words
+for (const [w, h] of [
+  [768, 1024],
+  [1024, 768],
+  [1440, 900],
+] as const) {
+  test(`D24: two columns at ${w}x${h}: Today, Learn, Settings, a lesson and Mastered`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'today', 'light', (s) => {
+      s.app.intro = 'skipped';
+      master(s);
+    });
+    // left ends before right starts, and they share the screen's height
+    const beside = async (left: string, right: string) => {
+      await expect(page.locator(left).first()).toBeVisible();
+      await expect(page.locator(right).first()).toBeVisible();
+      const [a, b] = [await page.locator(left).first().boundingBox(), await page.locator(right).first().boundingBox()];
+      expect((a?.x ?? 0) + (a?.width ?? 0), `${left} ends before ${right}`).toBeLessThanOrEqual(b?.x ?? 0);
+      expect(b?.y ?? 9999, `${right} starts beside ${left}`).toBeLessThan((a?.y ?? 0) + (a?.height ?? 0));
+      await noSideScroll(page);
+    };
+    await beside('.today-next', '.today-three');
+    await page.goto('./#/learn');
+    await beside('.learn-lvl-wrap', '.learn-levels > div:nth-child(2)');
+    await page.goto('./#/settings');
+    await beside('.settings-cols > div:first-child', '.settings-cols > div:last-child');
+    await page.goto('./#/learn/nakedsubset/watch');
+    await beside('.lesson-watch .board', '.watch-say');
+    await page.goto('./#/learn/nakedsubset/useit');
+    await beside('.use-wide .board', '.use-side');
+    await page.goto('./#/learn/scan/mastered');
+    await beside('.mst-replay', '.mst-act');
+  });
+}
+
+test('D24: a phone held sideways keeps the phone’s tab bar, not the rail', async ({ page }) => {
+  await page.setViewportSize({ width: 874, height: 402 });
+  await open(page, 'today');
+  await expect(page.locator('.tabbar')).toBeVisible();
+  await expect(page.locator('.tabbar-rail')).toBeHidden();
+});
+
+// D26: a fresh Play said "Not yet" four times
+test('D26: Play shows best times only once there is one', async ({ page }) => {
+  await open(page, 'play');
+  await expect(page.getByRole('button', { name: 'Start an Easy puzzle' })).toBeVisible();
+  await expect(page.getByText('Not yet')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Best times' })).toHaveCount(0);
+  await open(page, 'play', 'light', (s) => {
+    s.stats.best = [251, null, null, null] as never;
+  });
+  await expect(page.locator('.play-bests li').first()).toHaveText('Easy04:11');
+});

@@ -82,7 +82,7 @@ body:has(.app-frame:not(.app-frame-nav)) .ui-toast.is-leaving:not(.ui-toast-inli
   }
 }
 /* on laptops the pill is a rail, so the toast sits at the bottom of the content */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   body:has(.app-frame-nav) .ui-toast:not(.ui-toast-inline) {
     left: calc(50% + var(--rail-w) / 2);
     bottom: calc(var(--safe-b) + 24px);

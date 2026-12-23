@@ -338,19 +338,29 @@
 .today-empty p {
   color: var(--muted);
 }
-/* ---- laptops: the level card beside it ---- */
+/* ---- tablets and laptops: Next up on the left, the list and the level card beside it (D24) ---- */
 .today-aside {
   display: none;
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .today-wide {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 32px;
+    gap: 48px;
     align-items: start;
   }
   .today-aside {
     display: block;
+    margin-top: 28px;
+  }
+  .today-side > .today-three {
+    margin-top: 0;
+  }
+}
+@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
+  .today-wide {
+    grid-template-columns: minmax(0, 1fr) 256px;
+    gap: 28px;
   }
 }
 .today-side-card {
@@ -431,7 +441,11 @@
   .app-frame:has(.today-wide) {
     max-width: none;
   }
-  .today-main {
+  .today-main,
+  .today-side {
+    display: contents;
+  }
+  .today-wide {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
@@ -439,7 +453,7 @@
     width: min(820px, 100%);
     margin: 0 auto;
   }
-  .today-main > * {
+  :is(.today-main, .today-side) > * {
     grid-column: 2;
   }
   .today-main > .today-next {
@@ -450,7 +464,7 @@
   .today-next-t {
     font-size: min(42px, calc((50vw - 2 * var(--gutter)) / (var(--longest, 8) * 0.55)));
   }
-  .today-main > .today-three .today-sec {
+  .today-side > .today-three .today-sec {
     margin-top: 14px;
   }
 }

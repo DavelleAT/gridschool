@@ -69,175 +69,186 @@ export function SettingsMain() {
       />
       <p className="settings-hello">Changes save right away.</p>
 
-      <h2 className="settings-h">Look</h2>
-      <div className="settings-theme settings-theme-top">
-        <p className="settings-theme-label" aria-hidden="true">
-          Theme
-        </p>
-        <Segmented choices={THEME_CHOICES} value={pref} onChange={setPref} label="Theme" />
-      </div>
-      <div className="settings-join">
-        <OutlineList>
-          <SwitchRow
-            icon={<IconHand />}
-            tint="grape"
-            title="Motion"
-            sub="Screens slide and numbers pop."
-            {...sw('motion')}
-          />
-          <SwitchRow
-            icon={<IconShapes />}
-            tint="grape"
-            title="Color-blind shapes"
-            sub="A small shape on right and wrong squares."
-            {...sw('colorBlindShapes')}
-          />
-          <SwitchRow
-            icon={<IconText />}
-            tint="grape"
-            title="Bigger text"
-            sub="For lessons, Pip and the notes on the board."
-            checked={settings.textSize === 'bigger'}
-            onChange={(on) => {
-              setSettings({ textSize: on ? 'bigger' : 'default' });
-            }}
-          />
-        </OutlineList>
-      </div>
+      <div className="settings-cols">
+        <div>
+          <h2 className="settings-h">Look</h2>
+          <div className="settings-theme settings-theme-top">
+            <p className="settings-theme-label" aria-hidden="true">
+              Theme
+            </p>
+            <Segmented choices={THEME_CHOICES} value={pref} onChange={setPref} label="Theme" />
+          </div>
+          <div className="settings-join">
+            <OutlineList>
+              <SwitchRow
+                icon={<IconHand />}
+                tint="grape"
+                title="Motion"
+                sub="Screens slide and numbers pop."
+                {...sw('motion')}
+              />
+              <SwitchRow
+                icon={<IconShapes />}
+                tint="grape"
+                title="Color-blind shapes"
+                sub="A small shape on right and wrong squares."
+                {...sw('colorBlindShapes')}
+              />
+              <SwitchRow
+                icon={<IconText />}
+                tint="grape"
+                title="Bigger text"
+                sub="For lessons, Pip and the notes on the board."
+                checked={settings.textSize === 'bigger'}
+                onChange={(on) => {
+                  setSettings({ textSize: on ? 'bigger' : 'default' });
+                }}
+              />
+            </OutlineList>
+          </div>
 
-      <h2 className="settings-h">Sound and touch</h2>
-      <OutlineList>
-        <SwitchRow icon={<IconSound />} tint="sun" title="Sound" sub="Soft glass ticks and chimes." {...sw('sound')} />
-        {/* only where the phone can give one (an iPhone or a phone that vibrates) */}
-        {hapticWay() !== 'none' ? (
-          <SwitchRow
-            icon={<IconVibrate />}
-            tint="sun"
-            title="Haptics"
-            sub="A light tick when you tap keys and answers."
-            {...sw('haptics')}
-          />
-        ) : null}
-      </OutlineList>
-
-      <h2 className="settings-h">In Play</h2>
-      <div className="settings-theme settings-theme-top">
-        <p className="settings-theme-label" aria-hidden="true">
-          Note style
-        </p>
-        <Segmented
-          choices={NOTE_CHOICES}
-          value={settings.noteStyle}
-          onChange={(noteStyle) => {
-            setSettings({ noteStyle });
-          }}
-          label="Note style"
-        />
-      </div>
-      <div className="settings-join">
-        <OutlineList>
-          <SwitchRow
-            icon={<IconClock />}
-            tint="mint"
-            title="Show timer"
-            sub="The clock at the top of the board."
-            {...sw('showTimer')}
-          />
-          <SwitchRow
-            icon={<IconEye />}
-            tint="mint"
-            title="Show mistakes"
-            sub="Mistakes turn red and shake."
-            {...sw('showMistakes')}
-          />
-          <SwitchRow
-            icon={<IconTarget />}
-            tint="mint"
-            title="Highlight matching numbers"
-            sub="Tap a 5 to see every 5."
-            {...sw('highlightMatching')}
-          />
-          <SwitchRow
-            icon={<IconPeers />}
-            tint="mint"
-            title="Highlight row, column and box"
-            sub="Tint the squares a picked square sees."
-            {...sw('highlightPeers')}
-          />
-          {settings.noteStyle === 'marks' ? (
+          <h2 className="settings-h">Sound and touch</h2>
+          <OutlineList>
             <SwitchRow
-              icon={<IconAuto />}
-              tint="mint"
-              title="Auto-notes"
-              sub="Works with full notes."
-              checked={false}
-              onChange={() => undefined}
-              disabled
+              icon={<IconSound />}
+              tint="sun"
+              title="Sound"
+              sub="Soft glass ticks and chimes."
+              {...sw('sound')}
             />
-          ) : (
-            <SwitchRow
-              icon={<IconAuto />}
-              tint="mint"
-              title="Auto-notes"
-              sub="Pencil in every possible number for you."
-              {...sw('autoNotes')}
+            {/* only where the phone can give one (an iPhone or a phone that vibrates) */}
+            {hapticWay() !== 'none' ? (
+              <SwitchRow
+                icon={<IconVibrate />}
+                tint="sun"
+                title="Haptics"
+                sub="A light tick when you tap keys and answers."
+                {...sw('haptics')}
+              />
+            ) : null}
+          </OutlineList>
+
+          <h2 className="settings-h">In Play</h2>
+          <div className="settings-theme settings-theme-top">
+            <p className="settings-theme-label" aria-hidden="true">
+              Note style
+            </p>
+            <Segmented
+              choices={NOTE_CHOICES}
+              value={settings.noteStyle}
+              onChange={(noteStyle) => {
+                setSettings({ noteStyle });
+              }}
+              label="Note style"
             />
-          )}
-          <SwitchRow
-            icon={<IconKeyCount />}
-            tint="mint"
-            title="Numbers left"
-            sub="How many of each number are left, under the keys."
-            {...sw('numbersLeft')}
-          />
-        </OutlineList>
+          </div>
+          <div className="settings-join">
+            <OutlineList>
+              <SwitchRow
+                icon={<IconClock />}
+                tint="mint"
+                title="Show timer"
+                sub="The clock at the top of the board."
+                {...sw('showTimer')}
+              />
+              <SwitchRow
+                icon={<IconEye />}
+                tint="mint"
+                title="Show mistakes"
+                sub="Mistakes turn red and shake."
+                {...sw('showMistakes')}
+              />
+              <SwitchRow
+                icon={<IconTarget />}
+                tint="mint"
+                title="Highlight matching numbers"
+                sub="Tap a 5 to see every 5."
+                {...sw('highlightMatching')}
+              />
+              <SwitchRow
+                icon={<IconPeers />}
+                tint="mint"
+                title="Highlight row, column and box"
+                sub="Tint the squares a picked square sees."
+                {...sw('highlightPeers')}
+              />
+              {settings.noteStyle === 'marks' ? (
+                <SwitchRow
+                  icon={<IconAuto />}
+                  tint="mint"
+                  title="Auto-notes"
+                  sub="Works with full notes."
+                  checked={false}
+                  onChange={() => undefined}
+                  disabled
+                />
+              ) : (
+                <SwitchRow
+                  icon={<IconAuto />}
+                  tint="mint"
+                  title="Auto-notes"
+                  sub="Pencil in every possible number for you."
+                  {...sw('autoNotes')}
+                />
+              )}
+              <SwitchRow
+                icon={<IconKeyCount />}
+                tint="mint"
+                title="Numbers left"
+                sub="How many of each number are left, under the keys."
+                {...sw('numbersLeft')}
+              />
+            </OutlineList>
+          </div>
+        </div>
+        <div>
+          <h2 className="settings-h">Your progress</h2>
+          <OutlineList>
+            <LinkRow
+              icon={<IconSave />}
+              tint="pink"
+              title="Back up or move progress"
+              sub="A code you can keep or paste on another phone"
+              href={settingsHref('backup')}
+            />
+            <LinkRow
+              icon={<IconPaste />}
+              tint="pink"
+              title="Restore your progress"
+              sub="Paste a backup code"
+              href={settingsHref('restore')}
+            />
+            <StartOverRow />
+          </OutlineList>
+
+          <h2 className="settings-h">Help</h2>
+          <OutlineList>
+            <LinkRow
+              icon={<IconBook />}
+              tint="blue"
+              title="How sudoku works"
+              sub="The rules, hands-on"
+              href={introHref(1)}
+            />
+            <LinkRow
+              icon={<IconChat />}
+              tint="blue"
+              title="Send feedback"
+              sub="Opens a short form"
+              href={feedbackUrl('settings')}
+              external
+            />
+            <LinkRow
+              icon={<IconInfo />}
+              tint="blue"
+              title="About gridschool"
+              sub="Why I made this, version, thanks"
+              href={settingsHref('about')}
+            />
+          </OutlineList>
+          <p className="settings-foot">Your progress is saved on this device only.</p>
+        </div>
       </div>
-
-      <h2 className="settings-h">Your progress</h2>
-      <OutlineList>
-        <LinkRow
-          icon={<IconSave />}
-          tint="pink"
-          title="Back up or move progress"
-          sub="A code you can keep or paste on another phone"
-          href={settingsHref('backup')}
-        />
-        <LinkRow
-          icon={<IconPaste />}
-          tint="pink"
-          title="Restore your progress"
-          sub="Paste a backup code"
-          href={settingsHref('restore')}
-        />
-        <StartOverRow />
-      </OutlineList>
-
-      <h2 className="settings-h">Help</h2>
-      <OutlineList>
-        <LinkRow
-          icon={<IconBook />}
-          tint="blue"
-          title="How sudoku works"
-          sub="The rules, hands-on"
-          href={introHref(1)}
-        />
-        <LinkRow
-          icon={<IconChat />}
-          tint="blue"
-          title="Send feedback"
-          sub="Opens a short form"
-          href={feedbackUrl('settings')}
-          external
-        />
-        <LinkRow
-          icon={<IconInfo />}
-          tint="blue"
-          title="About gridschool"
-          sub="Why I made this, version, thanks"
-          href={settingsHref('about')}
-        />
-      </OutlineList>
-      <p className="settings-foot">Your progress is saved on this device only.</p>
     </div>
   );
 }

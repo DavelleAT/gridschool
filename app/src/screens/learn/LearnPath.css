@@ -393,3 +393,18 @@
     flex-wrap: wrap;
   }
 }
+
+/* tablets and laptops: the levels in two columns (D24) */
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
+  .learn-levels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+    align-items: start;
+  }
+}
+@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
+  .learn-levels {
+    column-gap: 28px;
+  }
+}

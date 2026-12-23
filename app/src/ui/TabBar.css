@@ -103,7 +103,7 @@
 /* short phones (667 tall and less, and sideways): the pill docks as a solid bar along the bottom edge, a step
    shorter, so a row it meets reads as running on under a bar, not as something covered (Codex C17). A floating pill
    on a 375x667 phone left Today's first task and Play's coach choice peeking out on both sides of it (B11) */
-@media (max-width: 899px) and (max-height: 700px) {
+@media (max-width: 759px) and (max-height: 700px), (max-width: 899px) and (max-height: 500px) {
   :root:root {
     --tabbar-clear: 68px;
   }
@@ -172,7 +172,7 @@
   width: 22px;
   height: 22px;
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .tabbar,
   .tabbar-peek {
     display: none;

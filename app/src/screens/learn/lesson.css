@@ -337,7 +337,7 @@
   display: none;
   margin-top: 14px;
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .lesson-page {
     max-width: none;
   }
@@ -349,7 +349,7 @@
     align-items: start;
   }
   .lesson-wide .board {
-    width: min(600px, calc(100vh - 170px));
+    width: min(100%, 600px, calc(100vh - 170px));
   }
   .watch-side {
     margin-top: 70px;
@@ -660,7 +660,7 @@
   font-size: var(--fs-16);
 }
 /* a short phone: no stage chips on the finished screen, a smaller board, so the card and its buttons fit (M8) */
-@media (max-width: 899px) and (max-height: 700px) {
+@media (max-width: 759px) and (max-height: 700px), (max-width: 899px) and (max-height: 500px) {
   .lesson-page:has(.use-done) .lesson-stages {
     display: none;
   }
@@ -752,7 +752,7 @@
     translate: 0 16px;
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .use-wide {
     display: grid;
     grid-template-columns: minmax(0, 600px) 380px;
@@ -761,7 +761,7 @@
     align-items: start;
   }
   .use-wide .board {
-    width: min(600px, calc(100vh - 190px));
+    width: min(100%, 600px, calc(100vh - 190px));
   }
   .use-side {
     margin-top: 120px;
@@ -1024,7 +1024,7 @@
 /* ---- where the board goes (hunt B1, B2, B7) ---- */
 /* a wide window: a question puts its board on the left, sized to the window's height, and the question, its keys
    and controls beside it, as Watch and Use it do (Practice, Spot and Keep sharp boards were 1,040px tall) */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .q-screen {
     display: grid;
     grid-template-columns: min(600px, calc(100dvh - 200px)) minmax(0, 380px);
@@ -1161,7 +1161,7 @@
 /* a phone held upright: the question's bar stays at the bottom of the window, so Check is always in reach; the board
    takes the height the rest leaves (QuestionView's useFitBoard), and the hint line keeps three lines' room so a
    hint never pushes Check off the screen (design review B3) */
-@media (max-width: 899px) and (min-height: 501px) {
+@media (max-width: 759px) and (min-height: 501px) {
   /* the board's column is no box of its own here, so the lesson header sticks for the whole page (D5) */
   .watch-board-col {
     display: contents;
@@ -1288,7 +1288,7 @@
 }
 /* a tall phone held upright: Use it can scroll, so its board column is no box of its own and the lesson header
    sticks for the whole page (D5); a short phone keeps the column (Use it fits its window there) */
-@media (max-width: 899px) and (min-height: 781px) {
+@media (max-width: 759px) and (min-height: 781px) {
   .use-board-col {
     display: contents;
   }
@@ -1310,7 +1310,7 @@
 }
 /* a short phone held upright (375x667): Use it's board takes the height the coach, the tools and the pad leave, so
    they all fit without scrolling, as D-screens draws Use it at 375 (its coach type too) (audit C2) */
-@media (max-width: 899px) and (min-height: 501px) and (max-height: 780px) {
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 780px) {
   .app-screen:has(.use-wide) {
     padding-bottom: var(--safe-b);
   }
@@ -1360,7 +1360,7 @@
 }
 /* D4: a short phone (375x667): the coach collapses to one line (More opens the rest), with a smaller Pip, so the Use it
    board gets the room; one height whatever the line says, so the board doesn't change size as the hints climb */
-@media (max-width: 899px) and (min-height: 501px) and (max-height: 700px) {
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 700px) {
   .use-side .ui-coach {
     min-height: 0;
     padding-block: 6px;
@@ -1400,7 +1400,7 @@
   }
 }
 /* the smallest phones (320x568): Use it's board gives up more, so nothing slides under the header */
-@media (max-width: 899px) and (min-height: 501px) and (max-height: 600px) {
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 600px) {
   .use-board-fit {
     min-height: 200px;
   }
@@ -1446,7 +1446,7 @@
   box-shadow: 0 -1.5px 0 var(--line);
 }
 /* a short phone: the walkthrough board gives up a little width so the longest caption and its controls fit (M4) */
-@media (max-width: 899px) and (max-height: 700px) and (min-height: 501px) {
+@media (max-width: 759px) and (max-height: 700px) and (min-height: 501px) {
   .lesson-watch .lesson-board-wrap {
     width: 92%;
     margin-inline: auto;
@@ -1459,7 +1459,7 @@
 /* the smallest phones (320x568): a smaller board and caption, so Next is on screen at every step (Codex C8). 72% of the
    column, the questions' floor, since the lesson header's steps got a real 44px row (Codex R3 #1): 80% left Next 4px
    off the bottom on CI's fonts */
-@media (max-width: 899px) and (max-height: 600px) and (min-height: 501px) {
+@media (max-width: 759px) and (max-height: 600px) and (min-height: 501px) {
   .lesson-watch .lesson-board-wrap {
     width: 72%;
   }
@@ -1488,4 +1488,21 @@
   margin: 2px 0 0;
   font: 600 var(--fs-13)/1.35 var(--f-body);
   color: var(--muted);
+}
+
+/* a tablet: the same two columns, narrower (D24) */
+@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
+  .lesson-wide,
+  .use-wide,
+  .use-finish {
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: 24px;
+  }
+  .q-screen {
+    grid-template-columns: minmax(0, 1fr) 272px;
+    column-gap: 24px;
+  }
+  .use-side {
+    margin-top: 118px;
+  }
 }
