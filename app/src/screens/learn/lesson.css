@@ -695,7 +695,7 @@
 /* Use it Solved (the Alive direction): no card. The finished board in a mint frame says solved; under it the title
    with Pip beside it, the one line, the counts as a plain line of words (no stat stickers), the message and the
    buttons; no confetti */
-.use-done-board:has(+ .use-done .ui-finished-ok) .board {
+.use-finish:has(.ui-finished-ok) .use-done-board .board {
   box-shadow: 0 0 0 5px var(--mint);
   border-radius: 14px;
 }
@@ -765,6 +765,31 @@
   }
   .use-side {
     margin-top: 120px;
+  }
+}
+
+/* finished, on a wide screen or a phone held sideways: the board on the left, the result beside it, both on screen */
+@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
+  .use-finish {
+    display: grid;
+    grid-template-columns: minmax(0, 600px) minmax(300px, 380px);
+    gap: 40px;
+    justify-content: center;
+    align-items: center;
+  }
+  .use-finish .use-done-board {
+    width: min(78%, calc(100vh - 190px));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  .use-finish {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .use-finish .use-done-board {
+    width: min(100%, calc(100dvh - var(--safe-t) - var(--safe-b) - 124px));
   }
 }
 
@@ -1371,7 +1396,7 @@
 }
 @media (max-width: 340px) and (max-height: 600px) {
   .use-done-board {
-    width: 40%;
+    width: 50%; /* 14px numbers need a 140px board to keep its squares square */
   }
 }
 /* the smallest phones (320x568): Use it's board gives up more, so nothing slides under the header */

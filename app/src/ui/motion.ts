@@ -92,7 +92,8 @@ export const GENTLE: Record<MotionName, Motion | null> = {
 };
 
 const easings = new Map<string, string>();
-function easing(e: string): string {
+/** A curve for element.animate: a spring token from tokens.css by name, or any plain easing. */
+export function easing(e: string): string {
   if (!e.startsWith('--')) return e;
   let v = easings.get(e);
   if (v === undefined) {

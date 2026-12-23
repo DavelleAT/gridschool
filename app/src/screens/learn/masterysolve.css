@@ -1,0 +1,147 @@
+/* The solve that masters a skill (D6; MasterySolve.tsx has the timings). The banner is Play's (ui/SolvedMark). */
+.mastery-solve {
+  margin-top: 14px;
+  --solved-delay: 850ms;
+}
+.mastery-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mastery-title {
+  font: 800 46px/1 var(--f-display);
+  letter-spacing: -0.045em;
+}
+.mastery-title .solved-mark {
+  padding: 8px 18px 12px;
+}
+.mastery-top .pip {
+  margin-right: 6px;
+}
+/* a reload shows the end state, still */
+.mastery-solve:not(.is-new) :is(.solved-mark, .pip-svg, .pip-svg *) {
+  animation: none;
+}
+/* Pip's hops start as Pip arrives */
+.mastery-solve.is-new .pip-pose-cheering,
+.mastery-solve.is-new .pip-pose-cheering [data-part='cap'] {
+  animation-delay: 950ms;
+}
+/* the sticker: the Mastered screen's mint, with the skill's own tile on it */
+.mastery-sticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px 0 0;
+  padding: 10px 16px 10px 10px;
+  border-radius: 16px;
+  background: var(--mint);
+  box-shadow: 0 5px 0 var(--mint-d);
+  color: var(--on-mint);
+  rotate: 1.5deg;
+}
+.mastery-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--white-fixed);
+  box-shadow: 0 3px 0 var(--mint-d);
+  color: var(--ink-fixed);
+}
+.mastery-tile svg {
+  width: 32px;
+  height: 32px;
+}
+.mastery-sticker b {
+  display: block;
+  font: 900 24px/1 var(--f-display);
+  letter-spacing: -0.03em;
+}
+.mastery-name {
+  display: block;
+  margin-top: 3px;
+  font: 700 var(--fs-15)/1.2 var(--f-body);
+}
+.mastery-stats {
+  margin: 16px 0 14px;
+  font: 600 var(--fs-15)/1.4 var(--f-body);
+  color: var(--muted);
+}
+.mastery-stats > span + span::before {
+  content: '·';
+  margin-inline: 8px;
+}
+.mastery-stats b {
+  font: 800 18px/1 var(--f-board);
+  color: var(--ink);
+}
+.mastery-solve .q-done-act {
+  margin-top: 0;
+}
+.mastery-solve .q-skip-btn {
+  color: var(--ink);
+}
+/* the board: the finished mint frame; the wave goes out from the last square, 35ms a step */
+.use-finish:has(.mastery-solve) .board {
+  border-radius: 14px;
+  box-shadow: 0 0 0 5px var(--mint);
+  transform-origin: 0 0;
+}
+.use-finish:has(.mastery-solve) .board-wave .board-cell {
+  animation-duration: 600ms;
+  animation-delay: calc(var(--mastery-step, 0) * 35ms);
+}
+/* the play screen's copies, over the finished screen for the first moments */
+.mastery-ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+/* short phones: the finished board is already smaller; the banner and the sticker follow */
+@media (max-height: 700px) {
+  .mastery-solve {
+    margin-top: 8px;
+  }
+  .mastery-title {
+    font-size: 34px;
+  }
+  .mastery-title .solved-mark {
+    padding: 6px 14px 9px;
+    box-shadow: 0 4px 0 var(--sun-d);
+  }
+  .mastery-top .pip-svg {
+    width: 60px;
+    height: 60px;
+  }
+  .mastery-sticker {
+    gap: 10px;
+    margin-top: 10px;
+    padding: 7px 12px 7px 7px;
+  }
+  .mastery-tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+  .mastery-tile svg {
+    width: 26px;
+    height: 26px;
+  }
+  .mastery-sticker b {
+    font-size: 20px;
+  }
+  .mastery-name {
+    font-size: var(--fs-13);
+  }
+  .mastery-stats {
+    margin: 10px 0;
+    font-size: var(--fs-14);
+  }
+}

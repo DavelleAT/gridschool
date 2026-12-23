@@ -55,6 +55,8 @@ import { useToast } from '../../ui/useToast';
 import type { StageProps } from './Lesson';
 import { LessonHeader } from './LessonHeader';
 import { LessonBoard } from './lessonBoard';
+import { MasterySolve } from './MasterySolve';
+import { playShot, type PlayShot } from './playShot';
 import { changeLesson, idOf, lessonHref, lessonOf, setSession, spotOf } from './model';
 import { QuestionView } from './QuestionView';
 import {
@@ -351,6 +353,8 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const short = useShortWindow();
   const [cheered, setCheered] = useState(false);
+  // the play screen as the last number went in: the solve that masters a skill moves on from it (D6)
+  const [shot, setShot] = useState<PlayShot | null>(null);
   const [askRestart, setAskRestart] = useState(false);
   // Undo and Redo, as Play has (design review M3): the boards before each move, for this visit. Wrong digits and
   // hints stay counted whatever is undone (travelUseIt), so undo is never a way round the three-wrong-digits rule.
@@ -384,13 +388,16 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const after = (r: { board: UseItBoard; lesson: Parameters<typeof storeSession>[2] & object; practiced: boolean }) => {
     remember(r.board);
     const solvedNow = r.practiced;
+    const mastersNow = solvedNow && !!r.board.counted && !!r.lesson.mastered && !L.mastered;
+    if (mastersNow) setShot(playShot(r.board.placed));
     put(
       r.board,
       solvedNow && r.board.counted ? r.lesson : undefined,
       solvedNow ? markPractice('lesson', true) : practicedMove(s, r.board) ? markPractice('lesson', false) : undefined,
     );
     if (solvedNow) {
-      feedback(r.board.counted && r.lesson.mastered && !L.mastered ? 'mastered' : 'solved');
+      // a solve that masters the skill has its own sound too, when the sticker lands (MasterySolve)
+      feedback('solved');
       setCheered(true);
     }
   };
@@ -444,12 +451,32 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   if (s.done) {
     const sum = solvedSummary(t, s, L);
     const ok = s.counted !== false;
+    // until you've seen the new skill, the solve that mastered it keeps its own card (D6)
+    if (ok && L.mastered && L.cheer)
+      return (
+        <MasterySolve
+          t={t}
+          view={boardViewOf(s)}
+          stats={sum.stats}
+          shot={shot}
+          head={
+            <>
+              <LessonHeader t={t} stage="apply" />
+              <PuzzleMeta {...props} mistakes={s.mistakes} />
+            </>
+          }
+        >
+          <NextActions {...props} />
+        </MasterySolve>
+      );
     return (
-      <>
-        <LessonHeader t={t} stage="apply" />
-        <PuzzleMeta {...props} mistakes={s.mistakes} />
-        <div className="use-done-board" inert>
-          <LessonBoard view={boardViewOf(s)} label="Finished board" readOnly />
+      <div className="use-finish">
+        <div>
+          <LessonHeader t={t} stage="apply" />
+          <PuzzleMeta {...props} mistakes={s.mistakes} />
+          <div className="use-done-board" inert>
+            <LessonBoard view={boardViewOf(s)} label="Finished board" readOnly />
+          </div>
         </div>
         <div className={'use-done' + (cheered ? ' is-new' : '')}>
           <FinishedCard
@@ -474,7 +501,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
             <NextActions {...props} {...(ok ? {} : { restart })} />
           </FinishedCard>
         </div>
-      </>
+      </div>
     );
   }
 

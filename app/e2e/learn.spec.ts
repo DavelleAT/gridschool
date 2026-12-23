@@ -22,6 +22,8 @@ import {
   startSpot,
   startUseIt,
   values,
+  updateUseIt,
+  type UseItBoard,
   type UseItNotes,
 } from '../src/engine';
 import { spotSettingsOf } from '../src/screens/learn/spotSettings';
@@ -2628,4 +2630,93 @@ test('Learn: what you open or close stays that way for the session (owner, 12/13
   await expect(basics).toHaveAttribute('aria-expanded', 'false');
   await expect(advanced).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#learn-lvl-2 li')).toHaveCount(5);
+});
+
+// D6: the solve that masters a skill was the weakest celebration: the board snapped, "Solved!" was plain text and
+// "Skill mastered." a gray line
+/** Hidden singles, one number from the solve that masters it. */
+function lastNumber() {
+  const p = pool(S.HIDDEN_SINGLE, 'apply')[0];
+  let s = startUseIt(S.HIDDEN_SINGLE, 0) as UseItBoard;
+  const gaps = [...s.sol.keys()].filter((i) => !s.b[i]);
+  for (const i of gaps.slice(0, -1))
+    s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: s.sol[i] ?? 0 }).board;
+  const cell = gaps.at(-1) ?? 0;
+  return {
+    cell,
+    digit: s.sol[cell] ?? 0,
+    seed: (x: Save) => {
+      Object.assign(x.learn.lessons.hiddensingle ?? {}, {
+        seen: true,
+        warm: true,
+        learned: true,
+        drilled: true,
+        passed: true,
+        mastered: false,
+        applyDone: pool(S.HIDDEN_SINGLE, 'apply').slice(1).map(applyKey),
+        applyIdx: 0,
+      });
+      if (p) x.learn.sessions[applySessionKey(S.HIDDEN_SINGLE, p)] = saveUseIt(s);
+    },
+  };
+}
+
+for (const [w, h] of [
+  [320, 568],
+  [402, 874],
+  [874, 402],
+  [1024, 768],
+] as const)
+  test(`D6: the solve that masters a skill shows Solved!, the Skill mastered sticker and the way on, all on screen, ${w}x${h}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const last = lastNumber();
+    await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
+    await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
+    await page.keyboard.press(String(last.digit));
+    const sticker = page.locator('.mastery-sticker');
+    await expect(sticker).toHaveText('Skill masteredHidden singles');
+    await expect(page.locator('.mastery-title .solved-mark')).toHaveText('Solved!');
+    const on = page.getByRole('button', { name: 'See your new skill' });
+    for (const el of [page.locator('.mastery-title'), sticker, on]) await expect(el).toBeInViewport({ ratio: 1 });
+    await noSideScroll(page);
+    // the play screen's copies are gone, and a reload keeps the card, still
+    await expect(page.locator('.mastery-ghost')).toBeEmpty();
+    await page.reload();
+    await expect(sticker).toBeVisible();
+    await on.click();
+    await expect(page).toHaveURL(/hiddensingle\/mastered$/);
+  });
+
+test('D6: with motion on the board moves to its finished size and the button waits its turn', async ({ page }) => {
+  const last = lastNumber();
+  await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
+  const was = await page.locator('.use-wide .board').boundingBox();
+  // every animation is held at its start as the finished screen comes in
+  await page.evaluate(() => {
+    const hold = new MutationObserver(() => {
+      if (!document.querySelector('.mastery-solve')) return;
+      for (const a of document.getAnimations()) {
+        a.pause();
+        a.currentTime = 0;
+      }
+    });
+    hold.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.keyboard.press(String(last.digit));
+  const board = page.locator('.use-done-board .board');
+  await expect(board).toBeVisible();
+  const at0 = await board.boundingBox();
+  expect(Math.abs((at0?.width ?? 0) - (was?.width ?? 0))).toBeLessThan(2);
+  expect(Math.abs((at0?.y ?? 0) - (was?.y ?? 0))).toBeLessThan(2);
+  const on = page.locator('.mastery-solve .q-done-act .ui-btn').first();
+  await expect(on).toBeHidden();
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+  });
+  await expect(on).toBeVisible();
+  expect((await board.boundingBox())?.width ?? 0).toBeLessThan((was?.width ?? 0) - 40);
 });

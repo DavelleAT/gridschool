@@ -12,6 +12,7 @@ import { Button, LinkButton } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { Pip } from '../../ui/pip/Pip';
+import { SolvedMark } from '../../ui/SolvedMark';
 import { SkillIcon } from '../learn/SkillIcon';
 import { todayHref } from '../links';
 import { BestSolved } from './BestSolved';
@@ -70,7 +71,7 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
       </header>
       <div className="play-solved-top">
         <h1 id="screen-title" className="play-solved-title" tabIndex={-1}>
-          <span className="play-solved-mark">Solved!</span>
+          <SolvedMark />
         </h1>
         <Pip pose="cheering" size={84} />
       </div>

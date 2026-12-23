@@ -162,7 +162,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await noRunningAnimations(page);
       // the banner, the time with one line, what you needed a hint for; a hinted solve sets no best
       // (P2, P3; the Alive direction, screen change 2)
-      await expect(page.locator('.play-solved-mark')).toHaveText('Solved!');
+      await expect(page.locator('.solved-mark')).toHaveText('Solved!');
       await expect(page.locator('.play-solved-time b')).toHaveText(/^\d\d:\d\d$/);
       await expect(page.getByText('What you used')).toHaveCount(0);
       await expect(page.locator('.play-solved-line')).toHaveText('No best time: you used a hint.');

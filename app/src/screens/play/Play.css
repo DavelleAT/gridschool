@@ -807,16 +807,6 @@ fieldset.play-pad {
 .play-solved-title:focus {
   outline: none;
 }
-.play-solved-mark {
-  display: inline-block;
-  padding: 10px 20px 14px;
-  border-radius: 14px;
-  background: var(--sun);
-  box-shadow: 0 6px 0 var(--sun-d);
-  color: var(--ink-fixed);
-  rotate: -2.5deg;
-  animation: play-popin 500ms var(--e-wobble) both;
-}
 .play-solved-top .pip {
   margin-right: 12px;
 }
