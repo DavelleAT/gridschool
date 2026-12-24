@@ -1,4 +1,4 @@
-/* Rows (the mock's .set-row and .today-item): words and what they do, on the page, a thin line under each */
+/* Settings' rows (the mock's .set-row): words and what they do, on the page, a thin line under each */
 .ui-row-item {
   border-bottom: 1px solid var(--line);
 }
@@ -41,15 +41,45 @@ button.ui-row:focus-visible {
   width: 20px;
   height: 20px;
 }
-/* Today's list: a square that fills in when it's done, and heavier words */
-.ui-row-task {
-  min-height: 64px;
-  font-weight: 700;
-}
 /* a setting that can't be used now, its words and its switch together */
 .ui-row-off {
   opacity: 0.5;
 }
 .ui-row-off .ui-switch {
   opacity: 1;
+}
+
+/* A place to go (the mock's .today-item): edge to edge, so its words start at the page's own margin */
+.ui-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px var(--side);
+  border-bottom: 1px solid var(--line);
+  font: var(--type-item);
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--t-color);
+}
+.ui-item:active {
+  background: var(--wash);
+}
+.ui-item:focus-visible {
+  outline-offset: -3px;
+}
+.ui-item small {
+  margin-left: 4px;
+  font: var(--type-item-note);
+  font-feature-settings: 'tnum';
+  color: var(--ink-2);
+}
+.ui-item svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ink-2);
 }

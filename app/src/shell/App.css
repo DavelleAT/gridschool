@@ -15,8 +15,9 @@
 .app-screen {
   padding: var(--top) var(--side) calc(var(--bottom) + var(--sp-6));
 }
+/* Today, Learn and Play run edge to edge: what's on them keeps its own margins */
 .app-frame-nav .app-screen {
-  padding-bottom: calc(var(--safe-b) + var(--tabs-clear));
+  padding: 0 0 calc(var(--safe-b) + var(--tabs-clear));
 }
 /* a row reached with the keyboard scrolls clear of the tab bar, not under it (B11) */
 :root:has(.app-frame-nav) {

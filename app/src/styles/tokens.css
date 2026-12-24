@@ -154,9 +154,15 @@
   --type-word: 700 16px/1.4 var(--text); /* text buttons, the two-way switch, a header's side note */
   --type-group: 700 16px/1.3 var(--text); /* a group of settings */
   --type-row: 650 18px/1.3 var(--text); /* a settings row */
+  --type-item: 700 18px/1.4 var(--text); /* a row that goes somewhere: Today's list */
+  --type-item-note: 500 16px/1.4 var(--text); /* what's beside its words */
   --type-voice: 600 18px/1.28 var(--text); /* the line under the board in a puzzle */
   --type-toast: 600 16px/1.4 var(--text);
   --type-skill: 700 14.5px/1.1 var(--text); /* a skill's name on its tile */
+  --type-resume: 700 24px/1.1 var(--num); /* the level of the puzzle to resume */
+  --type-level: 700 21px/1.2 var(--num); /* a level to pick on Play */
+  --type-best: 600 15px/1.4 var(--text); /* its best time */
+  --type-day: 700 14px/1 var(--text); /* a day's name on its square */
   --type-tab: 700 13px/1 var(--text);
   --type-tool: 700 13px/1 var(--text); /* a pad tool's label */
 
@@ -298,6 +304,9 @@
 /* Bigger text (Settings) */
 :root[data-text='bigger'] {
   --type-row: 650 21px/1.3 var(--text);
+  --type-item: 700 21px/1.3 var(--text);
+  --type-item-note: 500 18px/1.3 var(--text);
+  --type-best: 600 17px/1.4 var(--text);
   --type-voice: 600 22px/1.28 var(--text);
   --type-teach-line: 600 22px/1.27 var(--text);
   --type-skill: 700 16px/1.1 var(--text);

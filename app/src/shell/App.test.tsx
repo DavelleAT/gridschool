@@ -38,12 +38,7 @@ describe('App shell', () => {
   it('opens on Today with the tab marked', async () => {
     window.location.hash = '#/today';
     render(<App />);
-    expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/,
-      }),
-    ).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Day 1' })).toBeTruthy();
     const current = document.querySelectorAll('.tabbar [aria-current="page"]');
     expect(current).toHaveLength(1);
     expect(current[0]?.textContent).toBe('Today');
@@ -52,10 +47,7 @@ describe('App shell', () => {
   it('switches screens from the hash', async () => {
     window.location.hash = '#/today';
     render(<App />);
-    await screen.findByRole('heading', {
-      level: 1,
-      name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/,
-    });
+    await screen.findByRole('heading', { level: 1, name: 'Day 1' });
     await go('#/learn');
     expect(await screen.findByRole('heading', { level: 1, name: 'Learn' })).toBeTruthy();
     expect(document.querySelector('.tabbar [aria-current="page"]')?.textContent).toBe('Learn');
@@ -70,7 +62,7 @@ describe('App shell', () => {
   it('a new page leaves the last page’s spoken line behind (B14)', async () => {
     window.location.hash = '#/today';
     render(<App />);
-    await screen.findByRole('heading', { level: 1, name: /day, / });
+    await screen.findByRole('heading', { level: 1, name: 'Day 1' });
     announce('Checkpoint done. 9 placed.');
     await new Promise((r) => setTimeout(r, ANNOUNCE_GAP_MS + 20));
     expect(document.getElementById('app-live')?.textContent).toBe('Checkpoint done. 9 placed.');

@@ -26,6 +26,12 @@
     transform: translateY(100%);
   }
 }
+/* the picture on top (the mock's .peek-art) */
+.ui-dialog-art {
+  margin: -26px -20px 22px;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  overflow: hidden;
+}
 .ui-dialog-title {
   font: var(--type-sheet);
   letter-spacing: var(--ls-title);

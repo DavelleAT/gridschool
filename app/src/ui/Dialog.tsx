@@ -53,6 +53,8 @@ function GuardedButton({ label, onClick, variant = 'line' }: Omit<DialogAction, 
 export interface DialogProps {
   open: boolean;
   title: string;
+  /** Over the title, to the sheet's edges (a skill's pattern on Learn). */
+  art?: ReactNode;
   children?: ReactNode;
   actions: readonly DialogAction[];
   onClose: () => void;
@@ -63,7 +65,7 @@ export interface DialogProps {
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
 
-export function Dialog({ open, title, children, actions, onClose, placement = 'modal' }: DialogProps) {
+export function Dialog({ open, title, art, children, actions, onClose, placement = 'modal' }: DialogProps) {
   const id = useId();
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
@@ -112,6 +114,7 @@ export function Dialog({ open, title, children, actions, onClose, placement = 'm
       aria-labelledby={id}
       onKeyDown={onKeyDown}
     >
+      {art ? <div className="ui-dialog-art">{art}</div> : null}
       <h2 className="ui-dialog-title" id={id}>
         {title}
       </h2>

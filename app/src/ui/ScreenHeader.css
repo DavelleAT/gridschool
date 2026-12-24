@@ -9,19 +9,14 @@
   flex: 1;
   min-width: 0;
 }
-.screen-header-kicker {
-  font: var(--type-label);
-  color: var(--ink-2);
-}
 .screen-header-title {
   font: var(--type-sub);
   letter-spacing: var(--ls-title);
   overflow-wrap: anywhere;
 }
-/* one of the three places: a big title, nothing before it */
+/* one of the three places: a big title, nothing before it. These pages run edge to edge, so it keeps its own margin */
 .screen-header-page {
-  margin-top: calc(var(--safe-t) + 22px - var(--top));
-  padding-bottom: 16px;
+  padding: calc(var(--safe-t) + 22px) var(--side) 16px;
 }
 .screen-header-page .screen-header-title {
   font: var(--type-page);
@@ -30,12 +25,9 @@
 .screen-header-back {
   margin: calc(var(--safe-t) + 8px - var(--top)) -12px 0;
 }
-.screen-header-page > .icon-btn:last-child {
-  margin-right: -12px;
-}
 @media (max-height: 640px) {
   .screen-header-page {
-    margin-top: calc(var(--safe-t) + 12px - var(--top));
+    padding-top: calc(var(--safe-t) + 12px);
     padding-bottom: 10px;
   }
 }

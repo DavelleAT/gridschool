@@ -1,10 +1,10 @@
-// Rows for lists: Settings and Today. 60px high (64 on Today), a thin line under each.
-// - CheckRow: a square that is outlined until the thing is done, then filled. No check marks.
+// Rows for lists, a thin line under each. The whole row is the button.
+// - ItemRow: a place to go, edge to edge, 64px high (Today and Play).
+// - Settings' rows, 60px high, in an OutlineList:
 // - SwitchRow: words and a Switch.
 // - LinkRow: words and a chevron (or the leave-the-app icon).
 import { useId, type ReactNode } from 'react';
 import { IconChevron, IconExternal } from './icons';
-import { PartSquare } from './Progress';
 import { Switch } from './Switch';
 import './Rows.css';
 
@@ -16,46 +16,36 @@ export function OutlineList({ children, label }: { children: ReactNode; label?: 
   );
 }
 
-export interface CheckRowProps {
+export interface ItemRowProps {
   title: string;
-  sub?: string;
-  done?: boolean;
+  /** Beside the title, quieter: "40% done". */
+  note?: string | undefined;
+  /** Before the title, for screen readers only: "Keep playing your". */
+  say?: string;
   onClick?: () => void;
-  /** A link instead of a button (Today's three go to other screens). */
   href?: string;
 }
 
-export function CheckRow({ title, sub, done = false, onClick, href }: CheckRowProps) {
-  const go = onClick !== undefined || href !== undefined;
+/** A place to go, edge to edge (Today's list, Play's other puzzles): the whole row is the button. */
+export function ItemRow({ title, note, say, onClick, href }: ItemRowProps) {
   const inner = (
     <>
-      <PartSquare state={done ? 'done' : 'later'} />
-      <span className="ui-row-text">
-        <b>{title}</b>
-        {sub ? <span>{sub}</span> : null}
+      <span className="ui-item-text">
+        {say ? <span className="sr-only">{say} </span> : null}
+        {title}
+        {note ? <small> {note}</small> : null}
       </span>
-      {done || !go ? null : (
-        <span className="ui-row-end" aria-hidden="true">
-          <IconChevron />
-        </span>
-      )}
-      <span className="sr-only">{done ? ', done' : ', not done yet'}</span>
+      <IconChevron />
     </>
   );
-  return (
-    <div role="listitem" className={'ui-row-item' + (done ? ' is-done' : '')}>
-      {href !== undefined ? (
-        <a className="ui-row ui-row-task" href={href}>
-          {inner}
-        </a>
-      ) : onClick ? (
-        <button type="button" className="ui-row ui-row-task" onClick={onClick}>
-          {inner}
-        </button>
-      ) : (
-        <div className="ui-row ui-row-task">{inner}</div>
-      )}
-    </div>
+  return href !== undefined ? (
+    <a className="ui-item" href={href}>
+      {inner}
+    </a>
+  ) : (
+    <button type="button" className="ui-item" onClick={onClick}>
+      {inner}
+    </button>
   );
 }
 

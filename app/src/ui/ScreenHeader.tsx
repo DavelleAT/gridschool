@@ -1,5 +1,5 @@
 // The tops of screens, from the mock.
-// - ScreenHeader: a page's title. Big (38) on Today, Learn and Play; 28 with a Back button before it. The title is the
+// - ScreenHeader: a page's title. Big (38) on Learn and Play; 28 with a Back button before it. The title is the
 //   screen's <h1>; the shell moves focus to it when the screen changes (id "screen-title").
 // - BrandTop: gridschool and one action (Today, Welcome).
 // - StageTop: 54 high, over a board: Close, then the steps in the middle, then one action.
@@ -10,28 +10,20 @@ import './ScreenHeader.css';
 
 interface Props {
   title: string;
-  kicker?: string;
   leading?: ReactNode;
-  action?: ReactNode;
-  /** Under the title, in the same column. */
-  below?: ReactNode;
-  className?: string;
 }
 
-export function ScreenHeader({ title, kicker, leading, action, below, className }: Props) {
+export function ScreenHeader({ title, leading }: Props) {
   useEffect(takeTitleFocus, []);
   const kind = leading ? 'back' : 'page';
   return (
-    <header className={`screen-header screen-header-${kind}` + (className ? ' ' + className : '')}>
+    <header className={`screen-header screen-header-${kind}`}>
       {leading}
       <div className="screen-header-text">
-        {kicker ? <p className="screen-header-kicker">{kicker}</p> : null}
         <h1 id="screen-title" className="screen-header-title" tabIndex={-1}>
           {title}
         </h1>
-        {below}
       </div>
-      {action}
     </header>
   );
 }

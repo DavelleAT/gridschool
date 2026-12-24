@@ -22,7 +22,7 @@ import { IconButton } from '../ui/IconButton';
 import * as Icons from '../ui/icons';
 import { play, setAppMotion, useMotionOn } from '../ui/motion';
 import { LevelRow, Parts, ProgressBar, StepMarkers } from '../ui/Progress';
-import { CheckRow, LinkRow, OutlineList, SwitchRow } from '../ui/Rows';
+import { ItemRow, LinkRow, OutlineList, SwitchRow } from '../ui/Rows';
 import { BrandTop, ScreenHeader, StageTop } from '../ui/ScreenHeader';
 import { SkillPic } from '../ui/SkillPic';
 import { setSoundEnabled } from '../ui/sound';
@@ -564,10 +564,8 @@ export default function UiGallery() {
               </It>
               <It label="Today’s list" wide>
                 <div className="gal-w360">
-                  <OutlineList label="Today’s list">
-                    <CheckRow title="Elimination" sub="Practice" onClick={noop} />
-                    <CheckRow title="Keep sharp" sub="Done" done onClick={noop} />
-                  </OutlineList>
+                  <ItemRow title="Spot X-Wings" note="best 14 seconds" onClick={noop} />
+                  <ItemRow title="Easy puzzle" note="40% done" onClick={noop} />
                 </div>
               </It>
             </>
