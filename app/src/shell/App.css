@@ -1,6 +1,6 @@
 /* The frame every screen sits in: one centered column (--w: the phone's width, at most 440px, or 600px on anything
-   700px or wider), with room at the bottom for the tab bar, which floats at every size. A lesson or a puzzle has no tab
-   bar and may use a laptop's width. Safe areas (notch, home bar, sideways phones) are padded here so screens don't
+   700px or wider), with room at the bottom for the tab bar, which floats at every size. Settings has no tab bar;
+   a lesson or a puzzle has none either and may use a laptop's width. Safe areas (notch, home bar, sideways phones) are padded here so screens don't
    have to. */
 .app-frame {
   position: relative;
@@ -24,10 +24,10 @@
 }
 /* a lesson or a puzzle on a tablet or a laptop, until its own round fills the window */
 @media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .app-frame:not(.app-frame-nav) {
+  .app-frame:not(.app-frame-nav, [data-screen='settings']) {
     max-width: none;
   }
-  .app-frame:not(.app-frame-nav) .app-screen {
+  .app-frame:not(.app-frame-nav, [data-screen='settings']) .app-screen {
     max-width: var(--wide-max);
     margin: 0 auto;
     padding: 28px;

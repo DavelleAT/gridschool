@@ -29,6 +29,7 @@ export function App() {
   const def = SCREEN_DEFS[route.screen];
   const nav = typeof def.nav === 'function' ? def.nav(route.rest) : def.nav;
   const where = [route.screen, ...route.rest].join('/');
+  const notes = nav || where === 'settings'; // the pages that say "not saving" and "offline" at the top
   // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp and Play their own
   // "open in another tab" line with Use this tab
   const ownOtherTab =
@@ -76,8 +77,8 @@ export function App() {
       <SaveFailedToast />
       <div className={'app-frame' + (nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
-          {saving.temporary && nav ? <NotSavingBanner /> : null}
-          {!online && nav && OFFLINE_NOTE.has(route.screen) && !saving.temporary ? <OfflineBanner /> : null}
+          {saving.temporary && notes ? <NotSavingBanner /> : null}
+          {!online && notes && OFFLINE_NOTE.has(route.screen) && !saving.temporary ? <OfflineBanner /> : null}
           <ErrorBoundary resetKey={route.screen + '/' + route.rest.join('/')}>
             {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
             <Suspense

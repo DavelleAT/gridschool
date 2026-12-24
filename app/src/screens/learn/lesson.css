@@ -1264,6 +1264,9 @@
   .use-board-fit {
     min-height: 200px;
   }
+  .use-meta {
+    margin-top: 0;
+  }
 }
 /* a phone held sideways: a long question sets a step smaller, and Check stays at the bottom of the window while the
    right side scrolls (at the end of the page it sits after everything, so it never hides the last of it) (Codex C8) */

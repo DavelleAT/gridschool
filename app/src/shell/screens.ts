@@ -36,8 +36,8 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
   },
   settings: {
     title: 'Settings',
-    // Settings' own pages (backup, restore, about) are full screens without the tab bar
-    nav: (rest) => rest.length === 0,
+    // no tab bar, as in the approved design: Back goes where you came from
+    nav: false,
     Component: lazyScreen(() => import('../screens/SettingsScreen')),
   },
   keep: {
