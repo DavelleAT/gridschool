@@ -39,7 +39,7 @@ export interface QuestionViewProps {
   onReveal: () => void;
   /** Spot practice gives no hints: Skip in their place. */
   onSkip?: () => void;
-  /** The panel's buttons once the question is answered (Next, One more like this…). */
+  /** The panel's buttons once the question is answered (Next…). */
   done: readonly PanelAction[];
   back: { label: string; disabled: boolean; onClick: () => void };
   /** Under the question (Spot practice's streak). */

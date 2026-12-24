@@ -246,8 +246,8 @@ for (const theme of ['light', 'dark'] as const)
       i.remove();
       return c;
     });
-    expect(await color(at)).not.toBe(plain);
-    expect(await color(at)).toBe(green);
+    expect(green).not.toBe(plain);
+    await expect.poll(() => color(at)).toBe(green);
   });
 
 test('the keys: H takes the hint, 1 to 9 the pad, Enter goes on, Escape leaves (B4)', async ({ page }) => {
@@ -274,7 +274,10 @@ test('the keys: H takes the hint, 1 to 9 the pad, Enter goes on, Escape leaves (
 
 test('the focus is never lost: a pressed answer that goes away hands it to the way on, a new question to its words (C10)', async ({
   page,
+  browserName,
 }) => {
+  // Safari tabs to buttons only with Option held
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await ask(page, ['hiddensingle', S.HIDDEN_SINGLE, 'explain']);
   const active = () =>
     page.evaluate(() => {
@@ -284,7 +287,7 @@ test('the focus is never lost: a pressed answer that goes away hands it to the w
   // by keyboard: Tab reaches every answer, in order
   await page.locator('.ask-choice').first().focus();
   for (const k of [1, 2]) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     await expect(page.locator('.ask-choice').nth(k)).toBeFocused();
   }
   const all = buildDrillTask(S.HIDDEN_SINGLE, 'explain', 'drill', 0, 0).opts?.all ?? [];

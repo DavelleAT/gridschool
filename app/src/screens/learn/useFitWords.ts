@@ -84,9 +84,19 @@ export function useFitWords({ of = '', sizes = sizesFor, before }: FitOptions = 
     // jsdom has no document.fonts
     const fonts = document.fonts as FontFaceSet | undefined;
     window.addEventListener('resize', again);
+    // Safari says when fonts start to load but not when they're done (no 'loadingdone'): only its promise does
+    let gone = false;
+    const wait = () =>
+      void fonts?.ready.then(() => {
+        if (!gone) again();
+      });
+    if (fonts?.status === 'loading') wait();
+    fonts?.addEventListener('loading', wait);
     fonts?.addEventListener('loadingdone', again);
     return () => {
+      gone = true;
       window.removeEventListener('resize', again);
+      fonts?.removeEventListener('loading', wait);
       fonts?.removeEventListener('loadingdone', again);
     };
   }, []);
