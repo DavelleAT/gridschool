@@ -7,6 +7,16 @@ import { replayOf } from './replayModel';
 const ALL = Array.from({ length: N }, (_, t) => t as Technique);
 const plan = async (t: Technique) => replayOf(t, await walkthrough(t));
 
+describe('Hidden pairs’ replay', () => {
+  it('ends with the pair’s own two numbers still in its squares', async () => {
+    const p = replayOf(S.HIDDEN_SUBSET, await walkthrough(S.HIDDEN_SUBSET));
+    const cut = p.steps.flatMap((s) => (s.k === 'cut' ? s.ids : []));
+    expect(p.outcome).toHaveLength(2);
+    for (const i of p.outcome)
+      expect((p.notes[i] ?? []).filter((d) => !cut.includes(`${String(i)}:${String(d)}`))).toEqual([2, 7]);
+  });
+});
+
 describe('Mastered replay plans', () => {
   it('there is one for every skill', () => {
     expect(ALL).toHaveLength(22);

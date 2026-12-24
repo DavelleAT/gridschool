@@ -72,6 +72,8 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
       gone: [...notePairs(s.gone, n).map(id), ...(s.pop && !own ? cut : [])],
       ...(own ? { markCut: cut } : {}),
       ...(s.trial ? { whatIf: entries(s.trial).map(([i]) => i) } : {}),
+      // the notes a pattern keeps: a hidden pair's own two numbers
+      hiNotes: notePairs(s.hi, s.hn ?? n).map(id),
       dim: true,
       keyLabel: '',
       ...(typeof s.solo === 'number' ? { only: s.solo } : {}),
