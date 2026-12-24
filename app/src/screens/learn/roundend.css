@@ -19,7 +19,7 @@
   width: 100%;
 }
 
-/* the headline with Pip beside it as the narrator: no stage, no stickers, no confetti (the Alive direction) */
+/* the headline */
 .re-head {
   display: flex;
   align-items: flex-end;
@@ -40,7 +40,7 @@
 /* the headline, as on Solved and Mastered */
 .re-hx {
   margin: 0;
-  /* 40px so 'Round passed!' stays one line beside Pip on a phone */
+  /* 40px so 'Round passed!' stays one line on a phone */
   font: 700 30px/1.06 var(--num);
   letter-spacing: -0.045em;
   animation: re-up 380ms var(--glide) 120ms both;
@@ -75,8 +75,8 @@
   color: var(--ink);
 }
 
-/* one tile per question, a tilted number sticker with the question's digit: the square itself is the color (mint
-   right first time, tang a later try, pink a hint); as big as the row allows, up to 76px (the Alive direction) */
+/* one tile per question, with the question's number: the square itself is the color (green
+   right first time, outlined a later try, pink a hint); as big as the row allows, up to 76px */
 .re-tiles {
   --tw: min(76px, (100vw - 2 * var(--side) - (var(--n, 6) - 1) * 10px) / var(--n, 6));
   display: grid;
@@ -255,7 +255,7 @@
   color: var(--open-ink);
 }
 
-/* the buttons, pinned to the bottom: one sun button */
+/* the buttons, pinned to the bottom: one pink button */
 .re-act {
   margin-top: auto;
   padding-top: 20px;
@@ -277,7 +277,7 @@
   text-underline-offset: 3px;
 }
 
-/* short phones (375x667): a smaller Pip and headline, so the buttons stay on screen */
+/* short phones (375x667): a smaller headline, so the buttons stay on screen */
 @media (max-height: 720px) {
   .re-hx {
     margin-top: 2px;

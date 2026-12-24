@@ -288,7 +288,7 @@ export const streakOf = (s: SaveV1, now = new Date()) => kindStreak(s, now);
 export const weekOfSave = (s: SaveV1, now = new Date()) => weekStrip(s, now);
 export const skillName = (t: Technique): string => T[t]?.name ?? '';
 
-/** Greeting by the clock (D-screens: "Good evening"). */
+/** Greeting by the clock. */
 export const greeting = (h: number): string =>
   h >= 4 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;

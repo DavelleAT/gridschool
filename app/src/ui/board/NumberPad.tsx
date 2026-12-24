@@ -1,7 +1,6 @@
-// Number keys (D-screens sheet, "Number keys and tools"; D-blend: A's two-row keys).
-// 5 across, two rows: 1-5, then 6-9 and Erase. Height 60 (46 on short phones), radius 14, lip 4, digit 24px with
-// "n left" under it. Notes mode: violet outline and violet digit, nothing else changes. A digit with none left
-// dims to 35% and can't be pressed (every copy is placed). The counts are a Setting: `showCounts` false hides
+// Number keys.
+// 5 across, two rows: 1-5, then 6-9 and Erase. Height 60 (46 on short phones). Notes mode: outlined keys, small
+// numbers. A number with none left dims and can't be pressed (every copy is placed). The counts are a Setting: `showCounts` false hides
 // them, and the dimming with them. The count rolls as it changes, and a key that reaches 0 dips.
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { HapticTick } from '../HapticTick';

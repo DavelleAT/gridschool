@@ -1,6 +1,6 @@
-// Today (the Alive direction, sections 6 and 12 and mock fix 3). The date, this
-// week's strip as slightly askew stickers with the streak, Next up as the skill's name on the page with its own small
-// board and steps and the sun button, and Today's list as ruled rows, from the engine's todayRows. A first run shows
+// Today. The date, this
+// week's strip as slightly askew tiles with the streak, Next up as the skill's name on the page with its own small
+// board and steps and the pink button, and Today's list as ruled rows, from the engine's todayRows. A first run shows
 // "How sudoku works" as Up next and an empty Today's list.
 import type { CSSProperties } from 'react';
 import { IDS, MAIN } from '../engine';
@@ -80,8 +80,8 @@ function Week({ s, now, first }: { s: SaveV1; now: Date; first: boolean }) {
   );
 }
 
-/** Next up (the Alive direction): the skill's name, big, on the page; its own small board beside the steps; the
- * sun button. No card (the card kit is broken here on purpose). */
+/** Next up: the skill's name, big, on the page; its own small board beside the steps; the
+ * pink button. No card (the card kit is broken here on purpose). */
 function Next({ hero }: { hero: HeroView }) {
   const v =
     hero.k === 'intro'

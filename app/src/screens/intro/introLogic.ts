@@ -16,7 +16,7 @@ export interface IntroGrid {
   values: number[];
   given: boolean[];
 }
-/** The puzzle part-way through. Every digit already there is ink, as a given: violet is only for what the player
+/** The puzzle part-way through. Every digit already there is ink, as a given: green is only for what the player
  * places here (D7). */
 export function midGame(): IntroGrid {
   const values = givens.map((v, i) => v || (FILLED.includes(i) ? (SOLUTION[i] ?? 0) : 0));
@@ -61,7 +61,7 @@ export const rowLeaves = (vals: readonly number[], i: number): number[] =>
 export const missingFrom = (nine: readonly number[]): number =>
   [1, 2, 3, 4, 5, 6, 7, 8, 9].find((d) => !nine.includes(d)) ?? 0;
 
-/** Screen 3's row, column and box (D-screens' own; the column for R11), each with one square empty (0). The answer
+/** Screen 3's row, column and box, each with one square empty (0). The answer
  * is worked out. */
 export const RULE_ROW: readonly number[] = [3, 1, 0, 7, 9, 4, 8, 2, 6];
 export const RULE_COL: readonly number[] = [4, 9, 2, 6, 0, 1, 3, 7, 5];

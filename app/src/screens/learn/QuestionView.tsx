@@ -1,7 +1,7 @@
-// One lesson question (D-screens "practice"): where you are, the question in the engine's words, the board, what
+// One lesson question: where you are, the question in the engine's words, the board, what
 // the question needs to answer it (the number keys, the choices), the hint line with the next rung's button
 // (Hint, Where?, Show me, then Do it), and the bar: Back and Check (No and Yes for a yes-or-no question).
-// Once answered, the answer panel rises over the bottom: mint "Right!", tang "Not quite" (Hint, Try again) or
+// Once answered, the answer panel rises over the bottom: green "Right!", outlined "Not quite" (Hint, Try again) or
 // "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
 // and saves it.
 import { plainWhy } from './model';
@@ -189,7 +189,7 @@ export function QuestionView(props: QuestionViewProps) {
         </div>
       </div>
       {props.extra}
-      {/* right: the answer's square turns mint, as the intro's does (D27), not the selection's sun */}
+      {/* right: the answer's square turns green, as the intro's does (D27), not the selection's pink */}
       <div className={'lesson-board-wrap' + (task.state === 'right' ? ' is-right' : '')} ref={fit}>
         <LessonBoard view={v} label="Question board" {...(open ? { onSelect: tap } : {})} />
       </div>

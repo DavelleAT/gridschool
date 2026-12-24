@@ -1,4 +1,4 @@
-// The tool row over the keys (D-screens sheet, "Tools"): icon + label, 44+ high, "on" is a grape tint.
+// The tool row over the keys: icon + label, 44+ high, outlined; ink while on.
 // Play: Undo, Redo, Notes, Auto, Hint (Erase is on the pad). The marks note style swaps Notes for Corner and
 // Center. Notes and Auto carry an On/Off tag; Hint carries the hints left.
 import type { ReactNode } from 'react';

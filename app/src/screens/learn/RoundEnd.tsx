@@ -34,7 +34,7 @@ const KIND: Record<TileKind, [string, string]> = {
   missed: ['open', 'not right yet'],
 };
 // each tile's shape too, in its corner and in the key, so how it went never rests on color alone (D17): a filled square
-// right first time, a turn-back arrow a later try, a bulb a hint, a cross not right yet (tang, like a later try)
+// right first time, a turn-back arrow a later try, a bulb a hint, a cross not right yet (outlined, like a later try)
 const SHAPE: Record<TileKind, ReactNode> = {
   first: DONE,
   later: svg(
@@ -71,7 +71,7 @@ const KEY: Record<TileKind, string> = {
 export interface RoundEndProps {
   round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>;
   lesson: LessonProgress;
-  /** The buttons: the sun one first, then white. */
+  /** The buttons: the pink one first, then white. */
   actions: ReactNode;
   /** Opens one answer (an index into the round's answers). */
   onView: (i: number) => void;

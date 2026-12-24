@@ -1,8 +1,8 @@
-// Today's "Next up" picture (the Alive direction, mock fix 3): a small board of the skill's own pattern, drawn from
+// Today's "Next up" picture: a small board of the skill's own pattern, drawn from
 // the lesson's own Watch example, so every skill gets its own picture without anyone drawing twenty by hand.
 // It takes the "What it is" frame that shows the most of the pattern, keeps only the rows and columns the pattern
-// touches (at most 5 of each, padded to at least 3), and maps the engine's marks onto them: the answer square sun
-// with a "?", key squares pale sun, a technique's two roles blue and orange, ruled-out squares hatched, notes to
+// touches (at most 5 of each, padded to at least 3), and maps the engine's marks onto them: the answer square pink
+// with a "?", key squares light pink, a technique's two roles blue and orange, ruled-out squares hatched, notes to
 // erase struck, strong links as lines. Pure and testable; TodayMini.tsx draws it.
 import { values, type WalkthroughFrame, type WalkthroughView } from '../../engine';
 

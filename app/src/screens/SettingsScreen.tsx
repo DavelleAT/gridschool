@@ -1,4 +1,4 @@
-// Settings (D-screens settingsFull, backup, restore, about): the main list at #/settings, and its pages at
+// Settings: the main list at #/settings, and its pages at
 // #/settings/backup, #/settings/restore and #/settings/about. Each page is its own screen, so it remounts and its
 // title takes focus.
 import { useRoute } from '../shell/router';

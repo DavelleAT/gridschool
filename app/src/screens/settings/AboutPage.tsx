@@ -5,7 +5,7 @@ import { IconChevron, IconExternal } from '../../ui/icons';
 import { Brand } from '../../ui/ScreenHeader';
 import { SubHeader } from './SubHeader';
 
-/** About (D-screens about): the maker's note (the live app's words), version and fonts. Start over is in Settings,
+/** About: the maker's note (the live app's words), version and fonts. Start over is in Settings,
  * under Your progress (C36). */
 export function AboutPage() {
   const [why, setWhy] = useState(false);

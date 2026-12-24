@@ -1,4 +1,4 @@
-// App-wide states (D-screens "States"): loading, offline, error, the read-only "open in another tab" cover, a calm
+// App-wide states: loading, offline, error, the read-only "open in another tab" cover, a calm
 // toast when saving fails, and the glue that applies the settings app-wide (sound, haptics, motion) and the laptop
 // keys (T Today, L Learn, P Play). The shell (App.tsx) places them; screens don't.
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';

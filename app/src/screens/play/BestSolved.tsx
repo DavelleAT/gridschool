@@ -1,4 +1,4 @@
-// A new best time (the Alive direction, section 3): the rare one, so it gets a shape of its own, no card, board or
+// A new best time: the rare one, so it gets a shape of its own, no card, board or
 // stat tiles. The old best rolls down to the new one, "beat 05:03" writes in like a pen, and the time
 // is lit. Once per solve; with motion off it all
 // just fades in.

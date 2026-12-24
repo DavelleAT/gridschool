@@ -71,7 +71,7 @@ export const IconKeyCount = () =>
     </>,
   );
 
-/** Bigger text (D-screens d.js I.text). */
+/** Bigger text. */
 export const IconText = () => icon(<path d="M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1.5h7V12M17.5 10.5V19M16 19h3" />);
 
 /** Highlight row, column and box (the live app's peers icon). */

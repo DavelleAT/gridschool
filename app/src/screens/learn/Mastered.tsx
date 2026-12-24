@@ -1,5 +1,5 @@
 // Mastered (Alive pass 3, mock sections 4 and 15): the skill replays its own pattern on a board, the last number lands
-// like a stamp (when the pattern proves one) and a mint wave goes out. Then its sticker flies onto its level's shelf.
+// like a stamp (when the pattern proves one) and a green wave goes out. Then its tile flies onto its level's shelf.
 // Two ways on: "Next skill: <name>" and Back to Today (D11: one next step). The replay plays once as the screen
 // opens; nothing waits for it, Continue works from the first frame.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
@@ -48,7 +48,7 @@ export default function Mastered({ t }: StageProps) {
     };
   }, [t]);
 
-  // the sticker flies from the board onto its place on the shelf (transform only), once the replay ends
+  // the tile flies from the board onto its place on the shelf (transform only), once the replay ends
   const onDone = useCallback(() => {
     setEnded(true);
     const tile = shelf.current?.querySelector<HTMLElement>('li.is-this .mst-tile');
@@ -116,7 +116,7 @@ export default function Mastered({ t }: StageProps) {
   );
 }
 
-/** The level this skill is in, its skills as named stickers on a shelf: mastered ones green, the next one pink,
+/** The level this skill is in, its skills as named tiles on a shelf: mastered ones green, the next one pink,
  *  the rest outlined. Corner and Center (a side branch, in no level) show none. */
 function LevelShelf({ t, next, fresh }: { t: Technique; next: Technique | null; fresh: boolean }) {
   // a string, so the selector's answer is stable between renders (a new array each time loops)

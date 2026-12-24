@@ -1,4 +1,4 @@
-// Learn (the Alive direction, section 14 and the owner's mock fixes, December 13): every level in one ruled list,
+// Learn: every level in one ruled list,
 // in the engine's order (GROUPS). Each level is a header with a round badge in its color (option A: a circle, bigger
 // than the lessons' rounded squares, so it never reads as a sixth lesson), its name and "n of m"; under it the
 // lessons hang on a line in the level color (dashed while the level is shut). Levels open and close (the current one

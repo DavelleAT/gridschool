@@ -1,4 +1,4 @@
-// The lesson header (the Alive direction, section 12): Close, the skill's name,
+// The lesson header: Close, the skill's name,
 // and its steps as tabs under it: Watch, Practice, (Spot, while it runs), Use it. The current one is ink and
 // underlined, done ones carry a green square, so they differ by more than color. Each tab opens its step (a 44px tap area).
 import { pathDone, type Stage, type Technique } from '../../engine';

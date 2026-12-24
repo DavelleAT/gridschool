@@ -271,7 +271,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     [persist, setGame],
   );
   const showMistakes = settings.showMistakes;
-  // the ladder for a number that went in: right (mint), a finished row, column or box (the sweep), wrong (red, a
+  // the ladder for a number that went in: right (green), a finished row, column or box (the sweep), wrong (red, a
   // nudge, the clash). With Show mistakes off nothing says right or wrong: the number just goes in, and only a row,
   // column or box holding 1 to 9 once each (which shows anyway) is swept
   const afterEntry = useCallback(

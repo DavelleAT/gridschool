@@ -1,11 +1,11 @@
-// The board (D-screens sheet, "Board squares"; D-blend: A's board).
+// The board.
 // 9x9, box lines 2.5px, square lines 1px. Square = (board width - 6) / 9: 40 at 402, 37 at 375.
-// States: given (ink), yours (violet, heavier), selected (sun fill + 2.5px ring), its row/column/box (tint),
-// the same digit (deeper tint), wrong (tomato on pale tomato, with a nudge), notes (3x3, or corner and center
+// States: given (ink), yours (green), selected (soft pink + a pink ring), its row/column/box (tint),
+// the same digit (deeper tint), wrong (flipped to ink, with a nudge), notes (3x3, or corner and center
 // marks), and the lesson marks (area, key digit, answer, ruled out, right, gap). A placed digit pops in.
 // Color-blind shapes (the Setting) add a small shape to right and wrong squares, so color never carries it alone.
 //
-// Keyboard: the board is ONE Tab stop. Arrow keys move between squares (and select, as in D-screens), Home/End go
+// Keyboard: the board is ONE Tab stop. Arrow keys move between squares (and select), Home/End go
 // to the row's ends, Ctrl+Home/End to the board's corners. Typing 1-9 calls onDigit, Backspace/Delete/0 onErase.
 // Each square's name says where it is in words and what's in it ("Row 3, column 7, 5, given").
 //
@@ -30,11 +30,11 @@ type Digits = readonly number[] | undefined;
 
 export interface BoardFlash {
   cell: number;
-  /** pop: a digit placed. right: and a mint flash. wrong: it nudges (and the clash, if any, draws). */
+  /** pop: a digit placed. right: and a green flash. wrong: it nudges (and the clash, if any, draws). */
   kind: 'pop' | 'right' | 'wrong';
   /** Change it to play the same motion again. */
   id: number;
-  /** A finished row, column or box: a mint sweep along it, outward from `cell`. */
+  /** A finished row, column or box: a green sweep along it, outward from `cell`. */
   sweep?: readonly number[];
 }
 
@@ -124,7 +124,7 @@ function Marks({ corner, center, nm }: { corner: number[]; center: number[]; nm?
   );
 }
 
-/** The mint on a right number's square, or running along what it finished (opacity and transform only). */
+/** The green on a right number's square, or running along what it finished (opacity and transform only). */
 function sweep(cells: readonly (HTMLElement | null)[], flash: BoardFlash) {
   const full = motionOn();
   const swept = new Set(flash.sweep);

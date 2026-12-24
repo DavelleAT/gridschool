@@ -13,9 +13,7 @@
   font: 700 32px/1.06 var(--num);
   letter-spacing: -0.045em;
 }
-/* a reload shows the end state, still */
-/* Pip's hops start as Pip arrives */
-/* the sticker: the Mastered screen's mint, with the skill's own tile on it */
+/* the skill's tile, green like the Mastered screen */
 .mastery-sticker {
   display: flex;
   align-items: center;
@@ -68,7 +66,7 @@
 .mastery-solve .q-skip-btn {
   color: var(--ink);
 }
-/* the board: the finished mint frame; the wave goes out from the last square, 35ms a step */
+/* the board: the green frame; the wave goes out from the last square, 35ms a step */
 .use-finish:has(.mastery-solve) .board {
   box-shadow: 0 0 0 var(--gap) var(--seen);
   transform-origin: 0 0;
@@ -84,7 +82,7 @@
   z-index: 3;
   pointer-events: none;
 }
-/* short phones: the finished board is already smaller; the banner and the sticker follow */
+/* short phones: the finished board is already smaller; the banner and the tile follow */
 @media (max-height: 700px) {
   .mastery-solve {
     margin-top: 8px;

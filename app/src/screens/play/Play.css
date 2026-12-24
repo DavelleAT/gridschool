@@ -80,7 +80,7 @@
   color: var(--ink-2);
   margin: var(--sp-4) 0 var(--sp-1);
 }
-/* the levels as a ruled list with round radios; How as a segmented switch with an ink fill (the Alive direction) */
+/* the levels as a ruled list with round radios; How as a segmented switch with an ink fill */
 .play-setup-card.ui-card {
   padding: 0;
   background: none;
@@ -278,7 +278,7 @@ fieldset.play-pad {
   grid-area: board;
 }
 /* the coach's "look here": a quiet tint, and from Where? on a blue outline that stands apart from the ink box lines
-   (C7), no violet */
+   (C7), no green */
 .play-board .board-cell.m-area:not(.is-sel) {
   background: var(--wash);
 }
@@ -345,7 +345,7 @@ fieldset.play-pad {
 .play-tools {
   margin: var(--sp-2) 0;
 }
-/* on your own: Pip and its line, the same height whether it says anything or not (nothing jumps) */
+/* on your own: the coach's line, the same height whether it says anything or not (nothing jumps) */
 .play-buddy {
   display: flex;
   align-items: center;
@@ -574,7 +574,7 @@ fieldset.play-pad {
   background: var(--seen);
   animation: enter-box var(--t-sheet) var(--spring) both;
 }
-/* ink night: D's soft sticker tints, every color kept (design review P6) */
+/* dark: D's soft tints, every color kept (design review P6) */
 .play-paused-card {
   padding: var(--sp-5);
   margin-top: var(--sp-2);
@@ -686,7 +686,7 @@ fieldset.play-pad {
   font: 700 var(--fs-17)/1.2 var(--text);
   color: var(--ink-2);
 }
-/* the banner: "Solved!" on a sun block with its lip, tilted, Pip cheering to its right */
+/* the headline */
 .play-solved-top {
   display: flex;
   align-items: center;
@@ -700,7 +700,7 @@ fieldset.play-pad {
 .play-solved-title:focus {
   outline: none;
 }
-/* the solved board in a mint frame */
+/* the solved board in a green frame */
 .play-solved-board {
   width: 78%;
   margin: 0 auto;
@@ -869,7 +869,7 @@ fieldset.play-pad {
   margin: var(--sp-7) 0 0;
   padding: 0 14px;
 }
-/* upright: the time and Pip sit in the middle of the space above the buttons, not stuck to the top */
+/* upright: the time sits in the middle of the space above the buttons, not stuck to the top */
 @media (min-height: 501px) and (max-width: 759px) {
   .play-newbest .play-best-time {
     margin-top: auto;
@@ -948,9 +948,8 @@ fieldset.play-pad {
     opacity: 0;
   }
 }
-/* motion off: the z's show still (base.css stops every animation; these would stay invisible) */
 
-/* tall phones: the keys grow to 72px (the Alive direction, screen change 1), taking room the board can't use */
+/* tall phones: the keys grow to 72px, taking room the board can't use */
 @media (min-height: 800px) and (max-width: 759px) {
   .play-keys .number-pad-key {
     height: 72px;
@@ -978,11 +977,3 @@ fieldset.play-pad {
   }
 }
 
-/* a tall phone or a wide screen: a bigger coach Pip, so its wince and cheer show (D30) */
-
-/* short phones: the card keeps the coach's old height exactly (its row and 4px gap) */
-@media (max-height: 700px) {
-}
-/* a phone held sideways: the tools sit right under the coach, so the card keeps its old height and gap there too */
-@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
-}

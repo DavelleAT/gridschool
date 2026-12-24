@@ -1,5 +1,5 @@
 // The engine's lesson board views (Watch frames, warm-up, Practice and Spot questions) as the kit Board's props:
-// areas tint (D-screens), key squares sun, answers yellow-ringed, ruled out grey, notes to erase red and circled,
+// areas tint, key squares pink, answers yellow-ringed, ruled out grey, notes to erase red and circled,
 // Coloring's two colors, strong links as a blue badge on each linked note joined by a line. The engine decides what's
 // marked; this only maps it.
 import { units, values, type CellDigit } from '../../engine';
@@ -103,7 +103,7 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
   }
 
   // a wrong try's clash shows as Play shows it, the one way everywhere (D1): the number tried, red in its square, a red
-  // ring on the number it repeats and the dashed line between them. Not the sun "marked" fill (sun is the selection)
+  // ring on the number it repeats and the dashed line between them. Not the pink "marked" fill (pink is the selection)
   // and not the bad square's ring. [cause, wrong square]; a second one (rare) keeps the lesson's own red line.
   const [hit, ...moreClash] = v.clash ?? [];
   let shown = v.b;
@@ -118,7 +118,7 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
       clash = { from: sq, to: cause };
       const c = marks[cause];
       if (c) marks[cause] = c.filter((m) => m !== 'key');
-      // Play's wrong square, pink with the number red (the words call it "the red square"), not the pick's sun
+      // Play's wrong square, pink with the number red (the words call it "the red square"), not the pick's pink
       const w = marks[sq];
       if (w) marks[sq] = w.filter((m) => m !== 'bad' && m !== 'picked');
     }

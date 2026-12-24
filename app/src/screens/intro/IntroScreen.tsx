@@ -1,4 +1,4 @@
-// The beginner intro, "How sudoku works" (D-screens intro1-6): six short screens, each with Back, the step dots and
+// The beginner intro, "How sudoku works": six short screens, each with Back, the step dots and
 // "I know the rules" (Skip). Hands-on parts are checked with the engine (introLogic.ts). Finishing screen 6, or
 // skipping, records it in the save, so Today shows Up next instead of the intro.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -415,7 +415,7 @@ function Step4() {
   // a reload keeps the placed digit (fix T19)
   const [done, setDone] = useState(() => !!kept<boolean>(4, (v) => v));
   const [g, setG] = useState(() => (done ? notesGame() : midGame()));
-  // the number the square sees, and where (named in the board's label; ringed at the clash line's end, not sun: D1)
+  // the number the square sees, and where (named in the board's label; ringed at the clash line's end, not pink: D1)
   const [seen, setSeen] = useState<{ cell: number; n: number } | null>(null);
   // a wrong number shows in the square, red, with the clash to the one it sees, as Play shows it (D1)
   const [tried, setTried] = useState(0);

@@ -1,4 +1,4 @@
-/* Welcome (the Alive direction: fix 4, section 16; D-screens .wl, .brand for the frame) */
+/* Welcome */
 .welcome {
   display: flex;
   flex-direction: column;
@@ -42,13 +42,12 @@
   min-height: 150px;
   margin: 18px 0 0;
 }
-/* a whole puzzle, tilted like a sticker; the board's height follows the room left, so the buttons stay on screen */
+/* a whole puzzle, the board's height follows the room left, so the buttons stay on screen */
 .welcome-board {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   height: 100%;
   max-height: 360px;
-  /* Pip stands right beside it, at every size */
   max-width: calc(100% - 66px);
   aspect-ratio: 1;
   container-type: inline-size;
@@ -205,7 +204,7 @@
     margin: 0 auto;
   }
 }
-/* a phone held sideways (B19): the board and Pip on the left, the words and all three choices on the right, so the
+/* a phone held sideways (B19): the board on the left, the words and all three choices on the right, so the
    choices are on screen without a scroll */
 @media (orientation: landscape) and (max-height: 500px) {
   /* the phone column would squeeze the two sides (the lesson's rule) */

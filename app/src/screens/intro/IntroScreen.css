@@ -1,4 +1,4 @@
-/* The intro, "How sudoku works" (D-screens d.css .dots .skip .say .bubble .ir-*, .strip .mini; more.css .ir-* .i2-* .i5) */
+/* The intro, "How sudoku works" */
 .intro {
   max-width: 480px;
   margin: 0 auto;
@@ -227,8 +227,8 @@
   margin-top: 18px;
 }
 
-/* ---- 6 solved (D10): Play's Solved language, lighter than a mastery solve. The board stays bright, a mint wave
-   crosses it from the top-left and it settles in Play's mint frame; "Solved!" is Play's tilted sun block, smaller,
+/* ---- 6 solved (D10): Play's Solved language, lighter than a mastery solve. The board stays bright, a green wave
+   crosses it from the top-left and it settles in Play's green frame; "Solved!" is Play's tilted pink block, smaller,
    in the keys' place. The wave is the board's own (.board-wave). Gentle motion: base.css stops the wave and the pop, so it's simply there. ---- */
 .intro-solved-board {
   --wave-delay: 0ms;
@@ -270,7 +270,7 @@
   }
 }
 
-/* short phones: the board gives way so the keys fit (D-screens 375x667) */
+/* short phones: the board gives way so the keys fit */
 @media (max-height: 700px) {
   .intro-5 .board,
   .intro-6 .board {
@@ -289,7 +289,7 @@
     margin: 8px 2px 0;
     font-size: var(--fs-15);
   }
-  /* Pip's longest notes line (step 2) left the keys no room to spare at 375 (B17) */
+  /* the longest notes line (step 2) left the keys no room to spare at 375 (B17) */
   .intro-5 .intro-top,
   .intro-6 .intro-top {
     min-height: 44px;
@@ -297,7 +297,7 @@
   }
 }
 /* short phones held upright (375x667): screens 1, 2 and 4 fit with no scroll too, so Next and the keys are never cut
-   (re-check N5; the owner's bar is "no cut-offs", even where D-screens cut): a smaller Pip, the board a step smaller */
+   (re-check N5; the owner's bar is "no cut-offs", even where D-screens cut): the board a step smaller */
 @media (max-width: 759px) and (min-height: 521px) and (max-height: 700px) {
   :is(.intro-1, .intro-2, .intro-4) .intro-say {
     margin-bottom: 8px;
@@ -342,7 +342,7 @@
   .intro {
     max-width: 520px;
   }
-  /* a laptop: the board on the left at the window's height, Pip, the steps and the keys beside it, as a lesson does,
+  /* a laptop: the board on the left at the window's height, the steps and the keys beside it, as a lesson does,
      so the keys are never below the fold with the sides empty (B7) */
   .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) {
     display: grid;
@@ -414,7 +414,7 @@
   }
 }
 
-/* the smallest phones (320x568): the column stands beside its question, under a smaller Pip, so both rows of keys
+/* the smallest phones (320x568): the column stands beside its question, so both rows of keys
    are on screen (Codex C16) */
 @media (max-width: 759px) and (min-height: 521px) and (max-height: 600px) {
   .intro-3 .intro-say {
@@ -455,7 +455,7 @@
   .intro-5 .ui-tools {
     margin: 4px 0;
   }
-  /* intro 6: both rows of keys on screen before anything else (B7): Pip smaller, the board gives way */
+  /* intro 6: both rows of keys on screen before anything else (B7): the board gives way */
   .app-screen:has(.intro-6) {
     padding-bottom: var(--bottom);
   }

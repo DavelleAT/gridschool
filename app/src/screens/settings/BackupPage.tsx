@@ -7,7 +7,7 @@ import { useToast } from '../../ui/useToast';
 import { IconShare } from '../screenIcons';
 import { SubHeader } from './SubHeader';
 
-/** Back up (D-screens backup): the code, Copy (and Share… where the phone has a share sheet). */
+/** Back up: the code, Copy (and Share… where the phone has a share sheet). */
 export function BackupPage() {
   const { makeBackupCode } = useSaveActions();
   const toast = useToast();

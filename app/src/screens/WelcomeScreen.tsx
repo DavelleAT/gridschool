@@ -1,5 +1,5 @@
-// Welcome (the Alive direction, fix 4 and section 16): the wordmark, the huge headline, a tilted board with a square
-// picked, one line, then the stacked ways in: the sun button and "I know sudoku" full width
+// Welcome: the wordmark, the huge headline, a board with a square
+// picked, one line, then the stacked ways in: the pink button and "I know sudoku" full width
 // under it, which opens "Start where?" (#/welcome/where, C3). Restore is its own button beside the wordmark (C3): it
 // brings your Gridschool back, it isn't about how much sudoku you know.
 // Leaving it either way counts as welcomed, so a new visit opens on Today.
@@ -30,8 +30,8 @@ const IconRestore = () => (
   </svg>
 );
 
-// The board on the page (the Alive direction, fix 4 and section 16): a whole puzzle, tilted like a sticker, one square
-// picked with its row, column and box in pale sun, as Play shows them. Decorative.
+// The board on the page: a whole puzzle, tilted like a tile, one square
+// picked with its row, column and box in light pink, as Play shows them. Decorative.
 const PUZZLE = '53.6..9.26..1.5..81..3.2.6.8..7.1..34.6...7.17..9.4..69.1..7.8.2..4.9..53.5..6.7.';
 const SEL = 40;
 const peer = (i: number) =>

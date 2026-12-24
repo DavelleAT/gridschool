@@ -82,7 +82,7 @@
   place-items: center;
 }
 
-/* corner and center marks (live app js/board.js + css/app.css): yours, so your digits' violet */
+/* corner and center marks (live app js/board.js + css/app.css): yours, so your digits' green */
 .board-marks {
   position: absolute;
   inset: 0;
@@ -213,8 +213,8 @@
 .board-cell.m-key .board-digit {
   color: var(--ink);
 }
-/* the square the intro's words call "the marked square": the selection's sun and ring, so it can't be missed (C8: a
-   pale lilac read as nothing at all) */
+/* the square the intro's words call "the marked square": the selection's pink and ring, so it can't be missed (C8: a
+   light pink read as nothing at all) */
 .board-cell.m-gap {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 2.5px var(--open);
@@ -222,8 +222,8 @@
 .board-cell.m-gap :is(.board-digit, .board-notes i, .board-marks) {
   color: var(--ink);
 }
-/* ink night: a fill bright enough to spot would fail the notes' 4.5:1, so a hint target or Do it (sun-soft) gets a
-   bright inner ring instead, and still reads as sun (re-check N8, N10) */
+/* dark: a fill bright enough to spot would fail the notes' 4.5:1, so a hint target or Do it (soft pink) gets a
+   bright inner ring instead, and still reads as pink (re-check N8, N10) */
 [data-theme='dark'] .board-cell.m-key:not(.is-sel) {
   box-shadow: inset 0 0 0 2px var(--open);
 }
@@ -234,7 +234,7 @@
 .board-cell.m-gap.is-wrong .board-digit {
   color: var(--bad-ink);
 }
-/* dark: a key square is that sun ring on the board, no fill: sun-soft on the night board read as a muddy mustard
+/* dark: a key square is that pink ring on the board, no fill: soft pink on the night board read as a muddy brown
    (D4, which the owner turned down on 3 Dec). .board lifts it over any area or shade fill. */
 [data-theme='dark'] .board .board-cell.m-key:not(.is-sel) {
   background: var(--cell);
@@ -256,7 +256,7 @@
 .board-cell.m-answer :is(.board-digit, .board-notes i, .board-marks) {
   color: var(--ink);
 }
-/* a walkthrough's found answer, once its digit shows, is mint: green means right or done (design review M5) */
+/* a walkthrough's found answer, once its digit shows, is green: green means right or done (design review M5) */
 .lesson-watch .board-cell.m-answer:has(> .board-digit) {
   background: var(--seen);
   box-shadow: none;
@@ -264,7 +264,7 @@
 .lesson-watch .board-cell.m-answer:has(> .board-digit) .board-digit {
   color: var(--seen-ink);
 }
-/* a right Practice or Spot answer: the same mint as the intro's right square (D27), not the selection's sun */
+/* a right Practice or Spot answer: the same green as the intro's right square (D27), not the selection's pink */
 .lesson-board-wrap.is-right .board-cell.m-answer {
   background: var(--seen);
   box-shadow: none;
@@ -273,12 +273,12 @@
   color: var(--seen-ink);
   opacity: 1;
 }
-/* a square's row, column and box (the intro): areas, so lilac like every lesson area (D7: blue is for links, green
-   for right); the box adds the violet outline. :where keeps these at two classes so the selected sun still wins. */
+/* a square's row, column and box (the intro): areas, so light green like every lesson area (D7: blue is for links, green
+   for right); the box adds the green outline. :where keeps these at two classes so the selected pink still wins. */
 .board-cell:where(.m-row, .m-col) {
   background: var(--beam);
 }
-/* the box tints lilac as a whole (D-screens intro 2, design review M7), with the violet outline */
+/* the box tints light green as a whole, with the green outline */
 .board-cell.m-box {
   background: var(--beam);
   box-shadow: inset 0 0 0 2px var(--mine);
@@ -332,7 +332,7 @@
     linear-gradient(-45deg, transparent 41%, var(--bad-ink) 41% 59%, transparent 59%);
 }
 
-/* ---- the feedback ladder: the mint under a right number (and along a finished unit), and the clash line ---- */
+/* ---- the feedback ladder: the green under a right number (and along a finished unit), and the clash line ---- */
 .board-fx {
   position: absolute;
   inset: 0;
@@ -373,7 +373,7 @@
 .board-cell.m-shade {
   background: var(--beam);
 }
-/* a key square in a shaded area keeps its sun: it's the number the words call "(marked)" (C8: Full notes' feedback
+/* a key square in a shaded area keeps its pink: it's the number the words call "(marked)" (C8: Full notes' feedback
    named marked numbers the shade had painted over) */
 .board-cell.m-shade.m-key:not(.is-sel) {
   background: var(--open-soft);
@@ -386,7 +386,7 @@
 .board-cell.m-picked :is(.board-digit, .board-notes i:not([class]), .board-marks) {
   color: var(--ink);
 }
-/* the answer marks on a picked square read on its sun too */
+/* the answer marks on a picked square read on its pink too */
 .board-cell.m-picked :is(.board-notes i, .board-marks b).n-bad {
   color: var(--ink);
   outline-color: var(--open);
@@ -421,7 +421,7 @@
   background: var(--open-soft);
 }
 /* a wrong number keeps Play's wrong square, pink, on any lesson fill under it (D1: the words call it "the red
-   square"); the selected one stays sun, with the number red on it */
+   square"); the selected one stays pink, with the number red on it */
 .board-cell.is-wrong:not(.is-sel) {
   background: var(--bad);
   background-image: none;

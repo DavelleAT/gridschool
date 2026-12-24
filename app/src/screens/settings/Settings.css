@@ -1,4 +1,4 @@
-/* Settings and its pages (D-screens more.css .set-* .bk-* .rs-* .ab-*) */
+/* Settings and its pages */
 .settings {
   max-width: 560px;
   margin: 0 auto;
@@ -96,7 +96,7 @@
   outline: 2.5px solid var(--open);
   outline-offset: -2.5px;
 }
-/* with an error, the focus ring is the tomato ring: one ring, not blue round red (design review P8) */
+/* with an error, the focus ring is the ink ring: one ring, not blue round red (design review P8) */
 .settings-input.is-bad:focus-visible {
   outline: 3px solid var(--open);
   outline-offset: 2px;

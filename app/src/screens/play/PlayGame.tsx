@@ -1,4 +1,4 @@
-// A puzzle (D-screens playfull, paused, Solved): the board is the hero and Play stays quiet while you play. The
+// A puzzle: the board is the hero and Play stays quiet while you play. The
 // header has back, the level, the clock with the mistakes under it, New (always behind a dialog) and pause.
 // With a coach, the coach card sits above the tools and its button names the next rung of the ladder (Hint,
 // Where?, Show me, Do it). Tools: Undo, Redo, Notes (or Corner and Center), Auto, Hint; Erase is on the keys.
@@ -326,7 +326,7 @@ export function PlayGame() {
           <h1 id="screen-title" className="sr-only" tabIndex={-1}>
             {name} puzzle
           </h1>
-          {/* the clock and the mistakes stack on the right (the Alive direction, screen change 1) */}
+          {/* the clock and the mistakes stack on the right */}
           <span className="play-clock">
             {settings.showTimer ? <PlayTimer source={api.clock} /> : null}
             {settings.showMistakes ? (

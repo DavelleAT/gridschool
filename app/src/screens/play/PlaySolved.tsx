@@ -1,4 +1,4 @@
-// Solved (the Alive direction, screen change 2): the X and "Easy puzzle", "Solved!",
+// Solved: the X and "Easy puzzle", "Solved!",
 // the solved board, the time big with one line beside it (a new best and the time it beat,
 // none after a hint, else how many and the best so far), what you needed a hint for (a Spot round on it), then New
 // puzzle and Done. The X shows the board, with See results to come back.

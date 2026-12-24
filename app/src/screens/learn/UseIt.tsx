@@ -1,4 +1,4 @@
-// Use it (D-screens "useit" and "practicedone"): a whole puzzle with this skill in it. Wrong digits so far (of 3)
+// Use it: a whole puzzle with this skill in it. Wrong digits so far (of 3)
 // and which puzzle on one line, the board, the coach card with the hint ladder (Hint, Where?, Show me, Do it), the
 // Notes tool (on: a tap on a note erases it) and the number keys. No proof gate: you just solve it. Solved, the
 // card says whether it counts (3 wrong digits or fewer), with the stats and what's next. Notes (the first lesson)
@@ -186,7 +186,7 @@ function PuzzleMeta({ t, idx, setIdx, mistakes }: PuzzleProps & { mistakes: numb
     <div className="use-meta">
       {mistakes === null ? null : (
         <span className={'lesson-micro' + (mistakes > APPLY_MAX_MISTAKES ? ' use-over' : '')}>
-          {/* past the limit, not "4 of 3" (design review M12): a tang chip that keeps to one line (re-check N4); the
+          {/* past the limit, not "4 of 3" (design review M12): a outlined chip that keeps to one line (re-check N4); the
               finished card says how to count it, and screen readers hear it here */}
           {mistakes > APPLY_MAX_MISTAKES ? (
             <>
@@ -396,7 +396,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       solvedNow ? markPractice('lesson', true) : practicedMove(s, r.board) ? markPractice('lesson', false) : undefined,
     );
     if (solvedNow) {
-      // a solve that masters the skill has its own sound too, when the sticker lands (MasterySolve)
+      // a solve that masters the skill has its own sound too, when the tile lands (MasterySolve)
       feedback('solved');
       setCheered(true);
     }

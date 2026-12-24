@@ -90,8 +90,8 @@
   animation: none;
 }
 
-/* the level shelf (round 3, owner's pick B): named stickers, in the middle of the room between the counts and the
-   buttons. Mastered ones are white and solid, the next one sun and tilted, the rest outlined. */
+/* the level shelf (round 3, owner's pick B): named tiles, in the middle of the room between the counts and the
+   buttons. Mastered ones are white and solid, the next one pink and tilted, the rest outlined. */
 .mst-shelf {
   margin-block: auto;
   padding-block: 14px 4px;
@@ -158,7 +158,7 @@
   color: var(--seen-ink);
   --tile: var(--seen);
 }
-/* the skill you just mastered, this once: mint, like the word up top (D13) */
+/* the skill you just mastered, this once: green, like the word up top (D13) */
 .mst-shelf-row li.is-next .mst-tile {
   background: var(--open);
   color: var(--open-ink);

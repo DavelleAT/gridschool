@@ -190,7 +190,7 @@ describe('the conflict line goes when the answer is right', () => {
 });
 
 // D1: a clash shows one way everywhere, as Play shows it: the number tried red in its square, a red ring on the number
-// it repeats and the dashed line between; never the sun "marked" fill (sun is the selection) or the bad square's ring.
+// it repeats and the dashed line between; never the pink "marked" fill (pink is the selection) or the bad square's ring.
 describe('a wrong try shows its clash as Play does (D1)', () => {
   it('Scanning Find: the tried number in red, the cause ringed, no sun on the cause', () => {
     let st = startPractice(S.SCAN, 1);

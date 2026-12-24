@@ -1,6 +1,6 @@
-// Watch (D-screens "watch", the Alive direction): the walkthrough, one step at a time. The frames are the
-// engine's (the live app's captions and boards, word for word), loaded only for this skill. The step line, then Pip
-// beside the caption as the narrator, on the page; a dot per step, Back and Next at the bottom (Practice at the end);
+// Watch: the walkthrough, one step at a time. The frames are the
+// engine's (the live app's captions and boards, word for word), loaded only for this skill. The step line, then
+// the caption, on the page; a square per step, Back and Next at the bottom (Practice at the end);
 // a swipe or the arrow keys step too. A step that
 // opens a section (What it is, Why it works, ...) names it in the chip. Where you are is saved as the
 // live app saves it (watchStep, watchFrame); reaching the end the first time marks Watch learned.

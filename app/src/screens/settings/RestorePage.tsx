@@ -16,7 +16,7 @@ interface Done {
   got: ProgressSummary;
 }
 
-/** Restore (D-screens restore): paste a code, ask first when this phone has progress, then "Welcome back!". */
+/** Restore: paste a code, ask first when this phone has progress, then "Welcome back!". */
 export function RestorePage() {
   const { checkRestore, applyRestore } = useSaveActions();
   const [code, setCode] = useState('');

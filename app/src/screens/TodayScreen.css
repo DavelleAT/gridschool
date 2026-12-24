@@ -210,7 +210,6 @@
   margin-top: 28px;
 }
 
-/* a short phone (320x568): tighter, so Start stays above the tabs */
 /* short phones (667 tall and less): the list's first task sits above the docked tab bar (Codex C17, B11) */
 @media (max-height: 700px) {
   .today-next {

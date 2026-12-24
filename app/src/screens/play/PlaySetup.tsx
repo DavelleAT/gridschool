@@ -1,4 +1,4 @@
-// Play setup (D-screens playsetup): Continue on top as a pink block with a puzzle open, then a new puzzle's Level (four tiles)
+// Play setup: Continue on top as a pink block with a puzzle open, then a new puzzle's Level (four tiles)
 // and How (with a coach or on my own), Start, and where the habits live (Settings). Starting a level that already
 // has a puzzle open asks first: one puzzle per difficulty is kept (the live app's rule).
 import { useEffect, useState } from 'react';
@@ -58,7 +58,7 @@ function useOpenLine(L: number): { open: boolean; line: string; done: string } {
 }
 
 /** Continue the puzzle open at L (P1: each difficulty keeps its own, so each open one gets a way back in). The most
- *  recent is the sun card; any others are compact rows under it, level and time (Codex C18). */
+ *  recent is the pink card; any others are compact rows under it, level and time (Codex C18). */
 function ContinueCard({ L, compact, onOpen }: { L: LevelIndex; compact: boolean; onOpen: () => void }) {
   const cont = useOpenLine(L);
   if (!cont.open) return null;
@@ -186,7 +186,7 @@ export function PlaySetup() {
       <Button className="play-start" onClick={start} disabled={!status.canSave}>
         Start {LEVELS[pick].article} {name} puzzle
       </Button>
-      {/* each level's best time (P4), unhinted solves only: a ruled list under Start (the Alive direction). None
+      {/* each level's best time (P4), unhinted solves only: a ruled list under Start. None
           until the first one: four lines of "Not yet" said nothing (D26) */}
       {LEVELS.some((_, k) => (bests[k] ?? null) !== null) ? (
         <section className="play-bests" aria-labelledby="play-bests-h">

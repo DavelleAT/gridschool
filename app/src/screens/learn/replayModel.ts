@@ -1,7 +1,7 @@
 // Mastered's board replay: each skill plays its own pattern on the real puzzle from its Watch lesson, then stamps
 // the answer. Built here as a flat list of steps (pure and testable); MasteredReplay.tsx plays them.
 //   outline the units involved > light the deciding numbers > draw the links > cross out or fly off what goes >
-//   stamp the answer only when the pattern proves one, then a mint wave.
+//   stamp the answer only when the pattern proves one, then a green wave.
 // A pattern that only erases notes stops there: the cuts are exactly the lesson's "erase" step (never a note from a
 // what-if step), and the squares it changed keep a ring. No number is stamped that the pattern doesn't prove.
 // Today's "Next up" picture is built from the same Watch frames (miniModel.ts), and `pattern` below is its own
@@ -59,7 +59,7 @@ export interface ReplayPlan {
   outcome: number[];
   /** one sentence for a screen reader: what the replay proved */
   said: string;
-  /** the squares the mint wave passes over */
+  /** the squares the green wave passes over */
   wave: number[];
   /** the squares the pattern touches, the same set Today's mini board marks */
   pattern: number[];

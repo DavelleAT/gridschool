@@ -1,5 +1,5 @@
-// The solve that masters a skill (D6, the owner's mock 3). The last number sends the mint wave over the board from its
-// square, the coach and keys drop away, the board settles to its finished size inside its mint frame, "Solved!" pops in,
+// The solve that masters a skill (D6, the owner's mock 3). The last number sends the green wave over the board from its
+// square, the coach and keys drop away, the board settles to its finished size inside its green frame, "Solved!" pops in,
 // and "Skill mastered" lands with a small jolt. Then the counts and the way on.
 // Reduced motion: the play screen cross-fades to the finished one, then the rest fades in together. Nothing moves.
 // The timings are the mock's, in ms from the last number. element.animate and not CSS, because motion off stops every
@@ -16,7 +16,7 @@ import { SkillPic } from '../../ui/SkillPic';
 import type { AnyView } from './viewProps';
 import './masterysolve.css';
 
-/** When the sticker is down: the jolt, the Mastered sound and haptic, and the line a screen reader hears. */
+/** When the tile is down: the jolt, the Mastered sound and haptic, and the line a screen reader hears. */
 const STAMP_MS = 1450;
 const FADE_MS = 180;
 const FADE_AT_MS = 300;
