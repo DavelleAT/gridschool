@@ -1,17 +1,16 @@
-// Today's review picks (fix T7): Keep sharp and Spot practice draw only from learned (mastered) skills, and Keep
-// sharp's first board is the skill its "Due:" preview names.
+// What Today shows: the run of days (rest days, a run that ended, day 82), what's next and how its button says it, and
+// the list, which draws only on mastered skills and never leaves a solved day open.
 import { describe, expect, it } from 'vitest';
-import { IDS, ORDER, S, T, hasSpot, keepDeal, startKeep, type Technique } from '../../engine';
+import { IDS, ORDER, S, hasSpot, keepDeal, startKeep, type Technique } from '../../engine';
 import type { LessonProgress, SaveV1 } from '../../save';
 import { markPractice } from '../../save/actions';
 import { startNewPuzzle } from '../play/model';
 import { freshSave } from '../../save/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
-import { dayCounts, firstRun, heroOf, rowsOf, threeLine, weekOfSave } from './todayModel';
+import { dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openLevels, spotName } from './todayModel';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 9, 12);
-const links = { learn: '#/learn', keep: '#/keep', play: '#/play', spot: (id: string) => '#/spot/' + id };
 /** A save whose skills are all finished (watched, a round, a Use it), as the tester code has them; some mastered. */
 function save(mastered: Technique[], due: Technique[] = []): SaveV1 {
   const s = freshSave();
@@ -34,30 +33,93 @@ function save(mastered: Technique[], due: Technique[] = []): SaveV1 {
   }
   return { ...s, app: { ...s.app, welcomed: true, intro: 'done' }, learn: { ...s.learn, lessons } };
 }
-const rows = (s: SaveV1) => rowsOf(s, heroOf(s, NOW), links, new Date(NOW));
+const list = (s: SaveV1) => listOf(s, heroOf(s), new Date(NOW));
+
+describe('the run of days', () => {
+  // Wednesday
+  const now = new Date(2026, 11, 9, 9);
+  const key = (back: number) => {
+    const d = new Date(2026, 11, 9 - back);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+  };
+  /** Practiced this many days ago. */
+  const on = (...back: number[]): SaveV1 => {
+    const s = freshSave();
+    const days = back.map(key).sort();
+    return { ...s, today: { days, streak: { days, did: {} } } };
+  };
+  const row = (s: SaveV1) => dayRun(s, now).squares.map((d) => [d.n, d.name, d.state]);
+
+  it('the first day: today is open, and the next two are still to come', () => {
+    expect(dayRun(on(), now)).toMatchObject({ day: 1, done: false, title: 'Day 1' });
+    expect(row(on())).toEqual([
+      [1, 'Today', 'open'],
+      [2, 'Thursday', 'later'],
+      [3, 'Friday', 'later'],
+    ]);
+  });
+  it('the first day done keeps its title: one day isn’t a row', () => {
+    expect(dayRun(on(0), now)).toMatchObject({ day: 1, done: true, title: 'Day 1' });
+  });
+  it('the third day, open and then done', () => {
+    expect(dayRun(on(2, 1), now).title).toBe('Day 3');
+    expect(row(on(2, 1))).toEqual([
+      [1, 'Monday', 'done'],
+      [2, 'Tuesday', 'done'],
+      [3, 'Today', 'open'],
+    ]);
+    expect(dayRun(on(2, 1, 0), now).title).toBe('3 days in a row');
+    expect(row(on(2, 1, 0)).at(-1)).toEqual([3, 'Today', 'done']);
+  });
+  it('rest days keep the run and don’t count: each square says its own day, and nothing says "in a row"', () => {
+    expect(row(on(5, 3))).toEqual([
+      [1, 'Friday', 'done'],
+      [2, 'Sunday', 'done'],
+      [3, 'Today', 'open'],
+    ]);
+    expect(dayRun(on(5, 3, 0), now)).toMatchObject({ day: 3, done: true, title: 'Day 3' });
+  });
+  it('three days missed ends the run: day 1 again', () => {
+    expect(dayRun(on(6, 5, 4), now)).toMatchObject({ day: 1, title: 'Day 1' });
+  });
+  it('day 10 is a 1 again, and day 82 starts a second board', () => {
+    const days = (n: number) => Array.from({ length: n }, (_, i) => i);
+    expect(row(on(...days(10))).map((x) => x[0])).toEqual([8, 9, 1]);
+    expect(dayRun(on(...days(81)), now).title).toBe('81 days in a row');
+    expect(dayRun(on(...days(82)), now).title).toBe('82 days in a row');
+    expect(dayBoards(81)).toEqual({ filled: 81, full: 0 });
+    expect(dayBoards(82)).toEqual({ filled: 1, full: 1 });
+    expect(dayBoards(163)).toEqual({ filled: 1, full: 2 });
+  });
+  it('a lesson step done today makes the day count', () => {
+    const s = markPractice('lesson', false, new Date(NOW))(save([]));
+    expect(dayCounts(s, new Date(NOW))).toBe(true);
+    expect(dayCounts(save([]), new Date(NOW))).toBe(false);
+  });
+});
 
 describe('Today’s review picks (T7)', () => {
-  it('with every skill finished but none learned, Keep sharp and Spot practice are not open yet', () => {
+  it('with every skill finished but none mastered, only the puzzle is there', () => {
     const s = save([]);
     expect(keepOf(s, NOW).skills).toEqual([]);
-    const r = rows(s);
-    expect(r.find((x) => x.k === 'keep')).toMatchObject({ soon: true, sub: 'Opens after two mastered skills' });
-    expect(r.find((x) => x.k === 'spot')).toMatchObject({ soon: true });
+    expect(list(s).items.map((x) => x.k)).toEqual(['play']);
   });
 
-  it('Spot practice names a learned skill only', () => {
-    const s = save([S.NAKED_SINGLE]);
-    const spot = rows(s).find((x) => x.k === 'spot');
-    expect(spot?.soon).toBe(false);
-    expect(spot?.href).toBe('#/spot/' + String(IDS[S.NAKED_SINGLE]));
+  it('Spot practice names a mastered skill only', () => {
+    const spot = list(save([S.NAKED_SINGLE])).items.find((x) => x.k === 'spot');
+    expect(spot).toMatchObject({ t: S.NAKED_SINGLE, name: 'Spot naked singles' });
   });
 
-  it('Keep sharp opens on the skill its preview names as due', () => {
+  it('says a skill the way a sentence does', () => {
+    expect(spotName(S.XWING)).toBe('Spot X-Wings');
+    for (const t of ORDER.filter((x) => hasSpot(x))) expect(spotName(t)).toMatch(/^Spot \S/);
+  });
+
+  it('a mix opens on the skill that’s due', () => {
     const learned = ORDER.filter((t) => hasSpot(t)).slice(0, 4);
     const due = learned[3] as Technique;
     const s = save(learned, [due]);
-    const keep = rows(s).find((x) => x.k === 'keep');
-    expect(keep?.sub).toBe('Due: ' + String(T[due]?.name));
+    expect(list(s).items.find((x) => x.k === 'keep')?.name).toBe('Spot a mix of skills');
     const { skills, due: dueSet } = keepOf(s, NOW);
     expect([...dueSet]).toEqual([due]);
     for (let n = 0; n < 20; n++) expect(keepDeal(skills, dueSet, n, -1)).toBe(due);
@@ -69,7 +131,7 @@ describe('Today’s review picks (T7)', () => {
   });
 });
 
-describe('Today’s puzzle item (T8)', () => {
+describe('Today’s puzzle row (T8)', () => {
   const board = (finished?: number) => ({
     data: { b: Array.from({ length: 81 }, () => 0), ...(finished ? { finished } : {}) },
     elapsed: 0,
@@ -89,86 +151,66 @@ describe('Today’s puzzle item (T8)', () => {
     };
   }
 
-  it('the done item keeps the level solved; the open puzzle is its own item', () => {
-    const r = rows(played());
-    expect(r.find((x) => x.k === 'play')).toMatchObject({ name: 'An easy puzzle', sub: 'Solved today', done: true });
-    expect(r.find((x) => x.k === 'resume')).toMatchObject({
-      name: 'Your expert puzzle',
-      sub: 'Pick up where you left off',
-      done: false,
-    });
-  });
+  const puzzle = (s: SaveV1) => list(s).items.find((x) => x.k === 'play');
 
-  // A12 (bugs-codex #9): Easy solved, "New Easy puzzle" from the results (which drops the solved one), then Hard
-  // started from setup: nothing left says which level was solved, and Hard was never solved
-  it('a solved puzzle replaced by a new one is "A puzzle", never the level only started', () => {
-    const s = played();
-    const after = startNewPuzzle(2, 'coach')(startNewPuzzle(0, 'coach')(s));
-    expect(Object.keys(after.play.games).some((k) => k.startsWith('play:0:0'))).toBe(false);
-    const withHard = {
-      ...after,
-      play: { ...after.play, games: { ...after.play.games, 'play:2:0': board() } },
-    };
-    const r = rows(withHard);
-    const item = r.find((x) => x.k === 'play');
-    expect(item).toMatchObject({ name: 'A puzzle', sub: 'Solved today', done: true });
-    expect(r.filter((x) => /hard/i.test(x.name))).toEqual([expect.objectContaining({ k: 'resume', done: false })]);
+  it('today’s solved: the puzzle still open is the row', () => {
+    expect(puzzle(played())).toMatchObject({ name: 'Expert puzzle', puzzle: { level: 3, open: true } });
   });
-
-  it('before today’s puzzle, the open one is the puzzle item itself', () => {
+  it('today’s solved and nothing open: another one', () => {
     const s = played();
-    const fresh = { ...s, today: { days: [], streak: { days: [], did: {} } } };
-    const r = rows(fresh);
-    expect(r.find((x) => x.k === 'play')).toMatchObject({
-      name: 'An expert puzzle',
-      sub: 'Pick up where you left off',
-      done: false,
+    const none = { ...s, play: { ...s.play, level: 0 as const, games: { 'play:0:0': board(NOW - 60000) } } };
+    expect(puzzle(none)).toMatchObject({ name: 'Another puzzle', puzzle: { level: 0, open: false } });
+  });
+  // A12 (bugs-codex #9)
+  it('a solved puzzle replaced by a new one leaves the open ones, the last chosen first', () => {
+    const after = startNewPuzzle(2, 'coach')(startNewPuzzle(0, 'coach')(played()));
+    const s = { ...after, play: { ...after.play, games: { ...after.play.games, 'play:2:0': board() } } };
+    expect(openLevels(s)[0]).toBe(2);
+    expect(puzzle(s)).toMatchObject({ name: 'Hard puzzle', puzzle: { level: 2, open: true } });
+  });
+  it('before today’s puzzle, the open one is the row', () => {
+    const s = played();
+    expect(puzzle({ ...s, today: { days: [], streak: { days: [], did: {} } } })).toMatchObject({
+      name: 'Expert puzzle',
+      puzzle: { level: 3, open: true },
     });
-    expect(r.some((x) => x.k === 'resume')).toBe(false);
   });
 });
 
-describe('The line under Today’s list (T9)', () => {
-  it('says the day counts once it does, and "any one" only over more than one item', () => {
-    expect(threeLine({ open: 3, done: 0, streak: 1, counts: false })).toBe(
-      'Do any one and the day counts toward your streak.',
-    );
-    expect(threeLine({ open: 1, done: 0, streak: 1, counts: false })).toBe(
-      'Do this one and the day counts toward your streak.',
-    );
-    expect(threeLine({ open: 3, done: 0, streak: 2, counts: true })).toBe(
-      'Streak kept for today. 3 more on your list.',
-    );
-    expect(threeLine({ open: 3, done: 1, streak: 2, counts: true })).toBe(
-      'Streak kept for today. 2 more on your list.',
-    );
-    // C28: one left, said in words
-    expect(threeLine({ open: 1, done: 0, streak: 1, counts: true })).toBe(
-      'Streak kept for today. One more on your list.',
-    );
-    expect(threeLine({ open: 3, done: 3, streak: 2, counts: true })).toBe('All three. That’s a 2-day streak.');
-    expect(threeLine({ open: 1, done: 1, streak: 2, counts: true })).toBe('All done. That’s a 2-day streak.');
-  });
+describe('all done', () => {
+  const did = (s: SaveV1, ...kinds: ('keep' | 'spot' | 'play' | 'lesson')[]) =>
+    kinds.reduce((x, k) => markPractice(k, true, new Date(NOW))(x), s);
+  const some = () => save(ORDER.filter((t) => hasSpot(t)).slice(0, 3));
 
-  it('a lesson step done today makes the day count', () => {
-    const s = markPractice('lesson', false, new Date(NOW))(save([]));
-    expect(dayCounts(s, new Date(NOW))).toBe(true);
-    expect(dayCounts(save([]), new Date(NOW))).toBe(false);
+  it('every row done, not before', () => {
+    const two = list(did(some(), 'keep', 'play'));
+    expect(two.allDone).toBe(false);
+    expect(two.items.find((x) => x.k === 'keep')?.note).toBe('done today');
+    const three = list(did(some(), 'keep', 'play', 'spot'));
+    expect(three.allDone).toBe(true);
+    expect(three.items.some((x) => x.note === 'done today')).toBe(false);
+  });
+  it('with only a puzzle on the list, a solved one isn’t the whole day until a lesson was worked on', () => {
+    expect(list(did(save([]), 'play')).allDone).toBe(false);
+    expect(list(did(save([]), 'play', 'lesson')).allDone).toBe(true);
   });
 });
 
 describe('L2: a player who skipped the intro has Today open', () => {
-  it('a new save waits on the intro; a skipped intro opens the three, with no lesson done', () => {
+  it('a new save waits on the intro; a skipped intro opens the first lesson', () => {
     const s = freshSave();
     expect(firstRun(s)).toBe(true);
-    expect(heroOf(s, Date.now()).k).toBe('intro');
+    expect(heroOf(s).k).toBe('intro');
     const played = { ...s, app: { ...s.app, welcomed: true, intro: 'skipped' as const } };
     expect(firstRun(played)).toBe(false);
-    expect(heroOf(played, Date.now()).k).not.toBe('intro');
+    expect(heroOf(played).k).toBe('lesson');
+  });
+  it('every skill mastered: a mix of them', () => {
+    expect(heroOf(save([...ORDER])).k).toBe('keep');
   });
 });
 
-describe('Next up’s steps (A13, C10)', () => {
+describe('what’s next: its parts and its button (A13, C10)', () => {
   // Scanning with Watch and Use it done, but no Practice round passed: the uiux-codex return case
   function scanWith(L: Partial<LessonProgress>): SaveV1 {
     const s = freshSave();
@@ -190,69 +232,42 @@ describe('Next up’s steps (A13, C10)', () => {
     };
   }
   const lessonHero = (s: SaveV1) => {
-    const h = heroOf(s, NOW);
+    const h = heroOf(s);
     if (h.k !== 'lesson') throw new Error('not a lesson: ' + h.k);
     return h;
   };
 
-  it('ticks each step from its own state: Watch and Use it done, Practice not', () => {
+  const states = (s: SaveV1) => lessonHero(s).parts.map((p) => p.state);
+
+  it('each part has its own state: Watch and Use it done, Practice not', () => {
     const h = lessonHero(scanWith({ learned: true, applied: true }));
     expect(h.t).toBe(S.SCAN);
-    expect(h.steps).toEqual(['Watch', 'Practice', 'Use it']);
-    expect(h.states).toEqual([true, false, true]);
-    expect(h.done).toBe(2);
+    expect(h.parts.map((p) => p.name)).toEqual(['Watch', 'Practice', 'Use it']);
+    expect(h.parts.map((p) => p.state)).toEqual(['done', 'now', 'done']);
     // the button says what's left and opens it, not the step the lesson was on
-    expect(h.action).toBe('Pass Practice');
-    expect(h.go).toBe('drill');
+    expect(h).toMatchObject({ action: 'Practice', href: '#/learn/scan/practice' });
   });
-
   it('a skill with only Watch done goes on to Practice', () => {
-    const h = lessonHero(scanWith({ learned: true, stage: 'drill' }));
-    expect(h.states).toEqual([true, false, false]);
-    expect(h.action).toBe('Pass Practice');
-    expect(h.go).toBe('drill');
+    const s = scanWith({ learned: true, stage: 'drill' });
+    expect(states(s)).toEqual(['done', 'now', 'later']);
+    expect(lessonHero(s).action).toBe('Practice');
   });
-
-  it('a passed round with no Use it yet: Finish Use it', () => {
-    const h = lessonHero(scanWith({ learned: true, passed: true }));
-    expect(h.states).toEqual([true, true, false]);
-    expect(h.action).toBe('Finish Use it');
-    expect(h.go).toBe('apply');
+  it('someone who went straight to Practice goes on there, not back to Watch', () => {
+    const s = scanWith({ stage: 'drill' });
+    expect(states(s)).toEqual(['later', 'now', 'later']);
+    expect(lessonHero(s).action).toBe('Practice');
   });
-
-  it('Watch started but not finished: Finish Watch', () => {
-    const h = lessonHero(scanWith({ stage: 'learn', step: 3 }));
-    expect(h.states).toEqual([false, false, false]);
-    expect(h.action).toBe('Finish Watch');
-    expect(h.go).toBe('learn');
+  it('a passed round with no Use it yet: Use it', () => {
+    const s = scanWith({ learned: true, passed: true });
+    expect(states(s)).toEqual(['done', 'done', 'now']);
+    expect(lessonHero(s)).toMatchObject({ action: 'Use it', href: '#/learn/scan/useit' });
   });
-
-  it('a skill not begun says Start and opens the lesson where it starts', () => {
-    const s = scanWith({ stage: 'learn', seen: false });
-    const h = lessonHero(s);
-    expect(h.action).toBe('Start');
-    expect(h.go).toBeNull();
+  it('Watch started but not finished: Keep watching', () => {
+    const s = scanWith({ stage: 'learn', step: 3 });
+    expect(states(s)).toEqual(['now', 'later', 'later']);
+    expect(lessonHero(s).action).toBe('Keep watching');
   });
-});
-
-describe('the week strip (D31)', () => {
-  it('shows the seven days ending today: on a Monday, the weekend’s streak is in view', () => {
-    // Monday 14 December 2026, with Friday, Saturday and Sunday practiced
-    const now = new Date(2026, 11, 14, 9);
-    const s0 = freshSave();
-    const days = ['2026-12-11', '2026-12-12', '2026-12-13'];
-    const s: SaveV1 = { ...s0, today: { days, streak: { days, did: {} } } };
-    const week = weekOfSave(s, now);
-    expect(week.map((d) => d.key)).toEqual([
-      '2026-12-08',
-      '2026-12-09',
-      '2026-12-10',
-      '2026-12-11',
-      '2026-12-12',
-      '2026-12-13',
-      '2026-12-14',
-    ]);
-    expect(week.map((d) => d.st)).toEqual(['off', 'off', 'off', 'on', 'on', 'on', 'today']);
-    expect(week.some((d) => d.st === 'later')).toBe(false);
+  it('a skill not begun: Start lesson', () => {
+    expect(lessonHero(scanWith({ stage: 'learn', seen: false })).action).toBe('Start lesson');
   });
 });

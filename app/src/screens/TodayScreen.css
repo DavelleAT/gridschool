@@ -1,337 +1,247 @@
-/* Today, until its own round: the skill's name sits on the page, the list is ruled. */
-.today-main .screen-header {
-  align-items: flex-start;
-  padding-top: var(--sp-2);
-  margin-bottom: 0;
-}
-/* the date is the screen's title, set small: the skill's name is the headline */
-.today-main .screen-header-title {
-  font: 600 var(--fs-15)/1.3 var(--text);
-  letter-spacing: 0;
-  color: var(--ink-2);
-  padding-top: 4px;
-}
-
-/* ---- this week: a square a day, the practiced ones green ---- */
-.today-week {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin: 2px 0 0;
-}
-.today-week-days {
-  display: flex;
-  gap: 5px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.today-week-day {
-  width: 31px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  font: 700 var(--fs-13)/1 var(--text);
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.today-week-day.is-on {
-  background: var(--seen);
-  color: var(--seen-ink);
-}
-.today-week-day.is-today {
-  box-shadow: inset 0 0 0 2.5px var(--ink);
-  color: var(--ink);
-}
-.today-week-day.is-today.is-on {
-  color: var(--seen-ink);
-  box-shadow: inset 0 0 0 2.5px var(--seen-ink);
-}
-.today-week-day.is-rest {
-  position: relative;
-  background: var(--beam);
-  color: var(--mine);
-  box-shadow: inset 0 0 0 1.5px var(--mine);
-}
-.today-week-day.is-rest::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.today-week-label {
-  font: 600 var(--fs-14)/1.3 var(--text);
-  color: var(--ink-2);
-}
-
-/* ---- Next up: the name big on the page, its own small board, the steps, the button ---- */
-.today-next {
-  margin-top: 28px;
-}
-.today-next-k {
-  font: 600 var(--fs-15)/1.3 var(--text);
-  color: var(--ink-2);
-}
-.today-next-t {
-  margin-top: 4px;
-  /* as big as the phone allows (the screen less its gutters, over the longest word's width: at most 0.73em
-     a letter), 57px at most */
-  font: 700 min(57px, 14.3vw, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)))/1.06 var(--num);
-  letter-spacing: -0.045em;
-  overflow-wrap: normal;
-  hyphens: none;
-  text-wrap: wrap; /* balanced, "Two-String" broke at its hyphen */
-}
-.today-next-row {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  margin-top: 22px;
-}
-.today-mini {
-  flex: none;
-  width: min(156px, 40vw);
-}
-.today-mini-board {
-  position: relative;
-  display: grid;
-  grid-auto-rows: 1fr;
-  aspect-ratio: 1;
-  border: 3px solid var(--ink);
-  overflow: hidden;
-  background: var(--cell);
-}
-.tm-cell {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  box-shadow:
-    inset -1px 0 0 var(--ink-2),
-    inset 0 -1px 0 var(--ink-2);
-  font: 700 26px/1 var(--num);
-  color: var(--ink-2);
-}
-.today-mini-4 .tm-cell {
-  font-size: 21px;
-}
-.today-mini-5 .tm-cell {
-  font-size: 17px;
-}
-.tm-cell.is-pat {
-  color: var(--ink);
-  font-weight: 800;
-}
-.tm-cell.is-key {
-  background: var(--beam);
-}
-.tm-cell.is-q {
-  background: var(--open-soft);
-  color: var(--ink);
-  font-weight: 800;
-}
-.tm-cell.is-cause {
-  background: var(--beam);
-}
-.tm-cell.is-out {
-  background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--line) 5px 6.5px);
-}
-.tm-cell.is-role-a {
-  background: var(--beam);
-  box-shadow: inset 0 0 0 2px var(--mine);
-}
-.tm-cell.is-role-b {
-  background: var(--open-soft);
-  outline: 2px dashed var(--open);
-  outline-offset: -3px;
-}
-/* a square's notes: the pattern's own digits, small, in a 3-wide grid */
-.tm-notes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0 1px;
-  font: 700 10px/1.1 var(--text);
-  color: var(--ink);
-}
-.today-mini-3 .tm-notes {
-  font-size: 13px;
-}
-.tm-notes i {
-  font-style: normal;
-}
-.tm-notes .is-gone {
-  color: var(--open);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
-.tm-lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-.tm-lines line {
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-/* why-lines are ink, links green */
-.tm-look {
-  stroke: var(--ink);
-  stroke-dasharray: 4 3;
-}
-.tm-chain {
-  stroke: var(--mine);
-}
-.today-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-  font: 600 var(--fs-16)/1.25 var(--text);
-}
-.today-steps li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.today-steps .is-now {
-  font-weight: 700;
-}
-.today-next-go {
-  margin-top: 28px;
-}
-
-/* short phones (667 tall and less): the list's first task sits above the docked tab bar (Codex C17, B11) */
-@media (max-height: 700px) {
-  .today-next {
-    margin-top: 16px;
-  }
-  .today-next-t {
-    font-size: min(46px, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)));
-  }
-  .today-next-row {
-    margin-top: 4px;
-  }
-  .today-mini {
-    width: 108px;
-  }
-  .today-next-go {
-    margin-top: 8px;
-  }
-  /* the list's first task sits above the tab bar (Codex C17) */
-  .today-sec {
-    margin-top: 14px;
-  }
-}
-/* the smallest phones (320x568): Start stays clear of the tab bar */
-@media (max-width: 759px) and (max-height: 600px) {
-  .today-mini {
-    width: 72px;
-  }
-}
-
-/* ---- Today's list: a ruled line under the heading, rows on the page ---- */
-.today-sec {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 40px 0 0;
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--ink);
-}
-.today-sec-tight {
-  margin-top: 0;
-  border-bottom: 0;
-}
-.today-sec-title {
-  font: 700 17px/1.2 var(--num);
+/* Today (the mock's .today): the days on green, then what's next, edge to edge */
+.today-title {
+  padding: 14px 20px 22px;
+  font: var(--type-today);
   letter-spacing: var(--ls-title);
 }
-.today-sec-count {
-  font: 600 var(--fs-14)/1.35 var(--text);
-  color: var(--ink-2);
-  text-align: right;
-}
-.today-three .ui-olist {
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-}
-.today-three .ui-row-item {
-  box-shadow: 0 1.5px 0 var(--line);
-}
-.today-three .ui-row {
-  padding: 18px 0;
-}
-/* a puzzle left open once today's is done: its own item under the list (fix T8) */
-.today-resume {
-  margin-top: 12px;
-}
-.today-line {
-  margin-top: 12px;
-  font: 400 var(--fs-15)/1.45 var(--text);
-  color: var(--ink-2);
+.today-top {
+  padding-top: calc(var(--safe-t) + 8px);
 }
 
-/* ---- first run: the list waits ---- */
-.today-empty {
-  padding: 16px 0;
+/* ---- three days: done is green, today is pink until something's done, the ones to come are faint ---- */
+.today-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  height: calc(var(--w) / 3 + 2 * var(--gap));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--rule);
+  border-block: var(--gap) solid var(--rule);
 }
-.today-empty p {
-  color: var(--ink-2);
+.today-row > li {
+  display: grid;
+  /* a square that slides in stays inside its own place */
+  overflow: hidden;
+  background: var(--field);
 }
-/* a phone held sideways (B11): Next up on the left, the date, the week and the list on the right, so Keep going is
-   above the tab bar, not under it. The phone column would squeeze the two sides (the lesson's rule) */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
-  .app-frame:has(.today-wide) {
+.today-sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--seen);
+  color: var(--seen-ink);
+  text-decoration: none;
+}
+.today-num {
+  margin-top: -0.1em;
+  font: 800 calc(var(--w) * 0.235) / 1 var(--num);
+  transition: transform var(--t-back) var(--spring);
+}
+.today-name {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  font: var(--type-day);
+}
+.today-sq.is-open {
+  background: var(--open);
+  color: var(--open-ink);
+  --ring: var(--open-ink);
+}
+.today-sq.is-open:focus-visible {
+  outline-offset: -6px;
+}
+/* hollow: the fill covers the inner half of the line, and the seams where the number's strokes cross */
+.today-sq.is-open .today-num {
+  color: var(--open);
+  -webkit-text-stroke: 0.056em var(--open-ink);
+  paint-order: stroke fill;
+}
+.today-sq.is-open:active .today-num {
+  transform: scale(0.94);
+}
+.today-sq.is-later {
+  background: var(--field);
+  color: var(--field-ink);
+}
+.today-sq.is-later .today-num {
+  opacity: 0.38;
+}
+/* back on Today with something done: the number falls in, squashes and settles */
+.today-sq.is-filling .today-num {
+  animation: today-fall 0.72s 0.2s ease-in backwards;
+}
+@keyframes today-fall {
+  0% {
+    transform: translateY(-130%) rotate(-12deg);
+  }
+  50% {
+    transform: none;
+  }
+  64% {
+    transform: scale(1.15, 0.8) translateY(9%);
+  }
+  82% {
+    transform: scale(0.94, 1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---- what's next ---- */
+.today-next {
+  padding: 26px var(--side) 0;
+}
+.today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.today-head h2 {
+  min-width: 0;
+  font: var(--type-next);
+  letter-spacing: var(--ls-title);
+}
+.today-head .skill-pic {
+  --side-pic: clamp(76px, min(25vw, 12dvh), 104px);
+  width: var(--side-pic);
+  height: var(--side-pic);
+  flex: none;
+}
+.today-next .ui-parts {
+  margin-top: 16px;
+}
+.today-go {
+  margin-top: 20px;
+}
+.today-list {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---- all done: the run is a board, a square a day ---- */
+.today-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  width: min(56vw, 248px);
+  margin: 26px auto 24px;
+}
+.today-board > i {
+  aspect-ratio: 1;
+  background: var(--wash);
+}
+.today-board > i:nth-child(3n) {
+  margin-right: 3px;
+}
+.today-board > i:nth-child(n + 19):nth-child(-n + 27),
+.today-board > i:nth-child(n + 46):nth-child(-n + 54) {
+  margin-bottom: 3px;
+}
+.today-board > .is-on {
+  background: var(--seen);
+  animation: grow-in var(--t-enter) calc(var(--k) * 40ms) var(--spring) backwards;
+}
+/* the boards already full, small: nine squares each */
+.today-boards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 var(--side) 24px;
+}
+.today-boards > i {
+  width: 34px;
+  height: 34px;
+  background:
+    linear-gradient(var(--paper) 0 0) 11px 0 / 1.5px 100% no-repeat,
+    linear-gradient(var(--paper) 0 0) 22px 0 / 1.5px 100% no-repeat,
+    linear-gradient(var(--paper) 0 0) 0 11px / 100% 1.5px no-repeat,
+    linear-gradient(var(--paper) 0 0) 0 22px / 100% 1.5px no-repeat,
+    var(--seen);
+}
+
+@media (max-height: 640px) {
+  .today-title {
+    padding: 4px 20px 14px;
+  }
+  .today-next {
+    padding-top: 16px;
+  }
+  .today-next .ui-parts {
+    margin-top: 12px;
+  }
+  .today-go {
+    margin-top: 12px;
+  }
+}
+
+/* a laptop, or a phone held sideways: the days fill the left half, what's next is beside them */
+@media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .app-frame:has(.today) {
     max-width: none;
+    padding-inline: 0;
   }
-  .today-main,
-  .today-side {
-    display: contents;
+  .app-frame:has(.today) .app-screen {
+    padding-bottom: 0;
   }
-  .today-wide {
+  .today {
+    --w: min(50vw, 760px);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    column-gap: 32px;
-    width: min(820px, 100%);
+    grid-template-columns: var(--w) 1fr;
+    min-height: 100dvh;
+  }
+  :root:has(.today) .tabbar {
+    left: calc((100vw + min(50vw, 760px)) / 2);
+  }
+  .today-top {
+    display: flex;
+    flex-direction: column;
+  }
+  .today-title {
+    margin-top: auto;
+  }
+  .today-row {
+    border-bottom: 0;
+  }
+  .today-rest {
+    align-self: center;
+    width: min(100%, 520px);
     margin: 0 auto;
-  }
-  :is(.today-main, .today-side) > * {
-    grid-column: 2;
-  }
-  .today-main > .today-next {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    margin-top: 4px;
-  }
-  .today-next-t {
-    font-size: min(42px, calc((50vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)));
-  }
-  .today-side > .today-three .today-sec {
-    margin-top: 14px;
+    padding-bottom: calc(var(--safe-b) + var(--tabs-clear));
   }
 }
-
-/* 200% zoom on a phone (about 200px wide, B9): the week and the skill's steps wrap, so the page never scrolls
-   sideways */
-@media (max-width: 299px) {
-  .today-week-days {
-    flex-wrap: wrap;
+@media (min-width: 1000px) and (min-height: 600px) {
+  .today-top {
+    padding-top: 0;
   }
-  .today-next-row {
-    flex-wrap: wrap;
+  .today-top .ui-brand-top {
+    padding: 16px 20px 0 40px;
+  }
+  .today-title {
+    padding: 0 40px 40px;
+    font-size: min(6vw, 84px);
+  }
+  .today-rest {
+    padding: 40px 24px 110px;
+  }
+  .today-head h2 {
+    font-size: 38px;
+  }
+}
+/* sideways, the left half starts clear of the notch and the right half ends clear of it */
+@media (orientation: landscape) and (max-height: 599px) {
+  .today-top .ui-brand-top,
+  .today-title {
+    padding-left: max(20px, var(--safe-l));
+  }
+  .today-rest {
+    align-self: start;
+    padding-right: var(--safe-r);
   }
 }

@@ -1,276 +1,239 @@
-// Today. The date, this
-// week's strip as slightly askew tiles with the streak, Next up as the skill's name on the page with its own small
-// board and steps and the pink button, and Today's list as ruled rows, from the engine's todayRows. A first run shows
-// "How sudoku works" as Up next and an empty Today's list.
-import type { CSSProperties } from 'react';
-import { IDS, MAIN } from '../engine';
-import { useSave, useSaveActions, useSaveStatus } from '../save';
+// Today is a row: the run of days as a headline over three day squares, then what's next with its one pink button, then
+// the rest of today as rows. When everything's done, nothing is left open, so nothing is pink: the run shows as a board,
+// a square a day, and what's next joins the rows.
+import { useEffect, useState, type CSSProperties } from 'react';
+import { S } from '../engine';
+import { localDay, useSave, useSaveActions, useSaveStatus } from '../save';
+import { takeTitleFocus } from '../shell/focus';
 import { navigate } from '../shell/router';
-import { openPuzzle } from './play/intent';
-import { chooseLevel, startNewPuzzle } from './play/model';
-import type { SaveV1 } from '../save';
+import { useFieldTop } from '../shell/theme';
 import { LinkButton } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { IconGear } from '../ui/icons';
-import { PartSquare } from '../ui/Progress';
-import { CheckRow, OutlineList } from '../ui/Rows';
-import { ScreenHeader } from '../ui/ScreenHeader';
-import { introHref, keepHref, learnHref, lessonHref, lessonStepHref, playHref, settingsHref, spotHref } from './links';
-import { TodayMini } from './today/TodayMini';
-import { useTodayClock } from './today/useTodayClock';
+import { Parts } from '../ui/Progress';
+import { ItemRow } from '../ui/Rows';
+import { BrandTop } from '../ui/ScreenHeader';
+import { SkillPic } from '../ui/SkillPic';
+import { idOf, nameOf } from './learn/model';
+import { introHref, keepHref, playHref, settingsHref, spotHref } from './links';
+import { openPuzzle } from './play/intent';
+import { chooseLevel, startNewPuzzle, type LevelIndex } from './play/model';
+import { useOpenPuzzle } from './play/openPuzzle';
 import {
-  firstRun,
+  dayBoards,
+  dayRun,
+  DAYS_ON_BOARD,
   heroOf,
-  rowsOf,
-  threeLine,
-  dayCounts,
-  skillName,
-  streakOf,
-  weekOfSave,
+  listOf,
+  type DayRun,
   type HeroView,
-  type TodayRowView,
+  type TodayItem,
 } from './today/todayModel';
+import { useTodayClock } from './today/useTodayClock';
 import './TodayScreen.css';
 
-// by the day of the week, Sunday first (Date.getDay)
-const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
-/** The day of the week of a 'YYYY-MM-DD' key, in local time. */
-const weekday = (key: string): number => {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1).getDay();
-};
-const DAY_SAY = {
-  on: 'practiced',
-  rest: 'rest day: your streak keeps going, with no day added',
-  off: 'no practice',
-  later: 'still to come',
-  today: 'today',
-} as const;
+// the day Today was last seen still open: coming back with it done, today's number falls into its square
+let seenOpen = '';
 
-function Week({ s, now, first }: { s: SaveV1; now: Date; first: boolean }) {
-  const days = weekOfSave(s, now);
-  const streak = streakOf(s, now);
-  // a streak, not "in a row": up to two rest days keep it going without adding to it (Codex C19)
-  const label = streak > 0 ? String(streak) + '-day streak' : first ? 'Day 1' : '';
+/** Opens the puzzle itself (C21): the one left at that difficulty, or a new one there, the way Play was last set. */
+function usePuzzle(): (level: LevelIndex, open: boolean) => void {
+  const { update } = useSaveActions();
+  const { canSave } = useSaveStatus();
+  const mode = useSave((s) => s.play.mode);
+  return (level, open) => {
+    if (!canSave) {
+      navigate('play');
+      return;
+    }
+    if (!update(open ? chooseLevel(level) : startNewPuzzle(level, mode))) return;
+    openPuzzle('resume');
+    navigate('play', 'game');
+  };
+}
+
+function Days({ run, now, hero, left }: { run: DayRun; now: Date; hero: HeroView; left: LevelIndex | undefined }) {
+  const puzzle = usePuzzle();
+  const key = localDay(now);
+  const [falls] = useState(run.done && seenOpen === key);
+  useEffect(() => {
+    seenOpen = run.done ? '' : key;
+  }, [run.done, key]);
+  // tapping today's square goes where today can be filled: a puzzle left open, or what's next
+  const next = heroNext(hero);
   return (
-    <div className="today-week">
-      {/* the seven days ending today (D31): a streak never sits beside an empty week on a Monday */}
-      <ol className="today-week-days" aria-label="The last 7 days">
-        {days.map((d) => {
-          const k = weekday(d.key);
-          const today = d.st === 'today';
-          const cls =
-            'today-week-day' +
-            (d.st === 'on' || (today && d.done) ? ' is-on' : '') +
-            (today ? ' is-today' : '') +
-            (d.st === 'rest' ? ' is-rest' : '');
-          return (
-            <li key={d.key} className={cls}>
-              <span aria-hidden="true">{LETTERS[k]}</span>
-              <span className="sr-only">
-                {DAY_NAMES[k]}: {today ? (d.done ? 'today, practiced' : 'today') : DAY_SAY[d.st]}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      {label ? <span className="today-week-label">{label}</span> : null}
-    </div>
+    <ol className="today-row" aria-label="Your days">
+      {run.squares.map(({ day, n, name, state }, i) => {
+        const inside = (
+          <>
+            <span className="today-num" aria-hidden="true">
+              {n}
+            </span>
+            <span className="today-name">{name}</span>
+            <span className="sr-only">
+              , day {day}
+              {state === 'done' ? ', done' : state === 'later' ? ', still to come' : ', not done yet. '}
+              {state === 'open' ? (left !== undefined ? 'Keep playing your puzzle' : next.say) : null}
+            </span>
+          </>
+        );
+        const props = {
+          className:
+            `today-sq is-${state}` +
+            (falls ? (state === 'done' && name === 'Today' ? ' is-filling' : '') : ' enter-row'),
+          style: { '--k': 2 - i } as CSSProperties,
+        };
+        return (
+          <li key={day}>
+            {state !== 'open' ? (
+              <div {...props}>{inside}</div>
+            ) : left !== undefined ? (
+              <button
+                type="button"
+                {...props}
+                onClick={() => {
+                  puzzle(left, true);
+                }}
+              >
+                {inside}
+              </button>
+            ) : (
+              <a {...props} href={next.href}>
+                {inside}
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
-/** Next up: the skill's name, big, on the page; its own small board beside the steps; the
- * pink button. No card (the card kit is broken here on purpose). */
+/** What's next: its name, its button and where that goes. `say` is the button with its name, for a screen reader. */
+function heroNext(hero: HeroView): { name: string; button: string; href: string; say: string } {
+  switch (hero.k) {
+    case 'intro':
+      return { name: 'How sudoku works', button: 'Start lesson', href: introHref(1), say: 'Start How sudoku works' };
+    case 'keep':
+      return {
+        name: 'Every skill mastered',
+        button: 'Spot a mix of skills',
+        href: keepHref(),
+        say: 'Spot a mix of skills',
+      };
+    case 'play':
+      return { name: 'Every skill mastered', button: 'Play a puzzle', href: playHref(), say: 'Play a puzzle' };
+    case 'lesson':
+      return {
+        name: nameOf(hero.t),
+        button: hero.action,
+        href: hero.href,
+        say: `${hero.action}: ${nameOf(hero.t)}`,
+      };
+  }
+}
+
 function Next({ hero }: { hero: HeroView }) {
-  const v =
-    hero.k === 'intro'
-      ? {
-          kicker: 'Start here',
-          name: 'How sudoku works',
-          t: null,
-          steps: [],
-          states: [] as boolean[],
-          done: 0,
-          action: 'Start',
-          href: introHref(1),
-        }
-      : hero.k === 'keep'
-        ? {
-            kicker: `All ${String(MAIN.length)} mastered`,
-            name: 'Keep sharp',
-            t: null,
-            steps: [],
-            states: [],
-            done: 0,
-            action: hero.started ? 'Keep going' : 'Start',
-            href: keepHref(),
-          }
-        : hero.k === 'play'
-          ? {
-              kicker: `All ${String(MAIN.length)} mastered`,
-              name: 'Play a puzzle',
-              t: null,
-              steps: [],
-              states: [],
-              done: 0,
-              action: 'Play',
-              href: playHref(),
-            }
-          : {
-              // Owner, 12/8: the skill's name alone, under a small "Next up" label
-              kicker: 'Next up',
-              name: skillName(hero.t),
-              t: hero.t,
-              steps: hero.steps,
-              states: hero.states,
-              done: hero.done,
-              action: hero.action,
-              // a started skill opens on the step that's left (A13), not where it was last
-              href: hero.spot
-                ? spotHref(IDS[hero.t] ?? '')
-                : hero.go
-                  ? lessonStepHref(IDS[hero.t] ?? '', hero.go)
-                  : lessonHref(IDS[hero.t] ?? ''),
-            };
-  // a skill not begun says its name on the button ("Start Naked singles"); a started one just goes on
-  const label = v.action === 'Start' && v.t !== null ? `Start ${v.name}` : v.action;
+  const { name, button, href } = heroNext(hero);
+  const t = hero.k === 'lesson' ? hero.t : hero.k === 'intro' ? undefined : S.TOGETHER;
   return (
     <section className="today-next" aria-labelledby="today-next-title">
-      <p className="today-next-k">{v.kicker}</p>
-      {/* the longest word sets the size, so a name wraps between words and never inside one */}
-      <h2
-        className="today-next-t"
-        id="today-next-title"
-        style={{ '--longest': Math.max(...v.name.split(' ').map((w) => w.length)) } as CSSProperties}
-      >
-        {v.name}
-      </h2>
-      <div className="today-next-row">
-        <TodayMini t={v.t} />
-        {v.steps.length ? (
-          <ol className="today-steps" aria-label={`${String(v.done)} of ${String(v.steps.length)} done`}>
-            {/* each step ticks from its own state (A13); the first one not done is the one the button opens */}
-            {v.steps.map((name, k) => {
-              const done = !!v.states[k];
-              const now = k === v.states.indexOf(false);
-              return (
-                <li key={name} className={done ? 'is-done' : now ? 'is-now' : undefined}>
-                  <PartSquare state={done ? 'done' : now ? 'now' : 'later'} />
-                  {name}
-                  {done ? <span className="sr-only">, done</span> : null}
-                </li>
-              );
-            })}
-          </ol>
-        ) : null}
+      <div className="today-head">
+        <h2 id="today-next-title">{name}</h2>
+        {t !== undefined ? <SkillPic t={t} {...(hero.k === 'lesson' ? { draws: 'loops' as const } : {})} /> : null}
       </div>
-      <LinkButton variant="main" block className="today-next-go" href={v.href}>
-        {label}
+      {hero.k === 'lesson' ? <Parts parts={hero.parts} /> : null}
+      <LinkButton className="today-go" href={href} aria-describedby="today-next-title">
+        {button}
       </LinkButton>
     </section>
   );
 }
 
-function Three({ s, hero, now }: { s: SaveV1; hero: HeroView; now: Date }) {
-  // only what can be done today: Keep sharp and Spot practice join once they open (audit C14)
-  const all3 = rowsOf(s, hero, { learn: learnHref(), keep: keepHref(), play: playHref(), spot: spotHref }, now).filter(
-    (r) => !r.soon,
-  );
-  // a puzzle left open once today's is done: its own item after the three, not counted (fix T8)
-  const rows = all3.filter((r) => r.k !== 'resume');
-  const resume = all3.filter((r) => r.k === 'resume');
-  const open = rows.length;
-  const done = rows.filter((r) => r.done).length;
-  const streak = streakOf(s, now);
-  const line = threeLine({ open, done, streak, counts: dayCounts(s, now) });
-  const { update } = useSaveActions();
-  const status = useSaveStatus();
-  // a puzzle item opens the puzzle itself (C21): the one open at that difficulty, or a new one there in the mode
-  // Play was last set to; with nothing to save to, Play's setup as before
-  const go = (r: TodayRowView): { href: string } | { onClick: () => void } =>
-    r.puzzle && status.canSave
-      ? {
-          onClick: () => {
-            const { level, open: going } = r.puzzle ?? { level: 0, open: false };
-            if (!update(going ? chooseLevel(level) : startNewPuzzle(level, s.play.mode))) return;
-            openPuzzle('resume');
-            navigate('play', 'game');
-          },
-        }
-      : { href: r.href };
+/** The run as a sudoku board, a square a day. Day 82 starts a new one, and the full ones stay under it, small. */
+function DayBoard({ day }: { day: number }) {
+  const { filled, full } = dayBoards(day);
   return (
-    <section className="today-three" aria-labelledby="today-three-title">
-      <div className="today-sec">
-        <h2 className="today-sec-title" id="today-three-title">
-          Today’s list
-        </h2>
-        <span className="today-sec-count">
-          {done} of {open} done
-        </span>
-      </div>
-      <OutlineList label="Today’s list">
-        {rows.map((r) => (
-          <CheckRow key={r.k} title={r.name} sub={r.sub} done={r.done} {...go(r)} />
+    <>
+      <div
+        className="today-board"
+        role="img"
+        aria-label={`${String(filled)} of ${String(DAYS_ON_BOARD)} days on this board`}
+      >
+        {Array.from({ length: DAYS_ON_BOARD }, (_, i) => (
+          <i key={i} className={i < filled ? 'is-on' : undefined} style={{ '--k': Math.min(i, 30) } as CSSProperties} />
         ))}
-      </OutlineList>
-      {resume.length ? (
-        <div className="today-resume">
-          <OutlineList label="Still open">
-            {resume.map((r) => (
-              <CheckRow key={r.k} title={r.name} sub={r.sub} done={false} {...go(r)} />
-            ))}
-          </OutlineList>
+      </div>
+      {full ? (
+        <div
+          className="today-boards"
+          role="img"
+          aria-label={`${String(full)} full ${full === 1 ? 'board' : 'boards'} before it`}
+        >
+          {Array.from({ length: full }, (_, k) => (
+            <i key={k} />
+          ))}
         </div>
       ) : null}
-      <p className="today-line" role="status">
-        {line}
-      </p>
-    </section>
+    </>
   );
 }
 
-function EmptyThree({ introDone }: { introDone: boolean }) {
+function PuzzleItem({ name, level, open }: { name: string; level: LevelIndex; open: boolean }) {
+  const puzzle = usePuzzle();
+  const left = useOpenPuzzle(level);
   return (
-    <section className="today-three" aria-labelledby="today-three-title">
-      <div className="today-sec">
-        <h2 className="today-sec-title" id="today-three-title">
-          Today’s list
-        </h2>
-        <span className="today-sec-count">Opens after your first lesson</span>
-      </div>
-      <div className="ui-olist today-empty">
-        <p>
-          {introDone
-            ? 'Nothing here yet. Finish your first lesson and your three daily picks show up here.'
-            : 'Nothing here yet. Finish “How sudoku works” and your three daily picks show up here.'}
-        </p>
-      </div>
-    </section>
+    <ItemRow
+      title={name}
+      note={open ? left?.done : undefined}
+      onClick={() => {
+        puzzle(level, open);
+      }}
+    />
   );
 }
+const Item = ({ item }: { item: TodayItem }) =>
+  item.puzzle ? (
+    <PuzzleItem name={item.name} level={item.puzzle.level} open={item.puzzle.open} />
+  ) : (
+    <ItemRow title={item.name} note={item.note} href={item.t === undefined ? keepHref() : spotHref(idOf(item.t))} />
+  );
 
 export default function TodayScreen() {
   const s = useSave((x) => x);
   const now = useTodayClock();
-  const first = firstRun(s);
-  const hero = heroOf(s, now.getTime());
+  const run = dayRun(s, now);
+  const hero = heroOf(s);
+  const { items, allDone } = listOf(s, hero, now);
+  const next = heroNext(hero);
+  useFieldTop();
+  useEffect(takeTitleFocus, []);
+  // someone who doesn't know the rules yet has one thing to do
+  const rows = hero.k === 'intro' ? [] : items;
   return (
-    <div className="today-wide">
-      <div className="today-main">
-        <ScreenHeader
-          title={now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-          action={
-            <IconButton label="Settings" href={settingsHref()} className="header-gear">
-              <IconGear />
-            </IconButton>
-          }
-        />
-        <Week s={s} now={now} first={first} />
-        <Next hero={hero} />
-      </div>
-      <div className="today-side">
-        {first ? <EmptyThree introDone={!!s.app.intro} /> : <Three s={s} hero={hero} now={now} />}
+    <div className="today">
+      <header className="today-top ui-field">
+        <BrandTop>
+          <IconButton label="Settings" href={settingsHref()}>
+            <IconGear />
+          </IconButton>
+        </BrandTop>
+        <h1 id="screen-title" className="today-title" tabIndex={-1}>
+          {run.title}
+        </h1>
+        <Days run={run} now={now} hero={hero} left={rows.find((r) => r.puzzle?.open)?.puzzle?.level} />
+      </header>
+      <div className="today-rest">
+        {allDone ? <DayBoard day={run.day} /> : <Next hero={hero} />}
+        {rows.length ? (
+          <nav className="today-list" aria-label="More for today">
+            {allDone && hero.k !== 'play' ? (
+              <ItemRow title={hero.k === 'lesson' ? next.name : next.button} href={next.href} />
+            ) : null}
+            {rows.map((r) => (
+              <Item key={r.k} item={r} />
+            ))}
+          </nav>
+        ) : null}
       </div>
     </div>
   );
