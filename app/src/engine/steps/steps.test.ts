@@ -601,6 +601,8 @@ describe.each([
     else
       for (const k of [(i: number) => Math.floor(i / 9), (i: number) => i % 9])
         expect(new Set(places.map(k)).size).toBeGreaterThan(1);
+  });
+});
 
 /** What the engine finds with exactly these squares, and the squares it erases the number from. */
 async function engineFinds(t: Technique, id: string, key: readonly number[]) {
