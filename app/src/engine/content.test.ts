@@ -342,7 +342,7 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
     expect(await cap(S.KITE, 'in-short')).toMatch(/^A strong link in a row and one in a column/);
   });
   it('R14: Putting it all together promises this board’s checks, not every pattern', async () => {
-    expect(await cap(S.TOGETHER, 'try-patterns')).toContain('On this board, the quickest checks are these.');
+    expect(await cap(S.TOGETHER, 'try-patterns')).toContain('On this board, let’s check pointing');
   });
   it('R15: Scanning’s column example starts without its answer and places it at the end', async () => {
     const F = await walkthrough(S.SCAN);

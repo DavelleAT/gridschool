@@ -68,6 +68,7 @@ const STEPS = {
   xywing: 15,
   xyzwing: 17,
   wwing: 16,
+  together: 16,
 };
 
 for (const [lesson, count] of Object.entries(STEPS))

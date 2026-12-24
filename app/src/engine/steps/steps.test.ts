@@ -862,6 +862,8 @@ describe('where someone left off', () => {
         'pivot wings shared-digit first-pivot-digit second-pivot-digit third-pivot-digit one-of-three-has-digit xy-wing-connection pivot-must-see contradiction erase-zone erase tip in-short',
       [S.WWING]:
         'wings separate-wings strong-link wings-see-ends first-link-end second-link-end wing-has-digit contradiction erase-zone erase xy-wing-connection tip in-short',
+      [S.TOGETHER]:
+        'partial-puzzle try-patterns try-pointing try-nakedsubset try-xwing move-area pivot wings first-pivot-digit second-pivot-digit erase-zone erase return-to-singles tip in-short',
       [S.COLORING]:
         'one-digit linked-squares start-color color-link-0 color-link-1 color-link-2 color-link-3 color-link-4 color-link-5 coloring-complete blue-is-true orange-is-true one-color-true contradiction erase-zone erase wrap-rule tip in-short',
     };
@@ -1102,5 +1104,65 @@ describe('W-Wing', () => {
       const link = units.filter((u) => ring.every((i) => u.includes(i)));
       expect(link.some((u) => u.filter((i) => (m[i] ?? 0) & bit(tied)).join() === ring.join())).toBe(true);
     }
+  });
+});
+
+describe('Putting it together', () => {
+  it('no singles are left, and the XY-Wing is the only move on the board', async () => {
+    const lesson = await load(S.TOGETHER);
+    const { g, m = [] } = lesson;
+    expect(m).toEqual(candidates(g));
+    for (const t of ORDER)
+      if (![S.SCAN, S.NOTES, S.ELIM, S.CORNER, S.CENTER, S.STRONG, S.TOGETHER].some((x) => x === t))
+        expect(findMoves(g, m, t), String(t)).toHaveLength(t === S.XYWING ? 1 : 0);
+    const s = byId(lesson, 'erase');
+    await engineFinds(S.XYWING, 'erase', [...(s.ring ?? []), ...(s.lit ?? [])], S.TOGETHER);
+    isWing(lesson, s, 2);
+  });
+  it('the three look-alikes are real patterns with nothing to erase', async () => {
+    const lesson = await load(S.TOGETHER);
+    const { g, m = [] } = lesson;
+    const at = (id: string) => byId(lesson, id).open ?? [];
+    const elsewhere = (squares: readonly number[], d: number, us: readonly (readonly number[])[]) =>
+      us.flatMap((u) => places(g, u, d)).filter((i) => !squares.includes(i));
+    const ones = at('try-pointing');
+    const box = units.slice(18).find((u) => u.includes(ones[0] ?? -1)) ?? [];
+    expect(places(g, box, 1)).toEqual(ones);
+    expect(elsewhere(ones, 1, [units[6] ?? []])).toEqual([]);
+    const pair = at('try-nakedsubset');
+    const both = units.filter((u) => pair.every((i) => u.includes(i)));
+    expect(both).toHaveLength(2);
+    for (const i of pair) expect(values(m[i] ?? 0)).toEqual([7, 9]);
+    for (const d of [7, 9]) expect(elsewhere(pair, d, both)).toEqual([]);
+    const corners = at('try-xwing');
+    for (const r of [6, 7]) expect(places(g, units[r] ?? [], 2).every((i) => corners.includes(i))).toBe(true);
+    expect(elsewhere(corners, 2, [units[11] ?? [], units[16] ?? []])).toEqual([]);
+  });
+  it('the 5 is a naked single, it leaves the 7, and singles finish the puzzle', async () => {
+    const lesson = await load(S.TOGETHER);
+    const s = byId(lesson, 'next-single');
+    const board = [...lesson.g];
+    const { g, m = [] } = lesson;
+    const left = m.map((x, i) => notePairs(s.gone, 0).reduce((y, [j, d]) => (i === j ? y & ~bit(d) : y), x));
+    const at = s.open?.[0] ?? -1;
+    expect(values(left[at] ?? 0)).toEqual([7]);
+    for (const [i, d] of nums(s.put)) {
+      expect(values(left[i] ?? 0)).toEqual([d]);
+      board[i] = d;
+      // the notes taken away are the ones the 5 sees, and no others
+      const seen = m.flatMap((x, j) => (sees(i, j) && x & bit(d) ? [j] : []));
+      expect(
+        notePairs(s.gone, 0)
+          .filter(([, x]) => x === d)
+          .map(([j]) => j),
+      ).toEqual(seen);
+    }
+    for (let k = 0; k < 81; k++) {
+      const now = candidates(board);
+      const [one] = [S.NAKED_SINGLE, S.HIDDEN_SINGLE].flatMap((t) => findMoves(board, now, t)).map((x) => x.put);
+      if (!one) break;
+      board[one[0]] = one[1];
+    }
+    expect(board).toEqual(solutions(g, 1)[0]);
   });
 });
