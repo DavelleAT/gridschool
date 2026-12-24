@@ -32,6 +32,6 @@ Worth knowing:
 - Mastered's replay erases what the `pop` step crosses out, so the main example needs one.
 - The last two words of an explanation always stay together (`lastTwo`), so don't add no-break spaces.
 
-Corner and center notes are used by their own lessons (`corner.ts`, `center.ts`). `solo` with several numbers is in Hidden pairs. Chains (`markA`, `markB`, `off`, `ring`) are drawn by the board already, but no lesson here uses them yet, so look closely at the first that does.
+Corner and center notes are used by their own lessons (`corner.ts`, `center.ts`). `solo` with several numbers is in Hidden pairs. `ring` is in the Advanced lessons. Chain marks (`markA`, `markB`, `off`) are drawn by the board already, but no lesson here uses them yet, so look closely at the first that does.
 
 When the last lesson has moved, delete `Watch.tsx`, `../watch/`, `walkthrough-loaders.ts`, `frames.ts` and the generator. Mastered and Today then need to read steps directly.
