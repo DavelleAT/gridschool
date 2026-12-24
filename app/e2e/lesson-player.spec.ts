@@ -34,9 +34,11 @@ async function open(
 }
 const readSave = async (page: Page) =>
   JSON.parse(await page.evaluate(() => localStorage.getItem('gsnext.save') ?? '')) as SaveV1;
-const at = (id: string) => (s: SaveV1) => {
-  s.learn.lessons.xwing = { watchStep: id } as never;
-};
+const at =
+  (id: string, lesson = 'xwing') =>
+  (s: SaveV1) => {
+    s.learn.lessons[lesson] = { watchStep: id } as never;
+  };
 const name = (page: Page) => page.locator('.teach-words h2');
 const next = (page: Page) => page.locator('[data-lesson-key="main"]');
 /** The two numbers, by the row each is in now. */
@@ -62,8 +64,8 @@ const STEPS = {
   xwing: 19,
   skyscraper: 17,
   kite: 16,
-  er: 19,
-  colouring: 19,
+  er: 17,
+  colouring: 21,
   swordfish: 19,
   xywing: 15,
   xyzwing: 17,
@@ -126,6 +128,12 @@ for (const [lesson, count] of Object.entries(STEPS))
               top: r('.ui-stage-top'),
               board: r('.stage-board'),
               foot: r('.teach-foot .ui-btn'),
+              // the step squares, at their full size
+              squares: [...document.querySelectorAll<HTMLElement>('.ui-steps i')].map((x) => ({
+                t: x.offsetTop,
+                w: x.offsetWidth,
+                r: x.offsetLeft + x.offsetWidth,
+              })),
               words: [...document.querySelectorAll('.teach-word')].map((x) => x.getBoundingClientRect().right),
               scrolls:
                 document.documentElement.scrollHeight > innerHeight ||
@@ -146,6 +154,8 @@ for (const [lesson, count] of Object.entries(STEPS))
           // held sideways, all nine rows from the top of the window, and the words beside them (D3)
           if (m.board.t < -0.5 || m.board.b > h + 0.5) bad.push(`${where}: a row of the board is off the screen`);
           if (w > h && (m.board.t > 20 || !besides)) bad.push(`${where}: the board isn’t at the top, beside the words`);
+          if (new Set(m.squares.map((x) => x.t)).size > 1 || m.squares.some((x) => x.w < 8 || x.r > w))
+            bad.push(`${where}: the step squares don’t fit on one line, 8px or more each`);
           if (m.foot.b > h || (!besides && m.board.b > m.foot.t)) bad.push(`${where}: Next isn’t whole`);
           if (m.board.w < 239.5) bad.push(`${where}: the board is only ${String(m.board.w)}`);
           if (m.small < (bigger ? 18 : 16)) bad.push(`${where}: ${String(m.small)}px words`);
@@ -303,6 +313,165 @@ test('push to see: tap a number, tap the pink corner, and the keys; the words st
   await expect(page.locator('.push')).toHaveCount(0);
 });
 
+/** Each lesson with numbers to push: its first step about them, the two ways' names, and where the numbers are. */
+const PUSHES = [
+  ['xwing', 'first-way', 'The first way', 'The second way', ['row 2', 'row 8'], ['row 8', 'row 2']],
+  ['strong', 'first-end', 'Say this end is 8', 'Say it isn’t 8', ['column 2'], ['column 7']],
+  [
+    'swordfish',
+    'first-filling',
+    'The first way',
+    'The second way',
+    ['row 2', 'row 8', 'row 5'],
+    ['row 8', 'row 5', 'row 2'],
+  ],
+] as const;
+const places = async (page: Page) =>
+  (await page.locator('.push-num').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') ?? ''))).map(
+    (l) => / is in (\w+ \d)\./.exec(l)?.[1],
+  );
+
+for (const [lesson, id, first, second, one, two] of PUSHES)
+  test(`push to see, ${lesson}: a real finger pushes there and back, and never the page or the step`, async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.startsWith('chromium-phone'), 'real touches need Chrome’s own protocol, and a phone');
+    test.setTimeout(60_000);
+    const cdp = await page.context().newCDPSession(page);
+    for (const [width, height] of [
+      [320, 568],
+      [402, 874],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await open(page, `learn/${lesson}/watch`, at(id, lesson), 'no-preference');
+      await expect(name(page)).toHaveText(first);
+      const square = (await page.locator('.board-cell').first().boundingBox())?.width ?? 0;
+      const across = lesson === 'strong';
+      /** along the number's line, in squares, then sideways to it */
+      const finger = async (by: number, off = 0, cancel = false) => {
+        // the number has come to rest
+        await page
+          .locator('.push-num')
+          .first()
+          .evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+        const b = await page.locator('.push-num').first().boundingBox();
+        if (!b) throw new Error('no number');
+        const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+        const point = (k: number) => {
+          const [a, o] = [(by * square * k) / 8, (off * square * k) / 8];
+          return [{ x: x + (across ? a : o), y: y + (across ? o : a) }];
+        };
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+        for (let k = 1; k <= 8; k++)
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(k) });
+        await cdp.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+        await page.waitForTimeout(60); // a click would have come by now
+        expect(await page.evaluate(() => [scrollX, scrollY, visualViewport?.offsetTop])).toEqual([0, 0, 0]);
+      };
+      await finger(1); // not far enough: it slides back
+      await expect(name(page)).toHaveText(first);
+      await finger(0, 4); // across its line isn't a push, a tap or a swipe
+      await expect(name(page)).toHaveText(first);
+      expect(await places(page)).toEqual(one);
+      await finger(4, 1, true); // the phone takes the finger away halfway
+      expect(await places(page)).toEqual(one);
+      await finger(4, 1);
+      await expect(name(page)).toHaveText(second);
+      expect(await places(page)).toEqual(two);
+      await finger(-4, 1);
+      await expect(name(page)).toHaveText(first);
+      expect(await places(page)).toEqual(one);
+      // a tap does it too
+      await page.locator('.push-num').first().tap();
+      await expect(name(page)).toHaveText(second);
+      expect(await places(page)).toEqual(two);
+    }
+  });
+
+test('Strong links: push the 8 with the mouse, the keys, or a tap on its other end; the one left behind is struck', async ({
+  page,
+}) => {
+  await open(page, 'learn/strong/watch', at('first-end', 'strong'), 'no-preference');
+  const eight = page.locator('.push-num');
+  await expect(eight).toHaveCount(1);
+  await expect(page.locator('.push')).toHaveAttribute('aria-label', 'One number you can push');
+  await expect(eight).toHaveAttribute('aria-label', 'The 8 in row 2 is in column 2. Push it to column 7.');
+  const struck = page.locator('.board-cell:has(.n-cut)');
+  await expect(struck).toHaveAttribute('data-i', '15');
+  await expect(struck).toHaveAttribute('aria-label', /ruled out/);
+  await page.waitForTimeout(600);
+  const [box, end] = [await eight.boundingBox(), await struck.boundingBox()];
+  if (!box || !end) throw new Error('no 8');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, y + 6, { steps: 6 });
+  // it goes along the row only, as far as its other end, and nothing is struck while it moves
+  const held = await eight.boundingBox();
+  expect(Math.abs((held?.y ?? 0) - box.y)).toBeLessThan(1);
+  expect(Math.abs((held?.x ?? 0) + (held?.width ?? 0) / 2 - (end.x + end.width / 2))).toBeLessThan(3);
+  await expect.poll(() => struck.locator('.n-cut').evaluate((e) => getComputedStyle(e, '::after').opacity)).toBe('0');
+  await page.mouse.up();
+  await expect(name(page)).toHaveText('Say it isn’t 8');
+  await expect(struck).toHaveAttribute('data-i', '10');
+  await expect(eight).toHaveAttribute('aria-label', 'The 8 in row 2 is in column 7. Push it to column 2.');
+  // the arrow points the way it can go
+  const [n, way] = [await eight.boundingBox(), await page.locator('.push-way').boundingBox()];
+  expect(way?.x).toBeLessThan(n?.x ?? 0);
+  // a tap on the struck end brings it back
+  await struck.click();
+  await expect(name(page)).toHaveText('Say this end is 8');
+  // the keys: along its row to the other end, then on to the next step, as anywhere else in a lesson
+  await eight.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(name(page)).toHaveText('Say it isn’t 8');
+  await expect(eight).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(name(page)).toHaveText('Say this end is 8');
+  for (const key of ['Enter', 'Space']) await page.keyboard.press(key);
+  await expect(name(page)).toHaveText('Say this end is 8');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(name(page)).toHaveText('One of them has to be 8');
+  await expect(page.locator('.push')).toHaveCount(0);
+  // Next and Back work without pushing
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(name(page)).toHaveText('Say this end is 8');
+  await expect(struck).toHaveAttribute('data-i', '15');
+  await next(page).click();
+  await expect(name(page)).toHaveText('Say it isn’t 8');
+  await expect(struck).toHaveAttribute('data-i', '10');
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+});
+
+test('Swordfish: push any of the three 7s and the other two go with it; one square is pink, two are struck', async ({
+  page,
+}) => {
+  await open(page, 'learn/swordfish/watch', at('first-filling', 'swordfish'));
+  await expect(page.locator('.push')).toHaveAttribute('aria-label', 'Three numbers you can push');
+  await expect(page.locator('.push-way:visible')).toHaveCount(1); // "the 7 with the arrow"
+  const sevens = page.locator('.push-num');
+  await expect(sevens.nth(1)).toHaveAttribute('aria-label', 'The 7 in column 5 is in row 8. Push it to row 5.');
+  await expect(page.locator('.board-cell.is-open')).toHaveAttribute('data-i', '64');
+  await expect(page.locator('.board-cell:has(.n-cut)')).toHaveCount(2);
+  await sevens.nth(1).focus();
+  await page.keyboard.press('ArrowDown'); // already there
+  await expect(name(page)).toHaveText('The first way');
+  await page.keyboard.press('ArrowUp');
+  await expect(name(page)).toHaveText('The second way');
+  expect(await places(page)).toEqual(['row 8', 'row 5', 'row 2']);
+  await expect(sevens.nth(1)).toBeFocused();
+  await expect(page.locator('.board-cell.is-open')).toHaveAttribute('data-i', '67');
+  await page.locator('.board-cell.is-open').click();
+  await expect(name(page)).toHaveText('The first way');
+  await sevens.nth(2).click();
+  await expect(name(page)).toHaveText('The second way');
+  await next(page).click();
+  await expect(name(page)).toHaveText('Try a different square');
+  await expect(page.locator('.push')).toHaveCount(0);
+});
+
 test('X-Wing step 13: the two 1s that break the rule are black squares with no strike, and say so', async ({
   page,
 }) => {
@@ -324,6 +493,31 @@ test('X-Wing step 13: the two 1s that break the rule are black squares with no s
     expect(look[1]).not.toBe(look[2]);
   }
 });
+
+for (const theme of ['light', 'dark'] as const)
+  test(`${theme}: a green word and an outlined word are filled differently, not only outlined`, async ({ page }) => {
+    await open(page, 'learn/wwing/watch', (s) => {
+      at('wings-see-ends', 'wwing')(s);
+      s.settings.theme = theme;
+    });
+    await expect(name(page)).toHaveText('Each end sees a wing');
+    // how bright each word's fill is: told apart without seeing the colors
+    const [end = 0, wing = 0] = await page.evaluate(() => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      return ['line', 'lit'].map((kind) => {
+        const word = document.querySelector('.teach-word-' + kind);
+        const field = document.querySelector('.teach-field');
+        if (!ctx || !word || !field) throw new Error('no word');
+        for (const e of [field, word]) {
+          ctx.fillStyle = getComputedStyle(e).backgroundColor;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r = 0, g = 0, b = 0] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => (v / 255) ** 2.2);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      });
+    });
+    expect((Math.max(end, wing) + 0.05) / (Math.min(end, wing) + 0.05)).toBeGreaterThan(1.8);
+  });
 
 test('push to see: a thumb-sized touch area on the smallest phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -391,43 +585,48 @@ for (const [lesson, count] of Object.entries(STEPS))
   });
 
 for (const lesson of ['strong', 'skyscraper', 'kite', 'er', 'wwing', 'xwing'] as const)
-  test(`${lesson}: a strong link’s line crosses only faded numbers, never a note or a number in use`, async ({
+  test(`${lesson}: a strong link’s line runs behind every number and note, and over the squares and their fills`, async ({
     page,
   }) => {
     await open(page, `learn/${lesson}/watch`);
     await expect(name(page)).toBeVisible();
-    let lines = 0;
+    // so what's drawn at a point can be asked for, top layer first
+    await page.addStyleTag({ content: '.board *, .teach-line { pointer-events: auto !important; }' });
+    const bad: string[] = [];
+    let passed = 0;
     for (let k = 1; k <= STEPS[lesson]; k++) {
       await expect(page.locator('.ui-steps')).toHaveAttribute(
         'aria-label',
         `Step ${String(k)} of ${String(STEPS[lesson])}`,
       );
-      const { hits, n } = await page.evaluate(() => {
-        const out = new Set<string>();
-        const inUse = [
-          ...document.querySelectorAll('.board-cell:not(.m-far) .board-digit, .board .board-notes i'),
-        ].filter((e) => e.textContent.trim());
-        const drawn = [...document.querySelectorAll<SVGPathElement>('.is-tie .teach-line')];
-        for (const line of drawn) {
+      const { wrong, over } = await page.evaluate(() => {
+        const wrong = new Set<string>();
+        let over = 0;
+        for (const line of document.querySelectorAll<SVGPathElement>('.is-tie .teach-line')) {
           const m = line.getScreenCTM();
           if (!m) continue;
-          for (let u = 0; u <= 1; u += 0.02) {
-            const at = line.getPointAtLength(line.getTotalLength() * u).matrixTransform(m);
-            for (const e of inUse) {
-              // the number's ink: its box less the line-height padding round it
-              const r = e.getBoundingClientRect();
-              const padY = r.height * 0.18,
-                padX = r.width * 0.12;
-              if (at.x > r.left + padX && at.x < r.right - padX && at.y > r.top + padY && at.y < r.bottom - padY)
-                out.add(e.textContent);
+          // not its very ends, which touch the squares it joins
+          for (let u = 0.04; u <= 0.96; u += 0.01) {
+            const p = line.getPointAtLength(line.getTotalLength() * u).matrixTransform(m);
+            const stack = document.elementsFromPoint(p.x, p.y);
+            const at = stack.indexOf(line);
+            if (at < 0) wrong.add('the line isn’t there');
+            for (const [z, e] of stack.entries()) {
+              if (e.matches('.board-digit, .board-notes i, .board-big-note i, .board-marks b') && e.textContent) {
+                over++;
+                if (z > at) wrong.add(`it covers a ${e.textContent}`);
+              } else if (z < at && e.matches('.board-cell, .board-beam:not(.is-outline), .board-box'))
+                wrong.add(`it’s under ${e.className}`);
             }
           }
         }
-        return { hits: [...out], n: drawn.length };
+        return { wrong: [...wrong], over };
       });
-      lines += n;
-      expect(hits, `step ${String(k)}`).toEqual([]);
+      passed += over;
+      bad.push(...wrong.map((w) => `step ${String(k)}: ${w}`));
       if (k < STEPS[lesson]) await page.keyboard.press('ArrowRight');
     }
-    expect(lines).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+    // it does pass numbers, so the order was checked
+    expect(passed).toBeGreaterThan(0);
   });

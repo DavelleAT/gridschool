@@ -91,12 +91,22 @@
 [data-theme='dark'] .teach-word-beam {
   box-shadow: inset 0 0 0 1.5px var(--seen);
 }
+/* outlined, like its squares: ink around the board's white. By night the outline is light, and enough by itself */
 .teach-word-line {
+  background: var(--cell);
   box-shadow: inset 0 0 0 2px var(--field-ink);
 }
+[data-theme='dark'] .teach-word-line {
+  background: none;
+}
+/* green, like its squares. By day that's the field's own green, so it sits on white, as a green square does */
 .teach-word:is(.teach-word-lit, .teach-word-circle) {
+  padding-inline: 0.36em;
   background: var(--seen);
   color: var(--seen-ink);
+  box-shadow: inset 0 0 0 max(2px, 0.12em) var(--cell);
+}
+[data-theme='dark'] .teach-word:is(.teach-word-lit, .teach-word-circle) {
   box-shadow: inset 0 0 0 1.5px var(--field-ink);
 }
 .teach-word-circle {

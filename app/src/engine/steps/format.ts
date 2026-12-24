@@ -38,10 +38,11 @@ export interface LessonBoard {
 }
 
 export interface LessonPush {
-  /** Top and bottom of the first column, then of the second, as [first top, second top, first bottom, second bottom]. */
-  corners: readonly [a: number, b: number, c: number, d: number];
-  /** The way this step's words are about: 0, the first number at the top; 1, at the bottom. Pushing the other way turns
-   *  to the step whose words match. Without it the words fit both, and you can push as often as you like. */
+  /** The numbers that move together, each by its two squares: where it is the first way, then the second. The two are in
+   *  one row or one column, and the number is pushed along it. The arrow is on the first number until another is pushed. */
+  ends: readonly (readonly [first: number, second: number])[];
+  /** The way this step's words are about: 0, the first; 1, the second. Pushing the other way turns to the step whose
+   *  words match. Without it the words fit both, and you can push as often as you like. */
   way?: 0 | 1;
 }
 
@@ -92,7 +93,7 @@ export interface WatchStep extends Partial<LessonBoard> {
   trial?: LessonNumbers;
   /** Numbers that break a rule. */
   bad?: LessonNumbers;
-  /** Two numbers you can move. */
+  /** Numbers you can push to their other square. They all move at once. */
   push?: LessonPush;
 
   // ---- notes
@@ -161,10 +162,16 @@ export function whatIf({ steps }: StepLesson, s: WatchStep): boolean {
   return s.part === 'why' && !!s.put && !real;
 }
 
-/** The two pushed numbers one way: where they are, where each can go (straight along its column), and the corner the
- *  held one rules out. */
-export function pushed({ corners: [a, b, c, d] }: LessonPush, way: 0 | 1, held: 0 | 1) {
-  const now = way ? ([c, b] as const) : ([a, d] as const),
-    to = way ? ([a, d] as const) : ([c, b] as const);
-  return { now, to, blocked: to[held ? 0 : 1] };
+/** The pushed numbers one way: where each is, where each can go, and the empty squares that are ruled out. The one the
+ *  held number can go to stays open, unless it's the only number: then its other square is the one ruled out. */
+export function pushed({ ends }: LessonPush, way: 0 | 1, held: number) {
+  const now = ends.map((e) => e[way]),
+    to = ends.map((e) => e[way ? 0 : 1]);
+  const alone = ends.length === 1;
+  return {
+    now,
+    to,
+    open: alone ? [] : to.filter((_, k) => k === held),
+    out: alone ? to : to.filter((_, k) => k !== held),
+  };
 }

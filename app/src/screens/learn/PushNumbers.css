@@ -22,8 +22,12 @@
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
-  translate: 0 calc(var(--t) * var(--far));
+  --go: calc(var(--t) * var(--far));
+  translate: 0 var(--go);
   transition: translate var(--t-lit) var(--spring);
+}
+.push-num.is-across {
+  translate: var(--go) 0;
 }
 /* a thumb's worth of room around it, however small the square */
 .push-num::before {
@@ -53,47 +57,48 @@
   transition: none;
   cursor: grabbing;
 }
-/* which way it can go */
+/* which way it can go: down, or up, right or left. It sits just past the number, and points away from it */
 .push-way {
-  --up: 1;
+  --turn: 90deg;
+  --size: calc(var(--c) * 0.6);
+  --past: calc(var(--c) / 2 + 5px + var(--size) / 2);
   position: absolute;
-  left: 50%;
-  top: calc(100% + 5px);
-  width: calc(var(--c) * 0.6);
-  height: calc(var(--c) * 0.6);
-  margin-left: calc(var(--c) * -0.3);
+  inset: calc(50% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
   display: none;
   place-items: center;
   border-radius: 50%;
   background: var(--open);
   color: var(--open-ink);
   pointer-events: none;
+  transform: rotate(var(--turn)) translateX(var(--past));
   animation: push-nudge 1.1s 0.9s 2 ease-in-out;
 }
 .push-way svg {
   width: 66%;
   height: 66%;
   stroke-width: 3.4;
-  transform: rotate(90deg);
 }
-/* on the one to push, or on both when either will do */
+.push-num.is-far .push-way {
+  --turn: -90deg;
+}
+.push-num.is-across .push-way {
+  --turn: 0deg;
+}
+.push-num.is-across.is-far .push-way {
+  --turn: 180deg;
+}
+/* on the one to push, or on each when any will do */
 .push-num.is-held .push-way,
 .push.is-either .push-way {
   display: grid;
-}
-.push-num.is-low .push-way {
-  --up: -1;
-  top: auto;
-  bottom: calc(100% + 5px);
-}
-.push-num.is-low .push-way svg {
-  transform: rotate(-90deg);
 }
 .push.is-dragging .push-way {
   visibility: hidden;
 }
 @keyframes push-nudge {
   50% {
-    transform: translateY(calc(var(--up) * 7px));
+    transform: rotate(var(--turn)) translateX(calc(var(--past) + 7px));
   }
 }

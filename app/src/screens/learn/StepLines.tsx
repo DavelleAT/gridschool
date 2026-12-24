@@ -1,5 +1,5 @@
-// Straight lines between squares, over a lesson's board. They run from edge to edge of the squares they join, so the
-// numbers stay clear. Only a line that's new in this step draws itself; the ones already there stay still.
+// Straight lines between squares, on a lesson's board. They run from edge to edge of the squares they join. A strong
+// link's thick pink line goes behind the numbers it passes (Board's `behind`); the thin ones go over the board. Only a line that's new in this step draws itself; the ones already there stay still.
 import { useState } from 'react';
 import { box3, colOf, rowOf } from '../../ui/board/boardLogic';
 
@@ -30,7 +30,11 @@ export function StepLines({ lines, tie = false }: { lines: readonly Line[]; tie?
     setShown({ key, old: lines.filter((l) => before.includes(String(l))).length });
   }
   return (
-    <svg className={'board-overlay teach-lines' + (tie ? ' is-tie' : '')} viewBox="0 0 402 402" aria-hidden="true">
+    <svg
+      className={'board-overlay teach-lines' + (tie ? ' is-tie is-behind' : '')}
+      viewBox="0 0 402 402"
+      aria-hidden="true"
+    >
       {lines.map((l, k) => (
         <StepLine key={String(l) + (tie ? 't' : '')} line={l} wait={Math.max(0, k - shown.old) * 0.12} />
       ))}

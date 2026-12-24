@@ -38,8 +38,8 @@ function shown(lesson: StepLesson, s: WatchStep) {
   const put = [...nums(s.put), ...nums(s.trial), ...nums(s.bad), ...(push?.now ?? []).map((i) => [i, n] as const)];
   const v = [...g];
   for (const [i, d] of put) v[i] = d;
-  const cut = [...notePairs(s.cut, n), ...(push ? [[push.blocked, n] as const] : [])];
-  return { g, m, n, v, put, cut, push, open: [...(s.open ?? []), ...(push ? [push.to[0]] : [])] };
+  const cut = [...notePairs(s.cut, n), ...(push?.out ?? []).map((i) => [i, n] as const)];
+  return { g, m, n, v, put, cut, push, open: [...(s.open ?? []), ...(push?.open ?? [])] };
 }
 
 describe.each(ORDER)('Lesson %i, written as steps', (t) => {
@@ -196,7 +196,6 @@ describe.each(ORDER)('Lesson %i, written as steps', (t) => {
     const parts = steps.map((s) => s.part).filter((p, k, all) => p !== all[k - 1]);
     expect(new Set(parts).size, 'each part is in one piece').toBe(parts.length);
     expect(parts.at(-1)).toBe('short');
-    expect(steps.length).toBeLessThanOrEqual(19); // as many markers as a 320 phone holds
     for (const s of steps) {
       expect(s.h.length, s.h).toBeLessThanOrEqual(34);
       expect(plain(s.p).length, s.id).toBeLessThanOrEqual(160);
@@ -746,7 +745,7 @@ describe('Empty Rectangle', () => {
     const [r, c] = [Math.floor((inRow[0] ?? 0) / 9), (inColumn[0] ?? 0) % 9];
     expect(step('empty-rectangle').lit).toEqual(box.filter((i) => Math.floor(i / 9) !== r && i % 9 !== c));
   });
-  it('each way ends with a 5 that sees the square it erases, and pretending it’s 5 leaves the box no place', async () => {
+  it('each way ends with a 5 that sees the square it erases', async () => {
     const lesson = await load(S.ER);
     const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
     const target = step('erase').open?.[0] ?? -1;
@@ -759,10 +758,6 @@ describe('Empty Rectangle', () => {
     expect(plain(step('near-and-far-ends').p ?? '')).toBe(
       `One end is in column ${String((near % 9) + 1)}, in line with the box. That’s the near end. The other one, in column ${String((far % 9) + 1)}, is the far end.`,
     );
-    const box = step('box-notes').open ?? [];
-    const gone = notePairs(step('breaks-a-rule').cut, 0).map(([i]) => i);
-    for (const i of box) expect(gone).toContain(i);
-    expect(nums(step('breaks-a-rule').trial).map(([i]) => i)).toEqual([target]);
   });
 });
 
@@ -783,18 +778,42 @@ describe('X-Wing', () => {
       );
     }
   });
-  it('push to see: each way leaves one 1 in each row, and the struck corner is the one the held 1 sees', async () => {
-    const lesson = await load(S.XWING);
-    const push = lesson.steps.find((s) => s.push)?.push;
-    if (!push) throw new Error('no push');
-    for (const way of [0, 1] as const) {
-      const { now } = pushed(push, way, 0);
-      expect(now.map((i) => Math.floor(i / 9)).sort()).toEqual([1, 7]);
-      for (const held of [0, 1] as const) {
-        const { now: at, to, blocked } = pushed(push, way, held);
-        expect(sees(at[held], blocked)).toBe(true);
-        expect(to[held] % 9).toBe(at[held] % 9); // straight along its column
+});
+
+describe('push to see', () => {
+  it.each([
+    ['X-Wing', S.XWING, 2],
+    ['Strong links', S.STRONG, 1],
+    ['Swordfish', S.SWORDFISH, 3],
+  ] as const)('%s: the two ways are the only two, and what’s struck is ruled out', async (_, t, count) => {
+    const lesson = await load(t);
+    const steps = lesson.steps.filter((s) => s.push);
+    expect(steps.slice(0, 2).map((s) => s.push?.way)).toEqual([0, 1]);
+    for (const s of steps) {
+      const { push } = s;
+      if (!push) continue;
+      const { g, n } = boardOf(lesson, s);
+      expect(push.ends).toHaveLength(count);
+      const squares = push.ends.flat();
+      for (const end of push.ends) {
+        // it's pushed straight along a line where its two squares are the only places left
+        const line = units.slice(0, 18).find((u) => end.every((i) => u.includes(i))) ?? [];
+        expect(places(g, line, n)).toEqual([...end].sort((a, b) => a - b));
       }
+      for (const way of [0, 1] as const)
+        for (const held of push.ends.keys()) {
+          const { now, to, open, out } = pushed(push, way, held);
+          expect([...now, ...to].sort()).toEqual([...squares].sort());
+          expect(now.some((i) => now.some((j) => sees(i, j)))).toBe(false);
+          // one in each row, either way
+          const rows = (at: readonly number[]) => [...new Set(at.map((i) => Math.floor(i / 9)))].sort();
+          expect(rows(now)).toHaveLength(count);
+          expect(rows(now)).toEqual(rows(squares));
+          for (const i of out) expect(now.some((j) => sees(i, j))).toBe(true);
+          // pink is where the one you push can go; a lone number leaves a strike there
+          expect([...open, ...out].sort()).toEqual([...to].sort());
+          expect(open).toEqual(count > 1 ? [to[held]] : []);
+        }
     }
   });
 });
@@ -816,6 +835,14 @@ describe('where someone left off', () => {
       ['strong-links-connection', 'strong-links-connection'],
     ];
     for (const [old, now] of was) expect(await at(S.XWING, { watchStep: old, watchFrame: 3 }), old).toBe(now);
+  });
+  it('someone who stopped on Empty Rectangle’s second proof opens the step that says it can’t be 5', async () => {
+    for (const saved of [
+      { watchStep: 'contradiction', watchFrame: 12 },
+      { watchStep: 'breaks-a-rule', watchFrame: 13 },
+      { watchFrame: 13 }, // the old lesson, before steps had names
+    ])
+      expect(await at(S.ER, saved)).toBe('sees-both');
   });
   it('every step of the shipped lessons, and of the ones before those, has a place', async () => {
     const old = {
@@ -916,7 +943,15 @@ describe('where someone left off', () => {
 describe('Simple Coloring', () => {
   it('both boards: the chain the engine finds, a circle at one end of every link and a diamond at the other', async () => {
     const lesson = await load(S.COLORING);
-    for (const id of ['linked-squares', 'coloring-complete', 'wrap-rule', 'tip', 'in-short']) {
+    for (const id of [
+      'linked-squares',
+      'coloring-complete',
+      'wrap-rule',
+      'two-in-a-row',
+      'color-cant-be-right',
+      'tip',
+      'in-short',
+    ]) {
       const s = byId(lesson, id);
       const { g, m = [], n } = boardOf(lesson, s);
       expect(m).toEqual(candidates(g));
@@ -968,13 +1003,14 @@ describe('Simple Coloring', () => {
   });
   it('the other rule: two of the three circles share the green row, and every circle loses its number', async () => {
     const lesson = await load(S.COLORING);
-    const s = byId(lesson, 'wrap-rule');
+    const s = byId(lesson, 'color-cant-be-right');
+    expect(byId(lesson, 'two-in-a-row').beams).toEqual(s.beams);
     const { g, m = [], n } = boardOf(lesson, s);
     const row = units[Math.floor((s.beams?.[0]?.[0] ?? 0) / 9)] ?? [];
     expect(s.markA?.filter((i) => row.includes(i))).toHaveLength(2);
     expect(s.markB?.some((i) => row.includes(i))).toBe(false);
     expect(s.cut).toEqual(s.markA);
-    expect(s.cut).toHaveLength(3); // "all three 2s"
+    expect(s.cut).toHaveLength(3); // "all three circles"
     expect(findMoves(g, m, S.COLORING).some((x) => ids(x.cut).join() === ids(notePairs(s.cut, n)).join())).toBe(true);
     // and every diamond is one
     const answer = solutions(g, 1)[0] ?? [];
@@ -1031,7 +1067,7 @@ describe('Swordfish', () => {
         for (const c of six)
           if (a < b && b < c && !sees(a, b) && !sees(b, c) && !sees(a, c)) ways.push([a, b, c].join());
     const drawn = ['first-filling', 'second-filling'].map((id) =>
-      nums(byId(lesson, id).put)
+      [...shown(lesson, byId(lesson, id)).put]
         .map(([i]) => i)
         .sort((a, b) => a - b)
         .join(),

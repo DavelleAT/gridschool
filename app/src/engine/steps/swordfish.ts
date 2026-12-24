@@ -14,6 +14,12 @@ const [LEFT, MIDDLE, RIGHT] = [
   [16, 43],
 ];
 const SIX = [...LEFT, ...MIDDLE, ...RIGHT];
+/** the three 7s you push: down column 2, and up columns 5 and 8 */
+const PUSH = [
+  [10, 64],
+  [67, 40],
+  [43, 16],
+] as const;
 /** the notes the pattern erases, and the square the proof tries out */
 const CUT = [17, 38, 44, 68];
 const PRETEND = 38;
@@ -110,21 +116,19 @@ export const lesson: StepLesson = {
       id: 'first-filling',
       part: 'why',
       h: 'The first way',
-      p: 'The three 7s could go like this. Each base column has one, and so does each of {beam|rows 2, 5 and 8}.',
+      p: 'The three 7s could go like this, one in each base column and one in each {beam|row}. Now push the 7 with the arrow down its column.',
       solo: 7,
-      put: { 10: 7, 43: 7, 67: 7 },
+      push: { ends: PUSH, way: 0 },
       beams: [...columns, ...rows],
-      keep: SIX,
     },
     {
       id: 'second-filling',
       part: 'why',
       h: 'The second way',
-      p: 'Or they could go like this. We don’t know which way is right, but both ways put a 7 in {beam|rows 2, 5 and 8}, always in a pattern square.',
+      p: 'The 7 on the left went down, so the other two went up. We don’t know which way is right, but {beam|rows 2, 5 and 8} always get a 7 in a pattern square.',
       solo: 7,
-      put: { 64: 7, 40: 7, 16: 7 },
+      push: { ends: PUSH, way: 1 },
       beams: [...columns, ...rows],
-      keep: SIX,
     },
     {
       id: 'contradiction',

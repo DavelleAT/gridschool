@@ -1,6 +1,6 @@
 // Watch, for a lesson written as steps (engine/steps): the words in the green, the board under them, then Back and Next.
 // One step at a time: the buttons, a sideways swipe, or the Left and Right arrow keys. Where you are is saved (its id),
-// and reaching the end marks Watch done. In a step with `push`, two numbers can be pushed; the words follow the board.
+// and reaching the end marks Watch done. In a step with `push`, numbers can be pushed; the words follow the board.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   S,
@@ -31,7 +31,7 @@ import { DownloadError } from '../states/DownloadError';
 import { keyAttr } from './lessonKeys';
 import type { StageProps } from './Lesson';
 import { lessonOf, nameOf } from './model';
-import { PushPair } from './PushPair';
+import { PushNumbers } from './PushNumbers';
 import { StepLines } from './StepLines';
 import { StepWords } from './StepWords';
 import { pushWords, stepView, type PushState } from './stepView';
@@ -174,6 +174,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
   const last = at === steps.length - 1;
   const { n } = boardOf(lesson, step);
   const view = stepView(lesson, step, push);
+  const lines = step.lines ? <StepLines lines={step.lines} tie={step.tie} /> : null;
 
   const onPush = (to: PushState) => {
     const { push: p } = step;
@@ -186,7 +187,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
   const onPress = (i: number) => {
     if (step.push) {
       const k = pushed(step.push, push.way, push.held).to.indexOf(i);
-      if (k >= 0) onPush({ way: push.way ? 0 : 1, held: k as 0 | 1 });
+      if (k >= 0) onPush({ way: push.way ? 0 : 1, held: k });
     } else if (step.tap === i) show(at + 1);
     else if (step.tap !== undefined) shake(board.current?.querySelector(`.board-cell[data-i="${String(i)}"]`));
   };
@@ -236,9 +237,10 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
           highlightPeers={false}
           highlightSame={false}
           onPress={onPress}
-          overlay={step.lines ? <StepLines lines={step.lines} tie={step.tie} /> : null}
+          overlay={step.tie ? null : lines}
+          behind={step.tie ? lines : null}
         />
-        {step.push ? <PushPair push={step.push} n={n} at={push} onPush={onPush} /> : null}
+        {step.push ? <PushNumbers push={step.push} n={n} at={push} onPush={onPush} /> : null}
       </div>
       <div className="teach-foot">
         {at ? (

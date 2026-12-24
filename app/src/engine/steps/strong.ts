@@ -7,7 +7,7 @@ const G = grid('....1.4..1......7.3.48....1469..2318..3184967718963245..1....9..
 
 /** the link in row 2, and the row's other empty squares */
 const [A, B] = [10, 15];
-const ENDS = [A, B];
+const ENDS = [A, B] as const;
 const REST = [11, 12, 13, 14, 17];
 const row: LessonBeam = [A, 'row'];
 const outlined: LessonBeam = [A, 'rrail'];
@@ -71,13 +71,10 @@ export const lesson: StepLesson = {
       id: 'first-end',
       part: 'why',
       h: 'Say this end is 8',
-      p: 'What can a strong link tell you? Say this end is 8. A {beam|row} can have only one 8, so the other end can’t be 8.',
+      p: 'What can a strong link tell you? Say this end is 8. A {beam|row} can have only one 8, so the other end can’t be 8. Now push the 8 to the other end.',
       solo: 8,
-      put: { [A]: 8 },
-      eyes: { [A]: B },
-      cut: [B],
+      push: { ends: [ENDS], way: 0 },
       beams: [row],
-      keep: ENDS,
     },
     {
       id: 'second-end',
@@ -85,11 +82,8 @@ export const lesson: StepLesson = {
       h: 'Say it isn’t 8',
       p: 'Now say that first end isn’t 8. The {beam|row} still needs an 8, and it has only one other place for it. So the other end must be 8.',
       solo: 8,
-      put: { [B]: 8 },
-      eyes: { [B]: A },
-      cut: [A],
-      beams: [[B, 'row']],
-      keep: ENDS,
+      push: { ends: [ENDS], way: 1 },
+      beams: [row],
     },
     {
       id: 'neither-end',
