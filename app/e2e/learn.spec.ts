@@ -1334,7 +1334,7 @@ test('Practice why: a wrong pick says why once; after a miss, "One more like thi
   const all = buildDrillTask(S.SCAN, 'explain', 'drill', 0, 0).opts?.all ?? [];
   const wrong = all.findIndex((o) => !o.right),
     right = all.findIndex((o) => o.right);
-  const why = all[wrong]?.why ?? '';
+  const why = all[wrong]?.say?.join(' ') ?? '';
   expect(why).not.toBe('');
   const choices = page.getByRole('radio');
   await choices.nth(wrong).click();

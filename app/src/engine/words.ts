@@ -23,6 +23,8 @@ export const colName = (c: number) =>
   c === 0 ? 'the left column' : c === 8 ? 'the right column' : 'the ' + ORD[c] + ' column';
 export const unitName = (u: number) =>
   u < 9 ? rowName(u) : u < 18 ? colName(u - 9) : 'the ' + boxNames[u - 18] + ' box';
+/** A unit as the lessons name it: "row 3", "column 7", "the top-left box". */
+export const unitSay = (u: number) => (u < 9 ? 'row ' + (u + 1) : u < 18 ? 'column ' + (u - 8) : unitName(u));
 export const unitKind = (u: number) => (u < 9 ? 'row' : u < 18 ? 'column' : 'box');
 // What two squares share: their row, else their column, else their box.
 export const sharedKind = (a: number, b: number) => (row(a) === row(b) ? 'row' : col(a) === col(b) ? 'column' : 'box');

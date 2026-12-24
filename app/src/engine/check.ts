@@ -880,14 +880,17 @@ export function checkTask(task: Question) {
     ok = !!o?.right;
     if (!ok) {
       if (!task.missed?.includes(task.choice!)) task.missed = [...(task.missed ?? []), task.choice!];
-      fb.text = o!.why;
+      fb.text = o!.say?.filter(Boolean).join(' ');
       fb.marks = o!.marks || {};
     }
   }
   if (kind === 'order') {
     const live = logicOrder.filter((k) => movesFor(x.b, x.m!, k).length);
     ok = live.includes(task.pick!);
-    if (!ok) fb.text = orderNudge(task.pick!, live);
+    if (!ok) {
+      if (!task.tried?.includes(task.pick!)) task.tried = [...(task.tried ?? []), task.pick!];
+      fb.text = orderNudge(task.pick!, live);
+    }
   }
   if (ok)
     fb = {

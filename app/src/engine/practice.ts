@@ -1,4 +1,4 @@
-import { GROUPS, MAIN, RANK_ORDER, S, SIDE_BRANCH, isSide, rank } from './curriculum';
+import { GROUPS, MAIN, RANK_ORDER, S, SIDE_BRANCH, isSide, logicOrder, rank } from './curriculum';
 import { explainSet } from './explanations';
 import { digits } from './solver';
 import { cap, hash, seededShuffle } from './words';
@@ -579,6 +579,9 @@ export interface SavedAnswer {
   choice: number | null;
   yes: number | null;
   pick: Technique | null;
+  /** Name the skill: the four choices, and the ones already picked wrong */
+  skills?: Technique[];
+  tried?: Technique[];
 }
 export interface SavedDrillQuestion extends SavedAnswer {
   src: { id: string; kind: DrillKind; pk: PoolKind; idx: number; h?: string };
@@ -604,8 +607,14 @@ export interface SavedPracticeRound {
 }
 function saveAnswer(task: Question): SavedAnswer {
   const { hint, state, tries, sel, cell, digit, notes, cuts, choice, yes, pick } = task;
-  return { hint, state, tries, sel: [...sel], cell, digit, notes: [...notes], cuts: [...cuts], choice, yes, pick };
+  return {
+    ...{ hint, state, tries, sel: [...sel], cell, digit, notes: [...notes], cuts: [...cuts], choice, yes, pick },
+    ...(task.skills ? { skills: [...task.skills] } : {}),
+    ...(task.tried?.length ? { tried: [...task.tried] } : {}),
+  };
 }
+const skillList = (saved: unknown): Technique[] =>
+  Array.isArray(saved) ? logicOrder.filter((t) => (saved as unknown[]).includes(t)) : [];
 function restoreAnswer<Q extends Question>(task: Q, s: SavedAnswer): Q {
   return {
     ...task,
@@ -619,6 +628,8 @@ function restoreAnswer<Q extends Question>(task: Q, s: SavedAnswer): Q {
     choice: s.choice,
     yes: s.yes,
     pick: s.pick,
+    ...(task.kind === 'order' && s.skills ? { skills: skillList(s.skills) } : {}),
+    ...(task.kind === 'order' && s.tried ? { tried: skillList(s.tried) } : {}),
   };
 }
 function saveDrillQuestion(task: DrillQuestion): SavedDrillQuestion {

@@ -457,10 +457,10 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
                 {/* each reason already picked wrong says why on its own row; once the question is over, every wrong
                     one does (R3, review2 #6). Not the one just picked while the sheet says it (C33: once, not twice) */}
                 {!o.right &&
-                o.why &&
+                o.say &&
                 !(sheet && k === task.choice) &&
                 (task.state === 'shown' || task.state === 'wrong' || task.missed?.includes(k)) ? (
-                  <small className="q-choice-why">{plainWhy(o.why)}</small>
+                  <small className="q-choice-why">{plainWhy(o.say.join(' '))}</small>
                 ) : null}
               </span>
               <HapticTick disabled={locked} />

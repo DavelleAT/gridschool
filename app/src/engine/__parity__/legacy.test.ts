@@ -245,8 +245,24 @@ function answer(task: Question, correct: boolean) {
     Object.assign(task, { notesBy });
   }
 }
+/** Changed on purpose (redesign 5a): an Explain question and its reasons are said in new words, a headline and a line
+ *  (explainSay.test.ts). What's asked, the sentences in their order and which one is right are still the live app's. */
+const sentence = (s: string) =>
+  s
+    .replace(/\bthe (?:\d\w\w|top|bottom|left|right) (row|column)\b/gi, 'the $1')
+    .replace(/\b(row|column) \d\b/gi, 'the $1')
+    .replace(/\bthe [\w-]+ box/gi, 'the box')
+    .replace(/orange/gi, 'pink')
+    .replace(/blue/gi, 'green')
+    .toLowerCase();
+function compareSentences(task: Question, reference: Question) {
+  const read = (q: Question) => q.opts?.all.map((o) => [sentence(o.text), !!o.right]);
+  equal(read(task), read(reference), 'explain sentences');
+}
 function compareQuestion(task: Question, reference: Question) {
-  equal(engine.promptFor(task), old.promptFor(reference), 'prompt');
+  const explain = task.kind === 'explain';
+  if (explain) compareSentences(task, reference);
+  else equal(engine.promptFor(task), old.promptFor(reference), 'prompt');
   equal(engine.hintRungs(task), old.hintRungs(reference), 'hint rungs');
   equal(engine.hintCell(task), old.hintCell(reference), 'hint cell');
   equal(engine.boardView(task), old.boardView(reference), 'question board');
@@ -273,12 +289,12 @@ function compareQuestion(task: Question, reference: Question) {
       // A missing input is handled by the submit wrapper. Check feedback uses a nonempty wrong selection.
       if (engine.readyToCheck(task)) {
         equal(got.practiced, ok, 'check result');
-        equal(got.question.fb, reference.fb, 'check feedback');
+        if (!explain) equal(got.question.fb, reference.fb, 'check feedback');
       }
     }
   }
   old.revealTask(reference);
-  equal(engine.questionAnswer(task).fb, reference.fb, 'answer feedback');
+  if (!explain) equal(engine.questionAnswer(task).fb, reference.fb, 'answer feedback');
 }
 
 test.each(engine.ORDER)(

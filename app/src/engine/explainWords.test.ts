@@ -102,7 +102,7 @@ describe('the Coloring questions name the shapes as well as the colors (D2)', ()
     let named = 0;
     pool(S.COLORING, 'drill').forEach((_, idx) => {
       for (const o of buildDrillTask(S.COLORING, 'explain', 'drill', idx).opts!.all)
-        if (/\b(blue|orange)\b/i.test(o.text)) {
+        if (/\b(green|pink)\b/i.test(o.text)) {
           named++;
           expect(o.text).toMatch(/circles|diamonds/);
         }

@@ -163,6 +163,9 @@ export function colourShape(move: Move, b: Board, m: Notes, n: number) {
   }
   return { ...ch!, rule, clash, tree, extra, start: ch!.links[0]![0] };
 }
+/** Coloring's two sets by the colors the board shows: green circles and pink diamonds. */
+export const setName = (sd: number | undefined) => (sd ? 'pink' : 'green');
+/** The live app's names for them, which Spot practice still says. */
 export const colourName = (sd: number | undefined) => (sd ? 'orange' : 'blue');
 // W-Wing parts: the two wings (same two notes), the strong link's ends (ends[k] sees wings[k]) and its area, the
 // digit erased (x) and the link's digit (y). Idle shapes (no erase) take the first way the squares fit.

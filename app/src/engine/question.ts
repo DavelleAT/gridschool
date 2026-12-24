@@ -55,10 +55,13 @@ export interface Feedback {
   text?: string | undefined;
   marks: FeedbackMarks;
 }
+/** What the green area says: a headline, and often a line under it. */
+export type Words = readonly [head: string, line?: string];
 export interface AnswerOption {
   text: string;
   right?: boolean;
-  why?: string;
+  /** why it's wrong */
+  say?: Words;
   marks?: FeedbackMarks;
 }
 export type QuestionKind = 'find' | 'cut' | 'place' | 'notes' | 'notesMulti' | 'explain' | 'spot' | 'order';
@@ -96,4 +99,7 @@ export interface Question {
   hints?: number;
   /** a why-question's options already picked wrong: each shows its reason on its own row (review2 #6) */
   missed?: number[];
+  /** Name the skill's four choices, and the ones already picked wrong */
+  skills?: Technique[];
+  tried?: Technique[];
 }

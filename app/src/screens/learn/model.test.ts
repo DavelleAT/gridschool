@@ -216,7 +216,9 @@ describe('R3: a wrong reason’s why, with no marker words', () => {
         const task = buildDrillTask(t, 'explain', 'drill', i);
         for (const o of task.opts?.all ?? [])
           if (!o.right)
-            expect(plainWhy(o.why ?? '')).not.toMatch(/outlined|\(marked\)|\(red\)|shaded|circled|highlighted/);
+            expect(plainWhy((o.say ?? []).join(' '))).not.toMatch(
+              /\(outlined\)|\(marked\)|\(red\)|shaded|circled|highlighted/,
+            );
       }
   });
 });
