@@ -28,8 +28,10 @@ Worth knowing:
 - `keep` fades every square it doesn't list, so list the numbers in `put` too.
 - An outlined line (`rrail`, `crail`) runs over full notes and corner notes at the edge of a square. Fill the line instead (`row`, `col`).
 - `tap` without a pink square lets the reader find it. A wrong square shakes.
+- `pink` changes what a screen reader calls the pink squares ("could be here" unless you set it), for the lesson or for one step.
+- Mastered's replay erases what the `pop` step crosses out, so the main example needs one.
 - The last two words of an explanation always stay together (`lastTwo`), so don't add no-break spaces.
 
-Corner and center notes are used by their own lessons (`corner.ts`, `center.ts`). Chains (`markA`, `markB`, `off`, `ring`) and `solo` with several numbers are drawn by the board already. No lesson uses them yet, so look closely at the first that does.
+Corner and center notes are used by their own lessons (`corner.ts`, `center.ts`). `solo` with several numbers is in Hidden pairs. Chains (`markA`, `markB`, `off`, `ring`) are drawn by the board already, but no lesson here uses them yet, so look closely at the first that does.
 
 When the last lesson has moved, delete `Watch.tsx`, `../watch/`, `walkthrough-loaders.ts`, `frames.ts` and the generator. Mastered and Today then need to read steps directly.
