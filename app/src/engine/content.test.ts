@@ -338,8 +338,8 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
     expect(await cap(S.CORNER, 'corner-marks-in-line')).toMatch(/so the column’s \d has to be in this box\./);
   });
   it('R13: Skyscraper and Kite In short start with the plain rule', async () => {
-    expect(await cap(S.SKYSCRAPER, 'in-short')).toMatch(/^In short: two \{wall\}strong links/);
-    expect(await cap(S.KITE, 'in-short')).toMatch(/^In short: a \{string\}strong link in a row/);
+    expect(await cap(S.SKYSCRAPER, 'in-short')).toMatch(/^Two strong links line up/);
+    expect(await cap(S.KITE, 'in-short')).toMatch(/^A strong link in a row and one in a column/);
   });
   it('R14: Putting it all together promises this board’s checks, not every pattern', async () => {
     expect(await cap(S.TOGETHER, 'try-patterns')).toContain('On this board, the quickest checks are these.');

@@ -129,7 +129,7 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
       const on: Record<string, boolean> = {
         open: open.length + nums(s.trial).length > 0,
         beam: filled.length > 0,
-        line: beams.length > filled.length,
+        line: beams.length > filled.length || !!s.ring?.length,
         lit: !!s.lit?.length,
         circle: !!s.markA?.length,
         diamond: !!s.markB?.length,
@@ -424,6 +424,166 @@ describe('Center notes', () => {
   });
 });
 
+/** What the engine finds with exactly these squares, and the squares it erases the number from. */
+async function engineFinds(t: Technique, id: string, key: readonly number[]) {
+  const lesson = await load(t);
+  const s = lesson.steps.find((x) => x.id === id);
+  if (!s) throw new Error(id);
+  const { g, m = [], n } = boardOf(lesson, s);
+  const want = [...key].sort((a, b) => a - b).join();
+  const move = findMoves(g, m, t).find((x) => [...x.key].sort((a, b) => a - b).join() === want);
+  expect(move, id).toBeDefined();
+  expect(move?.cut.every(([, d]) => d === n)).toBe(true);
+  expect(
+    notePairs(s.cut, n)
+      .map(([i]) => i)
+      .sort((a, b) => a - b),
+    id,
+  ).toEqual(move?.cut.map(([i]) => i));
+}
+const places = (g: readonly number[], u: readonly number[], n: number) => {
+  const real = candidates(g);
+  return u.filter((i) => (real[i] ?? 0) & bit(n));
+};
+
+describe.each([S.STRONG, S.SKYSCRAPER, S.KITE, S.ER])('Advanced lesson %i: its strong links', (t) => {
+  it('every thick line joins the only two places its number has in a row, column or box', async () => {
+    const lesson = await load(t);
+    let lines = 0;
+    for (const s of lesson.steps) {
+      const { g, m, n } = boardOf(lesson, s);
+      // the notes are all there, so what you count on the board is what counts
+      expect(m).toEqual(candidates(g));
+      for (const [a, b] of s.lines ?? []) {
+        lines++;
+        expect(
+          units.some((u) => places(g, u, n).join() === [a, b].sort((x, y) => x - y).join()),
+          `${s.id}: ${String(a)} to ${String(b)}`,
+        ).toBe(true);
+      }
+    }
+    expect(lines).toBeGreaterThan(0);
+  });
+  it('a square that’s pretended or said to be the number leaves what the words say', async () => {
+    const lesson = await load(t);
+    for (const s of lesson.steps.filter((x) => x.bad)) {
+      // the numbers that break a rule are the last places left in their own strong links
+      const { n } = boardOf(lesson, s);
+      const gone = notePairs(s.cut, n).map(([i]) => i);
+      for (const [i] of nums(s.bad))
+        expect(s.lines?.some((l) => l.includes(i) && l.some((j) => gone.includes(j)))).toBe(true);
+    }
+  });
+});
+
+describe('Strong links', () => {
+  it('the row has two places and three to rule out nothing with, and the tip shows every link there is', async () => {
+    const lesson = await load(S.STRONG);
+    const { g, n = 0 } = lesson;
+    const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
+    const ends = step('two-ends').ring ?? [];
+    const row = units.slice(0, 9).find((u) => u.includes(ends[0] ?? -1)) ?? [];
+    expect(places(g, row, n)).toEqual(ends);
+    // both ends pretend to be something they could be, and every other empty square in the row has its x
+    const { trial, out } = step('neither-end');
+    const real = candidates(g);
+    expect(nums(trial).map(([i]) => i)).toEqual(ends);
+    for (const [i, d] of nums(trial)) {
+      expect(d).not.toBe(n);
+      expect((real[i] ?? 0) & bit(d)).toBeTruthy();
+    }
+    expect([...(out ?? []), ...ends].sort((a, b) => a - b)).toEqual(row.filter((i) => !g[i]));
+    // three places in a row
+    const three = step('three-places').open ?? [];
+    expect(three).toHaveLength(3);
+    expect(places(g, units.find((u) => three.every((i) => u.includes(i))) ?? [], n)).toEqual(three);
+    // "The 8 has five on this board"
+    const all = new Set(
+      units.flatMap((u) => {
+        const at = places(g, u, n);
+        return at.length === 2 ? [at.join()] : [];
+      }),
+    );
+    expect(new Set(step('tip').lines?.map((l) => [...l].sort((a, b) => a - b).join()))).toEqual(all);
+    expect(all.size).toBe(COUNT.five);
+  });
+  it('the two links it ends on really erase something, as the words promise', async () => {
+    const lesson = await load(S.STRONG);
+    const s = lesson.steps.find((x) => x.id === 'what-next');
+    const key = [...(s?.ring ?? [])].sort((a, b) => a - b).join();
+    const moves = [S.SKYSCRAPER, S.KITE].flatMap((t) => findMoves(lesson.g, lesson.m ?? [], t));
+    expect(moves.some((x) => x.key.join() === key && x.cut.length)).toBe(true);
+  });
+});
+
+describe('Skyscraper', () => {
+  it('both boards hold the pattern the engine finds, with the same notes to erase', async () => {
+    const lesson = await load(S.SKYSCRAPER);
+    for (const id of ['erase-zone', 'with-rows', 'in-short']) {
+      const s = lesson.steps.find((x) => x.id === id);
+      const [floor, roof] = [s?.ring ?? [], s?.open ?? []];
+      await engineFinds(S.SKYSCRAPER, id, [...floor, ...roof]);
+      // the floor lines up and the roof doesn't
+      expect(sees(floor[0] ?? -1, floor[1] ?? -1)).toBe(true);
+      expect(sees(roof[0] ?? -1, roof[1] ?? -1)).toBe(false);
+    }
+    const { steps, n = 0 } = lesson;
+    expect(notePairs(steps.find((s) => s.id === 'erase')?.cut, n)).toHaveLength(COUNT.three ?? 0);
+  });
+});
+
+describe('Two-String Kite', () => {
+  it('the engine finds it, the knot shares a box, and one square on the board sees both free ends', async () => {
+    const lesson = await load(S.KITE);
+    const s = lesson.steps.find((x) => x.id === 'erase-zone');
+    const [knot, free] = [s?.ring ?? [], s?.open ?? []];
+    await engineFinds(S.KITE, 'erase-zone', [...knot, ...free]);
+    expect(units.slice(18).some((u) => knot.every((i) => u.includes(i)))).toBe(true);
+    expect(sees(free[0] ?? -1, free[1] ?? -1)).toBe(false);
+    const both = Array.from({ length: 81 }, (_, i) => i).filter((i) => free.every((f) => sees(i, f)));
+    expect(both.filter((i) => !lesson.g[i])).toEqual(notePairs(s?.cut, 0).map(([i]) => i));
+  });
+});
+
+describe('Empty Rectangle', () => {
+  it('both boards hold the pattern the engine finds, with the same note to erase', async () => {
+    const lesson = await load(S.ER);
+    for (const id of ['erase-zone', 'link-in-column', 'in-short']) {
+      const s = lesson.steps.find((x) => x.id === id);
+      await engineFinds(S.ER, id, [...(s?.lit ?? []), ...(s?.ring ?? [])]);
+    }
+  });
+  it('the box: three places in one row and one column, and four squares with none', async () => {
+    const lesson = await load(S.ER);
+    const { g, n = 0 } = lesson;
+    const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
+    const at = step('box-notes').open ?? [];
+    const box = units.slice(18).find((u) => u.includes(at[0] ?? -1)) ?? [];
+    expect(places(g, box, n)).toEqual(at);
+    // the row, the column and the rectangle: the rest of the box
+    const inRow = step('box-row').open ?? [],
+      inColumn = step('box-column').open ?? [];
+    expect(new Set(inRow.map((i) => Math.floor(i / 9))).size).toBe(1);
+    expect(new Set(inColumn.map((i) => i % 9)).size).toBe(1);
+    expect([...new Set([...inRow, ...inColumn])].sort((a, b) => a - b)).toEqual(at);
+    const [r, c] = [Math.floor((inRow[0] ?? 0) / 9), (inColumn[0] ?? 0) % 9];
+    expect(step('empty-rectangle').lit).toEqual(box.filter((i) => Math.floor(i / 9) !== r && i % 9 !== c));
+  });
+  it('each way ends with a 5 that sees the square it erases, and pretending it’s 5 leaves the box no place', async () => {
+    const lesson = await load(S.ER);
+    const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
+    const target = step('erase').open?.[0] ?? -1;
+    for (const id of ['near-end', 'far-end', 'sees-both', 'erase-zone']) {
+      expect(step(id).open, id).toEqual([target]);
+      if (id.endsWith('end')) expect(Object.values(step(id).eyes ?? {}), id).toEqual([target]);
+    }
+    const box = step('box-notes').open ?? [];
+    const gone = notePairs(step('breaks-a-rule').cut, 0).map(([i]) => i);
+    for (const i of box) expect(gone).toContain(i);
+    expect(nums(step('breaks-a-rule').trial).map(([i]) => i)).toEqual([target]);
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -490,6 +650,14 @@ describe('where someone left off', () => {
       [S.CENTER]:
         'target-square check-areas remaining-digits write-marks digits-land erase-marks place look-alike matching-center-marks naked-pair-preview tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
+      [S.STRONG]:
+        'one-digit pick-area count-notes two-ends notes-back join-ends first-end second-end neither-end one-end what-next strong-link-in-box tip in-short',
+      [S.SKYSCRAPER]:
+        'one-digit candidate-places walls floor roof notes-back floor-shares-line first-floor-digit second-floor-case roof-has-digit contradiction erase-zone erase x-wing-connection turned-board tip in-short',
+      [S.KITE]:
+        'one-digit candidate-places two-strings knot free-ends notes-back knot-shares-box first-knot-digit second-knot-case free-end-has-digit contradiction erase-zone erase look-alike skyscraper-connection turned-board tip in-short',
+      [S.ER]:
+        'one-digit box-notes row-and-column empty-rectangle box-row box-column other-line strong-link near-and-far-ends near-end far-end sees-both notes-back contradiction erase-zone erase look-alike pointing-connection turned-board tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {
       const { steps } = await load(Number(t) as Technique);
