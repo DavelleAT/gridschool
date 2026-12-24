@@ -499,6 +499,60 @@ describe('Naked pairs, triples & quads', () => {
   });
 });
 
+describe('Hidden pairs, triples & quads', () => {
+  it('each group’s numbers go nowhere else in its line, and it loses every other note', async () => {
+    const lesson = await load(S.HIDDEN_SUBSET);
+    for (const [id, line, nums] of [
+      ['erase-zone', 'row', [2, 7]],
+      ['erase', 'row', [2, 7]],
+      ['in-short', 'row', [2, 7]],
+      ['triple-erase', 'column', [3, 4, 7]],
+      ['group-sizes', 'column', [4, 6, 7, 9]],
+    ] as const) {
+      const key = isMove(lesson, id, S.HIDDEN_SUBSET);
+      const s = byId(lesson, id);
+      const { g, m = [] } = boardOf(lesson, s);
+      expect(key).toHaveLength(nums.length);
+      const unit = units[line === 'row' ? Math.floor((key[0] ?? 0) / 9) : 9 + ((key[0] ?? 0) % 9)] ?? [];
+      const places = unit.filter((i) => values(m[i] ?? 0).some((d) => (nums as readonly number[]).includes(d)));
+      expect(places, id).toEqual(key);
+      // the green notes are the group's numbers, all of them
+      expect(ids(notePairs(s.hi, 0))).toEqual(
+        ids(key.flatMap((i) => nums.filter((d) => (m[i] ?? 0) & bit(d)).map((d) => [i, d] as const))),
+      );
+      // and the squares shown are all the empty ones in the line
+      expect(s.keep).toEqual(unit.filter((i) => !g[i]));
+    }
+  });
+  it('2 and 7 each have the same two places; in the triple each square has two of the three numbers', async () => {
+    const lesson = await load(S.HIDDEN_SUBSET);
+    const { m = [] } = lesson;
+    const row = byId(lesson, 'look-in-area').keep ?? [];
+    for (const [id, d] of [
+      ['group-digits', 2],
+      ['second-digit', 7],
+    ] as const)
+      expect(row.filter((i) => (m[i] ?? 0) & bit(d))).toEqual(byId(lesson, id).open);
+    for (const [, ds] of Object.entries(byId(lesson, 'triple-erase').hi ?? {})) expect(ds).toHaveLength(2);
+  });
+  it('erasing leaves an 8 with one place in the box, where it had two', async () => {
+    const lesson = await load(S.HIDDEN_SUBSET);
+    const s = byId(lesson, 'new-single');
+    const at = s.open?.[0] ?? -1;
+    const box = units.slice(18).find((u) => u.includes(at)) ?? [];
+    const has8 = (m: readonly number[]) => box.filter((i) => (m[i] ?? 0) & bit(8));
+    expect(has8(lesson.m ?? [])).toEqual([byId(lesson, 'erase').open?.[1], at]);
+    const left = erased(lesson);
+    expect(has8(left)).toEqual([at]);
+    expect(values(left[at] ?? 0).length).toBeGreaterThan(1); // hidden, not naked
+    // the pair is a naked pair now
+    expect(byId(lesson, 'naked-group-connection').open?.map((i) => values(left[i] ?? 0))).toEqual([
+      [2, 7],
+      [2, 7],
+    ]);
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -566,6 +620,8 @@ describe('where someone left off', () => {
         'target-square check-areas remaining-digits write-marks digits-land erase-marks place look-alike matching-center-marks naked-pair-preview tip in-short',
       [S.NAKED_SUBSET]:
         'look-in-area group first-filling second-filling digits-fill-group contradiction erase-zone erase group-sizes group-example-3 naked-single-connection center-marks-connection turned-board tip in-short',
+      [S.HIDDEN_SUBSET]:
+        'look-in-area group-digits group first-filling second-filling notes-back no-room-in-group contradiction erase-zone erase group-sizes group-example-3 naked-group-connection look-alike turned-board tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {
