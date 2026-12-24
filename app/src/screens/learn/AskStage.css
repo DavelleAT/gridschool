@@ -116,6 +116,7 @@
   transform: rotate(-38deg);
 }
 .ask-go {
+  --press: 0.9;
   position: relative;
   padding: 0 6px;
   border-radius: var(--r-pad);
@@ -127,7 +128,7 @@
     background-color var(--t-color);
 }
 .ask-go:active {
-  transform: scale(0.9);
+  transform: scale(var(--press));
   background: var(--beam);
   transition-duration: var(--t-press);
 }
@@ -150,6 +151,7 @@
   gap: 7px;
 }
 .ask-choice {
+  --press: 0.97;
   position: relative;
   display: flex;
   align-items: center;
@@ -164,7 +166,7 @@
   transition: transform var(--t-back) var(--spring);
 }
 .ask-choice:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(var(--press));
   transition-duration: var(--t-press);
 }
 .ask-choice-text {

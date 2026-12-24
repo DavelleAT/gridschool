@@ -50,6 +50,13 @@ a {
   outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
+/* What shrinks under the finger (by its --press) still takes a tap on the whole of its old area: without this the edge
+   slides out from under the finger, and the tap is lost. */
+:is(.ui-btn, .number-pad-key, .ui-tools-btn, .ask-go, .ask-choice):active::before {
+  content: '';
+  position: absolute;
+  inset: calc((1 - 1 / var(--press)) * 52%);
+}
 /* focus goes to a screen's title when it opens, so a screen reader starts there; it isn't something to press */
 /* the large green area (the mock's .field): a screen that has one at its top also calls useFieldTop (shell/theme.ts),
    which turns the browser's bar green with it */

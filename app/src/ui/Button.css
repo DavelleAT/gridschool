@@ -1,5 +1,7 @@
 /* Buttons (the mock's .btn, .btn-main, .btn-quiet, .btn-line) */
 .ui-btn {
+  --press: 0.965;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -23,7 +25,7 @@
 }
 .ui-btn:active,
 .ui-btn.is-pressed {
-  transform: scale(0.965);
+  transform: scale(var(--press));
   transition-duration: var(--t-press);
   background: var(--open-press);
 }

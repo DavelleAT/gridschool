@@ -5,6 +5,7 @@
   gap: var(--pad-gap);
 }
 .number-pad-key {
+  --press: 0.9;
   position: relative;
   display: grid;
   place-items: center;
@@ -20,7 +21,7 @@
 }
 .number-pad-key:active,
 .number-pad-key.is-pressed {
-  transform: scale(0.9);
+  transform: scale(var(--press));
   background: var(--beam);
   transition-duration: var(--t-press);
 }

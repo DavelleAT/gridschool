@@ -4,6 +4,7 @@
   gap: var(--pad-gap);
 }
 .ui-tools-btn {
+  --press: 0.9;
   position: relative;
   display: grid;
   place-items: center;
@@ -26,7 +27,7 @@
   height: var(--tool-icon);
 }
 .ui-tools-btn:active {
-  transform: scale(0.9);
+  transform: scale(var(--press));
   background: var(--beam);
   transition-duration: var(--t-press);
 }

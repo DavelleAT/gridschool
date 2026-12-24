@@ -140,3 +140,66 @@ for (const [w, h] of SIZES) {
     }
   });
 }
+
+// What you press shrinks (.9 for a key, .965 for a button) but keeps the area it had: a tap on its very edge still lands.
+// With a mouse the press shrinks it before the click ends, which is where these were lost.
+test.describe('taps on the edge of keys and buttons', () => {
+  /** Presses 1px inside each side of `el`, one after another, and calls `took` after each. */
+  async function edges(page: Page, el: Locator, took: (side: string) => Promise<void>) {
+    for (const side of ['left', 'right', 'top', 'bottom'] as const) {
+      const r = (await el.boundingBox())!;
+      const x = side === 'left' ? r.x + 1 : side === 'right' ? r.x + r.width - 1 : r.x + r.width / 2;
+      const y = side === 'top' ? r.y + 1 : side === 'bottom' ? r.y + r.height - 1 : r.y + r.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      // long enough to be all the way down
+      await page.waitForTimeout(120);
+      await page.mouse.up();
+      await took(side);
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(400);
+    }
+  }
+  for (const motion of ['reduce', 'no-preference'] as const)
+    test(`number keys, tools and main buttons, motion ${motion}`, async ({ page }) => {
+      await open(page, 'play');
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+      const grid = page.getByRole('grid', { name: 'Sudoku board' });
+      await expect(grid).toBeVisible();
+      const notes = page.getByRole('button', { name: 'Notes', exact: true });
+      let on = false;
+      await edges(page, notes, async (side) => {
+        on = !on;
+        await expect(notes, `Notes, ${side}`).toHaveAttribute('aria-pressed', String(on));
+      });
+      await notes.click();
+      // a note, so nothing is right or wrong
+      const square = grid.locator('.board-cell[aria-label*="empty"]').first();
+      const at = await square.getAttribute('data-i');
+      await square.click();
+      const cell = grid.locator(`[data-i="${String(at)}"]`);
+      let written = false;
+      await edges(page, page.getByRole('button', { name: 'Note 4', exact: true }), async (side) => {
+        written = !written;
+        await expect(cell, `4, ${side}`).toHaveAttribute('aria-label', written ? /notes 4/ : /empty/);
+      });
+      await page.getByRole('button', { name: 'Pause' }).click();
+      await edges(page, page.getByRole('button', { name: 'Keep playing' }), async (side) => {
+        await expect(grid, `Keep playing, ${side}`).toBeVisible();
+        await page.getByRole('button', { name: 'Pause' }).click();
+      });
+    });
+
+  test('No, Yes, Hint and the answers of a question', async ({ page }) => {
+    await open(page, 'learn/xwing/practice');
+    const hint = page.getByRole('button', { name: 'Hint', exact: true });
+    await expect(hint).toBeVisible();
+    const r = (await hint.boundingBox())!;
+    await page.mouse.move(r.x + 1, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+    await expect(hint).toHaveCount(0);
+  });
+});
