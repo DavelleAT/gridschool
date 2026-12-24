@@ -53,6 +53,8 @@ export interface WatchStep extends Partial<LessonBoard> {
   lit?: readonly number[];
   /** Pink: could be here, or what the words point at. */
   open?: readonly number[];
+  /** What a pink square is in this step, for a screen reader, when it isn't what the lesson says. */
+  pink?: string;
   /** With one pink square: it's the last one left, solid pink. */
   alone?: boolean;
   /** The square to tap. The button then says Show me. */

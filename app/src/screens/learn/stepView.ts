@@ -74,7 +74,7 @@ export function stepView(lesson: StepLesson, step: WatchStep, at: PushState = { 
         : cutHere || has(step.out, i)
           ? 'ruled out'
           : pink
-            ? (lesson.pink ?? 'could be here')
+            ? (step.pink ?? lesson.pink ?? 'could be here')
             : has(step.markA, i)
               ? 'green circle'
               : has(step.markB, i)

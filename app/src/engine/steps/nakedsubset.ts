@@ -144,6 +144,7 @@ export const lesson: StepLesson = {
       beams: [column],
       gone: CUT,
       open: [NEXT],
+      pink: 'naked single',
       hi: { [NEXT]: [3] },
       keep: COLUMN,
     },
