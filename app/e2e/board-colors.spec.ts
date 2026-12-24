@@ -208,13 +208,13 @@ for (const theme of ['light', 'dark'] as const)
         const c = document.createElement('div');
         c.className = 'board-cell ' + cls;
         board.append(c);
-        const sh = getComputedStyle(c).boxShadow;
+        const sh = getComputedStyle(c, '::after').boxShadow;
         c.remove();
         // "rgb(r, g, b) 0px 0px 0px 2px inset"
         return { rgb: nums(sh).slice(0, 3), width: /0px 0px 0px ([\d.]+)px inset/.exec(sh)?.[1] ?? '0' };
       };
       const bg = nums(getComputedStyle(board).backgroundColor);
-      const gap = ring('m-gap');
+      const gap = ring('m-open is-open');
       return {
         gap: ratio(gap.rgb, bg),
         gapW: gap.width,

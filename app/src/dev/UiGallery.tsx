@@ -13,8 +13,8 @@ import { NumberPad, type PadMode } from '../ui/board/NumberPad';
 import { puzzleTools } from '../ui/board/puzzleTools';
 import { PuzzlePad } from '../ui/board/Tools';
 import { Button } from '../ui/Button';
-import { Banner, Card } from '../ui/Card';
-import { Chip, TextLink } from '../ui/Chip';
+import { Note } from '../ui/Note';
+import { Waiting } from '../screens/states/Waiting';
 import { Dialog } from '../ui/Dialog';
 import { feedback } from '../ui/feedback';
 import { setHapticsEnabled } from '../ui/haptics';
@@ -26,13 +26,13 @@ import { ItemRow, LinkRow, OutlineList, SwitchRow } from '../ui/Rows';
 import { BrandTop, ScreenHeader, StageTop } from '../ui/ScreenHeader';
 import { SkillPic } from '../ui/SkillPic';
 import { setSoundEnabled } from '../ui/sound';
-import { OptionTiles, Segmented, Switch } from '../ui/Switch';
+import { Segmented, Switch } from '../ui/Switch';
 import { TabBar } from '../ui/TabBar';
 import { Toast, ToastProvider } from '../ui/Toast';
 import { useToast } from '../ui/useToast';
 import './UiGallery.css';
 
-const { IconBack, IconClose, IconCopy, IconGear, IconOffline } = Icons;
+const { IconBack, IconClose, IconGear, IconOffline } = Icons;
 
 // One real puzzle (the D prototypes' own): its solution, the givens, a mid-game state and the player's notes.
 const SOL = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
@@ -123,26 +123,10 @@ function LiveSegmented() {
     />
   );
 }
-function LiveTiles() {
-  const [v, setV] = useState<'easy' | 'medium'>('easy');
-  return (
-    <OptionTiles
-      label="Level"
-      value={v}
-      onChange={setV}
-      choices={[
-        { value: 'easy', label: 'Easy', sub: v === 'easy' ? 'Chosen' : 'Rest' },
-        { value: 'medium', label: 'Medium', sub: v === 'medium' ? 'Chosen' : 'Rest' },
-      ]}
-      className="gal-w300"
-    />
-  );
-}
 function ToastButton() {
   const toast = useToast();
   return (
     <Button
-      size="sm"
       variant="quiet"
       onClick={() => {
         toast('Backup code copied.');
@@ -160,7 +144,6 @@ function DialogButton() {
   return (
     <>
       <Button
-        size="sm"
         variant="quiet"
         onClick={() => {
           setOpen(true);
@@ -210,7 +193,6 @@ function Arrivals() {
         ))}
       </div>
       <Button
-        size="sm"
         variant="quiet"
         onClick={() => {
           setRun((r) => r + 1);
@@ -432,21 +414,15 @@ export default function UiGallery() {
                   Leave puzzle
                 </Button>
               </It>
-              <It label="Small, 44 high">
-                <Button size="sm">Practice</Button>
-              </It>
-              <It label="Small, quiet, with an icon">
-                <Button size="sm" variant="quiet" icon={<IconCopy />}>
-                  Copy
+              <It label="Quiet, with an icon">
+                <Button className="gal-w200" variant="quiet" icon={<IconOffline />}>
+                  Try again
                 </Button>
               </It>
               <It label="Text button">
                 <button type="button" className="ui-word-btn">
                   Skip
                 </button>
-              </It>
-              <It label="Link">
-                <TextLink onClick={noop}>Settings</TextLink>
               </It>
             </>
           )}
@@ -596,9 +572,6 @@ export default function UiGallery() {
               <It label="One of three">
                 <LiveSegmented />
               </It>
-              <It label="Tiles">
-                <LiveTiles />
-              </It>
             </>
           )}
         </Section>
@@ -707,28 +680,20 @@ export default function UiGallery() {
           )}
         </Section>
 
-        <Section title="Cards" note="Older layouts in the new colors, for screens whose round is still to come.">
+        <Section
+          title="Notes about the app"
+          note="Offline, not saving, open in another tab, and waiting for something."
+        >
           {() => (
             <>
-              <It label="Plain card">
-                <Card className="gal-plain">
-                  <p className="gal-h3">Card</p>
-                  <p className="gal-small gal-muted">Flat, square corners</p>
-                </Card>
+              <It label="On top of a page" wide>
+                <Note icon={<IconOffline />}>Offline. Everything still works.</Note>
               </It>
-              <It label="Notice">
-                <div className="gal-w340">
-                  <Banner icon={<IconOffline />}>
-                    <b>You’re offline.</b> Lessons and puzzles still work.
-                  </Banner>
-                </div>
+              <It label="With something to do" wide>
+                <Note action={{ label: 'Use this tab', onClick: noop }}>Gridschool is open in another tab.</Note>
               </It>
-              <It label="Chips">
-                <div className="gal-row">
-                  <Chip>Easy</Chip>
-                  <Chip tone="open">Tip</Chip>
-                  <Chip tone="seen">Done</Chip>
-                </div>
+              <It label="Waiting" wide>
+                <Waiting delay={0}>Getting your puzzle…</Waiting>
               </It>
             </>
           )}
@@ -979,7 +944,6 @@ export default function UiGallery() {
               <p className="gal-h3">Motion, sound and haptics</p>
               <div className="gal-row">
                 <Button
-                  size="sm"
                   variant="quiet"
                   onClick={(e) => {
                     play(e.currentTarget, 'nudge');
@@ -989,7 +953,6 @@ export default function UiGallery() {
                   Shake
                 </Button>
                 <Button
-                  size="sm"
                   variant="quiet"
                   onClick={(e) => {
                     play(e.currentTarget, 'pop');
@@ -999,7 +962,6 @@ export default function UiGallery() {
                   Pop
                 </Button>
                 <Button
-                  size="sm"
                   variant="quiet"
                   onClick={() => {
                     feedback('right');
@@ -1008,7 +970,6 @@ export default function UiGallery() {
                   Right
                 </Button>
                 <Button
-                  size="sm"
                   variant="quiet"
                   onClick={() => {
                     feedback('solved');
@@ -1017,7 +978,6 @@ export default function UiGallery() {
                   Solved
                 </Button>
                 <Button
-                  size="sm"
                   variant="quiet"
                   onClick={() => {
                     feedback('mastered');

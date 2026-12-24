@@ -21,7 +21,6 @@ import {
   hintText,
   isDue,
   lessonSteps,
-  lessonPictures,
   loadPlayLibrary,
   nextPractice,
   pool,
@@ -328,12 +327,17 @@ describe('Reading rows in a lesson (R4, R5, R10, R12-R15)', () => {
     expect(await cap(S.TOGETHER, 'try-patterns')).toContain('On this board, let’s check pointing');
   });
   it('R15: Scanning’s column example starts without its answer and places it at the end', async () => {
-    const F = await lessonPictures(S.SCAN);
-    const at = (id: string) => F.find((f) => f.id === id);
-    expect(at('turned-board')?.placed).toBeNull();
-    expect(at('turned-board')?.links).toEqual([]);
-    expect(at('turned-blockers')?.links.length).toBeGreaterThan(0);
-    expect(at('turned-place')?.placed).not.toBeNull();
+    const { steps } = await stepLesson(S.SCAN);
+    const at = (id: string) => steps.find((s) => s.id === id);
+    const answer = at('turned-place')?.drop ?? -1;
+    expect(at('turned-place')?.put?.[answer]).toBeGreaterThan(0);
+    // on its first step nothing is placed or ruled out yet; the next one rules squares out, and still leaves the answer
+    expect(at('turned-board')?.put).toBeUndefined();
+    expect(at('turned-board')?.open).toContain(answer);
+    expect(at('turned-board')?.out).toBeUndefined();
+    expect(at('turned-blockers')?.put).toBeUndefined();
+    expect(at('turned-blockers')?.out?.length).toBeGreaterThan(0);
+    expect(at('turned-blockers')?.out).not.toContain(answer);
   });
 });
 

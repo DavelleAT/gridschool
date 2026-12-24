@@ -151,7 +151,9 @@ async function addColorMath(page: Page) {
       return o;
     };
     const exempt = (el: Element) =>
-      !!el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"], .sr-only, svg, .confetti');
+      !!el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"], .sr-only, svg, .confetti') ||
+      // there for the keyboard: it shows when it has the focus
+      el.matches('.ui-dialog-close');
     w.__cm = { parse, over, ratio, bgOf, opacityOf, exempt };
   });
 }
@@ -281,14 +283,15 @@ async function clearOfPill(page: Page) {
 
 const SCREENS: [string, string, Seed][] = [
   ['Welcome', '#/welcome', FRESH],
+  ['Start where?', '#/welcome/where', FRESH],
   ['Today, first run', '#/today', WELCOMED],
   ['Today', '#/today', MID],
+  // How sudoku works: a board to read, one to tap, a question, notes, the first sudoku
   ['Intro 1', '#/intro/1', WELCOMED],
   ['Intro 2', '#/intro/2', WELCOMED],
   ['Intro 3', '#/intro/3', WELCOMED],
-  ['Intro 4', '#/intro/4', WELCOMED],
-  ['Intro 5', '#/intro/5', WELCOMED],
-  ['Intro 6', '#/intro/6', WELCOMED],
+  ['Intro 7', '#/intro/7', WELCOMED],
+  ['Intro 10', '#/intro/10', WELCOMED],
   ['Settings', '#/settings', MID],
   ['Back up', '#/settings/backup', MID],
   ['Restore', '#/settings/restore', MID],
@@ -319,7 +322,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 // ---------------------------------------------------------------- Welcome and the intro
 
-test('Welcome: "Start with the basics" starts the intro; "I know sudoku", then Start with Basics, skips it to Scanning, and Today’s three are open (L2, C3)', async ({
+test('Welcome: "Start with the basics" starts How sudoku works; "I know sudoku", then Basics, skips it to Scanning, and Today’s three are open (L2, C3)', async ({
   page,
 }) => {
   await open(page, '', FRESH);
@@ -329,52 +332,34 @@ test('Welcome: "Start with the basics" starts the intro; "I know sudoku", then S
   await page.goto('./#/welcome');
   await page.getByRole('link', { name: 'I know sudoku' }).click();
   await expect(page).toHaveURL(/#\/welcome\/where$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Start where?' })).toBeVisible();
-  // Basics is picked to begin with
-  await expect(page.getByRole('radio', { name: /^Basics/ })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('.welcome-where-what')).toHaveText(
-    'Five short lessons, starting with Scanning. Good if it’s been a while.',
-  );
-  await page.getByRole('button', { name: 'Start with Basics' }).click();
+  // a sheet over Welcome: one tap on a level starts there
+  const where = page.getByRole('dialog', { name: 'Start where?' });
+  await expect(where).toBeVisible();
+  await where.getByRole('button', { name: 'Basics' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
   // no placement test, and Today isn't waiting on the intro
   await page.goto('./#/today');
-  await expect(page.getByText('Start here')).toHaveCount(0);
-  await expect(page.getByText('Opens after your first lesson')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'How sudoku works' })).toHaveCount(0);
   await expect(page.locator('.today-list')).toBeVisible();
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
   await expect(page.locator('.today-next').getByRole('link', { name: /^(Start lesson|Keep watching)$/ })).toBeVisible();
 });
 
-test('Start where? (C3): a later level is reached by the check from the level before; a miss starts you there, Back goes to Welcome', async ({
+test('Start where? (C3): a later level is reached by the check from the level before; a miss starts you there; it closes back to Welcome', async ({
   page,
 }) => {
   await open(page, '#/welcome/where', FRESH);
-  const rows = page.getByRole('radio');
-  await expect(rows).toHaveText([
-    'BasicsStart from the first lesson',
-    'IntermediatePass the Basics check first',
-    'AdvancedPass the Intermediate check first',
-    'ExpertPass the Advanced check first',
-  ]);
-  await page.getByRole('radio', { name: /^Advanced/ }).click();
-  await expect(page.locator('.welcome-where-what')).toHaveText(
-    '5 questions on the Intermediate skills. Get 4 right and Advanced opens. If not, you start with Intermediate.',
-  );
-  await expect(page.getByRole('button', { name: 'Take the Intermediate check' })).toBeVisible();
-  await page.getByRole('radio', { name: /^Intermediate/ }).click();
-  await expect(page.locator('.welcome-where-what')).toHaveText(
-    '4 questions on the Basics skills. Get 3 right and Intermediate opens. If not, you start with Basics.',
-  );
-  await page.getByRole('button', { name: 'Take the Basics check' }).click();
+  const where = page.getByRole('dialog', { name: 'Start where?' });
+  await expect(where.locator('.ui-row-text')).toHaveText(['Basics', 'Intermediate', 'Advanced', 'Expert']);
+  await expect(where.getByText('To skip ahead, pass a short check.')).toBeVisible();
+  await where.getByRole('button', { name: 'Intermediate' }).click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics\/start$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeAttached();
   // close goes back to the choice
   await page.getByRole('button', { name: 'Close the check' }).click();
   await expect(page).toHaveURL(/#\/welcome\/where$/);
-  await page.getByRole('radio', { name: /^Intermediate/ }).click();
-  await page.getByRole('button', { name: 'Take the Basics check' }).click();
+  await where.getByRole('button', { name: 'Intermediate' }).click();
   // every answer shown, none right first time: a miss
   await showEvery(page, 4);
   await expect(page.getByRole('heading', { level: 1, name: '0 of 4 right.' })).toBeVisible();
@@ -384,262 +369,207 @@ test('Start where? (C3): a later level is reached by the check from the level be
     '#/learn/scan/practice',
   );
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  // the back button on the choice goes to Welcome
+  // a tap outside the sheet, or Escape, goes back to Welcome
   await page.goto('./#/welcome/where');
-  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(where).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#\/welcome$/);
+  await page.getByRole('link', { name: 'I know sudoku' }).click();
+  await expect(where).toBeVisible();
+  await page.mouse.click(8, 8);
   await expect(page).toHaveURL(/#\/welcome$/);
 });
 
+/** The backup code of what's saved now. */
+async function backupCode(page: Page) {
+  await page.goto('./#/settings/backup');
+  const box = page.getByRole('dialog', { name: 'Your backup code' }).locator('textarea');
+  await expect(box).toHaveValue(/^GS1\./);
+  return box.inputValue();
+}
+
 test('Welcome: a returning player can restore a backup code straight away (hunt B6)', async ({ page }) => {
-  await open(page, '#/settings/backup', MID);
-  const code = await page.locator('.settings-code').innerText();
+  await open(page, '#/settings', MID);
+  const code = await backupCode(page);
   // a new phone: nothing saved yet, Welcome first
   await page.evaluate(() => {
     localStorage.clear();
   });
   await page.goto('./');
   await expect(page).toHaveURL(/#\/welcome$/);
-  // Restore is its own button beside the wordmark (C3)
-  await page.locator('.welcome-top').getByRole('link', { name: 'Restore your progress from a backup code' }).click();
-  await expect(page).toHaveURL(/#\/settings\/restore$/);
-  await page.locator('textarea').fill(code);
-  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  // Restore is its own button beside the logo (C3)
+  await page.locator('.welcome').getByRole('link', { name: 'Restore progress' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Restore progress' });
+  await sheet.locator('textarea').fill(code);
+  await sheet.getByRole('button', { name: 'Restore', exact: true }).click();
   // nothing to replace on a new phone, so it doesn't ask
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome back!' })).toBeVisible();
-  await page.getByRole('link', { name: 'Go to Today' }).click();
   await expect(page).toHaveURL(/#\/today$/);
+  await expect(page.locator('#root .ui-toast')).toHaveText('Progress restored.');
   await page.goto('./');
   await expect(page).not.toHaveURL(/#\/welcome$/);
 });
 
-test('the intro: "I know the rules" skips to Learn, and Today moves on', async ({ page }) => {
+// ---- How sudoku works
+
+const pick = (page: Page, name: string) => page.locator('.teach-foot').getByRole('button', { name, exact: true });
+const said = (page: Page) => page.locator('.teach-say > .ask-words .ask-said > *');
+
+test('How sudoku works: Skip goes to Learn, says where it is, and Today moves on', async ({ page }) => {
   await open(page, '#/intro/3', WELCOMED);
-  await page.getByRole('button', { name: 'I know the rules' }).click();
+  await page.getByRole('button', { name: 'Skip How sudoku works' }).click();
   await expect(page).toHaveURL(/#\/learn$/);
-  await expect(page.locator('.ui-toast')).toHaveText('Skipped. “How sudoku works” is in Settings any time.');
+  await expect(page.locator('.ui-toast')).toHaveText('Skipped. How sudoku works is in Settings any time.');
   await page.goto('./#/today');
-  await expect(page.getByText('Start here')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'How sudoku works' })).toHaveCount(0);
+  // opened again from Settings there's nothing left to skip, and Close goes back there, past its own steps
+  await page.goto('./#/settings');
+  await page.getByRole('link', { name: 'How sudoku works' }).click();
+  await expect(page.getByRole('button', { name: 'Skip How sudoku works' })).toHaveCount(0);
+  await pick(page, 'Next').click();
+  await pick(page, 'Next').click();
+  await expect(page).toHaveURL(/#\/intro\/3$/);
+  await page.getByRole('button', { name: 'Close How sudoku works' }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
 });
 
-test('the intro, screens 1 to 5 by hand', async ({ page }) => {
+test('How sudoku works by hand: the grid, the rule, a row, a column, a box, all three, then notes', async ({
+  page,
+}) => {
   await open(page, '#/intro/1', WELCOMED);
-  await expect(page.getByRole('img', { name: 'Step 1 of 6' })).toBeVisible();
-  // the words match the finished board, and the button is Next: the rule is screen 3's (C31)
+  await expect(page.getByRole('img', { name: 'Step 1 of 10' })).toBeVisible();
   await expect(
     page.getByText('A sudoku starts with empty squares. Fill them all and it looks like this.'),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  // 2: Next waits for a tap; the line under the board says what to do, the one over it the idea (C30), and
-  // after a tap that one says what the colors are, not "Tap any square" again (C38)
-  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
-  await expect(page.locator('.intro-text')).toHaveText('Tap any square.');
-  await expect(page.locator('.intro-say')).toHaveText('Every square is in a row, a column and a box.');
-  await page.locator('.board-cell[data-i="40"]').click();
-  await expect(page.getByText('Box: a 3×3 block')).toBeVisible();
-  await expect(page.locator('.intro-say')).toHaveText('That’s its row, column and box.');
-  await expect(page.getByText('Tap any square')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  // 3: a wrong number is named, and the rule stays in the line (R11); the right one moves on to a column, then a box
-  const keys = page.locator('.intro-keys .number-pad-key');
-  await keys.nth(6).click();
-  await expect(page.getByText('There’s already a 7 in this row. 1 to 9, once each.')).toBeVisible();
-  await keys.nth(4).click();
-  await expect(page.getByText('That’s it. Each number once.')).toBeVisible();
-  await expect(page.getByText('Step 2 of 3')).toBeVisible();
-  // the column's squares are square (D33: they were 48 wide and 22 tall)
-  const sq = await page.locator('.intro-col .intro-cell').first().boundingBox();
-  expect(Math.abs((sq?.width ?? 0) - (sq?.height ?? 99))).toBeLessThanOrEqual(1);
-  await keys.nth(7).click();
-  await expect(page.getByText('Step 3 of 3')).toBeVisible();
-  await keys.nth(1).click();
-  // the main button is Sun on every intro screen (D20: this one was Ink)
-  const next3 = page.getByRole('button', { name: 'Next: a square follows all three' });
-  await expect(next3).toHaveClass(/ui-btn/);
-  await expect(next3).not.toHaveClass(/ui-btn-(quiet|line)/);
-  await next3.click();
-  // 4: the marked square is the selection's pink and ring, and the board's name says which square (C8, D16)
-  await expect(page.getByRole('heading', { name: 'What goes in the marked square?' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Sudoku board with one square marked: row 3, column 9' })).toBeVisible();
-  const mark = page.locator('.board-cell.m-gap');
-  await expect(mark).toHaveCount(1);
-  const soft = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--open-soft').trim(),
-  );
-  const toRgb = (hex: string) => `rgb(${[1, 3, 5].map((k) => String(parseInt(hex.slice(k, k + 2), 16))).join(', ')})`;
-  await expect(mark).toHaveCSS('background-color', toRgb(soft));
-  // "sees" comes with what it means (C32)
-  await keys.nth(2).click();
-  await expect(page.getByText('Its column already has a 3. We say this square sees that 3.')).toBeVisible();
-  await expect(
-    page.getByRole('img', { name: /marked: row 3, column 9\. The 3 it sees: row \d, column 9$/ }),
-  ).toBeVisible();
-  await keys.nth(6).click();
-  await expect(page.getByText(/Yes! The 3 and 5 were out, so it’s 7\./)).toBeVisible();
-  // no "Sees =" footnote: the word comes with what it means (R11)
-  await expect(page.locator('.intro-micro', { hasText: '=' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Next: notes' }).click();
-  // 5: one action a step, each step's square marked and selected (C15); the step line says what to do and the line
-  // over the board never says it again (C30)
-  const step = page.locator('.intro-step');
-  const bubble = page.locator('.intro-say');
-  const marked = page.locator('.board-cell.m-gap');
-  await expect(step).toHaveText('Step 1 of 5: turn on Notes.');
-  await expect(marked).toHaveAttribute('data-i', '7');
-  // a number before Notes is on says so instead of doing nothing (C25)
-  await page.getByRole('button', { name: '1', exact: true }).click();
-  // the line over the board says what the number would do; the step line already says to switch Notes (R6 Codex #6)
-  await expect(bubble).toHaveText('Notes are off. That would fill the square.');
-  await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Notes/ }).click();
-  await expect(step).toHaveText('Step 2 of 5: the marked square could be 1 or 2. Write both.');
-  // a note the square can't be is named, and the step waits until it's off (T5)
-  await page.getByRole('button', { name: 'Note 3' }).click();
-  await expect(page.getByText(/Not 3: its \w+ already has a 3\./)).toBeVisible();
-  await page.getByRole('button', { name: 'Note 1' }).click();
-  await page.getByRole('button', { name: 'Note 2' }).click();
-  await expect(step).toHaveText('Step 2 of 5: the marked square could be 1 or 2. Write both.');
-  await page.getByRole('button', { name: 'Note 3' }).click();
-  await expect(step).toHaveText('Step 3 of 5: turn Notes off.');
-  await expect(bubble).toHaveText('That’s it: 1 or 2.');
-  // a number with Notes still on says so too, and adds no note
-  await page.getByRole('button', { name: 'Note 4' }).click();
-  await expect(bubble).toHaveText('Notes are still on. That would add a small number.');
-  await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveText('12');
-  await page.getByRole('button', { name: /^Notes/ }).click();
-  // the square beside it is marked and selected, so placing the 2 is one press; one line says why, the step what
-  await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
-  await expect(bubble).toHaveText('This square can’t be 1. Its column already has a 1. So it’s 2.');
-  await expect(marked).toHaveAttribute('data-i', '8');
-  await expect(page.locator('.board-cell[data-i="8"]')).toHaveClass(/is-sel/);
-  await expect(page.locator('.board-cell[data-i="8"]')).toHaveAttribute('aria-label', /, marked/);
-  // a tap on another square: the selection stays on the marked one, so one square is pink, not two that look the
-  // same (R6 Codex #3); the 2 then goes in the marked square
-  await page.locator('.board-cell[data-i="17"]').click();
-  const pink = () =>
-    page.evaluate(
-      (rgb) =>
-        [...document.querySelectorAll<HTMLElement>('.board-cell')]
-          .filter((c) => getComputedStyle(c).backgroundColor === rgb)
-          .map((c) => c.dataset.i),
-      toRgb(soft),
-    );
-  await expect.poll(pink).toEqual(['8']);
-  await expect(page.locator('.board-cell[data-i="17"]')).not.toHaveClass(/is-sel/);
-  await expect(bubble).toHaveText('Stay on the marked square for now.');
-  await page.locator('.board-cell[data-i="8"]').click();
-  await expect(bubble).toHaveText('This square can’t be 1. Its column already has a 1. So it’s 2.');
-  await page.getByRole('button', { name: '2', exact: true }).click();
-  await expect(step).toHaveText('Step 5 of 5: place the 1 in the marked square.');
-  await expect(marked).toHaveAttribute('data-i', '7');
-  await expect(page.locator('.board-cell[data-i="7"]')).toHaveClass(/is-sel/);
-  await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveText('1');
-  await page.getByRole('button', { name: '1', exact: true }).click();
-  await expect(bubble).toHaveText('Nice. Notes help you keep track.');
-  await expect(step).toHaveText('');
-  // no step's words in the line over the board, on any step
-  await page.getByRole('button', { name: 'Next: your first sudoku' }).click();
+  await expect(page.locator('.board-cell:not(:has(.board-digit))')).toHaveCount(0);
+  await pick(page, 'Next').click();
+
+  // 2: any square shows its row, column and box
+  await expect(page.getByText('Every row, column and box gets 1 to 9, once each.').first()).toBeVisible();
+  await page.locator('.board-cell[data-i="10"]').click();
+  await expect(page.locator('.board-beam:not(.is-off)')).toHaveCount(3);
+  await pick(page, 'Next').click();
+
+  // 3 to 5: a row, a column, a box, each with one number missing. A wrong one is named, and the number it repeats
+  // looks at the square, as in Play (D1)
+  for (const [wrong, right, where] of [
+    [2, 4, 'row'],
+    [5, 3, 'column'],
+    [7, 5, 'box'],
+  ] as const) {
+    const asked = page.getByRole('img', { name: /^Sudoku board\. The pink square is row \d, column \d\.$/ });
+    await expect(asked).toBeVisible();
+    await expect(page.locator('.board-cell.is-open')).toHaveCount(1);
+    await pick(page, String(wrong)).click();
+    await expect(said(page)).toHaveText([
+      `This ${String(wrong)} is in the same ${where}.`,
+      `A ${where} can have only one ${String(wrong)}.`,
+    ]);
+    const awake = page.locator('.board-cell.is-awake');
+    await expect(awake).toHaveCount(1);
+    await expect(awake.locator('.board-digit')).toHaveText(String(wrong));
+    await expect(awake.locator('.board-eyes')).toHaveCount(1);
+    await expect(
+      page.getByRole('img', { name: new RegExp(`The ${String(wrong)} it sees is in row \\d, column \\d\\.$`) }),
+    ).toBeVisible();
+    await pick(page, String(right)).click();
+    await expect(said(page).first()).toHaveText(`It’s ${String(right)}.`);
+    await expect(page.locator('.board-eyes')).toHaveCount(0);
+    // the number buttons have gone: Next has the focus the last one had
+    await expect(pick(page, 'Next')).toBeFocused();
+    await pick(page, 'Next').click();
+  }
+
+  // 6: all three at once, with "sees" and what it means (C32)
+  await pick(page, '5').click();
+  await expect(said(page).first()).toHaveText('This 5 is in the same row.');
+  await page.keyboard.press('8');
+  await expect(said(page)).toHaveText([
+    'It’s 8.',
+    'Every other number is already in its row, column or box. We say the square sees them.',
+  ]);
+  await pick(page, 'Next').click();
+
+  // 7: notes. A number before Notes is on says so instead of doing nothing (C25)
+  await expect(said(page).first()).toHaveText('Write a note when you’re not sure.');
+  await pick(page, '1').click();
+  await expect(said(page).first()).toHaveText('Turn on Notes first.');
+  await expect(page.locator('.board-cell[data-i="14"] .board-notes')).toHaveCount(0);
+  await pick(page, 'Notes').click();
+  await expect(pick(page, 'Notes')).toHaveAttribute('aria-pressed', 'true');
+  await pick(page, 'Note 1').click();
+  await expect(pick(page, 'Note 1')).toHaveAttribute('aria-pressed', 'true');
+  await pick(page, 'Note 9').click();
+  await expect(said(page).nth(1)).toHaveText('A note is a number the square could be.');
+  await expect(page.locator('.board-cell[data-i="14"] .board-notes')).toHaveText('19');
+  await pick(page, 'Next').click();
+
+  // 8: Notes are still on. Off, then the square beside it can only be 9, and the note 9 goes
+  await pick(page, 'Note 9').click();
+  await expect(said(page).first()).toHaveText('Turn off Notes first.');
+  await pick(page, 'Notes').click();
+  await pick(page, '1').click();
+  await expect(said(page).first()).toHaveText('This 1 is in the same row.');
+  await pick(page, '9').click();
+  await expect(said(page)).toHaveText(['It’s 9.', 'The square with your notes sees it, so the note 9 goes.']);
+  await pick(page, 'Next').click();
+
+  // 9: one note left
+  await expect(page.locator('.board-cell[data-i="14"] .board-notes')).toHaveText('1');
+  await pick(page, '1').click();
+  await expect(said(page)).toHaveText(['It’s 1.', 'Notes help you keep track.']);
+  await pick(page, 'Finish a puzzle').click();
   await expect(page.getByRole('grid', { name: 'Your first sudoku' })).toBeVisible();
 });
 
-test('Intro 5: both lines go by the Notes switch as it is, after a nudge, a switch back and Undo (R6 Codex #2)', async ({
-  page,
-}) => {
-  await open(page, '#/intro/5', WELCOMED);
-  const step = page.locator('.intro-step');
-  const bubble = page.locator('.intro-say');
-  const notes = page.getByRole('button', { name: /^Notes/ });
-  const onLine = 'Notes are on. A number you tap now goes in small.';
-  const writeBoth = 'Step 2 of 5: the marked square could be 1 or 2. Write both.';
-  // Notes on, then off again: the step asks for them back, and the other line doesn't still say they're on
-  await notes.click();
-  await expect(bubble).toHaveText(onLine);
-  await notes.click();
-  await expect(notes).toHaveAttribute('aria-pressed', 'false');
-  await expect(step).toHaveText('Step 2 of 5: turn Notes on again.');
-  await expect(bubble).not.toHaveText(onLine);
-  // a number now gets a nudge; putting Notes back on clears it, and writing a note doesn't bring it back
-  await page.getByRole('button', { name: '1', exact: true }).click();
-  const nudged = (await bubble.textContent()) ?? '';
-  await notes.click();
-  await expect(step).toHaveText(writeBoth);
-  await expect(bubble).toHaveText(onLine);
-  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
-  await expect(bubble).toHaveText(onLine);
-  expect(nudged).not.toBe(onLine);
-  // both written, Notes off (step 4), then Undo: back to writing, with Notes on as that step had them
-  await page.getByRole('button', { name: 'Note 2', exact: true }).click();
-  await expect(step).toHaveText('Step 3 of 5: turn Notes off.');
-  await notes.click();
-  await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(step).toHaveText(writeBoth);
-  await expect(notes).toHaveAttribute('aria-pressed', 'true');
-  await expect(bubble).toHaveText(onLine);
-  // Notes on during step 4: the step asks for them off, and the other line says they're on
-  await page.getByRole('button', { name: 'Note 2', exact: true }).click();
-  await notes.click();
-  await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
-  await notes.click();
-  await expect(step).toHaveText('Step 4 of 5: turn Notes off again.');
-  await expect(bubble).toHaveText(onLine);
-  await notes.click();
-  await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
-  await expect(bubble).not.toHaveText(onLine);
-});
-
-// D1: a clash shows one way on every board, as Play shows it: the wrong number flipped to ink and struck in its square,
-// and the number it repeats awake and looking at it
-test('the intro, screens 3, 4 and 6: a wrong number shows its clash as Play does (D1)', async ({ page }) => {
-  await open(page, '#/intro/3', WELCOMED);
-  // the row 3 1 _ 7 9 4 8 2 6: a 4 is already there
-  await page.locator('.intro-keys .number-pad-key').nth(3).click();
-  await expect(page.locator('.intro-cell.is-gap.is-wrong')).toHaveText('4');
-  await expect(page.locator('.intro-clash circle')).toHaveCount(1);
-  await expect(page.locator('.intro-clash line').first()).toBeAttached();
-  await expect(page.locator('.intro-cell.is-cause')).toHaveText('4');
-
-  await page.goto('./#/intro/4');
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await expect(page.locator('.board-cell.m-gap.is-wrong .board-digit')).toHaveText('3');
-  const awake = page.locator('.board-cell.is-awake');
-  await expect(awake).toHaveCount(1);
-  await expect(awake.locator('.board-digit')).toHaveText('3');
-  await expect(awake.locator('.board-eyes')).toHaveCount(1);
-  await expect(page.locator('.board-cell.m-key')).toHaveCount(0);
-  // flipped to ink, as in Play
-  await expect
-    .poll(() =>
-      page
-        .locator('.board-cell.m-gap.is-wrong .board-digit')
-        .evaluate((e) => [
-          getComputedStyle(e).color,
-          getComputedStyle(e.parentElement as Element, '::after').backgroundColor,
-        ]),
-    )
-    .toEqual(['rgb(255, 255, 255)', 'rgb(8, 34, 26)']);
-
-  await page.goto('./#/intro/6');
-  await page.locator('.board-cell[data-i="9"]').click();
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await expect(page.locator('.board-cell[data-i="9"]')).toHaveClass(/is-wrong/);
-  await expect(awake.first().locator('.board-digit')).toHaveText('3');
-  await page.getByRole('button', { name: 'Erase' }).first().click();
-  await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
-  await expect(page.locator('.board-eyes')).toHaveCount(0);
-});
-
-test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on', async ({ page }) => {
+test('How sudoku works keeps its place on a reload; from step 1 it starts again (T19)', async ({ page }) => {
   await open(page, '#/intro/6', WELCOMED);
+  await pick(page, '8').click();
+  await page.reload();
+  await expect(said(page).first()).toHaveText('It’s 8.');
+  await pick(page, 'Next').click();
+  await pick(page, 'Notes').click();
+  await pick(page, 'Note 1').click();
+  await page.reload();
+  await expect(page.locator('.board-cell[data-i="14"] .board-notes')).toHaveText('1');
+  await expect(pick(page, 'Notes')).toHaveAttribute('aria-pressed', 'true');
+  // Back shows the step before as it was left
+  await page.goto('./#/intro/6');
+  await expect(said(page).first()).toHaveText('It’s 8.');
+  await page.goto('./#/intro/1');
+  await expect(pick(page, 'Next')).toBeVisible();
+  await page.goto('./#/intro/6');
+  await expect(said(page).first()).toHaveText('What goes in the pink square?');
+});
+
+/** The first sudoku's gaps and their numbers. */
+const FIRST: readonly (readonly [number, number])[] = [
+  [2, 9],
+  [13, 4],
+  [37, 5],
+  [43, 6],
+];
+async function solveFirst(page: Page) {
+  for (const [i, d] of FIRST) {
+    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
+    await page.getByRole('button', { name: String(d), exact: true }).click();
+  }
+}
+
+test('the first sudoku: a wrong number, a hint, then solved: Today moves on', async ({ page }) => {
+  await open(page, '#/intro/10', WELCOMED);
   const words = page.locator('.stage-voice:not([aria-hidden]) p');
   await expect(words).toHaveText('Finish this one. Tap a square, then a number.');
-  await page.locator('.board-cell[data-i="9"]').click();
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await expect(words).toHaveText(/3.*sees? this square\.$/);
+  await page.locator('.board-cell[data-i="13"]').click();
+  await page.getByRole('button', { name: '9', exact: true }).click();
+  await expect(words).toHaveText(/9.*sees? this square\.$/);
+  await expect(page.locator('.board-cell.is-awake').first().locator('.board-digit')).toHaveText('9');
   // with a wrong number in, the hint is about that first
   const hint = page.getByRole('toolbar').getByRole('button', { name: /^Hint/ });
   await hint.click();
-  await expect(words).toHaveText(/^Fix this first\. .*3/);
+  await expect(words).toHaveText(/^Fix this first\. .*9/);
   await page.getByRole('button', { name: 'Erase' }).first().click();
+  await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+  await expect(page.locator('.board-eyes')).toHaveCount(0);
   // then it points, and only the second press says the number
   await hint.click();
   await expect(words).toHaveText(/^This (row|column|box) is missing just one number\.$/);
@@ -647,85 +577,63 @@ test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on',
   await hint.click();
   await expect(words).toHaveText(/^It’s \d: the one number this (row|column|box) is missing\.$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  for (const [i, d] of FIRST) {
-    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
-    await page.getByRole('button', { name: String(d), exact: true }).click();
-  }
+  await solveFirst(page);
   // the first solve: no sheet and no scrim; the board goes green, and two ways on take the pad's place
   await expect(page.getByRole('heading', { level: 1, name: 'Solved' })).toBeFocused();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.board-solved')).toHaveCount(1);
   await expect(page.locator('.number-pad')).toHaveCount(0);
+  const vp = page.viewportSize() ?? { width: 402, height: 874 };
+  for (const name of ['Learn to scan', 'Today']) {
+    const b = await page.getByRole('link', { name, exact: true }).boundingBox();
+    expect(b && b.y + b.height, `${name} on screen (D10)`).toBeLessThanOrEqual(vp.height);
+  }
   await expect(page.getByRole('link', { name: 'Learn to scan' })).toHaveAttribute('href', /#\/learn\/scan$/);
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page).toHaveURL(/#\/today$/);
-  await expect(page.getByText('Start here')).toHaveCount(0);
-});
-
-/** Intro 6's six gaps and their numbers. */
-const FIRST: readonly (readonly [number, number])[] = [
-  [9, 6],
-  [21, 3],
-  [33, 4],
-  [40, 5],
-  [58, 3],
-  [74, 5],
-];
-
-test('Intro 6, solved, then opened again: a fresh board (R6 Codex #4)', async ({ page }) => {
-  await open(page, '#/intro/6', WELCOMED);
-  for (const [i, d] of FIRST) {
-    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
-    await page.getByRole('button', { name: String(d), exact: true }).click();
-  }
-  await expect(page.locator('.board-solved')).toHaveCount(1);
-  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { name: 'How sudoku works' })).toHaveCount(0);
   await expect(page.locator('.board-solved')).toHaveCount(0);
-  await page.evaluate(() => {
-    window.location.hash = '#/intro/6';
-  });
+  // opened again: a fresh board (R6 Codex #4)
+  await page.goto('./#/intro/10');
   await expect(page.getByRole('grid', { name: 'Your first sudoku' })).toBeVisible();
-  await expect(page.locator('.board-cell[data-i="9"] .board-digit')).toHaveCount(0);
+  await expect(page.locator('.board-cell[data-i="13"] .board-digit')).toHaveCount(0);
   await expect(page.locator('.number-pad')).toBeVisible();
 });
 
-test('Intro 6: a reload keeps the numbers and notes entered so far (T19)', async ({ page }) => {
-  await open(page, '#/intro/6', WELCOMED);
-  await page.locator('.board-cell[data-i="9"]').click();
-  await page.getByRole('button', { name: '6', exact: true }).click();
-  await page.locator('.board-cell[data-i="21"]').click();
+test('the first sudoku: a reload keeps the numbers and notes entered so far (T19)', async ({ page }) => {
+  await open(page, '#/intro/10', WELCOMED);
+  await page.locator('.board-cell[data-i="13"]').click();
+  await page.getByRole('button', { name: '4', exact: true }).click();
+  await page.locator('.board-cell[data-i="37"]').click();
   await page.getByRole('button', { name: /^Notes/ }).click();
-  await page.getByRole('button', { name: 'Note 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Note 5', exact: true }).click();
   await page.reload();
-  await expect(page.locator('.board-cell[data-i="9"] .board-digit')).toHaveText('6');
-  await expect(page.locator('.board-cell[data-i="21"]')).toHaveAttribute('aria-label', /notes 3$/);
+  await expect(page.locator('.board-cell[data-i="13"] .board-digit')).toHaveText('4');
+  await expect(page.locator('.board-cell[data-i="37"]')).toHaveAttribute('aria-label', /notes 5$/);
 });
 
-test('Intro 6: a right number puts the square down; the next tap is yours to make (E6)', async ({ page }) => {
-  await open(page, '#/intro/6', WELCOMED, { motion: true });
-  await page.locator('.board-cell[data-i="9"]').click();
-  await page.getByRole('button', { name: '6', exact: true }).click();
-  await expect(page.locator('.board-cell[data-i="9"]')).not.toHaveClass(/is-sel/);
-  await page.locator('.board-cell[data-i="40"]').click();
+test('the first sudoku: a right number puts the square down; the next tap is yours to make (E6)', async ({ page }) => {
+  await open(page, '#/intro/10', WELCOMED, { motion: true });
+  await page.locator('.board-cell[data-i="13"]').click();
+  await page.getByRole('button', { name: '4', exact: true }).click();
+  await expect(page.locator('.board-cell[data-i="13"]')).not.toHaveClass(/is-sel/);
+  await page.locator('.board-cell[data-i="37"]').click();
   await page.waitForTimeout(700);
-  await expect(page.locator('.board-cell[data-i="40"]')).toHaveClass(/is-sel/);
+  await expect(page.locator('.board-cell[data-i="37"]')).toHaveClass(/is-sel/);
   await expect(page.locator('.board-cell.is-sel')).toHaveCount(1);
 });
 
-test('Intro 6, solved with motion on: the board goes green outward from the last square, as in Play (R6 Codex #8)', async ({
+test('the first sudoku, solved with motion on: the board goes green outward from the last square, as in Play (R6 Codex #8)', async ({
   page,
 }) => {
-  await open(page, '#/intro/6', WELCOMED, { motion: true });
-  for (const [i, d] of FIRST) {
-    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
-    await page.getByRole('button', { name: String(d), exact: true }).click();
-  }
+  await open(page, '#/intro/10', WELCOMED, { motion: true });
+  await solveFirst(page);
   const at = (i: number) =>
     page.locator(`.board-solved .board-cell[data-i="${String(i)}"]`).evaluate((e) => {
       const cs = getComputedStyle(e, '::after');
       return { name: cs.animationName, delay: parseFloat(cs.animationDelay) };
     });
-  const [near, far] = [await at(65), await at(0)];
+  const [near, far] = [await at(42), await at(72)];
   expect(near.name).toBe('board-tile');
   expect(far.name).toBe('board-tile');
   expect(far.delay).toBeGreaterThan(near.delay);
@@ -849,10 +757,7 @@ test('Settings: Bigger text, Note style and row/column/box highlighting are back
   page,
 }) => {
   await open(page, '#/settings', MID);
-  const bodySize = () =>
-    page.evaluate(() =>
-      parseFloat(getComputedStyle(document.querySelector('.settings-hello') ?? document.body).fontSize),
-    );
+  const bodySize = () => page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
   const before = await bodySize();
   const bigger = page.getByRole('switch', { name: 'Bigger text' });
   await expect(bigger).toHaveAttribute('aria-checked', 'false');
@@ -881,50 +786,6 @@ test('Settings: Bigger text, Note style and row/column/box highlighting are back
   await expect(page.locator('.board-cell.is-peer')).toHaveCount(0);
 });
 
-test('Intro 2 (design review B2, M7): the tapped number is green with a readable number; its whole box tints light green', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    await open(page, '#/intro/2', WELCOMED, { theme });
-    await page.locator('.board-cell[data-i="40"]').click();
-    await page.locator('.board-cell[data-i="40"]').evaluate(async (el) => {
-      await Promise.allSettled(el.getAnimations().map((a) => a.finished));
-    });
-    const look = await page.evaluate(() => {
-      const el = (sel: string) => {
-        const e = document.querySelector(sel);
-        if (!e) throw new Error('missing ' + sel);
-        return e;
-      };
-      const bg = (i: number, part?: string) =>
-        getComputedStyle(el(`.board-cell[data-i="${String(i)}"]`), part).backgroundColor;
-      const probe = document.createElement('i');
-      probe.style.setProperty('transition', 'none', 'important'); // read where a color ends, not mid-fade
-      document.body.append(probe);
-      const tok = (v: string) => {
-        probe.style.background = `var(${v})`;
-        return getComputedStyle(probe).backgroundColor;
-      };
-      const ink = getComputedStyle(el('.board-cell[data-i="40"] .board-digit')).color;
-      const out = {
-        sel: bg(40, '::after'),
-        seen: tok('--seen'),
-        box: [30, 32, 48, 50].map((i) => bg(i)),
-        area: tok('--beam'),
-        ink,
-        inkToken: '',
-      };
-      probe.style.color = 'var(--seen-ink)';
-      out.inkToken = getComputedStyle(probe).color;
-      probe.remove();
-      return out;
-    });
-    expect(look.sel, `${theme}: a tapped number is green`).toBe(look.seen);
-    expect(look.ink, `${theme}: readable on it`).toBe(look.inkToken);
-    for (const b of look.box) expect(b, `${theme}: box tinted`).toBe(look.area);
-  }
-});
-
 test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is cut off', () => {
   test.use({ viewport: { width: 375, height: 667 } });
   for (const route of [
@@ -934,7 +795,13 @@ test.describe('Bigger text (hunt B5): no screen scrolls sideways and no text is 
     '#/learn/xwing/watch',
     '#/learn/scan/useit',
     '#/play',
+    '#/welcome',
+    '#/welcome/where',
+    '#/settings/restore',
+    '#/settings/backup',
     '#/intro/2',
+    '#/intro/7',
+    '#/intro/8',
   ])
     test(route, async ({ page }) => {
       await open(page, route, MID);
@@ -985,7 +852,7 @@ test('motion off: the switch stills the app', async ({ page }) => {
   await page.getByRole('switch', { name: 'Motion' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
   await page.goto('./#/intro/1');
-  await expect(page.locator('.intro-top')).toBeVisible();
+  await expect(page.locator('.intro-fill')).toBeVisible();
   const running = await page.evaluate(
     () =>
       document
@@ -995,20 +862,27 @@ test('motion off: the switch stills the app', async ({ page }) => {
   expect(running).toBe(0);
 });
 
-test('Back up: the code copies; the button says Copied, with no toast over the page (re-check N12)', async ({
+test('Back up: one tap copies the code and says so; where it can’t copy, the code is there to copy by hand', async ({
   page,
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'clipboard permission is Chromium-only in Playwright');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await open(page, '#/settings/backup', MID);
-  await expect(page.locator('.settings-code')).toContainText('GS1.');
-  await page.getByRole('button', { name: 'Copy code' }).click();
-  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
-  await expect(page.locator('#app-live')).toHaveText('Code copied. Paste it somewhere safe.');
-  await expect(page.locator('.ui-toast')).toHaveCount(0);
+  await open(page, '#/settings', MID);
+  await page.getByRole('button', { name: 'Back up' }).click();
+  await expect(page.locator('#root .ui-toast')).toHaveText('Backup code copied. Keep it safe.');
+  await expect(page).toHaveURL(/#\/settings$/);
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toMatch(/^GS1\./);
+  // the phone says no: the sheet with the code
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('no'));
+  });
+  await page.getByRole('button', { name: 'Back up' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Your backup code' });
+  await expect(sheet.locator('textarea')).toHaveValue(clip);
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
 });
 
 const NEWER = 'GS0.' + Buffer.from(JSON.stringify({ v: 99, lessons: {} })).toString('base64url');
@@ -1023,7 +897,6 @@ test('Restore: empty, bad and newer codes each say so; nothing changes', async (
   await expect(page.getByRole('alert')).toHaveText('That code doesn’t work. Check that you copied all of it.');
   // one error, under the field (D12)
   await expect(page.getByText(/went missing|doesn’t work/)).toHaveCount(1);
-  await expect(page.locator('textarea')).toHaveAttribute('placeholder', /^GS1\./);
   await expect(page.locator('textarea')).toHaveAttribute('aria-invalid', 'true');
   await page.locator('textarea').fill(NEWER);
   await go.click();
@@ -1033,10 +906,9 @@ test('Restore: empty, bad and newer codes each say so; nothing changes', async (
   await expect(page.getByText(/ahead of this app|newer Gridschool/)).toHaveCount(1);
 });
 
-test('Restore: asks first, then Welcome back with the code’s progress', async ({ page }) => {
-  await open(page, '#/settings/backup', MID);
-  await expect(page.locator('.settings-code')).toContainText('GS1.');
-  const code = await page.locator('.settings-code').innerText();
+test('Restore: asks first, then Today with the code’s progress', async ({ page }) => {
+  await open(page, '#/settings', MID);
+  const code = await backupCode(page);
   await page.goto('./#/settings/restore');
   await page.locator('textarea').fill(code);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -1052,12 +924,9 @@ test('Restore: asks first, then Welcome back with the code’s progress', async 
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Yes, replace' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome back!' })).toBeVisible();
-  // the main path only (Bob, step 8): Scanning and Full notes; Corner and Center marks are extra
-  await expect(page.getByText('2', { exact: true })).toBeVisible();
-  await expect(page.getByText('skills mastered')).toBeVisible();
-  await page.getByRole('link', { name: 'Go to Today' }).click();
   await expect(page).toHaveURL(/#\/today$/);
+  await expect(page.locator('#root .ui-toast')).toHaveText('Progress restored.');
+  await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Elimination' })).toBeVisible();
 });
 
 test('Restore asks with what changes, and the sheet fits a phone held sideways (review 4, A9)', async ({ page }) => {
@@ -1068,8 +937,8 @@ test('Restore asks with what changes, and the sheet fits a phone held sideways (
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
   await expect(ask).toBeVisible();
-  await expect(ask.locator('.settings-swap li').first()).toContainText('Skills mastered');
-  await expect(ask.locator('.settings-swap li').first()).toContainText('→ 0');
+  await expect(ask.locator('.restore-swap li').first()).toContainText('Skills mastered');
+  await expect(ask.locator('.restore-swap li').first()).toContainText('→ 0');
   const sheet = await ask.boundingBox();
   const cancel = await ask.getByRole('button', { name: 'Cancel', exact: true }).boundingBox();
   expect(sheet && sheet.y).toBeGreaterThanOrEqual(0);
@@ -1110,14 +979,14 @@ for (const [w, h] of [
       await page.getByRole('button', { name: 'Restore', exact: true }).click();
       const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
       await expect(ask).toBeVisible();
-      const rows = ask.locator('.settings-swap li');
+      const rows = ask.locator('.restore-swap li');
       await expect(rows).toHaveCount(5);
       await expect(rows.filter({ hasText: 'Puzzles solved' })).toContainText('0 → 1234');
       const sheet = await ask.boundingBox();
       if (!sheet) throw new Error('no sheet');
       expect(sheet.y).toBeGreaterThanOrEqual(0);
       for (const box of await Promise.all(
-        (await ask.locator('.settings-swap li, .settings-swap b').all()).map((r) => r.boundingBox()),
+        (await ask.locator('.restore-swap li, .restore-swap b').all()).map((r) => r.boundingBox()),
       )) {
         if (!box) throw new Error('a row has no box');
         expect(box.x).toBeGreaterThanOrEqual(sheet.x);
@@ -1139,27 +1008,25 @@ test('About: the maker’s note; Start over is in Settings under Your progress (
   page,
 }) => {
   await open(page, '#/settings/about', MID);
-  await page.getByRole('button', { name: /Why I made this/ }).click();
-  const note = page.getByRole('dialog', { name: 'Why I made this' });
-  await expect(note.getByText(/It started as a project in my software development class/)).toBeVisible();
-  await note.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('button', { name: /Start over from scratch/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Why I made this' })).toBeVisible();
+  await expect(page.getByText(/^It started as a project in my software development class/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Erase all progress' })).toHaveCount(0);
   await page.goto('./#/settings');
-  // under the Your progress heading, after Back up and Restore
+  // the last row under Your progress, after Back up and Restore
   const progress = page.locator('h2.settings-h', { hasText: 'Your progress' }).locator('xpath=following-sibling::*[1]');
-  await expect(progress.getByRole('button', { name: /Start over from scratch/ })).toBeVisible();
-  await page.getByRole('button', { name: /Start over from scratch/ }).click();
+  await expect(progress.locator('.ui-row-text')).toHaveText(['Back up', 'Restore', 'Erase all progress']);
+  await page.getByRole('button', { name: 'Erase all progress' }).click();
   const ask = page.getByRole('dialog', { name: 'Erase all progress?' });
   await expect(ask).toBeVisible();
   // a plain Cancel leaves everything as it was (T20)
   await ask.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(ask).toBeHidden();
   await expect(page).toHaveURL(/#\/settings$/);
-  await page.getByRole('button', { name: /Start over from scratch/ }).click();
-  await ask.getByRole('button', { name: 'Yes, start over' }).click();
+  await page.getByRole('button', { name: 'Erase all progress' }).click();
+  await ask.getByRole('button', { name: 'Erase everything' }).click();
   await expect(page).toHaveURL(/#\/welcome$/);
   // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)
-  await expect(page.locator('#root').getByText('Everything was erased.')).toBeVisible();
+  await expect(page.locator('#root').getByText('All progress erased.')).toBeVisible();
   await page.goto('./#/today');
   await expect(page.getByRole('heading', { level: 1, name: 'Day 1' })).toBeVisible();
 });
@@ -1176,16 +1043,16 @@ test('Settings: Start over with the old app’s copy refused erases here and say
       set.call(this, k, v);
     };
   });
-  await page.getByRole('button', { name: /Start over from scratch/ }).click();
+  await page.getByRole('button', { name: 'Erase all progress' }).click();
   await page
     .getByRole('dialog', { name: 'Erase all progress?' })
-    .getByRole('button', { name: 'Yes, start over' })
+    .getByRole('button', { name: 'Erase everything' })
     .click();
   await expect(page).toHaveURL(/#\/welcome$/);
   await expect(page.locator('#root .ui-toast')).toHaveText(
     'Couldn’t save on this device. Your progress is kept while this tab is open.',
   );
-  await expect(page.locator('#root').getByText('Everything was erased.')).toHaveCount(0);
+  await expect(page.locator('#root').getByText('All progress erased.')).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------- app-wide states
@@ -1215,13 +1082,11 @@ test('offline: a calm banner on Today, Learn and Settings', async ({ page, conte
   // offline works once the screens' code is saved: the worker controls the page (CI is slow to get there)
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
   await context.setOffline(true);
-  await expect(
-    page.getByText('You’re offline. Lessons and puzzles still work. Your progress saves on this phone.'),
-  ).toBeVisible();
+  await expect(page.getByText('Offline. Everything still works.')).toBeVisible();
   await page.goto('./#/settings');
-  await expect(page.getByText(/You’re offline\./)).toBeVisible();
+  await expect(page.getByText(/^Offline\./)).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByText(/You’re offline\./)).toHaveCount(0);
+  await expect(page.getByText(/^Offline\./)).toHaveCount(0);
 });
 
 test('offline, held sideways: the note is beside Today’s days, which still fit the screen', async ({
@@ -1231,9 +1096,9 @@ test('offline, held sideways: the note is beside Today’s days, which still fit
   await page.setViewportSize({ width: 874, height: 402 });
   await open(page, '#/today', MID);
   await context.setOffline(true);
-  await expect(page.getByText(/You’re offline\./)).toBeVisible();
+  await expect(page.getByText(/^Offline\./)).toBeVisible();
   const days = await page.locator('.today-row').boundingBox();
-  const note = await page.locator('.state-offline').boundingBox();
+  const note = await page.locator('.state-note').boundingBox();
   expect((days?.y ?? 999) + (days?.height ?? 999)).toBeLessThanOrEqual(402);
   expect(note?.x ?? 0).toBeGreaterThanOrEqual((days?.x ?? 0) + (days?.width ?? 999));
   await context.setOffline(false);
@@ -1248,7 +1113,7 @@ test('offline before a screen’s code arrived: it waits and opens when back onl
   await open(page, '#/today', MID);
   await context.setOffline(true);
   await page.goto('./#/settings');
-  await expect(page.getByText(/You’re offline\./)).toBeVisible();
+  await expect(page.getByText(/^Offline\./)).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.getByText(/Something went wrong|LOAD-/)).toHaveCount(0);
   await context.unroute(/SettingsScreen-[^/]*\.js$/);
@@ -1276,7 +1141,7 @@ test('keys: T, L and P switch tabs, not while typing', async ({ page }) => {
 
 // ---------------------------------------------------------------- phones held sideways (board screens)
 
-for (const step of [1, 2, 4, 5, 6]) {
+for (const step of [1, 2, 6, 7, 10]) {
   test(`intro ${String(step)} sideways (874x402): the board and the keys fit beside each other`, async ({ page }) => {
     test.skip(isLaptop(page), 'phones');
     await page.setViewportSize({ width: 874, height: 402 });
@@ -1287,7 +1152,7 @@ for (const step of [1, 2, 4, 5, 6]) {
     if (!board) return;
     expect(board.y + board.height, 'board fits the height').toBeLessThanOrEqual(402 + 1);
     expect(board.x).toBeGreaterThanOrEqual(0);
-    const keys = page.locator('.number-pad-key');
+    const keys = page.locator('.number-pad-key, .teach-foot .ui-btn');
     if (await keys.count()) {
       const last = await keys.last().boundingBox();
       expect(last && last.y + last.height <= 402 + 1, 'keys fit the height').toBe(true);
@@ -1297,56 +1162,6 @@ for (const step of [1, 2, 4, 5, 6]) {
     expect(await smallTargets(page), '44px targets').toEqual([]);
   });
 }
-
-test('Intro 4 (C8, was design review M6): the marked square has the open square’s fill and a ring, inside the board', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const)
-    for (const route of ['#/intro/4']) {
-      await open(page, route, WELCOMED, { theme });
-      const look = await page.evaluate(() => {
-        const cell = document.querySelector('.board-cell.m-gap');
-        const board = document.querySelector('.board');
-        if (!cell || !board) throw new Error('missing target');
-        // the selection's look, drawn on a probe square of the same board
-        const probe = document.createElement('span');
-        probe.className = 'board-cell is-sel is-open';
-        cell.parentElement?.append(probe);
-        const cs = getComputedStyle(cell),
-          ps = getComputedStyle(probe, '::after');
-        const c = cell.getBoundingClientRect(),
-          b = board.getBoundingClientRect();
-        const out = {
-          bg: cs.backgroundColor,
-          sel: ps.backgroundColor,
-          ring: cs.boxShadow,
-          selRing: ps.boxShadow,
-          inside: c.right <= b.right + 0.5 && c.left >= b.left - 0.5,
-        };
-        probe.remove();
-        return out;
-      });
-      expect(look.bg, `${route} ${theme}`).toBe(look.sel);
-      const color = (shadow: string) => /rgba?\([^)]+\)/.exec(shadow)?.[0];
-      expect(color(look.ring), `${route} ${theme}`).toBe(color(look.selRing));
-      expect(look.inside).toBe(true);
-    }
-});
-
-test('Back up (design review M13): the code sits in a short monospace box, and Copy is the main action', async ({
-  page,
-}) => {
-  await open(page, '#/settings/backup', MID);
-  const code = page.locator('.settings-code');
-  await expect(code).not.toHaveText('…');
-  const look = await code.evaluate((e) => {
-    const cs = getComputedStyle(e);
-    return { font: cs.fontFamily, h: e.getBoundingClientRect().height, line: parseFloat(cs.lineHeight) };
-  });
-  expect(look.font).toMatch(/mono/i);
-  expect(look.h).toBeLessThanOrEqual(look.line * 3 + 1);
-  await expect(page.locator('.settings-actions .ui-btn').first()).toHaveText(/Copy code/);
-});
 
 test('Settings at 375 (design review P10): "Auto" stays on one line in the theme switch', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -1360,11 +1175,8 @@ test('Settings at 375 (design review P10): "Auto" stays on one line in the theme
   expect(h).toBe(1);
 });
 
-test('Restore (design review P8, P9): one tomato ring on a bad code; Go to Today in view at 402', async ({ page }) => {
-  await open(page, '#/settings/backup', MID);
-  await expect(page.locator('.settings-code')).toContainText('GS1.');
-  const code = await page.locator('.settings-code').innerText();
-  await page.goto('./#/settings/restore');
+test('Restore (design review P8): one pink ring on a bad code', async ({ page }) => {
+  await open(page, '#/settings/restore', MID);
   const field = page.locator('textarea');
   await field.fill('not a code');
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -1380,14 +1192,6 @@ test('Restore (design review P8, P9): one tomato ring on a bad code; Go to Today
   });
   expect(ring.outline).toBe(ring.pink);
   expect(ring.shadow).toBe('none');
-  await field.fill(code);
-  await page.getByRole('button', { name: 'Restore', exact: true }).click();
-  await page
-    .getByRole('dialog', { name: 'Replace your progress?' })
-    .getByRole('button', { name: 'Yes, replace' })
-    .click();
-  const go = await page.getByRole('link', { name: 'Go to Today' }).boundingBox();
-  expect(go && go.y + go.height <= 874).toBe(true);
 });
 
 test('Header top (design review P11): the first header button sits where its screen puts it: Settings, About, a question and the intro', async ({
@@ -1396,14 +1200,14 @@ test('Header top (design review P11): the first header button sits where its scr
   test.skip((page.viewportSize()?.width ?? 0) >= 900, 'phones: the laptop has its own top bar');
   for (const [route, top, left] of [
     ['#/settings', 8, null],
-    ['#/settings/about', 8, null],
+    ['#/settings/about', 11, null],
     // a question's Close is 48px, in the middle of its 54px top row, 6px from the side
     ['#/learn/swordfish/practice', 3, 6],
     ['#/learn/checkpoint/basics', 3, 6],
-    ['#/intro/2', 14, null],
+    ['#/intro/2', 3, 6],
   ] as const) {
     await open(page, route, route.includes('intro') ? WELCOMED : MID);
-    const btn = page.locator(':is(.screen-header, .intro-top, .ui-stage-top) .icon-btn').first();
+    const btn = page.locator(':is(.screen-header, .ui-stage-top) .icon-btn').first();
     await expect(btn).toBeVisible();
     const box = await btn.boundingBox();
     expect(Math.round(box?.y ?? -1), route).toBe(top);
@@ -1411,106 +1215,89 @@ test('Header top (design review P11): the first header button sits where its scr
   }
 });
 
-test('Intro keys (design review P1, P2): kit key colors on the card, and the pad says when Notes is on', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    await open(page, '#/intro/3', WELCOMED, { theme });
-    const key = page.locator('.intro-card .number-pad-key').first();
-    await expect(key).toBeVisible();
-    const look = await key.evaluate((e) => {
-      const probe = document.createElement('i');
-      probe.style.background = 'var(--wash)';
-      document.body.append(probe);
-      return { bg: getComputedStyle(e).backgroundColor, surface: getComputedStyle(probe).backgroundColor };
+// re-check N5: the owner's bar is "no cut-offs", so on a short phone Welcome and every step of How sudoku works fit with
+// no scroll, and what's under the board is whole
+for (const [w, h] of [
+  [320, 568],
+  [375, 667],
+] as const)
+  for (const theme of ['light', 'dark'] as const)
+    test(`${String(w)}x${String(h)} ${theme}: Welcome and How sudoku works fit with nothing cut (N5, B7, B17)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      const fits = async (what: string) => {
+        const m = await page.evaluate(() => {
+          const low = [...document.querySelectorAll('.welcome-acts > *, .teach-foot button, .number-pad-key')];
+          const say = document.querySelector('.teach-say > .ask-words');
+          const top = document.querySelector('.ui-stage-top');
+          const board = document.querySelector('.board');
+          return {
+            scroll: document.documentElement.scrollHeight - innerHeight,
+            bottom: Math.max(...low.map((e) => e.getBoundingClientRect().bottom)),
+            small: low.filter((e) => e.getBoundingClientRect().height < 44).length,
+            under:
+              board &&
+              Math.min(...low.map((e) => e.getBoundingClientRect().top)) - board.getBoundingClientRect().bottom,
+            say:
+              say && top && board
+                ? [
+                    say.getBoundingClientRect().top - top.getBoundingClientRect().bottom,
+                    board.getBoundingClientRect().top - say.getBoundingClientRect().bottom,
+                  ]
+                : [0, 0],
+          };
+        });
+        expect(m.scroll, `${what}: no scroll`).toBeLessThanOrEqual(0);
+        expect(m.bottom, `${what}: the buttons are on screen`).toBeLessThanOrEqual(h);
+        expect(m.small, `${what}: 44px buttons`).toBe(0);
+        expect(m.under, `${what}: nothing over the board`).toBeGreaterThanOrEqual(0);
+        expect(Math.min(...m.say), `${what}: the words fit in the green`).toBeGreaterThanOrEqual(-1);
+      };
+      await open(page, '#/welcome', FRESH, { theme });
+      await fits('Welcome');
+      await page.getByRole('button', { name: 'Start with the basics' }).click();
+      await expect(page.locator('.intro-fill')).toBeVisible();
+      await fits('step 1');
+      await pick(page, 'Next').click();
+      await fits('step 2');
+      await pick(page, 'Next').click();
+      for (const [step, wrong, right] of [
+        [3, '2', '4'],
+        [4, '5', '3'],
+        [5, '7', '5'],
+        [6, '5', '8'],
+      ] as const) {
+        await fits(`step ${String(step)}`);
+        await pick(page, wrong).click();
+        await fits(`step ${String(step)}, wrong`);
+        await pick(page, right).click();
+        await fits(`step ${String(step)}, right`);
+        await pick(page, 'Next').click();
+      }
+      await fits('step 7');
+      await pick(page, 'Notes').click();
+      await fits('step 7, Notes on');
+      await pick(page, 'Note 1').click();
+      await pick(page, 'Note 9').click();
+      await fits('step 7, done');
+      await pick(page, 'Next').click();
+      await fits('step 8');
+      await pick(page, 'Notes').click();
+      await pick(page, '9').click();
+      await fits('step 8, right');
+      await pick(page, 'Next').click();
+      await fits('step 9');
+      await pick(page, '1').click();
+      await pick(page, 'Finish a puzzle').click();
+      await expect(page.locator('.number-pad-key')).toHaveCount(10);
+      await fits('the first sudoku');
     });
-    expect(look.bg, theme).toBe(look.surface);
-  }
-  await open(page, '#/intro/5', WELCOMED);
-  await page.getByRole('button', { name: /^Notes/ }).click();
-  await expect(page.getByRole('group', { name: 'Number keys, notes on' })).toHaveClass(/number-pad-notes/);
-});
-
-test('Intro 6 (design review P3, P4, D10): keys pinned near the bottom; solved, the ways on are on screen', async ({
-  page,
-}) => {
-  await open(page, '#/intro/6', WELCOMED);
-  const last = await page.locator('.number-pad-key').last().boundingBox();
-  const vp = page.viewportSize() ?? { width: 402, height: 874 };
-  // a phone: pinned near the bottom (P3); a laptop: beside the board, in view (B7)
-  if (vp.width < 900) expect(last && vp.height - (last.y + last.height)).toBeLessThan(48);
-  else expect(last && last.y + last.height).toBeLessThanOrEqual(vp.height);
-  for (const [i, d] of [
-    [9, 6],
-    [21, 3],
-    [33, 4],
-    [40, 5],
-    [58, 3],
-    [74, 5],
-  ] as const) {
-    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
-    await page.getByRole('button', { name: String(d), exact: true }).click();
-  }
-  // no sheet (D10): the tools and keys go, and both ways on take their place, on screen without a scroll
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.ui-tools')).toHaveCount(0);
-  for (const name of ['Learn to scan', 'Today']) {
-    const b = await page.getByRole('link', { name, exact: true }).boundingBox();
-    expect(b && b.y + b.height).toBeLessThanOrEqual(vp.height);
-  }
-});
-
-// re-check N5: the owner's bar is "no cut-offs", so on a short phone (375x667) the intros and Welcome fit with no
-// scroll and 16px to spare past the bottom padding (room for fonts that set taller), even where D-screens cut
-for (const [name, hash, seed, main] of [
-  ['Welcome', '#/welcome', null, 'I know sudoku'],
-  ['Intro 1', '#/intro/1', WELCOMED, 'Next'],
-  ['Intro 2', '#/intro/2', WELCOMED, 'Next'],
-  ['Intro 3', '#/intro/3', WELCOMED, '9'],
-  ['Intro 4', '#/intro/4', WELCOMED, '9'],
-  ['Intro 5', '#/intro/5', WELCOMED, '9'],
-  ['Intro 6', '#/intro/6', WELCOMED, 'Erase'],
-] as const) {
-  for (const theme of ['light', 'dark'] as const) {
-    test(`375x667 ${theme}: ${name} fits with nothing cut (N5)`, async ({ page }) => {
-      await page.setViewportSize({ width: 375, height: 667 });
-      await open(page, hash, seed, { theme });
-      if (hash.endsWith('/2')) await page.locator('.board-cell[data-i="40"]').click();
-      // Welcome's "I know sudoku" is a link to Start where? (C3)
-      const btn = page.getByRole(name === 'Welcome' ? 'link' : 'button', { name: main, exact: true }).last();
-      await expect(btn).toBeVisible();
-      const b = await btn.boundingBox();
-      expect(b && b.y + b.height <= 667, `${name}: ${main} in view`).toBe(true);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollHeight),
-        `${name}: no scroll`,
-      ).toBeLessThanOrEqual(667);
-      // room to spare: the lowest thing on screen ends 40px above the bottom (the screen's 24px padding and 16px
-      // more); intro 6 pins its keys to the bottom on purpose (P3), its room is the gap above them, and Welcome's
-      // picture takes up the room left
-      const spare = await page.evaluate(() => {
-        const six = document.querySelector('.stage-pad'),
-          board = document.querySelector('.stage .board');
-        if (six && board) return six.getBoundingClientRect().top - board.getBoundingClientRect().bottom;
-        // Welcome fills the screen: its picture grows into the room left, past its smallest height
-        const art = document.querySelector('.welcome-art');
-        if (art) {
-          const r = art.getBoundingClientRect();
-          const fill = document.querySelector('.welcome')?.getBoundingClientRect().bottom ?? innerHeight;
-          return r.height - parseFloat(getComputedStyle(art).minHeight) + innerHeight - fill;
-        }
-        const all = [...document.querySelectorAll('.app-screen *')].filter((e) => e.getClientRects().length);
-        return innerHeight - Math.max(...all.map((e) => e.getBoundingClientRect().bottom));
-      });
-      expect(spare, `${name}: room to spare`).toBeGreaterThanOrEqual(40);
-    });
-  }
-}
 
 test.describe('Learn loading', () => {
   // the screen's code must come over the network, not from the service worker's copy
   test.use({ serviceWorkers: 'block' });
-  test('Learn loading (design review P7): a skeleton, then the list', async ({ page, context }) => {
+  test('Learn loading: it says so, then the list', async ({ page, context }) => {
     let release: () => void = () => undefined;
     const held = new Promise<void>((r) => {
       release = r;
@@ -1523,67 +1310,8 @@ test.describe('Learn loading', () => {
     await page.evaluate(() => {
       window.location.hash = '#/learn';
     });
-    await expect(page.locator('.state-loading .state-ld-path')).toBeVisible();
+    await expect(page.locator('.state-waiting').getByText('Loading…')).toBeVisible();
     release();
     await expect(page.locator('.learn-box').first()).toBeVisible();
   });
-});
-
-test('the intro keeps its place on a reload: the box part of screen 3, the 7 on screen 4, notes on 5, digits on 6 (T19)', async ({
-  page,
-}) => {
-  await open(page, '#/intro/3', WELCOMED);
-  await page.getByRole('button', { name: '5', exact: true }).click();
-  await expect(page.getByText('Step 2 of 3')).toBeVisible();
-  await page.reload();
-  await expect(page.getByText('Step 2 of 3')).toBeVisible();
-  await page.getByRole('button', { name: '8', exact: true }).click();
-  await expect(page.getByText('Step 3 of 3')).toBeVisible();
-  await page.reload();
-  await expect(page.getByText('Step 3 of 3')).toBeVisible();
-
-  await page.goto('./#/intro/4');
-  await page.getByRole('button', { name: '7', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Next: notes' })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Next: notes' })).toBeVisible();
-  await expect(page.getByText(/^Yes!/)).toBeVisible();
-
-  await page.goto('./#/intro/5');
-  await page.getByRole('button', { name: /^Notes/ }).click();
-  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
-  await expect(page.locator('.board-cell[data-i="7"]')).toHaveAttribute('aria-label', /notes 1/);
-  await page.reload();
-  await expect(page.locator('.board-cell[data-i="7"]')).toHaveAttribute('aria-label', /notes 1/);
-  await expect(page.getByText('Step 2 of 5:', { exact: false })).toBeVisible();
-
-  await page.goto('./#/intro/6');
-  await page.locator('.board-cell[data-i="9"]').click();
-  await page.getByRole('button', { name: '6', exact: true }).click();
-  await expect(page.locator('.board-cell[data-i="9"]')).toHaveAttribute('aria-label', /, 6/);
-  await page.reload();
-  await expect(page.locator('.board-cell[data-i="9"]')).toHaveAttribute('aria-label', /, 6/);
-});
-
-test('Intro 3: a reload in the pause after the row or the column opens the next part, not a full one with no way on (R6 Codex #1)', async ({
-  page,
-}) => {
-  // motion on: the pause is 1.3s, so the reload lands inside it
-  await open(page, '#/intro/3', WELCOMED, { motion: true });
-  const keys = page.locator('.intro-keys .number-pad-key');
-  await keys.nth(4).click();
-  await expect(page.getByText('That’s it. Each number once.')).toBeVisible();
-  await page.reload();
-  await expect(page.getByText('Step 2 of 3')).toBeVisible();
-  await expect(page.getByText('Same for a column: 1 to 9, once each.')).toBeVisible();
-  await expect(page.locator('.intro-col .intro-cell.is-gap')).toHaveCount(1);
-  await keys.nth(7).click();
-  await expect(page.locator('.intro-say')).toHaveText('Right.');
-  await page.reload();
-  await expect(page.getByText('Step 3 of 3')).toBeVisible();
-  await expect(page.getByText('Same for a box: 1 to 9, once each.')).toBeVisible();
-  await expect(page.locator('.intro-mini .intro-cell.is-gap')).toHaveCount(1);
-  // and it can be finished: the box's 2, then Next
-  await keys.nth(1).click();
-  await expect(page.getByRole('button', { name: 'Next: a square follows all three' })).toBeVisible();
 });

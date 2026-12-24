@@ -83,9 +83,11 @@ export function Dialog({ open, title, art, children, actions, onClose, placement
       (el): el is HTMLElement => el instanceof HTMLElement && el !== scrim.current && !el.hasAttribute('inert'),
     );
     for (const el of made) el.setAttribute('inert', '');
-    // where there's a list to read or a box to fill, the sheet itself: its title is read out, and no keyboard comes up
+    // where there's a list to read or a box to fill, or it opened by itself, the sheet: its title is read out, no
+    // keyboard comes up, and no answer looks picked
     const el = sheet.current;
-    (answers && !el?.querySelector('textarea') ? el?.querySelector<HTMLElement>(FOCUSABLE) : el)?.focus();
+    const asked = (navigator as Partial<Navigator>).userActivation?.hasBeenActive ?? true;
+    (answers && asked && !el?.querySelector('textarea') ? el?.querySelector<HTMLElement>(FOCUSABLE) : el)?.focus();
     return () => {
       for (const el of made) el.removeAttribute('inert');
       back?.focus();

@@ -2,7 +2,6 @@
 import type { Technique } from '../curriculum';
 import { savedStepId, type SavedPlace } from '../saved-place';
 import type { StepLesson, WatchStep } from './format';
-import { picturesOf, type StepPicture } from './pictures';
 
 const loaders: Record<Technique, () => Promise<{ lesson: StepLesson }>> = {
   0: () => import('./scan'),
@@ -32,9 +31,6 @@ const loaders: Record<Technique, () => Promise<{ lesson: StepLesson }>> = {
 /** A lesson's steps, loaded when it's opened. */
 export const stepLesson = async (t: Technique): Promise<StepLesson> => (await loaders[t]()).lesson;
 
-/** What Today's "Next up" board draws from, loaded with the lesson. */
-export const lessonPictures = async (t: Technique): Promise<StepPicture[]> => picturesOf(await stepLesson(t));
-
 /** The lesson as this player sees it: a step about an optional lesson shows only once they've watched that one. */
 export function lessonFor(lesson: StepLesson, watched: { corner: boolean; center: boolean }): StepLesson {
   const steps: WatchStep[] = [];
@@ -60,5 +56,4 @@ export function placeInLesson(t: Technique, lesson: StepLesson, saved: SavedPlac
 }
 
 export { PART_NAMES, boardOf, notePairs, pushed, whatIf } from './format';
-export { picturesOf, type PatternRole, type StepPicture } from './pictures';
 export type * from './format';

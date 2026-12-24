@@ -1131,7 +1131,7 @@ test('R4-C1: a Basics check passed from Learn after starting Scanning moves the 
   const at = new Date(2026, 11, 16, 12, 0, 0).getTime();
   await page.clock.setFixedTime(at);
   await open(page, 'welcome/where');
-  await page.getByRole('button', { name: 'Start with Basics' }).click();
+  await page.getByRole('dialog', { name: 'Start where?' }).getByRole('button', { name: 'Basics' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
   await expect.poll(async () => (await readSave(page)).learn.last?.up).toBe('scan');

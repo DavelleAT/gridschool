@@ -46,30 +46,30 @@ test('Settings: tapping a row’s words flips its switch, once (Codex C20)', asy
   }
 });
 
-test('Intro 6: a corrected number takes the complaint with it (Codex C6)', async ({ page }) => {
-  await open(page, 'intro/6', 'light');
+test('The first sudoku: a corrected number takes the complaint with it (Codex C6)', async ({ page }) => {
+  await open(page, 'intro/10', 'light');
   const words = page.locator('.stage-voice:not([aria-hidden]) p');
-  // the first gap, row 2 column 1, takes a 6; a 3 is already in that row
-  await page.locator('.board [data-i="9"]').click();
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await expect(words).toHaveText(/3.*sees? this square\.$/);
+  // row 2 column 5 takes a 4; a 9 is already in that row
+  await page.locator('.board [data-i="13"]').click();
+  await page.getByRole('button', { name: '9', exact: true }).click();
+  await expect(words).toHaveText(/9.*sees? this square\.$/);
   await expect(page.locator('.board-cell.is-awake .board-eyes')).not.toHaveCount(0);
-  await page.getByRole('button', { name: '6', exact: true }).click();
+  await page.getByRole('button', { name: '4', exact: true }).click();
   // nothing left of the complaint: no words, no struck number, nobody looking at it
   await expect(words).toHaveCount(0);
   await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
-  await expect(page.locator('.board [data-i="9"] .board-digit')).toHaveText('6');
+  await expect(page.locator('.board [data-i="13"] .board-digit')).toHaveText('4');
 });
 
-test('Intro 6: Undo takes the wrong number and its complaint back (C23)', async ({ page }) => {
-  await open(page, 'intro/6', 'light');
+test('The first sudoku: Undo takes the wrong number and its complaint back (C23)', async ({ page }) => {
+  await open(page, 'intro/10', 'light');
   const words = page.locator('.stage-voice:not([aria-hidden]) p');
-  await page.locator('.board [data-i="9"]').click();
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await expect(words).toHaveText(/3.*sees? this square\.$/);
+  await page.locator('.board [data-i="13"]').click();
+  await page.getByRole('button', { name: '9', exact: true }).click();
+  await expect(words).toHaveText(/9.*sees? this square\.$/);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(words).toHaveCount(0);
-  await expect(page.locator('.board [data-i="9"] .board-digit')).toHaveCount(0);
+  await expect(page.locator('.board [data-i="13"] .board-digit')).toHaveCount(0);
 });
 
 test('Today: no skill name breaks inside a word, at 320, 375 and 402 wide', async ({ page }) => {
@@ -159,27 +159,6 @@ test('Today: a rest day keeps the run and isn’t counted: each square names its
   await open(page, 'today', 'light', run(['2026-12-08', '2026-12-09']));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Day 1');
   await expect(page.locator('.today-name')).toHaveText(['Today', 'Monday', 'Tuesday']);
-});
-
-test('Intro 3 at 320x568: the column stands beside its question and both rows of keys are on screen (Codex C16)', async ({
-  page,
-}) => {
-  test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones only');
-  await page.setViewportSize({ width: 320, height: 568 });
-  await open(page, 'intro/3', 'light');
-  const missing = await page
-    .locator('.intro-strip .intro-cell b')
-    .evaluateAll((els) => [1, 2, 3, 4, 5, 6, 7, 8, 9].find((d) => !els.some((e) => e.textContent === String(d))));
-  await page
-    .getByRole('group', { name: 'Number keys' })
-    .getByRole('button', { name: new RegExp('^' + String(missing)) })
-    .click();
-  await expect(page.locator('.intro-col')).toBeVisible();
-  const keys = await page
-    .getByRole('group', { name: 'Number keys' })
-    .getByRole('button')
-    .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
-  expect(keys).toBeLessThanOrEqual(568);
 });
 
 test('320x568: the tab bar floats whole on screen along the bottom; Today’s button is above it; the end of a page clears it (Codex C17)', async ({

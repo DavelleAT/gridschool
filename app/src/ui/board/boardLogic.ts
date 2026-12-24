@@ -90,11 +90,6 @@ export const centerSize = (n: number): 3 | 4 | 6 | 9 => (n < 4 ? 3 : n < 5 ? 4 :
 export type CellMark =
   | 'area'
   | 'right'
-  | 'gap'
-  // the intro, "How sudoku works": a square's row, column and box
-  | 'row'
-  | 'col'
-  | 'box'
   // a puzzle's hint: a number that proves it, the one square left, everything the hint isn't about, and Coloring's
   // two sets, which differ by shape as well as color
   | 'proof'
@@ -139,12 +134,7 @@ export interface CellState {
 
 const MARK_WORDS: Partial<Record<CellMark, string>> = {
   right: 'right',
-  // the intro's "marked square" (D16)
-  gap: 'marked',
   area: 'in the area',
-  row: 'same row',
-  col: 'same column',
-  box: 'same box',
   proof: 'key number',
   alone: 'answer',
   circle: 'green circle',
@@ -304,73 +294,6 @@ export const beamsOf = (i: number): Beam[] => [
 ];
 /** Is square i in unit u? */
 export const unitHas = inUnit;
-
-/** Where digit d's note sits in square i, in board units (0-9): the notes grid is the square less 1px a side. */
-export const notePt = (i: number, d: number): [number, number] => [
-  colOf(i) + 0.025 + (0.95 * (((d - 1) % 3) + 0.5)) / 3,
-  rowOf(i) + 0.025 + (0.95 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
-];
-export type Obstacle = [number, number, number, number]; // center x/y, half width/height
-export function clearSegments(
-  [x1, y1]: readonly [number, number],
-  [x2, y2]: readonly [number, number],
-  boxes: readonly Obstacle[],
-  { startGap, endGap, minEdge, minMiddle }: { startGap: number; endGap: number; minEdge: number; minMiddle: number },
-) {
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  if (len <= startGap + endGap) return [];
-  const ux = (x2 - x1) / len,
-    uy = (y2 - y1) / len;
-  const span = (p0: number, v: number, lo: number, hi: number): [number, number] | null => {
-    if (Math.abs(v) < 1e-9) return p0 > lo && p0 < hi ? [-Infinity, Infinity] : null;
-    const u0 = (lo - p0) / v,
-      u1 = (hi - p0) / v;
-    return [Math.min(u0, u1), Math.max(u0, u1)];
-  };
-  const START = startGap,
-    END = len - endGap;
-  const cuts: [number, number][] = [];
-  for (const [cx, cy, w, h] of boxes) {
-    const sx = span(x1, ux, cx - w, cx + w),
-      sy = span(y1, uy, cy - h, cy + h);
-    if (!sx || !sy) continue;
-    const c0 = Math.max(sx[0], sy[0], START),
-      c1 = Math.min(sx[1], sy[1], END);
-    if (c0 < c1) cuts.push([c0, c1]);
-  }
-  cuts.sort((p, q) => p[0] - q[0]);
-  const out: [number, number, number, number][] = [];
-  const at = (u: number) => [x1 + ux * u, y1 + uy * u] as const;
-  let t = START;
-  cuts.push([END, END]);
-  cuts.forEach(([c0, c1], k) => {
-    const edge = t === START || k === cuts.length - 1;
-    if (c0 - t >= (edge ? minEdge : minMiddle)) out.push([...at(t), ...at(c0)]);
-    t = Math.max(t, c1);
-  });
-  return out;
-}
-
-/** From the wrong number to its cause ring. Intro boards may have only one or three columns. */
-export function clashSegments(
-  from: number,
-  to: number,
-  values: readonly number[],
-  cols = 9,
-  notes: readonly (readonly number[] | undefined)[] = [],
-) {
-  const at = (i: number): [number, number] => [(i % cols) + 0.5, Math.floor(i / cols) + 0.5];
-  const a = at(from),
-    b = at(to);
-  if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1) return [];
-  const boxes: Obstacle[] = [];
-  values.forEach((v, i) => {
-    if (i === from || i === to) return;
-    if (v) boxes.push([...at(i), 0.32, 0.34]);
-    else for (const d of notes[i] ?? []) boxes.push([...notePt(i, d), 0.21, 0.23]);
-  });
-  return clearSegments(a, b, boxes, { startGap: 0.32, endGap: 0.42, minEdge: 0.05, minMiddle: 0.05 });
-}
 
 export const box3 = (n: number) => Math.floor(n / 3);
 /** Where a square sits: its row and column, and how many box lines come before it. */

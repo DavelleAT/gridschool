@@ -6,7 +6,7 @@
   gap: 10px;
   min-height: 44px;
   padding: 0 20px;
-  font: 600 16px/1.25 var(--text);
+  font: var(--type-note);
 }
 .ui-note > svg {
   flex: none;

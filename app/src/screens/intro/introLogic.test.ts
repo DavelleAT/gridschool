@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { units } from '../../engine';
 import {
   ASKS,
   FIRST_GAPS,
@@ -28,11 +29,19 @@ describe('How sudoku works: what each step asks', () => {
     for (let n = 1; n <= 9; n++) {
       if (n === right) continue;
       const c = clash(ask, n);
+      // a step about one row, column or box says that one; the others say the nearest
+      const kinds = ['row', 'column', 'box'] as const;
+      const where =
+        ask.unit === undefined
+          ? (seenIn(ask.values, ask.cell, n)?.where ?? '')
+          : (kinds[Math.floor(ask.unit / 9)] ?? '');
       expect(c?.words).toEqual([
-        `This ${String(n)} is in the same ${seenIn(ask.values, ask.cell, n)?.where ?? ''}.`,
-        `A ${seenIn(ask.values, ask.cell, n)?.where ?? ''} can have only one ${String(n)}.`,
+        `This ${String(n)} is in the same ${where}.`,
+        `A ${where} can have only one ${String(n)}.`,
       ]);
       expect(ask.values[c?.cell ?? -1]).toBe(n);
+      expect(units[c?.unit ?? -1]).toContain(ask.cell);
+      expect(units[c?.unit ?? -1]).toContain(c?.cell);
       expect(sees(c?.cell ?? -1, ask.cell)).toBe(true);
     }
   });

@@ -29,36 +29,20 @@ export type ButtonProps = Common &
 export type LinkButtonProps = Common & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string };
 
 function buttonClass(
-  {
-    variant = 'main',
-    size = 'md',
-    block,
-  }: { variant?: ButtonVariant | undefined; size?: 'md' | 'sm' | undefined; block?: boolean | undefined },
+  { variant = 'main', block = true }: { variant?: ButtonVariant | undefined; block?: boolean | undefined },
   extra?: string,
 ) {
-  const full = block ?? size === 'md';
   return (
     'ui-btn' +
     (variant === 'main' ? '' : ` ui-btn-${variant}`) +
-    (size === 'sm' ? ' ui-btn-sm' : '') +
-    (full ? ' ui-btn-block' : '') +
+    (block ? ' ui-btn-block' : '') +
     (extra ? ' ' + extra : '')
   );
 }
 
-export function Button({
-  variant,
-  size,
-  block,
-  icon,
-  children,
-  className,
-  type = 'button',
-  haptic,
-  ...rest
-}: ButtonProps) {
+export function Button({ variant, block, icon, children, className, type = 'button', haptic, ...rest }: ButtonProps) {
   return (
-    <button type={type} className={buttonClass({ variant, size, block }, className)} {...rest}>
+    <button type={type} className={buttonClass({ variant, block }, className)} {...rest}>
       {icon}
       {children}
       {haptic ? <HapticTick disabled={rest.disabled} /> : null}
@@ -66,9 +50,9 @@ export function Button({
   );
 }
 
-export function LinkButton({ variant, size, block, icon, children, className, ...rest }: LinkButtonProps) {
+export function LinkButton({ variant, block, icon, children, className, ...rest }: LinkButtonProps) {
   return (
-    <a className={buttonClass({ variant, size, block }, className)} {...rest}>
+    <a className={buttonClass({ variant, block }, className)} {...rest}>
       {icon}
       {children}
     </a>

@@ -1,6 +1,6 @@
 # Lessons, written as steps
 
-One file per lesson, named after its id (`xwing.ts`). It is the only source for that lesson: the player (`screens/learn/LessonPlayer.tsx`) reads it. The fields and what they mean are in `format.ts`; the words and boards come from the approved mock or `DESIGN.md`, section 8. `index.ts` lists all 22 and loads each one when it's opened. `pictures.ts` says what each step shows on its board, for the tests.
+One file per lesson, named after its id (`xwing.ts`). It is the only source for that lesson: the player (`screens/learn/LessonPlayer.tsx`) reads it. The fields and what they mean are in `format.ts`; the words and boards come from the approved mock or `DESIGN.md`, section 8. `index.ts` lists all 22 and loads each one when it's opened.
 
 ## Changing a lesson
 
@@ -28,6 +28,6 @@ Worth knowing:
 - `pink` changes what a screen reader calls the pink squares ("could be here" unless you set it), for the lesson or for one step.
 - Mastered's replay erases what the `pop` step crosses out, so the main example needs one.
 - The last two words of an explanation always stay together (`lastTwo`), so don't add no-break spaces.
-- In a lesson with wings, say what green and outlined squares are, for a screen reader (`green`, `ringed`). The pink square is then the one that loses its note, and the pictures leave it out of the pattern.
+- In a lesson with wings, say what green and outlined squares are, for a screen reader (`green`, `ringed`). The pink square is then the one that loses its note.
 
 Where to see a field used: corner and center notes in `corner.ts` and `center.ts`, `solo` with several numbers in `hiddensubset.ts`, `ring` and `lines` in the Advanced lessons, chain marks (`markA`, `markB`, `off`) in `colouring.ts`, `lit` wings with a `ring` pivot in `xywing.ts`.

@@ -6,7 +6,7 @@ Import from `src/engine/index.ts`. State transitions take their state, settings 
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Board and solver    | `readBoard`, `candidates`, `encodeNotes`, `decodeNotes`, `findMoves`, `movesFor`, `trace`, `solutions`                                           |
 | Curriculum and data | `S`, `ORDER`, `GROUPS`, `T`, `IDS`, `pool`, `loadPlayLibrary`                                                                                    |
-| Lessons             | `stepLesson`, `lessonFor`, `placeInLesson`, `lessonPictures`, `PART_NAMES`                                                                       |
+| Lessons             | `stepLesson`, `lessonFor`, `placeInLesson`, `PART_NAMES`                                                                                         |
 | Questions           | `buildLearnTask`, `buildDrillTask`, `spotQuestion`, `promptFor`, `boardView`, `readyToCheck`, `submitQuestion`, `questionHint`, `questionAnswer` |
 | Practice            | `startPractice`, `nextPractice`, `savePractice`, `resumePractice`, `saveWarmStep`, `resumeWarmStep`                                              |
 | Use it              | `startUseIt`, `updateUseIt`, `submitUseItNotes`, `notesMultiAnswer`, `saveUseIt`, `useItPad`, `applyIndex`, `nextApplyIndex`                     |
@@ -28,7 +28,7 @@ For Practice, replace `state.round.task` with the returned question before calli
 
 `startUseIt` returns a board solve, a Full notes question or an empty stage. Pass the current lesson progress to `updateUseIt` or `submitUseItNotes` to receive mastery changes. Every solve finishes a practice board. Up to three wrong digit entries count toward mastery. A fourth wrong digit leaves credit for the day only. Use it accepts the solution digit and permits erasing any displayed note. Play Auto-notes holds other proven cuts from the pattern and keeps them with undo. It clears them when the player removes or replaces a digit.
 
-Await `stepLesson(t)` to load a lesson: its steps, with their words and boards (see `steps/README.md`). `lessonFor` leaves out the steps about an optional lesson that hasn't been watched, and `placeInLesson` finds the step to open on, from a numeric save from v34 too. `lessonPictures(t)` gives what Mastered's replay and Today's picture draw from the same steps. Await `startPlay` when opening or resuming a puzzle. The Play library loads on demand, and moves and hints are synchronous after the game opens. Spot sources are built when a skill is opened. Spot and Keep sharp take an explicit clock, current lesson progress and a set of due skills. They return the next run and progress to persist.
+Await `stepLesson(t)` to load a lesson: its steps, with their words and boards (see `steps/README.md`). `lessonFor` leaves out the steps about an optional lesson that hasn't been watched, and `placeInLesson` finds the step to open on, from a numeric save from v34 too. Await `startPlay` when opening or resuming a puzzle. The Play library loads on demand, and moves and hints are synchronous after the game opens. Spot sources are built when a skill is opened. Spot and Keep sharp take an explicit clock, current lesson progress and a set of due skills. They return the next run and progress to persist.
 
 For player-facing summaries, use `roundSummary`, `masteredSummary`, `useItIntro`, `useItSolvedSummary`, `spotStreakLine`, `keepStreakLine` and `spotStreakNote`.
 

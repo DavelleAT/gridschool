@@ -52,17 +52,6 @@
   color: inherit;
   box-shadow: inset 0 0 0 2px currentColor;
 }
-/* 44 high: only on screens whose round is still to come */
-.ui-btn-sm {
-  min-height: var(--tap-min);
-  padding: 0 16px;
-  font-size: var(--fs-16);
-}
-.ui-btn-sm svg {
-  width: 20px;
-  height: 20px;
-}
-
 /* 320px phones: a step tighter, so a button's words stay on one line */
 @media (max-width: 340px) {
   .ui-btn {

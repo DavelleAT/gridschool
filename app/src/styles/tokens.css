@@ -121,9 +121,6 @@
 :root {
   --scrim: rgba(1, 32, 24, 0.55); /* behind a sheet, both themes */
   /* the app's mark (icon, brand line): the same in both themes, like the icon on the phone */
-  --mark-field: #22cb90;
-  --mark-beam: #b9f0d7;
-  --mark-ink: #08221a;
   --mark-open: #e0116b;
   --eye: #ffffff; /* a number's open eyes, both themes */
   --pupil: #08221a;
@@ -131,7 +128,6 @@
   /* ---- type: Unbounded for numbers and titles, Figtree for reading ---- */
   --num: 'Unbounded', system-ui, sans-serif;
   --text: 'Figtree', system-ui, -apple-system, sans-serif;
-  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; /* the backup code */
   --ls-title: -0.045em; /* every Unbounded title */
   --ls-button: -0.01em;
 
@@ -158,6 +154,7 @@
   --type-item-note: 500 16px/1.4 var(--text); /* what's beside its words */
   --type-voice: 600 18px/1.28 var(--text); /* the line under the board in a puzzle */
   --type-toast: 600 16px/1.4 var(--text);
+  --type-note: 600 16px/1.25 var(--text); /* a line about the app: offline */
   --type-skill: 700 14.5px/1.1 var(--text); /* a skill's name on its tile */
   --type-resume: 700 24px/1.1 var(--num); /* the level of the puzzle to resume */
   --type-level: 700 21px/1.2 var(--num); /* a level to pick on Play */
@@ -165,19 +162,6 @@
   --type-day: 700 14px/1 var(--text); /* a day's name on its square */
   --type-tab: 700 13px/1 var(--text);
   --type-tool: 700 13px/1 var(--text); /* a pad tool's label */
-
-  /* reading sizes the older screens still use; Bigger text steps them up (below). Each screen's round swaps them for
-     the named types above. */
-  --fs-12: 12px;
-  --fs-13: 13px;
-  --fs-14: 14px;
-  --fs-15: 15px;
-  --fs-16: 16px;
-  --fs-17: 17px;
-  --type-h3: 700 var(--fs-17) / 1.3 var(--text);
-  --type-small: 500 var(--fs-15) / 1.45 var(--text);
-  --type-label: 600 var(--fs-13) / 1.35 var(--text);
-  --type-chip: 700 var(--fs-13) / 1 var(--text);
 
   /* ---- space ---- */
   --side: 20px; /* the page's side margin */
@@ -211,7 +195,6 @@
   --w: min(100vw, 440px);
   --c: calc((var(--w) - 2 * var(--gap)) / 9);
   --tabs-clear: 104px; /* at the end of a page, so nothing stays under the tab bar */
-  --wide-max: 1120px; /* a lesson or a puzzle on a laptop, until its own round fills the window */
 
   /* ---- motion: spring for things you touch, glide for things that travel ---- */
   --spring: linear(
@@ -303,20 +286,17 @@
 
 /* Bigger text (Settings) */
 :root[data-text='bigger'] {
+  --type-body: 500 20px/1.4 var(--text);
+  --type-sheet-line: 500 21px/1.35 var(--text);
   --type-row: 650 21px/1.3 var(--text);
   --type-item: 700 21px/1.3 var(--text);
   --type-item-note: 500 18px/1.3 var(--text);
   --type-best: 600 17px/1.4 var(--text);
   --type-voice: 600 22px/1.28 var(--text);
   --type-teach-line: 600 22px/1.27 var(--text);
+  --type-note: 600 18px/1.25 var(--text);
   --type-skill: 700 16px/1.1 var(--text);
   --type-tool: 700 15px/1 var(--text);
-  --fs-12: 13.5px;
-  --fs-13: 14.5px;
-  --fs-14: 15.5px;
-  --fs-15: 17px;
-  --fs-16: 18px;
-  --fs-17: 19px;
 }
 
 /* 200% zoom on a phone (about 200px wide): narrower side margins, so the words get the width */

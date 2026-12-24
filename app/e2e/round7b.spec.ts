@@ -29,8 +29,9 @@ const lesson = (id: string) => (s: SaveV1) => {
 
 test('D25: Restore asks with Back up first as the main button, and the same Cancel', async ({ page }) => {
   await open(page, 'settings/backup', lesson('scan'));
-  await expect(page.locator('.settings-code')).toContainText('GS1.');
-  const code = await page.locator('.settings-code').innerText();
+  const box = page.getByRole('dialog', { name: 'Your backup code' }).locator('textarea');
+  await expect(box).toHaveValue(/^GS1\./);
+  const code = await box.inputValue();
   await page.goto('./#/settings/restore');
   await page.locator('textarea').fill(code);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -41,22 +42,27 @@ test('D25: Restore asks with Back up first as the main button, and the same Canc
   await expect(acts.nth(1)).toHaveClass(/ui-btn-line/);
   await expect(acts.nth(2)).toHaveClass(/ui-btn-quiet/);
   await acts.nth(0).click();
-  await expect(page).toHaveURL(/#\/settings\/backup$/);
+  // the code is copied, or there to copy by hand where the browser won't
+  await expect(
+    page
+      .locator('#root .ui-toast')
+      .or(page.getByRole('dialog', { name: 'Your backup code' }))
+      .first(),
+  ).toBeVisible();
 });
 
 test('E5, D25: About’s row says Why I made this, once', async ({ page }) => {
   await open(page, 'settings/about');
   await expect(page.getByText('The note from the person')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Why I made this' }).click();
-  await expect(page.getByRole('dialog', { name: 'Why I made this' })).toBeVisible();
+  await expect(page.getByText('Why I made this')).toHaveCount(1);
 });
 
-test('E3, E4: Settings says Sound where nothing buzzes, Auto, and what the tint does', async ({ page }) => {
+test('E3, E4: Settings says Sound, and Haptics only where something can buzz', async ({ page }) => {
   await open(page, 'settings');
   await expect(page.getByRole('radio', { name: 'Auto' })).toBeVisible();
-  const haptics = await page.getByRole('switch', { name: 'Haptics' }).count();
-  await expect(page.getByRole('heading', { name: haptics ? 'Sound and touch' : 'Sound', exact: true })).toBeVisible();
-  await expect(page.getByText('Tap a square to see its row, column and box.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sound', exact: true })).toBeVisible();
+  const buzzes = await page.evaluate(() => 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches);
+  await expect(page.getByRole('switch', { name: 'Haptics' })).toHaveCount(buzzes ? 1 : 0);
 });
 
 test('D28: an idle Undo is dimmed whole, icon and word', async ({ page }) => {
@@ -119,7 +125,8 @@ async function trap(page: Page, opener: Locator, yes: string) {
   await opener.scrollIntoViewIfNeeded();
   await opener.focus();
   await page.keyboard.press('Enter');
-  const sheet = page.getByRole('dialog');
+  // the one that asks: Restore's own sheet is under it, and still there after
+  const sheet = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: yes }) });
   const b = await sheet.getByRole('button', { name: yes }).boundingBox();
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
@@ -167,13 +174,13 @@ for (const [w, h, motion] of [
     const at = over ?? { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     await doubleTap(page, at.x, at.y);
     await page.waitForTimeout(700);
-    await expect(page.getByRole('heading', { name: 'Welcome back!' })).toHaveCount(0);
+    await expect(page.locator('#root .ui-toast')).toHaveCount(0);
     expect((await saved(page)).stats.solved[0]).toBe(5);
     // the second tap may have closed the sheet (it can land beside it): ask again, and say Yes after reading
     const ask = page.getByRole('dialog', { name: 'Replace your progress?' });
     if (!(await ask.count())) await restore.click();
     await ask.getByRole('button', { name: 'Yes, replace' }).click();
-    await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+    await expect(page.locator('#root .ui-toast')).toHaveText(/^Progress restored|^Restored/);
     await expect.poll(async () => (await saved(page)).stats.solved[0]).toBe(0);
   });
 
@@ -188,21 +195,21 @@ test('F1: Yes, replace still answers the keyboard', async ({ page }) => {
   await expect(yes).toBeFocused();
   await expect(yes).toBeEnabled();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible();
+  await expect(page.locator('#root .ui-toast')).toHaveText(/^Progress restored|^Restored/);
 });
 
 test.describe('F1, sideways', () => {
   test.use({ viewport: { width: 874, height: 402 } });
-  test('a double tap on Start over from scratch erases nothing', async ({ page }) => {
+  test('a double tap on Erase all progress erases nothing', async ({ page }) => {
     await open(page, 'settings', progress);
-    const at = await trap(page, page.getByRole('button', { name: /Start over from scratch/ }), 'Yes, start over');
+    const at = await trap(page, page.getByRole('button', { name: 'Erase all progress' }), 'Erase everything');
     expect(at, 'the row can sit under the answer').not.toBeNull();
     // and not a double tap only: a run of quick taps past the wait's length, each of which starts it again
     if (at) for (let k = 0; k < 4; k++) await doubleTap(page, at.x, at.y);
     await page.waitForTimeout(700);
     await expect(page).toHaveURL(/#\/settings$/);
     expect((await saved(page)).stats.solved[0]).toBe(5);
-    await page.getByRole('dialog').getByRole('button', { name: 'Yes, start over' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Erase everything' }).click();
     await expect(page).toHaveURL(/#\/welcome$/);
   });
   test('a double tap on Start, or on Paused’s Start over, keeps the open puzzle and the numbers in it', async ({

@@ -71,7 +71,7 @@ export function ErrorScreen({ code }: { code: string }) {
         <h1 id="screen-title" tabIndex={-1} ref={title}>
           Something went wrong
         </h1>
-        <p>Your progress is safe on this phone. If reloading doesn’t help, tell me what happened (error {code}).</p>
+        <p>Your progress is safe. If reloading doesn’t help, tell me what happened (error {code}).</p>
       </div>
       <div className="state-acts">
         <Button

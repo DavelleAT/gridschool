@@ -1,12 +1,12 @@
 // Steps 1 to 9 of How sudoku works, on the lessons' own stage: the words in the green, the board, and under it a few
 // numbers to pick from, then Back and Next. What each step asks and says is in introLogic.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Words } from '../../engine';
+import { cellName, type Words } from '../../engine';
 import { useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { useFieldTop } from '../../shell/theme';
 import { Board, type BoardFlash, type BoardProps } from '../../ui/board/Board';
-import { beamTo, beamsOf, toggleNote, type Beam } from '../../ui/board/boardLogic';
+import { beamsOf, toggleNote, type Beam } from '../../ui/board/boardLogic';
 import { Button } from '../../ui/Button';
 import { feedback } from '../../ui/feedback';
 import { IconBack, IconNotes } from '../../ui/icons';
@@ -189,16 +189,26 @@ export function IntroSteps({
       given: GIVEN,
       marks: { [NOTES_CELL]: 'open' },
       notes: at(NOTES_CELL, place.notes),
+      readOnly: true,
+      label: `Sudoku board. The pink square is ${cellName(NOTES_CELL)}${place.notes.length ? `, notes ${place.notes.join(' ')}` : ''}.`,
     };
   else {
     const beams: Beam[] = wrong
-      ? [beamTo(wrong.cell, ask.cell)]
+      ? [{ unit: wrong.unit, from: wrong.cell }]
       : ask.unit !== undefined
         ? [{ unit: ask.unit, from: ask.cell }]
         : done && step === 6
           ? beamsOf(ask.cell).map((b, k) => ({ ...b, delay: k * 0.1 }))
           : [];
+    const n = String(SOLUTION[ask.cell]);
     shown = {
+      readOnly: true,
+      label:
+        'Sudoku board. ' +
+        (done
+          ? `The ${n} is in ${cellName(ask.cell)}.`
+          : `The pink square is ${cellName(ask.cell)}.` +
+            (wrong ? ` The ${String(ask.values[wrong.cell])} it sees is in ${cellName(wrong.cell)}.` : '')),
       values: done ? ask.values.map((v, i) => (i === ask.cell ? (SOLUTION[i] ?? 0) : v)) : ask.values,
       given: ask.given.map((g, i) => g && i !== ask.cell),
       marks: {

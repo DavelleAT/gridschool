@@ -86,42 +86,6 @@
   }
 }
 
-/* Option tiles: two-line choices, on screens whose round is still to come */
-.ui-tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--gap);
-}
-.ui-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 64px;
-  padding: 12px 14px;
-  text-align: left;
-  background: var(--wash);
-  transition: background-color var(--t-fade);
-}
-.ui-tile b {
-  font: 700 var(--fs-17) / 1.2 var(--text);
-}
-.ui-tile span {
-  font-size: var(--fs-13);
-  line-height: 1.35;
-  color: var(--ink-2);
-}
-.ui-tile[aria-checked='true'] {
-  background: var(--seen);
-  color: var(--seen-ink);
-}
-.ui-tile[aria-checked='true'] span {
-  color: inherit;
-}
-.ui-tile:focus-visible {
-  outline-offset: -3px;
-}
-
 /* Picture tiles (the mock's .style-pick): the chosen one is outlined, with a filled square; the other's is hollow */
 .ui-pictures {
   display: grid;

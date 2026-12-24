@@ -1,6 +1,6 @@
 /* Welcome (the mock's .welcome): the name, the board from edge to edge, the two ways in. It never scrolls */
 .app-frame:has(.welcome),
-.app-frame:not(.app-frame-nav, [data-screen='settings']):has(.welcome) .app-screen {
+.app-frame:has(.welcome) .app-screen {
   max-width: none;
   padding: 0;
 }

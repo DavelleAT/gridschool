@@ -1,6 +1,6 @@
 /* A puzzle's full screen (the mock's .stage, .voice, .rest, .under and .is-solved) */
 .app-frame:has(.stage),
-.app-frame:not(.app-frame-nav, [data-screen='settings']):has(.stage) .app-screen {
+.app-frame:has(.stage) .app-screen {
   max-width: none;
   padding: 0;
 }
@@ -261,7 +261,7 @@ body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
   }
 }
 @media (max-height: 780px) {
-  .stage-buttons {
+  .stage-buttons:has(:nth-child(2)) {
     grid-template-columns: 1fr 1fr;
   }
   .stage-buttons .ui-btn {

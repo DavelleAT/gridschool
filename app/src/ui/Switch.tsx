@@ -1,7 +1,6 @@
-// The on/off switch, the two-way switch and option tiles.
+// The on/off switch, the two-way switch and picture tiles.
 // Switch: a 58x32 outlined pill inside a 44px tap area; its square slides, and on is green.
 // Segmented: a pill whose ink thumb slides to the choice. A radio group: arrow keys move the choice.
-// Option tiles: two-line choices (Level, How), the chosen one green. Also a radio group.
 // Picture tiles: choices drawn the way they'll look (Note style). Also a radio group.
 import type { CSSProperties, ReactNode } from 'react';
 import { useRadio } from './useRadio';
@@ -74,29 +73,6 @@ export function Segmented<T extends string>(props: GroupProps<T>) {
       {props.choices.map((c) => (
         <button key={c.value} className="ui-seg-opt" {...bind(c.value)}>
           {c.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function OptionTiles<T extends string>(props: GroupProps<T>) {
-  const { onKeyDown, bind } = useRadio(
-    props.choices.map((c) => c.value),
-    props.value,
-    props.onChange,
-  );
-  return (
-    <div
-      role="radiogroup"
-      aria-label={props.label}
-      className={'ui-tiles' + (props.className ? ' ' + props.className : '')}
-      onKeyDown={onKeyDown}
-    >
-      {props.choices.map((c) => (
-        <button key={c.value} className="ui-tile" {...bind(c.value)}>
-          <b>{c.label}</b>
-          {c.sub ? <span>{c.sub}</span> : null}
         </button>
       ))}
     </div>

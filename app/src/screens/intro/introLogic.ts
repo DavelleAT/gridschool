@@ -142,10 +142,16 @@ export const NOTES = {
   still: ['This square can only be one number.', 'Turn off Notes, so you can place it.'] as Words,
 } as const;
 
-/** What a wrong number gets: the number it clashes with, and the rule. */
-export function clash(ask: Ask, n: number): { cell: number; words: Words } | null {
+/** What a wrong number gets: the number it clashes with, the line it's seen along, and the rule. A step about one row,
+ *  column or box says that one, even when another is nearer. */
+export function clash(ask: Ask, n: number): { cell: number; unit: number; words: Words } | null {
+  const own = ask.unit === undefined ? undefined : units[ask.unit]?.find((k) => ask.values[k] === n);
+  if (ask.unit !== undefined && own !== undefined)
+    return { cell: own, unit: ask.unit, words: clashSay(n, kindOf(ask.unit)) };
   const s = seenIn(ask.values, ask.cell, n);
-  return s && { cell: s.cell, words: clashSay(n, s.where) };
+  if (!s) return null;
+  const unit = { row: row(ask.cell), column: 9 + col(ask.cell), box: 18 + box(ask.cell) }[s.where];
+  return { cell: s.cell, unit, words: clashSay(n, s.where) };
 }
 
 // ---------------------------------------------------------------- the first sudoku
@@ -170,5 +176,3 @@ export function oneGapArea(vals: readonly number[]): { unit: number; cell: numbe
   }
   return null;
 }
-/** The unit numbers a square is in. */
-export const unitsAt = (i: number): readonly [number, number, number] => [row(i), 9 + col(i), 18 + box(i)];

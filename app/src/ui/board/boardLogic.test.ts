@@ -4,10 +4,8 @@ import {
   beamTo,
   beamsOf,
   centerSize,
-  clashSegments,
   clashWords,
   clashesOf,
-  clearSegments,
   cellLabel,
   cleanDigits,
   cornerRows,
@@ -179,38 +177,4 @@ describe('helpers', () => {
     expect(parseGrid('1.0'.padEnd(81, '.')).slice(0, 3)).toEqual([1, 0, 0]);
     expect(() => parseGrid('123')).toThrow();
   });
-});
-
-describe('clashSegments (Codex C14)', () => {
-  it('breaks around a number between the wrong one and its cause, and runs whole when nothing is between', () => {
-    const v = Array<number>(81).fill(0);
-    // row 1: a 4 at column 1, a 3 at column 2, the wrong 4 at column 3
-    v[0] = 4;
-    v[1] = 3;
-    v[2] = 4;
-    const across = clashSegments(2, 0, v);
-    expect(across).toHaveLength(2);
-    // no piece covers the 3's middle (x 1.5)
-    for (const [x1, , x2] of across) expect(Math.min(x1, x2) > 1.5 || Math.max(x1, x2) < 1.5).toBe(true);
-    v[1] = 0;
-    expect(clashSegments(2, 0, v)).toHaveLength(1);
-  });
-});
-
-it('merges overlapping gaps on a reversed line and keeps the endpoint clearances', () => {
-  expect(
-    clearSegments(
-      [5, 2],
-      [0, 2],
-      [
-        [2, 2, 1, 1],
-        [3, 2, 1, 1],
-        [4, 4, 1, 1],
-      ],
-      { startGap: 0.25, endGap: 0.5, minEdge: 0.1, minMiddle: 0.5 },
-    ),
-  ).toEqual([
-    [4.75, 2, 4, 2],
-    [1, 2, 0.5, 2],
-  ]);
 });

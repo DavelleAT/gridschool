@@ -4,8 +4,6 @@ import { hrefFor } from '../shell/router';
 
 /** Today. */
 export const todayHref = (): string => hrefFor('today');
-/** The Learn path. */
-export const learnHref = (): string => hrefFor('learn');
 /** A skill's lesson, opening on its current stage (Watch, Practice, Use it, Mastered). */
 export const lessonHref = (lessonId: string): string => hrefFor('learn', lessonId);
 /** One step of a skill's lesson: Watch, Practice or Use it. */

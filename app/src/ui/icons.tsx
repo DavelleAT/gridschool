@@ -68,38 +68,12 @@ export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />);
 export const IconChevron = () => icon(<path d="M9 5l7 7-7 7" />);
 
 /* Icons the mock doesn't draw, for screens whose own round is still to come. Same box, line and ends. */
-// Auto-notes: a wand with two sparks.
-export const IconAuto = () =>
-  icon(
-    <>
-      <path d="M5 19l9-9" />
-      <path d="M14.5 4.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.6 1.2 1.2.6-1.2.6L19 14.6l-.6-1.2-1.2-.6 1.2-.6z" />
-    </>,
-  );
-export const IconStar = () =>
-  icon(<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" />);
-export const IconScan = () =>
-  icon(
-    <>
-      <circle cx="10.5" cy="10.5" r="6" />
-      <path d="M15 15l5 5" />
-      <path d="M8.5 10.5h4M10.5 8.5v4" />
-    </>,
-  );
 /** A checkpoint: a flag at the end of a level. */
 export const IconFlag = () =>
   icon(
     <>
       <path d="M5 21V4" />
       <path d="M5 4.5h11l-2.5 4 2.5 4H5" />
-    </>,
-  );
-/** Time (the Show timer setting). */
-export const IconClock = () =>
-  icon(
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5V12l3 2" />
     </>,
   );
 export const IconCorner = () =>
@@ -128,28 +102,5 @@ export const IconExternal = () =>
     <>
       <path d="M14 4h6v6M20 4l-9 9" />
       <path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4" />
-    </>,
-  );
-export const IconRefresh = () =>
-  icon(
-    <>
-      <path d="M20 11a8 8 0 10-2.3 6" />
-      <path d="M20 5v6h-6" />
-    </>,
-  );
-/** New puzzle: a fresh grid with a plus. */
-export const IconNewPuzzle = () =>
-  icon(
-    <>
-      <path d="M20 11V7a3 3 0 00-3-3H7a3 3 0 00-3 3v10a3 3 0 003 3h4" />
-      <path d="M4 12h8M12 4v8" />
-      <path d="M17.5 14v7M14 17.5h7" />
-    </>,
-  );
-export const IconCopy = () =>
-  icon(
-    <>
-      <rect x="8" y="8" width="12" height="12" rx="2.5" />
-      <path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2" />
     </>,
   );
