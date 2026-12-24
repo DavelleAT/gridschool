@@ -238,7 +238,7 @@
   text-decoration: none;
   box-shadow: inset 0 0 0 2px currentColor;
 }
-.stage-practice .ui-pic {
+.stage-practice .skill-pic {
   flex: none;
   width: 40px;
   height: 40px;
@@ -304,7 +304,7 @@ body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
     padding-block: 0;
     font-size: 16px;
   }
-  .stage-practice .ui-pic {
+  .stage-practice .skill-pic {
     width: 34px;
     height: 34px;
   }
