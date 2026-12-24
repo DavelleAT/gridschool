@@ -858,6 +858,8 @@ describe('where someone left off', () => {
         'one-digit base-lines pattern-squares crossing-lines first-filling second-filling each-base-needs-digit crossing-lines-fill contradiction erase-zone erase x-wing-connection tip in-short',
       [S.XYWING]:
         'pivot wings first-pivot-digit second-pivot-digit wing-has-digit contradiction erase-zone erase tip in-short',
+      [S.XYZWING]:
+        'pivot wings shared-digit first-pivot-digit second-pivot-digit third-pivot-digit one-of-three-has-digit xy-wing-connection pivot-must-see contradiction erase-zone erase tip in-short',
       [S.COLORING]:
         'one-digit linked-squares start-color color-link-0 color-link-1 color-link-2 color-link-3 color-link-4 color-link-5 coloring-complete blue-is-true orange-is-true one-color-true contradiction erase-zone erase wrap-rule tip in-short',
     };
@@ -1054,5 +1056,30 @@ describe('XY-Wing', () => {
   });
   it('the erased note leaves a naked single', async () => {
     leavesSingle(await load(S.XYWING));
+  });
+});
+
+describe('XYZ-Wing', () => {
+  it('both boards hold the pattern the engine finds, with the notes it erases', async () => {
+    const lesson = await load(S.XYZWING);
+    for (const id of ['erase-zone', 'erase', 'wing-in-column', 'in-short']) {
+      const s = byId(lesson, id);
+      await engineFinds(S.XYZWING, id, [...(s.ring ?? []), ...(s.lit ?? [])]);
+      isWing(lesson, s, 3);
+      // "One wing is always in the pivot's own box"
+      const box = units.slice(18).find((u) => u.includes(s.ring?.[0] ?? -1)) ?? [];
+      expect(s.lit?.filter((i) => box.includes(i))).toHaveLength(1);
+    }
+  });
+  it('the square that sees both wings but not the pivot keeps its note', async () => {
+    const lesson = await load(S.XYZWING);
+    const { lit = [], ring: [pivot = -1] = [], open: [i = -1] = [], cut } = byId(lesson, 'pivot-must-see');
+    expect(lit.every((w) => sees(w, i))).toBe(true);
+    expect(sees(pivot, i)).toBe(false);
+    expect((lesson.m?.[i] ?? 0) & bit(4)).toBeTruthy();
+    expect(cut).toBeUndefined();
+  });
+  it('the erased note leaves a naked single', async () => {
+    leavesSingle(await load(S.XYZWING));
   });
 });
