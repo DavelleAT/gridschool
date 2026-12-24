@@ -479,7 +479,9 @@
   }
 }
 
+/* the squares sit on the page here, not on green, so the ones still to come take the line color */
 .intro-steps {
   flex: 1;
-  padding: 6px 10px;
+  min-width: 0;
+  --later: var(--line);
 }

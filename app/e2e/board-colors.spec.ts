@@ -179,13 +179,15 @@ for (const theme of ['light', 'dark'] as const) {
           // the square's edge shows when the line stands out from the board, or the fill itself does (a bright
           // square on the night board: its ink lines vanish into the board, but its own edge is 10:1)
           const edge = Math.max(ratio(thin, boardBg), ratio(fillBg, boardBg));
-          out.push({ fill, what: 'thin line on the fill', ratio: ratio(thin, fillBg), need: 3 });
+          // a wrong number's square is filled with the lines' own ink: its fill is its edge (checked against the board)
+          const flipped = fill.includes('is-wrong');
+          if (!flipped) out.push({ fill, what: 'thin line on the fill', ratio: ratio(thin, fillBg), need: 3 });
           out.push({ fill, what: 'thin line or fill on the board', ratio: edge, need: 3 });
           boxCell.className = [boxBase, fill].join(' ').trim();
           const bs = getComputedStyle(boxCell);
           const boxFill = over(parse(bs.backgroundColor), boardBg);
           const box = over(parse(bs.borderRightColor), boxFill);
-          out.push({ fill, what: 'box line on the fill', ratio: ratio(box, boxFill), need: 3 });
+          if (!flipped) out.push({ fill, what: 'box line on the fill', ratio: ratio(box, boxFill), need: 3 });
           out.push({
             fill,
             what: 'box line or fill on the board',

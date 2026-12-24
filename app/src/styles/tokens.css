@@ -13,6 +13,7 @@
 
 :root,
 [data-theme='light'] {
+  --ring: var(--open); /* the focus ring; on the green area it's the words' color (.ui-field) */
   /* ---- the page ---- */
   --paper: #ffffff; /* the page */
   --wash: #eaf4ef; /* quiet buttons, number keys */
@@ -67,6 +68,7 @@
 }
 
 [data-theme='dark'] {
+  --ring: var(--open);
   --paper: #02352a;
   --wash: #0a4739;
   --cell: #063f32;
@@ -114,7 +116,6 @@
 }
 
 :root {
-  --ring: var(--open); /* the focus ring; on the green area it's the words' color (.ui-field) */
   --scrim: rgba(1, 32, 24, 0.55); /* behind a sheet, both themes */
   /* the app's mark (icon, brand line): the same in both themes, like the icon on the phone */
   --mark-field: #22cb90;

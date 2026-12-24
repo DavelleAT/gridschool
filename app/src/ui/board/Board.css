@@ -293,6 +293,11 @@
 .board-cell.is-sel.is-wrong .board-digit {
   color: var(--bad-ink);
 }
+/* notes on a flipped square flip with it (a badge keeps its own colors) */
+.board-cell.is-wrong :is(.board-notes i, .board-marks b):not(.n-link, .n-red),
+.board-cell.is-wrong.is-sel .board-marks {
+  color: var(--bad-ink);
+}
 
 .board-cell:focus-visible {
   outline: 3px solid var(--open);

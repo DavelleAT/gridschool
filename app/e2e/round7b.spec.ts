@@ -61,7 +61,7 @@ test('E3, E4: Settings says Sound where nothing buzzes, Match device, and what t
   await expect(page.getByText('Tap a square to see its row, column and box.')).toBeVisible();
 });
 
-test('D18, D28: New puzzle isn’t the Start over arrow, and an idle Undo is muted at full strength', async ({
+test('D18, D28: New puzzle isn’t the Start over arrow, and an idle Undo is dimmed whole, icon and word', async ({
   page,
 }) => {
   await open(page, 'play');
@@ -74,7 +74,7 @@ test('D18, D28: New puzzle isn’t the Start over arrow, and an idle Undo is mut
     icon: getComputedStyle(e.querySelector('svg') as Element).color,
     label: getComputedStyle(e).color,
   }));
-  expect(look.opacity).toBe('1');
+  expect(look.opacity).toBe('0.5');
   expect(look.icon).toBe(look.label);
   const fresh = await page.getByRole('button', { name: /new/i }).first().locator('svg').innerHTML();
   await open(page, 'learn/scan/useit', lesson('scan'));
@@ -170,7 +170,7 @@ async function trap(page: Page, opener: Locator, yes: string) {
 // #1: the second tap of a double tap on Restore landed on "Yes, replace", and the save was gone before the question was
 // read. The sheet's destructive answer now waits for a pause
 for (const [w, h, motion] of [
-  [874, 402, 'reduce'],
+  [667, 375, 'reduce'],
   [375, 667, 'reduce'],
   [402, 874, 'no-preference'],
 ] as const)
@@ -184,7 +184,7 @@ for (const [w, h, motion] of [
     const restore = page.getByRole('button', { name: 'Restore', exact: true });
     // on the spot "Yes, replace" comes up over, or Restore's middle where they can't meet
     const over = await trap(page, restore, 'Yes, replace');
-    if (w === 874) expect(over, 'Restore can sit under the answer').not.toBeNull();
+    if (w === 667) expect(over, 'Restore can sit under the answer').not.toBeNull();
     const r = await restore.boundingBox();
     if (!r) throw new Error('no Restore');
     const at = over ?? { x: r.x + r.width / 2, y: r.y + r.height / 2 };

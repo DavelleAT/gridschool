@@ -321,7 +321,6 @@
   margin: 4px 0 var(--sp-3);
 }
 
-
 /* 200% zoom on a phone (about 200px wide, B9): a smaller badge and level name, and a long name breaks rather than
    running off the edge */
 @media (max-width: 299px) {

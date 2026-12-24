@@ -251,7 +251,7 @@ test('Intro 3 at 320x568: the column stands beside its question and both rows of
   expect(keys).toBeLessThanOrEqual(568);
 });
 
-test('320x568: the tabs dock as a solid bar along the bottom; Today’s list heading is above it; the end of a page clears it (Codex C17)', async ({
+test('320x568: the tab bar floats whole on screen along the bottom; Today’s list heading is above it; the end of a page clears it (Codex C17)', async ({
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones only');
@@ -260,9 +260,9 @@ test('320x568: the tabs dock as a solid bar along the bottom; Today’s list hea
     s.app.intro = 'done';
   });
   const bar = await page.locator('nav.tabbar').boundingBox();
-  expect(bar && Math.round(bar.x)).toBe(0);
-  expect(bar && Math.round(bar.width)).toBe(320);
-  expect(bar && Math.round(bar.y + bar.height)).toBe(568);
+  expect(bar && bar.x).toBeGreaterThanOrEqual(8);
+  expect(bar && bar.x + bar.width).toBeLessThanOrEqual(312);
+  expect(bar && Math.round(bar.y + bar.height)).toBe(568 - 14);
   const heading = await page.locator('.today-sec-title').first().boundingBox();
   expect(heading && heading.y + heading.height).toBeLessThanOrEqual(bar!.y);
   for (const route of ['today', 'learn', 'play']) {

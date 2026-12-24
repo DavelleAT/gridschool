@@ -80,9 +80,9 @@
 }
 .today-next-t {
   margin-top: 4px;
-  /* as big as the phone allows (the screen less its gutters, over the longest word's width: about 0.54em a
-     letter), 70px at most */
-  font: 700 calc(min(70px, 17.4vw, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.55))) * 0.82)/1.06 var(--num);
+  /* as big as the phone allows (the screen less its gutters, over the longest word's width: at most 0.73em
+     a letter), 57px at most */
+  font: 700 min(57px, 14.3vw, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)))/1.06 var(--num);
   letter-spacing: -0.045em;
   overflow-wrap: normal;
   hyphens: none;
@@ -216,7 +216,7 @@
     margin-top: 16px;
   }
   .today-next-t {
-    font-size: min(46px, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.55)));
+    font-size: min(46px, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)));
   }
   .today-next-row {
     margin-top: 12px;
@@ -311,7 +311,7 @@
     margin-top: 4px;
   }
   .today-next-t {
-    font-size: min(42px, calc((50vw - 2 * var(--side)) / (var(--longest, 8) * 0.55)));
+    font-size: min(42px, calc((50vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)));
   }
   .today-side > .today-three .today-sec {
     margin-top: 14px;

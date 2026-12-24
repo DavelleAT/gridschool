@@ -112,6 +112,7 @@
 }
 .play-levels .ui-tile[aria-checked='true'] {
   background: none;
+  color: var(--ink);
   box-shadow: none;
 }
 .play-levels .ui-tile[aria-checked='true']::before {
@@ -976,4 +977,3 @@ fieldset.play-pad {
     margin-top: var(--sp-2);
   }
 }
-

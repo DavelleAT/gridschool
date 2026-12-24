@@ -106,15 +106,15 @@ export const IconClock = () =>
 export const IconCorner = () =>
   icon(
     <>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-      <path d="M7.5 7.5h.01M16.5 7.5h.01M7.5 16.5h.01" />
+      <path d="M4 4h16v16H4z" />
+      <path d="M8.5 8.5h.01" strokeWidth="4.4" />
     </>,
   );
 export const IconCenter = () =>
   icon(
     <>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-      <path d="M8.5 12h7" />
+      <path d="M4 4h16v16H4z" />
+      <path d="M12 12h.01" strokeWidth="4.4" />
     </>,
   );
 export const IconBook = () =>
