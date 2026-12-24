@@ -1,4 +1,4 @@
-// Center notes, step by step. The step that strikes one is the approved mock's.
+// Center notes, step by step. The step that erases one is the approved mock's, but for the word "erase".
 import { grid, type LessonBeam, type StepLesson } from './format';
 
 const G = grid('912683005564792138783541000079058200428069050035207980050004809000006500000005000');
@@ -81,8 +81,8 @@ export const lesson: StepLesson = {
     {
       id: 'erase-marks',
       part: 'why',
-      h: 'Strike the 3',
-      p: 'The {open|pink square} could be 1 or 3, so both are in its center. Now a 3 has landed in its {beam|row}, so it can’t be 3 anymore. Strike the 3.',
+      h: 'Erase the 3',
+      p: 'The {open|pink square} could be 1 or 3, so both are in its center. Now a 3 has landed in its {beam|row}, so it can’t be 3 anymore. Erase the 3.',
       put: { [LATER]: 3 },
       eyes: { [LATER]: HERE },
       beams: [[LATER, 'row']],
