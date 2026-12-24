@@ -1,0 +1,310 @@
+// The lesson player (Scanning and X-Wing, engine/steps): every step fits at every size, push to see, where someone left
+// off, and one player for each lesson.
+import { expect, test, type Page } from '@playwright/test';
+import type { SaveV1 } from '../src/save/types';
+
+const SIZES = [
+  [320, 568],
+  [375, 667],
+  [402, 714],
+  [402, 874],
+  [768, 1024],
+  [1280, 800],
+  [874, 402],
+] as const;
+
+async function open(
+  page: Page,
+  route: string,
+  mutate?: (s: SaveV1) => void,
+  motion: 'reduce' | 'no-preference' = 'reduce',
+) {
+  await page.emulateMedia({ reducedMotion: motion });
+  await page.goto('./');
+  await page.waitForFunction(() => !!localStorage.getItem('gsnext.save'));
+  const s = JSON.parse(await page.evaluate(() => localStorage.getItem('gsnext.save') ?? '')) as SaveV1;
+  s.app.welcomed = true;
+  mutate?.(s);
+  s.rev += 1;
+  await page.evaluate((json) => {
+    localStorage.setItem('gsnext.save', json);
+  }, JSON.stringify(s));
+  await page.goto('about:blank');
+  await page.goto('./#/' + route);
+}
+const readSave = async (page: Page) =>
+  JSON.parse(await page.evaluate(() => localStorage.getItem('gsnext.save') ?? '')) as SaveV1;
+const at = (id: string) => (s: SaveV1) => {
+  s.learn.lessons.xwing = { watchStep: id } as never;
+};
+const name = (page: Page) => page.locator('.teach-words h2');
+const next = (page: Page) => page.locator('[data-lesson-key="main"]');
+/** The two numbers, by the row each is in now. */
+const rows = async (page: Page) =>
+  (await page.locator('.push-num').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') ?? ''))).map((l) =>
+    Number(/is in row (\d)/.exec(l)?.[1]),
+  );
+
+for (const lesson of ['scan', 'xwing'])
+  for (const bigger of [false, true])
+    test(`${lesson}${bigger ? ', Bigger text' : ''}: every step fits at every size, nothing cut, nothing moves`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name.endsWith('laptop'), 'sets its own sizes');
+      test.setTimeout(60_000);
+      await open(page, `learn/${lesson}/watch`, (s) => {
+        s.settings.textSize = bigger ? 'bigger' : 'normal';
+      });
+      await expect(name(page)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const total = await page.locator('.ui-steps i').count();
+      expect(total).toBe(lesson === 'scan' ? 11 : 19);
+      const bad: string[] = [];
+      const tops = new Map<string, number>();
+      for (let k = 1; k <= total; k++) {
+        for (const [w, h] of SIZES) {
+          await page.setViewportSize({ width: w, height: h });
+          await expect(page.locator('.teach-probe')).toHaveCount(0);
+          const m = await page.evaluate(() => {
+            const r = (s: string) => {
+              const b = document.querySelector(s)?.getBoundingClientRect();
+              return b ? { t: b.top, b: b.bottom, l: b.left, r: b.right, w: b.width } : null;
+            };
+            const say = document.querySelector('.teach-say');
+            return {
+              h2: r('.teach-words h2'),
+              p: r('.teach-words p'),
+              say: r('.teach-say'),
+              top: r('.ui-stage-top'),
+              board: r('.stage-board'),
+              foot: r('.teach-foot .ui-btn'),
+              words: [...document.querySelectorAll('.teach-word')].map((x) => x.getBoundingClientRect().right),
+              scrolls:
+                document.documentElement.scrollHeight > innerHeight ||
+                document.documentElement.scrollWidth > innerWidth ||
+                (say?.scrollHeight ?? 0) > (say?.clientHeight ?? 0) + 1,
+              small: parseFloat(getComputedStyle(document.querySelector('.teach-words') ?? document.body).fontSize),
+            };
+          });
+          const where = `${String(w)}x${String(h)} step ${String(k)}`;
+          if (!m.h2 || !m.p || !m.say || !m.top || !m.board || !m.foot) {
+            bad.push(where + ': something is missing');
+            continue;
+          }
+          const besides = m.board.r <= m.say.l + 1;
+          if (m.h2.t < m.top.b - 1) bad.push(`${where}: the name is under the top bar`);
+          if (m.p.b > (besides ? m.foot.t : m.board.t)) bad.push(`${where}: the words run past their area`);
+          if (Math.max(m.p.r, m.h2.r, ...m.words) > w) bad.push(`${where}: words past the edge`);
+          if (m.foot.b > h || (!besides && m.board.b > m.foot.t)) bad.push(`${where}: Next isn’t whole`);
+          if (m.board.w < 239.5) bad.push(`${where}: the board is only ${String(m.board.w)}`);
+          if (m.small < (bigger ? 18 : 16)) bad.push(`${where}: ${String(m.small)}px words`);
+          if (m.scrolls) bad.push(`${where}: something scrolls`);
+          // each step's name, board and button stay where they were
+          for (const [what, y] of [
+            ['name', m.h2.t],
+            ['board', m.board.t],
+            ['Next', m.foot.t],
+          ] as const) {
+            const key = `${String(w)}x${String(h)} ${what}`;
+            const was = tops.get(key);
+            if (was === undefined) tops.set(key, y);
+            else if (Math.abs(was - y) > 0.6) bad.push(`${where}: the ${what} moved ${String(y - was)}px`);
+          }
+        }
+        if (k < total) await next(page).click();
+      }
+      expect(bad).toEqual([]);
+    });
+
+test('push to see: a drag moves both numbers and turns the words, and never the page or the step before', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/watch', at('first-way'), 'no-preference');
+  await expect(name(page)).toHaveText('The first way');
+  expect(await rows(page)).toEqual([2, 8]);
+  const first = page.locator('.push-num').first();
+  await page.waitForTimeout(600);
+  const box = await first.boundingBox();
+  const square = (await page.locator('.board-cell').first().boundingBox())?.width ?? 0;
+  if (!box) throw new Error('no number');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const drag = async (dx: number, dy: number, from = y) => {
+    await page.mouse.move(x, from);
+    await page.mouse.down();
+    await page.mouse.move(x + dx / 2, from + dy / 2, { steps: 4 });
+    await page.mouse.move(x + dx, from + dy, { steps: 4 });
+    await page.mouse.up();
+  };
+  // less than a third of the way slides back
+  await drag(0, square * 1.5);
+  await expect(name(page)).toHaveText('The first way');
+  expect(await rows(page)).toEqual([2, 8]);
+  // sideways isn't a push, or a swipe
+  await drag(-150 > -x ? -150 : -x + 4, 4);
+  await expect(name(page)).toHaveText('The first way');
+  // past a third finishes it, and the words are the other way's
+  await drag(0, square * 3);
+  await expect(name(page)).toHaveText('The second way');
+  expect(await rows(page)).toEqual([8, 2]);
+  await page.waitForTimeout(700);
+  // and back up
+  await drag(0, -square * 3, y + square * 6);
+  await expect(name(page)).toHaveText('The first way');
+  expect(await rows(page)).toEqual([2, 8]);
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+});
+
+test('push to see: a finger that drags a number never swipes the lesson; one lost halfway puts it back', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/watch', at('same-result'));
+  await expect(name(page)).toHaveText('Same result both ways');
+  const before = await rows(page);
+  const finger = (path: [string, number, number][]) =>
+    page
+      .locator('.push-num')
+      .first()
+      .evaluate((el, steps) => {
+        const b = el.getBoundingClientRect();
+        el.setPointerCapture = () => undefined;
+        for (const [type, dx, dy] of steps)
+          el.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              pointerId: 7,
+              pointerType: 'touch',
+              clientX: b.x + 10 + dx,
+              clientY: b.y + 10 + dy,
+            }),
+          );
+      }, path);
+  await finger([
+    ['pointerdown', 0, 0],
+    ['pointermove', 160, 8],
+    ['pointerup', 200, 10],
+  ]);
+  await expect(name(page)).toHaveText('Same result both ways');
+  expect(await rows(page)).toEqual(before);
+  await finger([
+    ['pointerdown', 0, 0],
+    ['pointermove', 0, 200],
+    ['pointercancel', 0, 200],
+  ]);
+  expect(await rows(page)).toEqual(before);
+  expect(
+    await page
+      .locator('.push-num')
+      .first()
+      .evaluate((e) => getComputedStyle(e).touchAction),
+  ).toBe('none');
+});
+
+test('push to see: tap a number, tap the pink corner, and the keys; the words stay in step 10 and a line is read out', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/watch', at('first-way'));
+  const [a, b] = [page.locator('.push-num').nth(0), page.locator('.push-num').nth(1)];
+  await expect(a).toHaveAttribute('aria-label', 'The 1 in column 2 is in row 2. Push it to row 8.');
+  await expect(b).toHaveAttribute('aria-label', 'The 1 in column 8 is in row 8. Push it to row 2.');
+  await a.click();
+  await expect(name(page)).toHaveText('The second way');
+  await expect(a).toHaveAttribute('aria-label', 'The 1 in column 2 is in row 8. Push it to row 2.');
+  // the pink corner is where it can go: row 2, column 2
+  await page.locator('.board-cell.is-open').click();
+  await expect(name(page)).toHaveText('The first way');
+  // Up and Down go to that end; Enter and Space swap. Focus stays on the number
+  await a.focus();
+  await page.keyboard.press('ArrowUp'); // already there
+  await expect(name(page)).toHaveText('The first way');
+  await page.keyboard.press('ArrowDown');
+  await expect(name(page)).toHaveText('The second way');
+  await expect(a).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(name(page)).toHaveText('The first way');
+  await page.keyboard.press('Space');
+  await expect(name(page)).toHaveText('The second way');
+  // Next always works, however the numbers stand
+  await next(page).click();
+  await expect(name(page)).toHaveText('Same result both ways');
+  const was = await rows(page);
+  await b.click();
+  await expect(name(page)).toHaveText('Same result both ways');
+  expect(await rows(page)).toEqual([was[1], was[0]]);
+  await expect(page.locator('#app-live')).toHaveText(
+    'The 1s are in row 2, column 2, and row 8, column 8. Each row has one 1.',
+  );
+  await next(page).click();
+  await expect(name(page)).toHaveText('Where the name comes from');
+  await expect(page.locator('.push')).toHaveCount(0);
+});
+
+test('push to see: a thumb-sized touch area on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'learn/xwing/watch', at('first-way'));
+  const size = await page
+    .locator('.push-num')
+    .first()
+    .evaluate((e) => [getComputedStyle(e, '::before').width, getComputedStyle(e, '::before').height].map(parseFloat));
+  for (const s of size) expect(s).toBeGreaterThanOrEqual(51.5);
+});
+
+test('Scanning step 5: the right square moves on, a wrong one doesn’t, and Show me does it for you', async ({
+  page,
+}) => {
+  await open(page, 'learn/scan/watch', (s) => {
+    s.learn.lessons.scan = { watchStep: 'only-square', watchFrame: 4 } as never;
+  });
+  await expect(name(page)).toHaveText('One square left');
+  await expect(next(page)).toHaveText('Show me');
+  await page.locator('.board-cell[data-i="58"]').click();
+  await expect(name(page)).toHaveText('One square left');
+  await page.locator('.board-cell[data-i="77"]').click();
+  await expect(name(page)).toHaveText('The 3 goes here');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await next(page).click();
+  await expect(name(page)).toHaveText('The 3 goes here');
+  await expect(page.locator('.board-cell[data-i="77"]')).toHaveText('3');
+});
+
+test('someone halfway through the old X-Wing lands on the step that teaches the same idea', async ({ page }) => {
+  for (const [saved, now] of [
+    [{ watchStep: 'second-filling', watchFrame: 5 }, 'A 1 in each base column'],
+    [{ watchStep: 'erase', watchFrame: 10 }, 'Erase four notes'],
+    [{ watchFrame: 7 }, 'A 1 in each base column'],
+  ] as const) {
+    await open(page, 'learn/xwing', (s) => {
+      s.learn.lessons.xwing = { seen: true, stage: 'learn', ...saved } as never;
+    });
+    await expect(name(page)).toHaveText(now);
+  }
+  // reading on saves the new step, and the end marks Watch done
+  const steps = await page.locator('.ui-steps i').count();
+  for (let k = 6; k < steps; k++) await next(page).click();
+  await expect(next(page)).toHaveText('Find an X-Wing');
+  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.learned).toBe(true);
+  expect((await readSave(page)).learn.lessons.xwing?.watchStep).toBe('in-short');
+  await next(page).click();
+  await expect(page).toHaveURL(/#\/learn\/xwing\/practice$/);
+});
+
+test('each lesson plays in one player: steps in the new one, the rest in the old one', async ({ page }) => {
+  for (const id of ['scan', 'xwing', 'hiddensingle', 'swordfish']) {
+    await open(page, `learn/${id}/watch`);
+    const isNew = id === 'scan' || id === 'xwing';
+    await expect(page.locator('.board')).toBeVisible();
+    await expect(page.locator('.stage.teach')).toHaveCount(isNew ? 1 : 0);
+    await expect(page.locator('.lesson-watch')).toHaveCount(isNew ? 0 : 1);
+  }
+});
+
+test('never more than two pairs of eyes, on any step', async ({ page }) => {
+  for (const lesson of ['scan', 'xwing']) {
+    await open(page, `learn/${lesson}/watch`);
+    await expect(name(page)).toBeVisible();
+    const total = await page.locator('.ui-steps i').count();
+    for (let k = 1; k <= total; k++) {
+      expect(await page.locator('.board-eyes').count(), `${lesson} step ${String(k)}`).toBeLessThanOrEqual(2);
+      if (k < total) await next(page).click();
+    }
+  }
+});
