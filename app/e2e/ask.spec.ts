@@ -76,6 +76,10 @@ const layout = (page: Page) =>
       scroll: document.documentElement.scrollHeight - innerHeight,
       wide: document.documentElement.scrollWidth - innerWidth,
       long: say.scrollHeight - say.clientHeight,
+      // the words under the top row, not up into it
+      up:
+        (document.querySelector('.ui-stage-top')?.getBoundingClientRect().bottom ?? 0) -
+        (document.querySelector('.ask-said')?.getBoundingClientRect().top ?? 0),
       off: buttons
         .filter((e) => {
           const b = e.getBoundingClientRect();
@@ -120,6 +124,7 @@ for (const [w, h] of [
           expect(L.scroll, `${what}: the page scrolls`).toBeLessThanOrEqual(0);
           expect(L.wide, `${what}: wider than the window`).toBeLessThanOrEqual(0);
           expect(L.long, `${what}: words cut off`).toBeLessThanOrEqual(1);
+          expect(L.up, `${what}: words over the top row`).toBeLessThanOrEqual(1);
           expect(L.off, `${what}: buttons off screen or covered`).toEqual([]);
           expect(L.small, `${what}: buttons under 44px`).toEqual([]);
           expect(L.board, `${what}: the board moved`).toEqual(first.board);
@@ -139,6 +144,28 @@ for (const [w, h] of [
         await expect(onward(page)).toBeVisible();
       }
     });
+
+// its four skills and its help share the space under the board, the most any question puts there
+for (const [w, h] of [
+  [320, 568],
+  [375, 667],
+] as const)
+  test(`${String(w)}x${String(h)}: the last skill's warm-up keeps its words clear of the top row at every hint`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, 'learn/together/practice');
+    await expect(page.locator('.ask-choices.is-skills')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (let k = 0; k < 5; k++) {
+      const L = await layout(page);
+      expect(L.up, `hint ${String(k)}`).toBeLessThanOrEqual(1);
+      expect(L.long, `hint ${String(k)}`).toBeLessThanOrEqual(1);
+      expect(L.off, `hint ${String(k)}`).toEqual([]);
+      if (await onward(page).count()) break;
+      await helpButton(page).click();
+    }
+  });
 
 test('Practice: the warm-up, then a round: the hint steps, the answer, saved', async ({ page }) => {
   await open(page, 'learn/hiddensingle/practice');

@@ -62,7 +62,8 @@ export function useFitWords({ of = '', sizes = sizesFor, before }: FitOptions = 
     if (fit || !area || !copy || !under) return;
     settle();
     const cs = getComputedStyle(area);
-    const room = area.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const roomNow = () => area.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const room = roomNow();
     const tallAt = (size: number) => {
       copy.style.fontSize = `${String(size)}px`;
       return Math.ceil(Math.max(0, ...Array.from(copy.children, (e) => (e as HTMLElement).offsetHeight)));
@@ -70,11 +71,19 @@ export function useFitWords({ of = '', sizes = sizesFor, before }: FitOptions = 
     const [least, most] = sizes(document.documentElement.dataset.text === 'bigger', window.matchMedia(LAPTOP).matches);
     const size = largestThatFits(least, most, room, tallAt);
     const tall = tallAt(size);
-    const over = tall - room;
-    const width = under.offsetWidth;
-    const beside = window.matchMedia(BESIDE).matches;
-    const less = over > 0 && !beside ? Math.min(width, Math.max(LEAST_BOARD, Math.floor(width - over))) : null;
-    setDone({ of, fit: { size, tall, board: less, scroll: over > (less === null ? 0 : width - less) } });
+    let over = tall - room;
+    let width = under.offsetWidth;
+    let less: number | null = null;
+    // measured again each time: with a full-width board the words' area may have had no room at all, and then the first
+    // answer is too little
+    if (!window.matchMedia(BESIDE).matches)
+      while (over > 0 && width > LEAST_BOARD) {
+        less = width = Math.max(LEAST_BOARD, Math.floor(width - over));
+        under.style.width = `${String(less)}px`;
+        over = tall - roomNow();
+      }
+    under.style.width = '';
+    setDone({ of, fit: { size, tall, board: less, scroll: over > 0 } });
   }, [fit, of, sizes]);
 
   useEffect(() => {
