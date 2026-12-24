@@ -41,6 +41,15 @@
   opacity: 0.5;
 }
 
+/* in the flow of a page a tool is 44px tall: a smaller icon keeps its words off the edge */
+.ui-tools:not(.puzzle-pad .ui-tools) .ui-tools-btn {
+  gap: 3px;
+}
+.ui-tools:not(.puzzle-pad .ui-tools) .ui-tools-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
 /* a puzzle's pad fills what's left under the board, less 62px for the line of words; the keys take most of it */
 .puzzle-pad {
   display: flex;

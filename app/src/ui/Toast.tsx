@@ -45,6 +45,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         setCurrent((c) => (c && c.id === id ? null : c));
       }, TOAST_MS + OUT_MS),
     );
+    return () => {
+      setCurrent((c) => (c && c.id === id ? null : c));
+    };
   }, []);
   useEffect(() => clear, []);
   return (

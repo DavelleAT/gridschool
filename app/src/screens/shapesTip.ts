@@ -9,12 +9,15 @@ export const SHAPES_TIP_MS = 1600;
 export const SHAPES_TIP = 'Color-blind shapes are in Settings.';
 
 /** Call what it returns when a mistake shows. Once `over` (the puzzle is solved) a tip still waiting is dropped, and
- *  comes with the next mistake instead: it never talks over Solved. */
+ *  comes with the next mistake instead; one that's up goes. It never talks over Solved. */
 export function useShapesTip(over = false): () => void {
   const toast = useToast();
   const timer = useRef(0);
+  const hide = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (over) window.clearTimeout(timer.current);
+    if (!over) return;
+    window.clearTimeout(timer.current);
+    hide.current?.();
   }, [over]);
   useEffect(
     () => () => {
@@ -30,7 +33,7 @@ export function useShapesTip(over = false): () => void {
     timer.current = window.setTimeout(() => {
       if (!due()) return;
       store.update(markShapesTip);
-      toast(SHAPES_TIP);
+      hide.current = toast(SHAPES_TIP);
     }, SHAPES_TIP_MS);
   };
 }

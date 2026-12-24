@@ -521,6 +521,24 @@ test.describe('behavior', () => {
     await expect(page.locator('.ui-toast')).toHaveCount(0);
   });
 
+  test('a tip that is already up goes when the puzzle is solved', async ({ page }) => {
+    const g = await startPlay(0, 0, 'coach');
+    const last = g.given.indexOf(0);
+    await startEasy(page);
+    const b = g.solution.map((n, i) => (i === last ? 0 : n));
+    await patchSave(page, `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)};`);
+    await page.getByRole('button', { name: 'Keep playing' }).click();
+    await board(page)
+      .locator(`[data-i="${String(last)}"]`)
+      .click();
+    const right = g.solution[last] ?? 0;
+    await page.keyboard.press(String((right % 9) + 1));
+    await expect(page.locator('.ui-toast')).toBeVisible();
+    await page.keyboard.press(String(right));
+    await expect(page.locator('.stage-time')).toBeVisible();
+    await expect(page.locator('.ui-toast')).toHaveCount(0, { timeout: 500 });
+  });
+
   test('saved and resumed: reload opens paused with the clock kept; back keeps it for Continue', async ({ page }) => {
     await startEasy(page);
     await empties(page).nth(2).click();
