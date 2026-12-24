@@ -60,13 +60,16 @@
   --side-pic: clamp(54px, 18.6vw, 82px);
   width: var(--side-pic);
   height: var(--side-pic);
-  flex: none;
+  /* a name on two or three lines gets its room from the picture */
+  flex: 0 1 auto;
+  min-height: 0;
   transition: transform var(--t-sheet) var(--spring);
 }
 .learn-tile:active .skill-pic {
   transform: scale(0.88) rotate(-4deg);
 }
 .learn-tile-name {
+  flex: none;
   overflow-wrap: anywhere;
 }
 .learn-next {
@@ -157,14 +160,8 @@
   }
 }
 @media (max-width: 359px) {
-  /* a name on three lines gets its room from the picture */
   .learn-tile .skill-pic {
     --side-pic: 46px;
-    flex: 0 1 auto;
-    min-height: 0;
-  }
-  .learn-tile-name {
-    flex: none;
   }
 }
 /* bigger text: a tile grows past its square when its name needs it */

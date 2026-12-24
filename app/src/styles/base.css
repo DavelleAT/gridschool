@@ -148,7 +148,9 @@ h1:focus-visible {
   .stage-flood,
   .stage-words,
   .teach-words p,
-  .push-num {
+  .push-num,
+  .today-sq.is-filling .today-num,
+  .play-deal span {
     animation: fade-in 0.2s both !important;
   }
   /* notes that go still stay long enough to be read */
@@ -178,7 +180,9 @@ h1:focus-visible {
 :root[data-motion='off'] .stage-flood,
 :root[data-motion='off'] .stage-words,
 :root[data-motion='off'] .teach-words p,
-:root[data-motion='off'] .push-num {
+:root[data-motion='off'] .push-num,
+:root[data-motion='off'] .today-sq.is-filling .today-num,
+:root[data-motion='off'] .play-deal span {
   animation: fade-in 0.2s both !important;
 }
 :root[data-motion='off'] .board-cell.m-poof .n-cut {
