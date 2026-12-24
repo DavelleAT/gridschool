@@ -22,7 +22,11 @@ const size = (page: Page) => page.viewportSize() ?? { width: 0, height: 0 };
 const sideways = (page: Page) => size(page).width > size(page).height && size(page).height < 500;
 const board = (page: Page) => page.getByRole('grid', { name: 'Sudoku board' });
 const empties = (page: Page) => board(page).locator('.board-cell:not(.is-given)');
-const coachBtn = (page: Page) => page.locator('.play-coach .ui-btn');
+/** The lightbulb: its key names the next step of the hint. */
+const hintKey = (page: Page) => page.getByRole('toolbar').locator('[aria-keyshortcuts$="H"]');
+/** The words under the board, on their line or over the pad when they're long. */
+const line = (page: Page) => page.locator('.stage-words-text, .stage-voice:not([aria-hidden]) p');
+const mistakes = (page: Page) => page.locator('.ui-stage-top').getByText(/mistake/);
 
 async function openSetup(page: Page) {
   await page.goto('./#/play');
@@ -83,8 +87,8 @@ async function placeWrong(page: Page, noClash = false) {
   throw new Error('no wrong digit found');
 }
 async function solveWithHints(page: Page) {
-  for (let k = 0; k < 400 && !(await page.locator('.play-solved').count()); k++) await page.keyboard.press('h');
-  await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
+  for (let k = 0; k < 400 && !(await page.locator('.is-solved').count()); k++) await page.keyboard.press('h');
+  await expect(page.getByRole('heading', { level: 1, name: /^Solved in/ })).toBeVisible();
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -110,7 +114,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await empties(page).nth(3).click();
       await noSideScroll(page);
       // the whole puzzle fits the window: no scrolling to reach the keys
-      const keysBottom = await page.locator('.play-keys').evaluate((el) => el.getBoundingClientRect().bottom);
+      const keysBottom = await page.locator('.number-pad').evaluate((el) => el.getBoundingClientRect().bottom);
       const boardBottom = await board(page).evaluate((el) => el.getBoundingClientRect().bottom);
       expect(keysBottom).toBeLessThanOrEqual(size(page).height + 1);
       expect(boardBottom).toBeLessThanOrEqual(size(page).height + 1);
@@ -120,38 +124,36 @@ for (const scheme of ['light', 'dark'] as const) {
       const stops = await focusRings(page);
       // one stop for the board; tools and keys follow
       expect(stops.filter((s) => s.startsWith('Row ')).length).toBe(1);
-      // the order a person reads it: the top bar, the board, the coach, the tools, the keys
-      expect(stops.slice(0, 3)).toEqual(['Back to Play', 'New puzzle', 'Pause']);
-      expect(stops[3]).toMatch(/^Row /);
-      expect(stops.at(-1)).toMatch(/^9, \d left$/);
+      // the order a person reads it: the top bar, the board, the tools, the keys
+      expect(stops.slice(0, 3)).toEqual(['Leave puzzle', 'Pause', expect.stringMatching(/^Row /)]);
+      expect(stops.at(-1)).toBe('9'); // nothing to erase yet
       await placeWrong(page);
       expect(await contrastAA(page)).toBeGreaterThan(20);
     });
 
     test('paused: the board is hidden, the clock stops, every way out', async ({ page }) => {
       await startEasy(page);
+      const at = async () =>
+        (await stored(page)).play.games['play:0:0'] as unknown as { elapsed: number; paused: boolean } | undefined;
       await page.getByRole('button', { name: 'Pause' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
       await expect(page.locator('.board')).toHaveCount(0);
-      const t = await page.locator('.play-paused .play-timer').textContent();
+      await expect.poll(async () => (await at())?.paused).toBe(true);
+      const t = (await at())?.elapsed;
       await page.waitForTimeout(1500);
-      expect(await page.locator('.play-paused .play-timer').textContent()).toBe(t);
-      // one way back in, one clock (D10)
-      await expect(page.getByRole('button', { name: 'Keep playing' })).toHaveCount(1);
-      await expect(page.locator('.play-paused')).not.toContainText('stopped at');
-      await expect(page.getByRole('button', { name: 'New puzzle' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Today' })).toBeVisible();
+      expect((await at())?.elapsed).toBe(t);
+      await expect(page.getByText('0% done')).toBeVisible();
       await noSideScroll(page);
       await contrastAA(page);
       await targets44(page);
-      await focusRings(page);
+      const stops = await focusRings(page);
+      expect(stops).toEqual(['Leave puzzle', 'Keep playing', 'Start over']);
       await noRunningAnimations(page);
-      // Space resumes
       await page.locator('body').press('Escape');
       await expect(board(page)).toBeVisible();
     });
 
-    test('solved: results, then the board, then results again', async ({ page }) => {
+    test('solved: the time, the ways on, and every number to look at', async ({ page }) => {
       test.setTimeout(90_000);
       await startEasy(page);
       await solveWithHints(page);
@@ -160,20 +162,19 @@ for (const scheme of ['light', 'dark'] as const) {
       await targets44(page);
       await focusRings(page);
       await noRunningAnimations(page);
-      // the banner, the time with one line, what you needed a hint for; a hinted solve sets no best
-      // (P2, P3; the Alive direction, screen change 2)
-      await expect(page.locator('.play-solved-title')).toHaveText('Solved!');
-      await expect(page.locator('.play-solved-time b')).toHaveText(/^\d\d:\d\d$/);
-      await expect(page.getByText('What you used')).toHaveCount(0);
-      await expect(page.locator('.play-solved-line')).toHaveText('Your first Easy solve! Hints on, so no best time.');
-      await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toBeVisible();
-      // a new player hasn't mastered the skill: their next lesson, never timed Spot drills for it (C1)
-      await expect(page.getByRole('link', { name: /Your next lesson/ })).toHaveAttribute('href', /#\/learn\/[a-z]+$/);
-      await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Close and see the board' }).click();
-      await expect(page.getByRole('grid', { name: 'Solved board' })).toBeVisible();
-      await page.getByRole('button', { name: 'See results' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
+      // the time, and why there's no best; a new player has reached no hinted skill yet, so nothing to practice (C1)
+      await expect(page.locator('.stage-time')).toHaveText(/^\d\d:\d\d$/);
+      await expect(page.getByText('No best time with a hint.')).toBeVisible();
+      await expect(page.locator('.stage-practice')).toHaveCount(0);
+      // both ways on are on screen, whatever its size (Solved was cut off at 1280x800)
+      for (const way of [page.getByRole('link', { name: 'Done' }), page.getByRole('button', { name: 'New puzzle' })]) {
+        const b = await way.boundingBox();
+        expect(b && b.y >= 0 && b.y + b.height <= size(page).height).toBe(true);
+      }
+      // tap a number: all nine of it
+      const solved = page.getByRole('grid', { name: /^Solved board/ });
+      await solved.getByRole('gridcell').first().click();
+      await expect(solved.locator('.is-star, .is-last')).toHaveCount(9);
       // the save counted it, ticked Play for today, and keeps the finished game (the live app's rule)
       await expect.poll(async () => (await stored(page)).stats.solved[0]).toBe(1);
       const s = await stored(page);
@@ -181,7 +182,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(st.best[0]).toBeNull();
       expect(JSON.stringify(s.today)).toContain('play');
       // New puzzle starts the next Easy one, running
-      await page.getByRole('button', { name: 'New Easy puzzle' }).click();
+      await page.getByRole('button', { name: 'New puzzle' }).click();
       await expect(board(page)).toBeVisible();
       await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(1);
     });
@@ -191,38 +192,52 @@ for (const scheme of ['light', 'dark'] as const) {
 test.describe('behavior', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) !== 402, 'once, on the phone projects');
 
-  test('digits, mistakes, undo and redo, erase, notes, numbers left', async ({ page }) => {
+  test('digits, mistakes, undo and redo, erase, notes, a finished number', async ({ page }) => {
     await startEasy(page);
     const d = await placeWrong(page);
-    await expect(page.locator('.play-mistakes')).toHaveText('1 mistake');
+    await expect(mistakes(page)).toHaveText('1 mistake');
     const sq = empties(page).first();
     await expect(sq).toHaveAttribute('aria-label', new RegExp(`, ${String(d)}, yours, mistake$`));
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(sq).toHaveAttribute('aria-label', /empty$/);
     // mistakes count even after undo (the live app)
-    await expect(page.locator('.play-mistakes')).toHaveText('1 mistake');
+    await expect(mistakes(page)).toHaveText('1 mistake');
     await page.getByRole('button', { name: 'Redo' }).click();
     await expect(sq).toHaveAttribute('aria-label', /mistake$/);
     await page.getByRole('button', { name: 'Erase' }).click();
     await expect(sq).toHaveAttribute('aria-label', /empty$/);
-    // notes: N toggles, digits write notes, keys hide their counts
+    // notes: N toggles, digits write notes
     await page.keyboard.press('n');
-    await expect(page.getByRole('group', { name: 'Number keys, notes mode' })).toBeVisible();
-    await expect(page.locator('.play-keys small')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Number keys, notes on' })).toBeVisible();
     await page.keyboard.press('1');
     await page.keyboard.press('2');
     await expect(sq).toHaveAttribute('aria-label', /empty, notes 1 2$/);
     await page.keyboard.press('n');
-    await expect(page.locator('.play-keys small')).toHaveCount(9);
+    await expect(page.getByRole('group', { name: 'Number keys', exact: true })).toBeVisible();
+    // nothing counts what's left; a number with all nine on the board loses its key
+    await expect(page.locator('.number-pad')).not.toContainText('left');
+    const g = await startPlay(0, 0, 'coach');
+    await page.keyboard.press('Backspace');
+    const n = g.solution[g.given.indexOf(0)] ?? 0;
+    await expect(page.getByRole('button', { name: String(n), exact: true })).toBeEnabled();
+    for (const [i, v] of g.solution.entries())
+      if (v === n && !g.given[i]) {
+        await board(page)
+          .locator(`[data-i="${String(i)}"]`)
+          .click();
+        await page.keyboard.press(String(n));
+      }
+    await expect(page.getByRole('button', { name: `${String(n)}, finished` })).toHaveAttribute('aria-disabled', 'true');
   });
 
   test('the coach ladder: Hint, Where?, Show me, Do it, and a wrong digit first', async ({ page }) => {
     await startEasy(page);
-    await expect(page.locator('.play-coach-line')).toHaveText('Stuck? I can point you to the next step.');
+    await expect(line(page)).toHaveCount(0); // nothing to say, nothing said
     await placeWrong(page);
-    await coachBtn(page).click();
-    await expect(page.locator('.play-coach-line')).toHaveText(
-      'One of your numbers isn’t right (red). Fix it and the coach can help again.',
+    await expect(line(page)).toHaveText(/already sees? this square\.$|^Not \d\. /);
+    await hintKey(page).click();
+    await expect(line(page)).toHaveText(
+      'One of your numbers isn’t right (crossed out). Fix it and the coach can help again.',
     );
     await page.keyboard.press('Control+z');
     for (const [word, next] of [
@@ -230,40 +245,40 @@ test.describe('behavior', () => {
       ['Where?', 'Show me'],
       ['Show me', 'Do it'],
     ] as const) {
-      await expect(coachBtn(page)).toHaveText(word);
-      await coachBtn(page).click();
-      await expect(coachBtn(page)).toHaveText(next);
+      await expect(hintKey(page)).toHaveText(word);
+      await hintKey(page).click();
+      await expect(hintKey(page)).toHaveText(next);
       // plain words first (audit C17); the second rung names the technique only once its Watch is done, and this
       // player has learned nothing yet (C2), so it says where and what to look for
-      if (word === 'Hint') await expect(page.locator('.play-coach-line')).toHaveText(/^(One|Some) .+ Find it\?$/);
-      if (word === 'Where?')
-        await expect(page.locator('.play-coach-line')).toHaveText(/^Look in .+ \(outlined\)\. [A-Z][^’]+\.$/);
-      // one Hint, the coach's (D10): the tools have none
-      await expect(page.getByRole('toolbar').getByRole('button', { name: next })).toHaveCount(0);
+      if (word === 'Hint') await expect(line(page)).toHaveText(/^(One|Some) .+ Find it\?$/);
+      if (word === 'Where?') await expect(line(page)).toHaveText(/^Look in .+ \(outlined\)\. [A-Z][^’]+\.$/);
     }
-    await expect(page.locator('.board-cell.m-area').first()).toBeVisible();
+    // the last rung: the numbers that prove it, two of them at most with their eyes open, and the one square left
+    await expect(board(page).locator('.m-alone')).toHaveCount(1);
+    await expect(board(page).locator('.board-eyes')).not.toHaveCount(0);
+    expect(await board(page).locator('.board-eyes').count()).toBeLessThanOrEqual(2);
     const filled = await board(page).locator('.is-user').count();
-    await coachBtn(page).click();
+    await hintKey(page).click();
     await expect(board(page).locator('.is-user')).toHaveCount(filled + 1);
-    await expect(coachBtn(page)).toHaveText('Hint');
-    // the coach's button counts the hints used, for screen readers
-    await expect(coachBtn(page)).toHaveAccessibleName('Hint, 1 hint used');
+    await expect(hintKey(page)).toHaveText('Hint');
+    // the key counts the hints used, for screen readers
+    await expect(hintKey(page)).toHaveAccessibleName('Hint, 1 hint used');
     // why is this digit here? (the digit Do it placed is selected)
     await page.getByRole('button', { name: 'Why is this number here?' }).click();
-    await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
+    await expect(line(page)).toHaveText(/\d/);
   });
 
-  test('a hint after your own number doesn’t replay its green flash', async ({ page }) => {
+  test('a hint after your own number doesn’t replay its green moment', async ({ page }) => {
     await startEasy(page);
-    const sq = empties(page).first();
+    const g = await startPlay(0, 0, 'coach');
+    const i = g.given.indexOf(0);
+    const sq = board(page).locator(`[data-i="${String(i)}"]`);
     await sq.click();
-    for (let d = 1; d <= 9 && !(await board(page).locator('.board-fx').count()); d++) {
-      await page.keyboard.press(String(d));
-      if (await page.locator('.board-cell.is-wrong').count()) await page.keyboard.press('Control+z');
-    }
-    await expect(board(page).locator('.board-fx')).not.toHaveCount(0);
-    await coachBtn(page).click();
-    await expect(board(page).locator('.board-fx')).toHaveCount(0);
+    await page.keyboard.press(String(g.solution[i]));
+    await expect(sq).toHaveClass(/is-lit/);
+    await hintKey(page).click();
+    await expect(line(page)).not.toHaveCount(0);
+    await expect(sq).not.toHaveClass(/is-lit/);
   });
 
   test('with Show mistakes off, the coach never offers Why (it would say which numbers are right, Codex C2)', async ({
@@ -287,7 +302,7 @@ test.describe('behavior', () => {
     const last = g.given.findIndex((n) => !n);
     await startEasy(page);
     await placeWrong(page);
-    await coachBtn(page).click();
+    await hintKey(page).click();
     await page.keyboard.press('Control+z');
     const b = g.solution.map((n, i) => (i === last ? 0 : n));
     await patchSave(page, `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)};`);
@@ -296,7 +311,7 @@ test.describe('behavior', () => {
       .locator(`[data-i="${String(last)}"]`)
       .click();
     await page.keyboard.press(String(g.solution[last]));
-    await expect(page.locator('.play-solved-line')).toContainText('Your first Easy solve! Hints on, so no best time.');
+    await expect(page.locator('.stage-time + p')).toHaveText('No best time with a hint.');
     expect((await stored(page)).stats.best[0]).toBeNull();
   });
 
@@ -311,10 +326,13 @@ test.describe('behavior', () => {
     await placeWrong(page);
     await expect(live).toHaveText(/^\d is not right\. .+\. Mistakes: \d+\.$/);
     await expect(board(page).locator('.board-cell.is-wrong')).toHaveAttribute('aria-label', /mistake/);
-    await coachBtn(page).click();
-    await expect(live).toHaveText('One of your numbers isn’t right (red). Fix it and the coach can help again.');
+    await hintKey(page).click();
+    await expect(live).toHaveText(
+      'One of your numbers isn’t right (crossed out). Fix it and the coach can help again.',
+    );
     await page.keyboard.press('Control+z');
-    await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
     await expect(live).toHaveText('New Easy puzzle.');
     // heard only: nothing drops over the board's top rows (Codex C5)
@@ -337,14 +355,16 @@ test.describe('behavior', () => {
     }
   });
 
-  test('a new best: its own screen with the time it beat, and the best on Play home (P3, P4)', async ({ page }) => {
+  test('a new best: the time, the old one struck out beside it, and the best on Play home (P3, P4)', async ({
+    page,
+  }) => {
     const g = await startPlay(0, 0, 'free');
     const last = g.given.findIndex((n) => !n);
     await openSetup(page);
     await page.getByRole('radio', { name: 'On my own' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     await expect(board(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
     // one square left, 4:10 on the clock, and an Easy best of 5:03 to beat
     const b = g.solution.map((n, i) => (i === last ? 0 : n));
     await patchSave(
@@ -358,13 +378,12 @@ test.describe('behavior', () => {
       .locator(`[data-i="${String(last)}"]`)
       .click();
     await page.keyboard.press(String(g.solution[last]));
-    await expect(page.getByRole('heading', { level: 1, name: 'Solved!' })).toBeVisible();
-    await expect(page.getByRole('group', { name: /a new best, beat 05:03$/ })).toBeVisible();
-    await expect(page.locator('.play-best-beat')).toHaveText('beat 05:03');
-    await expect(page.locator('.play-best-line')).toHaveText(/^\d+ seconds faster than your best\.$/);
-    await expect(page.locator('.play-solved-mistakes')).toHaveCount(0); // no mistakes: nothing said
-    await expect(page.getByRole('heading', { name: 'You needed a hint for' })).toHaveCount(0); // on my own
-    await expect(page.getByRole('link', { name: /Practice what you got stuck on/ })).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { level: 1, name: /^Solved in 4 minutes .+, beating 5 minutes 3 seconds$/ }),
+    ).toBeVisible();
+    await expect(page.locator('.stage-time-old')).toHaveText('05:03');
+    await expect(page.locator('.stage-time + p')).toHaveText('New best');
+    await expect(page.locator('.stage-practice')).toHaveCount(0); // on my own
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
     await page.goto('./#/play');
     await expect(page.locator('.play-bests li').first()).toHaveText(/^Easy\s*04:1\d$/);
@@ -372,7 +391,7 @@ test.describe('behavior', () => {
 
   test('a reload while the clock runs keeps the time played (hunt B11)', async ({ page }) => {
     await startEasy(page);
-    await expect(page.locator('.play-timer')).toHaveText(/^0?0:0[3-9]$/, { timeout: 8000 });
+    await expect(page.getByRole('timer')).toHaveText(/^0?0:0[3-9]$/, { timeout: 8000 });
     await page.reload();
     await expect(page.getByRole('button', { name: 'Keep playing' }).first()).toBeVisible();
     const games = (await stored(page)).play.games as unknown as Record<string, { elapsed?: number }>;
@@ -384,21 +403,20 @@ test.describe('behavior', () => {
     await startEasy(page);
     // on a fresh board a held Enter gives one hint: it doesn't climb to Do it and play a move
     const filled = await board(page).locator('.is-user').count();
-    await coachBtn(page).focus();
+    await hintKey(page).focus();
     for (let k = 0; k < 6; k++) await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
-    await expect(coachBtn(page)).toHaveText('Where?');
+    await expect(hintKey(page)).toHaveText('Where?');
     await expect(board(page).locator('.is-user')).toHaveCount(filled);
     await placeWrong(page, true);
     await patchSave(page, 's.settings.showMistakes = false;');
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    const line = page.locator('.play-coach-line');
-    await coachBtn(page).focus();
+    await hintKey(page).focus();
     // held down: the first keydown asks, the repeats press nothing
     await page.keyboard.down('Enter');
     for (let k = 0; k < 4; k++) await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
-    await expect(line).toHaveText('Check your numbers? This shows which ones are wrong.');
+    await expect(line(page)).toHaveText('Check your numbers? This shows which ones are wrong.');
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     // no check was charged as help (a check is tier 0)
     const tiers = async () =>
@@ -407,48 +425,10 @@ test.describe('behavior', () => {
       );
     expect(await tiers()).not.toContain(0);
     // a second, separate press is a decision: it checks
-    await expect(coachBtn(page)).toHaveText('Yes, check');
-    await page.keyboard.press('Enter');
-    await expect(line).toHaveText(/isn’t right \(red\)/);
+    await page.getByRole('button', { name: 'Yes, check' }).press('Enter');
+    await expect(line(page)).toHaveText(/isn’t right \(crossed out\)/);
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
     await expect.poll(tiers).toContain(0);
-  });
-
-  // D34: mid-roll, the leaving digit slid up out of the timer and showed above it: each slot clips its digits
-  test('the timer: a rolling digit stays inside its slot (D34)', async ({ page }) => {
-    // the roll is full motion: the suite runs with motion reduced, where digits only fade
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await startEasy(page);
-    const slot = page.locator('.play-timer .roll-char').last();
-    await expect(slot).toBeVisible();
-    // catch a tick mid-roll, frozen halfway
-    const caught = await page.evaluate(
-      () =>
-        new Promise<{ clip: string; oldTop: number; slotTop: number } | null>((done) => {
-          const t0 = Date.now();
-          const look = () => {
-            const old = [...document.querySelectorAll<HTMLElement>('.play-timer .roll-old[data-old]')].at(-1);
-            const a = old?.getAnimations()[0];
-            if (old && a) {
-              a.pause();
-              a.currentTime = 100;
-              const slotEl = old.parentElement as HTMLElement;
-              done({
-                clip: getComputedStyle(slotEl).clipPath,
-                oldTop: old.getBoundingClientRect().top,
-                slotTop: slotEl.getBoundingClientRect().top,
-              });
-            } else if (Date.now() - t0 > 3000) done(null);
-            else requestAnimationFrame(look);
-          };
-          look();
-        }),
-    );
-    expect(caught, 'a tick rolls within 3s').not.toBeNull();
-    if (!caught) return;
-    // the leaving digit is above its slot here, so only the slot's clip keeps it from showing
-    expect(caught.oldTop).toBeLessThan(caught.slotTop);
-    expect(caught.clip).toMatch(/^inset\(0px -2px/);
   });
 
   // D29: the color-blind shape on a wrong square read as a 6px speck: it's 14 to 18px now, inside its square
@@ -456,28 +436,18 @@ test.describe('behavior', () => {
     await startEasy(page);
     await patchSave(page, 's.settings.colorBlindShapes = true;');
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    await expect(board(page)).toHaveClass(/board-shapes/);
     await placeWrong(page);
-    const size = await page
-      .locator('.board-cell.is-wrong')
-      .first()
-      .evaluate((cell) => {
-        const after = getComputedStyle(cell, '::after');
-        const size = /^(?:\w+\([^)]*\)|\S+)/.exec(after.backgroundSize)?.[0] ?? '';
-        // the background's width, laid on a probe the size of the square (a % is of the square)
-        const probe = document.createElement('i');
-        probe.style.cssText = `position:absolute;left:0;top:0;height:1px;width:${size}`;
-        cell.append(probe);
-        const w = probe.getBoundingClientRect().width;
-        probe.remove();
-        return { w, cell: cell.getBoundingClientRect().width, img: after.backgroundImage };
-      });
-    expect(size.img).toContain('linear-gradient');
-    expect(size.w).toBeGreaterThanOrEqual(14);
-    expect(size.w).toBeLessThanOrEqual(Math.min(18, size.cell / 2));
+    const shape = page.locator('.board-cell.is-wrong > .board-shape');
+    await expect(shape).toHaveCSS('background-image', /linear-gradient/);
+    const { w, cell } = await shape.evaluate((el) => ({
+      w: el.getBoundingClientRect().width,
+      cell: el.parentElement?.getBoundingClientRect().width ?? 0,
+    }));
+    expect(w).toBeGreaterThanOrEqual(14);
+    expect(w).toBeLessThanOrEqual(Math.min(18, cell / 2));
   });
 
-  test('settings: mistakes hidden, numbers left off, shapes, auto-notes', async ({ page }) => {
+  test('settings: mistakes hidden, shapes, auto-notes; an old save’s Numbers left does nothing', async ({ page }) => {
     await startEasy(page);
     await placeWrong(page, true);
     await patchSave(
@@ -486,16 +456,14 @@ test.describe('behavior', () => {
     );
     // a reload opens the puzzle paused, as the live app does
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    await expect(page.locator('.play-mistakes')).toHaveCount(0);
+    await expect(mistakes(page)).toHaveCount(0);
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
-    await expect(page.locator('.play-keys small')).toHaveCount(0);
-    await expect(board(page)).toHaveClass(/board-shapes/);
     // A4 (owner Q4): with mistakes hidden, Hint asks before it checks, and says nothing about the number until Yes
-    await coachBtn(page).click();
-    await expect(page.locator('.play-coach-line')).toHaveText('Check your numbers? This shows which ones are wrong.');
+    await hintKey(page).click();
+    await expect(line(page)).toHaveText('Check your numbers? This shows which ones are wrong.');
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     await page.getByRole('button', { name: 'Yes, check' }).click();
-    await expect(page.locator('.play-coach-line')).toHaveText(/isn’t right \(red\)/);
+    await expect(line(page)).toHaveText(/isn’t right \(crossed out\)/);
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
     await page.keyboard.press('Control+z');
     // auto-notes (set in Settings: the tools have no Auto, D10): every possible digit
@@ -507,23 +475,56 @@ test.describe('behavior', () => {
     const label = (await empties(page).first().getAttribute('aria-label')) ?? '';
     const note = /notes ([\d ]+)/.exec(label)?.[1]?.split(' ')[0] ?? '1';
     await page.keyboard.press(note);
-    await expect(page.locator('.ui-toast')).toHaveText(/No pattern rules that note out yet\.|Auto-notes/);
-    // design review B4: with no tab pill, a toast never covers the keys, the tools or the coach
-    const t = await page.locator('.ui-toast').boundingBox();
-    for (const sel of ['.number-pad-key', '.play-tools button', '.play-coach']) {
-      for (const k of await page.locator(sel).all()) {
-        const r = await k.boundingBox();
-        if (!t || !r) continue;
+    // said on the line under the board, where the hints are
+    await expect(line(page)).toHaveText(/No pattern rules that note out yet\.|Auto-notes/);
+    await expect(page.locator('.ui-toast')).toHaveCount(0);
+  });
+
+  for (const [w, h] of [
+    [320, 568],
+    [375, 667],
+    [402, 874],
+    [768, 1024],
+    [874, 402],
+    [1280, 800],
+  ] as const)
+    test(`${String(w)}x${String(h)}: a toast in a puzzle stays off the board and off the pad`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await startEasy(page);
+      await placeWrong(page);
+      const toast = page.locator('.ui-toast');
+      await expect(toast).toHaveText('Color-blind shapes are in Settings.');
+      const t = await toast.boundingBox();
+      for (const sel of ['.board', '.puzzle-pad']) {
+        const r = await page.locator(sel).boundingBox();
+        if (!t || !r) throw new Error('not on screen');
         const apart = t.y + t.height <= r.y || r.y + r.height <= t.y || t.x + t.width <= r.x || r.x + r.width <= t.x;
-        expect(apart, `toast covers ${sel}`).toBe(true);
+        expect(apart, `the toast is over ${sel}`).toBe(true);
       }
-    }
+    });
+
+  test('the first mistake just before the last number: no toast comes over Solved', async ({ page }) => {
+    const g = await startPlay(0, 0, 'coach');
+    const last = g.given.indexOf(0);
+    await startEasy(page);
+    const b = g.solution.map((n, i) => (i === last ? 0 : n));
+    await patchSave(page, `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)};`);
+    await page.getByRole('button', { name: 'Keep playing' }).click();
+    await board(page)
+      .locator(`[data-i="${String(last)}"]`)
+      .click();
+    const right = g.solution[last] ?? 0;
+    await page.keyboard.press(String((right % 9) + 1));
+    await page.keyboard.press(String(right));
+    await expect(page.locator('.stage-time')).toBeVisible();
+    await page.waitForTimeout(2200);
+    await expect(page.locator('.ui-toast')).toHaveCount(0);
   });
 
   test('saved and resumed: reload opens paused with the clock kept; back keeps it for Continue', async ({ page }) => {
     await startEasy(page);
     await empties(page).nth(2).click();
-    await coachBtn(page).click(); // Hint
+    await hintKey(page).click(); // Hint
     await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^Time [2-9] seconds/, { timeout: 8000 });
     await page.keyboard.press('h');
     await page.keyboard.press('h');
@@ -536,11 +537,10 @@ test.describe('behavior', () => {
       .toBe(givens + 1);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
-    const t = (await page.locator('.play-paused .play-timer').textContent()) ?? '';
-    expect(t >= '00:02').toBe(true);
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    expect(((await page.getByRole('timer').textContent()) ?? '') >= '00:02').toBe(true);
     await expect(board(page).locator('.is-user')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await expect.poll(async () => (await stored(page)).play.games['play:0:0']?.paused).toBe(true);
     const cont = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
     await expect(cont).toBeVisible();
@@ -560,11 +560,11 @@ test.describe('behavior', () => {
     await startEasy(page);
     await empties(page).first().click();
     await placeWrong(page, true); // any digit the player typed keeps the puzzle theirs
-    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await page.getByRole('radio', { name: /^Medium/ }).click();
     await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
     await expect(board(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
     const medium = page.getByRole('button', { name: /^Continue your Medium puzzle/ }),
       easy = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
     await expect(medium).toBeVisible();
@@ -586,54 +586,59 @@ test.describe('behavior', () => {
     await page.getByRole('radio', { name: 'On my own' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     await expect(board(page)).toBeVisible();
-    await expect(page.locator('.play-coach')).toHaveCount(0);
+    await expect(hintKey(page)).toHaveCount(0);
     // no mode, a hint in the log: coached
     await patchSave(
       page,
       "const g = s.play.games['play:0:0']; delete g.mode; g.data.hints = [{ t: 2, tier: 1 }]; s.play.mode = 'free';",
     );
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    await expect(page.locator('.play-coach')).toBeVisible();
+    await expect(hintKey(page)).toBeVisible();
     // no mode, no hints: the mode Play is on
     await patchSave(
       page,
       "const g = s.play.games['play:0:0']; delete g.mode; g.data.hints = []; s.play.mode = 'free';",
     );
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    await expect(page.locator('.play-coach')).toHaveCount(0);
+    await expect(hintKey(page)).toHaveCount(0);
   });
 
-  test('New asks first; the clock stops while it asks; Yes starts the next puzzle', async ({ page }) => {
+  test('Start over, on Paused, asks first; Yes clears the same puzzle and its clock', async ({ page }) => {
     await startEasy(page);
-    await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
-    const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
-    await expect(dlg).toContainText('You just started your Easy puzzle. Starting a new one ends it.');
-    const t = await page.locator('.play-timer').textContent();
-    await page.waitForTimeout(1500);
-    expect(await page.locator('.play-timer').textContent()).toBe(t);
+    await placeWrong(page, true);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Start over?' });
+    await expect(dlg).toContainText('This clears your numbers and notes. It can’t be undone.');
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
-    await expect(dlg).toBeHidden();
-    await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
-    await dlg.getByRole('button', { name: 'Yes, new puzzle' }).click();
-    await expect(page.locator('#app-live')).toHaveText('New Easy puzzle.');
-    await expect(page.locator('.ui-toast')).toHaveCount(0);
-    await expect.poll(async () => Object.keys((await stored(page)).play.games)).toEqual(['play:0:1']);
-    expect((await stored(page)).play.cur[0]).toBe(1);
+    await expect(board(page).locator('.is-user')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await dlg.getByRole('button', { name: 'Yes, start over' }).click();
+    await expect(board(page)).toBeVisible();
+    await expect(board(page).locator('.is-user')).toHaveCount(0);
+    await expect(mistakes(page)).toHaveCount(0);
+    await expect(page.getByRole('timer')).toHaveText(/^00:0[01]$/);
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    // the same puzzle, not the next one
+    const g = await startPlay(0, 0, 'coach');
+    await expect(board(page).locator('.is-given')).toHaveCount(g.given.filter(Boolean).length);
+    await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(0);
   });
 
   test('setup: a level with a puzzle open asks before replacing it', async ({ page }) => {
     await startEasy(page);
-    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
     await expect(dlg).toContainText('You just started your Easy puzzle. Starting a new one ends it.');
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Back to Play' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
     // Medium has none: it starts at once, and Easy stays open
     await page.getByRole('radio', { name: /Medium/ }).click();
     await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
-    await expect(page.locator('.play-level-chip')).toHaveText('Medium');
+    await expect(page.getByRole('heading', { level: 1, name: 'Medium puzzle' })).toBeAttached();
     await expect
       .poll(async () => Object.keys((await stored(page)).play.games).sort())
       .toEqual(['play:0:0', 'play:1:0']);
@@ -657,21 +662,23 @@ test.describe('behavior', () => {
     await other.goto('./#/play');
     await expect(other.getByRole('heading', { level: 1, name: 'Play' })).toBeVisible();
     // the newest tab writes; the first one stays on its board and says why: keys off, the clock stopped
-    const banner = page.locator('.play-other-tab');
-    await expect(banner).toContainText('Gridschool is open in another tab.');
+    const said = page.getByText('Gridschool is open in another tab.').filter({ visible: true });
+    const take = page.getByRole('button', { name: 'Use this tab' });
+    await expect(said.first()).toBeVisible();
     await expect(board(page)).toBeVisible();
-    await expect(page.getByRole('button', { name: /^1, \d left$/ })).toBeDisabled();
-    const t = await page.locator('.play-timer').textContent();
+    await expect(page.locator('.stage-pad')).toHaveAttribute('inert', '');
+    const t = await page.getByRole('timer').textContent();
     await page.waitForTimeout(1500);
-    expect(await page.locator('.play-timer').textContent()).toBe(t);
+    expect(await page.getByRole('timer').textContent()).toBe(t);
     // Paused says it too
     await page.getByRole('button', { name: 'Pause' }).click();
-    await expect(banner).toContainText('Gridschool is open in another tab.');
-    await page.getByRole('button', { name: 'Keep playing' }).last().click();
-    await banner.getByRole('button', { name: 'Use this tab' }).click();
-    await expect(banner).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+    await expect(said.first()).toBeVisible();
+    await take.click();
+    await expect(take).toHaveCount(0);
+    await page.getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page)).toBeVisible();
-    await expect(page.getByRole('button', { name: /^1, \d left$/ })).toBeEnabled();
+    await expect(page.locator('.stage-pad')).not.toHaveAttribute('inert', '');
     // and now the other tab is the read-only one, on setup too
     await expect(other.locator('.play-other-tab')).toContainText('Gridschool is open in another tab.');
     await expect(other.getByRole('button', { name: /^Continue your Easy puzzle/ })).toBeVisible();
@@ -759,73 +766,82 @@ test('Play setup (design review P12): "in Settings." has no gap before the perio
   await expect(link).toHaveCSS('padding-right', '0px');
 });
 
-test('Paused: the covered board is nine plain green squares, with no numbers on them', async ({ page }) => {
+test('Paused: one number rests on an empty grid, and none of yours is drawn', async ({ page }) => {
   await startEasy(page);
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
-  await expect(page.locator('.play-cover i')).toHaveCount(9);
-  await expect(page.locator('.play-cover')).toHaveText('');
-  await expect(page.locator('.board')).toHaveCount(0);
+  await expect(page.locator('.stage-rest')).toHaveText(/^[1-9]$/);
+  await expect(page.locator('.board-cell')).toHaveCount(0);
 });
 
-test('Play on a laptop (re-check N14): the keys are three across with Erase as a full row; the board stays 40px off the window bottom', async ({
-  page,
-}) => {
-  test.skip(size(page).width < 900, 'a laptop layout');
+test('the board and the pad at every size: DESIGN.md’s keys and tools, all on screen', async ({ page }) => {
+  test.skip(!test.info().project.name.endsWith('-phone'), 'sets its own sizes');
   await startEasy(page);
-  for (const h of [800, 720]) {
-    await page.setViewportSize({ width: 1280, height: h });
-    const keys = await page
-      .locator('.play-keys .number-pad-key:not(.number-pad-erase)')
-      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
-    const erase = await page.locator('.play-keys .number-pad-erase').boundingBox();
-    const pad = await page.locator('.play-keys').boundingBox();
-    expect(erase && pad && Math.abs(erase.width - pad.width) < 1, 'Erase spans the pad').toBe(true);
-    expect(erase && erase.height >= 44).toBe(true);
-    expect(keys.length).toBe(9);
-    const b = await board(page).boundingBox();
-    expect(b && b.y + b.height, `board bottom at ${String(h)}`).toBeLessThanOrEqual(h - 40);
+  // the window, a key, a tool, the pad's height
+  for (const [w, h, key, tool, pad] of [
+    [320, 568, [58, 44], [74, 44], 146],
+    [375, 667, [65, 49], [84, 48], 176],
+    [402, 714, [71, 57], [90, 53], 196],
+    [402, 874, [71, 103], [90, 66], 300],
+    [768, 1024, [110, 103], [140, 66], 300],
+    [1280, 800, [78, 140], [101, 88], 416],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    const at = `${String(w)}x${String(h)}`;
+    const box = async (sel: string) => {
+      const b = await page.locator(sel).first().boundingBox();
+      if (!b) throw new Error('no ' + sel);
+      return b;
+    };
+    for (const [sel, want] of [
+      ['.number-pad-key', key],
+      ['.ui-tools-btn', tool],
+    ] as const) {
+      const b = await box(sel);
+      expect(Math.abs(b.width - want[0]), `${at} ${sel} width ${String(b.width)}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.height - want[1]), `${at} ${sel} height ${String(b.height)}`).toBeLessThanOrEqual(1);
+    }
+    const p = await box('.puzzle-pad');
+    expect(Math.abs(p.height - pad), `${at} pad ${String(p.height)}`).toBeLessThanOrEqual(1);
+    expect(p.y + p.height).toBeLessThanOrEqual(h + 0.5);
+    // the board is square, whole, and as wide as a phone
+    const b = await box('.board');
+    expect(Math.abs(b.width - b.height)).toBeLessThanOrEqual(1);
+    if (w < 700) expect(Math.abs(b.width - w)).toBeLessThanOrEqual(1);
   }
 });
 
-test('short phones: a right number’s Why keeps the keys where they were, all on screen; 320 tools are icons with names, keys 44px (Codex C7, C15)', async ({
-  page,
-}) => {
+test('the pad never moves: words, a Why and a clash come and go above it', async ({ page }) => {
   test.skip(!test.info().project.name.endsWith('-phone'), 'sets its own phone sizes');
-  await page.setViewportSize({ width: 375, height: 667 });
+  const g = await startPlay(0, 0, 'coach');
+  const i = g.given.indexOf(0);
   await startEasy(page);
-  const sq = empties(page).first();
+  const sq = board(page).locator(`[data-i="${String(i)}"]`);
   await sq.click();
-  for (let d = 1; d <= 9 && !(await board(page).locator('.board-fx').count()); d++) {
-    await page.keyboard.press(String(d));
-    if (await page.locator('.board-cell.is-wrong').count()) await page.keyboard.press('Control+z');
-  }
+  await page.keyboard.press(String(g.solution[i]));
   const why = page.getByRole('button', { name: 'Why is this number here?' });
-  const keysBottom = () => page.locator('.play-keys').evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
   for (const [width, height] of [
     [375, 667],
     [320, 568],
   ] as const) {
     await page.setViewportSize({ width, height });
-    // a given number: no Why, the coach's idle line
     await board(page).locator('.is-given').first().click();
     await expect(why).toHaveCount(0);
-    const before = await keysBottom();
+    const before = await page.locator('.puzzle-pad').boundingBox();
     await sq.click();
     await expect(why).toBeVisible();
-    expect(Math.abs((await keysBottom()) - before), `keys stay put at ${String(width)}`).toBeLessThanOrEqual(1);
-    expect(await keysBottom()).toBeLessThanOrEqual(height);
-    if (height < 600) {
-      for (const name of ['Undo', 'Redo', 'Notes']) {
-        const label = page.locator('.play-tools .ui-tools-btn', { hasText: name }).locator('.ui-tools-label');
-        expect((await label.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
-        await expect(page.locator('.play-tools').getByRole('button', { name: new RegExp('^' + name) })).toHaveCount(1);
-      }
-      const keyH = await page
-        .locator('.play-keys .number-pad-key')
-        .evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
-      expect(keyH).toBeGreaterThanOrEqual(44);
+    expect(await page.locator('.puzzle-pad').boundingBox()).toEqual(before);
+    // a long Why takes the pad's place, never the board's, and gives it back
+    await why.click();
+    await expect(line(page).first()).toHaveText(/\d/);
+    const over = page.locator('.stage-words');
+    if (await over.count()) {
+      const [o, b] = [await over.boundingBox(), await board(page).boundingBox()];
+      expect(o && b && o.y >= b.y + b.height - 1).toBe(true);
+      await over.getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('button', { name: 'Read it again' })).toBeVisible();
     }
+    expect(await page.locator('.puzzle-pad').boundingBox()).toEqual(before);
   }
 });
 
@@ -857,7 +873,7 @@ test.describe('iPhone haptics', () => {
     await expect(board(page)).toBeVisible();
     const cell = empties(page).first();
     await cell.click();
-    const key = page.locator('.play-keys .number-pad-key:not(.number-pad-erase, .is-done)').first();
+    const key = page.locator('.number-pad-key:not(.number-pad-erase, .is-spent)').first();
     const tick = key.locator('input.haptic-tick');
     await expect(tick).toHaveAttribute('aria-hidden', 'true');
     await expect(tick).toHaveAttribute('tabindex', '-1');

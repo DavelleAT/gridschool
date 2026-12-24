@@ -46,3 +46,10 @@ button.ui-row:focus-visible {
   min-height: 64px;
   font-weight: 700;
 }
+/* a setting that can't be used now, its words and its switch together */
+.ui-row-off {
+  opacity: 0.5;
+}
+.ui-row-off .ui-switch {
+  opacity: 1;
+}

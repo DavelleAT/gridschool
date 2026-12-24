@@ -71,7 +71,7 @@ export function SwitchRow({ title, sub, checked, onChange, disabled }: SwitchRow
   const id = useId();
   return (
     <div role="listitem" className="ui-row-item">
-      <div className="ui-row">
+      <div className={'ui-row' + (disabled ? ' ui-row-off' : '')}>
         {/* the words flip the switch too (Codex C20); its spoken name stays the title */}
         <label className="ui-row-text" htmlFor={id}>
           <b>{title}</b>

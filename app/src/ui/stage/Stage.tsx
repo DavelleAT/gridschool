@@ -2,7 +2,7 @@
 // (or Paused's and Solved's words and buttons). On a laptop, and on a phone held sideways, the board takes the left and
 // everything else the right. Play and the first sudoku share it. It never scrolls.
 import type { ReactNode } from 'react';
-import { Button } from '../Button';
+import { Button, LinkButton } from '../Button';
 import './Stage.css';
 
 export function Stage({ children, className }: { children: ReactNode; className?: string }) {
@@ -47,14 +47,14 @@ export function StageButtons({
   );
 }
 function StageAct({ label, onClick, href, variant }: StageButton & { variant: 'main' | 'quiet' | 'line' }) {
+  if (href)
+    return (
+      <LinkButton variant={variant} href={href} onClick={onClick}>
+        {label}
+      </LinkButton>
+    );
   return (
-    <Button
-      variant={variant}
-      onClick={() => {
-        onClick?.();
-        if (href) window.location.hash = href;
-      }}
-    >
+    <Button variant={variant} onClick={onClick}>
       {label}
     </Button>
   );

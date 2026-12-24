@@ -58,8 +58,26 @@ async function addColorMath(page: Page) {
             ? getComputedStyle(e.parentElement as Element, '::before').backgroundColor
             : getComputedStyle(e).backgroundColor,
         );
-        if (c[3] > 0) layers.push(c);
-        if (c[3] >= 1) break;
+        // a board square: its fill is drawn over it (::after), then the beams that cross it, then the box under them
+        if (e.matches('.board-cell')) {
+          const r = e.getBoundingClientRect(),
+            x = r.x + r.width / 2,
+            y = r.y + r.height / 2;
+          const under = [...(e.closest('.board')?.querySelectorAll('.board-beam:not(.is-outline), .board-box') ?? [])]
+            .filter((u) => {
+              const b = u.getBoundingClientRect();
+              return b.left < x && x < b.right && b.top < y && y < b.bottom;
+            })
+            .sort((u) => (u.matches('.board-box') ? 1 : -1));
+          const fill = getComputedStyle(e, '::after');
+          const all = [
+            fill.content === 'none' ? [0, 0, 0, 0] : parse(fill.backgroundColor),
+            c,
+            ...under.map((u) => parse(getComputedStyle(u).backgroundColor)),
+          ] as RGBA[];
+          for (const l of all) if (l[3] > 0 && !layers.some((x) => x[3] >= 1)) layers.push(l);
+        } else if (c[3] > 0) layers.push(c);
+        if (layers.some((l) => l[3] >= 1)) break;
       }
       let acc = parse(getComputedStyle(document.body).backgroundColor);
       if (acc[3] < 1) acc = [1, 1, 1, 1];
@@ -175,7 +193,9 @@ export async function focusRings(page: Page, max = 60): Promise<string[]> {
       const cs = getComputedStyle(el);
       if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2)
         return { name, err: `${name}: no ring`, again };
-      const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(el.parentElement ?? el));
+      // a board square's ring is drawn inside it, on the square's own color
+      const on = el.matches('.board-cell') ? el : (el.parentElement ?? el);
+      const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(on));
       return { name, err: r < 3 ? `${name}: ring ${r.toFixed(2)}:1` : null, again };
     });
     if (res.again) {

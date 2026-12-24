@@ -384,6 +384,10 @@
 .board-cell:is(.is-open, .m-alone, .is-wrong.is-sel):focus-visible {
   outline-color: var(--ink);
 }
+.board-cell:is(.is-lit, .is-awake):focus-visible,
+.board-solved .board-cell:focus-visible {
+  outline-color: var(--seen-ink);
+}
 
 /* ---- color-blind shapes: a small filled square on right squares, a small x on wrong ones, top right ---- */
 .board-shape {
