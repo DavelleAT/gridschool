@@ -130,7 +130,7 @@ export const lesson: StepLesson = {
       id: 'tip',
       part: 'tip',
       h: 'Where to start',
-      p: 'Start with a square whose {beam|row, column and box} are nearly full. The more numbers it sees, the fewer it can be.',
+      p: 'Start with squares that see a lot of numbers in their {beam|row, column and box}. They’re the ones most likely to be down to two or three.',
       open: [HERE],
       beams: around,
       center: both,
