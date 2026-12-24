@@ -69,39 +69,43 @@ test('small Use it warning stays at the edge, clear of the number', async ({ pag
 });
 
 for (const theme of ['light', 'dark']) {
-  test(theme + ' Watch diamonds leave the 9 intact at both text sizes', async ({ page }) => {
+  test(theme + ' Watch: circles and diamonds leave the 9 whole at both text sizes', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await openLesson(page, 'colouring/watch', theme);
-    for (let step = 0; step < 9; step++) {
-      await page.getByRole('button', { name: 'Next', exact: true }).click();
-    }
-    const badges = page.locator('.m-orange .n-link');
-    await expect(badges).toHaveCount(4);
+    await expect(page.locator('.teach-words h2')).toBeVisible();
+    const marks = page.locator('.board-cell:is(.m-circle, .m-diamond)');
+    for (
+      let k = 0;
+      k < 19 && !((await page.locator('.m-circle').count()) && (await page.locator('.m-diamond').count()));
+      k++
+    )
+      await page.keyboard.press('ArrowRight');
+    expect(await marks.count()).toBeGreaterThan(3);
     for (const size of ['default', 'bigger']) {
       await page.evaluate((size) => {
         document.documentElement.dataset.text = size;
       }, size);
-      const metrics = await badges.evaluateAll((nodes) =>
-        nodes.map((el) => {
-          const style = getComputedStyle(el);
-          const backing = getComputedStyle(el, '::before');
+      const seen = await marks.evaluateAll((cells) =>
+        cells.map((cell) => {
+          const note = cell.querySelector('.board-big-note i');
+          const mark = getComputedStyle(cell, '::after');
           return {
-            text: el.textContent,
-            clip: style.clipPath,
-            layer: Number(style.zIndex),
-            shape: backing.clipPath,
-            width: parseFloat(backing.width),
-            font: parseFloat(style.fontSize),
+            text: note?.textContent,
+            over: Number(note ? getComputedStyle(note).zIndex : 0),
+            font: parseFloat(note ? getComputedStyle(note).fontSize : '0'),
+            mark: parseFloat(mark.width),
+            // told apart by shape, not only by color
+            shape: cell.classList.contains('m-circle') ? mark.borderTopLeftRadius === '50%' : mark.transform !== 'none',
           };
         }),
       );
-      for (const m of metrics) {
+      for (const m of seen) {
         expect(m.text).toBe('9');
-        expect(m.clip).toBe('none');
-        expect(m.layer).toBeGreaterThan(0);
-        expect(m.shape).toContain('polygon');
-        expect(m.font).toBeGreaterThanOrEqual(size === 'bigger' ? 9 : 8);
-        expect(m.width).toBeGreaterThanOrEqual(m.font * 1.35);
+        expect(m.over).toBeGreaterThan(0);
+        expect(m.shape).toBe(true);
+        expect(m.font).toBeGreaterThanOrEqual(16);
+        // a 9 is about half as wide as it is tall
+        expect(m.mark).toBeGreaterThanOrEqual(m.font);
       }
     }
   });

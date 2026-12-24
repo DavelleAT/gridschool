@@ -1,6 +1,6 @@
-// The lesson player (Scanning and X-Wing, engine/steps): every step fits at every size, push to see, where someone left
-// off, and one player for each lesson.
+// The lesson player (engine/steps): every step of every lesson fits at every size, push to see, and where someone left off.
 import { expect, test, type Page } from '@playwright/test';
+import { IDS } from '../src/engine';
 import type { SaveV1 } from '../src/save/types';
 
 const SIZES = [
@@ -45,7 +45,7 @@ const rows = async (page: Page) =>
     Number(/is in row (\d)/.exec(l)?.[1]),
   );
 
-/** Every lesson in the new player, and its number of steps. Add a lesson here when it moves (engine/steps/README.md). */
+/** Every lesson, and its number of steps (engine/steps/README.md). */
 const STEPS = {
   scan: 11,
   notes: 10,
@@ -143,6 +143,9 @@ for (const [lesson, count] of Object.entries(STEPS))
           if (m.h2.t < m.top.b - 1) bad.push(`${where}: the name is under the top bar`);
           if (m.p.b > (besides ? m.foot.t : m.board.t)) bad.push(`${where}: the words run past their area`);
           if (Math.max(m.p.r, m.h2.r, ...m.words) > w) bad.push(`${where}: words past the edge`);
+          // held sideways, all nine rows from the top of the window, and the words beside them (D3)
+          if (m.board.t < -0.5 || m.board.b > h + 0.5) bad.push(`${where}: a row of the board is off the screen`);
+          if (w > h && (m.board.t > 20 || !besides)) bad.push(`${where}: the board isn’t at the top, beside the words`);
           if (m.foot.b > h || (!besides && m.board.b > m.foot.t)) bad.push(`${where}: Next isn’t whole`);
           if (m.board.w < 239.5) bad.push(`${where}: the board is only ${String(m.board.w)}`);
           if (m.small < (bigger ? 18 : 16)) bad.push(`${where}: ${String(m.small)}px words`);
@@ -371,17 +374,11 @@ test('someone halfway through the old X-Wing lands on the step that teaches the 
   await expect(page).toHaveURL(/#\/learn\/xwing\/practice$/);
 });
 
-// one test per lesson: a loop over all of them in one test runs out of time as lessons are added
-for (const id of [...Object.keys(STEPS), 'xyzwing', 'swordfish']) {
-  const isNew = id in STEPS;
-  test(`${id} plays in the ${isNew ? 'new' : 'old'} player, and only there`, async ({ page }) => {
-    await open(page, `learn/${id}/watch`);
-    await expect(page.locator('.board')).toBeVisible();
-    await expect(page.locator('.stage.teach')).toHaveCount(isNew ? 1 : 0);
-    await expect(page.locator('.lesson-watch')).toHaveCount(isNew ? 0 : 1);
-  });
-}
+test('every lesson is in STEPS, so none goes unchecked here', () => {
+  expect(Object.keys(STEPS).sort()).toEqual([...IDS].sort());
+});
 
+// one test per lesson: a loop over all of them in one test runs out of time as lessons are added
 for (const [lesson, count] of Object.entries(STEPS))
   test(`${lesson}: never more than two pairs of eyes, on any step`, async ({ page }) => {
     await open(page, `learn/${lesson}/watch`);
@@ -391,4 +388,46 @@ for (const [lesson, count] of Object.entries(STEPS))
       expect(await page.locator('.board-eyes').count(), `${lesson} step ${String(k)}`).toBeLessThanOrEqual(2);
       if (k < count) await next(page).click();
     }
+  });
+
+for (const lesson of ['strong', 'skyscraper', 'kite', 'er', 'wwing', 'xwing'] as const)
+  test(`${lesson}: a strong link’s line crosses only faded numbers, never a note or a number in use`, async ({
+    page,
+  }) => {
+    await open(page, `learn/${lesson}/watch`);
+    await expect(name(page)).toBeVisible();
+    let lines = 0;
+    for (let k = 1; k <= STEPS[lesson]; k++) {
+      await expect(page.locator('.ui-steps')).toHaveAttribute(
+        'aria-label',
+        `Step ${String(k)} of ${String(STEPS[lesson])}`,
+      );
+      const { hits, n } = await page.evaluate(() => {
+        const out = new Set<string>();
+        const inUse = [
+          ...document.querySelectorAll('.board-cell:not(.m-far) .board-digit, .board .board-notes i'),
+        ].filter((e) => e.textContent.trim());
+        const drawn = [...document.querySelectorAll<SVGPathElement>('.is-tie .teach-line')];
+        for (const line of drawn) {
+          const m = line.getScreenCTM();
+          if (!m) continue;
+          for (let u = 0; u <= 1; u += 0.02) {
+            const at = line.getPointAtLength(line.getTotalLength() * u).matrixTransform(m);
+            for (const e of inUse) {
+              // the number's ink: its box less the line-height padding round it
+              const r = e.getBoundingClientRect();
+              const padY = r.height * 0.18,
+                padX = r.width * 0.12;
+              if (at.x > r.left + padX && at.x < r.right - padX && at.y > r.top + padY && at.y < r.bottom - padY)
+                out.add(e.textContent);
+            }
+          }
+        }
+        return { hits: [...out], n: drawn.length };
+      });
+      lines += n;
+      expect(hits, `step ${String(k)}`).toEqual([]);
+      if (k < STEPS[lesson]) await page.keyboard.press('ArrowRight');
+    }
+    expect(lines).toBeGreaterThan(0);
   });

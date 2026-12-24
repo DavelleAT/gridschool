@@ -194,23 +194,6 @@ test('Today: a rest day inside the streak looks and reads different from a misse
 test.describe('short phones and sideways: the main action is on screen (Codex C8)', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) > 899, 'phones only');
 
-  test('320x568 Watch: Next is on screen at every step', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
-    // the old player's; the new one's is in lesson-player.spec.ts
-    for (const id of ['swordfish', 'xywing', 'xyzwing']) {
-      await open(page, `learn/${id}/watch`, 'light');
-      const next = page.locator('.watch-next');
-      for (let k = 0; k < 40; k++) {
-        const box = await next.boundingBox();
-        // with room to spare (the lesson header grew 23px in Codex R3 #1, and an 80% board left Next 4px short on CI);
-        // CI's taller fonts leave about 18px, macOS about 38px
-        expect(box && box.y + box.height, `${id} step ${String(k + 1)}`).toBeLessThanOrEqual(568 - 12);
-        if ((await next.textContent()) !== 'Next') break;
-        await next.click();
-      }
-    }
-  });
-
   test('320x568 Spot: Check is on screen, and no "Your best" line before there is one', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     for (const id of ['xwing', 'pointing']) {

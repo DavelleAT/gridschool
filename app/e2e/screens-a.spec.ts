@@ -1365,7 +1365,7 @@ test('Header top (design review P11): the first header button sits where its scr
   for (const [route, top] of [
     ['#/settings', 8],
     ['#/settings/about', 8],
-    ['#/learn/swordfish/watch', 14],
+    ['#/learn/swordfish/practice', 14],
     ['#/intro/2', 14],
   ] as const) {
     await open(page, route, route.includes('intro') ? WELCOMED : MID);

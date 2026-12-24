@@ -260,11 +260,11 @@ for (const scr of SCREENS) {
 
 // ---------------------------------------------------------------- focus
 
-// the new player (Scanning, Hidden singles) has no parts to tab to, so Tab goes on to its board; the old one's go to the parts
+// a lesson has no stages to tab to, so Tab goes on to its board
 for (const [id, title, on] of [
   ['scan', 'Scanning', /^Row 1, column 1/],
   ['hiddensingle', 'Hidden singles', /^Row 1, column 1/],
-  ['swordfish', 'Swordfish', /Watch/],
+  ['swordfish', 'Swordfish', /^Row 1, column 1/],
 ] as const)
   test(`a lesson, ${id}: focus moves to its title; Tab goes on with a visible ring, Shift+Tab to Close`, async ({
     page,
@@ -632,22 +632,6 @@ test('Learn: the current lesson sits in the icon column with a compact Start ins
   }
 });
 
-test('Watch, last step (re-check N9): the corner squares stay square; lines stay inside the frame', async ({
-  page,
-}) => {
-  await open(page, 'learn/wwing/watch', 'light', master); // still in the old player
-  const next = page.getByRole('button', { name: 'Next', exact: true });
-  await expect(next).toBeVisible();
-  for (let i = 0; i < 20 && (await next.count()); i++) await next.click();
-  await expect(page.locator('.lesson-board-wrap .board-overlay')).toBeAttached();
-  const corner = page.locator('.lesson-board-wrap .board-row').last().locator('.board-cell').last();
-  await expect(corner).toHaveCSS('border-bottom-right-radius', '0px');
-  await expect(corner).toHaveCSS('border-bottom-width', '0px');
-  const first = page.locator('.lesson-board-wrap .board-row').last().locator('.board-cell').first();
-  await expect(first).toHaveCSS('border-bottom-left-radius', '0px');
-  await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('overflow', 'hidden');
-});
-
 test('Use it coach at 375 (re-check N11): the words start at the top of the card; More never covers a word', async ({
   page,
 }) => {
@@ -723,7 +707,7 @@ test('Lesson stage chips on a laptop (re-check N15): at most 140px each, left-al
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, 'learn/swordfish/watch', 'light', master);
+  await open(page, 'learn/swordfish/practice', 'light', master);
   await expect(page.locator('.lesson-stage')).toHaveCount(4);
   const chips = await page.locator('.lesson-stage').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   expect(chips).toHaveLength(4);
@@ -755,11 +739,9 @@ test('Learn: a locked skill opens nothing; a toast says which skill comes first'
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
-/** The step Watch is on, as it's read out, in the new player (.teach) or the old one. */
+/** The step a lesson is on, as it's read out. */
 const watchStep = async (page: Page) =>
-  Number(
-    /Step (\d+) of/.exec(await page.locator('.teach-words .sr-only, .watch-card-top .sr-only').innerText())?.[1] ?? 0,
-  );
+  Number(/Step (\d+) of/.exec(await page.locator('.teach-words .sr-only').innerText())?.[1] ?? 0);
 
 test('Learn after opening an advanced lesson: earlier levels say what is really learned (hunt B9)', async ({
   page,
@@ -918,18 +900,14 @@ test('Learn (owner 12/13): the optional notes group starts shut, open only while
   await expect(side).toHaveAttribute('aria-expanded', 'true');
 });
 
-// both players: X-Wing is written as steps, Swordfish still has the old frames
-for (const [id, back] of [
-  ['xwing', 'Back'],
-  ['swordfish', 'Previous step'],
-] as const)
+for (const id of ['xwing', 'swordfish'])
   test(`Watch, ${id}: Next and Back step through, and where you are is saved`, async ({ page }) => {
     await open(page, `learn/${id}/watch`);
     await expect.poll(() => watchStep(page)).toBe(1);
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect.poll(() => watchStep(page)).toBe(3);
-    await page.getByRole('button', { name: back, exact: true }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect.poll(() => watchStep(page)).toBe(2);
     await expect.poll(async () => (await readSave(page)).learn.lessons[id]?.watchFrame).toBe(1);
     await page.reload();
@@ -949,7 +927,7 @@ test('Watch (owner 12/9): no self-play and no section row; arrow keys and a side
   await page.keyboard.press('ArrowLeft');
   await expect.poll(() => watchStep(page)).toBe(2);
   const swipe = (x0: number, x1: number, y1 = 300) =>
-    page.locator('.watch-swipe').evaluate(
+    page.locator('.stage-board').evaluate(
       (el, [a, b, c]) => {
         const ev = (type: string, x: number, y: number) =>
           new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 1, clientX: x, clientY: y });
@@ -965,17 +943,11 @@ test('Watch (owner 12/9): no self-play and no section row; arrow keys and a side
   await swipe(200, 215); // a tap: nothing
   await swipe(200, 120, 520); // mostly down: a scroll, nothing
   await expect.poll(() => watchStep(page)).toBe(2);
-  // D11: the chip names the part you're in on every step, and nothing beside it repeats the count
-  const top = page.locator('.watch-card-top');
-  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText('What it is');
-  for (let k = 0; k < 30; k++) {
-    if (/Why|More|Careful|In short/.test(await top.locator('[aria-hidden="true"]').first().innerText())) break;
-    await page.keyboard.press('ArrowRight');
-  }
-  await expect(top.locator('.ui-chip [aria-hidden="true"]')).toHaveText(
-    /^(Why it works|More examples|Careful|In short)$/,
-  );
-  await expect(top.locator('.lesson-micro')).toHaveCount(0);
+  // the part you're in is read out on every step (D11)
+  const said = page.locator('.teach-words .sr-only');
+  await expect(said).toHaveText('Step 2 of 19, What it is.');
+  for (let k = 0; k < 30 && !/Why it works/.test(await said.innerText()); k++) await page.keyboard.press('ArrowRight');
+  await expect(said).toHaveText(/^Step \d+ of 19, Why it works\.$/);
 });
 
 test('Watch it again (audit A4): a walkthrough watched to the end starts over, and Keep going stays on Practice', async ({
@@ -1755,15 +1727,17 @@ test('Mastered: the level shelf counts what you have mastered in this level, and
     .toBeGreaterThan(0.99);
 });
 
-test('Watch: every walkthrough counts its steps with the same bar, short or long (audit C5, D32)', async ({ page }) => {
-  for (const id of ['swordfish', 'xywing', 'together']) {
+test('Watch: every lesson counts its steps with the same markers, short or long (audit C5, D32)', async ({ page }) => {
+  for (const id of ['nakedsingle', 'swordfish', 'together']) {
     await open(page, `learn/${id}/watch`, 'light', master);
-    for (let k = 0; k < 4; k++) {
-      const said = await page.locator('.watch-card .sr-only').first().textContent();
-      const m = /Step (\d+) of (\d+)/.exec(said ?? '');
-      expect(m, said ?? '').not.toBeNull();
-      const pct = Math.round((Number(m?.[1]) / Number(m?.[2])) * 100);
-      await expect(page.locator('.watch-progress i')).toHaveAttribute('style', new RegExp(`width: ${String(pct)}%`));
+    const marks = page.locator('.ui-steps i');
+    await expect(marks.first()).toBeVisible();
+    const total = await marks.count();
+    for (let k = 1; k <= 4; k++) {
+      await expect(page.locator('.teach-words .sr-only')).toContainText(`Step ${String(k)} of ${String(total)},`);
+      await expect(page.locator('.ui-steps')).toHaveAttribute('aria-label', `Step ${String(k)} of ${String(total)}`);
+      await expect(page.locator('.ui-steps i.is-done')).toHaveCount(k - 1);
+      await expect(marks.nth(k - 1)).toHaveClass(/is-now/);
       await page.getByRole('button', { name: 'Next', exact: true }).click();
     }
   }
@@ -2104,25 +2078,8 @@ test('Use it Erase key (design review M3): it rubs out the notes in the selected
   await expect(notes()).toHaveCount(before);
 });
 
-test('Watch, last step (design review M4, M5): a long walkthrough shows a one-line progress bar, and a found answer is green', async ({
-  page,
-}) => {
+test('Watch: a found answer is green (design review M5)', async ({ page }) => {
   for (const theme of ['light', 'dark'] as const) {
-    await open(page, 'learn/swordfish/watch', theme);
-    await expect(page.locator('.watch-card .sr-only').first()).toContainText('Step 1 of');
-    for (let i = 0; i < 20; i++) {
-      const next = page.getByRole('button', { name: 'Next', exact: true });
-      if (!(await next.count())) break;
-      await next.click();
-      await expect(page.locator('.watch-card .sr-only').first()).toContainText(`Step ${String(i + 2)} of`);
-    }
-    await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
-    const bar = page.locator('.watch-progress');
-    await expect(bar).toBeVisible();
-    const box = await bar.boundingBox();
-    expect(box && box.height <= 10).toBe(true);
-    await expect(page.locator('.watch-progress i')).toHaveAttribute('style', /100%/);
-    // the lessons that find a number are in the new player
     await open(page, 'learn/hiddensingle/watch', theme, (v) => {
       v.learn.lessons.hiddensingle = { watchStep: 'place' } as never;
     });
@@ -2141,20 +2098,6 @@ test('Watch, last step (design review M4, M5): a long walkthrough shows a one-li
     });
     expect(look.cell, theme).toBe(look.seen);
   }
-});
-
-test('Watch on a small phone (design review M4): the last step fits 375x667 without scrolling', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  await open(page, 'learn/swordfish/watch');
-  await expect(page.locator('.watch-card .sr-only').first()).toContainText('Step 1 of');
-  for (let i = 0; i < 20; i++) {
-    const next = page.getByRole('button', { name: 'Next', exact: true });
-    if (!(await next.count())) break;
-    await next.click();
-    await expect(page.locator('.watch-card .sr-only').first()).toContainText(`Step ${String(i + 2)} of`);
-  }
-  await expect(page.getByRole('button', { name: 'Practice', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(667);
 });
 
 test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
@@ -2295,9 +2238,9 @@ test('Use it, the 4th mistake (C11, Codex R5 #1): "Won’t count" is on screen a
 });
 
 test('Lesson stage chips (design review M10): each one takes a tap across a 44px-tall area', async ({ page }) => {
-  await open(page, 'learn/swordfish/watch');
+  await open(page, 'learn/swordfish/practice');
   await expect(page.locator('.lesson-stage')).toHaveCount(4);
-  // every step, Watch under Close too: a real 44px row of its own, inside the header (Codex R3 #1)
+  // every stage, Watch under Close too: a real 44px row of its own, inside the header (Codex R3 #1)
   const hits = await page.locator('.lesson-stage').evaluateAll((els) =>
     els.map((e) => {
       const r = e.getBoundingClientRect();
@@ -2307,15 +2250,6 @@ test('Lesson stage chips (design review M10): each one takes a tap across a 44px
     }),
   );
   expect(hits).toEqual([true, true, true, true]);
-});
-
-test('Watch caption (design review P5): the caption starts right under the step chip, with no empty band above', async ({
-  page,
-}) => {
-  await open(page, 'learn/swordfish/watch');
-  const top = await page.locator('.watch-card-top').boundingBox();
-  const text = await page.locator('.watch-text').boundingBox();
-  expect(top && text && text.y - (top.y + top.height)).toBeLessThan(16);
 });
 
 test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead (a miss changes nothing); after Basics it keeps its best', async ({
@@ -2635,14 +2569,27 @@ test('Learn: a later level opens and closes in place; its skills show, the locke
   await expect(list).toHaveCount(0);
 });
 
-test('Watch: a word with a marker keeps its space in the page text, in WebKit too ("number’s places", not "number’splaces") (T15)', async ({
+test('Watch: a colored word keeps its spaces in the page text, in WebKit too ("in row 2", not "inrow 2") (T15)', async ({
   page,
 }) => {
   await open(page, 'learn/swordfish/watch');
-  for (let i = 0; i < 13; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const cap = page.locator('.watch-card p').filter({ hasText: 'places in three rows' }).first();
-  await expect(cap).toBeVisible();
-  expect(await cap.innerText()).toContain('a number’s places in three rows');
+  await expect(page.locator('.teach-words h2')).toBeVisible();
+  const total = await page.locator('.ui-steps i').count();
+  let words = 0;
+  for (let k = 1; k <= total; k++) {
+    await expect(page.locator('.ui-steps')).toHaveAttribute('aria-label', `Step ${String(k)} of ${String(total)}`);
+    const said = page.locator('.teach-words p');
+    const text = (await said.innerText()).replace(/\s/g, ' ');
+    for (const w of await said.locator('.teach-word').allInnerTexts()) {
+      const word = w.replace(/\s/g, ' ');
+      const at = text.indexOf(word);
+      expect(text.slice(0, at), text).toMatch(/^$|[ (“]$/);
+      expect(text.slice(at + word.length), text).toMatch(/^$|^[ .,:;?!)’”]/);
+      words++;
+    }
+    if (k < total) await page.keyboard.press('ArrowRight');
+  }
+  expect(words).toBeGreaterThan(5);
 });
 
 test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten answers (T17)', async ({ page }) => {
@@ -2795,7 +2742,7 @@ for (const [w, h] of [
       await noSideScroll(page);
     };
     await page.goto('./#/learn/swordfish/watch');
-    await beside('.lesson-watch .board', '.watch-say');
+    await beside('.stage-board .board', '.teach-say');
     await page.goto('./#/learn/nakedsubset/useit');
     await beside('.use-wide .board', '.use-side');
     await page.goto('./#/learn/scan/mastered');
