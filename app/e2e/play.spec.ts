@@ -785,7 +785,7 @@ test.describe('behavior', () => {
     await expect(page.getByText('Your progress is kept while this tab is open.')).toHaveCount(0);
     await cover.getByRole('button', { name: 'Play without saving' }).click();
     await expect(cover).toBeHidden();
-    await expect(page.getByText('Nothing you do here is kept.')).toBeVisible();
+    await expect(page.getByText('Not saving. Nothing here is kept.')).toBeVisible();
     await page.getByRole('button', { name: /^Start an? .* puzzle$/ }).click();
     await expect(board(page)).toBeVisible();
     const first = empties(page).first();
@@ -799,7 +799,7 @@ test.describe('behavior', () => {
     await page.goto('./#/play');
     await expect(cover).toBeHidden();
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByText('Nothing you do here is kept.')).toBeHidden();
+    await expect(page.getByText('Not saving. Nothing here is kept.')).toBeHidden();
     // the exact game and move, not just a save with a play section (Codex R1 #2)
     const saved = await page.evaluate(
       () =>

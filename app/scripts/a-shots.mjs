@@ -111,7 +111,7 @@ export const SHOTS = [
     mid,
     async (p) => {
       const box = p.locator('.restore-box');
-      await p.waitForFunction(() => document.querySelector('.restore-box')?.value.startsWith('GS'));
+      await p.waitForFunction("document.querySelector('.restore-box')?.value.startsWith('GS')");
       const code = await box.inputValue();
       await p.goto(p.url().replace(/#.*/, '#/settings/restore'));
       await p.locator('textarea').fill(code);
@@ -124,7 +124,7 @@ export const SHOTS = [
     mid,
     async (p) => {
       const box = p.locator('.restore-box');
-      await p.waitForFunction(() => document.querySelector('.restore-box')?.value.startsWith('GS'));
+      await p.waitForFunction("document.querySelector('.restore-box')?.value.startsWith('GS')");
       const code = await box.inputValue();
       await p.goto(p.url().replace(/#.*/, '#/settings/restore'));
       await p.locator('textarea').fill(code);
