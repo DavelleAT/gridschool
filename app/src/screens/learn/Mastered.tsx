@@ -1,152 +1,84 @@
-// Mastered (Alive pass 3, mock sections 4 and 15): the skill replays its own pattern on a board, the last number lands
-// like a stamp (when the pattern proves one) and a green wave goes out. Then its tile flies onto its level's shelf.
-// Two ways on: "Next skill: <name>" and Back to Today (D11: one next step). The replay plays once as the screen
-// opens; nothing waits for it, Continue works from the first frame.
-import { Fragment, useCallback, useRef, useState } from 'react';
-import { GROUPS, masteredSummary, nextToMaster, type Technique } from '../../engine';
+// A skill mastered: its name, its pattern across the board's place, and its level with the next skill lit. The pattern draws
+// itself once, the first time the screen opens after the skill is mastered; after that it's simply there.
+import { useEffect, useState, type CSSProperties } from 'react';
+import { GROUPS, nextToMaster, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
+import { takeTitleFocus } from '../../shell/focus';
+import { useFieldTop } from '../../shell/theme';
 import { useSave } from '../../save';
-import { LinkButton } from '../../ui/Button';
-import { IconClose } from '../../ui/icons';
-import { IconButton } from '../../ui/IconButton';
-import { useMotionOn } from '../../ui/motion';
-import { MasteredReplay } from './MasteredReplay';
-import type { StageProps } from './Lesson';
-import { idOf, lessonHref, lessonOf, nameOf, passRecord, spotOf } from './model';
+import { feedback } from '../../ui/feedback';
+import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
-import './mastered.css';
+import { Stage, StageButtons } from '../../ui/stage/Stage';
+import type { StageProps } from './Lesson';
+import { idOf, levelOf, lessonHref, lessonOf, nameOf } from './model';
+import { CloseLesson, OtherTab } from './TeachParts';
+import './LessonPlayer.css';
+import './Mastered.css';
 
 export default function Mastered({ t }: StageProps) {
-  const L = useSave((s) => lessonOf(s, t));
-  const spot = useSave((s) => spotOf(s, t));
-  // the cheer plays once, the first time Mastered opens after mastering (the lesson clears it on entering)
-  const [cheer] = useState(() => !!L.cheer);
-  const [ended, setEnded] = useState(false);
-  const shelf = useRef<HTMLDivElement>(null);
-  const board = useRef<HTMLDivElement>(null);
-  const motion = useMotionOn();
-
-  // the tile flies from the board onto its place on the shelf (transform only), once the replay ends
-  const onDone = useCallback(() => {
-    setEnded(true);
-    const tile = shelf.current?.querySelector<HTMLElement>('li.is-this .mst-tile');
-    const from = board.current?.getBoundingClientRect();
-    if (!tile || !from || !motion) return;
-    const to = tile.getBoundingClientRect();
-    tile.animate(
-      [
-        {
-          transform: `translate(${String(from.left + from.width / 2 - to.left - to.width / 2)}px, ${String(from.top + from.height / 2 - to.top - to.height / 2)}px) scale(2.4)`,
-        },
-        { transform: 'none' },
-      ],
-      { duration: 620, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
-    );
-  }, [motion]);
-
-  const pass = useSave((s) => passRecord(s.learn.sessions, idOf(t)));
+  // entering the screen spends the cheer, so it's read once, as it opens
+  const cheer = useSave((s) => !!lessonOf(s, t).cheer);
+  const [first] = useState(cheer);
+  useFieldTop();
+  useEffect(() => {
+    takeTitleFocus();
+    if (first) feedback('mastered');
+  }, [first]);
   const lessons = useSave((s) => s.learn.lessons);
-  const isMastered = (k: Technique) => !!lessons[idOf(k)]?.mastered;
-  const sum = masteredSummary(t, L, pass, spot, isMastered);
-  // the next skill not mastered yet (C13), not just the next in order
-  const next = nextToMaster(t, isMastered);
-  const last = next === t;
+  const mastered = (k: Technique) => !!lessons[idOf(k)]?.mastered;
+  // the next skill not mastered yet (C13), not just the next in order; itself when there's none
+  const next = nextToMaster(t, mastered);
   const name = nameOf(t);
-
+  const [level, , skills = []] = GROUPS.find((g) => g[2].includes(t)) ?? [];
   return (
-    <div className="mst">
-      <div className="mst-in">
-        <div className="mst-top">
-          <h1 className="mst-hx" id="screen-title" tabIndex={-1}>
-            You’ve mastered <span className="mst-mk">{name}</span>
+    <Stage className="teach mastered">
+      <div className="teach-field ui-field">
+        <StageTop leading={<CloseLesson />} />
+        <OtherTab />
+        <div className="teach-say">
+          <h1 id="screen-title" tabIndex={-1} className={name.length > 14 ? 'is-long' : undefined}>
+            You’ve mastered {name.replace('-Wing', '-\u2060Wing')}.
           </h1>
-          <IconButton label="Close" href={hrefFor('learn')} className="mst-close">
-            <IconClose />
-          </IconButton>
-        </div>
-        <div className="mst-replay" ref={board}>
-          <MasteredReplay t={t} name={name} onDone={onDone} />
-        </div>
-        {sum.facts.length ? (
-          <ul className="mst-facts">
-            {sum.facts.map((f) => (
-              <li key={f.label}>
-                <b>{f.value}</b> {f.label}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <div ref={shelf} className={'mst-shelf-wrap' + (ended ? ' is-ended' : '')}>
-          <LevelShelf t={t} next={last ? null : next} fresh={cheer} />
-        </div>
-        <div className="mst-act">
-          {last ? (
-            <LinkButton href={hrefFor('learn')}>Back to Learn</LinkButton>
-          ) : (
-            <LinkButton href={lessonHref(next)}>Next skill: {nameOf(next)}</LinkButton>
-          )}
-          <LinkButton variant="quiet" href={hrefFor('today')}>
-            Back to Today
-          </LinkButton>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** The level this skill is in, its skills as named tiles on a shelf: mastered ones green, the next one pink,
- *  the rest outlined. Corner and Center (a side branch, in no level) show none. */
-function LevelShelf({ t, next, fresh }: { t: Technique; next: Technique | null; fresh: boolean }) {
-  // a string, so the selector's answer is stable between renders (a new array each time loops)
-  const mastered = useSave((s) =>
-    GROUPS.flatMap((g) => g[2])
-      .filter((k) => lessonOf(s, k).mastered)
-      .join(' '),
-  )
-    .split(' ')
-    .filter(Boolean)
-    .map((k) => Number(k) as Technique);
-  const g = GROUPS.find((x) => x[2].includes(t));
-  if (!g) return null;
-  const [level, , skills] = g;
-  const done = skills.filter((k) => mastered.includes(k)).length;
-  const lit = next && skills.includes(next) && !mastered.includes(next) ? next : null;
-  const state = (k: Technique) => (mastered.includes(k) ? 'is-done' : k === lit ? 'is-next' : 'is-later');
-  const what = (k: Technique) => (mastered.includes(k) ? 'mastered' : k === lit ? 'next' : 'not yet');
-  return (
-    <div className="mst-shelf">
-      <ol className="mst-shelf-row" aria-label={level}>
-        {skills.map((k) => (
-          <li key={k} className={state(k) + (k === t ? (fresh ? ' is-this is-new' : ' is-this') : '')}>
-            <span className="mst-tile">
-              <SkillPic t={k} />
-            </span>
-            <span className="mst-name" aria-hidden="true">
-              {nameOf(k)
-                .split(' ')
-                .map((w, i) => (
-                  <Fragment key={i}>
-                    {i ? ' ' : ''}
-                    <span>{w}</span>
-                  </Fragment>
-                ))}
-            </span>
-            <span className="sr-only">
-              {nameOf(k)}, {what(k)}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="mst-shelf-cap">
-        <b>{level}</b> ·{' '}
-        {done === skills.length ? 'all ' + String(done) : `${String(done)} of ${String(skills.length)}`} mastered
-        {lit ? (
-          <>
-            {' '}
-            · <b>{nameOf(lit)}</b> is next
-          </>
-        ) : null}
-      </p>
-    </div>
+      <div className="mastered-pic">
+        <SkillPic t={t} {...(first ? { draws: 'once' as const } : {})} />
+      </div>
+      {/* Corner and Center notes are in no level */}
+      {skills.length ? (
+        <ol className="mastered-level" aria-label={level} style={{ '--n': skills.length } as CSSProperties}>
+          {skills.map((k) => {
+            const state = mastered(k) ? 'mastered' : k === next ? 'next' : 'later';
+            return (
+              <li
+                key={k}
+                className={`is-${state}`}
+                style={
+                  state === 'later'
+                    ? ({
+                        '--bg': `var(--d${String(levelOf(k) + 1)})`,
+                        '--fg': `var(--d${String(levelOf(k) + 1)}i)`,
+                      } as CSSProperties)
+                    : undefined
+                }
+              >
+                <SkillPic t={k} />
+                <span className="sr-only">{`${nameOf(k)}, ${state === 'later' ? 'not yet' : state}`}</span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+      <div className="teach-foot">
+        <StageButtons
+          main={
+            next === t
+              ? { label: 'Today', href: hrefFor('today') }
+              : { label: `Next: ${nameOf(next)}`, href: lessonHref(next) }
+          }
+        />
+      </div>
+    </Stage>
   );
 }

@@ -43,7 +43,7 @@ describe('Use it: erased answer notes come back with the rest (A5)', () => {
     expect(blanks.every((i) => s.m[i] === 0)).toBe(true);
     const r = updateUseIt(s, { type: 'hint' }).board;
     expect(r.hints).toBe(1);
-    expect(r.msg?.text).toBe('You erased notes nothing rules out yet (red). They’re back now.');
+    expect(r.msg?.text).toBe('You erased notes nothing rules out yet. They’re back now (outlined).');
     // each square gets back its starting notes that nothing rules out, its answer always among them (Codex #1)
     for (const i of blanks) {
       expect((r.m[i] ?? 0) & ~(start[i] ?? 0)).toBe(0);
@@ -68,12 +68,12 @@ describe('Use it: Hint’s repair comes from the board, not the answers (Codex #
         if ((s.m[i] ?? 0) & (1 << (d - 1)))
           s = updateUseIt({ ...s, sel: i }, { type: 'erase', cell: i, digit: d }).board;
       s = updateUseIt(s, { type: 'hint' }).board;
-      const red = s.msg?.marks.bad ?? [];
+      const back = s.msg?.marks.miss ?? [];
       const answers = blanks().filter((i) => s.sol[i] === d);
       // the marked squares are never just the answer squares (when there's more than one place it could be)
-      if (red.length && red.length === answers.length && red.every((i) => s.sol[i] === d)) solvedByRepair++;
+      if (back.length && back.length === answers.length && back.every((i) => s.sol[i] === d)) solvedByRepair++;
       // the exploit: put the number in every square the repair marked
-      for (const i of red) if (!s.b[i]) s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
+      for (const i of back) if (!s.b[i]) s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: d }).board;
     }
     expect(solvedByRepair).toBeLessThan(3);
     expect(s.done && s.counted).toBeFalsy();
@@ -87,7 +87,7 @@ describe('Use it: Hint’s repair comes from the board, not the answers (Codex #
     expect(cut.length).toBeGreaterThan(0);
     for (const [j, n] of cut) s = updateUseIt({ ...s, sel: j }, { type: 'erase', cell: j, digit: n }).board;
     const r = updateUseIt(s, { type: 'hint' }).board;
-    expect(r.msg?.marks.bad ?? []).toEqual([]);
+    expect(r.msg?.marks.miss ?? []).toEqual([]);
     for (const [j, n] of cut) expect((r.m[j] ?? 0) & (1 << (n - 1))).toBe(0);
     // a note that isn't the answer, but nothing rules out yet, comes back
     const j = s0.b.findIndex((n, i) => !n && values(s0.m[i] ?? 0).length > 2);
@@ -95,8 +95,8 @@ describe('Use it: Hint’s repair comes from the board, not the answers (Codex #
     expect(wrong).toBeGreaterThan(0);
     s = updateUseIt({ ...s0, sel: j }, { type: 'erase', cell: j, digit: wrong }).board;
     const back = updateUseIt(s, { type: 'hint' }).board;
-    expect(back.msg?.text).toBe('You erased a note nothing rules out yet (red). It’s back now.');
-    expect(back.msg?.marks.bad).toEqual([j]);
+    expect(back.msg?.text).toBe('You erased a note nothing rules out yet. It’s back now (outlined).');
+    expect(back.msg?.marks.miss).toEqual([j]);
     expect((back.m[j] ?? 0) & (1 << (wrong - 1))).toBeTruthy();
   });
 });

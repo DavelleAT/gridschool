@@ -1,0 +1,102 @@
+/* A skill mastered (the mock's .mastered, .poster and .shelf) */
+.stage.mastered {
+  /* what's under and over the words, besides the picture */
+  --rest: 285px;
+}
+.mastered .teach-field {
+  border-bottom: 0;
+}
+.mastered h1 {
+  font: 700 min(12.4vw, 56px, max(23px, (100dvh - var(--w) - var(--rest)) / 3.3)) / 1.06 var(--num);
+  letter-spacing: var(--ls-title);
+  text-wrap: balance;
+}
+.mastered h1.is-long {
+  font-size: min(9vw, 40px, max(21px, (100dvh - var(--w) - var(--rest)) / 4.3));
+}
+.mastered-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  height: var(--w);
+  background: var(--seen);
+  color: var(--seen-ink);
+  --tile: var(--seen);
+}
+.mastered-pic .skill-pic {
+  width: 76%;
+  height: 76%;
+  stroke-width: 1.5;
+}
+/* its level: mastered, next and later */
+.mastered-level {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mastered-level > li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc((var(--w) - 15px) / 6);
+  background: var(--bg);
+  color: var(--fg);
+  --tile: var(--bg);
+}
+.mastered-level > .is-mastered {
+  --bg: var(--seen);
+  --fg: var(--seen-ink);
+}
+.mastered-level > .is-next {
+  --bg: var(--open);
+  --fg: var(--open-ink);
+}
+.mastered-level .skill-pic {
+  width: 36px;
+  height: 36px;
+  stroke-width: 2.6;
+}
+.mastered .teach-foot > .stage-buttons {
+  flex: 1;
+  grid-template-columns: 1fr;
+}
+@media (max-height: 760px) {
+  .stage.mastered {
+    --rest: 180px;
+  }
+  .mastered h1.is-long {
+    font-size: min(9vw, 40px, max(18px, (100dvh - var(--w) - var(--rest)) / 4.3));
+  }
+  .mastered-level {
+    display: none;
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .stage.mastered {
+    grid-template-rows: 1fr auto auto;
+  }
+  /* the board is beside the words, so they aren't sized by what's left over it */
+  .mastered h1,
+  .mastered h1.is-long {
+    font-size: clamp(21px, 4vw, 56px);
+  }
+  .mastered > .mastered-pic {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+  }
+  .mastered > .teach-field {
+    grid-area: 1 / 2;
+  }
+  .mastered > .mastered-level {
+    grid-area: 2 / 2;
+    padding: 0 24px;
+  }
+  .mastered > .teach-foot {
+    grid-area: 3 / 2;
+  }
+}
