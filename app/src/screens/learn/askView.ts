@@ -10,6 +10,7 @@ import {
   hintCell,
   hintRungs,
   notesMultiTarget,
+  solutions,
   spotTaps,
   unitsOfCell,
   units,
@@ -382,9 +383,9 @@ export function askView(q: Question, ruled: ReadonlySet<number> = new Set(), tim
       lit(mv.key, 'strong link');
       lines = [[mv.key[0]!, mv.key[1]!]];
     } else if (timed && right && t === S.XWING) {
-      // one way it could go: the number in two corners, looking at each other along the lines it clears
+      // the number in the two corners it goes in on this puzzle, looking at each other along the lines it clears
       const four = [...mv.key].sort((a, b) => a - b);
-      const [a, b] = [four[0]!, four[3]!];
+      const [a, b] = solutions(x.b, 1)[0]?.[four[0]!] === n ? [four[0]!, four[3]!] : [four[1]!, four[2]!];
       for (const [i, j] of [
         [a, b],
         [b, a],

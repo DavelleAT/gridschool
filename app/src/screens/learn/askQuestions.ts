@@ -54,7 +54,7 @@ export const spotQuestions = (t: Technique, n = 2): [string, Question][] =>
       )
     : [];
 /** The question answered right, as the engine takes it: its own answer, handed in. */
-const answered = (q: Question): Question => {
+export const answered = (q: Question): Question => {
   const mv = q.x.move;
   const filled: Question = {
     ...q,
