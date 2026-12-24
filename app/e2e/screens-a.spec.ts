@@ -435,19 +435,24 @@ test('How sudoku works: Skip goes to Learn, says where it is, and Today moves on
 test('How sudoku works by hand: the grid, the rule, a row, a column, a box, all three, then notes', async ({
   page,
 }) => {
+  // the next step's numbers are where Next was, and a tap there right after it is a double tap: wait, as a reader does
+  const next = async () => {
+    await pick(page, 'Next').click();
+    await page.waitForTimeout(400);
+  };
   await open(page, '#/intro/1', WELCOMED);
   await expect(page.getByRole('img', { name: 'Step 1 of 10' })).toBeVisible();
   await expect(
     page.getByText('A sudoku starts with empty squares. Fill them all and it looks like this.'),
   ).toBeVisible();
   await expect(page.locator('.board-cell:not(:has(.board-digit))')).toHaveCount(0);
-  await pick(page, 'Next').click();
+  await next();
 
   // 2: any square shows its row, column and box
   await expect(page.getByText('Every row, column and box gets 1 to 9, once each.').first()).toBeVisible();
   await page.locator('.board-cell[data-i="10"]').click();
   await expect(page.locator('.board-beam:not(.is-off)')).toHaveCount(3);
-  await pick(page, 'Next').click();
+  await next();
 
   // 3 to 5: a row, a column, a box, each with one number missing. A wrong one is named, and the number it repeats
   // looks at the square, as in Play (D1)
@@ -476,7 +481,7 @@ test('How sudoku works by hand: the grid, the rule, a row, a column, a box, all 
     await expect(page.locator('.board-eyes')).toHaveCount(0);
     // the number buttons have gone: Next has the focus the last one had
     await expect(pick(page, 'Next')).toBeFocused();
-    await pick(page, 'Next').click();
+    await next();
   }
 
   // 6: all three at once, with "sees" and what it means (C32)
@@ -487,7 +492,7 @@ test('How sudoku works by hand: the grid, the rule, a row, a column, a box, all 
     'It’s 8.',
     'Every other number is already in its row, column or box. We say the square sees them.',
   ]);
-  await pick(page, 'Next').click();
+  await next();
 
   // 7: notes. A number before Notes is on says so instead of doing nothing (C25)
   await expect(said(page).first()).toHaveText('Write a note when you’re not sure.');
@@ -501,7 +506,7 @@ test('How sudoku works by hand: the grid, the rule, a row, a column, a box, all 
   await pick(page, 'Note 9').click();
   await expect(said(page).nth(1)).toHaveText('A note is a number the square could be.');
   await expect(page.locator('.board-cell[data-i="14"] .board-notes')).toHaveText('19');
-  await pick(page, 'Next').click();
+  await next();
 
   // 8: Notes are still on. Off, then the square beside it can only be 9, and the note 9 goes
   await pick(page, 'Note 9').click();
@@ -511,7 +516,7 @@ test('How sudoku works by hand: the grid, the rule, a row, a column, a box, all 
   await expect(said(page).first()).toHaveText('This 1 is in the same row.');
   await pick(page, '9').click();
   await expect(said(page)).toHaveText(['It’s 9.', 'The square with your notes sees it, so the note 9 goes.']);
-  await pick(page, 'Next').click();
+  await next();
 
   // 9: one note left
   await expect(page.locator('.board-cell[data-i="14"] .board-notes')).toHaveText('1');

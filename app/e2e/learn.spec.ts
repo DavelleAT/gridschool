@@ -657,18 +657,26 @@ test('Watch words match the pictures (C39)', async ({ page }) => {
   await open(page, 'learn/scan/watch');
   const next = page.locator('[data-lesson-key="main"]');
   const words = page.locator('.teach-words');
-  for (let k = 0; k < 3; k++) await next.click();
+  // a tap on a button that has just changed (Next, then Show me) is a double tap: wait, as a reader does
+  const steps = async (n: number) => {
+    for (let k = 0; k < n; k++) {
+      const was = await next.innerText();
+      await next.click();
+      if ((await next.innerText()) !== was) await page.waitForTimeout(400);
+    }
+  };
+  await steps(3);
   await expect(words.locator('p')).toHaveText(
     'This 3 is one row down. It sees three more of the five squares, so none of those can be 3 either.',
   );
   await expect(page.locator('.board-cell.m-out')).toHaveCount(4);
-  for (let k = 0; k < 7; k++) await next.click();
+  await steps(7);
   await expect(words.locator('h2')).toHaveText('In short');
   await expect(words.locator('p')).toHaveText(
     'Look at one row, column or box. If every empty square but one sees a 3, the 3 goes in that square. This works for any number.',
   );
   await open(page, 'learn/notes/watch');
-  for (let k = 0; k < 4; k++) await next.click();
+  await steps(4);
   await expect(words.locator('p')).toHaveText(
     'Most of the numbers in the box are out already. The 6 is the only new one, so take it out.',
   );
