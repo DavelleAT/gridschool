@@ -13,10 +13,8 @@ import {
   nextPractice,
   questionAnswer,
   questionHint,
-  shownTask,
   startCheckpoint,
   submitQuestion,
-  viewPracticeHistory,
   type PracticeState,
   type Question,
 } from '../../engine';
@@ -67,8 +65,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
     if (!readOnly && more) update(more);
   };
   const { round } = ps;
-  const task = shownTask(round);
-  const viewing = round.view !== null;
+  const task = round.task;
   const withTask = (q: Question): PracticeState => ({ ...ps, round: { ...round, task: q as typeof round.task } });
   // one heading, the level's; the question count under it (Codex C21)
   const progress = task
@@ -119,7 +116,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
                   : {
                       passed: false,
                       title: `You start with ${level}.`,
-                      line: `${String(n0 - 1)} right opens ${nextLevel}. Tap an answer above to see it again.`,
+                      line: `${String(n0 - 1)} right opens ${nextLevel}.`,
                     },
               }
             : to !== undefined
@@ -132,9 +129,6 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
                   },
                 }
               : {})}
-          onView={(i) => {
-            setPs({ ...ps, round: { ...round, view: i } });
-          }}
           actions={
             to !== undefined && (passed || start) ? (
               <>
@@ -175,7 +169,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
 
   const n = round.plan.length;
   const qi = (task as { qi?: number }).qi ?? round.i;
-  const where = [task.retry ? 'Another question' : '', viewing ? 'Looking back' : ''].filter(Boolean).join(' · ');
+  const where = task.retry ? 'Another question' : '';
   const missed = task.state !== 'right' || task.tries > 0;
   const lastQ = round.i + 1 >= n;
   const next = (retry: boolean) => {
@@ -193,18 +187,17 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
     <div className="lesson-page lesson-q">
       {header}
       <QuestionView
-        key={`${String(round.i)}:${String(round.retries)}:${String(round.view)}`}
+        key={`${String(round.i)}:${String(round.retries)}`}
         task={task}
         where={where}
         // what a check is, in the hint line beside Hint on its first question: no line of its own above the board (B20)
-        {...(qi === 0 && !task.retry && !viewing
+        {...(qi === 0 && !task.retry
           ? {
               rest: skip
                 ? `Get ${String(n - 1)} right and ${nextLevel} opens.`
                 : 'Just practice: it won’t change your progress.',
             }
           : {})}
-        viewing={viewing}
         readOnly={readOnly}
         onChange={(q) => {
           put(withTask(q));
@@ -225,51 +218,28 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
         onReveal={() => {
           put(withTask(questionAnswer(task)));
         }}
-        done={
-          viewing
+        done={[
+          ...(missed && !task.retry
             ? [
                 {
-                  label:
-                    round.view !== null && round.view < round.hist.length - 1
-                      ? 'Next'
-                      : round.task
-                        ? 'Next'
-                        : 'Results',
-                  variant: 'main',
+                  // C34: says what it does (a new question of the same kind)
+                  label: 'One more like this',
+                  variant: 'quiet' as const,
                   onClick: () => {
-                    put({ ...ps, round: viewPracticeHistory(round, 'forward') });
+                    next(true);
                   },
                 },
               ]
-            : [
-                ...(missed && !task.retry
-                  ? [
-                      {
-                        // C34: says what it does (a new question of the same kind)
-                        label: 'One more like this',
-                        variant: 'quiet' as const,
-                        onClick: () => {
-                          next(true);
-                        },
-                      },
-                    ]
-                  : []),
-                {
-                  label: lastQ ? 'See results' : 'Next',
-                  variant: 'main',
-                  onClick: () => {
-                    next(false);
-                  },
-                },
-              ]
-        }
-        back={{
-          label: 'Previous question',
-          disabled: viewing ? round.view === 0 : !round.hist.length,
-          onClick: () => {
-            put({ ...ps, round: viewPracticeHistory(round, 'back') });
+            : []),
+          {
+            label: lastQ ? 'See results' : 'Next',
+            variant: 'main',
+            onClick: () => {
+              next(false);
+            },
           },
-        }}
+        ]}
+        back={{ label: 'Previous question', disabled: true, onClick: () => undefined }}
       />
     </div>
   );

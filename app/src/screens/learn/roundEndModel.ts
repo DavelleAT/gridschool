@@ -21,9 +21,9 @@ export interface RoundEnd {
   state: RoundEndState;
   first: number;
   total: number;
-  /** One per question in the plan, in order; `view` is the answer it opens (an index into hist). */
+  /** One per question in the plan, in order. */
   /** `digit` is the digit the question is about (what the tile shows; 0 when it has none: the tile shows its number). */
-  tiles: { kind: TileKind; view: number; digit: number }[];
+  tiles: { kind: TileKind; digit: number }[];
   /** Use it puzzles still to solve before the skill is mastered (the checklist in the clean state). */
   applyLeft: number;
   /** Right-first-time answers still needed to pass (the not-clean state only; 0 otherwise). */
@@ -58,7 +58,7 @@ export function roundEnd(
         : tries.some((q) => q.state === 'right')
           ? 'later'
           : 'missed';
-    return { kind, view: one ? round.hist.indexOf(one) : 0, digit: moveDigit(one) };
+    return { kind, digit: moveDigit(one) };
   });
   const applyLeft = hasApply(round.t) ? Math.max(0, applyNeed(round.t) - applySolved(round.t, L)) : 0;
   const state: RoundEndState = round.clean

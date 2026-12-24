@@ -45,8 +45,6 @@ export interface QuestionViewProps {
   task: Question;
   /** "Practice, 3 of 6" */
   where?: string;
-  /** Looking back at an answered question: no input, no hints. */
-  viewing?: boolean;
   readOnly?: boolean;
   onChange: (task: Question) => void;
   onCheck: (task: Question) => void;
@@ -83,10 +81,10 @@ function panelTitle(task: Question) {
 }
 
 export function QuestionView(props: QuestionViewProps) {
-  const { task, viewing = false, readOnly = false, onChange } = props;
+  const { task, readOnly = false, onChange } = props;
   const v = boardView(task);
   const p = promptFor(task);
-  const open = task.state === 'open' && !viewing && !readOnly;
+  const open = task.state === 'open' && !readOnly;
   const yesNo = task.kind === 'spot' && !spotTaps(task.x.t);
   const missed = task.state === 'open' && task.fb?.ok === false;
   const answered = task.state !== 'open';
@@ -155,7 +153,7 @@ export function QuestionView(props: QuestionViewProps) {
   const issue = open && task.issue ? task.issue : '';
   const keysLabel = !panelUp && ['place', 'notes', 'notesMulti', 'cut'].includes(task.kind);
   const issueAt = !issue ? null : task.how && p.how ? 'how' : keysLabel ? 'keys' : hintRow ? 'hint' : 'ask';
-  const [fit, below] = useFitBoard(task.hint, viewing, panelUp);
+  const [fit, below] = useFitBoard(task.hint, panelUp);
   useFocusBack(fit, panelUp, open);
   // Check with nothing to check: the note is seen wherever it went, even under the pinned bar or board on a short
   // phone; the page scrolls just enough (Codex R3 #3). Each Check is a new task, so a second tap shows it again
@@ -533,7 +531,7 @@ function useFocusBack(fit: RefObject<HTMLDivElement | null>, panelUp: boolean, o
   }, [fit, panelUp, open]);
 }
 
-function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
+function useFitBoard(hint: number, panelUp: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [below, setBelow] = useState(0);
   useLayoutEffect(() => {
@@ -571,8 +569,6 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
       delete page?.dataset.measure;
     };
     size();
-    // looking back at an answer: from the top, so the question reads whole above its board (Codex C23)
-    if (viewing) window.scrollTo(0, 0);
     const root = document.documentElement;
     // what a focused answer (Tab) or a revealed note must scroll clear of: the pinned header and board above, the
     // pinned bar below (Codex R3 #4). 8px more below, so a focus ring shows whole; none above, where 8px more would
@@ -619,12 +615,12 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
       root.style.removeProperty('scroll-padding-top');
       root.style.removeProperty('scroll-padding-bottom');
     };
-  }, [hint, viewing]);
+  }, [hint]);
   // the pinned sheet never covers the board: where it would (the smallest phones), the page moves up just that much,
   // never taking the board's top under the header
   useLayoutEffect(() => {
     const wrap = ref.current;
-    const sheet = panelUp && !viewing ? wrap?.closest('.q-screen')?.querySelector<HTMLElement>('.ui-panel') : null;
+    const sheet = panelUp ? wrap?.closest('.q-screen')?.querySelector<HTMLElement>('.ui-panel') : null;
     if (!wrap || !sheet || !window.matchMedia(FIT).matches) return;
     const board = wrap.getBoundingClientRect();
     const header = document.querySelector('.lesson-head')?.getBoundingClientRect().bottom ?? 0;
@@ -633,6 +629,6 @@ function useFitBoard(hint: number, viewing: boolean, panelUp: boolean) {
     // whole pixels, rounded the safe way each side (WebKit dropped the fraction: the sheet sat 1.2px over the board)
     const by = Math.min(Math.ceil(over + 1), Math.floor(board.top - Math.max(0, header)));
     if (over > 0 && by > 0) window.scrollBy(0, by);
-  }, [panelUp, viewing]);
+  }, [panelUp]);
   return [ref, below] as const;
 }

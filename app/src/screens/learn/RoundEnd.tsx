@@ -1,5 +1,5 @@
-// The round end: the results screen after a Practice round. The answers lead, one square per question (each opens
-// its answer), colored for how it went and with a shape in its corner, and a key for the ones shown; then the engine's
+// The round end: the results screen after a Practice round. The answers lead, one square per question,
+// colored for how it went and with a shape in its corner, and a key for the ones shown; then the engine's
 // title and tally, what the round did for the skill, and the buttons at the bottom. A clean round with Use it still to
 // do shows what's next, and its button is the way on.
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
@@ -73,8 +73,6 @@ export interface RoundEndProps {
   lesson: LessonProgress;
   /** The buttons: the pink one first, then white. */
   actions: ReactNode;
-  /** Opens one answer (an index into the round's answers). */
-  onView: (i: number) => void;
   /** A level's check (audit E8, D9): the level's name. No mastery here, only how it went. */
   checkpoint?: string;
   /** A check taken to skip ahead (C3, "Start where?"): what it opened, said in the card instead. */
@@ -84,7 +82,7 @@ export interface RoundEndProps {
   onUseIt?: () => void;
 }
 
-export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, onUseIt }: RoundEndProps) {
+export function RoundEnd({ round, lesson, actions, checkpoint, verdict, onUseIt }: RoundEndProps) {
   const sum0 = roundSummary(round, lesson);
   const r0 = roundEnd(round, lesson);
   const allFirst = r0.first === r0.total;
@@ -119,7 +117,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
   } else if (checkpoint) {
     const line = allFirst
       ? `You can put the ${checkpoint} skills together.`
-      : `Tap an answer above to see it again. Every skill can be practiced again from your path.`;
+      : `Every skill can be practiced again from your path.`;
     said = line;
     card = (
       <div className="re-card re-card-tip">
@@ -250,9 +248,9 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
         {r.tiles.map((x, i) => {
           const [c, what] = KIND[x.kind];
           return (
-            <button
+            <span
               key={i}
-              type="button"
+              role="img"
               className="re-tile"
               style={
                 {
@@ -261,10 +259,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
                   '--d': `${String(200 + i * 50)}ms`,
                 } as CSSProperties
               }
-              aria-label={`Question ${String(i + 1)}, ${what}. See your answer.`}
-              onClick={() => {
-                onView(x.view);
-              }}
+              aria-label={`Question ${String(i + 1)}, ${what}`}
             >
               <span className="re-tile-d" aria-hidden="true">
                 {x.digit || i + 1}
@@ -272,7 +267,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
               <span className="re-tile-shape" data-kind={x.kind}>
                 {SHAPE[x.kind]}
               </span>
-            </button>
+            </span>
           );
         })}
       </div>
@@ -296,20 +291,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
       </p>
 
       {card}
-      <div className="re-act">
-        {actions}
-        {round.hist.length ? (
-          <button
-            type="button"
-            className="re-look"
-            onClick={() => {
-              onView(0);
-            }}
-          >
-            See your answers
-          </button>
-        ) : null}
-      </div>
+      <div className="re-act">{actions}</div>
     </div>
   );
 }

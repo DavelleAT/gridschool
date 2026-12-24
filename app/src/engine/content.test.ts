@@ -27,7 +27,6 @@ import {
   nextPractice,
   pool,
   promptFor,
-  shownTask,
   playHint,
   questionAnswer,
   questionHint,
@@ -379,7 +378,7 @@ describe('R16: one Scanning question in a Practice round', () => {
     for (const seed of [7777, 15554, 23331]) {
       let st = startPractice(S.SCAN, seed);
       for (let k = 0; k < 6 && st.round.task; k++) {
-        const q = shownTask(st.round) ?? st.round.task;
+        const q = st.round.task;
         const p = promptFor(q);
         if (p.title === 'Find it') expect(p.text).toMatch(/^Where does the \d go in the [\w-]+ (row|column|box)\?/);
         st = nextPractice(st);

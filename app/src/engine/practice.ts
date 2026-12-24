@@ -37,7 +37,6 @@ export interface PracticeRound {
   used: Set<string>;
   hist: DrillQuestion[];
   task: DrillQuestion | null;
-  view: number | null;
   clean?: boolean;
   wasMastered?: boolean;
   /** a checkpoint's "What's next?" boards: only answers up to this section of the list (0 singles, 1 intermediate) */
@@ -282,7 +281,6 @@ export const hintOnly = (s: Pick<PracticeRound, 'hist'>) =>
   firstTime(s, true) >= MASTERY_PASS &&
   !s.hist.some((q) => q.state === 'shown') &&
   s.hist.some((q) => q.hint > 0);
-export const shownTask = (s: PracticeRound | null) => (s ? (s.view != null ? s.hist[s.view]! : s.task) : null);
 export const drillKey = (t: Technique) => 'drill:' + IDS[t] + ':drill';
 
 export function buildDrillTask(t: Technique, kind: DrillKind, pk: PoolKind, idx: number, qi = 0): DrillQuestion {
@@ -374,7 +372,6 @@ export function startPractice(t: Technique, timestamp: number, lesson: LessonPro
       seed,
       used: new Set(lesson.recent),
       hist: [],
-      view: null,
       task: null,
     },
   });
@@ -456,7 +453,6 @@ export function startCheckpoint(c: Checkpoint, timestamp: number): PracticeState
       seed: timestamp % 100000,
       used: new Set(),
       hist: [],
-      view: null,
       task: null,
       ...(c.cap === undefined ? {} : { cap: c.cap }),
     },
@@ -469,7 +465,6 @@ export function nextPractice(state: PracticeState, retry = false): PracticeState
   const next = {
     ...round,
     hist: [...round.hist, round.task],
-    view: null,
     i: round.i + (retry ? 0 : 1),
     retries: retry ? round.retries + 1 : 0,
   };
@@ -683,7 +678,7 @@ function restoreDrillQuestion(s: SavedDrillQuestion, how: number) {
   return task;
 }
 export function savePractice(round: PracticeRound): SavedPracticeRound {
-  const { plan, i, retries, seed, used, hist, task, view, clean, wasMastered } = round;
+  const { plan, i, retries, seed, used, hist, task, clean, wasMastered } = round;
   return {
     r: ROUND_FORMAT,
     plan: plan.map(([t, k]) => [IDS[t]!, k]),
@@ -693,7 +688,8 @@ export function savePractice(round: PracticeRound): SavedPracticeRound {
     used: [...used],
     hist: hist.map(saveDrillQuestion),
     cur: task ? saveDrillQuestion(task) : null,
-    view,
+    // no looking back at an answer any more; the live app still reads this
+    view: null,
     ...(clean === undefined ? {} : { clean }),
     ...(wasMastered === undefined ? {} : { wasMastered }),
   };
@@ -719,10 +715,6 @@ export function resumePractice(
     );
     const { i, retries, seed } = saved,
       hist = saved.hist.map((q) => restoreDrillQuestion(q, how));
-    const view =
-      saved.view !== null && Number.isInteger(saved.view) && saved.view >= 0 && saved.view < hist.length
-        ? saved.view
-        : null;
     const round: PracticeRound = {
       t,
       mode: 'drill',
@@ -733,7 +725,6 @@ export function resumePractice(
       used: new Set(saved.used),
       hist,
       task: null,
-      view,
     };
     if (saved.cur) {
       if (old(saved.cur)) return dealPractice({ round, lesson, how });
@@ -765,15 +756,4 @@ export function resumeWarmStep(t: Technique, step: number, saved?: SavedWarmStep
   }
   if (saved.state === 'shown') revealTask(task);
   return task;
-}
-
-export function viewPracticeHistory(round: PracticeRound, direction: 'back' | 'forward'): PracticeRound {
-  if (direction === 'back' && round.hist.length) {
-    return { ...round, view: round.view === null ? round.hist.length - 1 : Math.max(0, round.view - 1) };
-  }
-  if (direction === 'forward' && round.view !== null) {
-    const view = round.view + 1;
-    return { ...round, view: view < round.hist.length ? view : null };
-  }
-  return round;
 }

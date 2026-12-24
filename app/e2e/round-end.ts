@@ -33,19 +33,7 @@ export function finishedRound(kinds: Kind[], wasMastered = false) {
   const firstN = kinds.filter((k) => k === 'first').length;
   const clean = firstN >= 5 && !kinds.includes('hint');
   const plan = base.plan.slice(0, kinds.length);
-  return savePractice({ ...base, plan, i: plan.length, task: null, hist, view: null, clean, wasMastered });
-}
-
-/** A finished Practice round of `t` where every answer was shown ("Here it is"), its six questions dealt as Practice deals them. */
-export function shownRound(t: Technique) {
-  const base = startPractice(t, 1000).round;
-  const hist: DrillQuestion[] = base.plan.map(([pt, kind], qi) => ({
-    ...buildDrillTask(pt, kind, 'drill', qi, qi),
-    state: 'shown',
-    tries: 1,
-    hint: 0,
-  }));
-  return savePractice({ ...base, i: base.plan.length, task: null, hist, view: null, clean: false, wasMastered: false });
+  return savePractice({ ...base, plan, i: plan.length, task: null, hist, clean, wasMastered });
 }
 
 /** A Practice round on its first question, of the kind asked for (the layout tests deal each kind on purpose). */
@@ -99,5 +87,5 @@ export function lastAnswered(kinds: Kind[]) {
   }));
   const plan = base.plan.slice(0, kinds.length + 1);
   const last = { ...task, qi: kinds.length, state: 'right' as const, tries: 0, hint: 0 };
-  return savePractice({ ...base, plan, i: kinds.length, task: last, hist, view: null });
+  return savePractice({ ...base, plan, i: kinds.length, task: last, hist });
 }

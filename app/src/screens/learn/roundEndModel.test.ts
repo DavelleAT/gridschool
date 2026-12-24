@@ -95,14 +95,12 @@ describe('the round end (step 7 round-end design)', () => {
     expect(r.hinted).toBe(true);
   });
 
-  it('not clean: 1 more right first time to pass; each tile opens its own answer', () => {
+  it('not clean: 1 more right first time to pass', () => {
     const r = roundEnd(finished(['first', 'later', 'first', 'hint', 'first', 'first']), {});
     expect(r.state).toBe('again');
     expect(r.tiles.map((x) => x.kind)).toEqual(['first', 'later', 'first', 'hint', 'first', 'first']);
     expect(r.first).toBe(4);
     expect(r.left).toBe(1);
-    // question 2 was answered twice (a wrong try, then right on the retry): its tile opens the first answer
-    expect(r.tiles.map((x) => x.view)).toEqual([0, 1, 3, 4, 5, 6]);
   });
 
   it('a question never got right is "missed", and the answer shown counts as help', () => {

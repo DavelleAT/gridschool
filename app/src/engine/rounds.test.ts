@@ -143,3 +143,14 @@ describe('a yes-or-no asked again after a miss has its own answer (C19)', () => 
     expect(differs).toBeLessThan(again.length);
   });
 });
+
+// Looking back at earlier answers is gone (the clean direction, 12/24): a round saved while doing it opens on its question.
+describe('a round saved while looking back at an answer', () => {
+  it('opens on the question still to answer, and saves the same answers', () => {
+    const s = nextPractice(startPractice(S.HIDDEN_SINGLE, 1000));
+    const saved = savePractice(s.round);
+    const back = resumePractice(S.HIDDEN_SINGLE, { ...saved, view: 0 });
+    expect(back?.round.task?.qi).toBe(1);
+    expect(back && savePractice(back.round)).toEqual(saved);
+  });
+});

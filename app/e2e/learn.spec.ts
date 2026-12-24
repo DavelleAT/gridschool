@@ -10,13 +10,10 @@ import {
   S,
   applyKey,
   nextPractice,
-  shownTask,
   startCheckpoint,
   applySessionKey,
   buildDrillTask,
   candidates,
-  savePractice,
-  startPractice,
   hintRungs,
   pool,
   saveUseIt,
@@ -28,7 +25,7 @@ import {
   type UseItNotes,
 } from '../src/engine';
 import { spotSettingsOf } from '../src/screens/learn/spotSettings';
-import { finishedRound, lastAnswered, nextWrongUseIt, roundOn, shownRound, solvedUseIt, type Kind } from './round-end';
+import { finishedRound, lastAnswered, nextWrongUseIt, roundOn, solvedUseIt, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -1385,32 +1382,6 @@ test('Practice why at 320: every Scanning option can be read whole, in two lines
   }
 });
 
-// C40 (Review 4, fresh eyes #39): coming back to a round left while looking back at an answer opened on that answer
-// ("Looking back"), not on the question still to answer.
-test('Practice: a round left while looking back reopens on its question; Back still looks back (C40)', async ({
-  page,
-}) => {
-  const base = startPractice(S.HIDDEN_SINGLE, 1000).round;
-  const first = base.task;
-  if (!first) throw new Error('no question dealt');
-  const saved = savePractice({
-    ...base,
-    i: 1,
-    hist: [{ ...first, state: 'right', tries: 0, hint: 0 }],
-    task: buildDrillTask(S.HIDDEN_SINGLE, base.plan[1]?.[1] ?? 'explain', 'drill', 1, 1),
-    view: 0,
-  });
-  await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-    s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-    s.learn.sessions['drill:hiddensingle:drill'] = saved;
-  });
-  await expect(page.getByText(/^Practice, 2 of 6$/)).toBeVisible();
-  await expect(page.getByText(/Looking back/)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Previous question' }).click();
-  await expect(page.getByText(/^Practice, 1 of 6 · Looking back$/)).toBeVisible();
-});
-
 // C5 (Review 4): at 320 the hint card read "Look in… More" beside a bright Show me, its cost ("won't count") hidden
 // behind More; the growing hint text once pushed keys off screen.
 test('Use it at 320: Show me keeps "Won’t count" beside it; the keys don’t move up the ladder (C5)', async ({
@@ -1816,43 +1787,12 @@ test.describe('Round end (step 7 design): one tile per question, the card, the b
         await expect(page.locator('.re-act .ui-btn')).toHaveCount(1);
         const sh = await page.evaluate(() => document.documentElement.scrollHeight);
         expect(sh, `no scroll at ${String(w)}x${String(h)} ${theme}`).toBeLessThanOrEqual(h);
-        const look = await page.getByRole('button', { name: 'See your answers' }).boundingBox();
-        expect(look && look.y + look.height <= h, 'See your answers in view').toBe(true);
         expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
       }
     }
   });
 
-  test('See your answers opens each answer from the top: the question reads whole under the header, its board in view (Codex C23)', async ({
-    page,
-  }) => {
-    test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones');
-    for (const [w, h] of [
-      [320, 568],
-      [375, 667],
-    ] as const) {
-      await page.setViewportSize({ width: w, height: h });
-      // every answer shown ("Here it is"): the longest sheets
-      await open(page, 'learn/scan/practice', 'light', (s) => {
-        s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
-        s.learn.sessions['drill:scan:drill'] = shownRound(S.SCAN);
-      });
-      await page.getByRole('button', { name: 'See your answers' }).click();
-      for (let k = 0; k < 6; k++) {
-        await expect(page.locator('.q-title')).toBeVisible();
-        const head = await page.locator('.lesson-head').evaluate((e) => e.getBoundingClientRect().bottom);
-        const title = await page.locator('.q-title').evaluate((e) => e.getBoundingClientRect().top);
-        expect(title, `question ${String(k + 1)} at ${String(w)}`).toBeGreaterThanOrEqual(head - 1);
-        const board = await page.locator('.lesson-board-wrap').evaluate((e) => e.getBoundingClientRect().top);
-        expect(board).toBeLessThan(h);
-        const next = page.getByRole('button', { name: 'Next', exact: true });
-        if (!(await next.count())) break;
-        await next.click();
-      }
-    }
-  });
-
-  test('passed, not mastered: Round passed! (not Clean, T12), the Up next card for Use it is the way on; the tiles are colored digit squares with a key for the colors shown (the Alive mock); a tile opens its answer', async ({
+  test('passed, not mastered: Round passed! (not Clean, T12), the Up next card for Use it is the way on; the tiles are colored digit squares with a key for the colors shown (the Alive mock)', async ({
     page,
   }) => {
     await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
@@ -1900,8 +1840,6 @@ test.describe('Round end (step 7 design): one tile per question, the card, the b
     expect(fit?.inside, 'the shape inside its tile').toBe(true);
     expect(fit?.clear, 'the shape clear of the number').toBe(true);
     expect(fit?.size).toBeGreaterThanOrEqual(14);
-    await page.getByRole('button', { name: 'Question 3, right on a later try. See your answer.' }).click();
-    await expect(page.getByText(/Looking back/)).toBeVisible();
   });
 
   test('clean, not mastered: the Up next card takes you to Use it', async ({ page }) => {
@@ -2338,7 +2276,7 @@ async function playCheck(page: Page, id: string, at: number, right: number) {
   let ps = startCheckpoint(c, at);
   let got = 0;
   for (let i = 0; i < c.plan.length; i++) {
-    const q = shownTask(ps.round);
+    const q = ps.round.task;
     if (!q) throw new Error('round ended early');
     await expect(page.getByText(`Question ${String(i + 1)} of ${String(c.plan.length)}`)).toBeVisible();
     const put = q.x.move?.put;

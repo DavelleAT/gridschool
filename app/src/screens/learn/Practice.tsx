@@ -18,10 +18,8 @@ import {
   resumeWarmStep,
   savePractice,
   saveWarmStep,
-  shownTask,
   startPractice,
   submitQuestion,
-  viewPracticeHistory,
   warmDone,
   type PracticeState,
   type Question,
@@ -166,11 +164,7 @@ function Round({ t, go, readOnly }: StageProps) {
     const L0 = lessonOf(s, t);
     const saved = s.learn.sessions[drillKey(t)] as SavedPracticeRound | undefined;
     const back = resumePractice(t, saved, L0, s.learn.how.drill);
-    // a round opens on its question (or its results), not on an answer it was looking back at (C40); Back still
-    // looks back
-    return back
-      ? { ps: { ...back, round: { ...back.round, view: null } }, fresh: false }
-      : { ps: startPractice(t, Date.now(), L0, s.learn.how.drill), fresh: true };
+    return back ? { ps: back, fresh: false } : { ps: startPractice(t, Date.now(), L0, s.learn.how.drill), fresh: true };
   });
   const [ps, setPs] = useState<PracticeState>(init.ps);
 
@@ -198,8 +192,7 @@ function Round({ t, go, readOnly }: StageProps) {
   }, []);
 
   const { round } = ps;
-  const task = shownTask(round);
-  const viewing = round.view !== null;
+  const task = round.task;
   const withTask = (q: Question): PracticeState => ({ ...ps, round: { ...round, task: q as typeof round.task } });
   const again = () => {
     const s = getSaveStore().get();
@@ -220,9 +213,6 @@ function Round({ t, go, readOnly }: StageProps) {
       <RoundEnd
         round={round}
         lesson={L}
-        onView={(i) => {
-          put({ ...ps, round: { ...round, view: i } });
-        }}
         onUseIt={() => {
           go('apply');
         }}
@@ -272,12 +262,9 @@ function Round({ t, go, readOnly }: StageProps) {
   const n = round.plan.length;
   const qi = (task as { qi?: number }).qi ?? round.i;
   // question 1 says the round's goal, before anything is answered (audit E6, Codex R3 #3)
-  const rule = qi === 0 && !task.retry && !viewing && !L.mastered && !L.passed;
+  const rule = qi === 0 && !task.retry && !L.mastered && !L.passed;
   const where =
-    `Practice, ${qi + 1} of ${n}` +
-    (task.retry ? ' · Another question' : '') +
-    (viewing ? ' · Looking back' : '') +
-    (rule ? ` · ${roundGoal(n)}` : '');
+    `Practice, ${qi + 1} of ${n}` + (task.retry ? ' · Another question' : '') + (rule ? ` · ${roundGoal(n)}` : '');
   const missed = task.state !== 'right' || task.tries > 0;
   const lastQ = round.i + 1 >= n;
   const next = (retry: boolean) => {
@@ -288,11 +275,10 @@ function Round({ t, go, readOnly }: StageProps) {
 
   return (
     <QuestionView
-      key={`${round.i}:${round.retries}:${String(round.view)}`}
+      key={`${round.i}:${round.retries}`}
       task={task}
       where={where}
       {...(rule ? { rest: roundHintRule } : {})}
-      viewing={viewing}
       readOnly={readOnly}
       onChange={(q) => {
         put(withTask(q));
@@ -316,47 +302,28 @@ function Round({ t, go, readOnly }: StageProps) {
       onReveal={() => {
         put(withTask(questionAnswer(task)), task.state === 'open' ? markPractice('lesson', false) : undefined);
       }}
-      done={
-        viewing
+      done={[
+        ...(missed && !task.retry
           ? [
               {
-                label:
-                  round.view !== null && round.view < round.hist.length - 1 ? 'Next' : round.task ? 'Next' : 'Results',
-                variant: 'main',
+                // C34: says what it does (a new question of the same kind)
+                label: 'One more like this',
+                variant: 'quiet' as const,
                 onClick: () => {
-                  put({ ...ps, round: viewPracticeHistory(round, 'forward') });
+                  next(true);
                 },
               },
             ]
-          : [
-              ...(missed && !task.retry
-                ? [
-                    {
-                      // C34: says what it does (a new question of the same kind)
-                      label: 'One more like this',
-                      variant: 'quiet' as const,
-                      onClick: () => {
-                        next(true);
-                      },
-                    },
-                  ]
-                : []),
-              {
-                label: lastQ ? 'See results' : 'Next',
-                variant: 'main',
-                onClick: () => {
-                  next(false);
-                },
-              },
-            ]
-      }
-      back={{
-        label: 'Previous question',
-        disabled: viewing ? round.view === 0 : !round.hist.length,
-        onClick: () => {
-          put({ ...ps, round: viewPracticeHistory(round, 'back') });
+          : []),
+        {
+          label: lastQ ? 'See results' : 'Next',
+          variant: 'main',
+          onClick: () => {
+            next(false);
+          },
         },
-      }}
+      ]}
+      back={{ label: 'Previous question', disabled: true, onClick: () => undefined }}
     />
   );
 }

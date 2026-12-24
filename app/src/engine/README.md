@@ -8,7 +8,7 @@ Import from `src/engine/index.ts`. State transitions take their state, settings 
 | Curriculum and data | `S`, `ORDER`, `GROUPS`, `T`, `IDS`, `pool`, `loadPlayLibrary`                                                                                    |
 | Lessons             | `stepLesson`, `lessonFor`, `placeInLesson`, `lessonPictures`, `PART_NAMES`                                                                       |
 | Questions           | `buildLearnTask`, `buildDrillTask`, `spotQuestion`, `promptFor`, `boardView`, `readyToCheck`, `submitQuestion`, `questionHint`, `questionAnswer` |
-| Practice            | `startPractice`, `nextPractice`, `shownTask`, `savePractice`, `resumePractice`, `saveWarmStep`, `resumeWarmStep`                                 |
+| Practice            | `startPractice`, `nextPractice`, `savePractice`, `resumePractice`, `saveWarmStep`, `resumeWarmStep`                                 |
 | Use it              | `startUseIt`, `updateUseIt`, `submitUseItNotes`, `notesMultiAnswer`, `saveUseIt`, `useItPad`, `applyIndex`, `nextApplyIndex`                     |
 | Progress            | `pathDone`, `lessonFinished`, `warmDone`, `applyNeed`, `applySolved`, `cleanRound`, `hintOnly`                                                   |
 | Spot and Keep sharp | `startSpot`, `startKeep`, `checkSpot`, `hintSpot`, `nextSpot`, `skipSpot`, `stayAtSpotLevel`, `keepSkills`                                       |
