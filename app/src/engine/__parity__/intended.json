@@ -2251,6 +2251,24 @@
       "file": "model/use-it",
       "from": "text:'Done: '+f.why+(tidied.length?' The '+mv.put[1]+' notes in its '+list(where)+' are erased too.':''),marks:{answer:mv.put?[mv.put[0]]:[]}};",
       "to": "text:'Done: '+f.why.replace(/\\bblue square/g,'green circle').replace(/\\borange square/g,'pink diamond').replace(/\\bblue\\b/g,'green').replace(/\\borange\\b/g,'pink')+(tidied.length?' The '+mv.put[1]+' notes in its '+list(where)+' are erased too.':''),marks:{answer:mv.put?[mv.put[0]]:[]},did:mv};"
+    },
+    {
+      "why": "Round 5b: the hints in Use it went round (Do it erased a note, the next Hint put it back). A note ruled out before it was erased stays ruled out, as Play's removed notes do",
+      "file": "model/use-it",
+      "from": "const provenNotes=()=>{const fit=candidates(solve.b),m=decodeNotes(solve.given,solve.p.d).map((x,i)=>solve.b[i]?0:x&fit[i]);for(let ch=true,k=0;ch&&k<200;k++){ch=false;for(const t of logicOrder)for(const mv of movesFor(solve.b,m,t))for(const [j,n] of mv.cut)if(m[j]&bit(n)){m[j]&=~bit(n);ch=true}}return m};",
+      "to": "const ruleOut=(i,mask)=>{if(mask)(solve.ruled??=emptyNotes())[i]|=mask};\nconst provenNotes=()=>{const fit=candidates(solve.b),m=decodeNotes(solve.given,solve.p.d).map((x,i)=>solve.b[i]?0:x&fit[i]);const settle=()=>{for(let ch=true,k=0;ch&&k<200;k++){ch=false;for(const t of logicOrder)for(const mv of movesFor(solve.b,m,t))for(const [j,n] of mv.cut)if(m[j]&bit(n)){m[j]&=~bit(n);ch=true}}};settle();if(solve.ruled?.some((x,i)=>x&m[i])){solve.ruled.forEach((x,i)=>m[i]&=~x);settle()}return m};\nconst keepRuledOut=(i,mask)=>{const s=solve;if(s.t===S.SCAN)return;const keep=mv=>mv.cut.forEach(([j,n])=>ruleOut(j,bit(n)));if(s.shown?.cut.some(([j,n])=>j===i&&mask&bit(n)))keep(s.shown);const left=values(mask&candidates(s.b)[i]&~(s.ruled?.[i]??0));if(!left.length)return;const p=provenNotes(),m=solveNotesClean(),whole=!cells.some(j=>p[j]&~m[j]);for(const d of left)if(!(whole&&canProveErase(s.b,m,i,d,keep))&&!(p[i]&bit(d)))ruleOut(i,bit(d))};"
+    },
+    {
+      "why": "Round 5b: the hints in Use it went round (Do it erased a note, the next Hint put it back). A note ruled out before it was erased stays ruled out, as Play's removed notes do",
+      "file": "model/use-it",
+      "from": " s.m[i]&=~bit(d);s.msg=null;s.hint=0;s.shown=null;",
+      "to": " keepRuledOut(i,bit(d));s.m[i]&=~bit(d);s.msg=null;s.hint=0;s.shown=null;"
+    },
+    {
+      "why": "Round 5b: the hints in Use it went round (Do it erased a note, the next Hint put it back). A note ruled out before it was erased stays ruled out, as Play's removed notes do",
+      "file": "model/use-it",
+      "from": "for(const [i,n] of mv.cut)s.m[i]&=~bit(n);",
+      "to": "for(const [i,n] of mv.cut){s.m[i]&=~bit(n);if(s.t!==S.SCAN)ruleOut(i,bit(n))}"
     }
   ]
 }

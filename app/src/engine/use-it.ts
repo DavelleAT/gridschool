@@ -6,6 +6,7 @@ import { blockersOf, emptyNotes, isBoardText, readBoard } from './position';
 import {
   bit,
   maskOf,
+  canProveErase,
   candidates,
   cells,
   decodeNotes,
@@ -53,6 +54,11 @@ export interface UseItBoard {
   told?: boolean;
   /** wrong digits tried, as cell * 10 + digit: the same wrong digit in the same square counts once (fix T11) */
   wrong?: number[];
+  /**
+   * Notes a move ruled out before they were erased, by square: they stay ruled out, as Play's removed notes do. Later
+   * moves can break the pattern up (a naked pair whose square is filled), so the board alone can't always show it again.
+   */
+  ruled?: Notes;
   done: boolean;
   counted?: boolean;
   placed: number;
@@ -79,6 +85,7 @@ export type SavedUseIt =
       hint: number;
       told?: true;
       wrong?: number[];
+      ruled?: NoteDelta[];
     }
   | { cell: number; hints: number; hint: number; notesBy: Record<number, number>; told?: true };
 
@@ -219,6 +226,10 @@ export function startUseIt(t: Technique, idx: number, saved?: SavedUseIt): UseIt
     (w) => Number.isInteger(w) && w >= 0 && w < 810 && w % 10 > 0 && !b[Math.floor(w / 10)],
   );
   if (wrong.length) s.wrong = [...new Set(wrong)];
+  // never a square's answer, whatever the save says: Hint must always be able to put that note back
+  for (const e of Array.isArray(saved.ruled) ? saved.ruled : [])
+    if (Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && e[0] < 81 && Number.isInteger(e[1]) && !nb[e[0]])
+      ruleOut(s, e[0], e[1] & 511 & ~bit(sol[e[0]]!));
   if (s.hint) {
     s.shown = solveNextMove(s);
     if (s.shown) showSolveHint(s, s.shown, solveHintFacts(s, s.shown));
@@ -240,6 +251,7 @@ export function saveUseIt(s: UseItSession): SavedUseIt | null {
     };
   }
   if (s.done) return null;
+  const ruled = (s.ruled ?? []).flatMap((x, i): NoteDelta[] => (x && !s.b[i] ? [[i, x]] : []));
   return {
     b: s.b.join(''),
     m: s.t === S.SCAN ? [] : encodeNotes(s.b, s.m),
@@ -249,6 +261,7 @@ export function saveUseIt(s: UseItSession): SavedUseIt | null {
     hint: s.hint < 4 ? s.hint : 0,
     ...(s.told ? { told: true as const } : {}),
     ...(s.wrong?.length ? { wrong: s.wrong.slice(-200) } : {}),
+    ...(ruled.length ? { ruled } : {}),
   };
 }
 
@@ -268,8 +281,8 @@ export function updateUseIt(board: UseItBoard, action: UseItAction, lesson: Less
   const s = structuredClone(board);
   if (action.type === 'hint') solveHint(s);
   else if (action.type === 'place') solvePlace(s, action.cell, action.digit);
-  else if (action.type === 'clear') for (let d = 1; d <= 9; d++) solveErase(s, action.cell, d);
-  else solveErase(s, action.cell, action.digit);
+  else if (action.type === 'clear') solveErase(s, action.cell, 511);
+  else solveErase(s, action.cell, bit(action.digit));
   const practiced = !board.done && s.done;
   return { board: s, lesson: practiced && s.counted ? markApplied(s.t, s.p, lesson) : lesson, practiced };
 }
@@ -415,9 +428,10 @@ function staleNudgeFor(s: UseItBoard, i: number): SolveMessage | null {
   };
 }
 // Any note can be erased. If it was the square's answer, the coach's next hint puts it back (see solveHint).
-function solveErase(s: UseItBoard, i: number, d: number) {
-  if (s.done || s.b[i] || !(s.m[i]! & bit(d))) return;
-  s.m[i]! &= ~bit(d);
+function solveErase(s: UseItBoard, i: number, mask: number) {
+  if (s.done || s.b[i] || !(s.m[i]! & mask)) return;
+  keepRuledOut(s, i, s.m[i]! & mask);
+  s.m[i]! &= ~mask;
   s.msg = null;
   s.hint = 0;
   s.shown = null;
@@ -431,24 +445,55 @@ export function changedUseIt(s: UseItBoard) {
 }
 /**
  * The notes nothing rules out yet: the starting notes, less every number placed in a square's row, column or box,
- * less every note a pattern rules out, again and again until nothing more goes. Worked out from the board alone, never
- * from the answers, so what Hint puts back says nothing a player couldn't work out (Codex #1). The answer is always
- * among them: logic never rules an answer out.
+ * less every note a pattern rules out, again and again until nothing more goes, and less every note already ruled out
+ * when it was erased. Worked out from the board and the moves made on it, never from the answers, so what Hint puts back
+ * says nothing a player couldn't work out (Codex #1). The answer is always among them: logic never rules an answer out.
  */
 function provenNotes(s: UseItBoard): Notes {
   const fits = candidates(s.b),
     m = decodeNotes(s.given, s.p.d).map((x, i) => (s.b[i] ? 0 : x & fits[i]!));
-  for (let changed = true, k = 0; changed && k < 200; k++) {
-    changed = false;
-    for (const t of logicOrder)
-      for (const mv of movesFor(s.b, m, t))
-        for (const [j, n] of mv.cut)
-          if (m[j]! & bit(n)) {
-            m[j]! &= ~bit(n);
-            changed = true;
-          }
+  const settle = () => {
+    for (let changed = true, k = 0; changed && k < 200; k++) {
+      changed = false;
+      for (const t of logicOrder)
+        for (const mv of movesFor(s.b, m, t))
+          for (const [j, n] of mv.cut)
+            if (m[j]! & bit(n)) {
+              m[j]! &= ~bit(n);
+              changed = true;
+            }
+    }
+  };
+  settle();
+  // patterns first, then the notes ruled out before: taking those first could break up a pattern that rules out more
+  if (s.ruled?.some((x, i) => x & m[i]!)) {
+    s.ruled.forEach((x, i) => (m[i]! &= ~x));
+    settle();
   }
   return m;
+}
+/**
+ * The player is about to erase these notes of a square: what the board rules out as it is now is kept. The whole move is
+ * kept, not only the note: erasing the first note of a pattern can break up the pattern that rules out the rest.
+ */
+function keepRuledOut(s: UseItBoard, i: number, mask: number) {
+  if (s.t === S.SCAN) return;
+  const keep = (mv: Move) => {
+    for (const [j, n] of mv.cut) ruleOut(s, j, bit(n));
+  };
+  if (s.shown?.cut.some(([j, n]) => j === i && mask & bit(n))) keep(s.shown);
+  // a number placed in its row, column or box always rules a note out: nothing to keep
+  const left = values(mask & candidates(s.b)[i]! & ~(s.ruled?.[i] ?? 0));
+  if (!left.length) return;
+  const proven = provenNotes(s),
+    m = solveNotesClean(s),
+    // the notes on screen are only a proof while they still hold every note nothing rules out
+    whole = !cells.some((j) => proven[j]! & ~m[j]!);
+  for (const d of left)
+    if (!(whole && canProveErase(s.b, m, i, d, keep)) && !(proven[i]! & bit(d))) ruleOut(s, i, bit(d));
+}
+function ruleOut(s: UseItBoard, i: number, mask: number) {
+  if (mask) (s.ruled ??= emptyNotes())[i]! |= mask;
 }
 /** Empty squares with a note erased that nothing rules out yet, and those notes (never in Scanning, which has none). */
 export function unprovenErasures(s: UseItBoard) {
@@ -568,7 +613,10 @@ function solveHint(s: UseItBoard) {
       solvePut(s, i, n);
       tidied.forEach((j) => (s.m[j]! &= ~bit(n)));
     }
-    for (const [i, n] of mv.cut) s.m[i]! &= ~bit(n);
+    for (const [i, n] of mv.cut) {
+      s.m[i]! &= ~bit(n);
+      if (s.t !== S.SCAN) ruleOut(s, i, bit(n));
+    }
     const kind = (j: number) => sharedKind(j, mv.put![0]);
     const where = ['row', 'column', 'box'].filter((k) => tidied.some((j) => kind(j) === k));
     s.msg = {
