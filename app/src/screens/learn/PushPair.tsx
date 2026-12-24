@@ -12,6 +12,7 @@ import './PushPair.css';
 
 const SLOP_PX = 5;
 const ENOUGH = 0.33;
+const SAME_CLICK_MS = 80;
 const row = (i: number) => `row ${String(rowOf(i) + 1)}`;
 
 export function PushPair({
@@ -28,8 +29,9 @@ export function PushPair({
   const [a, b, c, d] = push.corners;
   const layer = useRef<HTMLDivElement>(null);
   const grip = useRef<{ id: number; k: 0 | 1; y: number; far: number; from: number } | null>(null);
-  /** a drag ends in a click too, which must not push again */
   const dragged = useRef(false);
+  /** when a drag ended: the click that comes with it must not push again (Safari's looks just like a key's) */
+  const droppedAt = useRef(-Infinity);
   const [drag, setDrag] = useState<{ k: 0 | 1; t: number } | null>(null);
   const held = drag?.k ?? at.held;
   const { now, to, blocked } = pushed(push, at.way, held);
@@ -60,6 +62,7 @@ export function PushPair({
     if (g?.id !== e.pointerId) return;
     grip.current = null;
     if (!dragged.current) return;
+    droppedAt.current = e.timeStamp;
     const t = Math.max(0, Math.min(1, g.from + (e.clientY - g.y) / g.far));
     const done = e.type !== 'pointercancel' && Math.abs(t - g.from) >= ENOUGH;
     setDrag(null);
@@ -96,9 +99,7 @@ export function PushPair({
         onPointerUp={letGo}
         onPointerCancel={letGo}
         onClick={(e) => {
-          // detail 0 is a key or a screen reader, never the end of a drag
-          if (dragged.current && e.detail) dragged.current = false;
-          else flip(k);
+          if (e.timeStamp - droppedAt.current > SAME_CLICK_MS) flip(k);
         }}
         onKeyDown={(e) => {
           key(e, k);

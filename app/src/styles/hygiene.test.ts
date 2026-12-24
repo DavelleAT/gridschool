@@ -65,8 +65,9 @@ describe('codebase rules (audit B)', () => {
     const tsx = files(SRC, /\.tsx$/).filter((p) => !p.includes('.test.'));
     const uses = (what: RegExp) => tsx.filter((p) => what.test(readFileSync(p, 'utf8'))).map(rel);
     expect(uses(/<SolvedStage/).sort()).toEqual(['screens/intro/IntroScreen.tsx', 'screens/play/PlaySolved.tsx']);
-    // the board counts the pairs (openEyes, never more than two); no screen draws its own
-    expect(uses(/<Eyes/)).toEqual(['ui/board/Board.tsx']);
+    // the board counts the pairs (openEyes, never more than two); no screen draws its own but the number you push in a
+    // lesson, which lies over the board (steps.test.ts counts it as a pair)
+    expect(uses(/<Eyes/).sort()).toEqual(['screens/learn/PushPair.tsx', 'ui/board/Board.tsx']);
     expect(uses(/<ClosedEyes/).sort()).toEqual(['screens/play/PlayPaused.tsx', 'ui/board/Board.tsx']);
   });
 
