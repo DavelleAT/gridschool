@@ -203,8 +203,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.q-skip-btn:focus-visible,
-.q-choice:focus-visible {
+.q-skip-btn:focus-visible {
   outline: 3px solid var(--open);
   outline-offset: 2px;
 }
@@ -221,12 +220,6 @@
 }
 .q-keys-label b {
   color: var(--ink);
-}
-.q-erase-empty {
-  margin-top: 14px;
-  padding: 14px;
-  background: var(--wash);
-  justify-content: center;
 }
 /* Check's "do this first" note takes the instruction's place (B8): drawn over it, the instruction keeping its room
    unseen, so nothing moves; the note's line a step smaller than a title, so it never needs more room than the words it
@@ -252,11 +245,6 @@
   font: 700 var(--fs-14) / 1.4 var(--text);
   color: var(--ink);
 }
-.q-keys-label.q-erase-empty.q-issue {
-  background: color-mix(in srgb, var(--open) 22%, var(--wash));
-  font-weight: 700;
-  color: var(--ink);
-}
 .q-screen .ui-hint {
   margin-top: 12px;
 }
@@ -273,94 +261,9 @@
   flex: none;
   padding: 0 22px;
 }
-.q-choices {
-  display: grid;
-  gap: 8px;
-  margin-top: 14px;
-}
-/* after Answer: why a wrong reason is wrong, one short muted line under it (R3) */
-.q-choice-why {
-  display: block;
-  margin-top: 2px;
-  font: 500 var(--fs-14)/1.3 var(--text);
-  color: var(--ink-2);
-}
-.q-choice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 10px 14px;
-  border-radius: var(--r-key);
-  text-align: left;
-  font: 600 var(--fs-16)/1.35 var(--text);
-  color: var(--ink);
-  background: var(--wash);
-  font-weight: 650;
-}
+
 /* 320px: more room for the words, so a reason keeps to two lines where the text runs wider */
-@media (max-width: 340px) {
-  .q-choice {
-    gap: 8px;
-    padding-inline: 12px 8px;
-  }
-}
-.q-choice.is-on {
-  box-shadow: inset 0 0 0 3px var(--ink);
-}
-.q-choice.is-right {
-  background: var(--seen);
-  color: var(--seen-ink);
-  box-shadow: none;
-}
-.q-choice.is-wrong {
-  background: none;
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-/* the reason on a filled row takes the row's own ink: muted grey on outlined or green could not be read */
-.q-choice:is(.is-right, .is-wrong) .q-choice-why {
-  color: inherit;
-}
-.q-choice:disabled {
-  cursor: default;
-}
-.q-choice-mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  box-shadow: inset 0 0 0 2px var(--ink-2);
-}
-.q-choice.is-on .q-choice-mark {
-  box-shadow: inset 0 0 0 7px var(--ink);
-}
-.q-choice:is(.is-right, .is-wrong) .q-choice-mark {
-  box-shadow: none;
-}
-.q-choice.is-right .q-choice-mark {
-  background: currentColor;
-}
-.q-choice-mark svg {
-  width: 14px;
-  height: 14px;
-}
-.q-tech {
-  gap: 4px;
-}
-.q-tech-group {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.q-tech-head {
-  grid-column: 1 / -1;
-  font: var(--type-label);
-  color: var(--ink-2);
-  margin: 4px 0 0;
-}
+
 .q-done-act {
   display: grid;
   gap: 12px;
@@ -864,19 +767,7 @@
   .q-screen .ui-hint {
     min-height: 63px;
   }
-  /* the reasons are a step tighter, so a Why question fits with its board (design review B3), with ~40px to spare
-     for fonts that set a little taller (Linux CI, 12/9): the board can give that before its 72% floor. CI had 31px
-     with 6px padding and gaps, so they are 4px */
-  .q-screen .q-choice {
-    min-height: 44px;
-    padding-block: 4px;
-    font-size: var(--fs-15);
-    line-height: 1.25;
-  }
-  .q-screen .q-choices {
-    gap: 4px;
-    margin-top: 8px;
-  }
+
   .q-screen .q-ask {
     margin-block: 0 4px;
   }
@@ -1057,39 +948,8 @@
     bottom: 0;
     z-index: 3;
   }
-  /* the reasons a step tighter, as on an upright phone, so more of them show beside the board (B6) */
-  .q-screen .q-choice {
-    min-height: 44px;
-    padding-block: 4px;
-    font-size: var(--fs-15);
-    line-height: 1.25;
-  }
-  .q-screen .q-choices {
-    gap: 4px;
-    margin-top: 8px;
-  }
 }
-/* "3 more", on the bar's top edge: the reasons still under Check (Codex R7b #4). It sits in the bar's own 10px and
-   the 14px over it, so it covers neither Check nor a reason that shows whole */
-.q-more {
-  position: absolute;
-  top: -14px;
-  right: 20px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px 0 12px;
-  border-radius: 12px;
-  font: 700 var(--fs-13)/1 var(--text);
-  white-space: nowrap;
-  color: var(--paper);
-  background: var(--ink);
-}
-.q-more svg {
-  width: 14px;
-  height: 14px;
-}
+
 /* more is still below the pinned Check: a rule along its top edge says the page goes on under it (B6) */
 .q-screen[data-more] > .q-bar {
   box-shadow: 0 -1.5px 0 var(--line);
@@ -1100,13 +960,6 @@
   .q-ask.has-side:has(> .spot-timer) .q-ask-top > .lesson-micro {
     display: none;
   }
-}
-
-/* a checkpoint's question count, under its one heading (Codex C21) */
-.cp-count {
-  margin: 2px 0 0;
-  font: 600 var(--fs-13)/1.35 var(--text);
-  color: var(--ink-2);
 }
 
 /* a tablet: the same two columns, narrower (D24) */

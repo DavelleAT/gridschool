@@ -23,7 +23,6 @@ import {
   lessonSteps,
   lessonPictures,
   loadPlayLibrary,
-  masteryRule,
   nextPractice,
   pool,
   promptFor,
@@ -32,7 +31,6 @@ import {
   questionHint,
   readBoard,
   reviewInterval,
-  roundSummary,
   startPlay,
   startCheckpoint,
   startPractice,
@@ -219,20 +217,6 @@ describe('E6: a hinted question isn’t right first time, but doesn’t void the
     const r = round([q({}), q({ hint: 1 }), q({ hint: 2 }), q({}), q({}), q({})]);
     expect(cleanRound(r)).toBe(false);
     expect(hintOnly(r)).toBe(true);
-    const sum = roundSummary(
-      {
-        t: S.SCAN,
-        plan: Array.from({ length: 6 }, () => [S.SCAN, 'find'] as const),
-        hist: r.hist,
-        clean: false,
-        wasMastered: false,
-      },
-      {},
-    );
-    expect(sum.message).toBe('Questions with a hint don’t count as right first time.');
-  });
-  it('the rule said as a round starts matches', () => {
-    expect(masteryRule(6)).toBe('Get 5 of 6 right first time to count it toward mastery. Hinted ones don’t count.');
   });
 });
 

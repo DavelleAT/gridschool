@@ -1,32 +1,20 @@
-// One lesson question: where you are, the question in the engine's words, the board, what
-// the question needs to answer it (the number keys, the choices), the hint line with the next rung's button
-// (Hint, Where?, Show me, then Do it), and the bar: Back and Check (No and Yes for a yes-or-no question).
-// Once answered, the answer panel rises over the bottom: green "Right!", outlined "Not quite" (Hint, Try again) or
-// "Here it is". Used by the warm-up, Practice rounds, Spot practice and Keep sharp; the screen owns the question
-// and saves it.
-import { plainWhy } from './model';
+// One question as Spot practice, Keep sharp and Full notes' Use it still ask it: the question in the engine's words, the
+// board, the number keys for a box's notes, the hint line with the next rung's button (Hint, Where?, Show me, then Do
+// it), and the bar: Check (No and Yes for a yes-or-no question). Once answered, the answer panel rises over the bottom:
+// green "Right!", outlined "Not quite" (Hint, Try again) or "Here it is". The screen owns the question and saves it.
+// Practice, its warm-up and the level checks ask on the lessons' stage (AskStage); these follow in the next round.
 import { motionOn } from '../../ui/motion';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import {
   boardView,
   hintRungs,
   hintText,
-  logicOrder,
-  movesFor,
   notesMultiTarget,
-  ORDER_SECTIONS,
   promptFor,
-  setDigit,
   setQuestionCell,
-  skillName,
   spotTaps,
-  toggleCut,
   toggleNote,
   toggleSel,
-  chooseOption,
-  chooseTechnique,
-  values,
-  S,
   type Question,
   chooseYesNo,
 } from '../../engine';
@@ -34,8 +22,7 @@ import { Announce, clearAnnounce } from '../../ui/announce';
 import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
-import { HapticTick } from '../../ui/HapticTick';
-import { IconBack, IconChevron, IconClose } from '../../ui/icons';
+import { IconBack } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { LessonBoard } from './lessonBoard';
 
@@ -57,15 +44,10 @@ export interface QuestionViewProps {
   back: { label: string; disabled: boolean; onClick: () => void };
   /** Under the question (Spot practice's streak). */
   extra?: ReactNode;
-  /** A line above the question (Skip warm-up). */
-  top?: ReactNode;
   /** Beside the question (Spot practice's timer ring). */
   side?: ReactNode;
   /** Under the question's words (Spot practice's best time). */
   under?: ReactNode;
-  /** The hint line's resting words in place of "Stuck? Try a hint." (a round's rule, on its first question), so the
-   *  rule takes no room of its own above the board (C18, D8). */
-  rest?: string;
   /** More in the answer panel, under its words (Spot practice's streak note, a level up). */
   panelExtra?: ReactNode;
 }
@@ -147,13 +129,13 @@ export function QuestionView(props: QuestionViewProps) {
     );
   }
 
-  const title = task.kind === 'explain' ? p.title : p.text;
+  const title = p.text;
   // Check with nothing to check: the note goes where the instruction was, so the board and the buttons keep still (B8)
   const hintRow = open && !panelUp && !props.onSkip;
   const issue = open && task.issue ? task.issue : '';
-  const keysLabel = !panelUp && ['place', 'notes', 'notesMulti', 'cut'].includes(task.kind);
+  const keysLabel = !panelUp && task.kind === 'notesMulti';
   const issueAt = !issue ? null : task.how && p.how ? 'how' : keysLabel ? 'keys' : hintRow ? 'hint' : 'ask';
-  const [fit, below] = useFitBoard(task.hint, panelUp);
+  const fit = useFitBoard(task.hint, panelUp);
   useFocusBack(fit, panelUp, open);
   // Check with nothing to check: the note is seen wherever it went, even under the pinned bar or board on a short
   // phone; the page scrolls just enough (Codex R3 #3). Each Check is a new task, so a second tap shows it again
@@ -168,10 +150,7 @@ export function QuestionView(props: QuestionViewProps) {
       <div className={'q-ask' + (props.side ? ' has-side' : '')}>
         {props.side}
         <div className="q-ask-main">
-          <div className="q-ask-top">
-            {props.where ? <p className="lesson-micro">{props.where}</p> : null}
-            {props.top}
-          </div>
+          <div className="q-ask-top">{props.where ? <p className="lesson-micro">{props.where}</p> : null}</div>
           {/* "do this first" takes the instruction's place (B8): the how line's, the keys' label's, the hint line's, or
               (Spot practice once its how line has gone) the question's own words, until the next tap */}
           <h2 className={'q-title' + (issueAt === 'ask' ? ' q-swap' : '')}>
@@ -193,20 +172,14 @@ export function QuestionView(props: QuestionViewProps) {
       </div>
       {/* while the answer sheet is up it takes the keys', hint's and bar's place, so the board stays whole; the
           choices stay, with their reasons */}
-      {task.kind === 'explain' || task.kind === 'order' ? (
-        open ? (
-          <QuestionInput task={task} onChange={onChange} />
-        ) : (
-          <ChoicesAfter task={task} />
-        )
-      ) : open && !panelUp ? (
-        <QuestionInput task={task} onChange={onChange} issue={issueAt === 'keys' ? issue : ''} />
+      {task.kind === 'notesMulti' && open && !panelUp ? (
+        <NoteKeys task={task} onChange={onChange} issue={issueAt === 'keys' ? issue : ''} />
       ) : null}
       {hintRow ? (
         <HintRow
           {...(task.hint > 0 ? { text: hintText(task) } : {})}
           // no hint rungs here: the button gives the answer, and the line says so (C6)
-          {...(props.rest ? { rest: props.rest } : rungs.length ? {} : { rest: 'Stuck? Do it fills in the answer.' })}
+          {...(rungs.length ? {} : { rest: 'Stuck? Do it fills in the answer.' })}
           {...(issueAt === 'hint' ? { issue } : {})}
           next={hintNext}
           // Do it with nothing to fill (every note already right) isn't offered: it would only void the player's own
@@ -221,28 +194,6 @@ export function QuestionView(props: QuestionViewProps) {
       {panel}
       {panelUp ? null : (
         <div className="q-bar" role="group" aria-label="Question controls">
-          {/* a small phone can't show every reason at once: how many are under Check, and a tap goes to them. For the
-              eye only: Tab and a screen reader already go through all of them */}
-          {open && below > 0 ? (
-            <button
-              type="button"
-              className="q-more"
-              tabIndex={-1}
-              aria-hidden="true"
-              onClick={() => {
-                // the last one just above the bar, so as many of the others as fit show over it
-                const screen = fit.current?.closest('.q-screen');
-                const last = screen?.querySelector('.q-choices > .q-choice:last-child');
-                const bar = screen?.querySelector('.q-bar');
-                if (!last || !bar) return;
-                const by = last.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 2;
-                window.scrollBy({ top: by, behavior: motionOn() ? 'smooth' : 'auto' });
-              }}
-            >
-              {below} more
-              <IconChevron />
-            </button>
-          ) : null}
           <IconButton label={props.back.label} disabled={props.back.disabled} onClick={props.back.onClick}>
             <IconBack />
           </IconButton>
@@ -306,8 +257,8 @@ function Swapped({ was, now, block = false }: { was: ReactNode; now: string; blo
   );
 }
 
-/** What a question needs to answer it, under the board: keys, the erase sheet, the choices. */
-function QuestionInput({
+/** The keys that write a box's notes (Full notes, Use it), under the board. */
+function NoteKeys({
   task,
   onChange,
   issue = '',
@@ -317,189 +268,31 @@ function QuestionInput({
   /** Check's "do this first", in the keys' label's place (B8). */
   issue?: string;
 }) {
-  const { kind, x } = task;
-  // the note over the label it replaces, which keeps its room (hidden), so the keys don't move
-  const said = (label: ReactNode) =>
-    issue ? (
-      <div className="q-swap">
-        <Swapped was={label} now={issue} block />
-      </div>
-    ) : (
-      label
-    );
-  if (kind === 'place') {
-    const ready = task.cell >= 0;
-    return (
-      <div className="q-keys">
-        {said(
-          <p className="q-keys-label">{ready ? 'Choose the number for the selected square' : 'Tap a square first'}</p>,
-        )}
-        <NumberPad
-          on={new Set(task.digit ? [task.digit] : [])}
-          enabled={ready ? null : new Set()}
-          eraseDisabled={!ready || !task.digit}
-          onDigit={(d) => {
-            onChange(setDigit(task, d));
-          }}
-          onErase={() => {
-            onChange(setDigit(task, 0));
-          }}
-        />
-      </div>
-    );
-  }
-  if (kind === 'notes' || kind === 'notesMulti') {
-    const on = kind === 'notes' ? task.notes : task.notesBy?.[task.cell];
-    const center = x.t === S.CENTER && kind === 'notes';
-    return (
-      <div className="q-keys">
-        {said(
-          <p className="q-keys-label">
-            {kind === 'notesMulti'
-              ? task.cell >= 0
-                ? 'Notes for the selected square'
-                : 'Tap a square first'
-              : center
-                ? 'Center notes for the marked square'
-                : 'Notes for the marked square'}
-          </p>,
-        )}
-        <NumberPad
-          mode={center ? 'center' : 'notes'}
-          noErase
-          label={center ? 'Center notes' : 'Notes'}
-          on={on ?? new Set()}
-          enabled={on ? null : new Set()}
-          onDigit={(d) => {
-            onChange(toggleNote(task, d));
-          }}
-          onErase={() => undefined}
-        />
-      </div>
-    );
-  }
-  if (kind === 'cut') {
-    const i = task.cell;
-    const ns = i >= 0 && x.m ? values(x.m[i] ?? 0) : [];
-    if (!ns.length)
-      return (
-        <p className={'q-keys-label q-erase-empty' + (issue ? ' q-issue' : '')}>
-          {issue || 'Tap a square that has notes.'}
-        </p>
-      );
-    const on = new Set(ns.filter((d) => task.cuts.has(`${i}:${d}`)));
-    return (
-      <div className="q-keys q-erase" role="group" aria-label="Erase notes">
-        {said(
-          <p className="q-keys-label">
-            {/* tapping picks a note; Check erases them (C22: "Erase… marked" named neither) */}
-            <b>Pick notes to erase</b>
-            <span>{task.cuts.size} picked</span>
-          </p>,
-        )}
-        <NumberPad
-          noErase
-          label="Notes in this square"
-          on={on}
-          enabled={new Set(ns)}
-          onDigit={(d) => {
-            onChange(toggleCut(task, d));
-          }}
-          onErase={() => undefined}
-        />
-      </div>
-    );
-  }
-  if (kind === 'explain' || kind === 'order') return <Choices task={task} onChange={onChange} />;
-  return null;
-}
-
-/** The choices stay on screen once answered, with the right one filled in and a wrong pick crossed. */
-function ChoicesAfter({ task }: { task: Question }) {
-  return task.kind === 'explain' || task.kind === 'order' ? <Choices task={task} onChange={null} /> : null;
-}
-
-function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) => void) | null }) {
-  const locked = task.state !== 'open' || !onChange;
-  const missed = task.fb?.ok === false;
-  // the "Not quite" sheet is up, saying why the pick is wrong
-  const sheet = missed && task.state === 'open';
-  const mark = (wrong: boolean) => (
-    <span className="q-choice-mark" aria-hidden="true">
-      {wrong ? <IconClose /> : null}
-    </span>
+  const on = task.notesBy?.[task.cell];
+  const label = (
+    <p className="q-keys-label">{task.cell >= 0 ? 'Notes for the selected square' : 'Tap a square first'}</p>
   );
-  const said = (right: boolean, wrong: boolean) =>
-    right ? <span className="sr-only"> (correct)</span> : wrong ? <span className="sr-only"> (incorrect)</span> : null;
-  if (task.kind === 'explain') {
-    return (
-      <div className="q-choices" role="radiogroup" aria-label="Choose a reason">
-        {(task.opts?.all ?? []).map((o, k) => {
-          const on = task.choice === k;
-          const right = locked && !!o.right && task.state !== 'open';
-          const wrong = on && !right && (locked || missed);
-          return (
-            <button
-              key={o.text}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              disabled={locked}
-              className={'q-choice' + (on ? ' is-on' : '') + (right ? ' is-right' : wrong ? ' is-wrong' : '')}
-              onClick={() => onChange?.(chooseOption(task, k))}
-            >
-              {mark(wrong)}
-              <span>
-                {o.text}
-                {said(right, wrong)}
-                {/* each reason already picked wrong says why on its own row; once the question is over, every wrong
-                    one does (R3, review2 #6). Not the one just picked while the sheet says it (C33: once, not twice) */}
-                {!o.right &&
-                o.say &&
-                !(sheet && k === task.choice) &&
-                (task.state === 'shown' || task.state === 'wrong' || task.missed?.includes(k)) ? (
-                  <small className="q-choice-why">{plainWhy(o.say.join(' '))}</small>
-                ) : null}
-              </span>
-              <HapticTick disabled={locked} />
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
-  const m = task.x.m;
-  const live = locked && m ? logicOrder.filter((k) => movesFor(task.x.b, m, k).length) : [];
   return (
-    <div className="q-choices q-tech" role="radiogroup" aria-label="Choose a skill">
-      {ORDER_SECTIONS.slice(0, task.sections ?? ORDER_SECTIONS.length).map(([name, ks]) => (
-        <div key={name} className="q-tech-group">
-          <p className="q-tech-head">{name}</p>
-          {ks.map((k) => {
-            const on = task.pick === k;
-            const right = locked && task.state !== 'open' && live.includes(k);
-            const wrong = on && !right && (locked || missed);
-            return (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={locked}
-                className={'q-choice' + (on ? ' is-on' : '') + (right ? ' is-right' : wrong ? ' is-wrong' : '')}
-                onClick={() => onChange?.(chooseTechnique(task, k))}
-              >
-                {mark(wrong)}
-                <span>
-                  {skillName(k, 'family')}
-                  {said(right, wrong)}
-                </span>
-                <HapticTick disabled={locked} />
-              </button>
-            );
-          })}
+    <div className="q-keys">
+      {/* the note over the label it replaces, which keeps its room (hidden), so the keys don't move */}
+      {issue ? (
+        <div className="q-swap">
+          <Swapped was={label} now={issue} block />
         </div>
-      ))}
+      ) : (
+        label
+      )}
+      <NumberPad
+        mode="notes"
+        noErase
+        label="Notes"
+        on={on ?? new Set()}
+        enabled={on ? null : new Set()}
+        onDigit={(d) => {
+          onChange(toggleNote(task, d));
+        }}
+        onErase={() => undefined}
+      />
     </div>
   );
 }
@@ -510,8 +303,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
  * nothing scrolls when an answer is checked (D11). Check is pinned to the bottom of the window (B6). When even the
  * smallest board leaves too little room (a short phone), the board's wrap is marked data-over: the board then stays
  * pinned under the header and what's under it scrolls between the board and Check, so the board and Check never move
- * or leave the screen (B6). While anything is still below Check, the q-screen is marked data-more; the second value
- * is how many reasons (a why question's choices) are. */
+ * or leave the screen (B6). While anything is still below Check, the q-screen is marked data-more. */
 const FIT = '(max-width: 899px) and (min-height: 501px)';
 const FIT_MIN = 0.72;
 /** The sheet closed on an open question (Try again): focus goes back to where the answer is made, the selected
@@ -526,14 +318,13 @@ function useFocusBack(fit: RefObject<HTMLDivElement | null>, panelUp: boolean, o
     const to =
       screen?.querySelector<HTMLElement>('.board-cell.is-sel') ??
       screen?.querySelector<HTMLElement>('.board-cell[tabindex="0"]') ??
-      screen?.querySelector<HTMLElement>('.q-keys button:not(:disabled), .q-choices [role="radio"]');
+      screen?.querySelector<HTMLElement>('.q-keys button:not(:disabled)');
     to?.focus({ preventScroll: true });
   }, [fit, panelUp, open]);
 }
 
 function useFitBoard(hint: number, panelUp: boolean) {
   const ref = useRef<HTMLDivElement>(null);
-  const [below, setBelow] = useState(0);
   useLayoutEffect(() => {
     const wrap = ref.current;
     const screen = wrap?.closest<HTMLElement>('.q-screen');
@@ -586,11 +377,6 @@ function useFitBoard(hint: number, panelUp: boolean) {
     const more = () => {
       const left = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
       screen.toggleAttribute('data-more', left > 1);
-      // the reasons Check still covers, whole or in part, counted on the bar (Codex R7b #4)
-      const bar = screen.querySelector<HTMLElement>(':scope > .q-bar');
-      const edge = bar && getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().top : Infinity;
-      const reasons = [...screen.querySelectorAll('.q-choices:not(.q-tech) > .q-choice')];
-      setBelow(reasons.filter((c) => c.getBoundingClientRect().bottom > edge + 1).length);
       pads();
     };
     more();
@@ -630,5 +416,5 @@ function useFitBoard(hint: number, panelUp: boolean) {
     const by = Math.min(Math.ceil(over + 1), Math.floor(board.top - Math.max(0, header)));
     if (over > 0 && by > 0) window.scrollBy(0, by);
   }, [panelUp]);
-  return [ref, below] as const;
+  return ref;
 }

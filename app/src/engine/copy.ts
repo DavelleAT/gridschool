@@ -1,8 +1,8 @@
 import { ORDER, S } from './curriculum';
 import type { Technique } from './curriculum';
 import { T, nextLesson, nextToMaster, skillName } from './lessons';
-import { MASTERY_PASS, applyNeed, applySolved, firstTime, hasApply, hintOnly } from './practice';
-import type { LessonProgress, PracticeRound } from './practice';
+import { applyNeed, applySolved, hasApply } from './practice';
+import type { LessonProgress } from './practice';
 import { SPOT_ENOUGH, SPOT_UP, hasSpot } from './spot';
 import type { SpotProgress, SpotRun } from './spot';
 import { selfTidy, useItCreditText } from './use-it';
@@ -15,39 +15,6 @@ export function skillRef(t: Technique) {
   const name = lessonName(t);
   return /[A-Z]/.test(name.slice(1)) || !name.includes(' ') ? name : name.toLowerCase();
 }
-
-export function roundSummary(
-  round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>,
-  lesson: LessonProgress,
-) {
-  const total = round.plan.length;
-  const first = firstTime(round);
-  // one score line (fix T12): how many right first time, and the pass mark out of the round's total
-  const tally = `${first} right first time. Pass is ${String(MASTERY_PASS)} of ${String(total)}`;
-  if (round.clean) {
-    return {
-      tally,
-      // "Clean" only for every question right first time (fix T12)
-      title: first === total ? 'Clean round!' : 'Round passed!',
-      message: lesson.mastered
-        ? round.wasMastered
-          ? ''
-          : 'Skill mastered.'
-        : 'It counts toward mastering ' + skillRef(round.t) + '.',
-    };
-  }
-  const message =
-    lesson.passed || lesson.mastered
-      ? ''
-      : hintOnly(round)
-        ? 'Questions with a hint don’t count as right first time.'
-        : '';
-  return { tally, title: 'Round done', message };
-}
-
-/** The rule a round is held to: said when it fell short (audit E6). */
-export const masteryRule = (total: number) =>
-  `Get ${String(MASTERY_PASS)} of ${String(total)} right first time to count it toward mastery. Hinted ones don’t count.`;
 
 export function useItIntro(t: Technique) {
   if (t === S.NOTES) return 'Write the notes for every marked square, then Check.';

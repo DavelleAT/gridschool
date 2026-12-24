@@ -357,18 +357,3 @@ export const checkpointRecord = (sessions: Record<string, unknown>, id: string):
   const best = r.best;
   return typeof best === 'number' && Number.isInteger(best) && best >= 0 && best <= n ? { best, of: n } : undefined;
 };
-
-/**
- * A wrong reason's "why", said with no marker words (R3): after Answer the board shows the right answer, not the
- * squares a wrong reason points at, so "the outlined squares" becomes "some squares" and "(outlined)" goes.
- */
-export function plainWhy(why: string): string {
-  return why
-    .replace(/ \((outlined|marked|shaded|highlighted|red|circled)\)/g, '')
-    .replace(
-      /\b([Tt])he (outlined|marked|shaded) squares\b/g,
-      (_, t: string) => (t === 'T' ? 'Some' : 'some') + ' squares',
-    )
-    .replace(/\b([Tt])he (outlined|marked|shaded) square\b/g, (_, t: string) => (t === 'T' ? 'One' : 'one') + ' square')
-    .replace(/\bthe (outlined|marked|shaded) /g, 'the ');
-}

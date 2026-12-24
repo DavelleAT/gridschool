@@ -582,10 +582,9 @@ test('Today’s three preserve availability, row selection, labels and completio
     }
 });
 
-test('Practice recap and Use it mastery copy match every legacy outcome', () => {
+test('Use it mastery copy matches every legacy outcome', () => {
   const screens = source('js/screens.js');
   const skillRef = screens.slice(screens.indexOf('const skillRef='), screens.indexOf('// Buttons once a Use it'));
-  const round = screens.slice(screens.indexOf(" let title,msg='',next;"), screens.indexOf(' next=hasApply(s.t)'));
   const subline = screens.slice(
     screens.indexOf(' const sub=s.counted===false'),
     screens.indexOf(' const stat=(v,label)'),
@@ -597,30 +596,6 @@ test('Practice recap and Use it mastery copy match every legacy outcome', () => 
       /<p class="prompt">(Write the notes for every marked square, then Check\.)<\/p>/,
     )?.[1];
     expect(engine.useItIntro(t)).toBe(t === engine.S.NOTES ? notesIntro : expectedIntro);
-    const initial = engine.startPractice(t, 12345).round;
-    const q = initial.task!;
-    for (const status of ['clean', 'hinted', 'missed'] as const) {
-      const s = {
-        ...initial,
-        clean: status === 'clean',
-        hist: Array.from({ length: 6 }, (_, i): engine.DrillQuestion => ({
-          ...q,
-          state: status === 'missed' ? 'wrong' : 'right',
-          hint: status === 'hinted' && i === 0 ? 1 : 0,
-        })),
-      };
-      for (const L of [{}, { passed: true }, { mastered: true }]) {
-        for (const wasMastered of [false, true]) {
-          const fixture = { ...s, wasMastered };
-          equal(
-            engine.roundSummary(fixture, L),
-            evaluate(`(()=>{${skillRef};const s=${JSON.stringify(fixture)},L=${JSON.stringify(L)},total=s.plan.length;
-              ${round}
-              return {title,message:msg,tally:firstTime(s)+' right first time. Pass is '+MASTERY_PASS+' of '+total};})()`),
-          );
-        }
-      }
-    }
     const solves = [
       { counted: true, mistakes: 0 },
       { counted: false, mistakes: 4 },
