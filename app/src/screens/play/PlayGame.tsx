@@ -3,6 +3,7 @@
 // step (Hint, Where?, Show me, Do it); what a hint says goes on the line, what it means on the board (hintView.ts).
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DownloadError } from '../states/DownloadError';
+import { Waiting } from '../states/Waiting';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, type PlayGame as Game } from '../../engine';
 import { RESTORE_MESSAGES, useSaveStatus, useSettings } from '../../save';
@@ -155,7 +156,7 @@ export function PlayGame() {
     [prefs.marks, data],
   );
 
-  if (api.phase === 'failed') return <DownloadError what="your puzzle" retry={api.retry} />;
+  if (api.phase === 'failed') return <DownloadError what="your puzzle" retry={api.retry} leave />;
   if (!g) return <PlayLoading />;
 
   const { b, finished } = g.data;
@@ -286,9 +287,7 @@ function PlayLoading() {
       <h1 id="screen-title" className="sr-only" tabIndex={-1}>
         Play
       </h1>
-      <p className="play-loading" role="status">
-        Getting your puzzle…
-      </p>
+      <Waiting>Getting your puzzle…</Waiting>
     </Stage>
   );
 }

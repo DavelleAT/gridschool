@@ -1,19 +1,21 @@
 // App-wide states: loading, offline, error, the read-only "open in another tab" cover, a calm
 // toast when saving fails, and the glue that applies the settings app-wide (sound, haptics, motion) and the laptop
 // keys (T Today, L Learn, P Play). The shell (App.tsx) places them; screens don't.
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, type ReactNode } from 'react';
 import { hasNoProgress, useSave, useSaveStatus, useSettings } from '../../save';
-import { Banner } from '../../ui/Card';
 import { Button, LinkButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { setHapticsEnabled } from '../../ui/haptics';
-import { IconFlag, IconOffline, IconRefresh } from '../../ui/icons';
+import { IconFlag, IconOffline } from '../../ui/icons';
 import { setAppMotion } from '../../ui/motion';
+import { Note } from '../../ui/Note';
 import { setSoundEnabled } from '../../ui/sound';
 import { useToast } from '../../ui/useToast';
 import { feedbackUrl } from '../feedback';
+import { todayHref } from '../links';
 import { errorCode } from './appHooks';
 import { DownloadError } from './DownloadError';
+import { Waiting } from './Waiting';
 import './AppStates.css';
 
 // ---------------------------------------------------------------- settings, app-wide
@@ -40,65 +42,21 @@ export function SettingsBridge() {
 
 // ---------------------------------------------------------------- offline
 
-/** A note on top of the screen. The app works offline; this only reassures. */
+/** On top of a page. The app works offline; this only reassures. */
 export function OfflineBanner() {
   return (
-    <div className="state-offline">
-      <Banner icon={<IconOffline />}>
-        <b>You’re offline.</b> Lessons and puzzles still work. Your progress saves on this phone.
-      </Banner>
-    </div>
+    <Note className="state-note" icon={<IconOffline />}>
+      Offline. Everything still works.
+    </Note>
   );
 }
 
 // ---------------------------------------------------------------- loading
 
-/**
- * A skeleton of Today (or Learn's path) and a line, while a screen's code arrives. It waits a moment first, so a fast load
- * shows nothing at all instead of a flash.
- */
-export function LoadingScreen({ delay = 250, kind = 'today' }: { delay?: number; kind?: 'today' | 'path' }) {
-  const [show, setShow] = useState(delay === 0);
-  useEffect(() => {
-    if (delay === 0) return;
-    const t = window.setTimeout(() => {
-      setShow(true);
-    }, delay);
-    return () => {
-      window.clearTimeout(t);
-    };
-  }, [delay]);
-  if (!show) return null;
-  // Learn: a box of tiles, not Today's rows (design review P7)
-  if (kind === 'path')
-    return (
-      <div className="state-loading" aria-busy="true">
-        <div className="state-ld state-ld-line state-ld-tall state-w50" />
-        <div className="state-ld-path">
-          {[0, 1, 2, 3, 4, 5].map((k) => (
-            <div key={k} className="state-ld state-ld-stop" />
-          ))}
-        </div>
-        <p className="state-ld-say" role="status">
-          <span>Getting your lessons…</span>
-        </p>
-      </div>
-    );
-  return (
-    <div className="state-loading" aria-busy="true">
-      <div className="state-ld state-ld-line state-w40" />
-      <div className="state-ld state-ld-line state-ld-tall state-w60" />
-      <div className="state-ld state-ld-card" />
-      <div className="state-ld state-ld-line state-w50" />
-      <div className="state-ld state-ld-row" />
-      <div className="state-ld state-ld-row" />
-      <div className="state-ld state-ld-row" />
-      <p className="state-ld-say" role="status">
-        <span>Getting your puzzles…</span>
-      </p>
-    </div>
-  );
-}
+/** While a screen's code arrives. */
+export const LoadingScreen = ({ delay }: { delay?: number }) => (
+  <Waiting {...(delay === undefined ? {} : { delay })}>Loading…</Waiting>
+);
 
 // ---------------------------------------------------------------- error
 
@@ -108,16 +66,15 @@ export function ErrorScreen({ code }: { code: string }) {
     title.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <div className="state-error">
-      <h1 className="state-error-title" id="screen-title" tabIndex={-1} ref={title}>
-        Something went wrong
-      </h1>
-      <p className="state-error-text">
-        The app hit a problem it couldn’t fix by itself. Your progress is safe on this phone.
-      </p>
-      <div className="state-error-acts">
+    <div className="state-page">
+      <div>
+        <h1 id="screen-title" tabIndex={-1} ref={title}>
+          Something went wrong
+        </h1>
+        <p>Your progress is safe on this phone. If reloading doesn’t help, tell me what happened (error {code}).</p>
+      </div>
+      <div className="state-acts">
         <Button
-          icon={<IconRefresh />}
           onClick={() => {
             window.location.reload();
           }}
@@ -127,8 +84,10 @@ export function ErrorScreen({ code }: { code: string }) {
         <LinkButton variant="quiet" href={feedbackUrl('Error ' + code)} target="_blank" rel="noopener">
           Tell me what happened<span className="sr-only"> (opens outside the app)</span>
         </LinkButton>
+        <LinkButton variant="quiet" className="state-leave" href={todayHref()}>
+          Today
+        </LinkButton>
       </div>
-      <p className="state-error-code">Error code: {code}. Mention it if you send feedback.</p>
     </div>
   );
 }
@@ -147,7 +106,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
     if (prev.resetKey !== this.props.resetKey && this.state.code) this.setState({ code: null });
   }
   override render() {
-    if (this.state.code?.startsWith('LOAD-')) return <DownloadError what="this screen" />;
+    if (this.state.code?.startsWith('LOAD-')) return <DownloadError what="this screen" leave />;
     return this.state.code ? <ErrorScreen code={this.state.code} /> : this.props.children;
   }
 }
@@ -166,68 +125,62 @@ export function SaveCover({ inline = false, backingUp = false }: { inline?: bool
   // a screen with its own "open in another tab" line (a lesson, Keep sharp, Play) shows that instead
   if (status.writer === 'elsewhere' && !inline)
     return (
-      <div className="state-cover">
-        <Dialog
-          open
-          title="Gridschool is open in another tab."
-          onClose={noop}
-          actions={[{ label: 'Use this tab', onClick: status.takeOver }]}
-        />
-      </div>
+      <Dialog
+        open
+        title="Gridschool is open in another tab."
+        onClose={noop}
+        actions={[{ label: 'Use this tab', onClick: status.takeOver }]}
+      />
     );
   if (status.blocked === 'newer')
     return (
-      <div className="state-cover">
-        <Dialog
-          open
-          title="Your progress is from a newer Gridschool."
-          onClose={noop}
-          actions={[
-            {
-              label: 'Reload',
-              onClick: () => {
-                window.location.reload();
-              },
+      <Dialog
+        open
+        title="Your progress is from a newer Gridschool."
+        onClose={noop}
+        actions={[
+          {
+            label: 'Reload',
+            onClick: () => {
+              window.location.reload();
             },
-          ]}
-        >
-          <p>Close and reopen the app to update it.</p>
-        </Dialog>
-      </div>
+          },
+        ]}
+      >
+        <p>Close and reopen the app to update it.</p>
+      </Dialog>
     );
   // storage refuses even the claim, the switch or keeping a broken save aside: a lasting cover, not a toast that goes
   // (review 4, B5). Back up stays open under it, so a code can be copied.
   if (storageCovered(status) && !backingUp)
     return (
-      <div className="state-cover">
-        <Dialog
-          open
-          title="Can’t save on this device."
-          onClose={noop}
-          actions={[
-            { label: 'Try again', onClick: status.retry },
-            empty
-              ? {
-                  label: 'Play without saving',
-                  onClick: () => {
-                    status.playWithoutSaving();
-                  },
-                }
-              : {
-                  label: 'Back up',
-                  onClick: () => {
-                    window.location.hash = '#/settings/backup';
-                  },
+      <Dialog
+        open
+        title="Can’t save on this device."
+        onClose={noop}
+        actions={[
+          { label: 'Try again', onClick: status.retry },
+          empty
+            ? {
+                label: 'Play without saving',
+                onClick: () => {
+                  status.playWithoutSaving();
                 },
-          ]}
-        >
-          <p>
-            {empty
-              ? 'Your browser isn’t letting Gridschool save. You can still play, but nothing will be kept.'
-              : 'Your browser isn’t letting Gridschool save. Your progress is safe, but nothing new can be saved.'}
-          </p>
-        </Dialog>
-      </div>
+              }
+            : {
+                label: 'Back up',
+                onClick: () => {
+                  window.location.hash = '#/settings/backup';
+                },
+              },
+        ]}
+      >
+        <p>
+          {empty
+            ? 'Your browser isn’t letting Gridschool save. You can still play, but nothing will be kept.'
+            : 'Your browser isn’t letting Gridschool save. Your progress is safe, but nothing new can be saved.'}
+        </p>
+      </Dialog>
     );
   return null;
 }
@@ -236,14 +189,9 @@ export function SaveCover({ inline = false, backingUp = false }: { inline?: bool
 export function NotSavingBanner() {
   const { retry } = useSaveStatus();
   return (
-    <div className="state-offline state-not-saving">
-      <Banner icon={<IconFlag />}>
-        <b>Not saving.</b> Nothing you do here is kept.{' '}
-        <button type="button" className="state-not-saving-retry" onClick={retry}>
-          Try again
-        </button>
-      </Banner>
-    </div>
+    <Note className="state-note" icon={<IconFlag />} action={{ label: 'Try again', onClick: retry }}>
+      Not saving. Nothing here is kept.
+    </Note>
   );
 }
 

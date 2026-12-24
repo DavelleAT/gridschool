@@ -164,24 +164,8 @@
   }
 }
 
-/* a puzzle open in another tab: the line and its button */
+/* open in another tab */
 .play-other-tab {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-3);
-}
-.play > .play-other-tab {
-  margin-inline: var(--side);
-}
-.play-other-tab .ui-banner {
-  flex: 1 1 200px;
-}
-.play-loading {
-  display: grid;
-  place-items: center;
-  gap: var(--sp-3);
-  min-height: 60vh;
-  color: var(--ink-2);
+  margin-bottom: 12px;
+  background: var(--wash);
 }

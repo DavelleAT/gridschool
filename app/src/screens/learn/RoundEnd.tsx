@@ -12,7 +12,8 @@ import { IconChevron } from '../../ui/icons';
 import { Stage, StageButtons, StageUnder, type StageButton } from '../../ui/stage/Stage';
 import { lessonHref, nameInText, nameOf, levelOf } from './model';
 import type { RoundEnd as Ended } from './roundEndModel';
-import { CloseLesson, OtherTab } from './TeachParts';
+import { CloseLesson } from './TeachParts';
+import { OtherTab } from '../OtherTab';
 import './LessonPlayer.css';
 import './RoundEnd.css';
 

@@ -82,10 +82,7 @@ export function App() {
           {!online && notes && OFFLINE_NOTE.has(route.screen) && !saving.temporary ? <OfflineBanner /> : null}
           <ErrorBoundary resetKey={route.screen + '/' + route.rest.join('/')}>
             {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
-            <Suspense
-              key={route.screen}
-              fallback={<LoadingScreen kind={route.screen === 'learn' && !route.rest.length ? 'path' : 'today'} />}
-            >
+            <Suspense key={route.screen} fallback={<LoadingScreen />}>
               <Screen />
             </Suspense>
           </ErrorBoundary>

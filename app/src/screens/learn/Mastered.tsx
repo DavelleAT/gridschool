@@ -12,7 +12,8 @@ import { SkillPic } from '../../ui/SkillPic';
 import { Stage, StageButtons } from '../../ui/stage/Stage';
 import type { StageProps } from './Lesson';
 import { idOf, levelOf, lessonHref, lessonOf, nameOf } from './model';
-import { CloseLesson, OtherTab } from './TeachParts';
+import { CloseLesson } from './TeachParts';
+import { OtherTab } from '../OtherTab';
 import './LessonPlayer.css';
 import './Mastered.css';
 

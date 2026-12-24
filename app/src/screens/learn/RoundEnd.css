@@ -61,7 +61,7 @@
   width: calc(var(--w) * 0.2);
   height: calc(var(--w) * 0.2);
 }
-.round-end .stage-under .teach-other-tab {
+.round-end .stage-under .ui-note {
   padding: 0 0 8px;
 }
 

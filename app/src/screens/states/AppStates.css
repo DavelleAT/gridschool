@@ -1,152 +1,96 @@
-/* App-wide states */
-.state-offline {
-  margin: 4px 0 12px;
+/* The app's own states: a note on top of a page, waiting, and something that went wrong */
+
+/* a strip across the top of the page. It clears the notch, so the page under it doesn't have to */
+.ui-note.state-note {
+  margin: calc(var(--top) * -1) calc(var(--side) * -1) var(--top);
+  padding-top: var(--safe-t);
+  background: var(--wash);
 }
-/* Today, Learn and Play run edge to edge: a note is a strip across the top (it clears the notch, so the title under it
-   doesn't have to), and what stands in for a screen keeps the margins the screen would */
-.app-frame-nav .state-offline {
+.app-frame-nav .ui-note.state-note {
   margin: 0;
 }
-.app-frame-nav .state-offline > .ui-banner {
-  padding: calc(var(--safe-t) + 14px) var(--side) 14px;
-}
-.app-frame-nav .state-offline ~ * {
+.app-frame-nav .state-note ~ * {
   --safe-t: 0px;
 }
-.app-frame-nav :is(.state-loading, .state-error, .state-download) {
-  padding: calc(var(--safe-t) + 22px) var(--side) 0;
-}
 
-/* ---- loading: a skeleton of Today ---- */
-.state-loading {
-  position: relative;
-  padding-top: 8px;
-}
-.state-ld {
-  background: var(--line);
-  animation: state-pulse 1.4s ease-in-out infinite;
-}
-@keyframes state-pulse {
-  50% {
-    opacity: 0.55;
-  }
-}
-.state-ld-line {
-  height: 14px;
-  margin: 14px 0;
-}
-.state-ld-tall {
-  height: 30px;
-}
-.state-w40 {
-  width: 40%;
-}
-.state-w50 {
-  width: 50%;
-}
-.state-w60 {
-  width: 60%;
-}
-.state-ld-card {
-  height: 200px;
-  margin: 20px 0;
-}
-.state-ld-row {
-  height: 64px;
-  margin-top: 10px;
-}
-.state-ld-path {
+/* ---- waiting: nine squares, lit in turn ---- */
+.state-waiting {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  min-height: 60dvh;
+  font: var(--type-voice);
+}
+.state-waiting-box {
+  display: grid;
+  grid-template-columns: repeat(3, 18px);
   gap: var(--gap);
-  margin: 28px calc(var(--side) * -1) 0;
 }
-.state-ld-stop {
-  aspect-ratio: 1;
+.state-waiting-box i {
+  height: 18px;
+  background: var(--beam);
+  animation: state-light 1.35s calc(var(--k) * 0.15s) infinite;
 }
-.state-ld-say {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 26px;
-  font: 600 var(--fs-16)/1.4 var(--text);
-  color: var(--ink-2);
-}
-@media (max-height: 700px) {
-  .state-ld-card {
-    height: 140px;
+@keyframes state-light {
+  0%,
+  30%,
+  100% {
+    background: var(--beam);
   }
-  .state-ld-row:nth-of-type(n + 6) {
-    display: none;
+  8% {
+    background: var(--seen);
+  }
+}
+/* over a lesson's green, where the words go */
+.teach-say .state-waiting {
+  flex: 1;
+  min-height: 0;
+}
+.teach-say .state-waiting-box i {
+  background: var(--later);
+  animation-name: state-light-field;
+}
+@keyframes state-light-field {
+  0%,
+  30%,
+  100% {
+    background: var(--later);
+  }
+  8% {
+    background: var(--field-ink);
   }
 }
 
-/* ---- error ---- */
-.state-error {
-  min-height: calc(100dvh - var(--top) - var(--bottom) - 48px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  max-width: 440px;
-  margin: 0 auto;
-}
-.state-error-art {
+/* ---- something went wrong: words, then what to do about it ---- */
+.state-page {
   display: grid;
-  place-items: center;
-  margin-bottom: 6px;
+  align-content: center;
+  gap: 24px;
+  min-height: calc(100dvh - var(--top) - var(--bottom) - 24px);
 }
-.state-error-title {
+.app-frame-nav .state-page {
+  min-height: calc(100dvh - var(--safe-b) - var(--tabs-clear));
+  padding: calc(var(--safe-t) + 22px) var(--side);
+}
+.state-page h1,
+.state-page-say {
   font: var(--type-sub);
   letter-spacing: var(--ls-title);
+  text-wrap: balance;
 }
-.state-error-title:focus {
-  outline: none;
-}
-.state-error-text {
+.state-page h1 + p {
+  margin-top: 10px;
   color: var(--ink-2);
 }
-.state-error-acts {
+.state-acts {
   display: grid;
-  gap: 12px;
-  margin-top: 18px;
-  text-align: initial;
+  gap: 10px;
 }
-.state-error-code {
-  margin-top: 6px;
-  font: var(--type-small);
-  color: var(--ink-2);
+/* the tab bar goes there already */
+.app-frame-nav .state-leave {
+  display: none;
 }
-
-/* ---- read-only cover (its dialog is mounted on <body>, B1) ---- */
-body:has(.state-cover) > .ui-dialog-scrim {
-  align-items: center;
-}
-
-/* ---- playing without saving (B5): the retry sits in the line, as a link-like button ---- */
-.state-not-saving-retry {
-  min-height: 44px;
-  padding: 0 4px;
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-  margin: -12px 0 -12px -4px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.state-download {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 24px 12px;
-  text-align: center;
+.teach-say .state-page {
+  min-height: 0;
 }

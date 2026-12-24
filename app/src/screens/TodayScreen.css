@@ -196,7 +196,7 @@
     min-height: 100dvh;
     padding-bottom: 0;
   }
-  .app-frame-nav .state-offline:has(~ .today) {
+  .app-frame-nav .state-note:has(~ .today) {
     grid-area: 1 / 2;
   }
   .today {

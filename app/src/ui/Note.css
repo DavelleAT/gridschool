@@ -1,0 +1,24 @@
+/* A line about the app itself, on a page or over a lesson's words */
+.ui-note {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  font: 600 16px/1.25 var(--text);
+}
+.ui-note > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.ui-note > p {
+  flex: 1;
+}
+.ui-note > .ui-word-btn {
+  min-height: 44px;
+  margin-right: -14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

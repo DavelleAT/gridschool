@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { getSaveStore } from '../../save';
-import { Button } from '../../ui/Button';
+import { Button, LinkButton } from '../../ui/Button';
+import { todayHref } from '../links';
+import './AppStates.css';
 
 // A failed import can stay in the document's module map until a reload.
 const saveFailed = 'Couldn’t save your progress.';
-export function DownloadError({ what, retry }: { what: string; retry?: () => void }) {
+/** `leave`: a way to Today, where nothing else on the screen has one (the tab bar and a lesson's Close do). */
+export function DownloadError({ what, retry, leave = false }: { what: string; retry?: () => void; leave?: boolean }) {
   const [message, setMessage] = useState('');
   function again(discard = false) {
     if (!navigator.onLine) {
@@ -18,25 +21,34 @@ export function DownloadError({ what, retry }: { what: string; retry?: () => voi
     else setMessage(saveFailed);
   }
   return (
-    <div className="state-download">
-      <p role="alert">{message || 'Couldn’t load ' + what + '.'}</p>
-      <Button
-        onClick={() => {
-          again();
-        }}
-      >
-        Try again
-      </Button>
-      {message === saveFailed && (
+    <div className="state-page">
+      <p className="state-page-say" role="alert">
+        {message || 'Couldn’t load ' + what + '.'}
+      </p>
+      <div className="state-acts">
         <Button
-          variant="quiet"
           onClick={() => {
-            again(true);
+            again();
           }}
         >
-          Reload anyway
+          Try again
         </Button>
-      )}
+        {message === saveFailed && (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              again(true);
+            }}
+          >
+            Reload anyway
+          </Button>
+        )}
+        {leave ? (
+          <LinkButton variant="quiet" className="state-leave" href={todayHref()}>
+            Today
+          </LinkButton>
+        ) : null}
+      </div>
     </div>
   );
 }

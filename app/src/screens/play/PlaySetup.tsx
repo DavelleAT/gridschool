@@ -15,7 +15,7 @@ import { openLevels } from '../today/todayModel';
 import { openPuzzle } from './intent';
 import { chooseLevel, clock, clockWords, levelName, LEVELS, startNewPuzzle, type LevelIndex } from './model';
 import { useGiven, useOpenPuzzle } from './openPuzzle';
-import { PlayOtherTab } from './OtherTab';
+import { OtherTab } from '../OtherTab';
 
 const HOW: { value: PlayMode; label: string }[] = [
   { value: 'coach', label: 'With a coach' },
@@ -138,7 +138,7 @@ export function PlaySetup() {
   return (
     <div className="play">
       <ScreenHeader title="Play" />
-      <PlayOtherTab />
+      <OtherTab className="play-other-tab" />
       {first !== undefined ? (
         <>
           <Resume

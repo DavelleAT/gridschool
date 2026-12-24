@@ -65,9 +65,6 @@
 .teach-words b {
   font-weight: 800;
 }
-.teach-wait {
-  font: var(--type-voice);
-}
 
 /* ---- a word wears what the board wears ---- */
 .teach-word {
@@ -171,23 +168,6 @@
 .teach-back svg {
   width: 24px;
   height: 24px;
-}
-
-/* ---- open in another tab ---- */
-.teach-other-tab {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 2px 20px 8px;
-  font: 600 16px/1.25 var(--text);
-}
-.teach-other-tab p {
-  flex: 1;
-}
-.teach-other-tab .ui-btn {
-  flex: none;
-  width: auto;
 }
 
 @media (max-height: 640px) {

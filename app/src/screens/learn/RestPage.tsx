@@ -7,7 +7,8 @@ import { announce } from '../../ui/announce';
 import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
 import { Stage, StageButtons, StageUnder, type StageButton } from '../../ui/stage/Stage';
-import { CloseLesson, OtherTab } from './TeachParts';
+import { CloseLesson } from './TeachParts';
+import { OtherTab } from '../OtherTab';
 
 export function RestPage({
   t,

@@ -25,13 +25,15 @@ import { StepMarkers } from '../../ui/Progress';
 import { StageTop } from '../../ui/ScreenHeader';
 import { Stage } from '../../ui/stage/Stage';
 import { DownloadError } from '../states/DownloadError';
+import { Waiting } from '../states/Waiting';
 import { keyAttr } from './lessonKeys';
 import type { StageProps } from './Lesson';
 import { lessonOf, nameOf } from './model';
 import { PushNumbers } from './PushNumbers';
 import { StepLines } from './StepLines';
 import { StepWords } from './StepWords';
-import { CloseLesson, OtherTab, StageTitle } from './TeachParts';
+import { CloseLesson, StageTitle } from './TeachParts';
+import { OtherTab } from '../OtherTab';
 import { pushWords, stepView, type PushState } from './stepView';
 import { useFitWords } from './useFitWords';
 import { useStepping } from './useStepping';
@@ -82,9 +84,7 @@ export default function LessonPlayer(props: StageProps) {
               }}
             />
           ) : (
-            <p className="teach-wait" role="status">
-              Getting the lesson…
-            </p>
+            <Waiting>Getting the lesson…</Waiting>
           )}
         </div>
       </div>

@@ -1,7 +1,7 @@
 // Paused: the board is covered (its numbers aren't drawn at all, so the clock stays fair), and the number with the most
 // left to place rests in the middle. How far you've come, Keep playing, and Start over, which asks first.
 import { useState } from 'react';
-import { useSaveStatus } from '../../save';
+import { RESTORE_MESSAGES, useSaveStatus } from '../../save';
 import type { PlayGame } from '../../engine';
 import { ClosedEyes } from '../../ui/board/Eyes';
 import { Dialog } from '../../ui/Dialog';
@@ -9,7 +9,6 @@ import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { StageTop } from '../../ui/ScreenHeader';
 import { Stage, StageButtons, StageUnder } from '../../ui/stage/Stage';
-import { PlayOtherTab } from './OtherTab';
 import { percentDone, restingNumber } from './model';
 
 export function PlayPaused({
@@ -24,7 +23,7 @@ export function PlayPaused({
   onRestart: () => void;
 }) {
   const [asking, setAsking] = useState(false);
-  const { canSave } = useSaveStatus();
+  const { canSave, takeOver } = useSaveStatus();
   const n = restingNumber(game.data.b);
   const close = () => {
     setAsking(false);
@@ -59,14 +58,16 @@ export function PlayPaused({
               }}
             />
           ) : (
-            <PlayOtherTab />
+            <StageButtons main={{ label: 'Use this tab', onClick: takeOver }} />
           )
         }
       >
         <h1 id="screen-title" tabIndex={-1}>
           Paused
         </h1>
-        <p>{percentDone(game.data.b, game.given)}% done</p>
+        <p role="status">
+          {canSave ? `${String(percentDone(game.data.b, game.given))}% done` : RESTORE_MESSAGES.otherTab}
+        </p>
       </StageUnder>
       <Dialog
         open={asking}
