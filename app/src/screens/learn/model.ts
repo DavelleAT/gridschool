@@ -222,7 +222,7 @@ export function nodeState(s: SaveV1, t: Technique, now: Technique | undefined): 
   return isOpen(s, t) ? 'open' : 'lock';
 }
 
-/** The lesson's steps, as the chips under its title show them. */
+/** The lesson's own steps, in order: the walkthrough, Practice and, where there are puzzles, Use it. */
 export function lessonSteps(t: Technique): Stage[] {
   return ['learn', 'drill', ...(hasApply(t) ? (['apply'] as const) : [])];
 }

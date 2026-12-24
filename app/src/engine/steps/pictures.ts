@@ -1,6 +1,6 @@
-// What a lesson's own steps give the two pictures drawn from them: Mastered's replay (screens/learn/replayModel.ts) and
-// Today's "Next up" board (screens/today/miniModel.ts). One entry for each step, with the pattern on its board and the
-// notes it erases. A step's "say this were 1" isn't real, so nothing it crosses out counts.
+// What a lesson's own steps give the picture drawn from them, Today's "Next up" board (screens/today/miniModel.ts). One
+// entry for each step, with the pattern on its board and the notes it erases. A step's "say this were 1" isn't real, so
+// nothing it crosses out counts.
 import { bit, peers } from '../solver';
 import type { CellDigit } from '../types';
 import { boxOf, colOf, rowOf } from '../words';

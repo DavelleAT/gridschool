@@ -32,7 +32,7 @@ const loaders: Record<Technique, () => Promise<{ lesson: StepLesson }>> = {
 /** A lesson's steps, loaded when it's opened. */
 export const stepLesson = async (t: Technique): Promise<StepLesson> => (await loaders[t]()).lesson;
 
-/** What Mastered's replay and Today's "Next up" board draw from, loaded with the lesson. */
+/** What Today's "Next up" board draws from, loaded with the lesson. */
 export const lessonPictures = async (t: Technique): Promise<StepPicture[]> => picturesOf(await stepLesson(t));
 
 /** The lesson as this player sees it: a step about an optional lesson shows only once they've watched that one. */

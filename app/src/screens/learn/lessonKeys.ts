@@ -1,8 +1,8 @@
 // The lesson keys (the live app's wide-screen keys, hunt B4): H takes the next rung of whatever hint ladder is on
 // screen, S takes Show me only when it's offered, Enter presses the step's main button (Watch's Next) unless focus is
-// already on a control or a square, and Escape leaves the lesson. Letters
-// never act while typing in a field. The buttons are found on screen, as the live app finds them, so every stage
-// (Watch, Practice, Spot, Use it, Keep sharp) gets the same keys without wiring each button.
+// already on a control or a square, and Escape leaves the lesson. Letters never act while typing in a field. The buttons
+// are found on screen, as the live app finds them, so every stage (Watch, Practice, Spot, Keep sharp) gets the same keys
+// without wiring each button.
 import { useEffect, useEffectEvent } from 'react';
 import { closeTo, type ScreenId } from '../../shell/router';
 
