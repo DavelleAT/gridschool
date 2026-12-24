@@ -252,6 +252,33 @@ describe('Full notes', () => {
   });
 });
 
+describe('Elimination', () => {
+  it('strikes every old note the new number makes wrong and no other, in its row, its column and its box', async () => {
+    const lesson = await load(S.ELIM);
+    const { g, m = [], n = 0 } = lesson;
+    const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
+    const at = Number(Object.keys(step('digit-lands').put ?? {})[0]);
+    const has8 = m.flatMap((mask, i) => (i !== at && mask & bit(n) ? [i] : []));
+    const old = has8.filter((i) => sees(i, at));
+    expect(notePairs(step('erase').cut, n).map(([i]) => i)).toEqual(old);
+    expect(step('stale-notes').open).toEqual(old);
+    for (const u of units.filter((u) => u.includes(at)))
+      expect(old.filter((i) => u.includes(i)).length).toBeGreaterThan(0);
+    expect(notePairs(step('far-notes-stay').hi, n).map(([i]) => i)).toEqual(has8.filter((i) => !sees(i, at)));
+    // the notes are all there before, and all right after
+    const after = [...g];
+    after[at] = n;
+    const real = candidates(after);
+    expect(m).toEqual(candidates(g).map((x, i) => (g[i] ? 0 : x)));
+    expect(m.map((x, i) => (i === at ? 0 : old.includes(i) ? x & ~bit(n) : x))).toEqual(
+      real.map((x, i) => (after[i] ? 0 : x)),
+    );
+    // and one of them is down to its answer
+    const left = step('why-tidy').open?.[0] ?? -1;
+    expect(values(real[left] ?? 0)).toEqual([solutions(g, 1)[0]?.[left]]);
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -309,6 +336,7 @@ describe('where someone left off', () => {
         'area-rule find-digit blocker-0 blocker-1 only-square place turned-board turned-blockers turned-place tip in-short',
       [S.XWING]:
         'one-digit base-lines pattern-squares crossing-lines first-filling second-filling notes-back each-base-needs-digit crossing-lines-fill contradiction erase-zone erase look-alike strong-links-connection turned-board tip in-short',
+      [S.ELIM]: 'digit-lands affected-areas stale-notes erase other-digits-stay tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {

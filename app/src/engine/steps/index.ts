@@ -7,6 +7,7 @@ import type { StepLesson } from './format';
 const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>> = {
   0: () => import('./scan'),
   1: () => import('./notes'),
+  4: () => import('./elim'),
   9: () => import('./xwing'),
 };
 

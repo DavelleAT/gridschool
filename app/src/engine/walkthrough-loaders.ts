@@ -6,7 +6,6 @@ import type { WalkthroughFrame } from './walkthrough';
 export const walkthroughLoaders: Partial<Record<Technique, () => Promise<{ frames: WalkthroughFrame[] }>>> = {
   2: () => import('./watch/nakedsingle'),
   3: () => import('./watch/hiddensingle'),
-  4: () => import('./watch/elim'),
   5: () => import('./watch/nakedsubset'),
   6: () => import('./watch/hiddensubset'),
   7: () => import('./watch/pointing'),
