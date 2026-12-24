@@ -199,9 +199,13 @@
   :root:has(.today) .tabbar {
     left: calc((100vw + min(50vw, 760px)) / 2);
   }
+  /* the days stay put when what's beside them scrolls */
   .today-top {
+    position: sticky;
+    top: 0;
     display: flex;
     flex-direction: column;
+    height: 100dvh;
   }
   .today-title {
     margin-top: auto;

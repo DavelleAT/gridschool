@@ -137,34 +137,32 @@
 /* ---- the sheet's picture ---- */
 .learn-art {
   --tile: var(--bg);
+  --art: min(62vw, 300px);
   display: grid;
   place-items: center;
-  height: min(62vw, 300px);
+  height: var(--art);
   background: var(--bg);
   color: var(--fg);
 }
 .learn-art .skill-pic {
-  width: min(44vw, 210px);
-  height: min(44vw, 210px);
+  width: calc(var(--art) * 0.7);
+  height: calc(var(--art) * 0.7);
   stroke-width: 1.7;
 }
 /* short screens: the picture gives way, so every button is on screen */
 @media (max-height: 700px) {
   .learn-art {
-    height: min(62vw, 300px, 100dvh - 400px);
-  }
-  .learn-art .skill-pic {
-    width: auto;
-    height: 74%;
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .learn-art {
-    height: 30dvh;
+    --art: clamp(96px, 100dvh - 400px, min(62vw, 300px));
   }
 }
 @media (max-width: 359px) {
+  /* a name on three lines gets its room from the picture */
   .learn-tile .skill-pic {
     --side-pic: 46px;
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .learn-tile-name {
+    flex: none;
   }
 }
