@@ -1,4 +1,4 @@
-/* Start where? (C3): Play's level rows under a back button and one line; what the pick means, then its button. */
+/* Start where? (C3): level rows under a back button and one line; what the pick means, then its button. */
 .welcome-where {
   padding-bottom: 24px;
 }
@@ -22,11 +22,61 @@
 .welcome-where-what b {
   font-weight: 700;
 }
-.welcome-where .play-start {
+.welcome-where .welcome-where-go {
   margin-top: 16px;
 }
-.welcome-where .play-setup-note {
+.welcome-where .welcome-where-note {
   margin-top: 14px;
+}
+.welcome-where-card.ui-card {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.welcome-where-levels.ui-tiles {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.welcome-where-levels .ui-tile {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  column-gap: 16px;
+  align-items: center;
+  min-height: 72px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-bottom: 1.5px solid var(--line);
+}
+.welcome-where-levels .ui-tile::before {
+  content: '';
+  grid-row: 1 / span 2;
+  width: 30px;
+  height: 30px;
+  /* the muted ring, not the ruled line, so an empty radio still shows (3:1 against the page) */
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+.welcome-where-levels .ui-tile[aria-checked='true'] {
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
+}
+.welcome-where-levels .ui-tile[aria-checked='true']::before {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 9px var(--ink);
+}
+.welcome-where-levels .ui-tile b {
+  font-size: 18px;
+}
+.welcome-where-levels .ui-tile span {
+  font-size: var(--fs-15);
+}
+.welcome-where-note {
+  margin-top: var(--sp-3);
+  text-align: center;
+  font: var(--type-small);
+  color: var(--ink-2);
 }
 /* small phones: shorter rows, so the whole choice and its button fit on one screen */
 @media (max-height: 700px) {
@@ -58,10 +108,10 @@
     margin-top: 8px;
     font-size: var(--fs-14);
   }
-  .welcome-where .play-start {
+  .welcome-where .welcome-where-go {
     margin-top: 10px;
   }
-  .welcome-where .play-setup-note {
+  .welcome-where .welcome-where-note {
     display: none;
   }
 }
@@ -77,23 +127,23 @@
   .welcome-where > * {
     grid-column: 1 / -1;
   }
-  .welcome-where > .play-setup-card {
+  .welcome-where > .welcome-where-card {
     grid-column: 1;
     grid-row: 3 / span 3;
   }
   .welcome-where > .welcome-where-what,
-  .welcome-where > .play-start,
-  .welcome-where > .play-setup-note {
+  .welcome-where > .welcome-where-go,
+  .welcome-where > .welcome-where-note {
     grid-column: 2;
   }
   .welcome-where > .welcome-where-what {
     grid-row: 3;
     margin-top: 0;
   }
-  .welcome-where > .play-start {
+  .welcome-where > .welcome-where-go {
     grid-row: 4;
   }
-  .welcome-where > .play-setup-note {
+  .welcome-where > .welcome-where-note {
     grid-row: 5;
     display: block;
     align-self: start;

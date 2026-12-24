@@ -1,4 +1,4 @@
-// "Start where?" (C3, approved mock 15 Dec): Welcome's "I know sudoku" opens one short choice of level, in Play's own
+// "Start where?" (C3, approved mock 15 Dec): Welcome's "I know sudoku" opens one short choice of level, in
 // level rows. Basics starts at Scanning (no "How sudoku works"); a later level is reached by passing the check from the
 // level before it (all but one right). Missing it starts the player on that level instead, losing nothing.
 import { useState } from 'react';
@@ -13,7 +13,6 @@ import { ScreenHeader } from '../../ui/ScreenHeader';
 import { OptionTiles } from '../../ui/Switch';
 import { lessonHref } from '../links';
 import { idOf, nameOf, startCheck } from '../learn/model';
-import '../play/Play.css';
 import './StartWhere.css';
 
 /** The levels a player can start at: the four with a check before the next (Final step comes after Expert). */
@@ -31,7 +30,7 @@ export function StartWhere() {
     window.location.hash = href;
   };
   return (
-    <div className="play-setup welcome-where">
+    <div className="welcome-where">
       <ScreenHeader
         title="Start where?"
         leading={
@@ -41,10 +40,10 @@ export function StartWhere() {
         }
       />
       <p className="welcome-where-lead">To skip ahead, pass a short check from the level before.</p>
-      <Card as="section" className="play-setup-card">
+      <Card as="section" className="welcome-where-card">
         <OptionTiles
           label="Start at"
-          className="play-levels"
+          className="welcome-where-levels"
           choices={LEVELS.map((name, k) => ({
             value: String(k),
             label: name,
@@ -72,18 +71,18 @@ export function StartWhere() {
       {check ? (
         <>
           <Button
-            className="play-start"
+            className="welcome-where-go"
             onClick={() => {
               go(hrefFor('learn', 'checkpoint', check.id, 'start'));
             }}
           >
             Take the {from} check
           </Button>
-          <p className="play-setup-note">You can take any level’s check later, from Learn.</p>
+          <p className="welcome-where-note">You can take any level’s check later, from Learn.</p>
         </>
       ) : (
         <Button
-          className="play-start"
+          className="welcome-where-go"
           onClick={() => {
             go(lessonHref(first !== undefined ? idOf(first) : 'scan'));
           }}

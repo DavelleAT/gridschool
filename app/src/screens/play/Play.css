@@ -1,175 +1,167 @@
-/* Play, until its rounds (the puzzle, then its screens). Every class is prefixed play-. */
+/* Play's first page (the mock's .resume, .play-col, .play-lv and .deal), edge to edge. The puzzle itself is ui/stage. */
 
-/* ---------------------------------------------------------------- setup */
-.play-continue {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-4);
-  margin-bottom: var(--sp-2);
+/* ---- the puzzle to resume ---- */
+.play-resume {
+  padding: 0 var(--side) 4px;
 }
-.play-continue-icon {
-  flex: none;
+.play-resume-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 18px;
+}
+.play-mini {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 1px;
+  width: 126px;
+  height: 126px;
+  border: 2px solid var(--rule);
+  background: var(--rule);
+}
+.play-mini > i {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  background: var(--cell);
+  font: 700 9.5px/1 var(--num); /* a picture of the board, not for reading */
 }
-.play-continue-icon svg,
-.play-continue-end svg {
-  width: 22px;
-  height: 22px;
+.play-mini > i:nth-child(3n):not(:nth-child(9n)) {
+  margin-right: 1.5px;
 }
-.play-continue-text {
-  flex: 1;
-  min-width: 0;
+.play-mini > i:nth-child(n + 19):nth-child(-n + 27),
+.play-mini > i:nth-child(n + 46):nth-child(-n + 54) {
+  margin-bottom: 1.5px;
+}
+.play-mini > .is-mine {
+  background: var(--seen);
+  color: var(--seen-ink);
+}
+.play-resume h2 {
+  font: var(--type-resume);
+  letter-spacing: var(--ls-title);
+}
+.play-resume p {
+  margin-top: 6px;
+  min-height: 1.4em;
+  font: var(--type-body);
+  font-feature-settings: 'tnum';
+  color: var(--ink-2);
+}
+.play-others {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.play-new {
+  padding: 30px var(--side) 12px;
+  font: var(--type-section);
+  letter-spacing: var(--ls-title);
+}
+
+/* ---- the levels, down a column: the chosen one's square grows into a box, and its next puzzle deals out beside it ---- */
+.play-column {
+  --sq: calc((var(--w) - 6px) / 3);
   display: grid;
-  gap: var(--sp-2);
+  gap: var(--gap);
+  border-block: var(--gap) solid var(--rule);
+  background: var(--rule);
 }
-.play-continue-text b {
-  font: var(--type-h3);
-}
-.play-continue-text span {
-  font: 500 var(--fs-15)/1.3 var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.play-continue-end {
-  flex: none;
+.play-level {
   display: grid;
-}
-/* the other puzzles going: plain rows under the card, level and time (Codex C18) */
-.play-continue-more {
-  list-style: none;
-  margin: 0 0 var(--sp-2);
-  padding: 0;
-}
-.play-continue-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
+  grid-template-columns: var(--sq) 1fr;
+  gap: var(--gap);
   width: 100%;
-  min-height: 48px;
-  padding: 6px 4px;
-  border-bottom: 1.5px solid var(--line);
-  background: none;
-  color: var(--ink);
+  height: clamp(56px, 8.3dvh, 72px);
+  overflow: hidden;
+  background: var(--rule);
   text-align: left;
+  transition: height var(--t-enter) var(--spring);
 }
-.play-continue-row b {
-  flex: none;
-  min-width: 4.6em;
-  font: 700 var(--fs-17)/1.2 var(--text);
+.play-level[aria-checked='true'] {
+  height: var(--sq);
 }
-.play-continue-row > span:not(.play-continue-end) {
-  flex: 1;
-  min-width: 0;
-  font: 500 var(--fs-15)/1.3 var(--text);
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
+.play-level:focus-visible {
+  outline-offset: -3px;
 }
-.play-continue-row .play-continue-end {
-  margin-left: auto;
-}
-.play-continue-row:focus-visible {
-  outline: 3px solid var(--open);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-.play-setup-h {
-  font: 700 var(--fs-15)/1.2 var(--text);
-  color: var(--ink-2);
-  margin: var(--sp-4) 0 var(--sp-1);
-}
-/* the levels as a ruled list with round radios; How as a segmented switch with an ink fill */
-.play-setup-card.ui-card {
-  padding: 0;
-  background: none;
-  border: 0;
-}
-.play-levels.ui-tiles {
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-.play-levels .ui-tile {
+.play-level-num {
   display: grid;
-  grid-template-columns: 30px 1fr;
-  column-gap: 16px;
-  align-items: center;
-  min-height: 72px;
-  padding: 12px 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  border-bottom: 1.5px solid var(--line);
+  place-items: center;
+  background: var(--wash);
+  transition: background-color var(--t-fade);
 }
-.play-levels .ui-tile::before {
-  content: '';
-  grid-row: 1 / span 2;
-  width: 30px;
-  height: 30px;
-  /* the muted ring, not the ruled line, so an empty radio still shows (3:1 against the page) */
-  box-shadow: inset 0 0 0 2px var(--ink-2);
+.play-level-num > b {
+  font: 800 36px/1 var(--num);
+  transition: transform var(--t-enter) var(--spring);
 }
-.play-levels .ui-tile[aria-checked='true'] {
-  background: none;
-  color: var(--ink);
-  box-shadow: none;
+.play-level[aria-checked='true'] > .play-level-num {
+  background: var(--seen);
+  color: var(--seen-ink);
 }
-.play-levels .ui-tile[aria-checked='true']::before {
-  background: var(--paper);
-  box-shadow: inset 0 0 0 9px var(--ink);
+.play-level[aria-checked='true'] > .play-level-num > b {
+  transform: scale(2.3);
 }
-.play-levels .ui-tile b {
-  font-size: 18px;
-}
-.play-levels .ui-tile span {
-  font-size: var(--fs-15);
-}
-.play-setup-card .ui-seg {
-  margin-top: var(--sp-4);
-}
-.play-setup-sub {
-  margin-top: var(--sp-2);
-  font: var(--type-small);
-  color: var(--ink-2);
-}
-.play-start {
-  margin-top: var(--sp-4);
-}
-.play-bests {
-  margin-top: var(--sp-6);
-}
-.play-bests-h {
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--ink);
-  font: 700 17px/1.1 var(--num);
-}
-.play-bests ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.play-bests li {
+.play-level-side {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  min-height: 48px;
-  border-bottom: 1.5px solid var(--line);
-  font: 700 var(--fs-17)/1.2 var(--text);
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 18px 0 16px;
+  overflow: hidden;
+  background: var(--paper);
 }
-.play-bests b {
-  font: 800 18px/1 var(--num);
-  font-variant-numeric: tabular-nums;
+.play-level:active:not([aria-checked='true']) > .play-level-side {
+  background: var(--wash);
 }
-.play-bests .is-none b {
-  font: 700 var(--fs-17)/1 var(--text);
+.play-level-side > b {
+  font: var(--type-level);
+  letter-spacing: var(--ls-title);
+}
+.play-level-side > small {
+  font: var(--type-best);
+  font-feature-settings: 'tnum';
   color: var(--ink-2);
 }
-.play-setup-note {
-  margin-top: var(--sp-3);
-  text-align: center;
-  font: var(--type-small);
-  color: var(--ink-2);
+/* the top of its next puzzle: the six squares of its first three rows that fit */
+.play-deal {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(6, 1fr);
+  overflow: hidden;
+  background: var(--rule);
+}
+.play-deal > i {
+  display: grid;
+  place-items: center;
+  background: var(--cell);
+  box-shadow: inset -1px -1px 0 var(--line);
+  font: 640 calc(var(--c) * 0.6) / 1 var(--num);
+}
+.play-deal > i:nth-child(3n):not(:nth-child(6n)) {
+  margin-right: 3px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.play-deal span {
+  animation: play-deal var(--t-enter) calc(var(--k) * 26ms) var(--spring) backwards;
+}
+@keyframes play-deal {
+  from {
+    transform: translateY(-160%) scale(1.3);
+    opacity: 0;
+  }
+}
+.play-foot {
+  display: grid;
+  gap: 12px;
+  padding: 18px var(--side) 0;
+}
+@media (max-height: 640px) {
+  .play-level {
+    height: 50px;
+  }
+  .play-foot {
+    gap: 8px;
+    padding-top: 10px;
+  }
 }
 
 /* a puzzle open in another tab: the line and its button */
@@ -189,19 +181,4 @@
   gap: var(--sp-3);
   min-height: 60vh;
   color: var(--ink-2);
-}
-
-/* a short phone, where the tab bar docks: the level rows a step shorter and the gaps above them and the coach switch
-   halved, so with two puzzles going the switch is whole above the bar, with room (Codex R3 #5) */
-@media (max-width: 759px) and (max-height: 700px) and (min-height: 501px) {
-  .play-setup-h {
-    margin-top: var(--sp-2);
-  }
-  .play-levels .ui-tile {
-    min-height: 56px;
-    padding-block: 6px;
-  }
-  .play-setup-card .ui-seg {
-    margin-top: var(--sp-2);
-  }
 }
