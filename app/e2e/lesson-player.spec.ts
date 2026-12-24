@@ -348,24 +348,24 @@ test('someone halfway through the old X-Wing lands on the step that teaches the 
   await expect(page).toHaveURL(/#\/learn\/xwing\/practice$/);
 });
 
-test('each lesson plays in one player: steps in the new one, the rest in the old one', async ({ page }) => {
-  for (const id of [...Object.keys(STEPS), 'nakedsubset', 'swordfish']) {
+// one test per lesson: a loop over all of them in one test runs out of time as lessons are added
+for (const id of [...Object.keys(STEPS), 'nakedsubset', 'swordfish']) {
+  const isNew = id in STEPS;
+  test(`${id} plays in the ${isNew ? 'new' : 'old'} player, and only there`, async ({ page }) => {
     await open(page, `learn/${id}/watch`);
-    const isNew = id in STEPS;
     await expect(page.locator('.board')).toBeVisible();
     await expect(page.locator('.stage.teach')).toHaveCount(isNew ? 1 : 0);
     await expect(page.locator('.lesson-watch')).toHaveCount(isNew ? 0 : 1);
-  }
-});
+  });
+}
 
-test('never more than two pairs of eyes, on any step', async ({ page }) => {
-  for (const lesson of Object.keys(STEPS)) {
+for (const [lesson, count] of Object.entries(STEPS))
+  test(`${lesson}: never more than two pairs of eyes, on any step`, async ({ page }) => {
     await open(page, `learn/${lesson}/watch`);
     await expect(name(page)).toBeVisible();
-    const total = await page.locator('.ui-steps i').count();
-    for (let k = 1; k <= total; k++) {
+    await expect(page.locator('.ui-steps i')).toHaveCount(count);
+    for (let k = 1; k <= count; k++) {
       expect(await page.locator('.board-eyes').count(), `${lesson} step ${String(k)}`).toBeLessThanOrEqual(2);
-      if (k < total) await next(page).click();
+      if (k < count) await next(page).click();
     }
-  }
-});
+  });
