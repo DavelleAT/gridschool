@@ -316,6 +316,40 @@ describe('Naked singles', () => {
   });
 });
 
+describe('Hidden singles', () => {
+  it('each one is the only square in its column or box with the number, among other notes', async () => {
+    const lesson = await load(S.HIDDEN_SINGLE);
+    const { m = [] } = lesson;
+    expect(m).toEqual(candidates(lesson.g).map((x, i) => (lesson.g[i] ? 0 : x)));
+    const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
+    const g = [...lesson.g];
+    const only = (at: number, n: number, kind: 'column' | 'box') => {
+      const u = units.slice(kind === 'column' ? 9 : 18, kind === 'column' ? 18 : 27).find((x) => x.includes(at)) ?? [];
+      const real = candidates(g);
+      expect(u.filter((i) => !g[i] && (real[i] ?? 0) & bit(n))).toEqual([at]);
+      expect(values(real[at] ?? 0).length).toBeGreaterThan(1);
+      return u.filter((i) => !g[i]);
+    };
+    const first = step('only-square').open?.[0] ?? -1;
+    const four = only(first, 3, 'column');
+    expect(step('find-digit').open).toEqual(four);
+    expect([...(step('only-square').out ?? []), first]).toEqual(four);
+    const second = step('hidden-single-in-box').tap ?? -1;
+    // the box had two places until the first 3 went in
+    expect(
+      units
+        .slice(18)
+        .find((x) => x.includes(second))
+        ?.filter((i) => (m[i] ?? 0) & bit(3)),
+    ).toHaveLength(2);
+    g[first] = 3;
+    only(second, 3, 'box');
+    g[second] = 3;
+    const tip = step('tip');
+    only(notePairs(tip.hi, 0)[0]?.[0] ?? -1, tip.n ?? 0, 'box');
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -375,6 +409,8 @@ describe('where someone left off', () => {
         'one-digit base-lines pattern-squares crossing-lines first-filling second-filling notes-back each-base-needs-digit crossing-lines-fill contradiction erase-zone erase look-alike strong-links-connection turned-board tip in-short',
       [S.ELIM]: 'digit-lands affected-areas stale-notes erase other-digits-stay tip in-short',
       [S.NAKED_SINGLE]: 'look-in-area one-note blockers only-digit place look-alike tip in-short',
+      [S.HIDDEN_SINGLE]:
+        'vs-scanning one-digit find-digit blocker-0 blocker-1 only-square notes-back no-other-square place hidden-single-in-box place-in-box tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {

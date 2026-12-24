@@ -361,6 +361,10 @@
 .board-cell.is-open .board-big-note i {
   color: var(--mine);
 }
+.board-cell.m-alone .board-big-note i {
+  color: var(--open-ink);
+  font-weight: 700;
+}
 .board-big-note i.n-seen {
   inset: 3px;
   background: var(--seen);

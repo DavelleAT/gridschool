@@ -8,6 +8,7 @@ const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>>
   0: () => import('./scan'),
   1: () => import('./notes'),
   2: () => import('./nakedsingle'),
+  3: () => import('./hiddensingle'),
   4: () => import('./elim'),
   9: () => import('./xwing'),
 };
