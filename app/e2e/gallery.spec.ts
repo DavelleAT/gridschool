@@ -191,6 +191,8 @@ for (const theme of ['light', 'dark'] as const) {
     });
 
     test('every Tab stop shows a 3:1 focus ring', async ({ page }) => {
+      // more than 80 stops, one at a time: a slow GitHub machine needs longer than 20 seconds in WebKit
+      test.setTimeout(60_000);
       await open(page, `&theme=${theme}&motion=off`);
       await addColorMath(page);
       await page.keyboard.press('Tab'); // keyboard mode, so programmatic focus shows :focus-visible
