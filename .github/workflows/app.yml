@@ -1,8 +1,8 @@
 name: app
 
-# The app (app/; live at /gridschool/): typecheck, lint, unit tests, build, then the screen tests in Chromium and
-# WebKit at 402x874 and 1280x800, and the switch tests (e2e/switch.spec.ts: the old app, the new one and a rollback,
-# through their real workers). A passing push to main leaves its build as the `site` artifact, which deploy.yml
+# The app (app/; live at /gridschool/): the build, then the screen tests in Chromium and WebKit at 402x874 and
+# 1280x800, and the switch tests (e2e/switch.spec.ts: the old app, the new one and a rollback, through their real
+# workers). Typecheck, lint and unit tests run beside them. A passing push to main leaves its build as the `site` artifact, which deploy.yml
 # publishes at /gridschool/. The parity tests read the old app in legacy/, so changes there run this too.
 on:
   push:
@@ -26,7 +26,24 @@ defaults:
 
 jobs:
   check:
-    name: typecheck, lint, unit tests, build
+    name: typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  # on its own, so the screen tests start in under a minute; deploy.yml publishes it only if every job here passes
+  build:
+    name: build
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -38,9 +55,6 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: node --test ../.github/pages.test.cjs
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
       - run: npx vite build
       - name: Check the build is the app for /gridschool/
         run: |
@@ -59,16 +73,27 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: screens (${{ matrix.browser }})
-    needs: check
+    name: screens (${{ matrix.browser }} ${{ matrix.part }}/${{ matrix.parts }})
+    needs: build
     runs-on: ubuntu-latest
     # the browser's system packages come from Ubuntu's mirror, which some days takes 10+ minutes (12/9: WebKit was
     # cancelled twice before a test ran), so the install gets its own limit and the job has room for both
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      # each part runs its share of the same tests on its own machine; WebKit is slower, so it gets more parts
       matrix:
-        browser: [chromium, webkit]
+        include:
+          - { browser: chromium, part: 1, parts: 4 }
+          - { browser: chromium, part: 2, parts: 4 }
+          - { browser: chromium, part: 3, parts: 4 }
+          - { browser: chromium, part: 4, parts: 4 }
+          - { browser: webkit, part: 1, parts: 6 }
+          - { browser: webkit, part: 2, parts: 6 }
+          - { browser: webkit, part: 3, parts: 6 }
+          - { browser: webkit, part: 4, parts: 6 }
+          - { browser: webkit, part: 5, parts: 6 }
+          - { browser: webkit, part: 6, parts: 6 }
     steps:
       # the switch tests build the old app (tag legacy-v55) and the old preview (110d4fd) from history
       - uses: actions/checkout@v4
@@ -86,11 +111,11 @@ jobs:
           path: app/dist
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         timeout-minutes: 18
-      - run: npx playwright test --project ${{ matrix.browser }}-phone --project ${{ matrix.browser }}-laptop --project ${{ matrix.browser }}-switch
+      - run: npx playwright test --project ${{ matrix.browser }}-phone --project ${{ matrix.browser }}-laptop --project ${{ matrix.browser }}-switch --shard ${{ matrix.part }}/${{ matrix.parts }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.part }}
           path: |
             app/playwright-report
             app/test-results
