@@ -53,9 +53,9 @@ import { askCells, askView, isMissed, isOver, type AskBoard } from './askView';
 import { keyAttr } from './lessonKeys';
 import { levelOf } from './model';
 import { StepLines } from './StepLines';
-import { lastTwo } from './stepView';
-import { CloseLesson, OtherTab, StageTitle } from './TeachParts';
-import { useFitWords } from './useFitWords';
+import { CloseLesson, OtherTab } from './TeachParts';
+import { AskSay } from './AskSay';
+import { padSizes, tapSizes, useFitWords } from './useFitWords';
 import './LessonPlayer.css';
 import './AskStage.css';
 
@@ -139,22 +139,6 @@ const wordsEver = (q: Question): Words[] =>
 const answerOf = (q: Question) =>
   JSON.stringify([[...q.sel], q.cell, q.digit, [...q.notes], [...q.cuts], q.choice, q.pick, q.yes, notesOf(q)]);
 const notesOf = (q: Question) => Object.entries(q.notesBy ?? {}).map(([i, ds]) => [i, ...ds]);
-
-/** The mock's sizes: from 44px down to 21, and up to 58 where one button stands under the board. */
-const LEAST = 21;
-const padSizes = () => [LEAST, 44] as const;
-const tapSizes = (_: boolean, laptop: boolean) =>
-  [
-    LEAST,
-    Math.max(LEAST, laptop ? Math.min(56, window.innerWidth * 0.04) : Math.min(58, window.innerWidth * 0.124)),
-  ] as const;
-
-const AskWords = ({ words: [head, line] }: { words: Words }) => (
-  <>
-    <h2>{head.replace(/\b(X|XY|XYZ|W)-Wing/g, '$1-\u2060Wing')}</h2>
-    {line ? <p>{lastTwo(line)}</p> : null}
-  </>
-);
 
 export function AskStage(props: AskStageProps) {
   const { task, id, name, steps, count, readOnly = false, once = false, spot, skip, onAnother, next } = props;
@@ -397,31 +381,17 @@ export function AskStage(props: AskStageProps) {
           {steps.length && !offer ? <StepMarkers steps={steps} label={count} /> : null}
         </StageTop>
         <OtherTab />
-        <div className={'teach-say' + (fit?.scroll ? ' is-long' : '')} ref={say}>
-          <StageTitle name={name} />
-          <div
-            className="ask-words"
-            aria-live="polite"
-            tabIndex={-1}
-            ref={headline}
-            style={fit ? { fontSize: `${String(fit.size)}px` } : undefined}
-          >
-            {count && !offer ? <span className="sr-only" key={id}>{`${count}.`}</span> : null}
-            {/* keyed, so new words arrive */}
-            <div key={words.join('|')} className="ask-said">
-              <AskWords words={words} />
-            </div>
-          </div>
-          {fit ? null : (
-            <div className="teach-probe" ref={probe} aria-hidden="true">
-              {ever.map((w) => (
-                <div key={w.join('|')} className="ask-words">
-                  <AskWords words={w} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <AskSay
+          name={name}
+          count={offer ? '' : count}
+          of={id}
+          words={words}
+          ever={ever}
+          fit={fit}
+          say={say}
+          probe={probe}
+          headline={headline}
+        />
         {offer ? null : spot?.pace}
       </div>
       <div className="stage-board" ref={board} style={fit?.board ? { width: `${String(fit.board)}px` } : undefined}>

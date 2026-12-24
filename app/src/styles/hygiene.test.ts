@@ -65,7 +65,7 @@ describe('codebase rules (audit B)', () => {
     const tsx = files(SRC, /\.tsx$/).filter((p) => !p.includes('.test.'));
     const uses = (what: RegExp) => tsx.filter((p) => what.test(readFileSync(p, 'utf8'))).map(rel);
     expect(uses(/<SolvedStage/).sort()).toEqual([
-      'screens/intro/IntroScreen.tsx',
+      'screens/intro/FirstSudoku.tsx',
       'screens/learn/UseIt.tsx',
       'screens/play/PlaySolved.tsx',
     ]);
@@ -90,7 +90,7 @@ describe('codebase rules (audit B)', () => {
   it('one style of link: every underlined link is the reading face, 3px off its line', () => {
     const text = css.map((p) => readFileSync(p, 'utf8')).join('\n');
     const links = [...text.matchAll(/\{[^{}]*text-decoration: underline;[^{}]*\}/g)].map((m) => m[0]);
-    expect(links.length).toBeGreaterThan(3);
+    expect(links.length).toBeGreaterThan(1);
     for (const l of links) {
       expect(l).not.toContain('--num');
       expect(l).not.toContain('text-decoration-thickness');

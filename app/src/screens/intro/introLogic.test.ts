@@ -1,75 +1,90 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ASKS,
+  FIRST_GAPS,
+  MAYBE,
+  NOTES,
   NOTES_CELL,
   NOTES_NEXT,
-  SEES_CELL,
+  PUZZLE,
   SOLUTION,
+  clash,
   couldBe,
   firstSudoku,
-  midGame,
-  notesGame,
-  missingFrom,
   oneGapArea,
-  rowLeaves,
-  RULE_BOX,
-  RULE_COL,
-  RULE_ROW,
   seenIn,
+  sees,
 } from './introLogic';
 
-describe('the intro boards', () => {
-  it('screen 3: the row misses a 5, the box a 2 (as D-screens draws them)', () => {
-    expect(missingFrom(RULE_ROW)).toBe(5);
-    expect(missingFrom(RULE_BOX)).toBe(2);
-    for (const nine of [RULE_ROW, RULE_BOX]) expect(new Set(nine.filter(Boolean)).size).toBe(8);
+const steps = Object.entries(ASKS);
+
+describe('How sudoku works: what each step asks', () => {
+  it.each(steps)('step %s: one right number, and every other one is ruled out by a number the words name', (_, ask) => {
+    const right = SOLUTION[ask.cell] ?? 0;
+    expect(couldBe(ask.values, ask.cell)).toEqual([right]);
+    expect(ask.right[0]).toBe(`It’s ${String(right)}.`);
+    expect(clash(ask, right)).toBeNull();
+    // typed on a laptop it can be any number, not only the ones on the buttons
+    for (let n = 1; n <= 9; n++) {
+      if (n === right) continue;
+      const c = clash(ask, n);
+      expect(c?.words).toEqual([
+        `This ${String(n)} is in the same ${seenIn(ask.values, ask.cell, n)?.where ?? ''}.`,
+        `A ${seenIn(ask.values, ask.cell, n)?.where ?? ''} can have only one ${String(n)}.`,
+      ]);
+      expect(ask.values[c?.cell ?? -1]).toBe(n);
+      expect(sees(c?.cell ?? -1, ask.cell)).toBe(true);
+    }
   });
-  it('screens 2-5 (D7): every digit already on the board is a given, so only what the player places is violet', () => {
-    const g = midGame();
-    expect(g.given).toEqual(g.values.map((v) => v > 0));
+  it.each(steps)('step %s: the right number is one of those to pick from, in order', (_, ask) => {
+    expect(ask.picks).toContain(SOLUTION[ask.cell]);
+    expect([...ask.picks].sort((a, b) => a - b)).toEqual(ask.picks);
+    expect(new Set(ask.picks).size).toBe(ask.picks.length);
   });
-  it('screen 4: the outlined square can only be one digit, and its row alone leaves more', () => {
-    const g = midGame();
-    expect(couldBe(g.values, SEES_CELL)).toEqual([SOLUTION[SEES_CELL]]);
-    expect(rowLeaves(g.values, SEES_CELL).length).toBeGreaterThan(1);
-    const right = SOLUTION[SEES_CELL] ?? 0;
-    for (let d = 1; d <= 9; d++) if (d !== right) expect(seenIn(g.values, SEES_CELL, d)).not.toBeNull();
+  it('steps 3 to 5: a row, then a column, then a box (R11), eight of its numbers there and nothing else', () => {
+    expect([3, 4, 5].map((k) => ASKS[k as 3 | 4 | 5].ask[1])).toEqual([
+      expect.stringContaining('row'),
+      expect.stringContaining('column'),
+      expect.stringContaining('box'),
+    ]);
+    for (const k of [3, 4, 5] as const) expect(new Set(ASKS[k].values.filter(Boolean)).size).toBe(8);
+    expect(new Set([3, 4, 5].map((k) => SOLUTION[ASKS[k as 3 | 4 | 5].cell])).size).toBe(3);
   });
-  it('screen 5: the square could be two digits, and its neighbor takes one of them', () => {
-    const g = midGame();
-    expect(couldBe(g.values, NOTES_CELL)).toHaveLength(2);
-    expect(couldBe(g.values, NOTES_NEXT)).toEqual([SOLUTION[NOTES_NEXT]]);
-    const after = [...g.values];
-    after[NOTES_NEXT] = SOLUTION[NOTES_NEXT] ?? 0;
-    expect(couldBe(after, NOTES_CELL)).toEqual([SOLUTION[NOTES_CELL]]);
+  it('step 6 needs all three: its row, its column and its box each rule something out', () => {
+    const by = ASKS[6].picks.flatMap((n) => seenIn(ASKS[6].values, ASKS[6].cell, n)?.where ?? []);
+    expect(new Set(by)).toEqual(new Set(['row', 'column', 'box']));
   });
-  it('screen 6: six gaps, and a hint always finds an area with one gap', () => {
+});
+
+describe('notes', () => {
+  it('step 7: the square could be two numbers, and step 6’s number is still there (T16)', () => {
+    expect(couldBe(NOTES.values, NOTES_CELL)).toEqual(MAYBE);
+    expect(MAYBE).toHaveLength(2);
+    expect(NOTES.values[ASKS[6].cell]).toBe(SOLUTION[ASKS[6].cell]);
+  });
+  it('step 8: the square beside it can only be one of them, and takes that note away', () => {
+    expect(ASKS[8].cell).toBe(NOTES_NEXT);
+    expect(sees(NOTES_CELL, NOTES_NEXT)).toBe(true);
+    expect(MAYBE).toContain(SOLUTION[NOTES_NEXT]);
+  });
+  it('step 9: the note that’s left is the answer', () => {
+    expect(ASKS[9].cell).toBe(NOTES_CELL);
+    expect(MAYBE.filter((n) => n !== SOLUTION[NOTES_NEXT])).toEqual([SOLUTION[NOTES_CELL]]);
+  });
+});
+
+describe('the first sudoku', () => {
+  it('has a few squares to go, none of them given, and a hint always finds an area with one gap', () => {
     const g = firstSudoku();
-    expect(g.values.filter((v) => !v)).toHaveLength(6);
-    expect(oneGapArea(g.values)).not.toBeNull();
-  });
-});
-
-describe('screen 5 starts where screen 4 left off (T16)', () => {
-  it('the 7 placed on screen 4 is still there, and the notes lesson is unchanged', () => {
-    const g = notesGame();
-    expect(g.values[SEES_CELL]).toBe(SOLUTION[SEES_CELL]);
-    expect(g.given[SEES_CELL]).toBe(false);
-    expect(couldBe(g.values, NOTES_CELL)).toEqual(couldBe(midGame().values, NOTES_CELL));
-    expect(couldBe(g.values, NOTES_NEXT)).toEqual(couldBe(midGame().values, NOTES_NEXT));
-  });
-});
-
-describe('R11 + R2: the intro says why, and its hint goes further', () => {
-  it('screen 3 has a row, a column and a box, each missing a different number', () => {
-    expect([RULE_ROW, RULE_COL, RULE_BOX].map(missingFrom)).toEqual([5, 8, 2]);
-    expect(new Set(RULE_COL.filter(Boolean)).size).toBe(8);
-  });
-  it('screen 5: the square to the right can’t be the other note, because its column has one', () => {
-    const g = notesGame();
-    const maybe = couldBe(g.values, NOTES_CELL);
-    const next = SOLUTION[NOTES_NEXT] ?? 0;
-    const other = maybe.find((d) => d !== next) ?? 0;
-    expect(NOTES_NEXT % 9).toBeGreaterThan(NOTES_CELL % 9);
-    expect(seenIn(g.values, NOTES_NEXT, other)?.where).toBe('column');
+    expect(FIRST_GAPS.length).toBeGreaterThanOrEqual(4);
+    expect(g.values.filter((v) => !v)).toHaveLength(FIRST_GAPS.length);
+    expect(FIRST_GAPS.some((i) => PUZZLE[i])).toBe(false);
+    const left = [...g.values];
+    for (let k = 0; k < FIRST_GAPS.length; k++) {
+      const a = oneGapArea(left);
+      expect(a).not.toBeNull();
+      if (a) left[a.cell] = SOLUTION[a.cell] ?? 0;
+    }
+    expect(left).toEqual(SOLUTION);
   });
 });

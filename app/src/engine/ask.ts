@@ -50,7 +50,7 @@ export const plainUnits = (s: string) =>
     .replace(/\bthe (?:bottom|right) (row|column)\b/g, '$1 9');
 
 /** The mock's words for two of a number in one area. */
-const clashSay = (n: number, kind: string): Words => [
+export const clashSay = (n: number, kind: string): Words => [
   `This ${String(n)} is in the same ${kind}.`,
   `A ${kind} can have only one ${String(n)}.`,
 ];

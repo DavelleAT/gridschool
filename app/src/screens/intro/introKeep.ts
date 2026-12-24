@@ -1,6 +1,6 @@
 // An intro screen's place survives a reload in the same tab (fix T19): where the player is on the screen and what
-// they have entered. sessionStorage, not the save: the intro isn't progress to sync, restore or count.
-const KEY = 'gs.intro.';
+// they have entered. (A new number in KEY when the steps change, so an old place never opens in a new step.) sessionStorage, not the save: the intro isn't progress to sync, restore or count.
+const KEY = 'gs.intro2.';
 
 export function kept<T>(screen: number, ok: (v: T) => boolean): T | undefined {
   try {

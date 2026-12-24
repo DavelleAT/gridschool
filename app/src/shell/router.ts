@@ -77,6 +77,18 @@ export function closeTo(screen: ScreenId): void {
   navigate(screen);
 }
 
+/** Leave the screen you're on (all of its own steps) for wherever it was opened from; opened from its address, for
+ *  `otherwise`. */
+export function closeBack(otherwise: ScreenId): void {
+  const here = getRoute().screen;
+  for (let d = depth - 1; trail.has(d); d--) {
+    if (parseHash(trail.get(d) ?? '').screen === here) continue;
+    window.history.go(d - depth);
+    return;
+  }
+  navigate(otherwise);
+}
+
 let cachedHash: string | null = null;
 let cachedRoute: Route = { screen: DEFAULT_SCREEN, rest: [] };
 function getRoute(): Route {

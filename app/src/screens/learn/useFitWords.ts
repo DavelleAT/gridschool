@@ -24,6 +24,15 @@ export function sizesFor(bigger: boolean, laptop: boolean): readonly [least: num
   return bigger ? [18, 30] : laptop ? [22, 28] : [16, 26];
 }
 
+/** A question's sizes, the mock's: from 44px down to 21, and up to 58 where one button stands under the board. */
+const LEAST_ASK = 21;
+export const padSizes = () => [LEAST_ASK, 44] as const;
+export const tapSizes = (_: boolean, laptop: boolean) =>
+  [
+    LEAST_ASK,
+    Math.max(LEAST_ASK, laptop ? Math.min(56, window.innerWidth * 0.04) : Math.min(58, window.innerWidth * 0.124)),
+  ] as const;
+
 /** The largest size, in half pixels, whose tallest step fits `room`; the least one if none does. */
 export function largestThatFits(least: number, most: number, room: number, tallAt: (size: number) => number): number {
   let lo = 0,

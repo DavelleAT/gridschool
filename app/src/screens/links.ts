@@ -22,5 +22,5 @@ export const settingsHref = (page?: 'backup' | 'restore' | 'about'): string =>
   page ? hrefFor('settings', page) : hrefFor('settings');
 /** Welcome, the first screen of a new install. */
 export const welcomeHref = (): string => '#/welcome';
-/** The beginner intro, "How sudoku works", screens 1 to 6. */
-export const introHref = (step: 1 | 2 | 3 | 4 | 5 | 6 = 1): string => '#/intro/' + String(step);
+/** How sudoku works, steps 1 to 10 (introLogic.ts). */
+export const introHref = (step = 1): string => '#/intro/' + String(step);
