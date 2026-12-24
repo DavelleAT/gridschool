@@ -1502,10 +1502,11 @@ test('Watch words match the pictures (C39)', async ({ page }) => {
   await expect(words.locator('p')).toHaveText(
     'Look at one row, column or box. If every empty square but one sees a 3, the 3 goes in that square. This works for any number.',
   );
-  const caption = page.locator('.watch-text');
   await open(page, 'learn/notes/watch');
-  for (let k = 0; k < 3; k++) await next.click();
-  await expect(caption).toHaveText('Check its box: its 6 and 7 are out already.');
+  for (let k = 0; k < 4; k++) await next.click();
+  await expect(words.locator('p')).toHaveText(
+    'Most of the numbers in the box are out already. The 6 is the only new one, so take it out.',
+  );
 });
 
 // C24 (Review 4, fresh eyes #60): Naked pairs' Watch spoke of center notes to a player who never took that lesson.

@@ -6,6 +6,7 @@ import type { StepLesson } from './format';
 
 const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>> = {
   0: () => import('./scan'),
+  1: () => import('./notes'),
   9: () => import('./xwing'),
 };
 
@@ -36,5 +37,5 @@ export function placeInLesson(t: Technique, lesson: StepLesson, saved: SavedPlac
   return index > 0 && index < last ? index : 0;
 }
 
-export { boardOf, notePairs, pushed } from './format';
+export { boardOf, notePairs, pushed, whatIf } from './format';
 export type * from './format';

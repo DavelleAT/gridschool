@@ -18,6 +18,8 @@ import {
   solutions,
   stepLesson,
   units,
+  values,
+  whatIf,
   type StepLesson,
   type Technique,
   type WatchStep,
@@ -32,11 +34,7 @@ const load = async (t: Technique): Promise<StepLesson> => {
 const nums = (r: object | undefined) => Object.entries(r ?? {}).map(([i, d]) => [Number(i), Number(d)] as const);
 const sees = (a: number, b: number) => !!peers[a]?.includes(b);
 const plain = (p: string) => p.replace(/\{\w+\|([^}]+)\}/g, '$1').replace(/<\/?b>/g, '');
-const COUNT: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
-/** What's true only if something else were: a number we say or pretend is there. */
-const whatIf = (s: WatchStep) =>
-  !!(s.trial ?? s.push ?? (s.drop === undefined && s.part === 'why' ? s.put : undefined));
-
+const COUNT: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
 /** The board with everything a step puts on it. */
 function shown(lesson: StepLesson, s: WatchStep) {
   const { g, m, n } = boardOf(lesson, s);
@@ -58,6 +56,8 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
       const real = candidates(g);
       for (const [i, mask] of (s.m ?? []).entries()) {
         if (g[i]) expect(mask, `notes on a number at ${String(i)}`).toBe(0);
+        else if (t === S.NOTES && (mask === 511 || !mask))
+          continue; // one square's notes, from all nine down (below)
         else {
           expect(mask & bit(answer[i] ?? 0), `notes at ${String(i)} miss its answer`).toBeTruthy();
           expect(mask & ~(real[i] ?? 0), `a note at ${String(i)} that a number already rules out`).toBe(0);
@@ -71,11 +71,16 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
     for (const s of lesson.steps) {
       const { g, m, n, v, put, cut, open } = shown(lesson, s);
       const answer = solutions(g, 1)[0] ?? [];
-      const has = (i: number, d: number) => !g[i] && !!((m?.[i] ?? 0) & bit(d));
+      const has = (i: number, d: number) =>
+        !g[i] && (!!((m?.[i] ?? 0) & bit(d)) || !!s.corner?.[i]?.includes(d) || !!s.center?.[i]?.includes(d));
+      const real = candidates(g);
+      for (const [i, ds] of [...Object.entries(s.corner ?? {}), ...Object.entries(s.center ?? {})])
+        for (const d of ds ?? [])
+          expect((real[Number(i)] ?? 0) & bit(d), `${s.id}: ${String(d)} can't be at ${i}`).toBeTruthy();
       for (const [i, d] of [...cut, ...notePairs(s.gone, n), ...notePairs(s.hi, s.hn ?? n)])
         expect(has(i, d), `${s.id}: no ${String(d)} in the notes at ${String(i)}`).toBe(true);
       for (const [i] of put) expect(g[i], `${s.id}: ${String(i)} already has a number`).toBe(0);
-      if (whatIf(s)) {
+      if (whatIf(lesson, s)) {
         // a strike in a "say this were 1" step has a number on the board that causes it
         for (const [i, d] of cut)
           expect(
@@ -87,15 +92,24 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
           expect(answer[i], `${s.id}: erases the answer at ${String(i)}`).not.toBe(d);
         for (const [i, d] of put) expect(d, `${s.id}: ${String(i)}`).toBe(answer[i]);
       }
-      // a small x means a number on the board sees that square
+      // a small x means a number on the board sees that square, or it sees every place its box has left for the number
+      // (corner notes), or two squares that need the number and one other between them (the same two center notes)
+      const written = Object.entries(s.corner ?? {}).flatMap(([i, ds]) => (ds?.includes(n) ? [Number(i)] : []));
+      const inOneBox = units
+        .slice(18)
+        .some((u) => u.filter((i) => !v[i] && (real[i] ?? 0) & bit(n)).join() === written.join() && written.length > 0);
+      const pair = Object.entries(s.center ?? {}).filter(([, ds]) => ds?.length === 2 && ds.includes(n));
+      const used = pair.length === 2 && new Set(pair.map(([, ds]) => ds?.join())).size === 1;
+      const taken = (i: number) =>
+        (inOneBox && written.every((j) => sees(i, j))) || (used && pair.every(([j]) => sees(i, Number(j))));
       for (const i of s.out ?? []) {
         expect(g[i], s.id).toBe(0);
-        expect(
-          v.some((d, j) => d === n && sees(i, j)),
-          `${s.id}: nothing rules out ${String(i)}`,
-        ).toBe(true);
+        expect(v.some((d, j) => d === n && sees(i, j)) || taken(i), `${s.id}: nothing rules out ${String(i)}`).toBe(
+          true,
+        );
       }
-      for (const i of s.alone || s.tap !== undefined ? open : []) expect(answer[i], s.id).toBe(n);
+      for (const i of [...(s.alone ? open : []), ...(s.tap === undefined ? [] : [s.tap])])
+        expect(answer[i], s.id).toBe(n);
       // numbers that break a rule really do: each sees the same number
       const bad = nums(s.bad);
       for (const [i, d] of bad)
@@ -134,7 +148,7 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
             ).toBe(true);
       }
       // "five {open|empty squares}", "these four squares the {open|corners}"
-      const said = /(?<!\bits )\b(two|three|four|five|six) (?:\{open\||squares the \{open\|)/.exec(s.p)?.[1];
+      const said = /(?<!\bits )\b(two|three|four|five|six|seven) (?:\{open\||squares the \{open\|)/.exec(s.p)?.[1];
       if (said) expect(open, `${s.id}: ${said}`).toHaveLength(COUNT[said] ?? 0);
       // any row or column said by its number is marked, in or out of a colored word
       for (const [, u = '', k = ''] of plain(s.p).matchAll(/\b(row|column) (\d)\b/g))
@@ -146,10 +160,21 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
           ),
           `${s.id}: ${u} ${k} isn't marked`,
         ).toBe(true);
-      // a number said out loud is the one the step is about
-      for (const d of plain(s.p).match(/\b\d\b(?!s? and \d)/g) ?? [])
-        if (!/\b(?:row|column|rows|columns) (?:\d and )?\d/.test(plain(s.p)) && s.dim === undefined)
-          expect(Number(d), s.id).toBe(n);
+      // a number said out loud is the one the step is about, or one it shows: a green number, a marked note, or a
+      // note in a square the words point at
+      const { g, m, v, cut } = shown(lesson, s);
+      const at = [...open, ...nums(s.put), ...nums(s.trial)].map((x) => (typeof x === 'number' ? x : x[0]));
+      const named = new Set([
+        n,
+        ...[...(s.lit ?? []), ...at, ...nums(s.eyes).map(([i]) => i)].map((i) => v[i] ?? 0),
+        ...[...cut, ...notePairs(s.hi, s.hn ?? n)].map(([, d]) => d),
+        ...at.flatMap((i) =>
+          g[i] ? [] : [...values(m?.[i] ?? candidates(g)[i] ?? 0), ...(s.corner?.[i] ?? []), ...(s.center?.[i] ?? [])],
+        ),
+      ]);
+      for (const d of plain(s.p).match(/\b\d\b/g) ?? [])
+        if (!/\b(?:row|column|rows|columns) (?:\d and )?\d/.test(plain(s.p)))
+          expect(named, `${s.id}: ${d} isn't on the board`).toContain(Number(d));
     }
   });
 
@@ -200,6 +225,30 @@ describe('Scanning', () => {
       expect(box.filter((i) => !g[i]).sort()).toEqual([...(all.open ?? [])].sort());
       expect([...(end.out ?? []), ...(end.open ?? [])].sort()).toEqual([...(all.open ?? [])].sort());
     }
+  });
+});
+
+describe('Full notes', () => {
+  it('the row, column and box each take out exactly what’s new in them, and the real notes are left', async () => {
+    const { g, steps } = await load(S.NOTES);
+    const step = (id: string) => steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
+    const i = step('check-row').open?.[0] ?? -1;
+    const left = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const lines = units.filter((u) => u.includes(i));
+    for (const [k, id] of ['check-row', 'check-column', 'check-box'].entries()) {
+      const taken = (lines[k] ?? []).map((j) => g[j] ?? 0).filter((d) => left.has(d));
+      expect(notePairs(step(id).cut, 0).map(([, d]) => d)).toEqual(taken.sort());
+      for (const d of taken) left.delete(d);
+    }
+    expect([...left]).toEqual(values(candidates(g)[i] ?? 0));
+    expect(notePairs(step('remaining-notes').hi, 0).map(([, d]) => d)).toEqual([...left]);
+  });
+  it('the squares shown with notes have all of them, and only them', async () => {
+    const { g, steps } = await load(S.NOTES);
+    const real = candidates(g);
+    expect(steps.find((s) => s.id === 'every-square')?.m).toEqual(real.map((m, i) => (g[i] ? 0 : m)));
+    for (const s of steps)
+      for (const [i, mask] of (s.m ?? []).entries()) if (mask && mask !== 511) expect(mask, s.id).toBe(real[i]);
   });
 });
 
@@ -260,6 +309,7 @@ describe('where someone left off', () => {
         'area-rule find-digit blocker-0 blocker-1 only-square place turned-board turned-blockers turned-place tip in-short',
       [S.XWING]:
         'one-digit base-lines pattern-squares crossing-lines first-filling second-filling notes-back each-base-needs-digit crossing-lines-fill contradiction erase-zone erase look-alike strong-links-connection turned-board tip in-short',
+      [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {
       const { steps } = await load(Number(t) as Technique);

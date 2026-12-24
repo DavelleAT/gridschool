@@ -139,6 +139,14 @@ export function boardOf(
   return { g: step.g ?? lesson.g, ...(m ? { m } : {}), n: step.n ?? lesson.n ?? 0 };
 }
 
+/** The numbers a step puts on the board are only to see what would follow: "say this were 1". One that has dropped in,
+ *  in this step or an earlier one, is really there. */
+export function whatIf({ steps }: StepLesson, s: WatchStep): boolean {
+  if (s.trial ?? s.push) return true;
+  const real = steps.slice(0, steps.indexOf(s) + 1).some((x) => x.drop !== undefined && !x.push && s.put?.[x.drop]);
+  return s.part === 'why' && !!s.put && !real;
+}
+
 /** The two pushed numbers one way: where they are, where each can go (straight along its column), and the corner the
  *  held one rules out. */
 export function pushed({ corners: [a, b, c, d] }: LessonPush, way: 0 | 1, held: 0 | 1) {

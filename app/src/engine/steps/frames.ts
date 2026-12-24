@@ -1,9 +1,9 @@
 // A step lesson as the old Watch frames, for the two pictures still drawn from those: Mastered's replay and Today's
 // "Next up" board. Only what they read is filled in. It goes with the old frames, once the last lesson has moved.
-import { peers } from '../solver';
+import { bit, peers } from '../solver';
 import { boxOf, colOf, rowOf } from '../words';
 import type { WalkthroughFrame, WalkthroughSection, WalkthroughView } from '../walkthrough';
-import { boardOf, notePairs, type LessonBeam, type StepLesson } from './format';
+import { boardOf, notePairs, whatIf, type LessonBeam, type StepLesson, type WatchStep } from './format';
 
 const unitOf = ([i, line]: LessonBeam) =>
   line === 'box' ? boxOf(i) : line === 'row' || line === 'rrail' ? rowOf(i) : colOf(i);
@@ -12,40 +12,62 @@ const plain = (p: string) => p.replace(/\{\w+\|([^}]+)\}/g, '$1').replace(/<\/?b
 const entries = (r: Readonly<Partial<Record<number, number>>> | undefined): [number, number][] =>
   Object.entries(r ?? {}).map(([i, d]) => [Number(i), d ?? 0]);
 
+/** Corner or center notes, as masks. */
+const small = (notes: WatchStep['corner'], used: boolean) =>
+  used
+    ? (Array.from({ length: 81 }, (_, i) => (notes?.[i] ?? []).reduce((x, d) => x | bit(d), 0)) as WalkthroughView['m'])
+    : null;
+
 export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
+  const corner = lesson.steps.some((s) => s.corner),
+    center = lesson.steps.some((s) => s.center);
+  // a number that's there in every step is part of the board (Elimination starts just after one went in)
+  const always = entries(lesson.steps[0]?.put).filter(([i]) => lesson.steps.every((s) => s.put?.[i]));
+  let dropped = -1;
   return lesson.steps.map((s) => {
-    const { g, m, n } = boardOf(lesson, s);
+    const { g: start, m, n } = boardOf(lesson, s);
+    if (s.drop !== undefined) dropped = s.drop;
+    const g = [...start];
+    for (const [i, d] of always) g[i] = d;
+    // the number this step is about goes in last; any before it are on the board already
+    const placed = whatIf(lesson, s) ? [] : entries(s.put).filter(([i]) => !g[i]);
+    const ghost = placed.find(([i]) => i === dropped) ?? placed[0] ?? null;
+    const b = [...g];
+    for (const [i, d] of placed) if (i !== ghost?.[0]) b[i] = d;
+    const on = (i: number) => !!b[i] || i === ghost?.[0];
     const empty = Array.from({ length: 81 }, () => 0);
     const id = ([i, d]: readonly [number, number]) => `${String(i)}:${String(d)}`;
     // what a "say this were 1" rules out isn't erased
-    const cut = s.put || s.trial || s.push ? [] : notePairs(s.cut, n).map(id);
+    const cut = whatIf(lesson, s) ? [] : notePairs(s.cut, n).map(id);
+    const own = corner || center; // the strikes are on corner or center notes
     // the numbers on the board that do the ruling out, and the squares each one sees
-    const seers = [...new Set([...(s.lit ?? []), ...Object.keys(s.eyes ?? {}).map(Number)])].filter((i) => g[i]);
-    const out = s.out ?? [];
+    const seers = [...new Set([...(s.lit ?? []), ...Object.keys(s.eyes ?? {}).map(Number)])].filter(on);
+    const out = [...(s.out ?? []), ...(own ? cut.map((x) => Number(x.split(':')[0])) : [])];
     const set = (r: string, list: readonly number[] = []): [number, string][] => list.map((i) => [i, r]);
     const view: WalkthroughView = {
-      b: [...g] as WalkthroughView['b'],
+      b: b as WalkthroughView['b'],
       m: [...(m ?? empty)] as WalkthroughView['m'],
       given: [...g] as WalkthroughView['given'],
-      corner: null,
-      center: null,
-      key: m ? [...(s.alone ? [] : (s.open ?? []))] : seers,
+      corner: small(s.corner, own),
+      center: small(s.center, own),
+      key: m ? [...new Set([...[...always, ...placed].map(([i]) => i), ...(s.alone ? [] : (s.open ?? []))])] : seers,
       answer: s.alone ? [...(s.open ?? [])] : [],
       picked: [],
       outline: [...new Set((s.beams ?? []).map(unitOf))],
       links: seers.flatMap((i) => out.filter((j) => sees(i, j)).map((j): [number, number] => [i, j])),
-      ruled: [...out],
-      red: s.pop ? [] : cut,
+      ruled: [...(s.out ?? [])],
+      red: s.pop || own ? [] : cut,
       marked: [],
       bad: [],
       miss: [],
       badNotes: [],
-      ghost: m ? null : (entries(s.put)[0] ?? null),
+      ghost,
       active: -1,
       clickable: [],
       placed: -1,
       shade: [],
-      gone: [...notePairs(s.gone, n).map(id), ...(s.pop ? cut : [])],
+      gone: [...notePairs(s.gone, n).map(id), ...(s.pop && !own ? cut : [])],
+      ...(own ? { markCut: cut } : {}),
       ...(s.trial ? { whatIf: entries(s.trial).map(([i]) => i) } : {}),
       dim: true,
       keyLabel: '',

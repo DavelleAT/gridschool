@@ -236,13 +236,13 @@ function marksReplay(
   const erase = view('erase-marks');
   const fin = view('place');
   const [cell, digit] = fin.ghost ?? [0, 0];
-  const landed = land.b.findIndex((d, i) => d > 0 && !look.b[i]);
+  const [landed, landedDigit] = land.ghost ?? [0, 0];
   const solution = solutions(fin.given, 1)[0] ?? [...fin.b];
   const shown = [...fin.b];
   shown[cell] = 0;
   shown[landed] = 0;
   const at: Record<number, number[]> = {};
-  for (const [i, mask] of (fin[how.kind] ?? []).entries()) if (mask) at[i] = values(mask);
+  for (const [i, mask] of (view('write-marks')[how.kind] ?? []).entries()) if (mask) at[i] = values(mask);
   const cutIds = erase.markCut ?? [];
 
   const steps: ReplayStep[] = [];
@@ -251,7 +251,7 @@ function marksReplay(
   if (look.ruled.length) steps.push({ k: 'hatch', cells: look.ruled });
   for (const [a, b] of look.links) steps.push({ k: 'line', a, b, look: true });
   steps.push({ k: 'mark' });
-  steps.push({ k: 'place', cell: landed, digit: land.b[landed] ?? 0 });
+  steps.push({ k: 'place', cell: landed, digit: landedDigit });
   for (const [a, b] of erase.links) steps.push({ k: 'line', a, b, look: true });
   steps.push({ k: 'cut', ids: cutIds });
 
