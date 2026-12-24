@@ -196,7 +196,6 @@ describe.each(ORDER)('Lesson %i, written as steps', (t) => {
     const parts = steps.map((s) => s.part).filter((p, k, all) => p !== all[k - 1]);
     expect(new Set(parts).size, 'each part is in one piece').toBe(parts.length);
     expect(parts.at(-1)).toBe('short');
-    expect(steps.length).toBeLessThanOrEqual(19); // as many markers as a 320 phone holds
     for (const s of steps) {
       expect(s.h.length, s.h).toBeLessThanOrEqual(34);
       expect(plain(s.p).length, s.id).toBeLessThanOrEqual(160);
@@ -944,7 +943,15 @@ describe('where someone left off', () => {
 describe('Simple Coloring', () => {
   it('both boards: the chain the engine finds, a circle at one end of every link and a diamond at the other', async () => {
     const lesson = await load(S.COLORING);
-    for (const id of ['linked-squares', 'coloring-complete', 'wrap-rule', 'tip', 'in-short']) {
+    for (const id of [
+      'linked-squares',
+      'coloring-complete',
+      'wrap-rule',
+      'two-in-a-row',
+      'color-cant-be-right',
+      'tip',
+      'in-short',
+    ]) {
       const s = byId(lesson, id);
       const { g, m = [], n } = boardOf(lesson, s);
       expect(m).toEqual(candidates(g));
@@ -996,13 +1003,14 @@ describe('Simple Coloring', () => {
   });
   it('the other rule: two of the three circles share the green row, and every circle loses its number', async () => {
     const lesson = await load(S.COLORING);
-    const s = byId(lesson, 'wrap-rule');
+    const s = byId(lesson, 'color-cant-be-right');
+    expect(byId(lesson, 'two-in-a-row').beams).toEqual(s.beams);
     const { g, m = [], n } = boardOf(lesson, s);
     const row = units[Math.floor((s.beams?.[0]?.[0] ?? 0) / 9)] ?? [];
     expect(s.markA?.filter((i) => row.includes(i))).toHaveLength(2);
     expect(s.markB?.some((i) => row.includes(i))).toBe(false);
     expect(s.cut).toEqual(s.markA);
-    expect(s.cut).toHaveLength(3); // "all three 2s"
+    expect(s.cut).toHaveLength(3); // "all three circles"
     expect(findMoves(g, m, S.COLORING).some((x) => ids(x.cut).join() === ids(notePairs(s.cut, n)).join())).toBe(true);
     // and every diamond is one
     const answer = solutions(g, 1)[0] ?? [];

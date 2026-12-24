@@ -1,5 +1,5 @@
 // Simple Coloring, step by step. The steps, the words and the first board are the approved mock's. The owner asked for a
-// second board in step 17, so the other rule has an example: two squares of one color in the same row.
+// second board, so the other rule has an example, two squares of one color in the same row, and three steps to tell it in.
 import { candidates } from '../solver';
 import { grid, type LessonBeam, type StepLesson } from './format';
 
@@ -41,6 +41,21 @@ const withBoth = { ...all, keep: [...SEVEN, BOTH] };
 
 const CIRCLES2 = [9, 74, 17],
   DIAMONDS2 = [63, 80];
+const second = {
+  g: G2,
+  m: candidates(G2),
+  n: 2,
+  solo: 2,
+  keep: [...CIRCLES2, ...DIAMONDS2],
+  markA: CIRCLES2,
+  markB: DIAMONDS2,
+  lines: [
+    [9, 63],
+    [63, 74],
+    [74, 80],
+    [80, 17],
+  ],
+} as const;
 
 export const lesson: StepLesson = {
   g: G,
@@ -176,21 +191,24 @@ export const lesson: StepLesson = {
     {
       id: 'wrap-rule',
       part: 'why',
-      g: G2,
-      m: candidates(G2),
-      n: 2,
-      h: 'When a color can’t be right',
-      p: 'On this board, two {circle|circles} are in one {beam|row}. They can’t both be 2, so no circle is. Erase all three 2s. It works in a column or box too.',
-      solo: 2,
-      keep: [...CIRCLES2, ...DIAMONDS2],
-      markA: CIRCLES2,
-      markB: DIAMONDS2,
-      lines: [
-        [9, 63],
-        [63, 74],
-        [74, 80],
-        [80, 17],
-      ],
+      ...second,
+      h: 'There’s one more rule',
+      p: 'On this board the number is 2. Three squares are {circle|circles} and two are {diamond|diamonds}. As before, one color is all 2s and the other has none.',
+    },
+    {
+      id: 'two-in-a-row',
+      part: 'why',
+      ...second,
+      h: 'Two circles in one row',
+      p: 'Look along {beam|row 2}. Two {circle|circles} are in it, and a row can have only one 2. So the circles can’t all be 2.',
+      beams: [[9, 'row']],
+    },
+    {
+      id: 'color-cant-be-right',
+      part: 'why',
+      ...second,
+      h: 'So no circle is 2',
+      p: 'Erase the 2 from all three {circle|circles}. Now you know every {diamond|diamond} is 2. Two of one color in a column or a box work the same way.',
       beams: [[9, 'row']],
       cut: CIRCLES2,
     },
@@ -209,7 +227,7 @@ export const lesson: StepLesson = {
       id: 'in-short',
       part: 'short',
       h: 'In short',
-      p: 'Color the strong links, {circle|circle} then {diamond|diamond}. A square that sees both loses the number.',
+      p: 'Color the strong links, {circle|circle} then {diamond|diamond}. A square that sees both loses the number. So does a color with two squares in one row, column or box.',
       ...withBoth,
       cut: [BOTH],
     },

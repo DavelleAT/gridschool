@@ -27,7 +27,7 @@
   box-shadow: inset 0 0 0 3px var(--field-ink);
   transform: none;
 }
-/* a lesson's steps: up to 19, small enough for a 320 phone, a wider gap between its parts */
+/* a lesson's steps: on one line, smaller when there are more, with a wider gap between its parts */
 .ui-steps-many {
   gap: 2px;
 }

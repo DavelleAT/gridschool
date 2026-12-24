@@ -10,7 +10,7 @@ export type StepState = 'done' | 'now' | 'later' | 'missed';
 export interface StepMarkersProps {
   steps: readonly StepState[];
   /** The steps that start a new part of the lesson: a wider gap goes before each. Giving any (or an empty list) also
-   *  sizes the row for a lesson, up to 19 steps on a 320 phone. */
+   *  sizes the row for a lesson: they share one line, however many there are. */
   parts?: readonly number[];
   /** What it says aloud. By default "Step 4 of 19". */
   label?: string;

@@ -65,7 +65,7 @@ const STEPS = {
   skyscraper: 17,
   kite: 16,
   er: 17,
-  colouring: 19,
+  colouring: 21,
   swordfish: 19,
   xywing: 15,
   xyzwing: 17,
@@ -128,6 +128,12 @@ for (const [lesson, count] of Object.entries(STEPS))
               top: r('.ui-stage-top'),
               board: r('.stage-board'),
               foot: r('.teach-foot .ui-btn'),
+              // the step squares, at their full size
+              squares: [...document.querySelectorAll<HTMLElement>('.ui-steps i')].map((x) => ({
+                t: x.offsetTop,
+                w: x.offsetWidth,
+                r: x.offsetLeft + x.offsetWidth,
+              })),
               words: [...document.querySelectorAll('.teach-word')].map((x) => x.getBoundingClientRect().right),
               scrolls:
                 document.documentElement.scrollHeight > innerHeight ||
@@ -148,6 +154,8 @@ for (const [lesson, count] of Object.entries(STEPS))
           // held sideways, all nine rows from the top of the window, and the words beside them (D3)
           if (m.board.t < -0.5 || m.board.b > h + 0.5) bad.push(`${where}: a row of the board is off the screen`);
           if (w > h && (m.board.t > 20 || !besides)) bad.push(`${where}: the board isn’t at the top, beside the words`);
+          if (new Set(m.squares.map((x) => x.t)).size > 1 || m.squares.some((x) => x.w < 8 || x.r > w))
+            bad.push(`${where}: the step squares don’t fit on one line, 8px or more each`);
           if (m.foot.b > h || (!besides && m.board.b > m.foot.t)) bad.push(`${where}: Next isn’t whole`);
           if (m.board.w < 239.5) bad.push(`${where}: the board is only ${String(m.board.w)}`);
           if (m.small < (bigger ? 18 : 16)) bad.push(`${where}: ${String(m.small)}px words`);
