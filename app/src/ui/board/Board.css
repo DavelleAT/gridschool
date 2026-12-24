@@ -479,6 +479,21 @@
   background: var(--open);
   transform: rotate(-38deg);
 }
+/* by night the strike is as light as the note, so the note steps back and the strike reaches further past it */
+[data-theme='dark'] :is(.board-notes i, .board-marks b).n-cut {
+  color: var(--ink-2);
+}
+[data-theme='dark'] :is(.board-notes i, .board-marks b).n-cut::after {
+  left: -45%;
+  right: -45%;
+}
+/* on a green square the note is dark, as by day, so the strike is the day's pink */
+[data-theme='dark'] .board-cell.is-lit :is(.board-notes i, .board-marks b).n-cut {
+  color: var(--seen-ink);
+}
+[data-theme='dark'] .board-cell.is-lit :is(.board-notes i, .board-marks b).n-cut::after {
+  background: var(--mark-open);
+}
 
 .board-cell:focus-visible {
   outline: 3px solid var(--open);
