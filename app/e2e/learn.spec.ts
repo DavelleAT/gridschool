@@ -635,7 +635,7 @@ test('Learn: the current lesson sits in the icon column with a compact Start ins
 test('Watch, last step (re-check N9): the corner squares stay square; lines stay inside the frame', async ({
   page,
 }) => {
-  await open(page, 'learn/kite/watch', 'light', master);
+  await open(page, 'learn/wwing/watch', 'light', master); // still in the old player
   const next = page.getByRole('button', { name: 'Next', exact: true });
   await expect(next).toBeVisible();
   for (let i = 0; i < 20 && (await next.count()); i++) await next.click();

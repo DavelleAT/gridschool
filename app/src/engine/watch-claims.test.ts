@@ -73,20 +73,6 @@ test.each(ORDER)(
   },
 );
 
-test('Empty Rectangle: the far end’s column is named with the ends, and each branch marks the square it erases', async () => {
-  const frames = await walkthrough(S.ER),
-    at = (id: string) => frames.find((f) => f.id === id)!;
-  const target = Number(at('erase-zone').view.red[0]!.split(':')[0]);
-  expect(at('near-and-far-ends').cap).toMatch(/The far end sits in the \d\w\w column\./);
-  for (const id of ['near-end', 'far-end', 'sees-both']) {
-    expect(at(id).view.miss, id).toEqual([target]);
-    expect(
-      at(id).view.links.some(([, to]) => to === target),
-      id,
-    ).toBe(true);
-  }
-});
-
 // What each marker word in a caption needs on the board (T2). Colors are left to the board: the words name the
 // marker's role or shape, except Simple Coloring's two colors, which are the lesson.
 const KEY_ROLES = ['pivot', 'knot', 'link'],

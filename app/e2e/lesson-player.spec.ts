@@ -58,7 +58,11 @@ const STEPS = {
   hiddensubset: 19,
   pointing: 17,
   boxline: 17,
+  strong: 15,
   xwing: 19,
+  skyscraper: 17,
+  kite: 16,
+  er: 19,
 };
 
 for (const [lesson, count] of Object.entries(STEPS))

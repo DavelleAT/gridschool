@@ -104,7 +104,8 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
     .filter((f) => f.view.given.join() === given.join())
     .flatMap((f) => [...f.view.red, ...f.view.gone]);
   const hiIds = uniq(views.flatMap((v) => v.hiNotes ?? []));
-  const chainFrame = frames.reduce<WalkthroughView>(
+  // Strong links is about one link; the lesson shows two only to say what comes next
+  const chainFrame = (id === 'strong' ? [] : frames).reduce<WalkthroughView>(
     (best, f) => ((f.view.chains?.length ?? 0) > (best.chains?.length ?? 0) ? f.view : best),
     fin,
   );

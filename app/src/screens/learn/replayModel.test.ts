@@ -121,6 +121,8 @@ describe('Mastered replay plans', () => {
     expect(p.stamp).toBeNull();
     expect(p.steps.some((s) => s.k === 'cut')).toBe(false);
     expect(p.outcome).toHaveLength(2);
+    // one link, though a later step shows two
+    expect(p.steps.filter((s) => s.k === 'line')).toHaveLength(1);
   });
   it('Simple Coloring: the chain is drawn link by link, in two colours', async () => {
     const p = await plan(S.COLORING);

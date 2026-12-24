@@ -48,7 +48,15 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
       given: [...g] as WalkthroughView['given'],
       corner: small(s.corner, own),
       center: small(s.center, own),
-      key: m ? [...new Set([...[...always, ...placed].map(([i]) => i), ...(s.alone ? [] : (s.open ?? []))])] : seers,
+      key: m
+        ? [
+            ...new Set([
+              ...[...always, ...placed].map(([i]) => i),
+              ...(s.alone ? [] : (s.open ?? [])),
+              ...(s.ring ?? []),
+            ]),
+          ]
+        : seers,
       answer: s.alone ? [...(s.open ?? [])] : [],
       picked: [],
       outline: [...new Set((s.beams ?? []).map(unitOf))],
@@ -72,7 +80,7 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
       gone: [...notePairs(s.gone, n).map(id), ...(s.pop && !own ? cut : [])],
       ...(own ? { markCut: cut } : {}),
       ...(s.trial ? { whatIf: entries(s.trial).map(([i]) => i) } : {}),
-      // the notes a pattern keeps: a hidden pair's own two numbers
+      // the notes a pattern keeps: a hidden pair's own two numbers, the ends of a strong link
       hiNotes: notePairs(s.hi, s.hn ?? n).map(id),
       dim: true,
       keyLabel: '',

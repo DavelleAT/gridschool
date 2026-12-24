@@ -557,10 +557,16 @@ test('an update waits while an open tab needs a cold lesson offline', async ({ p
   await page.goto(srv.base + '#/learn/scan/watch');
   await expect(page.locator('.teach .board')).toBeVisible();
   await context.setOffline(false);
+  // a page of the same site that no worker controls: it sees the update take over once the app's last tab has closed.
+  // Opening the app straight away can beat the browser to it, and then the old version rightly keeps that tab too.
+  const outside = await context.newPage();
+  await outside.goto(new URL('/', srv.base).href);
+  expect(await cacheKeys(outside)).toEqual(expect.arrayContaining([...old, 'gsapp-000000000000']));
   await page.close();
+  await expect.poll(() => cacheKeys(outside)).toEqual(['gsapp-000000000000']);
   const next = await context.newPage();
   await next.goto(srv.base + '#/learn/scan/watch');
-  await expect.poll(() => cacheKeys(next)).toEqual(['gsapp-000000000000']);
+  expect(await cacheKeys(next)).toEqual(['gsapp-000000000000']);
   await expect(next.locator('.teach .board')).toBeVisible();
 });
 

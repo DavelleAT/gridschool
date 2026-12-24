@@ -338,7 +338,7 @@ for (const [w, h, route] of [
 
 test.describe('D3 at 874x402 (a phone held sideways)', () => {
   test.use({ viewport: { width: 874, height: 402 } });
-  for (const route of ['learn/strong/watch', 'learn/xwing/practice', 'learn/hiddensingle/spot', 'learn/wwing/useit'])
+  for (const route of ['learn/wwing/watch', 'learn/xwing/practice', 'learn/hiddensingle/spot', 'learn/wwing/useit'])
     test(`${route}: the board starts at the top and all nine rows are in view; title and stage chips sit beside it`, async ({
       page,
     }) => {
@@ -382,11 +382,11 @@ test.describe('D4 at 375x667 (a short phone)', () => {
   });
 });
 
-test('review2 #3: a strong link’s line never runs over a number or a note, on any Strong links Watch step', async ({
+test('review2 #3: a strong link’s line never runs over a number or a note, on any step of an old-player lesson', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
-    await open(page, 'learn/strong/watch', theme);
+    await open(page, 'learn/wwing/watch', theme); // still in the old player
     const top = page.locator('.watch-card-top .sr-only');
     await expect(top).toContainText('Step 1 of');
     const total = Number(/of (\d+)/.exec(await top.innerText())?.[1] ?? 0);

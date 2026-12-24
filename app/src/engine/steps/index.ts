@@ -15,8 +15,12 @@ const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>>
   7: () => import('./pointing'),
   8: () => import('./boxline'),
   9: () => import('./xwing'),
+  13: () => import('./strong'),
+  14: () => import('./skyscraper'),
+  15: () => import('./kite'),
   18: () => import('./corner'),
   19: () => import('./center'),
+  21: () => import('./er'),
 };
 
 /** This lesson is written as steps. */
