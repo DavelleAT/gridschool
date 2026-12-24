@@ -223,7 +223,7 @@ for (const theme of ['light', 'dark'] as const)
     }, theme);
     expect(r).not.toBeNull();
     if (!r) return;
-    expect(r.gapW, 'the selection’s 2.5px ring on the asked-about square').toBe('2.5');
+    expect(r.gapW, 'the selection’s 3px ring on the asked-about square').toBe('3');
     expect(r.gap, 'the ring on the board').toBeGreaterThanOrEqual(3);
     const pink = theme === 'light' ? [224, 17, 107] : [255, 125, 178];
     expect(r.gapRGB).toEqual(pink);

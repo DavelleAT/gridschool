@@ -31,7 +31,7 @@ async function noSideScroll(page: Page) {
 
 test('a first visit opens Welcome, with no tabs', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'Sudoku, one pattern at a time.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'gridschool' })).toBeVisible();
   await expect(page).toHaveURL(/#\/welcome$/);
   await expect(page.locator('nav.tabbar')).toHaveCount(0);
 });

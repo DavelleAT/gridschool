@@ -1228,7 +1228,7 @@ for (const [w, h] of [
       await page.setViewportSize({ width: w, height: h });
       const fits = async (what: string) => {
         const m = await page.evaluate(() => {
-          const low = [...document.querySelectorAll('.welcome-acts > *, .teach-foot button, .number-pad-key')];
+          const low = [...document.querySelectorAll('.welcome-go > *, .teach-foot button, .number-pad-key')];
           const say = document.querySelector('.teach-say > .ask-words');
           const top = document.querySelector('.ui-stage-top');
           const board = document.querySelector('.board');

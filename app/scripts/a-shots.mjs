@@ -110,8 +110,9 @@ export const SHOTS = [
     '#/settings/backup',
     mid,
     async (p) => {
-      await p.locator('.settings-code').filter({ hasText: 'GS' }).waitFor();
-      const code = await p.locator('.settings-code').innerText();
+      const box = p.locator('.restore-box');
+      await p.waitForFunction(() => document.querySelector('.restore-box')?.value.startsWith('GS'));
+      const code = await box.inputValue();
       await p.goto(p.url().replace(/#.*/, '#/settings/restore'));
       await p.locator('textarea').fill(code);
       await p.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -122,8 +123,9 @@ export const SHOTS = [
     '#/settings/backup',
     mid,
     async (p) => {
-      await p.locator('.settings-code').filter({ hasText: 'GS' }).waitFor();
-      const code = await p.locator('.settings-code').innerText();
+      const box = p.locator('.restore-box');
+      await p.waitForFunction(() => document.querySelector('.restore-box')?.value.startsWith('GS'));
+      const code = await box.inputValue();
       await p.goto(p.url().replace(/#.*/, '#/settings/restore'));
       await p.locator('textarea').fill(code);
       await p.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -131,52 +133,33 @@ export const SHOTS = [
     },
   ],
   ['about', '#/settings/about', mid],
+  ['erase', '#/settings', mid, async (p) => p.getByRole('button', { name: 'Erase all progress' }).click()],
+  ['where', '#/welcome/where', fresh],
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => [`intro${k}`, `#/intro/${k}`, { v: 7, welcomed: true }]),
   [
-    'about-erase',
-    '#/settings/about',
-    mid,
-    async (p) => p.getByRole('button', { name: 'Start over from scratch' }).click(),
-  ],
-  ['intro1', '#/intro/1', { v: 7, welcomed: true }],
-  ['intro2-tapped', '#/intro/2', { v: 7, welcomed: true }, async (p) => p.locator('.board-cell[data-i="40"]').click()],
-  ['intro3', '#/intro/3', { v: 7, welcomed: true }],
-  [
-    'intro3-wrong',
-    '#/intro/3',
+    'intro6-wrong',
+    '#/intro/6',
     { v: 7, welcomed: true },
-    async (p) => p.locator('.intro-keys .number-pad-key').nth(6).click(),
+    async (p) => p.locator('.teach-foot').getByRole('button', { name: '5', exact: true }).click(),
   ],
-  ['intro4', '#/intro/4', { v: 7, welcomed: true }],
   [
-    'intro4-wrong',
-    '#/intro/4',
-    { v: 7, welcomed: true },
-    async (p) => p.locator('.intro-keys .number-pad-key').nth(2).click(),
-  ],
-  ['intro5', '#/intro/5', { v: 7, welcomed: true }],
-  [
-    'intro5-notes',
-    '#/intro/5',
+    'intro7-done',
+    '#/intro/7',
     { v: 7, welcomed: true },
     async (p) => {
-      await p.getByRole('button', { name: /Notes/ }).click();
-      await p.getByRole('button', { name: 'Note 1' }).click();
-      await p.getByRole('button', { name: 'Note 2' }).click();
+      for (const name of ['Notes', 'Note 1', 'Note 9']) await p.getByRole('button', { name, exact: true }).click();
     },
   ],
-  ['intro6', '#/intro/6', { v: 7, welcomed: true }],
   [
-    'intro6-done',
-    '#/intro/6',
+    'first-done',
+    '#/intro/10',
     { v: 7, welcomed: true },
     async (p) => {
       for (const [i, d] of [
-        [9, 6],
-        [21, 3],
-        [33, 4],
-        [40, 5],
-        [58, 3],
-        [74, 5],
+        [2, 9],
+        [13, 4],
+        [37, 5],
+        [43, 6],
       ]) {
         await p.locator(`.board-cell[data-i="${i}"]`).click();
         await p.getByRole('button', { name: String(d), exact: true }).click();

@@ -144,27 +144,21 @@ for (const [w, h] of SIDEWAYS)
       }, theme);
       await page.goto('about:blank');
       await page.goto('./#/welcome');
-      await page.locator('.welcome-acts').waitFor();
+      await page.locator('.welcome-go').waitFor();
       await page.evaluate(() => document.fonts.ready);
-      const board = await box(page, '.welcome-board');
-      const title = await box(page, '.welcome-title');
-      expect(title.left, 'the words beside the board').toBeGreaterThanOrEqual(board.right);
-      expect(Math.abs(board.right - board.left - (board.bottom - board.top)), 'a square board').toBeLessThanOrEqual(12);
+      const board = await box(page, '.welcome .board');
+      const name = await box(page, '.welcome-name h1');
+      expect(name.left, 'the words beside the board').toBeGreaterThanOrEqual(board.right);
+      expect(Math.abs(board.right - board.left - (board.bottom - board.top)), 'a square board').toBeLessThanOrEqual(1);
       expect(board.bottom).toBeLessThanOrEqual(h);
-      if (h >= 390) {
-        expect(await scrolls(page), 'no scroll').toBeLessThanOrEqual(0);
-        // the room between the title and the words under it is what's to spare
-        const spare = (await box(page, '.welcome-sub')).top - (await box(page, '.welcome-title')).bottom;
-        expect(spare, '40px to spare').toBeGreaterThanOrEqual(40);
-      } else
-        await page.evaluate(() => {
-          window.scrollTo(0, document.documentElement.scrollHeight);
-        });
+      expect(await scrolls(page), 'no scroll').toBeLessThanOrEqual(0);
+      const over = (await box(page, '.welcome-go')).top - name.bottom;
+      expect(over, 'the name is clear of the buttons').toBeGreaterThanOrEqual(8);
       for (const [role, name] of [
         ['button', 'Start with the basics'],
         ['link', 'I know sudoku'],
       ] as const) {
-        const btn = page.getByRole(role, { name });
+        const btn = page.getByRole(role, { name, exact: true });
         await expect(btn).toBeInViewport({ ratio: 1 });
         expect(await takesItsTap(btn), `${name}: its centre takes the tap`).toBe(true);
       }
