@@ -2,6 +2,8 @@
 // three mistakes, what a solve counts for, and everything it saves, as the live app saves it.
 import { expect, test, type Page } from '@playwright/test';
 import {
+  IDS,
+  ORDER,
   S,
   applyKey,
   applySessionKey,
@@ -382,4 +384,99 @@ test('the first mistake mentions the color-blind shapes setting, once, on the li
   await expect(mistakes(page)).toHaveText('2 of 3 mistakes');
   await other.click();
   await expect(tip).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------- a mastered skill's puzzles, from its sheet on Learn
+
+const sheet = (page: Page) => page.getByRole('dialog');
+const mastered = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name} ?, mastered$`) });
+
+test('a mastered skill’s sheet: Use it goes back to the half-finished puzzle, a solve there takes nothing away, and it’s gone once every puzzle is solved', async ({
+  page,
+}) => {
+  const ps = pool(S.HIDDEN_SINGLE, 'apply');
+  const last = lastNumber();
+  await open(page, 'learn/hiddensingle/useit', 'light', (x) => {
+    last.seed(x);
+    // puzzle 1 is one number short; puzzle 2 mastered the skill, and its solved board is still kept
+    const two = startUseIt(S.HIDDEN_SINGLE, 1) as UseItBoard;
+    if (ps[1])
+      x.learn.sessions[applySessionKey(S.HIDDEN_SINGLE, ps[1])] = {
+        ...saveUseIt(two),
+        b: two.sol.join(''),
+        m: [],
+        done: true,
+      };
+    lesson(x, 'hiddensingle', { ...MASTERED, applyDone: ps.slice(1).map(applyKey), applyIdx: 1 });
+  });
+  await expect(solved(page)).toBeVisible();
+  await page.goto('./#/learn');
+  await mastered(page, 'Hidden singles').click();
+  await expect(sheet(page).getByRole('button')).toHaveText([
+    'Watch again',
+    'Go to Practice',
+    'Use it',
+    'Spot practice',
+    'Close',
+  ]);
+  await sheet(page).getByRole('button', { name: 'Use it' }).click();
+  await expect(page).toHaveURL(/learn\/hiddensingle\/useit$/);
+  const before = await readSave(page);
+  await cell(page, last.cell).click();
+  await page.keyboard.press(String(last.digit));
+  await expect(solved(page)).toBeVisible();
+  // longer than the way to Mastered takes: it stays here
+  await page.waitForTimeout(2000);
+  await expect(solved(page)).toBeVisible();
+  await expect(button(page, 'See your new skill')).toHaveCount(0);
+  const was = before.learn.lessons.hiddensingle;
+  const now = (await readSave(page)).learn.lessons.hiddensingle;
+  expect(now).toMatchObject({ mastered: true, passed: true, learned: true });
+  expect(now?.cheer).toBeUndefined();
+  expect(now?.attempts).toEqual(was?.attempts);
+  expect([...(now?.applyDone ?? [])].sort()).toEqual(ps.map(applyKey).sort());
+  await page.goto('./#/learn');
+  await mastered(page, 'Hidden singles').click();
+  await expect(sheet(page).getByRole('button', { name: 'Use it' })).toHaveCount(0);
+  await expect(sheet(page).getByRole('button', { name: 'Spot practice' })).toBeVisible();
+});
+
+test.describe('a mastered skill’s sheet fits with Use it on it', () => {
+  test.skip(
+    ({ browserName, viewport }) => browserName !== 'chromium' || (viewport?.width ?? 0) > 900,
+    'the sizes are set here: once is enough',
+  );
+  for (const theme of ['light', 'dark'] as const)
+    test(theme, async ({ page }) => {
+      test.setTimeout(60_000);
+      await open(page, 'learn/scan/watch', theme, (x) => {
+        for (const t of ORDER) lesson(x, IDS[t] ?? '', { ...MASTERED, applyDone: [] });
+      });
+      for (const [w, h] of SIZES) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto('./#/learn');
+        // the longest name, a short one, and one with no Spot practice
+        for (const name of ['Hidden pairs, triples & quads', 'X-Wing', 'Scanning']) {
+          await mastered(page, name).click();
+          await expect(sheet(page).getByRole('button', { name: 'Use it' })).toBeVisible();
+          const at = await sheet(page).evaluate((el) => {
+            return {
+              scrolls: el.scrollHeight - el.clientHeight,
+              off: [...el.querySelectorAll('button')]
+                .filter((b) => {
+                  const r = b.getBoundingClientRect();
+                  const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                  return r.top < 0 || r.bottom > innerHeight || r.height < 43.5 || !hit || !b.contains(hit);
+                })
+                .map((b) => b.textContent),
+              cut: [...el.querySelectorAll('button')]
+                .filter((b) => b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight)
+                .map((b) => b.textContent),
+            };
+          });
+          expect(at, `${name} at ${String(w)}x${String(h)}`).toEqual({ scrolls: 0, off: [], cut: [] });
+          await page.keyboard.press('Escape');
+        }
+      }
+    });
 });

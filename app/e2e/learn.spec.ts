@@ -411,6 +411,7 @@ test('Learn: a mastered skill can be watched, practiced or spotted again, from a
   await expect(sheet(page, 'Hidden singles').getByRole('button')).toHaveText([
     'Watch again',
     'Go to Practice',
+    'Use it',
     'Spot practice',
     'Close',
   ]);

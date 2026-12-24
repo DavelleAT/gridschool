@@ -1,6 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { S, applyKey, pool, startUseIt, updateUseIt, useItSubline, type UseItBoard } from '../../engine';
-import { keepUseIt, openUseItIndex, practicedMove, restoreUseIt, travelUseIt } from './useItSave';
+import {
+  ORDER,
+  S,
+  applyKey,
+  applySessionKey,
+  pool,
+  startUseIt,
+  updateUseIt,
+  useItSubline,
+  type Technique,
+  type UseItBoard,
+} from '../../engine';
+import type { LessonProgress, SaveV1 } from '../../save';
+import { freshSave } from '../../save/model';
+import { changeLesson, lessonOf } from './model';
+import {
+  keepUseIt,
+  leftUseIt,
+  openLeftUseIt,
+  openUseItIndex,
+  practicedMove,
+  restoreUseIt,
+  travelUseIt,
+} from './useItSave';
 
 const T = S.NAKED_SINGLE;
 
@@ -145,5 +167,75 @@ describe('what counts in Use it (T10, owner: Hint and Where? count; Show me and 
     const undone = travelUseIt(b, start);
     expect(undone.told).toBe(true);
     expect(solveByHand(undone).counted).toBe(false);
+  });
+});
+
+describe('Use it on a mastered skill (its sheet on Learn)', () => {
+  const key = (t: Technique, k: number) => applySessionKey(t, pool(t, 'apply')[k] ?? { b: '' });
+  const done = (t: Technique, ...ks: number[]) =>
+    ks.flatMap((k) => {
+      const p = pool(t, 'apply')[k];
+      return p ? [applyKey(p)] : [];
+    });
+  const save = (t: Technique, L: Partial<LessonProgress>, kept: Record<number, unknown> = {}): SaveV1 => {
+    const s = changeLesson(t, (x) => ({ ...x, passed: true, mastered: true, ...L }))(freshSave());
+    const sessions = Object.fromEntries(Object.entries(kept).map(([k, v]) => [key(t, Number(k)), v]));
+    return { ...s, learn: { ...s.learn, sessions } };
+  };
+  /** The puzzle Use it then opens on, and the board it shows there. */
+  const opens = (t: Technique, s0: SaveV1) => {
+    const s = openLeftUseIt(t)(s0);
+    const at = (k: number) => s.learn.sessions[key(t, k)];
+    const i = openUseItIndex(t, lessonOf(s, t), at);
+    return { i, board: restoreUseIt(t, i, at(i) as never) as UseItBoard };
+  };
+  const start = (k: number) => startUseIt(T, k) as UseItBoard;
+  const half = (k: number) => {
+    const s = start(k);
+    const i = s.b.findIndex((n) => !n);
+    return updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: s.sol[i] ?? 0 }).board;
+  };
+
+  it('has none only where every puzzle is solved', () => {
+    for (const t of ORDER) {
+      const all = [...pool(t, 'apply').keys()];
+      expect(leftUseIt(save(t, { applyDone: done(t, ...all) }), t)).toBeUndefined();
+      expect(leftUseIt(save(t, { applyDone: done(t, ...all.slice(0, -1)) }), t)).toBe(all.at(-1));
+    }
+  });
+
+  it('opens the first one not solved, past the solved board still kept', () => {
+    const solved = keepUseIt(solveByHand(start(0)));
+    const to = opens(T, save(T, { applyDone: done(T, 0), applyIdx: 0 }, { 0: solved }));
+    expect(to.i).toBe(1);
+    expect(to.board.done).toBe(false);
+  });
+
+  it('opens the half-finished one before the first one, as it was left', () => {
+    const solved = keepUseIt(solveByHand(start(1)));
+    const kept = { 0: keepUseIt(half(0)), 1: solved };
+    const to = opens(T, save(T, { applyDone: done(T, 1), applyIdx: 1 }, kept));
+    expect(to.i).toBe(0);
+    expect(to.board.b).toEqual(half(0).b);
+  });
+
+  it('a later one that’s half finished comes before an earlier one that was only opened', () => {
+    const X = S.XWING;
+    const two = startUseIt(X, 2) as UseItBoard;
+    const i = two.b.findIndex((n) => !n);
+    const begun = updateUseIt({ ...two, sel: i }, { type: 'place', cell: i, digit: two.sol[i] ?? 0 }).board;
+    const kept = { 0: keepUseIt(startUseIt(X, 0)), 2: keepUseIt(begun) };
+    const to = opens(X, save(X, { applyDone: done(X, 1), applyIdx: 1 }, kept));
+    expect(to.i).toBe(2);
+    expect(to.board.b).toEqual(begun.b);
+  });
+
+  it('a puzzle solved with too many mistakes is still left, and starts again', () => {
+    let s = start(0);
+    for (let k = 0; k < 4; k++) s = wrongDigit(s, k);
+    const to = opens(T, save(T, { applyIdx: 0 }, { 0: keepUseIt(solveByHand(s)) }));
+    expect(to.i).toBe(0);
+    expect(to.board.done).toBe(false);
+    expect(to.board.mistakes).toBe(0);
   });
 });

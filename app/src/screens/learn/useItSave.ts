@@ -7,6 +7,8 @@ import {
   APPLY_MAX_MISTAKES,
   applyIndex,
   applyIsSolved,
+  applySessionKey,
+  changedUseIt,
   nextApplyIndex,
   pool,
   saveUseIt,
@@ -16,7 +18,8 @@ import {
   type UseItBoard,
   type UseItSession,
 } from '../../engine';
-import type { LessonProgress } from '../../save';
+import type { LessonProgress, Recipe, SaveV1 } from '../../save';
+import { changeLesson, lessonOf, setSession } from './model';
 
 export type KeptUseIt = SavedUseIt & { mode?: 'erase'; done?: true };
 
@@ -69,6 +72,42 @@ export function openUseItIndex(t: Technique, L: LessonProgress, keptOf: (idx: nu
     return nextApplyIndex(t, L, 'unsolved');
   return k;
 }
+
+/** Has anything been done on this puzzle since it was dealt? */
+function isBegun(s: UseItSession): boolean {
+  if ('empty' in s) return false;
+  if ('multi' in s)
+    return !!s.told || !!s.multi.hints || Object.values(s.multi.notesBy ?? {}).some((ns) => ns.size > 0);
+  return !s.done && changedUseIt(s);
+}
+
+/** The puzzle a mastered skill's Use it opens on: one left half finished (the last one opened, if there are several),
+ *  else the first one not solved yet. None once they're all solved. */
+export function leftUseIt(s: SaveV1, t: Technique): number | undefined {
+  const L = lessonOf(s, t);
+  const left = pool(t, 'apply').flatMap((p, i) => (applyIsSolved(L, p) ? [] : [{ i, key: applySessionKey(t, p) }]));
+  const begun = left.filter(({ i, key }) => {
+    const kept = s.learn.sessions[key] as KeptUseIt | undefined;
+    return !!kept && isBegun(restoreUseIt(t, i, kept));
+  });
+  return (begun.find(({ i }) => i === applyIndex(t, L)) ?? begun[0] ?? left[0])?.i;
+}
+
+/** Makes that puzzle the open one. A solved board still kept for a reload, there or where Use it was, is let go: it would
+ *  show in its place. */
+export const openLeftUseIt =
+  (t: Technique): Recipe =>
+  (s) => {
+    const to = leftUseIt(s, t);
+    if (to === undefined) return s;
+    let next = s;
+    for (const k of [applyIndex(t, lessonOf(s, t)), to]) {
+      const p = pool(t, 'apply')[k];
+      const key = p ? applySessionKey(t, p) : '';
+      if (isKeptResult(next.learn.sessions[key])) next = setSession(key, undefined)(next);
+    }
+    return changeLesson(t, (L) => (L.applyIdx === to ? L : { ...L, applyIdx: to }))(next);
+  };
 
 /** A move that counts as practice for the day: a digit placed (by you or Do it) or a counted wrong digit. */
 export const practicedMove = (before: UseItBoard, after: UseItBoard): boolean =>

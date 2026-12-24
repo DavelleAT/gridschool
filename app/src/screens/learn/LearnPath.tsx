@@ -4,7 +4,7 @@
 // Tapping any skill opens its sheet: its pattern, large, and what can be done with it now.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CHECKPOINTS, GROUPS, SIDE_BRANCH, hasSpot, isSide, openAfter, type Technique } from '../../engine';
-import { useSave, type SaveV1 } from '../../save';
+import { useSave, useSaveActions, useSaveStatus, type Recipe, type SaveV1 } from '../../save';
 import { hrefFor } from '../../shell/router';
 import { Dialog, type DialogAction } from '../../ui/Dialog';
 import { LevelRow } from '../../ui/Progress';
@@ -28,6 +28,7 @@ import {
   spotEnded,
   type NodeState,
 } from './model';
+import { leftUseIt, openLeftUseIt } from './useItSave';
 import './LearnPath.css';
 
 type Check = (typeof CHECKPOINTS)[number];
@@ -206,8 +207,8 @@ interface SheetView {
   title: string;
   art: ReactNode;
   line: string;
-  /** The first one is the main button. */
-  ways: { label: string; href: string }[];
+  /** The first one is the main button. `first`: what it changes in the save before it opens. */
+  ways: { label: string; href: string; first?: Recipe }[];
 }
 
 function skillSheet(save: SaveV1, t: Technique): SheetView {
@@ -224,6 +225,10 @@ function skillSheet(save: SaveV1, t: Technique): SheetView {
       ? [
           { label: 'Watch again', href: lessonHref(t, 'learn') },
           practice,
+          // puzzles not solved before it was mastered are still here
+          ...(leftUseIt(save, t) === undefined
+            ? []
+            : [{ label: 'Use it', href: lessonHref(t, 'apply'), first: openLeftUseIt(t) }]),
           ...(hasSpot(t) && !spotEnded(save, t) ? [{ label: 'Spot practice', href: lessonHref(t, 'spot') }] : []),
         ]
       : [
@@ -237,7 +242,7 @@ function skillSheet(save: SaveV1, t: Technique): SheetView {
         ];
   return {
     title: nameOf(t),
-    art: <Art tone={toneOf(state)} level={level} t={t} />,
+    art: <Art tone={toneOf(state)} level={level} t={t} many={ways.length > 3} />,
     line: locked && before !== undefined ? `Opens after ${nameOf(before)}.` : '',
     ways,
   };
@@ -264,8 +269,9 @@ function checkSheet(save: SaveV1, c: Check): SheetView {
   };
 }
 
-const Art = ({ tone, level, t }: { tone: Tone; level: number; t: Technique | 'check' }) => (
-  <div className={`learn-art is-${tone}`} style={toneStyle(tone, level)}>
+/** `many`: four ways on and Close, so the picture gives them more room. */
+const Art = ({ tone, level, t, many }: { tone: Tone; level: number; t: Technique | 'check'; many?: boolean }) => (
+  <div className={`learn-art is-${tone}` + (many ? ' is-many' : '')} style={toneStyle(tone, level)}>
     <SkillPic t={t} draws="loops" />
   </div>
 );
@@ -313,6 +319,8 @@ function usePlace() {
 
 export function LearnPath() {
   const save = useSave((s) => s);
+  const { update } = useSaveActions();
+  const { canSave } = useSaveStatus();
   const page = usePlace();
   const [pick, setPick] = useState<Pick | null>(null);
   const close = () => {
@@ -320,10 +328,11 @@ export function LearnPath() {
   };
   const sheet = pick === null ? null : typeof pick === 'object' ? checkSheet(save, pick) : skillSheet(save, pick);
   const actions: DialogAction[] = [
-    ...(sheet?.ways ?? []).map(({ label, href }, i) => ({
+    ...(sheet?.ways ?? []).map(({ label, href, first }, i) => ({
       label,
       variant: i ? ('quiet' as const) : ('main' as const),
       onClick: () => {
+        if (first && canSave) update(first);
         window.location.hash = href;
       },
     })),
