@@ -11,6 +11,7 @@ import {
   findMoves,
   hasSteps,
   lessonFor,
+  movesFor,
   notePairs,
   peers,
   placeInLesson,
@@ -424,6 +425,80 @@ describe('Center notes', () => {
   });
 });
 
+/** "square:number" for every note, sorted: to compare what a step strikes with what the engine erases. */
+const ids = (pairs: readonly (readonly [number, number])[]) =>
+  pairs.map(([i, d]) => `${String(i)}:${String(d)}`).sort();
+const byId = (lesson: StepLesson, id: string): WatchStep => {
+  const s = lesson.steps.find((x) => x.id === id);
+  if (!s) throw new Error(`no step ${id}`);
+  return s;
+};
+/** The step's pink squares are the pattern the engine finds on its board, and it strikes the same notes. */
+function isMove(lesson: StepLesson, id: string, t: Technique): readonly number[] {
+  const s = byId(lesson, id);
+  const { g, m = [], n } = boardOf(lesson, s);
+  expect(m, `${id}: full notes`).toEqual(candidates(g).map((x, i) => (g[i] ? 0 : x)));
+  const key = [...(s.open ?? [])].sort((a, b) => a - b);
+  const move = movesFor(g, m, t).find((x) => [...x.key].sort((a, b) => a - b).join() === key.join());
+  expect(move, `${id}: the pattern`).toBeDefined();
+  expect(ids(notePairs(s.cut, n)), `${id}: what goes`).toEqual(ids(move?.cut ?? []));
+  return key;
+}
+/** The notes left on the lesson's board once the erase step has happened. */
+const erased = (lesson: StepLesson): number[] => {
+  const { m = [], n } = boardOf(lesson, byId(lesson, 'erase'));
+  const left = [...m];
+  for (const [i, d] of notePairs(byId(lesson, 'erase').cut, n)) left[i] = (left[i] ?? 0) & ~bit(d);
+  return left;
+};
+/** "This square had 2, 3 and 9. Now it has only 3": what it had, and that its one note left is right. */
+function leavesSingle(lesson: StepLesson) {
+  const s = byId(lesson, 'new-single');
+  const at = s.open?.[0] ?? -1;
+  const { g, m = [] } = lesson;
+  const left = values(erased(lesson)[at] ?? 0);
+  expect(left).toEqual([solutions(g, 1)[0]?.[at]]);
+  expect(notePairs(s.hi, lesson.n ?? 0)).toEqual([[at, left[0]]]);
+  const had = (/had ([^.]*?) in its notes/.exec(plain(s.p))?.[1]?.match(/\d/g) ?? []).map(Number);
+  expect(had).toEqual(values(m[at] ?? 0));
+}
+
+describe('Naked pairs, triples & quads', () => {
+  it('each group has as many numbers as squares, and strikes what the engine erases', async () => {
+    const lesson = await load(S.NAKED_SUBSET);
+    for (const [id, size] of [
+      ['erase-zone', 2],
+      ['erase', 2],
+      ['shared-box', 2],
+      ['triple-erase', 3],
+      ['group-sizes', 4],
+      ['in-short', 2],
+    ] as const) {
+      const key = isMove(lesson, id, S.NAKED_SUBSET);
+      const { m = [] } = boardOf(lesson, byId(lesson, id));
+      expect(key).toHaveLength(size);
+      expect(values(key.reduce((x, i) => x | (m[i] ?? 0), 0))).toHaveLength(size);
+    }
+  });
+  it('the words are true: six empty squares, two that match, no square with all three, a single left behind', async () => {
+    const lesson = await load(S.NAKED_SUBSET);
+    const { g, m = [] } = lesson;
+    const column = byId(lesson, 'look-in-area').keep ?? [];
+    expect(column).toEqual((units[9 + ((column[0] ?? 0) % 9)] ?? []).filter((i) => !g[i]));
+    expect(column).toHaveLength(6);
+    const pair = byId(lesson, 'group').open ?? [];
+    expect(column.filter((i) => values(m[i] ?? 0).length === 2)).toEqual(pair);
+    leavesSingle(lesson);
+    const triple = byId(lesson, 'triple-count');
+    expect(triple.open?.map((i) => values(triple.m?.[i] ?? 0))).toEqual([
+      [3, 8],
+      [4, 8],
+      [3, 4],
+    ]);
+    expect(byId(lesson, 'tip').keep).toEqual(m.flatMap((x, i) => (values(x).length === 2 ? [i] : [])));
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -489,6 +564,8 @@ describe('where someone left off', () => {
         'find-digit blockers remaining-squares write-marks digit-lands erase-marks place look-alike corner-marks-in-line pointing-preview tip in-short',
       [S.CENTER]:
         'target-square check-areas remaining-digits write-marks digits-land erase-marks place look-alike matching-center-marks naked-pair-preview tip in-short',
+      [S.NAKED_SUBSET]:
+        'look-in-area group first-filling second-filling digits-fill-group contradiction erase-zone erase group-sizes group-example-3 naked-single-connection center-marks-connection turned-board tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {
