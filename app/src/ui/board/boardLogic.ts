@@ -89,18 +89,8 @@ export const centerSize = (n: number): 3 | 4 | 6 | 9 => (n < 4 ? 3 : n < 5 ? 4 :
 
 export type CellMark =
   | 'area'
-  | 'key'
-  | 'answer'
-  | 'ruledout'
   | 'right'
   | 'gap'
-  // lesson extras (step 5, lessons): your pick, a wrong pick, one you missed, a shaded square, Coloring's two colors
-  | 'picked'
-  | 'bad'
-  | 'miss'
-  | 'shade'
-  | 'blue'
-  | 'orange'
   // the intro, "How sudoku works": a square's row, column and box
   | 'row'
   | 'col'
@@ -129,11 +119,9 @@ export type CellMark =
   // its number is drawn over the board (push to see)
   | 'under';
 
-/** A single note's mark in a lesson: to erase (red), yours to erase, wrong, the one to look at, missing, gone,
- * one end of a strong link; in a puzzle, one of the number you tapped (seen) and one a hint takes out (cut). In
- * Practice, one that's wrong: flipped (no), and struck too when it should have stayed (keep). */
-export type NoteMark =
-  'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new' | 'link' | 'seen' | 'cut' | 'no' | 'keep';
+/** A single note's mark: in a puzzle, one of the number you tapped (seen) and one that can go (cut). In Practice, one
+ *  that's missing, one that's wrong: flipped (no), and struck too when it should have stayed (keep). */
+export type NoteMark = 'missing' | 'seen' | 'cut' | 'no' | 'keep';
 
 export interface CellState {
   value: number;
@@ -143,20 +131,13 @@ export interface CellState {
   corner: number[];
   center: number[];
   marks: readonly CellMark[];
-  /** a lesson's proposed digit in an empty square */
-  ghost?: number;
   /** notes a lesson marks to erase */
   erase?: number[];
-  /** notes at one end of a strong link */
-  linked?: number[];
   /** a lesson step's own words for the square, in place of the marks' */
   say?: string;
 }
 
 const MARK_WORDS: Partial<Record<CellMark, string>> = {
-  key: 'key number',
-  answer: 'answer',
-  ruledout: 'ruled out',
   right: 'right',
   // the intro's "marked square" (D16)
   gap: 'marked',
@@ -164,11 +145,6 @@ const MARK_WORDS: Partial<Record<CellMark, string>> = {
   row: 'same row',
   col: 'same column',
   box: 'same box',
-  picked: 'your pick',
-  bad: 'not this one',
-  miss: 'look here',
-  blue: 'blue',
-  orange: 'orange',
   proof: 'key number',
   alone: 'answer',
   circle: 'green circle',
@@ -188,12 +164,10 @@ export function cellLabel(i: number, c: CellState): string {
     if (c.wrong && c.say === undefined) parts.push('mistake');
   } else {
     parts.push('empty');
-    if (c.ghost) parts.push(`proposed ${c.ghost}`);
     if (c.notes.length) parts.push(`notes ${c.notes.join(' ')}`);
     if (c.corner.length) parts.push(`corner notes ${c.corner.join(' ')}`);
     if (c.center.length) parts.push(`center notes ${c.center.join(' ')}`);
     if (c.erase?.length && c.say === undefined) parts.push(`to erase ${c.erase.join(' ')}`);
-    if (c.linked?.length) parts.push(`strong link ${c.linked.join(' ')}`);
   }
   if (c.say !== undefined) return [...parts, ...(c.say ? [c.say] : [])].join(', ');
   for (const m of c.marks) {
@@ -336,9 +310,6 @@ export const notePt = (i: number, d: number): [number, number] => [
   colOf(i) + 0.025 + (0.95 * (((d - 1) % 3) + 0.5)) / 3,
   rowOf(i) + 0.025 + (0.95 * (Math.floor((d - 1) / 3) + 0.5)) / 3,
 ];
-/** A link badge's radius, in board units (half a note slot), and a hair of air. */
-export const BADGE_R = 0.95 / 6 + 0.02;
-
 export type Obstacle = [number, number, number, number]; // center x/y, half width/height
 export function clearSegments(
   [x1, y1]: readonly [number, number],

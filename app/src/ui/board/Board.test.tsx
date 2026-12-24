@@ -134,9 +134,9 @@ describe('Board look', () => {
     expect(cells[0]?.querySelector('.board-notes')).toBeNull();
   });
   it('lesson marks and color-blind shapes', () => {
-    const { cells } = setup({ marks: { 2: ['area', 'answer'], 3: 'right' }, shapes: true });
+    const { cells } = setup({ marks: { 2: ['area', 'alone'], 3: 'right' }, shapes: true });
     expect(cells[2]?.className).toContain('m-area');
-    expect(cells[2]?.className).toContain('m-answer');
+    expect(cells[2]?.className).toContain('m-alone');
     expect(cells[3]?.className).toContain('m-right');
     expect(cells[3]?.querySelector('.board-shape')).toBeTruthy();
     expect(cells[2]?.querySelector('.board-shape')).toBeNull();

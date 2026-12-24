@@ -161,7 +161,7 @@ describe('cellLabel: what a screen reader says', () => {
     );
   });
   it('adds the lesson marks', () => {
-    expect(cellLabel(7, cell({ notes: [1], marks: ['area', 'answer'] }))).toBe(
+    expect(cellLabel(7, cell({ notes: [1], marks: ['area', 'alone'] }))).toBe(
       'Row 1, column 8, empty, notes 1, in the area, answer',
     );
   });

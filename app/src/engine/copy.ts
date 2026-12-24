@@ -1,15 +1,13 @@
 import { ORDER, S } from './curriculum';
 import type { Technique } from './curriculum';
-import { T, nextLesson, nextToMaster, skillName } from './lessons';
+import { T, skillName } from './lessons';
 import { applyNeed, applySolved, hasApply } from './practice';
 import type { LessonProgress } from './practice';
 import type { Words } from './question';
-import { hasSpot } from './spot';
-import type { SpotProgress } from './spot';
 import { spotOneDigit } from './spot-stream';
 import { selfTidy, useItCreditText } from './use-it';
 import type { UseItBoard } from './use-it';
-import { numWord, plural } from './words';
+import { numWord } from './words';
 
 // Indexed by the curriculum's Technique IDs.
 const lessonName = (t: Technique) => T[t]?.name ?? '';
@@ -41,26 +39,6 @@ export function useItSubline(
   return lesson.passed ? '' : 'Last step: pass a Practice round.';
 }
 
-export function useItSolvedSummary(
-  t: Technique,
-  solve: Pick<UseItBoard, 'counted' | 'mistakes' | 'hints' | 'told'>,
-  lesson: LessonProgress,
-) {
-  const need = applyNeed(t);
-  const done = applySolved(t, lesson);
-  // the "n of m solved" count is the way to mastering: once mastered it has no job (D11)
-  const count = lesson.mastered ? [] : [{ value: `${Math.min(done, need)} of ${need}`, label: 'solved' }];
-  return {
-    title: 'Solved!',
-    message: useItSubline(t, solve, lesson),
-    stats: [
-      { value: solve.mistakes, label: plural(solve.mistakes, 'mistake') },
-      { value: solve.hints, label: plural(solve.hints, 'hint') },
-      ...count,
-    ],
-  };
-}
-
 export function useItTidyTip(
   board: Pick<UseItBoard, 't' | 'msg' | 'order'>,
   lessons: Partial<Record<Technique, LessonProgress>>,
@@ -86,31 +64,3 @@ export const spotEndWords = (t: Technique): Words => [
   'Right.',
   `You’ll use ${skillRef(t)} in every puzzle, so Spot practice for them ends here.`,
 ];
-
-export function masteredSummary(
-  t: Technique,
-  lesson: LessonProgress,
-  /** the Practice round that passed: right first time, out of (fix T17; none in a save from before it was kept) */
-  pass?: { best: number; of: number },
-  spot?: SpotProgress,
-  /** which skills are mastered: Next skill passes over them (C13) */
-  mastered?: (k: Technique) => boolean,
-) {
-  const got = applySolved(t, lesson);
-  const facts: { value: string | number; label: string }[] = [];
-  // the round that passed, as the player saw it ("5 of 6"), not the last ten answers (fix T17)
-  if (pass) facts.push({ value: `${String(pass.best)} of ${String(pass.of)}`, label: 'Practice passed' });
-  if (hasSpot(t) && spot?.fast) facts.push({ value: `${spot.fast}s`, label: 'your best spot' });
-  else if (hasSpot(t) && spot?.best) facts.push({ value: `Speed ${spot.best}`, label: 'in Spot practice' });
-  if (hasApply(t) && got) facts.push({ value: got, label: plural(got, 'puzzle') + ' solved' });
-  const next = mastered ? nextToMaster(t, mastered) : nextLesson(t);
-  return {
-    title: 'You’ve mastered ' + lessonName(t),
-    eyebrow: `Skill ${ORDER.indexOf(t) + 1} of ${ORDER.length}`,
-    facts,
-    next:
-      next === t
-        ? { label: 'Back to Learn', action: 'learn' }
-        : { label: 'Next skill: ' + lessonName(next), action: `lesson:${next}` },
-  };
-}

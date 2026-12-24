@@ -13,16 +13,14 @@ interface Props {
   kicker?: string;
   leading?: ReactNode;
   action?: ReactNode;
-  /** Under the title, in the same column (a lesson's steps). */
+  /** Under the title, in the same column. */
   below?: ReactNode;
-  /** 'small': a lesson, where the board is the page. */
-  size?: 'title' | 'small';
   className?: string;
 }
 
-export function ScreenHeader({ title, kicker, leading, action, below, size = 'title', className }: Props) {
+export function ScreenHeader({ title, kicker, leading, action, below, className }: Props) {
   useEffect(takeTitleFocus, []);
-  const kind = size === 'small' ? 'small' : leading ? 'back' : 'page';
+  const kind = leading ? 'back' : 'page';
   return (
     <header className={`screen-header screen-header-${kind}` + (className ? ' ' + className : '')}>
       {leading}

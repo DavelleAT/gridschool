@@ -280,7 +280,7 @@
   box-shadow: inset 0 0 0 3px var(--open);
   animation: grow-in var(--t-slide) var(--spring);
 }
-.board-cell.is-open :is(.board-notes, .board-marks, .board-ghost) {
+.board-cell.is-open :is(.board-notes, .board-marks) {
   color: var(--ink);
 }
 /* with notes in it the outline goes outside, so it never touches one */
@@ -553,7 +553,7 @@
 }
 /* on a pink square or in a green area the ring is ink, so it still shows */
 :where(.board:has(.board-beam:not(.is-off))) .board-cell:focus-visible,
-.board-cell:is(.is-open, .m-alone, .m-area, .m-shade, .m-row, .m-col, .m-box, .m-blue):focus-visible {
+.board-cell:is(.is-open, .m-alone, .m-area, .m-row, .m-col, .m-box):focus-visible {
   outline-color: var(--ink);
 }
 .board-cell:is(.is-lit, .is-awake):focus-visible,
@@ -585,14 +585,6 @@
   background:
     linear-gradient(45deg, transparent 41%, var(--bad-ink) 41% 59%, transparent 59%),
     linear-gradient(-45deg, transparent 41%, var(--bad-ink) 41% 59%, transparent 59%);
-}
-/* Use it can shrink to 21px squares. Keep the warning on the perimeter throughout the lesson. */
-.use-board-fit .is-wrong > .board-shape {
-  inset: 0;
-  width: auto;
-  height: auto;
-  background: none;
-  border: 2px dashed var(--bad-ink);
 }
 
 /* ---- solved: green rolls out from the last square, which rises and smiles; the number being shown is white ---- */
@@ -644,24 +636,10 @@
 }
 
 /* =====================================================================
-   Lesson marks. The lessons' own rounds redraw these; until then they are the same marks in the new colors.
+   The intro's marks, a right square, and the overlay.
    ===================================================================== */
 .board-cell.m-area {
   background: var(--beam);
-}
-.board-cell.m-ruledout {
-  background: var(--wash);
-  background-image: repeating-linear-gradient(-45deg, transparent 0 5px, var(--line) 5px 6.5px);
-}
-/* ruled out: its plain notes step back to muted (still 4.5:1) */
-.board-cell.m-ruledout :is(.board-notes i:not([class]), .board-marks b:not([class])) {
-  color: var(--ink-2);
-}
-.board-cell.m-key {
-  background: var(--open-soft);
-}
-.board-cell.m-key .board-digit {
-  color: var(--ink);
 }
 /* the square the intro's words call "the marked square": the selection's pink and ring, so it can't be missed (C8) */
 .board-cell.m-gap {
@@ -671,10 +649,6 @@
 .board-cell.m-gap:not(.is-wrong) :is(.board-digit, .board-notes, .board-marks) {
   color: var(--ink);
 }
-/* a marked number or a hint's target: soft pink with a thin pink ring, so it shows on the board and in an area */
-.board-cell.m-key:not(.is-sel) {
-  box-shadow: inset 0 0 0 2px var(--open);
-}
 .board-cell.m-right {
   background: var(--seen);
   box-shadow: none;
@@ -682,25 +656,8 @@
 .board-cell.m-right :is(.board-digit, .board-notes, .board-marks, .board-notes i, .board-marks b) {
   color: var(--seen-ink);
 }
-.board-cell.m-answer {
-  background: var(--open-soft);
-  box-shadow: inset 0 0 0 3px var(--open);
-}
-.board-cell.m-answer :is(.board-digit, .board-notes, .board-marks) {
-  color: var(--ink);
-}
-/* a right Practice or Spot answer: the same green as the intro's right square (D27), not the selection's pink */
-.lesson-board-wrap.is-right .board-cell.m-answer {
-  background: var(--seen);
-  box-shadow: none;
-}
-.lesson-board-wrap.is-right .board-cell.m-answer :is(.board-digit, .board-ghost) {
-  color: var(--seen-ink);
-  opacity: 1;
-}
-/* right and answered squares keep their own fill, not the selection's */
-.board-cell.m-right::after,
-.lesson-board-wrap.is-right .board-cell.m-answer::after {
+/* a right square keeps its own fill, not the selection's */
+.board-cell.m-right::after {
   content: none;
 }
 /* a square's row, column and box (the intro): areas, so light green like every lesson area (D7: blue is for links, green
@@ -712,69 +669,15 @@
   background: var(--beam);
   box-shadow: inset 0 0 0 2px var(--mine);
 }
-.board-cell.m-shade {
-  background: var(--beam);
-}
-/* a key square in a shaded area keeps its pink: it's the number the words call "(marked)" (C8) */
-.board-cell.m-shade.m-key:not(.is-sel) {
-  background: var(--open-soft);
-}
-/* the squares you picked (Find, Spot): pink, as the selected one */
-.board-cell.m-picked {
-  background: var(--open-soft);
-  box-shadow: inset 0 0 0 3px var(--open);
-}
-.board-cell.m-picked :is(.board-digit, .board-notes, .board-marks) {
-  color: var(--ink);
-}
-.board-cell.m-bad {
-  background: var(--open-soft);
-  box-shadow: inset 0 0 0 3px var(--open);
-}
-.board-cell.m-bad :is(.board-digit, .board-notes, .board-marks) {
-  color: var(--ink);
-}
 /* a square with an inner ring pulls its notes in, so no ring runs over a note */
-.board-cell:is(.m-answer, .m-picked, .m-bad, .m-miss, .m-key, .m-gap):not(.is-open) .board-notes {
+.board-cell.m-gap:not(.is-open) .board-notes {
   inset: 3px;
-}
-/* a square you missed: a dashed green ring at its edge (D9) */
-.board-cell.m-miss {
-  outline: 2.5px dashed var(--mine);
-  outline-offset: -2.5px;
-}
-.board-cell.m-blue {
-  background: var(--beam);
-}
-.board-cell.m-orange {
-  background: var(--open-soft);
-}
-.board-notes i.n-bad,
-.board-marks b.n-bad {
-  color: var(--ink);
-  outline: 2px solid var(--open);
-  outline-offset: -1px;
-  text-decoration: line-through;
-  text-decoration-color: var(--open);
 }
 .board-notes i.n-missing,
 .board-marks b.n-missing {
   color: var(--mine);
   outline: 1.5px dashed var(--mine);
   outline-offset: -1px;
-}
-.board-cell.m-picked :is(.board-notes i, .board-marks b).n-missing {
-  color: var(--ink);
-  outline-color: var(--ink);
-}
-.board-notes i.n-gone {
-  color: var(--ink-2);
-  opacity: 0.45;
-  text-decoration: line-through;
-}
-.board-ghost {
-  color: var(--mine);
-  opacity: 0.9;
 }
 /* a lesson step fades the squares it isn't about: a lighter ink, not opacity, so they still read at 4.5:1 */
 .board-dim .board-cell:not([class*=' m-']):not(.is-sel) :is(.board-digit, .board-notes i:not([class]), .board-marks) {
@@ -792,56 +695,4 @@
 }
 .board-overlay.is-behind {
   z-index: 0;
-}
-
-/* a marked note is a solid badge with the digit on it (D1): it fills its own slot and never leaves it, so no ring, line
-   or square fill sits over the digit. Green: one end of a strong link (the link line stops at its edge), or the note to
-   look at. Ink: a note to erase. Last in the file so it wins over selected, right and dim inks. */
-.board-cell :is(.board-notes i, .board-marks b):is(.n-link, .n-red, .n-marked, .n-hi, .n-new) {
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  border-radius: 50%;
-  /* a hair of board round the badge keeps it apart from a square's ring or an outline */
-  box-shadow: 0 0 0 1px var(--cell);
-}
-/* the digit a step smaller than the slot's circle, so it sits on the badge with room round it */
-.board-cell .board-notes i:is(.n-link, .n-red, .n-marked, .n-hi) {
-  width: 100%;
-  height: 100%;
-  font-size: max(8px, 0.88em);
-}
-.board-cell .board-marks b:is(.n-link, .n-red, .n-marked, .n-hi, .n-new) {
-  width: 1.1em;
-  height: 1.1em;
-}
-.board-cell :is(.board-notes i, .board-marks b):is(.n-link, .n-hi, .n-new) {
-  color: var(--seen-ink);
-  background: var(--seen);
-}
-.board-cell :is(.board-notes i, .board-marks b):is(.n-red, .n-marked) {
-  color: var(--bad-ink);
-  background: var(--bad);
-}
-/* Coloring's second set: a pink diamond behind the note. Clip only the backing; its points extend past the number. */
-.board-cell.m-orange :is(.board-notes i, .board-marks b):is(.n-link, .n-hi) {
-  position: relative;
-  z-index: 1; /* The rounded end of a chain must stay behind the badge. */
-  background: transparent;
-  box-shadow: none;
-}
-.board-cell.m-orange :is(.board-notes i, .board-marks b).n-link {
-  color: var(--open-ink);
-}
-.board-cell.m-orange :is(.board-notes i, .board-marks b):is(.n-link, .n-hi)::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  width: max(125%, 1.4em);
-  aspect-ratio: 1;
-  background: var(--open);
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-.board-cell.m-orange :is(.board-notes i, .board-marks b).n-hi::before {
-  background: var(--seen);
 }

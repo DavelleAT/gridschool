@@ -82,8 +82,6 @@ export interface BoardProps {
   /** A lesson step's own words for its squares, read out after what's in them. Giving any (or an empty object) makes
    *  this a lesson's board: the marks' own words, and "yours" and "mistake", are left out. */
   says?: Readonly<Partial<Record<number, string>>>;
-  /** A digit shown faint in an empty square (a lesson's proposed answer). */
-  ghosts?: Readonly<Partial<Record<number, number>>>;
   /** The numbers that explain a square, the nearest first. The first two open their eyes; the rest turn green. */
   awake?: readonly Seer<Look>[];
   /** Rows, columns and boxes being looked along. */
@@ -239,7 +237,6 @@ export function Board({
   marks,
   noteMarks,
   says,
-  ghosts,
   awake,
   beams,
   overlay,
@@ -371,13 +368,9 @@ export function Board({
       };
       if (says) st.say = says[i] ?? '';
       const nm = noteMarks?.[i];
-      const ghost = v ? 0 : (ghosts?.[i] ?? 0);
-      if (ghost) st.ghost = ghost;
       if (nm) {
-        const erase = DIGITS.filter((d) => nm[d] === 'red' || nm[d] === 'marked' || nm[d] === 'cut');
+        const erase = DIGITS.filter((d) => nm[d] === 'cut');
         if (erase.length) st.erase = erase;
-        const linked = DIGITS.filter((d) => nm[d] === 'link');
-        if (linked.length) st.linked = linked;
       }
       const picked = i === selected;
       const k = ['board-cell' + cellEdge(i)];
@@ -391,7 +384,6 @@ export function Board({
       else if (proves || ms.includes('proof') || i === seen) k.push('is-lit');
       if (solved) k.push(i === solved.last ? 'is-last' : v === solved.star ? 'is-star' : 'is-done');
       for (const m of ms) k.push(`m-${m}`);
-      if (ghost) k.push('has-ghost');
 
       const noteClass = (d: number) => {
         const m = nm?.[d] ?? (same === d ? 'seen' : undefined);
@@ -406,7 +398,6 @@ export function Board({
             {solved?.last === i ? <ClosedEyes d={v} mood="happy" /> : null}
           </span>
         );
-      else if (ghost) inner = <span className="board-digit board-ghost">{ghost}</span>;
       else if (st.corner.length || st.center.length)
         inner = <CornerCenterNotes corner={st.corner} center={st.center} classOf={noteClass} />;
       else if (bigNotes) inner = st.notes[0] ? <BigNote d={st.notes[0]} classOf={noteClass} /> : null;

@@ -90,7 +90,7 @@ describe('codebase rules (audit B)', () => {
   it('one style of link: every underlined link is the reading face, 3px off its line', () => {
     const text = css.map((p) => readFileSync(p, 'utf8')).join('\n');
     const links = [...text.matchAll(/\{[^{}]*text-decoration: underline;[^{}]*\}/g)].map((m) => m[0]);
-    expect(links.length).toBeGreaterThan(5);
+    expect(links.length).toBeGreaterThan(3);
     for (const l of links) {
       expect(l).not.toContain('--num');
       expect(l).not.toContain('text-decoration-thickness');

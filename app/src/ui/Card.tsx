@@ -2,11 +2,8 @@
 // - StickerCard: a block of color, green or pink; pressable when given onClick.
 // - HeroCard: what's up next: its picture, name, progress squares and one button.
 // - Card: a quiet block.
-// - CoachCard: a short line and one small button (hints in a puzzle).
-// - FinishedCard: a finished puzzle or practice: green when it counts, quiet when it doesn't.
 // - Banner: a note on top of a screen (offline).
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Button } from './Button';
+import type { ReactNode } from 'react';
 import './Card.css';
 
 export type StickerTone = 'seen' | 'open';
@@ -75,97 +72,6 @@ export function Card({
 }) {
   const Tag = as;
   return <Tag className={'ui-card' + (className ? ' ' + className : '')}>{children}</Tag>;
-}
-
-export interface CoachCardProps {
-  kicker?: string;
-  line: ReactNode;
-  action?: { label: string; onClick: () => void; icon?: ReactNode };
-  /** A short line under the action that's never clamped (C5: Show me's cost stays beside it, not behind More). */
-  actionNote?: string;
-  /** Show at most this many lines, with More to see the rest (Use it on phones, design review M2). */
-  clamp?: number;
-}
-
-export function CoachCard({ kicker = 'Coach', line, action, actionNote, clamp }: CoachCardProps) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const text = typeof line === 'string' ? line : '';
-  // opened for one line only: a new line starts clamped again
-  const [openFor, setOpenFor] = useState<string | null>(null);
-  const open = openFor === text;
-  const [cut, setCut] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!clamp || !el || open) return;
-    const check = () => {
-      setCut(el.scrollHeight > el.clientHeight + 1);
-    };
-    check();
-    // the line's own box, not only the window: a text-size change (Bigger text) or a narrower column clamps it too
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
-    ro?.observe(el);
-    window.addEventListener('resize', check);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', check);
-    };
-  }, [clamp, text, open]);
-  const clamped = !!clamp && !open;
-  return (
-    <section className="ui-coach" aria-label={kicker}>
-      <div className="ui-coach-text">
-        <p className="ui-coach-kicker">{kicker}</p>
-        <p
-          ref={ref}
-          className={'ui-coach-line' + (clamped ? ' is-clamped' : '')}
-          style={clamped ? ({ '--clamp': clamp } as CSSProperties) : undefined}
-          role="status"
-        >
-          {line}
-        </p>
-        {clamp && (cut || open) ? (
-          <button
-            type="button"
-            className="ui-coach-more"
-            aria-expanded={open}
-            onClick={() => {
-              setOpenFor(open ? null : text);
-            }}
-          >
-            {open ? 'Less' : 'More'}
-          </button>
-        ) : null}
-      </div>
-      {action && actionNote ? (
-        // the note inside the button, as its second line, so the card keeps its height (the keys and board stay put)
-        <Button size="sm" variant="line" className="ui-coach-act" onClick={action.onClick}>
-          <span>{action.label}</span>
-          <small className="ui-coach-note">{actionNote}</small>
-        </Button>
-      ) : action ? (
-        <Button size="sm" variant="line" {...(action.icon ? { icon: action.icon } : {})} onClick={action.onClick}>
-          {action.label}
-        </Button>
-      ) : null}
-    </section>
-  );
-}
-
-export interface FinishedCardProps {
-  counts: boolean;
-  title: string;
-  line: string;
-  children?: ReactNode;
-}
-
-export function FinishedCard({ counts, title, line, children }: FinishedCardProps) {
-  return (
-    <section className={'ui-finished' + (counts ? ' ui-finished-ok' : ' ui-finished-again')}>
-      <h2 className="ui-finished-title">{title}</h2>
-      <p className="ui-finished-line">{line}</p>
-      {children}
-    </section>
-  );
 }
 
 export function Banner({ icon, children }: { icon?: ReactNode; children: ReactNode }) {

@@ -5,7 +5,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { GROUPS, ORDER, T } from '../engine';
 import type { ScreenId } from '../shell/router';
-import { AnswerPanel, HintRow } from '../ui/AnswerPanel';
 import { Board, type BoardFlash } from '../ui/board/Board';
 import { Eyes } from '../ui/board/Eyes';
 import { CornerCenterNotes, FullNotes } from '../ui/board/Notes';
@@ -14,7 +13,7 @@ import { NumberPad, type PadMode } from '../ui/board/NumberPad';
 import { puzzleTools } from '../ui/board/puzzleTools';
 import { PuzzlePad } from '../ui/board/Tools';
 import { Button } from '../ui/Button';
-import { Banner, Card, CoachCard, FinishedCard, HeroCard, StickerCard } from '../ui/Card';
+import { Banner, Card, HeroCard, StickerCard } from '../ui/Card';
 import { Chip, TextLink } from '../ui/Chip';
 import { Dialog } from '../ui/Dialog';
 import { feedback } from '../ui/feedback';
@@ -343,9 +342,9 @@ export default function UiGallery() {
   flashBoard.values[22] = 5;
   const lessonMarks: Partial<Record<number, CellMark | CellMark[]>> = {};
   for (let c = 0; c < 9; c++) lessonMarks[c] = 'area';
-  lessonMarks[7] = ['area', 'answer'];
-  lessonMarks[1] = ['area', 'key'];
-  lessonMarks[8] = ['area', 'ruledout'];
+  lessonMarks[7] = ['area', 'alone'];
+  lessonMarks[1] = ['area', 'proof'];
+  lessonMarks[8] = ['area', 'out'];
   const lessonNotes = midNotes();
   lessonNotes[7] = [1, 2];
   lessonNotes[8] = [2];
@@ -716,47 +715,11 @@ export default function UiGallery() {
         </Section>
 
         <Section
-          title="Answers and cards"
+          title="Cards"
           note="Older layouts in the new colors. They stay until the lesson, Today and Learn rounds replace them."
         >
           {() => (
             <>
-              <It label="Right" wide>
-                <div className="gal-w360">
-                  <AnswerPanel
-                    tone="right"
-                    title="Right."
-                    placement="inline"
-                    actions={[{ label: 'Next', onClick: noop }]}
-                  >
-                    Row 1 needs a 1, and this is the only square in it with a 1 note.
-                  </AnswerPanel>
-                </div>
-              </It>
-              <It label="Wrong" wide>
-                <div className="gal-w360">
-                  <AnswerPanel
-                    tone="wrong"
-                    title="Not that square."
-                    placement="inline"
-                    actions={[
-                      { label: 'Try again', onClick: noop },
-                      { label: 'Show me', variant: 'quiet', onClick: noop },
-                    ]}
-                  >
-                    This row already has a 1.
-                  </AnswerPanel>
-                </div>
-              </It>
-              <It label="Hint" wide>
-                <div className="gal-w360">
-                  <HintRow
-                    text="Look only inside row 1. Which square there still has a 1 note?"
-                    next="Show me"
-                    onNext={noop}
-                  />
-                </div>
-              </It>
               <It label="Next skill">
                 <div className="gal-w340">
                   <HeroCard
@@ -781,16 +744,6 @@ export default function UiGallery() {
                   <p className="gal-h3">Card</p>
                   <p className="gal-small gal-muted">Flat, square corners</p>
                 </Card>
-              </It>
-              <It label="Coach">
-                <div className="gal-w340">
-                  <CoachCard line="Row 4 has only one place for a 7." action={{ label: 'Show me', onClick: noop }} />
-                </div>
-              </It>
-              <It label="Finished">
-                <div className="gal-w340">
-                  <FinishedCard counts title="Solved" line="4 minutes, no hints." />
-                </div>
               </It>
               <It label="Notice">
                 <div className="gal-w340">
@@ -945,21 +898,6 @@ export default function UiGallery() {
               </It>
               <It label="Area">
                 <Square cls="m-area" />
-              </It>
-              <It label="Marked number">
-                <Square cls="m-key is-given">
-                  <D n={1} />
-                </Square>
-              </It>
-              <It label="Answer">
-                <Square cls="m-answer">
-                  <N ds={[2, 4, 6]} />
-                </Square>
-              </It>
-              <It label="Ruled out">
-                <Square cls="m-ruledout">
-                  <N ds={[2, 4, 6]} />
-                </Square>
               </It>
               <It label="Gap">
                 <Square cls="m-gap" />

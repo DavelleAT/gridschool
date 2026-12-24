@@ -6,7 +6,8 @@ import { makeBackupCode, readBackupCode } from '../../save/backup';
 import { freshLesson } from '../../save/legacy';
 import { freshSave, fromLegacy, parseSave, toLegacy } from '../../save/model';
 import { keepOpenSkills, putSpotChanges, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
-import { SpotTimer } from './SpotTimer';
+import { SpotClock } from './SpotClock';
+import { secsSay } from './spotTime';
 
 const open = (r: OpenSpot | null): SpotRun => {
   if (!r || 'enough' in r) throw new Error('no board');
@@ -76,8 +77,8 @@ describe('a best time for each speed (owner, 12/24)', () => {
   });
 });
 
-describe('A16: the stopped ring and the best are the same number', () => {
-  it('3.8 seconds: the ring stops at 3 and the best is 3; under a second is 1 on both', () => {
+describe('A16: the stopped clock and the best are the same number', () => {
+  it('3.8 seconds: the clock stops at 3 and the best is 3; under a second is 1 on both', () => {
     const s = freshSave();
     for (const [ms, secs] of [
       [3800, 3],
@@ -88,8 +89,8 @@ describe('A16: the stopped ring and the best are the same number', () => {
       const right = { ...r.task, sel: new Set<number>(r.task.x.move?.key ?? []) };
       const done = checkSpot(r, right, state, 1000 + ms);
       expect(done.state.skills[S.POINTING]?.fast).toBe(secs);
-      render(<SpotTimer run={done.run} />);
-      expect(screen.getByRole('timer').textContent).toBe(`${String(secs)}s`); // with its unit (C35)
+      render(<SpotClock run={done.run} />);
+      expect(screen.getByRole('timer').textContent).toBe(secsSay(secs));
       cleanup();
     }
   });

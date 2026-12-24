@@ -33,29 +33,11 @@
 .screen-header-page > .icon-btn:last-child {
   margin-right: -12px;
 }
-/* a lesson, where the board is the page */
-.screen-header-small .screen-header-title {
-  font: 700 17px/1.15 var(--num);
-}
 @media (max-height: 640px) {
   .screen-header-page {
     margin-top: calc(var(--safe-t) + 12px - var(--top));
     padding-bottom: 10px;
   }
-}
-
-/* a lesson's header with its steps (until its round): it stays put when the page scrolls, on a solid band that clears
-   the status bar, so the steps never slide under it half cut (D5) */
-.screen-header:has(.lesson-stages) {
-  align-items: flex-start;
-  position: sticky;
-  top: 0;
-  z-index: var(--z-nav);
-  margin-top: calc(-1 * var(--top));
-  padding-top: var(--top);
-  padding-bottom: 6px;
-  margin-bottom: 2px;
-  background: var(--paper);
 }
 
 /* the ui-brand and one action, over the green field or Welcome */

@@ -653,27 +653,8 @@ test('Use it pad repeats the legacy already-ruled-out toast and feedback without
   expect(board.msg).toBeNull();
 });
 
-test('Mastered facts and Spot completion text match their legacy screens', () => {
+test('Spot’s last words for a skill that ends match the legacy screen', () => {
   const screens = source('js/screens.js');
-  const mastered = screens.slice(screens.indexOf('function masteredHtml('), screens.indexOf('// Keep sharp: mixed'));
-  const sourceFacts = mastered.slice(mastered.indexOf(' const L=progress'), mastered.indexOf(' const next=nextLesson'));
-  for (const t of engine.ORDER) {
-    const lesson = { mastered: true, applied: true };
-    const attempts = [{ ok: true }, { ok: false }];
-    const spot = { ...engine.freshSpot(), best: 2, ...(t % 2 ? { fast: 17 } : {}) };
-    const actual = engine.masteredSummary(t, lesson, undefined, spot);
-    const { facts } = evaluate<{ facts: [string | number, string][] }>(`(()=>{
-      const t=${t};progress.lessons[t]={...(${JSON.stringify(lesson)}),attempts:${JSON.stringify(attempts)},spot:${JSON.stringify(spot)}};
-      ${sourceFacts}
-      return {facts};
-    })()`);
-    equal(
-      actual.facts,
-      facts.map(([value, label]) => ({ value: typeof value === 'string' ? speedWords(value) : value, label })),
-    );
-    expect(actual.title).toBe(evaluate(`'You’ve mastered '+T[${t}].name`));
-  }
-
   const spot = source('js/spot.js');
   const completion = spot.slice(spot.indexOf('const spotEnoughHtml='), spot.indexOf('// Spot practice buttons.'));
   const screensSkillRef = screens.slice(

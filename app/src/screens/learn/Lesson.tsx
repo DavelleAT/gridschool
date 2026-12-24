@@ -1,17 +1,12 @@
 // A lesson: #/learn/<skill id>[/watch|practice|useit|spot|mastered]. With no step named it opens where you left it
 // (a mastered skill on Mastered), as the live app's openLesson does. Each step is its own lazily loaded piece.
 import { Suspense, useEffect, useState } from 'react';
-import { SpotVisit } from './spotVisit';
 import { lazyScreen } from '../../shell/lazyScreen';
 import { navigate } from '../../shell/router';
-import { RESTORE_MESSAGES, useSave, useSaveActions, useSaveStatus } from '../../save';
-import { Banner } from '../../ui/Card';
-import { Button } from '../../ui/Button';
+import { useSave, useSaveActions, useSaveStatus } from '../../save';
 import { hasApply, hasSpot, type Stage, type Technique } from '../../engine';
 import { useLessonKeys } from './lessonKeys';
-import { idOf, isStageRoute, lessonHref, openLesson, openingStage, spotEnded, STAGE_OF, techOf } from './model';
-import '../../ui/Card.css';
-import './lesson.css';
+import { idOf, isStageRoute, lessonHref, openLesson, openingStage, STAGE_OF, techOf } from './model';
 
 const LessonPlayer = lazyScreen(() => import('./LessonPlayer'));
 const Practice = lazyScreen(() => import('./Practice'));
@@ -87,32 +82,14 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
     setMoves({ writer, n: moves.n + (moved ? 1 : 0), away });
   }
   const mount = (k: string) => k + String(t) + '.' + String(moves.n);
-  // this visit's Spot tab (C16): once it shows, it stays until the lesson closes or opens another skill. Kept in this
-  // component's state, set from render as React allows for its own state, so a render that never commits records
-  // nothing (Codex R5 #6)
-  const spotOpen = hasSpot(t) && !spotEnded(save, t);
-  const [spotVisit, setSpotVisit] = useState({ t, shown: spotOpen });
-  if (spotVisit.t !== t || (spotOpen && !spotVisit.shown)) setSpotVisit({ t, shown: spotOpen });
-  const spotKept = spotVisit.t === t && spotVisit.shown ? t : null;
   return (
-    <SpotVisit.Provider value={spotKept}>
-      {/* the others say it themselves */}
-      {writer === 'elsewhere' && stage === 'done' ? (
-        <div className="lesson-cover">
-          <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
-          <Button size="sm" variant="quiet" onClick={status.takeOver}>
-            Use this tab
-          </Button>
-        </div>
-      ) : null}
-      <Suspense fallback={null}>
-        {stage === 'learn' ? <LessonPlayer key={mount('l')} {...props} /> : null}
-        {stage === 'drill' ? <Practice key={mount('p')} {...props} /> : null}
-        {stage === 'apply' ? <UseIt key={mount('u')} {...props} /> : null}
-        {stage === 'spot' ? <Spot key={mount('s')} {...props} /> : null}
-        {stage === 'done' ? <Mastered key={mount('m')} {...props} /> : null}
-        <Entered key={`${String(t)}.${stage}`} t={t} stage={stage} />
-      </Suspense>
-    </SpotVisit.Provider>
+    <Suspense fallback={null}>
+      {stage === 'learn' ? <LessonPlayer key={mount('l')} {...props} /> : null}
+      {stage === 'drill' ? <Practice key={mount('p')} {...props} /> : null}
+      {stage === 'apply' ? <UseIt key={mount('u')} {...props} /> : null}
+      {stage === 'spot' ? <Spot key={mount('s')} {...props} /> : null}
+      {stage === 'done' ? <Mastered key={mount('m')} {...props} /> : null}
+      <Entered key={`${String(t)}.${stage}`} t={t} stage={stage} />
+    </Suspense>
   );
 }
