@@ -387,6 +387,10 @@
   color: var(--open-ink);
   font-weight: 700;
 }
+.board-cell.m-proof .board-big-note i:not(.n-cut) {
+  color: var(--seen-ink);
+  font-weight: 800;
+}
 .board-big-note i.n-seen {
   inset: 3px;
   background: var(--seen);

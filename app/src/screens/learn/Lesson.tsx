@@ -96,8 +96,8 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   const spotKept = spotVisit.t === t && spotVisit.shown ? t : null;
   return (
     <SpotVisit.Provider value={spotKept}>
-      {/* the lesson player says it itself */}
-      {writer === 'elsewhere' && stage !== 'learn' ? (
+      {/* Watch and Practice say it themselves */}
+      {writer === 'elsewhere' && stage !== 'learn' && stage !== 'drill' ? (
         <div className="lesson-cover">
           <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
           <Button size="sm" variant="quiet" onClick={status.takeOver}>

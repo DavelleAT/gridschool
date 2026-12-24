@@ -83,7 +83,7 @@ export interface AskStageProps {
   onHint: () => void;
   onReveal: () => void;
   /** Top right, where the question's help isn't there. */
-  skip?: { label: string; onClick: () => void } | null;
+  skip?: { label: string; say: string; onClick: () => void } | null;
   /** Another question like it, once this one is over. */
   onAnother?: (() => void) | null;
   next: AskNext;
@@ -252,7 +252,7 @@ export function AskStage(props: AskStageProps) {
       {help.label}
     </button>
   ) : skip ? (
-    <button type="button" className="ui-word-btn" onClick={skip.onClick}>
+    <button type="button" className="ui-word-btn" aria-label={skip.say} onClick={skip.onClick}>
       {skip.label}
     </button>
   ) : null;
@@ -444,7 +444,7 @@ function AskPad({ task, onDigit, tenth }: { task: Question; onDigit: (d: number)
   if (kind === 'place') {
     if (task.digit) on = new Set([task.digit]);
     if (over && x.move?.put) on = new Set([x.move.put[1]]);
-    if (cell < 0) can = new Set();
+    if (cell < 0 && !over) can = new Set();
   } else if (kind === 'cut') {
     const ns = cell >= 0 ? values(x.m?.[cell] ?? 0) : [];
     can = over ? new Set() : new Set(ns);

@@ -45,12 +45,7 @@ export function roundSummary(
   return { tally, title: 'Round done', message };
 }
 
-/** The rule a round is held to: said as a round starts (audit E6) and again at its end when it fell short. */
-/** The rule on a round's first question, in its hint line beside Hint (C18): short enough for three lines at 320. */
-/** Practice question 1: the round's goal in its top line, so it shows at the start even where the page scrolls
- *  (Codex R3 #3); the hint line beside Hint says the other half */
-export const roundGoal = (total: number) => `Get ${String(MASTERY_PASS)} of ${String(total)} right first time`;
-export const roundHintRule = 'Hints don’t count.';
+/** The rule a round is held to: said when it fell short (audit E6). */
 export const masteryRule = (total: number) =>
   `Get ${String(MASTERY_PASS)} of ${String(total)} right first time to count it toward mastery. Hinted ones don’t count.`;
 

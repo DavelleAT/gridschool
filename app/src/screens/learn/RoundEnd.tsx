@@ -1,297 +1,212 @@
-// The round end: the results screen after a Practice round. The answers lead, one square per question,
-// colored for how it went and with a shape in its corner, and a key for the ones shown; then the engine's
-// title and tally, what the round did for the skill, and the buttons at the bottom. A clean round with Use it still to
-// do shows what's next, and its button is the way on.
+// The end of a Practice round: a tile for each question (green: right first time; white, its number hollow: not), how
+// many, what it takes to move on when it fell short, and the ways on. A level check that passed shows the skills it
+// opened in the same place; one that didn't lists its skills, each a way to practice it.
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
-import { roundSummary, type LessonProgress, type PracticeRound } from '../../engine';
-import { announce, sayLines } from '../../ui/announce';
-import { HeroCard } from '../../ui/Card';
-import { nameOf } from './model';
-import { MasteredReplay } from './MasteredReplay';
+import { GROUPS, MASTERY_PASS, type Technique } from '../../engine';
+import { takeTitleFocus } from '../../shell/focus';
+import { useFieldTop } from '../../shell/theme';
+import { announce } from '../../ui/announce';
+import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
-import { roundEnd, type TileKind } from './roundEndModel';
-import './roundend.css';
+import { IconChevron } from '../../ui/icons';
+import { Stage, StageButtons, StageUnder, type StageButton } from '../../ui/stage/Stage';
+import { lessonHref, nameInText, nameOf, levelOf } from './model';
+import type { RoundEnd as Ended } from './roundEndModel';
+import { CloseLesson, OtherTab } from './TeachParts';
+import './LessonPlayer.css';
+import './RoundEnd.css';
 
-const svg = (d: ReactNode, w = 2.6) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={w}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {d}
-  </svg>
-);
-const DONE = svg(<path d="M4 4h16v16H4z" fill="currentColor" />, 0);
-// each tile's color and what it says to a screen reader
-const KIND: Record<TileKind, [string, string]> = {
-  first: ['seen', 'right first time'],
-  later: ['open', 'right on a later try'],
-  hint: ['beam', 'used a hint'],
-  missed: ['open', 'not right yet'],
-};
-// each tile's shape too, in its corner and in the key, so how it went never rests on color alone (D17): a filled square
-// right first time, a turn-back arrow a later try, a bulb a hint, a cross not right yet (outlined, like a later try)
-const SHAPE: Record<TileKind, ReactNode> = {
-  first: DONE,
-  later: svg(
-    <>
-      <path d="M5.5 9.5A7 7 0 1 1 5 14" />
-      <path d="M4.5 4.5v5h5" />
-    </>,
-    3,
-  ),
-  hint: svg(
-    <>
-      <path d="M9 17.5h6M10 21h4" />
-      <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" />
-    </>,
-    2.6,
-  ),
-  missed: svg(<path d="M7 7l10 10M17 7L7 17" />, 3),
-};
-const TARGET = svg(
-  <>
-    <circle cx="12" cy="12" r="8" />
-    <circle cx="12" cy="12" r="3.5" />
-  </>,
-  2.4,
-);
-// the key under the tiles: only the colors the round shows, in this order
-const KEY: Record<TileKind, string> = {
-  first: 'right first time',
-  later: 'on a later try',
-  hint: 'with a hint',
-  missed: 'not right yet',
-};
+const later = (k: number, more?: CSSProperties) => ({ '--k': k, ...more }) as CSSProperties;
 
-export interface RoundEndProps {
-  round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>;
-  lesson: LessonProgress;
-  /** The buttons: the pink one first, then white. */
-  actions: ReactNode;
-  /** A level's check (audit E8, D9): the level's name. No mastery here, only how it went. */
-  checkpoint?: string;
-  /** A check taken to skip ahead (C3, "Start where?"): what it opened, said in the card instead. */
-  verdict?: { passed: boolean; title: string; line: string };
-  /** Go to Use it: given, a clean round with Use it puzzles left shows the Up next card with this as its button
-   *  (the screen's actions then leave out their own "Next: Use it"). */
-  onUseIt?: () => void;
-}
-
-export function RoundEnd({ round, lesson, actions, checkpoint, verdict, onUseIt }: RoundEndProps) {
-  const sum0 = roundSummary(round, lesson);
-  const r0 = roundEnd(round, lesson);
-  const allFirst = r0.first === r0.total;
-  // a checkpoint has no mastery: all right first time cheers, anything else is good practice
-  const r: typeof r0 = checkpoint
-    ? {
-        ...r0,
-        state: allFirst || verdict?.passed ? 'clean' : 'sharp',
-        left: 0,
-      }
-    : r0;
-  // a checkpoint has no pass mark: just how many were right first time
-  const sum = checkpoint
-    ? { ...sum0, title: 'Checkpoint done', tally: `${String(r0.first)} of ${String(r0.total)} right first time` }
-    : sum0;
-  const kinds = (['first', 'later', 'hint', 'missed'] as const).filter((k) => r.tiles.some((x) => x.kind === k));
-  const name = nameOf(round.t);
-  const stage = (st: 'mastered' | 'clean' | 'again' | 'sharp') => 're-' + st;
-
-  let card: ReactNode;
-  let said: string;
-  if (checkpoint && verdict) {
-    said = `${verdict.title} ${verdict.line}`;
-    card = (
-      <div className="re-card re-card-tip">
-        <span className="re-ic">{TARGET}</span>
-        <p>
-          <b>{verdict.title}</b> {verdict.line}
-        </p>
-      </div>
-    );
-  } else if (checkpoint) {
-    const line = allFirst
-      ? `You can put the ${checkpoint} skills together.`
-      : `Every skill can be practiced again from your path.`;
-    said = line;
-    card = (
-      <div className="re-card re-card-tip">
-        <span className="re-ic">{TARGET}</span>
-        <p>
-          <b>{allFirst ? 'All right first time.' : `${checkpoint} checkpoint done.`}</b> {line}
-        </p>
-      </div>
-    );
-  } else if (r.state === 'mastered') {
-    said = `Skill mastered. ${name} will come back in Keep sharp now and then.`;
-    card = (
-      <div className="re-card re-card-mastered">
-        <span className="re-ic">
-          <SkillPic t={round.t} />
-        </span>
-        <p>
-          <b>Skill mastered.</b> {name} will come back in Keep sharp now and then.
-        </p>
-        <div className="re-replay">
-          <MasteredReplay t={round.t} name={name} />
-        </div>
-      </div>
-    );
-  } else if (r.state === 'clean' && onUseIt && r.applyLeft > 0) {
-    const left = r.applyLeft;
-    said = sum.message;
-    card = (
-      <div className="re-next">
-        <HeroCard
-          glyph={<SkillPic t={round.t} />}
-          kicker={left === 1 ? 'Last step to master it' : 'Next step to master it'}
-          name={left === 1 ? 'One Use it puzzle' : `${String(left)} Use it puzzles`}
-          done={1}
-          total={1 + left}
-          action="Next: Use it"
-          onClick={onUseIt}
-        />
-      </div>
-    );
-  } else if (r.state === 'clean') {
-    const left = r.applyLeft;
-    said = sum.message;
-    card = (
-      <div className="re-card re-card-steps">
-        <p className="re-card-h">{sum.message}</p>
-        <p className="re-step is-ok">
-          <span className="re-tk">{DONE}</span>
-          <span>Pass a Practice round</span>
-          <span className="re-done">Done</span>
-        </p>
-        {left > 0 ? (
-          <p className="re-step">
-            <span className="re-tk" />
-            <span>
-              Solve {left} {left === 1 ? 'puzzle' : 'puzzles'} in Use it
-            </span>
-          </p>
-        ) : null}
-      </div>
-    );
-  } else if (r.state === 'again') {
-    // the score line already says the pass mark: the card says only what's left (fix T12)
-    const more = `${String(r.left)} more right first time to pass.`;
-    said = r.hinted ? `${more} ${sum.message}` : more;
-    card = (
-      <div className="re-card re-card-tip">
-        <span className="re-ic">{TARGET}</span>
-        <p>
-          <b>{more}</b>
-          {r.hinted ? ` ${sum.message}` : ''}
-        </p>
-      </div>
-    );
-  } else {
-    said = `Nice round. ${name} stays sharp.`;
-    card = (
-      <div className="re-card re-card-tip">
-        <span className="re-ic">{TARGET}</span>
-        <p>
-          <b>Nice round.</b> {name} stays sharp.
-        </p>
-      </div>
-    );
-  }
-
+function EndPage({
+  art,
+  title,
+  line = '',
+  main,
+  other,
+  close,
+}: {
+  art: ReactNode;
+  title: string;
+  line?: string;
+  main: StageButton;
+  other: StageButton;
+  close?: { label: string; onClick: () => void };
+}) {
   useEffect(() => {
-    announce(sayLines(sum.title, sum.tally, said));
-    // once, as the round end opens
+    takeTitleFocus();
+    // the title is read as it takes the focus; this is the rest
+    announce(line);
+    // once, as it opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const title = sum.title.startsWith('Clean ') ? (
-    <>
-      <span className="re-mk">Clean</span> {sum.title.slice(6)}
-    </>
-  ) : (
-    sum.title
-  );
-  const tally = /^(\d+ of \d+)(.*)$/.exec(sum.tally);
-
   return (
-    <div className={'re ' + stage(r.state)}>
-      {/* the headline first: focus lands on it */}
-      <div className="re-head">
-        <div className="re-head-text">
-          <h1 className="re-hx" id="screen-title" tabIndex={-1}>
+    <Stage className="round-end">
+      <StageTop leading={<CloseLesson {...close} />} />
+      {art}
+      <StageUnder foot={<StageButtons main={main} other={other} />}>
+        <OtherTab />
+        <h1 id="screen-title" tabIndex={-1}>
+          {title}
+        </h1>
+        {line ? <p>{line}</p> : null}
+      </StageUnder>
+    </Stage>
+  );
+}
+
+export function RoundEnd({
+  end,
+  skill,
+  main,
+  other,
+}: {
+  end: Ended;
+  skill: Technique;
+  main: StageButton;
+  other: StageButton;
+}) {
+  const { tiles, first, total, state, hinted } = end;
+  const line =
+    state === 'mastered'
+      ? `You’ve mastered ${nameInText(skill)}.`
+      : state === 'again'
+        ? `Get ${String(MASTERY_PASS)} ${hinted ? 'without a hint ' : ''}to move on.`
+        : '';
+  return (
+    <EndPage
+      title={`${String(first)} of ${String(total)} right first time.`}
+      line={line}
+      main={main}
+      other={other}
+      art={
+        <div
+          className="round-end-tiles"
+          role="img"
+          aria-label={tiles
+            .map((x, i) => `Question ${String(i + 1)}: ${x.right ? 'right' : 'not right'} first time`)
+            .join('. ')}
+        >
+          {tiles.map((x, i) => (
+            <span key={i} className={x.right ? undefined : 'is-late'} style={later(i)}>
+              {x.n}
+            </span>
+          ))}
+        </div>
+      }
+    />
+  );
+}
+
+/** A level check passed: the level it opened. */
+export function LevelOpened({
+  level,
+  ...page
+}: {
+  level: number;
+  main: StageButton;
+  other: StageButton;
+  close?: { label: string; onClick: () => void };
+}) {
+  const [name = '', , skills = []] = GROUPS[level] ?? [];
+  return (
+    <EndPage
+      title={`${name} is open.`}
+      {...page}
+      art={
+        <div className={'round-end-tiles is-skills' + (skills.length % 2 ? ' is-odd' : '')} aria-hidden="true">
+          {skills.map((t, i) => (
+            <span
+              key={t}
+              className={i ? undefined : 'is-now'}
+              style={later(
+                i,
+                i
+                  ? ({
+                      '--bg': `var(--d${String(level + 1)})`,
+                      '--fg': `var(--d${String(level + 1)}i)`,
+                    } as CSSProperties)
+                  : {},
+              )}
+            >
+              <SkillPic t={t} />
+            </span>
+          ))}
+        </div>
+      }
+    />
+  );
+}
+
+/** A level check that fell short, or that had nothing to open: how each skill went, and a tap to practice it. */
+export function CheckedSkills({
+  title,
+  line,
+  skills,
+  main,
+  other,
+  close,
+}: {
+  title: string;
+  line: string;
+  skills: readonly { t: Technique; right: readonly boolean[] }[];
+  main: StageButton;
+  other: StageButton;
+  close: { label: string; onClick: () => void };
+}) {
+  useFieldTop();
+  useEffect(() => {
+    takeTitleFocus();
+    announce(line);
+    // once, as it opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const first = skills.findIndex((s) => s.right.includes(false));
+  return (
+    <Stage className="teach round-end">
+      <div className="teach-field ui-field">
+        <StageTop leading={<CloseLesson {...close} />} />
+        <OtherTab />
+        <div className="teach-say round-end-say">
+          <h1 id="screen-title" tabIndex={-1}>
             {title}
           </h1>
-          <p className="re-tally">
-            {tally ? (
-              <>
-                <b>{tally[1]}</b>
-                {tally[2]}.
-              </>
-            ) : (
-              sum.tally + '.'
-            )}
-          </p>
+          {line ? <p>{line}</p> : null}
         </div>
       </div>
-      <div
-        className="re-tiles"
-        role="group"
-        aria-label="Your answers"
-        style={{ '--n': r.tiles.length } as CSSProperties}
-      >
-        {r.tiles.map((x, i) => {
-          const [c, what] = KIND[x.kind];
+      <div className="round-end-skills" style={{ '--n': skills.length } as CSSProperties}>
+        {skills.map(({ t, right }, i) => {
+          const all = !right.includes(false);
           return (
-            <span
-              key={i}
-              role="img"
-              className="re-tile"
-              style={
-                {
-                  '--tile': `var(--${c})`,
-                  '--tile-ink': `var(--${c}-ink, var(--ink))`,
-                  '--d': `${String(200 + i * 50)}ms`,
-                } as CSSProperties
-              }
-              aria-label={`Question ${String(i + 1)}, ${what}`}
+            <a
+              key={t}
+              href={lessonHref(t, 'drill')}
+              className={all ? 'is-right' : i === first ? 'is-first' : undefined}
+              style={later(i, {
+                '--bg': `var(--d${String(levelOf(t) + 1)})`,
+                '--fg': `var(--d${String(levelOf(t) + 1)}i)`,
+              } as CSSProperties)}
+              aria-label={`Practice ${nameInText(t)}. ${String(right.filter(Boolean).length)} of ${String(right.length)} right`}
             >
-              <span className="re-tile-d" aria-hidden="true">
-                {x.digit || i + 1}
+              <span className="round-end-pic">
+                <SkillPic t={t} />
               </span>
-              <span className="re-tile-shape" data-kind={x.kind}>
-                {SHAPE[x.kind]}
+              <span className="round-end-name">
+                {nameOf(t)}
+                <span className="ui-level-row">
+                  {right.map((r, k) => (
+                    <i key={k} className={r ? 'is-on' : undefined} />
+                  ))}
+                </span>
               </span>
-            </span>
+              <IconChevron />
+            </a>
           );
         })}
       </div>
-      <p className="re-key" aria-hidden="true">
-        {kinds.map((k) => (
-          <span
-            key={k}
-            style={
-              {
-                '--tile': `var(--${KIND[k][0]})`,
-                '--tile-ink': `var(--${KIND[k][0]}-ink, var(--ink))`,
-              } as CSSProperties
-            }
-          >
-            <i className="re-key-shape" data-kind={k}>
-              {SHAPE[k]}
-            </i>
-            {KEY[k]}
-          </span>
-        ))}
-      </p>
-
-      {card}
-      <div className="re-act">{actions}</div>
-    </div>
+      <div className="teach-foot">
+        <StageButtons main={main} other={other} />
+      </div>
+    </Stage>
   );
 }

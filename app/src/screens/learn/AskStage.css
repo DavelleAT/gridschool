@@ -183,7 +183,8 @@
 .is-skills .ask-choice {
   gap: 10px;
   min-height: 64px;
-  padding: 8px 10px;
+  /* three lines of a name fit, so the small x beside one never makes its tile taller */
+  padding: 5px 10px;
   border-radius: 0;
   background: var(--bg);
   color: var(--fg);
@@ -257,6 +258,7 @@
   }
   .is-skills .ask-choice {
     min-height: 52px;
+    padding-block: 2px;
     font-size: 14px;
   }
   .is-skills .ask-choice .skill-pic {

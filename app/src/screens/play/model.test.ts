@@ -272,9 +272,15 @@ describe('Solved after a hint: what to practice', () => {
     expect(practiceLink(withLessons({ nakedsingle: done }), await hinted())).toBeNull();
     expect(practiceLink(withLessons({ scan: done }), await hinted(S.NAKED_SINGLE))).toBeNull();
   });
-  it('the first hinted skill you have reached, named as the button does it', async () => {
+  // round 5a: a hint for a skill you haven't had yet used to be skipped, and the row named a later one
+  it('only the first skill a hint was needed for: nothing when it isn’t one you’ve had, whatever came after', async () => {
     const s = withLessons({ nakedsingle: done });
-    expect(practiceLink(s, await hinted(S.XWING, S.NAKED_SINGLE))).toEqual({
+    expect(practiceLink(s, await hinted(S.XWING, S.NAKED_SINGLE))).toBeNull();
+    expect(practiceLink(s, await hinted(S.NAKED_SINGLE, S.XWING))?.t).toBe(S.NAKED_SINGLE);
+  });
+  it('named as the button does it', async () => {
+    const s = withLessons({ nakedsingle: done });
+    expect(practiceLink(s, await hinted(S.NAKED_SINGLE))).toEqual({
       t: S.NAKED_SINGLE,
       href: '#/learn/nakedsingle/spot',
       label: `Practice ${(T[S.NAKED_SINGLE]?.name ?? '').toLowerCase()}`,

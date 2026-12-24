@@ -16,7 +16,7 @@ import {
 } from '../../engine';
 import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
 import { clashWords, clashesOf } from '../../ui/board/boardLogic';
-import { spotEnded } from '../learn/model';
+import { nameInText, spotEnded } from '../learn/model';
 import { lessonStepHref, spotHref } from '../links';
 
 export const LEVELS = [
@@ -203,18 +203,15 @@ export const restartPuzzle =
   };
 
 /**
- * What a solve with hints offers to practice: the first skill you needed a hint for that you have reached and that
- * has practice. Null for none.
+ * What a solve with hints offers to practice: the first skill you needed a hint for, once you've had its lesson. Null
+ * when you haven't, even if a later hint was for one you have.
  */
 export function practiceLink(s: SaveV1, g: PlayGame): { t: Technique; href: string; label: string } | null {
-  for (const { t } of playHintsGiven(g)) {
-    const id = T[t]?.id ?? '',
-      lesson = s.learn.lessons[id];
-    if (!lesson || !learnDone(lesson)) continue;
-    const href = lesson.mastered && hasSpot(t) && !spotEnded(s, t) ? spotHref(id) : lessonStepHref(id, 'drill');
-    return { t, href, label: `Practice ${midName(T[t]?.name ?? '')}` };
-  }
-  return null;
+  const t = playHintsGiven(g)[0]?.t;
+  if (t === undefined) return null;
+  const id = T[t]?.id ?? '',
+    lesson = s.learn.lessons[id];
+  if (!lesson || !learnDone(lesson)) return null;
+  const href = lesson.mastered && hasSpot(t) && !spotEnded(s, t) ? spotHref(id) : lessonStepHref(id, 'drill');
+  return { t, href, label: `Practice ${nameInText(t)}` };
 }
-/** A skill's name inside a sentence: "hidden singles", but "X-Wing". */
-const midName = (name: string) => (/-|^Simple|^Skys|^Sword|^Empty|Kite/.test(name) ? name : name.toLowerCase());

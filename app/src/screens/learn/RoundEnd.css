@@ -1,0 +1,186 @@
+/* The end of a round or a level check (the mock's .tiles and .missed): tiles where the board was, then the words and
+   the buttons (Stage.css's .stage-under). */
+.round-end-tiles {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  width: var(--w);
+  background: var(--rule);
+}
+.round-end-tiles > span {
+  display: grid;
+  place-items: center;
+  height: calc((var(--w) - 6px) / 3);
+  background: var(--seen);
+  color: var(--seen-ink);
+  font: 700 calc(var(--w) * 0.19) / 1 var(--num);
+  letter-spacing: var(--ls-title);
+  animation: enter-box 0.45s calc(var(--k) * 80ms) var(--spring) backwards;
+}
+.round-end-tiles > .is-late {
+  background: var(--cell);
+  /* hollow: the fill covers the inner half of the line, and the seams where the number's strokes cross */
+  color: var(--cell);
+  -webkit-text-stroke: 0.056em var(--ink);
+  paint-order: stroke fill;
+}
+/* the skills a check opened: two by two, or three over two */
+.round-end-tiles.is-skills {
+  grid-template-columns: repeat(2, 1fr);
+}
+.round-end-tiles.is-skills > span {
+  height: calc(var(--w) * 0.38);
+  background: var(--bg);
+  color: var(--fg);
+  --tile: var(--bg);
+}
+.round-end-tiles.is-skills > .is-now {
+  background: var(--open);
+  color: var(--open-ink);
+  --tile: var(--open);
+}
+.round-end-tiles.is-odd {
+  grid-template-columns: repeat(6, 1fr);
+}
+.round-end-tiles.is-odd > span {
+  grid-column: span 2;
+}
+.round-end-tiles.is-odd > span:nth-child(n + 4) {
+  grid-column: span 3;
+}
+.round-end-tiles.is-odd > :only-child {
+  grid-column: 1 / -1;
+}
+.round-end-tiles .skill-pic {
+  width: calc(var(--w) * 0.24);
+  height: calc(var(--w) * 0.24);
+  stroke-width: 2;
+}
+.round-end-tiles.is-odd .skill-pic {
+  width: calc(var(--w) * 0.2);
+  height: calc(var(--w) * 0.2);
+}
+.round-end .stage-under .teach-other-tab {
+  padding: 0 0 8px;
+}
+
+/* a check that fell short: each skill it asked about, how it went, and a tap to practice it */
+.round-end-say h1 {
+  font: 700 clamp(28px, min(12.4vw, 7dvh), 58px) / 1.06 var(--num);
+  letter-spacing: var(--ls-title);
+  text-wrap: balance;
+}
+.round-end-say p {
+  margin-top: 0.5em;
+  font: 600 clamp(15.5px, min(5vw, 2.6dvh), 22px) / 1.27 var(--text);
+  text-wrap: pretty;
+}
+.round-end .teach-foot .stage-buttons {
+  flex: 1;
+}
+.round-end-skills {
+  /* as tall as a tile when there's room; five of them share a small phone */
+  --row: clamp(52px, min(13.6dvh, 41dvh / var(--n)), calc((var(--w) - 6px) / 3));
+  flex: none;
+  display: grid;
+  gap: var(--gap);
+  border-bottom: var(--gap) solid var(--rule);
+  background: var(--rule);
+}
+.round-end-skills > a {
+  display: grid;
+  grid-template-columns: calc((var(--w) - 6px) / 3) 1fr auto;
+  align-items: center;
+  gap: 18px;
+  height: var(--row);
+  padding-right: 18px;
+  background: var(--cell);
+  color: var(--ink);
+  text-decoration: none;
+  animation: enter-box 0.45s calc(var(--k) * 80ms) var(--spring) backwards;
+}
+.round-end-skills > a:active {
+  background: var(--wash);
+}
+.round-end-skills > a > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-2);
+}
+.round-end-pic {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--fg);
+  --tile: var(--bg);
+}
+.round-end-pic .skill-pic {
+  width: min(66%, calc(var(--row) * 0.7));
+  height: auto;
+  aspect-ratio: 1;
+  stroke-width: 2;
+}
+.is-right > .round-end-pic {
+  background: var(--seen);
+  color: var(--seen-ink);
+  --tile: var(--seen);
+}
+.is-first > .round-end-pic {
+  background: var(--open);
+  color: var(--open-ink);
+  --tile: var(--open);
+}
+.round-end-name {
+  display: grid;
+  gap: clamp(4px, 1.1dvh, 10px);
+  font: 700 clamp(16px, 5.4vw, 23px) / 1.1 var(--num);
+  letter-spacing: var(--ls-title);
+}
+.round-end-name .ui-level-row i {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-height: 760px) {
+  .round-end-tiles.is-skills > span {
+    height: calc(var(--w) * 0.28);
+  }
+}
+@media (max-height: 640px) {
+  /* no room under a name of two lines: its squares go beside it */
+  .round-end-name {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    font-size: 16px;
+  }
+  .round-end-name .ui-level-row i {
+    width: 12px;
+    height: 12px;
+  }
+}
+/* the tiles or the skills on the left, the words and buttons on the right */
+@media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .stage > .round-end-tiles {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+  }
+  .stage > .round-end-skills {
+    --row: calc((100dvh - 3px * var(--n)) / var(--n));
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: start;
+    border-bottom: 0;
+    box-shadow: 3px 0 0 var(--rule);
+  }
+  .round-end-skills > a {
+    gap: 32px;
+    padding-right: 32px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .round-end-name {
+    font-size: 32px;
+  }
+}

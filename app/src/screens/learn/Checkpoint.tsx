@@ -1,37 +1,30 @@
 // A level's check (owner, 12/9, audit E8; D9 names it "Basics check"): #/learn/checkpoint/<basics|intermediate|advanced|expert>. A short mixed
-// round from questions the level's lessons already ask, in Practice's frame (header, QuestionView, the round end).
+// round from questions the level's lessons already ask, on Practice's question screen: one try each, and no hints.
 // Optional and blocks nothing: it opens with its level (C3). It records only its best score (sessions
 // 'checkpoint:<id>') and a practice day; no attempts or mastery. While the next level isn't open, it is the way to skip
 // ahead: all but one right opens the next level. Taken from Welcome's "Start where?" (#/learn/checkpoint/<id>/start,
-// C3), a miss starts the player on this level instead; the round end says which.
+// C3), a miss starts the player on this level instead; the end says which.
 import { useEffect, useState } from 'react';
 import {
   CHECKPOINTS,
   GROUPS,
-  type Technique,
   firstTime,
   nextPractice,
   questionAnswer,
-  questionHint,
   startCheckpoint,
   submitQuestion,
   type PracticeState,
   type Question,
 } from '../../engine';
-import { closeTo, navigate } from '../../shell/router';
 import { markPractice, useSave, useSaveActions, useSaveStatus, type Recipe } from '../../save';
-import { Button, LinkButton } from '../../ui/Button';
-import { IconButton } from '../../ui/IconButton';
-import { IconClose } from '../../ui/icons';
-import { ScreenHeader } from '../../ui/ScreenHeader';
+import { requestTitleFocus } from '../../shell/focus';
+import { closeTo, hrefFor, navigate } from '../../shell/router';
 import { feedback } from '../../ui/feedback';
-import { hrefFor } from '../../shell/router';
-import { lessonHref } from '../links';
-import { checkLeadsOpen, checkOpen, checkPassed, checkStart, idOf, isStartCheck, nameOf, recordCheck } from './model';
-import { QuestionView } from './QuestionView';
-import { RoundEnd } from './RoundEnd';
-import '../../ui/Card.css';
-import './lesson.css';
+import { AskStage } from './AskStage';
+import { checkLeadsOpen, checkOpen, checkPassed, isStartCheck, lessonHref, nameInText, recordCheck } from './model';
+import { CheckedSkills, LevelOpened } from './RoundEnd';
+import { checkedSkills, roundCount, roundSteps } from './roundEndModel';
+import { useAsked } from './useAsked';
 
 export default function Checkpoint({ id, start: asked = false }: { id: string | undefined; start?: boolean }) {
   const c = CHECKPOINTS.find((x) => x.id === id);
@@ -51,196 +44,98 @@ export default function Checkpoint({ id, start: asked = false }: { id: string | 
   return <Round key={c.id} id={c.id} start={ahead} skip={skip} />;
 }
 
-function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: boolean }) {
-  const [skip] = useState(skip0);
+function Round({ id, start, skip }: { id: string; start: boolean; skip: boolean }) {
   const c = CHECKPOINTS.find((x) => x.id === id) ?? CHECKPOINTS[0];
-  const level = GROUPS[c?.level ?? 0]?.[0] ?? '';
-  const status = useSaveStatus();
-  const readOnly = !status.canSave;
+  const readOnly = !useSaveStatus().canSave;
   const { update } = useSaveActions();
   const [ps, setPs] = useState<PracticeState | null>(() => (c ? startCheckpoint(c, Date.now()) : null));
+  const qid = ps ? `${String(ps.round.seed)}:${String(ps.round.i)}` : '';
+  const task = useAsked(ps?.round.task ?? null, qid);
   if (!c || !ps) return null;
-  const put = (next: PracticeState, more?: Recipe) => {
-    setPs(next);
+  const { round } = ps;
+  const n = round.plan.length;
+  const level = GROUPS[c.level]?.[0] ?? '';
+  const opens = Math.min(GROUPS.length - 1, c.level + 1);
+  const put = (q: Question, more?: Recipe) => {
+    setPs({ ...ps, round: { ...round, task: q as typeof round.task } });
     if (!readOnly && more) update(more);
   };
-  const { round } = ps;
-  const task = round.task;
-  const withTask = (q: Question): PracticeState => ({ ...ps, round: { ...round, task: q as typeof round.task } });
-  // one heading, the level's; the question count under it (Codex C21)
-  const progress = task
-    ? `Question ${String(((task as { qi?: number }).qi ?? round.i) + 1)} of ${String(round.plan.length)}`
-    : '';
-  const header = (
-    <ScreenHeader
-      title={`${level} check`}
-      size="small"
-      leading={
-        <IconButton
-          label="Close the checkpoint"
-          onClick={() => {
-            // from Start where?, back to it
-            if (start) navigate('welcome', 'where');
-            else closeTo('learn');
-          }}
-        >
-          <IconClose />
-        </IconButton>
+  const close = {
+    label: 'Close the check',
+    onClick: () => {
+      // from Start where?, back to it
+      if (start) navigate('welcome', 'where');
+      else closeTo('learn');
+    },
+  };
+
+  if (task) {
+    const next = () => {
+      const after = nextPractice({ ...ps, round: { ...round, task: task } });
+      if (!after.round.task) {
+        const got = firstTime(after.round);
+        feedback(checkPassed({ best: got, of: n }) ? 'solved' : 'place');
+        requestTitleFocus();
+        if (!readOnly) update(recordCheck(c, got, n));
       }
-      {...(progress ? { below: <p className="cp-count">{progress}</p> } : {})}
-    />
-  );
-
-  const n0 = round.plan.length;
-  const got0 = firstTime(round);
-  const passed = checkPassed({ best: got0, of: n0 });
-  const nextLevel = GROUPS[Math.min(GROUPS.length - 1, c.level + 1)]?.[0] ?? '';
-  const to: Technique | undefined = skip ? checkStart(c, got0, n0) : undefined;
-
-  if (!task) {
+      setPs(after);
+    };
+    const last = round.i + 1 >= n;
     return (
-      <div className="lesson-page lesson-q">
-        {header}
-        <RoundEnd
-          round={round}
-          lesson={{}}
-          checkpoint={level}
-          {...(to !== undefined && (passed || start)
-            ? {
-                verdict: passed
-                  ? {
-                      passed: true,
-                      title: `${nextLevel} is open.`,
-                      line: `You start with ${nameOf(to)}. The ${level} lessons stay open if you want them.`,
-                    }
-                  : {
-                      passed: false,
-                      title: `You start with ${level}.`,
-                      line: `${String(n0 - 1)} right opens ${nextLevel}.`,
-                    },
-              }
-            : to !== undefined
-              ? {
-                  // from Learn, a miss changes nothing: try it again any time
-                  verdict: {
-                    passed: false,
-                    title: `${level} check done.`,
-                    line: `${String(n0 - 1)} right opens ${nextLevel}. Try it again any time.`,
-                  },
-                }
-              : {})}
-          actions={
-            to !== undefined && (passed || start) ? (
-              <>
-                <LinkButton href={lessonHref(idOf(to))}>Start {nameOf(to)}</LinkButton>
-                {passed ? (
-                  <LinkButton variant="quiet" href={hrefFor('learn')}>
-                    See your path
-                  </LinkButton>
-                ) : (
-                  <Button
-                    variant="quiet"
-                    onClick={() => {
-                      setPs(startCheckpoint(c, Date.now()));
-                    }}
-                  >
-                    Try it again
-                  </Button>
-                )}
-              </>
-            ) : (
-              <>
-                <LinkButton href={hrefFor('learn')}>Back to your path</LinkButton>
-                <Button
-                  variant="quiet"
-                  onClick={() => {
-                    setPs(startCheckpoint(c, Date.now()));
-                  }}
-                >
-                  Try it again
-                </Button>
-              </>
-            )
-          }
-        />
-      </div>
+      <AskStage
+        task={task}
+        id={qid}
+        name={`${level} check`}
+        steps={roundSteps(round)}
+        count={roundCount(round)}
+        readOnly={readOnly}
+        once
+        onChange={(q) => {
+          put(q);
+        }}
+        onCheck={(q) => {
+          const { question } = submitQuestion(q);
+          const ok = question.state === 'right';
+          feedback(ok ? 'right' : 'wrong');
+          // one try: a miss shows the answer
+          put(question.state === 'open' ? questionAnswer(question) : question, markPractice('lesson', ok));
+        }}
+        onHint={() => undefined}
+        onReveal={() => {
+          put(questionAnswer(task));
+        }}
+        next={{ label: last ? 'See results' : 'Next question', short: last ? 'See results' : 'Next', onClick: next }}
+        close={close}
+      />
     );
   }
 
-  const n = round.plan.length;
-  const qi = (task as { qi?: number }).qi ?? round.i;
-  const where = task.retry ? 'Another question' : '';
-  const missed = task.state !== 'right' || task.tries > 0;
-  const lastQ = round.i + 1 >= n;
-  const next = (retry: boolean) => {
-    const after = nextPractice(ps, retry);
-    if (after.round.task) {
-      put(after);
-      return;
-    }
-    const got = firstTime(after.round);
-    feedback(got === n ? 'solved' : 'place');
-    put(after, recordCheck(c, got, n));
+  const got = firstTime(round);
+  const passed = checkPassed({ best: got, of: n });
+  const learn = { label: 'Go to Learn', href: hrefFor('learn') };
+  if (passed && skip)
+    return <LevelOpened level={opens} main={learn} other={{ label: 'Today', href: hrefFor('today') }} close={close} />;
+  const skills = checkedSkills(round);
+  const first = skills.find((s) => s.right.includes(false));
+  const again = {
+    label: 'Try again',
+    onClick: () => {
+      requestTitleFocus();
+      setPs(startCheckpoint(c, Date.now()));
+    },
   };
-
   return (
-    <div className="lesson-page lesson-q">
-      {header}
-      <QuestionView
-        key={`${String(round.i)}:${String(round.retries)}`}
-        task={task}
-        where={where}
-        // what a check is, in the hint line beside Hint on its first question: no line of its own above the board (B20)
-        {...(qi === 0 && !task.retry
-          ? {
-              rest: skip
-                ? `Get ${String(n - 1)} right and ${nextLevel} opens.`
-                : 'Just practice: it won’t change your progress.',
-            }
-          : {})}
-        readOnly={readOnly}
-        onChange={(q) => {
-          put(withTask(q));
-        }}
-        onCheck={(q) => {
-          const r = submitQuestion(q);
-          if (r.question.issue) {
-            put(withTask(r.question));
-            return;
-          }
-          const ok = r.question.state === 'right';
-          feedback(ok ? 'right' : 'wrong');
-          put(withTask(r.question), markPractice('lesson', ok));
-        }}
-        onHint={() => {
-          put(withTask(questionHint(task)));
-        }}
-        onReveal={() => {
-          put(withTask(questionAnswer(task)));
-        }}
-        done={[
-          ...(missed && !task.retry
-            ? [
-                {
-                  // C34: says what it does (a new question of the same kind)
-                  label: 'One more like this',
-                  variant: 'quiet' as const,
-                  onClick: () => {
-                    next(true);
-                  },
-                },
-              ]
-            : []),
-          {
-            label: lastQ ? 'See results' : 'Next',
-            variant: 'main',
-            onClick: () => {
-              next(false);
-            },
-          },
-        ]}
-        back={{ label: 'Previous question', disabled: true, onClick: () => undefined }}
-      />
-    </div>
+    <CheckedSkills
+      title={`${String(got)} of ${String(n)} right.`}
+      line={
+        skip && !passed
+          ? `Get ${String(n - 1)} to open ${GROUPS[opens]?.[0] ?? ''}.${start && c.level > 0 ? ` For now, you start with ${level}.` : ''}`
+          : ''
+      }
+      skills={skills}
+      main={first ? { label: `Practice ${nameInText(first.t)}`, href: lessonHref(first.t, 'drill') } : learn}
+      other={again}
+      close={close}
+    />
   );
 }

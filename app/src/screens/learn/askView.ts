@@ -38,6 +38,8 @@ export type AskBoard = Pick<
   tie: boolean;
 };
 
+/** A group in one row, column or box, which the notes it erases are in too. */
+const IN_ONE_UNIT = new Set<number>([S.NAKED_SUBSET, S.HIDDEN_SUBSET, S.POINTING, S.BOXLINE]);
 const ONE_NUMBER = new Set<number>([
   S.POINTING,
   S.BOXLINE,
@@ -377,6 +379,13 @@ export function askView(q: Question, ruled: ReadonlySet<number> = new Set()): As
       pattern(mv, f!);
       strike(mv.cut);
     }
+  }
+
+  // the answer's row, column or box lights up, where one holds the squares and every note that goes
+  if (over && mv && !mv.put && IN_ONE_UNIT.has(t) && !show.outline && (!isYesNo(q) || x.kind !== 'none')) {
+    const all = [...mv.key, ...mv.cut.map(([i]) => i)];
+    const unit = units.findIndex((u) => all.every((i) => u.includes(i)));
+    if (unit >= 0 && !outlined.has(unit)) look([unit]);
   }
 
   // ------------------------------------------------ hints, while it's still open

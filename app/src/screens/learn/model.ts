@@ -53,6 +53,11 @@ export const techOf = (id: string): Technique | -1 => {
 };
 export const idOf = (t: Technique): string => IDS[t] ?? 'scan';
 export const nameOf = (t: Technique): string => T[t]?.name ?? '';
+/** A skill's name inside a sentence: "hidden singles", but "X-Wing". */
+export const nameInText = (t: Technique): string => {
+  const name = nameOf(t);
+  return /-|^Simple|^Skys|^Sword|^Empty|Kite/.test(name) ? name : name.toLowerCase();
+};
 
 export function lessonOf(s: SaveV1, t: Technique): LessonProgress {
   return s.learn.lessons[idOf(t)] ?? freshLessonFor();

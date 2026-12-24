@@ -1,40 +1,36 @@
-// The round end (step 7 design, step7-design/round-end, owner approved 12/9): what the results screen after a
-// Practice round shows, from the finished round and the saved lesson. The title, tally and message stay the
-// engine's (roundSummary); this adds the tiles (one per question) and the card's state.
+// What Practice's rounds and the level checks show about how it went: the markers over each question, the round end's
+// tiles, and a check's skills. Only a question right first time without a hint counts (the engine's firstTime).
 import {
-  MASTERY_PASS,
   applyNeed,
   applySolved,
   firstTime,
   hasApply,
   hintOnly,
+  type DrillQuestion,
   type LessonProgress,
   type PracticeRound,
+  type Technique,
 } from '../../engine';
+import type { StepState } from '../../ui/Progress';
+import { isOver } from './askView';
 
-/** first: right first time (green). later: right on a later try (pink). hint: a hint or the answer was used (pale green).
- * missed: never got right (pink, a cross). */
-export type TileKind = 'first' | 'later' | 'hint' | 'missed';
+/** mastered: this round mastered the skill. clean: it passed. again: it didn't. sharp: a skill passed before. */
 export type RoundEndState = 'mastered' | 'clean' | 'again' | 'sharp';
 
 export interface RoundEnd {
   state: RoundEndState;
   first: number;
   total: number;
-  /** One per question in the plan, in order. */
-  /** `digit` is the digit the question is about (what the tile shows; 0 when it has none: the tile shows its number). */
-  tiles: { kind: TileKind; digit: number }[];
-  /** Use it puzzles still to solve before the skill is mastered (the checklist in the clean state). */
+  /** One per question in the plan, in order: right first time or not, and the number on it. */
+  tiles: { right: boolean; n: number }[];
+  /** Use it puzzles still to solve before the skill is mastered. */
   applyLeft: number;
-  /** Right-first-time answers still needed to pass (the not-clean state only; 0 otherwise). */
-  left: number;
-  /** Only a hint kept the round from counting: the card adds the engine's hint line. */
+  /** Only its hints kept the round from counting. */
   hinted: boolean;
 }
 
-/** The digit a question is about: the one it places, else the one it erases when every erase is that digit; 0 for
- *  none (a subset erases several digits): the tile then shows the question's number. */
-function moveDigit(q: PracticeRound['hist'][number] | undefined): number {
+/** The number a question is about: the one it places, else the one it erases when that's a single number; else 0. */
+function moveDigit(q: DrillQuestion | undefined): number {
   const m = q?.x.move;
   if (!m) return 0;
   if (m.put) return m.put[1];
@@ -42,24 +38,16 @@ function moveDigit(q: PracticeRound['hist'][number] | undefined): number {
   return ds.size === 1 ? ([...ds][0] ?? 0) : 0;
 }
 
+const firstTry = (q: DrillQuestion | undefined): boolean => !!q && !q.retry && firstTime({ hist: [q] }) > 0;
+
 export function roundEnd(
   round: Pick<PracticeRound, 't' | 'plan' | 'hist' | 'clean' | 'wasMastered'>,
   L: LessonProgress,
 ): RoundEnd {
-  const total = round.plan.length;
-  const first = firstTime(round);
-  const tiles = round.plan.map((_, qi) => {
-    const tries = round.hist.filter((q) => q.qi === qi);
-    const one = tries[0];
-    const kind: TileKind = tries.some((q) => q.hint > 0 || q.state === 'shown')
-      ? 'hint'
-      : one && !one.retry && one.state === 'right' && !one.tries
-        ? 'first'
-        : tries.some((q) => q.state === 'right')
-          ? 'later'
-          : 'missed';
-    return { kind, digit: moveDigit(one) };
-  });
+  const asked = round.plan.map((_, qi) => round.hist.find((q) => q.qi === qi));
+  const digits = asked.map(moveDigit);
+  // the numbers they were about; where one is about several, all of them show which question it was instead
+  const about = digits.every(Boolean);
   const applyLeft = hasApply(round.t) ? Math.max(0, applyNeed(round.t) - applySolved(round.t, L)) : 0;
   const state: RoundEndState = round.clean
     ? round.wasMastered
@@ -70,6 +58,38 @@ export function roundEnd(
     : L.passed || L.mastered
       ? 'sharp'
       : 'again';
-  const left = state === 'again' ? Math.max(0, MASTERY_PASS - first) : 0;
-  return { state, first, total, tiles, applyLeft, left, hinted: state === 'again' && hintOnly(round) };
+  return {
+    state,
+    first: firstTime(round),
+    total: round.plan.length,
+    tiles: asked.map((q, i) => ({ right: firstTry(q), n: about ? (digits[i] ?? 0) : i + 1 })),
+    applyLeft,
+    hinted: state === 'again' && hintOnly(round),
+  };
 }
+
+/** A level check's skills in the order they were asked, and how each of their questions went. "Name the skill" is about
+ *  the skill it asked for. */
+export function checkedSkills(round: Pick<PracticeRound, 'hist'>): { t: Technique; right: boolean[] }[] {
+  const out = new Map<Technique, boolean[]>();
+  for (const q of round.hist) {
+    const t = q.kind === 'order' ? (q.x.answer ?? q.x.move?.t ?? q.t) : q.t;
+    out.set(t, [...(out.get(t) ?? []), firstTry(q)]);
+  }
+  return [...out].map(([t, right]) => ({ t, right }));
+}
+
+/** The markers over a round's questions: filled for right first time without a hint, outlined for the rest. */
+export function roundSteps(round: Pick<PracticeRound, 'plan' | 'hist' | 'i' | 'task'>): StepState[] {
+  const { task, i } = round;
+  const over = !!task && isOver(task);
+  const asked = over ? [...round.hist, task] : round.hist;
+  return round.plan.map((_, qi) => {
+    if (qi > i) return 'later';
+    if (qi === i && !over) return 'now';
+    return firstTry(asked.find((q) => q.qi === qi)) ? 'done' : 'missed';
+  });
+}
+/** Where you are in a round, in words. */
+export const roundCount = (round: Pick<PracticeRound, 'plan' | 'i' | 'task'>): string =>
+  `Question ${String(round.i + 1)} of ${String(round.plan.length)}${round.task?.retry ? ', another one like it' : ''}`;

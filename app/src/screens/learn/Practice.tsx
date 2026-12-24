@@ -4,12 +4,8 @@
 // round question (attempts), a practice day, the round finished (drilled), a clean round (passed), mastery.
 import { useEffect, useState } from 'react';
 import {
-  roundGoal,
-  roundHintRule,
-  applyMet,
   drillKey,
   firstTime,
-  hasApply,
   lessonSteps as warmSteps,
   nextPractice,
   questionAnswer,
@@ -28,26 +24,22 @@ import {
   type Technique,
 } from '../../engine';
 import { getSaveStore, markPractice, useSave, useSaveActions, type LessonProgress, type Recipe } from '../../save';
-import { Button, LinkButton } from '../../ui/Button';
 import { feedback } from '../../ui/feedback';
+import { requestTitleFocus } from '../../shell/focus';
+import { AskStage } from './AskStage';
+import { isOver } from './askView';
 import type { StageProps } from './Lesson';
-import { LessonHeader } from './LessonHeader';
-import { changeLesson, idOf, lessonHref, lessonOf, logAttempt, nextLesson, setHow, setSession } from './model';
-import { QuestionView } from './QuestionView';
+import { changeLesson, idOf, lessonHref, lessonOf, logAttempt, nameOf, nextLesson, setHow, setSession } from './model';
 import { RoundEnd } from './RoundEnd';
-import { roundEnd } from './roundEndModel';
+import { useAsked } from './useAsked';
+import { roundCount, roundEnd, roundSteps } from './roundEndModel';
 
 export default function Practice(props: StageProps) {
   const { t } = props;
   const L = useSave((s) => lessonOf(s, t));
   const hasRound = useSave((s) => !!s.learn.sessions[drillKey(t)]);
   const warming = !warmDone(L, hasRound);
-  return (
-    <div className="lesson-page lesson-q">
-      <LessonHeader t={t} stage="drill" />
-      {warming ? <WarmUp {...props} /> : <Round {...props} />}
-    </div>
-  );
+  return warming ? <WarmUp {...props} /> : <Round {...props} />;
 }
 
 // ---------------------------------------------------------------- the warm-up
@@ -55,29 +47,33 @@ export default function Practice(props: StageProps) {
 const warmKey = (t: Technique) => 'warm:' + idOf(t);
 type WarmSave = { steps?: Record<number, SavedWarmStep> };
 
-function WarmUp(props: StageProps) {
-  const { t } = props;
-  const step = useSave((s) => lessonOf(s, t).step);
-  const total = warmSteps(t).length - 1;
-  const st = Math.max(1, Math.min(total, step));
-  return <WarmStep key={st} {...props} step={st} total={total} />;
-}
-
 const finishWarm =
   (t: Technique): Recipe =>
   (s) =>
     setSession(warmKey(t), undefined)(changeLesson(t, (L) => (L.warm ? L : { ...L, warm: true }))(s));
 
-function WarmStep({ t, readOnly, step, total }: StageProps & { step: number; total: number }) {
+function WarmUp({ t, readOnly }: StageProps) {
   const { update } = useSaveActions();
-  const [task, setTask] = useState(() => {
+  const total = warmSteps(t).length - 1;
+  const step = Math.max(
+    1,
+    Math.min(
+      total,
+      useSave((s) => lessonOf(s, t).step),
+    ),
+  );
+  const open = () => {
     const saved = getSaveStore().get().learn.sessions[warmKey(t)] as WarmSave | undefined;
-    return resumeWarmStep(t, step, saved?.steps?.[step]);
-  });
+    return { step, task: resumeWarmStep(t, step, saved?.steps?.[step]) };
+  };
+  const [at, setAt] = useState(open);
+  if (at.step !== step) setAt(open());
+  const id = `warm:${String(step)}`;
+  const task = useAsked(at.step === step ? at.task : null, id);
   if (!task) return null;
 
   const put = (q: Question, more?: Recipe) => {
-    setTask(q);
+    setAt({ step, task: q });
     if (readOnly) return;
     update((s) => {
       const old = (s.learn.sessions[warmKey(t)] as WarmSave | undefined)?.steps ?? {};
@@ -85,35 +81,31 @@ function WarmStep({ t, readOnly, step, total }: StageProps & { step: number; tot
       return more ? more(s1) : s1;
     });
   };
-  const goStep = (to: number) => {
-    update(changeLesson(t, (L) => ({ ...L, step: Math.max(1, Math.min(total, to)) })));
+  const toRound = () => {
+    requestTitleFocus();
+    update(finishWarm(t));
   };
   const last = step >= total;
-  const skip =
-    !(last && task.state !== 'open') && !readOnly ? (
-      <button type="button" className="q-skip-btn" onClick={() => update(finishWarm(t))}>
-        Skip warm-up
-      </button>
-    ) : null;
 
   return (
-    <QuestionView
+    <AskStage
       task={task}
-      where={`Warm-up, ${step} of ${total}`}
+      id={id}
+      name={`${nameOf(t)}: warm-up`}
+      steps={Array.from({ length: total }, (_, k) =>
+        k + 1 < step || (k + 1 === step && isOver(task)) ? 'done' : k + 1 === step ? 'now' : 'later',
+      )}
+      count={`Warm-up, ${String(step)} of ${String(total)}`}
       readOnly={readOnly}
-      top={skip}
+      skip={readOnly ? null : { label: 'Skip', say: 'Skip the warm-up', onClick: toRound }}
       onChange={(q) => {
         put(q);
       }}
       onCheck={(q) => {
-        const r = submitQuestion(q);
-        if (r.question.issue) {
-          put(r.question);
-          return;
-        }
-        const ok = r.question.state === 'right';
+        const { question } = submitQuestion(q);
+        const ok = question.state === 'right';
         feedback(ok ? 'right' : 'wrong');
-        put(r.question, markPractice('lesson', ok));
+        put(question, markPractice('lesson', ok));
       }}
       onHint={() => {
         put(questionHint(task));
@@ -121,24 +113,17 @@ function WarmStep({ t, readOnly, step, total }: StageProps & { step: number; tot
       onReveal={() => {
         put(questionAnswer(task), task.state === 'open' ? markPractice('lesson', false) : undefined);
       }}
-      done={[
+      next={
         last
-          ? { label: 'Start the round', variant: 'main', onClick: () => update(finishWarm(t)) }
+          ? { label: 'Start the round', short: 'Start', onClick: toRound }
           : {
               label: 'Next',
-              variant: 'main',
+              short: 'Next',
               onClick: () => {
-                goStep(step + 1);
+                update(changeLesson(t, (L) => ({ ...L, step: step + 1 })));
               },
-            },
-      ]}
-      back={{
-        label: 'Previous step',
-        disabled: step <= 1,
-        onClick: () => {
-          goStep(step - 1);
-        },
-      }}
+            }
+      }
     />
   );
 }
@@ -192,103 +177,75 @@ function Round({ t, go, readOnly }: StageProps) {
   }, []);
 
   const { round } = ps;
-  const task = round.task;
+  const id = `${String(round.seed)}:${String(round.i)}:${String(round.retries)}`;
+  const task = useAsked(round.task, id);
   const withTask = (q: Question): PracticeState => ({ ...ps, round: { ...round, task: q as typeof round.task } });
-  const again = () => {
+  const deal = () => {
     const s = getSaveStore().get();
+    requestTitleFocus();
     put(startPractice(t, Date.now(), lessonOf(s, t), s.learn.how.drill));
   };
 
   if (!task) {
-    const nextT = nextLesson(t);
-    // the round end shows Today's Up next card for Use it (a clean round with Use it puzzles left)
     const end = roundEnd(round, L);
-    const upNext = end.state === 'clean' && end.applyLeft > 0;
-    const another = (variant: 'main' | 'quiet') => (
-      <Button variant={variant} onClick={again}>
-        Another round
-      </Button>
-    );
-    return (
-      <RoundEnd
-        round={round}
-        lesson={L}
-        onUseIt={() => {
-          go('apply');
-        }}
-        actions={
-          // a round that didn't count (on a skill not yet passed) has one way on: another round (round-end design)
-          !round.clean && !L.passed && !L.mastered ? (
-            another('main')
-          ) : hasApply(t) && !applyMet(t, L) ? (
-            // a clean round shows the Up next card instead, its button the way to Use it (RoundEnd's onUseIt)
-            upNext ? (
-              another('quiet')
-            ) : (
-              <>
-                <Button
-                  onClick={() => {
-                    go('apply');
-                  }}
-                >
-                  Next: Use it
-                </Button>
-                {another('quiet')}
-              </>
-            )
-          ) : L.mastered ? (
-            <>
-              {L.cheer ? (
-                <Button
-                  onClick={() => {
-                    go('done');
-                  }}
-                >
-                  Next
-                </Button>
-              ) : (
-                <LinkButton href={lessonHref(nextT)}>Next skill</LinkButton>
-              )}
-              {another('quiet')}
-            </>
-          ) : (
-            another('main')
-          )
+    const again = { label: 'Practice again', onClick: deal };
+    const useIt = {
+      label: 'Use it',
+      onClick: () => {
+        go('apply');
+      },
+    };
+    const watch = {
+      label: 'Watch again',
+      onClick: () => {
+        go('learn');
+      },
+    };
+    const onward = L.cheer
+      ? {
+          label: 'Next',
+          onClick: () => {
+            go('done');
+          },
         }
-      />
-    );
+      : { label: 'Next skill', href: lessonHref(nextLesson(t)) };
+    const [main, other] =
+      // a round that didn't count, on a skill not passed yet, has one way on: another round
+      end.state === 'again'
+        ? [again, watch]
+        : L.mastered
+          ? [onward, again]
+          : end.applyLeft > 0
+            ? [useIt, again]
+            : [again, watch];
+    return <RoundEnd end={end} skill={t} main={main} other={other} />;
   }
 
   const n = round.plan.length;
-  const qi = (task as { qi?: number }).qi ?? round.i;
-  // question 1 says the round's goal, before anything is answered (audit E6, Codex R3 #3)
-  const rule = qi === 0 && !task.retry && !L.mastered && !L.passed;
-  const where =
-    `Practice, ${qi + 1} of ${n}` + (task.retry ? ' · Another question' : '') + (rule ? ` · ${roundGoal(n)}` : '');
   const missed = task.state !== 'right' || task.tries > 0;
   const lastQ = round.i + 1 >= n;
   const next = (retry: boolean) => {
-    const after = nextPractice(ps, retry);
-    if (!after.round.task) feedback(after.round.clean ? 'solved' : 'place');
+    const after = nextPractice(withTask(task), retry);
+    if (!after.round.task) {
+      feedback(after.round.clean ? 'solved' : 'place');
+      requestTitleFocus();
+    }
     put(after);
   };
 
   return (
-    <QuestionView
-      key={`${round.i}:${round.retries}`}
+    <AskStage
       task={task}
-      where={where}
-      {...(rule ? { rest: roundHintRule } : {})}
+      id={id}
+      name={`${nameOf(t)}: Practice`}
+      steps={roundSteps(round)}
+      count={roundCount(round)}
       readOnly={readOnly}
       onChange={(q) => {
         put(withTask(q));
       }}
       onCheck={(q) => {
         const r = submitQuestion(q);
-        if (r.question.issue) {
-          put(withTask(r.question));
-          return;
-        }
         const ok = r.question.state === 'right';
         feedback(ok ? 'right' : 'wrong');
         put(withTask(r.question), (s) => {
@@ -302,28 +259,20 @@ function Round({ t, go, readOnly }: StageProps) {
       onReveal={() => {
         put(withTask(questionAnswer(task)), task.state === 'open' ? markPractice('lesson', false) : undefined);
       }}
-      done={[
-        ...(missed && !task.retry
-          ? [
-              {
-                // C34: says what it does (a new question of the same kind)
-                label: 'One more like this',
-                variant: 'quiet' as const,
-                onClick: () => {
-                  next(true);
-                },
-              },
-            ]
-          : []),
-        {
-          label: lastQ ? 'See results' : 'Next',
-          variant: 'main',
-          onClick: () => {
-            next(false);
-          },
+      onAnother={
+        missed && !task.retry
+          ? () => {
+              next(true);
+            }
+          : null
+      }
+      next={{
+        label: lastQ ? 'See results' : 'Next question',
+        short: lastQ ? 'See results' : 'Next',
+        onClick: () => {
+          next(false);
         },
-      ]}
-      back={{ label: 'Previous question', disabled: true, onClick: () => undefined }}
+      }}
     />
   );
 }
