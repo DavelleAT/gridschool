@@ -391,43 +391,48 @@ for (const [lesson, count] of Object.entries(STEPS))
   });
 
 for (const lesson of ['strong', 'skyscraper', 'kite', 'er', 'wwing', 'xwing'] as const)
-  test(`${lesson}: a strong link’s line crosses only faded numbers, never a note or a number in use`, async ({
+  test(`${lesson}: a strong link’s line runs behind every number and note, and over the squares and their fills`, async ({
     page,
   }) => {
     await open(page, `learn/${lesson}/watch`);
     await expect(name(page)).toBeVisible();
-    let lines = 0;
+    // so what's drawn at a point can be asked for, top layer first
+    await page.addStyleTag({ content: '.board *, .teach-line { pointer-events: auto !important; }' });
+    const bad: string[] = [];
+    let passed = 0;
     for (let k = 1; k <= STEPS[lesson]; k++) {
       await expect(page.locator('.ui-steps')).toHaveAttribute(
         'aria-label',
         `Step ${String(k)} of ${String(STEPS[lesson])}`,
       );
-      const { hits, n } = await page.evaluate(() => {
-        const out = new Set<string>();
-        const inUse = [
-          ...document.querySelectorAll('.board-cell:not(.m-far) .board-digit, .board .board-notes i'),
-        ].filter((e) => e.textContent.trim());
-        const drawn = [...document.querySelectorAll<SVGPathElement>('.is-tie .teach-line')];
-        for (const line of drawn) {
+      const { wrong, over } = await page.evaluate(() => {
+        const wrong = new Set<string>();
+        let over = 0;
+        for (const line of document.querySelectorAll<SVGPathElement>('.is-tie .teach-line')) {
           const m = line.getScreenCTM();
           if (!m) continue;
-          for (let u = 0; u <= 1; u += 0.02) {
-            const at = line.getPointAtLength(line.getTotalLength() * u).matrixTransform(m);
-            for (const e of inUse) {
-              // the number's ink: its box less the line-height padding round it
-              const r = e.getBoundingClientRect();
-              const padY = r.height * 0.18,
-                padX = r.width * 0.12;
-              if (at.x > r.left + padX && at.x < r.right - padX && at.y > r.top + padY && at.y < r.bottom - padY)
-                out.add(e.textContent);
+          // not its very ends, which touch the squares it joins
+          for (let u = 0.04; u <= 0.96; u += 0.01) {
+            const p = line.getPointAtLength(line.getTotalLength() * u).matrixTransform(m);
+            const stack = document.elementsFromPoint(p.x, p.y);
+            const at = stack.indexOf(line);
+            if (at < 0) wrong.add('the line isn’t there');
+            for (const [z, e] of stack.entries()) {
+              if (e.matches('.board-digit, .board-notes i, .board-big-note i, .board-marks b') && e.textContent) {
+                over++;
+                if (z > at) wrong.add(`it covers a ${e.textContent}`);
+              } else if (z < at && e.matches('.board-cell, .board-beam:not(.is-outline), .board-box'))
+                wrong.add(`it’s under ${e.className}`);
             }
           }
         }
-        return { hits: [...out], n: drawn.length };
+        return { wrong: [...wrong], over };
       });
-      lines += n;
-      expect(hits, `step ${String(k)}`).toEqual([]);
+      passed += over;
+      bad.push(...wrong.map((w) => `step ${String(k)}: ${w}`));
       if (k < STEPS[lesson]) await page.keyboard.press('ArrowRight');
     }
-    expect(lines).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+    // it does pass numbers, so the order was checked
+    expect(passed).toBeGreaterThan(0);
   });

@@ -92,6 +92,11 @@
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
+/* with a line behind the numbers, the squares share one layer: the line covers their thin lines and fills, and every
+   number and note is over it */
+:where(.board-has-behind) .board-cell {
+  z-index: auto;
+}
 .board-cell.board-br {
   --br: 0px;
 }
@@ -738,6 +743,9 @@
   pointer-events: none;
   /* lines never run past the board's edge */
   overflow: hidden;
+}
+.board-overlay.is-behind {
+  z-index: 0;
 }
 
 /* a marked note is a solid badge with the digit on it (D1): it fills its own slot and never leaves it, so no ring, line

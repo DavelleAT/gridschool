@@ -1,5 +1,6 @@
 // The board: 81 squares, 9 box backgrounds and a layer for beams, for puzzles, lessons and Practice alike.
-// From the back: box, beam, square, outlined line, a lesson's drawing, raised square.
+// From the back: box, beam, square, outlined line, a lesson's drawing, raised square. A strong link's line (`behind`) goes
+// between the squares and what's written in them.
 //
 // A square is: given, yours, open (an empty one you picked), around it (peer), green (a number you tapped, or part of a
 // reason), awake (green, raised, with eyes), the same number (outlined), wrong (flipped, with a pink strike), or one of
@@ -89,6 +90,8 @@ export interface BoardProps {
   beams?: readonly Beam[];
   /** Drawn over the squares (an svg with viewBox 0 0 9 9: a lesson's links and outlines). Decorative. */
   overlay?: ReactNode;
+  /** Drawn over the squares' lines and fills, but behind their numbers and notes. Decorative. */
+  behind?: ReactNode;
   /** Fades everything but the marked squares (a Watch step). */
   dim?: boolean;
   selected?: number | null;
@@ -240,6 +243,7 @@ export function Board({
   awake,
   beams,
   overlay,
+  behind,
   dim = false,
   selected = null,
   onSelect,
@@ -463,6 +467,7 @@ export function Board({
     (readOnly ? ' board-readonly' : '') +
     (slide ? ' board-slide' : '') +
     (dim ? ' board-dim' : '') +
+    (behind ? ' board-has-behind' : '') +
     (solved ? ' board-solved' : '') +
     (className ? ' ' + className : '');
   const all = (
@@ -470,6 +475,7 @@ export function Board({
       <BoardBoxes />
       <Beams beams={lines} />
       {items}
+      {behind}
       {overlay}
     </>
   );

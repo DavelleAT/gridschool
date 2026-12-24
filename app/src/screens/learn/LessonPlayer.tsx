@@ -174,6 +174,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
   const last = at === steps.length - 1;
   const { n } = boardOf(lesson, step);
   const view = stepView(lesson, step, push);
+  const lines = step.lines ? <StepLines lines={step.lines} tie={step.tie} /> : null;
 
   const onPush = (to: PushState) => {
     const { push: p } = step;
@@ -236,7 +237,8 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
           highlightPeers={false}
           highlightSame={false}
           onPress={onPress}
-          overlay={step.lines ? <StepLines lines={step.lines} tie={step.tie} /> : null}
+          overlay={step.tie ? null : lines}
+          behind={step.tie ? lines : null}
         />
         {step.push ? <PushPair push={step.push} n={n} at={push} onPush={onPush} /> : null}
       </div>
