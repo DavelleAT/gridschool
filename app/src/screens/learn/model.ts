@@ -17,6 +17,7 @@ import {
   hasApply,
   warmDone,
   hasSpot,
+  pathDone,
   skillOpen,
   spotDone,
   tIndex,
@@ -222,9 +223,38 @@ export function nodeState(s: SaveV1, t: Technique, now: Technique | undefined): 
   return isOpen(s, t) ? 'open' : 'lock';
 }
 
-/** The lesson's own steps, in order: the walkthrough, Practice and, where there are puzzles, Use it. */
-export function lessonSteps(t: Technique): Stage[] {
-  return ['learn', 'drill', ...(hasApply(t) ? (['apply'] as const) : [])];
+const PART_NAME = { learn: 'Watch', drill: 'Practice', apply: 'Use it' } as const;
+export interface LessonPart {
+  stage: keyof typeof PART_NAME;
+  name: string;
+  state: 'done' | 'now' | 'later';
+}
+/**
+ * A skill's parts in order (Watch, Practice and, where there are puzzles, Use it), each with its own state: done by
+ * itself (A13: Watch and Use it can be done with Practice still to pass), and the first one left is next. Someone who
+ * went past Watch (Go to Practice, on the skill's sheet) goes on from where they are, not back to Watch.
+ */
+export function lessonParts(s: SaveV1, t: Technique): LessonPart[] {
+  const L = lessonOf(s, t);
+  const parts = (['learn', 'drill', ...(hasApply(t) ? (['apply'] as const) : [])] as const).map((stage) => ({
+    stage,
+    name: PART_NAME[stage],
+    done: pathDone(t, L, stage),
+  }));
+  const left = parts.filter((p) => !p.done);
+  const now = (L.stage !== 'learn' ? left.find((p) => p.stage !== 'learn') : undefined) ?? left[0];
+  return parts.map(({ stage, name, done }) => ({
+    stage,
+    name,
+    state: done ? 'done' : stage === now?.stage ? 'now' : 'later',
+  }));
+}
+/** The next thing to do in a skill's lesson, as its button says it, and where it goes. Today and Learn say the same. */
+export function lessonNext(s: SaveV1, t: Technique): { label: string; href: string; stage: LessonPart['stage'] } {
+  // everything done but not mastered yet: another round
+  const stage = lessonParts(s, t).find((p) => p.state === 'now')?.stage ?? 'drill';
+  const label = stage !== 'learn' ? PART_NAME[stage] : lessonStarted(lessonOf(s, t)) ? 'Keep watching' : 'Start lesson';
+  return { label, href: lessonHref(t, stage), stage };
 }
 
 // the save's Spot record is the live app's; the engine reads only its fields (got here)

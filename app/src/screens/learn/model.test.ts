@@ -220,7 +220,7 @@ describe('levels opened by a check (C3)', () => {
     expect(isOpen(s, S.HIDDEN_SUBSET)).toBe(false);
     expect(isOpen(s, S.HIDDEN_SINGLE)).toBe(true);
     expect(upNext(s)).toBe(S.NAKED_SUBSET);
-    const hero = heroOf(s, 0);
+    const hero = heroOf(s);
     expect(hero.k === 'lesson' ? hero.t : null).toBe(S.NAKED_SUBSET);
     // nothing skipped is mastered
     expect(masteredCount(s)).toBe(0);
@@ -291,7 +291,7 @@ describe('a check passed from Learn moves Up next (R4-C1)', () => {
     const s = pass(before);
     expect(upNext(s)).toBe(S.NAKED_SUBSET);
     expect(pathLevel(s)).toBe(1);
-    const hero = heroOf(s, 0);
+    const hero = heroOf(s);
     expect(hero.k === 'lesson' ? hero.t : null).toBe(S.NAKED_SUBSET);
     expect(lessonOf(s, S.SCAN)).toEqual(lessonOf(before, S.SCAN));
     expect(s.learn.last?.id).toBe(idOf(S.SCAN));
@@ -393,7 +393,7 @@ describe('opening a locked skill (C12)', () => {
     };
     expect(upNext(s)).toBe(S.SCAN);
     expect(pathLevel(s)).toBe(0);
-    const hero = heroOf(s, 0);
+    const hero = heroOf(s);
     expect(hero.k === 'lesson' ? hero.t : null).toBe(S.SCAN);
     // its work is kept, and it shows as started
     expect(lessonOf(s, S.XWING).seen).toBe(true);
@@ -404,7 +404,7 @@ describe('opening a locked skill (C12)', () => {
     if (!basics) throw new Error('no checks');
     const s = openLesson(S.NAKED_SUBSET, 'learn')(recordCheck(basics, 3, 4)(freshSave(0)));
     expect(upNext(s)).toBe(S.NAKED_SUBSET);
-    expect(heroOf(s, 0).k === 'lesson' && heroOf(s, 0)).toMatchObject({ t: S.NAKED_SUBSET });
+    expect(heroOf(s).k === 'lesson' && heroOf(s)).toMatchObject({ t: S.NAKED_SUBSET });
   });
   it('an open skill still becomes Up next', () => {
     const s = openLesson(S.SCAN, 'learn')(freshSave(0));
