@@ -2,13 +2,14 @@
 // {open|corners} is pink, {beam|row 2} pale green, {line|column} outlined (engine/steps/format.ts has the list).
 import { Fragment, type ReactNode } from 'react';
 import type { WatchStep } from '../../engine';
+import { lastTwo } from './stepView';
 
 /** "<b>sees</b>" as bold, everything else as it is. */
 const bold = (s: string): ReactNode[] =>
   s.split(/<b>(.*?)<\/b>/).map((x, k) => (k % 2 ? <b key={k}>{x}</b> : <Fragment key={k}>{x}</Fragment>));
 
 export function StepWords({ step }: { step: WatchStep }) {
-  const parts = step.p.split(/\{(\w+)\|([^}]+)\}/);
+  const parts = lastTwo(step.p).split(/\{(\w+)\|([^}]+)\}/);
   return (
     <>
       <h2>{step.h}</h2>

@@ -76,7 +76,9 @@
   stroke-width: 3.4;
   transform: rotate(90deg);
 }
-.push-num.is-held .push-way {
+/* on the one to push, or on both when either will do */
+.push-num.is-held .push-way,
+.push.is-either .push-way {
   display: grid;
 }
 .push-num.is-low .push-way {

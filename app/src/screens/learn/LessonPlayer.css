@@ -74,8 +74,8 @@
   margin: 0 -0.04em;
   padding: 0.02em 0.26em 0.06em;
   white-space: nowrap;
-  /* the mock's. It also makes Chrome and Safari skip "pretty" in a paragraph with a colored word, so lines break where
-     the mock's do */
+  /* the mock's. It also makes Chrome and Safari skip "pretty" in a paragraph with a colored word, so it's lastTwo
+     (stepView.ts) that keeps the last word from standing alone */
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
@@ -132,6 +132,11 @@
 /* while a number is being pushed, nothing is ruled out yet */
 .teach .stage-board:has(> .push.is-dragging) .n-cut::after {
   opacity: 0;
+}
+
+/* numbers that break a rule: black squares, with no strike. Nothing is being erased */
+.teach .board-cell.is-wrong .board-digit::after {
+  content: none;
 }
 
 /* ---- Back and Next ---- */

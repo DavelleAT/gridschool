@@ -83,7 +83,20 @@ for (const [lesson, count] of Object.entries(STEPS))
               return b ? { t: b.top, b: b.bottom, l: b.left, r: b.right, w: b.width } : null;
             };
             const say = document.querySelector('.teach-say');
+            // how far down each of the last two words of the explanation is
+            const words: number[] = [];
+            const p = document.querySelector('.teach-words p');
+            const walk = p ? document.createTreeWalker(p, NodeFilter.SHOW_TEXT) : null;
+            while (walk?.nextNode())
+              for (const w of (walk.currentNode.textContent ?? '').matchAll(/[^\s.,:?]+/g)) {
+                const range = document.createRange();
+                range.setStart(walk.currentNode, w.index);
+                range.setEnd(walk.currentNode, w.index + w[0].length);
+                const b = range.getBoundingClientRect();
+                words.push(b.top + b.height / 2);
+              }
             return {
+              lone: Math.abs((words.at(-1) ?? 0) - (words.at(-2) ?? 0)) > 8,
               h2: r('.teach-words h2'),
               p: r('.teach-words p'),
               say: r('.teach-say'),
@@ -110,6 +123,7 @@ for (const [lesson, count] of Object.entries(STEPS))
           if (m.foot.b > h || (!besides && m.board.b > m.foot.t)) bad.push(`${where}: Next isn’t whole`);
           if (m.board.w < 239.5) bad.push(`${where}: the board is only ${String(m.board.w)}`);
           if (m.small < (bigger ? 18 : 16)) bad.push(`${where}: ${String(m.small)}px words`);
+          if (m.lone) bad.push(`${where}: the last word is alone on its line`);
           if (m.scrolls) bad.push(`${where}: something scrolls`);
           // each step's name, board and button stay where they were
           for (const [what, y] of [
@@ -219,6 +233,7 @@ test('push to see: tap a number, tap the pink corner, and the keys; the words st
 }) => {
   await open(page, 'learn/xwing/watch', at('first-way'));
   const [a, b] = [page.locator('.push-num').nth(0), page.locator('.push-num').nth(1)];
+  await expect(page.locator('.push-way:visible')).toHaveCount(1); // "the 1 with the arrow"
   await expect(a).toHaveAttribute('aria-label', 'The 1 in column 2 is in row 2. Push it to row 8.');
   await expect(b).toHaveAttribute('aria-label', 'The 1 in column 8 is in row 8. Push it to row 2.');
   await a.click();
@@ -241,7 +256,16 @@ test('push to see: tap a number, tap the pink corner, and the keys; the words st
   // Next always works, however the numbers stand
   await next(page).click();
   await expect(name(page)).toHaveText('Same result both ways');
+  // either can be pushed, so both have an arrow, each pointing the way it can go
+  await expect(page.locator('.push-way:visible')).toHaveCount(2);
   const was = await rows(page);
+  const arrows = await page.locator('.push-num').evaluateAll((all) =>
+    all.map((e) => {
+      const [n, a] = [e, e.querySelector('.push-way') ?? e].map((x) => x.getBoundingClientRect());
+      return (a?.top ?? 0) > (n?.top ?? 0) ? 'down' : 'up';
+    }),
+  );
+  expect(arrows).toEqual(was.map((r) => (r === 2 ? 'down' : 'up')));
   await b.click();
   await expect(name(page)).toHaveText('Same result both ways');
   expect(await rows(page)).toEqual([was[1], was[0]]);
@@ -251,6 +275,28 @@ test('push to see: tap a number, tap the pink corner, and the keys; the words st
   await next(page).click();
   await expect(name(page)).toHaveText('Where the name comes from');
   await expect(page.locator('.push')).toHaveCount(0);
+});
+
+test('X-Wing step 13: the two 1s that break the rule are black squares with no strike, and say so', async ({
+  page,
+}) => {
+  await open(page, 'learn/xwing/watch', at('breaks-a-rule'));
+  await expect(name(page)).toHaveText('That breaks a rule');
+  const wrong = page.locator('.board-cell.is-wrong');
+  await expect(wrong).toHaveCount(2);
+  for (const cell of await wrong.all()) {
+    await expect(cell).toHaveAttribute('aria-label', /breaks a rule/);
+    const look = await cell.evaluate((e) => {
+      const digit = e.querySelector('.board-digit') ?? e;
+      return [
+        getComputedStyle(digit, '::after').content,
+        getComputedStyle(e, '::after').backgroundColor,
+        getComputedStyle(digit).color,
+      ];
+    });
+    expect(look[0]).toBe('none');
+    expect(look[1]).not.toBe(look[2]);
+  }
 });
 
 test('push to see: a thumb-sized touch area on the smallest phone', async ({ page }) => {

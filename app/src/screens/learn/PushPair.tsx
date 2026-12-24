@@ -134,7 +134,7 @@ export function PushPair({
   return (
     <div
       ref={layer}
-      className={'push' + (drag ? ' is-dragging' : '')}
+      className={'push' + (push.way === undefined ? ' is-either' : '') + (drag ? ' is-dragging' : '')}
       role="group"
       aria-label="Two numbers you can push"
     >
