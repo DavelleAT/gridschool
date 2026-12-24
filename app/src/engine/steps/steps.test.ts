@@ -898,6 +898,19 @@ describe('where someone left off', () => {
     expect(lessonFor(lesson, { corner: true, center: false }).steps).toHaveLength(base.steps.length - 1);
     expect(lessonFor(lesson, { corner: false, center: true }).steps).toHaveLength(base.steps.length);
   });
+  it('someone who stopped on a step that’s left out opens the one before it', async () => {
+    for (const [t, id] of [
+      [S.NAKED_SUBSET, 'center-marks-connection'],
+      [S.POINTING, 'corner-marks-connection'],
+    ] as const) {
+      const lesson = await load(t);
+      const k = lesson.steps.findIndex((s) => s.id === id || s.was?.includes(id));
+      expect(lesson.steps[k]?.after, id).toBeDefined();
+      const shown = lessonFor(lesson, { corner: false, center: false });
+      const open = placeInLesson(t, shown, { watchStep: id, watchFrame: 2 });
+      expect(shown.steps[open]?.id).toBe(lesson.steps[k - 1]?.id);
+    }
+  });
 });
 
 describe('Simple Coloring', () => {

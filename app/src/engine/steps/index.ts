@@ -1,7 +1,7 @@
 // Every lesson, loaded when it's opened, and where someone who left off picks up.
 import type { Technique } from '../curriculum';
 import { savedStepId, type SavedPlace } from '../saved-place';
-import type { StepLesson } from './format';
+import type { StepLesson, WatchStep } from './format';
 import { picturesOf, type StepPicture } from './pictures';
 
 const loaders: Record<Technique, () => Promise<{ lesson: StepLesson }>> = {
@@ -36,10 +36,16 @@ export const stepLesson = async (t: Technique): Promise<StepLesson> => (await lo
 export const lessonPictures = async (t: Technique): Promise<StepPicture[]> => picturesOf(await stepLesson(t));
 
 /** The lesson as this player sees it: a step about an optional lesson shows only once they've watched that one. */
-export const lessonFor = (lesson: StepLesson, watched: { corner: boolean; center: boolean }): StepLesson => ({
-  ...lesson,
-  steps: lesson.steps.filter((s) => !s.after || watched[s.after]),
-});
+export function lessonFor(lesson: StepLesson, watched: { corner: boolean; center: boolean }): StepLesson {
+  const steps: WatchStep[] = [];
+  for (const s of lesson.steps) {
+    const before = steps.at(-1);
+    if (!s.after || watched[s.after]) steps.push(s);
+    // someone who stopped on a step that's left out opens the one before it
+    else if (before) steps[steps.length - 1] = { ...before, was: [...(before.was ?? []), s.id, ...(s.was ?? [])] };
+  }
+  return { ...lesson, steps };
+}
 
 /** The step to open on: the one they left (an old step's place in the new lesson, for a save from before it was
  *  rewritten), or the first one again after watching to the end. */

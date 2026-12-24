@@ -1738,7 +1738,7 @@ test('Watch: every lesson counts its steps with the same markers, short or long 
       await expect(page.locator('.ui-steps')).toHaveAttribute('aria-label', `Step ${String(k)} of ${String(total)}`);
       await expect(page.locator('.ui-steps i.is-done')).toHaveCount(k - 1);
       await expect(marks.nth(k - 1)).toHaveClass(/is-now/);
-      await page.getByRole('button', { name: 'Next', exact: true }).click();
+      await page.keyboard.press('ArrowRight');
     }
   }
 });
@@ -2741,8 +2741,11 @@ for (const [w, h] of [
       expect(b?.y ?? 9999, `${right} starts beside ${left}`).toBeLessThan((a?.y ?? 0) + (a?.height ?? 0));
       await noSideScroll(page);
     };
-    await page.goto('./#/learn/swordfish/watch');
-    await beside('.stage-board .board', '.teach-say');
+    // a lesson keeps its words above the board on an upright tablet, so the board is large
+    if (w > h) {
+      await page.goto('./#/learn/swordfish/watch');
+      await beside('.stage-board .board', '.teach-say');
+    }
     await page.goto('./#/learn/nakedsubset/useit');
     await beside('.use-wide .board', '.use-side');
     await page.goto('./#/learn/scan/mastered');

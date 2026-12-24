@@ -74,13 +74,13 @@ for (const theme of ['light', 'dark']) {
     await openLesson(page, 'colouring/watch', theme);
     await expect(page.locator('.teach-words h2')).toBeVisible();
     const marks = page.locator('.board-cell:is(.m-circle, .m-diamond)');
-    for (
-      let k = 0;
-      k < 19 && !((await page.locator('.m-circle').count()) && (await page.locator('.m-diamond').count()));
-      k++
-    )
+    // step 10: every square in the chain has its color
+    for (let k = 2; k <= 10; k++) {
       await page.keyboard.press('ArrowRight');
-    expect(await marks.count()).toBeGreaterThan(3);
+      await expect(page.locator('.ui-steps')).toHaveAttribute('aria-label', `Step ${String(k)} of 19`);
+    }
+    await expect(page.locator('.board-cell.m-circle')).toHaveCount(3);
+    await expect(page.locator('.board-cell.m-diamond')).toHaveCount(4);
     for (const size of ['default', 'bigger']) {
       await page.evaluate((size) => {
         document.documentElement.dataset.text = size;

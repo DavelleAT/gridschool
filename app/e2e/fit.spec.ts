@@ -855,16 +855,16 @@ for (const [w, h] of [
   [375, 667],
   [402, 874],
 ] as const)
-  test(`${String(w)}x${String(h)}: a lesson's Practice board sits a few px below the tabs, not on them; Use it's board is below them too (D33)`, async ({
+  test(`${String(w)}x${String(h)}: what's under a lesson's tabs starts a few px below them, not on them: Practice's question, Use it's board (D33)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page, 'learn/swordfish/practice', 'light');
     await page.locator('.lesson-stages').waitFor();
     const tabs = await box(page, '.lesson-stages');
-    const board = await box(page, '.board');
-    expect(board.top - tabs.bottom, 'Practice: the gap under the tabs').toBeGreaterThanOrEqual(4);
-    expect(board.top - tabs.bottom, 'Practice: a gap, not a band').toBeLessThanOrEqual(12);
+    const ask = await box(page, '.q-ask');
+    expect(ask.top - tabs.bottom, 'Practice: the gap under the tabs').toBeGreaterThanOrEqual(4);
+    expect(ask.top - tabs.bottom, 'Practice: a gap, not a band').toBeLessThanOrEqual(12);
     await open(page, 'learn/scan/useit', 'light', (s) => {
       s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), learned: true, seen: true } as never;
     });
