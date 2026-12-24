@@ -194,8 +194,8 @@ function underPill(page: Page) {
 const SCREENS: { name: string; route: string; board: boolean; ready: string; mutate?: (s: Save) => void }[] = [
   { name: 'Learn path', route: 'learn', board: false, ready: 'Learn' },
   { name: 'Watch', route: 'learn/xwing/watch', board: true, ready: 'X-Wing' },
-  // an Intermediate lesson: its title was too faint at 2.92:1 (D3)
-  { name: 'Watch, Intermediate', route: 'learn/pointing/watch', board: true, ready: 'Pointing pairs' },
+  // an Intermediate skill: its title was too faint at 2.92:1 (D3)
+  { name: 'Warm-up, Intermediate', route: 'learn/pointing/practice', board: true, ready: 'Pointing pairs' },
   { name: 'Warm-up', route: 'learn/hiddensingle/practice', board: true, ready: 'Hidden singles' },
   {
     name: 'Practice',
@@ -1515,34 +1515,37 @@ test('Watch words match the pictures (C39)', async ({ page }) => {
   );
 });
 
-// C24 (Review 4, fresh eyes #60): Naked pairs' Watch spoke of center notes to a player who never took that lesson.
-test('Naked pairs Watch: center notes only after the Center notes lesson; step 6 says it with the pair (C24)', async ({
-  page,
-}) => {
-  const seen = async () => {
-    const caps: string[] = [];
-    const next = page.getByRole('button', { name: 'Next', exact: true });
-    for (let k = 0; k < 20; k++) {
-      caps.push((await page.locator('.watch-text').innerText()).trim());
-      if (!(await next.count()) || !(await next.isEnabled())) break;
-      const was = caps.at(-1);
-      await next.click();
-      await expect(page.locator('.watch-text')).not.toHaveText(was ?? '');
-    }
-    return caps;
-  };
-  await open(page, 'learn/nakedsubset/watch');
-  const fresh = await seen();
-  expect(fresh.join(' ')).not.toMatch(/center mark/i);
-  expect(fresh).toContain(
-    'Say this square were 2. Then neither square in the group could be 2, so both would have to be 9. One area can’t hold two 9s.',
-  );
-  await open(page, 'learn/nakedsubset/watch', 'light', (s) => {
-    s.learn.lessons.center = { ...(s.learn.lessons.center ?? {}), learned: true } as never;
-    s.learn.lessons.nakedsubset = {} as never;
+// C24 (Review 4, fresh eyes #60): Naked pairs' Watch spoke of center notes to a player who never took that lesson; and
+// Pointing's, of corner notes.
+for (const [id, needs, says, count] of [
+  ['nakedsubset', 'center', /center notes/, 18],
+  ['pointing', 'corner', /corner notes/, 17],
+] as const)
+  test(`${id} Watch: ${needs} notes only after that lesson, one step more (C24)`, async ({ page }) => {
+    const seen = async () => {
+      const said: string[] = [];
+      const steps = await page.locator('.ui-steps i').count();
+      for (let k = 1; k <= steps; k++) {
+        await expect(page.locator('.ui-steps')).toHaveAttribute('aria-label', `Step ${String(k)} of ${String(steps)}`);
+        said.push(await page.locator('.teach-words p').innerText());
+        if (k < steps) await page.locator('[data-lesson-key="main"]').click();
+      }
+      return said;
+    };
+    await open(page, `learn/${id}/watch`);
+    await expect(page.locator('.teach-words h2')).toBeVisible();
+    const fresh = await seen();
+    expect(fresh).toHaveLength(count);
+    expect(fresh.join(' ')).not.toMatch(says);
+    await open(page, `learn/${id}/watch`, 'light', (s) => {
+      s.learn.lessons[needs] = { ...(s.learn.lessons[needs] ?? {}), learned: true } as never;
+      s.learn.lessons[id] = {} as never;
+    });
+    await expect(page.locator('.teach-words h2')).toBeVisible();
+    const after = await seen();
+    expect(after).toHaveLength(count + 1);
+    expect(after.filter((x) => says.test(x))).toHaveLength(1);
   });
-  expect((await seen()).join(' ')).toMatch(/center notes/);
-});
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
   await open(page, 'keep');
@@ -2632,14 +2635,14 @@ test('Learn: a later level opens and closes in place; its skills show, the locke
   await expect(list).toHaveCount(0);
 });
 
-test('Watch: a word with a marker keeps its space in the page text, in WebKit too ("in two", not "intwo") (T15)', async ({
+test('Watch: a word with a marker keeps its space in the page text, in WebKit too ("number’s places", not "number’splaces") (T15)', async ({
   page,
 }) => {
-  await open(page, 'learn/hiddensubset/watch');
-  for (let i = 0; i < 14; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const cap = page.locator('.watch-card p').filter({ hasText: 'fit only in two squares' }).first();
+  await open(page, 'learn/swordfish/watch');
+  for (let i = 0; i < 13; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const cap = page.locator('.watch-card p').filter({ hasText: 'places in three rows' }).first();
   await expect(cap).toBeVisible();
-  expect(await cap.innerText()).toContain('fit only in two squares');
+  expect(await cap.innerText()).toContain('a number’s places in three rows');
 });
 
 test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten answers (T17)', async ({ page }) => {
@@ -2791,7 +2794,7 @@ for (const [w, h] of [
       expect(b?.y ?? 9999, `${right} starts beside ${left}`).toBeLessThan((a?.y ?? 0) + (a?.height ?? 0));
       await noSideScroll(page);
     };
-    await page.goto('./#/learn/nakedsubset/watch');
+    await page.goto('./#/learn/swordfish/watch');
     await beside('.lesson-watch .board', '.watch-say');
     await page.goto('./#/learn/nakedsubset/useit');
     await beside('.use-wide .board', '.use-side');

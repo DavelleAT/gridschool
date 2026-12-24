@@ -55,6 +55,9 @@ const STEPS = {
   corner: 14,
   center: 13,
   nakedsubset: 18,
+  hiddensubset: 19,
+  pointing: 17,
+  boxline: 17,
   xwing: 19,
 };
 
@@ -359,7 +362,7 @@ test('someone halfway through the old X-Wing lands on the step that teaches the 
 });
 
 // one test per lesson: a loop over all of them in one test runs out of time as lessons are added
-for (const id of [...Object.keys(STEPS), 'nakedsubset', 'swordfish']) {
+for (const id of [...Object.keys(STEPS), 'xyzwing', 'swordfish']) {
   const isNew = id in STEPS;
   test(`${id} plays in the ${isNew ? 'new' : 'old'} player, and only there`, async ({ page }) => {
     await open(page, `learn/${id}/watch`);
