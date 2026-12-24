@@ -130,7 +130,7 @@ export function patternWhy(x: Position): string {
   const k = mv.key.length;
   switch (mv.t) {
     case S.NAKED_SUBSET:
-      return `The ${list(f.group.map(String), 'and the')} go in ${greens(k)}, so no other square in the ${groupAreas(mv, f)} can have them.`;
+      return `The ${list(f.group.map(String), f.group.length > 2 ? 'and' : 'and the')} go in ${greens(k)}, so no other square in the ${groupAreas(mv, f)} can have them.`;
     case S.HIDDEN_SUBSET:
       return `The ${list(f.group.map(String), 'and the')} need ${both(k)} green squares, so no other note there can stay.`;
     case S.POINTING:
