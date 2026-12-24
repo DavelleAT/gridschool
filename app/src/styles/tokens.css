@@ -75,6 +75,7 @@
   --cell: #063f32;
   --ink: #f0fff8;
   --ink-2: #a3d3c0;
+  --struck: #bee2d4; /* a small note with a strike through it: 4.5:1 on a green area, and dimmer than the rest */
   --line: #1b6350;
   --rule: #012019;
   --box-line: #3f9679;
