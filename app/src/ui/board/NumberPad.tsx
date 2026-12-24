@@ -35,6 +35,10 @@ export interface NumberPadProps {
   tenth?: ReactNode;
   /** The group's spoken name, when it isn't plain number keys. */
   label?: string;
+  /** What goes before each key's number when it's read out ("Erase "). */
+  say?: string;
+  /** The numbers can be seen but not pressed (an answered question); the tenth place still works. */
+  inert?: boolean;
   className?: string;
 }
 
@@ -49,6 +53,8 @@ export function NumberPad({
   noErase = false,
   tenth,
   label,
+  say = SAY[mode].key,
+  inert = false,
   className,
 }: NumberPadProps) {
   return (
@@ -71,15 +77,15 @@ export function NumberPad({
             key={d}
             type="button"
             className={'number-pad-key' + (spent ? ' is-spent' : off ? ' is-off' : '') + (pressed ? ' is-on' : '')}
-            aria-label={spent ? `${String(d)}, finished` : SAY[mode].key + String(d)}
+            aria-label={spent ? `${String(d)}, finished` : say + String(d)}
             aria-pressed={pressed}
-            aria-disabled={off ? true : undefined}
+            aria-disabled={off || inert ? true : undefined}
             onClick={() => {
-              if (!off) onDigit(d);
+              if (!off && !inert) onDigit(d);
             }}
           >
             <span className="number-pad-num">{d}</span>
-            <HapticTick disabled={off} />
+            <HapticTick disabled={off || inert} />
           </button>
         );
       })}

@@ -1,7 +1,7 @@
 // Watch, for a lesson written as steps (engine/steps): the words in the green, the board under them, then Back and Next.
 // One step at a time: the buttons, a sideways swipe, or the Left and Right arrow keys. Where you are is saved (its id),
 // and reaching the end marks Watch done. In a step with `push`, numbers can be pushed; the words follow the board.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   S,
   PART_NAMES,
@@ -13,20 +13,17 @@ import {
   stepLesson,
   type StepLesson,
 } from '../../engine';
-import { RESTORE_MESSAGES, useSave, useSaveStatus } from '../../save';
-import { closeTo } from '../../shell/router';
+import { useSave } from '../../save';
 import { download } from '../../shell/download';
 import { useFieldTop } from '../../shell/theme';
 import { announce } from '../../ui/announce';
 import { Board } from '../../ui/board/Board';
 import { drop, shake } from '../../ui/board/boardMotion';
 import { Button } from '../../ui/Button';
-import { IconButton } from '../../ui/IconButton';
-import { IconBack, IconClose } from '../../ui/icons';
+import { IconBack } from '../../ui/icons';
 import { StepMarkers } from '../../ui/Progress';
 import { StageTop } from '../../ui/ScreenHeader';
 import { Stage } from '../../ui/stage/Stage';
-import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { DownloadError } from '../states/DownloadError';
 import { keyAttr } from './lessonKeys';
 import type { StageProps } from './Lesson';
@@ -34,6 +31,7 @@ import { lessonOf, nameOf } from './model';
 import { PushNumbers } from './PushNumbers';
 import { StepLines } from './StepLines';
 import { StepWords } from './StepWords';
+import { CloseLesson, OtherTab, StageTitle } from './TeachParts';
 import { pushWords, stepView, type PushState } from './stepView';
 import { useFitWords } from './useFitWords';
 import { useStepping } from './useStepping';
@@ -72,9 +70,9 @@ export default function LessonPlayer(props: StageProps) {
   return (
     <Stage className="teach">
       <div className="teach-field ui-field">
-        <StageTop leading={<Close />} />
+        <StageTop leading={<CloseLesson />} />
         <div className="teach-say">
-          <Title name={nameOf(t)} />
+          <StageTitle name={nameOf(t)} />
           {failed ? (
             <DownloadError
               what="the lesson"
@@ -91,49 +89,6 @@ export default function LessonPlayer(props: StageProps) {
         </div>
       </div>
     </Stage>
-  );
-}
-
-const Close = () => (
-  <IconButton
-    label="Close the lesson"
-    onClick={() => {
-      closeTo('learn');
-    }}
-  >
-    <IconClose />
-  </IconButton>
-);
-
-/** The screen's title is the lesson's name: read out when it opens, not drawn (each step's own name is). When the lesson
- *  arrives, its title takes over the focus from the one that was waiting. */
-function Title({ name }: { name: string }) {
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(takeTitleFocus, []);
-  useLayoutEffect(() => {
-    const el = title.current;
-    return () => {
-      if (el && document.activeElement === el) requestTitleFocus();
-    };
-  }, []);
-  return (
-    <h1 id="screen-title" className="sr-only" tabIndex={-1} ref={title}>
-      {name}
-    </h1>
-  );
-}
-
-/** Another tab has the lesson: this one can still be read, but it doesn't save. */
-function OtherTab() {
-  const { writer, takeOver } = useSaveStatus();
-  if (writer !== 'elsewhere') return null;
-  return (
-    <div className="teach-other-tab">
-      <p role="status">{RESTORE_MESSAGES.otherTab}</p>
-      <Button variant="line" size="sm" onClick={takeOver}>
-        Use this tab
-      </Button>
-    </div>
   );
 }
 
@@ -196,7 +151,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
   return (
     <Stage className="teach">
       <div className="teach-field ui-field" {...swipe}>
-        <StageTop leading={<Close />}>
+        <StageTop leading={<CloseLesson />}>
           <StepMarkers
             steps={steps.map((_, k) => (k < at ? 'done' : k === at ? 'now' : 'later'))}
             parts={steps.flatMap((s, k) => (k && s.part !== steps[k - 1]?.part ? [k] : []))}
@@ -205,7 +160,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
         </StageTop>
         <OtherTab />
         <div className={'teach-say' + (fit?.scroll ? ' is-long' : '')} ref={say}>
-          <Title name={nameOf(t)} />
+          <StageTitle name={nameOf(t)} />
           <div
             className="teach-words"
             aria-live="polite"

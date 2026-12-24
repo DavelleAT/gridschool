@@ -1,0 +1,548 @@
+// One question, on the lessons' own stage: the words in the green, the board, and what you answer with under it (the
+// number pad, three sentences, four skills, or No and Yes). The warm-up, Practice and the level checks all ask with it;
+// each of them owns the question, saves it and says what comes next.
+//
+// - A reason takes the question's place in the green until the answer changes. A hint takes the line under it.
+// - One size of words holds everything this question might say, and what's under the board keeps its height, so nothing
+//   moves when an answer is checked.
+// - One button helps: Hint, Where?, Show me, then Do it. It becomes Check once there's an answer, then Next. Where a
+//   tap is the answer (one square, a sentence, a skill, No or Yes) there's no Check.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  T,
+  askWords,
+  chooseOption,
+  chooseTechnique,
+  chooseYesNo,
+  explainShown,
+  findOne,
+  hintRungs,
+  hintWords,
+  longestWords,
+  notesMultiTarget,
+  readyToCheck,
+  rightWords,
+  setDigit,
+  setQuestionCell,
+  shownWords,
+  spotTaps,
+  S,
+  toggleCut,
+  toggleNote,
+  toggleSel,
+  values,
+  wrongWhy,
+  type Hint,
+  type Question,
+  type Technique,
+  type Words,
+} from '../../engine';
+import { useFieldTop } from '../../shell/theme';
+import { Board } from '../../ui/board/Board';
+import { drop, shake } from '../../ui/board/boardMotion';
+import { NumberPad } from '../../ui/board/NumberPad';
+import { Button } from '../../ui/Button';
+import { feedback } from '../../ui/feedback';
+import { HapticTick } from '../../ui/HapticTick';
+import { StepMarkers, type StepState } from '../../ui/Progress';
+import { StageTop } from '../../ui/ScreenHeader';
+import { SkillPic } from '../../ui/SkillPic';
+import { Stage } from '../../ui/stage/Stage';
+import { askCells, askView, isMissed, isOver } from './askView';
+import { keyAttr } from './lessonKeys';
+import { levelOf } from './model';
+import { StepLines } from './StepLines';
+import { lastTwo } from './stepView';
+import { CloseLesson, OtherTab, StageTitle } from './TeachParts';
+import { useFitWords } from './useFitWords';
+import './LessonPlayer.css';
+import './AskStage.css';
+
+const RUNGS: Record<Hint, string> = { look: 'Hint', why: 'Hint', area: 'Where?', one: 'Show me' };
+
+export interface AskNext {
+  label: string;
+  /** on the pad's tenth key, and beside Try another */
+  short: string;
+  onClick: () => void;
+}
+export interface AskStageProps {
+  task: Question;
+  /** Changes with each question: its words are measured, and what you tried on it is forgotten. */
+  id: string;
+  /** The screen's spoken title. */
+  name: string;
+  steps: readonly StepState[];
+  /** The markers' spoken words: "Question 3 of 6". */
+  count: string;
+  readOnly?: boolean;
+  /** One try, and no hints: Not sure in their place (a level check). */
+  once?: boolean;
+  onChange: (task: Question) => void;
+  onCheck: (task: Question) => void;
+  onHint: () => void;
+  onReveal: () => void;
+  /** Top right, where the question's help isn't there. */
+  skip?: { label: string; onClick: () => void } | null;
+  /** Another question like it, once this one is over. */
+  onAnother?: (() => void) | null;
+  next: AskNext;
+  close?: { label: string; onClick: () => void };
+}
+
+type Kind = 'tap' | 'pad' | 'choices' | 'yesno';
+const kindOf = (q: Question): Kind =>
+  q.kind === 'explain' || q.kind === 'order'
+    ? 'choices'
+    : q.kind === 'spot' && !spotTaps(q.x.t)
+      ? 'yesno'
+      : q.kind === 'find' || q.kind === 'spot'
+        ? 'tap'
+        : 'pad';
+
+/** What the green area says now. */
+function wordsNow(q: Question): Words {
+  if (q.state === 'right') return rightWords(q);
+  if (isOver(q)) return shownWords(q);
+  if (isMissed(q)) return wrongWhy(q).words;
+  return q.hint > 0 ? hintWords(q) : askWords(q);
+}
+/** Everything it might say. */
+const wordsEver = (q: Question): Words[] =>
+  longestWords(
+    q,
+    hintRungs(q).map((_, k) => hintWords({ ...q, hint: k + 1 })),
+  );
+/** The answer as it stands: a wrong one that hasn't changed isn't checked twice. */
+const answerOf = (q: Question) =>
+  JSON.stringify([[...q.sel], q.cell, q.digit, [...q.notes], [...q.cuts], q.choice, q.pick, q.yes, notesOf(q)]);
+const notesOf = (q: Question) => Object.entries(q.notesBy ?? {}).map(([i, ds]) => [i, ...ds]);
+
+/** The mock's sizes: from 44px down to 21, and up to 58 where one button stands under the board. */
+const LEAST = 21;
+const padSizes = () => [LEAST, 44] as const;
+const tapSizes = (_: boolean, laptop: boolean) =>
+  [
+    LEAST,
+    Math.max(LEAST, laptop ? Math.min(56, window.innerWidth * 0.04) : Math.min(58, window.innerWidth * 0.124)),
+  ] as const;
+
+const AskWords = ({ words: [head, line] }: { words: Words }) => (
+  <>
+    <h2>{head.replace(/\b(X|XY|XYZ|W)-Wing/g, '$1-\u2060Wing')}</h2>
+    {line ? <p>{lastTwo(line)}</p> : null}
+  </>
+);
+
+export function AskStage(props: AskStageProps) {
+  const { task, id, name, steps, count, readOnly = false, once = false, skip, onAnother, next } = props;
+  const kind = kindOf(task);
+  const over = isOver(task);
+  const open = !over && !readOnly;
+  useFieldTop();
+
+  // squares already tried here, and the wrong answer that hasn't been changed yet
+  const [local, setLocal] = useState({ id, ruled: new Set<number>(), stale: '' });
+  if (local.id !== id) setLocal({ id, ruled: new Set(), stale: '' });
+  const { ruled, stale } = local;
+
+  const foot = useRef<HTMLDivElement>(null);
+  const headline = useRef<HTMLDivElement>(null);
+  const { fit, say, probe, board } = useFitWords({
+    of: id,
+    sizes: kind === 'tap' ? tapSizes : padSizes,
+    // the answers keep the height they open with. A sentence that would wrap once it has the small x keeps room for it
+    before: () => {
+      const el = foot.current;
+      if (!el) return;
+      el.style.minHeight = '';
+      delete el.dataset.tight;
+      const tall = () => [...el.querySelectorAll<HTMLElement>('.ask-choice')].map((c) => c.offsetHeight).join();
+      const plain = tall();
+      el.dataset.tight = '';
+      if (tall() === plain) delete el.dataset.tight;
+      el.style.minHeight = `${String(el.offsetHeight)}px`;
+    },
+  });
+  const measuring = !fit;
+  const ever = useMemo(
+    () => (measuring ? wordsEver(task) : []),
+    // once for each question
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [id, measuring],
+  );
+
+  const view = useMemo(() => askView(task, ruled), [task, ruled]);
+  const { lines, tie, ...shown } = view;
+  const cells = useMemo(() => askCells(task), [task]);
+  const drawn = lines.length ? <StepLines lines={lines} tie={tie} /> : null;
+
+  // ---------------------------------------------------------------- answering
+
+  const { onChange } = props;
+  const change = (q: Question) => {
+    if (q === task) return;
+    feedback('tap');
+    onChange(q);
+  };
+  const check = (q: Question) => {
+    if (!open) return;
+    const at = findOne(q) ? [...q.sel] : [];
+    setLocal({ id, ruled: at.length ? new Set([...ruled, ...at]) : ruled, stale: answerOf(q) });
+    props.onCheck(q);
+  };
+  const square = (i: number) => board.current?.querySelector(`.board-cell[data-i="${String(i)}"]`);
+  const tap = (i: number) => {
+    if (!open) return;
+    const q = kind === 'tap' ? toggleSel(task, i) : setQuestionCell(task, i);
+    if (!cells.has(i) || (findOne(task) && ruled.has(i))) {
+      if (kind === 'tap' || cells.size) shake(square(i));
+    } else if (kind === 'tap' && findOne(task) && q.sel.size) check(q);
+    else change(q);
+  };
+  const press = (d: number) => {
+    if (!open || kind !== 'pad') return;
+    if (task.kind === 'place') change(setDigit(task, task.digit === d ? 0 : d));
+    else if (task.kind === 'cut') change(toggleCut(task, d));
+    else change(toggleNote(task, d));
+  };
+  useDigitKeys(press);
+
+  // an answer moves the board: a right number falls in, and what's wrong shakes
+  const was = useRef({ id, tries: task.tries, state: task.state });
+  useEffect(() => {
+    const p = was.current;
+    was.current = { id, tries: task.tries, state: task.state };
+    if (p.id !== id) return;
+    if (p.state === 'open' && task.state !== 'open') {
+      if (task.x.move?.put) drop(square(task.x.move.put[0]));
+    } else if (task.tries > p.tries && isMissed(task)) {
+      const { wrong = [], badNotes = [] } = wrongWhy(task).show;
+      const at = [...wrong, ...badNotes.map((n) => Number(n.split(':')[0]))];
+      for (const i of new Set(at.length ? at : task.sel)) shake(square(i));
+    }
+  });
+
+  // ---------------------------------------------------------------- the one button
+
+  const rungs = hintRungs(task);
+  // nothing left to fill in: Do it would only give up the player's own answer
+  const spent = task.hint >= rungs.length && task.kind === 'notesMulti' && notesMultiTarget(task) < 0;
+  const help = once
+    ? { label: 'Not sure', onClick: props.onReveal }
+    : task.hint < rungs.length
+      ? { label: RUNGS[rungs[task.hint] ?? 'look'], onClick: props.onHint }
+      : { label: 'Do it', onClick: props.onReveal };
+  const canCheck =
+    (kind === 'tap' || kind === 'pad') &&
+    readyToCheck(task) &&
+    ((!isMissed(task) && stale !== answerOf(task)) || spent);
+  const act = canCheck
+    ? {
+        label: 'Check',
+        main: true,
+        onClick: () => {
+          check(task);
+        },
+      }
+    : { ...help, main: false };
+  const helpOnTop = (kind === 'choices' || kind === 'yesno') && !skip;
+  const top = over ? null : helpOnTop ? (
+    <button type="button" className="ui-word-btn" disabled={!open} {...keyAttr('hint')} onClick={help.onClick}>
+      {help.label}
+    </button>
+  ) : skip ? (
+    <button type="button" className="ui-word-btn" onClick={skip.onClick}>
+      {skip.label}
+    </button>
+  ) : null;
+
+  // ---------------------------------------------------------------- under the board
+
+  const goOn = (
+    <div className="ask-row">
+      {onAnother ? (
+        <Button variant="quiet" onClick={onAnother}>
+          Try another
+        </Button>
+      ) : null}
+      <Button key="main" {...keyAttr('main')} onClick={next.onClick}>
+        {onAnother ? next.short : next.label}
+      </Button>
+    </div>
+  );
+  let under: ReactNode;
+  if (kind === 'choices') under = <Choices task={task} disabled={!open} onPick={check} end={over ? goOn : null} />;
+  else if (over && (kind !== 'pad' || onAnother)) under = goOn;
+  else if (kind === 'yesno')
+    under = (
+      <div className="ask-row">
+        {/* two equal buttons, so neither one's look hints the answer (D6) */}
+        {[false, true].map((yes) => (
+          <Button
+            key={String(yes)}
+            variant="quiet"
+            haptic
+            disabled={!open}
+            onClick={() => {
+              check(chooseYesNo(task, yes));
+            }}
+          >
+            {yes ? 'Yes' : 'No'}
+          </Button>
+        ))}
+      </div>
+    );
+  else if (kind === 'pad')
+    under = (
+      <AskPad
+        task={task}
+        onDigit={press}
+        tenth={
+          <button
+            type="button"
+            className={'ask-go' + (over || act.main ? ' is-main' : '')}
+            disabled={!over && !open}
+            {...keyAttr(over || act.main ? 'main' : 'hint')}
+            onClick={over ? next.onClick : act.onClick}
+          >
+            {over ? next.short : act.label}
+            <HapticTick disabled={!over && !open} />
+          </button>
+        }
+      />
+    );
+  else
+    under = (
+      <Button
+        key="main"
+        variant={act.main ? 'main' : 'quiet'}
+        haptic
+        disabled={!open}
+        {...keyAttr(act.main ? 'main' : 'hint')}
+        onClick={act.onClick}
+      >
+        {act.label}
+      </Button>
+    );
+
+  useKeepFocus(foot, headline, over);
+
+  const words = wordsNow(task);
+  return (
+    <Stage className={`teach ask ask-is-${task.kind}`}>
+      <div className="teach-field ui-field">
+        <StageTop leading={<CloseLesson {...props.close} />} {...(top ? { action: top } : {})}>
+          <StepMarkers steps={steps} label={count} />
+        </StageTop>
+        <OtherTab />
+        <div className={'teach-say' + (fit?.scroll ? ' is-long' : '')} ref={say}>
+          <StageTitle name={name} />
+          <div
+            className="ask-words"
+            aria-live="polite"
+            tabIndex={-1}
+            ref={headline}
+            style={fit ? { fontSize: `${String(fit.size)}px` } : undefined}
+          >
+            <span className="sr-only" key={id}>{`${count}.`}</span>
+            {/* keyed, so new words arrive */}
+            <div key={words.join('|')} className="ask-said">
+              <AskWords words={words} />
+            </div>
+          </div>
+          {fit ? null : (
+            <div className="teach-probe" ref={probe} aria-hidden="true">
+              {ever.map((w) => (
+                <div key={w.join('|')} className="ask-words">
+                  <AskWords words={w} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="stage-board" ref={board} style={fit?.board ? { width: `${String(fit.board)}px` } : undefined}>
+        <Board
+          {...shown}
+          label="Question board"
+          highlightPeers={false}
+          highlightSame={false}
+          onPress={tap}
+          overlay={tie ? null : drawn}
+          behind={tie ? drawn : null}
+        />
+      </div>
+      <div className={`teach-foot ask-foot ask-foot-${kind}`} ref={foot}>
+        {/* a warm-up's Skip has the corner, so the help stands under the answers */}
+        {under}
+        {skip && kind !== 'tap' && kind !== 'pad' && !over ? (
+          <Button variant="quiet" disabled={!open} {...keyAttr('hint')} onClick={help.onClick}>
+            {help.label}
+          </Button>
+        ) : null}
+      </div>
+    </Stage>
+  );
+}
+
+/** 1 to 9 press the pad's keys, wherever the focus is. */
+function useDigitKeys(press: (d: number) => void) {
+  const now = useRef(press);
+  useLayoutEffect(() => {
+    now.current = press;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !/^[1-9]$/.test(e.key)) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      now.current(Number(e.key));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+}
+
+/** The button you pressed is gone (Check became Next, or a new question came): the focus goes to the way on, or to the
+ *  new question's words, never to the page itself. */
+function useKeepFocus(
+  foot: React.RefObject<HTMLElement | null>,
+  words: React.RefObject<HTMLElement | null>,
+  over: boolean,
+) {
+  const inside = useRef(false);
+  useEffect(() => {
+    const stage = foot.current?.closest('.stage');
+    const lost = document.activeElement === document.body || document.activeElement === null;
+    if (inside.current && lost)
+      (over ? foot.current?.querySelector<HTMLElement>('[data-lesson-key="main"]') : words.current)?.focus({
+        preventScroll: true,
+      });
+    inside.current = !!stage?.contains(document.activeElement);
+  });
+  useEffect(() => {
+    const seen = () => {
+      inside.current = !!foot.current?.closest('.stage')?.contains(document.activeElement);
+    };
+    document.addEventListener('focusin', seen);
+    return () => {
+      document.removeEventListener('focusin', seen);
+    };
+  }, [foot]);
+}
+
+/** The answer pad: 1 to 9, and the button in the tenth place. */
+function AskPad({ task, onDigit, tenth }: { task: Question; onDigit: (d: number) => void; tenth: ReactNode }) {
+  const { kind, x, cell } = task;
+  const over = isOver(task);
+  let on: ReadonlySet<number> = new Set();
+  let can: ReadonlySet<number> | null = null;
+  let say = '';
+  if (kind === 'place') {
+    if (task.digit) on = new Set([task.digit]);
+    if (over && x.move?.put) on = new Set([x.move.put[1]]);
+    if (cell < 0) can = new Set();
+  } else if (kind === 'cut') {
+    const ns = cell >= 0 ? values(x.m?.[cell] ?? 0) : [];
+    can = over ? new Set() : new Set(ns);
+    on = over ? new Set() : new Set(ns.filter((d) => task.cuts.has(`${String(cell)}:${String(d)}`)));
+    say = 'Erase ';
+  } else {
+    on = over
+      ? new Set(kind === 'notes' ? x.notes : [])
+      : ((kind === 'notes' ? task.notes : task.notesBy?.[cell]) ?? on);
+    if (over && kind === 'notesMulti') can = new Set();
+    say = x.t === S.CENTER ? 'Center note ' : 'Note ';
+  }
+  return (
+    <NumberPad
+      noErase
+      say={say}
+      label={kind === 'cut' ? 'Notes to erase' : kind === 'place' ? 'Number keys' : 'Notes'}
+      className={kind === 'cut' ? 'ask-pad ask-pad-cut' : 'ask-pad'}
+      on={on}
+      enabled={can}
+      inert={over}
+      onDigit={onDigit}
+      onErase={() => undefined}
+      tenth={tenth}
+    />
+  );
+}
+
+/** The answers you pick from. A wrong one gets the small x and can't be picked again; the right one turns green and
+ *  grows over the others, with the way on under it. */
+function Choices({
+  task,
+  disabled,
+  onPick,
+  end,
+}: {
+  task: Question;
+  disabled: boolean;
+  onPick: (q: Question) => void;
+  end: ReactNode;
+}) {
+  const skills = task.kind === 'order';
+  const answer = task.x.answer ?? task.x.move?.t;
+  const list: { key: string; label: string; t?: Technique; right: boolean; out: boolean; pick: () => Question }[] =
+    skills
+      ? (task.skills ?? []).map((t) => ({
+          key: String(t),
+          t,
+          label: T[t]?.name ?? '',
+          right: t === answer,
+          out: !!task.tried?.includes(t),
+          pick: () => chooseTechnique(task, t),
+        }))
+      : explainShown(task).map((k) => ({
+          key: String(k),
+          label: task.opts?.all[k]?.text ?? '',
+          right: !!task.opts?.all[k]?.right,
+          out: !!task.missed?.includes(k),
+          pick: () => chooseOption(task, k),
+        }));
+  return (
+    <div
+      className={'ask-choices' + (skills ? ' is-skills' : '') + (end ? ' is-over' : '')}
+      role="group"
+      aria-label="Answers"
+    >
+      {list.map(({ key, label, t, right, out, pick }) =>
+        end && !right ? null : (
+          <button
+            key={key}
+            type="button"
+            className={'ask-choice' + (end ? ' is-right' : out ? ' is-out' : '')}
+            style={
+              t === undefined || end || out
+                ? undefined
+                : ({
+                    '--bg': `var(--d${String(levelOf(t) + 1)})`,
+                    '--fg': `var(--d${String(levelOf(t) + 1)}i)`,
+                  } as CSSProperties)
+            }
+            disabled={disabled || out || !!end}
+            onClick={() => {
+              onPick(pick());
+            }}
+          >
+            {t === undefined ? null : <SkillPic t={t} />}
+            <span className="ask-choice-text">{label}</span>
+            {out && !end ? (
+              <>
+                <i className="ask-choice-x" aria-hidden="true" />
+                <span className="sr-only">, not this one</span>
+              </>
+            ) : null}
+            <HapticTick disabled={disabled || out || !!end} />
+          </button>
+        ),
+      )}
+      {end}
+    </div>
+  );
+}
