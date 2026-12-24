@@ -21,7 +21,8 @@
   --ink: #08221a; /* words, given numbers, a pressed Notes key */
   --ink-2: #47625a; /* second-level words, struck notes */
   --line: #c4d8ce; /* thin lines */
-  --rule: #08221a; /* box lines, the line under the green area */
+  --rule: #08221a; /* the line under the green area, and box lines by day */
+  --box-line: var(--rule); /* the lines between the nine boxes */
 
   /* ---- green: seen, done ---- */
   --seen: #22cb90; /* seen, done, mastered */
@@ -76,6 +77,7 @@
   --ink-2: #a3d3c0;
   --line: #1b6350;
   --rule: #012019;
+  --box-line: #3f9679;
 
   --seen: #3be8a8;
   --seen-ink: #02241b;
@@ -262,6 +264,7 @@
   [data-theme='dark'] {
     --line: var(--ink-2);
     --rule: var(--ink);
+    --box-line: var(--ink);
   }
 }
 /* short phones */

@@ -192,10 +192,10 @@ for (const theme of ['light', 'dark'] as const)
       ).toEqual([]);
       const { lines } = got;
       expect(lines.width).toBe('1px');
-      // box lines are three times as wide; the night board's are its dark ground showing through (the drawing's), and
-      // 3:1 as soon as the phone asks
+      // box lines are three times as wide; 3:1 on the board by
+      // day and at night (the owner asked for clearer ones at night, 12/24)
       expect(lines.gap, 'a box line’s width').toBeCloseTo(3, 0);
-      expect(lines.box, 'a box line on the board').toBeGreaterThanOrEqual(theme === 'light' || more ? 3 : 1.4);
+      expect(lines.box, 'a box line on the board').toBeGreaterThanOrEqual(3);
       expect(lines.boxOnThin, 'a box line against a thin line').toBeGreaterThanOrEqual(1.5);
       expect(lines.thin).toEqual(more ? lines.darker : lines.line);
       if (more) expect(lines.thinOnBoard, 'a thin line on the board').toBeGreaterThanOrEqual(3);
