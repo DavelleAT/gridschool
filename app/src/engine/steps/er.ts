@@ -189,7 +189,7 @@ export const lesson: StepLesson = {
       id: 'breaks-a-rule',
       part: 'why',
       h: 'The box has no room left',
-      p: 'So the near end must be 5, and it rules out the last 5 in the {beam|box}. A box can’t go without a 5, so {open|this square} can’t be 5.',
+      p: 'So the near end must be 5, and it sees the last 5 in the {beam|box}. That leaves the box nowhere to put its 5, so {open|this square} can’t be 5.',
       solo: 5,
       trial: { [LOSES]: 5 },
       put: { [NEAR]: 5 },

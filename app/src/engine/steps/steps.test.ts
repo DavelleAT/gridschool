@@ -577,6 +577,11 @@ describe('Empty Rectangle', () => {
       expect(step(id).open, id).toEqual([target]);
       if (id.endsWith('end')) expect(Object.values(step(id).eyes ?? {}), id).toEqual([target]);
     }
+    // the ends are named by the columns they're in
+    const [near = -1, far = -1] = step('strong-link').ring ?? [];
+    expect(plain(step('near-and-far-ends').p ?? '')).toBe(
+      `One end is in column ${String((near % 9) + 1)}, in line with the box. That’s the near end. The other one, in column ${String((far % 9) + 1)}, is the far end.`,
+    );
     const box = step('box-notes').open ?? [];
     const gone = notePairs(step('breaks-a-rule').cut, 0).map(([i]) => i);
     for (const i of box) expect(gone).toContain(i);
