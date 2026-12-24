@@ -1357,21 +1357,24 @@ test('Restore (design review P8, P9): one tomato ring on a bad code; Go to Today
   expect(go && go.y + go.height <= 874).toBe(true);
 });
 
-test('Header top (design review P11): the first header button sits where its screen puts it: Settings, About, a lesson and the intro', async ({
+test('Header top (design review P11): the first header button sits where its screen puts it: Settings, About, a question and the intro', async ({
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 900, 'phones: the laptop has its own top bar');
-  for (const [route, top] of [
-    ['#/settings', 8],
-    ['#/settings/about', 8],
-    ['#/learn/swordfish/practice', 14],
-    ['#/intro/2', 14],
+  for (const [route, top, left] of [
+    ['#/settings', 8, null],
+    ['#/settings/about', 8, null],
+    // a question's Close is 48px, in the middle of its 54px top row, 6px from the side
+    ['#/learn/swordfish/practice', 3, 6],
+    ['#/learn/checkpoint/basics', 3, 6],
+    ['#/intro/2', 14, null],
   ] as const) {
     await open(page, route, route.includes('intro') ? WELCOMED : MID);
-    const btn = page.locator(':is(.screen-header, .intro-top) .icon-btn').first();
+    const btn = page.locator(':is(.screen-header, .intro-top, .ui-stage-top) .icon-btn').first();
     await expect(btn).toBeVisible();
     const box = await btn.boundingBox();
     expect(Math.round(box?.y ?? -1), route).toBe(top);
+    if (left !== null) expect(Math.round(box?.x ?? -1), route).toBe(left);
   }
 });
 

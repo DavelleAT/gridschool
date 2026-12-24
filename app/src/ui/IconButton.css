@@ -8,15 +8,15 @@
   border-radius: 50%;
   color: inherit;
   text-decoration: none;
-  transition: transform var(--t-back) var(--spring);
-}
-.icon-btn:active,
-.icon-btn.is-pressed {
-  transform: scale(0.86);
 }
 .icon-btn svg {
   width: 26px;
   height: 26px;
+  transition: transform var(--t-back) var(--spring);
+}
+/* only the icon shrinks: a smaller button would move its edge out from under the finger, and lose the tap */
+.icon-btn:is(:active, .is-pressed) svg {
+  transform: scale(0.86);
 }
 .icon-btn:disabled {
   opacity: 0.5;

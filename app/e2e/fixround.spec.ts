@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S, T, buildDrillTask } from '../src/engine';
+import { addBoardLayers, type BoardLayers, type RGBA } from './board-layers';
 import { roundOn } from './round-end';
 
 async function open(page: Page, route: string, theme: 'light' | 'dark', mutate?: (s: SaveV1) => void) {
@@ -133,20 +134,24 @@ for (const theme of ['light', 'dark'] as const) {
         s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'find');
       });
       const square = page.locator(`.ask .board-cell[data-i="${String(wrong)}"]`);
-      const plain = await square.getAttribute('class');
       await square.click();
-      await expect.poll(() => square.getAttribute('class')).not.toBe(plain);
+      await expect(square).toHaveClass(/\bm-no\b/);
+      // the flipped fill is drawn over the square (::after), not as its own background
+      await addBoardLayers(page);
       const ratio = () =>
         square.evaluate((e) => {
-          const lum = (c: string) => {
-            const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).map(Number);
+          const parse = (c: string): RGBA => {
+            const [r = 0, g = 0, b = 0, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
+            return [r, g, b, a];
+          };
+          const lum = ([r, g, bl]: RGBA) => {
             const f = (v = 0) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
             return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl);
           };
           const note = [...e.querySelectorAll('.board-notes i')].find((i) => i.textContent)!;
-          const [a, b] = [lum(getComputedStyle(note).color), lum(getComputedStyle(e).backgroundColor)].sort(
-            (m, n) => n - m,
-          );
+          const [fill] = (window as unknown as { __boardLayers: BoardLayers }).__boardLayers(e, parse);
+          if (fill?.[3] !== 1) return 0; // still fading in: ask again
+          const [a, b] = [lum(parse(getComputedStyle(note).color)), lum(fill)].sort((m, n) => n - m);
           return (a! + 0.05) / (b! + 0.05);
         });
       await expect.poll(ratio).toBeGreaterThanOrEqual(4.5);
