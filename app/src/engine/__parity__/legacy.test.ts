@@ -529,7 +529,15 @@ test('Spot scoring preserves retries, saved answers, timing and level-ups', () =
       current = scored;
       evaluate(`now=${now};spotRun.task.sel=new Set(${JSON.stringify([...q.sel])});spotCheck(spotRun.task)`);
       const reference = evaluate<engine.SpotRun>('spotRun');
-      equal(scored.state.skills[t], evaluate(`progress.lessons[${t}].spot`));
+      // one change on purpose (owner, 12/24): each speed has its own best. The old app has only one, and a board at
+      // speed 2 could set it
+      const old = evaluate<engine.SpotProgress>(`progress.lessons[${t}].spot`);
+      if (run.lv === 1) equal(scored.state.skills[t], old);
+      else {
+        const { fast2, ...rest } = scored.state.skills[t]!;
+        expect(fast2).toBe(2);
+        equal(rest, { ...old, fast: 2 });
+      }
       equal(scored.run.task.fb, reference.task.fb);
       expect(scored.run.task.state).toBe(reference.task.state);
     }

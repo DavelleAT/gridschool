@@ -112,6 +112,8 @@ const KEYS = [
   'spent',
   'got',
   'fast',
+  'fast2',
+  'fast3',
   'logged',
   'ans',
   'lv',

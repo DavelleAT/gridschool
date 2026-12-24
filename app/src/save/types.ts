@@ -42,8 +42,11 @@ export interface SpotProgress {
   spent: number;
   /** boards right first time, no hint */
   got?: number;
-  /** fastest board right first time, in seconds */
+  /** fastest board right first time, in seconds, at speed 1 (and every best kept before each speed had its own) */
   fast?: number;
+  /** the same at speeds 2 and 3 */
+  fast2?: number;
+  fast3?: number;
   /** the last board shown, and where, so the other place doesn't show it again */
   seen?: { n: number; by: 'spot' | 'keep'; lv: 1 | 2 | 3; hint?: number };
   /** the last board whose first answer went into attempts */

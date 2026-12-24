@@ -292,7 +292,7 @@ function sanitizeLesson(id: string, s: Obj, v: unknown): LessonProgress {
       spent: Number.isInteger(q.spent) ? (q.spent as number) : -1,
     };
     if (nat0(q.got)) spot.got = Math.min(nat0(q.got), 9999);
-    if (nat0(q.fast)) spot.fast = Math.min(nat0(q.fast), 3600);
+    for (const k of ['fast', 'fast2', 'fast3'] as const) if (nat0(q[k])) spot[k] = Math.min(nat0(q[k]), 3600);
     const sn = q.seen;
     if (isObj(sn) && Number.isInteger(sn.n) && includes(['spot', 'keep'], sn.by) && includes([1, 2, 3], sn.lv)) {
       const hint = Math.min(nat0(sn.hint), 3);

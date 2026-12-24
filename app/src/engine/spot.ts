@@ -37,7 +37,10 @@ export interface SpotProgress {
   spent: number;
   got?: number;
   logged?: number;
+  /** each speed's best time: `fast` is speed 1's, and every best kept before each speed had its own */
   fast?: number;
+  fast2?: number;
+  fast3?: number;
   seen?: { n: number; by: 'keep' | 'spot'; lv: SpotLevel; hint?: number };
   ans?: SpotAnswer;
 }
@@ -81,6 +84,9 @@ const SPOT_REMADE = new Set<Technique>([
   S.WWING,
   S.ER,
 ]);
+const BEST = { 1: 'fast', 2: 'fast2', 3: 'fast3' } as const;
+/** The best time at one speed, in seconds. */
+export const spotBest = (s: SpotProgress | undefined, lv: SpotLevel): number | undefined => s?.[BEST[lv]];
 export const hasSpot = (t: Technique) => SPOT_SKILLS.includes(t);
 export const freshSpot = (): SpotProgress => ({ level: 1, best: 1, streak: 0, n: 0, prev: '', spent: -1 });
 export const freshKeep = (): KeepProgress => ({ n: 0, id: '', sn: -1, streak: 0 });
@@ -199,7 +205,7 @@ function deal(
     broke: false,
     mixed,
     how: state.how[by] < HOW_BOARDS,
-    goal: Math.max(5, spot.fast || SPOT_GOAL),
+    goal: Math.max(5, spotBest(spot, active.level) ?? SPOT_GOAL),
   };
   if (spot.seen?.n === spot.n && spot.seen.by === by && spot.seen.lv === run.lv) task.hint = spot.seen.hint ?? 0;
   else spot.seen = { n: spot.n, by, lv: run.lv };
@@ -357,11 +363,11 @@ export function checkSpot(run: SpotRun, question: Question, settings: SpotSettin
   if (q.state !== 'open' && next.t0 && next.stop === undefined) {
     next.stop = spotSecs(next, now);
     if (q.counted && !next.mixed) {
-      const secs = wholeSecs(next.stop);
-      if (!s.fast || secs < s.fast) {
-        s.fast = secs;
-        next.best = true;
-      }
+      const secs = wholeSecs(next.stop),
+        was = spotBest(s, run.lv);
+      // a first time at a speed is its best, but there's no old one it beat
+      if (!was || secs < was) s[BEST[run.lv]] = secs;
+      if (was && secs < was) next.best = true;
     }
   }
   return { run: next, state: saveSpot(next, state), attempt, practiced: ok };

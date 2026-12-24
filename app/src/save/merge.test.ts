@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { canon, loadOldApp } from './__tests__/oldApp';
 import { recordSolve, setPlayGame, updateLesson } from './actions';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
+import { freshLesson } from './legacy';
 import { fingerprint } from './live';
 import { liveIsMoreRecent, mergeSaves } from './merge';
 import { freshSave, fromLegacy, parseSave, playGameKey, toLegacy } from './model';
@@ -164,12 +165,16 @@ describe('the switch, when the player used both versions after the preview impor
   it('review ladders: the best Spot level from either side; the stream (and Keep sharp) where it got furthest', () => {
     const { adapter } = bothPlayed(
       (s) =>
-        apply(s, set('nakedsingle', { spot: spot({ level: 3, best: 3, n: 4, got: 4, fast: 9, streak: 4 }) }), (x) => ({
-          ...x,
-          learn: { ...x.learn, keep: { n: 12, id: 'scan', sn: 3, streak: 5 } },
-          rev: 2,
-          updatedAt: T0 + HOUR,
-        })),
+        apply(
+          s,
+          set('nakedsingle', { spot: spot({ level: 3, best: 3, n: 4, got: 4, fast: 9, fast2: 30, streak: 4 }) }),
+          (x) => ({
+            ...x,
+            learn: { ...x.learn, keep: { n: 12, id: 'scan', sn: 3, streak: 5 } },
+            rev: 2,
+            updatedAt: T0 + HOUR,
+          }),
+        ),
       (s) =>
         apply(s, set('nakedsingle', { spot: spot({ level: 2, best: 2, n: 9, got: 6, fast: 14, streak: 2 }) }), (x) => ({
           ...x,
@@ -177,8 +182,29 @@ describe('the switch, when the player used both versions after the preview impor
         })),
     );
     const s = runSwitchMigration(adapter, T0 + 10 * HOUR).save;
-    expect(lesson(s, 'nakedsingle')?.spot).toMatchObject({ best: 3, n: 9, got: 6, fast: 9 });
+    expect(lesson(s, 'nakedsingle')?.spot).toMatchObject({
+      best: 3,
+      n: 9,
+      got: 6,
+      fast: 9,
+      fast2: 30, // the live app has no best for speed 2
+    });
     expect(s.learn.keep).toMatchObject({ n: 12, id: 'scan' });
+  });
+
+  it('each speed keeps the faster best of the two saves', () => {
+    const side = (bests: Partial<SpotProgress>) => {
+      const s = freshSave(T0);
+      s.learn.lessons.kite = { ...freshLesson(), spot: { ...spot({ level: 3, best: 3 }), ...bests } };
+      return s;
+    };
+    const a = side({ fast: 9, fast2: 30 });
+    const b = side({ fast: 14, fast2: 21, fast3: 40 });
+    for (const [x, y] of [
+      [a, b],
+      [b, a],
+    ] as const)
+      expect(lesson(mergeSaves(x, y, 'app', T0), 'kite')?.spot).toMatchObject({ fast: 9, fast2: 21, fast3: 40 });
   });
 
   it('stats and streak: the best of both; days from both', () => {
@@ -330,7 +356,7 @@ describe('mergeSaves', () => {
       applyIdx: 1,
       watchFrame: 4,
       watchStep: 'look',
-      spot: spot({ level: 2, best: 3, n: 5, got: 2, fast: 20 }),
+      spot: spot({ level: 2, best: 3, n: 5, got: 2, fast: 20, fast2: 31 }),
     }),
     set('scan', { stage: 'done', mastered: true, passed: true, cheer: true }),
     recordSolve(1, 250),

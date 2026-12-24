@@ -37,8 +37,11 @@ function mergeSpot(a: SpotProgress | undefined, b: SpotProgress | undefined): Sp
   const out: SpotProgress = { ...base, best: Math.max(a.best, b.best, base.level) as 1 | 2 | 3 };
   const got = Math.max(a.got ?? 0, b.got ?? 0);
   if (got) out.got = got;
-  const fast = [a.fast, b.fast].filter((x): x is number => typeof x === 'number' && x > 0);
-  if (fast.length) out.fast = Math.min(...fast);
+  // each speed's best, the faster of the two
+  for (const k of ['fast', 'fast2', 'fast3'] as const) {
+    const secs = [a[k], b[k]].filter((x): x is number => typeof x === 'number' && x > 0);
+    if (secs.length) out[k] = Math.min(...secs);
+  }
   return out;
 }
 

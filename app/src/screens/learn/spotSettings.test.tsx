@@ -1,8 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { S, checkSpot, startSpot, type OpenSpot, type SpotRun } from '../../engine';
-import type { SaveV1 } from '../../save';
-import { freshSave } from '../../save/model';
+import { S, checkSpot, freshSpot, startSpot, type OpenSpot, type SpotProgress, type SpotRun } from '../../engine';
+import type { SaveV1, SpotProgress as SavedSpot } from '../../save';
+import { makeBackupCode, readBackupCode } from '../../save/backup';
+import { freshLesson } from '../../save/legacy';
+import { freshSave, fromLegacy, parseSave, toLegacy } from '../../save/model';
 import { keepOpenSkills, putSpotChanges, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
 import { SpotTimer } from './SpotTimer';
 
@@ -31,6 +33,46 @@ describe('Spot practice after a reload (audit A8)', () => {
     delete resumed.t0;
     const again = checkSpot(resumed, right, state, 5000);
     expect(again.state.skills[S.POINTING]?.fast).toBeUndefined();
+  });
+});
+
+describe('a best time for each speed (owner, 12/24)', () => {
+  /** X-Wing at `level`, its next board answered right in `secs`. */
+  const solve = (spot: Partial<SpotProgress>, secs: number) => {
+    const s = freshSave();
+    s.learn.lessons.xwing = { ...freshLesson(), spot: { ...freshSpot(), ...spot } as SavedSpot };
+    const { state, run } = startSpot(S.XWING, spotSettingsOf(s), 1000);
+    const r = open(run);
+    const right = { ...r.task, sel: new Set<number>(r.task.x.move?.key ?? []) };
+    const done = checkSpot(r, right, state, 1000 + secs * 1000);
+    return { best: done.run.best, spot: done.state.skills[S.XWING], save: putSpotSettings(done.state)(s) };
+  };
+  it('the first time at a speed is kept, and says nothing about a best it beat', () => {
+    const one = solve({ level: 2, best: 2, fast: 9 }, 25);
+    expect(one.spot).toMatchObject({ fast: 9, fast2: 25 });
+    expect(one.spot?.fast3).toBeUndefined();
+    expect(one.best).toBeFalsy();
+  });
+  it('only a faster time at the same speed is a new best', () => {
+    expect(solve({ level: 2, best: 2, fast: 9, fast2: 25 }, 20)).toMatchObject({
+      best: true,
+      spot: { fast: 9, fast2: 20 },
+    });
+    const slower = solve({ level: 3, best: 3, fast: 9, fast2: 20, fast3: 30 }, 31);
+    expect(slower.spot).toMatchObject({ fast: 9, fast2: 20, fast3: 30 });
+    expect(slower.best).toBeFalsy();
+  });
+  it('a best from before is speed 1’s', () => {
+    expect(solve({ fast: 12 }, 8)).toMatchObject({ best: true, spot: { fast: 8 } });
+  });
+  it('they’re all still there after a save, a backup code and the live app’s own save', async () => {
+    const { save } = solve({ level: 2, best: 2, fast: 9, fast2: 25, fast3: 40 }, 20);
+    const kept = { fast: 9, fast2: 20, fast3: 40 };
+    const read = parseSave(JSON.stringify(save));
+    expect(read.kind === 'ok' && read.save.learn.lessons.xwing?.spot).toMatchObject(kept);
+    expect(fromLegacy(toLegacy(save), { now: 0 }).learn.lessons.xwing?.spot).toMatchObject(kept);
+    const code = await readBackupCode(await makeBackupCode(save));
+    expect(fromLegacy(code.progress, { now: 0 }).learn.lessons.xwing?.spot).toMatchObject(kept);
   });
 });
 

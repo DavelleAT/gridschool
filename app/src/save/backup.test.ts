@@ -84,6 +84,19 @@ describe('a code from here restores in the live app', () => {
       }
     });
 
+  it('the best times at speeds 2 and 3 don’t stop the live app reading a code or a save from here', async () => {
+    const raw = viaJSON(SHAPES.find((s) => s.name === 'v7-full')?.save);
+    const save = fromLegacy(sanitizeLegacy(raw));
+    const spot = save.learn.lessons.kite?.spot;
+    if (!spot) throw new Error('no spot');
+    const more = structuredClone(save);
+    more.learn.lessons.kite = { ...save.learn.lessons.kite!, spot: { ...spot, fast2: 25, fast3: 40 } };
+    // the live app leaves them out and keeps everything else, its own best too
+    expect(await oldRestore(await makeBackupCode(more))).toBe(await oldRestore(await makeBackupCode(save)));
+    expect(codeView(toLegacy(more))).toBe(codeView(toLegacy(save)));
+    expect(more.learn.lessons.kite.spot?.fast).toBe(spot.fast);
+  });
+
   it('round trip: here -> live app -> here keeps everything a code carries', async () => {
     const save = fromLegacy(sanitizeLegacy(viaJSON(SHAPES.find((s) => s.name === 'v7-full')?.save)), {
       stats: { solved: [3, 1, 0, 2], best: [200, 300, null, 900] },
