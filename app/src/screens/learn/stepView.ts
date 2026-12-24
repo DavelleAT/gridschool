@@ -63,7 +63,7 @@ export function stepView(lesson: StepLesson, step: WatchStep, at: PushState = { 
     if (has(step.ring, i)) list.push('ring');
     if (push?.now.includes(i)) list.push('under');
     if (given && step.dim !== undefined && d !== step.dim) list.push('quiet');
-    if (given ? lesson.quiet : keep && !keep.includes(i)) list.push('far');
+    if (given ? lesson.quiet && !has(step.lit, i) : keep && !keep.includes(i)) list.push('far');
     if (list.length) marks[i] = list;
 
     const cutHere = Object.values(noteMarks[i] ?? {}).includes('cut');

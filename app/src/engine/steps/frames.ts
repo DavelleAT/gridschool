@@ -75,6 +75,8 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
       ...(s.trial ? { whatIf: entries(s.trial).map(([i]) => i) } : {}),
       dim: true,
       keyLabel: '',
+      // the ends of a strong link
+      ...(s.ring ? { hiNotes: notePairs(s.hi, s.hn ?? n).map(id) } : {}),
       ...(typeof s.solo === 'number' ? { only: s.solo } : {}),
       ...(s.tie || s.markA
         ? { chains: (s.lines ?? []).map(([a, b]): [number, number, number, string] => [a, b, n, 'chain']) }
