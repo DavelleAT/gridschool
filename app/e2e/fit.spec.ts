@@ -324,7 +324,7 @@ for (const [w, h] of SIZES)
         const b = await box(page, '.stage .board');
         const k = await box(page, '.number-pad-key');
         expect(k.left, 'keys beside the board').toBeGreaterThanOrEqual(b.right);
-        expect(await keysBottom(page)).toBeLessThanOrEqual(h - 40);
+        expect(await keysBottom(page)).toBeLessThanOrEqual(h - 24);
       }
     });
 

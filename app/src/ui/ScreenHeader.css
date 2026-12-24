@@ -117,4 +117,7 @@
   .ui-stage-top {
     height: 44px;
   }
+  .ui-stage-top .icon-btn {
+    height: 44px;
+  }
 }

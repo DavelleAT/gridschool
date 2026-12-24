@@ -2,6 +2,7 @@
 // Keep sharp. Every screen at its project's size plus 375x667 (and 874x402 sideways for board screens on the phone
 // projects), light and dark, motion off: no console errors, no sideways scroll, nothing under the pill, AA contrast
 // computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
+import { addBoardLayers, type BoardLayers } from './board-layers';
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import {
@@ -89,7 +90,8 @@ async function noSideScroll(page: Page) {
 }
 
 /** Text in the page with less than AA contrast (4.5, or 3 for large text) against what's under it. */
-function lowContrast(page: Page) {
+async function lowContrast(page: Page) {
+  await addBoardLayers(page);
   return page.evaluate(() => {
     const rgba = (c: string) => {
       const m = /rgba?\(([^)]+)\)/.exec(c);
@@ -115,6 +117,11 @@ function lowContrast(page: Page) {
       for (let e: Element | null = el; e; e = e.parentElement) {
         const cs = getComputedStyle(e);
         if (cs.backgroundImage !== 'none' && !cs.backgroundImage.startsWith('linear-gradient')) return null;
+        if (e.matches('.board-cell')) {
+          const { __boardLayers: board } = window as unknown as { __boardLayers: BoardLayers };
+          layers.push(...board(e, (c) => rgba(c) ?? [0, 0, 0, 0]));
+          break;
+        }
         const c = rgba(cs.backgroundColor);
         if (c && c[3] > 0) {
           layers.push(c);
@@ -614,7 +621,7 @@ test('Watch, last step (re-check N9): the found answer in the corner stays squar
   await expect(corner).toHaveCSS('border-bottom-width', '0px');
   const first = page.locator('.lesson-board-wrap .board-row').last().locator('.board-cell').first();
   await expect(first).toHaveCSS('border-bottom-left-radius', '0px');
-  await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('clip-path', 'inset(0px)');
+  await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('overflow', 'hidden');
 });
 
 test('Use it coach at 375 (re-check N11): the words start at the top of the card; More never covers a word', async ({
@@ -1653,7 +1660,7 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
   page,
 }) => {
   await open(page, 'learn/nakedsingle/useit');
-  const notes = page.locator('.board-notes i').first();
+  const notes = page.locator('.board-notes i:not(:empty)').first();
   await expect(notes).toBeVisible();
   const size = () =>
     page.evaluate(() => {

@@ -194,7 +194,7 @@
 }
 /* Bigger text (Settings): full notes a size up and heavier, still inside their thirds */
 :root[data-text='bigger'] .board-notes {
-  font-size: max(10.5px, calc(var(--c) * 0.385));
+  font-size: max(10.5px, calc(var(--c) * 0.386));
   font-weight: 800;
 }
 :root[data-text='bigger'] .board-marks {
