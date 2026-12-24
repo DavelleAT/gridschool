@@ -52,16 +52,18 @@ export function StageSide({ words, link, ask, read, onRead, next, children }: St
     const el = line.current;
     // only the words themselves are measured, not the link that stands in for them
     if (!el || reopen) return;
+    // a measure that comes late (the fonts, a resize) would find other words here, or the link
+    let over = false;
     const measure = () => {
-      setLong(!!words && !fit(el));
+      if (!over) setLong(!!words && !fit(el));
     };
     measure();
     void (document.fonts as FontFaceSet | undefined)?.ready.then(measure);
-    if (typeof ResizeObserver !== 'function') return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    watch?.observe(el);
     return () => {
-      watch.disconnect();
+      over = true;
+      watch?.disconnect();
     };
   }, [words, link?.label, reopen]);
 

@@ -863,6 +863,22 @@ test('the pad never moves: words, a Why and a clash come and go above it', async
   }
 });
 
+test('320x568: long words, closed, then Pause and back: still closed, and the puzzle goes on (it froze here)', async ({
+  page,
+}) => {
+  test.skip(!test.info().project.name.endsWith('-phone'), 'sets its own phone size');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await startEasy(page);
+  for (let k = 0; k < 3; k++) await page.keyboard.press('h');
+  await page.locator('.stage-words').getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Keep playing' }).click({ timeout: 4000 });
+  await expect(page.getByRole('button', { name: 'Read it again' })).toBeVisible();
+  await expect(page.locator('.stage-words')).toHaveCount(0);
+  await empties(page).first().click();
+  await expect(empties(page).first()).toHaveClass(/is-sel/);
+});
+
 test('the timer’s spoken name is the time on the clock, not the time it started (T15)', async ({ page }) => {
   await startEasy(page);
   const timer = page.getByRole('timer');
