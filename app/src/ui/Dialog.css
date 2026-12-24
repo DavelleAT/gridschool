@@ -65,8 +65,13 @@
     padding-block: 16px calc(12px + var(--safe-b));
   }
   .ui-dialog-actions {
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-top: 14px;
+  }
+  /* the main answer keeps a row of its own */
+  .ui-dialog-actions > :first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 /* in the page flow (the gallery) */

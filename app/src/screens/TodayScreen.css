@@ -220,13 +220,13 @@
     font-size: min(46px, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)));
   }
   .today-next-row {
-    margin-top: 6px;
+    margin-top: 4px;
   }
   .today-mini {
     width: 108px;
   }
   .today-next-go {
-    margin-top: 10px;
+    margin-top: 8px;
   }
   /* the list's first task sits above the tab bar (Codex C17) */
   .today-sec {

@@ -463,10 +463,7 @@ test.describe('behavior', () => {
       .first()
       .evaluate((cell) => {
         const after = getComputedStyle(cell, '::after');
-        const size = after.backgroundSize
-          .split(',')[0]!
-          .trim()
-          .replace(/\s+(?!.*[(]).*$/, '');
+        const size = /^(?:\w+\([^)]*\)|\S+)/.exec(after.backgroundSize)?.[0] ?? '';
         // the background's width, laid on a probe the size of the square (a % is of the square)
         const probe = document.createElement('i');
         probe.style.cssText = `position:absolute;left:0;top:0;height:1px;width:${size}`;

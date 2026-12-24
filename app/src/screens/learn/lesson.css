@@ -305,9 +305,16 @@
 .q-screen > .ui-panel {
   margin-top: 12px;
 }
+/* on a phone it reaches both edges, past the page's own margins */
+@media (max-width: 759px) {
+  .q-screen > .ui-panel {
+    max-width: none;
+    margin-inline: calc(-1 * var(--side));
+  }
+}
 @media (max-width: 340px) {
   .q-screen > .ui-panel {
-    padding: 16px 16px calc(var(--bottom) + 2px);
+    padding: 16px 20px calc(var(--bottom) + 2px);
   }
 }
 .q-ask {

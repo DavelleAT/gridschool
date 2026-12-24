@@ -774,7 +774,7 @@ test('Today: the week, Next up by name with its own board and steps, Today’s l
     /Practice(, done)?$/,
     /Use it(, done)?$/,
   ]);
-  await expect(next.locator('.today-steps li.is-now')).toHaveText(/^2\s*Practice$/);
+  await expect(next.locator('.today-steps li.is-now')).toHaveText('Practice');
   // the button says what's left and opens that step (A13, C10)
   await expect(next.getByRole('link', { name: 'Pass Practice' })).toHaveAttribute('href', '#/learn/elim/practice');
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();

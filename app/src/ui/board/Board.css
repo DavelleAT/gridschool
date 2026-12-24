@@ -323,7 +323,7 @@
   background: var(--shape-ok) no-repeat top 3px right 3px / max(8px, 22%) max(8px, 22%);
 }
 .board-shapes .board-cell.is-wrong::after {
-  background: var(--shape-bad) no-repeat top 3px right 3px / max(8px, 26%) max(8px, 26%);
+  background: var(--shape-bad) no-repeat top 2px right 2px / clamp(14px, 34%, 18px) clamp(14px, 34%, 18px);
 }
 /* Use it can shrink to 21px squares. Keep the warning on the perimeter throughout the lesson. */
 .use-board-fit .board-shapes .board-cell.is-wrong::after {
