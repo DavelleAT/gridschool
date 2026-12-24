@@ -28,7 +28,8 @@ async function misses(el: Locator, inset = 1, below = 0): Promise<string[]> {
     (node, [inset, below]) => {
       const r = node.getBoundingClientRect();
       // a rounded corner's point sits on its curve, not in the box's square corner
-      const c = (parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0) * 0.3 + inset;
+      const round = getComputedStyle(node).borderTopLeftRadius;
+      const c = (parseFloat(round) || 0) * (round.endsWith('%') ? r.width / 100 : 1) * 0.3 + inset;
       const pts: [number, number][] = [];
       const cx = r.left + r.width / 2,
         cy = r.top + r.height / 2;
@@ -114,24 +115,34 @@ for (const [w, h] of SIZES) {
     expect(await page.locator('[inert]').count()).toBe(0);
   });
 
-  test(`${String(w)}x${String(h)}: a lesson's Close takes every tap on its face and lip; Watch keeps its own (B2)`, async ({
+  test(`${String(w)}x${String(h)}: Close takes every tap on it, 44px or more each way; the lesson steps keep their own (B2)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: w, height: h });
-    await open(page, 'learn/xwing/practice', (s) => {
-      s.learn.lessons.xwing = { ...(s.learn.lessons.xwing ?? {}), warm: true } as never;
-    });
-    const close = page.getByRole('button', { name: 'Close the lesson' });
-    await expect(close).toBeVisible();
-    // the face, 1px in from each edge, and its 3px lip
-    expect(await misses(close, 1, 2), 'Close: points that miss it').toEqual([]);
-    // every step still takes taps on its own words and underline (3px in: Watch's top 2px padding meets Close's lip)
-    for (const step of await page.locator('.lesson-stage').all())
-      expect(await misses(step, 3), `${(await step.textContent()) ?? ''}: points that miss it`).toEqual([]);
-    // a real tap 2px above Close's bottom edge closes the lesson; it doesn't open Watch
-    const b = (await close.boundingBox())!;
-    await page.mouse.click(b.x + b.width / 2, b.y + b.height - 2);
-    await expect(page).toHaveURL(/#\/learn$/);
+    for (const [what, route, steps] of [
+      ['the warm-up', 'learn/pointing/practice', 0],
+      ['Practice', 'learn/xwing/practice', 0],
+      ['a level check', 'learn/checkpoint/basics', 0],
+      ['Spot', 'learn/xwing/spot', 4],
+    ] as const) {
+      await open(page, route, (s) => {
+        s.learn.lessons.xwing = { ...(s.learn.lessons.xwing ?? {}), warm: true } as never;
+      });
+      const close = page.getByRole('button', { name: /^Close the (lesson|check)$/ });
+      await expect(close).toBeVisible();
+      const b = (await close.boundingBox())!;
+      expect(Math.min(b.width, b.height), `${what}: Close's size`).toBeGreaterThanOrEqual(44);
+      expect(Math.min(b.x, b.y), `${what}: Close is all on screen`).toBeGreaterThanOrEqual(0);
+      // over the lesson steps it has a 3px lip under it too
+      expect(await misses(close, 1, steps ? 2 : 0), `${what}: points that miss Close`).toEqual([]);
+      // where the lesson has steps, each still takes taps on its own words and underline
+      await expect(page.locator('.lesson-stage')).toHaveCount(steps);
+      for (const step of await page.locator('.lesson-stage').all())
+        expect(await misses(step, 3), `${(await step.textContent()) ?? ''}: points that miss it`).toEqual([]);
+      // a real tap 2px above Close's bottom edge closes the screen; it doesn't open what's under it
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height - 2);
+      await expect(page, what).toHaveURL(/#\/learn$/);
+    }
   });
 }
 
