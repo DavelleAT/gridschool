@@ -205,14 +205,12 @@ export interface Settings {
   haptics: boolean;
   /** animations on; the phone's reduce-motion setting turns them off whatever this says */
   motion: boolean;
-  /** wrong digits turn red and shake */
+  /** wrong numbers are struck through and shake */
   showMistakes: boolean;
   /** a small shape on right and wrong squares */
   colorBlindShapes: boolean;
   /** pencil in every possible digit (full notes only) */
   autoNotes: boolean;
-  /** the small count of each digit still to place, on the number keys (Play and lessons). New; default on. */
-  numbersLeft: boolean;
   showTimer: boolean;
   highlightMatching: boolean;
   highlightPeers: boolean;

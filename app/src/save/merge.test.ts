@@ -216,7 +216,7 @@ describe('the switch, when the player used both versions after the preview impor
           s,
           (x) => ({
             ...x,
-            settings: { ...x.settings, sound: true, numbersLeft: false },
+            settings: { ...x.settings, sound: true },
             play: { ...x.play, n: [3, 0, 0, 0], cur: [2, -1, -1, -1] },
           }),
           setPlayGame(0, 2, game(100, 5)),
@@ -236,8 +236,7 @@ describe('the switch, when the player used both versions after the preview impor
     );
     const s = runSwitchMigration(adapter, T0 + 10 * HOUR).save;
     expect(s.settings).toMatchObject({ theme: 'dark', sound: false });
-    // only the new app has Numbers left and the intro: from the preview
-    expect(s.settings.numbersLeft).toBe(false);
+    // only the new app has the intro: from the preview
     expect(s.app.intro).toBe('done');
     expect(s.play.cur).toEqual([4, -1, -1, -1]);
     expect(s.play.n).toEqual([5, 1, 0, 0]);
@@ -335,7 +334,7 @@ describe('mergeSaves', () => {
     }),
     set('scan', { stage: 'done', mastered: true, passed: true, cheer: true }),
     recordSolve(1, 250),
-    (s) => ({ ...s, app: { ...s.app, intro: 'skipped' }, settings: { ...s.settings, numbersLeft: false } }),
+    (s) => ({ ...s, app: { ...s.app, intro: 'skipped' }, settings: { ...s.settings, showTimer: false } }),
   );
 
   it('a save merged with itself is the same save (a rollback and back with no play changes nothing)', () => {

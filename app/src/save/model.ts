@@ -26,7 +26,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   showMistakes: true,
   colorBlindShapes: false,
   autoNotes: false,
-  numbersLeft: true,
   showTimer: true,
   highlightMatching: true,
   highlightPeers: true,
@@ -52,7 +51,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     'showMistakes',
     'colorBlindShapes',
     'autoNotes',
-    'numbersLeft',
     'showTimer',
     'highlightMatching',
     'highlightPeers',
@@ -65,7 +63,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   return s;
 }
 
-export function settingsFromLegacy(theme: ThemePref, prefs: LegacyPrefs, numbersLeft: boolean): Settings {
+export function settingsFromLegacy(theme: ThemePref, prefs: LegacyPrefs): Settings {
   return {
     theme,
     sound: prefs.sound,
@@ -74,7 +72,6 @@ export function settingsFromLegacy(theme: ThemePref, prefs: LegacyPrefs, numbers
     showMistakes: prefs.mistakes,
     colorBlindShapes: prefs.shapes,
     autoNotes: prefs.auto,
-    numbersLeft,
     showTimer: prefs.timer,
     highlightMatching: prefs.match,
     highlightPeers: prefs.peers,
@@ -136,7 +133,6 @@ const PLAY_GAME_KEY = /^play:\d+:\d+$/;
 export const playGameKey = (level: number, n: number): string => 'play:' + String(level) + ':' + String(n);
 
 export interface FromLegacyExtras {
-  numbersLeft?: boolean;
   stats?: Stats;
   meta?: Partial<SaveMeta>;
   rev?: number;
@@ -153,7 +149,7 @@ export function fromLegacy(L: LegacyStored, extras: FromLegacyExtras = {}): Save
     schema: SCHEMA,
     rev: extras.rev ?? 0,
     updatedAt: now,
-    settings: settingsFromLegacy(L.theme, L.prefs, extras.numbersLeft ?? DEFAULT_SETTINGS.numbersLeft),
+    settings: settingsFromLegacy(L.theme, L.prefs),
     learn: { lessons: L.lessons, last: L.last, folded: L.folded, keep: L.keep, how: L.how, sessions },
     today: { streak: L.streak, days: L.days },
     play: { ...L.play, games },
@@ -235,7 +231,6 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
   });
   const rev = Number.isSafeInteger(raw.rev) && (raw.rev as number) >= 0 ? (raw.rev as number) : 0;
   const save = fromLegacy(legacy, {
-    numbersLeft: settings.numbersLeft,
     stats: sanitizeStats(raw.stats),
     meta: sanitizeMeta(raw.meta, now),
     rev,

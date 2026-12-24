@@ -256,7 +256,16 @@ async function healthy(spare: Spare): Promise<Built> {
     expect(s.flush()).toBe(true);
   }
   s.dispose(false);
-  return { data: new Map(a.data), firstRev };
+  const data = new Map(a.data);
+  // main's save still had the "Numbers left" setting, so this one does too: the sweep runs on a save as main left it,
+  // the same cases in the same order, and the setting this build no longer knows changes nothing
+  for (const key of [NEXT_KEYS.save, NEXT_KEYS.lastGood]) {
+    const text = data.get(key) ?? '';
+    const old = text.replace(/("autoNotes":(?:true|false),)/, '$1"numbersLeft":true,');
+    expect(old).not.toBe(text);
+    data.set(key, old);
+  }
+  return { data, firstRev };
 }
 
 // ---------------------------------------------------------------- what the player keeps, part by part

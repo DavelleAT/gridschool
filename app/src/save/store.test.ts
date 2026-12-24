@@ -139,7 +139,7 @@ describe('the live app keys are never written, moved or deleted (before the swit
       adapter: localStorageAdapter({ allowLiveKeys: false }),
       writeDelay: 0,
     });
-    store.setSettings({ theme: 'dark', numbersLeft: false });
+    store.setSettings({ theme: 'dark', showTimer: false });
     store.update(markPractice('play'));
     store.update(recordSolve(1, 300));
     store.flush();
@@ -339,14 +339,14 @@ describe('bad data never wipes progress', () => {
 
   it('a hand-edited field falls back on its own; the rest of the save stays', () => {
     const s = JSON.parse(good()) as Record<string, Record<string, unknown>>;
-    s.settings = { ...s.settings, sound: 'loud', numbersLeft: false };
+    s.settings = { ...s.settings, sound: 'loud', showTimer: false, numbersLeft: false };
     (s.play as Record<string, unknown>).level = 9;
     s.stats = { solved: 'x', best: [5, -1, null, 'y'] };
     const store = new SaveStore({
       adapter: memoryAdapter({ [NEXT_KEYS.switched]: '1', [NEXT_KEYS.save]: JSON.stringify(s) }),
     });
     expect(store.status).toMatchObject({ loadedFrom: 'save', recovered: false });
-    expect(store.get().settings).toMatchObject({ sound: false, numbersLeft: false });
+    expect(store.get().settings).toEqual({ ...DEFAULT_SETTINGS, theme: store.get().settings.theme, showTimer: false });
     expect(store.get().play.level).toBe(0);
     expect(store.get().stats).toEqual({ solved: [0, 0, 0, 0], best: [5, null, null, null] });
     expect(store.get().learn.lessons.scan?.mastered).toBe(true);
@@ -433,7 +433,6 @@ describe('settings', () => {
       showMistakes: true,
       colorBlindShapes: false,
       autoNotes: false,
-      numbersLeft: true,
       showTimer: true,
       highlightMatching: true,
       highlightPeers: true,
@@ -460,7 +459,7 @@ describe('settings', () => {
       bigText: true,
       shapes: true,
     };
-    const s = settingsFromLegacy('dark', prefs, false);
+    const s = settingsFromLegacy('dark', prefs);
     expect(s).toEqual({
       theme: 'dark',
       sound: true,
@@ -469,7 +468,6 @@ describe('settings', () => {
       showMistakes: false,
       colorBlindShapes: true,
       autoNotes: true,
-      numbersLeft: false,
       showTimer: false,
       highlightMatching: false,
       highlightPeers: false,
@@ -482,7 +480,7 @@ describe('settings', () => {
   it('junk settings fall back one by one', () => {
     expect(sanitizeSettings('x')).toEqual(DEFAULT_SETTINGS);
     expect(
-      sanitizeSettings({ theme: 'pink', numbersLeft: 'no', noteStyle: 'marks', textSize: 'huge', sound: true }),
+      sanitizeSettings({ theme: 'pink', showTimer: 'no', noteStyle: 'marks', textSize: 'huge', sound: true }),
     ).toEqual({
       ...DEFAULT_SETTINGS,
       noteStyle: 'marks',

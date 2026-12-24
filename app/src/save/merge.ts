@@ -5,7 +5,7 @@
 // mastered), every answer once, the Use it boards solved by either; Spot practice at the best level reached, its
 // stream where it got furthest; Keep sharp where it got furthest; every practice day and what was done that day;
 // per difficulty the most puzzles solved and the best time. Settings, the place in the app and the open Play puzzles
-// come from the side used last (`recent`); only the new app keeps Numbers left, the intro and the save's history, so
+// come from the side used last (`recent`); only the new app keeps the intro and the save's history, so
 // those always come from `app`. The other side's own copy stays parked on disk by the caller.
 // A "Start over" on one side doesn't erase the other side's progress: keeping progress wins.
 import { localDay } from './legacy';
@@ -92,7 +92,7 @@ export function mergeSaves(app: SaveV1, live: SaveV1, recent: Recent, now: numbe
     schema: 1,
     rev: app.rev + 1,
     updatedAt: now,
-    settings: { ...R.settings, numbersLeft: app.settings.numbersLeft },
+    settings: R.settings,
     learn: {
       lessons,
       last: R.learn.last ?? O.learn.last,

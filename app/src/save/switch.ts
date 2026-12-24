@@ -113,7 +113,7 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
     const extras = aside;
     save = fromLegacy(live.progress, {
       now,
-      ...(extras ? { numbersLeft: extras.settings.numbersLeft, stats: extras.stats } : {}),
+      ...(extras ? { stats: extras.stats } : {}),
       meta: {
         createdAt: extras?.meta.createdAt ?? now,
         importedFrom: live.source,
@@ -141,7 +141,7 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
  * If the live key holds something else, the two saves are merged (merge.ts): nothing either side made is lost, and the
  * live app's side counts as the one used last (only one app saves at a time, and this app reconciles before it
  * writes again), unless that record is gone, when the saves' own dates decide. The new app's own extras (stats,
- * Numbers left, the intro) and the save's history come from `current`.
+ * the intro) and the save's history come from `current`.
  * Null when the live key holds this save (or is as this app left it, or empty). If this app's save went further than
  * the live key (a write to it was refused, or a cached preview saved), the caller writes the live key again.
  */
@@ -158,7 +158,7 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   return save;
 }
 
-/** What only the new app keeps beyond stats and Numbers left (the old app drops it): the beginner intro's state. */
+/** What only the new app keeps beyond stats (the old app drops it): the beginner intro's state. */
 function withOwnExtras(save: SaveV1, from: SaveV1 | null): SaveV1 {
   const intro = from?.app.intro;
   return intro && !save.app.intro ? { ...save, app: { ...save.app, intro } } : save;

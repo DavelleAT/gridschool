@@ -18,7 +18,7 @@ import {
 } from './backup';
 import { LESSON_IDS, NEXT_KEYS } from './ids';
 import { sanitizeLegacy } from './legacy';
-import { fromLegacy, playGameKey, readPlayGame, toLegacy } from './model';
+import { freshSave, fromLegacy, playGameKey, readPlayGame, toLegacy } from './model';
 import { memoryAdapter } from './storage';
 import { SaveStore } from './store';
 import type { LegacyStored, SaveV1 } from './types';
@@ -54,7 +54,6 @@ describe('a code from the live app restores here', () => {
         expect(code.startsWith(compress ? 'GS1.' : 'GS0.')).toBe(true);
         const d = await readBackupCode(code);
         expect(stripped(d.progress)).toBe(codeView(shape.save));
-        expect(d.numbersLeft).toBeNull();
         expect(d.stats).toBeNull();
       }
     });
@@ -77,7 +76,7 @@ describe('a code from the live app restores here', () => {
 describe('a code from here restores in the live app', () => {
   for (const shape of REAL)
     it(shape.name, async () => {
-      const save = fromLegacy(sanitizeLegacy(viaJSON(shape.save)), { numbersLeft: false });
+      const save = fromLegacy(sanitizeLegacy(viaJSON(shape.save)));
       for (const compress of [true, false]) {
         const code = await makeBackupCode(save, { compress });
         expect(code.startsWith(compress ? 'GS1.' : 'GS0.')).toBe(true);
@@ -87,7 +86,6 @@ describe('a code from here restores in the live app', () => {
 
   it('round trip: here -> live app -> here keeps everything a code carries', async () => {
     const save = fromLegacy(sanitizeLegacy(viaJSON(SHAPES.find((s) => s.name === 'v7-full')?.save)), {
-      numbersLeft: false,
       stats: { solved: [3, 1, 0, 2], best: [200, 300, null, 900] },
     });
     // here -> live app (restored there) -> a new code from the live app -> here
@@ -96,15 +94,13 @@ describe('a code from here restores in the live app', () => {
     const back = await readBackupCode(await old.makeBackupCode());
     expect(stripped(back.progress)).toBe(stripped(toLegacy(save)));
     // the live app doesn't know the new app's extras, so they don't survive its code
-    expect(back.numbersLeft).toBeNull();
     expect(back.stats).toBeNull();
     // a code straight from here keeps them
     const direct = await readBackupCode(await makeBackupCode(save));
-    expect(direct.numbersLeft).toBe(false);
     expect(direct.stats).toEqual({ solved: [3, 1, 0, 2], best: [200, 300, null, 900] });
   });
 
-  it('carries the live app list of fields, plus the four extras', () => {
+  it('carries the live app list of fields, plus the three extras', () => {
     const p = backupPayload(fromLegacy(sanitizeLegacy(null)));
     expect(Object.keys(p).sort()).toEqual(
       [
@@ -125,7 +121,16 @@ describe('a code from here restores in the live app', () => {
       ].sort(),
     );
     expect(p.v).toBe(7);
-    expect((p.prefs as Record<string, unknown>).numbersLeft).toBe(true);
+  });
+
+  // "Numbers left on keys" was a setting until the redesign's round 2
+  it('a code made when the app still had Numbers left opens, and the setting is simply gone', async () => {
+    const save = fromLegacy(sanitizeLegacy(viaJSON(SHAPES.find((s) => s.name === 'v7-full')?.save)));
+    const p = backupPayload(save);
+    const text = JSON.stringify({ ...p, prefs: { ...(p.prefs as object), numbersLeft: false } });
+    const d = await readBackupCode('GS0.' + Buffer.from(text).toString('base64url'));
+    expect(stripped(d.progress)).toBe(stripped(toLegacy(save)));
+    expect(restoredSave(freshSave(), d).settings).toEqual(save.settings);
   });
 });
 
@@ -184,13 +189,12 @@ describe('restoring through the store', () => {
   const started = (): { store: SaveStore; adapter: ReturnType<typeof memoryAdapter> } => {
     const adapter = memoryAdapter();
     const store = new SaveStore({ adapter, writeDelay: 0 });
-    store.setSettings({ numbersLeft: false });
     store.update(updateLesson('scan', (L) => ({ ...L, seen: true })));
     store.flush();
     return { store, adapter };
   };
 
-  it('a code replaces progress and settings, keeps this device numbersLeft when the code has none', async () => {
+  it('a code replaces progress and settings, from the live app', async () => {
     const { store } = started();
     const code = await oldCode(SHAPES.find((s) => s.name === 'v7-full')?.save);
     const check = await store.checkRestore(code, 'play');
@@ -203,7 +207,6 @@ describe('restoring through the store', () => {
     const s = store.get();
     expect(s.settings.theme).toBe('dark');
     expect(s.settings.noteStyle).toBe('marks');
-    expect(s.settings.numbersLeft).toBe(false);
     expect(s.app).toEqual({ welcomed: true, where: 'play' });
     expect(s.play.games).toEqual({});
     expect(s.learn.lessons.kite?.stage).toBe('spot');
@@ -580,7 +583,6 @@ describe('a code holds the unfinished lessons and the bests too (A3)', () => {
         sound: false,
         bigText: false,
         shapes: false,
-        numbersLeft: true,
       },
       play: { level: 0, mode: 'coach', n: [0, 0, 0, 0], cur: [-1, -1, -1, -1], tip: false },
       lessons: Object.fromEntries(LESSON_IDS.map((id) => [id, lesson])),

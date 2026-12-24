@@ -29,7 +29,6 @@ function previewOver(liveText: string): Record<string, string> {
   const a = memoryAdapter({ [LIVE_KEYS.store]: liveText }, { allowLiveKeys: false });
   const s = new SaveStore({ adapter: a, ownLiveKeys: false });
   s.update((x) => ({ ...x, stats: { solved: [4, 0, 0, 0], best: [120, null, null, null] } }));
-  s.setSettings({ numbersLeft: false });
   s.update((x) => ({ ...x, app: { ...x.app, intro: 'done' } }));
   s.dispose();
   return Object.fromEntries(a.data);
@@ -92,7 +91,6 @@ describe('with the flag on (the switch)', () => {
     const r = runSwitchMigration(adapter, 1);
     expect(r.source).toBe('preview');
     expect(r.save.stats.solved[0]).toBe(4);
-    expect(r.save.settings.numbersLeft).toBe(false);
     expect(adapter.data.get(LIVE_KEYS.store)).toBe(JSON.stringify(toLegacy(r.save)));
   });
 
@@ -110,7 +108,6 @@ describe('with the flag on (the switch)', () => {
     expect(r.save.meta.liveFingerprint).toBe(fingerprint(played));
     // the new app's own extras come along
     expect(r.save.stats.solved[0]).toBe(4);
-    expect(r.save.settings.numbersLeft).toBe(false);
     expect(r.save.app.intro).toBe('done');
     expect(parseSave(adapter.data.get(PREVIEW_ASIDE_KEY) ?? null).kind).toBe('ok');
   });
@@ -301,7 +298,6 @@ describe('verification blocker: the rebuild back after a rollback (flag off in t
     await settle(60);
     expect(first.getStatus()).toMatchObject({ loadedFrom: 'switch', canSave: true });
     first.update(recordSolve(1, 300)); // the new app's own stats: they stay
-    first.setSettings({ numbersLeft: false });
     first.flush();
     // rollback: the live app asks for its claim and gets it
     const liveTab = tabs.tab({ allowLiveKeys: true });
@@ -341,7 +337,6 @@ describe('verification blocker: the rebuild back after a rollback (flag off in t
     expect(again.get().learn.lessons.notes?.mastered).toBe(true);
     // the new app's own extras survive
     expect(again.get().stats.solved[1]).toBe(1);
-    expect(again.get().settings.numbersLeft).toBe(false);
     expect(again.getStatus().loadedFrom).toBe('live');
   });
 
@@ -414,7 +409,7 @@ describe('a rollback and back keeps everything the new app keeps (the old app dr
         applyDone: ['xwing:apply:0'],
       })),
     );
-    store.setSettings({ numbersLeft: false });
+    store.setSettings({ showTimer: false });
     store.flush();
     const before = parseSave(a.data.get(NEXT_KEYS.save) ?? null);
     if (before.kind !== 'ok') throw new Error('no save');

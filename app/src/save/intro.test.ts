@@ -40,7 +40,7 @@ describe('startOver', () => {
   it('drops progress, keeps settings, rev and meta, and opens on Welcome', () => {
     let s = markIntro('done')(freshSave());
     s = markPractice('play')(s);
-    s = { ...s, rev: 12, settings: { ...s.settings, sound: true, numbersLeft: false } };
+    s = { ...s, rev: 12, settings: { ...s.settings, sound: true, showTimer: false } };
     const next = startOver(s);
     expect(next.today.streak.days).toEqual([]);
     expect(next.app.welcomed).toBe(false);

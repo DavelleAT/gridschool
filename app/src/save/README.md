@@ -42,7 +42,7 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
 import { useSave, useSettings, useSaveActions, markPractice, updateLesson } from '../save';
 
 const lessons = useSave((s) => s.learn.lessons); // a section, or a number; re-renders when it changes
-const [settings, setSettings] = useSettings(); // setSettings({ numbersLeft: false })
+const [settings, setSettings] = useSettings(); // setSettings({ showTimer: false })
 const { update } = useSaveActions();
 update(markPractice('spot')); // changes are recipes: (save) => next save
 update(updateLesson('xwing', (L) => ({ ...L, stage: 'apply' })));

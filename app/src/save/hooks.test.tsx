@@ -29,10 +29,10 @@ function Switches() {
     <button
       type="button"
       onClick={() => {
-        set({ numbersLeft: !settings.numbersLeft });
+        set({ showTimer: !settings.showTimer });
       }}
     >
-      {settings.numbersLeft ? 'counts on' : 'counts off'}
+      {settings.showTimer ? 'timer on' : 'timer off'}
     </button>
   );
 }
@@ -41,12 +41,12 @@ describe('hooks', () => {
   it('useSettings reads and changes a setting, and re-renders', () => {
     render(<Switches />);
     const b = screen.getByRole('button');
-    expect(b.textContent).toBe('counts on');
+    expect(b.textContent).toBe('timer on');
     act(() => {
       b.click();
     });
-    expect(b.textContent).toBe('counts off');
-    expect(getSaveStore().get().settings.numbersLeft).toBe(false);
+    expect(b.textContent).toBe('timer off');
+    expect(getSaveStore().get().settings.showTimer).toBe(false);
   });
 
   it('useSave re-renders for its part only', () => {
@@ -87,7 +87,7 @@ describe('hooks', () => {
       screen.getByRole('button').click();
     });
     getSaveStore().flush();
-    expect(adapter.data.get(NEXT_KEYS.save)).toContain('"numbersLeft":false');
+    expect(adapter.data.get(NEXT_KEYS.save)).toContain('"showTimer":false');
     expect(localStorage.getItem(NEXT_KEYS.save)).toBeNull();
   });
 });

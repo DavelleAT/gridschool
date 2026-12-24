@@ -1,10 +1,9 @@
 // Backup codes, in the live app's format both ways: 'GS1.' + base64url(deflate-raw(JSON)), or 'GS0.' + base64url(JSON)
 // where the browser can't compress. The JSON is the live app's stored save minus unfinished games and sessions
 // (see makeBackupCode / readBackupCode in the live app's js/app.js). A code from the live app restores here, and a
-// code from here restores in the live app. Four extras ride along that the live app ignores: prefs.numbersLeft,
-// stats, games (every unfinished Play puzzle, one per difficulty, without its undo steps: T3) and learnSessions (the
-// unfinished lessons and the Practice and checkpoint bests, review 4 A3; not under 'sessions', which the live app
-// would read).
+// code from here restores in the live app. Three extras ride along that the live app ignores: stats,
+// games (every unfinished Play puzzle, one per difficulty, without its undo steps: T3) and learnSessions (the unfinished
+// lessons and the Practice and checkpoint bests, review 4 A3; not under 'sessions', which the live app would read).
 import { LESSON_IDS, PLAY_LEVELS } from './ids';
 import { LEGACY_VERSION, kindStreakOf, sanitizeLegacyOrThrow } from './legacy';
 import {
@@ -82,7 +81,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
   return {
     v,
     theme,
-    prefs: { ...prefs, numbersLeft: s.settings.numbersLeft },
+    prefs,
     play,
     lessons,
     days,
@@ -138,7 +137,6 @@ export class BackupCodeError extends Error {
 export interface DecodedCode {
   progress: LegacyStored;
   /** the new app's extras, when the code came from the new app */
-  numbersLeft: boolean | null;
   stats: Stats | null;
   /** unfinished Play puzzles, when the code carries them ('play:<level>:<n>' -> the saved game) */
   games: Record<string, unknown>;
@@ -204,11 +202,6 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
     ? (lessons as unknown[])
     : LESSON_IDS.filter((id) => Object.hasOwn(lessons, id)).map((id) => (lessons as Record<string, unknown>)[id]);
   if (!skills.every(isSkillRecord)) throw new BackupCodeError('shape');
-  const prefs = r.prefs;
-  const numbersLeft =
-    typeof prefs === 'object' && prefs !== null && typeof (prefs as Record<string, unknown>).numbersLeft === 'boolean'
-      ? ((prefs as Record<string, unknown>).numbersLeft as boolean)
-      : null;
   let progress: LegacyStored;
   try {
     progress = sanitizeLegacyOrThrow(raw);
@@ -217,7 +210,6 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
   }
   return {
     progress,
-    numbersLeft,
     stats: typeof r.stats === 'object' && r.stats !== null ? sanitizeStats(r.stats) : null,
     games: codeGames(r.games, progress),
     sessions: codeSessions(r.learnSessions),
@@ -363,14 +355,12 @@ export const restoreErrorMessage = (e: unknown): string =>
  * The save a restore would leave, from a decoded code and this device's save. Like the live app: the code replaces
  * progress and settings, Welcome counts as done. The code's unfinished Play puzzles and lessons come back, with its
  * Practice and checkpoint bests (A3); a code from the live app, or from before review 4, has none of those, and this
- * device's go, as they always did. This device keeps its own numbersLeft when the code has none (a live-app code),
- * its intro, and its history of where the save came from.
+ * device's go, as they always did. This device keeps its intro, and its history of where the save came from.
  */
 export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'play' = 'home'): SaveV1 {
   const next = fromLegacy(
     { ...d.progress, welcomed: true, where, sessions: { ...d.sessions, ...d.games } },
     {
-      numbersLeft: d.numbersLeft ?? current.settings.numbersLeft,
       stats: d.stats ?? current.stats,
       meta: current.meta,
       rev: current.rev,
