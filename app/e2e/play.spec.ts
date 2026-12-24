@@ -848,6 +848,8 @@ test.describe('iPhone haptics', () => {
   });
   test('a tap on a key lands on its switch and still places the number', async ({ page }) => {
     await page.goto('./#/play');
+    // openSetup loads the page again: leaving mid-load, WebKit reports the cancelled CSS as an error
+    await page.waitForLoadState('networkidle');
     const hasSwitch = await page.evaluate(() => 'switch' in HTMLInputElement.prototype);
     test.skip(!hasSwitch, 'this browser has no native switch (only Safari does)');
     await openSetup(page);
