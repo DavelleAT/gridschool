@@ -1,8 +1,8 @@
 // Motion: what moves, how long, and when it only fades.
 //   Press        120ms, down 3px, the lip shrinks (CSS :active on buttons and keys).
-//   Place digit  pops in .7 > 1.02 > 1, 200ms, on the pop spring (--e-pop).
+//   Place digit  pops in .7 > 1.02 > 1, 200ms, on the pop spring (--spring).
 //   Wrong        the digit turns red and nudges 2px (no shake).
-//   Right        the square fills mint, the panel rises (--e-rise), Pip cheers and its cap pops.
+//   Right        the square fills mint, the panel rises (--glide), Pip cheers and its cap pops.
 //   Solve        a mint wave across the board.
 // The curves are real springs (CSS linear(), from scripts/springs.mjs, in tokens.css). A motion that starts again
 // while it's still running picks up from where the element is, instead of jumping back to its start.
@@ -59,7 +59,7 @@ export const MOTIONS: Record<MotionName, Motion> = {
       { transform: 'scale(1)', opacity: 1 },
     ],
     duration: 200,
-    easing: '--e-pop',
+    easing: '--spring',
   },
   nudge: {
     keyframes: [
@@ -74,12 +74,12 @@ export const MOTIONS: Record<MotionName, Motion> = {
   rise: {
     keyframes: [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
     duration: 360,
-    easing: '--e-rise',
+    easing: '--glide',
   },
   press: {
     keyframes: [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }],
     duration: 240,
-    easing: '--e-press',
+    easing: '--spring',
   },
 };
 

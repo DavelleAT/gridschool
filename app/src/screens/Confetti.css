@@ -13,7 +13,7 @@
   height: 12px;
   border-radius: 3px;
   background: var(--c);
-  animation: confetti-fall var(--dur) var(--e-in) var(--d) both;
+  animation: confetti-fall var(--dur) ease-in var(--d) both;
 }
 @keyframes confetti-fall {
   to {

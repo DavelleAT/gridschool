@@ -1,0 +1,44 @@
+/* A skill's pattern (SkillPic.tsx). It takes the color of the words around it. */
+.skill-pic {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.skill-pic-draw {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* its moving parts draw themselves: over and over on the next skill's tile, once when a skill is mastered */
+.skill-pic-loops .skill-pic-draw {
+  animation: skill-pic-loop 3.6s var(--glide) infinite;
+}
+.skill-pic-once .skill-pic-draw {
+  animation: skill-pic-once 1.6s var(--glide);
+}
+@keyframes skill-pic-loop {
+  0% {
+    transform: scale(var(--sx, 1), var(--sy, 1));
+  }
+  16%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes skill-pic-once {
+  0% {
+    transform: scale(var(--sx, 1), var(--sy, 1));
+  }
+  60%,
+  100% {
+    transform: none;
+  }
+}

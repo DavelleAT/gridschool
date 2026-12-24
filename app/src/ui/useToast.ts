@@ -1,7 +1,7 @@
 // The toast hook: `const toast = useToast(); toast('Code copied.')`. Needs a <ToastProvider> (Toast.tsx) above it.
-import { createContext, use, type ReactNode } from 'react';
+import { createContext, use } from 'react';
 
-export type ShowToast = (message: string, icon?: ReactNode) => void;
+export type ShowToast = (message: string) => void;
 export const ToastContext = createContext<ShowToast | null>(null);
 
 export function useToast(): ShowToast {

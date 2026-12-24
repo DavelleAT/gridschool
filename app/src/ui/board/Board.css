@@ -7,8 +7,8 @@
   width: 100%;
   padding: 3px;
   border-radius: var(--r-board-outer, 14px);
-  background: var(--board);
-  box-shadow: inset 0 0 0 3px var(--board-box);
+  background: var(--cell);
+  box-shadow: inset 0 0 0 3px var(--ink);
   user-select: none;
   -webkit-user-select: none;
   position: relative;
@@ -23,11 +23,11 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border-right: 1px solid var(--cell-line, var(--board-line));
-  border-bottom: 1px solid var(--cell-line, var(--board-line));
+  border-right: 1px solid var(--cell-line, var(--ink-2));
+  border-bottom: 1px solid var(--cell-line, var(--ink-2));
   background: transparent;
-  color: var(--given);
-  transition: background-color var(--t-base) var(--e-out);
+  color: var(--ink);
+  transition: background-color var(--t-fade) var(--glide);
   -webkit-tap-highlight-color: transparent;
 }
 /* (of-type: a lesson's overlay comes after the last row, so the last row isn't the last child: re-check N9) */
@@ -38,15 +38,15 @@
   border-bottom: 0;
 }
 .board-cell.board-br {
-  border-right: 2.5px solid var(--cell-box, var(--board-box));
+  border-right: 2.5px solid var(--cell-box, var(--ink));
 }
 .board-cell.board-bb {
-  border-bottom: 2.5px solid var(--cell-box, var(--board-box));
+  border-bottom: 2.5px solid var(--cell-box, var(--ink));
 }
 /* on a bright fill (right, selected, the answer) the grid lines turn ink so they still show */
 .board-cell:is(.m-right, .m-answer, .is-sel) {
-  --cell-line: var(--board-line-bright);
-  --cell-box: var(--board-line-bright);
+  --cell-line: var(--ink);
+  --cell-box: var(--ink);
 }
 .board-row:first-of-type .board-cell:first-child {
   border-top-left-radius: 11px;
@@ -64,11 +64,11 @@
   position: relative;
   z-index: 1;
   display: block;
-  font: 700 clamp(14px, 7cqi, 30px) / 1 var(--f-board);
-  color: var(--given);
+  font: 700 clamp(14px, 7cqi, 30px)/1 var(--num);
+  color: var(--ink);
 }
 .board-cell.is-user .board-digit {
-  color: var(--user);
+  color: var(--mine);
   font-weight: 800;
 }
 
@@ -88,9 +88,9 @@
   inset: 3px;
 }
 .board-notes i {
-  font: 700 clamp(9px, 3.5cqi, 15px) / 1 var(--f-body);
+  font: 700 clamp(9px, 3.5cqi, 15px) / 1 var(--text);
   font-style: normal;
-  color: var(--note);
+  color: var(--ink);
   display: grid;
   place-items: center;
 }
@@ -101,8 +101,8 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  color: var(--user);
-  font-family: var(--f-board);
+  color: var(--mine);
+  font-family: var(--num);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -196,32 +196,32 @@
 
 /* ---- states, weakest first ---- */
 .board-cell.is-peer {
-  background: var(--cell-peer);
+  background: var(--peer);
 }
 .board-cell.is-same {
-  background: var(--cell-same);
+  background: var(--beam);
 }
 .board-cell.is-wrong {
-  background: var(--tomato-soft);
+  background: var(--open-soft);
 }
 .board-cell.is-wrong .board-digit {
   color: var(--wrong-ink);
 }
 /* lesson marks */
 .board-cell.m-area {
-  background: var(--cell-area);
+  background: var(--beam);
 }
 .board-cell.m-ruledout {
-  background: var(--cell-ruled);
+  background: var(--wash);
   /* hatched where --ruled-hatch differs from the fill (dark, D4); light keeps its plain fill */
-  background-image: repeating-linear-gradient(-45deg, transparent 0 5px, var(--ruled-hatch) 5px 6.5px);
+  background-image: repeating-linear-gradient(-45deg, transparent 0 5px, var(--line) 5px 6.5px);
 }
 /* ruled out: its plain notes and marks step back to muted (still 4.5:1) */
 .board-cell.m-ruledout :is(.board-notes i:not([class]), .board-marks b:not([class])) {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .board-cell.m-key {
-  background: var(--sun-soft);
+  background: var(--open-soft);
 }
 .board-cell.m-key .board-digit {
   color: var(--ink);
@@ -229,23 +229,23 @@
 /* the square the intro's words call "the marked square": the selection's sun and ring, so it can't be missed (C8: a
    pale lilac read as nothing at all) */
 .board-cell.m-gap {
-  background: var(--cell-sel);
-  box-shadow: inset 0 0 0 2.5px var(--sel-ring);
+  background: var(--open-soft);
+  box-shadow: inset 0 0 0 2.5px var(--open);
   border-radius: 4px;
-  --cell-line: var(--board-line-bright);
-  --cell-box: var(--board-line-bright);
+  --cell-line: var(--ink);
+  --cell-box: var(--ink);
 }
 .board-cell.m-gap :is(.board-digit, .board-notes i, .board-marks) {
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 /* ink night: a fill bright enough to spot would fail the notes' 4.5:1, so a hint target or Do it (sun-soft) gets a
    bright inner ring instead, and still reads as sun (re-check N8, N10) */
 [data-theme='dark'] .board-cell.m-key:not(.is-sel) {
-  box-shadow: inset 0 0 0 2px var(--sun);
+  box-shadow: inset 0 0 0 2px var(--open);
 }
 /* a wrong number in the marked square (the intro's "sees" step): Play's wrong square, red on pink (D1) */
 .board-cell.m-gap.is-wrong {
-  background: var(--tomato-soft);
+  background: var(--open-soft);
 }
 .board-cell.m-gap.is-wrong .board-digit {
   color: var(--wrong-ink);
@@ -253,62 +253,62 @@
 /* dark: a key square is that sun ring on the board, no fill: sun-soft on the night board read as a muddy mustard
    (D4, which the owner turned down on 3 Dec). .board lifts it over any area or shade fill. */
 [data-theme='dark'] .board .board-cell.m-key:not(.is-sel) {
-  background: var(--board);
+  background: var(--cell);
 }
 .board-cell.m-right {
-  background: var(--mint);
+  background: var(--seen);
   box-shadow: none;
 }
 .board-cell.m-right .board-digit {
-  color: var(--on-mint);
+  color: var(--seen-ink);
 }
 .board-cell.m-right :is(.board-notes i, .board-marks) {
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 .board-cell.m-answer {
-  background: var(--cell-sel);
-  box-shadow: inset 0 0 0 3px var(--sel-ring);
+  background: var(--open-soft);
+  box-shadow: inset 0 0 0 3px var(--open);
 }
 .board-cell.m-answer :is(.board-digit, .board-notes i, .board-marks) {
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 /* a walkthrough's found answer, once its digit shows, is mint: green means right or done (design review M5) */
 .lesson-watch .board-cell.m-answer:has(> .board-digit) {
-  background: var(--mint);
+  background: var(--seen);
   box-shadow: none;
 }
 .lesson-watch .board-cell.m-answer:has(> .board-digit) .board-digit {
-  color: var(--on-mint);
+  color: var(--seen-ink);
 }
 /* a right Practice or Spot answer: the same mint as the intro's right square (D27), not the selection's sun */
 .lesson-board-wrap.is-right .board-cell.m-answer {
-  background: var(--mint);
+  background: var(--seen);
   box-shadow: none;
 }
 .lesson-board-wrap.is-right .board-cell.m-answer :is(.board-digit, .board-ghost) {
-  color: var(--on-mint);
+  color: var(--seen-ink);
   opacity: 1;
 }
 /* a square's row, column and box (the intro): areas, so lilac like every lesson area (D7: blue is for links, green
    for right); the box adds the violet outline. :where keeps these at two classes so the selected sun still wins. */
 .board-cell:where(.m-row, .m-col) {
-  background: var(--cell-area);
+  background: var(--beam);
 }
 /* the box tints lilac as a whole (D-screens intro 2, design review M7), with the violet outline */
 .board-cell.m-box {
-  background: var(--cell-area);
-  box-shadow: inset 0 0 0 2px var(--grape);
+  background: var(--beam);
+  box-shadow: inset 0 0 0 2px var(--mine);
 }
 /* selected wins every fill */
 .board-cell.is-sel {
-  background: var(--cell-sel);
-  box-shadow: inset 0 0 0 2.5px var(--sel-ring);
+  background: var(--open-soft);
+  box-shadow: inset 0 0 0 2.5px var(--open);
   border-radius: 4px;
 }
 .board-cell.is-sel .board-digit,
 .board-cell.is-sel .board-notes i,
 .board-cell.is-sel .board-marks {
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 /* a wrong digit on the yellow selected square: 4.8:1 in both themes */
 .board-cell.is-sel.is-wrong .board-digit {
@@ -316,7 +316,7 @@
 }
 
 .board-cell:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--open);
   outline-offset: 0;
   border-radius: 6px;
   z-index: 2;
@@ -353,14 +353,14 @@
 .board-fx {
   position: absolute;
   inset: 0;
-  background: var(--flash);
+  background: var(--beam);
   opacity: 0;
   pointer-events: none;
 }
 .board-clash {
   z-index: 2;
   fill: none;
-  stroke: var(--tomato);
+  stroke: var(--open);
   stroke-linecap: round;
 }
 .board-clash line {
@@ -374,37 +374,37 @@
 /* ---- the Solved wave (read-only boards with .board-wave): Play's Solved and the intro's first solve, so it's tuned
    in one place. It waits 300ms for Play's banner; a screen can change that with --wave-delay ---- */
 .board-wave .board-cell {
-  animation: board-wave 760ms var(--e-out) both;
+  animation: board-wave 760ms var(--glide) both;
   animation-delay: calc(var(--k) * 30ms + var(--wave-delay, 300ms));
 }
 @keyframes board-wave {
   35% {
-    background: var(--mint);
+    background: var(--seen);
   }
   100% {
-    background: var(--board);
+    background: var(--cell);
   }
 }
 
 /* ---- lesson extras (step 5, lessons): more square marks, marks on single notes, a proposed digit, the overlay ---- */
 .board-cell.m-shade {
-  background: var(--cell-shade);
+  background: var(--beam);
 }
 /* a key square in a shaded area keeps its sun: it's the number the words call "(marked)" (C8: Full notes' feedback
    named marked numbers the shade had painted over) */
 .board-cell.m-shade.m-key:not(.is-sel) {
-  background: var(--sun-soft);
+  background: var(--open-soft);
 }
 /* the squares you picked (Find, Spot): the selection's sun, never the violet of "look here" */
 .board-cell.m-picked {
-  background: var(--cell-sel);
-  box-shadow: inset 0 0 0 3px var(--sel-ring);
+  background: var(--open-soft);
+  box-shadow: inset 0 0 0 3px var(--open);
   border-radius: 6px;
-  --cell-line: var(--board-line-bright);
-  --cell-box: var(--board-line-bright);
+  --cell-line: var(--ink);
+  --cell-box: var(--ink);
 }
 .board-cell.m-picked :is(.board-digit, .board-notes i:not([class]), .board-marks) {
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 /* the answer marks on a picked square read on its sun too */
 .board-cell.m-picked :is(.board-notes i, .board-marks b).n-bad {
@@ -412,15 +412,15 @@
   outline-color: var(--wrong-on-sun);
 }
 .board-cell.m-picked :is(.board-notes i, .board-marks b).n-missing {
-  color: var(--ink-fixed);
-  outline-color: var(--ink-fixed);
+  color: var(--seen-ink);
+  outline-color: var(--seen-ink);
 }
 .board-cell.m-bad {
-  background: var(--tomato-soft);
-  box-shadow: inset 0 0 0 3px var(--tomato);
+  background: var(--open-soft);
+  box-shadow: inset 0 0 0 3px var(--open);
   border-radius: 6px;
-  --cell-line: var(--board-line);
-  --cell-box: var(--board-box);
+  --cell-line: var(--ink-2);
+  --cell-box: var(--ink);
 }
 /* a wrong square keeps its number and notes readable, even while it's still the selected or a picked one (their
    ink is for sun, and vanished on the dark red) */
@@ -434,19 +434,19 @@
    (D9: an inner dashed ring at 6px in crossed them) */
 .board-cell.m-miss {
   border-radius: 6px;
-  outline: 2.5px dashed var(--grape);
+  outline: 2.5px dashed var(--mine);
   outline-offset: -2.5px;
 }
 .board-cell.m-blue {
-  background: var(--cell-blue);
+  background: var(--beam);
 }
 .board-cell.m-orange {
-  background: var(--cell-orange);
+  background: var(--open-soft);
 }
 /* a wrong number keeps Play's wrong square, pink, on any lesson fill under it (D1: the words call it "the red
    square"); the selected one stays sun, with the number red on it */
 .board-cell.is-wrong:not(.is-sel) {
-  background: var(--tomato-soft);
+  background: var(--open-soft);
   background-image: none;
 }
 .board-notes i.n-bad,
@@ -458,23 +458,23 @@
 }
 .board-notes i.n-missing,
 .board-marks b.n-missing {
-  color: var(--note-grape);
-  outline: 1.5px dashed var(--note-grape);
+  color: var(--mine);
+  outline: 1.5px dashed var(--mine);
   outline-offset: -1px;
   border-radius: 3px;
 }
 .board-notes i.n-gone {
-  color: var(--muted);
+  color: var(--ink-2);
   opacity: 0.45;
   text-decoration: line-through;
 }
 .board-ghost {
-  color: var(--mint-d);
+  color: var(--mine);
   opacity: 0.9;
 }
 /* a lesson step fades the squares it isn't about: a lighter ink, not opacity, so they still read at 4.5:1 */
 .board-dim .board-cell:not([class*=' m-']):not(.is-sel) :is(.board-digit, .board-notes i:not([class]), .board-marks) {
-  color: var(--board-dim-ink);
+  color: var(--ink-2);
 }
 .board-overlay {
   position: absolute;
@@ -495,7 +495,7 @@
   font-weight: 800;
   border-radius: 50%;
   /* a hair of board round the badge keeps it apart from a square's ring or an outline */
-  box-shadow: 0 0 0 1px var(--board);
+  box-shadow: 0 0 0 1px var(--cell);
 }
 /* the digit a step smaller than the slot's circle, so it sits on the badge with room round it */
 .board-cell .board-notes i:is(.n-link, .n-red, .n-marked, .n-hi) {
@@ -510,8 +510,8 @@
 }
 .board-cell .board-notes i.n-link,
 .board-cell .board-marks b.n-link {
-  color: var(--note-link-ink);
-  background: var(--note-link-bg);
+  color: var(--seen-ink);
+  background: var(--seen);
 }
 /* Clip only the backing. Its points extend past the number, even in a short Watch slot. */
 .board-cell.m-orange .board-notes i:is(.n-link, .n-hi),
@@ -523,7 +523,7 @@
 }
 .board-cell.m-orange .board-notes i.n-link,
 .board-cell.m-orange .board-marks b.n-link {
-  color: var(--note-orange-ink);
+  color: var(--open-ink);
 }
 .board-cell.m-orange :is(.board-notes i, .board-marks b):is(.n-link, .n-hi)::before {
   content: '';
@@ -531,19 +531,19 @@
   z-index: -1;
   width: max(125%, 1.4em);
   aspect-ratio: 1;
-  background: var(--note-orange-bg);
+  background: var(--open);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 .board-cell.m-orange :is(.board-notes i, .board-marks b).n-hi::before {
-  background: var(--note-hi-bg);
+  background: var(--seen);
 }
 .board-cell .board-notes i:is(.n-red, .n-marked),
 .board-cell .board-marks b:is(.n-red, .n-marked) {
-  color: var(--note-erase-ink);
-  background: var(--note-erase-bg);
+  color: var(--bad-ink);
+  background: var(--bad);
 }
 .board-cell .board-notes i.n-hi,
 .board-cell .board-marks b:is(.n-hi, .n-new) {
-  color: var(--ink-fixed);
-  background: var(--note-hi-bg);
+  color: var(--seen-ink);
+  background: var(--seen);
 }

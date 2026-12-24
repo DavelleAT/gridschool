@@ -5,13 +5,13 @@
   align-items: flex-start;
 }
 .learn-page .screen-header-title {
-  font: 800 40px/1 var(--f-display);
+  font: 700 33px/1.06 var(--num);
   letter-spacing: -0.035em;
 }
 .learn-count {
   margin-top: 6px;
-  font: 700 var(--fs-15)/1.3 var(--f-display);
-  color: var(--muted);
+  font: 700 var(--fs-15)/1.3 var(--text);
+  color: var(--ink-2);
 }
 
 /* ---- the icon column: every icon in the same 52px slot, centered ---- */
@@ -31,43 +31,40 @@
   height: 24px;
 }
 .learn-ic-done {
-  background: var(--mint);
-  color: var(--on-mint);
-  box-shadow: 0 3px 0 var(--mint-d);
+  background: var(--seen);
+  color: var(--seen-ink);
 }
 .learn-ic-now {
   width: 48px;
   height: 48px;
   margin: 0 2px;
   border-radius: var(--r-key);
-  background: var(--sun);
-  color: var(--ink-fixed);
-  box-shadow: 0 4px 0 var(--sun-d);
+  background: var(--open);
+  color: var(--open-ink);
 }
 .learn-ic-now svg {
   width: 26px;
   height: 26px;
 }
 .learn-ic-started {
-  box-shadow: inset 0 0 0 2.5px var(--sun-d);
+  box-shadow: inset 0 0 0 2.5px var(--open);
 }
 .learn-ic-lock {
   width: 36px;
   height: 36px;
   margin: 0 8px;
   border-radius: 10px;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .learn-ic-book {
-  background: var(--sun);
-  color: var(--ink-fixed);
-  box-shadow: 0 3px 0 var(--sun-d);
+  background: var(--open);
+  color: var(--open-ink);
 }
 .learn-ic-cp {
   color: var(--ink);
 }
 .learn-ic-cp.is-locked {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 /* ---- plain ruled rows: How sudoku works, a level's check ---- */
@@ -91,23 +88,23 @@
 }
 .learn-row-text b {
   display: block;
-  font: 800 var(--fs-17)/1.25 var(--f-display);
+  font: 700 var(--fs-17)/1.25 var(--text);
 }
 .learn-row-text span {
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .learn-row-end {
   display: grid;
   place-items: center;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .learn-row-end svg {
   width: 22px;
   height: 22px;
 }
 .learn-cp.is-locked .learn-row-text b {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 /* ---- a level: the badge, then its lessons on a line ---- */
@@ -115,12 +112,12 @@
   margin-top: 8px;
 }
 .learn-tone-mint {
-  --lv: var(--mint);
-  --lv-d: var(--mint-d);
+  --lv: var(--seen);
+  --lv-d: var(--mine);
 }
 .learn-tone-blue {
   --lv: var(--blue-sticker);
-  --lv-d: var(--blue-d);
+  --lv-d: var(--mine);
 }
 .learn-tone-pink {
   --lv: var(--pink);
@@ -131,8 +128,8 @@
   --lv-d: var(--coral-d);
 }
 .learn-tone-sun {
-  --lv: var(--sun);
-  --lv-d: var(--sun-d);
+  --lv: var(--open);
+  --lv-d: var(--open);
 }
 .learn-lvl-h {
   margin: 0;
@@ -155,9 +152,8 @@
   height: 60px;
   border-radius: 50%;
   background: var(--lv);
-  color: var(--ink-fixed);
-  box-shadow: 0 4px 0 var(--lv-d);
-  font: 800 34px/1 var(--f-display);
+  color: var(--seen-ink);
+  font: 700 28px/1.06 var(--num);
 }
 .learn-badge svg {
   width: 30px;
@@ -165,7 +161,7 @@
 }
 .learn-lvl.is-shut .learn-badge {
   background: none;
-  color: var(--muted);
+  color: var(--ink-2);
   box-shadow: inset 0 0 0 2.5px var(--line);
 }
 .learn-lvl-text {
@@ -178,28 +174,28 @@
 }
 .learn-lvl-k {
   flex-basis: 100%;
-  font: 700 var(--fs-12)/1.2 var(--f-body);
+  font: 700 var(--fs-12)/1.2 var(--text);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .learn-lvl-name {
-  font: 800 28px/1.1 var(--f-display);
+  font: 700 23px/1.1 var(--num);
   letter-spacing: -0.025em;
 }
 .learn-lvl.is-shut .learn-lvl-name {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .learn-lvl-count {
-  font: 700 var(--fs-14)/1.2 var(--f-body);
-  color: var(--muted);
+  font: 700 var(--fs-14)/1.2 var(--text);
+  color: var(--ink-2);
 }
 .learn-lvl-chev {
   display: grid;
   place-items: center;
   width: 32px;
-  color: var(--muted);
-  transition: rotate var(--t-base) var(--e-out);
+  color: var(--ink-2);
+  transition: rotate var(--t-fade) var(--glide);
 }
 .learn-lvl-chev svg {
   width: 22px;
@@ -240,10 +236,10 @@
   text-decoration: none;
 }
 .learn-lesson-name {
-  font: 800 var(--fs-17)/1.25 var(--f-display);
+  font: 700 var(--fs-17)/1.25 var(--text);
 }
 .learn-lesson.is-lock .learn-lesson-name {
-  color: var(--muted);
+  color: var(--ink-2);
   font-weight: 700;
 }
 .learn-lesson.is-lock .learn-lesson-row {
@@ -300,13 +296,13 @@
   gap: 14px;
   min-height: 56px;
   text-align: left;
-  font: 800 var(--fs-17)/1.25 var(--f-display);
+  font: 700 var(--fs-17)/1.25 var(--text);
 }
 .learn-side-head .learn-lvl-chev {
   margin-left: auto;
 }
 .learn-ic-side {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .learn-all {
@@ -325,7 +321,7 @@
 }
 .learn-all-line {
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
   margin: 4px 0 var(--sp-3);
 }
 

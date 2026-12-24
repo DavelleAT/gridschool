@@ -1,310 +1,174 @@
 /* =====================================================================
-   Gridschool design tokens. Colors from the Alive direction's final picks (December 12):
-   /Users/davelleat/code/gridschool-review/alive-research/DIRECTION-REPORT.md ("Final picks" and the color role
-   table) and direction/css/schemes.css. Light is "Sky + paper" (a sky page; sheets, keys and the board stay warm
-   paper), dark is "Deep ink" (blue-black navy). Each set is tuned as a whole: never mix values across them.
-   Every color, size, radius, lip and timing in the app comes from here. Components never hard-code a hex.
+   Gridschool's design tokens. The spec is DESIGN.md in the clean-design folder, and the values are the approved
+   mock's (mock/app.css). Every color, size, corner, shadow and timing in the app comes from here; components never
+   write a hex.
 
-   Roles (the role table):
-   - Sun is "press this": the main button. Ink (--acc-*) is "you are here": the current tab, step, picked option.
-   - Violet means "look here" in a lesson (--grape, --cell-area) and your own numbers (--user). Nowhere else; Pip
-     keeps its violet because Pip is a character.
-   - The board's focus is sun (the selected square and its row, column and box); same numbers are pale blue.
-   - Mint is done and right. Red is wrong. Text on a sticker is always ink.
+   Two colors, two meanings. Never use either as decoration.
+   - Green is seen: what a number sees, and what is done.
+   - Pink is open: the square or button that comes next.
 
-   Themes: the app sets data-theme="light" | "dark" on <html> (the "auto" choice resolves to one of them and
-   follows the phone live; see src/shell/theme.ts). Light is also declared on [data-theme=light] so a light pane
-   can sit inside a dark page (the tokens page does).
-
-   Rules the tokens carry:
-   - Lips only on things you can press. Sheets sit flat on a 1px ruled line.
-   - Four radii: 10 board, 14 keys and icon buttons, 20 cards and buttons, 28 sheets. 999 for chips.
-   - 4px spacing base; screen gutter 20; section gap 28.
-   - The huge size appears only on Welcome, Solved and Mastered.
+   Themes: the app sets data-theme="light" | "dark" on <html> ("auto" resolves to one of them and follows the phone:
+   src/shell/theme.ts). Light is also declared on [data-theme=light], so a light pane can sit in a dark page (?ui).
    ===================================================================== */
 
 :root,
 [data-theme='light'] {
-  /* ---- surfaces and text (Sky + paper) ---- */
-  --bg: #e8f0ff; /* the page: sky */
-  --surface: #fffaf0; /* sheets, keys: warm paper */
-  --surface-2: #fbf3e3;
-  --line: #c9d8f3; /* the ruled line */
-  --ink: #1d1a2b;
-  --ink-fixed: #1d1a2b; /* text on bright fills (sun, mint, tang, every sticker) in both themes */
-  --on-mint: #0b2e1b; /* text and marks on mint, both themes */
-  /* the same in both themes (a white key or text on a color; lips under fixed-color buttons) */
-  --white-fixed: #ffffff;
-  --black-fixed: #000000;
-  --grape-lip-fixed: #4422b8;
-  --mint-lip-fixed: #b9eccd;
-  --night-lip-fixed: #06050f;
-  --wrong-on-sun: #b3261e; /* a wrong digit on the yellow selected square: 4.8:1, both themes */
-  --muted: #4a4f66;
-  --grain-a: 0.04; /* the paper grain's strength: 2-4% (build brief) */
+  /* ---- the page ---- */
+  --paper: #ffffff; /* the page */
+  --wash: #eaf4ef; /* quiet buttons, number keys */
+  --cell: #ffffff; /* a board square */
+  --ink: #08221a; /* words, given numbers, a pressed Notes key */
+  --ink-2: #47625a; /* second-level words, struck notes */
+  --line: #c4d8ce; /* thin lines */
+  --rule: #08221a; /* box lines, the line under the green area */
 
-  /* ---- "you are here": ink ---- */
-  --acc-bg: #1d1a2b;
-  --acc-fg: #fffaf0;
-  --acc-lip: #000000;
+  /* ---- green: seen, done ---- */
+  --seen: #22cb90; /* seen, done, mastered */
+  --seen-ink: #08221a; /* words and numbers on seen */
+  --beam: #b9f0d7; /* a row, column or box being looked along; a key while pressed */
+  --peer: #eef7f3; /* the quiet version, around an empty square you picked */
+  --field: #22cb90; /* the large green area */
+  --field-ink: #08221a; /* words on field */
+  --mine: #00694b; /* numbers you placed, single notes, the small x */
 
-  /* ---- the sticker colors: fills, their lips (-d), soft tints and text versions (-ink) ---- */
-  --grape: #6b3cf0; /* lesson "look here" line: 5.6:1 on the board */
-  --grape-d: #5530d1;
-  --grape-deep: #6a3df0;
-  --grape-soft: #ece4ff;
-  --grape-ink: #5a2ee6;
-  --sun: #ffcd2e;
-  --sun-d: #d39d00;
-  --sun-soft: #fff0b8;
-  --mint: #1fbf68;
-  --mint-d: #118548;
-  --mint-soft: #c8f0d8;
-  --mint-ink: #0b6d38;
-  --tang: #ff951a;
-  --tang-d: #c96500;
-  --pink: #ff66ab;
-  --pink-d: #d23b84;
-  --blue: #2457e8;
-  --blue-d: #153fb0;
-  /* blue as a sticker with ink on it (the Intermediate level): --blue itself is 2.92:1 under ink, this is 6.1:1 (D3) */
-  --blue-sticker: #6f97ff;
-  --coral: #ff6e4f;
-  --coral-d: #cf4426;
-  --tomato: #c42f1c; /* wrong digit, the why line */
-  --tomato-soft: #ffe1db;
+  /* ---- pink: open, next ---- */
+  --open: #e0116b; /* the open square, the next skill, the main button */
+  --open-ink: #ffffff; /* words on open */
+  --open-soft: #ffddeb; /* the fill of an open square */
+  --open-press: #b80a55; /* the main button while pressed */
 
-  /* ---- lips and shadows ---- */
-  --lip-white: #d9ccb0;
-  --shadow: 0 1px 0 rgba(29, 26, 43, 0.04), 0 8px 24px -14px rgba(29, 26, 43, 0.22);
+  /* ---- wrong flips to ink, never red ---- */
+  --bad: #08221a;
+  --bad-ink: #ffffff;
+  --star: #ffffff; /* on Solved, the nine squares of the number being shown */
 
-  /* ---- board ---- */
-  --board: #fffdf8;
-  --board-line: #6f7792; /* thin lines: 3:1 on the board and every fill (board-colors.spec) */
-  --board-box: #1d1a2b;
-  --cell-peer: #ffefbe; /* the selected square's row, column and box: pale sun */
-  --cell-same: #dbe6ff; /* same numbers: pale blue */
-  --cell-sel: #ffe27a;
-  --sel-ring: #8a6200;
-  --given: #1d1a2b;
-  --user: #4e27d6; /* your numbers: a deep violet ink */
-  --note: #3c4460;
-  --key-sq: #fff0b8; /* a lesson's key square */
-  --chain: #2457d6; /* link lines, under the digits */
-  --flash: #b5ecc9; /* a right answer's flash */
+  /* ---- Learn gets deeper: one tone a level, with its ink ---- */
+  --d1: #ddf6ea; /* Basics */
+  --d1i: #00694b;
+  --d2: #a9eacc; /* Intermediate */
+  --d2i: #004f3a;
+  --d3: #0a7a59; /* Advanced */
+  --d3i: #e6fff5;
+  --d4: #004f3a; /* Expert */
+  --d4i: #7ff0c6;
+  --d5: #08221a; /* Final step */
+  --d5i: #ff7db2;
 
-  /* ---- switches ---- */
-  --sw-off: #7d8299;
-  --sw-on: #118548;
+  /* ---- a step not reached yet, on the green field ---- */
+  --later: rgba(255, 255, 255, 0.32);
 
-  /* ---- tab pill and rail ---- */
-  --tabbar: rgba(255, 250, 240, 0.97);
-  --tabbar-line: #c9d8f3;
-  --tabbar-shadow: rgba(29, 26, 43, 0.22);
-  --tab-ink: #4a4f66;
-  --tab-on: #1d1a2b;
-  --tab-on-ink: #fffaf0;
-  --tab-on-d: #000000;
-
-  /* ---- focus, Pip ---- */
-  --focus: var(--blue);
-  --pip-ink: #1d1a2b;
-
-  /* ---- component colors that change with the theme (the UI kit, src/ui). As tokens, not
-     [data-theme=dark] .x rules, so a light pane inside a dark page (the ?ui gallery) stays light. ---- */
-  --btn-grape-bg: #1d1a2b; /* the old violet button is ink now */
-  --btn-grape-lip: #000000;
-  --btn-grape-ink: #fffaf0;
-  --btn-ink-bg: #1d1a2b;
-  --btn-ink-lip: #000000;
-  --btn-ink-ink: #fffaf0;
-  --card-shadow: inset 0 0 0 1px var(--line); /* sheets: flat on a ruled line */
-  --key-shadow: 0 4px 0 var(--lip-white), inset 0 0 0 1px var(--line);
-  --dialog-shadow: 0 6px 0 var(--lip-white), 0 30px 60px -20px rgba(0, 0, 0, 0.5);
-  --tool-tag-bg: #1d1a2b;
-  --tool-tag-ink: #fffaf0;
-  --tool-tag-on-bg: #1d1a2b; /* on a pressed tool */
-  --tool-tag-on-ink: #fffaf0;
-  --cell-area: #ece4ff; /* a lesson's "look here" area */
-  /* board fills and the marks on them; each pair is checked in e2e/board-colors.spec.ts */
-  --board-line-bright: #1d1a2b; /* grid lines on a bright fill (right, selected) */
-  --wrong-ink: #b3261e; /* a wrong digit, a note to erase: 4.5:1 on the wrong square's pink and every fill */
-  --note-grape: #4e27d6; /* a missing note */
-  /* a marked note is a solid badge the digit sits on, never a ring over it: blue a strong link, red to erase */
-  --note-link-bg: #1f5ae0;
-  --note-link-ink: #ffffff;
-  /* Simple Coloring's orange group: its notes are diamonds on this (blue's are circles), D2 */
-  --note-orange-bg: #b35400;
-  --note-orange-ink: #ffffff;
-  --note-erase-bg: #c42f1c;
-  --note-erase-ink: #ffffff;
-  --radio-ring: #6f7792; /* an unselected choice's circle: 3:1 or more on the sheet */
-  --lvl-bg: #dbe6ff;
-  --lvl-ink: #1d1a2b;
-  --board-dim-ink: #646a82; /* digits and notes a lesson step fades back: still 4.5:1 */
-  --note-hi-bg: color-mix(in srgb, var(--sun) 55%, transparent); /* a note picked out; ink on it */
-  --cell-ruled: #e9edf5;
-  --ruled-hatch: #e9edf5; /* light: the same as the fill, so no hatch shows (dark hatches, D4) */
-  --cell-shade: #ece4ff;
-  --cell-blue: #d4e2ff; /* technique role A, coloring blue (a solid ring goes with it) */
-  --cell-blue-line: #2457d6;
-  --cell-orange: #ffdfb8; /* technique role B, coloring orange (a dashed ring goes with it) */
-  --cell-orange-line: #c25e00;
+  /* ---- glass and shadow ---- */
+  --glass: rgba(255, 255, 255, 0.88); /* the tab bar */
+  --glass-line: rgba(8, 34, 26, 0.1);
+  --shade: 0 10px 30px rgba(0, 70, 48, 0.2), 0 2px 6px rgba(0, 70, 48, 0.1); /* under the tab bar */
+  --lift: 0 2px 5px rgba(0, 60, 42, 0.38); /* under a raised square */
 
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  /* Deep ink: blue-black, like fountain-pen ink. Big surfaces dark, color in small doses */
-  --bg: #10152a;
-  --surface: #1b2240;
-  --surface-2: #222a4c;
-  --line: #2b3356;
-  --ink: #f3efe6;
-  --muted: #b7bbcf;
-  --grain-a: 0.04;
+  --paper: #02352a;
+  --wash: #0a4739;
+  --cell: #063f32;
+  --ink: #f0fff8;
+  --ink-2: #a3d3c0;
+  --line: #1b6350;
+  --rule: #012019;
 
-  /* the ink accent in dark: a paper-light pill with ink text */
-  --acc-bg: #f3efe6;
-  --acc-fg: #141a2e;
-  --acc-lip: #8f95ad;
+  --seen: #3be8a8;
+  --seen-ink: #02241b;
+  --beam: #0a6b50;
+  --peer: #0c4d3e;
+  --field: #08805e;
+  --field-ink: #f4fffa;
+  --mine: #8cffd2;
 
-  /* softened stickers; anything printed on one is ink */
-  --grape: #a98bff;
-  --grape-d: #6b3cf0;
-  --grape-deep: #2f2575;
-  --grape-soft: #2f2575;
-  --grape-ink: #c9b6ff;
-  --sun: #ffd84a;
-  --sun-d: #c99a00;
-  --sun-soft: #3d3418;
-  --mint: #3ddc89;
-  --mint-d: #18a35b;
-  --mint-soft: #123b2a;
-  --mint-ink: #86f0b6;
-  --tang: #ffad3d;
-  --tang-d: #c97a12;
-  --pink: #ff86c2;
-  --pink-d: #c4558f;
-  --blue: #7aa2ff;
-  --blue-d: #3f68d6;
-  --blue-sticker: #7aa2ff;
-  --coral: #ff8a6e;
-  --coral-d: #c75a40;
-  --tomato: #ff7a6b;
-  --tomato-soft: #45202a;
+  --open: #ff7db2;
+  --open-ink: #2e0216;
+  --open-soft: #7c1f50;
+  --open-press: #ff5c9e;
 
-  --lip-white: #05070f;
-  --shadow: none;
+  --bad: #f0fff8;
+  --bad-ink: #02241b;
+  --star: #f0fff8;
 
-  --board: #171d36;
-  /* the thin line keeps 3:1 on the blue same-number fill and on the teal peer band */
-  --board-line: #8890b8;
-  --board-box: #d8d2c4;
-  /* the selected square's row, column and box: teal, 1.6:1 on the board, a hue nothing else on the board uses (the
-     owner's pick A from the Q6 mock, review4/mocks#dark; the old #272c4a was 1.22:1 with no hue) */
-  --cell-peer: #16474a;
-  --cell-same: #213f79;
-  --cell-sel: #ffd84a;
-  --sel-ring: #fff3b0;
-  --given: #f3efe6;
-  --user: #c9b6ff;
-  --note: #d6d2ea;
-  --key-sq: transparent; /* a sun ring instead (replay.css): a dark sun fill turns mustard (D4) */
-  --chain: #7aa2ff;
-  --flash: #186340;
+  --d1: #0a4739;
+  --d1i: #7ff0c6;
+  --d2: #0b5c48;
+  --d2i: #9bf7d5;
+  --d3: #0c7356;
+  --d3i: #e6fff5;
+  --d4: #01261e;
+  --d4i: #7ff0c6;
+  --d5: #011611;
+  --d5i: #ff7db2;
 
-  --sw-off: #7a82aa;
-  --sw-on: #3ddc89;
+  --later: rgba(1, 32, 25, 0.3);
 
-  --tabbar: rgba(27, 34, 64, 0.97);
-  --tabbar-line: #2b3356;
-  --tabbar-shadow: rgba(0, 0, 0, 0.6);
-  --tab-ink: #b7bbcf;
-  --tab-on: #f3efe6;
-  --tab-on-ink: #141a2e;
-  --tab-on-d: #8f95ad;
-
-  --pip-ink: #f3efe6;
-  /* declared here too, so a dark pane inside a light page (the ?ui gallery) gets the dark blue ring */
-  --focus: var(--blue);
-
-  --btn-grape-bg: #f3efe6;
-  --btn-grape-lip: #8f95ad;
-  --btn-grape-ink: #141a2e;
-  --btn-ink-bg: #f3efe6;
-  --btn-ink-lip: #8f95ad;
-  --btn-ink-ink: #141a2e;
-  --card-shadow: none; /* a surface step instead */
-  --key-shadow: 0 4px 0 var(--lip-white);
-  --dialog-shadow: inset 0 0 0 1px var(--line), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
-  --tool-tag-bg: #f3efe6;
-  --tool-tag-ink: #141a2e;
-  --tool-tag-on-bg: #f3efe6;
-  --tool-tag-on-ink: #141a2e;
-  /* a lesson's "look here" area and shade: light violet at 16% over the board, a tint and not a solid grape flood
-     (D4: the owner turned the floods down on 3 Dec); still 1.3:1 on the board, every mark on it 4.5:1+ */
-  --cell-area: #2e2f56;
-  --wrong-ink: #ff9a90;
-  --note-grape: #c9b6ff;
-  --note-link-bg: #7aa2ff;
-  --note-link-ink: #141a2e;
-  --note-orange-bg: #ffad3d;
-  --note-orange-ink: #141a2e;
-  --note-erase-bg: #ff7a6b;
-  --note-erase-ink: #141a2e;
-  --radio-ring: #8f95ad;
-  --lvl-bg: #2b3356;
-  --lvl-ink: #f3efe6;
-  --board-dim-ink: #a7adc5; /* lifted with the teal band (Q6 mock), so faded lesson text keeps 4.5:1 on it */
-  --note-hi-bg: var(--sun); /* solid: sun over the night board turns muddy */
-  --cell-ruled: #222842;
-  --cell-shade: #2e2f56;
-  /* ruled-out squares are hatched in dark, so they read as crossed off (D4: the plain fill was 1.15:1) */
-  --ruled-hatch: #363f66;
-  --cell-blue: #1b3470;
-  --cell-blue-line: #7aa2ff;
-  --cell-orange: #54300e;
-  --cell-orange-line: #ffad3d;
+  --glass: rgba(5, 78, 61, 0.9);
+  --glass-line: rgba(190, 255, 226, 0.18);
+  --shade: 0 12px 32px rgba(0, 22, 16, 0.5);
+  --lift: 0 2px 6px rgba(0, 20, 14, 0.6);
 
   color-scheme: dark;
 }
 
 :root {
-  /* ---- type: Bricolage Grotesque for headlines, buttons and labels; Gabarito for board numbers, keys, answer tiles
-     and the timer; Atkinson Hyperlegible Next for reading and Pip's lines ---- */
-  --f-display: 'Bricolage Grotesque', system-ui, sans-serif;
-  --f-board: 'Gabarito', system-ui, sans-serif;
-  --f-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --f-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; /* the backup code */
+  --scrim: rgba(1, 32, 24, 0.55); /* behind a sheet, both themes */
+  /* the app's mark (icon, brand line): the same in both themes, like the icon on the phone */
+  --mark-field: #22cb90;
+  --mark-beam: #b9f0d7;
+  --mark-ink: #08221a;
+  --mark-open: #e0116b;
 
-  /* small type sizes, 12 to 17px: Text size Bigger steps each up about 12% (below); titles, buttons and the board
-     keep their size, so no layout breaks (the live app's v2-scale S4) */
+  /* ---- type: Unbounded for numbers and titles, Figtree for reading ---- */
+  --num: 'Unbounded', system-ui, sans-serif;
+  --text: 'Figtree', system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; /* the backup code */
+  --ls-title: -0.045em; /* every Unbounded title */
+  --ls-button: -0.01em;
+
+  /* size / line-height, as font shorthands: use `font: var(--type-page)`. Titles also take --ls-title. */
+  --type-welcome: 700 clamp(40px, 13.6vw, 60px) / 1.06 var(--num); /* Welcome's name */
+  --type-today: 700 clamp(34px, 11.6vw, 50px) / 1.06 var(--num); /* "Day 3" */
+  --type-page: 700 38px/1.06 var(--num); /* Learn, Play */
+  --type-sub: 700 28px/1.06 var(--num); /* a page with Back: Settings */
+  --type-rest: 700 clamp(28px, min(10.7vw, 6.3dvh), 52px) / 1.06 var(--num); /* Paused, round end */
+  --type-time: 800 clamp(38px, min(17.5vw, 9.4dvh), 78px) / 1 var(--num); /* the Solved time */
+  --type-next: 700 clamp(25px, 7.3vw, 30px) / 1.06 var(--num); /* the next skill on Today */
+  --type-sheet: 700 27px/1.06 var(--num);
+  --type-section: 700 22px/1.06 var(--num); /* a Learn level, New puzzle */
+  --type-key: 700 30px/1 var(--num); /* a pad number */
+  --type-brand: 700 18px/1 var(--num);
+  --type-body: 500 17px/1.4 var(--text);
+  --type-sheet-line: 500 18px/1.35 var(--text);
+  --type-teach-line: 600 clamp(16px, min(5.2vw, 2.7dvh), 22px) / 1.27 var(--text); /* under a teaching headline */
+  --type-button: 700 19px/1.15 var(--text);
+  --type-word: 700 16px/1.4 var(--text); /* text buttons, the two-way switch, a header's side note */
+  --type-group: 700 16px/1.3 var(--text); /* a group of settings */
+  --type-row: 650 18px/1.3 var(--text); /* a settings row */
+  --type-voice: 600 18px/1.28 var(--text); /* the line under the board in a puzzle */
+  --type-toast: 600 16px/1.4 var(--text);
+  --type-skill: 700 14.5px/1.1 var(--text); /* a skill's name on its tile */
+  --type-tab: 700 13px/1 var(--text);
+  --type-tool: 700 13px/1 var(--text); /* a pad tool's label */
+
+  /* reading sizes the older screens still use; Bigger text steps them up (below). Each screen's round swaps them for
+     the named types above. */
   --fs-12: 12px;
   --fs-13: 13px;
   --fs-14: 14px;
   --fs-15: 15px;
   --fs-16: 16px;
   --fs-17: 17px;
-  /* size / weight / line-height, as font shorthands: use `font: var(--type-title)` */
-  --type-huge: 900 clamp(42px, 13vw, 64px) / 0.96 var(--f-display); /* Welcome, Solved, Mastered only */
-  --type-display: 900 34px/1.06 var(--f-display);
-  --type-title: 800 28px/1.14 var(--f-display); /* screen titles, every day */
-  --type-section: 800 21px/1.24 var(--f-display); /* questions, sections */
-  --type-h3: 800 var(--fs-17)/1.3 var(--f-display);
-  --type-body: 400 var(--fs-17)/1.5 var(--f-body); /* body, Pip's lines */
-  --type-small: 400 var(--fs-15)/1.45 var(--f-body); /* secondary */
-  --type-label: 600 var(--fs-13)/1.35 var(--f-body); /* labels, sentence case */
-  --type-button: 800 18px/1 var(--f-display);
-  --type-tab: 700 var(--fs-12)/1 var(--f-body);
-  --type-chip: 700 var(--fs-13)/1 var(--f-body);
+  --type-h3: 700 var(--fs-17) / 1.3 var(--text);
+  --type-small: 500 var(--fs-15) / 1.45 var(--text);
+  --type-label: 600 var(--fs-13) / 1.35 var(--text);
+  --type-chip: 700 var(--fs-13) / 1 var(--text);
 
-  --ls-huge: -0.045em;
-  --ls-display: -0.025em;
-  --ls-title: -0.02em;
-  --ls-section: -0.01em;
-
-  /* ---- spacing: 4px base ---- */
+  /* ---- space ---- */
+  --side: 20px; /* the page's side margin */
+  --gap: 3px; /* between tiles, and a box line */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -313,155 +177,100 @@
   --sp-6: 24px;
   --sp-7: 28px;
   --sp-8: 32px;
-  --sp-10: 40px;
-  --sp-12: 48px;
-  --gutter: 20px; /* screen side padding on phones */
-  --section-gap: 28px;
 
-  /* ---- radii ---- */
-  --r-board: 10px;
-  --r-key: 14px; /* keys and 44px icon buttons */
-  --r-card: 20px; /* cards and buttons */
-  --r-sheet: 28px;
-  --r-pill: 26px; /* the tab pill */
-  --r-tab: 20px; /* one tab inside it */
-  --r-chip: 999px;
+  /* ---- corners: squares are sudoku, round things are for your thumb ---- */
+  --r-sheet: 30px;
+  --r-tabs: 36px;
+  --r-btn: 22px; /* the main button */
+  --r-key: 18px; /* number keys, the switch, a two-way switch's thumb */
+  --r-box: 16px; /* a text field */
 
-  /* ---- lips (only on things you can press) ---- */
-  --lip-btn: 4px; /* buttons: 0 4px 0 <color>-d */
-  --lip-ibtn: 3px; /* 44px icon buttons */
-  --lip-key: 4px; /* number keys */
-  --lip-pressed: 1px; /* while held down; the button moves down 3px */
-
-  /* ---- tap targets ---- */
+  /* ---- sizes ---- */
   --tap-min: 44px;
-  --btn-h: 54px;
+  --btn-h: 60px;
+  --icon-btn: 48px;
+  /* the column every screen sits in, and one board square in it */
+  --w: min(100vw, 440px);
+  --c: calc((var(--w) - 2 * var(--gap)) / 9);
+  --tabs-clear: 104px; /* at the end of a page, so nothing stays under the tab bar */
+  --wide-max: 1120px; /* a lesson or a puzzle on a laptop, until its own round fills the window */
 
-  /* ---- motion (A's): durations and easing ---- */
-  --t-fast: 120ms; /* press */
-  --t-base: 220ms; /* color and state changes */
-  --t-pop: 200ms; /* a digit pops in: .7 > 1.02 > 1 (was 300ms, .5 > 1.12 > 1) */
-  --t-shake: 320ms; /* a wrong digit shakes */
-  --t-rise: 360ms; /* an answer panel rises; the current tab's icon pops */
-  --t-slow: 420ms;
-  --e-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* real springs as linear() curves (Safari 17.2+), made by scripts/springs.mjs: the duration sets the speed.
-     Bounce only where something small lands (pop) or in a celebration (wobble); everything else settles flat. */
-  --e-pop: linear(
+  /* ---- motion: spring for things you touch, glide for things that travel ---- */
+  --spring: linear(
     0,
-    0.013 1.7%,
-    0.047 3.3%,
-    0.098 5%,
-    0.162 6.7%,
-    0.312 10%,
-    0.551 15%,
-    0.696 18.3%,
-    0.819 21.7%,
-    0.871 23.3%,
-    0.917 25%,
-    0.989 28.3%,
-    1.038 31.7%,
-    1.068 35%,
-    1.081 38.3%,
-    1.081 43.3%,
-    1.008 65%,
-    0.995 75%,
-    0.997 96.7%,
+    0.009,
+    0.037 2.1%,
+    0.151 4.7%,
+    0.63 12.4%,
+    0.84 16.6%,
+    0.987 21.1%,
+    1.045 23.6%,
+    1.079 26.4%,
+    1.092 29.6%,
+    1.084 33.5%,
+    1.019 45.7%,
+    0.996 54%,
+    0.992 62%,
     1
-  ); /* damping 0.62, peak 1.083 */
-  --e-press: linear(
-    0,
-    0.011 1.7%,
-    0.039 3.3%,
-    0.079 5%,
-    0.18 8.3%,
-    0.403 15%,
-    0.505 18.3%,
-    0.594 21.7%,
-    0.671 25%,
-    0.736 28.3%,
-    0.812 33.3%,
-    0.868 38.3%,
-    0.909 43.3%,
-    0.944 50%,
-    0.971 58.3%,
-    0.99 71.7%,
-    1
-  ); /* damping 1, peak 1.000 */
-  --e-rise: linear(
-    0,
-    0.006 1.7%,
-    0.021 3.3%,
-    0.044 5%,
-    0.107 8.3%,
-    0.222 13.3%,
-    0.421 21.7%,
-    0.528 26.7%,
-    0.621 31.7%,
-    0.699 36.7%,
-    0.782 43.3%,
-    0.844 50%,
-    0.899 58.3%,
-    0.941 68.3%,
-    0.972 81.7%,
-    0.989 98.3%,
-    1
-  ); /* damping 1, peak 1.000 */
-  --e-wobble: linear(
-    0,
-    0.019 1.7%,
-    0.072 3.3%,
-    0.151 5%,
-    0.249 6.7%,
-    0.36 8.3%,
-    0.712 13.3%,
-    0.82 15%,
-    0.918 16.7%,
-    1.003 18.3%,
-    1.076 20%,
-    1.134 21.7%,
-    1.178 23.3%,
-    1.209 25%,
-    1.227 26.7%,
-    1.234 28.3%,
-    1.231 30%,
-    1.202 33.3%,
-    1.127 38.3%,
-    1.023 45%,
-    0.985 48.3%,
-    0.96 51.7%,
-    0.948 55%,
-    0.948 60%,
-    1.003 76.7%,
-    1.013 85%,
-    1.004 98.3%,
-    1
-  ); /* damping 0.42, peak 1.234 */
-  --e-in: cubic-bezier(0.4, 0, 1, 1);
-
-  /* ---- layout ---- */
-  --phone-max: 480px; /* the phone column is centered and never wider */
-  --rail-w: 96px; /* the rail, on a tablet or laptop */
-  --laptop-max: 1120px;
-  --tabbar-clear: 96px; /* bottom padding so nothing hides under the tab pill */
+  );
+  --glide: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --t-press: 0.08s; /* a button goes down */
+  --t-back: 0.35s; /* and springs back */
+  --t-color: 0.15s;
+  --t-fade: 0.2s;
+  --t-say: 0.3s; /* words change */
+  --t-shake: 0.38s; /* a wrong square */
+  --t-slide: 0.4s; /* a switch, a thumb, the toast */
+  --t-sheet: 0.45s;
+  --t-enter: 0.5s; /* a page's squares arrive, the tab's green square slides */
+  --t-lit: 0.55s; /* a line is looked along, a tab icon's squares arrive */
 
   /* ---- safe areas (notch, home bar) ---- */
-  --safe-t: max(env(safe-area-inset-top), 14px);
-  --safe-b: max(env(safe-area-inset-bottom), 14px);
-  --safe-l: env(safe-area-inset-left);
-  --safe-r: env(safe-area-inset-right);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --top: max(var(--safe-t), 14px); /* the least room over the first thing on a screen */
+  --bottom: max(var(--safe-b), 14px); /* the least room under the last thing on a screen */
 
-  /* ---- layers: the one scale (B1). The page sits on --z-app; the tab pill and the rail on --z-nav; a modal sheet on
-     --z-sheet, mounted on <body> so it is over the pill too; toasts on top. Anything else only stacks its own parts,
-     from -1 to 3, inside its box (styles/hygiene.test.ts holds this). ---- */
-  --z-bg: 0;
+  /* ---- layers: the one scale. Anything else only stacks its own parts, from -1 to 3, inside its box
+     (styles/hygiene.test.ts holds this). ---- */
   --z-app: 1;
   --z-nav: 20;
   --z-sheet: 40;
   --z-toast: 60;
 }
 
+@media (min-width: 700px) {
+  :root {
+    --w: min(600px, 100vw);
+  }
+}
+/* short phones */
+@media (max-height: 640px) {
+  :root {
+    --type-today: 700 8.6vw/1.06 var(--num);
+    --type-page: 700 30px/1.06 var(--num);
+    --type-key: 700 24px/1 var(--num);
+    --type-voice: 600 16px/1.28 var(--text);
+    --btn-h: 52px;
+  }
+}
+/* a laptop, or a tablet on its side */
+@media (min-width: 1000px) and (min-height: 600px) {
+  :root {
+    --type-key: 700 36px/1 var(--num);
+    --type-voice: 600 23px/1.28 var(--text);
+  }
+}
+
+/* Bigger text (Settings) */
 :root[data-text='bigger'] {
+  --type-row: 650 21px/1.3 var(--text);
+  --type-voice: 600 22px/1.28 var(--text);
+  --type-teach-line: 600 22px/1.27 var(--text);
+  --type-skill: 700 16px/1.1 var(--text);
+  --type-tool: 700 15px/1 var(--text);
   --fs-12: 13.5px;
   --fs-13: 14.5px;
   --fs-14: 15.5px;
@@ -470,30 +279,9 @@
   --fs-17: 19px;
 }
 
-/* Gentle motion (the phone's reduced motion, or the app's Motion switch off): nothing moves (base.css lets only
-   opacity and color transition), and those changes take 150-180ms so they still read. */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --t-fast: 150ms;
-    --t-base: 180ms;
-    --t-pop: 180ms;
-    --t-shake: 180ms;
-    --t-rise: 180ms;
-    --t-slow: 180ms;
-  }
-}
-:root[data-motion='off'] {
-  --t-fast: 150ms;
-  --t-base: 180ms;
-  --t-pop: 180ms;
-  --t-shake: 180ms;
-  --t-rise: 180ms;
-  --t-slow: 180ms;
-}
-
-/* 200% zoom on a phone (about 200px wide, B9): narrower side padding, so the words get the width */
+/* 200% zoom on a phone (about 200px wide): narrower side margins, so the words get the width */
 @media (max-width: 299px) {
   :root {
-    --gutter: 12px;
+    --side: 12px;
   }
 }

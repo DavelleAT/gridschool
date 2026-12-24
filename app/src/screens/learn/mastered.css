@@ -4,7 +4,7 @@
   inset: 0;
   z-index: 2;
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
 }
 .mst-in {
@@ -13,7 +13,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--safe-t, 0px) + 12px) 24px calc(var(--safe-b, 0px) + 16px);
+  padding: calc(var(--top, 0px) + 12px) 24px calc(var(--bottom, 0px) + 16px);
 }
 /* the headline and Close on one row, so the board gets the height */
 .mst-top {
@@ -24,12 +24,12 @@
 }
 .mst-hx {
   margin: 4px 0 0;
-  font: var(--type-huge);
+  font: var(--type-welcome);
   font-size: 40px;
   line-height: 1.1;
   letter-spacing: -0.045em;
   color: var(--ink);
-  animation: mst-up 420ms var(--e-out) both;
+  animation: mst-up 420ms var(--glide) both;
 }
 .mst-hx:focus {
   outline: none;
@@ -38,7 +38,7 @@
   display: inline-block;
   position: relative;
   z-index: 0;
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 .mst-mk::before {
   content: '';
@@ -49,7 +49,7 @@
   /* over the tall letters too: their tops vanished on navy (D12) */
   top: 0.02em;
   bottom: -0.02em;
-  background: var(--mint);
+  background: var(--seen);
   border-radius: 0.12em 0.3em 0.16em 0.34em;
   transform: rotate(-1.4deg);
 }
@@ -66,8 +66,8 @@
   padding: 0;
   justify-content: center;
   list-style: none;
-  font: 600 var(--fs-13) / 1.3 var(--f-body);
-  color: var(--muted);
+  font: 600 var(--fs-13) / 1.3 var(--text);
+  color: var(--ink-2);
 }
 .mst-facts b {
   color: var(--ink);
@@ -138,7 +138,7 @@
   place-items: center;
   border-radius: 18px;
   box-shadow: inset 0 0 0 2px var(--line);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .mst-tile svg {
   width: 26px;
@@ -147,9 +147,9 @@
 .mst-name {
   /* one size for every name (D13) */
   margin-inline: -1px;
-  font: 700 11px / 1.2 var(--f-body);
+  font: 700 11px / 1.2 var(--text);
   text-align: center;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .mst-name span {
   white-space: nowrap;
@@ -160,30 +160,25 @@
 }
 .mst-shelf-row li.is-done .mst-tile {
   background: var(--white-fixed);
-  color: var(--ink-fixed);
-  box-shadow:
-    0 4px 0 var(--lip-white),
-    inset 0 0 0 1px var(--line);
+  color: var(--seen-ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 [data-theme='dark'] .mst-shelf-row li.is-done .mst-tile {
-  box-shadow: 0 4px 0 var(--night-lip-fixed);
 }
 /* the skill you just mastered, this once: mint, like the word up top (D13) */
 .mst-shelf-row li.is-new .mst-tile,
 [data-theme='dark'] .mst-shelf-row li.is-new .mst-tile {
-  background: var(--mint);
-  color: var(--on-mint);
-  box-shadow: 0 4px 0 var(--mint-d);
+  background: var(--seen);
+  color: var(--seen-ink);
 }
 .mst-shelf-row li.is-next .mst-tile {
-  background: var(--sun);
-  color: var(--ink-fixed);
-  box-shadow: 0 4px 0 var(--sun-d);
+  background: var(--open);
+  color: var(--open-ink);
   rotate: -4deg;
 }
 .mst-shelf-cap {
   margin: 12px 10px 0;
-  font: 600 var(--fs-15) / 1.4 var(--f-body);
+  font: 600 var(--fs-15) / 1.4 var(--text);
   text-align: center;
 }
 
@@ -230,8 +225,8 @@
     display: none;
   }
   .mst-in {
-    padding-top: calc(var(--safe-t, 0px) + 6px);
-    padding-bottom: calc(var(--safe-b, 0px) + 10px);
+    padding-top: calc(var(--top, 0px) + 6px);
+    padding-bottom: calc(var(--bottom, 0px) + 10px);
   }
   .mst-hx {
     font-size: 27px;
@@ -248,7 +243,7 @@
     max-width: none;
     width: min(880px, 100%);
     display: grid;
-    grid-template-columns: min(calc(100dvh - var(--safe-t, 0px) - var(--safe-b, 0px) - 28px), 46vw) minmax(0, 1fr);
+    grid-template-columns: min(calc(100dvh - var(--top, 0px) - var(--bottom, 0px) - 28px), 46vw) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr auto;
     column-gap: 28px;
     padding-inline: calc(var(--safe-l, 0px) + 24px) calc(var(--safe-r, 0px) + 24px);
@@ -276,8 +271,8 @@
 @media (orientation: landscape) and (max-height: 360px) {
   .mst-in {
     column-gap: 20px;
-    padding-top: calc(var(--safe-t, 0px) + 8px);
-    padding-bottom: calc(var(--safe-b, 0px) + 8px);
+    padding-top: calc(var(--top, 0px) + 8px);
+    padding-bottom: calc(var(--bottom, 0px) + 8px);
   }
   .mst-hx {
     font-size: 22px;

@@ -12,10 +12,10 @@
 }
 .screen-header-kicker {
   font: var(--type-label);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .screen-header-title {
-  font: var(--type-title);
+  font: var(--type-sub);
   letter-spacing: var(--ls-title);
   overflow-wrap: anywhere;
 }
@@ -37,15 +37,15 @@
   position: sticky;
   top: 0;
   z-index: var(--z-nav);
-  margin-top: calc(-1 * var(--safe-t));
-  padding-top: var(--safe-t);
+  margin-top: calc(-1 * var(--top));
+  padding-top: var(--top);
   padding-bottom: 6px;
   margin-bottom: 2px;
-  background: var(--bg);
+  background: var(--paper);
 }
 @media (max-width: 759px), (max-width: 899px) and (max-height: 500px) {
   .screen-header:has(.lesson-stages) {
-    margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
+    margin-inline: calc(-1 * var(--side));
+    padding-inline: var(--side);
   }
 }

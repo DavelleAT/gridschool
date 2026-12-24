@@ -1,25 +1,21 @@
-/* Self-hosted fonts (SIL Open Font License), latin subsets copied from the design directions' fonts folders.
-   They live in public/fonts so their URLs are stable; index.html preloads all three, and the service worker
-   precaches them. Bricolage Grotesque (headlines) is variable: weight 200-800, width 75-100%. */
+/* Unbounded (numbers and titles) and Figtree (reading), both under the SIL Open Font License 1.1, served from our own
+   files in public/fonts with their licenses beside them. Copied from the approved mock's @font-face rules. The files
+   are cut down to the characters the app uses; fontGlyphs.test.ts fails when a screen needs one that isn't there.
+   To cut them again, from the Google Fonts releases (Unbounded 1.701, Figtree 2.002), with fonttools:
+     U=U+0020-007E,U+00A0,U+00B7,U+00D7,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+2192,U+2212
+     pyftsubset <font>.ttf --unicodes=$U --flavor=woff2 \
+       --layout-features=ccmp,kern,liga,locl,mark,mkmk,rlig,rvrn,tnum --output-file=public/fonts/<font>.woff2 */
 @font-face {
-  font-family: 'Bricolage Grotesque';
-  src: url('/fonts/bricolage-latin.woff2') format('woff2');
-  font-weight: 200 800;
-  font-stretch: 75% 100%;
+  font-family: 'Unbounded';
+  src: url('/fonts/unbounded.woff2') format('woff2');
+  font-weight: 200 900;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
-  font-family: 'Gabarito';
-  src: url('/fonts/gabarito-latin.woff2') format('woff2');
-  font-weight: 400 900;
+  font-family: 'Figtree';
+  src: url('/fonts/figtree.woff2') format('woff2');
+  font-weight: 300 900;
   font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  src: url('/fonts/atkinson-next-latin.woff2') format('woff2');
-  font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
+  font-display: block;
 }

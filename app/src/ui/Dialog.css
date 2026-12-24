@@ -1,4 +1,4 @@
-/* Dialog (more.css .dlg-wrap / .dlg) */
+/* Sheet (the mock's .sheet): up from the bottom on a phone, in the middle from 700px */
 .ui-dialog-scrim {
   position: fixed;
   inset: 0;
@@ -6,55 +6,46 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  padding: 16px 16px calc(var(--safe-b) + 16px);
-  background: rgba(14, 12, 29, 0.48);
-  animation: ui-fade 200ms var(--e-out) both;
-}
-@keyframes ui-fade {
-  from {
-    opacity: 0;
-  }
+  background: var(--scrim);
+  animation: fade-in var(--t-fade);
 }
 .ui-dialog {
   position: relative;
   width: 100%;
-  max-width: 440px;
-  padding: 22px 20px 20px;
-  border-radius: var(--r-sheet);
-  background: var(--surface);
-  box-shadow: var(--dialog-shadow);
-  animation: ui-dialog-rise 380ms var(--e-rise) both;
-}
-.ui-dialog-inline {
-  max-width: 340px;
-  margin-top: 44px;
-  animation: none;
+  max-width: 480px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 26px 20px calc(22px + var(--safe-b));
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  animation: ui-dialog-rise var(--t-sheet) var(--glide);
 }
 @keyframes ui-dialog-rise {
   from {
     transform: translateY(100%);
   }
 }
-.ui-dialog-pip {
-  position: absolute;
-  right: 18px;
-  top: -44px;
+.ui-dialog-inline {
+  animation: none;
 }
 .ui-dialog-title {
-  font: var(--type-section);
-  letter-spacing: var(--ls-section);
-  padding-right: 64px;
+  font: var(--type-sheet);
+  letter-spacing: var(--ls-title);
 }
 .ui-dialog-body {
-  margin: 8px 0 18px;
-  color: var(--muted);
+  margin-top: 10px;
+  font: var(--type-sheet-line);
+  color: var(--ink-2);
+  text-wrap: pretty;
 }
-.ui-dialog-title + .ui-dialog-actions {
-  margin-top: 18px;
+.ui-dialog-body > p + p {
+  margin-top: 10px;
 }
 .ui-dialog-actions {
   display: grid;
   gap: 10px;
+  margin-top: 22px;
 }
 /* while it waits (GUARD_MS) it looks as it will, with no flash of grey, and it takes the early taps itself, so each one
    starts the wait again */
@@ -62,8 +53,12 @@
   opacity: 1;
   pointer-events: auto;
 }
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
+@media (min-width: 700px) {
   .ui-dialog-scrim {
     align-items: center;
+  }
+  .ui-dialog {
+    border-radius: var(--r-sheet);
+    animation: fade-in var(--t-sheet) var(--glide);
   }
 }

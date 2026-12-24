@@ -7,35 +7,35 @@ import './TokensPage.css';
 type Check = { kind: 'text'; on: string } | { kind: 'fill' } | { kind: 'none' };
 
 const COLORS: [token: string, label: string, check: Check][] = [
-  ['--bg', 'page', { kind: 'none' }],
-  ['--surface', 'surface', { kind: 'none' }],
-  ['--surface-2', 'surface 2', { kind: 'none' }],
+  ['--paper', 'page', { kind: 'none' }],
+  ['--wash', 'surface', { kind: 'none' }],
+  ['--wash', 'surface 2', { kind: 'none' }],
   ['--line', 'line', { kind: 'none' }],
-  ['--ink', 'ink (text)', { kind: 'text', on: '--bg' }],
-  ['--muted', 'muted text', { kind: 'text', on: '--bg' }],
-  ['--grape-ink', 'violet text', { kind: 'text', on: '--bg' }],
-  ['--mint-ink', 'mint text', { kind: 'text', on: '--surface' }],
-  ['--tomato', 'tomato (wrong digit)', { kind: 'text', on: '--surface' }],
-  ['--grape', 'grape (fills)', { kind: 'none' }],
-  ['--grape-deep', 'grape deep', { kind: 'none' }],
-  ['--sun', 'sun, ink on it', { kind: 'fill' }],
-  ['--mint', 'mint, ink on it', { kind: 'fill' }],
-  ['--tang', 'tang, ink on it', { kind: 'fill' }],
+  ['--ink', 'ink (text)', { kind: 'text', on: '--paper' }],
+  ['--ink-2', 'muted text', { kind: 'text', on: '--paper' }],
+  ['--mine', 'violet text', { kind: 'text', on: '--paper' }],
+  ['--mine', 'mint text', { kind: 'text', on: '--wash' }],
+  ['--open', 'tomato (wrong digit)', { kind: 'text', on: '--wash' }],
+  ['--mine', 'grape (fills)', { kind: 'none' }],
+  ['--field', 'grape deep', { kind: 'none' }],
+  ['--open', 'sun, ink on it', { kind: 'fill' }],
+  ['--seen', 'mint, ink on it', { kind: 'fill' }],
+  ['--open', 'tang, ink on it', { kind: 'fill' }],
   ['--pink', 'pink', { kind: 'none' }],
-  ['--blue', 'blue (focus)', { kind: 'text', on: '--bg' }],
-  ['--tab-on', 'current tab', { kind: 'none' }],
-  ['--tab-on-ink', 'current tab text', { kind: 'text', on: '--tab-on' }],
-  ['--tab-ink', 'tab text', { kind: 'text', on: '--surface' }],
-  ['--board-box', 'board box lines', { kind: 'text', on: '--board' }],
-  ['--given', 'given digit', { kind: 'text', on: '--board' }],
-  ['--user', 'your digit', { kind: 'text', on: '--board' }],
-  ['--note', 'notes on a peer', { kind: 'text', on: '--cell-peer' }],
-  ['--cell-sel', 'selected square', { kind: 'fill' }],
+  ['--mine', 'blue (focus)', { kind: 'text', on: '--paper' }],
+  ['--ink', 'current tab', { kind: 'none' }],
+  ['--paper', 'current tab text', { kind: 'text', on: '--ink' }],
+  ['--tab-ink', 'tab text', { kind: 'text', on: '--wash' }],
+  ['--ink', 'board box lines', { kind: 'text', on: '--cell' }],
+  ['--ink', 'given digit', { kind: 'text', on: '--cell' }],
+  ['--mine', 'your digit', { kind: 'text', on: '--cell' }],
+  ['--ink', 'notes on a peer', { kind: 'text', on: '--peer' }],
+  ['--open-soft', 'selected square', { kind: 'fill' }],
 ];
 
 const TYPE: [token: string, label: string, sample: string][] = [
-  ['--type-huge', 'Huge 900 (Welcome, Solved, Mastered)', 'Solved!'],
-  ['--type-title', 'Title 28 / 800', 'Your path'],
+  ['--type-welcome', 'Huge 900 (Welcome, Solved, Mastered)', 'Solved!'],
+  ['--type-sub', 'Title 28 / 800', 'Your path'],
   ['--type-section', 'Section 21 / 800', 'Which digit goes here?'],
   ['--type-h3', 'H3 17 / 800', 'Hidden single'],
   ['--type-body', 'Body 17 / 400', 'Only one square in this box can hold a 7.'],
@@ -44,15 +44,15 @@ const TYPE: [token: string, label: string, sample: string][] = [
   ['--type-button', 'Button 18 / 800', 'Start'],
 ];
 
-const RADII = ['--r-board', '--r-key', '--r-card', '--r-sheet', '--r-pill', '--r-chip'];
-const SPACE = ['--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--sp-8', '--sp-10', '--sp-12'];
+const RADII = ['--r-board', '--r-key', '--r-btn', '--r-sheet', '--r-pill', '--r-btn'];
+const SPACE = ['--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--sp-8', '--sp-10', '--sp-8'];
 const MOTION: [token: string, use: string][] = [
-  ['--t-fast', 'press'],
-  ['--t-base', 'color and state'],
-  ['--t-pop', 'a digit pops in'],
+  ['--t-color', 'press'],
+  ['--t-fade', 'color and state'],
+  ['--t-fade', 'a digit pops in'],
   ['--t-shake', 'a wrong digit shakes'],
-  ['--t-rise', 'a panel rises'],
-  ['--t-slow', 'big moments'],
+  ['--t-sheet', 'a panel rises'],
+  ['--t-slide', 'big moments'],
 ];
 
 type Values = Record<string, string>;
@@ -72,7 +72,7 @@ function useTokenValues(ref: React.RefObject<HTMLElement | null>, names: string[
   return values;
 }
 
-const ALL = [...COLORS.map(([t]) => t), '--ink-fixed', '--bg', '--surface', '--board', '--cell-peer', '--tab-on'];
+const ALL = [...COLORS.map(([t]) => t), '--seen-ink', '--paper', '--wash', '--cell', '--peer', '--ink'];
 
 function Ratio({ fg, bg }: { fg: string | undefined; bg: string | undefined }) {
   if (!fg || !bg) return null;
@@ -99,7 +99,7 @@ function ColorPane({ theme }: { theme: 'light' | 'dark' }) {
               <b>{label}</b> <code>{token}</code> <code>{v[token]}</code>
             </span>
             {check.kind === 'text' ? <Ratio fg={v[token]} bg={v[check.on]} /> : null}
-            {check.kind === 'fill' ? <Ratio fg={v['--ink-fixed']} bg={v[token]} /> : null}
+            {check.kind === 'fill' ? <Ratio fg={v['--seen-ink']} bg={v[token]} /> : null}
           </li>
         ))}
       </ul>

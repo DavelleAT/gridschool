@@ -1,41 +1,39 @@
 /* ---- sticker cards (d.css .hero, .pd-card.ok) ---- */
 .ui-sticker {
-  --stk-c: var(--mint);
-  --stk-cd: var(--mint-d);
+  --stk-c: var(--seen);
+  --stk-cd: var(--mine);
   display: block;
   width: 100%;
   text-align: left;
   border-radius: var(--r-sheet);
   padding: 20px;
   background: var(--stk-c);
-  color: var(--ink-fixed);
-  box-shadow: 0 6px 0 var(--stk-cd);
+  color: var(--seen-ink);
 }
 .ui-sticker-mint {
-  color: var(--on-mint);
+  color: var(--seen-ink);
 }
 .ui-sticker-sun {
-  --stk-c: var(--sun);
-  --stk-cd: var(--sun-d);
+  --stk-c: var(--open);
+  --stk-cd: var(--open);
 }
 .ui-sticker-tang {
-  --stk-c: var(--tang);
-  --stk-cd: var(--tang-d);
+  --stk-c: var(--open);
+  --stk-cd: var(--open);
 }
 .ui-sticker-grape {
   /* violet left the brand: the old grape sticker is the ink "you are here" one */
-  --stk-c: var(--acc-bg);
+  --stk-c: var(--ink);
   --stk-cd: var(--acc-lip);
-  color: var(--acc-fg);
+  color: var(--paper);
 }
 .ui-sticker-press {
   transition:
-    transform var(--t-fast) var(--e-out),
-    box-shadow var(--t-fast) var(--e-out);
+    transform var(--t-color) var(--glide),
+    box-shadow var(--t-color) var(--glide);
 }
 .ui-sticker-press:active {
   transform: translateY(3px);
-  box-shadow: 0 3px 0 var(--stk-cd);
 }
 .ui-sticker-press:focus-visible {
   border-radius: var(--r-sheet);
@@ -52,8 +50,7 @@
   height: 64px;
   flex: none;
   border-radius: var(--r-key);
-  background: var(--sun);
-  box-shadow: 0 4px 0 var(--sun-d);
+  background: var(--open);
   display: grid;
   place-items: center;
   rotate: -5deg;
@@ -61,11 +58,11 @@
 .ui-hero-glyph svg {
   width: 36px;
   height: 36px;
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 .ui-hero-name {
   display: block;
-  font: 900 28px/1.05 var(--f-display);
+  font: 700 23px/1.06 var(--num);
   letter-spacing: -0.02em;
 }
 .ui-hero-text {
@@ -75,8 +72,8 @@
   min-width: 0;
 }
 .ui-hero-kicker {
-  font: 700 var(--fs-14)/1.2 var(--f-body);
-  color: var(--on-mint);
+  font: 700 var(--fs-14)/1.2 var(--text);
+  color: var(--seen-ink);
 }
 .ui-hero-segs {
   display: flex;
@@ -94,41 +91,39 @@
   background: rgba(11, 46, 27, 0.18);
 }
 .ui-hero-segs i.is-on {
-  background: var(--on-mint);
+  background: var(--seen-ink);
 }
 .ui-hero .ui-hero-btn {
   --btn-c: var(--white-fixed);
   --btn-cd: var(--mint-lip-fixed);
-  --btn-tc: var(--ink-fixed);
+  --btn-tc: var(--seen-ink);
 }
 /* ink night: a dark card with a mint edge, not a bright mint slab on navy (D17) */
 [data-theme='dark'] .ui-hero {
   --pip-ink: var(--ink);
-  background: var(--surface);
+  background: var(--wash);
   color: var(--ink);
-  box-shadow:
-    inset 0 0 0 2px var(--mint-d),
-    0 6px 0 var(--mint-d);
+  box-shadow: inset 0 0 0 2px var(--mine);
 }
 [data-theme='dark'] .ui-hero .ui-hero-kicker {
-  color: var(--mint-ink);
+  color: var(--mine);
 }
 [data-theme='dark'] .ui-hero .ui-hero-segs i {
   background: var(--line);
 }
 [data-theme='dark'] .ui-hero .ui-hero-segs i.is-on {
-  background: var(--mint);
+  background: var(--seen);
 }
 [data-theme='dark'] .ui-hero .ui-hero-btn {
-  --btn-c: var(--sun);
-  --btn-cd: var(--sun-d);
-  --btn-tc: var(--ink-fixed);
+  --btn-c: var(--open);
+  --btn-cd: var(--open);
+  --btn-tc: var(--seen-ink);
 }
 
 /* ---- plain card (d.css .card) ---- */
 .ui-card {
-  background: var(--surface);
-  border-radius: var(--r-card);
+  background: var(--wash);
+  border-radius: var(--r-btn);
   box-shadow: var(--card-shadow);
 }
 
@@ -138,8 +133,8 @@
   align-items: flex-end;
   gap: 10px;
   padding: 10px 10px 10px 8px;
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border-radius: var(--r-btn);
+  background: var(--wash);
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .ui-coach-text {
@@ -149,10 +144,10 @@
 }
 .ui-coach-kicker {
   font: var(--type-label);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .ui-coach-line {
-  font: 600 var(--fs-15)/1.35 var(--f-body);
+  font: 600 var(--fs-15)/1.35 var(--text);
 }
 .ui-coach .ui-btn {
   flex: none;
@@ -170,7 +165,7 @@
   }
 }
 .ui-coach-note {
-  font: 700 var(--fs-12) / 1.15 var(--f-body);
+  font: 700 var(--fs-12) / 1.15 var(--text);
   white-space: nowrap;
 }
 .ui-coach-line.is-clamped {
@@ -196,14 +191,14 @@
   min-width: 44px;
   /* a whole word's fade before More, so a cut word never runs into it (re-check N11) */
   padding: 0 0 0 1.8em;
-  background: linear-gradient(to right, transparent, var(--surface) 1.4em) no-repeat bottom / 100% 1.4em;
-  font: 700 var(--fs-13) / 1.4 var(--f-body);
+  background: linear-gradient(to right, transparent, var(--wash) 1.4em) no-repeat bottom / 100% 1.4em;
+  font: 700 var(--fs-13) / 1.4 var(--text);
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .ui-coach-more:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--open);
   outline-offset: 2px;
 }
 
@@ -214,9 +209,8 @@
   border-radius: var(--r-sheet);
 }
 .ui-finished-ok {
-  background: var(--mint);
-  color: var(--on-mint);
-  box-shadow: 0 6px 0 var(--mint-d);
+  background: var(--seen);
+  color: var(--seen-ink);
 }
 .ui-finished-st {
   position: absolute;
@@ -226,15 +220,14 @@
   width: 38px;
   height: 38px;
   border-radius: var(--r-key);
-  color: var(--ink-fixed);
-  font: 900 21px/1 var(--f-display);
-  animation: ui-popin 460ms var(--e-wobble) 200ms both;
+  color: var(--seen-ink);
+  font: 700 17px/1.06 var(--num);
+  animation: ui-popin 460ms var(--spring) 200ms both;
 }
 .ui-finished-st-7 {
   left: -8px;
   rotate: -10deg;
-  background: var(--sun);
-  box-shadow: 0 4px 0 var(--sun-d);
+  background: var(--open);
 }
 .ui-finished-st-2 {
   right: -6px;
@@ -244,11 +237,10 @@
   font-size: 18px;
   rotate: 9deg;
   background: var(--pink);
-  box-shadow: 0 4px 0 var(--pink-d);
   animation-delay: 320ms;
 }
 .ui-finished-again {
-  background: var(--surface);
+  background: var(--wash);
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .ui-finished-top {
@@ -257,7 +249,7 @@
   gap: 12px;
 }
 .ui-finished-title {
-  font: 800 28px/1.14 var(--f-display);
+  font: 700 23px/1.14 var(--num);
   letter-spacing: -0.02em;
 }
 .ui-finished-line {
@@ -265,7 +257,7 @@
   margin-top: 2px;
 }
 .ui-finished-again .ui-finished-line {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 /* ---- banner (more.css .banner) ---- */
@@ -274,11 +266,11 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: var(--r-card);
-  background: color-mix(in srgb, var(--sun) 30%, var(--surface));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--sun-d) 45%, transparent);
+  border-radius: var(--r-btn);
+  background: color-mix(in srgb, var(--open) 30%, var(--wash));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--open) 45%, transparent);
   font: var(--type-small);
-  animation: ui-popin 420ms var(--e-rise) both;
+  animation: ui-popin 420ms var(--glide) both;
 }
 .ui-banner svg {
   width: 22px;
@@ -295,7 +287,7 @@
 /* on bright stickers Pip's arms and feet stay ink, like the text, in both themes */
 .ui-sticker:not(.ui-sticker-grape),
 .ui-finished-ok {
-  --pip-ink: var(--ink-fixed);
+  --pip-ink: var(--seen-ink);
 }
 .ui-coach-line:not(.is-clamped) + .ui-coach-more {
   position: static;

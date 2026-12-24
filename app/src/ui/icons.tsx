@@ -1,11 +1,8 @@
-// Line icons, 24x24, hidden from screen readers: the button or link around an icon carries the name.
-// The tabs, Settings, Hint, Undo, Redo, Notes, Erase, Back and the book are the Alive direction's offset-print icons
-// (printIcons.ts): an ink line over a sticker-color shape printed slightly off register. The rest stay plain lines.
+// The app's icons, from the mock: a 24px box, a 2.4 line, round ends, the color of the words around them. Hidden from
+// screen readers: the button or link around an icon carries the name.
 import type { ReactElement } from 'react';
-import { PRINT, printInner, type PrintIconName } from './printIcons';
-import './icons.css';
 
-const icon = (paths: ReactElement, width = 2.2) => (
+const icon = (paths: ReactElement, width = 2.4) => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -20,47 +17,64 @@ const icon = (paths: ReactElement, width = 2.2) => (
   </svg>
 );
 
-/** An offset-print icon by name. */
-export const PrintSvg = ({ name }: { name: PrintIconName }) => (
-  <svg
-    className="ic"
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    focusable="false"
-    dangerouslySetInnerHTML={{ __html: printInner(PRINT[name]) }}
-  />
-);
+/** Settings: two sliders. */
+export const IconGear = () =>
+  icon(
+    <>
+      <path d="M4 7h9M18 7h2M4 17h2M11 17h9" />
+      <circle cx="15.5" cy="7" r="2.6" />
+      <circle cx="8.5" cy="17" r="2.6" />
+    </>,
+  );
+export const IconClose = () => icon(<path d="M6 6l12 12M18 6L6 18" />);
+export const IconBack = () => icon(<path d="M15 5l-7 7 7 7" />);
+export const IconUndo = () =>
+  icon(
+    <>
+      <path d="M9 5L4.5 9.5 9 14" />
+      <path d="M5 9.5h8.5a5.5 5.5 0 010 11H10" />
+    </>,
+  );
+export const IconRedo = () =>
+  icon(
+    <>
+      <path d="M15 5l4.5 4.5L15 14" />
+      <path d="M19 9.5h-8.5a5.5 5.5 0 000 11H14" />
+    </>,
+  );
+export const IconErase = () =>
+  icon(
+    <>
+      <path d="M9 5.5h11v13H9L3 12z" />
+      <path d="M12 9.5l4.5 5M16.5 9.5l-4.5 5" />
+    </>,
+  );
+export const IconNotes = () =>
+  icon(
+    <>
+      <path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z" />
+      <path d="M13.5 7l3.5 3.5" />
+    </>,
+  );
+/** Hint: a lightbulb. */
+export const IconHint = () =>
+  icon(
+    <>
+      <path d="M9 17v-1.8a6.3 6.3 0 116 0V17z" />
+      <path d="M9.5 21h5" />
+    </>,
+  );
+export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />, 3.4);
+export const IconChevron = () => icon(<path d="M9 5l7 7-7 7" />);
 
-export const IconToday = () => <PrintSvg name="today" />;
-export const IconLearn = () => <PrintSvg name="learn" />;
-export const IconPlay = () => <PrintSvg name="play" />;
-/** Settings: two sliders (the offset-print set's settings icon). */
-export const IconGear = () => <PrintSvg name="settings" />;
-export const IconBack = () => <PrintSvg name="back" />;
-export const IconClose = () => icon(<path d="M6 6l12 12M18 6L6 18" />, 2.6);
-export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />, 2.8);
-/** D-screens' play triangle (Continue, Keep playing). */
+/* Icons the mock doesn't draw, for screens whose own round is still to come. Same box, line and ends. */
 export const IconPlayTri = () => icon(<path d="M8 5.5v13l10-6.5z" />);
-export const IconUndo = () => <PrintSvg name="undo" />;
-export const IconRedo = () => <PrintSvg name="redo" />;
-export const IconErase = () => <PrintSvg name="erase" />;
-export const IconNotes = () => <PrintSvg name="notes" />;
-export const IconHint = () => <PrintSvg name="hint" />;
-// Auto-notes: a wand with two sparks (D-screens more.js `I.auto`).
+// Auto-notes: a wand with two sparks.
 export const IconAuto = () =>
   icon(
     <>
       <path d="M5 19l9-9" />
       <path d="M14.5 4.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.6 1.2 1.2.6-1.2.6L19 14.6l-.6-1.2-1.2-.6 1.2-.6z" />
-    </>,
-  );
-export const IconCheck = () => icon(<path d="M5 12.5l4.5 4.5L19 7.5" />, 3);
-export const IconChevron = () => icon(<path d="M9 5l7 7-7 7" />, 2.4);
-export const IconLock = () =>
-  icon(
-    <>
-      <rect x="5" y="11" width="14" height="9" rx="2.5" />
-      <path d="M8 11V8a4 4 0 018 0v3" />
     </>,
   );
 export const IconStar = () =>
@@ -72,9 +86,8 @@ export const IconScan = () =>
       <path d="M15 15l5 5" />
       <path d="M8.5 10.5h4M10.5 8.5v4" />
     </>,
-    2.4,
   );
-/** A checkpoint: a flag at the end of a level (D18: the star is for a level done). */
+/** A checkpoint: a flag at the end of a level. */
 export const IconFlag = () =>
   icon(
     <>
@@ -96,7 +109,6 @@ export const IconCorner = () =>
       <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
       <path d="M7.5 7.5h.01M16.5 7.5h.01M7.5 16.5h.01" />
     </>,
-    2.8,
   );
 export const IconCenter = () =>
   icon(
@@ -104,7 +116,6 @@ export const IconCenter = () =>
       <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
       <path d="M8.5 12h7" />
     </>,
-    2.4,
   );
 export const IconElim = () =>
   icon(
@@ -112,7 +123,6 @@ export const IconElim = () =>
       <path d="M7 17L17 7" />
       <path d="M8 7h9v9" />
     </>,
-    2.6,
   );
 export const IconEye = () =>
   icon(
@@ -169,7 +179,7 @@ export const IconRefresh = () =>
       <path d="M20 5v6h-6" />
     </>,
   );
-/** New puzzle: a fresh grid with a plus (D18: the circular arrow is Start over, the same puzzle again). */
+/** New puzzle: a fresh grid with a plus. */
 export const IconNewPuzzle = () =>
   icon(
     <>

@@ -4,10 +4,10 @@
   gap: 6px;
   height: 28px;
   padding: 0 12px;
-  border-radius: var(--r-chip);
+  border-radius: var(--r-btn);
   font: var(--type-chip);
   white-space: nowrap;
-  background: var(--surface);
+  background: var(--wash);
   color: var(--ink);
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
@@ -16,16 +16,16 @@
   height: 16px;
 }
 .ui-chip-sun {
-  background: var(--sun);
-  color: var(--ink-fixed);
+  background: var(--open);
+  color: var(--open-ink);
 }
 .ui-chip-mint {
-  background: var(--mint);
-  color: var(--ink-fixed);
+  background: var(--seen);
+  color: var(--seen-ink);
 }
 .ui-chip-white {
   background: rgba(255, 255, 255, 0.55);
-  color: var(--on-mint);
+  color: var(--seen-ink);
 }
 /* a link inside a sentence: no side padding, so "Settings." keeps its period tight (design review P12) */
 .ui-link.ui-link-inline {
@@ -38,7 +38,7 @@
   min-height: var(--tap-min);
   padding: 0 4px;
   color: var(--ink);
-  font: 700 var(--fs-15)/1.2 var(--f-body);
+  font: 700 var(--fs-15)/1.2 var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

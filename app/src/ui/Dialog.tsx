@@ -1,13 +1,11 @@
-// Dialog (D-screens sheet): a bottom sheet (centered on laptops), radius 28, with Pip perched on its top edge in a
-// pose that fits. Buttons stacked full width; the safe choice is the sun button. Escape and tapping outside
-// close it, focus stays inside, and goes back where it was when it closes.
-// A modal one is mounted straight on <body>, over the whole shell (the tab pill and rail too), and everything else on
-// the page is inert while it's open: no tap or key can reach what's under the dim (B1).
+// A sheet that asks something: up from the bottom on a phone, in the middle from 700px. Buttons stacked full width; the
+// safe answer is the pink one and comes first, the risky one is outlined. Escape and tapping outside close it, focus
+// stays inside, and goes back where it was when it closes.
+// A modal one is mounted straight on <body>, over the whole shell (the tab bar too), and everything else on the page is
+// inert while it's open: no tap or key can reach what's under the dim (B1).
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, type ButtonVariant } from './Button';
-import { Pip } from './pip/Pip';
-import type { PipPose } from './pip/pipRig';
 import './Dialog.css';
 
 export interface DialogAction {
@@ -25,7 +23,7 @@ export interface DialogAction {
 export const GUARD_MS = 600;
 
 /** Ignores every press until GUARD_MS of quiet: a press that comes too soon starts the wait again. It keeps focus. */
-function GuardedButton({ label, onClick, variant = 'white' }: Omit<DialogAction, 'destructive'>) {
+function GuardedButton({ label, onClick, variant = 'line' }: Omit<DialogAction, 'destructive'>) {
   const [ready, setReady] = useState(false);
   const [early, setEarly] = useState(0);
   useEffect(() => {
@@ -58,7 +56,6 @@ export interface DialogProps {
   children?: ReactNode;
   actions: readonly DialogAction[];
   onClose: () => void;
-  pose?: PipPose;
   /** inline: just the sheet, in the flow, not modal (the gallery). */
   placement?: 'modal' | 'inline';
 }
@@ -72,7 +69,6 @@ export function Dialog({
   children,
   actions,
   onClose,
-  pose = 'thinking',
   placement = 'modal',
 }: DialogProps) {
   const id = useId();
@@ -123,14 +119,13 @@ export function Dialog({
       aria-labelledby={id}
       onKeyDown={onKeyDown}
     >
-      <Pip pose={pose} size={56} className="ui-dialog-pip" />
       <h2 className="ui-dialog-title" id={id}>
         {title}
       </h2>
       {children ? <div className="ui-dialog-body">{children}</div> : null}
       <div className="ui-dialog-actions">
         {actions.map((a, k) => {
-          const variant = a.variant ?? (k === 0 ? 'sun' : 'white');
+          const variant = a.variant ?? (k === 0 ? 'main' : a.destructive ? 'line' : 'quiet');
           return a.destructive ? (
             <GuardedButton key={a.label} label={a.label} variant={variant} onClick={a.onClick} />
           ) : (

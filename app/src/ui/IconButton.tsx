@@ -1,4 +1,4 @@
-// The 44px square button with a lip (D-blend .ibtn). As a link when given href, else a button.
+// A button that is only an icon: a 48px circle, a 26px icon. As a link when given href, else a button.
 import type { ReactNode } from 'react';
 import './IconButton.css';
 

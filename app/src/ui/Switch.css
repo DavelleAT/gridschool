@@ -1,87 +1,96 @@
-/* Switch: the button is the 44px tap area; ::before is the 52x32 track, ::after the 26px knob (d.css .sw) */
+/* On/off switch (the mock's .knob): an outlined pill with a square that slides. The button is the 44px tap area;
+   ::before is the 58x32 pill, ::after the 20px square. On is green. */
 .ui-switch {
   position: relative;
-  width: 52px;
+  width: 58px;
   height: var(--tap-min);
   flex: none;
-  border-radius: 16px;
+  border-radius: var(--r-key);
 }
 .ui-switch::before {
   content: '';
   position: absolute;
   left: 0;
   top: 6px;
-  width: 52px;
+  width: 58px;
   height: 32px;
-  border-radius: 16px;
-  background: var(--sw-off);
-  transition: background-color var(--t-base);
+  border-radius: var(--r-key);
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+  transition: background-color var(--t-fade);
 }
 .ui-switch::after {
   content: '';
   position: absolute;
-  left: 3px;
-  top: 9px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--white-fixed);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
-  transition: transform var(--t-base) var(--e-press);
+  left: 6px;
+  top: 12px;
+  width: 20px;
+  height: 20px;
+  background: var(--ink-2);
+  transition:
+    transform var(--t-slide) var(--spring),
+    background-color var(--t-fade);
 }
 .ui-switch[aria-checked='true']::before {
-  background: var(--sw-on);
+  background: var(--seen);
+  box-shadow: none;
 }
 .ui-switch[aria-checked='true']::after {
-  transform: translateX(20px);
+  background: var(--seen-ink);
+  transform: translateX(26px);
 }
 .ui-switch:focus-visible {
   outline-offset: 0;
-  border-radius: 18px;
 }
 .ui-switch:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   pointer-events: none;
 }
 
-/* Segmented (d.css .seg) */
+/* Two-way (or three-way) switch (the mock's .seg): a pill with an ink thumb that slides to the choice */
 .ui-seg {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
   padding: 4px;
-  gap: 4px;
+  border-radius: var(--r-btn);
+  background: var(--wash);
+}
+.ui-seg::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n, 2));
   border-radius: var(--r-key);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--ink);
+  transform: translateX(calc(var(--on, 0) * 100%));
+  transition: transform var(--t-slide) var(--spring);
 }
 .ui-seg-opt {
-  flex: 1;
-  min-height: var(--tap-min);
-  padding: 0 8px;
-  border-radius: var(--r-board);
-  font: 700 var(--fs-15)/1 var(--f-body);
-  white-space: nowrap;
-  color: var(--muted);
-  transition:
-    background-color var(--t-base),
-    color var(--t-base);
-}
-/* narrow phones: a step smaller and no wrapping, so "Match device" stays on one line (design review P10) */
-@media (max-width: 389px) {
-  .ui-seg-opt {
-    padding: 0 6px;
-    font-size: var(--fs-14);
-  }
+  position: relative;
+  min-height: 48px;
+  padding: 0 6px;
+  border-radius: var(--r-key);
+  font: var(--type-word);
+  text-align: center;
+  color: var(--ink);
+  transition: color var(--t-fade);
 }
 .ui-seg-opt[aria-checked='true'] {
-  background: var(--acc-bg);
-  color: var(--acc-fg);
+  color: var(--paper);
+}
+@media (max-height: 640px) {
+  .ui-seg-opt {
+    min-height: var(--tap-min);
+  }
 }
 
-/* Option tiles (more.css .ps-grid / .ps-opt) */
+/* Option tiles: two-line choices, on screens whose round is still to come */
 .ui-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--gap);
 }
 .ui-tile {
   display: flex;
@@ -91,32 +100,24 @@
   min-height: 64px;
   padding: 12px 14px;
   text-align: left;
-  border-radius: var(--r-card);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 2px var(--line);
-  transition:
-    background-color var(--t-base),
-    box-shadow var(--t-base);
+  background: var(--wash);
+  transition: background-color var(--t-fade);
 }
 .ui-tile b {
-  font: 800 var(--fs-17)/1.2 var(--f-display);
+  font: 700 var(--fs-17) / 1.2 var(--text);
 }
 .ui-tile span {
   font-size: var(--fs-13);
   line-height: 1.35;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .ui-tile[aria-checked='true'] {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 2.5px var(--acc-bg);
+  background: var(--seen);
+  color: var(--seen-ink);
 }
-
-/* 200% zoom on a phone (about 200px wide, B9): an option's words wrap inside it */
-@media (max-width: 299px) {
-  .ui-seg-opt {
-    min-width: 0;
-    padding-block: 4px;
-    white-space: normal;
-    line-height: 1.15;
-  }
+.ui-tile[aria-checked='true'] span {
+  color: inherit;
+}
+.ui-tile:focus-visible {
+  outline-offset: -3px;
 }

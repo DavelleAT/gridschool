@@ -8,27 +8,26 @@
   position: relative;
   height: 60px;
   border-radius: var(--r-key);
-  background: var(--surface);
+  background: var(--wash);
   box-shadow: var(--key-shadow);
-  font: 800 24px/1 var(--f-board);
+  font: 800 24px/1 var(--num);
   color: var(--ink);
   transition:
-    transform var(--t-fast) var(--e-out),
-    box-shadow var(--t-fast),
-    opacity var(--t-base);
+    transform var(--t-color) var(--glide),
+    box-shadow var(--t-color),
+    opacity var(--t-fade);
 }
 .number-pad-key:active,
 .number-pad-key.is-pressed {
   transform: translateY(3px);
-  box-shadow: 0 var(--lip-pressed) 0 var(--lip-white);
 }
 .number-pad-key small {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 5px;
-  font: 700 10px/1 var(--f-body);
-  color: var(--muted);
+  font: 700 10px/1 var(--text);
+  color: var(--ink-2);
 }
 .number-pad-key.is-done {
   opacity: 0.35;
@@ -42,9 +41,7 @@
   /* smaller digits: the "you're writing notes" cue, as D (design review P2) */
   font-size: 18px;
   color: var(--ink);
-  box-shadow:
-    0 var(--lip-key) 0 var(--lip-white),
-    inset 0 0 0 2px var(--acc-bg);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 /* Erase is the 10th key: outlined, no fill, a muted icon and label, so it never reads as a number */
 .number-pad-erase {
@@ -53,7 +50,7 @@
   justify-items: center;
   gap: 3px;
   background: none;
-  color: var(--muted);
+  color: var(--ink-2);
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .number-pad-erase:active,
@@ -65,7 +62,7 @@
   height: 26px;
 }
 .number-pad-erase-l {
-  font: 700 var(--fs-13)/1 var(--f-body);
+  font: 700 var(--fs-13)/1 var(--text);
 }
 .number-pad-erase:disabled {
   opacity: 0.45;
@@ -93,9 +90,8 @@
 }
 .number-pad-key.is-on,
 .number-pad-notes .number-pad-key.is-on:not(.number-pad-erase) {
-  background: var(--tab-on);
-  color: var(--tab-on-ink);
-  box-shadow: 0 var(--lip-key) 0 var(--tab-on-d);
+  background: var(--ink);
+  color: var(--paper);
 }
 .number-pad-key.is-on small {
   color: inherit;

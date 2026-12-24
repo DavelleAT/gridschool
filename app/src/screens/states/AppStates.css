@@ -42,7 +42,7 @@
 .state-ld-row {
   height: 64px;
   margin-top: 10px;
-  border-radius: var(--r-card);
+  border-radius: var(--r-btn);
 }
 .state-ld-path {
   display: grid;
@@ -67,8 +67,8 @@
   justify-content: center;
   gap: 8px;
   margin-top: 26px;
-  font: 600 var(--fs-16)/1.4 var(--f-body);
-  color: var(--muted);
+  font: 600 var(--fs-16)/1.4 var(--text);
+  color: var(--ink-2);
 }
 @media (max-height: 700px) {
   .state-ld-card {
@@ -81,7 +81,7 @@
 
 /* ---- error ---- */
 .state-error {
-  min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 48px);
+  min-height: calc(100dvh - var(--top) - var(--bottom) - 48px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -96,14 +96,14 @@
   margin-bottom: 6px;
 }
 .state-error-title {
-  font: var(--type-title);
+  font: var(--type-sub);
   letter-spacing: var(--ls-title);
 }
 .state-error-title:focus {
   outline: none;
 }
 .state-error-text {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .state-error-acts {
   display: grid;
@@ -114,7 +114,7 @@
 .state-error-code {
   margin-top: 6px;
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 /* ---- read-only cover (its dialog is mounted on <body>, B1) ---- */

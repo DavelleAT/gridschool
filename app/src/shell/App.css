@@ -12,14 +12,14 @@
   padding-right: var(--safe-r);
 }
 .app-screen {
-  padding: var(--safe-t) var(--gutter) calc(var(--safe-b) + var(--sp-6));
+  padding: var(--top) var(--side) calc(var(--bottom) + var(--sp-6));
 }
 .app-frame-nav .app-screen {
-  padding-bottom: calc(var(--safe-b) + var(--tabbar-clear));
+  padding-bottom: calc(var(--bottom) + var(--tabs-clear));
 }
 /* a row reached with the keyboard scrolls clear of the tab bar, not under it (B11) */
 :root:has(.app-frame-nav) {
-  scroll-padding-bottom: calc(var(--safe-b) + var(--tabbar-clear));
+  scroll-padding-bottom: calc(var(--bottom) + var(--tabs-clear));
 }
 @media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   :root:has(.app-frame-nav) {

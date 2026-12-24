@@ -1,82 +1,91 @@
-// Main navigation, D-blend / D-screens sheet ("Tab pill and laptop rail"): the floating tab pill on phones and
-// tablets, the rail at 900px and wider. Pill: 6px padding, tabs 80x56, radius 20; the current tab is a violet fill
-// with a 3px darker lip and a white (light) or ink (dark) label. Both navs are rendered; CSS shows one (a
-// display:none nav is out of the accessibility tree too).
-// `peek` puts something (Pip, on Learn) behind the pill's top edge so it peeks over it; it never takes taps.
-// `layout`/`placement` are for the gallery: show just the pill or just the rail, in the page flow.
-import type { ReactElement, ReactNode } from 'react';
-import { hrefFor, navigate, type ScreenId } from '../shell/router';
-import { slideTab } from '../shell/slide';
-import { IconGear, IconLearn, IconPlay, IconToday } from './icons';
+// Main navigation: the floating glass pill, at every size (laptops too). Each place is one way a number sees: Today
+// is a row, Learn a box, Play a column, drawn on a 3 by 3 grid. The current one has a green square behind it, and its
+// label is always shown. Choosing a tab slides the green square over, and that icon's squares arrive.
+// `placement="inline"` puts it in the page flow, for the gallery.
+import { useState, type CSSProperties } from 'react';
+import { hrefFor, type ScreenId } from '../shell/router';
 import './TabBar.css';
 
-const TABS: readonly { id: ScreenId; label: string; Icon: () => ReactElement }[] = [
-  { id: 'today', label: 'Today', Icon: IconToday },
-  { id: 'learn', label: 'Learn', Icon: IconLearn },
-  { id: 'play', label: 'Play', Icon: IconPlay },
+interface Tab {
+  id: ScreenId;
+  label: string;
+  /** Which of the nine squares are its own, the order they arrive in, and where they come from. */
+  lit: (x: number, y: number) => boolean;
+  order: (x: number, y: number) => number;
+  from: readonly [number, number];
+}
+const TABS: readonly Tab[] = [
+  { id: 'today', label: 'Today', lit: (_x, y) => y === 1, order: (x) => x, from: [-10, 0] },
+  { id: 'learn', label: 'Learn', lit: () => true, order: (x, y) => (x + y) * 0.6, from: [0, 0] },
+  { id: 'play', label: 'Play', lit: (x) => x === 1, order: (_x, y) => y, from: [0, -10] },
 ];
 
-function Tabs({ current, prefix }: { current: ScreenId; prefix: 'tabbar' | 'tabbar-rail' }) {
-  return TABS.map(({ id, label, Icon }) => (
-    <a
-      key={id}
-      className={`${prefix}-tab`}
-      href={hrefFor(id)}
-      data-tab={id}
-      aria-current={current === id ? 'page' : undefined}
-      onClick={(e) => {
-        // Even an instant switch must supersede any pending tab slide.
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        slideTab(current, id, () => {
-          navigate(id);
-        });
-      }}
-    >
-      <Icon />
-      <span>{label}</span>
-    </a>
-  ));
+function TabIcon({ tab: { lit, order, from } }: { tab: Tab }) {
+  return (
+    <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+      {[0, 1, 2].map((y) =>
+        [0, 1, 2].map((x) => (
+          <rect
+            key={x + y * 3}
+            x={x * 9.6 + 0.4}
+            y={y * 9.6 + 0.4}
+            width="8"
+            height="8"
+            className={lit(x, y) ? 'is-lit' : undefined}
+            style={
+              { '--d': order(x, y), '--fx': `${String(from[0])}px`, '--fy': `${String(from[1])}px` } as CSSProperties
+            }
+          />
+        )),
+      )}
+    </svg>
+  );
 }
 
 export interface TabBarProps {
   current: ScreenId;
-  /** Shown peeking over the pill's top edge (phones only). Decorative. */
-  peek?: ReactNode;
-  layout?: 'auto' | 'pill' | 'rail';
   placement?: 'fixed' | 'inline';
   /** The nav's spoken name (the gallery shows several). */
   label?: string;
+  /** Instead of going to the tab's screen (the gallery). */
+  onPick?: (id: ScreenId) => void;
 }
 
-export function TabBar({ current, peek, layout = 'auto', placement = 'fixed', label = 'Main' }: TabBarProps) {
-  const inline = placement === 'inline';
+export function TabBar({ current, placement = 'fixed', label = 'Main', onPick }: TabBarProps) {
+  // the squares arrive only when a tab is chosen, not when the bar first shows
+  const [shown, setShown] = useState(current);
+  const [moved, setMoved] = useState(false);
+  if (shown !== current) {
+    setShown(current);
+    setMoved(true);
+  }
+  const i = TABS.findIndex((t) => t.id === current);
   return (
-    <>
-      {layout !== 'rail' && peek && !inline ? (
-        <div className="tabbar-peek" aria-hidden="true">
-          {peek}
-        </div>
-      ) : null}
-      {layout !== 'rail' ? (
-        <nav className={'tabbar' + (inline ? ' tabbar-inline' : '')} aria-label={label}>
-          <Tabs current={current} prefix="tabbar" />
-        </nav>
-      ) : null}
-      {layout !== 'pill' ? (
-        <nav className={'tabbar-rail' + (inline ? ' tabbar-rail-inline' : '')} aria-label={label}>
-          <img className="tabbar-rail-logo" src={`${import.meta.env.BASE_URL}icons/mark.svg`} alt="Gridschool" />
-          <Tabs current={current} prefix="tabbar-rail" />
+    <nav className={'tabbar' + (placement === 'inline' ? ' tabbar-inline' : '')} aria-label={label}>
+      {i < 0 ? null : <span className="tabbar-mark" style={{ '--i': i } as CSSProperties} aria-hidden="true" />}
+      {TABS.map((tab) => {
+        const on = tab.id === current;
+        return (
           <a
-            className="tabbar-rail-gear"
-            href={hrefFor('settings')}
-            aria-label="Settings"
-            aria-current={current === 'settings' ? 'page' : undefined}
+            key={tab.id}
+            className={'tabbar-tab' + (on && moved ? ' is-arriving' : '')}
+            href={hrefFor(tab.id)}
+            data-tab={tab.id}
+            aria-current={on ? 'page' : undefined}
+            onClick={
+              onPick
+                ? (e) => {
+                    e.preventDefault();
+                    onPick(tab.id);
+                  }
+                : undefined
+            }
           >
-            <IconGear />
+            <TabIcon tab={tab} />
+            <span>{tab.label}</span>
           </a>
-        </nav>
-      ) : null}
-    </>
+        );
+      })}
+    </nav>
   );
 }

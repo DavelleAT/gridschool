@@ -100,7 +100,7 @@ describe('motion: springs and gentle', () => {
   it('the per-number pop is 200ms or less, from .7, on the pop spring', () => {
     expect(MOTIONS.pop.duration).toBeLessThanOrEqual(220);
     expect(MOTIONS.pop.keyframes[0]?.transform).toBe('scale(.7)');
-    expect(MOTIONS.pop.easing).toBe('--e-pop');
+    expect(MOTIONS.pop.easing).toBe('--spring');
   });
   it('played again while running, it starts from where the element is, not from the start', () => {
     media(false);

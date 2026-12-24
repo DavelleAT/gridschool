@@ -79,7 +79,7 @@ export function MasterySolve({ t, view, stats, shot, head, children }: Props) {
         if (i === shot.last) play(c.querySelector('.board-digit'), 'pop');
       });
       const back = `translate(${String(was.left - r.left)}px, ${String(was.top - r.top)}px) scale(${String(was.width / r.width)})`;
-      from(board, { transform: back, boxShadow: '0 0 0 0 var(--mint)' }, 500, 400, '--e-out');
+      from(board, { transform: back, boxShadow: '0 0 0 0 var(--seen)' }, 500, 400, '--glide');
       playing.push(
         board.animate([{}, { translate: '0 3px', offset: 0.4 }, {}], {
           delay: STAMP_MS,
@@ -88,10 +88,10 @@ export function MasterySolve({ t, view, stats, shot, head, children }: Props) {
         }),
       );
       leave(shot.side, { opacity: 0, translate: '0 14px' }, 200, 300, '--e-in');
-      from(at('.pip'), { opacity: 0, transform: 'translateY(18px) scale(0.8)' }, 950, 520, '--e-pop');
-      from(at('.mastery-sticker'), { opacity: 0, transform: 'scale(1.55) rotate(-7deg)' }, 1350, 320, '--e-pop');
-      for (const el of rest) from(el, { opacity: 0, translate: '0 16px' }, 1700, 420, '--e-out');
-      from(at('.q-done-look'), { opacity: 0, translate: '0 16px' }, 1780, 420, '--e-out');
+      from(at('.pip'), { opacity: 0, transform: 'translateY(18px) scale(0.8)' }, 950, 520, '--spring');
+      from(at('.mastery-sticker'), { opacity: 0, transform: 'scale(1.55) rotate(-7deg)' }, 1350, 320, '--spring');
+      for (const el of rest) from(el, { opacity: 0, translate: '0 16px' }, 1700, 420, '--glide');
+      from(at('.q-done-look'), { opacity: 0, translate: '0 16px' }, 1780, 420, '--glide');
     } else {
       leave(shot.board, { opacity: 0 }, 0, FADE_MS, 'ease-out');
       leave(shot.side, { opacity: 0 }, 0, FADE_MS, 'ease-out');

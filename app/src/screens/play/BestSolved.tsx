@@ -108,7 +108,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
     // muted while it's the old time, the page's ink as it rolls, then ink on the sun
     const root = getComputedStyle(document.documentElement);
     const v = (name: string) => root.getPropertyValue(name).trim();
-    const muted = v('--muted'),
+    const muted = v('--ink-2'),
       ink = v('--ink');
     find('.play-best-clock')?.animate(
       [
@@ -116,7 +116,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
         { color: muted, offset: 0.16 },
         { color: ink, offset: 0.26 },
         { color: ink, offset: 0.89 },
-        { color: v('--ink-fixed') },
+        { color: v('--seen-ink') },
       ],
       { duration: 2800, fill: 'backwards' },
     );

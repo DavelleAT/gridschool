@@ -10,7 +10,7 @@
   gap: 12px;
 }
 .mastery-title {
-  font: 800 46px/1 var(--f-display);
+  font: 700 38px/1.06 var(--num);
   letter-spacing: -0.045em;
 }
 .mastery-title .solved-mark {
@@ -38,9 +38,8 @@
   margin: 16px 0 0;
   padding: 10px 16px 10px 10px;
   border-radius: 16px;
-  background: var(--mint);
-  box-shadow: 0 5px 0 var(--mint-d);
-  color: var(--on-mint);
+  background: var(--seen);
+  color: var(--seen-ink);
   rotate: 1.5deg;
 }
 .mastery-tile {
@@ -51,8 +50,7 @@
   height: 48px;
   border-radius: 12px;
   background: var(--white-fixed);
-  box-shadow: 0 3px 0 var(--mint-d);
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
 }
 .mastery-tile svg {
   width: 32px;
@@ -60,25 +58,25 @@
 }
 .mastery-sticker b {
   display: block;
-  font: 900 24px/1 var(--f-display);
+  font: 700 20px/1.06 var(--num);
   letter-spacing: -0.03em;
 }
 .mastery-name {
   display: block;
   margin-top: 3px;
-  font: 700 var(--fs-15)/1.2 var(--f-body);
+  font: 700 var(--fs-15)/1.2 var(--text);
 }
 .mastery-stats {
   margin: 16px 0 14px;
-  font: 600 var(--fs-15)/1.4 var(--f-body);
-  color: var(--muted);
+  font: 600 var(--fs-15)/1.4 var(--text);
+  color: var(--ink-2);
 }
 .mastery-stats > span + span::before {
   content: '·';
   margin-inline: 8px;
 }
 .mastery-stats b {
-  font: 800 18px/1 var(--f-board);
+  font: 800 18px/1 var(--num);
   color: var(--ink);
 }
 .mastery-solve .q-done-act {
@@ -90,7 +88,7 @@
 /* the board: the finished mint frame; the wave goes out from the last square, 35ms a step */
 .use-finish:has(.mastery-solve) .board {
   border-radius: 14px;
-  box-shadow: 0 0 0 5px var(--mint);
+  box-shadow: 0 0 0 5px var(--seen);
   transform-origin: 0 0;
 }
 .use-finish:has(.mastery-solve) .board-wave .board-cell {
@@ -114,7 +112,6 @@
   }
   .mastery-title .solved-mark {
     padding: 6px 14px 9px;
-    box-shadow: 0 4px 0 var(--sun-d);
   }
   .mastery-top .pip-svg {
     width: 60px;

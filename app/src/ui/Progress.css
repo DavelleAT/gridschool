@@ -1,36 +1,111 @@
-.ui-progress {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--line);
-  overflow: hidden;
+/* Progress is squares: filled is done, a thick pink outline is next, thin or small is later */
+
+/* step markers (the mock's .steps), on the green field */
+.ui-steps {
+  display: flex;
+  justify-content: center;
+  gap: var(--gap);
 }
-.ui-progress-lg {
+.ui-steps i {
+  width: clamp(18px, 6.6vw, 28px);
+  aspect-ratio: 1;
+  background: var(--later);
+  transform: scale(0.5);
+  transition: transform var(--t-slide) var(--spring);
+}
+.ui-steps i.is-done {
+  background: var(--field-ink);
+  transform: none;
+}
+.ui-steps i.is-now {
+  background: var(--open);
+  transform: none;
+}
+/* a question you missed: an outline, so it isn't told by color alone */
+.ui-steps i.is-missed {
+  background: none;
+  box-shadow: inset 0 0 0 3px var(--field-ink);
+  transform: none;
+}
+/* a lesson's steps: up to 19, small enough for a 320 phone, a wider gap between its parts */
+.ui-steps-many {
+  gap: 2px;
+}
+.ui-steps-many i {
+  width: auto;
+  flex: 0 1 22px;
+}
+.ui-steps-many i.is-part {
+  margin-left: 7px;
+}
+@media (max-width: 480px) {
+  .ui-steps-many i {
+    flex-basis: 18px;
+  }
+}
+
+/* level progress (the mock's .level-row): a square for each skill, filled when it's mastered */
+.ui-level-row {
+  display: flex;
+  gap: var(--gap);
+}
+.ui-level-row i {
+  width: 12px;
+  height: 12px;
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+.ui-level-row i.is-on {
+  background: var(--mine);
+  box-shadow: none;
+}
+
+/* a lesson's parts (the mock's .parts): Watch, Practice, Use it */
+.ui-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font: var(--type-word);
+}
+.ui-parts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.ui-parts li:is(.is-now, .is-done) {
+  color: var(--ink);
+}
+.ui-part {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+.ui-part.is-now {
+  box-shadow: inset 0 0 0 4px var(--open);
+}
+.ui-part.is-done {
+  background: var(--seen);
+  box-shadow: none;
+}
+@media (max-height: 640px) {
+  .ui-parts {
+    gap: 8px 14px;
+    font-size: 15px;
+  }
+}
+
+/* a bar, on screens whose round is still to come */
+.ui-progress {
   height: 10px;
-  border-radius: 5px;
+  background: var(--wash);
+  overflow: hidden;
 }
 .ui-progress i {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background: var(--mint);
-  transition: width var(--t-slow) var(--e-out);
-}
-.ui-steps {
-  display: flex;
-  gap: 4px;
-}
-.ui-steps i {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--line);
-}
-.ui-steps i.is-done {
-  background: var(--mint);
-}
-.ui-steps-sun i.is-now {
-  background: var(--sun);
-}
-.ui-steps-grape i.is-now {
-  background: var(--acc-bg);
+  background: var(--seen);
 }

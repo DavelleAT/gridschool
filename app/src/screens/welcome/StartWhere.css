@@ -9,14 +9,14 @@
 .welcome-where-lead {
   margin: 4px 0 14px;
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .welcome-where .ui-tile span {
   font-size: var(--fs-14);
 }
 .welcome-where-what {
   margin-top: 14px;
-  font: 400 var(--fs-15) / 1.45 var(--f-body);
+  font: 400 var(--fs-15) / 1.45 var(--text);
   color: var(--ink);
 }
 .welcome-where-what b {
@@ -46,7 +46,7 @@
     height: 26px;
   }
   .welcome-where .ui-tile[aria-checked='true']::before {
-    box-shadow: inset 0 0 0 8px var(--acc-bg);
+    box-shadow: inset 0 0 0 8px var(--ink);
   }
   .welcome-where .ui-tile b {
     font-size: var(--fs-16);

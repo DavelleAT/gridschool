@@ -3,36 +3,36 @@
   max-width: 560px;
 }
 .settings .screen-header-title {
-  font: 800 40px/1 var(--f-display);
+  font: 700 33px/1.06 var(--num);
   letter-spacing: -0.035em;
 }
 .settings-hello {
   margin: -6px 0 0;
-  font: 400 var(--fs-16)/1.4 var(--f-body);
-  color: var(--muted);
+  font: 400 var(--fs-16)/1.4 var(--text);
+  color: var(--ink-2);
 }
 /* the Alive direction: plain rows, no icon tiles; Theme opens the Look card, its switches under it in the same card */
 .settings .ui-row-icon {
   display: none;
 }
 .settings-theme.settings-theme-top {
-  border-radius: var(--r-card) var(--r-card) 0 0;
+  border-radius: var(--r-btn) var(--r-btn) 0 0;
   box-shadow:
     inset 2px 0 0 var(--line),
     inset -2px 0 0 var(--line),
     inset 0 2px 0 var(--line);
 }
 .settings-join .ui-olist {
-  border-radius: 0 0 var(--r-card) var(--r-card);
+  border-radius: 0 0 var(--r-btn) var(--r-btn);
 }
 .settings-h {
-  font: 800 var(--fs-15)/1 var(--f-display);
-  color: var(--muted);
+  font: 700 var(--fs-15)/1 var(--text);
+  color: var(--ink-2);
   margin: var(--sp-6) var(--sp-1) 10px;
 }
 .settings-theme {
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border-radius: var(--r-btn);
+  background: var(--wash);
   box-shadow: inset 0 0 0 2px var(--line);
   padding: 14px var(--sp-4);
 }
@@ -43,30 +43,30 @@
 .settings-foot {
   text-align: center;
   margin-top: 18px;
-  font: 600 var(--fs-13)/1.35 var(--f-body);
-  color: var(--muted);
+  font: 600 var(--fs-13)/1.35 var(--text);
+  color: var(--ink-2);
 }
 
 /* ---- pages ---- */
 .settings-lead {
-  color: var(--muted);
-  font: 400 var(--fs-17)/1.45 var(--f-body);
+  color: var(--ink-2);
+  font: 400 var(--fs-17)/1.45 var(--text);
   margin-bottom: var(--sp-4);
 }
 .settings-micro {
   display: block;
-  font: 600 var(--fs-13)/1.35 var(--f-body);
-  color: var(--muted);
+  font: 600 var(--fs-13)/1.35 var(--text);
+  color: var(--ink-2);
 }
 .settings-box {
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border-radius: var(--r-btn);
+  background: var(--wash);
   box-shadow: inset 0 0 0 2px var(--line);
   padding: var(--sp-4);
 }
 /* a short monospace box: nobody has to read it, Copy does the work (design review M13) */
 .settings-code {
-  font: 600 var(--fs-13)/1.5 var(--f-mono);
+  font: 600 var(--fs-13)/1.5 var(--mono);
   letter-spacing: 0;
   max-height: calc(var(--fs-13) * 1.5 * 3);
   overflow-y: auto;
@@ -78,7 +78,7 @@
   -webkit-user-select: all;
 }
 .settings-code:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--open);
   outline-offset: 4px;
 }
 .settings-actions {
@@ -97,8 +97,8 @@
 }
 .settings-pip p {
   flex: 1;
-  font: 600 var(--fs-15)/1.4 var(--f-body);
-  color: var(--muted);
+  font: 600 var(--fs-15)/1.4 var(--text);
+  color: var(--ink-2);
   padding-bottom: 6px;
 }
 .settings-pip-restore {
@@ -115,30 +115,30 @@
   width: 100%;
   margin-top: 6px;
   padding: 14px var(--sp-4);
-  border-radius: var(--r-card);
+  border-radius: var(--r-btn);
   border: 0;
-  background: var(--surface);
+  background: var(--wash);
   color: var(--ink);
-  font: 700 var(--fs-17)/1.4 var(--f-display);
+  font: 700 var(--fs-17)/1.4 var(--text);
   letter-spacing: 0.03em;
   box-shadow: inset 0 0 0 2px var(--line);
   resize: none;
 }
 .settings-input::placeholder {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .settings-input:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--open);
   outline-offset: 2px;
 }
 .settings-input.is-bad {
   box-shadow: none;
-  outline: 2.5px solid var(--tomato);
+  outline: 2.5px solid var(--open);
   outline-offset: -2.5px;
 }
 /* with an error, the focus ring is the tomato ring: one ring, not blue round red (design review P8) */
 .settings-input.is-bad:focus-visible {
-  outline: 3px solid var(--tomato);
+  outline: 3px solid var(--open);
   outline-offset: 2px;
 }
 .settings-msg {
@@ -147,8 +147,8 @@
   align-items: flex-start;
   min-height: 24px;
   margin-top: 10px;
-  font: 600 var(--fs-15)/1.4 var(--f-body);
-  color: var(--tomato);
+  font: 600 var(--fs-15)/1.4 var(--text);
+  color: var(--open);
 }
 .settings-msg svg {
   width: 22px;
@@ -168,11 +168,11 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font: 400 var(--fs-16)/1.35 var(--f-body);
+  font: 700 var(--fs-16)/1.35 var(--text);
 }
 .settings-swap b {
   color: var(--ink);
-  font: 800 var(--fs-17)/1.35 var(--f-display);
+  font: 800 var(--fs-17)/1.35 var(--text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -200,13 +200,13 @@
   height: 126px;
 }
 .settings-done-title {
-  font: 800 46px/1 var(--f-display);
+  font: 700 38px/1.06 var(--num);
   letter-spacing: -0.03em;
 }
 .settings-done-sum {
   margin: 10px 0 20px;
-  color: var(--muted);
-  font: 400 var(--fs-17)/1.4 var(--f-body);
+  color: var(--ink-2);
+  font: 400 var(--fs-17)/1.4 var(--text);
 }
 .settings-figs {
   display: grid;
@@ -219,27 +219,24 @@
   display: grid;
   gap: 4px;
   padding: 14px 6px 12px;
-  border-radius: var(--r-card);
-  color: var(--ink-fixed);
-  animation: settings-pop 420ms var(--e-rise) var(--d) both;
+  border-radius: var(--r-btn);
+  color: var(--seen-ink);
+  animation: settings-pop 420ms var(--glide) var(--d) both;
 }
 .settings-fig b {
-  font: 800 28px/1 var(--f-display);
+  font: 700 23px/1.06 var(--num);
 }
 .settings-fig span {
-  font: 700 var(--fs-15)/1.2 var(--f-display);
+  font: 700 var(--fs-15)/1.2 var(--text);
 }
 .settings-fig-mint {
-  background: var(--mint);
-  box-shadow: 0 4px 0 var(--mint-d);
+  background: var(--seen);
 }
 .settings-fig-sun {
-  background: var(--sun);
-  box-shadow: 0 4px 0 var(--sun-d);
+  background: var(--open);
 }
 .settings-fig-pink {
   background: var(--pink);
-  box-shadow: 0 4px 0 var(--pink-d);
 }
 @keyframes settings-pop {
   from {
@@ -269,7 +266,7 @@
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  font: 700 var(--fs-15)/1.2 var(--f-body);
+  font: 700 var(--fs-15)/1.2 var(--text);
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;

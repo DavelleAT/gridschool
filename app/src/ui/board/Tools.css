@@ -13,11 +13,11 @@
   min-height: var(--tap-min);
   padding: 8px 0 6px;
   border-radius: var(--r-key);
-  font: 700 var(--fs-13)/1 var(--f-body);
-  color: var(--muted);
+  font: 700 var(--fs-13)/1 var(--text);
+  color: var(--ink-2);
   transition:
-    background-color var(--t-base),
-    color var(--t-base);
+    background-color var(--t-fade),
+    color var(--t-fade);
 }
 .ui-tools-btn svg {
   width: 24px;
@@ -25,18 +25,18 @@
   color: var(--ink);
 }
 .ui-tools-btn[aria-pressed='true'] {
-  background: var(--acc-bg);
-  color: var(--acc-fg);
+  background: var(--ink);
+  color: var(--paper);
 }
 .ui-tools-btn[aria-pressed='true'] svg {
-  color: var(--acc-fg);
+  color: var(--paper);
 }
 /* nothing to undo yet: the outline alone, in muted ink, so it reads as off and not as missing (D28) */
 .ui-tools-btn:disabled {
   pointer-events: none;
 }
 .ui-tools-btn:disabled svg {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .ui-tools-btn:disabled .ic-fill {
   opacity: 0;
@@ -49,13 +49,13 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--tool-tag-bg);
-  color: var(--tool-tag-ink);
-  font: 700 11px/18px var(--f-body);
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 11px/18px var(--text);
 }
 .ui-tools-btn[aria-pressed='true'] .ui-tools-tag {
-  background: var(--tool-tag-on-bg);
-  color: var(--tool-tag-on-ink);
+  background: var(--paper);
+  color: var(--ink);
 }
 @media (max-height: 700px) {
   .ui-tools-btn {

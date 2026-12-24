@@ -1,5 +1,5 @@
-/* Global element rules only. Component styles live next to their component with a prefixed class
-   (.tabbar-*, .tabbar-rail-*, .screen-*): never bare .title, .status, .link. */
+/* Global element rules only. Component styles live next to their component with a prefixed class (.tabbar-*,
+   .screen-*): never bare .title, .status, .link. */
 *,
 *::before,
 *::after {
@@ -8,39 +8,29 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  background: var(--bg);
+  background: var(--paper);
+  overscroll-behavior-y: none;
 }
 body {
   margin: 0;
   min-height: 100vh; /* old browsers */
   min-height: 100dvh; /* the visible height, so iOS bars never hide the bottom */
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
   font: var(--type-body);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden; /* belt and braces; layouts themselves never go wider than the window */
-  transition: background-color var(--t-base);
-}
-/* the paper grain (the Alive direction): one static tile of gray noise (public/grain.png, scripts/grain.mjs) over the
-   page at a few percent. Never a live filter, never moves; it replaced the drifting background shapes. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-bg);
-  pointer-events: none;
-  background: url('/grain.png') 0 0 / 160px 160px;
-  opacity: var(--grain-a);
-  mix-blend-mode: multiply;
-}
-[data-theme='dark'] body::before {
-  mix-blend-mode: screen;
 }
 h1,
 h2,
 h3,
 p {
   margin: 0;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 button {
   font: inherit;
@@ -49,12 +39,21 @@ button {
   background: none;
   padding: 0;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+a {
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 12px;
+  outline: 3px solid var(--open);
+  outline-offset: 3px;
+}
+/* focus goes to a screen's title when it opens, so a screen reader starts there; it isn't something to press */
+h1:focus-visible {
+  outline: none;
 }
 [hidden] {
   display: none !important;
@@ -74,20 +73,64 @@ button {
   left: 0;
 }
 
-/* Gentle motion (phone setting or the app's own Motion switch): no slides, springs, bounces or confetti. Animations
-   stop at their end state; only opacity and color still transition (150-180ms, tokens.css), and sheets, dialogs and
-   toasts fade in, so a change of state still shows. */
+/* ---- a page opens the way its place is built: Today's squares slide along a row, Learn's grow as boxes, Play's drop
+   down a column. Each square takes one of these and its place in line, --k. ---- */
+.enter-row {
+  animation: enter-row var(--t-enter) calc(var(--k, 0) * 70ms) var(--spring) backwards;
+}
+.enter-box {
+  animation: enter-box var(--t-sheet) calc(var(--k, 0) * 28ms) var(--spring) backwards;
+}
+.enter-col {
+  animation: enter-col var(--t-enter) calc(var(--k, 0) * 60ms) var(--spring) backwards;
+}
+@keyframes enter-row {
+  from {
+    transform: translateX(-60px);
+  }
+}
+@keyframes enter-box {
+  from {
+    transform: scale(0.8);
+  }
+}
+@keyframes enter-col {
+  from {
+    transform: translateY(-50px);
+  }
+}
+/* something turning green or pink grows into its place */
+@keyframes grow-in {
+  from {
+    transform: scale(0.7);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Gentle motion (the phone's setting, or the app's own Motion switch): everything becomes a fade of .2s or less.
+   Nothing repeats, jumps, shakes, blinks or slides. Animations stop at their end; only colors and opacity still
+   change over time, and what arrives (a page's squares, a sheet, a toast) fades in. ---- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
     transition-property: opacity, color, background-color, border-color, fill, stroke !important;
+    transition-duration: 0.2s !important;
+    transition-delay: 0s !important;
   }
+  .enter-row,
+  .enter-box,
+  .enter-col,
   .ui-panel:not(.ui-panel-inline),
   .ui-dialog:not(.ui-dialog-inline),
+  .ui-dialog-scrim,
   .ui-toast:not(.ui-toast-inline, .is-leaving) {
-    animation: gentle-in 180ms ease-out both !important;
+    animation: fade-in 0.2s both !important;
   }
 }
 :root[data-motion='off'] *,
@@ -95,14 +138,15 @@ button {
 :root[data-motion='off'] *::after {
   animation: none !important;
   transition-property: opacity, color, background-color, border-color, fill, stroke !important;
+  transition-duration: 0.2s !important;
+  transition-delay: 0s !important;
 }
+:root[data-motion='off'] .enter-row,
+:root[data-motion='off'] .enter-box,
+:root[data-motion='off'] .enter-col,
 :root[data-motion='off'] .ui-panel:not(.ui-panel-inline),
 :root[data-motion='off'] .ui-dialog:not(.ui-dialog-inline),
+:root[data-motion='off'] .ui-dialog-scrim,
 :root[data-motion='off'] .ui-toast:not(.ui-toast-inline, .is-leaving) {
-  animation: gentle-in 180ms ease-out both !important;
-}
-@keyframes gentle-in {
-  from {
-    opacity: 0;
-  }
+  animation: fade-in 0.2s both !important;
 }

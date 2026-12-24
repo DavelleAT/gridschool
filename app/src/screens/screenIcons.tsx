@@ -1,7 +1,7 @@
-// Icons Screens A needs that the kit (src/ui/icons.tsx) doesn't have, from D-screens more.js `I` and d.js `I`.
+// Icons a few screens need that the kit (src/ui/icons.tsx) doesn't have. Same box, line and ends.
 import type { ReactElement } from 'react';
 
-const icon = (paths: ReactElement, width = 2.2) => (
+const icon = (paths: ReactElement, width = 2.4) => (
   <svg
     viewBox="0 0 24 24"
     fill="none"

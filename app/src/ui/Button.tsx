@@ -1,17 +1,14 @@
-// Buttons (D-screens components sheet, "Buttons"): the only things with lips, because a lip means you can press it.
-//   sun    the main action, one per screen (default)
-//   white  the second choice
-//   grape  on lilac only, rare
-//   ink    inside mint and tang panels
-//   mint   a confirmed state (Copy turns mint and says "Copied")
-//   ghost  an outline, for dark violet screens (Mastered)
-// Height 54, radius 20, lip 4 in the button's own darker shade; small is 44 high, radius 14. Pressed: down 3px,
-// lip 1px, 120ms. Disabled: 45% and not pressable. Full width by default (small: as wide as its words).
+// Buttons, from the mock. Round things are for your thumb.
+//   main   pink: what comes next. One per screen (default)
+//   quiet  the second choice
+//   line   an outline: on green screens, and for the risky answer in a dialog
+// 60 high (52 on short phones), corners 22. Pressed: shrinks to .965 at once and springs back. Disabled: half as
+// strong, and not pressable. Full width by default. `sm` is 44 high, for screens whose round is still to come.
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { HapticTick } from './HapticTick';
 import './Button.css';
 
-export type ButtonVariant = 'sun' | 'white' | 'grape' | 'ink' | 'mint' | 'ghost';
+export type ButtonVariant = 'main' | 'quiet' | 'line';
 
 interface Common {
   variant?: ButtonVariant;
@@ -33,7 +30,7 @@ export type LinkButtonProps = Common & Omit<AnchorHTMLAttributes<HTMLAnchorEleme
 
 function buttonClass(
   {
-    variant = 'sun',
+    variant = 'main',
     size = 'md',
     block,
   }: { variant?: ButtonVariant | undefined; size?: 'md' | 'sm' | undefined; block?: boolean | undefined },
@@ -42,7 +39,7 @@ function buttonClass(
   const full = block ?? size === 'md';
   return (
     'ui-btn' +
-    (variant === 'sun' ? '' : ` ui-btn-${variant}`) +
+    (variant === 'main' ? '' : ` ui-btn-${variant}`) +
     (size === 'sm' ? ' ui-btn-sm' : '') +
     (full ? ' ui-btn-block' : '') +
     (extra ? ' ' + extra : '')

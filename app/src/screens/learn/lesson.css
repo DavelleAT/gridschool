@@ -5,12 +5,12 @@
 }
 .lesson-micro {
   font: var(--type-label);
-  color: var(--muted);
+  color: var(--ink-2);
   margin: 0;
 }
 .lesson-loading {
   font: var(--type-body);
-  color: var(--muted);
+  color: var(--ink-2);
   padding: var(--sp-6) 0;
   text-align: center;
 }
@@ -26,12 +26,12 @@
 
 /* the skill's name: a tilted sticker in its level's color (the Alive direction) */
 .lesson-tone-mint {
-  --lv: var(--mint);
-  --lv-d: var(--mint-d);
+  --lv: var(--seen);
+  --lv-d: var(--mine);
 }
 .lesson-tone-blue {
   --lv: var(--blue-sticker);
-  --lv-d: var(--blue-d);
+  --lv-d: var(--mine);
 }
 .lesson-tone-pink {
   --lv: var(--pink);
@@ -42,8 +42,8 @@
   --lv-d: var(--coral-d);
 }
 .lesson-tone-sun {
-  --lv: var(--sun);
-  --lv-d: var(--sun-d);
+  --lv: var(--open);
+  --lv-d: var(--open);
 }
 .lesson-head .screen-header-title {
   display: inline-block;
@@ -51,9 +51,8 @@
   padding: 2px 11px 3px;
   border-radius: 10px;
   background: var(--lv);
-  box-shadow: 0 3px 0 var(--lv-d);
-  color: var(--ink-fixed);
-  font: 800 20px/1.1 var(--f-display);
+  color: var(--seen-ink);
+  font: 700 20px/1.1 var(--text);
   letter-spacing: -0.02em;
   rotate: -1.5deg;
 }
@@ -112,8 +111,8 @@
   margin-bottom: -1.5px;
   border-bottom: 3px solid transparent;
   /* four steps with their ticks fit a 320px phone */
-  font: 800 clamp(13px, 4vw, var(--fs-15)) / 1 var(--f-display);
-  color: var(--muted);
+  font: 700 calc(clamp(13px, 4vw, var(--fs-15)) * 0.82)/1.06 var(--num);
+  color: var(--ink-2);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -140,15 +139,15 @@
   padding: 3px;
   margin-right: 3px;
   border-radius: 5px;
-  background: var(--mint);
-  color: var(--ink-fixed);
+  background: var(--seen);
+  color: var(--seen-ink);
 }
 .lesson-stage.is-now {
   color: var(--ink);
   border-bottom-color: var(--ink);
 }
 .lesson-stage:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--open);
   outline-offset: 2px;
 }
 
@@ -158,7 +157,7 @@
 }
 .lesson-overlay .lesson-band {
   fill: none;
-  stroke: var(--grape);
+  stroke: var(--mine);
   stroke-width: 2.5px;
   vector-effect: non-scaling-stroke;
 }
@@ -167,16 +166,16 @@
   stroke-linecap: square;
 }
 .lesson-overlay .lesson-link {
-  stroke: var(--grape-ink); /* the why: purple, look here */
+  stroke: var(--mine); /* the why: purple, look here */
   stroke-width: 2px;
   stroke-dasharray: 4 3;
   vector-effect: non-scaling-stroke;
 }
 .lesson-overlay .lesson-clash {
-  stroke: var(--tomato); /* a wrong try's conflict */
+  stroke: var(--open); /* a wrong try's conflict */
 }
 .lesson-overlay .lesson-chain {
-  stroke: var(--note-link-bg);
+  stroke: var(--seen);
   stroke-width: 2.5px;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
@@ -193,36 +192,36 @@
   margin-right: 0.25em;
   border-radius: 3px;
   vertical-align: -0.05em;
-  background: var(--sun-soft);
-  box-shadow: inset 0 0 0 1.5px var(--sun-d);
+  background: var(--open-soft);
+  box-shadow: inset 0 0 0 1.5px var(--open);
 }
 .cap-chip-red {
-  background: var(--tomato-soft);
-  box-shadow: inset 0 0 0 1.5px var(--tomato);
+  background: var(--open-soft);
+  box-shadow: inset 0 0 0 1.5px var(--open);
   border-radius: 50%;
 }
 .cap-chip-cblue,
 .cap-chip-bwing,
 .cap-chip-floor {
-  background: color-mix(in srgb, var(--blue) 26%, var(--board));
-  box-shadow: inset 0 0 0 1.5px var(--blue);
+  background: color-mix(in srgb, var(--mine) 26%, var(--cell));
+  box-shadow: inset 0 0 0 1.5px var(--mine);
 }
 .cap-chip-corange,
 .cap-chip-roof,
 .cap-chip-end {
-  background: color-mix(in srgb, var(--tang) 34%, var(--board));
-  box-shadow: inset 0 0 0 1.5px var(--tang-d);
+  background: color-mix(in srgb, var(--open) 34%, var(--cell));
+  box-shadow: inset 0 0 0 1.5px var(--open);
 }
 .cap-chip-boxn {
-  background: color-mix(in srgb, var(--grape) 12%, var(--board));
-  box-shadow: inset 0 0 0 1.5px var(--grape);
+  background: color-mix(in srgb, var(--mine) 12%, var(--cell));
+  box-shadow: inset 0 0 0 1.5px var(--mine);
 }
 .cap-chip-wall,
 .cap-chip-string,
 .cap-chip-link {
   height: 0.2em;
   vertical-align: 0.2em;
-  background: var(--blue);
+  background: var(--mine);
   box-shadow: none;
 }
 
@@ -240,8 +239,8 @@
   min-height: 0;
   background: none;
   box-shadow: none;
-  color: var(--muted);
-  font: 700 var(--fs-15)/1.2 var(--f-display);
+  color: var(--ink-2);
+  font: 700 var(--fs-15)/1.2 var(--text);
 }
 .watch-card-top {
   display: flex;
@@ -263,9 +262,9 @@
 .watch-text {
   flex: 1;
   margin: 0;
-  font: 600 var(--fs-17)/1.45 var(--f-body);
+  font: 600 var(--fs-17)/1.45 var(--text);
   padding-bottom: 6px;
-  animation: lesson-swap 260ms var(--e-out);
+  animation: lesson-swap 260ms var(--glide);
 }
 @keyframes lesson-swap {
   from {
@@ -310,8 +309,8 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--mint);
-  transition: width 240ms var(--e-out);
+  background: var(--seen);
+  transition: width 240ms var(--glide);
 }
 .watch-tip {
   display: none;
@@ -352,7 +351,7 @@
 }
 .q-how {
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
   margin: 6px 0 0;
 }
 .q-ask-top {
@@ -373,14 +372,14 @@
 .q-skip-btn {
   min-height: 44px;
   padding: 0 4px;
-  font: 700 var(--fs-15)/1.2 var(--f-body);
+  font: 700 var(--fs-15)/1.2 var(--text);
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .q-skip-btn:focus-visible,
 .q-choice:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--open);
   outline-offset: 2px;
 }
 .q-keys {
@@ -391,7 +390,7 @@
   justify-content: space-between;
   gap: var(--sp-2);
   font: var(--type-label);
-  color: var(--muted);
+  color: var(--ink-2);
   margin: 0 0 8px;
 }
 .q-keys-label b {
@@ -400,8 +399,8 @@
 .q-erase-empty {
   margin-top: 14px;
   padding: 14px;
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border-radius: var(--r-btn);
+  background: var(--wash);
   box-shadow: inset 0 0 0 2px var(--line);
   justify-content: center;
 }
@@ -425,12 +424,12 @@
   margin-inline: -6px;
   padding-inline: 6px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--tang) 22%, var(--surface));
-  font: 700 var(--fs-14) / 1.4 var(--f-body);
+  background: color-mix(in srgb, var(--open) 22%, var(--wash));
+  font: 700 var(--fs-14) / 1.4 var(--text);
   color: var(--ink);
 }
 .q-keys-label.q-erase-empty.q-issue {
-  background: color-mix(in srgb, var(--tang) 22%, var(--surface));
+  background: color-mix(in srgb, var(--open) 22%, var(--wash));
   font-weight: 700;
   color: var(--ink);
 }
@@ -459,8 +458,8 @@
 .q-choice-why {
   display: block;
   margin-top: 2px;
-  font: 500 var(--fs-14)/1.3 var(--f-body);
-  color: var(--muted);
+  font: 500 var(--fs-14)/1.3 var(--text);
+  color: var(--ink-2);
 }
 .q-choice {
   display: flex;
@@ -468,11 +467,11 @@
   gap: 10px;
   min-height: 52px;
   padding: 10px 14px;
-  border-radius: var(--r-card);
+  border-radius: var(--r-btn);
   text-align: left;
-  font: 600 var(--fs-16)/1.35 var(--f-body);
+  font: 600 var(--fs-16)/1.35 var(--text);
   color: var(--ink);
-  background: var(--surface);
+  background: var(--wash);
   box-shadow: inset 0 0 0 2px var(--line);
 }
 /* 320px: more room for the words, so a reason keeps to two lines where the text runs wider */
@@ -483,16 +482,16 @@
   }
 }
 .q-choice.is-on {
-  box-shadow: inset 0 0 0 3px var(--tab-on);
+  box-shadow: inset 0 0 0 3px var(--ink);
 }
 .q-choice.is-right {
-  background: var(--mint);
-  color: var(--on-mint);
+  background: var(--seen);
+  color: var(--seen-ink);
   box-shadow: none;
 }
 .q-choice.is-wrong {
-  background: var(--tang);
-  color: var(--ink-fixed);
+  background: var(--open);
+  color: var(--open-ink);
   box-shadow: none;
 }
 /* the reason on a filled row takes the row's own ink: muted grey on tang or mint could not be read */
@@ -509,10 +508,10 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--radio-ring);
+  box-shadow: inset 0 0 0 2px var(--ink-2);
 }
 .q-choice.is-on .q-choice-mark {
-  box-shadow: inset 0 0 0 7px var(--tab-on);
+  box-shadow: inset 0 0 0 7px var(--ink);
 }
 .q-choice.is-right .q-choice-mark,
 .q-choice.is-wrong .q-choice-mark {
@@ -535,7 +534,7 @@
 .q-tech-head {
   grid-column: 1 / -1;
   font: var(--type-label);
-  color: var(--muted);
+  color: var(--ink-2);
   margin: 4px 0 0;
 }
 .q-done-act {
@@ -574,9 +573,8 @@
   white-space: nowrap;
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--tang);
-  box-shadow: 0 2px 0 var(--tang-d);
-  color: var(--ink-fixed);
+  background: var(--open);
+  color: var(--open-ink);
   font-weight: 800;
 }
 .use-nav .lesson-micro {
@@ -620,42 +618,38 @@
 }
 .use-fig {
   padding: 10px;
-  border-radius: var(--r-card);
-  color: var(--ink-fixed);
-  background: var(--sun);
-  box-shadow: 0 4px 0 var(--sun-d);
+  border-radius: var(--r-btn);
+  color: var(--open-ink);
+  background: var(--open);
 }
 /* mistakes are tang wherever they're counted (Play, Use it, a Practice round's later tries: D8) */
 .use-fig-0 {
-  background: var(--tang);
-  box-shadow: 0 4px 0 var(--tang-d);
+  background: var(--open);
 }
 .use-fig-1 {
   background: var(--pink);
-  box-shadow: 0 4px 0 var(--pink-d);
 }
 .use-fig-2 {
   background: var(--white-fixed);
-  box-shadow: 0 4px 0 var(--mint-d);
 }
 .use-fig.is-again.use-fig-2 {
-  background: var(--surface-2, var(--surface));
+  background: var(--wash, var(--wash));
   color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .use-fig b {
   display: block;
-  font: 900 21px/1 var(--f-display);
+  font: 700 17px/1.06 var(--num);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 .use-fig span {
-  font: 700 var(--fs-13)/1.3 var(--f-body);
+  font: 700 var(--fs-13)/1.3 var(--text);
   white-space: nowrap;
 }
 /* Spot practice on the mint card: ink at 16px, not a faint violet link (design review M9) */
 .ui-finished-ok .q-skip-btn {
-  color: var(--ink-fixed);
+  color: var(--seen-ink);
   font-size: var(--fs-16);
 }
 /* a short phone: no stage chips on the finished screen, a smaller board, so the card and its buttons fit (M8) */
@@ -695,7 +689,7 @@
    with Pip beside it, the one line, the counts as a plain line of words (no stat stickers), the message and the
    buttons; no confetti */
 .use-finish:has(.ui-finished-ok) .use-done-board .board {
-  box-shadow: 0 0 0 5px var(--mint);
+  box-shadow: 0 0 0 5px var(--seen);
   border-radius: 14px;
 }
 .use-done .ui-finished-ok {
@@ -709,11 +703,11 @@
   display: none;
 }
 .use-done .ui-finished-ok .ui-finished-title {
-  font: 900 40px/0.95 var(--f-display);
+  font: 700 33px/1.06 var(--num);
   letter-spacing: -0.04em;
 }
 .use-done .ui-finished-ok :is(.ui-finished-line, .use-next-line) {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .use-done .ui-finished-ok .q-skip-btn {
   color: var(--ink);
@@ -736,14 +730,14 @@
   color: var(--ink);
 }
 .use-done .ui-finished-ok .use-fig b {
-  font: 800 22px/1 var(--f-board);
+  font: 800 22px/1 var(--num);
 }
 .use-done .ui-finished-ok .use-fig span {
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: var(--fs-15);
 }
 .use-done.is-new .ui-finished {
-  animation: lesson-rise 420ms var(--e-out) both;
+  animation: lesson-rise 420ms var(--glide) both;
 }
 @keyframes lesson-rise {
   from {
@@ -788,7 +782,7 @@
     align-items: center;
   }
   .use-finish .use-done-board {
-    width: min(100%, calc(100dvh - var(--safe-t) - var(--safe-b) - 124px));
+    width: min(100%, calc(100dvh - var(--top) - var(--bottom) - 124px));
   }
 }
 
@@ -803,13 +797,13 @@
 .spot-streak p {
   margin: 0;
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .spot-level {
   padding: 4px 10px;
   border-radius: 999px;
   font: var(--type-chip);
-  background: var(--surface);
+  background: var(--wash);
   color: var(--ink);
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
@@ -824,15 +818,15 @@
   background: var(--line);
 }
 .spot-dots i.is-on {
-  background: var(--mint-d);
+  background: var(--mine);
 }
 .spot-dots i.is-new {
-  animation: lesson-pop 420ms var(--e-rise) both;
+  animation: lesson-pop 420ms var(--glide) both;
 }
 .spot-keep-streak {
   margin: -6px 0 12px;
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .spot-keep-streak b {
   font: var(--type-h3);
@@ -842,7 +836,7 @@
 .spot-up {
   margin: 8px 0 0;
   padding-right: 70px;
-  font: 600 var(--fs-15)/1.4 var(--f-body);
+  font: 600 var(--fs-15)/1.4 var(--text);
 }
 @keyframes lesson-pop {
   from {
@@ -873,7 +867,7 @@
   box-shadow: inset 0 0 0 6px var(--line);
 }
 .spot-timer-n {
-  font: 900 21px/1 var(--f-display);
+  font: 700 17px/1.06 var(--num);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -881,17 +875,17 @@
   font-size: 0.65em;
 }
 .spot-timer.is-off .spot-timer-n {
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .spot-why {
   margin: 4px 0 0;
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .spot-best {
   margin: 4px 0 0;
   font: var(--type-small);
-  color: var(--muted);
+  color: var(--ink-2);
 }
 @media (max-width: 380px) {
   .spot-timer {
@@ -908,9 +902,8 @@
   height: 52px;
   flex: none;
   border-radius: var(--r-key);
-  background: var(--sun);
-  box-shadow: 0 4px 0 var(--sun-d);
-  color: var(--ink-fixed);
+  background: var(--open);
+  color: var(--open-ink);
   display: grid;
   place-items: center;
 }
@@ -934,7 +927,7 @@
   position: relative;
   width: 240px;
   height: 200px;
-  animation: keep-rest-pop 520ms var(--e-rise) both;
+  animation: keep-rest-pop 520ms var(--glide) both;
 }
 .keep-rest-cushion {
   position: absolute;
@@ -943,8 +936,7 @@
   bottom: 6px;
   height: 60px;
   border-radius: 30px;
-  background: var(--blue);
-  box-shadow: 0 5px 0 var(--blue-d);
+  background: var(--mine);
 }
 .keep-rest-pip {
   position: absolute;
@@ -969,7 +961,7 @@
   right: 6px;
   top: 10px;
   width: 30px;
-  color: var(--sun);
+  color: var(--open);
 }
 .keep-rest-star-b {
   left: 14px;
@@ -980,12 +972,12 @@
 }
 .keep-rest-title {
   margin: 22px 0 0;
-  font: var(--type-title);
+  font: var(--type-sub);
 }
 .keep-rest-text {
   margin: 10px 0 0;
   max-width: 22em;
-  color: var(--muted);
+  color: var(--ink-2);
   font: var(--type-body);
 }
 .keep-rest-actions {
@@ -1052,7 +1044,7 @@
   .use-wide,
   .lesson-wide {
     display: grid;
-    grid-template-columns: min(calc(100dvh - var(--safe-t) - var(--safe-b) - 8px), 52vw) minmax(0, 1fr);
+    grid-template-columns: min(calc(100dvh - var(--top) - var(--bottom) - 8px), 52vw) minmax(0, 1fr);
     column-gap: var(--sp-5);
     align-items: start;
   }
@@ -1063,7 +1055,7 @@
     grid-column: 1;
     grid-row: 1 / span 12;
     position: sticky;
-    top: var(--safe-t);
+    top: var(--top);
   }
   .use-side,
   .watch-side {
@@ -1078,7 +1070,7 @@
     .use-board-col > .use-board-fit
   ) {
     display: grid;
-    grid-template-columns: min(calc(100dvh - var(--safe-t) - var(--safe-b) - 8px), 52vw) minmax(0, 1fr);
+    grid-template-columns: min(calc(100dvh - var(--top) - var(--bottom) - 8px), 52vw) minmax(0, 1fr);
     column-gap: var(--sp-5);
     align-items: start;
   }
@@ -1152,7 +1144,7 @@
     grid-column: 1;
     grid-row: 1 / span 12;
     position: sticky;
-    top: calc(var(--safe-t) + 4px);
+    top: calc(var(--top) + 4px);
     width: 100%;
     margin: 0;
   }
@@ -1169,7 +1161,7 @@
   .lesson-watch .watch-swipe {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - var(--sp-6));
+    min-height: calc(100dvh - var(--top) - var(--bottom) - var(--sp-6));
   }
   .lesson-watch .watch-side,
   .lesson-watch .watch-card {
@@ -1185,14 +1177,14 @@
     font-size: calc(var(--fs-17) * 1.12);
   }
   .app-screen:has(.q-screen) {
-    padding-bottom: var(--safe-b);
+    padding-bottom: var(--bottom);
   }
   /* a tall phone's spare height goes above the hint line and Check, which stay by the thumb. Nothing above them
      moves as a hint grows (not while the board is measured) */
   .lesson-q:has(.q-screen):not([data-measure]) {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
+    min-height: calc(100dvh - var(--top) - var(--bottom));
   }
   .lesson-q:not([data-measure]) .q-screen {
     flex: 1;
@@ -1242,14 +1234,14 @@
     top: var(--q-stick, 0px);
     z-index: 2;
     padding-bottom: 4px;
-    background: var(--bg);
+    background: var(--paper);
   }
   /* its band spans the window, edge to edge, with the board sized inside it, so no answer scrolls past beside the
      board (Codex R3 #2) */
   .q-screen > .lesson-board-wrap[data-over] {
     width: auto;
-    margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
+    margin-inline: calc(-1 * var(--side));
+    padding-inline: var(--side);
   }
   .q-screen > .lesson-board-wrap[data-over] > .board {
     width: var(--q-board, 100%);
@@ -1275,8 +1267,8 @@
     z-index: 3;
     margin-top: 6px;
     margin-inline: calc(-1 * var(--sp-2));
-    padding: 10px var(--sp-2) calc(10px + var(--safe-b) - 14px);
-    background: var(--bg);
+    padding: 10px var(--sp-2) calc(10px + var(--bottom) - 14px);
+    background: var(--paper);
   }
   /* the answer sheet covers the bottom, pinned there like Check, instead of shrinking the board or scrolling (D8, D11) */
   .q-screen > .ui-panel {
@@ -1311,13 +1303,13 @@
    they all fit without scrolling, as D-screens draws Use it at 375 (its coach type too) (audit C2) */
 @media (max-width: 759px) and (min-height: 501px) and (max-height: 780px) {
   .app-screen:has(.use-wide) {
-    padding-bottom: var(--safe-b);
+    padding-bottom: var(--bottom);
   }
   .use-wide {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
-    height: calc(100dvh - var(--safe-t) - var(--safe-b));
+    min-height: calc(100dvh - var(--top) - var(--bottom));
+    height: calc(100dvh - var(--top) - var(--bottom));
   }
   .use-board-col {
     flex: 1;
@@ -1409,7 +1401,7 @@
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
   /* the page ends at the safe area, so the pinned board still has its room when scrolled to the end (B6) */
   .app-screen:has(.q-screen) {
-    padding-bottom: var(--safe-b);
+    padding-bottom: var(--bottom);
   }
   .q-screen .q-title {
     font-size: var(--fs-17);
@@ -1420,8 +1412,8 @@
     bottom: 0;
     z-index: 3;
     margin-top: 8px;
-    padding: 8px 0 calc(8px + var(--safe-b));
-    background: var(--bg);
+    padding: 8px 0 calc(8px + var(--bottom));
+    background: var(--paper);
   }
   .q-screen > .ui-panel {
     position: sticky;
@@ -1452,9 +1444,9 @@
   height: 24px;
   padding: 0 8px 0 12px;
   border-radius: 12px;
-  font: 700 var(--fs-13)/1 var(--f-body);
+  font: 700 var(--fs-13)/1 var(--text);
   white-space: nowrap;
-  color: var(--bg);
+  color: var(--paper);
   background: var(--ink);
 }
 .q-more svg {
@@ -1507,8 +1499,8 @@
 /* a checkpoint's question count, under its one heading (Codex C21) */
 .cp-count {
   margin: 2px 0 0;
-  font: 600 var(--fs-13)/1.35 var(--f-body);
-  color: var(--muted);
+  font: 600 var(--fs-13)/1.35 var(--text);
+  color: var(--ink-2);
 }
 
 /* a tablet: the same two columns, narrower (D24) */

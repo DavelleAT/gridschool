@@ -1,8 +1,8 @@
-// Switch, segmented control and option tiles (D-screens sheet, "Switches and segmented controls").
-// Switch: a 52x32 track inside a 52x44 button (the tap area); off is 3:1 against its row, on is mint.
-// Segmented: a 4px inset, 44-high segments, the chosen one a sun sticker. A radio group: arrow keys move the choice.
-// Option tiles: two-line choices (Level, How); the chosen tile fills violet. Also a radio group.
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+// The on/off switch, the two-way switch and option tiles.
+// Switch: a 58x32 outlined pill inside a 44px tap area; its square slides, and on is green.
+// Segmented: a pill whose ink thumb slides to the choice. A radio group: arrow keys move the choice.
+// Option tiles: two-line choices (Level, How), the chosen one green. Also a radio group.
+import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import './Switch.css';
 
 export interface SwitchProps {
@@ -106,6 +106,9 @@ export function Segmented<T extends string>(props: GroupProps<T>) {
       role="radiogroup"
       aria-label={props.label}
       className={'ui-seg' + (props.className ? ' ' + props.className : '')}
+      style={
+        { '--n': props.choices.length, '--on': props.choices.findIndex((c) => c.value === props.value) } as CSSProperties
+      }
       onKeyDown={onKeyDown}
     >
       {props.choices.map((c) => (

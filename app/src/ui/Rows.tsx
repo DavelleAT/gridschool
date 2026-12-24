@@ -1,10 +1,10 @@
-// Outlined rows for lists (D-screens sheet, "Rows (lists)"): Today's three and Settings.
-// A 2px line, radius 20; rows at least 64 high with a 1px rule between.
-// - CheckRow: a 30x30 checkbox (outline at rest, mint with a darker edge when done, the title struck through).
-// - SwitchRow: an icon tile, title and line, and a Switch.
-// - LinkRow: an icon tile, title and line, and a chevron (or the leave-the-app icon).
+// Rows for lists: Settings and Today. 60px high (64 on Today), a thin line under each.
+// - CheckRow: a square that is outlined until the thing is done, then filled. No check marks.
+// - SwitchRow: words and a Switch.
+// - LinkRow: words and a chevron (or the leave-the-app icon).
 import { useId, type ReactNode } from 'react';
-import { IconCheck, IconChevron, IconExternal } from './icons';
+import { IconChevron, IconExternal } from './icons';
+import { PartSquare } from './Progress';
 import { Switch } from './Switch';
 import './Rows.css';
 
@@ -29,9 +29,7 @@ export function CheckRow({ title, sub, done = false, onClick, href }: CheckRowPr
   const go = onClick !== undefined || href !== undefined;
   const inner = (
     <>
-      <span className="ui-check" aria-hidden="true">
-        {done ? <IconCheck /> : null}
-      </span>
+      <PartSquare state={done ? 'done' : 'later'} />
       <span className="ui-row-text">
         <b>{title}</b>
         {sub ? <span>{sub}</span> : null}
@@ -47,35 +45,21 @@ export function CheckRow({ title, sub, done = false, onClick, href }: CheckRowPr
   return (
     <div role="listitem" className={'ui-row-item' + (done ? ' is-done' : '')}>
       {href !== undefined ? (
-        <a className="ui-row" href={href}>
+        <a className="ui-row ui-row-task" href={href}>
           {inner}
         </a>
       ) : onClick ? (
-        <button type="button" className="ui-row" onClick={onClick}>
+        <button type="button" className="ui-row ui-row-task" onClick={onClick}>
           {inner}
         </button>
       ) : (
-        <div className="ui-row">{inner}</div>
+        <div className="ui-row ui-row-task">{inner}</div>
       )}
     </div>
   );
 }
 
-export interface IconTileProps {
-  icon: ReactNode;
-  /** One of the sticker colors, as a CSS variable name without the dashes: 'mint', 'blue', 'sun', 'grape'... */
-  tint?: 'mint' | 'blue' | 'sun' | 'grape' | 'pink' | 'tang';
-}
-
-function IconTile({ icon, tint = 'grape' }: IconTileProps) {
-  return (
-    <span className={`ui-row-icon ui-row-icon-${tint}`} aria-hidden="true">
-      {icon}
-    </span>
-  );
-}
-
-export interface SwitchRowProps extends IconTileProps {
+export interface SwitchRowProps {
   title: string;
   sub?: string;
   checked: boolean;
@@ -83,12 +67,11 @@ export interface SwitchRowProps extends IconTileProps {
   disabled?: boolean;
 }
 
-export function SwitchRow({ icon, tint, title, sub, checked, onChange, disabled }: SwitchRowProps) {
+export function SwitchRow({ title, sub, checked, onChange, disabled }: SwitchRowProps) {
   const id = useId();
   return (
     <div role="listitem" className="ui-row-item">
       <div className="ui-row">
-        <IconTile icon={icon} {...(tint ? { tint } : {})} />
         {/* the words flip the switch too (Codex C20); its spoken name stays the title */}
         <label className="ui-row-text" htmlFor={id}>
           <b>{title}</b>
@@ -100,7 +83,7 @@ export function SwitchRow({ icon, tint, title, sub, checked, onChange, disabled 
   );
 }
 
-export interface LinkRowProps extends IconTileProps {
+export interface LinkRowProps {
   title: string;
   sub?: string;
   onClick?: () => void;
@@ -109,10 +92,9 @@ export interface LinkRowProps extends IconTileProps {
   external?: boolean;
 }
 
-export function LinkRow({ icon, tint, title, sub, onClick, href, external }: LinkRowProps) {
+export function LinkRow({ title, sub, onClick, href, external }: LinkRowProps) {
   const inner = (
     <>
-      <IconTile icon={icon} {...(tint ? { tint } : {})} />
       <span className="ui-row-text">
         <b>{title}</b>
         {sub ? <span>{sub}</span> : null}
