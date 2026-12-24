@@ -316,7 +316,7 @@ test.describe('behavior', () => {
     await page.keyboard.press('Control+z');
     await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
-    await expect(live).toHaveText('New Easy puzzle. Good luck!');
+    await expect(live).toHaveText('New Easy puzzle.');
     // heard only: nothing drops over the board's top rows (Codex C5)
     await expect(page.locator('.ui-toast')).toHaveCount(0);
   });
@@ -615,7 +615,7 @@ test.describe('behavior', () => {
     await expect(dlg).toBeHidden();
     await page.getByRole('button', { name: 'New puzzle', exact: true }).click();
     await dlg.getByRole('button', { name: 'Yes, new puzzle' }).click();
-    await expect(page.locator('#app-live')).toHaveText('New Easy puzzle. Good luck!');
+    await expect(page.locator('#app-live')).toHaveText('New Easy puzzle.');
     await expect(page.locator('.ui-toast')).toHaveCount(0);
     await expect.poll(async () => Object.keys((await stored(page)).play.games)).toEqual(['play:0:1']);
     expect((await stored(page)).play.cur[0]).toBe(1);

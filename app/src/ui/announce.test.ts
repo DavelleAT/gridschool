@@ -72,10 +72,10 @@ describe('a new question clears the live region (T15)', () => {
     vi.advanceTimersByTime(ANNOUNCE_GAP_MS + 300);
     expect(live()?.textContent).toBe('');
     window.location.hash = '#/play';
-    announce('New Easy puzzle. Good luck!', { carry: true });
+    announce('New Easy puzzle.', { carry: true });
     window.location.hash = '#/play/game';
     vi.advanceTimersByTime(ANNOUNCE_GAP_MS);
-    expect(live()?.textContent).toBe('New Easy puzzle. Good luck!');
+    expect(live()?.textContent).toBe('New Easy puzzle.');
   });
   it('a line that went out before the page changed is cleared by the new page (B14), not before', () => {
     vi.useFakeTimers();

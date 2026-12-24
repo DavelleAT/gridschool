@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_EYES,
+  beamTo,
+  beamsOf,
+  centerSize,
   clashSegments,
+  clashWords,
+  clashesOf,
   clearSegments,
   cellLabel,
   cleanDigits,
-  cornerSlots,
+  cornerRows,
+  finishedNumbers,
+  lookTo,
   moveIndex,
+  openEyes,
   parseGrid,
-  remainingCounts,
   sees,
   toggleNote,
   type CellState,
@@ -55,22 +63,59 @@ describe('moveIndex: arrow keys on the board', () => {
   });
 });
 
-describe('remainingCounts: "n left" under each key', () => {
-  it('counts 9 minus the copies on the board', () => {
-    const v = parseGrid('53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79');
-    const c = remainingCounts(v);
-    expect(c).toHaveLength(9);
-    // the givens: five 8s, three 1s...
-    expect(c[7]).toBe(9 - v.filter((x) => x === 8).length);
-    expect(c.reduce((a, b) => a + b, 0)).toBe(81 - v.filter(Boolean).length);
+describe('finishedNumbers: which keys are spent', () => {
+  const solved = parseGrid('534678912672195348198342567859761423426853791713924856961537284287419635345286179');
+  it('is a number with all nine on the board', () => {
+    expect([...finishedNumbers(solved)]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const v = [...solved];
+    v[0] = 0; // a 5
+    expect(finishedNumbers(v).has(5)).toBe(false);
   });
-  it('leaves wrong digits out, and never goes below 0', () => {
-    const v = Array<number>(81).fill(0);
-    v[0] = 4;
-    v[1] = 4;
-    expect(remainingCounts(v)[3]).toBe(7);
-    expect(remainingCounts(v, new Set([1]))[3]).toBe(8);
-    expect(remainingCounts(Array<number>(81).fill(2))[1]).toBe(0);
+  it('not while one of them is shown as wrong, and not while two see each other', () => {
+    expect(finishedNumbers(solved, new Set([0])).has(5)).toBe(false);
+    const v = [...solved];
+    [v[0], v[1]] = [3, 5]; // the 5 moves along its row: still nine, now two in one column
+    expect(finishedNumbers(v).has(5)).toBe(false);
+  });
+});
+
+describe('eyes', () => {
+  const seers = [5, 7, 40, 80].map((cell) => ({ cell, at: 0 }));
+  it('never more than two pairs: the rest turn green', () => {
+    const { eyes, green } = openEyes(seers);
+    expect(MAX_EYES).toBe(2);
+    expect([...eyes.keys()]).toEqual([5, 7]);
+    expect([...green]).toEqual([40, 80]);
+  });
+  it('eyes already on the board count', () => {
+    expect([...openEyes(seers, 1).eyes.keys()]).toEqual([5]);
+    expect(openEyes(seers, 2).eyes.size).toBe(0);
+  });
+  it('look at the square they explain', () => {
+    expect(lookTo(0, 8)).toEqual([1, 0]);
+    expect(lookTo(40, 4)).toEqual([0, -1]);
+    expect(lookTo(80, 0)).toEqual([-1, -1]);
+  });
+});
+
+describe('a clash', () => {
+  const at = (cells: Record<number, number>) => Array.from({ length: 81 }, (_, i) => cells[i] ?? 0);
+  it('finds every number in the way, the nearest first, and names the lines they share', () => {
+    const v = at({ 0: 4, 2: 4, 72: 4, 40: 4 });
+    expect(clashesOf(v, 0)).toEqual({ by: [2, 72], lines: ['row', 'column'] });
+    expect(clashWords(4, ['row', 'column'], 2)).toBe('4s in its row and column already see this square.');
+    expect(clashWords(4, ['box'], 1)).toBe('The 4 in its box already sees this square.');
+  });
+  it('a wrong number that clashes with nothing never gives the answer away', () => {
+    expect(clashesOf(at({ 0: 4 }), 0).by).toEqual([]);
+    expect(clashWords(4, [], 0)).toBe('Not 4. The 4 in this box goes in another square.');
+  });
+});
+
+describe('beams', () => {
+  it('a number looks along its row, its column and its box', () => {
+    expect(beamsOf(40).map((b) => b.unit)).toEqual([4, 13, 22]);
+    expect(beamTo(5, 14)).toMatchObject({ unit: 14, from: 5 });
   });
 });
 
@@ -84,29 +129,21 @@ describe('notes', () => {
     expect(toggleNote([2, 4, 6], 4)).toEqual([2, 6]);
     expect(toggleNote(undefined, 9)).toEqual([9]);
   });
-  it('corner marks fill corners, then edges, then the middle (the live app order)', () => {
-    expect(cornerSlots([1, 2, 3], false).map(([s]) => s)).toEqual(['tl', 'tr', 'bl']);
-    expect(cornerSlots([1, 2, 3, 4, 5, 6, 7, 8, 9], false).map(([s]) => s)).toEqual([
-      'tl',
-      'tr',
-      'bl',
-      'br',
-      'tm',
-      'bm',
-      'ml',
-      'mr',
-      'mm',
+  it('corner notes fill the top, then the bottom, and never the middle', () => {
+    expect(cornerRows([1])).toEqual([[1], []]);
+    expect(cornerRows([1, 2, 3])).toEqual([[1, 2], [3]]);
+    expect(cornerRows([1, 2, 3, 4])).toEqual([
+      [1, 2],
+      [3, 4],
     ]);
+    expect(cornerRows([1, 2, 3, 4, 5])).toEqual([
+      [1, 2, 3],
+      [4, 5],
+    ]);
+    expect(cornerRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).map((r) => r.length)).toEqual([5, 4]);
   });
-  it('with center marks too, past six corner marks share the top and bottom middles', () => {
-    expect(cornerSlots([1, 2, 3, 4, 5, 6, 7, 8], true)).toEqual([
-      ['tl', [1]],
-      ['tr', [2]],
-      ['bl', [3]],
-      ['br', [4]],
-      ['tm', [5, 6]],
-      ['bm', [7, 8]],
-    ]);
+  it('center notes get smaller as they grow in number', () => {
+    expect([1, 3, 4, 5, 6, 7, 9].map(centerSize)).toEqual([3, 3, 4, 6, 6, 9, 9]);
   });
 });
 
@@ -116,11 +153,11 @@ describe('cellLabel: what a screen reader says', () => {
     expect(cellLabel(80, cell({ value: 3 }))).toBe('Row 9, column 9, 3, yours');
     expect(cellLabel(11, cell({ value: 6, wrong: true }))).toBe('Row 2, column 3, 6, yours, mistake');
   });
-  it('says empty, and the notes or marks', () => {
+  it('says empty, and the notes', () => {
     expect(cellLabel(40, cell())).toBe('Row 5, column 5, empty');
     expect(cellLabel(40, cell({ notes: [2, 4, 6] }))).toBe('Row 5, column 5, empty, notes 2 4 6');
     expect(cellLabel(40, cell({ corner: [1], center: [3, 4] }))).toBe(
-      'Row 5, column 5, empty, corner marks 1, center marks 3 4',
+      'Row 5, column 5, empty, corner notes 1, center notes 3 4',
     );
   });
   it('adds the lesson marks', () => {

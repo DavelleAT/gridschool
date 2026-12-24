@@ -1,8 +1,7 @@
-// The tool row over the keys: icon + label, 44+ high, outlined; ink while on.
-// Play: Undo, Redo, Notes, Auto, Hint (Erase is on the pad). The marks note style swaps Notes for Corner and
-// Center. Notes and Auto carry an On/Off tag; Hint carries the hints left.
-import type { ReactNode } from 'react';
-import { IconAuto, IconCenter, IconCorner, IconHint, IconNotes, IconRedo, IconUndo } from '../icons';
+// The tools over the number keys: an icon over its name, outlined; ink while it's on. And the pad itself, tools and
+// keys in one block, the same in every puzzle: Undo, Redo, Notes and Hint, then the numbers and Erase.
+import type { HTMLAttributes, ReactNode } from 'react';
+import { HapticTick } from '../HapticTick';
 import './Tools.css';
 
 export interface ToolItem {
@@ -12,11 +11,11 @@ export interface ToolItem {
   onClick: () => void;
   /** A toggle: true/false (aria-pressed). Leave out for a plain action. */
   pressed?: boolean;
-  /** The little badge: "On", "Off", a count. */
-  tag?: string;
   disabled?: boolean;
-  /** Spoken name if the label isn't enough ("Hint, 2 left"). */
+  /** Spoken name if the label isn't enough ("Where?, 1 hint used"). */
   ariaLabel?: string;
+  /** Its key on a laptop, for a screen reader. */
+  shortcut?: string;
 }
 
 export function ToolRow({ items, className }: { items: readonly ToolItem[]; className?: string }) {
@@ -25,7 +24,7 @@ export function ToolRow({ items, className }: { items: readonly ToolItem[]; clas
       className={'ui-tools' + (className ? ' ' + className : '')}
       role="toolbar"
       aria-label="Tools"
-      style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
+      style={{ gridTemplateColumns: `repeat(${String(items.length)}, minmax(0, 1fr))` }}
     >
       {items.map((t) => (
         <button
@@ -34,113 +33,36 @@ export function ToolRow({ items, className }: { items: readonly ToolItem[]; clas
           className="ui-tools-btn"
           aria-pressed={t.pressed}
           aria-label={t.ariaLabel}
+          aria-keyshortcuts={t.shortcut}
           disabled={t.disabled}
           onClick={t.onClick}
         >
           {t.icon}
           <span className="ui-tools-label">{t.label}</span>
-          {t.tag ? (
-            <span className="ui-tools-tag" aria-hidden="true">
-              {t.tag}
-            </span>
-          ) : null}
+          <HapticTick disabled={t.disabled} />
         </button>
       ))}
     </div>
   );
 }
 
-export type NoteMode = 'off' | 'notes' | 'corner' | 'center';
-
-export interface PlayToolsProps {
-  onUndo: () => void;
-  onRedo: () => void;
-  canUndo?: boolean;
-  canRedo?: boolean;
-  /** The note style Setting: full notes (one Notes tool) or corner and center marks (two tools). */
-  noteStyle?: 'notes' | 'marks';
-  mode: NoteMode;
-  onMode: (mode: NoteMode) => void;
-  /** Auto-notes; leave out to hide the tool (lessons). */
-  auto?: boolean;
-  onAuto?: () => void;
-  /** Hints left; leave out to hide the tool. */
-  hintsLeft?: number;
-  onHint?: () => void;
-}
-
-export function PlayTools({
-  onUndo,
-  onRedo,
-  canUndo = true,
-  canRedo = true,
-  noteStyle = 'notes',
-  mode,
-  onMode,
-  auto,
-  onAuto,
-  hintsLeft,
-  onHint,
-}: PlayToolsProps) {
-  const toggle = (m: NoteMode) => {
-    onMode(mode === m ? 'off' : m);
-  };
-  const items: ToolItem[] = [
-    { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: onUndo, disabled: !canUndo },
-    { id: 'redo', label: 'Redo', icon: <IconRedo />, onClick: onRedo, disabled: !canRedo },
-  ];
-  if (noteStyle === 'marks') {
-    items.push(
-      {
-        id: 'corner',
-        label: 'Corner',
-        icon: <IconCorner />,
-        onClick: () => {
-          toggle('corner');
-        },
-        pressed: mode === 'corner',
-      },
-      {
-        id: 'center',
-        label: 'Center',
-        icon: <IconCenter />,
-        onClick: () => {
-          toggle('center');
-        },
-        pressed: mode === 'center',
-      },
-    );
-  } else {
-    const on = mode !== 'off';
-    items.push({
-      id: 'notes',
-      label: 'Notes',
-      icon: <IconNotes />,
-      onClick: () => {
-        toggle('notes');
-      },
-      pressed: on,
-      tag: on ? 'On' : 'Off',
-    });
-  }
-  if (auto !== undefined && onAuto)
-    items.push({
-      id: 'auto',
-      label: 'Auto',
-      icon: <IconAuto />,
-      onClick: onAuto,
-      pressed: auto,
-      ariaLabel: 'Auto-notes',
-    });
-  if (hintsLeft !== undefined && onHint)
-    items.push({
-      id: 'hint',
-      label: 'Hint',
-      icon: <IconHint />,
-      onClick: onHint,
-      tag: String(hintsLeft),
-      ariaLabel: `Hint, ${hintsLeft} left`,
-      disabled: hintsLeft <= 0,
-    });
-  return <ToolRow items={items} />;
+/** The number pad of a puzzle: the tools, then the keys (a NumberPad), filling the height it's given. `hold` is
+ *  press-and-hold on a key (usePadHold). */
+export function PuzzlePad({
+  tools,
+  hold,
+  children,
+}: {
+  tools: readonly ToolItem[];
+  hold?: HTMLAttributes<HTMLDivElement>;
+  children: ReactNode;
+}) {
+  return (
+    <div className="puzzle-pad">
+      <ToolRow items={tools} />
+      <div className="puzzle-pad-keys" {...hold}>
+        {children}
+      </div>
+    </div>
+  );
 }

@@ -132,21 +132,25 @@
   gap: 10px;
 }
 /* one board square, the sheet's swatch: 52px */
-.board.gal-square {
-  width: 58px;
+.gal-square.board {
+  width: 52px;
   container-type: normal;
+  overflow: visible;
 }
-.gal-square .board-row {
-  grid-template-columns: 52px;
+.gal-square.board > * {
+  --c: 52px;
 }
 .gal-square .board-cell {
-  border: 0;
+  background: var(--cell);
 }
-.gal-square .board-digit {
-  font-size: 26px;
+/* the pad fills a height; here it gets a phone's */
+.gal-pad {
+  max-width: 402px;
 }
-.gal-square .board-notes i {
-  font-size: 11px;
+.gal-pad .puzzle-pad,
+.gal-try .puzzle-pad {
+  height: 300px;
+  padding: 0;
 }
 .gal-board {
   max-width: 362px;

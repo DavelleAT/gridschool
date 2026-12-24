@@ -26,7 +26,7 @@ describe('the In short step says it once (C39)', () => {
   });
 });
 
-// C24 (Review 4, fresh eyes #60): Naked pairs' Watch talked about center marks to a player who never took that
+// C24 (Review 4, fresh eyes #60): Naked pairs' Watch talked about center notes to a player who never took that
 // optional lesson.
 describe('steps about the optional mark lessons show only after them (C24)', () => {
   const f = (...ids: string[]) => ids.map((id) => ({ id }));
@@ -47,10 +47,10 @@ describe('steps about the optional mark lessons show only after them (C24)', () 
     expect(forPlayer(all, 2, { corner: false, center: false }).index).toBe(1); // b
     expect(forPlayer(all, 5, { corner: false, center: false }).index).toBe(3); // d
   });
-  it('Naked pairs: no center marks for a player without that lesson', async () => {
+  it('Naked pairs: no center notes for a player without that lesson', async () => {
     const frames = (await walkthrough(S.NAKED_SUBSET)).filter(
       (x) => forPlayer([x], 0, { corner: false, center: false }).frames.length,
     );
-    expect(frames.some((x) => /center mark/i.test(x.cap))).toBe(false);
+    expect(frames.some((x) => /center note/i.test(x.cap))).toBe(false);
   });
 });

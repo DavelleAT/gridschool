@@ -1,0 +1,367 @@
+/* A puzzle's full screen (the mock's .stage, .voice, .rest, .under and .is-solved) */
+.app-frame:has(.stage),
+.app-frame:not(.app-frame-nav, [data-screen='settings']):has(.stage) .app-screen {
+  max-width: none;
+  padding: 0;
+}
+.stage {
+  /* the board is as wide as the phone, unless the window is too short for it and the least the pad can be */
+  --w: min(
+    100vw,
+    var(--stage-most),
+    calc(100dvh - var(--safe-t) - var(--safe-b) - var(--stage-top) - var(--voice-min) - 146px)
+  );
+  --c: calc((var(--w) - 2 * var(--gap)) / 9);
+  --stage-most: 440px;
+  --voice-min: 46px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--w);
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.stage > .ui-stage-top {
+  height: calc(var(--stage-top) + var(--safe-t));
+  padding-top: var(--safe-t);
+}
+.stage > .board {
+  flex: none;
+  width: var(--w);
+}
+.ui-stage-top-mid:has(> .stage-meter) {
+  margin-right: 0;
+}
+.stage-meter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  font: 700 17px/1.4 var(--text);
+  font-feature-settings: 'tnum';
+}
+
+/* ---- the words and the pad ---- */
+.stage-side {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.stage-voice {
+  flex: 1;
+  min-height: var(--voice-min);
+  display: flex;
+  overflow: hidden;
+  padding: 0 20px;
+  font: var(--type-voice);
+  text-wrap: pretty;
+}
+.stage-voice-in {
+  flex: 1;
+  margin: auto 0;
+  padding: 4px 0;
+}
+.stage-voice-link {
+  min-height: var(--tap-min);
+  font: var(--type-word);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stage-pad {
+  flex: none;
+}
+/* the words take the pad's place */
+.stage-words {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px calc(14px + var(--safe-b));
+  background: var(--paper);
+  animation: fade-in var(--t-fade);
+}
+.stage-words:focus {
+  outline: none;
+}
+.stage-words-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  font: var(--type-voice);
+  text-wrap: pretty;
+}
+.stage-words-acts {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stage-words-acts.is-one {
+  grid-template-columns: 1fr;
+}
+.stage-words-acts .ui-btn {
+  min-height: 52px;
+}
+
+/* ---- Paused: the numbers are covered; the one with the most left to place rests in the middle ---- */
+.stage-rest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  height: var(--w);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--c) - 1px), var(--line) 0 var(--c)),
+    repeating-linear-gradient(transparent 0 calc(var(--c) - 1px), var(--line) 0 var(--c)), var(--cell);
+}
+.stage-rest-tile {
+  display: grid;
+  place-items: center;
+  width: calc(var(--c) * 3);
+  height: calc(var(--c) * 3);
+  background: var(--seen);
+  color: var(--seen-ink);
+  font: 700 calc(var(--c) * 2.1) / 1 var(--num);
+  box-shadow: var(--lift);
+  animation: stage-breathe 3.8s ease-in-out infinite;
+}
+.stage-rest-num {
+  position: relative;
+}
+@keyframes stage-breathe {
+  50% {
+    transform: scale(1.035, 1.06) translateY(-1%);
+  }
+}
+
+/* ---- Paused and Solved: words, then two buttons ---- */
+.stage-under {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(10px, 2.6dvh, 26px) 20px calc(18px + var(--safe-b));
+}
+.stage-under h1 {
+  font: var(--type-rest);
+  letter-spacing: var(--ls-title);
+}
+.stage-under-words p {
+  margin-top: 6px;
+  font: 650 clamp(17px, 5vw, 21px) / 1.25 var(--text);
+  font-feature-settings: 'tnum';
+}
+.stage-buttons {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---- Solved ---- */
+.stage.is-solved {
+  color: var(--field-ink);
+  --ring: var(--field-ink);
+}
+.stage.is-solved > :not(.stage-flood) {
+  position: relative;
+  z-index: 1;
+}
+/* green spreads over the whole window from the last square */
+.stage-flood {
+  position: fixed;
+  inset: 0;
+  background: var(--field);
+  clip-path: circle(150% at var(--fx, 50%) var(--fy, 40%));
+  animation: stage-flood 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+}
+@keyframes stage-flood {
+  from {
+    clip-path: circle(0 at var(--fx, 50%) var(--fy, 40%));
+  }
+}
+.stage-under .stage-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3em;
+  margin-left: -0.03em;
+  font: var(--type-time);
+  letter-spacing: -0.06em;
+  font-feature-settings: 'tnum';
+}
+.stage-time-old {
+  position: relative;
+  font-weight: 400;
+  font-size: 0.44em;
+  letter-spacing: -0.05em;
+}
+.stage-time-old::after {
+  content: '';
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 48%;
+  height: 0.12em;
+  border-radius: 9px;
+  background: var(--open);
+  transform-origin: 0 50%;
+  animation: stage-strike var(--t-slide) 1.5s var(--glide) backwards;
+}
+@keyframes stage-strike {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* Practice what you needed a hint for: the whole row can be tapped */
+.stage-practice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: auto 0 10px;
+  padding: 6px 14px 6px 8px;
+  background: var(--seen);
+  color: var(--seen-ink);
+  --tile: var(--seen);
+  font: 700 17px/1.4 var(--text);
+  text-decoration: none;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.stage-practice .ui-pic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.stage-practice > svg:last-child {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+}
+
+/* a toast stays off the board and off the pad: it takes the top bar's place for its two seconds */
+body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+  top: calc(var(--safe-t) + 3px);
+}
+
+@media (min-width: 700px) {
+  .stage {
+    --stage-most: 600px;
+  }
+}
+@media (max-height: 780px) {
+  .stage-buttons {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stage-buttons .ui-btn {
+    padding: 0 6px;
+    font-size: clamp(15px, 4.4vw, 17px);
+  }
+  .stage-under:has(.stage-practice) {
+    padding-top: 2px;
+  }
+  .stage-under:has(.stage-practice) p {
+    margin-top: 0;
+  }
+  .stage-practice {
+    min-height: 48px;
+  }
+}
+@media (max-height: 640px) {
+  .stage {
+    --voice-min: 42px;
+  }
+  .stage-voice {
+    padding: 0 14px;
+  }
+  .stage-voice-in {
+    padding: 2px 0;
+  }
+  .stage-words {
+    gap: 6px;
+    padding: 4px 14px calc(6px + var(--safe-b));
+  }
+  .stage-words-acts .ui-btn {
+    min-height: 44px;
+  }
+  .stage-under {
+    padding: 8px 16px calc(10px + var(--safe-b));
+  }
+  .stage-practice {
+    min-height: 44px;
+    margin-bottom: 6px;
+    padding-block: 0;
+    font-size: 16px;
+  }
+  .stage-practice .ui-pic {
+    width: 34px;
+    height: 34px;
+  }
+  body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+    max-width: calc(100vw - 16px);
+    padding: 7px 14px;
+  }
+}
+
+/* a laptop, a tablet on its side, a phone held sideways: the board on the left, the rest on the right */
+@media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .stage {
+    --w: min(100dvh, 63vw);
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / var(--w) minmax(0, 1fr);
+    width: 100%;
+  }
+  .stage > :is(.board, .stage-rest) {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+    box-shadow: 3px 0 0 var(--rule);
+  }
+  .stage > :is(.ui-stage-top, .stage-side, .stage-under) {
+    grid-column: 2;
+  }
+  body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+    left: calc((100vw + min(100dvh, 63vw)) / 2);
+    max-width: calc(100vw - min(100dvh, 63vw) - 24px);
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .stage > .ui-stage-top {
+    height: auto;
+    padding: 14px 18px;
+  }
+  .stage-voice {
+    padding: 0 32px;
+  }
+  .stage-voice-in {
+    padding: 20px 0;
+  }
+  .stage-words {
+    padding: 20px 32px 28px;
+  }
+  .stage-under {
+    justify-content: center;
+    gap: 40px;
+    padding: 32px;
+  }
+  .stage-practice {
+    margin-bottom: -30px;
+  }
+  body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+    top: 14px;
+  }
+}
+/* sideways: the notch may be on either side, and the pad fills what's left */
+@media (orientation: landscape) and (max-height: 599px) {
+  .stage {
+    --w: min(calc(100dvh - var(--safe-b)), 55vw);
+    padding-left: var(--safe-l);
+    padding-right: var(--safe-r);
+  }
+}

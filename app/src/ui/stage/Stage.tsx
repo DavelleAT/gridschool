@@ -1,0 +1,61 @@
+// A puzzle's full screen: the bar on top, the board from edge to edge, and under it the line of words and the number pad
+// (or Paused's and Solved's words and buttons). On a laptop, and on a phone held sideways, the board takes the left and
+// everything else the right. Play and the first sudoku share it. It never scrolls.
+import type { ReactNode } from 'react';
+import { Button } from '../Button';
+import './Stage.css';
+
+export function Stage({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={'stage' + (className ? ' ' + className : '')}>{children}</div>;
+}
+
+/** What sits at the right end of the top bar: mistakes, the clock, Pause. */
+export function StageMeter({ children }: { children?: ReactNode }) {
+  return <div className="stage-meter">{children}</div>;
+}
+
+export interface StageButton {
+  label: string;
+  onClick?: () => void;
+  href?: string;
+}
+
+/** Paused and Solved: words, then two buttons. */
+export function StageUnder({ children, foot }: { children: ReactNode; foot: ReactNode }) {
+  return (
+    <div className="stage-under">
+      <div className="stage-under-words">{children}</div>
+      {foot}
+    </div>
+  );
+}
+
+export function StageButtons({
+  main,
+  other,
+  variant = 'quiet',
+}: {
+  main: StageButton;
+  other: StageButton;
+  variant?: 'quiet' | 'line';
+}) {
+  return (
+    <div className="stage-buttons">
+      <StageAct {...main} variant="main" />
+      <StageAct {...other} variant={variant} />
+    </div>
+  );
+}
+function StageAct({ label, onClick, href, variant }: StageButton & { variant: 'main' | 'quiet' | 'line' }) {
+  return (
+    <Button
+      variant={variant}
+      onClick={() => {
+        onClick?.();
+        if (href) window.location.hash = href;
+      }}
+    >
+      {label}
+    </Button>
+  );
+}

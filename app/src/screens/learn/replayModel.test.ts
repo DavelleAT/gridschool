@@ -93,7 +93,7 @@ describe('Mastered replay plans', () => {
     expect(p.steps.filter((s) => s.k === 'outline').length).toBeGreaterThanOrEqual(4);
   });
   // Codex C9: the two note-taking lessons show their own marks
-  it('Corner and Center marks: the real small marks, then the one left goes in', async () => {
+  it('Corner and Center notes: the real small marks, then the one left goes in', async () => {
     for (const [t, kind, cell, digit] of [
       [S.CORNER, 'corner', 16, 2],
       [S.CENTER, 'center', 57, 1],

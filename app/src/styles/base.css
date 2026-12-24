@@ -135,7 +135,13 @@ h1:focus-visible {
   .ui-panel:not(.ui-panel-inline),
   .ui-dialog:not(.ui-dialog-inline),
   .ui-dialog-scrim,
-  .ui-toast:not(.ui-toast-inline, .is-leaving) {
+  .ui-toast:not(.ui-toast-inline, .is-leaving),
+  .board-beam:not(.is-off),
+  .board-eyes,
+  .board-cell::after,
+  .board-solved .is-last,
+  .stage-flood,
+  .stage-words {
     animation: fade-in 0.2s both !important;
   }
 }
@@ -153,6 +159,12 @@ h1:focus-visible {
 :root[data-motion='off'] .ui-panel:not(.ui-panel-inline),
 :root[data-motion='off'] .ui-dialog:not(.ui-dialog-inline),
 :root[data-motion='off'] .ui-dialog-scrim,
-:root[data-motion='off'] .ui-toast:not(.ui-toast-inline, .is-leaving) {
+:root[data-motion='off'] .ui-toast:not(.ui-toast-inline, .is-leaving),
+:root[data-motion='off'] .board-beam:not(.is-off),
+:root[data-motion='off'] .board-eyes,
+:root[data-motion='off'] .board-cell::after,
+:root[data-motion='off'] .board-solved .is-last,
+:root[data-motion='off'] .stage-flood,
+:root[data-motion='off'] .stage-words {
   animation: fade-in 0.2s both !important;
 }

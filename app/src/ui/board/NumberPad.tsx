@@ -1,24 +1,27 @@
-// Number keys.
-// 5 across, two rows: 1-5, then 6-9 and Erase. Height 60 (46 on short phones). Notes mode: outlined keys, small
-// numbers. A number with none left dims and can't be pressed (every copy is placed). The counts are a Setting: `showCounts` false hides
-// them, and the dimming with them. The count rolls as it changes, and a key that reaches 0 dips.
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+// Number keys: 1 to 5, then 6 to 9 and Erase, in two rows of five. A finished number loses its key: no fill, faint, and it
+// can't be pressed. With notes on, the numbers shrink and their keys become outlines; with corner notes on, they shrink
+// into the top left of their keys, so a key shows what it will write.
 import { HapticTick } from '../HapticTick';
 import { IconErase } from '../icons';
-import { motionOn } from '../motion';
-import { Roll } from '../Roll';
 import { DIGITS } from './boardLogic';
 import './NumberPad.css';
+
+/** What the keys write: numbers, full notes, corner notes or center notes. */
+export type PadMode = 'off' | 'notes' | 'corner' | 'center';
+
+const SAY: Record<PadMode, { key: string; group: string }> = {
+  off: { key: '', group: 'Number keys' },
+  notes: { key: 'Note ', group: 'Number keys, notes on' },
+  corner: { key: 'Corner note ', group: 'Number keys, corner notes on' },
+  center: { key: 'Center note ', group: 'Number keys, center notes on' },
+};
 
 export interface NumberPadProps {
   onDigit: (d: number) => void;
   onErase: () => void;
-  /** How many of each digit are left to place, index 0 = digit 1 (see remainingCounts). */
-  counts?: readonly number[];
-  /** The "numbers left" Setting. */
-  showCounts?: boolean;
-  /** Notes mode (or corner/center marks): keys write notes. */
-  notesMode?: boolean;
+  mode?: PadMode;
+  /** The numbers with all nine on the board (finishedNumbers). */
+  finished?: ReadonlySet<number>;
   /** Erase has nothing to erase. */
   eraseDisabled?: boolean;
   /** Keys shown pressed (a lesson's notes: the digits written so far). */
@@ -32,37 +35,11 @@ export interface NumberPadProps {
   className?: string;
 }
 
-/** A digit key; it dips as its last copy is placed. */
-function DigitKey({
-  left,
-  className,
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { left: number | undefined; children: ReactNode }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const was = useRef(left);
-  useEffect(() => {
-    const before = was.current;
-    was.current = left;
-    if (left !== 0 || !before || !motionOn() || typeof ref.current?.animate !== 'function') return;
-    ref.current.animate(
-      [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)', offset: 0.3 }, { transform: 'translateY(0)' }],
-      { duration: 360, easing: 'ease-out' },
-    );
-  }, [left]);
-  return (
-    <button ref={ref} type="button" className={className} {...props}>
-      {children}
-    </button>
-  );
-}
-
 export function NumberPad({
   onDigit,
   onErase,
-  counts,
-  showCounts = true,
-  notesMode = false,
+  mode = 'off',
+  finished,
   eraseDisabled,
   on,
   enabled,
@@ -72,36 +49,34 @@ export function NumberPad({
 }: NumberPadProps) {
   return (
     <div
-      className={'number-pad' + (notesMode ? ' number-pad-notes' : '') + (className ? ' ' + className : '')}
+      className={
+        'number-pad' +
+        (mode === 'off' ? '' : ' number-pad-notes') +
+        (mode === 'corner' ? ' number-pad-corner' : '') +
+        (className ? ' ' + className : '')
+      }
       role="group"
-      aria-label={label ?? (notesMode ? 'Number keys, notes mode' : 'Number keys')}
+      aria-label={label ?? SAY[mode].group}
     >
       {DIGITS.map((d) => {
-        const left = counts?.[d - 1];
-        const show = showCounts && left !== undefined;
-        const done = (show && left === 0) || (enabled != null && !enabled.has(d));
+        const spent = !!finished?.has(d);
+        const off = spent || (enabled != null && !enabled.has(d));
         const pressed = on ? on.has(d) : undefined;
-        const name = (notesMode ? `Note ${d}` : String(d)) + (show ? `, ${left === 0 ? 'none' : left} left` : '');
         return (
-          <DigitKey
+          <button
             key={d}
-            left={show ? left : undefined}
-            className={'number-pad-key' + (done ? ' is-done' : '') + (pressed ? ' is-on' : '')}
-            aria-label={name}
+            type="button"
+            className={'number-pad-key' + (spent ? ' is-spent' : off ? ' is-off' : '') + (pressed ? ' is-on' : '')}
+            aria-label={spent ? `${String(d)}, finished` : SAY[mode].key + String(d)}
             aria-pressed={pressed}
-            aria-disabled={done ? true : undefined}
+            aria-disabled={off ? true : undefined}
             onClick={() => {
-              if (!done) onDigit(d);
+              if (!off) onDigit(d);
             }}
           >
-            {d}
-            {show ? (
-              <small aria-hidden="true">
-                <Roll text={String(left)} /> left
-              </small>
-            ) : null}
-            <HapticTick disabled={done} />
-          </DigitKey>
+            <span className="number-pad-num">{d}</span>
+            <HapticTick disabled={off} />
+          </button>
         );
       })}
       {noErase ? null : (

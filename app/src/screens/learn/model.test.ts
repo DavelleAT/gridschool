@@ -123,7 +123,7 @@ describe('the unlock rule (owner, 12/9)', () => {
 });
 
 // Basics order (owner, 12/9, audit E4): Scanning, Full notes, Elimination, Naked singles, Hidden singles; Corner and
-// Center marks are an optional side branch that blocks nothing. Saves from before keep what they had.
+// Center notes are an optional side branch that blocks nothing. Saves from before keep what they had.
 describe('Basics order and the side branch (E4)', () => {
   const BASICS_BEFORE: Technique[] = [
     S.SCAN,
@@ -146,7 +146,7 @@ describe('Basics order and the side branch (E4)', () => {
       };
     return s;
   };
-  it('learned toward "all" counts the main path only: Corner and Center marks are extra (Bob, step 8)', () => {
+  it('learned toward "all" counts the main path only: Corner and Center notes are extra (Bob, step 8)', () => {
     const s = finish(freshSave(0), [S.SCAN, S.CORNER, S.CENTER], { mastered: true });
     expect(masteredCount(s)).toBe(1);
     const all = finish(freshSave(0), MAIN, { mastered: true });

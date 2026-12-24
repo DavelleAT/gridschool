@@ -4,7 +4,7 @@
 // marked; this only maps it.
 import { units, values, type CellDigit } from '../../engine';
 import type { BoardProps } from '../../ui/board/Board';
-import { BADGE_R, clearSegments, notePt, type CellMark, type NoteMark } from '../../ui/board/boardLogic';
+import { BADGE_R, apart, clearSegments, notePt, type CellMark, type NoteMark } from '../../ui/board/boardLogic';
 
 type Many<T> = Iterable<T> | null | undefined;
 
@@ -102,26 +102,26 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     }
   }
 
-  // a wrong try's clash shows as Play shows it, the one way everywhere (D1): the number tried, red in its square, a red
-  // ring on the number it repeats and the dashed line between them. Not the pink "marked" fill (pink is the selection)
-  // and not the bad square's ring. [cause, wrong square]; a second one (rare) keeps the lesson's own red line.
-  const [hit, ...moreClash] = v.clash ?? [];
+  // a wrong try's clash shows as Play shows it, the one way everywhere (D1): the number tried, struck in its square, and
+  // the numbers it repeats looking at it along the lines they share. [cause, wrong square]; a clash at another square
+  // (rare) keeps the lesson's own line.
+  const sq = v.clash?.[0]?.[1];
+  const causes = (v.clash ?? []).flatMap(([cause, at]) => (at === sq && cause !== at && v.b[cause] ? [cause] : []));
   let shown = v.b;
   let wrong: Set<number> | undefined;
-  let clash: BoardProps['clash'] = null;
-  if (hit) {
-    const [cause, sq] = hit;
-    const d = v.b[cause] ?? 0;
-    if (d && cause !== sq) {
-      if (!v.b[sq]) shown = v.b.map((x, i) => (i === sq ? d : x));
-      wrong = new Set([sq]);
-      clash = { from: sq, to: cause };
+  let clash: { at: number; by: number[] } | null = null;
+  if (sq !== undefined && causes[0] !== undefined) {
+    const d = v.b[causes[0]] ?? 0;
+    if (!v.b[sq]) shown = v.b.map((x, i) => (i === sq ? d : x));
+    wrong = new Set([sq]);
+    clash = { at: sq, by: [...new Set(causes)].sort((a, b) => apart(a, sq) - apart(b, sq)) };
+    for (const cause of causes) {
       const c = marks[cause];
       if (c) marks[cause] = c.filter((m) => m !== 'key');
-      // Play's wrong square, pink with the number red (the words call it "the red square"), not the pick's pink
-      const w = marks[sq];
-      if (w) marks[sq] = w.filter((m) => m !== 'bad' && m !== 'picked');
     }
+    // Play's wrong square, not the pick's pink
+    const w = marks[sq];
+    if (w) marks[sq] = w.filter((m) => m !== 'bad' && m !== 'picked');
   }
 
   const only = v.only ?? 0;
@@ -147,7 +147,7 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
     dim: !!v.dim,
     overlay: overlay({
       links: v.links,
-      clash: clash ? moreClash : (v.clash ?? []),
+      clash: clash ? (v.clash ?? []).filter(([, at]) => at !== sq) : (v.clash ?? []),
       chains: v.chains ?? [],
       outline: v.outline,
       filled: v.b,

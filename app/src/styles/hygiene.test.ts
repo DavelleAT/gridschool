@@ -61,16 +61,13 @@ describe('codebase rules (audit B)', () => {
     expect(providers).toEqual(['shell/App.tsx']);
   });
 
-  it('one green wave for a solved board, in Board.css; Play and the intro use it (R6 Codex #8)', () => {
-    const waves = css.flatMap((p) =>
-      [...readFileSync(p, 'utf8').matchAll(/@keyframes ([\w-]+) \{\s*\d+% \{\s*background: var\(--seen\);/g)].map(
-        (m) => `${rel(p)}: ${m[1] ?? ''}`,
-      ),
-    );
-    expect(waves).toEqual(['ui/board/Board.css: board-wave']);
-    const tsx = (p: string) => readFileSync(join(SRC, p), 'utf8');
-    expect(tsx('screens/play/PlaySolved.tsx')).toMatch(/className="play-solved-board board-wave"/);
-    expect(tsx('screens/intro/IntroScreen.tsx')).toMatch(/'intro-solved-board board-wave'/);
+  it('one Solved, and one place that opens eyes', () => {
+    const tsx = files(SRC, /\.tsx$/).filter((p) => !p.includes('.test.'));
+    const uses = (what: RegExp) => tsx.filter((p) => what.test(readFileSync(p, 'utf8'))).map(rel);
+    expect(uses(/<SolvedStage/).sort()).toEqual(['screens/intro/IntroScreen.tsx', 'screens/play/PlaySolved.tsx']);
+    // the board counts the pairs (openEyes, never more than two); no screen draws its own
+    expect(uses(/<Eyes/)).toEqual(['ui/board/Board.tsx']);
+    expect(uses(/<ClosedEyes/).sort()).toEqual(['screens/play/PlayPaused.tsx', 'ui/board/Board.tsx']);
   });
 
   // D22: the number face is wide and heavy; under 14px it's the reading face

@@ -238,7 +238,7 @@ export function PlaySetup() {
               setConfirm(false);
               if (!save.update(startNewPuzzle(pick, how))) return;
               // said as the puzzle opens: it goes with the page change (Codex #6)
-              announce(`New ${name} puzzle. Good luck!`, { carry: true });
+              announce(`New ${name} puzzle.`, { carry: true });
               go();
             },
           },

@@ -22,8 +22,16 @@ import {
 } from '../../engine';
 import { freshSave, repairBoard } from '../../save/model';
 import type { LessonProgress, SaveV1 } from '../../save';
-import { freshLessonFor } from '../learn/fresh';
-import { LEVELS, PAUSE_TIPS, countWarning, pauseTip, stuckLink, wrongSquares } from './model';
+import {
+  LEVELS,
+  clashAt,
+  countWarning,
+  percentDone,
+  practiceLink,
+  restartPuzzle,
+  restingNumber,
+  wrongSquares,
+} from './model';
 
 const prefs = { auto: false, marks: false };
 
@@ -74,11 +82,11 @@ describe('Hint with Show mistakes off asks before it checks (A4, owner Q4)', () 
     expect(a2.message).toBe('');
     expect(b2.data.hints).toEqual([]);
   });
-  it('Yes on a wrong number shows it (red) and counts as help', async () => {
+  it('Yes on a wrong number shows it (crossed out) and counts as help', async () => {
     const { g, i } = await oneGuess(false);
     const checked = playHint(playHint(g, prefs, 0, true), prefs, 0, true);
     expect(checked.ask).toBeUndefined();
-    expect(checked.message).toBe('One of your numbers isn’t right (red). Fix it and the coach can help again.');
+    expect(checked.message).toBe('One of your numbers isn’t right (crossed out). Fix it and the coach can help again.');
     expect(checked.marks.bad).toEqual([i]);
     expect([...wrongSquares(checked, false)]).toEqual([i]);
     expect(checked.data.hints).toEqual([{ t: S.SCAN, tier: 0 }]);
@@ -127,7 +135,7 @@ describe('a wrong-number warning is help (Codex C3)', () => {
   });
 });
 
-describe('the Solved card’s hints and practice (P2, P5)', () => {
+describe('the hints a solve used (P2, P5)', () => {
   const withHints = (hints: PlayGame['data']['hints']) =>
     startPlay(0, 0, 'coach', prefs).then((g) => {
       g.data.hints = hints;
@@ -185,20 +193,50 @@ describe('R18: the start button reads right for every level', () => {
   });
 });
 
-describe('R17: the paused tip is only about a learned skill', () => {
-  const learned = (...ids: string[]) =>
-    Object.fromEntries(ids.map((id) => [id, { ...freshLessonFor(), mastered: true }]));
-  it('shows nothing with no skill learned, even on Easy', () => {
-    expect(pauseTip(0, {})).toBe('');
+describe('Paused', () => {
+  const given = [1, 2, 0, 0, ...Array<number>(77).fill(3)];
+  it('says how much is done, and 100% only when it all is', () => {
+    expect(percentDone(given, given)).toBe(0);
+    expect(percentDone([1, 2, 9, 0, ...given.slice(4)], given)).toBe(50);
+    expect(percentDone([1, 2, 9, 9, ...given.slice(4)], given)).toBe(100);
+    const long = Array<number>(81).fill(0);
+    expect(percentDone([0, ...Array<number>(80).fill(1)], long)).toBe(98);
   });
-  it('shows the level’s tip when its skill is learned, else the hardest learned one before it', () => {
-    expect(pauseTip(0, learned('hiddensingle'))).toBe(PAUSE_TIPS[0].text);
-    expect(pauseTip(3, learned('hiddensingle', 'nakedsubset'))).toBe(PAUSE_TIPS[1].text);
-    expect(pauseTip(1, learned('xywing'))).toBe('');
+  it('rests the number with the most left to place', () => {
+    expect(restingNumber([1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9])).toBe(3);
+    expect(restingNumber([])).toBe(1);
+  });
+  it('Start over drops this puzzle’s saved game and nothing else', () => {
+    const s = freshSave();
+    const games = { 'play:0:4': {}, 'play:1:0': {} } as unknown as SaveV1['play']['games'];
+    const next = restartPuzzle(0, 4)({ ...s, play: { ...s.play, cur: [4, 0, -1, -1], games } });
+    expect(Object.keys(next.play.games)).toEqual(['play:1:0']);
+    expect(next.play.cur).toEqual([4, 0, -1, -1]);
   });
 });
 
-describe('C1: after a Play win, what you needed a hint for', () => {
+describe('what counts as wrong', () => {
+  it('Show mistakes off marks nothing, not even two of a number in a row', async () => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    const i = g.given.findIndex((n) => !n);
+    const d = g.given.find((n, k) => n && Math.floor(k / 9) === Math.floor(i / 9)) ?? 0;
+    const bad = playEnter({ ...g, selected: i, paused: false }, d, prefs, 0);
+    expect([...wrongSquares(bad, false)]).toEqual([]);
+    expect([...wrongSquares(bad, true)]).toEqual([i]);
+  });
+  it('a clash names only numbers that are right', async () => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    const [i = 0, j = 0] = g.given.flatMap((n, k) => (n ? [] : [k]));
+    const free = values(candidates(g.given)[i] ?? 0).find((n) => n !== g.solution[i]) ?? 0;
+    const b = g.data.b.map((n, k) => (k === i ? free : n));
+    expect(clashAt({ ...g, data: { ...g.data, b } }, i)).toMatchObject({ at: i, by: [] });
+    // two wrong ones that see each other don't blame each other
+    const both = b.map((n, k) => (k === j ? free : n));
+    if (g.solution[j] !== free) expect(clashAt({ ...g, data: { ...g.data, b: both } }, i).by).not.toContain(j);
+  });
+});
+
+describe('Solved after a hint: what to practice', () => {
   const withLessons = (lessons: Record<string, object>, up?: string): SaveV1 => {
     const s = freshSave();
     const full = Object.fromEntries(
@@ -223,56 +261,38 @@ describe('C1: after a Play win, what you needed a hint for', () => {
     };
   };
 
-  it('a skill not taught yet points at the next lesson, never at Spot drills', () => {
-    // Scanning mastered; the hint was for Naked singles, which comes later on the path
-    const s = withLessons({ scan: { mastered: true, passed: true, learned: true, stage: 'done' } });
-    const link = stuckLink(s, S.NAKED_SINGLE);
-    expect(link.href).not.toMatch(/spot/);
-    expect(link.href).toBe('#/learn/notes');
-    expect(link.line).toBe('Comes later. Your next lesson: Full notes');
-  });
+  const hinted = async (...skills: (typeof S)[keyof typeof S][]) => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    g.data.hints = skills.map((t) => ({ t, tier: 1 }));
+    return g;
+  };
+  const done = { mastered: true, passed: true, learned: true, stage: 'done' };
 
-  it('when that skill is the next lesson, it opens it', () => {
-    const s = withLessons({ scan: { mastered: true, passed: true, learned: true, stage: 'done' } });
-    expect(stuckLink(s, S.NOTES)).toEqual({ href: '#/learn/notes', line: 'Your next lesson' });
+  it('nothing without a hint, and nothing for a skill not reached yet', async () => {
+    expect(practiceLink(withLessons({ nakedsingle: done }), await hinted())).toBeNull();
+    expect(practiceLink(withLessons({ scan: done }), await hinted(S.NAKED_SINGLE))).toBeNull();
   });
-
-  it('a skill watched but not mastered still goes to its lesson, not Spot', () => {
-    // open on the path (Elimination done): a stored pointer to a locked skill doesn't count (R4-C5)
-    const s = withLessons(
-      {
-        elim: { mastered: true, passed: true, learned: true, stage: 'done' },
-        nakedsingle: { learned: true, stage: 'drill' },
-      },
-      'nakedsingle',
-    );
-    expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({ href: '#/learn/nakedsingle', line: 'Your next lesson' });
+  it('the first hinted skill you have reached, named as the button does it', async () => {
+    const s = withLessons({ nakedsingle: done });
+    expect(practiceLink(s, await hinted(S.XWING, S.NAKED_SINGLE))).toEqual({
+      t: S.NAKED_SINGLE,
+      href: '#/learn/nakedsingle/spot',
+      label: `Practice ${(T[S.NAKED_SINGLE]?.name ?? '').toLowerCase()}`,
+    });
+    expect(practiceLink(withLessons({ xwing: done }), await hinted(S.XWING))?.label).toMatch(/^Practice X-Wing/);
   });
-
   // R4-C8: Naked singles' Spot practice ends after two found; the link opened the "that's enough" card
-  it('a mastered skill whose Spot practice has ended goes to the lesson’s Watch, not Spot', () => {
-    const s = withLessons({
-      nakedsingle: { mastered: true, passed: true, learned: true, stage: 'done', spot: { ...freshSpot(), got: 2 } },
-    });
-    expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({
-      href: '#/learn/nakedsingle/watch',
-      line: 'Look at the lesson again',
-    });
-  });
-
-  it('a mastered skill with no Spot practice goes to the lesson’s Watch', () => {
+  it('not mastered, no Spot practice, or Spot practice used up: the lesson’s own practice', async () => {
+    const own = { href: '#/learn/nakedsingle/practice' };
+    const learned = withLessons({ nakedsingle: { learned: true, stage: 'drill' } });
+    expect(practiceLink(learned, await hinted(S.NAKED_SINGLE))).toMatchObject(own);
+    const spent = withLessons({ nakedsingle: { ...done, spot: { ...freshSpot(), got: 2 } } });
+    expect(practiceLink(spent, await hinted(S.NAKED_SINGLE))).toMatchObject(own);
     const t = MAIN.find((k) => !hasSpot(k));
     if (t === undefined) throw new Error('every skill has Spot practice');
     const id = T[t]?.id ?? '';
-    const s = withLessons({ [id]: { mastered: true, passed: true, learned: true, stage: 'done' } });
-    expect(stuckLink(s, t)).toEqual({ href: `#/learn/${id}/watch`, line: 'Look at the lesson again' });
-  });
-
-  it('a mastered skill with Spot practice goes to Spot practice, as before', () => {
-    const s = withLessons({ nakedsingle: { mastered: true, passed: true, learned: true, stage: 'done' } });
-    expect(stuckLink(s, S.NAKED_SINGLE)).toEqual({
-      href: '#/learn/nakedsingle/spot',
-      line: 'Practice what you got stuck on',
-    });
+    const g = await hinted();
+    g.data.hints = [{ t, tier: 1 }];
+    expect(practiceLink(withLessons({ [id]: done }), g)?.href).toBe(`#/learn/${id}/practice`);
   });
 });

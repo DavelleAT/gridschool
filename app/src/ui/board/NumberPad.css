@@ -1,13 +1,16 @@
-/* Number keys, in the mock's style (pad C, with its tools in one block, comes with the puzzle round) */
+/* Number keys (the mock's .key) */
 .number-pad {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 7px;
+  gap: var(--pad-gap);
 }
 .number-pad-key {
   position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap-min);
   height: 60px;
-  border-radius: var(--r-key);
+  border-radius: var(--r-pad);
   background: var(--wash);
   font: var(--type-key);
   color: var(--ink);
@@ -21,75 +24,81 @@
   background: var(--beam);
   transition-duration: var(--t-press);
 }
-.number-pad-key small {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 5px;
-  font: 700 10px/1 var(--text);
-  color: var(--ink-2);
+.number-pad-num {
+  transition: transform var(--t-slide) var(--spring);
 }
-.number-pad-key.is-done {
-  opacity: 0.4;
+/* all nine are on the board: the number loses its key */
+.number-pad-key.is-spent {
+  background: none;
   cursor: default;
-  background: none;
 }
-.number-pad-key.is-done:active {
+.number-pad-key.is-spent .number-pad-num {
+  opacity: 0.32;
+}
+.number-pad-key.is-off {
+  opacity: 0.4;
+  background: none;
+  cursor: default;
+}
+.number-pad-key:is(.is-spent, .is-off):active {
   transform: none;
-}
-.number-pad-notes .number-pad-key:not(.number-pad-erase) {
-  /* smaller numbers, outlined keys: you're writing notes */
-  font-size: 19px;
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--line);
   background: none;
 }
-/* Erase is the 10th key: outlined, no fill, so it never reads as a number */
+/* notes on: small numbers on outlined keys, like a note */
+.number-pad-notes .number-pad-key:not(.number-pad-erase, :active) {
+  background: none;
+}
+.number-pad-notes .number-pad-key:not(.is-spent) {
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.number-pad-notes .number-pad-num {
+  transform: scale(0.62);
+}
+/* corner notes: the number goes to the top left of its key */
+.number-pad-corner .number-pad-key:not(.number-pad-erase) {
+  place-items: start;
+  padding: 10px 12px;
+}
+.number-pad-corner .number-pad-num {
+  transform-origin: 0 0;
+}
+/* Erase is a tool in the tenth place: outlined, no fill, so it never reads as a number */
 .number-pad-erase {
-  display: grid;
   place-content: center;
-  justify-items: center;
   gap: 5px;
   background: none;
-  color: var(--ink);
   box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.number-pad-erase svg {
-  width: 23px;
-  height: 23px;
-}
-.number-pad-erase-l {
   font: var(--type-tool);
 }
+.number-pad-erase svg {
+  width: var(--tool-icon);
+  height: var(--tool-icon);
+}
 .number-pad-erase:disabled {
+  color: var(--ink-2);
   opacity: 0.5;
+  cursor: default;
 }
-.number-pad-key:focus-visible {
-  border-radius: var(--r-key);
-}
-/* short phones (700px tall or less): 46px keys, 6px gaps */
-@media (max-height: 700px) {
-  .number-pad {
-    gap: 6px;
-  }
-  .number-pad-key {
-    height: 46px;
-  }
-  .number-pad-erase-l {
-    display: none;
-  }
-  .number-pad-key:has(small) {
-    padding-bottom: 10px;
-  }
-  .number-pad-key small {
-    bottom: 3px;
-  }
+.number-pad-erase:disabled:active {
+  transform: none;
+  background: none;
 }
 .number-pad-key.is-on,
-.number-pad-notes .number-pad-key.is-on:not(.number-pad-erase) {
+.number-pad-notes .number-pad-key.is-on:not(.number-pad-erase, :active) {
   background: var(--ink);
   color: var(--paper);
 }
-.number-pad-key.is-on small {
-  color: inherit;
+@media (max-height: 640px) {
+  .number-pad-erase {
+    gap: 2px;
+  }
+  .number-pad-corner .number-pad-key:not(.number-pad-erase) {
+    padding: 6px 9px;
+  }
+}
+/* a lesson's keys on a short phone, until its round */
+@media (max-height: 700px) {
+  .number-pad-key {
+    height: 46px;
+  }
 }

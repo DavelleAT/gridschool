@@ -6,12 +6,13 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { download } from '../../shell/download';
 import { DownloadError } from '../states/DownloadError';
 import { S, walkthrough, type Technique } from '../../engine';
-import { cornerSlots } from '../../ui/board/boardLogic';
 import { useMotionOn } from '../../ui/motion';
 import { playSound } from '../../ui/sound';
 import { chainSegments, seesSegments } from './viewProps';
 import { STEP_MS, replayOf, type ReplayPlan, type ReplayStep, type Tone } from './replayModel';
-import '../../ui/board/Board.css';
+import { BoardBoxes } from '../../ui/board/Board';
+import { cellEdge, cellPlace } from '../../ui/board/boardLogic';
+import { CornerCenterNotes } from '../../ui/board/Notes';
 import './replay.css';
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -32,7 +33,7 @@ const FRAME_OF: Record<ReplayStep['k'], 0 | 1> = {
   place: 1,
 };
 const FRAME_MS = 750;
-/** Corner and Center marks: how long the written marks stay before anything lands (never scaled down). */
+/** Corner and Center notes: how long the written marks stay before anything lands (never scaled down). */
 const HOLD_MS = 1000;
 
 interface Shown {
@@ -120,7 +121,7 @@ export function MasteredReplay({
       const frame0 = steps.filter((s) => FRAME_OF[s.k] === 0).length;
       const hasCut = steps.some((s) => FRAME_OF[s.k] === 1);
       at(200, () => {
-        // (Corner and Center marks look again after the number lands: their first frame stops before it)
+        // (Corner and Center notes look again after the number lands: their first frame stops before it)
         const landing = steps.findIndex((s) => s.k === 'place');
         const first = landing >= 0 ? landing : steps.findLastIndex((s) => FRAME_OF[s.k] === 0) + 1 || frame0;
         setShown((p) => ({ ...p, n: first }));
@@ -229,6 +230,7 @@ function Board({
       role="img"
       aria-label={label}
     >
+      <BoardBoxes />
       {Array.from({ length: 9 }, (_, r) => (
         <div className="board-row" key={r}>
           {Array.from({ length: 9 }, (_, c) => {
@@ -245,43 +247,28 @@ function Board({
             const finalNotes = isStamp && shown.stamped && stamp.digits.length > 1 ? stamp.digits : [];
             const dist = Math.max(Math.abs(r - sr), Math.abs(c - sc));
             const cls = [
-              'board-cell',
-              c % 3 === 2 && c < 8 ? 'board-br' : '',
-              r % 3 === 2 && r < 8 ? 'board-bb' : '',
+              'board-cell' + cellEdge(i),
               l ? 'rp-lit rp-' + l.tone : '',
               hatch.has(i) ? 'rp-hatch' : '',
               shown.waved && plan.wave.includes(i) ? 'rp-wave' : '',
               isStamp && shown.stamped ? 'rp-stamp' : '',
               l && hit.has(i) ? 'rp-pop' : '',
             ].filter(Boolean);
-            const style = { '--rd': `${String(l?.d ?? 0)}ms`, '--wd': `${String(dist * 60)}ms` } as CSSProperties;
+            const style = {
+              ...cellPlace(i),
+              '--rd': `${String(l?.d ?? 0)}ms`,
+              '--wd': `${String(dist * 60)}ms`,
+            } as CSSProperties;
             return (
               <span className={cls.join(' ')} style={style} key={c}>
                 {plan.t === S.COLORING && l && l.tone !== 'key' ? <span className="rp-symbol" /> : null}
                 {digit ? <span className={'board-digit' + (landed.has(i) ? ' rp-landed' : '')}>{digit}</span> : null}
-                {mk.length && plan.marks?.kind === 'corner' ? (
-                  <span className="board-marks">
-                    {cornerSlots(mk, false).map(([slot, ds]) => (
-                      <span key={slot} className={`board-corner board-corner-${slot}`}>
-                        {ds.map((d) => (
-                          <b key={d} className={markCls(d)}>
-                            {d}
-                          </b>
-                        ))}
-                      </span>
-                    ))}
-                  </span>
-                ) : null}
-                {mk.length && plan.marks?.kind === 'center' ? (
-                  <span className="board-marks">
-                    <span className="board-center">
-                      {mk.map((d) => (
-                        <b key={d} className={markCls(d)}>
-                          {d}
-                        </b>
-                      ))}
-                    </span>
-                  </span>
+                {mk.length ? (
+                  <CornerCenterNotes
+                    corner={plan.marks?.kind === 'corner' ? mk : []}
+                    center={plan.marks?.kind === 'center' ? mk : []}
+                    classOf={markCls}
+                  />
                 ) : null}
                 {!digit && (ns.length || finalNotes.length) ? (
                   <span className="board-notes">

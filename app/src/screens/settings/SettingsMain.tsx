@@ -7,15 +7,12 @@ import { LinkRow, OutlineList, SwitchRow } from '../../ui/Rows';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Segmented } from '../../ui/Switch';
 import { feedbackUrl } from '../feedback';
-import { introHref, settingsHref, todayHref } from '../links';
+import { introHref, lessonHref, settingsHref, todayHref } from '../links';
+import { NoteStylePick } from './NoteStylePick';
 import { StartOverRow } from './StartOver';
 
 const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Auto' };
 const THEME_CHOICES = THEME_PREFS.map((p) => ({ value: p, label: THEME_LABEL[p] }));
-const NOTE_CHOICES: { value: Settings['noteStyle']; label: string }[] = [
-  { value: 'full', label: 'Full notes' },
-  { value: 'marks', label: 'Corner & center' },
-];
 
 type Flag =
   | 'motion'
@@ -26,8 +23,7 @@ type Flag =
   | 'showMistakes'
   | 'highlightMatching'
   | 'highlightPeers'
-  | 'autoNotes'
-  | 'numbersLeft';
+  | 'autoNotes';
 
 export function SettingsMain() {
   const { pref, setPref } = useTheme();
@@ -96,23 +92,10 @@ export function SettingsMain() {
           </OutlineList>
 
           <h2 className="settings-h">In Play</h2>
-          <div className="settings-theme settings-theme-top">
-            <p className="settings-theme-label" aria-hidden="true">
-              Note style
-            </p>
-            <Segmented
-              choices={NOTE_CHOICES}
-              value={settings.noteStyle}
-              onChange={(noteStyle) => {
-                setSettings({ noteStyle });
-              }}
-              label="Note style"
-            />
-          </div>
-          <div className="settings-join">
+          <div>
             <OutlineList>
               <SwitchRow title="Show timer" sub="The clock at the top of the board." {...sw('showTimer')} />
-              <SwitchRow title="Show mistakes" sub="Mistakes turn pink and shake." {...sw('showMistakes')} />
+              <SwitchRow title="Show mistakes" sub="Wrong numbers are struck out and shake." {...sw('showMistakes')} />
               <SwitchRow
                 title="Highlight matching numbers"
                 sub="Tap a 5 to see every 5."
@@ -123,22 +106,29 @@ export function SettingsMain() {
                 sub="Tap a square to see its row, column and box."
                 {...sw('highlightPeers')}
               />
+            </OutlineList>
+            <NoteStylePick
+              value={settings.noteStyle}
+              onChange={(noteStyle) => {
+                setSettings({ noteStyle });
+              }}
+            />
+            <OutlineList>
               {settings.noteStyle === 'marks' ? (
-                <SwitchRow
-                  title="Auto-notes"
-                  sub="Works with full notes."
-                  checked={false}
-                  onChange={() => undefined}
-                  disabled
-                />
+                <>
+                  <LinkRow title="How corner notes work" href={lessonHref('corner')} />
+                  <LinkRow title="How center notes work" href={lessonHref('center')} />
+                  <SwitchRow
+                    title="Auto-notes"
+                    sub="Full notes only"
+                    checked={false}
+                    onChange={() => undefined}
+                    disabled
+                  />
+                </>
               ) : (
                 <SwitchRow title="Auto-notes" sub="Pencil in every possible number for you." {...sw('autoNotes')} />
               )}
-              <SwitchRow
-                title="Numbers left"
-                sub="How many of each number are left, under the keys."
-                {...sw('numbersLeft')}
-              />
             </OutlineList>
           </div>
         </div>

@@ -93,9 +93,9 @@ async function guessThenHint(right: boolean) {
   const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
   setSaveStoreForTests(store);
   await flush();
-  // numbers left and matching numbers follow which number went in (a 3 or a 5), not whether it's right: off here,
+  // matching numbers follow which number went in (a 3 or a 5), not whether it's right: off here,
   // so the two boards can be compared whole
-  store.setSettings({ showMistakes: false, sound: true, haptics: true, numbersLeft: false, highlightMatching: false });
+  store.setSettings({ showMistakes: false, sound: true, haptics: true, highlightMatching: false });
   store.update(startNewPuzzle(0, 'coach'));
   const { given } = await playPuzzle(0, 0);
   const solution = solutions(given, 1)[0] ?? [];
@@ -108,11 +108,10 @@ async function guessThenHint(right: boolean) {
       <PlayGame />
     </ToastProvider>,
   );
-  for (let k = 0; k < 50 && !view.container.querySelector('.play-board'); k++) await flush(100);
-  if (!view.container.querySelector('.play-board'))
-    throw new Error('no board: ' + view.container.innerHTML.slice(0, 300));
+  for (let k = 0; k < 50 && !view.container.querySelector('.board'); k++) await flush(100);
+  if (!view.container.querySelector('.board')) throw new Error('no board: ' + view.container.innerHTML.slice(0, 300));
   await flush();
-  const cells = view.container.querySelectorAll<HTMLElement>('.play-board .board-cell');
+  const cells = view.container.querySelectorAll<HTMLElement>('.board .board-cell');
   fireEvent.click(cells[i] as HTMLElement);
   await flush();
   calls.length = 0;
@@ -120,7 +119,7 @@ async function guessThenHint(right: boolean) {
   const num = new RegExp(`(^|[^\\d])${String(d)}(?=[^\\d]|$)`, 'g');
   const snap = () => {
     const copy = view.container.cloneNode(true) as HTMLElement;
-    const cell = copy.querySelector(`.play-board [data-i="${String(i)}"]`);
+    const cell = copy.querySelector(`.board [data-i="${String(i)}"]`);
     const digit = cell?.querySelector('.board-digit');
     if (digit) digit.textContent = '#';
     cell?.setAttribute(
@@ -130,7 +129,7 @@ async function guessThenHint(right: boolean) {
     return {
       html: copy.innerHTML,
       live: (document.getElementById('app-live')?.textContent ?? '').replace(num, '$1#'),
-      line: view.container.querySelector('.play-coach-line')?.textContent ?? '',
+      line: view.container.querySelector('.stage-words-text, .stage-voice p')?.textContent ?? '',
       calls: [...calls],
     };
   };
@@ -187,10 +186,10 @@ describe('A16: Play settles the time once, at the solve', () => {
         <PlayGame />
       </ToastProvider>,
     );
-    for (let k = 0; k < 50 && !view.container.querySelector('.play-board'); k++) await flush(100);
+    for (let k = 0; k < 50 && !view.container.querySelector('.board'); k++) await flush(100);
     // 0.9 seconds more, no tick yet: 11.1 seconds in all
     await flush(900);
-    fireEvent.click(view.container.querySelector(`.play-board [data-i="${String(last)}"]`) as HTMLElement);
+    fireEvent.click(view.container.querySelector(`.board [data-i="${String(last)}"]`) as HTMLElement);
     fireEvent.keyDown(document.body, { key: String(g.solution[last]) });
     await flush();
     expect(store.get().stats.best[0]).toBe(11);
@@ -210,17 +209,17 @@ async function openEasy() {
       <PlayGame />
     </ToastProvider>,
   );
-  for (let k = 0; k < 50 && !view.container.querySelector('.play-board'); k++) await flush(100);
+  for (let k = 0; k < 50 && !view.container.querySelector('.board'); k++) await flush(100);
   return { store, view };
 }
 
 describe('B15: a held key acts once', () => {
   it('holding H asks for one hint, not the whole ladder', async () => {
-    const { store, view } = await openEasy();
+    const { store } = await openEasy();
     fireEvent.keyDown(document.body, { key: 'h' });
     for (let k = 0; k < 3; k++) fireEvent.keyDown(document.body, { key: 'h', repeat: true });
     await flush();
-    expect(view.container.querySelector('.play-coach .ui-btn')?.textContent).toBe('Where?');
+    expect(screen.getByRole('button', { name: 'Where?, 1 hint used' }).textContent).toBe('Where?');
     expect(readPlayGame(store.get(), 0)?.data.hints.map((h) => h.tier)).toEqual([1]);
   });
 });
@@ -232,7 +231,7 @@ describe('B14: a key that does nothing says nothing', () => {
     const solution = solutions(given, 1)[0] ?? [];
     const gap = given.findIndex((n) => !n),
       fixed = given.findIndex((n) => n > 0);
-    const cell = (i: number) => view.container.querySelector(`.play-board [data-i="${String(i)}"]`) as HTMLElement;
+    const cell = (i: number) => view.container.querySelector(`.board [data-i="${String(i)}"]`) as HTMLElement;
     fireEvent.click(cell(gap));
     fireEvent.keyDown(document.body, { key: String(solution[gap]) });
     await flush();
@@ -273,7 +272,7 @@ describe('E1: a solve with help is never shown as a new best', () => {
         <PlayGame />
       </ToastProvider>,
     );
-    for (let k = 0; k < 50 && !container.querySelector('.play-board'); k++) await flush(100);
+    for (let k = 0; k < 50 && !container.querySelector('.board'); k++) await flush(100);
     const press = async (name: RegExp) => {
       fireEvent.click(screen.getByRole('button', { name }));
       await flush();
@@ -283,15 +282,15 @@ describe('E1: a solve with help is never shown as a new best', () => {
       await press(/^Hint/);
       await press(/^Yes, check/);
     }
-    fireEvent.click(container.querySelector(`.play-board [data-i="${String(last)}"]`) as HTMLElement);
+    fireEvent.click(container.querySelector(`.board [data-i="${String(last)}"]`) as HTMLElement);
     fireEvent.keyDown(document.body, { key: String(digit) });
     await flush();
     expect(readPlayGame(store.get(), 0)?.data.finished).toBeTruthy();
     return {
       best: store.get().stats.best[0],
       tiers: readPlayGame(store.get(), 0)?.data.hints.map((h) => h.tier),
-      celebrated: !!container.querySelector('.play-newbest'),
-      line: container.querySelector('.play-solved-line')?.textContent ?? '',
+      celebrated: container.querySelector('.stage-time-old')?.textContent === '05:03',
+      line: container.querySelector('.stage-time + p')?.textContent ?? '',
     };
   }
   it('with no help it is one, on the screen and in the save', async () => {
@@ -302,12 +301,12 @@ describe('E1: a solve with help is never shown as a new best', () => {
   it.each([
     ['a hint', 'hint', 1],
     ['a number check', 'check', 0],
-  ] as const)('after %s the screen says so and the best stays', async (_, help, tier) => {
+  ] as const)('after %s Solved says so and the best stays', async (_, help, tier) => {
     const r = await solveAfter(help);
     expect(r.tiers).toContain(tier);
     expect(r.best).toBe(303);
     expect(r.celebrated).toBe(false);
-    expect(r.line).toBe('Hints on, so no best time.');
+    expect(r.line).toBe('No best time with a hint.');
   });
 });
 
@@ -324,7 +323,7 @@ describe('E7: the shapes tip with Show mistakes off', () => {
     expect(tips()).toHaveLength(0);
     expect(store.get().app.shapesTip).toBeUndefined();
     await yes();
-    expect(document.querySelectorAll('.play-board .is-wrong').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.board .is-wrong').length).toBeGreaterThan(0);
     expect(tips()).toHaveLength(1);
     expect(store.get().app.shapesTip).toBe(true);
     // the toast goes; the same number put in again and checked again says nothing more
@@ -337,7 +336,7 @@ describe('E7: the shapes tip with Show mistakes off', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Hint/ }));
     await flush();
     await yes();
-    expect(document.querySelectorAll('.play-board .is-wrong').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.board .is-wrong').length).toBeGreaterThan(0);
     expect(tips()).toHaveLength(0);
   });
   it('a check that finds every number right says nothing', async () => {

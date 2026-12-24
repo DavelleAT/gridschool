@@ -2,6 +2,7 @@
 // Switch: a 58x32 outlined pill inside a 44px tap area; its square slides, and on is green.
 // Segmented: a pill whose ink thumb slides to the choice. A radio group: arrow keys move the choice.
 // Option tiles: two-line choices (Level, How), the chosen one green. Also a radio group.
+// Picture tiles: choices drawn the way they'll look (Note style). Also a radio group.
 import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import './Switch.css';
 
@@ -37,6 +38,8 @@ export interface Choice<T extends string> {
   label: string;
   /** Option tiles only: the line under the label. */
   sub?: ReactNode;
+  /** Picture tiles only: what the choice looks like. */
+  art?: ReactNode;
 }
 
 /** Arrow keys (and Home/End) move the choice in a radio group, wrapping, as the ARIA radio pattern says. */
@@ -136,6 +139,22 @@ export function OptionTiles<T extends string>(props: GroupProps<T>) {
         <button key={c.value} className="ui-tile" {...bind(c.value)}>
           <b>{c.label}</b>
           {c.sub ? <span>{c.sub}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Two choices side by side, each drawn the way it will look, with its name under it. */
+export function PictureTiles<T extends string>(props: GroupProps<T>) {
+  const { onKeyDown, bind } = useRadio(props);
+  return (
+    <div role="radiogroup" aria-label={props.label} className="ui-pictures" onKeyDown={onKeyDown}>
+      {props.choices.map((c) => (
+        <button key={c.value} className="ui-picture" {...bind(c.value)}>
+          <span className="ui-picture-art">{c.art}</span>
+          <i className="ui-picture-on" aria-hidden="true" />
+          <span>{c.label}</span>
         </button>
       ))}
     </div>

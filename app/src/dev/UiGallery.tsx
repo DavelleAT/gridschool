@@ -7,9 +7,12 @@ import { GROUPS, ORDER, T } from '../engine';
 import type { ScreenId } from '../shell/router';
 import { AnswerPanel, HintRow } from '../ui/AnswerPanel';
 import { Board, type BoardFlash } from '../ui/board/Board';
-import { parseGrid, remainingCounts, toggleNote, type CellMark } from '../ui/board/boardLogic';
-import { NumberPad } from '../ui/board/NumberPad';
-import { PlayTools, ToolRow, type NoteMode } from '../ui/board/Tools';
+import { Eyes } from '../ui/board/Eyes';
+import { CornerCenterNotes, FullNotes } from '../ui/board/Notes';
+import { beamTo, cellPlace, finishedNumbers, parseGrid, toggleNote, type CellMark } from '../ui/board/boardLogic';
+import { NumberPad, type PadMode } from '../ui/board/NumberPad';
+import { puzzleTools } from '../ui/board/puzzleTools';
+import { PuzzlePad } from '../ui/board/Tools';
 import { Button } from '../ui/Button';
 import { Banner, Card, CoachCard, FinishedCard, HeroCard, StickerCard } from '../ui/Card';
 import { Chip, TextLink } from '../ui/Chip';
@@ -30,19 +33,7 @@ import { Toast, ToastProvider } from '../ui/Toast';
 import { useToast } from '../ui/useToast';
 import './UiGallery.css';
 
-const {
-  IconAuto,
-  IconBack,
-  IconClose,
-  IconCopy,
-  IconErase,
-  IconGear,
-  IconHint,
-  IconNotes,
-  IconOffline,
-  IconRedo,
-  IconUndo,
-} = Icons;
+const { IconBack, IconClose, IconCopy, IconGear, IconOffline } = Icons;
 
 // One real puzzle (the D prototypes' own): its solution, the givens, a mid-game state and the player's notes.
 const SOL = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
@@ -97,20 +88,19 @@ const noop = () => undefined;
 // A single board square, drawn with the board's own classes (the sheet's one-square swatches).
 function Square({ cls, children, shapes }: { cls: string; children?: ReactNode; shapes?: boolean }) {
   return (
-    <div className={'board gal-square' + (shapes ? ' board-shapes' : '')} aria-hidden="true">
+    <div className="board gal-square" aria-hidden="true">
       <div className="board-row">
-        <span className={'board-cell ' + cls}>{children}</span>
+        <span className={'board-cell ' + cls} style={cellPlace(0)}>
+          {children}
+          {shapes ? <i className="board-shape" /> : null}
+        </span>
       </div>
     </div>
   );
 }
 const D = ({ n }: { n: number }) => <span className="board-digit">{n}</span>;
-const N = ({ ds }: { ds: number[] }) => (
-  <span className="board-notes">
-    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
-      <i key={d}>{ds.includes(d) ? d : ''}</i>
-    ))}
-  </span>
+const N = ({ ds, cls }: { ds: number[]; cls?: Record<number, string> }) => (
+  <FullNotes has={(d) => ds.includes(d)} classOf={(d) => cls?.[d]} />
 );
 
 // ---------- live bits ----------
@@ -241,10 +231,9 @@ function TryIt({ shapes, noteStyle }: { shapes: boolean; noteStyle: 'notes' | 'm
   const [center, setCenter] = useState<number[][]>(() => Array.from({ length: 81 }, () => []));
   const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set());
   const [sel, setSel] = useState<number | null>(15);
-  const [mode, setMode] = useState<NoteMode>('off');
+  const [mode, setMode] = useState<PadMode>('off');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const [past, setPast] = useState<{ values: number[]; notes: number[][]; wrong: ReadonlySet<number> }[]>([]);
-  const counts = remainingCounts(values, wrong);
 
   const snapshot = () => {
     setPast((p) => [...p, { values, notes, wrong }]);
@@ -267,7 +256,7 @@ function TryIt({ shapes, noteStyle }: { shapes: boolean; noteStyle: 'notes' | 'm
       else n.delete(sel);
       return n;
     });
-    setFlash({ cell: sel, kind: bad ? 'wrong' : 'pop', id: Date.now() });
+    setFlash({ cell: sel, kind: bad ? 'wrong' : 'right', id: Date.now() });
     feedback(bad ? 'wrong' : 'place');
   };
   const erase = () => {
@@ -308,20 +297,20 @@ function TryIt({ shapes, noteStyle }: { shapes: boolean; noteStyle: 'notes' | 'm
         flash={flash}
         label="Practice board"
       />
-      <PlayTools
-        onUndo={undo}
-        onRedo={noop}
-        canUndo={past.length > 0}
-        canRedo={false}
-        noteStyle={noteStyle}
-        mode={mode}
-        onMode={setMode}
-        auto={false}
-        onAuto={noop}
-        hintsLeft={2}
-        onHint={noop}
-      />
-      <NumberPad onDigit={digit} onErase={erase} counts={counts} showCounts={false} notesMode={mode !== 'off'} />
+      <PuzzlePad
+        tools={puzzleTools({
+          undo,
+          redo: noop,
+          canUndo: past.length > 0,
+          canRedo: false,
+          marks: noteStyle === 'marks',
+          mode,
+          setMode: setMode,
+          hint: { onClick: noop },
+        })}
+      >
+        <NumberPad onDigit={digit} onErase={erase} mode={mode} finished={finishedNumbers(values, wrong)} />
+      </PuzzlePad>
     </div>
   );
 }
@@ -823,84 +812,51 @@ export default function UiGallery() {
 
         <Section
           title="Number keys and tools"
-          note="Keys: 60 high (46 on short phones), corners 18; pressed, they shrink to .9 and turn light green. While you write notes the keys are outlined and their numbers small. A tool that’s on is ink. Pad C comes with the puzzle round."
+          note="Pad C: tools, then the numbers in two rows of five with Erase last. A finished number loses its key. While you write notes the keys are outlined and show what they will write."
         >
           {() => (
             <>
-              <It label="Rest, pressed (2), finished (4)" wide>
-                <div className="number-pad gal-w330" role="group" aria-label="Example keys">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={'number-pad-key' + (n === 2 ? ' is-pressed' : n === 4 ? ' is-done' : '')}
-                      aria-disabled={n === 4 ? true : undefined}
+              {(
+                [
+                  ['Numbers, 7 finished', false, 'off'],
+                  ['Notes', false, 'notes'],
+                  ['Corner notes', true, 'corner'],
+                  ['Center notes', true, 'center'],
+                ] as const
+              ).map(([label, marks, mode]) => (
+                <It key={label} label={label} wide>
+                  <div className="gal-pad">
+                    <PuzzlePad
+                      tools={puzzleTools({
+                        undo: noop,
+                        redo: noop,
+                        canUndo: true,
+                        canRedo: false,
+                        marks,
+                        mode,
+                        setMode: noop,
+                        hint: { onClick: noop },
+                      })}
                     >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </It>
-              <It label="Notes mode, and Erase" wide>
-                <div
-                  className="number-pad number-pad-notes gal-w330"
-                  role="group"
-                  aria-label="Example keys, notes mode"
-                >
-                  {[6, 7, 8, 9].map((n) => (
-                    <button key={n} type="button" className="number-pad-key">
-                      {n}
-                    </button>
-                  ))}
-                  <button type="button" className="number-pad-key number-pad-erase" aria-label="Erase">
-                    <IconErase />
-                  </button>
-                </div>
-              </It>
-              <It label="Two rows" wide>
-                <div className="gal-w330">
-                  <NumberPad onDigit={noop} onErase={noop} counts={remainingCounts(midValues())} showCounts={false} />
-                </div>
-              </It>
-              <It label="Tools" wide>
-                <div className="gal-w330">
-                  <ToolRow
-                    items={[
-                      { id: 'u', label: 'Undo', icon: <IconUndo />, onClick: noop },
-                      { id: 'r', label: 'Redo', icon: <IconRedo />, onClick: noop },
-                      { id: 'n', label: 'Notes', icon: <IconNotes />, onClick: noop, pressed: true, tag: 'On' },
-                      {
-                        id: 'a',
-                        label: 'Auto',
-                        icon: <IconAuto />,
-                        onClick: noop,
-                        pressed: false,
-                        ariaLabel: 'Auto-notes',
-                      },
-                      {
-                        id: 'h',
-                        label: 'Hint',
-                        icon: <IconHint />,
-                        onClick: noop,
-                        tag: '2',
-                        ariaLabel: 'Hint, 2 left',
-                      },
-                    ]}
-                  />
-                </div>
-              </It>
-              <It label="Tools, corner and center notes" wide>
-                <div className="gal-w330">
-                  <PlayTools
-                    onUndo={noop}
-                    onRedo={noop}
-                    canRedo={false}
-                    noteStyle="marks"
-                    mode="corner"
-                    onMode={noop}
-                    hintsLeft={0}
-                    onHint={noop}
-                  />
+                      <NumberPad onDigit={noop} onErase={noop} mode={mode} finished={new Set([7])} />
+                    </PuzzlePad>
+                  </div>
+                </It>
+              ))}
+              <It label="On my own: no Hint" wide>
+                <div className="gal-pad">
+                  <PuzzlePad
+                    tools={puzzleTools({
+                      undo: noop,
+                      redo: noop,
+                      canUndo: false,
+                      canRedo: false,
+                      mode: 'off',
+                      setMode: noop,
+                    })}
+                  >
+                    <NumberPad onDigit={noop} onErase={noop} eraseDisabled />
+                  </PuzzlePad>
                 </div>
               </It>
             </>
@@ -909,7 +865,7 @@ export default function UiGallery() {
 
         <Section
           title="Board squares"
-          note="Pink with a ring is the square you picked. Light green is a row, column or box being looked along. A wrong number flips to ink; a right one turns green. The board’s own round comes next."
+          note="Green is part of the reason, pink is the square in question, and a wrong number flips to ink with a strike. Eyes open only on a number that explains a square, never more than two pairs."
         >
           {() => (
             <>
@@ -923,33 +879,43 @@ export default function UiGallery() {
                   <D n={3} />
                 </Square>
               </It>
-              <It label="Selected">
-                <Square cls="is-sel" />
+              <It label="Green">
+                <Square cls="is-given is-lit">
+                  <D n={5} />
+                </Square>
               </It>
-              <It label="Row/col/box">
-                <Square cls="is-peer" />
+              <It label="Eyes open">
+                <Square cls="is-given is-awake">
+                  <span className="board-digit">
+                    5<Eyes d={5} look={[1, 0]} />
+                  </span>
+                </Square>
+              </It>
+              <It label="Open">
+                <Square cls="is-sel is-open" />
+              </It>
+              <It label="Open, with notes">
+                <Square cls="is-sel is-open">
+                  <N ds={[2, 4, 6]} />
+                </Square>
+              </It>
+              <It label="Last one left">
+                <Square cls="m-alone" />
               </It>
               <It label="Same number">
                 <Square cls="is-same is-given">
                   <D n={5} />
                 </Square>
               </It>
-              <It label="Notes">
-                <Square cls="">
-                  <N ds={[2, 4, 6]} />
-                </Square>
-              </It>
-              <It label="Notes, selected">
-                <Square cls="is-sel">
-                  <N ds={[2, 4, 6]} />
-                </Square>
+              <It label="Around it">
+                <Square cls="is-peer" />
               </It>
               <It label="Wrong">
                 <Square cls="is-user is-wrong" shapes={shapes}>
                   <D n={6} />
                 </Square>
               </It>
-              <It label="Wrong, selected">
+              <It label="Wrong, picked">
                 <Square cls="is-user is-wrong is-sel" shapes={shapes}>
                   <D n={6} />
                 </Square>
@@ -957,6 +923,24 @@ export default function UiGallery() {
               <It label="Right">
                 <Square cls="is-user m-right" shapes={shapes}>
                   <D n={7} />
+                </Square>
+              </It>
+              <It label="Two sets">
+                <Square cls="m-circle">
+                  <N ds={[2, 4]} />
+                </Square>
+                <Square cls="m-diamond">
+                  <N ds={[4, 6]} />
+                </Square>
+              </It>
+              <It label="Notes, green and struck">
+                <Square cls="">
+                  <N ds={[2, 4, 6]} cls={{ 4: 'n-seen', 6: 'n-cut' }} />
+                </Square>
+              </It>
+              <It label="Corner and center notes">
+                <Square cls="">
+                  <CornerCenterNotes corner={[2, 4, 5, 7]} center={[4, 8]} />
                 </Square>
               </It>
               <It label="Area">
@@ -987,7 +971,7 @@ export default function UiGallery() {
         <Section title="The board" note="One Tab stop; arrow keys move between squares.">
           {() => (
             <>
-              <It label="Playing: selected, peers, same digit, wrong, notes" wide>
+              <It label="An empty square picked, a wrong number, notes" wide>
                 <div className="gal-board">
                   <Board
                     values={flashBoard.values}
@@ -997,6 +981,45 @@ export default function UiGallery() {
                     selected={14}
                     shapes={shapes}
                     label="Example board, playing"
+                  />
+                </div>
+              </It>
+              <It label="A number tapped" wide>
+                <div className="gal-board">
+                  <Board
+                    values={flashBoard.values}
+                    given={GIVEN}
+                    notes={flashBoard.notes}
+                    selected={4}
+                    label="Example board, a number tapped"
+                  />
+                </div>
+              </It>
+              <It label="A clash" wide>
+                <div className="gal-board">
+                  <Board
+                    values={flashBoard.values.map((v, i) => (i === 15 ? 5 : v))}
+                    given={GIVEN}
+                    notes={flashBoard.notes}
+                    wrong={new Set([15])}
+                    clash={{ at: 15, by: [14] }}
+                    selected={15}
+                    label="Example board, a clash"
+                  />
+                </div>
+              </It>
+              <It label="A hint: the numbers that prove it" wide>
+                <div className="gal-board">
+                  <Board
+                    values={flashBoard.values}
+                    given={GIVEN}
+                    awake={[
+                      { cell: 5, at: 14 },
+                      { cell: 28, at: 19 },
+                    ]}
+                    beams={[beamTo(5, 14), { unit: 1, outline: true }]}
+                    marks={{ 16: 'alone' }}
+                    label="Example board, a hint"
                   />
                 </div>
               </It>
@@ -1026,9 +1049,9 @@ export default function UiGallery() {
                   />
                 </div>
               </It>
-              <It label="Solved, with the green wave" wide>
+              <It label="Solved" wide>
                 <div className="gal-board gal-board-sm">
-                  <Board values={SOLN} given={GIVEN} readOnly className="board-wave" label="Solved board" />
+                  <Board values={SOLN} given={GIVEN} readOnly solved={{ last: 52, star: 2 }} label="Solved board" />
                 </div>
               </It>
             </>

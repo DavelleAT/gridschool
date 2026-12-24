@@ -49,8 +49,8 @@ describe('haptics: the invisible switch on iPhone', () => {
   it('sits in each number key, hidden from screen readers and the tab order; a tap on it still presses the key', () => {
     asIPhone();
     const onDigit = vi.fn();
-    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} counts={[9, 9, 9, 9, 0, 9, 9, 9, 9]} />);
-    const key = screen.getByRole('button', { name: '3, 9 left' });
+    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} finished={new Set([5])} />);
+    const key = screen.getByRole('button', { name: '3' });
     const tick = key.querySelector('input.haptic-tick');
     expect(tick).not.toBeNull();
     expect(tick?.getAttribute('switch')).toBe('');
@@ -60,8 +60,8 @@ describe('haptics: the invisible switch on iPhone', () => {
     if (!tick) throw new Error('no switch');
     fireEvent.click(tick);
     expect(onDigit).toHaveBeenCalledWith(3);
-    // a key with none left can't be pressed, and doesn't tick
-    const none = screen.getByRole('button', { name: '5, none left' });
+    // a finished number's key can't be pressed, and doesn't tick
+    const none = screen.getByRole('button', { name: '5, finished' });
     expect(none.querySelector<HTMLInputElement>('input.haptic-tick')?.disabled).toBe(true);
   });
   it('a Button asked to tick (Check) carries one; others and the Haptics switch off carry none', () => {

@@ -32,9 +32,9 @@ export type ReplayStep =
   | { k: 'strike'; cell: number; digit: number }
   /** notes that go: crossed, then flown off */
   | { k: 'cut'; ids: string[] }
-  /** write the corner or center marks */
+  /** write the corner or center notes */
   | { k: 'mark' }
-  /** a number lands on the board (Corner and Center marks: the one that rules a mark out) */
+  /** a number lands on the board (Corner and Center notes: the one that rules a mark out) */
   | { k: 'place'; cell: number; digit: number };
 
 export interface ReplayStamp {
@@ -53,7 +53,7 @@ export interface ReplayPlan {
   steps: ReplayStep[];
   /** the number the pattern proves, or null: it only erases notes (or, Strong links, ties two squares) */
   stamp: ReplayStamp | null;
-  /** Corner and Center marks: the small candidates, where the lesson writes them */
+  /** Corner and Center notes: the small candidates, where the lesson writes them */
   marks: { kind: 'corner' | 'center'; at: Record<number, number[]> } | null;
   /** the squares that keep a ring at the end: where the outcome is */
   outcome: number[];
@@ -220,7 +220,7 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
   };
 }
 
-/** Corner and Center marks: the real small marks, one erased by a number that lands, then the number left. */
+/** Corner and Center notes: the real small marks, one erased by a number that lands, then the number left. */
 function marksReplay(
   t: Technique,
   frames: readonly WalkthroughFrame[],
@@ -257,8 +257,8 @@ function marksReplay(
 
   const said =
     how.kind === 'corner'
-      ? `One corner mark is left, so the ${String(digit)} goes in ${square(cell)}.`
-      : `One center mark is left in ${square(cell)}, so the ${String(digit)} goes there.`;
+      ? `One corner note is left, so the ${String(digit)} goes in ${square(cell)}.`
+      : `One center note is left in ${square(cell)}, so the ${String(digit)} goes there.`;
   const pick = pickFrame(frames);
   return {
     t,

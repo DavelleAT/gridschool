@@ -168,8 +168,8 @@ describe('the conflict line goes when the answer is right', () => {
   const lines = (q: Question) => {
     const { container } = render(<Board {...viewProps(boardView(q))} label="Question board" />);
     const all = [...container.querySelectorAll('line.lesson-link')];
-    // D1: the clash is Play's (a dashed red line and a ring, .board-clash); a rare second one is the lesson's red line
-    const clash = container.querySelectorAll('.board-clash line, .board-clash circle').length;
+    // D1: the clash is Play's (the number in the way opens its eyes); a rare second one is the lesson's own line
+    const clash = container.querySelectorAll('.board-eyes').length;
     return { all: all.length, red: clash + all.filter((l) => l.classList.contains('lesson-clash')).length };
   };
   it('Scanning Find: wrong, Try again, right', () => {
@@ -189,10 +189,11 @@ describe('the conflict line goes when the answer is right', () => {
   });
 });
 
-// D1: a clash shows one way everywhere, as Play shows it: the number tried red in its square, a red ring on the number
-// it repeats and the dashed line between; never the pink "marked" fill (pink is the selection) or the bad square's ring.
+// D1: a clash shows one way everywhere, as Play shows it: the number tried struck out in its square, and the number it
+// repeats looking at it along the line they share; never the pink "marked" fill (pink is the selection) or the bad
+// square's ring.
 describe('a wrong try shows its clash as Play does (D1)', () => {
-  it('Scanning Find: the tried number in red, the cause ringed, no sun on the cause', () => {
+  it('Scanning Find: the tried number struck out, the cause looking at it, no key mark on the cause', () => {
     let st = startPractice(S.SCAN, 1);
     while (st.round.task && st.round.task.kind !== 'find') st = nextPractice(st);
     const q = st.round.task;
@@ -201,20 +202,21 @@ describe('a wrong try shows its clash as Play does (D1)', () => {
     const wrong = submitQuestion(toggleSel(q, blank)).question;
     const p = viewProps(boardView(wrong));
     expect(p.clash).not.toBeNull();
-    const { from, to } = p.clash ?? { from: -1, to: -1 };
-    expect(from).toBe(blank);
-    expect(p.values[blank]).toBe(p.values[to]); // the number tried is the one it repeats
+    const { at, by } = p.clash ?? { at: -1, by: [] };
+    const cause = by[0] ?? -1;
+    expect(at).toBe(blank);
+    expect(p.values[blank]).toBe(p.values[cause]); // the number tried is the one it repeats
     expect(p.wrong?.has(blank)).toBe(true);
     const ms = (i: number) => {
       const m = p.marks?.[i];
       return m === undefined ? [] : typeof m === 'string' ? [m] : m;
     };
-    expect(ms(to)).not.toContain('key');
+    expect(ms(cause)).not.toContain('key');
     expect(ms(blank)).not.toContain('bad');
     expect(ms(blank)).not.toContain('picked');
     const { container } = render(<Board {...p} label="Question board" />);
     expect(container.querySelector(`[data-i="${String(blank)}"]`)?.classList.contains('is-wrong')).toBe(true);
-    expect(container.querySelector('.board-clash circle')).not.toBeNull();
-    expect(container.querySelector('.board-clash line')).not.toBeNull();
+    expect(container.querySelector(`[data-i="${String(cause)}"] .board-eyes`)).not.toBeNull();
+    expect(container.querySelector('.board-beam')).not.toBeNull();
   });
 });

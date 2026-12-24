@@ -64,7 +64,7 @@ export const IconHint = () =>
       <path d="M9.5 21h5" />
     </>,
   );
-export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />, 3.4);
+export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />);
 export const IconChevron = () => icon(<path d="M9 5l7 7-7 7" />);
 
 /* Icons the mock doesn't draw, for screens whose own round is still to come. Same box, line and ends. */

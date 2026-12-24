@@ -1,5 +1,6 @@
 // Plain board helpers, no React: squares are 0..80, row-major. The engine (src/engine) owns the rules; these are
 // only what the board's look and keyboard need.
+import type { CSSProperties } from 'react';
 
 export const CELLS = 81;
 export const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -51,18 +52,19 @@ export function moveIndex(i: number, key: string, mod = false): number | null {
 }
 
 /**
- * How many of each digit are still to place: 9 minus the copies on the board that aren't wrong.
- * Index 0 is digit 1. Never below 0.
+ * The numbers that are finished: nine copies on the board, none of them shown as wrong and no two seeing each other.
+ * It looks only at what the board shows, so with Show mistakes off it gives nothing away.
  */
-export function remainingCounts(values: readonly number[], wrong?: ReadonlySet<number>): number[] {
-  const out = [9, 9, 9, 9, 9, 9, 9, 9, 9];
-  values.forEach((v, i) => {
-    if (v >= 1 && v <= 9 && !wrong?.has(i)) out[v - 1] = Math.max(0, (out[v - 1] ?? 0) - 1);
-  });
+export function finishedNumbers(values: readonly number[], wrong?: ReadonlySet<number>): Set<number> {
+  const out = new Set<number>();
+  for (const d of DIGITS) {
+    const at = values.flatMap((v, i) => (v === d ? [i] : []));
+    if (at.length === 9 && !at.some((i) => wrong?.has(i)) && !at.some((i) => at.some((j) => sees(i, j)))) out.add(d);
+  }
   return out;
 }
 
-/** Notes, corner marks or center marks for a square, sorted, unique, 1..9 only. */
+/** Notes, corner notes or center notes for a square, sorted, unique, 1..9 only. */
 export function cleanDigits(ds: readonly number[] | undefined): number[] {
   if (!ds?.length) return [];
   return [...new Set(ds)].filter((d) => d >= 1 && d <= 9).sort((a, b) => a - b);
@@ -74,21 +76,16 @@ export function toggleNote(ds: readonly number[] | undefined, d: number): number
   return cur.includes(d) ? cur.filter((x) => x !== d) : cleanDigits([...cur, d]);
 }
 
-// Corner marks fill the corners, then the edge middles, then the middle (the live app's js/board.js order).
-// With center marks in the square too, past four the rest share the top and bottom middles.
-export const CORNER_SLOTS = ['tl', 'tr', 'bl', 'br', 'tm', 'bm', 'ml', 'mr', 'mm'] as const;
-export type CornerSlot = (typeof CORNER_SLOTS)[number];
-
-export function cornerSlots(ds: readonly number[], withCenter: boolean): [CornerSlot, number[]][] {
-  if (!withCenter || ds.length <= 6) return ds.map((d, k) => [CORNER_SLOTS[k] ?? 'mm', [d]]);
-  const rest = ds.slice(4),
-    top = Math.ceil(rest.length / 2);
-  return [
-    ...ds.slice(0, 4).map((d, k): [CornerSlot, number[]] => [CORNER_SLOTS[k] ?? 'mm', [d]]),
-    ['tm', rest.slice(0, top)],
-    ['bm', rest.slice(top)],
-  ];
+/**
+ * Corner notes fill the top row, then the bottom row, spread to the edges, and never the middle: one or two on top,
+ * three or four with two on top, more than that half and half.
+ */
+export function cornerRows(ds: readonly number[]): [top: number[], bottom: number[]] {
+  const top = ds.length < 3 ? ds.length : ds.length < 5 ? 2 : Math.ceil(ds.length / 2);
+  return [ds.slice(0, top), ds.slice(top)];
 }
+/** Center notes get smaller as they grow in number: one line up to four, then two lines. */
+export const centerSize = (n: number): 3 | 4 | 6 | 9 => (n < 4 ? 3 : n < 5 ? 4 : n < 7 ? 6 : 9);
 
 export type CellMark =
   | 'area'
@@ -107,11 +104,18 @@ export type CellMark =
   // the intro, "How sudoku works": a square's row, column and box
   | 'row'
   | 'col'
-  | 'box';
+  | 'box'
+  // a puzzle's hint: a number that proves it, the one square left, everything the hint isn't about, and Coloring's
+  // two sets, which differ by shape as well as color
+  | 'proof'
+  | 'alone'
+  | 'quiet'
+  | 'circle'
+  | 'diamond';
 
 /** A single note's mark in a lesson: to erase (red), yours to erase, wrong, the one to look at, missing, gone,
- * one end of a strong link. */
-export type NoteMark = 'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new' | 'link';
+ * one end of a strong link; in a puzzle, one of the number you tapped (seen) and one a hint takes out (cut). */
+export type NoteMark = 'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new' | 'link' | 'seen' | 'cut';
 
 export interface CellState {
   value: number;
@@ -145,6 +149,10 @@ const MARK_WORDS: Partial<Record<CellMark, string>> = {
   miss: 'look here',
   blue: 'blue',
   orange: 'orange',
+  proof: 'key number',
+  alone: 'answer',
+  circle: 'green circle',
+  diamond: 'pink diamond',
 };
 
 /**
@@ -161,8 +169,8 @@ export function cellLabel(i: number, c: CellState): string {
     parts.push('empty');
     if (c.ghost) parts.push(`proposed ${c.ghost}`);
     if (c.notes.length) parts.push(`notes ${c.notes.join(' ')}`);
-    if (c.corner.length) parts.push(`corner marks ${c.corner.join(' ')}`);
-    if (c.center.length) parts.push(`center marks ${c.center.join(' ')}`);
+    if (c.corner.length) parts.push(`corner notes ${c.corner.join(' ')}`);
+    if (c.center.length) parts.push(`center notes ${c.center.join(' ')}`);
     if (c.erase?.length) parts.push(`to erase ${c.erase.join(' ')}`);
     if (c.linked?.length) parts.push(`strong link ${c.linked.join(' ')}`);
   }
@@ -203,15 +211,101 @@ export function doneUnits(values: readonly number[], i: number, solution?: reado
     .map(([name, cells]) => ({ name, cells }));
 }
 
-/** The square the digit in i clashes with: its row first, then column, then box; the farthest one reads best. */
+const LINES = ['row', 'column', 'box'] as const;
+/** How far apart two squares are. */
+export const apart = (a: number, b: number) => Math.hypot(rowOf(a) - rowOf(b), colOf(a) - colOf(b));
+/** What two squares share: their row first, then column, then box. */
+export const lineOf = (a: number, b: number): UnitName =>
+  rowOf(a) === rowOf(b) ? 'row' : colOf(a) === colOf(b) ? 'column' : 'box';
+/** The row, column or box they share, as a number: 0-8 rows, 9-17 columns, 18-26 boxes (the engine's units). */
+export const unitOf = (a: number, line: UnitName): number =>
+  line === 'row' ? rowOf(a) : line === 'column' ? 9 + colOf(a) : 18 + boxOf(a);
+const inUnit = (u: number, i: number) => (u < 9 ? rowOf(i) === u : u < 18 ? colOf(i) === u - 9 : boxOf(i) === u - 18);
+
+/** The square the digit in i clashes with: its row first, then column, then box; the nearest one there. */
 export function clashOf(values: readonly number[], i: number): { to: number; where: UnitName } | null {
-  const far = (j: number) => Math.hypot(Math.floor(j / 9) - Math.floor(i / 9), (j % 9) - (i % 9));
   for (const [where, cells] of unitsOf(i)) {
-    const to = cells.filter((j) => j !== i && values[j] === values[i]).sort((a, b) => far(b) - far(a))[0];
+    const to = cells.filter((j) => j !== i && values[j] === values[i]).sort((a, b) => apart(a, i) - apart(b, i))[0];
     if (to !== undefined) return { to, where };
   }
   return null;
 }
+
+/** Every number the one in i clashes with, the nearest first, and the lines they share, in the order they're named. */
+export function clashesOf(
+  values: readonly number[],
+  i: number,
+  counts: (j: number) => boolean = () => true,
+): { by: number[]; lines: UnitName[] } {
+  const by = values
+    .flatMap((v, j) => (v && v === values[i] && sees(i, j) && counts(j) ? [j] : []))
+    .sort((a, b) => apart(a, i) - apart(b, i));
+  const shared = new Set(by.map((j) => lineOf(j, i)));
+  return { by, lines: LINES.filter((l) => shared.has(l)) };
+}
+
+/** What a clash says, under the board: it names the number that's in the way, never the answer. */
+export function clashWords(d: number, lines: readonly UnitName[], count: number): string {
+  if (!count) return `Not ${String(d)}. The ${String(d)} in this box goes in another square.`;
+  const where = lines.join(' and ');
+  return count > 1
+    ? `${String(d)}s in its ${where} already see this square.`
+    : `The ${String(d)} in its ${where} already sees this square.`;
+}
+
+// ---------------------------------------------------------------- eyes and beams
+
+/** Never more than two pairs of eyes on a screen. This is the only place that says so. */
+export const MAX_EYES = 2;
+
+/** A number that shows you something: where it is, and the square it looks at. */
+export interface Seer {
+  cell: number;
+  at: number;
+}
+/** Of the numbers that explain a square, the nearest first: the ones that open their eyes, and the rest, which only
+ *  turn green. Closed eyes elsewhere on the board count too. */
+export function openEyes(
+  seers: readonly Seer[],
+  closed = 0,
+): { eyes: ReadonlyMap<number, number>; green: ReadonlySet<number> } {
+  const eyes = new Map<number, number>();
+  const green = new Set<number>();
+  for (const { cell, at } of seers) {
+    if (eyes.has(cell)) continue;
+    if (eyes.size < MAX_EYES - closed) eyes.set(cell, at);
+    else green.add(cell);
+  }
+  return { eyes, green };
+}
+/** Which way the eyes in a look to see b: -1 to 1 across and down. */
+export function lookTo(a: number, b: number): [x: number, y: number] {
+  const dx = colOf(b) - colOf(a),
+    dy = rowOf(b) - rowOf(a),
+    far = Math.max(Math.abs(dx), Math.abs(dy)) || 1;
+  return [dx / far, dy / far];
+}
+
+/** A row, column or box being looked along: it grows out from the number that sees it (or from its middle). */
+export interface Beam {
+  /** 0-8 rows, 9-17 columns, 18-26 boxes */
+  unit: number;
+  from?: number;
+  /** seconds */
+  delay?: number;
+  /** a 3px ink outline instead of green: the lines a pattern is built on, and "(outlined)" */
+  outline?: boolean;
+}
+/** The beam from number j to square i, along what they share. */
+export const beamTo = (j: number, i: number, delay = 0): Beam => ({ unit: unitOf(j, lineOf(j, i)), from: j, delay });
+/** What a number sees: its row, then its column, then its box. */
+export const beamsOf = (i: number): Beam[] => [
+  { unit: rowOf(i), from: i },
+  { unit: 9 + colOf(i), from: i, delay: 0.06 },
+  { unit: 18 + boxOf(i), from: i, delay: 0.12 },
+];
+/** Is square i in unit u? */
+export const unitHas = inUnit;
 
 /** Where digit d's note sits in square i, in board units (0-9): the notes grid is the square less 1px a side. */
 export const notePt = (i: number, d: number): [number, number] => [
@@ -282,3 +376,11 @@ export function clashSegments(
   });
   return clearSegments(a, b, boxes, { startGap: 0.32, endGap: 0.42, minEdge: 0.05, minMiddle: 0.05 });
 }
+
+export const box3 = (n: number) => Math.floor(n / 3);
+/** Where a square sits: its row and column, and how many box lines come before it. */
+export const cellPlace = (i: number) =>
+  ({ '--x': colOf(i), '--gx': box3(colOf(i)), '--y': rowOf(i), '--gy': box3(rowOf(i)) }) as CSSProperties;
+/** The classes a square's own place gives it: no thin line where a box line follows, or at the board's edge. */
+export const cellEdge = (i: number) =>
+  (colOf(i) % 3 === 2 ? ' board-br' : '') + (rowOf(i) % 3 === 2 ? ' board-bb' : '');

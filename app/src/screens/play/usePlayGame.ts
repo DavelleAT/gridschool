@@ -29,28 +29,19 @@ import {
 import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import type { BoardFlash } from '../../ui/board/Board';
-import { clashOf, doneUnits, type UnitName } from '../../ui/board/boardLogic';
-import { countWarning, fromSave, playPrefs, tipSeen, toSave } from './model';
+import { doneUnits, type UnitName } from '../../ui/board/boardLogic';
+import { clashAt, countWarning, fromSave, playPrefs, restartPuzzle, tipSeen, toSave, wrongSquares } from './model';
 
 /** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
 export type OpenIntent = 'resume' | 'paused';
 
 const PERSIST_TICKS = 15;
+const PICK_FIRST = 'Tap a square first.';
 
 export type NoteModeChoice = 'off' | 'notes' | 'corner' | 'center';
 
-/** What the last number did: the clash of a wrong one (Show mistakes on), or what a right one finished. */
-export type EntryNote =
-  | { kind: 'wrong'; cell: number; d: number; clash: { to: number; where: UnitName } | null }
-  | { kind: 'unit'; units: UnitName[] };
-
-export function noteLine(note: EntryNote): string {
-  if (note.kind === 'unit') return `That finishes ${note.units.map((u) => 'a ' + u).join(' and ')}.`;
-  // it names the clash, never the answer
-  return note.clash
-    ? `There’s already a ${String(note.d)} in this ${note.clash.where}.`
-    : `Not a ${String(note.d)} here. Have another look.`;
-}
+const finishes = (units: readonly UnitName[]) =>
+  units.length ? `That finishes ${units.map((u) => 'a ' + u).join(' and ')}.` : '';
 
 function createClock() {
   let elapsed = 0;
@@ -80,14 +71,15 @@ export interface PlayApi {
   /** this tab saves and the puzzle is open and running: moves are taken */
   canAct: boolean;
   flash: BoardFlash | null;
-  /** the line about the last number entered, while it still holds */
-  note: EntryNote | null;
-  /** the dashed line from a wrong number to the one it clashes with */
-  clash: { from: number; to: number } | null;
+  /** a short line about the last key: what to do first, or why nothing changed ('' for none) */
+  nudge: string;
+  /** a wrong number just went in, or a check just showed one: its id, 0 before any */
+  mistake: number;
   /** the coach's "why" words for a digit you placed (a coached game) */
   why: string;
   select: (i: number) => void;
-  digit: (n: number) => void;
+  /** `typed`: from the keyboard, so your square stays picked for the arrow keys */
+  digit: (n: number, typed?: boolean) => void;
   /** press and hold a digit: a note in digits mode, a digit in notes mode (the other kind, without switching) */
   hold: (n: number) => void;
   erase: () => void;
@@ -104,9 +96,11 @@ export interface PlayApi {
   leave: () => void;
   /** a new puzzle (the open one at that difficulty ends); it opens with the clock running */
   startFresh: (recipe: Recipe) => void;
+  /** the same puzzle from the start (its numbers, notes and time go) */
+  restart: () => void;
 }
 
-export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message: string) => void): PlayApi {
+export function usePlayGame(intent: OpenIntent): PlayApi {
   const status = useSaveStatus();
   const [settings] = useSettings();
   const level = useSave((s) => s.play.level);
@@ -114,14 +108,12 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const lessons = useSave((s) => s.learn.lessons);
   const prefs = playPrefs(settings, lessons);
   const prefsRef = useRef(prefs);
-  const notifyRef = useRef(notify);
   const canSave = status.canSave;
   const canSaveRef = useRef(canSave);
   const showMistakesRef = useRef(settings.showMistakes);
   useEffect(() => {
     showMistakesRef.current = settings.showMistakes;
     prefsRef.current = prefs;
-    notifyRef.current = notify;
     canSaveRef.current = canSave;
   });
 
@@ -130,7 +122,8 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   const [phase, setPhase] = useState<PlayApi['phase']>('loading');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const [why, setWhy] = useState('');
-  const [note, setNote] = useState<EntryNote | null>(null);
+  const [nudge, setNudge] = useState('');
+  const [mistake, setMistake] = useState(0);
   const gameRef = useRef<PlayGame | null>(null);
   const intentRef = useRef<OpenIntent>(intent);
   const flashId = useRef(0);
@@ -182,8 +175,8 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
   }, [level, cur, canSave, persist, setGame, attempt]);
 
   // ---------------------------------------------------------------- the clock
-  // It runs while the puzzle is on screen, open, not paused, this tab saves, and no dialog is up.
-  const running = !!game && !game.paused && !game.data.finished && canSave && !hold;
+  // It runs while the puzzle is on screen, open, not paused, and this tab saves.
+  const running = !!game && !game.paused && !game.data.finished && canSave;
   const lastTick = useRef(0);
   const ticks = useRef(0);
   const tick = useCallback(
@@ -271,11 +264,11 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     [persist, setGame],
   );
   const showMistakes = settings.showMistakes;
-  // the ladder for a number that went in: right (green), a finished row, column or box (the sweep), wrong (red, a
-  // nudge, the clash). With Show mistakes off nothing says right or wrong: the number just goes in, and only a row,
-  // column or box holding 1 to 9 once each (which shows anyway) is swept
+  // the ladder for a number that went in: right (green), a finished row, column or box (its numbers jump), wrong (struck,
+  // a shake, the clash). With Show mistakes off nothing says right or wrong: the number just goes in, and only a row,
+  // column or box holding 1 to 9 once each (which shows anyway) jumps
   const afterEntry = useCallback(
-    (next: PlayGame) => {
+    (next: PlayGame, typed: boolean) => {
       if (next.placed < 0) return;
       const i = next.placed,
         d = next.data.b[i] ?? 0,
@@ -289,23 +282,20 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
         id: flashId.current,
         sweep: units.flatMap((u) => u.cells),
       });
-      const said: EntryNote | null = wrong
-        ? { kind: 'wrong', cell: i, d, clash: clashOf(next.data.b, i) }
-        : units.length
-          ? { kind: 'unit', units: units.map((u) => u.name) }
-          : null;
-      setNote(said);
+      if (wrong) setMistake(flashId.current);
+      // a right number stands on its own: your square lets go of it, unless you're typing
+      if (right && !typed && !next.data.finished) setGame({ ...next, selected: -1 });
       // one call per tap (a solve has its own, in commit)
       if (!next.data.finished) feedback(wrong ? 'wrong' : units.length ? 'unit' : right ? 'right' : 'place');
       // heard too (audit D1); with Show mistakes off, only that it went in
-      const line = said ? noteLine(said) : '';
+      const line = wrong ? clashAt(next, i).words : finishes(units.map((u) => u.name));
       announce(
         wrong
           ? placedLine(d, `${line} Mistakes: ${String(next.data.mistakes)}.`)
           : [placedLine(d, null) + (line ? '.' : ''), line].join(' ').trim(),
       );
     },
-    [showMistakes],
+    [setGame, showMistakes],
   );
 
   const select = useCallback(
@@ -315,29 +305,44 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       setGame({ ...g, selected: i });
       feedback('tap');
       setWhy('');
-      setNote((n) => (n?.kind === 'unit' ? null : n));
+      setNudge('');
+      setFlash(null);
+      // a wrong number says again what it clashes with
+      if (wrongSquares(g, showMistakes).has(i)) announce(clashAt(g, i).words);
     },
-    [setGame],
+    [setGame, showMistakes],
   );
   const enter = useCallback(
-    (n: number, held = false) => {
+    (n: number, { held = false, typed = false } = {}) => {
       const g = gameRef.current;
       if (!g || !canSaveRef.current || g.paused || g.data.finished) return;
       const p = prefsRef.current;
+      setWhy('');
+      setNudge('');
+      if (n && g.selected < 0) {
+        setNudge(PICK_FIRST);
+        announce(PICK_FIRST);
+        return;
+      }
+      if (n && g.given[g.selected]) {
+        // the puzzle's own number stays: it shakes its head
+        flashId.current++;
+        setFlash({ cell: g.selected, kind: 'wrong', id: flashId.current });
+        return;
+      }
       let src = g;
       if (held) src = p.marks ? { ...g, markMode: g.markMode ? null : g.lastMark } : { ...g, noteMode: !g.noteMode };
       let next = playEnter(src, n, p, Date.now());
       if (held) next = { ...next, noteMode: g.noteMode, markMode: g.markMode };
-      setWhy('');
-      setNote(null);
       if (next.toast) {
-        // auto-notes refusing an erase: nothing changed, a short note says why
-        notifyRef.current(next.toast);
+        // auto-notes refusing an erase: nothing changed, a short line says why
+        setNudge(next.toast);
+        announce(next.toast);
         setGame(next);
         return;
       }
       commit(next);
-      afterEntry(next);
+      afterEntry(next, typed);
     },
     [afterEntry, commit, setGame],
   );
@@ -347,9 +352,18 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     // Show mistakes off: the coach asks before it checks your numbers, the same for right and wrong ones (A4)
     const hinted = playHint(g, prefsRef.current, Date.now(), !showMistakesRef.current);
     if (hinted === g) return;
-    const next = countWarning(hinted);
+    const helped = countWarning(hinted);
+    // your square steps aside while the hint shows where to look; then the square it's about is picked, so its number
+    // can go straight in. A wrong number is picked too, so the ones it clashes with can show it
+    const bad = helped.marks.bad;
+    const next = bad?.length
+      ? { ...helped, selected: bad.includes(helped.selected) ? helped.selected : (bad[0] ?? -1) }
+      : helped.hint && helped.shown
+        ? { ...helped, selected: helped.hint === 3 && helped.shown.put ? helped.shown.put[0] : -1 }
+        : helped;
     setWhy('');
-    setNote(null);
+    setNudge('');
+    if (bad?.length) setMistake(++flashId.current);
     commit(next);
     if (next.message) announce(next.message);
     // Do it: the coach's number lands like your own right one. (placed still names your last number on the other
@@ -396,7 +410,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
       const next = playHistory(g, d);
       if (next === g) return;
       setWhy('');
-      setNote(null);
+      setNudge('');
       setFlash(null);
       setGame(next);
       persist(next);
@@ -423,7 +437,7 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     gameRef.current = null;
     setGameState(null);
     setWhy('');
-    setNote(null);
+    setNudge('');
     setFlash(null);
     setPhase('loading');
     getSaveStore().update(recipe);
@@ -440,22 +454,15 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     prefs,
     canAct: canSave && !!game && !game.paused && !game.data.finished,
     flash,
-    note: note?.kind === 'wrong' && !(showMistakes && game?.data.b[note.cell] === note.d) ? null : note,
-    clash:
-      note?.kind === 'wrong' &&
-      note.clash &&
-      showMistakes &&
-      game?.data.b[note.cell] === note.d &&
-      game.data.b[note.clash.to] === note.d
-        ? { from: note.cell, to: note.clash.to }
-        : null,
+    nudge,
+    mistake,
     why,
     select,
-    digit: (n) => {
-      enter(n);
+    digit: (n, typed = false) => {
+      enter(n, { typed });
     },
     hold: (n) => {
-      enter(n, true);
+      enter(n, { held: true });
       getSaveStore().update(tipSeen);
     },
     erase: () => {
@@ -479,5 +486,11 @@ export function usePlayGame(intent: OpenIntent, hold: boolean, notify: (message:
     },
     leave,
     startFresh,
+    restart: () => {
+      const g = gameRef.current;
+      if (!g || !getSaveStore().getStatus().canSave) return;
+      startFresh(restartPuzzle(g.L, g.s));
+      setAttempt((n) => n + 1);
+    },
   };
 }

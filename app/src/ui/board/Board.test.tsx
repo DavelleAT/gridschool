@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Board, type BoardProps } from './Board';
 import { NumberPad } from './NumberPad';
-import { PlayTools } from './Tools';
+import { puzzleTools } from './puzzleTools';
+import { ToolRow } from './Tools';
 import { parseGrid } from './boardLogic';
 
 afterEach(cleanup);
@@ -84,20 +85,32 @@ describe('Board look', () => {
     expect(cells[0]?.getAttribute('aria-label')).toBe('Row 1, column 1, 5, given');
     expect(cells[2]?.getAttribute('aria-label')).toBe('Row 1, column 3, empty');
   });
-  it('tints the selected square’s row, column and box, and the same digit', () => {
-    const { cells } = setup({ selected: 0 });
-    expect(cells[0]?.className).toContain('is-sel');
+  it('an empty square tints its row, column and box', () => {
+    const { cells } = setup({ selected: 2 });
+    expect(cells[2]?.className).toContain('is-open');
     expect(cells[8]?.className).toContain('is-peer'); // same row
-    expect(cells[72]?.className).toContain('is-peer'); // same column
-    expect(cells[20]?.className).toContain('is-peer'); // same box
+    expect(cells[74]?.className).toContain('is-peer'); // same column
+    expect(cells[18]?.className).toContain('is-peer'); // same box
     expect(cells[40]?.className).not.toContain('is-peer');
-    // the other 5s
+  });
+  it('a number shows what it sees, and outlines the same number elsewhere; tapping one opens no eyes', () => {
+    const { cells, grid } = setup({ selected: 0 });
+    expect(cells[0]?.className).toContain('is-sel');
+    expect(grid.querySelectorAll('.board-beam')).toHaveLength(3);
+    expect(grid.querySelector('.board-eyes')).toBeNull();
     const fives = values.flatMap((v, i) => (v === 5 && i !== 0 ? [i] : []));
     for (const i of fives) expect(cells[i]?.className).toContain('is-same');
   });
+  it('opens two pairs of eyes at most, however many numbers explain a square', () => {
+    const { grid, cells } = setup({ awake: [0, 1, 4, 27].map((cell) => ({ cell, at: 2 })) });
+    expect(grid.querySelectorAll('.board-eyes')).toHaveLength(2);
+    expect(cells[0]?.className).toContain('is-awake');
+    expect(cells[27]?.className).toContain('is-lit');
+  });
   it('the peer and same tints follow their Settings', () => {
-    const { cells } = setup({ selected: 0, highlightPeers: false, highlightSame: false });
+    const { cells, grid } = setup({ selected: 0, highlightPeers: false, highlightSame: false });
     expect(cells.some((c) => c.className.includes('is-peer') || c.className.includes('is-same'))).toBe(false);
+    expect(grid.querySelector('.board-beam')).toBeNull();
   });
   it('shows a wrong digit and doesn’t tint it as the same digit', () => {
     const v = [...values];
@@ -108,25 +121,25 @@ describe('Board look', () => {
     expect(c.className).not.toContain('is-same');
     expect(c.getAttribute('aria-label')).toBe('Row 1, column 3, 5, yours, mistake');
   });
-  it('draws full notes in a 3x3 grid, and corner and center marks', () => {
+  it('draws full notes in a 3x3 grid, and corner and center notes', () => {
     const notes = Array.from({ length: 81 }, (_, i) => (i === 2 ? [6, 2, 4] : []));
     const corner = Array.from({ length: 81 }, (_, i) => (i === 3 ? [1, 9] : []));
     const center = Array.from({ length: 81 }, (_, i) => (i === 3 ? [5] : []));
     const { cells } = setup({ notes, corner, center });
     const n = cells[2]?.querySelectorAll('.board-notes i') ?? [];
     expect([...n].map((i) => i.textContent)).toEqual(['', '2', '', '4', '', '6', '', '', '']);
-    expect(cells[3]?.querySelectorAll('.board-corner')).toHaveLength(2);
-    expect(cells[3]?.querySelector('.board-corner-tl')?.textContent).toBe('1');
+    expect(cells[3]?.querySelector('.board-corner-top')?.textContent).toBe('19');
     expect(cells[3]?.querySelector('.board-center')?.textContent).toBe('5');
     // a placed digit hides its square's notes
     expect(cells[0]?.querySelector('.board-notes')).toBeNull();
   });
   it('lesson marks and color-blind shapes', () => {
-    const { grid, cells } = setup({ marks: { 2: ['area', 'answer'], 3: 'right' }, shapes: true });
+    const { cells } = setup({ marks: { 2: ['area', 'answer'], 3: 'right' }, shapes: true });
     expect(cells[2]?.className).toContain('m-area');
     expect(cells[2]?.className).toContain('m-answer');
     expect(cells[3]?.className).toContain('m-right');
-    expect(grid.className).toContain('board-shapes');
+    expect(cells[3]?.querySelector('.board-shape')).toBeTruthy();
+    expect(cells[2]?.querySelector('.board-shape')).toBeNull();
   });
   it('box lines after columns 3 and 6 and rows 3 and 6', () => {
     const { cells } = setup();
@@ -145,28 +158,26 @@ describe('Board look', () => {
 });
 
 describe('NumberPad', () => {
-  it('shows "n left" and names each key with it', () => {
+  it('a finished number says so and can’t be pressed; nothing counts what’s left', () => {
     const onDigit = vi.fn();
-    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} counts={[2, 3, 6, 4, 3, 2, 4, 2, 0]} />);
-    expect(screen.getByRole('button', { name: '1, 2 left' }).textContent).toBe('12 left');
-    const nine = screen.getByRole('button', { name: '9, none left' });
+    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} finished={new Set([9])} />);
+    const nine = screen.getByRole('button', { name: '9, finished' });
     expect(nine.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(nine);
     expect(onDigit).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '3, 6 left' }));
+    const three = screen.getByRole('button', { name: '3' });
+    expect(three.textContent).toBe('3');
+    fireEvent.click(three);
     expect(onDigit).toHaveBeenCalledWith(3);
   });
-  it('hides the counts (and the dimming) when the Setting is off', () => {
-    render(<NumberPad onDigit={vi.fn()} onErase={vi.fn()} counts={[0, 3, 6, 4, 3, 2, 4, 2, 0]} showCounts={false} />);
-    const one = screen.getByRole('button', { name: '1' });
-    expect(one.textContent).toBe('1');
-    expect(one.getAttribute('aria-disabled')).toBeNull();
-    expect(document.querySelectorAll('.number-pad-key small')).toHaveLength(0);
-  });
-  it('notes mode says so and changes the keys only', () => {
-    render(<NumberPad onDigit={vi.fn()} onErase={vi.fn()} notesMode />);
-    expect(screen.getByRole('group', { name: 'Number keys, notes mode' }).className).toContain('number-pad-notes');
-    expect(screen.getByRole('button', { name: 'Note 5' })).toBeTruthy();
+  it.each([
+    ['notes', 'Number keys, notes on', 'Note 5'],
+    ['corner', 'Number keys, corner notes on', 'Corner note 5'],
+    ['center', 'Number keys, center notes on', 'Center note 5'],
+  ] as const)('%s: the keys say what they write', (mode, group, key) => {
+    render(<NumberPad onDigit={vi.fn()} onErase={vi.fn()} mode={mode} />);
+    expect(screen.getByRole('group', { name: group }).className).toContain('number-pad-notes');
+    expect(screen.getByRole('button', { name: key })).toBeTruthy();
   });
   it('Erase', () => {
     const onErase = vi.fn();
@@ -176,42 +187,43 @@ describe('NumberPad', () => {
   });
 });
 
-describe('PlayTools', () => {
-  it('Notes toggles notes mode, with an On/Off tag', () => {
-    const onMode = vi.fn();
-    const { rerender } = render(<PlayTools onUndo={vi.fn()} onRedo={vi.fn()} mode="off" onMode={onMode} />);
-    const notes = screen.getByRole('button', { name: /Notes/ });
-    expect(notes.getAttribute('aria-pressed')).toBe('false');
-    expect(notes.textContent).toContain('Off');
-    fireEvent.click(notes);
-    expect(onMode).toHaveBeenCalledWith('notes');
-    rerender(<PlayTools onUndo={vi.fn()} onRedo={vi.fn()} mode="notes" onMode={onMode} />);
-    expect(screen.getByRole('button', { name: /Notes/ }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: /Notes/ }));
-    expect(onMode).toHaveBeenLastCalledWith('off');
+describe('the tools', () => {
+  const tools = (over: Partial<Parameters<typeof puzzleTools>[0]> = {}) => {
+    const setMode = vi.fn();
+    const items = puzzleTools({
+      undo: vi.fn(),
+      redo: vi.fn(),
+      canUndo: true,
+      canRedo: true,
+      mode: 'off',
+      setMode,
+      ...over,
+    });
+    render(<ToolRow items={items} />);
+    return setMode;
+  };
+  const names = () => screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
+  it('Notes turns on and off', () => {
+    let setMode = tools();
+    expect(screen.getByRole('button', { name: 'Notes' }).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
+    expect(setMode).toHaveBeenCalledWith('notes');
+    cleanup();
+    setMode = tools({ mode: 'notes' });
+    expect(screen.getByRole('button', { name: 'Notes' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
+    expect(setMode).toHaveBeenCalledWith('off');
   });
-  it('the marks style has Corner and Center instead', () => {
-    const onMode = vi.fn();
-    render(<PlayTools onUndo={vi.fn()} onRedo={vi.fn()} noteStyle="marks" mode="corner" onMode={onMode} />);
-    expect(screen.queryByRole('button', { name: /Notes/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Corner' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Center' }));
-    expect(onMode).toHaveBeenCalledWith('center');
+  it('corner and center notes have a key each', () => {
+    const setMode = tools({ marks: true, mode: 'corner', hint: { onClick: vi.fn() } });
+    expect(names()).toEqual(['Undo', 'Redo', 'Corner notes', 'Center notes', 'Hint']);
+    expect(screen.getByRole('button', { name: 'Corner notes' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Center notes' }));
+    expect(setMode).toHaveBeenCalledWith('center');
   });
-  it('Hint shows the hints left and is off at 0; Undo off when there’s nothing to undo', () => {
-    render(
-      <PlayTools
-        onUndo={vi.fn()}
-        onRedo={vi.fn()}
-        canUndo={false}
-        mode="off"
-        onMode={vi.fn()}
-        hintsLeft={0}
-        onHint={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Hint, 0 left' }).disabled).toBe(true);
+  it('no coach, no Hint; Undo is off when there’s nothing to undo', () => {
+    tools({ canUndo: false });
+    expect(names()).toEqual(['Undo', 'Redo', 'Notes']);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' }).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: 'Auto-notes' })).toBeNull();
   });
 });

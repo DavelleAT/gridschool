@@ -10,10 +10,12 @@ open: what comes next. Squares are sudoku; round things are for your thumb. No c
 Run `npm run dev` and open `/gridschool/?ui` to see every piece in every state, light and dark (`?tokens` shows the
 tokens). Buttons and links: `Button`/`LinkButton` (main, quiet, line), `IconButton`, `TextLink`, `.ui-word-btn`.
 Frame: `TabBar`, `ScreenHeader` (its h1 is `#screen-title` and takes focus on navigation), `BrandTop`, `StageTop`.
-Lists: `OutlineList` + `CheckRow`/`SwitchRow`/`LinkRow`. Choices: `Switch`, `Segmented`, `OptionTiles`. Progress:
+Lists: `OutlineList` + `CheckRow`/`SwitchRow`/`LinkRow`. Choices: `Switch`, `Segmented`, `OptionTiles`, `PictureTiles`. Progress:
 `StepMarkers`, `LevelRow`, `Parts`/`PartSquare`, `ProgressBar`. Pictures: `icons`, `SkillPic`, `Logo`. Over the page:
-`Dialog`, `Toast` (+ `ToastProvider`, `useToast`), `AnswerPanel`. The board: `board/Board`, `board/NumberPad`,
-`board/ToolRow` + `PlayTools`. Helpers: `motion.ts`, `sound.ts`, `haptics.ts`, `feedback.ts`; `.enter-row`,
+`Dialog`, `Toast` (+ `ToastProvider`, `useToast`), `AnswerPanel`. The board: `board/Board`
+(its rules in `boardLogic.ts`: what clashes, which numbers open their eyes and never more than two, the beams),
+`board/NumberPad` and `board/Tools` (`PuzzlePad` holds both). A whole puzzle screen: `stage/Stage`, `StageSide` (the
+words and the pad), `SolvedStage`. Helpers: `motion.ts`, `sound.ts`, `haptics.ts`, `feedback.ts`; `.enter-row`,
 `.enter-box` and `.enter-col` (styles/base.css) make a page's squares arrive.
 
 `Chip`, `StickerCard`, `HeroCard`, `Card`, `CoachCard`, `FinishedCard`, `Banner` and `HintRow` are older layouts in the

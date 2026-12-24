@@ -1,28 +1,29 @@
-/* Tools, in the mock's style: outlined keys, an icon over its name; ink while it's on */
+/* Tools (the mock's .key-tool) */
 .ui-tools {
   display: grid;
-  gap: 7px;
+  gap: var(--pad-gap);
 }
 .ui-tools-btn {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  align-content: center;
   gap: 5px;
+  min-width: 0;
   min-height: var(--tap-min);
-  padding: 8px 0 6px;
-  border-radius: var(--r-key);
+  padding: 0;
+  border-radius: var(--r-pad);
   font: var(--type-tool);
+  text-align: center;
   color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   transition:
     transform var(--t-back) var(--spring),
     background-color var(--t-color);
-  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .ui-tools-btn svg {
-  width: 23px;
-  height: 23px;
+  width: var(--tool-icon);
+  height: var(--tool-icon);
 }
 .ui-tools-btn:active {
   transform: scale(0.9);
@@ -39,28 +40,56 @@
   color: var(--ink-2);
   opacity: 0.5;
 }
-.ui-tools-tag {
-  position: absolute;
-  top: 2px;
-  right: calc(50% - 26px);
-  min-width: 20px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--ink);
-  color: var(--paper);
-  font: 700 11px/18px var(--text);
+
+/* a puzzle's pad fills what's left under the board, less 62px for the line of words; the keys take most of it */
+.puzzle-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  height: clamp(146px, calc(100dvh - var(--w) - var(--safe-t) - var(--stage-top) - 62px), 300px);
+  padding: 0 10px calc(14px + var(--safe-b));
 }
-.ui-tools-btn[aria-pressed='true'] .ui-tools-tag {
-  background: var(--paper);
-  color: var(--ink);
+.puzzle-pad .ui-tools {
+  flex: 1 1 44px;
+  min-height: 44px;
+  max-height: var(--tools-max);
 }
-@media (max-height: 700px) {
+.puzzle-pad-keys {
+  flex: 2.7 1 95px;
+  min-height: 95px;
+  display: grid;
+}
+.puzzle-pad .number-pad {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.puzzle-pad .number-pad-key {
+  height: auto;
+}
+@media (max-height: 640px) {
   .ui-tools-btn {
-    padding: 4px 0 2px;
+    gap: 2px;
   }
-  .ui-tools-btn svg {
-    width: 22px;
-    height: 22px;
+  .puzzle-pad {
+    gap: 4px;
+    height: calc(146px + var(--safe-b));
+    padding: 0 6px calc(6px + var(--safe-b));
+  }
+  .puzzle-pad-keys {
+    min-height: 92px;
+  }
+}
+/* a laptop, or a tablet on its side */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .puzzle-pad {
+    gap: 10px;
+    height: min(52dvh, 430px);
+    padding: 0 24px 28px;
+  }
+}
+/* a phone held sideways: the pad is beside the board, and takes the height it can */
+@media (orientation: landscape) and (max-height: 599px) {
+  .puzzle-pad {
+    height: min(calc(100dvh - var(--safe-t) - var(--stage-top) - 46px), 300px);
   }
 }

@@ -14,7 +14,7 @@ export function capText(fr: { cap: string; short?: boolean }) {
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
-/** The steps tying a skill to the optional mark lessons (Corner marks, Center marks) show only to a player who has
+/** The steps tying a skill to the optional mark lessons (Corner notes, Center notes) show only to a player who has
  *  watched that lesson; the rest say "notes" (C24). The resumed step stays the same one, or the one before it. */
 const MARK_STEPS: Record<string, 'corner' | 'center'> = {
   'corner-marks-connection': 'corner',

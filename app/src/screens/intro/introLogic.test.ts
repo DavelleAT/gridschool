@@ -14,8 +14,6 @@ import {
   RULE_BOX,
   RULE_COL,
   RULE_ROW,
-  FIRST_GAPS,
-  clashArea,
   seenIn,
 } from './introLogic';
 
@@ -73,13 +71,5 @@ describe('R11 + R2: the intro says why, and its hint goes further', () => {
     const other = maybe.find((d) => d !== next) ?? 0;
     expect(NOTES_NEXT % 9).toBeGreaterThan(NOTES_CELL % 9);
     expect(seenIn(g.values, NOTES_NEXT, other)?.where).toBe('column');
-  });
-  it('screen 6: a wrong digit’s clash is found in its row, column or box', () => {
-    const g = firstSudoku();
-    const i = FIRST_GAPS[0];
-    // a digit the row already has
-    const d = g.values.find((v, k) => v && Math.floor(k / 9) === Math.floor(i / 9)) ?? 1;
-    const vals = g.values.map((v, k) => (k === i ? d : v));
-    expect(clashArea(vals, i)).toEqual({ unit: Math.floor(i / 9), where: 'row' });
   });
 });

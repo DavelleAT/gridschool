@@ -47,7 +47,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconBack, IconChevron, IconHint, IconNotes, IconRedo, IconRefresh, IconUndo } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow } from '../../ui/board/Tools';
-import { doneUnits, remainingCounts } from '../../ui/board/boardLogic';
+import { doneUnits, finishedNumbers } from '../../ui/board/boardLogic';
 import { triedClash } from './useItClash';
 import type { BoardFlash } from '../../ui/board/Board';
 import { feedback } from '../../ui/feedback';
@@ -596,7 +596,6 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
                     label: 'Notes',
                     icon: <IconNotes />,
                     pressed: erase,
-                    tag: erase ? 'On' : 'Off',
                     ariaLabel: 'Notes: erase a note',
                     onClick: () => {
                       put({ ...s, mode: erase ? 'place' : 'erase', msg: rejected ? null : s.msg });
@@ -617,10 +616,9 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
         />
         <div {...hold}>
           <NumberPad
-            notesMode={erase}
+            mode={erase ? 'notes' : 'off'}
             label={erase ? 'Erase a note' : 'Place a number'}
-            counts={remainingCounts(s.b)}
-            showCounts={settings.numbersLeft && !erase}
+            {...(erase ? {} : { finished: finishedNumbers(s.b) })}
             on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}
             enabled={erase && !sel ? new Set() : null}
             eraseDisabled={readOnly || !sel || (!rejected && !s.m[s.sel])}

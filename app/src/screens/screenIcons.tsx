@@ -61,16 +61,6 @@ export const IconShare = () =>
       <path d="M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5" />
     </>,
   );
-/** Numbers left: a number key with its little count under it. */
-export const IconKeyCount = () =>
-  icon(
-    <>
-      <rect x="4" y="3.5" width="16" height="17" rx="4" />
-      <path d="M10.5 8.5l2-1.5v6.5" />
-      <path d="M9 17h6" strokeWidth="1.8" />
-    </>,
-  );
-
 /** Bigger text. */
 export const IconText = () => icon(<path d="M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1.5h7V12M17.5 10.5V19M16 19h3" />);
 

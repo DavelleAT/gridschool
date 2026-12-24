@@ -1,0 +1,66 @@
+/* Eyes (the mock's .eyes). em is the size of the number they sit in, which is position: relative. */
+.board-eyes {
+  position: absolute;
+  left: calc(50% + var(--ex, 0em));
+  top: var(--ey, 0.2em);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.045em;
+  pointer-events: none;
+  animation: board-eyes-open 0.42s var(--spring) backwards;
+}
+.board-eyes i {
+  position: relative;
+  width: 0.205em;
+  height: 0.246em;
+  border-radius: 50%;
+  background: var(--eye);
+  overflow: hidden;
+  animation: board-eyes-blink 5.2s 1.6s infinite;
+}
+.board-eyes b {
+  position: absolute;
+  left: 13%;
+  top: 18%;
+  width: 76%;
+  height: 66%;
+  border-radius: 50%;
+  background: var(--pupil);
+  transform: translate(calc(var(--lx, 0) * 16%), calc(var(--ly, 0) * 16%));
+  transition: transform 0.34s var(--glide);
+}
+.board-eyes b::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  top: 12%;
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  background: var(--eye);
+}
+.board-eyes.is-shut i {
+  animation: none;
+}
+.board-eyes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: var(--pupil);
+  stroke-width: 3.6;
+}
+@keyframes board-eyes-open {
+  from {
+    transform: translateX(-50%) scaleY(0);
+  }
+}
+@keyframes board-eyes-blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+  97.5% {
+    transform: scaleY(0.08);
+  }
+}

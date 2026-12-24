@@ -6,8 +6,7 @@ import {
   hasSpot,
   learnDone,
   logicalNotes,
-  peers,
-  units,
+  playHintsGiven,
   values,
   type MarkMode,
   type PlayGame,
@@ -16,9 +15,9 @@ import {
   type Technique,
 } from '../../engine';
 import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
-import type { CellMark } from '../../ui/board/boardLogic';
-import { spotEnded, upNext } from '../learn/model';
-import { lessonHref, lessonStepHref, spotHref } from '../links';
+import { clashWords, clashesOf } from '../../ui/board/boardLogic';
+import { spotEnded } from '../learn/model';
+import { lessonStepHref, spotHref } from '../links';
 
 export const LEVELS = [
   { name: 'Easy', sub: 'Scanning and singles', article: 'an' },
@@ -114,11 +113,6 @@ export function doneWords(filled: number, total: number): string {
   return 'about ' + String(pct) + '% done';
 }
 
-export const ordinal = (n: number): string => {
-  const t = n % 100;
-  return String(n) + (t >= 11 && t <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'));
-};
-
 // ---------------------------------------------------------------- what the board shows
 
 /**
@@ -142,19 +136,25 @@ export function shownNotes(g: PlayGame, prefs: PlayPreferences): number[] {
 export const maskLists = (masks: readonly number[]): number[][] => masks.map((m) => values(m));
 
 /**
- * Wrong squares (the live playHtml's bad list): with Show mistakes on, digits that aren't the solution's; with it
- * off, only digits that clash with another in their row, column or box (anyone can see those). A hint that points
- * at wrong digits shows them too.
+ * The squares shown as wrong: with Show mistakes on, numbers that aren't the solution's. With it off nothing is marked,
+ * except the ones a hint was asked to check.
  */
 export function wrongSquares(g: PlayGame, showMistakes: boolean): Set<number> {
-  const { b } = g.data;
   const out = new Set<number>();
-  b.forEach((n, i) => {
-    if (!n || g.given[i]) return;
-    if (showMistakes ? n !== g.solution[i] : (peers[i] ?? []).some((j) => b[j] === n)) out.add(i);
-  });
+  if (showMistakes)
+    g.data.b.forEach((n, i) => {
+      if (n && !g.given[i] && n !== g.solution[i]) out.add(i);
+    });
   if (!g.data.finished) for (const i of g.marks.bad ?? []) out.add(i);
   return out;
+}
+
+/** A square shown as wrong, the numbers it clashes with (nearest first), and the words for it. Only numbers known to be
+ *  right count as the clash. */
+export function clashAt(g: PlayGame, i: number): { at: number; by: number[]; words: string } {
+  const { b } = g.data;
+  const { by, lines } = clashesOf(b, i, (j) => !!g.given[j] || b[j] === g.solution[j]);
+  return { at: i, by, words: clashWords(b[i] ?? 0, lines, by.length) };
 }
 
 /**
@@ -166,28 +166,6 @@ export function countWarning(g: PlayGame): PlayGame {
   if (!g.marks.bad?.length || g.data.hints.some((h) => h.tier === 0)) return g;
   return { ...g, data: { ...g.data, hints: [...g.data.hints, { t: S.SCAN, tier: 0 }] } };
 }
-
-/** The coach's marks on the board: the outlined areas, the pattern's key squares, the answer, the notes it cuts. */
-export function coachMarks(g: PlayGame): Partial<Record<number, CellMark[]>> {
-  const M = g.marks,
-    out: Partial<Record<number, CellMark[]>> = {};
-  if (g.data.finished) return out;
-  const add = (i: number, m: CellMark) => {
-    const list = (out[i] ??= []);
-    if (!list.includes(m)) list.push(m);
-  };
-  for (const u of [...(M.outline ?? []), ...(M.tint ?? [])]) for (const i of units[u] ?? []) add(i, 'area');
-  for (const i of M.key ?? []) if (i !== undefined) add(i, 'key');
-  for (const id of (M as { red?: string[] }).red ?? []) add(Number(id.split(':')[0]), 'ruledout');
-  for (const i of (M as { answer?: number[] }).answer ?? []) add(i, 'answer');
-  return out;
-}
-
-/** While the coach's marks show, the selection's tints step aside so the pattern stands out (live quietSel). */
-export const coachQuiet = (g: PlayGame): boolean => {
-  const M = g.marks as { key?: unknown[]; answer?: unknown[]; outline?: unknown[]; tint?: unknown[] };
-  return !!(M.key?.length || M.answer?.length || M.outline?.length || M.tint?.length);
-};
 
 /** Erase has something to take out (the live canErase). */
 export function canErase(g: PlayGame, prefs: PlayPreferences): boolean {
@@ -203,48 +181,40 @@ export function canErase(g: PlayGame, prefs: PlayPreferences): boolean {
 export const toolMode = (g: PlayGame, prefs: PlayPreferences): 'off' | 'notes' | MarkMode =>
   prefs.marks ? (g.markMode ?? 'off') : g.noteMode ? 'notes' : 'off';
 
-/** Digits shown as a mark in the selected square, to light the matching digits after writing a note. */
-export const noteDigit = (g: PlayGame): number =>
-  g.selected >= 0 && g.hi?.cell === g.selected ? g.hi.d : (g.data.b[g.selected] ?? 0);
+/** The number with the most left to place: it rests on the Paused screen. */
+export function restingNumber(b: readonly number[]): number {
+  const n = Array.from({ length: 10 }, (_, d) => b.filter((x) => x === d).length);
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((a, d) => ((n[d] ?? 0) < (n[a] ?? 0) ? d : a), 1);
+}
 
-// ---------------------------------------------------------------- the paused card's tip
+/** How much of the puzzle's empty squares are filled, in percent: 100 only when all of them are. */
+export function percentDone(b: readonly number[], given: readonly number[]): number {
+  const { filled, total } = filledOf(b, given);
+  return total ? Math.floor((filled / total) * 100) : 0;
+}
 
-/** One tip per difficulty, each about a skill that level needs. */
-export const PAUSE_TIPS = [
-  { t: S.HIDDEN_SINGLE, text: 'Boxes are the easiest place to spot hidden singles.' },
-  {
-    t: S.NAKED_SUBSET,
-    text: 'Two squares in an area with the same two notes? Those numbers can’t go anywhere else in it.',
-  },
-  { t: S.STRONG, text: 'Pick one number and look at its notes across the whole board. Patterns show up faster.' },
-  { t: S.XYWING, text: 'Look for a square with just two notes. Wings start there.' },
-] as const;
+/** The same puzzle again from its first numbers (Paused, Start over): its saved game goes. */
+export const restartPuzzle =
+  (L: number, n: number): Recipe =>
+  (s) => {
+    const games = { ...s.play.games };
+    Reflect.deleteProperty(games, playGameKey(L, n));
+    return { ...s, play: { ...s.play, games } };
+  };
 
 /**
- * The paused card's tip: this level's, or the hardest one before it, and only about a skill the player has learned
- * (R17: an easy puzzle's tip taught hidden singles to a player with none learned). Empty when none is learned.
+ * What a solve with hints offers to practice: the first skill you needed a hint for that you have reached and that
+ * has practice. Null for none.
  */
-export function pauseTip(level: number, lessons: SaveV1['learn']['lessons']): string {
-  for (let k = Math.min(level, PAUSE_TIPS.length - 1); k >= 0; k--) {
-    const tip = PAUSE_TIPS[k];
-    if (tip && lessons[T[tip.t]?.id ?? '']?.mastered) return tip.text;
+export function practiceLink(s: SaveV1, g: PlayGame): { t: Technique; href: string; label: string } | null {
+  for (const { t } of playHintsGiven(g)) {
+    const id = T[t]?.id ?? '',
+      lesson = s.learn.lessons[id];
+    if (!lesson || !learnDone(lesson)) continue;
+    const href = lesson.mastered && hasSpot(t) && !spotEnded(s, t) ? spotHref(id) : lessonStepHref(id, 'drill');
+    return { t, href, label: `Practice ${midName(T[t]?.name ?? '')}` };
   }
-  return '';
+  return null;
 }
-
-/**
- * Where "You needed a hint for" leads (C1): Spot practice only for a skill already mastered whose Spot practice hasn't
- * ended; with no drill left (none, or Spot ended: R4-C8, it opened the "that's enough" card), the lesson's Watch again.
- * A skill not taught yet points at the player's next lesson instead (that skill's, when it's the next one), never at
- * drills.
- */
-export function stuckLink(s: SaveV1, t: Technique): { href: string; line: string } {
-  const id = T[t]?.id ?? '';
-  if (s.learn.lessons[id]?.mastered)
-    return hasSpot(t) && !spotEnded(s, t)
-      ? { href: spotHref(id), line: 'Practice what you got stuck on' }
-      : { href: lessonStepHref(id, 'learn'), line: 'Look at the lesson again' };
-  const next = upNext(s);
-  if (next === t) return { href: lessonHref(id), line: 'Your next lesson' };
-  return { href: lessonHref(T[next]?.id ?? ''), line: `Comes later. Your next lesson: ${T[next]?.name ?? ''}` };
-}
+/** A skill's name inside a sentence: "hidden singles", but "X-Wing". */
+const midName = (name: string) => (/-|^Simple|^Skys|^Sword|^Empty|Kite/.test(name) ? name : name.toLowerCase());

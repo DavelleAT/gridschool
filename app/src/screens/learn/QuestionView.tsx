@@ -339,7 +339,6 @@ function QuestionInput({
         <NumberPad
           on={new Set(task.digit ? [task.digit] : [])}
           enabled={ready ? null : new Set()}
-          showCounts={false}
           eraseDisabled={!ready || !task.digit}
           onDigit={(d) => {
             onChange(setDigit(task, d));
@@ -363,15 +362,14 @@ function QuestionInput({
                 ? 'Notes for the selected square'
                 : 'Tap a square first'
               : center
-                ? 'Center marks for the marked square'
+                ? 'Center notes for the marked square'
                 : 'Notes for the marked square'}
           </p>,
         )}
         <NumberPad
-          notesMode
+          mode={center ? 'center' : 'notes'}
           noErase
-          showCounts={false}
-          label={center ? 'Center marks' : 'Notes'}
+          label={center ? 'Center notes' : 'Notes'}
           on={on ?? new Set()}
           enabled={on ? null : new Set()}
           onDigit={(d) => {
@@ -403,7 +401,6 @@ function QuestionInput({
         )}
         <NumberPad
           noErase
-          showCounts={false}
           label="Notes in this square"
           on={on}
           enabled={new Set(ns)}

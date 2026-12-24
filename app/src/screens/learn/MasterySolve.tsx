@@ -1,5 +1,4 @@
-// The solve that masters a skill (D6, the owner's mock 3). The last number sends the green wave over the board from its
-// square, the coach and keys drop away, the board settles to its finished size inside its green frame, "Solved!" pops in,
+// The solve that masters a skill (D6, the owner's mock 3). The numbers hop, out from the last one, the coach and keys drop away, the board settles to its finished size inside its green frame, "Solved!" pops in,
 // and "Skill mastered" lands with a small jolt. Then the counts and the way on.
 // Reduced motion: the play screen cross-fades to the finished one, then the rest fades in together. Nothing moves.
 // The timings are the mock's, in ms from the last number. element.animate and not CSS, because motion off stops every
@@ -8,7 +7,8 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Technique } from '../../engine';
 import { announce } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
-import { easing, motionOn, play } from '../../ui/motion';
+import { hop } from '../../ui/board/boardMotion';
+import { easing, motionOn } from '../../ui/motion';
 import { LessonBoard } from './lessonBoard';
 import { nameOf } from './model';
 import type { PlayPiece, PlayShot } from './playShot';
@@ -70,12 +70,14 @@ export function MasterySolve({ t, view, stats, shot, head, children }: Props) {
     if (full) {
       const r = board.getBoundingClientRect();
       const was = shot.board.box;
-      board.classList.add('board-wave');
-      board.querySelectorAll<HTMLElement>('.board-cell').forEach((c, i) => {
-        const [dr, dc] = [Math.floor(i / 9) - Math.floor(shot.last / 9), (i % 9) - (shot.last % 9)];
-        c.style.setProperty('--mastery-step', String(Math.max(Math.abs(dr), Math.abs(dc))));
-        if (i === shot.last) play(c.querySelector('.board-digit'), 'pop');
-      });
+      const cells = [...board.querySelectorAll('.board-cell')];
+      hop(
+        cells,
+        cells.map((_, i) => i),
+        shot.last,
+        0,
+        playing,
+      );
       const back = `translate(${String(was.left - r.left)}px, ${String(was.top - r.top)}px) scale(${String(was.width / r.width)})`;
       from(board, { transform: back, boxShadow: '0 0 0 0 var(--seen)' }, 500, 400, '--glide');
       playing.push(

@@ -205,84 +205,18 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-/* ---- 5 and 6: tools and keys under the board ---- */
-.intro-5 .ui-tools,
-.intro-play .ui-tools {
+/* ---- 5: tools and keys under the board ---- */
+.intro-5 .ui-tools {
   margin: 10px 0 8px;
-}
-/* upright phones: the tools and keys sit in the thumb zone, the board takes the space above (design review P3) */
-@media (max-width: 759px) and (min-height: 521px) {
-  .intro-6 {
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - var(--top) - var(--bottom) - var(--sp-6));
-  }
-  .intro-6 > .intro-play {
-    margin-top: auto;
-  }
-}
-.intro-after {
-  display: grid;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-/* ---- 6 solved (D10): Play's Solved language, lighter than a mastery solve. The board stays bright, a green wave
-   crosses it from the top-left and it settles in Play's green frame; "Solved!" is Play's tilted pink block, smaller,
-   in the keys' place. The wave is the board's own (.board-wave). Gentle motion: base.css stops the wave and the pop, so it's simply there. ---- */
-.intro-solved-board {
-  --wave-delay: 0ms;
-  box-shadow: 0 0 0 var(--gap) var(--seen);
-}
-.intro-solved {
-  margin-top: 18px;
-}
-.intro-solved-title {
-  font: 700 28px/1.06 var(--num);
-  letter-spacing: -0.04em;
-}
-.intro-solved-line {
-  margin: 14px 2px 0;
-  font: 600 var(--fs-16)/1.4 var(--text);
-}
-.intro-solved .intro-after {
-  margin-top: 16px;
-}
-@media (max-height: 700px) {
-  /* a short phone: the solved board a step smaller (as Play's Solved board), so both ways on are on screen */
-  .intro-6 > .board.intro-solved-board {
-    width: 70%;
-    margin-inline: auto;
-  }
-  .intro-solved {
-    margin-top: 12px;
-  }
-  .intro-solved-title {
-    font-size: 28px;
-  }
-  .intro-solved-line {
-    margin-top: 10px;
-    font-size: var(--fs-15);
-  }
-  .intro-solved .intro-after {
-    margin-top: 12px;
-    gap: 8px;
-  }
 }
 
 /* short phones: the board gives way so the keys fit */
 @media (max-height: 700px) {
-  .intro-5 .board,
-  .intro-6 .board {
+  .intro-5 .board {
     width: 80%;
     margin: 0 auto;
   }
-  /* intro 6 has no step line: its board takes the room the pinned keys leave (design review P3) */
-  .intro-6 .board {
-    width: 92%;
-  }
-  .intro-5 .intro-say,
-  .intro-6 .intro-say {
+  .intro-5 .intro-say {
     margin-bottom: 8px;
   }
   .intro-5 .intro-step {
@@ -290,8 +224,7 @@
     font-size: var(--fs-15);
   }
   /* the longest notes line (step 2) left the keys no room to spare at 375 (B17) */
-  .intro-5 .intro-top,
-  .intro-6 .intro-top {
+  .intro-5 .intro-top {
     min-height: 44px;
     margin-bottom: 4px;
   }
@@ -344,7 +277,7 @@
   }
   /* a laptop: the board on the left at the window's height, the steps and the keys beside it, as a lesson does,
      so the keys are never below the fold with the sides empty (B7) */
-  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5) {
     display: grid;
     grid-template-columns: min(calc(100dvh - 180px), 520px) minmax(320px, 400px);
     column-gap: 40px;
@@ -352,13 +285,13 @@
     justify-content: center;
     max-width: none;
   }
-  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > * {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5) > * {
     grid-column: 2;
   }
-  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > .intro-top {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5) > .intro-top {
     grid-column: 1 / -1;
   }
-  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > .board {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5) > .board {
     grid-column: 1;
     grid-row: 2 / span 12;
     width: 100%;
@@ -369,7 +302,7 @@
 
 /* phones held sideways (874x402): the board on the left at the window's height, the rest beside it */
 @media (orientation: landscape) and (max-height: 520px) {
-  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5) {
     display: grid;
     grid-template-columns: min(calc(100dvh - 24px), 46vw) minmax(0, 1fr);
     column-gap: 24px;
@@ -381,10 +314,10 @@
     left: 50%;
     translate: -50% 0;
   }
-  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > * {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5) > * {
     grid-column: 2;
   }
-  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5, .intro-6) > .board {
+  .intro:is(.intro-1, .intro-2, .intro-4, .intro-5) > .board {
     grid-column: 1;
     grid-row: 1 / span 12;
     position: sticky;
@@ -408,7 +341,7 @@
   .intro .intro-text {
     margin: 8px 2px;
   }
-  .intro :is(.intro-5, .intro-play) .ui-tools,
+  .intro :is(.intro-5) .ui-tools,
   .intro-5 .ui-tools {
     margin: 4px 0;
   }
@@ -455,17 +388,6 @@
   .intro-5 .ui-tools {
     margin: 4px 0;
   }
-  /* intro 6: both rows of keys on screen before anything else (B7): the board gives way */
-  .app-screen:has(.intro-6) {
-    padding-bottom: var(--bottom);
-  }
-  .intro-6 .board {
-    width: 72%;
-  }
-  /* the first solve: the solved board a step smaller and "Solved!" compact, so both ways on are on screen (D10) */
-  .intro-6 > .board.intro-solved-board {
-    width: 60%;
-  }
   /* intro 5: its keys are a full 44px, as Play's (B17), so the board and the step line are a step smaller */
   .intro-5 .board {
     width: 64%;
@@ -473,9 +395,6 @@
   .intro-5 .intro-step {
     margin-top: 6px;
     font-size: var(--fs-14);
-  }
-  .intro-6 .intro-play .ui-tools {
-    margin: 4px 0;
   }
 }
 

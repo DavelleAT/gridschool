@@ -130,7 +130,7 @@ function LessonRow({ t, state, onLocked }: { t: Technique; state: NodeState; onL
   );
 }
 
-/** Corner and Center marks: optional, hanging off Basics under Full notes; blocks nothing (owner, 12/9, 12/13). */
+/** Corner and Center notes: optional, hanging off Basics under Full notes; blocks nothing (owner, 12/9, 12/13). */
 function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const save = useSave((s) => s);
   const locked = useLockedToast();

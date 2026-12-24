@@ -66,14 +66,10 @@
 .mastery-solve .q-skip-btn {
   color: var(--ink);
 }
-/* the board: the green frame; the wave goes out from the last square, 35ms a step */
+/* the board: the green frame; its numbers hop, out from the last square */
 .use-finish:has(.mastery-solve) .board {
   box-shadow: 0 0 0 var(--gap) var(--seen);
   transform-origin: 0 0;
-}
-.use-finish:has(.mastery-solve) .board-wave .board-cell {
-  animation-duration: 600ms;
-  animation-delay: calc(var(--mastery-step, 0) * 35ms);
 }
 /* the play screen's copies, over the finished screen for the first moments */
 .mastery-ghost {
