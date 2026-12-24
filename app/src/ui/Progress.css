@@ -97,15 +97,3 @@
     font-size: 15px;
   }
 }
-
-/* a bar, on screens whose round is still to come */
-.ui-progress {
-  height: 10px;
-  background: var(--wash);
-  overflow: hidden;
-}
-.ui-progress i {
-  display: block;
-  height: 100%;
-  background: var(--seen);
-}

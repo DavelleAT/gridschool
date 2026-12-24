@@ -20,10 +20,10 @@ import { nameInText, spotEnded } from '../learn/model';
 import { lessonStepHref, spotHref } from '../links';
 
 export const LEVELS = [
-  { name: 'Easy', sub: 'Scanning and singles', article: 'an' },
-  { name: 'Medium', sub: 'Pairs and pointing', article: 'a' },
-  { name: 'Hard', sub: 'X-Wings and more', article: 'a' },
-  { name: 'Expert', sub: 'Everything', article: 'an' },
+  { name: 'Easy', article: 'an' },
+  { name: 'Medium', article: 'a' },
+  { name: 'Hard', article: 'a' },
+  { name: 'Expert', article: 'an' },
 ] as const;
 export type LevelIndex = 0 | 1 | 2 | 3;
 
@@ -104,13 +104,6 @@ export function filledOf(b: readonly number[], given: readonly number[]): { fill
     if (b[i]) filled++;
   }
   return { filled, total };
-}
-
-/** "about 40% done" (to the nearest 10), or "just started". */
-export function doneWords(filled: number, total: number): string {
-  if (!total || !filled) return 'just started';
-  const pct = Math.max(10, Math.min(90, Math.round((filled / total) * 10) * 10));
-  return 'about ' + String(pct) + '% done';
 }
 
 // ---------------------------------------------------------------- what the board shows

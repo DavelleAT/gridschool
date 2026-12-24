@@ -2,7 +2,6 @@
 // - StepMarkers: one square a step, on the green field: done, now (pink), later (half size), missed (outlined).
 // - LevelRow: 12px squares, one a skill, filled for each one mastered.
 // - Parts: Watch, Practice, Use it, each with its square.
-// - ProgressBar: a plain bar, until the screens that use it have their round.
 import './Progress.css';
 
 export type StepState = 'done' | 'now' | 'later' | 'missed';
@@ -56,31 +55,5 @@ export function Parts({ parts }: { parts: readonly { name: string; state: PartSt
         </li>
       ))}
     </ol>
-  );
-}
-
-export interface ProgressBarProps {
-  value: number;
-  max?: number;
-  /** The spoken name ("Level 1 progress"). */
-  label: string;
-  /** The spoken value, if the percent isn't the right words ("4 of 7 skills"). */
-  valueText?: string;
-}
-
-export function ProgressBar({ value, max = 100, label, valueText }: ProgressBarProps) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
-  return (
-    <div
-      className="ui-progress"
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={value}
-      {...(valueText ? { 'aria-valuetext': valueText } : {})}
-    >
-      <i style={{ width: `${pct}%` }} />
-    </div>
   );
 }

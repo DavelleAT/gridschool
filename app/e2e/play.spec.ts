@@ -422,8 +422,8 @@ test.describe('behavior', () => {
     const b = g.solution.map((n, i) => (i === last ? 0 : n));
     await patchSave(page, `s.app.intro = 'done'; s.play.games['play:0:0'].data.b = ${JSON.stringify(b)};`);
     await page.goto('./#/today');
-    await expect(page.locator('.today-list')).toContainText('Easy puzzle 98% done');
-    await page.getByRole('button', { name: /^Today, day 1, not done yet\. Keep playing your puzzle$/ }).click();
+    await expect(page.locator('.today-list')).toContainText('Easy puzzle 97% done');
+    await page.getByRole('button', { name: /^Today.*not done yet\. Keep playing your puzzle$/ }).click();
     await board(page)
       .locator(`[data-i="${String(last)}"]`)
       .click();

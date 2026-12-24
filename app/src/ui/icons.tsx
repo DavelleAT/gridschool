@@ -68,7 +68,6 @@ export const IconPause = () => icon(<path d="M9 6v12M15 6v12" />);
 export const IconChevron = () => icon(<path d="M9 5l7 7-7 7" />);
 
 /* Icons the mock doesn't draw, for screens whose own round is still to come. Same box, line and ends. */
-export const IconPlayTri = () => icon(<path d="M8 5.5v13l10-6.5z" />);
 // Auto-notes: a wand with two sparks.
 export const IconAuto = () =>
   icon(
@@ -115,13 +114,6 @@ export const IconCenter = () =>
     <>
       <path d="M4 4h16v16H4z" />
       <path d="M12 12h.01" strokeWidth="4.4" />
-    </>,
-  );
-export const IconBook = () =>
-  icon(
-    <>
-      <path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500z" />
-      <path d="M12 6.5V20" />
     </>,
   );
 export const IconOffline = () =>

@@ -1,6 +1,6 @@
 # Lessons, written as steps
 
-One file per lesson, named after its id (`xwing.ts`). It is the only source for that lesson: the player (`screens/learn/LessonPlayer.tsx`), Mastered's replay and the picture on Today all read it. The fields and what they mean are in `format.ts`; the words and boards come from the approved mock or `DESIGN.md`, section 8. `index.ts` lists all 22 and loads each one when it's opened. `pictures.ts` is what the replay and Today's picture read from a lesson's steps.
+One file per lesson, named after its id (`xwing.ts`). It is the only source for that lesson: the player (`screens/learn/LessonPlayer.tsx`) reads it. The fields and what they mean are in `format.ts`; the words and boards come from the approved mock or `DESIGN.md`, section 8. `index.ts` lists all 22 and loads each one when it's opened. `pictures.ts` says what each step shows on its board, for the tests.
 
 ## Changing a lesson
 

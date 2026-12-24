@@ -181,10 +181,6 @@
 .gal-headings .screen-header {
   margin: 0;
 }
-.gal-stack {
-  display: grid;
-  gap: var(--gap);
-}
 .gal-icons {
   display: flex;
   flex-wrap: wrap;

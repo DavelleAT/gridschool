@@ -3,7 +3,7 @@
 // bar switches the page's theme, motion, color-blind shapes and note style; ?theme=dark and ?motion=off set them from
 // the address (the screen tests use that). "Try it", at the end, is a live board.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { GROUPS, ORDER, T } from '../engine';
+import { GROUPS, T } from '../engine';
 import type { ScreenId } from '../shell/router';
 import { Board, type BoardFlash } from '../ui/board/Board';
 import { Eyes } from '../ui/board/Eyes';
@@ -13,7 +13,7 @@ import { NumberPad, type PadMode } from '../ui/board/NumberPad';
 import { puzzleTools } from '../ui/board/puzzleTools';
 import { PuzzlePad } from '../ui/board/Tools';
 import { Button } from '../ui/Button';
-import { Banner, Card, HeroCard, StickerCard } from '../ui/Card';
+import { Banner, Card } from '../ui/Card';
 import { Chip, TextLink } from '../ui/Chip';
 import { Dialog } from '../ui/Dialog';
 import { feedback } from '../ui/feedback';
@@ -21,7 +21,7 @@ import { setHapticsEnabled } from '../ui/haptics';
 import { IconButton } from '../ui/IconButton';
 import * as Icons from '../ui/icons';
 import { play, setAppMotion, useMotionOn } from '../ui/motion';
-import { LevelRow, Parts, ProgressBar, StepMarkers } from '../ui/Progress';
+import { LevelRow, Parts, StepMarkers } from '../ui/Progress';
 import { ItemRow, LinkRow, OutlineList, SwitchRow } from '../ui/Rows';
 import { BrandTop, ScreenHeader, StageTop } from '../ui/ScreenHeader';
 import { SkillPic } from '../ui/SkillPic';
@@ -628,11 +628,6 @@ export default function UiGallery() {
                   ]}
                 />
               </It>
-              <It label="A bar" wide>
-                <div className="gal-w300">
-                  <ProgressBar value={4} max={7} label="Progress example" valueText="4 of 7" />
-                </div>
-              </It>
             </>
           )}
         </Section>
@@ -712,31 +707,9 @@ export default function UiGallery() {
           )}
         </Section>
 
-        <Section
-          title="Cards"
-          note="Older layouts in the new colors. They stay until the lesson, Today and Learn rounds replace them."
-        >
+        <Section title="Cards" note="Older layouts in the new colors, for screens whose round is still to come.">
           {() => (
             <>
-              <It label="Next skill">
-                <div className="gal-w340">
-                  <HeroCard
-                    glyph={<SkillPic t={ORDER[2] ?? 'check'} />}
-                    kicker="Basics"
-                    name="Elimination"
-                    done={1}
-                    total={3}
-                    action="Practice"
-                    onClick={noop}
-                  />
-                </div>
-              </It>
-              <It label="Seen, open">
-                <div className="gal-w340 gal-stack">
-                  <StickerCard>Mastered</StickerCard>
-                  <StickerCard tone="open">Next</StickerCard>
-                </div>
-              </It>
               <It label="Plain card">
                 <Card className="gal-plain">
                   <p className="gal-h3">Card</p>

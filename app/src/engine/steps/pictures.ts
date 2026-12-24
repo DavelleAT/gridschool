@@ -1,5 +1,4 @@
-// What a lesson's own steps give the picture drawn from them, Today's "Next up" board (screens/today/miniModel.ts). One
-// entry for each step, with the pattern on its board and the notes it erases. A step's "say this were 1" isn't real, so
+// What each of a lesson's steps shows on its board, for checking the lessons (content.test.ts). One entry for each step, with the pattern on its board and the notes it erases. A step's "say this were 1" isn't real, so
 // nothing it crosses out counts.
 import { bit, peers } from '../solver';
 import type { CellDigit } from '../types';
