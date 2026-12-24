@@ -881,7 +881,15 @@ export const answerShow = (q: Question): AskShow => (isYesNo(q) ? yesNoWhy(q).sh
 /** The hint so far: the question stays, and the live app's hint takes the line under it. */
 export function hintWords(q: Question): Words {
   // the question calls it the pink square
-  const text = hintText(q).replace(/\bthe (?:marked|outlined) square\b/, 'the pink square');
+  const text = hintText(q)
+    .replace(/\bthe (?:marked|outlined) square\b/, 'the pink square')
+    // Practice says it under the question, so in fewer words than Play and Use it: on the smallest phones these two
+    // took room from the board
+    .replace(
+      /^Check the other empty squares in (.+?) one by one\. What stops each of them from being (an? \d)\?/,
+      'What stops $2 in each other empty square of $1?',
+    )
+    .replace(/^Start with singles: .*/, 'Start with singles, then pointing and pairs, then the bigger patterns.');
   return [askWords(q)[0], plainUnits(text)];
 }
 

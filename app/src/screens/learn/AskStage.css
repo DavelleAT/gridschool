@@ -256,6 +256,12 @@
     font-size: 15.5px;
     line-height: 1.15;
   }
+  .ask-foot-choices {
+    gap: 6px;
+  }
+  .ask-choices + .ui-btn {
+    min-height: 44px;
+  }
   .is-skills .ask-choice {
     min-height: 52px;
     padding-block: 2px;

@@ -274,10 +274,7 @@ export function explainSet(x: Position) {
     );
     W(
       'The rest of the ' + K + ' loses its ' + list(D) + ' notes.',
-      [
-        'The rest has none to lose.',
-        `In the outlined ${K}, only the green squares have ${list(D, 'or')}. The struck notes are in those squares.`,
-      ],
+      ['The rest has none to lose.', `In the outlined ${K}, only the green squares have ${list(D, 'or')}.`],
       { outline: [f!.unit!] },
     );
     W(
@@ -639,7 +636,7 @@ export function explainSet(x: Position) {
       K = numWord(k),
       blank = units[x.unit]!.filter((j) => !b[j]),
       all = k === 2 ? 'both' : 'all three';
-    q = `Why do these ${K} squares get a corner ${N}?`;
+    q = `Why do these ${K} get a corner ${N}?`;
     right = [
       'Only these squares in the ' + UK + ' can still take ' + aN(n) + '.',
       'Every other empty square in the ' + UK + ' already sees ' + aN(n) + '.',
