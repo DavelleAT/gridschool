@@ -1,4 +1,4 @@
-// Today (the Alive direction, sections 6 and 12 and mock fix 3; laptop: D-screens "today-1280"). The date, this
+// Today (the Alive direction, sections 6 and 12 and mock fix 3). The date, this
 // week's strip as slightly askew stickers with the streak, Next up as the skill's name on the page with its own small
 // board and steps and the sun button, and Today's list as ruled rows, from the engine's todayRows. A first run shows
 // "How sudoku works" as Up next and an empty Today's list.
@@ -12,17 +12,15 @@ import type { SaveV1 } from '../save';
 import { LinkButton } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { IconGear } from '../ui/icons';
-import { PartSquare, ProgressBar } from '../ui/Progress';
+import { PartSquare } from '../ui/Progress';
 import { CheckRow, OutlineList } from '../ui/Rows';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { introHref, keepHref, learnHref, lessonHref, lessonStepHref, playHref, settingsHref, spotHref } from './links';
-import { SkillPic } from '../ui/SkillPic';
 import { TodayMini } from './today/TodayMini';
 import { useTodayClock } from './today/useTodayClock';
 import {
   firstRun,
   heroOf,
-  levelCardOf,
   rowsOf,
   threeLine,
   dayCounts,
@@ -252,53 +250,6 @@ function EmptyThree({ introDone }: { introDone: boolean }) {
   );
 }
 
-function LevelCard({ s }: { s: SaveV1 }) {
-  const card = levelCardOf(s);
-  if (!card) return null;
-  const now = card.skills.find((x) => x.state === 'now');
-  const say = (st: string) =>
-    st === 'done'
-      ? 'Done'
-      : st === 'now'
-        ? 'Up next'
-        : st === 'started'
-          ? 'Started'
-          : now
-            ? 'Opens after ' + skillName(now.t)
-            : 'Not started';
-  return (
-    <section className="ui-card today-side-card" aria-labelledby="today-level-title">
-      <div className="today-sec today-sec-tight">
-        <h2 className="today-sec-title" id="today-level-title">
-          {card.name}
-        </h2>
-        <span className="today-sec-count">
-          {card.done} of {card.skills.length}
-        </span>
-      </div>
-      <ProgressBar
-        value={card.done}
-        max={card.skills.length}
-        label={card.name + ' mastered'}
-        valueText={`${String(card.done)} of ${String(card.skills.length)} skills`}
-      />
-      <ul className="today-side-skills">
-        {card.skills.map((x) => (
-          <li key={x.t} className={'today-side-skill is-' + x.state}>
-            <span className="today-side-tile" aria-hidden="true">
-              <SkillPic t={x.t} />
-            </span>
-            <span className="today-side-text">
-              <b>{skillName(x.t)}</b>
-              <span>{say(x.state)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 export default function TodayScreen() {
   const s = useSave((x) => x);
   const now = useTodayClock();
@@ -320,12 +271,6 @@ export default function TodayScreen() {
       </div>
       <div className="today-side">
         {first ? <EmptyThree introDone={!!s.app.intro} /> : <Three s={s} hero={hero} now={now} />}
-        <aside className="today-aside" aria-label="Your level">
-          <LevelCard s={s} />
-          <p className="today-keys">
-            Keys: <kbd>T</kbd> Today, <kbd>L</kbd> Learn, <kbd>P</kbd> Play
-          </p>
-        </aside>
       </div>
     </div>
   );

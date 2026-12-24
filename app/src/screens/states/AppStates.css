@@ -9,7 +9,6 @@
   padding-top: 8px;
 }
 .state-ld {
-  border-radius: var(--r-key);
   background: var(--line);
   animation: state-pulse 1.4s ease-in-out infinite;
 }
@@ -36,13 +35,11 @@
 }
 .state-ld-card {
   height: 200px;
-  border-radius: var(--r-sheet);
   margin: 20px 0;
 }
 .state-ld-row {
   height: 64px;
   margin-top: 10px;
-  border-radius: var(--r-btn);
 }
 .state-ld-path {
   display: grid;

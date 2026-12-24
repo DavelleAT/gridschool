@@ -3,7 +3,7 @@
 // bar switches the page's theme, motion, color-blind shapes and note style; ?theme=dark and ?motion=off set them from
 // the address (the screen tests use that). "Try it", at the end, is a live board.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { GROUPS, ORDER, skillName } from '../engine';
+import { GROUPS, ORDER, T } from '../engine';
 import type { ScreenId } from '../shell/router';
 import { AnswerPanel, HintRow } from '../ui/AnswerPanel';
 import { Board, type BoardFlash } from '../ui/board/Board';
@@ -667,7 +667,7 @@ export default function UiGallery() {
                     }
                   >
                     <SkillPic t={t} />
-                    {skillName(t)}
+                    {T[t]?.name}
                   </span>
                 )),
               )}

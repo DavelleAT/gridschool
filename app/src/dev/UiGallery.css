@@ -176,7 +176,7 @@
 .gal-field {
   background: var(--field);
   color: var(--field-ink);
-  padding: 8px 12px 8px 20px;
+  padding: 8px 12px;
 }
 .gal-headings .screen-header {
   margin: 0;

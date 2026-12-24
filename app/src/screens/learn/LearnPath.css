@@ -1,12 +1,7 @@
-/* Learn as a ruled list (the Alive direction: direction/css/round3.css "Owner's mock fixes", option A). One column
-   of icons, nothing tilted; the level is the parent: a round badge in its color, the lessons indented under it on a
-   line in that color. */
+/* Learn, until its own round: a ruled list. The level is the parent: a square in its tone, the lessons indented under
+   it on a line in that tone. Learn gets deeper as you go down. */
 .learn-page .screen-header {
   align-items: flex-start;
-}
-.learn-page .screen-header-title {
-  font: 700 33px/1.06 var(--num);
-  letter-spacing: -0.035em;
 }
 .learn-count {
   margin-top: 6px;
@@ -22,7 +17,6 @@
   width: 44px;
   height: 44px;
   margin: 0 4px;
-  border-radius: var(--r-key);
   color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--line);
 }
@@ -31,14 +25,15 @@
   height: 24px;
 }
 .learn-ic-done {
+  --tile: var(--seen);
   background: var(--seen);
   color: var(--seen-ink);
 }
 .learn-ic-now {
+  --tile: var(--open);
   width: 48px;
   height: 48px;
   margin: 0 2px;
-  border-radius: var(--r-key);
   background: var(--open);
   color: var(--open-ink);
 }
@@ -53,10 +48,10 @@
   width: 36px;
   height: 36px;
   margin: 0 8px;
-  border-radius: 10px;
   color: var(--ink-2);
 }
 .learn-ic-book {
+  --tile: var(--open);
   background: var(--open);
   color: var(--open-ink);
 }
@@ -108,6 +103,27 @@
 }
 
 /* ---- a level: the badge, then its lessons on a line ---- */
+.learn-lvl-1 {
+  --lv: var(--d1);
+  --lv-ink: var(--d1i);
+}
+.learn-lvl-2 {
+  --lv: var(--d2);
+  --lv-ink: var(--d2i);
+}
+.learn-lvl-3 {
+  --lv: var(--d3);
+  --lv-ink: var(--d3i);
+}
+.learn-lvl-4 {
+  --lv: var(--d4);
+  --lv-ink: var(--d4i);
+}
+.learn-lvl-5 {
+  --lv: var(--d5);
+  --lv-ink: var(--d5i);
+}
+
 .learn-lvl-wrap {
   margin-top: 8px;
 }
@@ -130,9 +146,9 @@
   place-items: center;
   width: 60px;
   height: 60px;
-  border-radius: 50%;
   background: var(--lv);
-  color: var(--seen-ink);
+  color: var(--lv-ink);
+  --tile: var(--lv);
   font: 700 28px/1.06 var(--num);
 }
 .learn-badge svg {
@@ -359,5 +375,3 @@
     flex-wrap: wrap;
   }
 }
-
-/* tablets and laptops: the levels in two columns (D24) */

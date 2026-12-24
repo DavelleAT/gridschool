@@ -185,7 +185,6 @@
   }
   .mst-tile {
     max-width: 48px;
-    border-radius: 14px;
   }
   .mst-tile svg {
     width: 22px;
@@ -268,7 +267,6 @@
   }
   .mst-tile {
     max-width: 36px;
-    border-radius: 11px;
   }
   .mst-tile svg {
     width: 18px;

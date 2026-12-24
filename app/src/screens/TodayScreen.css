@@ -1,5 +1,4 @@
-/* Today (the Alive direction: direction/css/site.css .a-*, round3.css "a picture per skill"; laptop: D-screens
-   .wide, .side-card). The card kit is broken here on purpose: the skill's name sits on the page, the list is ruled. */
+/* Today, until its own round: the skill's name sits on the page, the list is ruled. */
 .today-main .screen-header {
   align-items: flex-start;
   padding-top: var(--sp-2);
@@ -13,7 +12,7 @@
   padding-top: 4px;
 }
 
-/* ---- this week: stickers, the practiced days mint and slightly askew ---- */
+/* ---- this week: a square a day, the practiced ones green ---- */
 .today-week {
   display: flex;
   align-items: center;
@@ -31,7 +30,6 @@
 .today-week-day {
   width: 31px;
   height: 36px;
-  border-radius: 10px;
   display: grid;
   place-items: center;
   font: 700 var(--fs-13)/1 var(--text);
@@ -72,7 +70,7 @@
   color: var(--ink-2);
 }
 
-/* ---- Next up: the name big on the page, its own small board, the steps, the sun button ---- */
+/* ---- Next up: the name big on the page, its own small board, the steps, the button ---- */
 .today-next {
   margin-top: 28px;
 }
@@ -105,7 +103,6 @@
   grid-auto-rows: 1fr;
   aspect-ratio: 1;
   border: 3px solid var(--ink);
-  border-radius: var(--r-key);
   overflow: hidden;
   background: var(--cell);
 }
@@ -131,19 +128,11 @@
   font-weight: 800;
 }
 .tm-cell.is-key {
-  background: var(--peer);
-}
-/* dark: the row tint is teal now, so the mini board's key squares are the sun sticker itself, ink on it (Q6 mock) */
-[data-theme='dark'] .tm-cell.is-key {
-  background: var(--open);
-  color: var(--open-ink);
-}
-[data-theme='dark'] .tm-cell.is-key .tm-notes {
-  color: var(--seen-ink);
+  background: var(--beam);
 }
 .tm-cell.is-q {
   background: var(--open-soft);
-  color: var(--seen-ink);
+  color: var(--ink);
   font-weight: 800;
 }
 .tm-cell.is-cause {
@@ -166,7 +155,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0 1px;
-  font: 700 10px/1.1 var(--num);
+  font: 700 10px/1.1 var(--text);
   color: var(--ink);
 }
 .today-mini-3 .tm-notes {
@@ -193,7 +182,7 @@
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
-/* Today isn't a lesson: why-lines are ink, links blue (no violet) */
+/* why-lines are ink, links green */
 .tm-look {
   stroke: var(--ink);
   stroke-dasharray: 4 3;
@@ -214,34 +203,8 @@
   align-items: center;
   gap: 8px;
 }
-.today-steps i {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  font: 700 12px/1 var(--text);
-  font-style: normal;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  color: var(--ink-2);
-}
-.today-steps i svg {
-  width: 14px;
-  height: 14px;
-}
-.today-steps .is-done i {
-  background: var(--seen);
-  color: var(--seen-ink);
-  box-shadow: none;
-}
 .today-steps .is-now {
-  font-weight: 800;
-}
-.today-steps .is-now i {
-  background: var(--open);
-  color: var(--open-ink);
-  box-shadow: none;
+  font-weight: 700;
 }
 .today-next-go {
   margin-top: 28px;
@@ -322,82 +285,6 @@
 .today-empty p {
   color: var(--ink-2);
 }
-/* ---- tablets and laptops: Next up on the left, the list and the level card beside it (D24) ---- */
-.today-aside {
-  display: none;
-}
-.today-side-card {
-  padding: 20px;
-}
-.today-side-card .ui-progress {
-  margin: 4px 0 6px;
-}
-.today-side-skills {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.today-side-skill {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 4px;
-}
-.today-side-tile {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: var(--r-key);
-  display: grid;
-  place-items: center;
-  background: var(--wash);
-  color: var(--ink);
-}
-.today-side-tile svg {
-  width: 24px;
-  height: 24px;
-}
-.is-done .today-side-tile {
-  background: var(--seen);
-  color: var(--seen-ink);
-}
-.is-now .today-side-tile {
-  background: var(--open);
-  color: var(--open-ink);
-}
-.is-started .today-side-tile {
-  background: color-mix(in srgb, var(--seen) 30%, var(--wash));
-}
-.today-side-text b {
-  display: block;
-  font: 700 var(--fs-17)/1.25 var(--text);
-}
-.today-side-text span {
-  font: var(--type-small);
-  color: var(--ink-2);
-}
-.today-keys {
-  margin-top: 14px;
-  font: 600 var(--fs-13)/1.35 var(--text);
-  color: var(--ink-2);
-}
-.today-keys kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--wash);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    0 2px 0 var(--line);
-  font: 700 var(--fs-12)/1 var(--text);
-  color: var(--ink);
-}
-
 /* a phone held sideways (B11): Next up on the left, the date, the week and the list on the right, so Keep going is
    above the tab bar, not under it. The phone column would squeeze the two sides (the lesson's rule) */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
@@ -442,54 +329,3 @@
     flex-wrap: wrap;
   }
 }
-
-/* ---- Dark: each big card is a raised surface with one sticker strip on top (the owner's pick from the Q6 mock,
-   review4/mocks#dark, values as mocked). Next up's strip is its level's color; the list's is mint. Light keeps its
-   open page. The card reaches 12px into the gutter, so the text stays where it was. ---- */
-[data-theme='dark'] .today-next,
-[data-theme='dark'] .today-three {
-  position: relative;
-  margin-inline: -12px;
-  padding: 18px 12px;
-  border-radius: var(--r-btn);
-  background: var(--wash);
-  border-top: 6px solid var(--today-strip, var(--open));
-}
-[data-theme='dark'] .today-next {
-  margin-top: 22px;
-}
-[data-theme='dark'] .today-three {
-  --today-strip: var(--seen);
-  margin-top: 16px;
-  padding-bottom: 8px;
-}
-[data-theme='dark'] .today-three .today-sec {
-  margin-top: 0;
-}
-/* the mini board sits on the card now: its lip stays darker than the card */
-/* short phones: tighter cards, so Keep going and the first task stay where they were */
-@media (max-height: 700px) {
-  [data-theme='dark'] .today-next {
-    margin-top: 8px;
-    padding: 10px 12px 12px;
-    border-top-width: 5px;
-  }
-  [data-theme='dark'] .today-next-row {
-    margin-top: 8px;
-  }
-  [data-theme='dark'] .today-next-go {
-    margin-top: 10px;
-  }
-  [data-theme='dark'] .today-three {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top-width: 5px;
-  }
-}
-/* sideways: Next up keeps its place at the top of the left column */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
-  [data-theme='dark'] .today-main > .today-next {
-    margin-top: 4px;
-  }
-}
-/* two columns (D24): the cards keep to their own column, in line with the level card, or the two nearly touch */

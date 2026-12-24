@@ -268,10 +268,7 @@
   .ui-dialog:has(.settings-swap) .ui-dialog-actions {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  /* no room above the sheet for Pip here: rather none than a cut-off one */
 }
-
-/* tablets and laptops: two columns (D24): how it looks and plays on the left, your progress and help on the right */
 
 .settings-note {
   font: 500 var(--fs-16) / 1.4 var(--text);

@@ -26,9 +26,6 @@
     transform: translateY(100%);
   }
 }
-.ui-dialog-inline {
-  animation: none;
-}
 .ui-dialog-title {
   font: var(--type-sheet);
   letter-spacing: var(--ls-title);
@@ -61,4 +58,8 @@
     border-radius: var(--r-sheet);
     animation: fade-in var(--t-sheet) var(--glide);
   }
+}
+/* in the page flow (the gallery) */
+.ui-dialog.ui-dialog-inline {
+  animation: none;
 }

@@ -293,28 +293,6 @@ export const greeting = (h: number): string =>
   h >= 4 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
-/** The laptop side card: the level Up next is on, and its skills. */
-export function levelCardOf(s: SaveV1): {
-  name: string;
-  done: number;
-  skills: { t: Technique; state: 'done' | 'now' | 'later' | 'started' }[];
-} | null {
-  if (allMastered(s)) return null;
-  const now = resumeSkill(s);
-  const levelDone = (g: (typeof GROUPS)[number]) => g[2].every((t) => lessonOf(s, t).mastered);
-  const g = GROUPS.find((x) => x[2].includes(now) && !levelDone(x)) ?? GROUPS.find((x) => !levelDone(x));
-  if (!g) return null;
-  const cur = g[2].includes(now) && !lessonOf(s, now).mastered ? now : g[2].find((t) => !lessonOf(s, t).mastered);
-  return {
-    name: g[0],
-    done: g[2].filter((t) => lessonOf(s, t).mastered).length,
-    skills: g[2].map((t) => {
-      const L = lessonOf(s, t);
-      return { t, state: L.mastered ? 'done' : t === cur ? 'now' : lessonStarted(L) ? 'started' : 'later' };
-    }),
-  };
-}
-
 /** Today already counts toward the streak: something was done today (a lesson step too, not only the three). */
 export const dayCounts = (s: SaveV1, now = new Date()): boolean => s.today.streak.days.includes(localDay(now));
 

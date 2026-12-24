@@ -160,7 +160,6 @@
   width: 0.8em;
   height: 0.8em;
   margin-right: 0.25em;
-  border-radius: 3px;
   vertical-align: -0.05em;
   background: var(--open-soft);
   box-shadow: inset 0 0 0 1.5px var(--open);
@@ -168,7 +167,6 @@
 .cap-chip-red {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 1.5px var(--open);
-  border-radius: 50%;
 }
 .cap-chip-cblue,
 .cap-chip-bwing,
