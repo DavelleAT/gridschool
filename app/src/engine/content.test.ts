@@ -306,11 +306,11 @@ describe('R6: long Watch lessons drop the steps every lesson repeated', () => {
     if (!careful.has(t)) expect(ids).not.toContain('look-alike');
     expect(ids).not.toContain('group-example-4');
   });
-  it('the notes come back on the step after the either/or', async () => {
+  it('one number’s notes show until the erase step brings all of them back', async () => {
     const F = await walkthrough(S.POINTING);
-    const k = F.findIndex((f) => f.id === 'digit-in-intersection');
-    expect(F[k - 1]?.view.only).toBeGreaterThan(0);
-    expect(F[k]?.view.only).toBe(0);
+    const k = F.findIndex((f) => f.id === 'erase');
+    expect(F.slice(0, k).every((f) => f.view.only === 5)).toBe(true);
+    expect(F[k]?.view.only).toBeUndefined();
     expect(F[k]?.sec).toBe('why');
   });
 });

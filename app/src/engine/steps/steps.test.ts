@@ -553,6 +553,57 @@ describe('Hidden pairs, triples & quads', () => {
   });
 });
 
+describe.each([
+  ['Pointing pairs & triples', S.POINTING, 'triple-erase'],
+  ['Box/line reduction', S.BOXLINE, 'with-rows'],
+] as const)('%s', (_, t, three) => {
+  const boxOf = (i: number) => units.slice(18).find((u) => u.includes(i)) ?? [];
+  const lines = (i: number) => units.slice(0, 18).filter((u) => u.includes(i));
+  it('every place in the box (or line) is a pattern square, and it strikes what the engine erases', async () => {
+    const lesson = await load(t);
+    for (const [id, size] of [
+      ['erase-zone', 2],
+      ['erase', 2],
+      ['in-short', 2],
+      [three, 3],
+    ] as const) {
+      const key = isMove(lesson, id, t);
+      expect(key).toHaveLength(size);
+      const { m = [], n } = boardOf(lesson, byId(lesson, id));
+      const box = boxOf(key[0] ?? -1);
+      const line = lines(key[0] ?? -1).find((u) => key.every((i) => u.includes(i))) ?? [];
+      const from = t === S.POINTING ? box : line;
+      expect(from.filter((i) => (m[i] ?? 0) & bit(n))).toEqual(key);
+    }
+  });
+  it('either place strikes the same three notes outside, and erasing them leaves a naked single', async () => {
+    const lesson = await load(t);
+    const cut = byId(lesson, 'erase').cut as readonly number[];
+    const pair = byId(lesson, 'erase').open ?? [];
+    expect(cut).toHaveLength(3);
+    for (const [id, other] of [
+      ['position-0', pair[1]],
+      ['position-1', pair[0]],
+    ] as const)
+      expect([...(byId(lesson, id).cut as readonly number[])].sort()).toEqual([...cut, other].sort());
+    expect(cut).toContain(Number(Object.keys(byId(lesson, 'contradiction').trial ?? {})[0]));
+    leavesSingle(lesson);
+  });
+  it('the one that doesn’t count: its places are in more than one line (or box)', async () => {
+    const lesson = await load(t);
+    const s = byId(lesson, 'find-one');
+    const left = erased(lesson);
+    const at = s.beams?.[0]?.[0] ?? -1;
+    const from = t === S.POINTING ? boxOf(at) : (units[9 + (at % 9)] ?? []);
+    const places = from.filter((i) => (left[i] ?? 0) & bit(lesson.n ?? 0));
+    expect(s.keep).toEqual(places);
+    if (t === S.BOXLINE) expect(new Set(places.map(boxOf)).size).toBe(2);
+    else
+      for (const k of [(i: number) => Math.floor(i / 9), (i: number) => i % 9])
+        expect(new Set(places.map(k)).size).toBeGreaterThan(1);
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -622,6 +673,10 @@ describe('where someone left off', () => {
         'look-in-area group first-filling second-filling digits-fill-group contradiction erase-zone erase group-sizes group-example-3 naked-single-connection center-marks-connection turned-board tip in-short',
       [S.HIDDEN_SUBSET]:
         'look-in-area group-digits group first-filling second-filling notes-back no-room-in-group contradiction erase-zone erase group-sizes group-example-3 naked-group-connection look-alike turned-board tip in-short',
+      [S.POINTING]:
+        'one-digit start-area second-area pattern-squares position-0 position-1 notes-back digit-in-intersection contradiction erase-zone erase corner-marks-connection look-alike turned-board tip in-short',
+      [S.BOXLINE]:
+        'one-digit start-area second-area pattern-squares position-0 position-1 notes-back digit-in-intersection contradiction erase-zone erase pointing-connection look-alike turned-board tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {
