@@ -233,7 +233,7 @@
   height: 18px;
 }
 /* Restore's question can hold five counts (Codex R1 #11): if the sheet is ever taller than the screen, the page behind
-   it scrolls, so Cancel can always be reached (the sheet still sits at the bottom when it fits) */
+   it scrolls, so Cancel can always be reached (the sheet still sits where every other one does when it fits) */
 .ui-dialog-scrim:has(.settings-swap) {
   display: flex;
   flex-direction: column;
@@ -245,8 +245,13 @@
   flex: none;
   margin-top: auto;
 }
-/* short and wide (a phone sideways): the counts share lines, wrapping where they must, and the three answers sit
-   side by side, so the sheet fits with Cancel on screen */
+@media (min-width: 700px) {
+  .ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
+    margin-bottom: auto;
+  }
+}
+/* short and wide (a phone sideways): the counts share lines, wrapping where they must, so the sheet fits with
+   Cancel on screen */
 @media (max-height: 500px) and (orientation: landscape) {
   .settings-swap {
     display: flex;
@@ -264,9 +269,6 @@
   }
   .ui-dialog-body:has(.settings-swap) {
     margin-bottom: 12px;
-  }
-  .ui-dialog:has(.settings-swap) .ui-dialog-actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

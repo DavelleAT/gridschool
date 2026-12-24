@@ -59,19 +59,19 @@
     animation: fade-in var(--t-sheet) var(--glide);
   }
 }
-/* a phone held sideways: tighter, so a sheet with three answers shows whole */
-@media (max-height: 500px) {
+/* a phone held sideways: tighter, and the answers side by side, so a sheet with three of them shows whole */
+@media (max-height: 500px) and (orientation: landscape) {
   .ui-dialog {
-    padding-block: 16px calc(12px + var(--safe-b));
+    padding-block: 16px calc(16px + var(--safe-b));
   }
   .ui-dialog-actions {
-    grid-template-columns: 1fr 1fr;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 8px;
     margin-top: 14px;
   }
-  /* the main answer keeps a row of its own */
-  .ui-dialog-actions > :first-child:nth-last-child(odd) {
-    grid-column: 1 / -1;
+  .ui-dialog-actions .ui-btn {
+    padding-inline: 8px;
   }
 }
 /* in the page flow (the gallery) */
