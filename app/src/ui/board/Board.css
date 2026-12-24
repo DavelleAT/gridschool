@@ -219,7 +219,9 @@
     .m-trial,
     .is-done,
     .is-star,
-    .is-last
+    .is-last,
+    .m-no,
+    .m-fill
   )::after {
   content: '';
   position: absolute;
@@ -326,6 +328,21 @@
   border-radius: 9px;
   background: var(--open);
   transform: rotate(-38deg);
+}
+/* an empty square you picked that isn't part of the answer: flipped too, with its notes */
+.board-cell.m-no {
+  z-index: 1;
+}
+.board-cell.m-no::after {
+  background: var(--bad);
+  box-shadow: none;
+}
+.board-cell.m-no :is(.board-notes, .board-marks, .board-big-note i) {
+  color: var(--bad-ink);
+}
+/* one of several squares to fill: pink, and the one being filled has the outline */
+.board-cell.m-fill::after {
+  background: var(--open-soft);
 }
 /* a number a hint isn't about */
 .board-cell.m-quiet .board-digit {
@@ -471,10 +488,26 @@
   border-radius: 3px;
   box-shadow: 0 0 0 1px var(--seen);
 }
-:is(.board-notes i, .board-marks b).n-cut {
+/* a note that's wrong is flipped, like a wrong number */
+:is(.board-notes i, .board-marks b, .board-big-note i):is(.n-no, .n-keep) {
+  background: var(--bad);
+  color: var(--bad-ink);
+}
+.board-notes i:is(.n-no, .n-keep) {
+  width: 94%;
+  height: 94%;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+}
+.board-marks b:is(.n-no, .n-keep) {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--bad);
+}
+:is(.board-notes i, .board-marks b):is(.n-cut, .n-keep) {
   position: relative;
 }
-:is(.board-notes i, .board-marks b).n-cut::after {
+:is(.board-notes i, .board-marks b):is(.n-cut, .n-keep)::after {
   content: '';
   position: absolute;
   left: -22%;
@@ -524,7 +557,7 @@
   outline-color: var(--seen-ink);
 }
 /* a wrong square keeps its pink outline, with the ring inside it */
-.board-cell.is-wrong:focus-visible {
+.board-cell:is(.is-wrong, .m-no):focus-visible {
   outline: 2px solid var(--bad-ink);
   outline-offset: -5px;
 }

@@ -2,41 +2,9 @@
 // puzzles, played by the coach from the first hint to the last, until every skill has given one.
 import { describe, expect, it } from 'vitest';
 import { T, playHint, playPuzzle, playWhy, startPlay, type PlayGame, type Technique } from '../../engine';
-import { hintView, type HintView } from './hintView';
+import { missing } from '../boardWords';
+import { hintView } from './hintView';
 import { wrongSquares } from './model';
-
-const NEVER = /\b(red|blue|orange|purple|yellow|gold|amber|violet|teal|sun|dashed|hatched|shaded|ringed)\b/i;
-
-/** What a player can point at on this board, by the words a hint may use for it. */
-function shows(v: HintView | null, wrong: number): Record<string, boolean> {
-  const marks = Object.values(v?.marks ?? {}).flat();
-  const cut = Object.values(v?.noteMarks ?? {}).some((m) => Object.values(m ?? {}).includes('cut'));
-  return {
-    green: !!v && (v.awake.length > 0 || v.beams.some((b) => !b.outline) || /proof|circle/.test(marks.join())),
-    pink: /alone|diamond/.test(marks.join()),
-    circle: marks.includes('circle'),
-    diamond: marks.includes('diamond'),
-    outlined: !!v?.beams.some((b) => b.outline),
-    'crossed out': cut || wrong > 0,
-    'marked squares': /proof|circle|diamond/.test(marks.join()),
-  };
-}
-const NAMES: [RegExp, string][] = [
-  [/\bgreen\b/i, 'green'],
-  [/\bpink\b/i, 'pink'],
-  [/\bcircles?\b/i, 'circle'],
-  [/\bdiamonds?\b/i, 'diamond'],
-  [/\boutlined?\b/i, 'outlined'],
-  [/\bcrossed[- ]out\b/i, 'crossed out'],
-  [/\bmarked squares\b/i, 'marked squares'],
-];
-/** What the words name that the board doesn't show. */
-function missing(text: string, v: HintView | null, wrong = 0): string[] {
-  const on = shows(v, wrong);
-  return [NEVER.exec(text)?.[0] ?? '', ...NAMES.flatMap(([re, k]) => (re.test(text) && !on[k] ? [k] : []))].filter(
-    Boolean,
-  );
-}
 
 /** Every hint of a puzzle, all three rungs, then Do it; and the reason under each number the coach puts in. */
 async function play(L: number, n: number, learned: Technique[] | undefined, seen: Set<Technique>, wrongs: string[]) {

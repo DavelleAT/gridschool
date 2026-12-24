@@ -73,7 +73,8 @@ export function askCells(q: Question): ReadonlySet<number> {
 export const placeGiven = (q: Question) =>
   q.kind === 'place' && (q.x.t === S.CENTER || (q.mode === 'learn' && q.x.t !== S.TOGETHER && q.x.t !== S.CORNER));
 
-export function askView(q: Question): AskBoard {
+/** `ruled`: squares already tried on this question, each with the small x (only where one square is the answer). */
+export function askView(q: Question, ruled: ReadonlySet<number> = new Set()): AskBoard {
   const { kind, x } = q;
   const { t, move: mv, facts: f } = x;
   const over = isOver(q);
@@ -219,7 +220,9 @@ export function askView(q: Question): AskBoard {
 
   if (finding && !over) {
     if (t === S.SCAN) {
-      for (const i of askCells(q)) mark(i, 'open', 'could be here');
+      for (const i of askCells(q))
+        if (ruled.has(i)) mark(i, 'out', 'not this one');
+        else mark(i, 'open', 'could be here');
       if (ex === 0) lit(x.evidence?.blockers ?? [], 'rules squares out');
     } else if (t === S.CORNER) {
       if (ex === 0) lit(x.evidence?.blockers ?? [], 'rules squares out');
@@ -273,8 +276,8 @@ export function askView(q: Question): AskBoard {
     for (const i of q.cells ?? []) {
       noted[i] = over ? numbersIn(all[i] ?? 0) : [...(q.notesBy?.[i] ?? [])].sort((a, b) => a - b);
       if (over) lit([i], 'answer');
-      else mark(i, 'open', i === q.cell ? 'picked' : 'to fill');
-      if (!over && i === q.cell) mark(i, 'ring');
+      else if (i === q.cell) mark(i, 'open', 'the one you’re filling');
+      else mark(i, 'fill', 'a pink square');
     }
   }
   if (kind === 'place') {
@@ -408,10 +411,11 @@ export function askView(q: Question): AskBoard {
     outlined.clear();
     outline(show.outline);
   }
-  for (const i of show.miss ?? []) mark(i, 'ring', 'outlined');
+  // the square being filled has its outline already
+  for (const i of show.miss ?? []) if (kind !== 'notesMulti') mark(i, 'ring', 'outlined');
   for (const id of show.badNotes ?? []) {
     const [i, d] = id.split(':').map(Number) as [number, number];
-    note(i, d, 'no');
+    note(i, d, kind === 'cut' ? 'keep' : 'no');
     says[i] = [says[i]?.replace(new RegExp(`(, )?${String(d)} to erase`), ''), `${String(d)} is wrong`]
       .filter(Boolean)
       .join(', ');
