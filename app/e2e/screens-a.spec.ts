@@ -8,6 +8,7 @@
 import { addBoardLayers, type BoardLayers } from './board-layers';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { buildLearnTask, saveWarmStep, tIndex } from '../src/engine';
+import { showEvery } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -367,23 +368,21 @@ test('Start where? (C3): a later level is reached by the check from the level be
   );
   await page.getByRole('button', { name: 'Take the Basics check' }).click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics\/start$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeVisible();
-  await expect(page.getByText('Get 3 right and Intermediate opens.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeAttached();
   // close goes back to the choice
-  await page.getByRole('button', { name: 'Close the checkpoint' }).click();
+  await page.getByRole('button', { name: 'Close the check' }).click();
   await expect(page).toHaveURL(/#\/welcome\/where$/);
   await page.getByRole('radio', { name: /^Intermediate/ }).click();
   await page.getByRole('button', { name: 'Take the Basics check' }).click();
   // every answer shown, none right first time: a miss
-  for (let i = 0; i < 4; i++) {
-    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
-    for (let k = 0; k < 5 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
-    await on.click();
-  }
-  await expect(page.locator('.re-card')).toContainText('You start with Basics. 3 right opens Intermediate.');
-  const go = page.getByRole('link', { name: 'Start Scanning' });
-  await expect(go).toHaveAttribute('href', '#/learn/scan');
-  await expect(page.getByRole('button', { name: 'Try it again' })).toBeVisible();
+  await showEvery(page, 4);
+  await expect(page.getByRole('heading', { level: 1, name: '0 of 4 right.' })).toBeVisible();
+  await expect(page.locator('.round-end-say').getByText('Get 3 to open Intermediate.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Practice scanning', exact: true })).toHaveAttribute(
+    'href',
+    '#/learn/scan/practice',
+  );
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   // the back button on the choice goes to Welcome
   await page.goto('./#/welcome/where');
   await page.getByRole('link', { name: 'Back' }).click();

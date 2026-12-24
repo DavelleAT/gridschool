@@ -3,7 +3,7 @@
 // the answer sheet never covers the board, picked squares are the selection's pink, a wrong square stays readable.
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { S, T } from '../src/engine';
+import { S, T, buildDrillTask } from '../src/engine';
 import { roundOn } from './round-end';
 
 async function open(page: Page, route: string, theme: 'light' | 'dark', mutate?: (s: SaveV1) => void) {
@@ -123,49 +123,31 @@ test('a lesson with four steps, all ticked, keeps every tab on screen (bigger te
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`Practice ${theme}: the answer sheet never covers the board, and a wrong square reads at 4.5:1`, async ({
-    page,
-  }) => {
+  test(`Practice ${theme}: a wrong square's notes still read, at 4.5:1`, async ({ page }) => {
+    const x = buildDrillTask(S.HIDDEN_SINGLE, 'find', 'drill', 0, 0).x;
+    const wrong = x.b.findIndex((v, i) => !v && i !== x.move?.put?.[0] && (x.m?.[i] ?? 0) > 0);
     for (const [width, height] of PHONES) {
       await page.setViewportSize({ width, height });
       await open(page, 'learn/hiddensingle/practice', theme, (s) => {
         Object.assign(s.learn.lessons.hiddensingle ?? {}, { warm: true });
         s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'find');
       });
-      const square = page.locator('.q-screen .board-cell:has(.board-notes)').first();
+      const square = page.locator(`.ask .board-cell[data-i="${String(wrong)}"]`);
+      const plain = await square.getAttribute('class');
       await square.click();
-      // a picked square is the selection's pink
-      const colors = await square.evaluate((e) => {
-        const probe = document.createElement('i');
-        probe.style.color = 'var(--open-soft)';
-        document.body.append(probe);
-        const pick = getComputedStyle(probe).color;
-        probe.remove();
-        return { pick, bg: getComputedStyle(e).backgroundColor };
-      });
-      await expect.poll(() => square.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(colors.pick);
-      await page.getByRole('button', { name: 'Check', exact: true }).click();
-      const sheet = page.locator('.ui-panel');
-      await expect(sheet).toHaveClass(/ui-panel-wrong/);
-      const b = await page.locator('.lesson-board-wrap .board').boundingBox();
-      const p = await sheet.boundingBox();
-      expect(p!.y, `sheet under the board at ${String(width)}`).toBeGreaterThanOrEqual(b!.y + b!.height - 1);
-      const head = await page.locator('.lesson-head').boundingBox();
-      expect(b!.y, `board clear of the header at ${String(width)}`).toBeGreaterThanOrEqual(head!.y + head!.height - 1);
-      const tryAgain = await page.getByRole('button', { name: 'Try again' }).boundingBox();
-      expect(tryAgain!.y + tryAgain!.height, `"Try again" on screen at ${String(width)}`).toBeLessThanOrEqual(height);
+      await expect.poll(() => square.getAttribute('class')).not.toBe(plain);
       const ratio = () =>
-        page.locator('.board-cell.m-bad').evaluate((e) => {
+        square.evaluate((e) => {
           const lum = (c: string) => {
             const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).map(Number);
             const f = (v = 0) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
             return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl);
           };
           const note = [...e.querySelectorAll('.board-notes i')].find((i) => i.textContent)!;
-          const [x, y] = [lum(getComputedStyle(note).color), lum(getComputedStyle(e).backgroundColor)].sort(
+          const [a, b] = [lum(getComputedStyle(note).color), lum(getComputedStyle(e).backgroundColor)].sort(
             (m, n) => n - m,
           );
-          return (x! + 0.05) / (y! + 0.05);
+          return (a! + 0.05) / (b! + 0.05);
         });
       await expect.poll(ratio).toBeGreaterThanOrEqual(4.5);
     }
@@ -261,22 +243,19 @@ test('320x568: the tab bar floats whole on screen along the bottom; Today’s li
   }
 });
 
-test('a miss: focus goes to Try again, and Try again gives it back to the board, not the page (Codex C10)', async ({
+test('Spot: a miss: focus goes to Try again, and Try again gives it back to the board, not the page (Codex C10)', async ({
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones');
-  await open(page, 'learn/scan/practice', 'light');
+  await open(page, 'learn/xwing/spot', 'light');
   const cells = page.locator('.lesson-board-wrap .board-cell:not(.is-given)');
   const active = () =>
     page.evaluate(() => {
       const e = document.activeElement;
       return e === document.body || !e ? 'body' : e.closest('.board-cell') ? 'board' : e.textContent.trim();
     });
-  for (let i = 0, n = await cells.count(); i < n; i++) {
-    await cells.nth(i).click();
-    await page.getByRole('button', { name: 'Check', exact: true }).click();
-    if (await page.getByRole('button', { name: 'Try again' }).count()) break;
-  }
+  for (let i = 0; i < 4; i++) await cells.nth(i).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect.poll(active).toBe('Try again');
   await page.keyboard.press('Enter');

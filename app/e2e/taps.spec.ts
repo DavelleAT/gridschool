@@ -4,8 +4,6 @@
 // and then tapped for real near its bottom edge.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { S, type DrillKind, type Technique } from '../src/engine';
-import { roundOn } from './round-end';
 
 async function open(page: Page, route: string, mutate?: (s: SaveV1) => void) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -140,27 +138,20 @@ for (const [w, h] of SIZES) {
 // Codex R3 #1: the steps' tap areas reached 13px under the header, over row 1 of a pinned Practice board (a tap there
 // opened Use it). Each step is now a real 44px row inside the header, under Close's lip: nothing under the header
 // opens a step, and the board's first row takes its own taps, scrolled to the middle or the end
-const round = (id: string, t: Technique, kind: DrillKind) => (s: SaveV1) => {
-  s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? {}), warm: true } as never;
-  s.learn.sessions[`drill:${id}:drill`] = roundOn(t, kind);
-};
 for (const [w, h] of [...SIZES, [375, 667]] as const) {
-  test(`${String(w)}x${String(h)}: the lesson steps take taps only in their own 44px row; row 1 of a scrolled Practice board takes its own (Codex R3 #1)`, async ({
+  test(`${String(w)}x${String(h)}: the lesson steps take taps only in their own 44px row; row 1 of a scrolled question's board takes its own (Codex R3 #1)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: w, height: h });
-    for (const [id, t, kind] of [
-      ['notes', S.NOTES, 'notes'],
-      ['hiddensingle', S.HIDDEN_SINGLE, 'explain'],
-    ] as const) {
-      await open(page, `learn/${id}/practice`, round(id, t, kind));
+    for (const route of ['learn/notes/useit', 'learn/xwing/spot']) {
+      await open(page, route);
       await page.locator('.lesson-board-wrap .board').waitFor();
       for (const to of ['middle', 'end'] as const) {
         await page.evaluate((to) => {
           const max = document.documentElement.scrollHeight - innerHeight;
           window.scrollTo(0, to === 'end' ? max : Math.round(max / 2));
         }, to);
-        const at = `${id} ${to}`;
+        const at = `${route} ${to}`;
         const r = await page.evaluate(() => {
           const head = document.querySelector('.lesson-head')!.getBoundingClientRect();
           const close = document.querySelector('.lesson-head > .icon-btn')!.getBoundingClientRect();
@@ -199,7 +190,7 @@ for (const [w, h] of [...SIZES, [375, 667]] as const) {
       if (pinned) {
         const b = (await page.locator('.lesson-board-wrap .board-cell').nth(4).boundingBox())!;
         await page.mouse.click(b.x + b.width / 2, b.y + 3);
-        await expect(page).toHaveURL(new RegExp(`#/learn/${id}/practice$`));
+        await expect(page).toHaveURL(new RegExp(`#/${route}$`));
       }
     }
   });

@@ -1,4 +1,6 @@
-// A finished Practice round for the round-end tests: Hidden singles, six questions answered as `kinds` says.
+// Practice for the browser tests: rounds to open on (any question, a finished round), and the question screen's own
+// buttons.
+import { expect, type Page } from '@playwright/test';
 import {
   S,
   buildDrillTask,
@@ -88,4 +90,25 @@ export function lastAnswered(kinds: Kind[]) {
   const plan = base.plan.slice(0, kinds.length + 1);
   const last = { ...task, qi: kinds.length, state: 'right' as const, tries: 0, hint: 0 };
   return savePractice({ ...base, plan, i: kinds.length, task: last, hist });
+}
+
+/** The question screen's one help button: Hint, Where?, Show me, then Do it (Not sure in a level check). */
+export const helpButton = (page: Page) => page.locator('.ask [data-lesson-key="hint"]');
+/** The way on once a question is over. */
+export const onward = (page: Page) =>
+  page.locator('.ask .ask-foot').getByRole('button', { name: /^(Next|See results)/ });
+
+/** Takes the help until the answer is shown. */
+export async function showAnswer(page: Page) {
+  await expect(helpButton(page).or(onward(page)).first()).toBeVisible();
+  for (let k = 0; k < 6 && !(await onward(page).count()); k++) await helpButton(page).click();
+  await expect(onward(page)).toBeVisible();
+}
+/** A level check, or a round, with every answer shown. */
+export async function showEvery(page: Page, questions: number) {
+  for (let i = 0; i < questions; i++) {
+    await expect(page.getByRole('img', { name: `Question ${String(i + 1)} of ${String(questions)}` })).toBeVisible();
+    await showAnswer(page);
+    await onward(page).click();
+  }
 }

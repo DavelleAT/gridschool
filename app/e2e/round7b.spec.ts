@@ -1,8 +1,6 @@
 // Review 4, round 7b: the small celebrations, components and wording fixes, one check each.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
-import { S, buildDrillTask, pool, type Technique } from '../src/engine';
-import { roundOn } from './round-end';
 
 /** Opens the app once (it writes a fresh save), changes the save, then opens the route. */
 async function open(page: Page, route: string, mutate?: (s: SaveV1) => void) {
@@ -258,80 +256,5 @@ test.describe('F1, sideways', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
     await expect(page.locator('.stage .board')).toBeVisible();
     await expect.poll(puzzle).toBe(1);
-  });
-});
-
-// #4: at 320x568 one reason showed and Check covered the rest, with little to say so
-test.describe('F4, the smallest phone', () => {
-  test.use({ viewport: { width: 320, height: 568 } });
-  const why = (id: string, t: Technique, idx: number) => (s: SaveV1) => {
-    lesson(id)(s);
-    s.learn.sessions[`drill:${id}:drill`] = roundOn(t, 'explain', idx);
-  };
-  test('every why question and every reason takes two lines at most', async ({ page }) => {
-    await open(page, 'learn/xwing/practice', why('xwing', S.XWING, 2));
-    await expect(page.locator('.q-choice')).toHaveCount(4);
-    await page.evaluate(() => document.fonts.ready);
-    const asked = Object.values(S).flatMap((t) =>
-      t === S.TOGETHER ? [] : pool(t, 'drill').flatMap((_, i) => buildDrillTask(t, 'explain', 'drill', i).opts ?? []),
-    );
-    // CI's Linux text runs about 0.7px a letter wider than a Mac's or a phone's; a Mac checks at that width too
-    if (process.platform === 'darwin')
-      await page.addStyleTag({ content: '.q-choice, .q-title { letter-spacing: 0.75px }' });
-    const long = await page.evaluate(
-      ([titles, reasons]) => {
-        // the real question and the real reason, with each text in turn
-        const lines = (el: HTMLElement, text: string) => {
-          el.textContent = text;
-          const r = document.createRange();
-          r.selectNodeContents(el);
-          return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-        };
-        const title = document.querySelector<HTMLElement>('.q-title');
-        const reason = document.querySelector<HTMLElement>('.q-choice > span:not(.q-choice-mark)');
-        if (!title || !reason) throw new Error('no question');
-        return [...titles.filter((t) => lines(title, t) > 2), ...reasons.filter((t) => lines(reason, t) > 2)];
-      },
-      [[...new Set(asked.map((o) => o.q))], [...new Set(asked.flatMap((o) => o.all.map((a) => a.text)))]] as const,
-    );
-    expect(long).toEqual([]);
-  });
-  test('the bar says how many reasons are still under Check, and a tap brings up the last ones', async ({ page }) => {
-    await open(page, 'learn/xwing/practice', why('xwing', S.XWING, 2));
-    const reasons = page.locator('.q-choice');
-    await expect(reasons).toHaveCount(4);
-    const whole = () =>
-      page.evaluate(() => {
-        const top = document.querySelector('.lesson-board-wrap')?.getBoundingClientRect().bottom ?? 0;
-        const bottom = document.querySelector('.q-bar')?.getBoundingClientRect().top ?? 0;
-        return [...document.querySelectorAll('.q-choice')].filter((e) => {
-          const r = e.getBoundingClientRect();
-          return r.top >= top - 1 && r.bottom <= bottom + 1;
-        }).length;
-      });
-    const more = page.locator('.q-more');
-    const first = await whole();
-    expect(first).toBeGreaterThanOrEqual(1);
-    await expect(more).toHaveText(`${String(4 - first)} more`);
-    await expect(more).toBeInViewport({ ratio: 1 });
-    // it covers neither the reason that shows nor Check
-    const box = async (l: Locator) => {
-      const b = await l.boundingBox();
-      if (!b) throw new Error('no box');
-      return b;
-    };
-    const [m, one, check] = [
-      await box(more),
-      await box(reasons.first()),
-      await box(page.getByRole('button', { name: 'Check', exact: true })),
-    ];
-    expect(m.y).toBeGreaterThanOrEqual(one.y + one.height - 2);
-    expect(m.y + m.height).toBeLessThanOrEqual(check.y + 1);
-    await more.click();
-    await expect(more).toHaveCount(0);
-    // three on this phone; two, if fonts set taller
-    await expect.poll(whole).toBeGreaterThanOrEqual(2);
-    expect(await whole()).toBeGreaterThan(first);
-    await expect(reasons.last()).toBeInViewport({ ratio: 1 });
   });
 });

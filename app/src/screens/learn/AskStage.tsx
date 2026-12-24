@@ -161,7 +161,8 @@ export function AskStage(props: AskStageProps) {
       const plain = tall();
       el.dataset.tight = '';
       if (tall() === plain) delete el.dataset.tight;
-      el.style.minHeight = `${String(el.offsetHeight)}px`;
+      // rounded up: a part of a pixel less later would move the board
+      el.style.minHeight = `${String(Math.ceil(el.getBoundingClientRect().height))}px`;
     },
   });
   const measuring = !fit;

@@ -25,7 +25,17 @@ import {
   type UseItNotes,
 } from '../src/engine';
 import { spotSettingsOf } from '../src/screens/learn/spotSettings';
-import { finishedRound, lastAnswered, nextWrongUseIt, roundOn, solvedUseIt, type Kind } from './round-end';
+import {
+  finishedRound,
+  lastAnswered,
+  nextWrongUseIt,
+  onward,
+  roundOn,
+  showAnswer,
+  showEvery,
+  solvedUseIt,
+  type Kind,
+} from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -143,7 +153,8 @@ async function lowContrast(page: Page) {
       if (!r.width || !r.height) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.99) continue;
-      const fg = rgba(cs.color);
+      // a hollow number is its outline
+      const fg = rgba(parseFloat(cs.webkitTextStrokeWidth) > 0 ? cs.webkitTextStrokeColor : cs.color);
       const bg = under(el);
       if (!fg || !bg) continue;
       const mixed = fg.slice(0, 3).map((v, k) => v * fg[3] + (bg[k] ?? 0) * (1 - fg[3]));
@@ -192,13 +203,18 @@ const SCREENS: { name: string; route: string; board: boolean; ready: string; mut
   { name: 'Learn path', route: 'learn', board: false, ready: 'Learn' },
   { name: 'Watch', route: 'learn/xwing/watch', board: true, ready: 'X-Wing' },
   // an Intermediate skill: its title was too faint at 2.92:1 (D3)
-  { name: 'Warm-up, Intermediate', route: 'learn/pointing/practice', board: true, ready: 'Pointing pairs' },
-  { name: 'Warm-up', route: 'learn/hiddensingle/practice', board: true, ready: 'Hidden singles' },
+  {
+    name: 'Warm-up, Intermediate',
+    route: 'learn/pointing/practice',
+    board: true,
+    ready: 'Pointing pairs & triples: warm-up',
+  },
+  { name: 'Warm-up', route: 'learn/hiddensingle/practice', board: true, ready: 'Hidden singles: warm-up' },
   {
     name: 'Practice',
     route: 'learn/hiddensingle/practice',
     board: true,
-    ready: 'Hidden singles',
+    ready: 'Hidden singles: Practice',
     mutate: (s) => {
       Object.assign(s.learn.lessons.hiddensingle ?? {}, { warm: true });
     },
@@ -278,6 +294,8 @@ for (const [id, title, on] of [
       for (const k of ['scan', 'corner', 'notes', 'elim', 'nakedsingle'])
         Object.assign(s.learn.lessons[k] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
     });
+    // Learn is up first: a page's first screen doesn't take the focus
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
     if (id === 'swordfish') await page.goto('./#/learn/swordfish/watch');
     else await page.getByLabel(new RegExp(`: ${title}$`)).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
@@ -311,13 +329,11 @@ test('Learn: Close on a lesson steps back, so browser Back goes to Today, not th
   await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   await page.getByLabel(/: Scanning$/).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
-  // going on to Practice, or to another part from its chip, is the same trip
+  // going on to Practice is the same trip
   await expect(page.locator('.teach-words h2')).toBeVisible();
   for (let k = 1; k < 11; k++) await page.keyboard.press('ArrowRight');
   await page.getByRole('button', { name: 'Practice', exact: true }).click();
   await expect(page).toHaveURL(/#\/learn\/scan\/practice$/);
-  await page.locator('.lesson-stage').nth(2).click();
-  await expect(page).toHaveURL(/#\/learn\/scan\/useit$/);
   await page.getByLabel('Close the lesson').click();
   await expect(page).toHaveURL(/#\/learn$/);
   await page.goBack();
@@ -331,33 +347,13 @@ test('Learn: Close on a lesson opened straight from its address goes to Learn', 
   await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
 });
 
-test('Lesson keys (hunt B4): Enter steps Watch on; in Practice H takes the next hint, S only Show me, Escape closes the panel and then the lesson', async ({
-  page,
-}) => {
+// Practice's keys: ask.spec.ts
+test('Lesson keys (hunt B4): Enter steps Watch on; Escape leaves the lesson', async ({ page }) => {
   await open(page, 'learn/scan/watch');
   await expect.poll(() => watchStep(page)).toBe(1);
   await page.locator('#screen-title').focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => watchStep(page)).toBe(2);
-  await page.goto('./#/learn/hiddensingle/practice');
-  await page.getByRole('button', { name: 'Skip warm-up' }).click();
-  await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
-  await page.locator('#screen-title').focus();
-  const hintLine = page.locator('.ui-hint-text');
-  await expect(hintLine).toHaveClass(/is-empty/);
-  await page.keyboard.press('s'); // nothing offers Show me yet
-  await expect(hintLine).toHaveClass(/is-empty/);
-  await page.keyboard.press('h');
-  await expect(hintLine).not.toHaveClass(/is-empty/);
-  // a wrong answer brings up the panel: Escape closes it, a second Escape leaves the lesson
-  await page.locator('.board [aria-label*="empty"]').first().click();
-  await page.getByRole('button', { name: 'Check', exact: true }).click();
-  await page.locator('#screen-title').focus();
-  const panel = page.locator('.ui-panel');
-  if (await panel.count()) {
-    await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
-  }
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/#\/learn$/);
 });
@@ -374,38 +370,12 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
       });
   const start = async (page: Page, route: string) => {
     await open(page, route);
-    if (route.endsWith('practice')) await page.getByRole('button', { name: 'Skip warm-up' }).click();
     await page.locator('.board').first().waitFor();
   };
 
-  test('Practice refits after the fonts finish loading', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    let release!: () => void;
-    const delayed = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route(/\.woff2$/, async (route) => {
-      await delayed;
-      await route.continue();
-    });
-    await page.goto('./#/learn/scan/practice', { waitUntil: 'domcontentloaded' });
-    const wrap = page.locator('.lesson-board-wrap');
-    await expect(wrap).toBeVisible();
-    expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
-    // Stand in for a stale measurement. Only a fresh fit writes the CSS variable.
-    await wrap.evaluate((el) => {
-      (el as HTMLElement).style.setProperty('--q-board', '1px');
-    });
-    release();
-    await page.evaluate(() => document.fonts.ready);
-    await expect
-      .poll(() => wrap.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--q-board'))))
-      .toBeGreaterThan(200);
-    await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeInViewport({ ratio: 1 });
-  });
-  test('laptop 1280x800: Practice and Spot keep the whole board and Check in one view (B1)', async ({ page }) => {
+  test('laptop 1280x800: Spot keeps the whole board and Check in one view (B1)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    for (const route of ['learn/hiddensingle/practice', 'learn/xwing/spot']) {
+    for (const route of ['learn/xwing/spot']) {
       await start(page, route);
       const b = await box(page, '.lesson-board-wrap .board');
       const c = await box(page, '.q-bar');
@@ -415,11 +385,11 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
     }
   });
 
-  test('sideways 874x402: Practice, Spot and Use it boards fit the height; Use it keys beside the board (B2)', async ({
+  test('sideways 874x402: Spot and Use it boards fit the height; Use it keys beside the board (B2)', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 874, height: 402 });
-    for (const route of ['learn/hiddensingle/practice', 'learn/xwing/spot', 'learn/scan/useit']) {
+    for (const route of ['learn/xwing/spot', 'learn/scan/useit']) {
       await start(page, route);
       const b = await box(page, '.board');
       expect(b.height, `${route}: board height`).toBeLessThanOrEqual(402 - 16);
@@ -427,176 +397,6 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
     const b = await box(page, '.board');
     const pad = await box(page, '.number-pad');
     expect(pad.left).toBeGreaterThanOrEqual(b.right);
-  });
-
-  // design review B3 and Bob's addendum: on upright phones every kind of question fits: the whole board, the
-  // answers, the hint line and Check, and nothing (the bar) sits over the keys
-  for (const [w, h] of [
-    [402, 874],
-    [375, 667],
-  ] as const) {
-    for (const [id, t, kind] of [
-      ['hiddensingle', S.HIDDEN_SINGLE, 'explain'],
-      ['hiddensingle', S.HIDDEN_SINGLE, 'place'],
-      ['hiddensingle', S.HIDDEN_SINGLE, 'find'],
-      ['elim', S.ELIM, 'cut'],
-      ['notes', S.NOTES, 'notes'],
-    ] as const) {
-      test(`phone ${String(w)}x${String(h)}: a ${kind} question fits, with Check in view and nothing over the keys (B3)`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width: w, height: h });
-        await open(page, `learn/${id}/practice`, 'light', (s) => {
-          s.learn.lessons[id] = { ...(s.learn.lessons[id] ?? {}), warm: true } as never;
-          s.learn.sessions[`drill:${id}:drill`] = roundOn(t, kind);
-        });
-        await page.locator('.lesson-board-wrap .board').waitFor();
-        if (kind === 'place' || kind === 'cut' || kind === 'notes')
-          await page.locator('.board [aria-label*="empty"], .board .board-cell:not(.is-given)').first().click();
-        await page.locator('.ui-hint button').click();
-        await page.evaluate(() => {
-          window.scrollTo(0, 0);
-        });
-        const b = await box(page, '.lesson-board-wrap .board');
-        const bar = await box(page, '.q-bar');
-        const hint = await box(page, '.ui-hint');
-        expect(b.top, 'board in view').toBeGreaterThanOrEqual(0);
-        const column = await page.locator('.lesson-board-wrap').evaluate((el) => el.clientWidth);
-        expect(b.right - b.left, 'board at least 72% of its column, rounded down').toBeGreaterThanOrEqual(
-          Math.floor(column * 0.72),
-        );
-        // a short phone may not fit it all: then the rest scrolls under the pinned board, between it and Check (B6)
-        const over = await page.locator('.lesson-board-wrap[data-over]').count();
-        if (h >= 800) expect(over, 'everything fits on a tall phone').toBe(0);
-        // with headroom: a little taller text (Linux fonts, CI) must still fit, so the board has 40px to give
-        if (h >= 800) {
-          const full = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
-          expect(b.right - b.left - full * 0.72, 'board can give 40px before the floor').toBeGreaterThanOrEqual(40);
-        }
-        expect(bar.bottom, 'Check in view').toBeLessThanOrEqual(h + 0.5);
-        if (!over) expect(hint.bottom, 'hint line above the bar').toBeLessThanOrEqual(bar.top + 1);
-        // scrolled to the end, nothing is left under the bar
-        await page.evaluate(() => {
-          window.scrollTo(0, document.documentElement.scrollHeight);
-        });
-        const hintEnd = await box(page, '.ui-hint');
-        const barEnd = await box(page, '.q-bar');
-        expect(hintEnd.bottom, 'hint line above the bar').toBeLessThanOrEqual(barEnd.top + 1);
-        const last = page.locator('.q-keys .number-pad-key, .q-choice').last();
-        if (await last.count()) {
-          const k = await last.boundingBox();
-          expect(k && k.y + k.height <= barEnd.top + 1, 'nothing under the bar').toBe(true);
-        }
-      });
-    }
-  }
-
-  // B8 (was re-check N3): Check with nothing to check says so in the instruction's own place, so the board, the hint
-  // line and Check don't move or change size; a hint already taken stays
-  for (const [w, h] of [
-    [402, 874],
-    [375, 667],
-    [320, 568],
-  ] as const) {
-    for (const kind of ['place', 'explain'] as const)
-      test(`phone ${String(w)}x${String(h)}: a ${kind} question's "first" note moves nothing (B8)`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width: w, height: h });
-        await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-          s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-          s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, kind);
-        });
-        await page.locator('.lesson-board-wrap .board').waitFor();
-        await page.locator('.ui-hint button').click();
-        const hintWords = (await page.locator('.ui-hint-words').innerText()).trim();
-        const where = async () => {
-          const b = await box(page, '.lesson-board-wrap .board');
-          const check = await box(page, '.q-bar .ui-btn:last-child');
-          // the board stays put (pinned, on a short phone) and Check keeps its size (at 320, a three-line hint plus
-          // the note is a line taller: the pinned bar may then slide down to the bottom edge, still whole in view)
-          return { board: b, checkW: check.right - check.left };
-        };
-        const before = await where();
-        await page.getByRole('button', { name: 'Check' }).click();
-        const note = kind === 'place' ? 'Choose a square and a number first.' : 'Pick an answer first.';
-        await expect(page.locator('.q-issue')).toHaveText(note);
-        // seen, not only inside the window: its centre is its own, not the pinned board's or bar's. Where its place
-        // had scrolled under them, the page scrolls just enough to show it (Codex R3 #3)
-        await expect
-          .poll(() =>
-            page.locator('.q-issue').evaluate((e) => {
-              const r = e.getBoundingClientRect();
-              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              return !!hit && (e.contains(hit) || hit.contains(e));
-            }),
-          )
-          .toBe(true);
-        // (the page may settle the board onto its pin: Playwright's own scroll to Hint can leave it a pixel or two off)
-        const after = await where();
-        expect(after.checkW, 'Check keeps its size').toBe(before.checkW);
-        expect(after.board.right - after.board.left, 'the board keeps its size').toBe(
-          before.board.right - before.board.left,
-        );
-        expect(Math.abs(after.board.top - before.board.top), 'the board stays put').toBeLessThanOrEqual(2);
-        // the hint taken before stays on screen
-        expect((await page.locator('.ui-hint-words').innerText()).trim()).toContain(hintWords);
-        const check = await box(page, '.q-bar .ui-btn:last-child');
-        expect(check.bottom, 'Check in view').toBeLessThanOrEqual(h + 0.5);
-      });
-  }
-
-  // B6 (was re-check N6, the bar after the keys): a short phone that can't fit it all keeps the board pinned under the
-  // header and Check pinned to the bottom; what's between them scrolls, and at the end nothing is under the bar
-  for (const [w, h] of [
-    [375, 667],
-    [320, 568],
-  ] as const) {
-    for (const kind of ['explain', 'place'] as const) {
-      test(`phone ${String(w)}x${String(h)}: a ${kind} question keeps the board and Check in view while the rest scrolls (B6)`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width: w, height: h });
-        await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-          s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-          s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, kind);
-        });
-        await page.locator('.lesson-board-wrap .board').waitFor();
-        const head = await box(page, '.lesson-head');
-        const check = page.getByRole('button', { name: 'Check' });
-        for (const to of ['top', 'end'] as const) {
-          await page.evaluate((to) => {
-            window.scrollTo(0, to === 'top' ? 0 : document.documentElement.scrollHeight);
-          }, to);
-          const b = await box(page, '.lesson-board-wrap .board');
-          const bar = await box(page, '.q-bar');
-          expect(b.top, `${to}: whole board under the header`).toBeGreaterThanOrEqual(head.bottom - 1);
-          expect(b.bottom, `${to}: whole board above Check`).toBeLessThanOrEqual(bar.top + 1);
-          await expect(check, `${to}: Check in view`).toBeInViewport({ ratio: 1 });
-        }
-        // the board's notes still read: a board that scrolls keeps 72% of the window's width (re-check N6, owner OK;
-        // Codex R3 #6)
-        const b = await box(page, '.lesson-board-wrap .board');
-        const col = await page.locator('.q-screen').evaluate((e) => e.clientWidth);
-        expect(b.right - b.left, 'board size').toBeGreaterThanOrEqual(Math.floor(Math.min(col, w * 0.72)));
-        const last = page.locator('.q-keys .number-pad-key, .q-choice').last();
-        const k = await last.boundingBox();
-        const bar = await page.locator('.q-bar').boundingBox();
-        expect(k && bar && k.y + k.height <= bar.y + 1, 'nothing under the bar').toBe(true);
-      });
-    }
-  }
-
-  test('phone 375x667: Check is in reach without scrolling (B7)', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await start(page, 'learn/hiddensingle/practice');
-    await page.locator('.board [aria-label*="empty"]').first().click();
-    await page.evaluate(() => {
-      window.scrollTo(0, 0);
-    });
-    const c = await box(page, '.q-bar');
-    // in view, pinned to the bottom, at every size (B6)
-    expect(c.bottom).toBeLessThanOrEqual(667 + 0.5);
   });
 });
 
@@ -648,63 +448,11 @@ test('Use it coach at 375 (re-check N11): the words start at the top of the card
   }
 });
 
-test('Practice why-question: after Do it, each wrong reason says why it is wrong, with no marker words (R3)', async ({
-  page,
-}) => {
-  await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-    s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-    s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'explain');
-  });
-  const rung = page.getByRole('button', { name: /^(Hint|Where\?|Show me|Do it)$/ });
-  for (let k = 0; k < 5; k++) {
-    const label = await rung.first().innerText();
-    await rung.first().click();
-    if (label === 'Do it') break;
-  }
-  const whys = page.locator('.q-choice-why');
-  await expect(whys.first()).toBeVisible();
-  await expect(whys).toHaveCount((await page.locator('.q-choice').count()) - 1);
-  for (const t of await whys.allInnerTexts()) expect(t).not.toMatch(/outlined|\(marked\)|\(red\)|shaded/);
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
-});
-
-test('Practice why-question: a wrong pick keeps its reason on its own row, and only that one (review2 #6)', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    await open(page, 'learn/hiddensingle/practice', theme, (s) => {
-      s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), warm: true } as never;
-      s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'explain');
-    });
-    const choices = page.locator('.q-choice');
-    await expect(choices.first()).toBeVisible();
-    let wrong = -1;
-    for (let k = 0; k < (await choices.count()) && wrong < 0; k++) {
-      await choices.nth(k).click();
-      await page.getByRole('button', { name: 'Check' }).click();
-      const again = page.getByRole('button', { name: 'Try again' });
-      if (await again.isVisible()) {
-        wrong = k;
-        await again.click();
-      } else break;
-    }
-    expect(wrong, 'a wrong option was picked').toBeGreaterThanOrEqual(0);
-    const whys = page.locator('.q-choice-why');
-    await expect(whys).toHaveCount(1);
-    await expect(choices.nth(wrong).locator('.q-choice-why')).toBeVisible();
-    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${theme}.png` });
-    // it's saved with the question
-    await page.reload();
-    await expect(page.locator('.q-choice').nth(wrong).locator('.q-choice-why')).toBeVisible();
-    await expect(page.locator('.q-choice-why')).toHaveCount(1);
-  }
-});
-
 test('Lesson stage chips on a laptop (re-check N15): at most 140px each, left-aligned under the title', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, 'learn/swordfish/practice', 'light', master);
+  await open(page, 'learn/swordfish/useit', 'light', master);
   await expect(page.locator('.lesson-stage')).toHaveCount(4);
   const chips = await page.locator('.lesson-stage').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   expect(chips).toHaveLength(4);
@@ -958,66 +706,6 @@ test('Watch it again (audit A4): a walkthrough watched to the end starts over, a
   expect(s.learn.lessons.xwing?.stage).toBe('drill');
 });
 
-// D27: a right answer's square is the intro's green, not the selection's pink
-for (const theme of ['light', 'dark'] as const)
-  test(`Practice ${theme}: a right answer's square turns green (D27)`, async ({ page }) => {
-    await open(page, 'learn/scan/practice', theme);
-    const area = page.locator('.lesson-board-wrap .board-cell.m-area:not(.is-given)');
-    await expect(area.first()).toBeVisible();
-    // tap the area's open squares until one is right; a wrong one goes back with Try again
-    for (let k = 0, n = await area.count(); k < n; k++) {
-      await area.nth(k).click();
-      await page.getByRole('button', { name: 'Check', exact: true }).click();
-      const tryAgain = page.getByRole('button', { name: 'Try again' });
-      await expect(tryAgain.or(page.getByText('Right!', { exact: false })).first()).toBeVisible();
-      if (await tryAgain.count()) {
-        await tryAgain.click();
-        continue;
-      }
-      break;
-    }
-    const sq = page.locator('.lesson-board-wrap.is-right .board-cell.m-answer');
-    await expect(sq).toHaveCount(1);
-    const seen = theme === 'light' ? 'rgb(34, 203, 144)' : 'rgb(59, 232, 168)';
-    await expect.poll(() => sq.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(seen);
-  });
-
-test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the answer, saved', async ({ page }) => {
-  test.setTimeout(60_000);
-  await open(page, 'learn/hiddensingle/practice');
-  await expect(page.getByText(/Warm-up, 1 of \d+/)).toBeVisible();
-  await page.getByRole('button', { name: 'Skip warm-up' }).click();
-  await expect(page.getByText(/Practice, 1 of \d+/)).toBeVisible();
-  // the mastery rule, said before the round, not only after it (audit E6), in the hint line beside Hint (C18)
-  // the goal in the top line from the start, the hint rule beside Hint (Codex R3 #3)
-  await expect(page.getByText(/^Practice, 1 of \d+ · Get 5 of \d+ right first time$/)).toBeVisible();
-  await expect(page.locator('.ui-hint-words')).toHaveText('Hints don’t count.');
-  await expect.poll(async () => (await readSave(page)).learn.lessons.hiddensingle?.warm).toBe(true);
-  // a Check with nothing picked says what to do first
-  await page.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(page.locator('.q-issue')).toBeVisible();
-  // heard through the app's live region (audit D3, D8), the line itself no longer a status that's inserted filled
-  await expect(page.locator('#app-live')).toHaveText((await page.locator('.q-issue').innerText()).trim());
-  await expect(page.locator('.q-issue')).not.toHaveAttribute('role', 'status');
-  // climb the ladder to the answer
-  for (let k = 0; k < 6; k++) {
-    const next = page.locator('.ui-hint button');
-    if (!(await next.count())) break;
-    await next.click();
-  }
-  await expect(page.getByRole('heading', { name: 'Here it is' })).toBeVisible();
-  await expect(page.locator('#app-live')).toHaveText(/^Here it is\. \S/);
-  await page
-    .getByRole('button', { name: /Next|One more like this/ })
-    .last()
-    .click();
-  await expect(page.getByText(/Practice, [12] of \d+/)).toBeVisible();
-  await expect.poll(async () => !!(await readSave(page)).learn.sessions['drill:hiddensingle:drill']).toBe(true);
-  await expect.poll(async () => (await readSave(page)).today.days.length).toBeGreaterThan(0);
-  await page.reload();
-  await expect(page.getByText(/Practice, [12] of \d+/)).toBeVisible();
-});
-
 test('Use it: the coach ladder; Show me and Do it stop the solve counting, and the card says why (T10)', async ({
   page,
 }) => {
@@ -1129,17 +817,6 @@ test('Full notes Use it: with every note right, the hints end without a Do it to
   await expect(page.locator('.ui-hint-words')).toHaveText('All the notes are right. Check them.');
   await expect(page.locator('.ui-hint .ui-btn')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Do it' })).toHaveCount(0);
-});
-
-test('Practice: with no hint before Do it, the line says Do it gives the answer (C6)', async ({ page }) => {
-  await open(page, 'learn/notes/practice');
-  await expect(page.getByText('Warm-up, 1 of 2')).toBeVisible();
-  await expect(page.locator('.ui-hint .ui-btn')).toHaveText('Do it');
-  await expect(page.locator('.ui-hint-words')).toHaveText('Stuck? Do it fills in the answer.');
-  // a question with hints keeps the usual line
-  await open(page, 'learn/scan/practice');
-  await expect(page.locator('.ui-hint .ui-btn')).toHaveText('Hint');
-  await expect(page.locator('.ui-hint-words')).toHaveText('Stuck? Try a hint.');
 });
 
 test('Use it: Start over is there after notes alone, and asks first (A15, B16)', async ({ page }) => {
@@ -1311,75 +988,14 @@ test('Spot practice ending mid-visit keeps its tab, ticked, until the lesson clo
   await expect(page.getByText('They leave Keep sharp too')).toHaveCount(0);
   await expect(tabs.getByRole('link', { name: 'Spot (done)' })).toBeVisible();
   // another step of the same visit: still there, ticked
-  await tabs.getByRole('link', { name: 'Practice' }).click();
-  await expect(page).toHaveURL(/#\/learn\/nakedsingle\/practice/);
+  await tabs.getByRole('link', { name: 'Use it' }).click();
+  await expect(page).toHaveURL(/#\/learn\/nakedsingle\/useit/);
   await expect(tabs.getByRole('link', { name: 'Spot (done)' })).toBeVisible();
   // a new visit: Spot practice has ended, so no tab
   await page.goto('about:blank');
-  await page.goto('./#/learn/nakedsingle/practice');
+  await page.goto('./#/learn/nakedsingle/useit');
   await expect(tabs.getByRole('link', { name: 'Practice' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: /Spot/ })).toHaveCount(0);
-});
-
-// C33 (Review 4): a wrong "why" said its reason twice, on its row and in the sheet. C34: after a miss then a right
-// answer, "Try another" didn't say what it does.
-test('Practice why: a wrong pick says why once; after a miss, "One more like this" (C33, C34)', async ({ page }) => {
-  await open(page, 'learn/scan/practice', 'light', (s) => {
-    s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
-    s.learn.sessions['drill:scan:drill'] = roundOn(S.SCAN, 'explain');
-  });
-  const all = buildDrillTask(S.SCAN, 'explain', 'drill', 0, 0).opts?.all ?? [];
-  const wrong = all.findIndex((o) => !o.right),
-    right = all.findIndex((o) => o.right);
-  const why = all[wrong]?.say?.join(' ') ?? '';
-  expect(why).not.toBe('');
-  const choices = page.getByRole('radio');
-  await choices.nth(wrong).click();
-  await page.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Not quite' })).toBeVisible();
-  // once: in the sheet, not on the row as well
-  await expect(page.getByText(why, { exact: true })).toHaveCount(1);
-  await expect(page.locator('.q-choice-why')).toHaveCount(0);
-  // the sheet gone, the row keeps the reason
-  await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.locator('.q-choice-why')).toHaveText(why);
-  await choices.nth(right).click();
-  await page.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /^Right!/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'One more like this' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Try another' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'One more like this' }).click();
-  await expect(page.getByText(/^Practice, 1 of 6 · Another question$/)).toBeVisible();
-});
-
-// C17 (Codex R5 #2): at 320 a Scanning why option ran on behind the Check bar before any sheet opened. Every board:
-// each option scrolls into full view, clear of the board above and the bar below, in at most two lines.
-test('Practice why at 320: every Scanning option can be read whole, in two lines at most (C17)', async ({ page }) => {
-  // 14 boards, three page loads each: CI's WebKit takes 1.4-1.9s a board, over the 20s default
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 320, height: 568 });
-  for (let idx = 0; idx < pool(S.SCAN, 'drill').length; idx++) {
-    await open(page, 'learn/scan/practice', 'light', (s) => {
-      s.learn.lessons.scan = { ...(s.learn.lessons.scan ?? {}), warm: true } as never;
-      s.learn.sessions['drill:scan:drill'] = roundOn(S.SCAN, 'explain', idx);
-    });
-    const choices = page.getByRole('radio');
-    await expect(choices).toHaveCount(buildDrillTask(S.SCAN, 'explain', 'drill', idx, 0).opts?.all.length ?? 0);
-    for (const c of await choices.all()) {
-      await c.scrollIntoViewIfNeeded();
-      const seen = await c.evaluate((e) => {
-        const b = e.getBoundingClientRect(),
-          x = b.left + b.width / 2;
-        const r = document.createRange();
-        r.selectNodeContents(e.querySelector('span') ?? e);
-        const lines = new Set([...r.getClientRects()].filter((q) => q.width > 1).map((q) => Math.round(q.top))).size;
-        return { whole: [b.top + 3, b.bottom - 3].every((y) => e.contains(document.elementFromPoint(x, y))), lines };
-      });
-      const what = `board ${String(idx)}: ${(await c.textContent()) ?? ''}`;
-      expect(seen.whole, what).toBe(true);
-      expect(seen.lines, what).toBeLessThanOrEqual(2);
-    }
-  }
 });
 
 // C5 (Review 4): at 320 the hint card read "Look in… More" beside a bright Show me, its cost ("won't count") hidden
@@ -1419,20 +1035,25 @@ test('Use it at 320: Show me keeps "Won’t count" beside it; the keys don’t m
 
 // C22 (Review 4, fresh eyes #50): the erase keys said "Erase from this square / 0 marked in total", but a tap picks a
 // note (Check erases them).
-test('Practice erase: the keys say "Pick notes to erase" and count what is picked (C22)', async ({ page }) => {
+test('Practice erase: the pad has only the square’s own notes, and says Erase (C22)', async ({ page }) => {
   await open(page, 'learn/elim/practice', 'light', (s) => {
     s.learn.lessons.elim = { ...(s.learn.lessons.elim ?? {}), warm: true } as never;
     s.learn.sessions['drill:elim:drill'] = roundOn(S.ELIM, 'cut');
   });
   const x = buildDrillTask(S.ELIM, 'cut', 'drill', 0, 0).x;
   const [cell] = x.move?.cut[0] ?? [-1];
-  await page.locator('.lesson-board-wrap .board-cell').nth(cell).click();
-  const label = page.locator('.q-erase .q-keys-label');
-  await expect(label).toContainText('Pick notes to erase');
-  await expect(label).toContainText('0 picked');
-  await expect(page.getByText(/Erase from this square|marked in total/)).toHaveCount(0);
-  await page.locator('.q-erase .number-pad-key:not([aria-disabled="true"])').first().click();
-  await expect(label).toContainText('1 picked');
+  await page.locator(`.ask .board-cell[data-i="${String(cell)}"]`).click();
+  const pad = page.getByRole('group', { name: 'Notes to erase' });
+  const own = values(x.m?.[cell] ?? 0);
+  for (let d = 1; d <= 9; d++) {
+    const key = pad.getByRole('button', { name: new RegExp(String(d)) });
+    if (own.includes(d)) await expect(key).toHaveAccessibleName(new RegExp(`^Erase ${String(d)}`));
+    else await expect(key).toHaveAttribute('aria-disabled', 'true');
+  }
+  const first = pad.getByRole('button', { name: new RegExp(`^Erase ${String(own[0])}`) });
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
 });
 
 // C39 (Review 4, fresh eyes #27, #28, #43): the "In short" chip over "In short: …"; "crossed off" squares that are
@@ -1757,34 +1378,33 @@ test('Today: no locked rows in the daily list, and the count and title match wha
   await expect(page.locator('.today-three .today-sec-count')).toHaveText(new RegExp(`of ${String(n)} done$`));
 });
 
-test.describe('Round end (step 7 design): one tile per question, the card, the buttons at the bottom', () => {
+test.describe('Round end: a tile for each question, how many, and the ways on at the bottom', () => {
   const seed = (kinds: Kind[], lesson: Record<string, unknown>) => (s: Save) => {
     master(s);
     s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), ...lesson } as never;
     s.learn.sessions['drill:hiddensingle:drill'] = finishedRound(kinds);
   };
-  const sizes = [
-    [402, 874],
-    [375, 667],
-  ] as const;
+  const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
+  const buttons = (page: Page) => page.locator('.round-end .stage-buttons').locator('a, button');
 
-  test('not clean: Round done, one score line, 1 more to pass; one main button; fits with no scroll (T12)', async ({
-    page,
-  }) => {
+  test('short of 5: what it takes, Practice again and Watch again; fits with no scroll', async ({ page }) => {
     for (const theme of ['light', 'dark'] as const) {
-      for (const [w, h] of sizes) {
+      for (const [w, h] of [
+        [402, 874],
+        [375, 667],
+        [320, 568],
+      ] as const) {
         await page.setViewportSize({ width: w, height: h });
         await open(page, 'learn/hiddensingle/practice', theme, (s) => {
-          seed(['first', 'later', 'first', 'hint', 'first', 'first'], { warm: true, mastered: false, passed: false })(
+          seed(['first', 'later', 'first', 'later', 'first', 'first'], { warm: true, mastered: false, passed: false })(
             s,
           );
         });
-        await expect(page.getByRole('heading', { level: 1, name: 'Round done' })).toBeVisible();
-        await expect(page.locator('.re-tally')).toHaveText('4 right first time. Pass is 5 of 6.');
-        await expect(page.locator('.re-tile')).toHaveCount(6);
-        await expect(page.getByText('1 more right first time to pass.', { exact: true })).toBeVisible();
-        await expect(page.locator('.re')).not.toContainText('of 5');
-        await expect(page.locator('.re-act .ui-btn')).toHaveCount(1);
+        await expect(title(page, '4 of 6 right first time.')).toBeVisible();
+        await expect(page.locator('.stage-under').getByText('Get 5 to move on.', { exact: true })).toBeVisible();
+        await expect(page.locator('.round-end-tiles > span')).toHaveCount(6);
+        await expect(buttons(page)).toHaveText(['Practice again', 'Watch again']);
+        for (const b of await buttons(page).all()) await expect(b).toBeInViewport({ ratio: 1 });
         const sh = await page.evaluate(() => document.documentElement.scrollHeight);
         expect(sh, `no scroll at ${String(w)}x${String(h)} ${theme}`).toBeLessThanOrEqual(h);
         expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
@@ -1792,7 +1412,17 @@ test.describe('Round end (step 7 design): one tile per question, the card, the b
     }
   });
 
-  test('passed, not mastered: Round passed! (not Clean, T12), the Up next card for Use it is the way on; the tiles are colored digit squares with a key for the colors shown (the Alive mock)', async ({
+  test('a hint cost the round: it says so', async ({ page }) => {
+    await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
+      seed(['first', 'hint', 'first', 'hint', 'first', 'first'], { warm: true, mastered: false, passed: false })(s);
+    });
+    await expect(title(page, '4 of 6 right first time.')).toBeVisible();
+    await expect(
+      page.locator('.stage-under').getByText('Get 5 without a hint to move on.', { exact: true }),
+    ).toBeVisible();
+  });
+
+  test('passed, not mastered: Use it is the way on; the tiles say how each question went, and not by color alone (D17)', async ({
     page,
   }) => {
     await open(page, 'learn/hiddensingle/practice', 'dark', (s) => {
@@ -1804,62 +1434,28 @@ test.describe('Round end (step 7 design): one tile per question, the card, the b
         applyDone: [],
       })(s);
     });
-    await expect(page.getByRole('heading', { level: 1, name: 'Round passed!' })).toBeVisible();
-    await expect(page.locator('.re-tally')).toHaveText('5 right first time. Pass is 5 of 6.');
-    // rounds 3-5 (owner's picks): Today's Up next card, its button the one way to Use it; Another round under it
-    const card = page.locator('.re-next .ui-hero');
-    await expect(card).toContainText(/Use it puzzles?/);
-    await expect(card).toContainText('Next: Use it');
-    await expect(page.getByRole('img', { name: /^1 of \d done$/ })).toBeVisible();
-    await expect(page.locator('.re-act .ui-btn')).toHaveText(['Another round']);
-    // each tile shows its question's digit on a square colored for how it went; the key names only the colors shown
-    await expect(page.locator('.re-key span')).toHaveText(['right first time', 'on a later try']);
-    const tiles = page.locator('.re-tile');
+    await expect(title(page, '5 of 6 right first time.')).toBeVisible();
+    await expect(buttons(page)).toHaveText(['Use it', 'Practice again']);
+    await expect(
+      page.getByRole('img', { name: /Question 2: right first time\. Question 3: not right first time/ }),
+    ).toBeVisible();
+    const tiles = page.locator('.round-end-tiles > span');
     for (const d of await tiles.allInnerTexts()) expect(d).toMatch(/^[1-9]$/);
-    const bg = (i: number) => tiles.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
-    expect(await bg(0)).not.toBe(await bg(2));
-    // D17: not color alone; each tile and each key swatch has its shape (a filled square, a turn-back arrow), clear of the
-    // number and inside the tile
-    const shape = (l: typeof tiles) => l.evaluate((e) => e.querySelector('svg')?.innerHTML ?? '');
-    const keys = page.locator('.re-key-shape');
-    await expect(keys).toHaveCount(2);
-    expect(await shape(keys.nth(0))).not.toBe(await shape(keys.nth(1)));
-    expect(await shape(tiles.nth(0).locator('.re-tile-shape'))).toBe(await shape(keys.nth(0)));
-    expect(await shape(tiles.nth(2).locator('.re-tile-shape'))).toBe(await shape(keys.nth(1)));
-    const fit = await tiles.nth(2).evaluate((e) => {
-      const t = e.getBoundingClientRect();
-      const s = e.querySelector('.re-tile-shape')?.getBoundingClientRect();
-      const d = e.querySelector('.re-tile-d')?.getBoundingClientRect();
-      if (!s || !d) return null;
-      return {
-        size: s.width,
-        inside: s.left >= t.left && s.right <= t.right + 0.5 && s.top >= t.top && s.bottom <= t.bottom + 0.5,
-        clear: s.left >= d.right - 1 || s.bottom <= d.top + 1,
-      };
-    });
-    expect(fit?.inside, 'the shape inside its tile').toBe(true);
-    expect(fit?.clear, 'the shape clear of the number').toBe(true);
-    expect(fit?.size).toBeGreaterThanOrEqual(14);
-  });
-
-  test('clean, not mastered: the Up next card takes you to Use it', async ({ page }) => {
-    await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-      seed(['first', 'first', 'first', 'first', 'first', 'first'], {
-        warm: true,
-        mastered: false,
-        passed: true,
-        applied: false,
-        applyDone: [],
-      })(s);
-    });
-    await page.locator('.re-next .ui-hero').click();
+    const look = (i: number) =>
+      tiles.nth(i).evaluate((e) => {
+        const c = getComputedStyle(e);
+        return { bg: c.backgroundColor, outline: parseFloat(c.webkitTextStrokeWidth) };
+      });
+    expect((await look(0)).bg).not.toBe((await look(2)).bg);
+    // a missed question's number is hollow
+    expect((await look(0)).outline).toBe(0);
+    expect((await look(2)).outline).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Use it' }).click();
     await expect(page).toHaveURL(/#\/learn\/hiddensingle\/useit/);
   });
 });
 
-test('Round end on a laptop (re-check N1): a centered column, Another round in view within 1s of the last answer', async ({
-  page,
-}) => {
+test('Round end on a laptop (re-check N1): Practice again in view within 1s of the last answer', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const theme of ['light', 'dark'] as const) {
     await open(page, 'learn/hiddensingle/practice', theme, (s) => {
@@ -1874,26 +1470,20 @@ test('Round end on a laptop (re-check N1): a centered column, Another round in v
     });
     // motion on: the entrance is what made the buttons late
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.getByRole('button', { name: 'See results' }).click();
+    await onward(page).click();
     const t0 = Date.now();
-    const again = page.getByRole('button', { name: 'Another round' });
+    const again = page.getByRole('button', { name: 'Practice again' });
     await expect(async () => {
       const box = await again.boundingBox();
-      expect(box && box.y + box.height <= 800, 'Another round in view').toBe(true);
-      const op = await page.evaluate(() => {
-        let el: Element | null = document.querySelector('.re-act .ui-btn');
+      expect(box && box.y + box.height <= 800, 'Practice again in view').toBe(true);
+      const op = await again.evaluate((b) => {
         let o = 1;
-        for (; el; el = el.parentElement) o *= Number(getComputedStyle(el).opacity);
+        for (let el: Element | null = b; el; el = el.parentElement) o *= Number(getComputedStyle(el).opacity);
         return o;
       });
       expect(op).toBeGreaterThan(0.95);
     }).toPass({ timeout: 3000, intervals: [50] });
-    expect(Date.now() - t0, `Another round shown within 1s (${theme})`).toBeLessThanOrEqual(1000);
-    // a column like the other full-screen flows, centered
-    const re = await page.locator('.re').boundingBox();
-    expect(re && re.width <= 560, `column width ${String(re?.width)}`).toBe(true);
-    const tile = await page.locator('.re-tile').first().boundingBox();
-    expect(tile && tile.width <= 100, `tile ${String(tile?.width)}`).toBe(true);
+    expect(Date.now() - t0, `Practice again shown within 1s (${theme})`).toBeLessThanOrEqual(1000);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800);
   }
 });
@@ -2176,7 +1766,7 @@ test('Use it, the 4th mistake (C11, Codex R5 #1): "Won’t count" is on screen a
 });
 
 test('Lesson stage chips (design review M10): each one takes a tap across a 44px-tall area', async ({ page }) => {
-  await open(page, 'learn/swordfish/practice');
+  await open(page, 'learn/swordfish/useit');
   await expect(page.locator('.lesson-stage')).toHaveCount(4);
   // every stage, Watch under Close too: a real 44px row of its own, inside the header (Codex R3 #1)
   const hits = await page.locator('.lesson-stage').evaluateAll((els) =>
@@ -2201,16 +1791,13 @@ test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead 
   await expect(page).toHaveURL(/#\/learn$/);
   await page.locator('.learn-cp a').first().click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
-  await expect(page.getByText('Get 3 right and Intermediate opens.')).toBeVisible();
-  for (let i = 0; i < 4; i++) {
-    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
-    for (let k = 0; k < 5 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
-    await on.click();
-  }
-  await expect(page.locator('.re-card')).toContainText(
-    'Basics check done. 3 right opens Intermediate. Try it again any time.',
-  );
-  await page.getByRole('link', { name: 'Back to your path' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeAttached();
+  await showEvery(page, 4);
+  await expect(page.getByRole('heading', { level: 1, name: '0 of 4 right.' })).toBeVisible();
+  await expect(page.locator('.round-end-say').getByText('Get 3 to open Intermediate.', { exact: true })).toBeVisible();
+  // each skill it asked about (Scanning twice), a tap from its Practice
+  await expect(page.locator('.round-end-skills a')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Close the check' }).click();
   // nothing opened
   await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
   await page.getByRole('button', { name: /^Intermediate/ }).click();
@@ -2235,16 +1822,12 @@ test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead 
   await expect(page.locator('.learn-cp').nth(1)).toContainText('5 questions. Pass to open Advanced');
   await page.locator('.learn-cp a').first().click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeVisible();
-  await expect(page.getByText('Question 1 of 4')).toBeVisible();
-  for (let i = 0; i < 4; i++) {
-    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
-    for (let k = 0; k < 5 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
-    await on.click();
-  }
-  await expect(page.getByRole('heading', { name: 'Checkpoint done' })).toBeVisible();
-  await expect(page.locator('.re-tally')).toHaveText('0 of 4 right first time.');
-  await page.getByRole('link', { name: 'Back to your path' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeAttached();
+  await showEvery(page, 4);
+  await expect(page.getByRole('heading', { level: 1, name: '0 of 4 right.' })).toBeVisible();
+  // Intermediate is open already: nothing to get
+  await expect(page.getByText(/to open/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close the check' }).click();
   await expect(page.locator('.learn-cp').first()).toContainText('Best: 0 of 4 right first time');
   await expect.poll(async () => (await readSave(page)).learn.sessions['checkpoint:basics']).toEqual({ best: 0, of: 4 });
 });
@@ -2278,25 +1861,28 @@ async function playCheck(page: Page, id: string, at: number, right: number) {
   for (let i = 0; i < c.plan.length; i++) {
     const q = ps.round.task;
     if (!q) throw new Error('round ended early');
-    await expect(page.getByText(`Question ${String(i + 1)} of ${String(c.plan.length)}`)).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: `Question ${String(i + 1)} of ${String(c.plan.length)}`, exact: true }),
+    ).toBeVisible();
     const put = q.x.move?.put;
-    const pick = q.opts?.all.findIndex((o) => o.right) ?? -1;
+    const reason = q.opts?.all.find((o) => o.right)?.text;
     if (got < right && q.kind === 'place' && put) {
-      await page.locator(`.lesson-board-wrap .board-cell[data-i="${String(put[0])}"]`).click();
+      await page.locator(`.ask .board-cell[data-i="${String(put[0])}"]`).click();
       await page
-        .locator('.q-keys .number-pad-key')
+        .locator('.ask-pad .number-pad-key')
         .nth(put[1] - 1)
         .click();
       await page.getByRole('button', { name: 'Check', exact: true }).click();
       got++;
-    } else if (got < right && (q.kind === 'explain' || q.kind === 'order') && pick >= 0) {
-      await page.locator('.q-choice').nth(pick).click();
-      await page.getByRole('button', { name: 'Check', exact: true }).click();
+    } else if (got < right && q.kind === 'explain' && reason) {
+      await page.locator('.ask-choice', { hasText: reason }).click();
+      got++;
+    } else if (got < right && q.kind === 'find' && put) {
+      await page.locator(`.ask .board-cell[data-i="${String(put[0])}"]`).click();
       got++;
     }
-    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
-    for (let k = 0; k < 6 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
-    await on.click();
+    await showAnswer(page);
+    await onward(page).click();
     ps = nextPractice(ps, false);
   }
   expect(got, 'questions answered right').toBe(right);
@@ -2317,8 +1903,8 @@ test('R4-C1: a Basics check passed from Learn after starting Scanning moves the 
   await page.locator('.learn-cp a').first().click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
   await playCheck(page, 'basics', at, 3);
-  await expect(page.locator('.re-card')).toContainText('Intermediate is open. You start with Naked pairs');
-  await page.getByRole('link', { name: 'See your path' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Intermediate is open.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to Learn' }).click();
   await expect(page.locator('.learn-lesson.is-now')).toContainText('Naked pairs');
   await page.goto('./#/today');
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: /Naked pairs/ })).toBeVisible();
@@ -2346,14 +1932,14 @@ test('R4-C2: only the checks Start where? offers skip ahead; Expert’s check op
   await open(page, 'learn', 'light', (s) => {
     s.app.intro = 'skipped';
   });
-  for (const [id, n, to] of [
-    ['basics', 3, 'Intermediate'],
-    ['intermediate', 4, 'Advanced'],
-    ['advanced', 4, 'Expert'],
+  for (const [id, of, from] of [
+    ['basics', 4, 'Basics'],
+    ['intermediate', 5, 'Intermediate'],
+    ['advanced', 5, 'Advanced'],
   ] as const) {
     await page.goto(`./#/learn/checkpoint/${id}/start`);
-    await expect(page.getByText('Question 1 of')).toBeVisible();
-    await expect(page.getByText(`Get ${String(n)} right and ${to} opens.`)).toBeVisible();
+    await expect(page.getByRole('img', { name: `Question 1 of ${String(of)}`, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: `${from} check` })).toBeAttached();
   }
   await page.goto('./#/learn/checkpoint/expert/start');
   await expect(page).toHaveURL(/#\/learn$/);
@@ -2368,15 +1954,9 @@ test('R4-C2: only the checks Start where? offers skip ahead; Expert’s check op
     s.app.intro = 'skipped';
     s.learn.sessions['checkpoint:advanced'] = { best: 5, of: 5 };
   });
-  await expect(page.getByText('Question 1 of 5')).toBeVisible();
-  for (let i = 0; i < 5; i++) {
-    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
-    for (let k = 0; k < 6 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
-    await on.click();
-  }
+  await showEvery(page, 5);
   // a miss from Learn changes nothing: Expert is where the player is
-  await expect(page.getByRole('link', { name: 'Back to your path' })).toBeVisible();
-  await page.getByRole('link', { name: 'Back to your path' }).click();
+  await page.getByRole('button', { name: 'Close the check' }).click();
   await expect(page.locator('.learn-lesson.is-now')).toContainText('Simple Coloring');
 });
 
@@ -2407,16 +1987,9 @@ test('R4-C7: a locked check says it opens with its level; retaking Basics with I
   await expect(rows.nth(3)).toContainText('Opens with Expert');
   await rows.first().getByRole('link').click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
-  await expect(page.getByText('Just practice: it won’t change your progress.')).toBeVisible();
-  await expect(page.getByText(/opens\./)).toHaveCount(0);
-  for (let i = 0; i < 4; i++) {
-    const on = page.getByRole('button', { name: /^(Next|See results)$/ });
-    for (let k = 0; k < 6 && !(await on.count()); k++) await page.locator('.ui-hint button').first().click();
-    await on.click();
-  }
-  await expect(page.getByRole('link', { name: 'Back to your path' })).toBeVisible();
-  await expect(page.locator('.re-card')).not.toContainText('opens');
-  await expect(page.locator('.re-card')).not.toContainText('is open');
+  await showEvery(page, 4);
+  await expect(page.getByRole('heading', { level: 1, name: '0 of 4 right.' })).toBeVisible();
+  await expect(page.getByText(/to open|is open/)).toHaveCount(0);
 
   // Hidden singles done before Scanning: Intermediate is open, so the Basics check opens nothing
   await open(page, 'learn', 'light', (s) => {
@@ -2476,14 +2049,14 @@ test('Intermediate check: What’s next? offers only what’s been taught', asyn
         mastered: true,
       });
   });
-  await expect(page.getByText('Question 1 of 5')).toBeVisible();
-  // one heading, the level's, with the count under it: no "checkpoint" chip, no count line over the question (C21)
-  await expect(page.locator('.screen-header')).toContainText('Intermediate checkQuestion 1 of 5');
+  await expect(page.getByRole('heading', { level: 1, name: 'Intermediate check' })).toBeAttached();
   await expect(page.getByText(/checkpoint/i)).toHaveCount(0);
-  await expect(page.locator('.q-ask-top')).toBeHidden();
-  await expect(page.getByRole('radiogroup', { name: 'Choose a skill' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /Pointing/ })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /X-Wing/ })).toHaveCount(0);
+  // four skills to pick from, each one taught by now
+  const skills = page.locator('.ask-choices.is-skills .ask-choice');
+  await expect(skills).toHaveCount(4);
+  await expect(skills.filter({ hasText: /Swordfish|X-Wing|Skyscraper|Kite|Rectangle|Coloring|XY|W-Wing/ })).toHaveCount(
+    0,
+  );
 });
 
 test('Learn: a later level opens and closes in place; its skills show, the locked ones aren’t links (T13)', async ({
@@ -2544,8 +2117,8 @@ test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten
     } as never;
     s.learn.sessions['drill:hiddensingle:drill'] = lastAnswered(['first', 'first', 'later', 'first', 'first']);
   });
-  await page.getByRole('button', { name: 'See results' }).click();
-  await expect(page.locator('.re')).toContainText('5 right first time');
+  await onward(page).click();
+  await expect(page.getByRole('heading', { level: 1, name: '5 of 6 right first time.' })).toBeVisible();
   await page.goto('./#/learn/hiddensingle/mastered');
   const facts = page.locator('.mst');
   await expect(facts).toContainText('5 of 6');

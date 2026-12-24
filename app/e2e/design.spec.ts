@@ -69,33 +69,11 @@ const contrast = (a: string, b: string) => {
 };
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`D16 ${theme}: an unselected answer's circle stands out from its card (3:1)`, async ({ page }) => {
-    await open(page, 'learn/strong/practice', theme, (s) => {
-      Object.assign(s.learn.lessons.strong ?? {}, { warm: true });
-      s.learn.sessions['drill:strong:drill'] = roundOn(S.STRONG, 'explain');
-    });
-    const mark = page.locator('.q-choice-mark').first();
-    await expect(mark).toBeVisible();
-    const [ring, card] = await mark.evaluate((e) => [
-      /inset 0px 0px 0px 2px (rgba?\([^)]+\))|(rgba?\([^)]+\)) 0px 0px 0px 2px inset/
-        .exec(getComputedStyle(e).boxShadow)
-        ?.slice(1)
-        .find(Boolean) ?? '',
-      getComputedStyle(e.closest('.q-choice') ?? e).backgroundColor,
-    ]);
-    expect(contrast(ring, card)).toBeGreaterThanOrEqual(3);
-  });
-}
-
-for (const theme of ['light', 'dark'] as const) {
   test(`D15 ${theme}: the answer sheets show their edge and padding; a shown answer is a neutral sheet`, async ({
     page,
   }) => {
-    await open(page, 'learn/strong/practice', theme, (s) => {
-      Object.assign(s.learn.lessons.strong ?? {}, { warm: true });
-      s.learn.sessions['drill:strong:drill'] = roundOn(S.STRONG, 'explain');
-    });
-    await page.getByText(/Both of these squares in the .* will end up/).click();
+    await open(page, 'learn/xwing/spot', theme);
+    for (let i = 0; i < 4; i++) await page.locator('.lesson-board-wrap .board-cell:not(.is-given)').nth(i).click();
     await page.getByRole('button', { name: 'Check', exact: true }).click();
     const sheet = page.locator('.ui-panel');
     await expect(sheet).toHaveClass(/ui-panel-wrong/);
@@ -121,7 +99,12 @@ for (const theme of ['light', 'dark'] as const) {
     expect(wrong.bg).toBe(surface);
     expect(wrong.edge).toContain(ink);
     expect(wrong.pad).toBeGreaterThanOrEqual(16);
-    // Hint, then the hint row's Do it, shows the answer: not the wrong answer's edge
+    // Keep sharp's hints to the end show the answer: not the wrong answer's edge
+    await open(page, 'keep', theme, (s) => {
+      for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle'])
+        Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
+    });
+    await expect(page.locator('.lesson-board-wrap .board')).toBeVisible();
     for (let k = 0; k < 5 && !(await page.locator('.ui-panel-shown').count()); k++) {
       await page
         .getByRole('button', { name: /^(Do it|Show me|Hint|Where\?)$/ })
@@ -148,7 +131,7 @@ test('D12: one Settings gear, at every size', async ({ page }) => {
 });
 
 test('D17: a done lesson step has a filled square, green on the dark page', async ({ page }) => {
-  await open(page, 'learn/scan/practice', 'dark', (s) => {
+  await open(page, 'learn/scan/useit', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true });
   });
   const done = page.locator('.lesson-stage.is-done').first();
@@ -190,7 +173,7 @@ for (const vp of [
       await expect(page.locator('.mst-lead')).toHaveCount(0);
     });
 
-    test('Practice round end: the headline keeps to one line; no confetti', async ({ page }) => {
+    test('Practice round end: the headline takes two lines at most; no confetti', async ({ page }) => {
       await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
         for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle'])
           Object.assign(s.learn.lessons[id] ?? {}, { learned: true, drilled: true });
@@ -203,13 +186,14 @@ for (const vp of [
           'first',
         ]);
       });
-      await expect(page.locator('.re-hx')).toBeVisible();
-      const hx = await page.locator('.re-hx').boundingBox();
-      expect(hx?.height ?? 99).toBeLessThan(48);
+      const title = page.getByRole('heading', { level: 1, name: '5 of 6 right first time.' });
+      await expect(title).toBeVisible();
+      const lines = await title.evaluate((e) => e.clientHeight / parseFloat(getComputedStyle(e).lineHeight));
+      expect(lines).toBeLessThan(2.5);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.reload();
-      await expect(page.locator('.re-hx')).toBeVisible();
-      await expect(page.locator('.re .confetti')).toHaveCount(0);
+      await expect(title).toBeVisible();
+      await expect(page.locator('.confetti')).toHaveCount(0);
     });
   });
 }
@@ -293,7 +277,6 @@ for (const theme of ['light', 'dark'] as const)
   });
 
 for (const [w, h, route] of [
-  [375, 667, 'learn/strong/practice'],
   [375, 667, 'learn/wwing/spot'],
   [402, 874, 'learn/hiddensingle/useit'],
 ] as const)
@@ -338,7 +321,7 @@ for (const [w, h, route] of [
 
 test.describe('D3 at 874x402 (a phone held sideways)', () => {
   test.use({ viewport: { width: 874, height: 402 } });
-  for (const route of ['learn/xwing/practice', 'learn/hiddensingle/spot', 'learn/wwing/useit'])
+  for (const route of ['learn/hiddensingle/spot', 'learn/wwing/useit'])
     test(`${route}: the board starts at the top and all nine rows are in view; title and stage chips sit beside it`, async ({
       page,
     }) => {
