@@ -15,7 +15,7 @@ test.afterEach(({ page }) => {
 });
 
 const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
-const nav = (page: Page) => page.locator(isLaptop(page) ? 'nav.tabbar-rail' : 'nav.tabbar');
+const nav = (page: Page) => page.locator('nav.tabbar');
 const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
 
 // Today's title is the date (the Alive direction). A first visit with no
@@ -35,7 +35,7 @@ test('a first visit opens Welcome, with no tabs', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1, name: 'Sudoku, one pattern at a time.' })).toBeVisible();
   await expect(page).toHaveURL(/#\/welcome$/);
-  await expect(page.locator('nav.tabbar, nav.tabbar-rail')).toHaveCount(0);
+  await expect(page.locator('nav.tabbar')).toHaveCount(0);
 });
 
 test('the shell loads on Today with the fonts', async ({ page }) => {
@@ -43,27 +43,22 @@ test('the shell loads on Today with the fonts', async ({ page }) => {
   await expect(todayTitle(page)).toBeVisible();
   await expect(nav(page)).toBeVisible();
   await expect(tab(page, 'Today')).toHaveAttribute('aria-current', 'page');
-  // only one main nav is showing: the pill on phones, the rail on laptops
-  await expect(page.locator(isLaptop(page) ? 'nav.tabbar' : 'nav.tabbar-rail')).toBeHidden();
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     return {
-      display: document.fonts.check('800 28px "Bricolage Grotesque"'),
-      body: document.fonts.check('400 17px "Atkinson Hyperlegible Next"'),
-      board: document.fonts.check('800 28px Gabarito'),
-      // Today's headline is the skill's name; its h1 is the date, set in the body face
+      num: document.fonts.check('700 28px Unbounded'),
+      text: document.fonts.check('500 17px Figtree'),
+      loaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')),
+      // Today's headline is the skill's name; its h1 is the date, set in the reading face
       title: getComputedStyle(document.querySelector('h2') as Element).fontFamily,
     };
   });
-  expect(fonts.display && fonts.body && fonts.board).toBe(true);
-  expect(fonts.title).toContain('Bricolage Grotesque');
+  expect(fonts.num && fonts.text).toBe(true);
+  expect(fonts.loaded.sort()).toEqual(['Figtree', 'Unbounded']);
+  expect(fonts.title).toContain('Unbounded');
 });
 
 test('tabs switch screens', async ({ page }) => {
-  // the switch itself, with gentle motion so no slide runs ('tabs slide' below checks the slide). In CI the Linux
-  // WebKit build froze its page for seconds while a view transition was pending (run 50207067581's trace: no frames
-  // drawn and the test's own checks blocked 4s), which no timer in the page can get round
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#/today');
   await tab(page, 'Learn').click();
   await expect(page).toHaveURL(/#\/learn$/);
@@ -78,7 +73,7 @@ test('tabs switch screens', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
   await tab(page, 'Today').click();
   await expect(todayTitle(page)).toBeVisible();
-  // Settings: the gear (header on phones, rail on laptops), then back
+  // Settings: the gear, then back
   await page.getByRole('link', { name: 'Settings' }).locator('visible=true').first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await page.goBack();
@@ -103,12 +98,12 @@ test('theme: light, dark and auto, saved and live', async ({ page }) => {
   const choice = (name: string) => page.getByRole('radio', { name });
   // a new install is auto
   await expect(choice('Match device')).toHaveAttribute('aria-checked', 'true');
-  await expectBg(page, 'rgb(232, 240, 255)');
+  await expectBg(page, 'rgb(255, 255, 255)');
 
   await choice('Dark').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expectBg(page, 'rgb(16, 21, 42)');
-  expect(await themeColor(page)).toBe('#10152a');
+  await expectBg(page, 'rgb(2, 53, 42)');
+  expect(await themeColor(page)).toBe('#02352a');
   // saved: a reload keeps it, with no flash (set before first paint)
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -125,14 +120,14 @@ test('theme: light, dark and auto, saved and live', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  expect(await themeColor(page)).toBe('#e8f0ff');
+  expect(await themeColor(page)).toBe('#ffffff');
 });
 
 test('a new install on a dark phone opens dark', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expectBg(page, 'rgb(16, 21, 42)');
+  await expectBg(page, 'rgb(2, 53, 42)');
 });
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -149,8 +144,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('the tab pill sits in the window and clears the content', async ({ page }) => {
-  test.skip(isLaptop(page), 'phones only');
+test('the tab bar floats in the middle of the window, at every size', async ({ page }) => {
   await page.goto('./#/today');
   const pill = await page.locator('nav.tabbar').boundingBox();
   const vp = page.viewportSize();
@@ -159,6 +153,7 @@ test('the tab pill sits in the window and clears the content', async ({ page }) 
   expect(pill.x).toBeGreaterThanOrEqual(0);
   expect(pill.x + pill.width).toBeLessThanOrEqual(vp.width);
   expect(pill.y + pill.height).toBeLessThanOrEqual(vp.height);
+  expect(Math.abs(pill.x + pill.width / 2 - vp.width / 2)).toBeLessThanOrEqual(1);
   // every tab is a full tap target
   for (const name of ['Today', 'Learn', 'Play']) {
     const box = await tab(page, name).boundingBox();
@@ -166,16 +161,15 @@ test('the tab pill sits in the window and clears the content', async ({ page }) 
   }
 });
 
-test('the rail holds the logo, three tabs and Settings', async ({ page }) => {
+test('a laptop keeps Today, Learn, Play and Settings in one centered column', async ({ page }) => {
   test.skip(!isLaptop(page), 'laptops only');
-  await page.goto('./#/today');
-  const rail = page.locator('nav.tabbar-rail');
-  await expect(rail.getByRole('img', { name: 'Gridschool' })).toBeVisible();
-  await expect(rail.getByRole('link')).toHaveCount(4);
-  const box = await rail.boundingBox();
-  expect(box?.width).toBe(96);
-  await rail.getByRole('link', { name: 'Settings' }).click();
-  await expect(rail.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+  for (const screen of ['today', 'learn', 'play', 'settings']) {
+    await page.goto(`./#/${screen}`);
+    await expect(page.locator('#screen-title')).toBeVisible();
+    const box = await page.locator('.app-frame').boundingBox();
+    expect(box?.width, screen).toBe(600);
+    expect(Math.abs((box?.x ?? 0) + 300 - 640), screen).toBeLessThanOrEqual(1);
+  }
 });
 
 test('the tokens page computes contrast in light and dark', async ({ page }) => {
@@ -188,70 +182,21 @@ test('the tokens page computes contrast in light and dark', async ({ page }) => 
   await expect(page.locator('.tokens-ratio[data-grade="fail"]')).toHaveCount(0);
 });
 
-// Alive fix 3: with motion on, tabs slide in tab order (Today, Learn, Play) and the pill moves across; going back
-// slides the other way. Without view transitions or with motion off the switch is instant (the tests above).
-test('tabs slide: a tab to the right slides forward, back slides back, and the screen arrives', async ({ page }) => {
+// Choosing a tab: the screen changes at once, the green square slides to the tab, and that icon's squares arrive.
+test('the green square moves to the tab you choose, and its icon arrives', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./#/today');
   await expect(todayTitle(page)).toBeVisible();
-  const can = await page.evaluate(() => typeof document.startViewTransition === 'function');
-  test.skip(!can, 'no view transitions in this browser: the switch is instant');
-  // data-slide is set even when the stall timer skips the animation. Inspect the live root
-  // animations when the browser has built the transition pseudo-elements.
-  await page.evaluate(() => {
-    const start = document.startViewTransition.bind(document);
-    document.startViewTransition = (update) => {
-      const transition = start(update);
-      void transition.ready.then(
-        () => {
-          const names = document.getAnimations().flatMap((a) => (a instanceof CSSAnimation ? [a.animationName] : []));
-          document.documentElement.dataset.observedAnimations = names.join(' ');
-        },
-        () => undefined,
-      );
-      return transition;
-    };
-  });
-  const expectSlide = async () => {
-    const root = page.locator('html');
-    await expect(root).toHaveAttribute('data-observed-animations', /gs-slide-in/);
-    await expect(root).toHaveAttribute('data-observed-animations', /gs-slide-out/);
-    await root.evaluate((el) => {
-      el.removeAttribute('data-observed-animations');
-    });
-  };
-  const watch = () =>
-    page.evaluate(
-      () =>
-        new Promise<string[]>((resolve) => {
-          const seen: string[] = [];
-          const mo = new MutationObserver(() => {
-            const d = document.documentElement.dataset.slide;
-            if (d) seen.push(d);
-          });
-          mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-slide'] });
-          window.setTimeout(() => {
-            mo.disconnect();
-            resolve(seen);
-          }, 900);
-        }),
-    );
-  let seen = watch();
-  await tab(page, 'Play').click();
-  expect(await seen).toContain('forward');
-  await expectSlide();
-  await expect(page).toHaveURL(/#\/play$/);
-  await expect(tab(page, 'Play')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide', /./);
-  seen = watch();
-  await tab(page, 'Learn').click();
-  expect(await seen).toContain('back');
-  await expectSlide();
-  await expect(page).toHaveURL(/#\/learn$/);
-  await expect(tab(page, 'Learn')).toHaveAttribute('aria-current', 'page');
-  // Back is not a tab change: no slide
-  seen = watch();
-  await page.goBack();
-  await expect(page).toHaveURL(/#\/play$/);
-  expect(await seen).toEqual([]);
+  await expect(page.locator('.tabbar .is-arriving')).toHaveCount(0);
+  const off = (name: string) =>
+    page.evaluate((name) => {
+      const mark = document.querySelector('.tabbar-mark')?.getBoundingClientRect();
+      const at = [...document.querySelectorAll('.tabbar-tab')].find((a) => a.textContent === name);
+      return Math.round((mark?.x ?? 0) - (at?.getBoundingClientRect().x ?? -999));
+    }, name);
+  for (const name of ['Play', 'Learn', 'Today']) {
+    await tab(page, name).click();
+    await expect(tab(page, name)).toHaveClass(/is-arriving/);
+    await expect.poll(() => off(name)).toBe(0);
+  }
 });

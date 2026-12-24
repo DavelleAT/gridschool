@@ -68,10 +68,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
 }
-/* a square with an inner ring (selected, the answer, a pick, the dark theme's key and asked-about squares) pulls its
+/* a square with an inner ring (selected, the answer, a pick, a marked or asked-about square) pulls its
    notes in, so no ring runs over a note */
 .board-cell:is(.is-sel, .m-answer, .m-picked, .m-bad, .m-miss) .board-notes,
-[data-theme='dark'] .board-cell:is(.m-key, .m-gap) .board-notes {
+.board-cell:is(.m-key, .m-gap) .board-notes {
   inset: 3px;
 }
 .board-notes i {
@@ -213,8 +213,7 @@
 .board-cell.m-key .board-digit {
   color: var(--ink);
 }
-/* the square the intro's words call "the marked square": the selection's pink and ring, so it can't be missed (C8: a
-   light pink read as nothing at all) */
+/* the square the intro's words call "the marked square": the selection's pink and ring, so it can't be missed (C8) */
 .board-cell.m-gap {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 2.5px var(--open);
@@ -222,9 +221,8 @@
 .board-cell.m-gap :is(.board-digit, .board-notes i, .board-marks) {
   color: var(--ink);
 }
-/* dark: a fill bright enough to spot would fail the notes' 4.5:1, so a hint target or Do it (soft pink) gets a
-   bright inner ring instead, and still reads as pink (re-check N8, N10) */
-[data-theme='dark'] .board-cell.m-key:not(.is-sel) {
+/* a marked number or a hint's target: soft pink with a thin pink ring, so it shows on the board and in an area */
+.board-cell.m-key:not(.is-sel) {
   box-shadow: inset 0 0 0 2px var(--open);
 }
 /* a wrong number in the marked square (the intro's "sees" step): Play's wrong square, red on pink (D1) */
@@ -233,11 +231,6 @@
 }
 .board-cell.m-gap.is-wrong .board-digit {
   color: var(--bad-ink);
-}
-/* dark: a key square is that pink ring on the board, no fill: soft pink on the night board read as a muddy brown
-   (D4, which the owner turned down on 3 Dec). .board lifts it over any area or shade fill. */
-[data-theme='dark'] .board .board-cell.m-key:not(.is-sel) {
-  background: var(--cell);
 }
 .board-cell.m-right {
   background: var(--seen);

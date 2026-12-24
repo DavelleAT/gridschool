@@ -117,46 +117,6 @@ export const IconCenter = () =>
       <path d="M8.5 12h7" />
     </>,
   );
-export const IconElim = () =>
-  icon(
-    <>
-      <path d="M7 17L17 7" />
-      <path d="M8 7h9v9" />
-    </>,
-  );
-export const IconEye = () =>
-  icon(
-    <>
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </>,
-  );
-export const IconSound = () =>
-  icon(
-    <>
-      <path d="M4 9.5h4l5-4v13l-5-4H4z" />
-      <path d="M16.5 9a4 4 0 010 6" />
-    </>,
-  );
-export const IconVibrate = () =>
-  icon(
-    <>
-      <rect x="8" y="4" width="8" height="16" rx="2" />
-      <path d="M4 9v6M20 9v6" />
-    </>,
-  );
-export const IconHand = () =>
-  icon(
-    <path d="M8 13V6.5a1.5 1.5 0 013 0V12M11 11V5a1.5 1.5 0 013 0v6M14 11V6.5a1.5 1.5 0 013 0V14a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-4a1.5 1.5 0 012.3-2L8 14" />,
-  );
-export const IconShapes = () =>
-  icon(
-    <>
-      <circle cx="7.5" cy="7.5" r="3.5" />
-      <rect x="13" y="4" width="7" height="7" rx="1.5" />
-      <path d="M7.5 13.5l4 7h-8z" />
-    </>,
-  );
 export const IconBook = () =>
   icon(
     <>

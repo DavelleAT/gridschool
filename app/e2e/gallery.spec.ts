@@ -1,6 +1,6 @@
 import { devBase } from './ports';
 // The UI kit gallery (?ui), at 402x874, 375x667 and 1280x800, in Chromium and WebKit, with the page light and
-// dark (each section already shows lilac light and ink night side by side). Checks, computed from the live page:
+// dark (each section already shows light and dark side by side). Checks, computed from the live page:
 // no console errors, no sideways scroll, AA text contrast against the real colors behind each text, 44px tap
 // targets (board squares excepted, per D-screens), a visible focus ring on every Tab stop, the board's keyboard,
 // the dialog, and motion off.
@@ -244,13 +244,9 @@ test('the board is one Tab stop; arrows move, digits place, a wrong one is marke
   expect(await sel()).toBe('Row 2, column 8, 4, yours');
   await page.keyboard.press('Backspace');
   expect(await sel()).toBe('Row 2, column 8, empty');
-  // the keys count down
-  await page.keyboard.press('4');
-  const pad = page.getByRole('group', { name: 'Number keys' }).last();
-  await expect(pad.getByRole('button', { name: /^4, \d left$/ })).toHaveAttribute('aria-label', '4, 3 left');
 });
 
-test('notes mode writes notes; color-blind shapes and numbers left follow their switches', async ({ page }) => {
+test('notes mode writes notes; color-blind shapes follow their switch', async ({ page }) => {
   await open(page, '&motion=off');
   const board = page.getByRole('grid', { name: 'Practice board' });
   await board.locator('[data-i="16"]').click();
@@ -262,8 +258,6 @@ test('notes mode writes notes; color-blind shapes and numbers left follow their 
   await expect(board.locator('[data-i="16"]')).toHaveAttribute('aria-label', 'Row 2, column 8, empty, notes 3 4 9');
   await page.getByRole('switch', { name: 'Color-blind shapes' }).click();
   await expect(board).toHaveClass(/board-shapes/);
-  await page.getByRole('switch', { name: 'Numbers left' }).click();
-  await expect(page.locator('.gal-try .number-pad-key small')).toHaveCount(0);
 });
 
 test('the dialog: focus inside, Escape closes, focus goes back', async ({ page }) => {
@@ -287,13 +281,11 @@ test('the toast shows above everything and goes after 2.6s', async ({ page }) =>
   await open(page, '&motion=off');
   await page.getByRole('button', { name: 'Show a toast' }).first().click();
   const toast = page.locator('.ui-toast:not(.ui-toast-inline)');
-  await expect(toast).toHaveText('Code copied. Paste it somewhere safe.');
+  await expect(toast).toHaveText('Backup code copied.');
   await expect(toast).toBeHidden({ timeout: 4000 });
 });
 
-test('motion off: nothing moves (only fades and color changes, 200ms at most), Pip shows still poses', async ({
-  page,
-}) => {
+test('motion off: nothing moves (only fades and color changes, 200ms at most)', async ({ page }) => {
   await open(page, '&motion=off');
   expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('off');
   const moving = await page.evaluate(() =>
@@ -312,12 +304,17 @@ test('motion off: nothing moves (only fades and color changes, 200ms at most), P
   expect(moving).toEqual([]);
 });
 
-test('motion on: Pip moves', async ({ page }) => {
+test('motion on: the squares of a page arrive, and a chosen tab’s icon does', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
-  const pipAnims = await page.evaluate(
-    () =>
-      document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName.startsWith('pip-')).length,
-  );
-  expect(pipAnims).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Play again' }).first().click();
+  const running = (name: string) =>
+    page.evaluate(
+      (name) => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === name).length,
+      name,
+    );
+  expect(await running('enter-box')).toBeGreaterThan(0);
+  const tabs = page.getByRole('navigation', { name: 'Example tabs' }).first();
+  await tabs.getByRole('link', { name: 'Learn' }).click();
+  expect(await running('tabbar-lit')).toBeGreaterThan(0);
 });
