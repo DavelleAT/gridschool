@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- a missing box should fail the test */
 // The owner's phone finds after the Alive build (fix round): long names wrap between words, four lesson tabs fit,
-// the answer sheet never covers the board, picked squares are sun (not violet), a wrong square stays readable.
+// the answer sheet never covers the board, picked squares are the selection's pink, a wrong square stays readable.
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S, T } from '../src/engine';
@@ -45,9 +45,9 @@ test('Settings: tapping a row’s words flips its switch, once (Codex C20)', asy
   }
 });
 
-test('Intro 6: a corrected number takes Pip’s complaint with it (Codex C6)', async ({ page }) => {
+test('Intro 6: a corrected number takes the complaint with it (Codex C6)', async ({ page }) => {
   await open(page, 'intro/6', 'light');
-  const bubble = page.locator('.intro-bubble');
+  const bubble = page.locator('.intro-say');
   // the first gap, row 2 column 1, takes a 6; a 9 is already in that row
   await page.locator('.board [data-i="9"]').click();
   await page.getByRole('button', { name: /^9/ }).click();
@@ -60,7 +60,7 @@ test('Intro 6: a corrected number takes Pip’s complaint with it (Codex C6)', a
 
 test('Intro 6: after Undo, a right number replaces "Undone. Try another number." (C23)', async ({ page }) => {
   await open(page, 'intro/6', 'light');
-  const bubble = page.locator('.intro-bubble');
+  const bubble = page.locator('.intro-say');
   await page.locator('.board [data-i="9"]').click();
   await page.getByRole('button', { name: /^9/ }).click();
   await expect(bubble).toContainText('There’s already a 9');
@@ -135,16 +135,16 @@ for (const theme of ['light', 'dark'] as const) {
       });
       const square = page.locator('.q-screen .board-cell:has(.board-notes)').first();
       await square.click();
-      // a picked square is the selection's sun, not the violet of "look here"
+      // a picked square is the selection's pink
       const colors = await square.evaluate((e) => {
         const probe = document.createElement('i');
-        probe.style.color = 'var(--cell-sel)';
+        probe.style.color = 'var(--open-soft)';
         document.body.append(probe);
-        const sun = getComputedStyle(probe).color;
+        const pick = getComputedStyle(probe).color;
         probe.remove();
-        return { sun, bg: getComputedStyle(e).backgroundColor };
+        return { pick, bg: getComputedStyle(e).backgroundColor };
       });
-      await expect.poll(() => square.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(colors.sun);
+      await expect.poll(() => square.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(colors.pick);
       await page.getByRole('button', { name: 'Check', exact: true }).click();
       const sheet = page.locator('.ui-panel');
       await expect(sheet).toHaveClass(/ui-panel-wrong/);

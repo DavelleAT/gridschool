@@ -162,7 +162,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await noRunningAnimations(page);
       // the banner, the time with one line, what you needed a hint for; a hinted solve sets no best
       // (P2, P3; the Alive direction, screen change 2)
-      await expect(page.locator('.solved-mark')).toHaveText('Solved!');
+      await expect(page.locator('.play-solved-title')).toHaveText('Solved!');
       await expect(page.locator('.play-solved-time b')).toHaveText(/^\d\d:\d\d$/);
       await expect(page.getByText('What you used')).toHaveCount(0);
       await expect(page.locator('.play-solved-line')).toHaveText('Your first Easy solve! Hints on, so no best time.');
@@ -253,7 +253,7 @@ test.describe('behavior', () => {
     await expect(page.locator('.play-coach-line')).not.toHaveText('Stuck? I can point you to the next step.');
   });
 
-  test('a hint after your own number doesn’t replay its mint flash; Pip points', async ({ page }) => {
+  test('a hint after your own number doesn’t replay its green flash', async ({ page }) => {
     await startEasy(page);
     const sq = empties(page).first();
     await sq.click();
@@ -264,7 +264,6 @@ test.describe('behavior', () => {
     await expect(board(page).locator('.board-fx')).not.toHaveCount(0);
     await coachBtn(page).click();
     await expect(board(page).locator('.board-fx')).toHaveCount(0);
-    await expect(page.locator('.play-coach .pip-live')).toHaveAttribute('data-state', 'pointing');
   });
 
   test('with Show mistakes off, the coach never offers Why (it would say which numbers are right, Codex C2)', async ({
@@ -569,7 +568,7 @@ test.describe('behavior', () => {
       easy = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
     await expect(medium).toBeVisible();
     await expect(easy).toBeVisible();
-    // the one played last is the sun card; the other a compact row under it (Codex C18)
+    // the one played last is the pink one; the other a compact row under it (Codex C18)
     await expect(page.locator('.play-continue')).toHaveCount(1);
     await expect(page.locator('.play-continue')).toContainText('Medium');
     await expect(page.locator('.play-continue-row')).toHaveCount(1);
@@ -759,17 +758,13 @@ test('Play setup (design review P12): "in Settings." has no gap before the perio
   await expect(link).toHaveCSS('padding-right', '0px');
 });
 
-test("Paused, dark (design review P6): the covered board shows D's nine sticker tints, not mostly violet", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
+test('Paused: the covered board is nine plain green squares, with no numbers on them', async ({ page }) => {
   await startEasy(page);
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
-  const fills = await page
-    .locator('.play-cover i')
-    .evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  expect(new Set(fills).size).toBeGreaterThanOrEqual(6);
+  await expect(page.locator('.play-cover i')).toHaveCount(9);
+  await expect(page.locator('.play-cover')).toHaveText('');
+  await expect(page.locator('.board')).toHaveCount(0);
 });
 
 test('Play on a laptop (re-check N14): the keys are three across with Erase as a full row; the board stays 40px off the window bottom', async ({

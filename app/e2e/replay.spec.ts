@@ -74,8 +74,8 @@ test('the shelf names every skill, wrapping between words only, with no ticks (3
   }
 });
 
-// Codex C4: a skill name that wraps keeps one mint block behind its ink letters
-test('a wrapped skill name stays on its mint block in the dark', async ({ page }, info) => {
+// Codex C4: a skill name that wraps keeps one block behind its letters
+test('a wrapped skill name stays on its block in the dark', async ({ page }, info) => {
   test.skip(!/chromium-phone|webkit-phone/.test(info.project.name), 'one phone per engine is enough');
   await page.emulateMedia({ colorScheme: 'dark' });
   for (const id of ['xwing', 'nakedsubset']) {

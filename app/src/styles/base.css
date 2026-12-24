@@ -48,10 +48,17 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
-  outline: 3px solid var(--open);
+  outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
 /* focus goes to a screen's title when it opens, so a screen reader starts there; it isn't something to press */
+/* the large green area (the mock's .field): a screen that has one at its top also calls useFieldTop (shell/theme.ts),
+   which turns the browser's bar green with it */
+.ui-field {
+  background: var(--field);
+  color: var(--field-ink);
+  --ring: var(--field-ink);
+}
 h1:focus-visible {
   outline: none;
 }

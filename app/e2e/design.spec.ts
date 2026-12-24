@@ -88,7 +88,7 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`D15 ${theme}: the answer sheets show their rounded top and padding; a shown answer is a neutral sheet`, async ({
+  test(`D15 ${theme}: the answer sheets show their edge and padding; a shown answer is a neutral sheet`, async ({
     page,
   }) => {
     await open(page, 'learn/strong/practice', theme, (s) => {
@@ -99,21 +99,16 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Check', exact: true }).click();
     const sheet = page.locator('.ui-panel');
     await expect(sheet).toHaveClass(/ui-panel-wrong/);
-    // the sheet is the page's surface; the answer's color is only an edge along its top, drawn by ::after
+    // the sheet is quiet; how it went is only an edge along its top, and the title says it in words
     const look = () =>
       sheet.evaluate((e) => {
-        const after = getComputedStyle(e, '::after');
+        const cs = getComputedStyle(e);
         const title = e.querySelector('.ui-panel-title')?.getBoundingClientRect().top ?? 0;
-        return {
-          bg: after.backgroundColor,
-          edge: after.boxShadow,
-          radius: after.borderTopLeftRadius,
-          pad: title - e.getBoundingClientRect().top,
-        };
+        return { bg: cs.backgroundColor, edge: cs.boxShadow, pad: title - e.getBoundingClientRect().top };
       });
     const wrong = await look();
     const tokens = await page.evaluate(() =>
-      ['--tang', '--surface'].map((v) => {
+      ['--bad', '--wash'].map((v) => {
         const d = document.createElement('i');
         d.style.color = `var(${v})`;
         document.body.append(d);
@@ -122,12 +117,11 @@ for (const theme of ['light', 'dark'] as const) {
         return c;
       }),
     );
-    const [tang, surface] = [tokens[0] ?? '', tokens[1] ?? ''];
+    const [ink, surface] = [tokens[0] ?? '', tokens[1] ?? ''];
     expect(wrong.bg).toBe(surface);
-    expect(wrong.edge).toContain(tang);
-    expect(parseFloat(wrong.radius)).toBeGreaterThan(20);
+    expect(wrong.edge).toContain(ink);
     expect(wrong.pad).toBeGreaterThanOrEqual(16);
-    // Hint, then the hint row's Do it, shows the answer: not the wrong answer's tang
+    // Hint, then the hint row's Do it, shows the answer: not the wrong answer's edge
     for (let k = 0; k < 5 && !(await page.locator('.ui-panel-shown').count()); k++) {
       await page
         .getByRole('button', { name: /^(Do it|Show me|Hint|Where\?)$/ })
@@ -137,12 +131,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(sheet).toHaveClass(/ui-panel-shown/);
     const shown = await look();
     expect(shown.bg).toBe(surface);
-    expect(shown.edge).not.toContain(tang);
+    expect(shown.edge).not.toContain(ink);
     expect(shown.pad).toBeGreaterThanOrEqual(16);
   });
 }
 
-test('D12: on a wide screen the rail has the only Settings gear', async ({ page }) => {
+test('D12: one Settings gear, at every size', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const route of ['today', 'learn']) {
     await open(page, route);
@@ -153,28 +147,20 @@ test('D12: on a wide screen the rail has the only Settings gear', async ({ page 
   await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
 });
 
-test('D17 + the Alive direction: in dark mode Next up is a card with one sticker strip (owner, 15 Dec, Q6), and a done lesson tab reads (its tick on mint)', async ({
-  page,
-}) => {
-  await open(page, 'today', 'dark');
-  const next = page.locator('.today-next');
-  await expect(next).toBeVisible();
-  // the owner's dark-mode pick (review4/mocks#dark, R7a D5) replaced "no card": a card on the page with one strip
-  const look = await next.evaluate((e) => {
-    const cs = getComputedStyle(e);
-    return { bg: cs.backgroundColor, strip: parseFloat(cs.borderTopWidth) };
-  });
-  expect(look.bg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(look.strip).toBeGreaterThanOrEqual(5);
+test('D17: a done lesson step has a filled square, green on the dark page', async ({ page }) => {
   await open(page, 'learn/scan/practice', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true });
   });
   const done = page.locator('.lesson-stage.is-done').first();
   await expect(done).toBeVisible();
-  // the tab is a word on the page now; the tick sits on a small mint tile in ink, so both read in the dark
-  const tick = done.locator('svg');
-  const [bg, ink] = await tick.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
-  expect(contrast(bg, ink)).toBeGreaterThanOrEqual(4.5);
+  // the step is a word on the page; its square is filled, not only colored, and stands out from the page
+  const square = done.locator('.ui-part');
+  await expect(square).toHaveCount(1);
+  const [fill, page_] = await square.evaluate((e) => [
+    getComputedStyle(e).backgroundColor,
+    getComputedStyle(document.body).backgroundColor,
+  ]);
+  expect(contrast(fill, page_)).toBeGreaterThanOrEqual(3);
   expect(await done.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
 });
 
@@ -184,7 +170,7 @@ for (const vp of [
 ]) {
   test.describe(`D13 at ${String(vp.width)}x${String(vp.height)}`, () => {
     test.use({ viewport: vp });
-    test('Mastered: the skill replays on a board, ends on the stamp, and the page has no confetti or stickers', async ({
+    test('Mastered: the skill replays on a board, ends on the stamp, and the page has no confetti', async ({
       page,
     }) => {
       await open(page, 'learn/scan/mastered', 'light', (s) => {
@@ -192,8 +178,8 @@ for (const vp of [
       });
       await expect(page.locator('.mst-hx')).toBeVisible();
       await expect(page.locator('.mst-replay .rp')).toBeVisible();
-      await expect(page.locator('.mst-confetti, .mst-st, .mst-pip')).toHaveCount(0);
-      // reduced motion: still frames, and it ends with the stamp and the mint wave
+      await expect(page.locator('.mst-confetti')).toHaveCount(0);
+      // reduced motion: still frames, and it ends with the stamp and the green wave
       await expect(page.locator('.mst-replay .rp.is-stamped')).toBeVisible({ timeout: 6000 });
       await expect(page.locator('.mst-replay .rp-stamp')).toHaveCount(1);
       await expect(page.locator('.mst-replay .rp-wave').first()).toBeVisible();
@@ -204,9 +190,7 @@ for (const vp of [
       await expect(page.locator('.mst-lead')).toHaveCount(0);
     });
 
-    test('Practice round end (the Alive direction): Pip beside the headline, clear of it; no stickers and no confetti', async ({
-      page,
-    }) => {
+    test('Practice round end: the headline keeps to one line; no confetti', async ({ page }) => {
       await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
         for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle'])
           Object.assign(s.learn.lessons[id] ?? {}, { learned: true, drilled: true });
@@ -220,17 +204,12 @@ for (const vp of [
         ]);
       });
       await expect(page.locator('.re-hx')).toBeVisible();
-      await expect(page.locator('.re-pip [data-part="cap"]')).toHaveCount(1);
-      // Pip sits right of the words, never on them, and the headline stays one line
-      const [pip, hx, tally] = await Promise.all(
-        ['.re-pip', '.re-hx', '.re-tally'].map((s) => page.locator(s).boundingBox()),
-      );
-      for (const w of [hx, tally]) expect((w?.x ?? 0) + (w?.width ?? 0)).toBeLessThanOrEqual((pip?.x ?? 0) + 1);
+      const hx = await page.locator('.re-hx').boundingBox();
       expect(hx?.height ?? 99).toBeLessThan(48);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.reload();
       await expect(page.locator('.re-hx')).toBeVisible();
-      await expect(page.locator('.re .confetti, .re-st')).toHaveCount(0);
+      await expect(page.locator('.re .confetti')).toHaveCount(0);
     });
   });
 }
@@ -286,7 +265,7 @@ test('D11: a Use it solve that masters the skill has one way on, "See your new s
 });
 
 for (const theme of ['light', 'dark'] as const)
-  test(`Use it Solved (the Alive direction) ${theme}: no card and no confetti; the board in a mint frame; Pip beside the title; the counts a plain line of words`, async ({
+  test(`Use it Solved ${theme}: no card and no confetti; the board in a green frame; the counts a plain line of words`, async ({
     page,
   }) => {
     const [key, kept] = solvedUseIt(1);
@@ -296,12 +275,11 @@ for (const theme of ['light', 'dark'] as const)
     });
     const done = page.locator('.use-done .ui-finished-ok');
     await expect(done.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-    await expect(done.locator('.pip-svg')).toHaveCount(1);
     expect(await done.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-    // the frame: a mint ring round the finished board
+    // the frame: a green ring round the finished board
     const ring = await page.locator('.use-done-board .board').evaluate((e) => getComputedStyle(e).boxShadow);
-    expect(ring).toMatch(/0px 0px 0px 5px/);
-    // the counts are words on the page, not stickers: no fill behind the numbers, all on one ruled line
+    expect(ring).toMatch(/0px 0px 0px 3px/);
+    // the counts are words on the page: no fill behind the numbers, all on one ruled line
     await expect(done.locator('.use-fig')).toHaveText([/^1\s*mistake$/, /^0\s*hints$/, /solved$/]);
     const fills = await done
       .locator('.use-fig b')

@@ -25,7 +25,7 @@
   --panel-edge: var(--seen);
 }
 .ui-panel-wrong {
-  --panel-edge: var(--open);
+  --panel-edge: var(--bad);
 }
 .ui-panel-title {
   font: 700 19px/1.15 var(--num);

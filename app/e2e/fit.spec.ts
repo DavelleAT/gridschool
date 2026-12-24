@@ -520,21 +520,21 @@ const learned = (s: SaveV1) => {
 };
 const barTop = (page: Page) => page.locator('nav.tabbar').evaluate((e) => e.getBoundingClientRect().top);
 
-// B11: at 375x667 a floating pill left Today's first task (and Play's coach choice) peeking out either side of it; a
-// short phone docks it as a bar, and Today's first task sits above it
+// The tab bar floats at every size, as in the approved design; the end of the page still clears it
 for (const theme of ['light', 'dark'] as const)
-  test(`375x667 ${theme}: the tab bar docks along the bottom and Today's first task is above it (B11)`, async ({
+  test(`375x667 ${theme}: the tab bar floats, and the last row of Today's list scrolls clear of it`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await open(page, 'today', theme, learned);
     const bar = await box(page, 'nav.tabbar');
-    expect(Math.round(bar.left), 'a bar along the bottom edge').toBe(0);
-    expect(Math.round(bar.right)).toBe(375);
-    expect(Math.round(bar.bottom)).toBe(667);
-    const row = await box(page, '.today-three .ui-row');
-    // with 40px to spare, for fonts that set taller (Linux CI) (Codex R3 tests)
-    expect(row.bottom, 'the first task above the bar').toBeLessThanOrEqual(bar.top - 40);
+    expect(Math.round(bar.bottom)).toBe(667 - 14);
+    expect(Math.abs((bar.left + bar.right) / 2 - 375 / 2)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const last = await page.locator('.today-three .ui-row').last().boundingBox();
+    expect((last?.y ?? 0) + (last?.height ?? 999)).toBeLessThanOrEqual(bar.top);
   });
 
 // Codex R3 #5: with two puzzles going, Play's coach choice sat under the docked bar at 375x667 (both centres hit the
@@ -649,8 +649,7 @@ for (const [w, h] of [
       await inWindow(page, '.play-head > *:not(.sr-only)', w);
       await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
       if (w < 260) {
-        // no Pip, and the coach's line has the column's width, not one word a line
-        await expect(page.locator('.play-coach .pip')).toBeHidden();
+        // the coach's line has the column's width, not one word a line
         const line = await box(page, '.play-coach-line');
         const side = await box(page, '.play-side');
         expect(line.right - line.left, 'the coach line spans the column').toBeGreaterThanOrEqual(

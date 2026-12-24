@@ -419,14 +419,14 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
     page.getByText('A sudoku starts with empty squares. Fill them all and it looks like this.'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  // 2: Next waits for a tap; the line under the board says what to do, Pip the idea (C30), and after a tap Pip
-  // says what the colors are, not "Tap any square" again (C38)
+  // 2: Next waits for a tap; the line under the board says what to do, the one over it the idea (C30), and
+  // after a tap that one says what the colors are, not "Tap any square" again (C38)
   await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
   await expect(page.locator('.intro-text')).toHaveText('Tap any square.');
-  await expect(page.locator('.intro-bubble')).toHaveText('Every square is in a row, a column and a box.');
+  await expect(page.locator('.intro-say')).toHaveText('Every square is in a row, a column and a box.');
   await page.locator('.board-cell[data-i="40"]').click();
   await expect(page.getByText('Box: a 3×3 block')).toBeVisible();
-  await expect(page.locator('.intro-bubble')).toHaveText('That’s its row, column and box.');
+  await expect(page.locator('.intro-say')).toHaveText('That’s its row, column and box.');
   await expect(page.getByText('Tap any square')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   // 3: a wrong number is named, and the rule stays in the line (R11); the right one moves on to a column, then a box
@@ -445,18 +445,18 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   // the main button is Sun on every intro screen (D20: this one was Ink)
   const next3 = page.getByRole('button', { name: 'Next: a square follows all three' });
   await expect(next3).toHaveClass(/ui-btn/);
-  await expect(next3).not.toHaveClass(/ui-btn-(grape|ink|white)/);
+  await expect(next3).not.toHaveClass(/ui-btn-(quiet|line)/);
   await next3.click();
-  // 4: the marked square is the selection's sun and ring, and the board's name says which square (C8, D16)
+  // 4: the marked square is the selection's pink and ring, and the board's name says which square (C8, D16)
   await expect(page.getByRole('heading', { name: 'What goes in the marked square?' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Sudoku board with one square marked: row 3, column 9' })).toBeVisible();
   const mark = page.locator('.board-cell.m-gap');
   await expect(mark).toHaveCount(1);
-  const sun = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--cell-sel').trim(),
+  const soft = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--open-soft').trim(),
   );
   const toRgb = (hex: string) => `rgb(${[1, 3, 5].map((k) => String(parseInt(hex.slice(k, k + 2), 16))).join(', ')})`;
-  await expect(mark).toHaveCSS('background-color', toRgb(sun));
+  await expect(mark).toHaveCSS('background-color', toRgb(soft));
   // "sees" comes with what it means (C32)
   await keys.nth(2).click();
   await expect(page.getByText('Its column already has a 3. We say this square sees that 3.')).toBeVisible();
@@ -468,16 +468,16 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   // no "Sees =" footnote: the word comes with what it means (R11)
   await expect(page.locator('.intro-micro', { hasText: '=' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Next: notes' }).click();
-  // 5: one action a step, each step's square marked and selected (C15); the step line says what to do and Pip never
-  // says it again (C30)
+  // 5: one action a step, each step's square marked and selected (C15); the step line says what to do and the line
+  // over the board never says it again (C30)
   const step = page.locator('.intro-step');
-  const bubble = page.locator('.intro-bubble');
+  const bubble = page.locator('.intro-say');
   const marked = page.locator('.board-cell.m-gap');
   await expect(step).toHaveText('Step 1 of 5: turn on Notes.');
   await expect(marked).toHaveAttribute('data-i', '7');
   // a number before Notes is on says so instead of doing nothing (C25)
   await page.getByRole('button', { name: '1', exact: true }).click();
-  // Pip says what the number would do; the step line already says to switch Notes (R6 Codex #6)
+  // the line over the board says what the number would do; the step line already says to switch Notes (R6 Codex #6)
   await expect(bubble).toHaveText('Notes are off. That would fill the square.');
   await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveCount(0);
   await page.getByRole('button', { name: /^Notes/ }).click();
@@ -496,24 +496,24 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(bubble).toHaveText('Notes are still on. That would add a small number.');
   await expect(page.locator('.board-cell[data-i="7"] .board-notes')).toHaveText('12');
   await page.getByRole('button', { name: /^Notes/ }).click();
-  // the square beside it is marked and selected, so placing the 2 is one press; Pip says why, the step what
+  // the square beside it is marked and selected, so placing the 2 is one press; one line says why, the step what
   await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
   await expect(bubble).toHaveText('This square can’t be 1. Its column already has a 1. So it’s 2.');
   await expect(marked).toHaveAttribute('data-i', '8');
   await expect(page.locator('.board-cell[data-i="8"]')).toHaveClass(/is-sel/);
   await expect(page.locator('.board-cell[data-i="8"]')).toHaveAttribute('aria-label', /, marked/);
-  // a tap on another square: the selection stays on the marked one, so one square has the sun, not two that look the
+  // a tap on another square: the selection stays on the marked one, so one square is pink, not two that look the
   // same (R6 Codex #3); the 2 then goes in the marked square
   await page.locator('.board-cell[data-i="17"]').click();
-  const sunny = () =>
+  const pink = () =>
     page.evaluate(
       (rgb) =>
         [...document.querySelectorAll<HTMLElement>('.board-cell')]
           .filter((c) => getComputedStyle(c).backgroundColor === rgb)
           .map((c) => c.dataset.i),
-      toRgb(sun),
+      toRgb(soft),
     );
-  await expect.poll(sunny).toEqual(['8']);
+  await expect.poll(pink).toEqual(['8']);
   await expect(page.locator('.board-cell[data-i="17"]')).not.toHaveClass(/is-sel/);
   await expect(bubble).toHaveText('Stay on the marked square for now.');
   await page.locator('.board-cell[data-i="8"]').click();
@@ -526,21 +526,21 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await page.getByRole('button', { name: '1', exact: true }).click();
   await expect(bubble).toHaveText('Nice. Notes help you keep track.');
   await expect(step).toHaveText('');
-  // no step's words in Pip's bubble, on any step
+  // no step's words in the line over the board, on any step
   await page.getByRole('button', { name: 'Next: your first sudoku' }).click();
   await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
 });
 
-test('Intro 5: the step and Pip go by the Notes switch as it is, after a nudge, a switch back and Undo (R6 Codex #2)', async ({
+test('Intro 5: both lines go by the Notes switch as it is, after a nudge, a switch back and Undo (R6 Codex #2)', async ({
   page,
 }) => {
   await open(page, '#/intro/5', WELCOMED);
   const step = page.locator('.intro-step');
-  const bubble = page.locator('.intro-bubble');
+  const bubble = page.locator('.intro-say');
   const notes = page.getByRole('button', { name: /^Notes/ });
   const onLine = 'Notes are on. A number you tap now goes in small.';
   const writeBoth = 'Step 2 of 5: the marked square could be 1 or 2. Write both.';
-  // Notes on, then off again: the step asks for them back, and Pip doesn't still say they're on
+  // Notes on, then off again: the step asks for them back, and the other line doesn't still say they're on
   await notes.click();
   await expect(bubble).toHaveText(onLine);
   await notes.click();
@@ -565,7 +565,7 @@ test('Intro 5: the step and Pip go by the Notes switch as it is, after a nudge, 
   await expect(step).toHaveText(writeBoth);
   await expect(notes).toHaveAttribute('aria-pressed', 'true');
   await expect(bubble).toHaveText(onLine);
-  // Notes on during step 4: the step asks for them off, and Pip says they're on
+  // Notes on during step 4: the step asks for them off, and the other line says they're on
   await page.getByRole('button', { name: 'Note 2', exact: true }).click();
   await notes.click();
   await expect(step).toHaveText('Step 4 of 5: place the 2 in the marked square.');
@@ -577,8 +577,8 @@ test('Intro 5: the step and Pip go by the Notes switch as it is, after a nudge, 
   await expect(bubble).not.toHaveText(onLine);
 });
 
-// D1: a clash shows one way everywhere, as Play shows it: the wrong number red in its square, a red ring on the number
-// it repeats and a dashed line between; never yellow (sun is the selection)
+// D1: a clash shows one way everywhere, as Play shows it: the wrong number flipped to ink in its square, a ring on
+// the number it repeats and a dashed line between
 test('the intro, screens 3, 4 and 6: a wrong number shows its clash as Play does (D1)', async ({ page }) => {
   await open(page, '#/intro/3', WELCOMED);
   // the row 3 1 _ 7 9 4 8 2 6: a 4 is already there
@@ -593,14 +593,14 @@ test('the intro, screens 3, 4 and 6: a wrong number shows its clash as Play does
   await expect(page.locator('.board-cell.m-gap.is-wrong .board-digit')).toHaveText('3');
   await expect(page.locator('.board-clash circle')).toHaveCount(1);
   await expect(page.locator('.board-cell.m-key')).toHaveCount(0);
-  // red on Play's wrong pink (polled: the square's color eases in)
+  // flipped to ink, as in Play (polled: the square's color eases in)
   await expect
     .poll(() =>
       page
         .locator('.board-cell.m-gap.is-wrong .board-digit')
         .evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e.parentElement as Element).backgroundColor]),
     )
-    .toEqual(['rgb(179, 38, 30)', 'rgb(255, 225, 219)']);
+    .toEqual(['rgb(255, 255, 255)', 'rgb(8, 34, 26)']);
 
   await page.goto('./#/intro/6');
   await page.locator('.board-cell[data-i="9"]').click();
@@ -626,7 +626,7 @@ test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on',
   await expect(page.getByText(/is missing just one number\./)).toBeVisible();
   await page.getByRole('button', { name: /^Hint/ }).click();
   await expect(page.getByText(/^It’s \d: the one number this (row|column|box) is missing\.$/)).toBeVisible();
-  const bubble = page.locator('.intro-bubble');
+  const bubble = page.locator('.intro-say');
   for (const [k, [i, d]] of (
     [
       [9, 6],
@@ -639,16 +639,15 @@ test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on',
   ).entries()) {
     await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
     await page.getByRole('button', { name: String(d), exact: true }).click();
-    // the first time the selection moves on by itself, Pip says so; after that, just "Yes" (E6)
+    // the first time the selection moves on by itself, a line says so; after that, just "Yes" (E6)
     if (k === 0) await expect(bubble).toHaveText('Yes, that one fits. On to the next empty square.');
     if (k === 1) await expect(bubble).toHaveText('Yes, that one fits.');
   }
-  // the first solve (D10): no sheet and no scrim; the board stays bright in its mint frame, Pip cheers in its own
-  // place above it, every step dot is green, and "Solved!" with the ways on takes the keys' place
+  // the first solve (D10): no sheet and no scrim; the board stays bright in its green frame, every step's square is filled, and "Solved!" with the ways on takes the keys' place
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.ui-scrim, .ui-dialog-scrim, [class*="scrim"]')).toHaveCount(0);
   await expect(bubble).toHaveText('You did it! 1 to 9 in every row, column and box.');
-  await expect(page.locator('.intro-dots i.is-done')).toHaveCount(6);
+  await expect(page.locator('.intro-steps .ui-steps .is-done')).toHaveCount(6);
   await expect(page.getByRole('img', { name: 'All 6 steps done' })).toBeVisible();
   await expect(page.locator('.intro-solved-board')).toBeVisible();
   const solved = page.getByRole('region', { name: 'Solved!' });
@@ -658,16 +657,6 @@ test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on',
   ).toBeVisible();
   await expect(solved.getByRole('button', { name: 'Learn Scanning' })).toBeFocused();
   await expect(page.locator('.intro-play')).toHaveCount(0);
-  // Pip stays clear of the board (above it on a phone, beside it on a laptop)
-  const pip = await page.locator('.intro-say .pip').boundingBox();
-  const board = await page.locator('.intro-solved-board').boundingBox();
-  if (!pip || !board) throw new Error('missing Pip or board');
-  const apart =
-    pip.y + pip.height <= board.y ||
-    board.y + board.height <= pip.y ||
-    pip.x + pip.width <= board.x ||
-    board.x + board.width <= pip.x;
-  expect(apart, 'Pip doesn’t overlap the board').toBe(true);
   await solved.getByRole('button', { name: 'Play an Easy puzzle' }).click();
   await expect(page).toHaveURL(/#\/play$/);
   await page.goto('./#/today');
@@ -699,7 +688,7 @@ test('Intro 6, solved, then Back and Next: a fresh board, and the dots say step 
     window.location.hash = '#/intro/6';
   });
   await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
-  await expect(page.locator('.intro-dots i.is-done')).toHaveCount(5);
+  await expect(page.locator('.intro-steps .ui-steps .is-done')).toHaveCount(5);
   await expect(page.locator('.intro-dots i.is-on')).toHaveCount(1);
   await expect(page.locator('.board-cell[data-i="9"] .board-digit')).toHaveCount(0);
   await expect(page.locator('.intro-play')).toBeVisible();
@@ -735,7 +724,7 @@ test('Intro 6: "On to the next empty square" goes to an empty one, past a wrong 
   page,
 }) => {
   await open(page, '#/intro/6', WELCOMED);
-  const bubble = page.locator('.intro-bubble');
+  const bubble = page.locator('.intro-say');
   const cell = (i: number) => page.locator(`.board-cell[data-i="${String(i)}"]`);
   const press = (d: number) => page.getByRole('button', { name: String(d), exact: true }).click();
   // a wrong 9 in row 2, column 1 (the first gap), then a right 3 in row 3, column 4
@@ -786,33 +775,14 @@ test('Today: the week, Next up by name with its own board and steps, Today’s l
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
 });
 
-// D5 / Q6, the owner's pick from the dark mock: in dark the mini board's key squares are solid sun (they borrowed the
-// row tint and vanished), and each big card has one sticker strip (Next up its level's color, the list mint). Light
-// doesn't change.
+// D5: the mini board's key squares stand out from its plain ones, in both themes
 for (const theme of ['light', 'dark'] as const)
-  test(`Today, ${theme}: the mini board's key squares and the cards' strips (D5)`, async ({ page }) => {
+  test(`Today, ${theme}: the mini board's key squares are filled (D5)`, async ({ page }) => {
     await open(page, '#/today', MID, { theme });
-    const next = page.locator('.today-next');
-    const key = next.locator('.tm-cell.is-key').first();
+    const key = page.locator('.today-next .tm-cell.is-key').first();
     await expect(key).toBeVisible();
-    const style = (sel: string, prop: string) =>
-      page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s) as Element).getPropertyValue(p), [
-        sel,
-        prop,
-      ] as const);
-    const keyBg = await key.evaluate((el) => getComputedStyle(el).backgroundColor);
-    const keyInk = await key.evaluate((el) => getComputedStyle(el).color);
-    if (theme === 'dark') {
-      expect(keyBg).toBe('rgb(255, 216, 74)'); // --sun
-      expect(keyInk).toBe('rgb(29, 26, 43)'); // ink on it
-      expect(await style('.today-next', 'border-top-color')).toBe('rgb(61, 220, 137)'); // Elimination: Basics, mint
-      expect(await style('.today-three', 'border-top-color')).toBe('rgb(61, 220, 137)');
-      expect(await style('.today-next', 'background-color')).toBe('rgb(27, 34, 64)'); // --surface
-    } else {
-      expect(keyBg).toBe('rgb(255, 239, 190)'); // --cell-peer, as before
-      expect(await style('.today-next', 'border-top-width')).toBe('0px');
-      expect(await style('.today-next', 'background-color')).toBe('rgba(0, 0, 0, 0)');
-    }
+    await expect(key).toHaveCSS('background-color', theme === 'light' ? 'rgb(185, 240, 215)' : 'rgb(10, 107, 80)');
+    await expect(key).toHaveCSS('color', theme === 'light' ? 'rgb(8, 34, 26)' : 'rgb(240, 255, 248)');
   });
 
 test('Today, first run: the intro is the hero and the three wait', async ({ page }) => {
@@ -910,7 +880,7 @@ test('Settings: Bigger text, Note style and row/column/box highlighting are back
   await expect(page.locator('.board-cell.is-peer')).toHaveCount(0);
 });
 
-test('Intro 2 (design review B2, M7): the tapped square is sun with a dark digit; its whole box tints lilac', async ({
+test('Intro 2 (design review B2, M7): the tapped square is pink with a readable number; its whole box tints light green', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -935,19 +905,19 @@ test('Intro 2 (design review B2, M7): the tapped square is sun with a dark digit
       const ink = getComputedStyle(el('.board-cell[data-i="40"] .board-digit')).color;
       const out = {
         sel: bg(40),
-        sun: tok('--cell-sel'),
+        open: tok('--open-soft'),
         box: [30, 32, 48, 50].map(bg),
-        area: tok('--cell-area'),
+        area: tok('--beam'),
         ink,
-        inkFixed: '',
+        inkToken: '',
       };
-      probe.style.color = 'var(--ink-fixed)';
-      out.inkFixed = getComputedStyle(probe).color;
+      probe.style.color = 'var(--ink)';
+      out.inkToken = getComputedStyle(probe).color;
       probe.remove();
       return out;
     });
-    expect(look.sel, `${theme}: selected is sun`).toBe(look.sun);
-    expect(look.ink, `${theme}: dark digit on sun`).toBe(look.inkFixed);
+    expect(look.sel, `${theme}: selected is pink`).toBe(look.open);
+    expect(look.ink, `${theme}: readable on it`).toBe(look.inkToken);
     for (const b of look.box) expect(b, `${theme}: box tinted`).toBe(look.area);
   }
 });
@@ -1050,7 +1020,7 @@ test('Restore: empty, bad and newer codes each say so; nothing changes', async (
   await page.locator('textarea').fill('GS1-7KQ2-M9XA');
   await go.click();
   await expect(page.getByRole('alert')).toHaveText('That code didn’t work. Copy the whole thing, starting with GS.');
-  // one error, under the field (D12): Pip doesn't say it a second way
+  // one error, under the field (D12)
   await expect(page.getByText(/went missing|didn’t work/)).toHaveCount(1);
   await expect(page.locator('textarea')).toHaveAttribute('placeholder', /^GS1\./);
   await expect(page.locator('textarea')).toHaveAttribute('aria-invalid', 'true');
@@ -1389,11 +1359,11 @@ test('Restore (design review P8, P9): one tomato ring on a bad code; Go to Today
   const ring = await field.evaluate((e) => {
     const cs = getComputedStyle(e);
     const probe = document.createElement('i');
-    probe.style.color = 'var(--tomato)';
+    probe.style.color = 'var(--open)';
     document.body.append(probe);
-    return { outline: cs.outlineColor, shadow: cs.boxShadow, tomato: getComputedStyle(probe).color };
+    return { outline: cs.outlineColor, shadow: cs.boxShadow, pink: getComputedStyle(probe).color };
   });
-  expect(ring.outline).toBe(ring.tomato);
+  expect(ring.outline).toBe(ring.pink);
   expect(ring.shadow).toBe('none');
   await field.fill(code);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -1427,7 +1397,7 @@ test('Intro keys (design review P1, P2): kit key colors on the card, and small d
     await expect(key).toBeVisible();
     const look = await key.evaluate((e) => {
       const probe = document.createElement('i');
-      probe.style.background = 'var(--surface)';
+      probe.style.background = 'var(--wash)';
       document.body.append(probe);
       return { bg: getComputedStyle(e).backgroundColor, surface: getComputedStyle(probe).backgroundColor };
     });
@@ -1435,10 +1405,10 @@ test('Intro keys (design review P1, P2): kit key colors on the card, and small d
   }
   await open(page, '#/intro/5', WELCOMED);
   await page.getByRole('button', { name: /^Notes/ }).click();
-  await expect(page.locator('.number-pad.number-pad-notes .number-pad-key').first()).toHaveCSS('font-size', '18px');
+  await expect(page.locator('.number-pad.number-pad-notes .number-pad-key').first()).toHaveCSS('font-size', '19px');
 });
 
-test('Intro 6 (design review P3, P4, D10): keys pinned near the bottom; solved, Pip cheers and "Solved!" takes the keys’ place, on screen', async ({
+test('Intro 6 (design review P3, P4, D10): keys pinned near the bottom; solved, "Solved!" takes the keys’ place, on screen', async ({
   page,
 }) => {
   await open(page, '#/intro/6', WELCOMED);
@@ -1466,8 +1436,6 @@ test('Intro 6 (design review P3, P4, D10): keys pinned near the bottom; solved, 
     const b = await page.getByRole('button', { name }).boundingBox();
     expect(b && b.y + b.height).toBeLessThanOrEqual(vp.height);
   }
-  // one Pip on screen, cheering above the board (P4)
-  await expect(page.locator('.pip-svg:visible')).toHaveCount(1);
 });
 
 // re-check N5: the owner's bar is "no cut-offs", so on a short phone (375x667) the intros and Welcome fit with no
@@ -1587,7 +1555,7 @@ test('Intro 3: a reload in the pause after the row or the column opens the next 
   await expect(page.getByText('Same for a column: 1 to 9, once each.')).toBeVisible();
   await expect(page.locator('.intro-col .intro-cell.is-gap')).toHaveCount(1);
   await keys.nth(7).click();
-  await expect(page.locator('.intro-bubble')).toHaveText('Right.');
+  await expect(page.locator('.intro-say')).toHaveText('Right.');
   await page.reload();
   await expect(page.getByText('Step 3 of 3')).toBeVisible();
   await expect(page.getByText('Same for a box: 1 to 9, once each.')).toBeVisible();

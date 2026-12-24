@@ -174,8 +174,6 @@
   align-content: start;
 }
 .gal-field {
-  background: var(--field);
-  color: var(--field-ink);
   padding: 8px 12px;
 }
 .gal-headings .screen-header {

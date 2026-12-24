@@ -187,7 +187,7 @@ function underPill(page: Page) {
 const SCREENS: { name: string; route: string; board: boolean; ready: string; mutate?: (s: Save) => void }[] = [
   { name: 'Learn path', route: 'learn', board: false, ready: 'Learn' },
   { name: 'Watch', route: 'learn/xwing/watch', board: true, ready: 'X-Wing' },
-  // an Intermediate lesson: its blue title sticker was ink at 2.92:1 (D3)
+  // an Intermediate lesson: its title was too faint at 2.92:1 (D3)
   { name: 'Watch, Intermediate', route: 'learn/pointing/watch', board: true, ready: 'Pointing pairs' },
   { name: 'Warm-up', route: 'learn/hiddensingle/practice', board: true, ready: 'Hidden singles' },
   {
@@ -574,7 +574,7 @@ test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)'
 
 // ---------------------------------------------------------------- flows that save
 
-test('Learn (the Alive direction): the current lesson sits in the icon column with a compact Start inside the gutter, in view above the pill; no Pip on the list', async ({
+test('Learn: the current lesson sits in the icon column with a compact Start inside the gutter, in view above the tab bar', async ({
   page,
 }) => {
   for (const [w, h] of [
@@ -588,7 +588,6 @@ test('Learn (the Alive direction): the current lesson sits in the icon column wi
     });
     const row = page.locator('.learn-lesson.is-now');
     await expect(row).toContainText('Full notes');
-    await expect(page.locator('.learn-page .pip-svg, .tabbar-peek')).toHaveCount(0);
     const btn = row.getByRole('link', { name: 'Start: Full notes' });
     await expect(btn).toBeInViewport();
     const b = await btn.boundingBox();
@@ -602,7 +601,7 @@ test('Learn (the Alive direction): the current lesson sits in the icon column wi
   }
 });
 
-test("Watch, last step (re-check N9): the found answer in the corner keeps the board's rounded corner; lines stay inside the frame", async ({
+test('Watch, last step (re-check N9): the found answer in the corner stays square; lines stay inside the frame', async ({
   page,
 }) => {
   await open(page, 'learn/hiddensingle/watch', 'light', master);
@@ -611,11 +610,11 @@ test("Watch, last step (re-check N9): the found answer in the corner keeps the b
   for (let i = 0; i < 20 && (await next.count()); i++) await next.click();
   await expect(page.locator('.lesson-board-wrap .board-overlay')).toBeAttached();
   const corner = page.locator('.lesson-board-wrap .board-row').last().locator('.board-cell').last();
-  await expect(corner).toHaveCSS('border-bottom-right-radius', '11px');
+  await expect(corner).toHaveCSS('border-bottom-right-radius', '0px');
   await expect(corner).toHaveCSS('border-bottom-width', '0px');
   const first = page.locator('.lesson-board-wrap .board-row').last().locator('.board-cell').first();
-  await expect(first).toHaveCSS('border-bottom-left-radius', '11px');
-  await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('clip-path', 'inset(0px round 11px)');
+  await expect(first).toHaveCSS('border-bottom-left-radius', '0px');
+  await expect(page.locator('.lesson-board-wrap .board-overlay')).toHaveCSS('clip-path', 'inset(0px)');
 });
 
 test('Use it coach at 375 (re-check N11): the words start at the top of the card; More never covers a word', async ({
@@ -712,7 +711,7 @@ test('Learn: Start on the current lesson opens it on Watch; locked lessons say t
   await expect.poll(async () => (await readSave(page)).learn.last?.id).toBe('scan');
 });
 
-test('Learn: a locked skill opens nothing; a toast with Pip says which skill comes first', async ({ page }) => {
+test('Learn: a locked skill opens nothing; a toast says which skill comes first', async ({ page }) => {
   await open(page, 'learn');
   await page.getByRole('button', { name: 'Elimination, locked' }).click();
   await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Full notes.' })).toBeVisible();
@@ -951,9 +950,9 @@ test('Watch it again (audit A4): a walkthrough watched to the end starts over, a
   expect(s.learn.lessons.xwing?.stage).toBe('drill');
 });
 
-// D27: a right answer's square is the intro's mint, not the selection's sun
+// D27: a right answer's square is the intro's green, not the selection's pink
 for (const theme of ['light', 'dark'] as const)
-  test(`Practice ${theme}: a right answer's square turns mint (D27)`, async ({ page }) => {
+  test(`Practice ${theme}: a right answer's square turns green (D27)`, async ({ page }) => {
     await open(page, 'learn/scan/practice', theme);
     const area = page.locator('.lesson-board-wrap .board-cell.m-area:not(.is-given)');
     await expect(area.first()).toBeVisible();
@@ -971,8 +970,8 @@ for (const theme of ['light', 'dark'] as const)
     }
     const sq = page.locator('.lesson-board-wrap.is-right .board-cell.m-answer');
     await expect(sq).toHaveCount(1);
-    const mint = theme === 'light' ? 'rgb(31, 191, 104)' : 'rgb(61, 220, 137)';
-    await expect.poll(() => sq.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(mint);
+    const seen = theme === 'light' ? 'rgb(34, 203, 144)' : 'rgb(59, 232, 168)';
+    await expect.poll(() => sq.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(seen);
   });
 
 test('Practice: the warm-up, then a round: a wrong answer, the hint ladder, the answer, saved', async ({ page }) => {
@@ -1764,7 +1763,7 @@ test('Today: no locked rows in the daily list, and the count and title match wha
   await expect(page.locator('.today-three .today-sec-count')).toHaveText(new RegExp(`of ${String(n)} done$`));
 });
 
-test.describe('Round end (step 7 design): Pip, one tile per question, the card, the buttons at the bottom', () => {
+test.describe('Round end (step 7 design): one tile per question, the card, the buttons at the bottom', () => {
   const seed = (kinds: Kind[], lesson: Record<string, unknown>) => (s: Save) => {
     master(s);
     s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? {}), ...lesson } as never;
@@ -1775,7 +1774,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     [375, 667],
   ] as const;
 
-  test('not clean: Round done, one score line, 1 more to pass; one sun button; fits with no scroll (T12)', async ({
+  test('not clean: Round done, one score line, 1 more to pass; one main button; fits with no scroll (T12)', async ({
     page,
   }) => {
     for (const theme of ['light', 'dark'] as const) {
@@ -1856,7 +1855,7 @@ test.describe('Round end (step 7 design): Pip, one tile per question, the card, 
     for (const d of await tiles.allInnerTexts()) expect(d).toMatch(/^[1-9]$/);
     const bg = (i: number) => tiles.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(await bg(0)).not.toBe(await bg(2));
-    // D17: not color alone; each tile and each key swatch has its shape (a tick, a turn-back arrow), clear of the
+    // D17: not color alone; each tile and each key swatch has its shape (a filled square, a turn-back arrow), clear of the
     // number and inside the tile
     const shape = (l: typeof tiles) => l.evaluate((e) => e.querySelector('svg')?.innerHTML ?? '');
     const keys = page.locator('.re-key-shape');
@@ -1929,7 +1928,7 @@ test('Round end on a laptop (re-check N1): a centered column, Another round in v
       expect(op).toBeGreaterThan(0.95);
     }).toPass({ timeout: 3000, intervals: [50] });
     expect(Date.now() - t0, `Another round shown within 1s (${theme})`).toBeLessThanOrEqual(1000);
-    // a column like the other full-screen flows, centered in the space right of the rail
+    // a column like the other full-screen flows, centered
     const re = await page.locator('.re').boundingBox();
     expect(re && re.width <= 560, `column width ${String(re?.width)}`).toBe(true);
     const tile = await page.locator('.re-tile').first().boundingBox();
@@ -2056,7 +2055,7 @@ test('Use it Erase key (design review M3): it rubs out the notes in the selected
   await expect(notes()).toHaveCount(before);
 });
 
-test('Watch, last step (design review M4, M5): a long walkthrough shows a one-line progress bar, and the found answer is mint', async ({
+test('Watch, last step (design review M4, M5): a long walkthrough shows a one-line progress bar, and the found answer is green', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -2079,14 +2078,14 @@ test('Watch, last step (design review M4, M5): a long walkthrough shows a one-li
       for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
       const cell = document.querySelector('.board-cell.m-answer');
       const probe = document.createElement('i');
-      probe.style.background = 'var(--mint)';
+      probe.style.background = 'var(--seen)';
       document.body.append(probe);
       return {
         cell: cell ? getComputedStyle(cell).backgroundColor : '',
-        mint: getComputedStyle(probe).backgroundColor,
+        seen: getComputedStyle(probe).backgroundColor,
       };
     });
-    expect(look.cell, theme).toBe(look.mint);
+    expect(look.cell, theme).toBe(look.seen);
   }
 });
 
@@ -2665,7 +2664,7 @@ for (const [w, h] of [
   [874, 402],
   [1024, 768],
 ] as const)
-  test(`D6: the solve that masters a skill shows Solved!, the Skill mastered sticker and the way on, all on screen, ${w}x${h}`, async ({
+  test(`D6: the solve that masters a skill shows Solved!, the Skill mastered line and the way on, all on screen, ${w}x${h}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: w, height: h });
@@ -2675,7 +2674,7 @@ for (const [w, h] of [
     await page.keyboard.press(String(last.digit));
     const sticker = page.locator('.mastery-sticker');
     await expect(sticker).toHaveText('Skill masteredHidden singles');
-    await expect(page.locator('.mastery-title .solved-mark')).toHaveText('Solved!');
+    await expect(page.locator('.mastery-title')).toHaveText('Solved!');
     const on = page.getByRole('button', { name: 'See your new skill' });
     for (const el of [page.locator('.mastery-title'), sticker, on]) await expect(el).toBeInViewport({ ratio: 1 });
     await noSideScroll(page);
@@ -2754,11 +2753,10 @@ for (const [w, h] of [
   });
 }
 
-test('D24: a phone held sideways keeps the phone’s tab bar, not the rail', async ({ page }) => {
+test('D24: a phone held sideways keeps the tab bar', async ({ page }) => {
   await page.setViewportSize({ width: 874, height: 402 });
   await open(page, 'today');
   await expect(page.locator('.tabbar')).toBeVisible();
-  await expect(page.locator('.tabbar-rail')).toBeHidden();
 });
 
 // D26: a fresh Play said "Not yet" four times

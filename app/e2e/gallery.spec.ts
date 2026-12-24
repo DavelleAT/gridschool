@@ -68,7 +68,10 @@ async function addColorMath(page: Page) {
       const layers: RGBA[] = [];
       for (let e: Element | null = el; e; e = e.parentElement) {
         let c = parse(getComputedStyle(e).backgroundColor);
-        // a color on its own full-cover layer (the answer sheet's ::after, D15) is the element's background
+        // a chosen option's color is the cover that slides behind it
+        if (e.matches('.ui-seg-opt[aria-checked="true"]'))
+          c = parse(getComputedStyle(e.parentElement as Element, '::before').backgroundColor);
+        // a color on its own full-cover layer is the element's background
         if (c[3] === 0) {
           const a = getComputedStyle(e, '::after');
           if (
@@ -163,7 +166,7 @@ for (const theme of ['light', 'dark'] as const) {
       await open(page, `&theme=${theme}&motion=off`);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll('.gal :is(button, a[href], [role="switch"], [role="radio"], input)')]
-          .filter((el) => !el.closest('.board'))
+          .filter((el) => !el.closest('.board, .is-pressed'))
           .map((el) => ({ el, r: el.getBoundingClientRect() }))
           .filter(({ r }) => r.width > 0 && (r.width < 44 - 0.5 || r.height < 44 - 0.5))
           .map(

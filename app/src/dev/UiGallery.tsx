@@ -503,7 +503,7 @@ export default function UiGallery() {
           {() => (
             <>
               <It label="Today" wide>
-                <div className="gal-field gal-w360">
+                <div className="ui-field gal-field gal-w360">
                   <BrandTop>
                     <IconButton label="Settings" onClick={noop}>
                       <IconGear />
@@ -512,12 +512,12 @@ export default function UiGallery() {
                 </div>
               </It>
               <It label="Welcome" wide>
-                <div className="gal-field gal-w360">
+                <div className="ui-field gal-field gal-w360">
                   <BrandTop mark />
                 </div>
               </It>
               <It label="A lesson" wide>
-                <div className="gal-field gal-w360">
+                <div className="ui-field gal-field gal-w360">
                   <StageTop
                     leading={
                       <IconButton label="Close" onClick={noop}>
@@ -624,7 +624,7 @@ export default function UiGallery() {
           {() => (
             <>
               <It label="A lesson’s steps, on green" wide>
-                <div className="gal-field gal-w360">
+                <div className="ui-field gal-field gal-w360">
                   <StepMarkers steps={['done', 'missed', 'done', 'now', 'later', 'later']} label="Question 4 of 6" />
                 </div>
               </It>
