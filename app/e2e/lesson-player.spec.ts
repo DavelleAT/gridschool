@@ -349,7 +349,7 @@ test('someone halfway through the old X-Wing lands on the step that teaches the 
 });
 
 test('each lesson plays in one player: steps in the new one, the rest in the old one', async ({ page }) => {
-  for (const id of ['scan', 'xwing', 'hiddensingle', 'swordfish']) {
+  for (const id of [...Object.keys(STEPS), 'nakedsubset', 'swordfish']) {
     await open(page, `learn/${id}/watch`);
     const isNew = id in STEPS;
     await expect(page.locator('.board')).toBeVisible();

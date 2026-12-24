@@ -260,10 +260,11 @@ for (const scr of SCREENS) {
 
 // ---------------------------------------------------------------- focus
 
-// the new player (Scanning) has no parts to tab to, so Tab goes on to its board; the old one's go to the parts
+// the new player (Scanning, Hidden singles) has no parts to tab to, so Tab goes on to its board; the old one's go to the parts
 for (const [id, title, on] of [
   ['scan', 'Scanning', /^Row 1, column 1/],
-  ['hiddensingle', 'Hidden singles', /Watch/],
+  ['hiddensingle', 'Hidden singles', /^Row 1, column 1/],
+  ['swordfish', 'Swordfish', /Watch/],
 ] as const)
   test(`a lesson, ${id}: focus moves to its title; Tab goes on with a visible ring, Shift+Tab to Close`, async ({
     page,
@@ -273,10 +274,12 @@ for (const [id, title, on] of [
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     await open(page, 'learn', 'light', (s) => {
       if (id === 'scan') return;
+      if (id === 'swordfish') return master(s);
       for (const k of ['scan', 'corner', 'notes', 'elim', 'nakedsingle'])
         Object.assign(s.learn.lessons[k] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
     });
-    await page.getByLabel(new RegExp(`: ${title}$`)).click();
+    if (id === 'swordfish') await page.goto('./#/learn/swordfish/watch');
+    else await page.getByLabel(new RegExp(`: ${title}$`)).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
     // the title sits after Close: Tab goes on, Shift+Tab back to Close
@@ -626,10 +629,10 @@ test('Learn: the current lesson sits in the icon column with a compact Start ins
   }
 });
 
-test('Watch, last step (re-check N9): the found answer in the corner stays square; lines stay inside the frame', async ({
+test('Watch, last step (re-check N9): the corner squares stay square; lines stay inside the frame', async ({
   page,
 }) => {
-  await open(page, 'learn/hiddensingle/watch', 'light', master);
+  await open(page, 'learn/kite/watch', 'light', master);
   const next = page.getByRole('button', { name: 'Next', exact: true });
   await expect(next).toBeVisible();
   for (let i = 0; i < 20 && (await next.count()); i++) await next.click();
@@ -717,7 +720,7 @@ test('Lesson stage chips on a laptop (re-check N15): at most 140px each, left-al
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, 'learn/hiddensingle/watch', 'light', master);
+  await open(page, 'learn/swordfish/watch', 'light', master);
   await expect(page.locator('.lesson-stage')).toHaveCount(4);
   const chips = await page.locator('.lesson-stage').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   expect(chips).toHaveLength(4);
@@ -1747,7 +1750,7 @@ test('Mastered: the level shelf counts what you have mastered in this level, and
 });
 
 test('Watch: every walkthrough counts its steps with the same bar, short or long (audit C5, D32)', async ({ page }) => {
-  for (const id of ['notes', 'elim', 'hiddensingle']) {
+  for (const id of ['swordfish', 'xywing', 'together']) {
     await open(page, `learn/${id}/watch`, 'light', master);
     for (let k = 0; k < 4; k++) {
       const said = await page.locator('.watch-card .sr-only').first().textContent();
@@ -2095,11 +2098,11 @@ test('Use it Erase key (design review M3): it rubs out the notes in the selected
   await expect(notes()).toHaveCount(before);
 });
 
-test('Watch, last step (design review M4, M5): a long walkthrough shows a one-line progress bar, and the found answer is green', async ({
+test('Watch, last step (design review M4, M5): a long walkthrough shows a one-line progress bar, and a found answer is green', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
-    await open(page, 'learn/hiddensingle/watch', theme);
+    await open(page, 'learn/swordfish/watch', theme);
     await expect(page.locator('.watch-card .sr-only').first()).toContainText('Step 1 of');
     for (let i = 0; i < 20; i++) {
       const next = page.getByRole('button', { name: 'Next', exact: true });
@@ -2113,15 +2116,20 @@ test('Watch, last step (design review M4, M5): a long walkthrough shows a one-li
     const box = await bar.boundingBox();
     expect(box && box.height <= 10).toBe(true);
     await expect(page.locator('.watch-progress i')).toHaveAttribute('style', /100%/);
+    // the lessons that find a number are in the new player
+    await open(page, 'learn/hiddensingle/watch', theme, (v) => {
+      v.learn.lessons.hiddensingle = { watchStep: 'place' } as never;
+    });
+    await expect(page.locator('.teach-words h2')).toHaveText('The 3 goes here');
     const look = await page.evaluate(() => {
       // gentle motion fades colors in 150-180ms: measure where they end
       for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
-      const cell = document.querySelector('.board-cell.m-answer');
+      const cell = document.querySelector('.board-cell[data-i="70"]');
       const probe = document.createElement('i');
       probe.style.background = 'var(--seen)';
       document.body.append(probe);
       return {
-        cell: cell ? getComputedStyle(cell).backgroundColor : '',
+        cell: cell ? getComputedStyle(cell, '::after').backgroundColor : '',
         seen: getComputedStyle(probe).backgroundColor,
       };
     });
@@ -2131,7 +2139,7 @@ test('Watch, last step (design review M4, M5): a long walkthrough shows a one-li
 
 test('Watch on a small phone (design review M4): the last step fits 375x667 without scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await open(page, 'learn/hiddensingle/watch');
+  await open(page, 'learn/swordfish/watch');
   await expect(page.locator('.watch-card .sr-only').first()).toContainText('Step 1 of');
   for (let i = 0; i < 20; i++) {
     const next = page.getByRole('button', { name: 'Next', exact: true });
@@ -2281,7 +2289,7 @@ test('Use it, the 4th mistake (C11, Codex R5 #1): "Won’t count" is on screen a
 });
 
 test('Lesson stage chips (design review M10): each one takes a tap across a 44px-tall area', async ({ page }) => {
-  await open(page, 'learn/hiddensingle/watch');
+  await open(page, 'learn/swordfish/watch');
   await expect(page.locator('.lesson-stage')).toHaveCount(4);
   // every step, Watch under Close too: a real 44px row of its own, inside the header (Codex R3 #1)
   const hits = await page.locator('.lesson-stage').evaluateAll((els) =>
@@ -2298,7 +2306,7 @@ test('Lesson stage chips (design review M10): each one takes a tap across a 44px
 test('Watch caption (design review P5): the caption starts right under the step chip, with no empty band above', async ({
   page,
 }) => {
-  await open(page, 'learn/hiddensingle/watch');
+  await open(page, 'learn/swordfish/watch');
   const top = await page.locator('.watch-card-top').boundingBox();
   const text = await page.locator('.watch-text').boundingBox();
   expect(top && text && text.y - (top.y + top.height)).toBeLessThan(16);

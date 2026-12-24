@@ -22,6 +22,14 @@ A lesson is in one place or the other. Listed in `index.ts`, it plays in the new
 
 `grid('53..7...')` reads a board of 81 characters. Notes are masks (`bit`), as in the old frames, so they can be copied over.
 
-Chains (`markA`, `markB`, `off`, `ring`), corner and center notes, and `solo` with several numbers are drawn by the board already. No lesson uses them yet, so look closely at the first that does.
+Worth knowing:
+
+- `drop` a number only in the step where it goes in: it falls each time a step with `drop` opens. Later steps just keep it in `put`. In a `why` step, a `put` that never dropped means "say this were 1", and nothing there counts as erased.
+- `keep` fades every square it doesn't list, so list the numbers in `put` too.
+- An outlined line (`rrail`, `crail`) runs over full notes and corner notes at the edge of a square. Fill the line instead (`row`, `col`).
+- `tap` without a pink square lets the reader find it. A wrong square shakes.
+- The last two words of an explanation always stay together (`lastTwo`), so don't add no-break spaces.
+
+Corner and center notes are used by their own lessons (`corner.ts`, `center.ts`). Chains (`markA`, `markB`, `off`, `ring`) and `solo` with several numbers are drawn by the board already. No lesson uses them yet, so look closely at the first that does.
 
 When the last lesson has moved, delete `Watch.tsx`, `../watch/`, `walkthrough-loaders.ts`, `frames.ts` and the generator. Mastered and Today then need to read steps directly.
