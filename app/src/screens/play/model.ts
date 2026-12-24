@@ -3,6 +3,7 @@
 import {
   S,
   T,
+  crossedOut,
   hasSpot,
   learnDone,
   logicalNotes,
@@ -140,6 +141,14 @@ export function wrongSquares(g: PlayGame, showMistakes: boolean): Set<number> {
     });
   if (!g.data.finished) for (const i of g.marks.bad ?? []) out.add(i);
   return out;
+}
+
+/** What a full board that isn't solved says ('' for any other). With Show mistakes off nothing is crossed out, so it
+ *  says neither which numbers nor how many. */
+export function fullWords(g: PlayGame, showMistakes: boolean): string {
+  if (g.data.finished || g.data.b.includes(0)) return '';
+  const n = wrongSquares(g, showMistakes).size;
+  return n ? crossedOut(n) : 'Not all of your numbers are right.';
 }
 
 /** A square shown as wrong, the numbers it clashes with (nearest first), and the words for it. Only numbers known to be

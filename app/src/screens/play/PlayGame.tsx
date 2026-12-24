@@ -27,6 +27,7 @@ import {
   clashAt,
   clock,
   clockWords,
+  fullWords,
   levelName,
   maskLists,
   shownNotes,
@@ -59,7 +60,7 @@ function PlayTimer({ source }: { source: ReturnType<typeof usePlayGame>['clock']
 /** A wrong number you're on, and the ones it clashes with. */
 const clashOf = (g: Game, showMistakes: boolean) =>
   wrongSquares(g, showMistakes).has(g.selected) ? clashAt(g, g.selected) : null;
-/** The line under the board. */
+/** The line under the board, about the square or the hint you're on. */
 const wordsOf = (g: Game, { why, nudge }: PlayApi, showMistakes: boolean) =>
   why || nudge || g.message || clashOf(g, showMistakes)?.words || '';
 /** "Why is this number here?", for a number you placed. With Show mistakes off, offering it only under right numbers
@@ -67,17 +68,25 @@ const wordsOf = (g: Game, { why, nudge }: PlayApi, showMistakes: boolean) =>
 const canAskWhy = (g: Game, showMistakes: boolean) =>
   g.mode === 'coach' && showMistakes && g.selected >= 0 && !!g.data.b[g.selected] && !g.given[g.selected];
 
+/** The square you picked, on the board as it was then: a number put in since makes it another one. */
+const pickOf = (b: readonly number[], i: number) => `${b.join('')}:${String(i)}`;
+
 export function PlayGame() {
   const intent = useOpenIntent();
   const [settings] = useSettings();
   const status = useSaveStatus();
   const api = usePlayGame(intent);
   const [read, setRead] = useState('');
+  const [picked, setPicked] = useState('');
   const { game: g, prefs } = api;
   // the first mistake shown mentions the color-blind shapes, once (E7): a wrong number as it goes in, or, with Show
   // mistakes off, the ones "Yes, check" found (Codex R7b #5). Nothing is shown before that Yes, so nothing is said
-  const said = g ? wordsOf(g, api, settings.showMistakes) : '';
-  const whyAvailable = !!g && !said && canAskWhy(g, settings.showMistakes);
+  const about = g ? wordsOf(g, api, settings.showMistakes) : '';
+  // a full board with a wrong number says so, until you pick one of your right ones: then it's Why, as on any board
+  const full = g ? fullWords(g, settings.showMistakes) : '';
+  const whyAvailable =
+    !!g && !about && canAskWhy(g, settings.showMistakes) && (!full || picked === pickOf(g.data.b, g.selected));
+  const said = about || (whyAvailable ? '' : full);
   const tip = useShapesTip(!!g && !g.paused && !g.data.finished && !said && !whyAvailable);
   const mention = useEffectEvent(tip.mention);
   useEffect(() => {
@@ -215,6 +224,7 @@ export function PlayGame() {
         onSelect={(i) => {
           // the board is in use again: long words give the pad back
           setRead(words);
+          setPicked(pickOf(b, i));
           api.select(i);
         }}
         onDigit={(n) => {

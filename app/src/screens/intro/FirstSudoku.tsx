@@ -1,5 +1,6 @@
 // The first sudoku, at the end of How sudoku works: a real puzzle's screen, with a few squares to go.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { crossedOut } from '../../engine';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { announce, placedLine } from '../../ui/announce';
@@ -29,6 +30,12 @@ interface FirstState {
   wrong: number[];
 }
 
+/** What it says once every square is full and a number is wrong ('' until then). */
+function fullWords(values: readonly number[]): string {
+  const wrong = values.filter((v, i) => v !== SOLUTION[i]).length;
+  return wrong && !values.includes(0) ? crossedOut(wrong) : '';
+}
+
 export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
   const start = firstSudoku();
   // a reload keeps the digits and notes entered so far (fix T19); a solved board starts over
@@ -51,7 +58,9 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
   // the row, column or box a hint points at, and how many times it was asked since the board changed: the first press
   // points, the second says the number (R2)
   const [look, setLook] = useState<{ unit: number; asked: number } | null>(null);
-  const [words, setWords] = useState('Finish this one. Tap a square, then a number.');
+  const [words, setWords] = useState(() =>
+    fullWords(st.values) ? '' : 'Finish this one. Tap a square, then a number.',
+  );
   const [read, setRead] = useState('');
   const [last, setLast] = useState<number | null>(null);
   const say = (text: string) => {
@@ -117,7 +126,8 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
     const units = doneUnits(values, sel, SOLUTION);
     setFlash({ cell: sel, kind: 'right', id: flashId(), sweep: units.flatMap((u) => u.cells) });
     feedback(units.length ? 'unit' : 'right');
-    announce(placedLine(d, null));
+    const full = fullWords(values);
+    announce(placedLine(d, null) + (full ? `. ${full}` : ''));
     if (!typed) setSel(-1);
   };
   const erase = () => {
@@ -202,7 +212,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
         slide
         label="Your first sudoku"
       />
-      <StageSide words={words} read={read} onRead={setRead}>
+      <StageSide words={words || fullWords(st.values)} read={read} onRead={setRead}>
         <PuzzlePad
           tools={puzzleTools({
             undo: () => {

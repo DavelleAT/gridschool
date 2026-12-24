@@ -578,13 +578,11 @@ function showPlayHint(g: PlayGame, prefs: PlayPreferences) {
 }
 export const CHECK_ASK = 'Check your numbers? This shows which ones are wrong.';
 const CHECK_HELP = { t: S.SCAN, tier: 0 } as const;
+/** What a board says about the `n` numbers it crosses out. */
+export const crossedOut = (n: number) =>
+  cap((n === 1 ? 'one of your numbers isn’t right' : numWord(n) + ' of your numbers aren’t right') + ' (crossed out).');
 function wrongLine(g: PlayGame, wrong: number[]) {
-  g.message = cap(
-    (wrong.length === 1 ? 'One of your numbers isn’t right' : numWord(wrong.length) + ' of your numbers aren’t right') +
-      ' (crossed out). Fix ' +
-      (wrong.length === 1 ? 'it' : 'them') +
-      ' and the coach can help again.',
-  );
+  g.message = `${crossedOut(wrong.length)} Fix ${wrong.length === 1 ? 'it' : 'them'} and the coach can help again.`;
   g.marks = { bad: wrong };
 }
 /**

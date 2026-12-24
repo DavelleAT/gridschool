@@ -450,6 +450,53 @@ test.describe('behavior', () => {
     expect(elapsed).toBeGreaterThanOrEqual(3000);
   });
 
+  for (const mode of ['coach', 'free'] as const)
+    for (const show of [true, false])
+      test(`a full board with a wrong number says so, ${mode}, Show mistakes ${show ? 'on' : 'off'}, after a reload too`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await startEasy(page);
+        // saved a moment after it opens
+        await expect.poll(async () => Object.keys((await stored(page)).play.games).length).toBe(1);
+        const { solution, given } = await startPlay(0, (await stored(page)).play.cur[0] ?? 0);
+        const a = given.indexOf(0);
+        const z = given.lastIndexOf(0);
+        const off = ((solution[a] ?? 0) % 9) + 1;
+        // every square but the last, the first of them wrong
+        const b = solution.map((d, i) => (i === z ? 0 : i === a ? off : d));
+        await patchSave(
+          page,
+          `s.settings.showMistakes = ${String(show)};
+           for (const g of Object.values(s.play.games)) { g.mode = '${mode}'; g.data.b = ${JSON.stringify(b)}; }`,
+        );
+        const goOn = page.getByRole('button', { name: 'Keep playing' });
+        await goOn.click();
+        await expect(page.locator('.board-cell.is-wrong')).toHaveCount(show ? 1 : 0);
+        const says = show ? 'One of your numbers isn’t right (crossed out).' : 'Not all of your numbers are right.';
+        await expect(page.getByText(says)).toHaveCount(0);
+        await page.locator(`.board [data-i="${String(z)}"]`).click();
+        await page.keyboard.press(String(solution[z]));
+        // on its line, over the pad: it isn't so long that it takes the pad's place
+        const line = page.locator('.stage-voice:not([aria-hidden]) p');
+        await expect(line).toHaveText(says);
+        await expect(page.locator('#app-live')).toContainText(says);
+        await page.reload();
+        await goOn.click();
+        await expect(line).toHaveText(says);
+        await expect(page.locator('.board-cell.is-wrong')).toHaveCount(show ? 1 : 0);
+        // one of your right numbers, picked: Why is still there with a coach, and the line stays without one, or with
+        // Show mistakes off (it would say the number is right)
+        await page.locator(`.board [data-i="${String(z)}"]`).click();
+        const why = page.getByRole('button', { name: 'Why is this number here?' });
+        await expect(why).toHaveCount(mode === 'coach' && show ? 1 : 0);
+        await expect(line).toHaveCount(mode === 'coach' && show ? 0 : 1);
+        // put right, it's solved
+        await page.locator(`.board [data-i="${String(a)}"]`).click();
+        await page.keyboard.press(String(solution[a]));
+        await expect(page.getByRole('heading', { level: 1, name: /^Solved in/ })).toBeVisible();
+      });
+
   test('a held Enter on Hint asks once: no check and no help until a second press (Codex #2)', async ({ page }) => {
     await startEasy(page);
     // on a fresh board a held Enter gives one hint: it doesn't climb to Do it and play a move

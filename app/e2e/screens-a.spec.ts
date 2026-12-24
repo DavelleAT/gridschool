@@ -612,6 +612,38 @@ test('the first sudoku: a reload keeps the numbers and notes entered so far (T19
   await expect(page.locator('.board-cell[data-i="37"]')).toHaveAttribute('aria-label', /notes 5$/);
 });
 
+test('the first sudoku: full, with a wrong number: the line says so, after a reload too, until it’s fixed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, '#/intro/10', WELCOMED);
+  const words = page.locator('.stage-voice:not([aria-hidden]) p');
+  const put = async (i: number, d: number) => {
+    await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
+    await page.getByRole('button', { name: String(d), exact: true }).click();
+  };
+  await put(2, 4);
+  for (const [i, d] of FIRST.slice(1)) {
+    await expect(page.getByText('One of your numbers')).toHaveCount(0);
+    await put(i, d);
+  }
+  await expect(words).toHaveText('One of your numbers isn’t right (crossed out).');
+  await expect(page.locator('#app-live')).toContainText('One of your numbers isn’t right (crossed out).');
+  await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
+  await page.reload();
+  await expect(words).toHaveText('One of your numbers isn’t right (crossed out).');
+  // a right number picked says nothing of its own; the wrong one says why
+  await page.locator('.board-cell[data-i="13"]').click();
+  await expect(words).toHaveText('One of your numbers isn’t right (crossed out).');
+  await page.locator('.board-cell[data-i="2"]').click();
+  await expect(words).toHaveText(/4.*sees? this square\.$|^Not 4\./);
+  // put right, it's solved
+  await page.getByRole('button', { name: 'Erase' }).first().click();
+  await expect(words).toHaveCount(0);
+  await page.getByRole('button', { name: '9', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Solved' })).toBeVisible();
+});
+
 test('the first sudoku: a right number puts the square down; the next tap is yours to make (E6)', async ({ page }) => {
   await open(page, '#/intro/10', WELCOMED, { motion: true });
   await page.locator('.board-cell[data-i="13"]').click();

@@ -30,7 +30,17 @@ import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import type { BoardFlash } from '../../ui/board/Board';
 import { doneUnits, type UnitName } from '../../ui/board/boardLogic';
-import { clashAt, countWarning, fromSave, playPrefs, restartPuzzle, tipSeen, toSave, wrongSquares } from './model';
+import {
+  clashAt,
+  countWarning,
+  fromSave,
+  fullWords,
+  playPrefs,
+  restartPuzzle,
+  tipSeen,
+  toSave,
+  wrongSquares,
+} from './model';
 
 /** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
 export type OpenIntent = 'resume' | 'paused';
@@ -288,7 +298,9 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       // one call per tap (a solve has its own, in commit)
       if (!next.data.finished) feedback(wrong ? 'wrong' : units.length ? 'unit' : right ? 'right' : 'place');
       // heard too (audit D1); with Show mistakes off, only that it went in
-      const line = wrong ? clashAt(next, i).words : finishes(units.map((u) => u.name));
+      const line = wrong
+        ? clashAt(next, i).words
+        : [finishes(units.map((u) => u.name)), fullWords(next, showMistakes)].filter(Boolean).join(' ');
       announce(
         wrong
           ? placedLine(d, `${line} Mistakes: ${String(next.data.mistakes)}.`)
