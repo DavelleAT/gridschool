@@ -1,4 +1,4 @@
-// Keep sharp, #/keep: boards from every skill you've mastered, mixed, on Spot's screen. Close goes back to Today. With
+// "Spot a mix of skills", #/keep (Keep sharp in the code and in saves): boards from every skill you've mastered, mixed, on Spot's screen. Close goes back to Today. With
 // fewer than two mastered skills there's nothing to mix yet. With nothing due and today's round done, it rests: All
 // caught up, decided on opening.
 import { useState } from 'react';
@@ -38,7 +38,7 @@ export default function Keep() {
           learn
             ? { label: 'Learn something new', href: hrefFor('learn') }
             : {
-                label: 'Keep sharp anyway',
+                label: 'Spot a mix of skills',
                 onClick: () => {
                   setRest(false);
                 },
@@ -54,7 +54,7 @@ export default function Keep() {
         <RestPage
           t={last}
           title="Nothing to mix yet"
-          line="Keep sharp opens once you’ve mastered two skills."
+          line="This opens once you’ve mastered two skills."
           close={TO_TODAY}
           main={{ label: 'Go to Learn', href: hrefFor('learn') }}
         />

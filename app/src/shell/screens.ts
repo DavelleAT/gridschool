@@ -41,7 +41,7 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
     Component: lazyScreen(() => import('../screens/SettingsScreen')),
   },
   keep: {
-    title: 'Keep sharp',
+    title: 'Spot a mix of skills',
     nav: false,
     Component: lazyScreen(() => import('../screens/KeepScreen')),
   },

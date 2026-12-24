@@ -224,7 +224,7 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
     <AskStage
       task={task}
       id={`${String(run.t)}:${String(progress.n)}:${String(state.keep.n)}`}
-      name={mixed ? 'Keep sharp' : `${nameOf(run.t)}: Spot practice`}
+      name={mixed ? 'Spot a mix of skills' : `${nameOf(run.t)}: Spot practice`}
       steps={markers(count, counted)}
       count={counted ? `${String(count)} right${enough ? '' : ' in a row'}` : ''}
       readOnly={readOnly}

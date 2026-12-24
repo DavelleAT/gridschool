@@ -216,10 +216,10 @@ const SCREENS: { name: string; route: string; board: boolean; ready: string; mut
     },
   },
   {
-    name: 'Keep sharp',
+    name: 'Spot a mix of skills',
     route: 'keep',
     board: true,
-    ready: 'Keep sharp',
+    ready: 'Spot a mix of skills',
     mutate: master,
   },
   {

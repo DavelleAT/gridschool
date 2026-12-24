@@ -59,7 +59,7 @@ test.describe('it fits', () => {
         await open(page, 'keep', theme, (s) => {
           for (const id of ['nakedsingle', 'xwing', 'pointing']) lesson(s, id, MASTERED);
         });
-        await fits(page, 'Keep sharp');
+        await fits(page, 'Spot a mix of skills');
       });
 });
 
@@ -224,7 +224,9 @@ test('Keep sharp mixes the skills, and a day with it counts as practice', async 
   await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
 });
 
-test('Keep sharp rests with nothing due and today done; Keep sharp anyway once all is learned', async ({ page }) => {
+test('Keep sharp rests with nothing due and today done; it can be opened anyway once all is learned', async ({
+  page,
+}) => {
   await open(page, 'keep', 'light', (s) => {
     some(s);
     keptToday(s);
@@ -236,7 +238,7 @@ test('Keep sharp rests with nothing due and today done; Keep sharp anyway once a
     for (const id of Object.keys(s.learn.lessons)) lesson(s, id, MASTERED);
     keptToday(s);
   });
-  await button(page, 'Keep sharp anyway').click();
+  await button(page, 'Spot a mix of skills').click();
   await expect(page.locator('.ask .board')).toBeVisible();
 });
 
