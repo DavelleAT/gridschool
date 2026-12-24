@@ -309,6 +309,14 @@ test('push to see: tap a number, tap the pink corner, and the keys; the words st
 const PUSHES = [
   ['xwing', 'first-way', 'The first way', 'The second way', ['row 2', 'row 8'], ['row 8', 'row 2']],
   ['strong', 'first-end', 'Say this end is 8', 'Say it isn’t 8', ['column 2'], ['column 7']],
+  [
+    'swordfish',
+    'first-filling',
+    'The first way',
+    'The second way',
+    ['row 2', 'row 8', 'row 5'],
+    ['row 8', 'row 5', 'row 2'],
+  ],
 ] as const;
 const places = async (page: Page) =>
   (await page.locator('.push-num').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') ?? ''))).map(
@@ -427,6 +435,33 @@ test('Strong links: push the 8 with the mouse, the keys, or a tap on its other e
   await expect(name(page)).toHaveText('Say it isn’t 8');
   await expect(struck).toHaveAttribute('data-i', '10');
   expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+});
+
+test('Swordfish: push any of the three 7s and the other two go with it; one square is pink, two are struck', async ({
+  page,
+}) => {
+  await open(page, 'learn/swordfish/watch', at('first-filling', 'swordfish'));
+  await expect(page.locator('.push')).toHaveAttribute('aria-label', 'Three numbers you can push');
+  await expect(page.locator('.push-way:visible')).toHaveCount(1); // "the 7 with the arrow"
+  const sevens = page.locator('.push-num');
+  await expect(sevens.nth(1)).toHaveAttribute('aria-label', 'The 7 in column 5 is in row 8. Push it to row 5.');
+  await expect(page.locator('.board-cell.is-open')).toHaveAttribute('data-i', '64');
+  await expect(page.locator('.board-cell:has(.n-cut)')).toHaveCount(2);
+  await sevens.nth(1).focus();
+  await page.keyboard.press('ArrowDown'); // already there
+  await expect(name(page)).toHaveText('The first way');
+  await page.keyboard.press('ArrowUp');
+  await expect(name(page)).toHaveText('The second way');
+  expect(await places(page)).toEqual(['row 8', 'row 5', 'row 2']);
+  await expect(sevens.nth(1)).toBeFocused();
+  await expect(page.locator('.board-cell.is-open')).toHaveAttribute('data-i', '67');
+  await page.locator('.board-cell.is-open').click();
+  await expect(name(page)).toHaveText('The first way');
+  await sevens.nth(2).click();
+  await expect(name(page)).toHaveText('The second way');
+  await next(page).click();
+  await expect(name(page)).toHaveText('Try a different square');
+  await expect(page.locator('.push')).toHaveCount(0);
 });
 
 test('X-Wing step 13: the two 1s that break the rule are black squares with no strike, and say so', async ({

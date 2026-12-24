@@ -785,6 +785,7 @@ describe('push to see', () => {
   it.each([
     ['X-Wing', S.XWING, 2],
     ['Strong links', S.STRONG, 1],
+    ['Swordfish', S.SWORDFISH, 3],
   ] as const)('%s: the two ways are the only two, and what’s struck is ruled out', async (_, t, count) => {
     const lesson = await load(t);
     const steps = lesson.steps.filter((s) => s.push);
@@ -1058,7 +1059,7 @@ describe('Swordfish', () => {
         for (const c of six)
           if (a < b && b < c && !sees(a, b) && !sees(b, c) && !sees(a, c)) ways.push([a, b, c].join());
     const drawn = ['first-filling', 'second-filling'].map((id) =>
-      nums(byId(lesson, id).put)
+      [...shown(lesson, byId(lesson, id)).put]
         .map(([i]) => i)
         .sort((a, b) => a - b)
         .join(),
