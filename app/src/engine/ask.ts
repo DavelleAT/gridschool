@@ -1,9 +1,8 @@
 // What the green area says in Practice and the level checks: the question, a reason for each wrong answer, what's said
 // when it's right and when it's shown, and the hint steps. Each is a headline and, often, a line under it. What an
 // answer is worth is check.ts's business alone; this only puts it in words, and says what the board points at.
-// (Spot practice and Use it still say check.ts's and prompts.ts's own words.)
 import { idleShapes } from './check';
-import { GROUPS, S, SUBSET_SKILLS, type Technique } from './curriculum';
+import { GROUPS, S, SPOT_ONE_DIGIT, SUBSET_SKILLS, type Technique } from './curriculum';
 import { commonUnits, setName, type Facts } from './facts';
 import { hintText } from './hints';
 import { SKILL_NAMES, skillName } from './lessons';
@@ -303,6 +302,55 @@ function findAsk(q: Question): Words {
   }
 }
 
+/**
+ * Spot's question, the same at every speed; what to tap is said once. Speed 1 of a skill about one number shows that
+ * number's notes, so the line names it. After that it's part of the question.
+ */
+function spotAsk(q: Question): Words {
+  const { x, only } = q;
+  const n = String(only);
+  const [head] = findAsk({ ...q, mode: 'drill' });
+  /** speed 1's line, or a later speed's */
+  const line = (one: string, tap: string): Words => [head, only ? one : `${tap} It could be any number.`];
+  switch (x.t) {
+    case S.HIDDEN_SINGLE:
+      return line(`One row, column or box has just one place for the ${n}.`, 'Tap its square.');
+    case S.XWING:
+      return line(`Tap the four ${n}s that make it.`, 'Tap its four corners.');
+    case S.SKYSCRAPER:
+    case S.KITE:
+      return line(`Tap the four ${n}s that make it.`, 'Tap its four squares.');
+    case S.POINTING:
+    case S.BOXLINE:
+    case S.SWORDFISH:
+      return line(`Tap the ${n}s that make it.`, 'Tap its squares.');
+    case S.ER:
+      return line(
+        `Tap the box’s ${n}s and the strong link’s two ends.`,
+        'Tap the box’s squares and the strong link’s two ends.',
+      );
+    case S.COLORING:
+      return [head, only ? `Tap every ${n} in it.` : 'Tap every square in it.'];
+    case S.XYWING:
+    case S.XYZWING:
+      return [head, 'Tap the pivot and both wings.'];
+    case S.WWING:
+      return [head, 'Tap both wings and the strong link’s two ends.'];
+    case S.NAKED_SUBSET:
+    case S.HIDDEN_SUBSET:
+      return [head, 'Tap its squares.'];
+    default:
+      return findAsk(q);
+  }
+}
+/** How many squares Spot's question says to tap: the last of them is the answer, with no Check. 0 when it doesn't say
+ *  (or it's one square). */
+export const spotTapCount = (q: Question): number => {
+  const { t, move } = q.x;
+  const said: Technique[] = [S.XWING, S.SKYSCRAPER, S.KITE, S.XYWING, S.XYZWING, S.WWING];
+  return q.mode === 'spot' && move && said.includes(t) ? move.key.length : 0;
+};
+
 /** The question itself. */
 export function askWords(q: Question): Words {
   const { kind, x } = q;
@@ -341,7 +389,7 @@ export function askWords(q: Question): Words {
       if (t === S.TOGETHER) return ['Do you need more than singles here?'];
       if (t === S.STRONG)
         return [`Do these ${String(x.digit)}s make a strong link?`, `Look at the outlined ${unitKind(x.unit)}.`];
-      return findAsk(q);
+      return q.mode === 'spot' ? spotAsk(q) : findAsk(q);
     default:
       return findAsk(q);
   }
@@ -460,7 +508,7 @@ function findLook(q: Question): [string, string, string] {
   const { x } = q;
   const f = x.facts!;
   // the number, once the question has named it
-  const named = x.t === S.COLORING || (q.mode === 'learn' && q.example <= 1) ? f.digit : 0;
+  const named = q.only || x.t === S.COLORING || (q.mode === 'learn' && q.example <= 1) ? f.digit : 0;
   const nd = named ? `the ${String(named)}` : 'a number';
   switch (x.t) {
     case S.POINTING:
@@ -592,6 +640,24 @@ function strongWhy(x: Position, sel: ReadonlySet<number>): AskReason {
   });
 }
 
+/** What's wrong with the squares you picked in Spot, where it can be said without the answer. */
+function spotWhy(q: Question): string {
+  const { x, sel } = q;
+  const at = [...sel];
+  if (!SPOT_ONE_DIGIT.has(x.t) || x.t === S.HIDDEN_SINGLE || at.length < 2) return '';
+  const both = values(at.reduce((m, i) => m & (x.b[i] ? 0 : x.m![i]!), 0x1ff));
+  if (!both.length && x.t !== S.COLORING) return `These ${numWord(at.length)} squares don’t share a number.`;
+  if (x.t !== S.XWING || at.length !== 4) return '';
+  const lines = [row, col].map((f) => [...new Set(at.map(f))]);
+  if (lines.some((l) => l.length !== 2)) return 'The four corners must share two rows and two columns.';
+  const places = (k: number, d: number) => units[k]!.filter((i) => !x.b[i] && x.m![i]! & bit(d)).length;
+  const d = both.find((n) => n === x.facts!.digit) ?? both[0]!;
+  // neither its rows nor its columns hold just those two
+  return lines.every((l, c) => l.some((k) => places(k + c * 9, d) > 2))
+    ? `One of these lines has another ${String(d)}.`
+    : '';
+}
+
 function findWhy(q: Question, withIdle: boolean): AskReason {
   const { x, sel } = q;
   const { t } = x;
@@ -637,6 +703,10 @@ function findWhy(q: Question, withIdle: boolean): AskReason {
       },
     );
   const [one, many, look] = findLook(q);
+  if (q.mode === 'spot') {
+    const said = spotWhy(q);
+    if (said) return why(`That isn’t ${skillName(t, 'article') ?? 'it'}.`, said, { wrong: extra });
+  }
   return why(isnt(extra.length, one, many), look, { wrong: extra });
 }
 
@@ -651,6 +721,11 @@ function singleWhy(q: Question, i: number): AskReason {
       `It could still be ${list(ns, 'or')}. Look for a square with just one.`,
       { wrong: [i] },
     );
+  // speed 1 of Spot shows one number's notes, so the reason is about that one
+  if (x.t === S.HIDDEN_SINGLE && q.only)
+    return why('Not a hidden single.', `Its row, column and box each have another place for the ${String(q.only)}.`, {
+      wrong: [i],
+    });
   if (x.t === S.HIDDEN_SINGLE)
     return why(
       'Not a hidden single.',
@@ -956,6 +1031,25 @@ export function* wrongAnswers(q: Question, withIdle = true): Generator<Question>
     for (const i of open) if (x.move!.put ? i !== x.move!.put[0] : !key.includes(i)) yield pick([i]);
     const out = open.filter((i) => !key.includes(i));
     if (!x.move!.put && out.length > 2) yield pick(out.slice(0, 3));
+    const k = spotTapCount(q);
+    if (k) {
+      yield pick(out.slice(0, k));
+      for (const i of out) yield pick([...key.slice(1), i]);
+      // four corners of a box shape, where one of the lines has more places
+      if (k === 4)
+        for (const [a, b] of [
+          [0, 1],
+          [2, 3],
+        ] as const)
+          for (const d of digits) {
+            const has = out.filter((i) => x.m![i]! & bit(d));
+            const [r, r2] = [...new Set(has.map(row))].slice(a, b + 1);
+            const cols = digits
+              .map((c) => c - 1)
+              .filter((c) => [r, r2].every((v) => v !== undefined && has.includes(v * 9 + c)));
+            if (cols.length > 1) yield pick([r!, r2!].flatMap((v) => cols.slice(0, 2).map((c) => v * 9 + c)));
+          }
+    }
   }
 }
 

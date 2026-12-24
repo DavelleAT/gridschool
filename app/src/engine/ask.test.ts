@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   ORDER,
+  S,
   T,
   askWords,
   buildDrillTask,
   buildLearnTask,
+  catalog,
   drillPlanBase,
+  hasSpot,
   hintRungs,
   hintWords,
   lessonSteps,
@@ -14,6 +17,10 @@ import {
   questionAnswer,
   rightWords,
   shownWords,
+  spotBoard,
+  spotQuestion,
+  spotTapCount,
+  spotUpWords,
   submitQuestion,
   wrongAnswers,
   wrongWhy,
@@ -22,7 +29,18 @@ import {
   type Words,
 } from './index';
 
-/** Every question Practice and its warm-up can ask of a skill. */
+/** Spot's boards for a skill: three at each speed. */
+const spots = (t: (typeof ORDER)[number], n = 3): [string, Question][] =>
+  hasSpot(t)
+    ? ([1, 2, 3] as const).flatMap((lv) =>
+        Array.from({ length: n }, (_, k): [string, Question] => [
+          `speed ${String(lv)} ${String(k)}`,
+          spotQuestion(spotBoard(catalog, t, lv, k, '')),
+        ]),
+      )
+    : [];
+
+/** Every question Practice and its warm-up can ask of a skill, and Spot's. */
 function questions(t: (typeof ORDER)[number]): [string, Question][] {
   const out: [string, Question][] = [];
   for (const [i, s] of lessonSteps(t).entries()) {
@@ -33,7 +51,7 @@ function questions(t: (typeof ORDER)[number]): [string, Question][] {
   for (const kind of kinds)
     for (const [i] of pool(t, kind === 'spot-' ? 'none' : 'drill').entries())
       out.push([`${kind} ${String(i)}`, buildDrillTask(t, kind, kind === 'spot-' ? 'none' : 'drill', i)]);
-  return out;
+  return [...out, ...spots(t)];
 }
 
 // the live app's colors and marks, and words the owner ruled out
@@ -89,5 +107,45 @@ describe('Practice’s words', () => {
       }
       expect(kept.length).toBeLessThanOrEqual(24);
     }
+  });
+});
+
+describe('Spot’s words (DESIGN 19)', () => {
+  const xwing = (lv: 1 | 2 | 3) => spotQuestion(spotBoard(catalog, S.XWING, lv, 0, ''));
+  it('the line under the question', () => {
+    expect(askWords(xwing(1))).toEqual(['Find the X-Wing.', `Tap the four ${String(xwing(1).only)}s that make it.`]);
+    for (const lv of [2, 3] as const)
+      expect(askWords(xwing(lv))).toEqual(['Find the X-Wing.', 'Tap its four corners. It could be any number.']);
+  });
+  it('the next speed says what changes', () => {
+    expect(spotUpWords(S.XWING, 2)).toEqual(['Speed 2', 'Now you see every number’s notes.']);
+    expect(spotUpWords(S.XYWING, 2)).toEqual([
+      'Speed 2',
+      'These boards are from the middle of the game, so they have more notes.',
+    ]);
+    expect(spotUpWords(S.XWING, 3)).toEqual([
+      'Speed 3',
+      'These boards are from earlier in the game, so they have more notes.',
+    ]);
+  });
+  it('four corners that share no number, aren’t two by two, or have another place in a line', () => {
+    const q = xwing(2);
+    const said = new Set(
+      [...wrongAnswers(q)]
+        .filter((a) => a.sel.size === 4 && submitQuestion(a).question.state !== 'right')
+        .map((a) => wrongWhy(a).words[1]?.replace(/\d/, 'n')),
+    );
+    expect(said).toContain('These four squares don’t share a number.');
+    expect(said).toContain('The four corners must share two rows and two columns.');
+  });
+  it('a question that says how many squares to tap takes that many', () => {
+    for (const t of ORDER)
+      for (const [at, q] of spots(t)) {
+        const k = spotTapCount(q);
+        const words = askWords(q).join(' ');
+        const counted = /\bfour (\ds|corners|squares)\b|both wings/.test(words);
+        expect(k > 0, `${at}: ${words}`).toBe(counted);
+        if (k) expect(q.x.move?.key.length, at).toBe(k);
+      }
   });
 });

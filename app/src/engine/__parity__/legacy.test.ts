@@ -624,67 +624,6 @@ test('Use it mastery copy matches every legacy outcome', () => {
   }
 });
 
-test('Spot and Keep sharp streak messages and dot counts match the legacy screen', () => {
-  const spot = source('js/spot.js');
-  const streak = spot.slice(spot.indexOf('function spotStreakHtml('), spot.indexOf('// The timer ring'));
-  const note = spot.slice(spot.indexOf('  const note=R.up'), spot.indexOf('  // a level up adds'));
-  for (const t of [engine.S.NAKED_SINGLE, engine.S.XWING]) {
-    const task = engine.startSpot(t, { skills: {}, how: { keep: 0, spot: 0 }, keep: engine.freshKeep() }, 1).run;
-    if (!('task' in task)) throw new Error('Expected a Spot task');
-    for (const level of [1, 2, 3] as const) {
-      for (let count = 0; count <= 4; count++) {
-        const S = { ...engine.freshSpot(), level, got: count, streak: count };
-        for (const scenario of [
-          {},
-          { counted: true },
-          { up: level, counted: true },
-          { up: level, mixed: true },
-          { broke: true },
-          { broke: true, mixed: true },
-          { hint: 1 },
-          { open: true },
-        ]) {
-          const run: engine.SpotRun = {
-            ...task,
-            lv: level,
-            up: scenario.up ?? 0,
-            mixed: !!scenario.mixed,
-            broke: !!scenario.broke,
-            task: {
-              ...task.task,
-              state: scenario.open ? 'open' : 'right',
-              hint: scenario.hint ?? 0,
-              counted: !!scenario.counted,
-            },
-          };
-          const expected = evaluate<{ text: string; level: string; dots: unknown; note: string }>(`
-            (()=>{
-              const S=${JSON.stringify(S)},R=${JSON.stringify(run)},t=R.t,task=R.task;
-              const spotRun=R,spotOf=()=>S,keepOf=()=>({streak:S.streak});
-              let dots=null;
-              const spotDots=(on,fresh,total=SPOT_UP)=>{dots={on,fresh,total};return ''};
-              ${streak}
-              const html=spotStreakHtml();
-              const text=R.mixed?html.replace(/<[^>]*>/g,''):html.match(/<p>(.*?)<\\/p>/)?.[1]??'';
-              const level=html.match(/class="spot-level">(.*?)<\\/span>/)?.[1]??'';
-              ${note}
-              return {text,level,dots,note:task.state==='open'?'':note.replace(/<[^>]*>/g,'')};
-            })()
-          `);
-          if (run.mixed) expect(engine.keepStreakLine(count)).toBe(expected.text);
-          else
-            equal(engine.spotStreakLine(run, S), {
-              text: speedWords(expected.text),
-              level: speedWords(expected.level),
-              dots: expected.dots,
-            });
-          expect(engine.spotStreakNote(run, S)).toBe(speedWords(expected.note));
-        }
-      }
-    }
-  }
-});
-
 test('Use it pad repeats the legacy already-ruled-out toast and feedback without a mistake', () => {
   const start = engine.startUseIt(engine.S.ELIM, 0);
   if (!('b' in start)) throw new Error('Expected a Use it board');
@@ -741,6 +680,7 @@ test('Mastered facts and Spot completion text match their legacy screens', () =>
     screens.indexOf('const skillRef='),
     screens.indexOf('// Buttons once a Use it'),
   );
+  // its title is "Right." now (DESIGN 19); the reason it ends is still the old app's
   const expected = evaluate<{ title: string; text: string }>(`(()=>{
     ${screensSkillRef}
     const tickSvg='';
@@ -748,7 +688,7 @@ test('Mastered facts and Spot completion text match their legacy screens', () =>
     const html=spotEnoughHtml(S.NAKED_SINGLE,false);
     return {title:html.match(/<h2>(.*?)<\\/h2>/)[1],text:html.match(/<p>(.*?)<\\/p>/)[1]};
   })()`);
-  equal(engine.spotCompletionCopy(engine.S.NAKED_SINGLE), expected);
+  expect(engine.spotEndWords(engine.S.NAKED_SINGLE)[1]).toBe(expected.text);
 });
 
 test('Readonly question edits match the legacy tap handlers and leave earlier snapshots intact', () => {

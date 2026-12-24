@@ -1,12 +1,24 @@
-// Spot practice, #/learn/<id>/spot: the lesson's header (its step chips) over the skill's stream of boards.
+// Spot practice, #/learn/<id>/spot: one skill's stream of boards, against the clock.
+import { hrefFor } from '../../shell/router';
+import { spotEndWords } from '../../engine';
 import type { StageProps } from './Lesson';
-import { LessonHeader } from './LessonHeader';
+import { RestPage } from './RestPage';
 import { SpotStream } from './SpotStream';
 
 export default function Spot({ t, readOnly }: StageProps) {
+  const [, line = ''] = spotEndWords(t);
   return (
-    <div className="lesson-page lesson-q">
-      <SpotStream t={t} readOnly={readOnly} head={() => <LessonHeader t={t} stage="spot" />} />
-    </div>
+    <SpotStream
+      t={t}
+      readOnly={readOnly}
+      ended={
+        <RestPage
+          t={t}
+          title="Nothing left to spot"
+          line={line}
+          main={{ label: 'Back to Learn', href: hrefFor('learn') }}
+        />
+      }
+    />
   );
 }

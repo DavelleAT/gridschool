@@ -42,6 +42,24 @@
   opacity: 0.5;
 }
 
+/* Spot: its speed beside the x, the clock or the pattern at the right, and its three squares in the very middle */
+.ask.ask-spot .ui-stage-top-mid,
+.ask.ask-spot .ui-stage-top-mid:last-child {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
+.ask-speed {
+  font: 700 16px/1.4 var(--text);
+  white-space: nowrap;
+}
+.ask-spot .ui-stage-top > :is(.spot-clock, .spot-pic) {
+  margin-left: auto;
+}
+
 /* ---- what you answer with ---- */
 .ask-foot {
   align-items: stretch;
@@ -51,6 +69,12 @@
   display: flex;
   gap: 10px;
   align-self: flex-end;
+}
+/* the way past a board, smaller than the help beside it */
+.ask-row > .ask-skip {
+  flex: none;
+  width: auto;
+  padding-inline: 26px;
 }
 .ask-foot-pad {
   padding: 14px 10px calc(16px + var(--safe-b));

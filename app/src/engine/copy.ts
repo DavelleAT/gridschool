@@ -3,8 +3,10 @@ import type { Technique } from './curriculum';
 import { T, nextLesson, nextToMaster, skillName } from './lessons';
 import { applyNeed, applySolved, hasApply } from './practice';
 import type { LessonProgress } from './practice';
-import { SPOT_ENOUGH, SPOT_UP, hasSpot } from './spot';
-import type { SpotProgress, SpotRun } from './spot';
+import type { Words } from './question';
+import { hasSpot } from './spot';
+import type { SpotProgress } from './spot';
+import { spotOneDigit } from './spot-stream';
 import { selfTidy, useItCreditText } from './use-it';
 import type { UseItBoard } from './use-it';
 import { numWord, plural } from './words';
@@ -70,59 +72,20 @@ export function useItTidyTip(
     : 'Notes don’t tidy themselves here: when you place a number, erase its notes from every square it sees.';
 }
 
-export function spotStreakLine(run: Pick<SpotRun, 't' | 'lv' | 'up' | 'task'>, progress: SpotProgress) {
-  const enough = SPOT_ENOUGH[run.t];
-  if (enough) {
-    const got = Math.min(progress.got ?? 0, enough);
-    const text =
-      got >= enough
-        ? `${enough} right. Done here.`
-        : got
-          ? `${got} right. ${enough - got} more and you’re done.`
-          : `Get ${enough} right and you’re done here.`;
-    return {
-      text,
-      level: '',
-      dots: { on: got, fresh: run.task.counted && run.task.state === 'right' ? got - 1 : -1, total: enough },
-    };
-  }
-  const { streak } = progress;
-  const top = progress.level >= 3 && !run.up;
-  let text;
-  if (run.up) text = `${SPOT_UP} in a row!`;
-  else if (top) {
-    text = !streak
-      ? 'Top speed. Keep spotting.'
-      : streak === 1
-        ? 'Top speed. 1 right so far.'
-        : `Top speed. ${streak} right in a row.`;
-  } else {
-    const left = SPOT_UP - streak;
-    text = !streak
-      ? `Get ${SPOT_UP} right in a row to speed up.`
-      : `${streak === 1 ? '1 right. ' : `${streak} in a row. `}${left} more to speed up.`;
-  }
-  const on = run.up ? SPOT_UP : Math.min(streak, SPOT_UP);
-  const fresh = run.up || run.task.counted ? on - 1 : -1;
-  return { text, level: `Speed ${run.lv}`, dots: top ? null : { on, fresh, total: SPOT_UP } };
-}
-
-export function keepStreakLine(streak: number) {
-  return streak ? `${streak} in a row` : '';
-}
-
-export function spotStreakNote(run: Pick<SpotRun, 't' | 'up' | 'mixed' | 'broke' | 'task'>, progress: SpotProgress) {
-  const { task } = run;
-  if (task.state === 'open') return '';
-  if (run.up && run.mixed) return `${lessonName(run.t)}: up to speed ${run.up}`;
-  if (run.broke) return 'Back to 0 in a row.' + (run.mixed ? '' : ` You stay on speed ${progress.level}.`);
-  if (task.state === 'right' && !task.counted) {
-    return task.hint
-      ? 'Boards with a hint don’t count toward this Spot goal.'
-      : 'Only first tries count toward this Spot goal.';
-  }
-  return '';
-}
+/** The next speed's words, over the board you just solved. */
+export const spotUpWords = (t: Technique, lv: 2 | 3): Words => [
+  `Speed ${String(lv)}`,
+  lv === 3
+    ? 'These boards are from earlier in the game, so they have more notes.'
+    : spotOneDigit(t)
+      ? 'Now you see every number’s notes.'
+      : 'These boards are from the middle of the game, so they have more notes.',
+];
+/** Spot practice for a skill that ends (naked singles): the last board's words. */
+export const spotEndWords = (t: Technique): Words => [
+  'Right.',
+  `You’ll use ${skillRef(t)} in every puzzle, so Spot practice for them ends here.`,
+];
 
 export function masteredSummary(
   t: Technique,
@@ -149,13 +112,5 @@ export function masteredSummary(
       next === t
         ? { label: 'Back to Learn', action: 'learn' }
         : { label: 'Next skill: ' + lessonName(next), action: `lesson:${next}` },
-  };
-}
-
-export function spotCompletionCopy(t: Technique) {
-  return {
-    title: 'You’ve got this one',
-    // C16 (Review 4): "They leave Keep sharp too" read as garbled
-    text: 'You’ll use ' + skillRef(t) + ' in every puzzle, so Spot practice for them ends here.',
   };
 }

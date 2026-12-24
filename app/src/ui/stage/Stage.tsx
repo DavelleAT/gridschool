@@ -36,13 +36,13 @@ export function StageButtons({
   variant = 'quiet',
 }: {
   main: StageButton;
-  other: StageButton;
+  other?: StageButton;
   variant?: 'quiet' | 'line';
 }) {
   return (
     <div className="stage-buttons">
       <StageAct {...main} variant="main" />
-      <StageAct {...other} variant={variant} />
+      {other ? <StageAct {...other} variant={variant} /> : null}
     </div>
   );
 }

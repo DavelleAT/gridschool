@@ -7,14 +7,18 @@ import {
   askWords,
   buildDrillTask,
   buildLearnTask,
+  catalog,
   drillPlanBase,
   hintRungs,
+  hasSpot,
   hintWords,
   lessonSteps,
   pool,
   questionAnswer,
   rightWords,
   shownWords,
+  spotBoard,
+  spotQuestion,
   submitQuestion,
   wrongAnswers,
   type DrillKind,
@@ -39,6 +43,16 @@ export function questions(t: Technique): [string, Question][] {
   }
   return out;
 }
+/** Spot's boards at its three speeds, which Keep sharp deals too. */
+export const spotQuestions = (t: Technique, n = 2): [string, Question][] =>
+  hasSpot(t)
+    ? ([1, 2, 3] as const).flatMap((lv) =>
+        Array.from({ length: n }, (_, k): [string, Question] => [
+          `speed ${String(lv)}, board ${String(k)}`,
+          spotQuestion(spotBoard(catalog, t, lv, k, '')),
+        ]),
+      )
+    : [];
 /** The question answered right, as the engine takes it: its own answer, handed in. */
 const answered = (q: Question): Question => {
   const mv = q.x.move;
@@ -69,7 +83,7 @@ export function wordsMatchBoards(skills: readonly Technique[], [turn, of]: reado
           const v = askView(q);
           for (const m of missing(text, v, v.wrong?.size)) wrongs.add(`${at} (${q.kind}), ${m}: ${text}`);
         };
-        for (const [at, q] of questions(t).filter((_q, k) => k % of === turn)) {
+        for (const [at, q] of [...questions(t), ...spotQuestions(t)].filter((_q, k) => k % of === turn)) {
           check(at, askWords(q), q);
           const shown = questionAnswer(q);
           check(`${at} shown`, shownWords(shown), shown);

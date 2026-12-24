@@ -1,0 +1,42 @@
+/* Spot's clock and its nine squares (the mock's .side and .pace), on the green field */
+.spot-clock {
+  padding-right: 12px;
+  font: 700 16px/1.4 var(--text);
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+.spot-pace {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: var(--gap);
+  height: 12px;
+  margin: 0 20px 14px;
+}
+.spot-pace i {
+  background: var(--later);
+}
+.spot-pace i.is-on {
+  background: var(--field-ink);
+  animation: grow-in var(--t-back) var(--spring);
+}
+/* Keep sharp has the skill's pattern where the clock is */
+.spot-pic {
+  padding-right: 10px;
+}
+.spot-pic .skill-pic {
+  width: 34px;
+  height: 34px;
+  stroke-width: 2.4;
+}
+@media (max-height: 640px) {
+  .spot-pace {
+    height: 8px;
+    margin: 0 16px 8px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .spot-pace {
+    margin-inline: 24px;
+  }
+}

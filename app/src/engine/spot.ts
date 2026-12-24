@@ -8,7 +8,7 @@ import type { LessonProgress } from './practice';
 import { position } from './position';
 import type { Question, QuestionState } from './question';
 import { bit, encodeNotes } from './solver';
-import { SPOT_SKILLS, spotBoard, spotOneDigit, spotSources } from './spot-stream';
+import { SPOT_SKILLS, spotBoard, spotSources } from './spot-stream';
 import type { SpotLevel } from './types';
 import { hash } from './words';
 
@@ -65,7 +65,6 @@ export interface SpotRun {
   how: boolean;
   up: number;
   broke: boolean;
-  goal: number;
   t0?: number;
   stop?: number;
   best?: boolean;
@@ -73,7 +72,6 @@ export interface SpotRun {
 export type OpenSpot = SpotRun | { t: Technique; mixed: false; enough: true };
 export const SPOT_UP = 3;
 export const SPOT_ENOUGH: Partial<Record<Technique, number>> = { [S.NAKED_SINGLE]: 2 };
-export const SPOT_GOAL = 30;
 const SPOT_REMADE = new Set<Technique>([
   S.NAKED_SUBSET,
   S.HIDDEN_SUBSET,
@@ -102,22 +100,6 @@ export function spotDone(t: Technique, s?: SpotProgress) {
 export const keepSkills = (lessons: Partial<Record<Technique, LessonProgress>>, spots: SpotSettings['skills']) =>
   ORDER.filter((t) => hasSpot(t) && !!lessons[t]?.mastered && !spotDone(t, spots[t]));
 export const keepOpen = (skills: readonly Technique[]) => skills.length >= 2;
-export const spotLevelName = (t: Technique, lv: SpotLevel) =>
-  lv === 1
-    ? spotOneDigit(t)
-      ? 'one number’s notes'
-      : 'late in the game'
-    : lv === 2
-      ? spotOneDigit(t)
-        ? 'all notes'
-        : 'mid-game'
-      : 'earlier in the game';
-export const spotUpText = (t: Technique, lv: SpotLevel) =>
-  lv === 3
-    ? 'Next boards are from earlier in the game, with more notes.'
-    : spotOneDigit(t)
-      ? 'Next boards show every number’s notes.'
-      : 'Next boards are from mid-game, with more notes.';
 export function keepDeal(
   skills: readonly Technique[],
   due: ReadonlySet<Technique>,
@@ -205,7 +187,6 @@ function deal(
     broke: false,
     mixed,
     how: state.how[by] < HOW_BOARDS,
-    goal: Math.max(5, spotBest(spot, active.level) ?? SPOT_GOAL),
   };
   if (spot.seen?.n === spot.n && spot.seen.by === by && spot.seen.lv === run.lv) task.hint = spot.seen.hint ?? 0;
   else spot.seen = { n: spot.n, by, lv: run.lv };

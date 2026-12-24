@@ -17,6 +17,7 @@ import {
   whyFocus,
   wrongWhy,
   type AskShow,
+  bit,
   type Facts,
   type Move,
   type Question,
@@ -61,6 +62,8 @@ export function askCells(q: Question): ReadonlySet<number> {
   const { kind, x } = q;
   if (isOver(q)) return new Set();
   const blank = x.b.flatMap((v, i) => (v ? [] : [i]));
+  // Spot's speed 1 shows one number's notes: only the squares that have it
+  if (kind === 'spot' && q.only) return new Set(blank.filter((i) => (x.m?.[i] ?? 0) & bit(q.only ?? 0)));
   if (kind === 'find' || (kind === 'spot' && !isYesNo(q)))
     return new Set(x.t === S.SCAN || x.t === S.CORNER ? blank.filter((i) => units[x.unit]?.includes(i)) : blank);
   if (kind === 'cut') return new Set(blank.filter((i) => x.m?.[i]));
@@ -75,8 +78,9 @@ export function askCells(q: Question): ReadonlySet<number> {
 export const placeGiven = (q: Question) =>
   q.kind === 'place' && (q.x.t === S.CENTER || (q.mode === 'learn' && q.x.t !== S.TOGETHER && q.x.t !== S.CORNER));
 
-/** `ruled`: squares already tried on this question, each with the small x (only where one square is the answer). */
-export function askView(q: Question, ruled: ReadonlySet<number> = new Set()): AskBoard {
+/** `ruled`: squares already tried on this question, each with the small x (only where one square is the answer).
+ *  `timed`: Spot, where your time takes the reason's place, so the board can show the X-Wing itself. */
+export function askView(q: Question, ruled: ReadonlySet<number> = new Set(), timed = false): AskBoard {
   const { kind, x } = q;
   const { t, move: mv, facts: f } = x;
   const over = isOver(q);
@@ -95,6 +99,8 @@ export function askView(q: Question, ruled: ReadonlySet<number> = new Set()): As
   const beams: Beam[] = [];
   const outlined = new Set<number>();
   const awake: { cell: number; at: number }[] = [];
+  /** the lines an X-Wing clears, which its two numbers light up */
+  let across: number[] | null = null;
   const wrong = new Set<number>();
   let lines: Line[] = [];
   let tie = false;
@@ -375,9 +381,25 @@ export function askView(q: Question, ruled: ReadonlySet<number> = new Set()): As
       outline([x.unit]);
       lit(mv.key, 'strong link');
       lines = [[mv.key[0]!, mv.key[1]!]];
+    } else if (timed && right && t === S.XWING) {
+      // one way it could go: the number in two corners, looking at each other along the lines it clears
+      const four = [...mv.key].sort((a, b) => a - b);
+      const [a, b] = [four[0]!, four[3]!];
+      for (const [i, j] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        board[i] = n;
+        awake.push({ cell: i, at: j });
+        says[i] = 'a corner';
+      }
+      for (const i of four) if (!board[i] && !q.only) note(i, n, 'seen');
+      strike(mv.cut, true);
+      across = f!.shape!.baseKind === 'row' ? [9 + (a % 9), 9 + (b % 9)] : [Math.floor(a / 9), Math.floor(b / 9)];
+      beams.push(...across.map((unit, k) => ({ unit, from: k ? b : a, delay: k * 0.15 })));
     } else {
       pattern(mv, f!);
-      strike(mv.cut);
+      strike(mv.cut, timed && right);
     }
   }
 
@@ -436,11 +458,13 @@ export function askView(q: Question, ruled: ReadonlySet<number> = new Set()): As
     if (board[to] && !given[to]) wrong.add(to);
   }
   awake.sort((a, b) => apart(a.cell, a.at) - apart(b.cell, b.at));
-  for (const { cell, at } of awake) beams.push(beamTo(cell, at));
+  if (!across) for (const { cell, at } of awake) beams.push(beamTo(cell, at));
 
   const solo =
-    (ONE_NUMBER.has(t) && kind === 'explain') || (t === S.STRONG && isYesNo(q)) ? (f?.digit ?? x.digit) : undefined;
-  if (solo !== undefined) for (const [i, v] of x.b.entries()) if (v) mark(i, 'quiet');
+    (ONE_NUMBER.has(t) && kind === 'explain') || (t === S.STRONG && isYesNo(q))
+      ? (f?.digit ?? x.digit)
+      : q.only || undefined;
+  if (solo !== undefined || q.mode === 'spot') for (const [i, v] of x.b.entries()) if (v) mark(i, 'quiet');
 
   return {
     values: board,
@@ -459,5 +483,36 @@ export function askView(q: Question, ruled: ReadonlySet<number> = new Set()): As
     beams: [...beams, ...[...outlined].map((unit) => ({ unit, outline: true }))],
     lines,
     tie,
+  };
+}
+
+/** Spot, on to the next speed: the board just solved, with every note in, and the pattern's own notes green. `all` is the
+ *  board's full notes, which speed 1 of a skill about one number doesn't show. */
+export function speedUpView(q: Question, all: readonly number[]): AskBoard {
+  const { b, move, facts: f } = q.x;
+  const marks: AskBoard['marks'] = {};
+  const noteMarks: AskBoard['noteMarks'] = {};
+  const says: AskBoard['says'] = {};
+  const notes = b.map((v, i) => (v ? [] : numbersIn(all[i] ?? 0)));
+  for (const [i, v] of b.entries()) if (v) marks[i] = ['quiet'];
+  const own: readonly number[] = move?.put ? [move.put[1]] : f?.group.length ? f.group : f?.digit ? [f.digit] : [];
+  const wing = move && ([S.XYWING, S.XYZWING, S.WWING] as number[]).includes(move.t);
+  for (const i of move?.key ?? []) {
+    noteMarks[i] = Object.fromEntries((notes[i] ?? []).filter((d) => wing || own.includes(d)).map((d) => [d, 'seen']));
+    says[i] = 'pattern square';
+  }
+  return {
+    values: b,
+    given: b.map((v) => v > 0),
+    notes,
+    bigNotes: false,
+    wrong: new Set(),
+    awake: [],
+    marks,
+    noteMarks,
+    says,
+    beams: [],
+    lines: [],
+    tie: false,
   };
 }

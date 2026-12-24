@@ -1,108 +1,64 @@
-// Keep sharp, #/keep: mixed boards from every finished skill with Spot practice (the live app's keep page). Close
-// goes back to Today. Under two finished skills there's nothing to mix yet. With nothing due and today's round
-// done, it rests: All caught up, decided on opening.
-import { useState, type ReactNode } from 'react';
-import { getSaveStore, RESTORE_MESSAGES, useSaveStatus } from '../../save';
-import { hrefFor } from '../../shell/router';
-import { Button, LinkButton } from '../../ui/Button';
-import { Banner } from '../../ui/Card';
-import { IconButton } from '../../ui/IconButton';
-import { IconClose } from '../../ui/icons';
-import { ScreenHeader } from '../../ui/ScreenHeader';
+// Keep sharp, #/keep: boards from every skill you've mastered, mixed, on Spot's screen. Close goes back to Today. With
+// fewer than two mastered skills there's nothing to mix yet. With nothing due and today's round done, it rests: All
+// caught up, decided on opening.
+import { useState } from 'react';
+import { MAIN, S } from '../../engine';
+import { getSaveStore, useSaveStatus } from '../../save';
+import { closeTo, hrefFor } from '../../shell/router';
 import { useLessonKeys } from './lessonKeys';
-import { allMastered } from './model';
+import { allMastered, lessonOf } from './model';
+import { RestPage } from './RestPage';
 import { keepCaughtUp } from './spotSettings';
 import { SpotStream } from './SpotStream';
-import '../../ui/Card.css';
-import './lesson.css';
 
-const KEEP_NOTE = 'Mixed boards from mastered skills';
-
-function Head() {
-  return (
-    <ScreenHeader
-      title="Keep sharp"
-      size="small"
-      leading={
-        <IconButton label="Back to Today" href={hrefFor('today')}>
-          <IconClose />
-        </IconButton>
-      }
-      below={<p className="lesson-micro">{KEEP_NOTE}</p>}
-    />
-  );
-}
-
-/** Keep sharp at rest: a title, a line and the buttons. */
-function KeepRest({ title, text, children }: { title: string; text: string; children: ReactNode }) {
-  return (
-    <section className="keep-rest" aria-labelledby="keep-rest-title">
-      <h2 className="keep-rest-title" id="keep-rest-title">
-        {title}
-      </h2>
-      <p className="keep-rest-text">{text}</p>
-      <div className="keep-rest-actions">{children}</div>
-    </section>
-  );
-}
+const TO_TODAY = {
+  label: 'Back to Today',
+  onClick: () => {
+    closeTo('today');
+  },
+};
 
 export default function Keep() {
   const status = useSaveStatus();
   useLessonKeys('today');
   const [rest, setRest] = useState(() => keepCaughtUp(getSaveStore().get(), Date.now()));
-  const [learn] = useState(() => !allMastered(getSaveStore().get()));
-  if (rest) {
+  const [{ learn, last }] = useState(() => {
+    const s = getSaveStore().get();
+    return { learn: !allMastered(s), last: MAIN.findLast((t) => lessonOf(s, t).mastered) ?? S.SCAN };
+  });
+  if (rest)
     return (
-      <div className="lesson-page lesson-q keep-rest-page">
-        <Head />
-        <KeepRest title="All caught up" text="Nothing’s fading yet. I’ll have a few for you tomorrow.">
-          <LinkButton block href={hrefFor('play')}>
-            Play a puzzle instead
-          </LinkButton>
-          {learn ? (
-            <LinkButton block variant="quiet" href={hrefFor('learn')}>
-              Learn something new
-            </LinkButton>
-          ) : (
-            <Button
-              block
-              variant="quiet"
-              onClick={() => {
-                setRest(false);
-              }}
-            >
-              Keep sharp anyway
-            </Button>
-          )}
-        </KeepRest>
-      </div>
-    );
-  }
-  return (
-    <div className="lesson-page lesson-q">
-      {status.writer === 'elsewhere' ? (
-        <div className="lesson-cover">
-          <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
-          <Button size="sm" variant="quiet" onClick={status.takeOver}>
-            Use this tab
-          </Button>
-        </div>
-      ) : null}
-      <SpotStream
-        key={status.writer === 'active' ? 'a' : 'b'}
-        readOnly={!status.canSave}
-        head={() => <Head />}
-        empty={
-          <div className="keep-rest-page">
-            <Head />
-            <KeepRest title="Nothing to practice yet" text="Finish a lesson first.">
-              <LinkButton block href={hrefFor('learn')}>
-                Back to Learn
-              </LinkButton>
-            </KeepRest>
-          </div>
+      <RestPage
+        t={last}
+        title="All caught up"
+        line="Nothing’s fading yet. There’ll be a few for you tomorrow."
+        close={TO_TODAY}
+        main={{ label: 'Play a puzzle instead', href: hrefFor('play') }}
+        other={
+          learn
+            ? { label: 'Learn something new', href: hrefFor('learn') }
+            : {
+                label: 'Keep sharp anyway',
+                onClick: () => {
+                  setRest(false);
+                },
+              }
         }
       />
-    </div>
+    );
+  return (
+    <SpotStream
+      key={status.writer === 'active' ? 'a' : 'b'}
+      readOnly={!status.canSave}
+      empty={
+        <RestPage
+          t={last}
+          title="Nothing to mix yet"
+          line="Keep sharp opens once you’ve mastered two skills."
+          close={TO_TODAY}
+          main={{ label: 'Go to Learn', href: hrefFor('learn') }}
+        />
+      }
+    />
   );
 }

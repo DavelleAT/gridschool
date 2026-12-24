@@ -1,6 +1,6 @@
 // One question, on the lessons' own stage: the words in the green, the board, and what you answer with under it (the
-// number pad, three sentences, four skills, or No and Yes). The warm-up, Practice and the level checks all ask with it;
-// each of them owns the question, saves it and says what comes next.
+// number pad, three sentences, four skills, or No and Yes). The warm-up, Practice, the level checks, Spot and Keep sharp
+// all ask with it; each of them owns the question, saves it and says what comes next.
 //
 // - A reason takes the question's place in the green until the answer changes. A hint takes the line under it.
 // - One size of words holds everything this question might say, and what's under the board keeps its height, so nothing
@@ -25,6 +25,7 @@ import {
   setDigit,
   setQuestionCell,
   shownWords,
+  spotTapCount,
   spotTaps,
   S,
   toggleCut,
@@ -48,7 +49,7 @@ import { StepMarkers, type StepState } from '../../ui/Progress';
 import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
 import { Stage } from '../../ui/stage/Stage';
-import { askCells, askView, isMissed, isOver } from './askView';
+import { askCells, askView, isMissed, isOver, type AskBoard } from './askView';
 import { keyAttr } from './lessonKeys';
 import { levelOf } from './model';
 import { StepLines } from './StepLines';
@@ -66,12 +67,28 @@ export interface AskNext {
   short: string;
   onClick: () => void;
 }
+/** What Spot and Keep sharp put around their question. */
+export interface AskSpot {
+  /** Beside the x: "Speed 2". */
+  label?: string | undefined;
+  /** Top right: the clock while it runs, or the skill's pattern. */
+  side?: ReactNode;
+  /** Under the words: how close you are to your best time. */
+  pace?: ReactNode;
+  /** Said when it's right, in place of "Right." and the reason: your time. */
+  said?: Words | undefined;
+  /** What else the words may say, so one size holds it all. */
+  ever?: readonly Words[];
+  /** Over the board just solved, once you press Next: the next speed, and whether you want it. */
+  offer?: { words: Words; view: AskBoard; stay: AskNext; start: AskNext } | null;
+}
 export interface AskStageProps {
   task: Question;
   /** Changes with each question: its words are measured, and what you tried on it is forgotten. */
   id: string;
   /** The screen's spoken title. */
   name: string;
+  /** None where there's nothing to count (Keep sharp). */
   steps: readonly StepState[];
   /** The markers' spoken words: "Question 3 of 6". */
   count: string;
@@ -82,7 +99,8 @@ export interface AskStageProps {
   onCheck: (task: Question) => void;
   onHint: () => void;
   onReveal: () => void;
-  /** Top right, where the question's help isn't there. */
+  spot?: AskSpot;
+  /** Top right, where the question's help isn't there; in Spot, where the clock is, beside the help. */
   skip?: { label: string; say: string; onClick: () => void } | null;
   /** Another question like it, once this one is over. */
   onAnother?: (() => void) | null;
@@ -135,7 +153,7 @@ const AskWords = ({ words: [head, line] }: { words: Words }) => (
 );
 
 export function AskStage(props: AskStageProps) {
-  const { task, id, name, steps, count, readOnly = false, once = false, skip, onAnother, next } = props;
+  const { task, id, name, steps, count, readOnly = false, once = false, spot, skip, onAnother, next } = props;
   const kind = kindOf(task);
   const over = isOver(task);
   const open = !over && !readOnly;
@@ -167,14 +185,16 @@ export function AskStage(props: AskStageProps) {
   });
   const measuring = !fit;
   const ever = useMemo(
-    () => (measuring ? wordsEver(task) : []),
+    () => (measuring ? [...wordsEver(task), ...(spot?.ever ?? [])] : []),
     // once for each question
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [id, measuring],
   );
 
-  const view = useMemo(() => askView(task, ruled), [task, ruled]);
-  const { lines, tie, ...shown } = view;
+  const timed = !!spot?.said;
+  const asked = useMemo(() => askView(task, ruled, timed), [task, ruled, timed]);
+  const offer = spot?.offer;
+  const { lines, tie, ...shown } = offer?.view ?? asked;
   const cells = useMemo(() => askCells(task), [task]);
   const drawn = lines.length ? <StepLines lines={lines} tie={tie} /> : null;
 
@@ -193,12 +213,15 @@ export function AskStage(props: AskStageProps) {
     props.onCheck(q);
   };
   const square = (i: number) => board.current?.querySelector(`.board-cell[data-i="${String(i)}"]`);
+  // Spot says how many squares to tap: the last one is the answer
+  const last = spotTapCount(task);
   const tap = (i: number) => {
     if (!open) return;
-    const q = kind === 'tap' ? toggleSel(task, i) : setQuestionCell(task, i);
+    const q =
+      kind === 'tap' ? toggleSel(last && isMissed(task) ? afterMiss(task, i) : task, i) : setQuestionCell(task, i);
     if (!cells.has(i) || (findOne(task) && ruled.has(i))) {
       if (kind === 'tap' || cells.size) shake(square(i));
-    } else if (kind === 'tap' && findOne(task) && q.sel.size) check(q);
+    } else if (kind === 'tap' && q.sel.size && (findOne(task) || q.sel.size === last)) check(q);
     else change(q);
   };
   const press = (d: number) => {
@@ -237,6 +260,7 @@ export function AskStage(props: AskStageProps) {
   const canCheck =
     (kind === 'tap' || kind === 'pad') &&
     readyToCheck(task) &&
+    task.sel.size >= last &&
     ((!isMissed(task) && stale !== answerOf(task)) || spent);
   const act = canCheck
     ? {
@@ -248,7 +272,11 @@ export function AskStage(props: AskStageProps) {
       }
     : { ...help, main: false };
   const helpOnTop = (kind === 'choices' || kind === 'yesno') && !skip;
-  const top = over ? null : helpOnTop ? (
+  const top = spot ? (
+    offer ? null : (
+      spot.side
+    )
+  ) : over ? null : helpOnTop ? (
     <button type="button" className="ui-word-btn" disabled={!open} {...keyAttr('hint')} onClick={help.onClick}>
       {help.label}
     </button>
@@ -273,7 +301,18 @@ export function AskStage(props: AskStageProps) {
     </div>
   );
   let under: ReactNode;
-  if (kind === 'choices') under = <Choices task={task} disabled={!open} onPick={check} end={over ? goOn : null} />;
+  if (offer)
+    under = (
+      <div className="ask-row ask-row-offer">
+        <Button variant="quiet" onClick={offer.stay.onClick}>
+          {offer.stay.label}
+        </Button>
+        <Button key="main" {...keyAttr('main')} onClick={offer.start.onClick}>
+          {offer.start.label}
+        </Button>
+      </div>
+    );
+  else if (kind === 'choices') under = <Choices task={task} disabled={!open} onPick={check} end={over ? goOn : null} />;
   else if (over && (kind !== 'pad' || onAnother)) under = goOn;
   else if (kind === 'yesno')
     under = (
@@ -315,26 +354,41 @@ export function AskStage(props: AskStageProps) {
     );
   else
     under = (
-      <Button
-        key="main"
-        variant={act.main ? 'main' : 'quiet'}
-        haptic
-        disabled={!open}
-        {...keyAttr(act.main ? 'main' : 'hint')}
-        onClick={act.onClick}
-      >
-        {act.label}
-      </Button>
+      <div className="ask-row">
+        {spot && skip ? (
+          <Button variant="quiet" className="ask-skip" aria-label={skip.say} disabled={!open} onClick={skip.onClick}>
+            {skip.label}
+          </Button>
+        ) : null}
+        <Button
+          key="main"
+          variant={act.main ? 'main' : 'quiet'}
+          haptic
+          disabled={!open}
+          {...keyAttr(act.main ? 'main' : 'hint')}
+          onClick={act.onClick}
+        >
+          {act.label}
+        </Button>
+      </div>
     );
 
   useKeepFocus(foot, headline, over);
 
-  const words = wordsNow(task);
+  const words = (offer?.words ?? (task.state === 'right' && spot?.said)) || wordsNow(task);
   return (
-    <Stage className={`teach ask ask-is-${task.kind}`}>
+    <Stage className={`teach ask ask-is-${task.kind}` + (spot ? ' ask-spot' : '')}>
       <div className="teach-field ui-field">
-        <StageTop leading={<CloseLesson {...props.close} />} {...(top ? { action: top } : {})}>
-          <StepMarkers steps={steps} label={count} />
+        <StageTop
+          leading={
+            <>
+              <CloseLesson {...props.close} />
+              {spot?.label && !offer ? <span className="ask-speed">{spot.label}</span> : null}
+            </>
+          }
+          {...(top ? { action: top } : {})}
+        >
+          {steps.length && !offer ? <StepMarkers steps={steps} label={count} /> : null}
         </StageTop>
         <OtherTab />
         <div className={'teach-say' + (fit?.scroll ? ' is-long' : '')} ref={say}>
@@ -346,7 +400,7 @@ export function AskStage(props: AskStageProps) {
             ref={headline}
             style={fit ? { fontSize: `${String(fit.size)}px` } : undefined}
           >
-            <span className="sr-only" key={id}>{`${count}.`}</span>
+            {count && !offer ? <span className="sr-only" key={id}>{`${count}.`}</span> : null}
             {/* keyed, so new words arrive */}
             <div key={words.join('|')} className="ask-said">
               <AskWords words={words} />
@@ -362,6 +416,7 @@ export function AskStage(props: AskStageProps) {
             </div>
           )}
         </div>
+        {offer ? null : spot?.pace}
       </div>
       <div className="stage-board" ref={board} style={fit?.board ? { width: `${String(fit.board)}px` } : undefined}>
         <Board
@@ -377,7 +432,7 @@ export function AskStage(props: AskStageProps) {
       <div className={`teach-foot ask-foot ask-foot-${kind}`} ref={foot}>
         {/* a warm-up's Skip has the corner, so the help stands under the answers */}
         {under}
-        {skip && kind !== 'tap' && kind !== 'pad' && !over ? (
+        {skip && !spot && kind !== 'tap' && kind !== 'pad' && !over ? (
           <Button variant="quiet" disabled={!open} {...keyAttr('hint')} onClick={help.onClick}>
             {help.label}
           </Button>
@@ -385,6 +440,14 @@ export function AskStage(props: AskStageProps) {
       </div>
     </Stage>
   );
+}
+
+/** After a wrong answer in Spot, the squares it showed as wrong are let go with the next tap; if it couldn't say which,
+ *  a new square starts the answer again. */
+function afterMiss(q: Question, i: number): Question {
+  const wrong = wrongWhy(q).show.wrong ?? [];
+  if (wrong.length) return { ...q, sel: new Set([...q.sel].filter((k) => !wrong.includes(k) || k === i)) };
+  return q.sel.has(i) ? q : { ...q, sel: new Set() };
 }
 
 /** 1 to 9 press the pad's keys, wherever the focus is. */
