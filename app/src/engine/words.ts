@@ -57,3 +57,11 @@ export function seededShuffle<T>(a: readonly T[], seed: number) {
   }
   return shuffled;
 }
+
+/** Coloring's two sets in a puzzle, as its board draws them: a green circle and a pink diamond. */
+export const setWords = (text: string) =>
+  text
+    .replace(/\bblue square/g, 'green circle')
+    .replace(/\borange square/g, 'pink diamond')
+    .replace(/\bblue\b/g, 'green')
+    .replace(/\borange\b/g, 'pink');

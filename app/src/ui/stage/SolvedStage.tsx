@@ -20,10 +20,12 @@ export interface SolvedStageProps {
   /** A row over the buttons: what to practice. */
   practice?: ReactNode;
   main: StageButton;
-  other: StageButton;
+  other?: StageButton | undefined;
+  /** The way out, at the top (a lesson's). */
+  close?: ReactNode;
 }
 
-export function SolvedStage({ values, given, last, children, practice, main, other }: SolvedStageProps) {
+export function SolvedStage({ values, given, last, children, practice, main, other, close }: SolvedStageProps) {
   useFieldTop();
   const board = useRef<HTMLDivElement>(null);
   // the square that's smiling, whose number the board is showing
@@ -70,7 +72,7 @@ export function SolvedStage({ values, given, last, children, practice, main, oth
   return (
     <Stage className="is-solved">
       <div className="stage-flood" style={spread} />
-      <div className="ui-stage-top" />
+      <div className="ui-stage-top">{close}</div>
       <Board
         ref={board}
         values={values}
@@ -84,7 +86,7 @@ export function SolvedStage({ values, given, last, children, practice, main, oth
         foot={
           <>
             {practice}
-            <StageButtons main={main} other={other} variant="line" />
+            <StageButtons main={main} {...(other ? { other } : {})} variant="line" />
           </>
         }
       >

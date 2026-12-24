@@ -58,23 +58,28 @@ export function proofOf(b: readonly number[], mv: Move, unit: number | undefined
   return out.sort((x, y) => near(x.cell, y.cell));
 }
 
-/** The board while a hint is up, or null. */
-export function hintView(g: PlayGame): HintView | null {
-  const M = g.marks as { tint?: number[]; outline?: number[]; key?: number[]; red?: string[] };
-  if (g.data.finished) return null;
-  const view: HintView = { awake: [], beams: [], marks: {}, noteMarks: {} };
-  if (M.tint?.length) return { ...view, beams: M.tint.map((unit) => ({ unit })) };
-  if (!M.key) return M.outline?.length ? { ...view, beams: M.outline.map((unit) => ({ unit, outline: true })) } : null;
-  const mv = g.shown;
-  if (!mv) return null;
+const blank = (): HintView => ({ awake: [], beams: [], marks: {}, noteMarks: {} });
+const outlined = (units: readonly number[]): Beam[] => units.map((unit) => ({ unit, outline: true }));
 
+/** Where to look: the rows, columns and boxes, outlined. */
+export const whereView = (outline: readonly number[]): HintView => ({ ...blank(), beams: outlined(outline) });
+
+/** A move, shown: a number with what proves it, or a pattern with the notes it takes out. `b` and `notes` are the board
+ *  it's played on. */
+export function moveView(
+  b: readonly number[],
+  notes: readonly number[],
+  mv: Move,
+  { key, outline = [] }: { key: readonly number[]; outline?: readonly number[] | undefined },
+): HintView {
+  const view = blank();
   const quiet = (keep: ReadonlySet<number>) => {
-    g.data.b.forEach((v, i) => {
+    b.forEach((v, i) => {
       if (v && !keep.has(i)) view.marks[i] = ['quiet'];
     });
   };
   if (mv.put) {
-    view.awake = proofOf(g.data.b, mv, M.outline?.[0]);
+    view.awake = proofOf(b, mv, outline[0]);
     const drawn = new Set<number>();
     view.beams = view.awake.flatMap(({ cell, at }, k) => {
       const beam = beamTo(cell, at, k * 0.12);
@@ -89,9 +94,18 @@ export function hintView(g: PlayGame): HintView | null {
     return view;
   }
   quiet(new Set());
-  view.beams = (M.outline ?? []).map((unit) => ({ unit, outline: true }));
-  const sets = mv.t === S.COLORING ? facts(mv, g.data.b, logicalNotes(g)).colour?.side : undefined;
-  for (const i of mv.key) view.marks[i] = [sets ? (sets.get(i) ? 'diamond' : 'circle') : 'proof'];
+  view.beams = outlined(outline);
+  const sets = mv.t === S.COLORING ? facts(mv, [...b], [...notes]).colour?.side : undefined;
+  for (const i of key) view.marks[i] = [sets ? (sets.get(i) ? 'diamond' : 'circle') : 'proof'];
   for (const [i, d] of mv.cut) (view.noteMarks[i] ??= {})[d] = 'cut';
   return view;
+}
+
+/** The board while a hint is up, or null. */
+export function hintView(g: PlayGame): HintView | null {
+  const M = g.marks as { tint?: number[]; outline?: number[]; key?: number[]; red?: string[] };
+  if (g.data.finished) return null;
+  if (M.tint?.length) return { ...blank(), beams: M.tint.map((unit) => ({ unit })) };
+  if (!M.key) return M.outline?.length ? whereView(M.outline) : null;
+  return g.shown ? moveView(g.data.b, logicalNotes(g), g.shown, { key: M.key, outline: M.outline }) : null;
 }

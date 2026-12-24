@@ -3,7 +3,7 @@ import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
 import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
 import { T, skillName, techLabel } from './lessons';
-import { aN, cap, list, numWord, unitName, unitsOfCell } from './words';
+import { aN, cap, list, numWord, setWords, unitName, unitsOfCell } from './words';
 import { areaList, facts } from './facts';
 import type { Technique } from './curriculum';
 import type { Board, Move, Notes } from './types';
@@ -287,14 +287,6 @@ function logMove(s: PlayData, mv: Pick<Move, 't'> & Partial<Move>) {
 /** Patterns whose reasons use their own words (pivot, wing, roof, strong link): plain words until they're learned. */
 const OWN_WORDS = new Set<Technique>([S.SKYSCRAPER, S.KITE, S.ER, S.COLORING, S.XYWING, S.WWING, S.XYZWING]);
 const knows = (t: Technique, prefs: PlayPreferences) => !prefs.learned || prefs.learned.includes(t);
-/** Coloring's two sets in a puzzle, as its board draws them: a green circle and a pink diamond. (The lessons still say
- *  blue and orange, until their own round.) */
-const setWords = (text: string) =>
-  text
-    .replace(/\bblue square/g, 'green circle')
-    .replace(/\borange square/g, 'pink diamond')
-    .replace(/\bblue\b/g, 'green')
-    .replace(/\borange\b/g, 'pink');
 function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g.data.b) {
   // a pattern from a later lesson: what it does, on the board, without words the player hasn't met (C2)
   if (OWN_WORDS.has(mv.t) && !knows(mv.t, prefs)) {

@@ -20,7 +20,7 @@ export function skillRef(t: Technique) {
 
 export function useItIntro(t: Technique) {
   if (t === S.NOTES) return 'Write the notes for every marked square, then Check.';
-  if (t === S.SCAN) return 'Fill every empty square by scanning.';
+  if (t === S.SCAN) return 'Fill every square by scanning.';
   if (t === S.NAKED_SINGLE) return 'Solve it with naked singles.';
   if (t === S.HIDDEN_SINGLE) return 'Solve it with hidden singles.';
   if (t === S.ELIM) return 'Solve it by scanning. When a number goes in, erase its notes from every square it sees.';

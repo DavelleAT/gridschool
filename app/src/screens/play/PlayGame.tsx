@@ -16,6 +16,7 @@ import { NumberPad } from '../../ui/board/NumberPad';
 import { puzzleTools } from '../../ui/board/puzzleTools';
 import { PuzzlePad } from '../../ui/board/Tools';
 import { usePadHold } from '../../ui/board/usePadHold';
+import { usePuzzleKeys } from '../../ui/board/usePuzzleKeys';
 import { StageTop } from '../../ui/ScreenHeader';
 import { Stage, StageMeter } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
@@ -84,73 +85,35 @@ export function PlayGame() {
     announce(`New ${levelName(g.L)} puzzle.`);
   };
 
-  // keys on a laptop (the live app's table): digits, Backspace/Delete, N notes (C/N marks), H the next hint,
-  // S Show me, Space pause, Ctrl/Cmd+Z undo, Shift+Ctrl/Cmd+Z or Ctrl+Y redo. Paused: Escape or Space resumes.
-  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
-  const onKey = (e: KeyboardEvent) => {
-    if (!g || e.defaultPrevented) return;
-    const t = e.target as HTMLElement | null;
-    if (t?.closest('input, textarea, select, [role="dialog"]')) return;
-    const onControl = !!t?.closest('button:not(.board-cell), a, [role="radio"], [role="switch"]');
-    const k = e.key;
-    // a held key acts once (B15: holding H ran Hint, Where?, Show me and Do it in one press); Undo and Redo repeat
-    // A held Enter or Space on a focused button doesn't press it again either (Codex #2: a held Enter on Hint went on to
-    // "Yes, check", then played a move)
-    if (e.repeat && !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(k))) {
-      if (k === ' ' || k === 'Enter') e.preventDefault();
-      return;
-    }
-    if (g.paused && !g.data.finished) {
-      if (k === 'Escape' || (k === ' ' && !onControl)) {
-        e.preventDefault();
-        api.resume();
+  // keys on a laptop: N notes (C and N with corner and center notes), H the next hint, S Show me, Space pause. Paused:
+  // Escape or Space resumes
+  const stopped = !g || g.paused || !!g.data.finished;
+  usePuzzleKeys({
+    off: stopped,
+    digit: (d) => {
+      api.digit(d, true);
+    },
+    erase: api.erase,
+    undo: api.undo,
+    redo: api.redo,
+    more: (k, onControl) => {
+      if (!g || g.data.finished) return null;
+      if (g.paused) return k === 'Escape' || (k === ' ' && !onControl) ? api.resume : null;
+      if (k === ' ') return onControl ? null : api.pause;
+      if (g.mode === 'coach' && (k === 'h' || (k === 's' && PLAY_HINTS[g.hint] === 'Show me'))) return api.hint;
+      if (prefs.marks && (k === 'c' || k === 'n')) {
+        const m = k === 'c' ? 'corner' : 'center';
+        return () => {
+          api.setNoteMode(g.markMode === m ? 'off' : m);
+        };
       }
-      return;
-    }
-    if (g.data.finished) return;
-    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-      if (/^z$/i.test(k)) {
-        e.preventDefault();
-        if (e.shiftKey) api.redo();
-        else api.undo();
-      } else if (/^y$/i.test(k) && e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        api.redo();
-      }
-      return;
-    }
-    if (e.altKey) return;
-    if (/^[1-9]$/.test(k)) {
-      e.preventDefault();
-      api.digit(Number(k), true);
-    } else if (k === 'Backspace' || k === 'Delete') {
-      e.preventDefault();
-      api.erase();
-    } else if (k === ' ' && !onControl) {
-      e.preventDefault();
-      api.pause();
-    } else if (/^[hs]$/i.test(k) && g.mode === 'coach') {
-      if (k.toLowerCase() === 'h' || PLAY_HINTS[g.hint] === 'Show me') {
-        e.preventDefault();
-        api.hint();
-      }
-    } else if (prefs.marks && /^[cn]$/i.test(k)) {
-      const m = k.toLowerCase() === 'c' ? 'corner' : 'center';
-      api.setNoteMode(g.markMode === m ? 'off' : m);
-    } else if (!prefs.marks && /^n$/i.test(k)) api.setNoteMode(g.noteMode ? 'off' : 'notes');
-  };
-  useEffect(() => {
-    keys.current = onKey;
+      return k === 'n'
+        ? () => {
+            api.setNoteMode(g.noteMode ? 'off' : 'notes');
+          }
+        : null;
+    },
   });
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      keys.current(e);
-    };
-    document.addEventListener('keydown', on);
-    return () => {
-      document.removeEventListener('keydown', on);
-    };
-  }, []);
 
   // focus: the title on arrival; pausing moves to Paused's title, resuming back to Pause
   const wasPaused = useRef<boolean | null>(null);

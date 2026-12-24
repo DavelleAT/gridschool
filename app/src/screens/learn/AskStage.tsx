@@ -104,6 +104,10 @@ export interface AskStageProps {
   skip?: { label: string; say: string; onClick: () => void } | null;
   /** Another question like it, once this one is over. */
   onAnother?: (() => void) | null;
+  /** Said when it's right, in place of the reason (Use it: what it counts for). */
+  said?: Words | undefined;
+  /** A second way on, beside Next, in Try another's place. */
+  other?: AskNext | null;
   next: AskNext;
   close?: { label: string; onClick: () => void };
 }
@@ -185,12 +189,14 @@ export function AskStage(props: AskStageProps) {
   });
   const measuring = !fit;
   const ever = useMemo(
-    () => (measuring ? [...wordsEver(task), ...(spot?.ever ?? [])] : []),
+    () => (measuring ? [...wordsEver(task), ...(spot?.ever ?? []), ...(props.said ? [props.said] : [])] : []),
     // once for each question
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [id, measuring],
   );
 
+  const { said = spot?.said } = props;
+  const other = props.other ?? (onAnother ? { label: 'Try another', onClick: onAnother } : null);
   const timed = !!spot?.said;
   const asked = useMemo(() => askView(task, ruled, timed), [task, ruled, timed]);
   const offer = spot?.offer;
@@ -290,13 +296,13 @@ export function AskStage(props: AskStageProps) {
 
   const goOn = (
     <div className="ask-row">
-      {onAnother ? (
-        <Button variant="quiet" onClick={onAnother}>
-          Try another
+      {other ? (
+        <Button variant="quiet" onClick={other.onClick}>
+          {other.label}
         </Button>
       ) : null}
       <Button key="main" {...keyAttr('main')} onClick={next.onClick}>
-        {onAnother ? next.short : next.label}
+        {other ? next.short : next.label}
       </Button>
     </div>
   );
@@ -313,7 +319,7 @@ export function AskStage(props: AskStageProps) {
       </div>
     );
   else if (kind === 'choices') under = <Choices task={task} disabled={!open} onPick={check} end={over ? goOn : null} />;
-  else if (over && (kind !== 'pad' || onAnother)) under = goOn;
+  else if (over && (kind !== 'pad' || other)) under = goOn;
   else if (kind === 'yesno')
     under = (
       <div className="ask-row">
@@ -375,7 +381,7 @@ export function AskStage(props: AskStageProps) {
 
   useKeepFocus(foot, headline, over);
 
-  const words = (offer?.words ?? (task.state === 'right' && spot?.said)) || wordsNow(task);
+  const words = (offer?.words ?? (task.state === 'right' && said)) || wordsNow(task);
   return (
     <Stage className={`teach ask ask-is-${task.kind}` + (spot ? ' ask-spot' : '')}>
       <div className="teach-field ui-field">

@@ -17,7 +17,7 @@ import {
   values,
 } from './solver';
 import { maxHint, notesMultiTarget } from './hints';
-import { aN, list, sharedKind, unitKind, unitsOfCell } from './words';
+import { aN, list, setWords, sharedKind, unitKind, unitsOfCell } from './words';
 import { areaList, facts } from './facts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Solve state comes from a vetted catalog puzzle. */
 import type { Technique } from './curriculum';
@@ -30,6 +30,8 @@ export interface SolveMessage {
   tone: '' | 'try';
   text: string;
   marks: FeedbackMarks;
+  /** Do it made this move: its pattern stays up while the words about it do */
+  did?: Move;
 }
 export interface UseItBoard {
   t: Technique;
@@ -280,7 +282,7 @@ export const solveTools = (t: Technique): readonly Technique[] =>
       : t === S.TOGETHER
         ? logicOrder
         : applyTools(t);
-function solveNotesClean(s: UseItBoard): Notes {
+export function solveNotesClean(s: UseItBoard): Notes {
   const raw = candidates(s.b);
   return s.t === S.SCAN ? raw : s.m.map((x, i) => (s.b[i] ? 0 : x & raw[i]!));
 }
@@ -299,7 +301,7 @@ export function staleSources(s: UseItBoard, ids: string[]) {
   }
   return [...src].sort((a, b) => s.order.lastIndexOf(b) - s.order.lastIndexOf(a) || a - b);
 }
-// "Some notes are out of date": names the newest digit that left notes behind and outlines every old note.
+// "Some notes are out of date": names the newest digit that left notes behind and crosses out every old note.
 function staleNudge(s: UseItBoard, ids: string[]): SolveMessage {
   const p = staleSources(s, ids)[0],
     n = s.b[p!];
@@ -310,15 +312,15 @@ function staleNudge(s: UseItBoard, ids: string[]): SolveMessage {
   return {
     tone: '',
     text:
-      'Some notes are out of date. The purple ' +
+      'Some notes are out of date. The green ' +
       n +
-      ' is placed, so the outlined ' +
+      ' is placed, so the crossed-out ' +
       n +
       (mine.length === 1 ? '' : 's') +
       ' in its ' +
       list(where) +
       ' can go.' +
-      (more ? ' Other old notes are outlined too.' : ''),
+      (more ? ' Other old notes are crossed out too.' : ''),
     marks: { key: [p], stale: ids, keyLabel: 'Placed number' },
   };
 }
@@ -363,7 +365,7 @@ function solvePlace(s: UseItBoard, i: number, d: number) {
     (s.wrong ??= []).push(i * 10 + d);
     // a digit that only looked possible because its note was never erased
     if (bl.length && selfTidy(s.t) && s.m[i]! & bit(d)) {
-      const purple = units[bl[0]!]!.find((j) => j !== i && s.b[j] === d);
+      const placed = units[bl[0]!]!.find((j) => j !== i && s.b[j] === d);
       s.msg = {
         tone: 'try',
         text:
@@ -372,8 +374,8 @@ function solvePlace(s: UseItBoard, i: number, d: number) {
           aN(d) +
           ' in its ' +
           unitKind(bl[0]!) +
-          ' (marked), so that note was out of date. Out-of-date notes are outlined. Erase them as you go.',
-        marks: { bad: [i], key: [purple], stale: staleNotes(s), keyLabel: 'Already placed' },
+          ', so that note was out of date. Out-of-date notes are crossed out. Erase them as you go.',
+        marks: { bad: [i], key: [placed], stale: staleNotes(s), keyLabel: 'Already placed' },
       };
     } else
       s.msg = {
@@ -396,7 +398,7 @@ function solvePlace(s: UseItBoard, i: number, d: number) {
 }
 /**
  * From Elimination on, notes stay for you to erase: a number you place that leaves notes out of date gets a short
- * nudge, with those notes outlined (A14, owner Q5). It points, it doesn't erase.
+ * nudge, with those notes crossed out (A14, owner Q5). It points, it doesn't erase.
  */
 function staleNudgeFor(s: UseItBoard, i: number): SolveMessage | null {
   const d = s.b[i]!;
@@ -480,21 +482,21 @@ function staleFor(s: UseItBoard, mv: Move, f: Facts) {
     return own.has(j) || (area.has(j) && ds.has(d));
   });
 }
-// "Some notes are out of date, and the next step needs them gone": outlines just those notes and the digits behind them.
+// "Some notes are out of date, and the next step needs them gone": crosses out just those notes and lights the digits behind them.
 function staleBlock(s: UseItBoard, ids: string[]): SolveMessage {
   const src = staleSources(s, ids),
     ds = [...new Set(src.map((i) => s.b[i]))].sort((a, b) => a! - b!),
     one = ds.length === 1;
   staleSources(s, staleNotes(s)).forEach((i) => s.nudged.add(i));
   const many = (d: number) => src.filter((i) => s.b[i] === d).length > 1;
-  const purple = one
-    ? 'The purple ' + ds[0] + (many(ds[0]!) ? 's are' : ' is')
-    : 'The purple ' + list(ds.map((d) => d + (many(d!) ? 's' : ''))) + ' are';
-  const what = 'the outlined ' + list(ds) + (ids.length > 1 ? ' notes' : ' note');
+  const placed = one
+    ? 'The green ' + ds[0] + (many(ds[0]!) ? 's are' : ' is')
+    : 'The green ' + list(ds.map((d) => d + (many(d!) ? 's' : ''))) + ' are';
+  const what = 'the crossed-out ' + list(ds) + (ids.length > 1 ? ' notes' : ' note');
   return {
     tone: '',
     text:
-      'Some notes are out of date, and the next step needs them gone. ' + purple + ' placed, so ' + what + ' can go.',
+      'Some notes are out of date, and the next step needs them gone. ' + placed + ' placed, so ' + what + ' can go.',
     marks: { key: src, stale: ids, keyLabel: 'Placed number' },
   };
 }
@@ -522,9 +524,9 @@ function solveHint(s: UseItBoard) {
       tone: 'try',
       text:
         back === 1
-          ? 'You erased a note nothing rules out yet (red). It’s back now.'
-          : 'You erased notes nothing rules out yet (red). They’re back now.',
-      marks: { bad: lost.cells },
+          ? 'You erased a note nothing rules out yet. It’s back now (outlined).'
+          : 'You erased notes nothing rules out yet. They’re back now (outlined).',
+      marks: { miss: lost.cells },
     };
     return;
   }
@@ -573,9 +575,10 @@ function solveHint(s: UseItBoard) {
       tone: '',
       text:
         'Done: ' +
-        f.why +
+        setWords(f.why) +
         (tidied.length ? ' The ' + mv.put![1] + ' notes in its ' + list(where) + ' are erased too.' : ''),
       marks: { answer: mv.put ? [mv.put[0]] : [] },
+      did: mv,
     };
     s.hint = 0;
     s.shown = null;
@@ -595,7 +598,7 @@ function showSolveHint(s: UseItBoard, mv: Move, f: Facts) {
           ? mv.t === S.COLORING
             ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
             : 'Look in ' + areaList(f.focus) + ' (outlined).'
-          : f.why,
+          : setWords(f.why),
     marks:
       s.hint === 1
         ? {}

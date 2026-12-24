@@ -2191,6 +2191,66 @@
       "file": "play",
       "from": "' (red). Fix '",
       "to": "' (crossed out). Fix '"
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": "'Some notes are out of date. The purple '+n+' is placed, so the outlined '",
+      "to": "'Some notes are out of date. The green '+n+' is placed, so the crossed-out '"
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": "' Other old notes are outlined too.'",
+      "to": "' Other old notes are crossed out too.'"
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": "' (marked), so that note was out of date. Out-of-date notes are outlined. Erase",
+      "to": "', so that note was out of date. Out-of-date notes are crossed out. Erase"
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": "one?'The purple '",
+      "to": "one?'The green '"
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": ":'The purple '+list(",
+      "to": ":'The green '+list("
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": "'the outlined '+list(ds)",
+      "to": "'the crossed-out '+list(ds)"
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": "'You erased a note nothing rules out yet (red). It’s back now.':'You erased notes nothing rules out yet (red). They’re back now.',marks:{bad:lost}",
+      "to": "'You erased a note nothing rules out yet. It’s back now (outlined).':'You erased notes nothing rules out yet. They’re back now (outlined).',marks:{miss:lost}"
+    },
+    {
+      "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",
+      "file": "model/use-it",
+      "from": "(outlined).'):f.why,",
+      "to": "(outlined).'):f.why.replace(/\\bblue square/g,'green circle').replace(/\\borange square/g,'pink diamond').replace(/\\bblue\\b/g,'green').replace(/\\borange\\b/g,'pink'),"
+    },
+    {
+      "why": "Round 5b (mock screen 26): Scanning's Use it line",
+      "file": "screens",
+      "from": "'Fill every empty square by scanning.'",
+      "to": "'Fill every square by scanning.'"
+    },
+    {
+      "why": "Round 5b: Do it says what it did in the board's own colors, and the move stays on the board while it does",
+      "file": "model/use-it",
+      "from": "text:'Done: '+f.why+(tidied.length?' The '+mv.put[1]+' notes in its '+list(where)+' are erased too.':''),marks:{answer:mv.put?[mv.put[0]]:[]}};",
+      "to": "text:'Done: '+f.why.replace(/\\bblue square/g,'green circle').replace(/\\borange square/g,'pink diamond').replace(/\\bblue\\b/g,'green').replace(/\\borange\\b/g,'pink')+(tidied.length?' The '+mv.put[1]+' notes in its '+list(where)+' are erased too.':''),marks:{answer:mv.put?[mv.put[0]]:[]},did:mv};"
     }
   ]
 }
