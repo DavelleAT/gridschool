@@ -1,4 +1,4 @@
-// A lesson's steps, as data. This is the one source for every lesson that has moved to it (see README.md here): the
+// A lesson's steps, as data. This is the one source for every lesson that has moved to it (README.md says how): the
 // words, the board of every step, and what Mastered and Today draw all come from the lesson's own file. The fields are
 // the ones in DESIGN.md, section 8, with the same names, so a step from the approved mock can be pasted in.
 //

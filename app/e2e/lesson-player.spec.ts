@@ -45,7 +45,10 @@ const rows = async (page: Page) =>
     Number(/is in row (\d)/.exec(l)?.[1]),
   );
 
-for (const lesson of ['scan', 'xwing'])
+/** Every lesson in the new player, and its number of steps. Add a lesson here when it moves (engine/steps/README.md). */
+const STEPS = { scan: 11, xwing: 19 };
+
+for (const [lesson, count] of Object.entries(STEPS))
   for (const bigger of [false, true])
     test(`${lesson}${bigger ? ', Bigger text' : ''}: every step fits at every size, nothing cut, nothing moves`, async ({
       page,
@@ -58,7 +61,7 @@ for (const lesson of ['scan', 'xwing'])
       await expect(name(page)).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const total = await page.locator('.ui-steps i').count();
-      expect(total).toBe(lesson === 'scan' ? 11 : 19);
+      expect(total).toBe(count);
       const bad: string[] = [];
       const tops = new Map<string, number>();
       // through every step at one size, then back again at the next
@@ -302,7 +305,7 @@ test('someone halfway through the old X-Wing lands on the step that teaches the 
 test('each lesson plays in one player: steps in the new one, the rest in the old one', async ({ page }) => {
   for (const id of ['scan', 'xwing', 'hiddensingle', 'swordfish']) {
     await open(page, `learn/${id}/watch`);
-    const isNew = id === 'scan' || id === 'xwing';
+    const isNew = id in STEPS;
     await expect(page.locator('.board')).toBeVisible();
     await expect(page.locator('.stage.teach')).toHaveCount(isNew ? 1 : 0);
     await expect(page.locator('.lesson-watch')).toHaveCount(isNew ? 0 : 1);
@@ -310,7 +313,7 @@ test('each lesson plays in one player: steps in the new one, the rest in the old
 });
 
 test('never more than two pairs of eyes, on any step', async ({ page }) => {
-  for (const lesson of ['scan', 'xwing']) {
+  for (const lesson of Object.keys(STEPS)) {
     await open(page, `learn/${lesson}/watch`);
     await expect(name(page)).toBeVisible();
     const total = await page.locator('.ui-steps i').count();
