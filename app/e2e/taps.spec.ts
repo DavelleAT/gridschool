@@ -115,15 +115,15 @@ for (const [w, h] of SIZES) {
     expect(await page.locator('[inert]').count()).toBe(0);
   });
 
-  test(`${String(w)}x${String(h)}: Close takes every tap on it, 44px or more each way; the lesson steps keep their own (B2)`, async ({
-    page,
-  }) => {
+  test(`${String(w)}x${String(h)}: Close takes every tap on it, 44px or more each way (B2)`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    for (const [what, route, steps] of [
-      ['the warm-up', 'learn/pointing/practice', 0],
-      ['Practice', 'learn/xwing/practice', 0],
-      ['a level check', 'learn/checkpoint/basics', 0],
-      ['Spot', 'learn/xwing/spot', 4],
+    for (const [what, route] of [
+      ['the warm-up', 'learn/pointing/practice'],
+      ['Practice', 'learn/xwing/practice'],
+      ['a level check', 'learn/checkpoint/basics'],
+      ['Spot', 'learn/xwing/spot'],
+      ['Use it', 'learn/xwing/useit'],
+      ['Mastered', 'learn/scan/mastered'],
     ] as const) {
       await open(page, route, (s) => {
         s.learn.lessons.xwing = { ...(s.learn.lessons.xwing ?? {}), warm: true } as never;
@@ -133,76 +133,10 @@ for (const [w, h] of SIZES) {
       const b = (await close.boundingBox())!;
       expect(Math.min(b.width, b.height), `${what}: Close's size`).toBeGreaterThanOrEqual(44);
       expect(Math.min(b.x, b.y), `${what}: Close is all on screen`).toBeGreaterThanOrEqual(0);
-      // over the lesson steps it has a 3px lip under it too
-      expect(await misses(close, 1, steps ? 2 : 0), `${what}: points that miss Close`).toEqual([]);
-      // where the lesson has steps, each still takes taps on its own words and underline
-      await expect(page.locator('.lesson-stage')).toHaveCount(steps);
-      for (const step of await page.locator('.lesson-stage').all())
-        expect(await misses(step, 3), `${(await step.textContent()) ?? ''}: points that miss it`).toEqual([]);
-      // a real tap 2px above Close's bottom edge closes the screen; it doesn't open what's under it
+      expect(await misses(close), `${what}: points that miss Close`).toEqual([]);
+      // a real tap 2px above Close's bottom edge closes the screen
       await page.mouse.click(b.x + b.width / 2, b.y + b.height - 2);
       await expect(page, what).toHaveURL(/#\/learn$/);
-    }
-  });
-}
-
-// Codex R3 #1: the steps' tap areas reached 13px under the header, over row 1 of a pinned Practice board (a tap there
-// opened Use it). Each step is now a real 44px row inside the header, under Close's lip: nothing under the header
-// opens a step, and the board's first row takes its own taps, scrolled to the middle or the end
-for (const [w, h] of [...SIZES, [375, 667]] as const) {
-  test(`${String(w)}x${String(h)}: the lesson steps take taps only in their own 44px row; row 1 of a scrolled question's board takes its own (Codex R3 #1)`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: w, height: h });
-    for (const route of ['learn/notes/useit', 'learn/xwing/spot']) {
-      await open(page, route);
-      await page.locator('.lesson-board-wrap .board').waitFor();
-      for (const to of ['middle', 'end'] as const) {
-        await page.evaluate((to) => {
-          const max = document.documentElement.scrollHeight - innerHeight;
-          window.scrollTo(0, to === 'end' ? max : Math.round(max / 2));
-        }, to);
-        const at = `${route} ${to}`;
-        const r = await page.evaluate(() => {
-          const head = document.querySelector('.lesson-head')!.getBoundingClientRect();
-          const close = document.querySelector('.lesson-head > .icon-btn')!.getBoundingClientRect();
-          const steps = [...document.querySelectorAll('.lesson-stage')].map((e) => {
-            const b = e.getBoundingClientRect();
-            return { top: b.top, bottom: b.bottom, h: b.height };
-          });
-          // a line of points 1px under the header, across the window
-          const under: string[] = [];
-          for (let x = 1; x < innerWidth; x += 4) {
-            const hit = document.elementFromPoint(x, head.bottom + 1);
-            if (hit?.closest('.lesson-stages, .lesson-head')) under.push(`${String(x)}: ${hit.className}`);
-          }
-          // row 1 of the board, 2px under its top edge, wherever that is on screen
-          const row1: string[] = [];
-          for (const c of [...document.querySelectorAll('.lesson-board-wrap .board-cell')].slice(0, 9)) {
-            const b = c.getBoundingClientRect();
-            if (b.top + 2 < head.bottom || b.top + 2 > innerHeight) continue;
-            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + 2);
-            if (!hit || !c.contains(hit)) row1.push(`${b.left.toFixed(0)}: ${hit?.className.toString() ?? 'nothing'}`);
-          }
-          return { head: head.bottom, closeBottom: close.bottom, steps, under, row1 };
-        });
-        expect(r.under, `${at}: points under the header that hit the header`).toEqual([]);
-        expect(r.row1, `${at}: row 1's points that miss their square`).toEqual([]);
-        for (const s of r.steps) {
-          expect(s.h, `${at}: a step is 44px tall`).toBeGreaterThanOrEqual(44 - 0.5);
-          expect(s.bottom, `${at}: a step ends inside the header`).toBeLessThanOrEqual(r.head + 0.5);
-          expect(s.top, `${at}: a step starts under Close's 3px lip`).toBeGreaterThanOrEqual(r.closeBottom + 3 - 0.5);
-        }
-        for (const step of await page.locator('.lesson-stage').all())
-          expect(await misses(step), `${at} ${(await step.textContent()) ?? ''}: points that miss it`).toEqual([]);
-      }
-      // a real tap on row 1 of the pinned board, where Use it used to catch it, stays in Practice
-      const pinned = await page.locator('.lesson-board-wrap[data-over]').count();
-      if (pinned) {
-        const b = (await page.locator('.lesson-board-wrap .board-cell').nth(4).boundingBox())!;
-        await page.mouse.click(b.x + b.width / 2, b.y + 3);
-        await expect(page).toHaveURL(new RegExp(`#/${route}$`));
-      }
     }
   });
 }

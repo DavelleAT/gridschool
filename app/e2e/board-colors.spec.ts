@@ -5,7 +5,6 @@ import { devBase } from './ports';
 // - text reaches 4.5:1 against what it sits on (3:1 for the big numbers); a number a hint steps back from is still 3:1;
 // - box lines are 3px and clearly stronger than the thin lines, 3:1 against the board by day;
 // - thin lines are the drawing's soft ones (owner, 12/24). When the phone asks for more contrast they reach 3:1 too.
-// Faded on purpose, and so left out: a note crossed out as gone (n-gone).
 import { expect, test } from '@playwright/test';
 
 test.skip(
@@ -25,30 +24,11 @@ const STATES = {
     'is-sel is-awake',
     'm-quiet',
   ],
-  notes: ['is-sel is-open', 'm-alone', 'm-circle', 'm-diamond'],
+  notes: ['is-sel is-open', 'm-alone', 'm-circle', 'm-diamond', 'm-no', 'm-fill'],
   both: ['', 'is-peer'],
 } as const;
 /** The lessons' marks. */
-const MARKS = [
-  'm-area',
-  'm-ruledout',
-  'm-key',
-  'm-gap',
-  'm-right',
-  'm-answer',
-  'm-row',
-  'm-col',
-  'm-row m-col',
-  'm-box',
-  'm-shade',
-  'm-picked',
-  'm-bad',
-  'm-miss',
-  'm-blue',
-  'm-orange',
-  'is-peer m-key',
-  'm-shade m-key',
-] as const;
+const MARKS = ['m-area', 'm-gap', 'm-right', 'm-row', 'm-col', 'm-row m-col', 'm-box'] as const;
 
 const full = (cls: string) => `<span class="board-notes"><i class="${cls}">1</i><i>2</i><i>8</i></span>`;
 const center = (cls: string) =>
@@ -67,9 +47,9 @@ const NOTES: Record<string, { cls?: string; html: string }> = {
     html: '<span class="board-marks"><span class="board-corner board-corner-top"><b>1</b></span></span>',
   },
 };
-/** Notes only a lesson marks. */
+/** Notes only a lesson marks, on the squares that hold them: missing, wrong, and struck when it should have stayed. */
 const LESSON_NOTES: Record<string, { cls?: string; html: string }> = Object.fromEntries(
-  ['n-red', 'n-marked', 'n-bad', 'n-hi', 'n-missing', 'n-link'].map((n) => [n, { html: full(n) }]),
+  ['n-missing', 'n-no', 'n-keep'].map((n) => [n, { html: full(n) }]),
 );
 
 for (const theme of ['light', 'dark'] as const)
@@ -81,8 +61,9 @@ for (const theme of ['light', 'dark'] as const)
       const cases = [
         ...[...STATES.number, ...STATES.both].flatMap((f) => Object.entries(NUMBERS).map(([w, t]) => ({ f, w, ...t }))),
         ...[...STATES.notes, ...STATES.both].flatMap((f) => Object.entries(NOTES).map(([w, t]) => ({ f, w, ...t }))),
-        ...MARKS.flatMap((f) =>
-          Object.entries({ ...NUMBERS, ...NOTES, ...LESSON_NOTES }).map(([w, t]) => ({ f, w, ...t })),
+        ...MARKS.flatMap((f) => Object.entries({ ...NUMBERS, ...NOTES }).map(([w, t]) => ({ f, w, ...t }))),
+        ...['', 'is-sel is-open', 'm-area', 'm-fill'].flatMap((f) =>
+          Object.entries(LESSON_NOTES).map(([w, t]) => ({ f, w, ...t })),
         ),
       ];
       const got = await page.evaluate(
@@ -202,10 +183,10 @@ for (const theme of ['light', 'dark'] as const)
       else expect(lines.thinOnBoard, 'a thin line still shows').toBeGreaterThanOrEqual(1.4);
     });
 
-// re-check N8 and N10: the square a step asks about and a hint's target are easy to find on the board in both themes: a
-// pink ring that reaches 3:1 on it
+// re-check N8 and N10: the square the intro asks about is easy to find on the board in both themes: a pink ring that
+// reaches 3:1 on it
 for (const theme of ['light', 'dark'] as const)
-  test(`${theme}: the asked-about square and a hint’s target stand out on the board`, async ({ page }) => {
+  test(`${theme}: the asked-about square stands out on the board`, async ({ page }) => {
     await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
     await page.locator('.board').first().waitFor();
     const r = await page.evaluate((theme) => {
@@ -234,181 +215,16 @@ for (const theme of ['light', 'dark'] as const)
       };
       const bg = nums(getComputedStyle(board).backgroundColor);
       const gap = ring('m-gap');
-      const key = ring('m-key');
       return {
         gap: ratio(gap.rgb, bg),
         gapW: gap.width,
         gapRGB: gap.rgb,
-        key: ratio(key.rgb, bg),
-        keyW: key.width,
-        keyRGB: key.rgb,
       };
     }, theme);
     expect(r).not.toBeNull();
     if (!r) return;
     expect(r.gapW, 'the selection’s 2.5px ring on the asked-about square').toBe('2.5');
-    expect(r.keyW, 'a 2px ring on the target').toBe('2');
     expect(r.gap, 'the ring on the board').toBeGreaterThanOrEqual(3);
-    expect(r.key, 'the ring on the board').toBeGreaterThanOrEqual(3);
     const pink = theme === 'light' ? [224, 17, 107] : [255, 125, 178];
     expect(r.gapRGB).toEqual(pink);
-    expect(r.keyRGB).toEqual(pink);
-  });
-
-// C8: Full notes' feedback says "(marked)" about a number in the shaded row, column or box; the shade painted over
-// it, so nothing looked marked. A key square keeps its own fill in a shaded area, in both themes.
-test('a key square in a shaded area keeps its own fill (C8)', async ({ page }) => {
-  await page.goto(devBase + '?ui&motion=off');
-  await page.locator('.board').first().waitFor();
-  for (const theme of ['light', 'dark'] as const) {
-    const r = await page.evaluate((theme) => {
-      const board = document.querySelector(`.gal-pane[data-theme="${theme}"] .board`);
-      if (!board) return null;
-      const fill = (cls: string) => {
-        const c = document.createElement('span');
-        c.className = 'board-cell ' + cls;
-        board.append(c);
-        const bg = getComputedStyle(c).backgroundColor;
-        c.remove();
-        return bg;
-      };
-      return { key: fill('m-key'), both: fill('m-shade m-key'), shade: fill('m-shade') };
-    }, theme);
-    expect(r, theme).not.toBeNull();
-    expect(r?.both, `${theme}: a key square in the shade`).toBe(r?.key);
-    expect(r?.both, `${theme}: not the shade`).not.toBe(r?.shade);
-  }
-});
-
-// D4: a marked square is soft pink, an area being looked along is light green, and a ruled-out square is hatched, so it
-// reads as crossed off without color.
-for (const theme of ['light', 'dark'] as const)
-  test(`${theme}: key squares, areas and ruled-out squares (D4)`, async ({ page }) => {
-    await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
-    await page.locator('.board').first().waitFor();
-    const r = await page.evaluate((theme) => {
-      const board = document.querySelector(`.gal-pane[data-theme="${theme}"] .board`);
-      if (!board) return null;
-      const look = (cls: string) => {
-        const c = document.createElement('div');
-        c.className = 'board-cell ' + cls;
-        board.append(c);
-        const cs = getComputedStyle(c);
-        const out = { bg: cs.backgroundColor, img: cs.backgroundImage };
-        c.remove();
-        return out;
-      };
-      return {
-        board: getComputedStyle(board).backgroundColor,
-        key: look('m-key'),
-        keyInArea: look('m-area m-key'),
-        keyInShade: look('m-shade m-key'),
-        area: look('m-area'),
-        shade: look('m-shade'),
-        ruled: look('m-ruledout'),
-      };
-    }, theme);
-    expect(r).not.toBeNull();
-    if (!r) return;
-    const [pink, green] =
-      theme === 'light' ? ['rgb(255, 221, 235)', 'rgb(185, 240, 215)'] : ['rgb(124, 31, 80)', 'rgb(10, 107, 80)'];
-    for (const k of [r.key, r.keyInArea, r.keyInShade]) expect(k.bg).toBe(pink);
-    expect(r.area.bg).toBe(green);
-    expect(r.shade.bg).toBe(green);
-    expect(r.ruled.img).toContain('repeating-linear-gradient');
-  });
-
-// D9: a missed square's dashed ring sat 6px in and ran over its notes: it's at the edge now, the notes pulled in
-// clear of it
-test('a missed square: its dashed ring never runs over a note (D9)', async ({ page }) => {
-  await page.goto(`${devBase}?ui&theme=light&motion=off`);
-  await page.locator('.board').first().waitFor();
-  const r = await page.evaluate(() => {
-    const board = [...document.querySelectorAll('.board')].find((b) => b.querySelectorAll('.board-cell').length === 81);
-    const cell = board?.querySelectorAll<HTMLElement>('.board-cell')[10];
-    if (!cell) return null;
-    cell.className += ' m-miss';
-    cell.innerHTML =
-      '<span class="board-notes">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<i>${String(d)}</i>`).join('') + '</span>';
-    const cs = getComputedStyle(cell);
-    const ring = parseFloat(cs.outlineWidth) + Math.max(0, -parseFloat(cs.outlineOffset) - parseFloat(cs.outlineWidth));
-    const box = cell.getBoundingClientRect();
-    // the ring covers [edge + inset - width, edge + inset] from each side (offset is negative)
-    const inner = -parseFloat(cs.outlineOffset);
-    // each note's slot (a ninth of the notes' grid); the number is centred in it
-    const notes = [...cell.querySelectorAll('.board-notes i')].map((i) => i.getBoundingClientRect());
-    const clear = notes.every(
-      (n) =>
-        n.left >= box.left + inner - 0.5 &&
-        n.right <= box.right - inner + 0.5 &&
-        n.top >= box.top + inner - 0.5 &&
-        n.bottom <= box.bottom - inner + 0.5,
-    );
-    const gap = Math.min(
-      ...notes.flatMap((n) => [n.left - box.left, box.right - n.right, n.top - box.top, box.bottom - n.bottom]),
-    );
-    return { style: cs.outlineStyle, ring, inner, clear, gap, w: box.width };
-  });
-  expect(r).not.toBeNull();
-  if (!r) return;
-  expect(r.style).toBe('dashed');
-  expect(r.inner, 'the dashes sit at the edge').toBeLessThanOrEqual(3);
-  expect(r.clear, `every note inside the ring (closest ${String(r.gap)}px, square ${String(r.w)})`).toBe(true);
-});
-
-// D2: Simple Coloring's two groups never rest on color alone. One group's linked note is a round badge, the other's a
-// diamond; its number passes 4.5:1 on it in both themes (the two fills are 1.02:1 in greyscale)
-for (const theme of ['light', 'dark'] as const)
-  test(`${theme}: Coloring's groups are circles and diamonds (D2)`, async ({ page }) => {
-    await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
-    await page.locator('.board').first().waitFor();
-    const r = await page.evaluate((theme) => {
-      const board = document.querySelector(`.gal-pane[data-theme="${theme}"] .board`);
-      if (!board) return null;
-      const badge = (mark: string, note: string) => {
-        const c = document.createElement('div');
-        c.className = 'board-cell ' + mark;
-        c.innerHTML = `<span class="board-notes"><i class="${note}">8</i></span>`;
-        board.append(c);
-        const i = c.querySelector('i');
-        if (!i) throw new Error('no note');
-        const cs = getComputedStyle(i);
-        const backing = mark === 'm-orange' ? getComputedStyle(i, '::before') : cs;
-        const out = {
-          glyph: cs.clipPath,
-          clip: backing.clipPath,
-          radius: cs.borderRadius,
-          bg: backing.backgroundColor,
-          ink: cs.color,
-        };
-        c.remove();
-        return out;
-      };
-      return {
-        blue: badge('m-blue', 'n-link'),
-        orange: badge('m-orange', 'n-link'),
-        blueHi: badge('m-blue', 'n-hi'),
-        orangeHi: badge('m-orange', 'n-hi'),
-      };
-    }, theme);
-    expect(r).not.toBeNull();
-    if (!r) return;
-    for (const b of [r.blue, r.blueHi]) {
-      expect(b.clip, 'blue is round').toBe('none');
-      expect(b.radius).toBe('50%');
-    }
-    for (const b of [r.orange, r.orangeHi]) {
-      expect(b.glyph).toBe('none');
-      expect(b.clip, 'orange is a diamond').toContain('polygon');
-    }
-    expect(r.orange.bg, 'orange on the badge').not.toBe(r.blue.bg);
-    const lum = (c: string) => {
-      const [R = 0, G = 0, B = 0] = (c.match(/\d+(\.\d+)?/g) ?? []).map(Number).map((v) => {
-        const x = v / 255;
-        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * R + 0.7152 * G + 0.0722 * B;
-    };
-    const [a, b] = [lum(r.orange.bg), lum(r.orange.ink)];
-    expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), 'its number 4.5:1').toBeGreaterThanOrEqual(4.5);
   });

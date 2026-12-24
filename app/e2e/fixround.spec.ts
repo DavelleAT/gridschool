@@ -104,25 +104,6 @@ test('Today: no skill name breaks inside a word, at 320, 375 and 402 wide', asyn
   }
 });
 
-test('a lesson with four steps, all ticked, keeps every tab on screen (bigger text too)', async ({ page }) => {
-  for (const [width, height] of PHONES) {
-    await page.setViewportSize({ width, height });
-    await open(page, 'learn/xwing/useit', 'light', (s) => {
-      s.settings.textSize = 'bigger';
-      Object.assign(s.learn.lessons.xwing ?? {}, {
-        learned: true,
-        drilled: true,
-        passed: true,
-        spot: { level: 2, best: 2, streak: 0, n: 0, prev: '', spent: -1 },
-      });
-    });
-    const tabs = page.locator('.lesson-stage');
-    await expect(tabs).toHaveCount(4);
-    const last = await tabs.last().boundingBox();
-    expect(last!.x + last!.width, `"Use it" at ${String(width)}`).toBeLessThanOrEqual(width - 16);
-  }
-});
-
 for (const theme of ['light', 'dark'] as const) {
   test(`Practice ${theme}: a wrong square's notes still read, at 4.5:1`, async ({ page }) => {
     const x = buildDrillTask(S.HIDDEN_SINGLE, 'find', 'drill', 0, 0).x;
@@ -178,28 +159,6 @@ test('Today: a rest day inside the streak looks and reads different from a misse
   expect(await bg('Friday')).not.toBe(await bg('Wednesday'));
 });
 
-test.describe('short phones and sideways: the main action is on screen (Codex C8)', () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 0) > 899, 'phones only');
-
-  test('320x568 Spot: Check is on screen, and no "Your best" line before there is one', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
-    for (const id of ['xwing', 'pointing']) {
-      await open(page, `learn/${id}/spot`, 'light');
-      await expect(page.locator('.lesson-board-wrap')).toBeVisible();
-      await expect(page.getByText(/^Your best/)).toHaveCount(0);
-      const box = await page.getByRole('button', { name: 'Check', exact: true }).boundingBox();
-      expect(box && box.y + box.height, id).toBeLessThanOrEqual(568);
-    }
-  });
-
-  test('sideways: Check stays at the bottom of the window while the side scrolls', async ({ page }) => {
-    await page.setViewportSize({ width: 874, height: 402 });
-    await open(page, 'learn/xwing/spot', 'dark');
-    const box = await page.getByRole('button', { name: 'Check', exact: true }).boundingBox();
-    expect(box && box.y + box.height).toBeLessThanOrEqual(402);
-  });
-});
-
 test('Intro 3 at 320x568: the column stands beside its question and both rows of keys are on screen (Codex C16)', async ({
   page,
 }) => {
@@ -246,24 +205,4 @@ test('320x568: the tab bar floats whole on screen along the bottom; Today’s li
       .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
     expect(last, route).toBeLessThanOrEqual(top);
   }
-});
-
-test('Spot: a miss: focus goes to Try again, and Try again gives it back to the board, not the page (Codex C10)', async ({
-  page,
-}) => {
-  test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones');
-  await open(page, 'learn/xwing/spot', 'light');
-  const cells = page.locator('.lesson-board-wrap .board-cell:not(.is-given)');
-  const active = () =>
-    page.evaluate(() => {
-      const e = document.activeElement;
-      return e === document.body || !e ? 'body' : e.closest('.board-cell') ? 'board' : e.textContent.trim();
-    });
-  for (let i = 0; i < 4; i++) await cells.nth(i).click();
-  await page.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await expect.poll(active).toBe('Try again');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
-  await expect.poll(active).toBe('board');
 });

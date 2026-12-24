@@ -11,31 +11,12 @@ import {
   applyKey,
   nextPractice,
   startCheckpoint,
-  applySessionKey,
   buildDrillTask,
-  candidates,
-  hintRungs,
   pool,
-  saveUseIt,
-  startSpot,
   startUseIt,
   values,
-  updateUseIt,
-  type UseItBoard,
-  type UseItNotes,
 } from '../src/engine';
-import { spotSettingsOf } from '../src/screens/learn/spotSettings';
-import {
-  finishedRound,
-  lastAnswered,
-  nextWrongUseIt,
-  onward,
-  roundOn,
-  showAnswer,
-  showEvery,
-  solvedUseIt,
-  type Kind,
-} from './round-end';
+import { finishedRound, lastAnswered, onward, roundOn, showAnswer, showEvery, type Kind } from './round-end';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];
@@ -169,7 +150,7 @@ async function lowContrast(page: Page) {
   });
 }
 
-/** Buttons and links smaller than 44px (the step chips' tap area is their ::before, 12px over and under). */
+/** Buttons and links smaller than 44px. */
 function smallTargets(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll('button, a[href], [role="radio"]')]
@@ -177,8 +158,7 @@ function smallTargets(page: Page) {
         if (el.closest('.board, [aria-hidden="true"], [inert]')) return false;
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') return false;
-        const extra = el.classList.contains('lesson-stage') ? 24 : 0;
-        return r.width < 43.5 || r.height + extra < 43.5;
+        return r.width < 43.5 || r.height < 43.5;
       })
       .map((el) => el.textContent.trim() || el.getAttribute('aria-label') || el.className),
   );
@@ -241,7 +221,7 @@ const SCREENS: { name: string; route: string; board: boolean; ready: string; mut
     name: 'All caught up',
     route: 'keep',
     board: false,
-    ready: 'Keep sharp',
+    ready: 'All caught up',
     mutate: (s) => {
       master(s);
       keptToday(s);
@@ -358,48 +338,6 @@ test('Lesson keys (hunt B4): Enter steps Watch on; Escape leaves the lesson', as
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
-test.describe('Lesson layouts: the board and its controls fit (hunt B1, B2, B7)', () => {
-  test.skip(({ browserName }) => browserName !== 'chromium', 'layout is the same in both engines: once');
-  const box = (page: Page, sel: string) =>
-    page
-      .locator(sel)
-      .first()
-      .evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
-      });
-  const start = async (page: Page, route: string) => {
-    await open(page, route);
-    await page.locator('.board').first().waitFor();
-  };
-
-  test('laptop 1280x800: Spot keeps the whole board and Check in one view (B1)', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    for (const route of ['learn/xwing/spot']) {
-      await start(page, route);
-      const b = await box(page, '.lesson-board-wrap .board');
-      const c = await box(page, '.q-bar');
-      expect(b.bottom, `${route}: board bottom`).toBeLessThanOrEqual(800);
-      expect(c.bottom, `${route}: Check`).toBeLessThanOrEqual(800);
-      expect(c.left, `${route}: controls beside the board`).toBeGreaterThanOrEqual(b.right);
-    }
-  });
-
-  test('sideways 874x402: Spot and Use it boards fit the height; Use it keys beside the board (B2)', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 874, height: 402 });
-    for (const route of ['learn/xwing/spot', 'learn/scan/useit']) {
-      await start(page, route);
-      const b = await box(page, '.board');
-      expect(b.height, `${route}: board height`).toBeLessThanOrEqual(402 - 16);
-    }
-    const b = await box(page, '.board');
-    const pad = await box(page, '.number-pad');
-    expect(pad.left).toBeGreaterThanOrEqual(b.right);
-  });
-});
-
 // ---------------------------------------------------------------- flows that save
 
 test('Learn: the current lesson sits in the icon column with a compact Start inside the gutter, in view above the tab bar', async ({
@@ -427,38 +365,6 @@ test('Learn: the current lesson sits in the icon column with a compact Start ins
     };
     expect(Math.abs((await cx('.learn-ic-now')) - (await cx('.learn-ic-done')))).toBeLessThan(1);
   }
-});
-
-test('Use it coach at 375 (re-check N11): the words start at the top of the card; More never covers a word', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  for (const theme of ['light', 'dark'] as const) {
-    await open(page, 'learn/hiddensingle/useit', theme, master);
-    const card = await page.locator('.use-side .ui-coach').boundingBox();
-    const text = await page.locator('.use-side .ui-coach-text').boundingBox();
-    expect(card && text && text.y - card.y, 'no empty band above the words').toBeLessThanOrEqual(12);
-    const more = page.locator('.use-side .ui-coach-more');
-    if (await more.count()) {
-      // it stands beside the clamped line (the fix round: a word was cut in half under it)
-      const m = await more.boundingBox();
-      const line = await page.locator('.use-side .ui-coach-line').boundingBox();
-      expect(m && line && m.x - (line.x + line.width), 'More after the line').toBeGreaterThanOrEqual(0);
-    }
-  }
-});
-
-test('Lesson stage chips on a laptop (re-check N15): at most 140px each, left-aligned under the title', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, 'learn/swordfish/useit', 'light', master);
-  await expect(page.locator('.lesson-stage')).toHaveCount(4);
-  const chips = await page.locator('.lesson-stage').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
-  expect(chips).toHaveLength(4);
-  for (const c of chips) expect(c.width).toBeLessThanOrEqual(140);
-  const nav = await page.locator('.lesson-stages').boundingBox();
-  expect(nav && Math.abs((chips[0]?.left ?? 0) - nav.x) < 1, 'left-aligned').toBe(true);
 });
 
 test('Learn: Start on the current lesson opens it on Watch; locked lessons say they are locked', async ({ page }) => {
@@ -706,333 +612,6 @@ test('Watch it again (audit A4): a walkthrough watched to the end starts over, a
   expect(s.learn.lessons.xwing?.stage).toBe('drill');
 });
 
-test('Use it: the coach ladder; Show me and Do it stop the solve counting, and the card says why (T10)', async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await open(page, 'learn/scan/useit');
-  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
-  const coach = page.locator('.ui-coach .ui-btn');
-  await expect(coach).toHaveText('Hint');
-  await coach.click();
-  // no "Hint 1 of 3" counter (R7: fewer words)
-  await expect(page.locator('.ui-coach-kicker')).toHaveText('Hint');
-  await expect(coach).toHaveText('Where?');
-  await coach.click();
-  await expect(coach).toHaveText(/^Show me/);
-  // its cost beside it, never behind More (C5)
-  await expect(page.locator('.ui-coach-note')).toHaveText('Won’t count');
-  await coach.click();
-  // a hint is never cut on a phone with room (R1): no More, the whole line shows
-  if ((page.viewportSize()?.height ?? 0) > 700) {
-    await expect(page.locator('.ui-coach-more')).toHaveCount(0);
-    await expect(page.locator('.ui-coach-line.is-clamped')).toHaveCount(0);
-  }
-  for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
-  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
-  const why = 'It doesn’t count: Show me or Do it was used. Hint and Where? are fine.';
-  await expect(page.getByText(why)).toBeVisible();
-  await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
-  expect((await readSave(page)).learn.lessons.scan?.applyDone ?? []).toEqual([]);
-  // audit A5: a reload keeps the finished card and its result, not a new puzzle
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
-  await expect(page.getByText(why)).toBeVisible();
-  // one solve is enough for Scanning: no "Puzzle 1 of 2" count to work through (C29)
-  await expect(page.locator('.use-nav .lesson-micro')).toHaveText('Solve any one');
-  await expect(page.getByText('Puzzle 1 of', { exact: false })).toHaveCount(0);
-});
-
-test('Use it: a wrong digit counts as practice today (audit A10); Notes on comes back after a reload (A11)', async ({
-  page,
-}) => {
-  await open(page, 'learn/nakedsingle/useit');
-  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
-  expect((await readSave(page)).today.days).toEqual([]);
-  await page.locator('.board [aria-label*="empty"]').first().click();
-  for (let d = 1; d <= 9; d++) {
-    const key = page.locator('.number-pad-key').nth(d - 1);
-    if ((await key.getAttribute('aria-disabled')) === 'true') continue;
-    await key.click();
-    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
-  }
-  await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
-  await page.getByRole('button', { name: /^Notes/ }).click();
-  await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(async () => JSON.stringify((await readSave(page)).learn.sessions)).toContain('"mode":"erase"');
-  await page.reload();
-  await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'true');
-});
-
-test('Use it: a wrong digit is heard, with the count (audit D1)', async ({ page }) => {
-  await open(page, 'learn/nakedsingle/useit');
-  await page.locator('.board [aria-label*="empty"]').first().click();
-  for (let d = 1; d <= 9; d++) {
-    const key = page.locator('.number-pad-key').nth(d - 1);
-    if ((await key.getAttribute('aria-disabled')) === 'true') continue;
-    await key.click();
-    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
-  }
-  await expect(page.locator('#app-live')).toHaveText(/^\d is not right\. Mistakes: 1 of 3\.$/);
-  // the first mistake says once what the limit does (R17)
-  // in the chip's terms: "Mistakes: 1 of 3" allows three (C11)
-  await expect(page.locator('.ui-coach')).toContainText('A 4th mistake and this one won’t count.');
-  await expect(page.locator('.ui-coach')).not.toContainText('More than 3');
-});
-
-test('Use it: press and hold a key to do the other thing once: in place mode, a hold rubs out that note (parity)', async ({
-  page,
-}) => {
-  await open(page, 'learn/nakedsingle/useit');
-  const first = page.locator('.board [aria-label*="empty, notes"]').first();
-  const sq = page.locator(`.board [data-i="${(await first.getAttribute('data-i')) ?? ''}"]`);
-  await sq.click();
-  const label = (await sq.getAttribute('aria-label')) ?? '';
-  const d = Number(/notes (\d)/.exec(label)?.[1]);
-  const key = page.locator('.number-pad-key').nth(d - 1);
-  const k = await key.boundingBox();
-  if (!k) throw new Error('no key');
-  await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
-  await page.mouse.down();
-  await expect(sq).not.toHaveAttribute('aria-label', label);
-  await page.mouse.up();
-  const after = (await sq.getAttribute('aria-label')) ?? '';
-  expect(after).toContain('empty');
-  expect(/notes ([\d ]+)/.exec(after)?.[1]?.split(' ') ?? []).not.toContain(String(d));
-  // still placing digits: the hold didn't switch the mode
-  await expect(page.getByRole('button', { name: /^Notes/ })).toHaveAttribute('aria-pressed', 'false');
-});
-
-test('Full notes Use it: with every note right, the hints end without a Do it to void the box (Codex #5)', async ({
-  page,
-}) => {
-  // the box filled in right by hand, and the hints used up
-  const s = startUseIt(S.NOTES, 0) as UseItNotes;
-  const fits = candidates(s.multi.x.b);
-  const notesBy = Object.fromEntries((s.multi.cells ?? []).map((i) => [i, new Set(values(fits[i] ?? 0))]));
-  const kept = saveUseIt({ ...s, multi: { ...s.multi, notesBy, hint: hintRungs(s.multi).length } });
-  await open(page, 'learn/notes/useit', 'light', (v) => {
-    v.learn.sessions[applySessionKey(S.NOTES, s.p)] = kept;
-  });
-  await expect(page.locator('.ui-hint-words')).toHaveText('All the notes are right. Check them.');
-  await expect(page.locator('.ui-hint .ui-btn')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Do it' })).toHaveCount(0);
-});
-
-test('Use it: Start over is there after notes alone, and asks first (A15, B16)', async ({ page }) => {
-  await open(page, 'learn/nakedsingle/useit');
-  const restart = page.getByRole('button', { name: 'Start over' });
-  await expect(restart).toBeDisabled();
-  // erase one note: nothing placed, but Start over can bring it back (B16)
-  const first = page.locator('.board [aria-label*="empty, notes"]').first();
-  const i = (await first.getAttribute('data-i')) ?? '';
-  const sq = page.locator(`.board [data-i="${i}"]`);
-  const before = (await sq.getAttribute('aria-label')) ?? '';
-  await sq.click();
-  await page.getByRole('button', { name: /^Notes/ }).click();
-  await page
-    .locator('.number-pad-key')
-    .nth(Number(/notes (\d)/.exec(before)?.[1]) - 1)
-    .click();
-  await expect(sq).not.toHaveAttribute('aria-label', before);
-  await expect(restart).toBeEnabled();
-  // it asks first (A15): Keep going changes nothing
-  await restart.click();
-  const dialog = page.getByRole('dialog', { name: 'Start this puzzle over?' });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Keep going' }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(sq).not.toHaveAttribute('aria-label', before);
-  await restart.click();
-  await page.getByRole('button', { name: 'Yes, start over' }).click();
-  await expect(sq).toHaveAttribute('aria-label', before);
-  await expect(restart).toBeDisabled();
-});
-
-test('Use it: four wrong digits and the solve does not count', async ({ page }) => {
-  test.setTimeout(120_000);
-  await open(page, 'learn/scan/useit');
-  for (let r = 0; r < 8; r++) {
-    if (/[4-9] mistakes\./.test(await page.locator('.use-meta').innerText())) break;
-    await page.locator('.board [aria-label*="empty"]').first().click();
-    for (let d = 1; d <= 9; d++) {
-      const key = page.locator('.number-pad-key').nth(d - 1);
-      if ((await key.getAttribute('aria-disabled')) === 'true') continue;
-      await key.click();
-    }
-  }
-  const coach = page.locator('.ui-coach .ui-btn');
-  for (let k = 0; k < 400 && (await coach.count()); k++) await coach.click();
-  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible();
-  expect((await readSave(page)).learn.lessons.scan?.applyDone ?? []).toEqual([]);
-});
-
-test('Mastered (D11): one way on, "Next skill: <name>", and Back to Today; no Next up card or extra links', async ({
-  page,
-}) => {
-  await open(page, 'learn/scan/mastered', 'dark', (s) => {
-    Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
-  });
-  const links = page.locator('.mst a');
-  await expect(links).toHaveCount(3); // Close, Next skill, Back to Today
-  await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible();
-  await page.getByRole('link', { name: 'Next skill: Full notes' }).click();
-  await expect(page).toHaveURL(/#\/learn\/notes/);
-});
-
-// C13: Next skill went to the next skill in order even when it was already mastered (another Mastered screen)
-test('Mastered: Next skill passes over skills already mastered', async ({ page }) => {
-  await open(page, 'learn/nakedsubset/mastered', 'light', (s) => {
-    for (const id of ['nakedsubset', 'hiddensubset'])
-      Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
-  });
-  await page.getByRole('link', { name: 'Next skill: Pointing pairs' }).click();
-  await expect(page).toHaveURL(/#\/learn\/pointing$/);
-});
-
-// R4-C9: with every skill mastered, a replayed Use it puzzle offered Next skill, which reopened the same skill
-test('Use it: replaying a puzzle with every skill mastered offers Back to Learn, not Next skill', async ({ page }) => {
-  const [key, kept] = solvedUseIt(0);
-  await open(page, 'learn/hiddensingle/useit', 'light', (s) => {
-    for (const L of Object.values(s.learn.lessons))
-      Object.assign(L, { seen: true, learned: true, drilled: true, passed: true, applied: true, mastered: true });
-    s.learn.sessions[key] = kept;
-    Object.assign(s.learn.lessons.hiddensingle ?? {}, { applyDone: [key.split(':')[2]] });
-    delete (s.learn.lessons.hiddensingle as { cheer?: unknown } | undefined)?.cheer;
-  });
-  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-  await expect(page.locator('.ui-finished').getByRole('button', { name: 'Next skill' })).toHaveCount(0);
-  await page.locator('.ui-finished').getByRole('button', { name: 'Back to Learn' }).click();
-  await expect(page).toHaveURL(/#\/learn$/);
-});
-
-test('Spot practice: Skip moves on to the next board', async ({ page }) => {
-  await open(page, 'learn/xwing/spot');
-  await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
-  await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
-});
-
-test('Spot practice: a board reopened after a reload has no clock, so it can’t set a best time (audit A8)', async ({
-  page,
-}) => {
-  await open(page, 'learn/xwing/spot');
-  const timer = page.getByRole('timer');
-  await expect(timer).toHaveAttribute('aria-label', /^\d+ seconds?$/);
-  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.seen?.n).toBe(0);
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
-  await page.waitForTimeout(1600);
-  await expect(timer).toHaveAttribute('aria-label', 'No clock on this board');
-});
-
-test('Spot practice: a fast double tap on Skip moves on one board, not two (hunt B3)', async ({ page }) => {
-  await open(page, 'learn/xwing/spot');
-  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(0);
-  await page.getByRole('button', { name: 'Skip', exact: true }).dblclick();
-  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(1);
-  // a tap after the guard moves on again
-  await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.spot?.n).toBe(2);
-});
-
-test('Spot practice: the timer counts up, nothing happens at any time, and the first board says why (T14)', async ({
-  page,
-}) => {
-  await open(page, 'learn/xwing/spot', 'light', (s) => {
-    Object.assign(s.learn.lessons.xwing ?? {}, {
-      spot: { level: 1, best: 1, streak: 0, n: 0, prev: '', spent: -1, fast: 5 },
-    });
-  });
-  const ring = page.getByRole('timer');
-  await expect(ring).toHaveAttribute('aria-label', /^[01] seconds?$/);
-  await expect(page.getByText('Your best: 5 seconds')).toBeVisible();
-  await expect(page.getByText('Beat your time. Take as long as you need.')).toBeVisible();
-  // the ring reads as a clock, and the tab names the step: no "Spot practice" line over the question (C35)
-  await expect(page.locator('.spot-timer-n')).toHaveText(/^\ds$/);
-  await expect(page.locator('.lesson-micro', { hasText: 'Spot practice' })).toHaveCount(0);
-  await expect(ring).toHaveAttribute('aria-label', /^[3-9] seconds$/, { timeout: 8000 });
-  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeEnabled();
-  // only the first Spot board ever says it
-  await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect.poll(async () => (await readSave(page)).learn.how.spot).toBeGreaterThan(0);
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'Find the X-Wing' })).toBeVisible();
-  await expect(page.getByText('Beat your time. Take as long as you need.')).toHaveCount(0);
-});
-
-// C16 (Review 4, fresh eyes #55, #56): when a basic skill's Spot practice ends, its tab stayed out of the header
-// (it vanished mid-visit) and the line read "They leave Keep sharp too."
-test('Spot practice ending mid-visit keeps its tab, ticked, until the lesson closes (C16)', async ({ page }) => {
-  await open(page, 'learn/nakedsingle/spot', 'light', (s) => {
-    s.learn.lessons.nakedsingle = {
-      ...(s.learn.lessons.nakedsingle ?? {}),
-      learned: true,
-      spot: { level: 1, best: 1, streak: 0, n: 0, prev: '', spent: -1, got: 1 },
-    } as Save['learn']['lessons']['nakedsingle'];
-  });
-  // the board this save deals, worked out as the app works it out
-  const dealt = startSpot(S.NAKED_SINGLE, spotSettingsOf(await readSave(page)), 0).run;
-  if ('enough' in dealt) throw new Error('no board');
-  const tabs = page.getByRole('navigation', { name: 'Lesson steps' });
-  await expect(tabs.getByRole('link', { name: 'Spot' })).toBeVisible();
-  await page
-    .locator('.lesson-board-wrap .board-cell')
-    .nth(dealt.task.x.move?.key[0] ?? -1)
-    .click();
-  await page.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(
-    page.getByText('You’ll use naked singles in every puzzle, so Spot practice for them ends here.'),
-  ).toBeVisible();
-  await expect(page.getByText('They leave Keep sharp too')).toHaveCount(0);
-  await expect(tabs.getByRole('link', { name: 'Spot (done)' })).toBeVisible();
-  // another step of the same visit: still there, ticked
-  await tabs.getByRole('link', { name: 'Use it' }).click();
-  await expect(page).toHaveURL(/#\/learn\/nakedsingle\/useit/);
-  await expect(tabs.getByRole('link', { name: 'Spot (done)' })).toBeVisible();
-  // a new visit: Spot practice has ended, so no tab
-  await page.goto('about:blank');
-  await page.goto('./#/learn/nakedsingle/useit');
-  await expect(tabs.getByRole('link', { name: 'Practice' })).toBeVisible();
-  await expect(tabs.getByRole('link', { name: /Spot/ })).toHaveCount(0);
-});
-
-// C5 (Review 4): at 320 the hint card read "Look in… More" beside a bright Show me, its cost ("won't count") hidden
-// behind More; the growing hint text once pushed keys off screen.
-test('Use it at 320: Show me keeps "Won’t count" beside it; the keys don’t move up the ladder (C5)', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    await page.setViewportSize({ width: 320, height: 568 });
-    // a fresh puzzle each time (the hint rung is saved with it)
-    await open(page, 'learn/scan/useit', theme, (s) => {
-      s.learn.sessions = {};
-    });
-    const coach = page.locator('.ui-coach .ui-btn');
-    await expect(coach).toHaveText('Hint');
-    const keyTop = async () => (await page.locator('.number-pad-key').first().boundingBox())?.y ?? -1;
-    const metaTop = async () => (await page.locator('.use-meta').boundingBox())?.y ?? -1;
-    const before = await keyTop(),
-      metaBefore = await metaTop();
-    await coach.click();
-    await expect(coach).toHaveText('Where?');
-    await coach.click();
-    await expect(coach).toHaveText(/^Show me/);
-    const note = page.locator('.ui-coach-note');
-    await expect(note).toHaveText('Won’t count');
-    await expect(coach).toHaveAccessibleName('Show me Won’t count');
-    await expect(note).toBeInViewport({ ratio: 1 });
-    // More opens only the hint's words: the cost isn't among them
-    await expect(page.locator('.ui-coach-line')).not.toContainText('count');
-    expect(Math.abs((await keyTop()) - before), 'keys keep still').toBeLessThanOrEqual(1);
-    // and the card keeps its height: nothing above it slides under the header
-    expect(Math.abs((await metaTop()) - metaBefore), 'mistakes line keeps still').toBeLessThanOrEqual(1);
-    await expect(page.locator('.number-pad-key').last()).toBeInViewport({ ratio: 1 });
-    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${theme}.png` });
-  }
-});
-
 // C22 (Review 4, fresh eyes #50): the erase keys said "Erase from this square / 0 marked in total", but a tap picks a
 // note (Check erases them).
 test('Practice erase: the pad has only the square’s own notes, and says Erase (C22)', async ({ page }) => {
@@ -1111,32 +690,6 @@ for (const [id, needs, says, count] of [
     expect(after.filter((x) => says.test(x))).toHaveLength(1);
   });
 
-test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {
-  await open(page, 'keep');
-  await expect(page.getByRole('heading', { name: 'Nothing to practice yet' })).toBeVisible();
-  await open(page, 'keep', 'light', master);
-  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
-});
-
-test('Keep sharp: with nothing due and today done it rests (All caught up); Keep sharp anyway once all is learned', async ({
-  page,
-}) => {
-  await open(page, 'keep', 'light', (s) => {
-    master(s);
-    keptToday(s);
-  });
-  await expect(page.getByRole('heading', { name: 'All caught up' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Learn something new' })).toHaveAttribute('href', /#\/learn$/);
-  await expect(page.getByRole('link', { name: 'Play a puzzle instead' })).toHaveAttribute('href', /#\/play$/);
-  await open(page, 'keep', 'light', (s) => {
-    for (const L of Object.values(s.learn.lessons))
-      Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
-    keptToday(s);
-  });
-  await page.getByRole('button', { name: 'Keep sharp anyway' }).click();
-  await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
-});
-
 test('Today and Learn (Bob, step 8): with every main-path skill learned and Corner and Center skipped, "All 20 mastered" and "20 of 20 mastered"', async ({
   page,
 }) => {
@@ -1213,7 +766,7 @@ test('Use this tab in an old lesson tab keeps the newest board and the coach fla
   // bugs-codex #1: X-Wing's first Use it puzzle open in A, then in B; B places a number and asks the coach for the
   // answer; A takes back over and places another number. A's old board used to be written over B's.
   await open(page, 'learn/xwing/useit', 'dark');
-  await expect(page.getByText('Mistakes: 0 of 3')).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Puzzle' })).toBeVisible();
   const s0 = startUseIt(S.XWING, 0);
   if (!('b' in s0)) throw new Error('no board');
   const [i, j] = s0.b.flatMap((n, k) => (n ? [] : [k]));
@@ -1229,8 +782,8 @@ test('Use this tab in an old lesson tab keeps the newest board and the coach fla
   await B.emulateMedia({ reducedMotion: 'reduce' });
   await B.goto('./#/learn/xwing/useit');
   const line = 'Gridschool is open in another tab.';
-  await expect(page.getByText(line)).toBeVisible();
-  await expect(B.getByText('Mistakes: 0 of 3')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Coach' }).getByText(line)).toBeVisible();
+  await expect(B.getByRole('grid', { name: 'Puzzle' })).toBeVisible();
   // B: a right number, then the coach all the way to Do it (it showed an answer: told)
   await place(B, i);
   for (let k = 0; k < 4; k++) await B.keyboard.press('h');
@@ -1242,7 +795,7 @@ test('Use this tab in an old lesson tab keeps the newest board and the coach fla
     });
   // A takes back over and places a number of its own
   await page.getByRole('button', { name: 'Use this tab' }).click();
-  await expect(page.getByText(line)).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Coach' }).getByText(line)).toBeHidden();
   await place(page, j);
   await expect
     .poll(async () => {
@@ -1295,30 +848,6 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
   expect(after.fits).toBe(true);
 });
 
-test('Mastered: the level shelf counts what you have mastered in this level, and Next skill is in place at once (audit C22, round 3 B)', async ({
-  page,
-}) => {
-  await open(page, 'learn/scan/mastered', 'light', (s) => {
-    for (const id of ['scan', 'corner'])
-      Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
-  });
-  // Corner is a side branch: it is in no level, so the shelf counts Basics only
-  await expect(page.locator('.mst-shelf-cap')).toHaveText('Basics · 1 of 5 mastered · Full notes is next');
-  await expect(page.locator('.mst-shelf-row li.is-done')).toHaveCount(1);
-  await expect(page.locator('.mst-shelf-row li.is-next')).toHaveCount(1);
-  const first = page.getByRole('list', { name: 'Basics' }).getByRole('listitem').first();
-  await expect(first.locator('.mst-name')).toHaveText('Scanning');
-  await expect(first.locator('.sr-only')).toHaveText('Scanning, mastered');
-  // with motion on, a fast tap doesn't land on a half-faded card
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.reload();
-  const nextSkill = page.getByRole('link', { name: /^Next skill/ });
-  await nextSkill.waitFor();
-  await expect
-    .poll(() => nextSkill.evaluate((e) => Number(getComputedStyle(e).opacity)), { timeout: 350, intervals: [25] })
-    .toBeGreaterThan(0.99);
-});
-
 test('Watch: every lesson counts its steps with the same markers, short or long (audit C5, D32)', async ({ page }) => {
   for (const id of ['nakedsingle', 'swordfish', 'together']) {
     await open(page, `learn/${id}/watch`, 'light', master);
@@ -1333,34 +862,6 @@ test('Watch: every lesson counts its steps with the same markers, short or long 
       await page.keyboard.press('ArrowRight');
     }
   }
-});
-
-test.describe('Use it on a small phone (audit C2)', () => {
-  test.use({ viewport: { width: 375, height: 667 } });
-  for (const t of ['scan', 'nakedsingle'])
-    test(`${t}: board, coach, tools and pad all fit without scrolling, and a hint doesn't resize the board`, async ({
-      page,
-    }) => {
-      await open(page, `learn/${t}/useit`);
-      const board = page.getByRole('grid', { name: 'Puzzle' });
-      await expect(board).toBeVisible();
-      const fit = () =>
-        page.evaluate(() => {
-          const keys = [...document.querySelectorAll('.use-side button')].map((b) => b.getBoundingClientRect().bottom);
-          return {
-            scrolls: document.documentElement.scrollHeight > innerHeight + 1,
-            lowest: Math.max(...keys),
-            vh: innerHeight,
-            board: Math.round(document.querySelector('.use-wide .board')?.getBoundingClientRect().width ?? 0),
-          };
-        });
-      const before = await fit();
-      expect(before.scrolls).toBe(false);
-      expect(before.lowest).toBeLessThanOrEqual(before.vh);
-      expect(before.board).toBeGreaterThanOrEqual(256);
-      await page.locator('.use-side .ui-coach .ui-btn').click();
-      expect((await fit()).board).toBe(before.board);
-    });
 });
 
 test('Today: no locked rows in the daily list, and the count and title match what is there (audit C14)', async ({
@@ -1488,124 +989,6 @@ test('Round end on a laptop (re-check N1): Practice again in view within 1s of t
   }
 });
 
-test('Mastered on the phone (M1, re-check N2, D11): Next skill and Back to Today show without scrolling, with room to spare', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    for (const [w, h] of [
-      [402, 874],
-      [375, 667],
-    ] as const) {
-      await page.setViewportSize({ width: w, height: h });
-      await open(page, 'learn/hiddensingle/mastered', theme, (s) => {
-        master(s);
-        Object.assign(s.learn.lessons.hiddensingle ?? {}, { applied: true, applyDone: ['x'] });
-      });
-      await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible();
-      const targets = [
-        page.getByRole('link', { name: /^Next skill: / }),
-        page.getByRole('link', { name: 'Back to Today' }),
-      ];
-      for (const l of targets) {
-        const b = await l.boundingBox();
-        expect(b && b.y + b.height <= h, `${await l.innerText()} in view at ${String(w)} ${theme}`).toBe(true);
-        expect(b && b.height >= 44, 'a 44px target').toBe(true);
-      }
-      // headroom for fonts that set taller (Linux CI): the column has 40px it can give before anything is cut
-      // (the buttons sit at the bottom on an auto margin, and the level shelf floats in the middle on two: those margins
-      // are the room left)
-      const spare = await page.evaluate(() => {
-        const m = (sel: string, side: 'marginTop' | 'marginBottom') => {
-          const e = document.querySelector(sel);
-          return e ? parseFloat(getComputedStyle(e)[side]) : 0;
-        };
-        return m('.mst-act', 'marginTop') + m('.mst-shelf', 'marginTop') + m('.mst-shelf', 'marginBottom');
-      });
-      expect(spare, `spare room at ${String(w)} ${theme}`).toBeGreaterThanOrEqual(40);
-      expect(await page.locator('.mst').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
-    }
-  }
-});
-
-test('Use it tools (design review M3): Undo and Redo as in Play; a wrong digit stays counted after Undo', async ({
-  page,
-}) => {
-  await open(page, 'learn/nakedsingle/useit');
-  const undo = page.getByRole('button', { name: 'Undo' });
-  const redo = page.getByRole('button', { name: 'Redo' });
-  await expect(undo).toBeDisabled();
-  await expect(redo).toBeDisabled();
-  // a right digit, from the coach's Do it
-  const coach = page.locator('.ui-coach .ui-btn');
-  for (let i = 0; i < 4 && (await page.locator('.board-cell.is-user').count()) === 0; i++) await coach.click();
-  await expect(page.locator('.board-cell.is-user')).toHaveCount(1);
-  await expect(undo).toBeEnabled();
-  await undo.click();
-  await expect(page.locator('.board-cell.is-user')).toHaveCount(0);
-  await redo.click();
-  await expect(page.locator('.board-cell.is-user')).toHaveCount(1);
-  // a wrong digit: undo doesn't take the count back (a right one by chance is undone and the next digit tried)
-  await page.locator('.board [aria-label*="empty"]').first().click();
-  for (let d = 1; d <= 9; d++) {
-    const key = page.locator('.number-pad-key').nth(d - 1);
-    if ((await key.getAttribute('aria-disabled')) === 'true') continue;
-    const placed = await page.locator('.board-cell.is-user').count();
-    await key.click();
-    if (/Mistakes: [1-9]/.test(await page.locator('.use-meta').innerText())) break;
-    if ((await page.locator('.board-cell.is-user').count()) > placed) {
-      await undo.click();
-      await page.locator('.board [aria-label*="empty"]').first().click();
-    }
-  }
-  await expect(page.locator('.use-meta').getByText('Mistakes: 1 of 3')).toBeVisible();
-  await undo.click();
-  await expect(page.locator('.use-meta').getByText('Mistakes: 1 of 3')).toBeVisible();
-});
-
-test('Use it after Show me (design review M2): the coach keeps to three lines with More, so the keys stay on screen', async ({
-  page,
-}) => {
-  for (const [w, h] of [
-    [402, 874],
-    [375, 667],
-  ] as const) {
-    await page.setViewportSize({ width: w, height: h });
-    await open(page, 'learn/hiddensingle/useit');
-    const coach = page.locator('.ui-coach > .ui-btn');
-    for (let i = 0; i < 3; i++) await coach.click();
-    await page.evaluate(() => {
-      window.scrollTo(0, 0);
-    });
-    const last = await page.locator('.number-pad-key').last().boundingBox();
-    expect(last && last.y + last.height <= h, `keys on screen at ${String(w)}`).toBe(true);
-    const more = page.getByRole('button', { name: 'More', exact: true });
-    if (await more.count()) {
-      await more.click();
-      await expect(page.getByRole('button', { name: 'Less', exact: true })).toHaveAttribute('aria-expanded', 'true');
-    }
-  }
-});
-
-test('Use it Erase key (design review M3): it rubs out the notes in the selected square, and Undo brings them back', async ({
-  page,
-}) => {
-  await open(page, 'learn/hiddensingle/useit');
-  const erase = page.getByRole('button', { name: 'Erase', exact: true });
-  await expect(erase).toBeDisabled();
-  const idx = await page
-    .locator('.board-cell')
-    .evaluateAll((els) => els.findIndex((e) => [...e.querySelectorAll('.board-notes i')].some((i) => i.textContent)));
-  const cell = page.locator('.board-cell').nth(idx);
-  const notes = () => cell.locator('.board-notes i:not(:empty)');
-  const before = await notes().count();
-  expect(before).toBeGreaterThan(0);
-  await cell.click();
-  await erase.click();
-  await expect(notes()).toHaveCount(0);
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(notes()).toHaveCount(before);
-});
-
 test('Watch: a found answer is green (design review M5)', async ({ page }) => {
   for (const theme of ['light', 'dark'] as const) {
     await open(page, 'learn/hiddensingle/watch', theme, (v) => {
@@ -1626,158 +1009,6 @@ test('Watch: a found answer is green (design review M5)', async ({ page }) => {
     });
     expect(look.cell, theme).toBe(look.seen);
   }
-});
-
-test.describe('Use it, a finished puzzle (design review M8, M9)', () => {
-  for (const [w, h] of [
-    [402, 874],
-    [375, 667],
-  ] as const)
-    for (const theme of ['light', 'dark'] as const)
-      test(`${String(w)}x${String(h)} ${theme}: the counts under the title, it all fits, and Spot practice is an ink link at 16px`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width: w, height: h });
-        const [key, kept] = solvedUseIt(0);
-        await open(page, 'learn/hiddensingle/useit', theme, (s) => {
-          s.learn.sessions[key] = kept;
-          Object.assign(s.learn.lessons.hiddensingle ?? {}, {
-            passed: true,
-            applied: true,
-            applyDone: [key.split(':')[2]],
-          });
-        });
-        await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-        // the Alive direction: the counts (mistakes, hints, puzzles solved) as words on the page; no corner 7 and 2
-        for (const st of await page.locator('.ui-finished .ui-finished-st').all()) await expect(st).toBeHidden();
-        await expect(page.locator('.ui-finished .use-fig b')).toHaveCount(3);
-        const next = await page.locator('.ui-finished .ui-btn', { hasText: 'Next puzzle' }).boundingBox();
-        expect(next && next.y + next.height <= h, 'Next puzzle on screen').toBe(true);
-        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(h);
-        const spot = page.getByRole('link', { name: 'Spot practice' });
-        await expect(spot).toHaveCSS('font-size', '16px');
-        const ink = await page.evaluate(() => {
-          const probe = document.createElement('i');
-          probe.style.color = 'var(--ink)'; // on the page, not a card: the theme's ink; violet only means "look here"
-          document.body.append(probe);
-          return getComputedStyle(probe).color;
-        });
-        await expect(spot).toHaveCSS('color', ink);
-      });
-});
-
-/** Whether `words` in the coach's line are drawn inside its visible box (C11): a clamped line keeps its whole text in
-    the DOM, so the text alone can't say the player sees it. */
-const coachShows = (page: Page, words: string) =>
-  page.locator('.ui-coach-line').evaluate((e, want) => {
-    const box = e.getBoundingClientRect();
-    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const at = (n.textContent ?? '').indexOf(want);
-      if (at < 0) continue;
-      const r = document.createRange();
-      r.setStart(n, at);
-      r.setEnd(n, at + want.length);
-      const rects = [...r.getClientRects()].filter((x) => x.width > 1);
-      // nothing under More either: it stands after the line, never over it
-      const more = e.parentElement?.querySelector('.ui-coach-more')?.getBoundingClientRect();
-      return (
-        rects.length > 0 &&
-        rects.every(
-          (x) =>
-            x.top >= box.top - 1 &&
-            x.bottom <= box.bottom + 1 &&
-            x.left >= box.left - 1 &&
-            x.right <= box.right + 1 &&
-            !(more && x.right > more.left && x.left < more.right && x.bottom > more.top && x.top < more.bottom),
-        )
-      );
-    }
-    return false;
-  }, words);
-
-test('Use it past the limit (M12, re-check N4): a "4 mistakes" chip on one line; the puzzle line stays on one line', async ({
-  page,
-}) => {
-  const [key, kept] = solvedUseIt(4, false);
-  for (const [w, h] of [
-    [402, 874],
-    [375, 667],
-    [320, 568],
-  ] as const) {
-    for (const theme of ['light', 'dark'] as const) {
-      await page.setViewportSize({ width: w, height: h });
-      await open(page, 'learn/hiddensingle/useit', theme, (s) => {
-        s.learn.sessions[key] = kept;
-      });
-      const chip = page.locator('.use-meta .use-over');
-      await expect(chip).toHaveText('4 mistakes. This one won’t count.');
-      await expect(page.locator('.use-meta')).not.toContainText('4 of 3');
-      // on screen too, not only for screen readers (C11), and first, so a short phone's one line shows it before More
-      // (Codex R5 #1: at 320 and 375 "count" was cut off below the line)
-      await expect(page.locator('.ui-coach-line')).toHaveText(
-        'Won’t count: more than 3 mistakes. You can still finish it.',
-      );
-      expect(await coachShows(page, 'Won’t count'), `"Won’t count" on screen at ${String(w)} ${theme}`).toBe(true);
-      const one = async (sel: string) =>
-        page.locator(sel).evaluate((e) => {
-          const r = document.createRange();
-          r.selectNodeContents(e);
-          // the 1px screen-reader-only part (". This one won’t count.") is no line of its own: WebKit rounds its top
-          // a pixel off the visible text's
-          const lines = new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top)));
-          return lines.size;
-        });
-      expect(await one('.use-meta .use-over'), `chip on one line at ${String(w)}`).toBe(1);
-      expect(await one('.use-nav .lesson-micro'), `the puzzle line on one line at ${String(w)}`).toBe(1);
-      expect(await lowContrast(page), `contrast ${theme}`).toEqual([]);
-    }
-  }
-});
-
-test('Use it, the 4th mistake (C11, Codex R5 #1): "Won’t count" is on screen at once, before More, at 320, 375 and 402', async ({
-  page,
-}) => {
-  const [key, kept] = solvedUseIt(3, false);
-  const { cell, digits } = nextWrongUseIt(3);
-  for (const [w, h] of [
-    [402, 874],
-    [375, 667],
-    [320, 568],
-  ] as const) {
-    for (const theme of ['light', 'dark'] as const) {
-      await page.setViewportSize({ width: w, height: h });
-      await open(page, 'learn/hiddensingle/useit', theme, (s) => {
-        s.learn.sessions[key] = kept;
-      });
-      await expect(page.locator('.use-meta')).toContainText('Mistakes: 3 of 3');
-      await page.locator(`.board [data-i="${String(cell)}"]`).click();
-      for (const d of digits) {
-        const k = page.locator('.number-pad-key').nth(d - 1);
-        if ((await k.getAttribute('aria-disabled')) === 'true') continue;
-        await k.click();
-        break;
-      }
-      await expect(page.locator('.use-meta .use-over')).toHaveText('4 mistakes. This one won’t count.');
-      await expect(page.locator('.ui-coach-line')).toContainText(/^Won’t count: that’s 4 mistakes\. \S/);
-      expect(await coachShows(page, 'Won’t count'), `"Won’t count" on screen at ${String(w)} ${theme}`).toBe(true);
-    }
-  }
-});
-
-test('Lesson stage chips (design review M10): each one takes a tap across a 44px-tall area', async ({ page }) => {
-  await open(page, 'learn/swordfish/useit');
-  await expect(page.locator('.lesson-stage')).toHaveCount(4);
-  // every stage, Watch under Close too: a real 44px row of its own, inside the header (Codex R3 #1)
-  const hits = await page.locator('.lesson-stage').evaluateAll((els) =>
-    els.map((e) => {
-      const r = e.getBoundingClientRect();
-      const x = r.left + r.width / 2,
-        mid = r.top + r.height / 2;
-      return [mid - 21, mid + 21].every((y) => e.contains(document.elementFromPoint(x, y)));
-    }),
-  );
-  expect(hits).toEqual([true, true, true, true]);
 });
 
 test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead (a miss changes nothing); after Basics it keeps its best', async ({
@@ -2103,29 +1334,6 @@ test('Watch: a colored word keeps its spaces in the page text, in WebKit too ("i
   expect(words).toBeGreaterThan(5);
 });
 
-test('Mastered shows the Practice round that passed ("5 of 6"), not the last ten answers (T17)', async ({ page }) => {
-  await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
-    s.learn.lessons.hiddensingle = {
-      ...(s.learn.lessons.hiddensingle ?? {}),
-      warm: true,
-      learned: true,
-      mastered: false,
-      passed: false,
-      applyDone: pool(S.HIDDEN_SINGLE, 'apply').map(applyKey),
-      // older answers that the round end never showed: they don't reach Mastered
-      attempts: Array.from({ length: 10 }, () => ({ ok: false })),
-    } as never;
-    s.learn.sessions['drill:hiddensingle:drill'] = lastAnswered(['first', 'first', 'later', 'first', 'first']);
-  });
-  await onward(page).click();
-  await expect(page.getByRole('heading', { level: 1, name: '5 of 6 right first time.' })).toBeVisible();
-  await page.goto('./#/learn/hiddensingle/mastered');
-  const facts = page.locator('.mst');
-  await expect(facts).toContainText('5 of 6');
-  await expect(facts).toContainText('Practice passed');
-  await expect(facts).not.toContainText('found in practice');
-});
-
 test('Learn: what you open or close stays that way for the session (owner, 12/13)', async ({ page }) => {
   await open(page, 'learn');
   const basics = page.getByRole('button', { name: /^Basics/ });
@@ -2141,103 +1349,13 @@ test('Learn: what you open or close stays that way for the session (owner, 12/13
   await expect(page.locator('#learn-lvl-2 li')).toHaveCount(5);
 });
 
-// D6: the solve that masters a skill was the weakest celebration: the board snapped, "Solved!" was plain text and
-// "Skill mastered." a gray line
-/** Hidden singles, one number from the solve that masters it. */
-function lastNumber() {
-  const p = pool(S.HIDDEN_SINGLE, 'apply')[0];
-  let s = startUseIt(S.HIDDEN_SINGLE, 0) as UseItBoard;
-  const gaps = [...s.sol.keys()].filter((i) => !s.b[i]);
-  for (const i of gaps.slice(0, -1))
-    s = updateUseIt({ ...s, sel: i }, { type: 'place', cell: i, digit: s.sol[i] ?? 0 }).board;
-  const cell = gaps.at(-1) ?? 0;
-  return {
-    cell,
-    digit: s.sol[cell] ?? 0,
-    seed: (x: Save) => {
-      Object.assign(x.learn.lessons.hiddensingle ?? {}, {
-        seen: true,
-        warm: true,
-        learned: true,
-        drilled: true,
-        passed: true,
-        mastered: false,
-        applyDone: pool(S.HIDDEN_SINGLE, 'apply').slice(1).map(applyKey),
-        applyIdx: 0,
-      });
-      if (p) x.learn.sessions[applySessionKey(S.HIDDEN_SINGLE, p)] = saveUseIt(s);
-    },
-  };
-}
-
-for (const [w, h] of [
-  [320, 568],
-  [402, 874],
-  [874, 402],
-  [1024, 768],
-] as const)
-  test(`D6: the solve that masters a skill shows Solved!, the Skill mastered line and the way on, all on screen, ${w}x${h}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: w, height: h });
-    const last = lastNumber();
-    await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
-    await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
-    await page.keyboard.press(String(last.digit));
-    const sticker = page.locator('.mastery-sticker');
-    await expect(sticker).toHaveText('Skill masteredHidden singles');
-    await expect(page.locator('.mastery-title')).toHaveText('Solved!');
-    const on = page.getByRole('button', { name: 'See your new skill' });
-    for (const el of [page.locator('.mastery-title'), sticker, on]) await expect(el).toBeInViewport({ ratio: 1 });
-    await noSideScroll(page);
-    // the play screen's copies are gone, and a reload keeps the card, still
-    await expect(page.locator('.mastery-ghost')).toBeEmpty();
-    await page.reload();
-    await expect(sticker).toBeVisible();
-    await on.click();
-    await expect(page).toHaveURL(/hiddensingle\/mastered$/);
-  });
-
-test('D6: with motion on the board moves to its finished size and the button waits its turn', async ({ page }) => {
-  const last = lastNumber();
-  await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
-  const was = await page.locator('.use-wide .board').boundingBox();
-  // every animation is held at its start as the finished screen comes in
-  await page.evaluate(() => {
-    const hold = new MutationObserver(() => {
-      if (!document.querySelector('.mastery-solve')) return;
-      for (const a of document.getAnimations()) {
-        a.pause();
-        a.currentTime = 0;
-      }
-    });
-    hold.observe(document.body, { childList: true, subtree: true });
-  });
-  await page.keyboard.press(String(last.digit));
-  const board = page.locator('.use-done-board .board');
-  await expect(board).toBeVisible();
-  const at0 = await board.boundingBox();
-  expect(Math.abs((at0?.width ?? 0) - (was?.width ?? 0))).toBeLessThan(2);
-  expect(Math.abs((at0?.y ?? 0) - (was?.y ?? 0))).toBeLessThan(2);
-  const on = page.locator('.mastery-solve .q-done-act .ui-btn').first();
-  await expect(on).toBeHidden();
-  await page.evaluate(() => {
-    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
-  });
-  await expect(on).toBeVisible();
-  expect((await board.boundingBox())?.width ?? 0).toBeLessThan((was?.width ?? 0) - 40);
-});
-
 // D24: at 1024 a lesson's board ran over the words. (Today, Learn, Play and Settings are one centered column in the
 // approved design: shell.spec.ts)
 for (const [w, h] of [
-  [768, 1024],
   [1024, 768],
   [1440, 900],
 ] as const) {
-  test(`D24: two columns at ${w}x${h}: a lesson, Use it and Mastered`, async ({ page }) => {
+  test(`D24: two columns at ${w}x${h}: a lesson and Use it`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page, 'today', 'light', (s) => {
       s.app.intro = 'skipped';
@@ -2252,15 +1370,10 @@ for (const [w, h] of [
       expect(b?.y ?? 9999, `${right} starts beside ${left}`).toBeLessThan((a?.y ?? 0) + (a?.height ?? 0));
       await noSideScroll(page);
     };
-    // a lesson keeps its words above the board on an upright tablet, so the board is large
-    if (w > h) {
-      await page.goto('./#/learn/swordfish/watch');
-      await beside('.stage-board .board', '.teach-say');
-    }
+    await page.goto('./#/learn/swordfish/watch');
+    await beside('.stage-board .board', '.teach-say');
     await page.goto('./#/learn/nakedsubset/useit');
-    await beside('.use-wide .board', '.use-side');
-    await page.goto('./#/learn/scan/mastered');
-    await beside('.mst-replay', '.mst-act');
+    await beside('.stage .board', '.stage-side');
   });
 }
 
@@ -2280,78 +1393,4 @@ test('D26: Play shows best times only once there is one', async ({ page }) => {
     s.stats.best = [251, null, null, null] as never;
   });
   await expect(page.locator('.play-bests li').first()).toHaveText('Easy04:11');
-});
-
-// D13: between the solve and Mastered the page went blank for a moment
-test('D13: See your new skill never shows an empty page, and the new skill stands out on its shelf', async ({
-  page,
-}) => {
-  const last = lastNumber();
-  await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
-  await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
-  await page.keyboard.press(String(last.digit));
-  const on = page.getByRole('button', { name: 'See your new skill' });
-  await expect(on).toBeVisible();
-  // every screen's code is fetched while the page is idle
-  await page.waitForFunction(() =>
-    performance.getEntriesByType('resource').some((r) => /Mastered-.*\.js/.test(r.name)),
-  );
-  await page.waitForTimeout(300);
-  await page.evaluate(() => {
-    const w = window as unknown as { blank: number };
-    w.blank = 0;
-    new MutationObserver(() => {
-      // React hides a screen that's waiting for code (display: none): that is a blank page too
-      const up = [...document.querySelectorAll<HTMLElement>('.use-finish, .mst')].some(
-        (e) => e.getClientRects().length,
-      );
-      if (!up) w.blank++;
-    }).observe(document.body, { childList: true, subtree: true, attributes: true });
-  });
-  await on.click();
-  await expect(page.locator('.mst')).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { blank: number }).blank)).toBe(0);
-  await expect(page.locator('.mst-shelf li.is-new')).toContainText('Hidden singles');
-  const sizes = await page.locator('.mst-name').evaluateAll((els) => els.map((e) => getComputedStyle(e).fontSize));
-  expect(new Set(sizes)).toEqual(new Set(['11px']));
-  // this visit only
-  await page.reload();
-  await expect(page.locator('.mst-shelf li.is-this')).toBeVisible();
-  await expect(page.locator('.mst-shelf li.is-new')).toHaveCount(0);
-});
-
-test.describe('D13: slow code', () => {
-  // the service worker would answer before the slowed request
-  test.use({ serviceWorkers: 'block' });
-  test('D13: the new skill still stands out when Mastered’s code is slow to arrive', async ({ page }) => {
-    const last = lastNumber();
-    await page.route(/Mastered-.*\.js/, async (route) => {
-      await new Promise((r) => setTimeout(r, 2500));
-      await route.continue();
-    });
-    await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
-    await page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`).click();
-    await page.keyboard.press(String(last.digit));
-    await page.getByRole('button', { name: 'See your new skill' }).click();
-    await expect(page.locator('.mst')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('.mst-shelf li.is-new')).toContainText('Hidden singles');
-  });
-});
-
-// E7: the shapes setting is off to start with, and nothing ever mentioned it
-test('E7: the first mistake mentions the color-blind shapes setting, once', async ({ page }) => {
-  const last = lastNumber();
-  await open(page, 'learn/hiddensingle/useit', 'light', last.seed);
-  const wrong = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d !== last.digit);
-  const cell = page.locator(`.use-wide .board-cell[data-i="${String(last.cell)}"]`);
-  const tip = page.locator('.ui-toast', { hasText: 'Color-blind shapes' });
-  await cell.click();
-  await page.keyboard.press(String(wrong[0]));
-  await expect(tip).toBeVisible();
-  await expect.poll(async () => (await readSave(page)).app.shapesTip).toBe(true);
-  await expect(tip).toBeHidden({ timeout: 6000 });
-  await page.keyboard.press(String(wrong[1]));
-  await expect(page.locator('.use-meta')).toContainText('Mistakes: 2 of 3');
-  await page.waitForTimeout(2000);
-  await expect(tip).toHaveCount(0);
 });

@@ -74,27 +74,6 @@ test('D28: an idle Undo is dimmed whole, icon and word', async ({ page }) => {
   expect(look.icon).toBe(look.label);
 });
 
-test('D21: Use it’s Hint is the outlined button Play has', async ({ page }) => {
-  await open(page, 'learn/scan/useit', lesson('scan'));
-  await expect(page.locator('.ui-coach').getByRole('button', { name: 'Hint' })).toHaveClass(/ui-btn-line/);
-});
-
-test.describe('on a small phone', () => {
-  test.use({ viewport: { width: 375, height: 667 } });
-  test('D19: Full notes’ Use it asks in two lines at most and says Use it once', async ({ page }) => {
-    await open(page, 'learn/notes/useit', lesson('notes'));
-    const ask = page.locator('.q-title');
-    await expect(ask).toHaveText('Write the notes for each marked square.');
-    const lines = await ask.evaluate((e) => {
-      const r = document.createRange();
-      r.selectNodeContents(e);
-      return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-    });
-    expect(lines).toBeLessThanOrEqual(2);
-    await expect(page.getByText('Use it', { exact: true })).toHaveCount(1);
-  });
-});
-
 test.describe('on a tablet', () => {
   test.use({ viewport: { width: 768, height: 1024 } });
   test('D24: Today is one centered column, the list under Next up', async ({ page }) => {

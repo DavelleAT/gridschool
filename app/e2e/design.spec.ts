@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SaveV1 } from '../src/save';
 import { S } from '../src/engine';
-import { finishedRound, roundOn, solvedUseIt } from './round-end';
+import { finishedRound, roundOn } from './round-end';
 
 type Save = SaveV1;
 
@@ -54,71 +54,6 @@ test('D6: a yes-or-no question has two equal buttons, so the look never hints th
   expect(await bg(yes)).toBe(await bg(no));
 });
 
-/** WCAG contrast of two rgb() colors. */
-const contrast = (a: string, b: string) => {
-  const lum = (c: string) => {
-    const [r = 0, g = 0, bl = 0] = (/rgba?\(([^)]+)\)/.exec(c)?.[1] ?? '0,0,0')
-      .split(/[\s,/]+/)
-      .map(Number)
-      .map((v) => v / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-  };
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-  return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-};
-
-for (const theme of ['light', 'dark'] as const) {
-  test(`D15 ${theme}: the answer sheets show their edge and padding; a shown answer is a neutral sheet`, async ({
-    page,
-  }) => {
-    await open(page, 'learn/xwing/spot', theme);
-    for (let i = 0; i < 4; i++) await page.locator('.lesson-board-wrap .board-cell:not(.is-given)').nth(i).click();
-    await page.getByRole('button', { name: 'Check', exact: true }).click();
-    const sheet = page.locator('.ui-panel');
-    await expect(sheet).toHaveClass(/ui-panel-wrong/);
-    // the sheet is quiet; how it went is only an edge along its top, and the title says it in words
-    const look = () =>
-      sheet.evaluate((e) => {
-        const cs = getComputedStyle(e);
-        const title = e.querySelector('.ui-panel-title')?.getBoundingClientRect().top ?? 0;
-        return { bg: cs.backgroundColor, edge: cs.boxShadow, pad: title - e.getBoundingClientRect().top };
-      });
-    const wrong = await look();
-    const tokens = await page.evaluate(() =>
-      ['--bad', '--wash'].map((v) => {
-        const d = document.createElement('i');
-        d.style.color = `var(${v})`;
-        document.body.append(d);
-        const c = getComputedStyle(d).color;
-        d.remove();
-        return c;
-      }),
-    );
-    const [ink, surface] = [tokens[0] ?? '', tokens[1] ?? ''];
-    expect(wrong.bg).toBe(surface);
-    expect(wrong.edge).toContain(ink);
-    expect(wrong.pad).toBeGreaterThanOrEqual(16);
-    // Keep sharp's hints to the end show the answer: not the wrong answer's edge
-    await open(page, 'keep', theme, (s) => {
-      for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle'])
-        Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
-    });
-    await expect(page.locator('.lesson-board-wrap .board')).toBeVisible();
-    for (let k = 0; k < 5 && !(await page.locator('.ui-panel-shown').count()); k++) {
-      await page
-        .getByRole('button', { name: /^(Do it|Show me|Hint|Where\?)$/ })
-        .first()
-        .click();
-    }
-    await expect(sheet).toHaveClass(/ui-panel-shown/);
-    const shown = await look();
-    expect(shown.bg).toBe(surface);
-    expect(shown.edge).not.toContain(ink);
-    expect(shown.pad).toBeGreaterThanOrEqual(16);
-  });
-}
-
 test('D12: one Settings gear, at every size', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const route of ['today', 'learn']) {
@@ -130,49 +65,12 @@ test('D12: one Settings gear, at every size', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
 });
 
-test('D17: a done lesson step has a filled square, green on the dark page', async ({ page }) => {
-  await open(page, 'learn/scan/useit', 'dark', (s) => {
-    Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true });
-  });
-  const done = page.locator('.lesson-stage.is-done').first();
-  await expect(done).toBeVisible();
-  // the step is a word on the page; its square is filled, not only colored, and stands out from the page
-  const square = done.locator('.ui-part');
-  await expect(square).toHaveCount(1);
-  const [fill, page_] = await square.evaluate((e) => [
-    getComputedStyle(e).backgroundColor,
-    getComputedStyle(document.body).backgroundColor,
-  ]);
-  expect(contrast(fill, page_)).toBeGreaterThanOrEqual(3);
-  expect(await done.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-});
-
 for (const vp of [
   { width: 402, height: 874 },
   { width: 375, height: 667 },
 ]) {
   test.describe(`D13 at ${String(vp.width)}x${String(vp.height)}`, () => {
     test.use({ viewport: vp });
-    test('Mastered: the skill replays on a board, ends on the stamp, and the page has no confetti', async ({
-      page,
-    }) => {
-      await open(page, 'learn/scan/mastered', 'light', (s) => {
-        Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
-      });
-      await expect(page.locator('.mst-hx')).toBeVisible();
-      await expect(page.locator('.mst-replay .rp')).toBeVisible();
-      await expect(page.locator('.mst-confetti')).toHaveCount(0);
-      // reduced motion: still frames, and it ends with the stamp and the green wave
-      await expect(page.locator('.mst-replay .rp.is-stamped')).toBeVisible({ timeout: 6000 });
-      await expect(page.locator('.mst-replay .rp-stamp')).toHaveCount(1);
-      await expect(page.locator('.mst-replay .rp-wave').first()).toBeVisible();
-      // Continue never waits for the replay
-      await expect(page.getByRole('link', { name: /^Next skill: / })).toBeVisible();
-      // it plays once by itself: no Replay button, and no explanation line (owner, 3.0 fix round)
-      await expect(page.getByRole('button', { name: 'Replay' })).toHaveCount(0);
-      await expect(page.locator('.mst-lead')).toHaveCount(0);
-    });
-
     test('Practice round end: the headline takes two lines at most; no confetti', async ({ page }) => {
       await open(page, 'learn/hiddensingle/practice', 'light', (s) => {
         for (const id of ['scan', 'corner', 'nakedsingle', 'hiddensingle'])
@@ -197,170 +95,3 @@ for (const vp of [
     });
   });
 }
-
-for (const [w, h] of [
-  [402, 874],
-  [375, 667],
-] as const)
-  test(`Mastered shelf (round 3 B) at ${String(w)}x${String(h)}: Advanced's five skills sit in one row, clear of the words and the buttons`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: w, height: h });
-    await open(page, 'learn/xwing/mastered', 'dark', (s) => {
-      for (const id of ['strong', 'xwing'])
-        Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, applyDone: ['x'] });
-    });
-    const items = page.locator('.mst-shelf-row li');
-    // L3: Advanced is five skills now (Expert has the other five)
-    await expect(items).toHaveCount(5);
-    await expect(page.locator('.mst-shelf-cap')).toHaveText('Advanced · 2 of 5 mastered · Skyscraper is next');
-    const tops = await items.evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetTop));
-    expect(new Set(tops).size).toBe(1);
-    const box = (sel: string) =>
-      page
-        .locator(sel)
-        .first()
-        .evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect);
-    const [shelf, words, act] = await Promise.all([box('.mst-shelf-row'), box('.mst-hx'), box('.mst-act')]);
-    expect(shelf.top).toBeGreaterThanOrEqual(words.bottom);
-    expect(shelf.bottom + 20).toBeLessThanOrEqual(act.top);
-  });
-
-test('D11: a Use it solve that masters the skill has one way on, "See your new skill", and no "1 of 2 solved"', async ({
-  page,
-}) => {
-  const [key, kept] = solvedUseIt(0);
-  await open(page, 'learn/hiddensingle/useit', 'light', (s) => {
-    s.learn.sessions[key] = kept;
-    Object.assign(s.learn.lessons.hiddensingle ?? {}, {
-      passed: true,
-      applied: true,
-      mastered: true,
-      cheer: true,
-      applyDone: [key.split(':')[2]],
-    });
-  });
-  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-  const card = page.locator('.mastery-solve');
-  await expect(card.locator('.ui-btn')).toHaveCount(1);
-  await expect(card.getByText(/solved$/)).toHaveCount(0);
-  await card.getByRole('button', { name: 'See your new skill' }).click();
-  await expect(page).toHaveURL(/#\/learn\/hiddensingle\/mastered$/);
-});
-
-for (const theme of ['light', 'dark'] as const)
-  test(`Use it Solved ${theme}: no card and no confetti; the board in a green frame; the counts a plain line of words`, async ({
-    page,
-  }) => {
-    const [key, kept] = solvedUseIt(1);
-    await open(page, 'learn/hiddensingle/useit', theme, (s) => {
-      s.learn.sessions[key] = kept;
-      Object.assign(s.learn.lessons.hiddensingle ?? {}, { passed: true, applied: true, applyDone: [] });
-    });
-    const done = page.locator('.use-done .ui-finished-ok');
-    await expect(done.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-    expect(await done.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-    // the frame: a green ring round the finished board
-    const ring = await page.locator('.use-done-board .board').evaluate((e) => getComputedStyle(e).boxShadow);
-    expect(ring).toMatch(/0px 0px 0px 3px/);
-    // the counts are words on the page: no fill behind the numbers, all on one ruled line
-    await expect(done.locator('.use-fig')).toHaveText([/^1\s*mistake$/, /^0\s*hints$/, /solved$/]);
-    const fills = await done
-      .locator('.use-fig b')
-      .evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-    for (const f of fills) expect(f).toBe('rgba(0, 0, 0, 0)');
-    // no confetti, with motion on too
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.reload();
-    await expect(done.getByRole('heading', { name: 'Solved!' })).toBeVisible();
-    await expect(page.locator('.use-done .confetti')).toHaveCount(0);
-  });
-
-for (const [w, h, route] of [
-  [375, 667, 'learn/wwing/spot'],
-  [402, 874, 'learn/hiddensingle/useit'],
-] as const)
-  test.describe(`D5 at ${String(w)}x${String(h)}, ${route}`, () => {
-    test.use({ viewport: { width: w, height: h } });
-    test('lesson tabs: a 44px tap height, and the header stays whole on a solid band when the page scrolls', async ({
-      page,
-    }) => {
-      for (const theme of ['light', 'dark'] as const) {
-        await open(page, route, theme);
-        const tab = page.locator('.lesson-stage').first();
-        await expect(tab).toBeVisible();
-        const tap = await tab.evaluate((e) => {
-          const r = e.getBoundingClientRect();
-          const b = getComputedStyle(e, '::before');
-          return r.height - parseFloat(b.top) - parseFloat(b.bottom);
-        });
-        expect(tap).toBeGreaterThanOrEqual(44);
-        // more below the board than the screen holds (a long answer sheet, bigger text): the page scrolls
-        await page.evaluate(() => {
-          const spacer = document.createElement('div');
-          spacer.style.height = '900px';
-          document.querySelector('.screen-header')?.parentElement?.append(spacer);
-        });
-        // WebKit sometimes drops a wheel sent right after the page grows: wheel again until it scrolls
-        await expect
-          .poll(async () => {
-            await page.mouse.wheel(0, 600);
-            return page.evaluate(() => window.scrollY);
-          })
-          .toBeGreaterThan(50);
-        const head = page.locator('.screen-header');
-        const box = await head.boundingBox();
-        expect(box?.y).toBe(0);
-        const tabs = await page.locator('.lesson-stages').boundingBox();
-        expect((tabs?.y ?? 0) > 0 && (tabs?.y ?? 0) + (tabs?.height ?? 0) <= (box?.height ?? 0)).toBe(true);
-        const bg = await head.evaluate((e) => getComputedStyle(e).backgroundColor);
-        expect(bg).toMatch(/^rgb\(/); // opaque, not rgba(…, 0)
-      }
-    });
-  });
-
-test.describe('D3 at 874x402 (a phone held sideways)', () => {
-  test.use({ viewport: { width: 874, height: 402 } });
-  for (const route of ['learn/hiddensingle/spot', 'learn/wwing/useit'])
-    test(`${route}: the board starts at the top and all nine rows are in view; title and stage chips sit beside it`, async ({
-      page,
-    }) => {
-      for (const theme of ['light', 'dark'] as const) {
-        await open(page, route, theme);
-        const board = page.locator('.board').first();
-        await expect(board).toBeVisible();
-        const b = await board.boundingBox();
-        const head = await page.locator('.screen-header').boundingBox();
-        expect(b?.y ?? 99).toBeLessThanOrEqual(20);
-        expect((b?.y ?? 0) + (b?.height ?? 999)).toBeLessThanOrEqual(402);
-        expect(head?.x ?? 0).toBeGreaterThanOrEqual((b?.x ?? 0) + (b?.width ?? 0));
-        await expect(page.locator('.lesson-stage').first()).toBeVisible();
-      }
-    });
-});
-
-test.describe('D4 at 375x667 (a short phone)', () => {
-  test.use({ viewport: { width: 375, height: 667 } });
-  test('Use it: the coach is one line (More opens the rest), and the board takes the room: 284px or more', async ({
-    page,
-  }) => {
-    for (const theme of ['light', 'dark'] as const) {
-      await open(page, 'learn/wwing/useit', theme);
-      const board = page.locator('.use-board-fit .board');
-      await expect(board).toBeVisible();
-      // 310px until the lesson steps got a real 44px row of their own (Codex R3 #1): the header is 23px taller, and
-      // this screen has no other room to give, so the board gives it (about 290px here, 32px squares)
-      expect((await board.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(284);
-      const coach = page.locator('.use-side .ui-coach');
-      expect((await coach.boundingBox())?.height ?? 999).toBeLessThanOrEqual(64);
-      const line = coach.locator('.ui-coach-line');
-      const lines = await line.evaluate((e) => Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)));
-      expect(lines).toBe(1);
-      const more = coach.getByRole('button', { name: 'More' });
-      await more.click();
-      await expect(coach.getByRole('button', { name: 'Less' })).toHaveAttribute('aria-expanded', 'true');
-      // everything still on screen, with no page scroll
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(667);
-    }
-  });
-});

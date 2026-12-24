@@ -545,6 +545,13 @@
 [data-theme='dark'] .board-cell:is(.m-alone, .m-diamond) :is(.board-notes i, .board-marks b).n-cut {
   color: var(--open-ink);
 }
+/* and dark again on a square you got wrong, with the day's pink through it */
+[data-theme='dark'] .board-cell.m-no :is(.board-notes i, .board-marks b).n-cut {
+  color: var(--bad-ink);
+}
+[data-theme='dark'] .board-cell.m-no :is(.board-notes i, .board-marks b, .board-big-note i).n-cut::after {
+  background: var(--mark-open);
+}
 
 .board-cell:focus-visible {
   outline: 3px solid var(--open);
