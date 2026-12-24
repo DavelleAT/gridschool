@@ -1,11 +1,11 @@
 /* The board. Everything scales with its own width: --c is one square, so one board works from 280px to a laptop's
-   height. No outer frame: thin lines between squares, and --rule showing through between the nine boxes. */
+   height. No outer frame: thin lines between squares, and --box-line showing through between the nine boxes. */
 .board {
   container-type: inline-size;
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  background: var(--rule);
+  background: var(--box-line);
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -426,6 +426,10 @@
 }
 
 /* ---- solved: green rolls out from the last square, which rises and smiles; the number being shown is white ---- */
+/* solved squares are bright at night too: dark lines show on them */
+.board-solved {
+  background: var(--rule);
+}
 .board-solved .board-cell::after {
   background: var(--seen);
   animation: board-tile 0.42s calc(0.15s + var(--far) * 0.07s) var(--spring) backwards;
