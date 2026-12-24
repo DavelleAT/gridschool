@@ -1,6 +1,7 @@
 // Number keys: 1 to 5, then 6 to 9 and Erase, in two rows of five. A finished number loses its key: no fill, faint, and it
 // can't be pressed. With notes on, the numbers shrink and their keys become outlines; with corner notes on, they shrink
 // into the top left of their keys, so a key shows what it will write.
+import type { ReactNode } from 'react';
 import { HapticTick } from '../HapticTick';
 import { IconErase } from '../icons';
 import { DIGITS } from './boardLogic';
@@ -30,6 +31,8 @@ export interface NumberPadProps {
   enabled?: ReadonlySet<number> | null;
   /** No Erase key (a lesson question toggles its notes instead). */
   noErase?: boolean;
+  /** What takes the tenth place when there's no Erase (a question's Hint, Check, then Next). */
+  tenth?: ReactNode;
   /** The group's spoken name, when it isn't plain number keys. */
   label?: string;
   className?: string;
@@ -44,6 +47,7 @@ export function NumberPad({
   on,
   enabled,
   noErase = false,
+  tenth,
   label,
   className,
 }: NumberPadProps) {
@@ -79,7 +83,9 @@ export function NumberPad({
           </button>
         );
       })}
-      {noErase ? null : (
+      {noErase ? (
+        tenth
+      ) : (
         <button
           type="button"
           className="number-pad-key number-pad-erase"

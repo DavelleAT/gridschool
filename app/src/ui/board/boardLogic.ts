@@ -122,12 +122,15 @@ export type CellMark =
   | 'off'
   | 'poof'
   | 'far'
+  // a square you picked that isn't part of the answer: flipped
+  | 'no'
   // its number is drawn over the board (push to see)
   | 'under';
 
 /** A single note's mark in a lesson: to erase (red), yours to erase, wrong, the one to look at, missing, gone,
- * one end of a strong link; in a puzzle, one of the number you tapped (seen) and one a hint takes out (cut). */
-export type NoteMark = 'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new' | 'link' | 'seen' | 'cut';
+ * one end of a strong link; in a puzzle, one of the number you tapped (seen) and one a hint takes out (cut). In
+ * Practice, one that's wrong: flipped (no). */
+export type NoteMark = 'red' | 'marked' | 'bad' | 'hi' | 'missing' | 'gone' | 'new' | 'link' | 'seen' | 'cut' | 'no';
 
 export interface CellState {
   value: number;

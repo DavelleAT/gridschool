@@ -974,3 +974,16 @@ export function longestWords(q: Question, hints: readonly Words[] = []): Words[]
     ]),
   ];
 }
+
+/** Explain shows three of its four sentences: the right one and the two wrong ones with the clearest reasons, which are
+ *  the ones the board can point at. One already picked (an older save) always stays. */
+export function explainShown(q: Question): number[] {
+  const all = q.opts?.all ?? [];
+  const picked = new Set([...(q.missed ?? []), ...(q.choice === null ? [] : [q.choice])]);
+  const shows = (k: number) => (all[k]?.marks?.miss?.length ? 2 : all[k]?.marks?.outline?.length ? 1 : 0);
+  const wrong = all.flatMap((o, k) => (o.right ? [] : [k]));
+  const kept = wrong.filter((k) => picked.has(k));
+  const rest = wrong.filter((k) => !picked.has(k)).sort((a, b) => shows(b) - shows(a) || a - b);
+  const show = new Set([...kept, ...rest].slice(0, Math.max(2, kept.length)));
+  return all.flatMap((o, k) => (o.right || show.has(k) ? [k] : []));
+}
