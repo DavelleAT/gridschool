@@ -1224,6 +1224,21 @@ test('offline: a calm banner on Today, Learn and Settings', async ({ page, conte
   await expect(page.getByText(/You’re offline\./)).toHaveCount(0);
 });
 
+test('offline, held sideways: the note is beside Today’s days, which still fit the screen', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 874, height: 402 });
+  await open(page, '#/today', MID);
+  await context.setOffline(true);
+  await expect(page.getByText(/You’re offline\./)).toBeVisible();
+  const days = await page.locator('.today-row').boundingBox();
+  const note = await page.locator('.state-offline').boundingBox();
+  expect((days?.y ?? 999) + (days?.height ?? 999)).toBeLessThanOrEqual(402);
+  expect(note?.x ?? 0).toBeGreaterThanOrEqual((days?.x ?? 0) + (days?.width ?? 999));
+  await context.setOffline(false);
+});
+
 test('offline before a screen’s code arrived: it waits and opens when back online, no error screen (CI 12/9)', async ({
   page,
   context,

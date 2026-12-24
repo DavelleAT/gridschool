@@ -188,14 +188,19 @@
     max-width: none;
     padding-inline: 0;
   }
+  /* a note (offline, not saving) goes over the right half, so the days still fit the left one */
   .app-frame:has(.today) .app-screen {
-    padding-bottom: 0;
-  }
-  .today {
     --w: min(50vw, 760px);
     display: grid;
-    grid-template-columns: var(--w) 1fr;
+    grid-template: auto 1fr / var(--w) 1fr;
     min-height: 100dvh;
+    padding-bottom: 0;
+  }
+  .app-frame-nav .state-offline:has(~ .today) {
+    grid-area: 1 / 2;
+  }
+  .today {
+    display: contents;
   }
   :root:has(.today) .tabbar {
     left: calc((100vw + min(50vw, 760px)) / 2);
@@ -207,6 +212,7 @@
     display: flex;
     flex-direction: column;
     height: 100dvh;
+    grid-area: 1 / 1 / 3;
   }
   .today-title {
     margin-top: auto;
@@ -215,6 +221,7 @@
     border-bottom: 0;
   }
   .today-rest {
+    grid-area: 2 / 2;
     align-self: center;
     width: min(100%, 520px);
     margin: 0 auto;
