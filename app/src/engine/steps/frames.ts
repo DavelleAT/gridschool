@@ -49,7 +49,15 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
       given: [...g] as WalkthroughView['given'],
       corner: small(s.corner, own),
       center: small(s.center, own),
-      key: m ? [...new Set([...[...always, ...placed].map(([i]) => i), ...(s.alone ? [] : (s.open ?? []))])] : seers,
+      key: m
+        ? [
+            ...new Set([
+              ...[...always, ...placed].map(([i]) => i),
+              ...(s.alone ? [] : (s.open ?? [])),
+              ...(s.ring ?? []),
+            ]),
+          ]
+        : seers,
       answer: s.alone ? [...(s.open ?? [])] : [],
       picked: [],
       outline: [...new Set((s.beams ?? []).map(unitOf))],
